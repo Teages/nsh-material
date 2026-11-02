@@ -37,13 +37,14 @@ import type {
   AnimatedColor,
   ComponentDefaults,
   StaticColor,
-} from "../../foundation/component-tokens";
-import type { CornerToken } from "../../foundation/theme";
+} from '../../foundation/component-tokens'
+import type { CornerToken } from '../../foundation/theme'
 
 /** The registration key / override address (`comp.scrollField.*`). */
-export const SCROLL_FIELD_TOKEN_NAME = "scrollField";
+export const SCROLL_FIELD_TOKEN_NAME = 'scrollField'
 
-/** The Scroll Field's PUBLIC value contract, declared BEFORE the defaults.
+/**
+ * The Scroll Field's PUBLIC value contract, declared BEFORE the defaults.
  *
  * `content`/`selectedContent` land only in the row Texts' `color`
  * (`AnimatedColor`). `container`/`disabled.*.color` feed the `withAlpha`
@@ -53,48 +54,60 @@ export const SCROLL_FIELD_TOKEN_NAME = "scrollField";
 export interface ScrollFieldTokenContract {
   readonly container: {
     /** Static: the wheel fill AND the `withAlpha` disabled composition. */
-    readonly color: StaticColor;
-    readonly height: number;
+    readonly color: StaticColor
+    readonly height: number
     /** The androidx `ShapeDefaults.Large` corner token. */
-    readonly shape: CornerToken;
-  };
-  readonly item: { readonly height: number };
-  readonly content: { readonly color: AnimatedColor };
-  readonly selectedContent: { readonly color: AnimatedColor };
+    readonly shape: CornerToken
+  }
+  readonly item: { readonly height: number }
+  readonly content: { readonly color: AnimatedColor }
+  readonly selectedContent: { readonly color: AnimatedColor }
   readonly disabled: {
-    readonly container: { readonly color: StaticColor };
-    readonly content: { readonly color: StaticColor };
-    readonly selectedContent: { readonly color: StaticColor };
-    readonly alpha: number;
-  };
+    readonly container: { readonly color: StaticColor }
+    readonly content: { readonly color: StaticColor }
+    readonly selectedContent: { readonly color: StaticColor }
+    readonly alpha: number
+  }
 }
 
-/** `comp.scrollField.*` — the generic wheel's token definitions, checked
- * against the contract above. */
+/**
+ * `comp.scrollField.*` — the generic wheel's token definitions, checked
+ * against the contract above.
+ */
 export const SCROLL_FIELD_TOKENS: ComponentDefaults<ScrollFieldTokenContract> = {
   container: {
     // ScrollFieldDefaults.defaultScrollFieldColors.containerColor.
-    color: (md) => md.sys.color.surfaceContainerLowest,
+    color: md => md.sys.color.surfaceContainerLowest,
     // ScrollFieldDefaults.ScrollFieldHeight = 120dp.
     height: 120,
     // ScrollFieldDefaults.shape = ShapeDefaults.Large.
-    shape: "large",
+    shape: 'large',
   },
   // ScrollFieldDefaults.ItemHeight = 52dp.
   item: { height: 52 },
   // defaultScrollFieldColors.contentColor.
-  content: { color: (md) => md.sys.color.outline },
+  content: {
+    color: md => md.sys.color.outline,
+  },
   // defaultScrollFieldColors.selectedContentColor.
-  selectedContent: { color: (md) => md.sys.color.onSurface },
+  selectedContent: {
+    color: md => md.sys.color.onSurface,
+  },
   disabled: {
     // disabledContainerColor = surfaceContainerLowest.copy(DisabledAlpha).
-    container: { color: (md) => md.sys.color.surfaceContainerLowest },
+    container: {
+      color: md => md.sys.color.surfaceContainerLowest,
+    },
     // disabledContentColor = onSurface.copy(DisabledAlpha).
-    content: { color: (md) => md.sys.color.onSurface },
+    content: {
+      color: md => md.sys.color.onSurface,
+    },
     // disabledSelectedContentColor = onSurface.copy(DisabledAlpha) — its OWN
     // row, not an alias of disabled.content.
-    selectedContent: { color: (md) => md.sys.color.onSurface },
+    selectedContent: {
+      color: md => md.sys.color.onSurface,
+    },
     // DisabledAlpha = 0.38f.
     alpha: 0.38,
   },
-};
+}

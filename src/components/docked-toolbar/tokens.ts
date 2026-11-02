@@ -119,7 +119,7 @@
  * container-relative); elevations are `ElevationRow`s.
  */
 
-import { colorRef, typescaleColumns } from "../../foundation/component-refs";
+import type { TextStyle } from 'nsh'
 import type {
   AnimatedColor,
   ComponentDefaults,
@@ -127,193 +127,203 @@ import type {
   ComponentTokenTree,
   StaticColor,
   TypeColumnNodes,
-} from "../../foundation/component-tokens";
+} from '../../foundation/component-tokens'
 import type {
   BaseTheme,
   ElevationRow,
-} from "../../foundation/material-theme";
+} from '../../foundation/material-theme'
+import type { CornerToken, RoleName, TypeRole } from '../../foundation/theme'
+import { colorRef, typescaleColumns } from '../../foundation/component-refs'
 import {
-  type CornerToken,
-  type RoleName,
-  type TypeRole,
+
   stateLayerBackground,
   withAlpha,
-} from "../../foundation/theme";
-import type { TextStyle } from "nsh";
+} from '../../foundation/theme'
 
-/** The hub's namespace `md.comp.toolbar`. The registration key IS the override
- * address: `md.comp.toolbar.*`. */
-export const TOOLBAR_TOKEN_NAME = "toolbar";
+/**
+ * The hub's namespace `md.comp.toolbar`. The registration key IS the override
+ * address: `md.comp.toolbar.*`.
+ */
+export const TOOLBAR_TOKEN_NAME = 'toolbar'
 
-/** The standard set's disabled content opacity
- * (disabled.icon/label-text.opacity = 0.38 in BOTH configurations). */
-export const TOOLBAR_DISABLED_OPACITY = 0.38;
+/**
+ * The standard set's disabled content opacity
+ * (disabled.icon/label-text.opacity = 0.38 in BOTH configurations).
+ */
+export const TOOLBAR_DISABLED_OPACITY = 0.38
 
-/** The house label TYPOGRAPHY row: its five columns plus the `type` aggregate
- * the expanded labels receive. */
+/**
+ * The house label TYPOGRAPHY row: its five columns plus the `type` aggregate
+ * the expanded labels receive.
+ */
 export interface ToolbarLabelTextTokenContract {
   /** `null` = no published family (host default face). */
-  readonly font: string | null;
-  readonly size: number;
-  readonly lineHeight: number;
-  readonly tracking: number;
-  readonly weight: NonNullable<TextStyle["fontWeight"]>;
+  readonly font: string | null
+  readonly size: number
+  readonly lineHeight: number
+  readonly tracking: number
+  readonly weight: NonNullable<TextStyle['fontWeight']>
   /** DERIVED from exactly the five columns above. */
-  readonly type: TextStyle;
+  readonly type: TextStyle
 }
 
-/** One interaction row's state-layer color. The selected group shares the
- * unselected group's opacity row (the hub prints one opacity per state). */
+/**
+ * One interaction row's state-layer color. The selected group shares the
+ * unselected group's opacity row (the hub prints one opacity per state).
+ */
 export interface ToolbarStateLayerTokenContract {
-  readonly color: StaticColor;
+  readonly color: StaticColor
 }
 
 /** The unselected interaction row carries the state's own opacity row. */
 export interface ToolbarInteractionStateLayerTokenContract
   extends ToolbarStateLayerTokenContract {
-  readonly opacity: number;
+  readonly opacity: number
 }
 
 /** One interaction row (`hovered` / `focused` / `pressed`) — unselected. */
 export interface ToolbarInteractionTokenContract {
-  readonly stateLayer: ToolbarInteractionStateLayerTokenContract;
+  readonly stateLayer: ToolbarInteractionStateLayerTokenContract
   /** Static: the Icon Canvas paint. */
-  readonly icon: { readonly color: StaticColor };
+  readonly icon: { readonly color: StaticColor }
   /** Static: the hover/focus layers `blend` into the fill. */
-  readonly labelText: { readonly color: StaticColor };
+  readonly labelText: { readonly color: StaticColor }
 }
 
-/** One interaction row under `selected` (the opacity lives on the shared
- * unselected row, so it is absent here). */
+/**
+ * One interaction row under `selected` (the opacity lives on the shared
+ * unselected row, so it is absent here).
+ */
 export interface ToolbarSelectedInteractionTokenContract {
-  readonly stateLayer: ToolbarStateLayerTokenContract;
-  readonly icon: { readonly color: StaticColor };
-  readonly labelText: { readonly color: StaticColor };
+  readonly stateLayer: ToolbarStateLayerTokenContract
+  readonly icon: { readonly color: StaticColor }
+  readonly labelText: { readonly color: StaticColor }
 }
 
 /** The selected group of one color configuration. */
 export interface ToolbarSelectedTokenContract {
-  readonly button: { readonly container: { readonly color: StaticColor } };
-  readonly icon: { readonly color: StaticColor };
-  readonly labelText: { readonly color: StaticColor };
-  readonly hovered: ToolbarSelectedInteractionTokenContract;
-  readonly focused: ToolbarSelectedInteractionTokenContract;
-  readonly pressed: ToolbarSelectedInteractionTokenContract;
+  readonly button: { readonly container: { readonly color: StaticColor } }
+  readonly icon: { readonly color: StaticColor }
+  readonly labelText: { readonly color: StaticColor }
+  readonly hovered: ToolbarSelectedInteractionTokenContract
+  readonly focused: ToolbarSelectedInteractionTokenContract
+  readonly pressed: ToolbarSelectedInteractionTokenContract
 }
 
 /** One color configuration (`md.comp.toolbar.<standard|vibrant>`, 33 rows). */
 export interface ToolbarColorSetTokenContract {
   readonly container: {
     /** Animated: the bar View's `backgroundColor`. */
-    readonly color: AnimatedColor;
+    readonly color: AnimatedColor
     /** `corner.full` is container-relative. */
-    readonly shape: CornerToken | "full";
-  };
+    readonly shape: CornerToken | 'full'
+  }
   /** The unselected item fill. Static: it is the hover/focus blend input. */
-  readonly button: { readonly container: { readonly color: StaticColor } };
-  readonly icon: { readonly color: StaticColor };
-  readonly labelText: { readonly color: StaticColor };
-  readonly hovered: ToolbarInteractionTokenContract;
-  readonly focused: ToolbarInteractionTokenContract;
-  readonly pressed: ToolbarInteractionTokenContract;
-  readonly selected: ToolbarSelectedTokenContract;
+  readonly button: { readonly container: { readonly color: StaticColor } }
+  readonly icon: { readonly color: StaticColor }
+  readonly labelText: { readonly color: StaticColor }
+  readonly hovered: ToolbarInteractionTokenContract
+  readonly focused: ToolbarInteractionTokenContract
+  readonly pressed: ToolbarInteractionTokenContract
+  readonly selected: ToolbarSelectedTokenContract
   readonly disabled: {
-    readonly icon: { readonly color: StaticColor; readonly opacity: number };
-    readonly labelText: { readonly color: StaticColor; readonly opacity: number };
-  };
+    readonly icon: { readonly color: StaticColor, readonly opacity: number }
+    readonly labelText: { readonly color: StaticColor, readonly opacity: number }
+  }
 }
 
 /** `md.comp.toolbar.docked` — 7 rows. */
 export interface ToolbarDockedTokenContract {
   readonly container: {
-    readonly height: number;
-    readonly leadingSpace: number;
-    readonly trailingSpace: number;
-    readonly maxSpacing: number;
-    readonly minSpacing: number;
-    readonly shape: CornerToken | "full";
-  };
+    readonly height: number
+    readonly leadingSpace: number
+    readonly trailingSpace: number
+    readonly maxSpacing: number
+    readonly minSpacing: number
+    readonly shape: CornerToken | 'full'
+  }
 }
 
 /** `md.comp.toolbar.floating` — 18 rows. */
 export interface ToolbarFloatingTokenContract {
   /** `floating.horizontal.container.*` — md.comp.toolbar.floating.horizontal.container.*. */
   readonly horizontal: {
-    readonly container: { readonly height: number; readonly externalSpace: number };
-  };
+    readonly container: { readonly height: number, readonly externalSpace: number }
+  }
   /** `floating.vertical.container.*` — md.comp.toolbar.floating.vertical.container.*. */
   readonly vertical: {
-    readonly container: { readonly width: number; readonly externalSpace: number };
-  };
+    readonly container: { readonly width: number, readonly externalSpace: number }
+  }
   readonly container: {
-    readonly leadingSpace: number;
-    readonly trailingSpace: number;
-    readonly betweenSpace: number;
-    readonly shape: CornerToken | "full";
-    readonly elevation: ElevationRow;
-  };
+    readonly leadingSpace: number
+    readonly trailingSpace: number
+    readonly betweenSpace: number
+    readonly shape: CornerToken | 'full'
+    readonly elevation: ElevationRow
+  }
   /** `md.comp.toolbar.floating.fab` — 15 rows. */
   readonly fab: {
-    readonly betweenSpace: number;
+    readonly betweenSpace: number
     readonly standard: {
-      readonly container: { readonly color: StaticColor };
-      readonly icon: { readonly color: StaticColor };
-    };
+      readonly container: { readonly color: StaticColor }
+      readonly icon: { readonly color: StaticColor }
+    }
     readonly vibrant: {
-      readonly container: { readonly color: StaticColor };
-      readonly icon: { readonly color: StaticColor };
-    };
+      readonly container: { readonly color: StaticColor }
+      readonly icon: { readonly color: StaticColor }
+    }
     readonly container: {
-      readonly height: number;
-      readonly width: number;
-      readonly shape: CornerToken | "full";
-      readonly elevation: ElevationRow;
-    };
-    readonly icon: { readonly size: number };
+      readonly height: number
+      readonly width: number
+      readonly shape: CornerToken | 'full'
+      readonly elevation: ElevationRow
+    }
+    readonly icon: { readonly size: number }
     readonly medium: {
       readonly container: {
-        readonly height: number;
-        readonly width: number;
-        readonly shape: CornerToken | "full";
-        readonly elevation: ElevationRow;
-      };
-      readonly icon: { readonly size: number };
-    };
-  };
+        readonly height: number
+        readonly width: number
+        readonly shape: CornerToken | 'full'
+        readonly elevation: ElevationRow
+      }
+      readonly icon: { readonly size: number }
+    }
+  }
 }
 
 /** (HOUSE EXTENSION) the expanded labels' typography row. */
 export interface ToolbarItemTokenContract {
-  readonly labelText: ToolbarLabelTextTokenContract;
+  readonly labelText: ToolbarLabelTextTokenContract
 }
 
 /** `md.comp.toolbar.*` — the toolbar family's PUBLIC value contract. */
 export interface ToolbarTokenContract {
-  readonly standard: ToolbarColorSetTokenContract;
-  readonly vibrant: ToolbarColorSetTokenContract;
-  readonly docked: ToolbarDockedTokenContract;
-  readonly floating: ToolbarFloatingTokenContract;
-  readonly item: ToolbarItemTokenContract;
+  readonly standard: ToolbarColorSetTokenContract
+  readonly vibrant: ToolbarColorSetTokenContract
+  readonly docked: ToolbarDockedTokenContract
+  readonly floating: ToolbarFloatingTokenContract
+  readonly item: ToolbarItemTokenContract
 }
 
 /** The hub's state-row name for a sys interaction row (`hovered` → `hover`). */
-const STATE_KEY = { hovered: "hover", focused: "focus", pressed: "pressed" } as const;
+const STATE_KEY = { hovered: 'hover', focused: 'focus', pressed: 'pressed' } as const
 
 /** The house label row is label-medium (the pre-rebuild continuity default). */
-const LABEL_ROLE: TypeRole = "labelMedium";
+const LABEL_ROLE: TypeRole = 'labelMedium'
 
-const ITEM_LABEL_COLUMNS = (comp: ComponentTokenNode) =>
-  (comp as unknown as { item: { labelText: TypeColumnNodes } }).item.labelText;
+function ITEM_LABEL_COLUMNS(comp: ComponentTokenNode) {
+  return (comp as unknown as { item: { labelText: TypeColumnNodes } }).item.labelText
+}
 
 /** One color configuration's 33 rows (`md.comp.toolbar.<standard|vibrant>`). */
 function colorSet(set: {
-  container: RoleName;
-  buttonContainer: RoleName;
-  selectedButtonContainer: RoleName;
-  content: RoleName;
-  selectedContent: RoleName;
-  stateLayer: RoleName;
-  selectedStateLayer: RoleName;
+  container: RoleName
+  buttonContainer: RoleName
+  selectedButtonContainer: RoleName
+  content: RoleName
+  selectedContent: RoleName
+  stateLayer: RoleName
+  selectedStateLayer: RoleName
 }): ComponentDefaults<ToolbarColorSetTokenContract> {
   /** The unselected interaction row of one state: its own color + opacity. */
   const interaction = (state: keyof typeof STATE_KEY): ComponentDefaults<ToolbarInteractionTokenContract> => ({
@@ -321,79 +331,113 @@ function colorSet(set: {
       color: colorRef(set.stateLayer),
       opacity: (md: BaseTheme) => md.sys.state[STATE_KEY[state]].stateLayerOpacity,
     },
-    icon: { color: colorRef(set.content) },
-    labelText: { color: colorRef(set.content) },
-  });
+    icon: {
+      color: colorRef(set.content),
+    },
+    labelText: {
+      color: colorRef(set.content),
+    },
+  })
   /** The selected interaction row of one state (the opacity is shared). */
   const selectedInteraction = (
-    state: keyof typeof STATE_KEY,
+    _state: keyof typeof STATE_KEY,
   ): ComponentDefaults<ToolbarSelectedInteractionTokenContract> => ({
-    stateLayer: { color: colorRef(set.selectedStateLayer) },
-    icon: { color: colorRef(set.selectedContent) },
-    labelText: { color: colorRef(set.selectedContent) },
-  });
+    stateLayer: {
+      color: colorRef(set.selectedStateLayer),
+    },
+    icon: {
+      color: colorRef(set.selectedContent),
+    },
+    labelText: {
+      color: colorRef(set.selectedContent),
+    },
+  })
   return {
     container: {
       // Animated: the bar View's backgroundColor.
       color: colorRef(set.container),
       // md.sys.shape.corner.full — container-relative.
-      shape: "full",
+      shape: 'full',
     },
     // md.comp.toolbar.<set>.button.container.color — the unselected item fill.
-    button: { container: { color: colorRef(set.buttonContainer) } },
+    button: {
+      container: {
+        color: colorRef(set.buttonContainer),
+      },
+    },
     // md.comp.toolbar.<set>.icon.color / label-text.color.
-    icon: { color: colorRef(set.content) },
-    labelText: { color: colorRef(set.content) },
+    icon: {
+      color: colorRef(set.content),
+    },
+    labelText: {
+      color: colorRef(set.content),
+    },
     // md.comp.toolbar.<set>.<state>.state-layer / icon / label-text.
-    hovered: interaction("hovered"),
-    focused: interaction("focused"),
-    pressed: interaction("pressed"),
+    hovered: interaction('hovered'),
+    focused: interaction('focused'),
+    pressed: interaction('pressed'),
     selected: {
       // md.comp.toolbar.<set>.selected.button.container.color.
-      button: { container: { color: colorRef(set.selectedButtonContainer) } },
+      button: {
+        container: {
+          color: colorRef(set.selectedButtonContainer),
+        },
+      },
       // md.comp.toolbar.<set>.selected.{icon,label-text}.color.
-      icon: { color: colorRef(set.selectedContent) },
-      labelText: { color: colorRef(set.selectedContent) },
-      hovered: selectedInteraction("hovered"),
-      focused: selectedInteraction("focused"),
-      pressed: selectedInteraction("pressed"),
+      icon: {
+        color: colorRef(set.selectedContent),
+      },
+      labelText: {
+        color: colorRef(set.selectedContent),
+      },
+      hovered: selectedInteraction('hovered'),
+      focused: selectedInteraction('focused'),
+      pressed: selectedInteraction('pressed'),
     },
     disabled: {
       // md.comp.toolbar.<set>.disabled.icon/label-text.{color,opacity} —
       // on-surface @0.38, composed by the resolver with `withAlpha`.
-      icon: { color: colorRef("onSurface"), opacity: TOOLBAR_DISABLED_OPACITY },
-      labelText: { color: colorRef("onSurface"), opacity: TOOLBAR_DISABLED_OPACITY },
+      icon: {
+        color: colorRef('onSurface'),
+        opacity: TOOLBAR_DISABLED_OPACITY,
+      },
+      labelText: {
+        color: colorRef('onSurface'),
+        opacity: TOOLBAR_DISABLED_OPACITY,
+      },
     },
-  };
+  }
 }
 
-/** `md.comp.toolbar.*` — the toolbar family's token definitions, CHECKED
- * against the contract above. */
+/**
+ * `md.comp.toolbar.*` — the toolbar family's token definitions, CHECKED
+ * against the contract above.
+ */
 export const TOOLBAR_TOKENS: ComponentDefaults<ToolbarTokenContract> = {
   // md.comp.toolbar.standard: container/button.container surface-container;
   // selected.button.container secondary-container; icon/label-text
   // on-surface-variant; selected content on-secondary-container; the state
   // layers ride the content roles; disabled on-surface @0.38.
   standard: colorSet({
-    container: "surfaceContainer",
-    buttonContainer: "surfaceContainer",
-    selectedButtonContainer: "secondaryContainer",
-    content: "onSurfaceVariant",
-    selectedContent: "onSecondaryContainer",
-    stateLayer: "onSurfaceVariant",
-    selectedStateLayer: "onSecondaryContainer",
+    container: 'surfaceContainer',
+    buttonContainer: 'surfaceContainer',
+    selectedButtonContainer: 'secondaryContainer',
+    content: 'onSurfaceVariant',
+    selectedContent: 'onSecondaryContainer',
+    stateLayer: 'onSurfaceVariant',
+    selectedStateLayer: 'onSecondaryContainer',
   }),
   // md.comp.toolbar.vibrant: container/button.container primary-container;
   // selected.button.container surface-container; content on-primary-container;
   // selected content on-surface; the state layers ride the content roles.
   vibrant: colorSet({
-    container: "primaryContainer",
-    buttonContainer: "primaryContainer",
-    selectedButtonContainer: "surfaceContainer",
-    content: "onPrimaryContainer",
-    selectedContent: "onSurface",
-    stateLayer: "onPrimaryContainer",
-    selectedStateLayer: "onSurface",
+    container: 'primaryContainer',
+    buttonContainer: 'primaryContainer',
+    selectedButtonContainer: 'surfaceContainer',
+    content: 'onPrimaryContainer',
+    selectedContent: 'onSurface',
+    stateLayer: 'onPrimaryContainer',
+    selectedStateLayer: 'onSurface',
   }),
   // md.comp.toolbar.docked (7 rows).
   docked: {
@@ -403,7 +447,7 @@ export const TOOLBAR_TOKENS: ComponentDefaults<ToolbarTokenContract> = {
       trailingSpace: 16,
       maxSpacing: 32,
       minSpacing: 4,
-      shape: "none",
+      shape: 'none',
     },
   },
   // md.comp.toolbar.floating (18 rows).
@@ -425,35 +469,43 @@ export const TOOLBAR_TOKENS: ComponentDefaults<ToolbarTokenContract> = {
       leadingSpace: 8,
       trailingSpace: 8,
       betweenSpace: 4,
-      shape: "full",
+      shape: 'full',
       // md.sys.elevation.level3 — androidx rests at level0 with a
       // "TODO read from token" comment; the hub row wins.
-      elevation: (md) => md.sys.elevation.level3,
+      elevation: md => md.sys.elevation.level3,
     },
     // md.comp.toolbar.floating.fab (15 rows).
     fab: {
       betweenSpace: 8,
       standard: {
-        container: { color: colorRef("secondaryContainer") },
-        icon: { color: colorRef("onSecondaryContainer") },
+        container: {
+          color: colorRef('secondaryContainer'),
+        },
+        icon: {
+          color: colorRef('onSecondaryContainer'),
+        },
       },
       vibrant: {
-        container: { color: colorRef("tertiaryContainer") },
-        icon: { color: colorRef("onTertiaryContainer") },
+        container: {
+          color: colorRef('tertiaryContainer'),
+        },
+        icon: {
+          color: colorRef('onTertiaryContainer'),
+        },
       },
       container: {
         height: 56,
         width: 56,
-        shape: "large",
-        elevation: (md) => md.sys.elevation.level1,
+        shape: 'large',
+        elevation: md => md.sys.elevation.level1,
       },
       icon: { size: 24 },
       medium: {
         container: {
           height: 80,
           width: 80,
-          shape: "largeIncreased",
-          elevation: (md) => md.sys.elevation.level2,
+          shape: 'largeIncreased',
+          elevation: md => md.sys.elevation.level2,
         },
         icon: { size: 28 },
       },
@@ -463,92 +515,104 @@ export const TOOLBAR_TOKENS: ComponentDefaults<ToolbarTokenContract> = {
   item: {
     labelText: typescaleColumns(LABEL_ROLE, ITEM_LABEL_COLUMNS),
   },
-};
+}
 
-/** The interaction a toolbar item resolves its CONTENT rows for. The hub
+/**
+ * The interaction a toolbar item resolves its CONTENT rows for. The hub
  * names the rows `hovered`/`focused`/`pressed`; `rest` reads the selection's
  * resting rows. The renderers track hover/focus/press and pass the live one,
  * so an override of e.g. `standard.hovered.labelText.color` reaches the exact
- * Icon/Text that state paints (list/chip precedent). */
-export type ToolbarItemInteraction = "rest" | "hovered" | "focused" | "pressed";
+ * Icon/Text that state paints (list/chip precedent).
+ */
+export type ToolbarItemInteraction = 'rest' | 'hovered' | 'focused' | 'pressed'
 
-/** The resolved colors of one toolbar item row — what a renderer paints and
- * what the headless fixtures probe. */
+/**
+ * The resolved colors of one toolbar item row — what a renderer paints and
+ * what the headless fixtures probe.
+ */
 export interface ToolbarResolvedItemColors {
   /** The item's fill for its selection state (no disabled override). */
-  readonly container: string;
-  /** The icon paint for the live interaction (disabled: the composed
-   * on-surface @0.38). */
-  readonly content: string;
-  /** The label-text color for the live interaction (disabled: the composed
-   * on-surface @0.38). */
-  readonly label: string;
+  readonly container: string
+  /**
+   * The icon paint for the live interaction (disabled: the composed
+   * on-surface @0.38).
+   */
+  readonly content: string
+  /**
+   * The label-text color for the live interaction (disabled: the composed
+   * on-surface @0.38).
+   */
+  readonly label: string
   /** The pressed state-layer color (the ripple ink). */
-  readonly stateLayer: string;
-  readonly hoverBackground: string;
-  readonly focusBackground: string;
+  readonly stateLayer: string
+  readonly hoverBackground: string
+  readonly focusBackground: string
   /** The pressed layer at its own opacity (the Android ripple color). */
-  readonly ripple: string;
+  readonly ripple: string
 }
 
 /** The node subtree of one color configuration. */
-export type ToolbarColorSetTree = ComponentTokenTree<ToolbarColorSetTokenContract>;
+export type ToolbarColorSetTree = ComponentTokenTree<ToolbarColorSetTokenContract>
 
-/** Resolves one color configuration for a selection/disabled state. Exported
+/**
+ * Resolves one color configuration for a selection/disabled state. Exported
  * because the headless tests can only read TEXT spans, so the fixtures bind
  * probe Texts to this same resolver; the renderers consume it too. Pure token
- * reads: call it inside JSX/computed when it must be reactive. */
+ * reads: call it inside JSX/computed when it must be reactive.
+ */
 export function resolveToolbarItemColors(
   set: ToolbarColorSetTree,
   state: {
-    selected?: boolean;
-    disabled?: boolean;
+    selected?: boolean
+    disabled?: boolean
     /** The live interaction whose content rows paint (default `rest`). */
-    interaction?: ToolbarItemInteraction;
+    interaction?: ToolbarItemInteraction
   } = {},
 ): ToolbarResolvedItemColors {
-  const selected = state.selected ?? false;
-  const interaction = state.interaction ?? "rest";
+  const selected = state.selected ?? false
+  const interaction = state.interaction ?? 'rest'
   // The hub prints the interaction rows PER SELECTION STATE, while each
   // state's OPACITY row is shared (not `selected.`-prefixed), so the color
   // comes from the selection's own row and the alpha from the shared row.
   const layerColor = (row: keyof typeof STATE_KEY) =>
-    selected ? set.selected[row].stateLayer.color() : set[row].stateLayer.color();
-  const layerOpacity = (row: keyof typeof STATE_KEY) => set[row].stateLayer.opacity();
+    selected
+      ? set.selected[row].stateLayer.color()
+      : set[row].stateLayer.color()
+  const layerOpacity = (row: keyof typeof STATE_KEY) => set[row].stateLayer.opacity()
   const container = selected
     ? set.selected.button.container.color()
-    : set.button.container.color();
+    : set.button.container.color()
   // The interaction CONTENT rows: the hub prints icon/label-text color per
   // state for BOTH selection groups (their values equal the resting row's
   // today, so only an explicit override proves the row is live).
-  const contentRow =
-    interaction === "rest"
+  const contentRow
+    = interaction === 'rest'
       ? null
       : selected
         ? set.selected[interaction]
-        : set[interaction];
+        : set[interaction]
   const icon = contentRow
     ? contentRow.icon.color()
     : selected
       ? set.selected.icon.color()
-      : set.icon.color();
+      : set.icon.color()
   const label = contentRow
     ? contentRow.labelText.color()
     : selected
       ? set.selected.labelText.color()
-      : set.labelText.color();
+      : set.labelText.color()
   const hoverBackground = stateLayerBackground(
     container,
-    layerColor("hovered"),
-    layerOpacity("hovered"),
-  );
+    layerColor('hovered'),
+    layerOpacity('hovered'),
+  )
   const focusBackground = stateLayerBackground(
     container,
-    layerColor("focused"),
-    layerOpacity("focused"),
-  );
-  const pressedColor = layerColor("pressed");
-  const ripple = withAlpha(pressedColor, layerOpacity("pressed"));
+    layerColor('focused'),
+    layerOpacity('focused'),
+  )
+  const pressedColor = layerColor('pressed')
+  const ripple = withAlpha(pressedColor, layerOpacity('pressed'))
   if (state.disabled) {
     return {
       container,
@@ -560,7 +624,7 @@ export function resolveToolbarItemColors(
       hoverBackground,
       focusBackground,
       ripple,
-    };
+    }
   }
   return {
     container,
@@ -570,5 +634,5 @@ export function resolveToolbarItemColors(
     hoverBackground,
     focusBackground,
     ripple,
-  };
+  }
 }

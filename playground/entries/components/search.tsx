@@ -7,72 +7,118 @@
  * absolute surface resolves against the stage.
  */
 
-import { signal, Text, View } from "nsh";
+import type { Entry } from '../../model'
 
-import { typeStyleFrom, Button, Icon, List, ListItem, SearchBar, SearchView, useMaterialTheme } from "../../../src";
-import type { Entry } from "../../model";
+import { signal, Text, View } from 'nsh'
+import { Button, Icon, List, ListItem, SearchBar, SearchView, typeStyleFrom, useMaterialTheme } from '../../../src'
 
 const PLANETS = [
-  { id: "mercury", name: "Mercury", note: "Closest to the Sun", role: "onSurfaceVariant" },
-  { id: "venus", name: "Venus", note: "Hottest atmosphere", role: "primary" },
-  { id: "earth", name: "Earth", note: "Home of nsh", role: "tertiary" },
-  { id: "mars", name: "Mars", note: "The red planet", role: "error" },
-] as const;
+  {
+    id: 'mercury',
+    name: 'Mercury',
+    note: 'Closest to the Sun',
+    role: 'onSurfaceVariant',
+  },
+  {
+    id: 'venus',
+    name: 'Venus',
+    note: 'Hottest atmosphere',
+    role: 'primary',
+  },
+  {
+    id: 'earth',
+    name: 'Earth',
+    note: 'Home of nsh',
+    role: 'tertiary',
+  },
+  {
+    id: 'mars',
+    name: 'Mars',
+    note: 'The red planet',
+    role: 'error',
+  },
+] as const
 
 function SearchBarDemo() {
-  const md = useMaterialTheme();
-  const query = signal("");
-  const picked = signal("Tap a planet");
+  const md = useMaterialTheme()
+  const query = signal('')
+  const picked = signal('Tap a planet')
   const matches = () => {
-    const q = query().trim().toLowerCase();
-    return PLANETS.filter((p) => p.name.toLowerCase().includes(q));
-  };
+    const q = query().trim().toLowerCase()
+    return PLANETS.filter(p => p.name.toLowerCase().includes(q))
+  }
   return (
     <View class="flex-col gap-4">
       <SearchBar
         value={query()}
-        onChange={(next) => query.set(next)}
+        onChange={next => query.set(next)}
         placeholder="Search planets"
         testID="demo-search-bar"
       />
-      <List style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant()}} class="overflow-hidden border">
-        <Each of={matches()} key={(p) => p.id}>
-          {(p) => (
+      <List
+        style={{
+          borderRadius: md.sys.shape.corner.medium(),
+          borderColor: md.sys.color.outlineVariant(),
+        }}
+        class="overflow-hidden border"
+      >
+        <Each of={matches()} key={p => p.id}>
+          {p => (
             <ListItem
               headline={p().name}
               supporting={p().note}
-              leading={
+              leading={(
                 <View class="h-10 w-10 items-center justify-center">
                   <Icon name="star" size={24} color={md.sys.color[p().role]()} />
                 </View>
-              }
+              )}
               onPress={() => picked.set(p().name)}
               testID={`demo-search-bar-item-${p().id}`}
             />
           )}
         </Each>
       </List>
-      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}} testID="demo-search-bar-status">
+      <Text
+        style={{
+          ...typeStyleFrom(md, 'bodySmall'),
+          color: md.sys.color.onSurfaceVariant(),
+        }}
+        testID="demo-search-bar-status"
+      >
         {`${matches().length} of ${PLANETS.length} planets · ${picked()}`}
       </Text>
     </View>
-  );
+  )
 }
 
-function SearchViewDemo(props: { layout: "fullScreen" | "docked"; testID: string }) {
-  const md = useMaterialTheme();
-  const open = signal(false);
-  const query = signal("");
-  const picked = signal("Tap a result");
+function SearchViewDemo(props: { layout: 'fullScreen' | 'docked', testID: string }) {
+  const md = useMaterialTheme()
+  const open = signal(false)
+  const query = signal('')
+  const picked = signal('Tap a result')
   const matches = () => {
-    const q = query().trim().toLowerCase();
-    return PLANETS.filter((p) => p.name.toLowerCase().includes(q));
-  };
+    const q = query().trim().toLowerCase()
+    return PLANETS.filter(p => p.name.toLowerCase().includes(q))
+  }
   return (
-    <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant()}} class="relative h-96 w-full overflow-hidden border">
+    <View
+      style={{
+        borderRadius: md.sys.shape.corner.medium(),
+        borderColor: md.sys.color.outlineVariant(),
+      }}
+      class="relative h-96 w-full overflow-hidden border"
+    >
       <View class="flex-1 flex-col items-center justify-center gap-3 px-4">
-        <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant()}} testID={`${props.testID}-status`}>
-          {`${open() ? "Search view open" : "Search view closed"} · ${picked()}`}
+        <Text
+          style={{
+            ...typeStyleFrom(md, 'bodyMedium'),
+            color: md.sys.color.onSurfaceVariant(),
+          }}
+          testID={`${props.testID}-status`}
+        >
+          {`${open()
+            ? 'Search view open'
+            : 'Search view closed'} · ${picked()}`}
         </Text>
         <Button
           variant="tonal"
@@ -83,29 +129,35 @@ function SearchViewDemo(props: { layout: "fullScreen" | "docked"; testID: string
       </View>
       <SearchView
         open={open()}
-        onOpenChange={(next) => open.set(next)}
+        onOpenChange={next => open.set(next)}
         layout={props.layout}
         query={query()}
-        onChange={(next) => query.set(next)}
+        onChange={next => query.set(next)}
         placeholder="Search planets"
-        results={
+        results={(
           <View class="flex-col">
             <If when={matches().length === 0}>
-              <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant()}} class="p-4">
+              <Text
+                style={{
+                  ...typeStyleFrom(md, 'bodyMedium'),
+                  color: md.sys.color.onSurfaceVariant(),
+                }}
+                class="p-4"
+              >
                 No planets match “{query()}”
               </Text>
             </If>
             <List>
-              <Each of={matches()} key={(p) => p.id}>
-                {(p) => (
+              <Each of={matches()} key={p => p.id}>
+                {p => (
                   <ListItem
                     headline={p().name}
                     supporting={p().note}
-                    leading={
+                    leading={(
                       <View class="h-10 w-10 items-center justify-center">
                         <Icon name="star" size={24} color={md.sys.color[p().role]()} />
                       </View>
-                    }
+                    )}
                     onPress={() => picked.set(p().name)}
                     testID={`${props.testID}-item-${p().id}`}
                   />
@@ -113,31 +165,46 @@ function SearchViewDemo(props: { layout: "fullScreen" | "docked"; testID: string
               </Each>
             </List>
           </View>
-        }
+        )}
         testID={props.testID}
       />
     </View>
-  );
+  )
 }
 
 function FullScreenSearchViewDemo() {
-  return <SearchViewDemo layout="fullScreen" testID="demo-searchview-full" />;
+  return <SearchViewDemo layout="fullScreen" testID="demo-searchview-full" />
 }
 
 function DockedSearchViewDemo() {
-  return <SearchViewDemo layout="docked" testID="demo-searchview-docked" />;
+  return <SearchViewDemo layout="docked" testID="demo-searchview-docked" />
 }
 
 export const entry: Entry = {
-  id: "search",
-  section: "components",
-  group: "Text inputs",
-  title: "Search",
-  description: "Search lets people enter a keyword or phrase to find relevant information.",
-  spec: "components/search",
+  id: 'search',
+  section: 'components',
+  group: 'Text inputs',
+  title: 'Search',
+  description: 'Search lets people enter a keyword or phrase to find relevant information.',
+  spec: 'components/search',
   examples: [
-    { id: "search-bar", title: "Search bar", source: "catalog", Demo: SearchBarDemo },
-    { id: "full-screen-search-view", title: "Full-screen search view", source: "catalog", Demo: FullScreenSearchViewDemo },
-    { id: "docked-search-view", title: "Docked search view", source: "catalog", Demo: DockedSearchViewDemo },
+    {
+      id: 'search-bar',
+      title: 'Search bar',
+      source: 'catalog',
+      Demo: SearchBarDemo,
+    },
+    {
+      id: 'full-screen-search-view',
+      title: 'Full-screen search view',
+      source: 'catalog',
+      Demo: FullScreenSearchViewDemo,
+    },
+    {
+      id: 'docked-search-view',
+      title: 'Docked search view',
+      source: 'catalog',
+      Demo: DockedSearchViewDemo,
+    },
   ],
-};
+}

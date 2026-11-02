@@ -17,60 +17,60 @@
  *    the data's inventory.
  */
 
-import { describe, expect, test } from "nsh/test";
+import { describe, expect, test } from 'nsh/test'
 
-import { BASELINE_COLOR, ROLE_NAMES } from "../src";
-import rootManifest from "../nsh.json";
-import fixturesManifest from "./fixtures/nsh.json";
-import playgroundManifest from "./nsh.json";
+import rootManifest from '../nsh.json'
+import { BASELINE_COLOR, ROLE_NAMES } from '../src'
+import fixturesManifest from './fixtures/nsh.json'
+import playgroundManifest from './nsh.json'
 
 const MANIFESTS: [label: string, manifest: typeof rootManifest][] = [
-  ["nsh.json (root)", rootManifest],
-  ["playground/nsh.json", playgroundManifest],
-  ["playground/fixtures/nsh.json", fixturesManifest],
-];
+  ['nsh.json (root)', rootManifest],
+  ['playground/nsh.json', playgroundManifest],
+  ['playground/fixtures/nsh.json', fixturesManifest],
+]
 
 /** The manifest's own keys, whatever its type says. */
-const keysOf = (manifest: object): string[] => Object.keys(manifest).sort();
+const keysOf = (manifest: object): string[] => Object.keys(manifest).sort()
 
-describe("manifests", () => {
-  test("carry identity only", () => {
+describe('manifests', () => {
+  test('carry identity only', () => {
     for (const [label, manifest] of MANIFESTS) {
-      expect(`${label}: ${keysOf(manifest).join(",")}`).toBe(
+      expect(`${label}: ${keysOf(manifest).join(',')}`).toBe(
         `${label}: build,id,name,version`,
-      );
+      )
     }
-  });
-});
+  })
+})
 
-describe("baseline color data", () => {
-  test("declares the same roles in both appearances, in one order", () => {
-    const light = Object.keys(BASELINE_COLOR.light);
-    const dark = Object.keys(BASELINE_COLOR.dark);
-    expect(light.join(",")).toBe(dark.join(","));
-    expect(light.length).toBe(35);
-  });
+describe('baseline color data', () => {
+  test('declares the same roles in both appearances, in one order', () => {
+    const light = Object.keys(BASELINE_COLOR.light)
+    const dark = Object.keys(BASELINE_COLOR.dark)
+    expect(light.join(',')).toBe(dark.join(','))
+    expect(light.length).toBe(35)
+  })
 
-  test("every value is a 6- or 8-digit hex color", () => {
+  test('every value is a 6- or 8-digit hex color', () => {
     for (const scheme of [BASELINE_COLOR.light, BASELINE_COLOR.dark]) {
       for (const [role, value] of Object.entries(scheme)) {
-        expect(`${role}: ${/^#(?:[0-9a-f]{6}|[0-9a-f]{8})$/i.test(value)}`).toBe(`${role}: true`);
+        expect(`${role}: ${/^#(?:[0-9a-f]{6}|[0-9a-f]{8})$/i.test(value)}`).toBe(`${role}: true`)
       }
     }
-  });
+  })
 
-  test("ROLE_NAMES is the data's own key list", () => {
-    expect(ROLE_NAMES.join(",")).toBe(Object.keys(BASELINE_COLOR.light).join(","));
-  });
+  test('ROLE_NAMES is the data\'s own key list', () => {
+    expect(ROLE_NAMES.join(',')).toBe(Object.keys(BASELINE_COLOR.light).join(','))
+  })
 
-  test("the two appearances are distinct (a copied scheme would hide dark-mode bugs)", () => {
+  test('the two appearances are distinct (a copied scheme would hide dark-mode bugs)', () => {
     const identical = Object.keys(BASELINE_COLOR.light).filter(
-      (role) => BASELINE_COLOR.light[role as keyof typeof BASELINE_COLOR.light] ===
-        BASELINE_COLOR.dark[role as keyof typeof BASELINE_COLOR.dark],
-    );
+      role => BASELINE_COLOR.light[role as keyof typeof BASELINE_COLOR.light]
+        === BASELINE_COLOR.dark[role as keyof typeof BASELINE_COLOR.dark],
+    )
     // `scrim` and `shadow` are the two roles the spec paints the same black
     // in both schemes; any OTHER match means one appearance was copied from
     // the other.
-    expect(identical.join(",")).toBe("scrim,shadow");
-  });
-});
+    expect(identical.join(',')).toBe('scrim,shadow')
+  })
+})

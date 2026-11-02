@@ -4,25 +4,24 @@
  * entry modules.
  */
 
-import { expect, open, test } from "nsh/test";
+import { open, test } from 'nsh/test'
 
-test("communication interactions (1/3)", async () => {
-  const app = await open("./App.tsx");
-
+test('communication interactions (1/3)', async () => {
+  const app = await open('./App.tsx')
 
   // Badges: clear and restore the count.
-  await app.press("id:entry-badges");
-  await app.waitFor("id:detail-page");
-  await app.press("id:demo-badge-toggle");
-  await app.waitFor("text:No unread items");
-  await app.press("id:back");
-  await app.waitFor("id:index-page");
+  await app.press('id:entry-badges')
+  await app.waitFor('id:detail-page')
+  await app.press('id:demo-badge-toggle')
+  await app.waitFor('text:No unread items')
+  await app.press('id:back')
+  await app.waitFor('id:index-page')
 
   // Loading indicator: hide and restore the morphing indicator.
-  await app.press("id:entry-loading-indicator");
-  await app.waitFor("id:detail-page");
-  await app.press("id:demo-loading-toggle");
-  await app.waitFor("text:Indicator hidden");
-  await app.press("id:back");
-  await app.waitFor("id:index-page");
-});
+  await app.press('id:entry-loading-indicator')
+  await app.waitFor('id:detail-page')
+  await app.press('id:demo-loading-toggle')
+  await app.waitFor('text:Indicator hidden')
+  await app.press('id:back')
+  await app.waitFor('id:index-page')
+})

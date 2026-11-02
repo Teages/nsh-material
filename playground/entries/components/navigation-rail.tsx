@@ -10,99 +10,135 @@
  * horizontal" ruling).
  */
 
-import { signal, Text, View } from "nsh";
+import type { NavigationRailItem, NavigationRailOrientation } from '../../../src'
 
+import type { Entry } from '../../model'
+import { signal, Text, View } from 'nsh'
 import {
-  typeStyleFrom,
   Icon,
   IconButton,
   NavigationRail,
-  type NavigationRailItem,
-  type NavigationRailOrientation,
+
+  typeStyleFrom,
   useMaterialTheme,
-} from "../../../src";
-import type { Entry } from "../../model";
+} from '../../../src'
 
 const RAIL_ITEMS: NavigationRailItem[] = [
-  { id: "home", label: "Home", icon: "home" },
-  { id: "search", label: "Search", icon: "search" },
-  { id: "favorites", label: "Favorites", icon: "favorite" },
-  { id: "profile", label: "Profile", icon: "person" },
-];
+  { id: 'home', label: 'Home', icon: 'home' },
+  { id: 'search', label: 'Search', icon: 'search' },
+  { id: 'favorites', label: 'Favorites', icon: 'favorite' },
+  { id: 'profile', label: 'Profile', icon: 'person' },
+]
 
 function labelOf(id: string) {
-  return RAIL_ITEMS.find((item) => item.id === id)?.label ?? "Home";
+  return RAIL_ITEMS.find(item => item.id === id)?.label ?? 'Home'
 }
 
 function railDemo(props: {
-  testID: string;
-  variant?: "collapsed" | "expanded";
-  modal?: boolean;
-  alignment?: "top" | "center" | "bottom";
-  orientation?: NavigationRailOrientation;
-  width?: "narrow" | "wide";
-  header?: boolean;
+  testID: string
+  variant?: 'collapsed' | 'expanded'
+  modal?: boolean
+  alignment?: 'top' | 'center' | 'bottom'
+  orientation?: NavigationRailOrientation
+  width?: 'narrow' | 'wide'
+  header?: boolean
 }) {
   return function RailDemo() {
-    const md = useMaterialTheme();
-    const value = signal("home");
+    const md = useMaterialTheme()
+    const value = signal('home')
     return (
       <View class="w-full flex-col gap-3">
-        <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant()}} class="h-96 w-full flex-row overflow-hidden border">
+        <View
+          style={{
+            borderRadius: md.sys.shape.corner.medium(),
+            borderColor: md.sys.color.outlineVariant(),
+          }}
+          class="h-96 w-full flex-row overflow-hidden border"
+        >
           <NavigationRail
             items={RAIL_ITEMS}
             value={value()}
-            onChange={(id) => value.set(id)}
+            onChange={id => value.set(id)}
             variant={props.variant}
             modal={props.modal}
             alignment={props.alignment}
             orientation={props.orientation}
             width={props.width}
             header={
-              props.header ? (
-                <Icon name="menu" size={24} color={md.sys.color.onSurfaceVariant()} />
-              ) : undefined
+              props.header
+                ? (
+                    <Icon name="menu" size={24} color={md.sys.color.onSurfaceVariant()} />
+                  )
+                : undefined
             }
             testID={props.testID}
           />
-          <View style={{backgroundColor: md.sys.color.surfaceContainerLow()}} class="flex-1 items-center justify-center">
-            <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant()}}>{labelOf(value())} panel</Text>
+          <View
+            style={{
+              backgroundColor: md.sys.color.surfaceContainerLow(),
+            }}
+            class="flex-1 items-center justify-center"
+          >
+            <Text style={{
+              ...typeStyleFrom(md, 'bodyMedium'),
+              color: md.sys.color.onSurfaceVariant(),
+            }}
+            >{labelOf(value())} panel
+            </Text>
           </View>
         </View>
-        <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>Selected: {labelOf(value())}</Text>
+        <Text style={{
+          ...typeStyleFrom(md, 'bodySmall'),
+          color: md.sys.color.onSurfaceVariant(),
+        }}
+        >Selected: {labelOf(value())}
+        </Text>
       </View>
-    );
-  };
+    )
+  }
 }
 
-const CollapsedDemo = railDemo({ testID: "demo-rail", header: true });
-const ExpandedDemo = railDemo({ testID: "demo-rail-expanded", variant: "expanded" });
-const ModalDemo = railDemo({ testID: "demo-rail-modal", variant: "expanded", modal: true });
-const ArrangementsTopDemo = railDemo({ testID: "demo-rail-top" });
+const CollapsedDemo = railDemo({ testID: 'demo-rail', header: true })
+const ExpandedDemo = railDemo({ testID: 'demo-rail-expanded', variant: 'expanded' })
+const ModalDemo = railDemo({ testID: 'demo-rail-modal', variant: 'expanded', modal: true })
+const ArrangementsTopDemo = railDemo({ testID: 'demo-rail-top' })
 const ArrangementsCenteredDemo = railDemo({
-  testID: "demo-rail-centered",
-  alignment: "center",
-});
+  testID: 'demo-rail-centered',
+  alignment: 'center',
+})
 const ArrangementsBottomDemo = railDemo({
-  testID: "demo-rail-bottom",
-  alignment: "bottom",
-});
+  testID: 'demo-rail-bottom',
+  alignment: 'bottom',
+})
 const HorizontalDemo = railDemo({
-  testID: "demo-rail-horizontal",
-  variant: "expanded",
-  orientation: "horizontal",
-});
+  testID: 'demo-rail-horizontal',
+  variant: 'expanded',
+  orientation: 'horizontal',
+})
 
-/** Dismissible expanded modal: the menu icon opens the rail over the
- * body; the scrim tap (or Escape) calls onDismiss; item presses do not. */
+/**
+ * Dismissible expanded modal: the menu icon opens the rail over the
+ * body; the scrim tap (or Escape) calls onDismiss; item presses do not.
+ */
 function DismissibleModalDemo() {
-  const md = useMaterialTheme();
-  const value = signal("home");
-  const open = signal(false);
+  const md = useMaterialTheme()
+  const value = signal('home')
+  const open = signal(false)
   return (
     <View class="w-full flex-col gap-3">
-      <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant()}} class="h-96 w-full flex-row overflow-hidden border">
-        <View style={{backgroundColor: md.sys.color.surfaceContainerLow()}} class="flex-1 flex-col gap-3 p-3">
+      <View
+        style={{
+          borderRadius: md.sys.shape.corner.medium(),
+          borderColor: md.sys.color.outlineVariant(),
+        }}
+        class="h-96 w-full flex-row overflow-hidden border"
+      >
+        <View
+          style={{
+            backgroundColor: md.sys.color.surfaceContainerLow(),
+          }}
+          class="flex-1 flex-col gap-3 p-3"
+        >
           <IconButton
             variant="standard"
             icon="menu"
@@ -110,43 +146,66 @@ function DismissibleModalDemo() {
             testID="demo-rail-dismissible-menu"
             onPress={() => open.set(true)}
           />
-          <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant()}}>{labelOf(value())} panel</Text>
+          <Text style={{
+            ...typeStyleFrom(md, 'bodyMedium'),
+            color: md.sys.color.onSurfaceVariant(),
+          }}
+          >{labelOf(value())} panel
+          </Text>
         </View>
         <NavigationRail
           items={RAIL_ITEMS}
           value={value()}
-          onChange={(id) => value.set(id)}
+          onChange={id => value.set(id)}
           dismissible
           open={open()}
           onDismiss={() => open.set(false)}
           testID="demo-rail-dismissible"
         />
       </View>
-      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>Selected: {labelOf(value())}</Text>
+      <Text style={{
+        ...typeStyleFrom(md, 'bodySmall'),
+        color: md.sys.color.onSurfaceVariant(),
+      }}
+      >Selected: {labelOf(value())}
+      </Text>
     </View>
-  );
+  )
 }
 
-/** Responsive: the rail follows the M3 window size classes — compact is
+/**
+ * Responsive: the rail follows the M3 window size classes — compact is
  * hidden behind the menu trigger (which opens the modal overlay), medium
- * shows the collapsed rail, expanded shows the expanded rail. */
+ * shows the collapsed rail, expanded shows the expanded rail.
+ */
 function ResponsiveDemo() {
-  const md = useMaterialTheme();
-  const value = signal("home");
-  const open = signal(false);
+  const md = useMaterialTheme()
+  const value = signal('home')
+  const open = signal(false)
   return (
     <View class="w-full flex-col gap-3">
-      <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant()}} class="h-96 w-full flex-row overflow-hidden border">
+      <View
+        style={{
+          borderRadius: md.sys.shape.corner.medium(),
+          borderColor: md.sys.color.outlineVariant(),
+        }}
+        class="h-96 w-full flex-row overflow-hidden border"
+      >
         <NavigationRail
           items={RAIL_ITEMS}
           value={value()}
-          onChange={(id) => value.set(id)}
+          onChange={id => value.set(id)}
           responsive
           open={open()}
           onDismiss={() => open.set(false)}
           testID="demo-rail-responsive"
         />
-        <View style={{backgroundColor: md.sys.color.surfaceContainerLow()}} class="flex-1 flex-col gap-3 p-3">
+        <View
+          style={{
+            backgroundColor: md.sys.color.surfaceContainerLow(),
+          }}
+          class="flex-1 flex-col gap-3 p-3"
+        >
           <IconButton
             variant="standard"
             icon="menu"
@@ -154,69 +213,94 @@ function ResponsiveDemo() {
             testID="demo-rail-responsive-menu"
             onPress={() => open.set(true)}
           />
-          <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant()}}>{labelOf(value())} panel</Text>
+          <Text style={{
+            ...typeStyleFrom(md, 'bodyMedium'),
+            color: md.sys.color.onSurfaceVariant(),
+          }}
+          >{labelOf(value())} panel
+          </Text>
         </View>
       </View>
-      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>Selected: {labelOf(value())}</Text>
+      <Text style={{
+        ...typeStyleFrom(md, 'bodySmall'),
+        color: md.sys.color.onSurfaceVariant(),
+      }}
+      >Selected: {labelOf(value())}
+      </Text>
     </View>
-  );
+  )
 }
 
 export const entry: Entry = {
-  id: "navigation-rail",
-  section: "components",
-  group: "Navigation",
-  title: "Navigation rail",
-  description: "Navigation rails let people switch between UI views on mid-sized devices.",
-  spec: "components/navigation-rail",
+  id: 'navigation-rail',
+  section: 'components',
+  group: 'Navigation',
+  title: 'Navigation rail',
+  description: 'Navigation rails let people switch between UI views on mid-sized devices.',
+  spec: 'components/navigation-rail',
   examples: [
-    { id: "collapsed", title: "Collapsed", source: "catalog", Demo: CollapsedDemo },
-    { id: "expanded", title: "Expanded", source: "catalog", Demo: ExpandedDemo },
-    { id: "modal", title: "Modal", source: "catalog", Demo: ModalDemo },
     {
-      id: "dismissible-modal",
-      title: "Dismissible modal",
+      id: 'collapsed',
+      title: 'Collapsed',
+      source: 'catalog',
+      Demo: CollapsedDemo,
+    },
+    {
+      id: 'expanded',
+      title: 'Expanded',
+      source: 'catalog',
+      Demo: ExpandedDemo,
+    },
+    {
+      id: 'modal',
+      title: 'Modal',
+      source: 'catalog',
+      Demo: ModalDemo,
+    },
+    {
+      id: 'dismissible-modal',
+      title: 'Dismissible modal',
       description:
-        "The menu icon opens the expanded modal rail over the body; tapping the scrim or pressing Escape dismisses it.",
-      source: "catalog",
+        'The menu icon opens the expanded modal rail over the body; tapping the scrim or pressing Escape dismisses it.',
+      source: 'catalog',
       Demo: DismissibleModalDemo,
     },
     {
-      id: "responsive",
-      title: "Responsive",
+      id: 'responsive',
+      title: 'Responsive',
       description:
-        "The presentation follows the window size class: compact hides the rail behind a menu trigger, medium shows the collapsed rail, expanded shows the expanded rail.",
-      source: "catalog",
+        'The presentation follows the window size class: compact hides the rail behind a menu trigger, medium shows the collapsed rail, expanded shows the expanded rail.',
+      source: 'catalog',
       Demo: ResponsiveDemo,
     },
     {
-      id: "arrangements-top",
-      title: "Arrangements — top",
-      description: "Destinations aligned to the top of the rail.",
-      source: "catalog",
+      id: 'arrangements-top',
+      title: 'Arrangements — top',
+      description: 'Destinations aligned to the top of the rail.',
+      source: 'catalog',
       Demo: ArrangementsTopDemo,
     },
     {
-      id: "arrangements-centered",
-      title: "Arrangements — centered",
-      description: "Destinations centered in the rail, for tablets.",
-      source: "catalog",
+      id: 'arrangements-centered',
+      title: 'Arrangements — centered',
+      description: 'Destinations centered in the rail, for tablets.',
+      source: 'catalog',
       Demo: ArrangementsCenteredDemo,
     },
     {
-      id: "arrangements-bottom",
-      title: "Arrangements — bottom",
-      description: "Destinations aligned to the bottom of the rail; the menu/FAB header stays top-aligned.",
-      source: "catalog",
+      id: 'arrangements-bottom',
+      title: 'Arrangements — bottom',
+      description: 'Destinations aligned to the bottom of the rail; the menu/FAB header stays top-aligned.',
+      source: 'catalog',
       Demo: ArrangementsBottomDemo,
     },
     {
-      id: "horizontal",
-      title: "Horizontal",
+      id: 'horizontal',
+      title: 'Horizontal',
       description:
-        "Horizontal items — icon and label side-by-side — inside the vertical rail; the rail itself stays vertical per the guidelines.",
-      source: "catalog",
+        'Horizontal items — icon and label side-by-side — inside the vertical rail; the rail itself stays vertical per the guidelines.',
+      source: 'catalog',
       Demo: HorizontalDemo,
     },
   ],
-};
+}

@@ -97,37 +97,42 @@
  * everything (the draw closure re-runs when signals it reads change).
  */
 
-import { Canvas, cleanup, createAnimatedValue, View } from "nsh";
-import type { KeyframeValue } from "nsh";
+import type { KeyframeValue } from 'nsh'
+import type { AnimatedColor } from '../../foundation/component-tokens'
 
-import { useCompTokens } from "../../foundation/component-tokens";
-import type { AnimatedColor } from "../../foundation/component-tokens";
+import type { Shape } from '../../foundation/shape'
+import type { LoadingIndicatorTokenContract } from './tokens'
+import { Canvas, cleanup, createAnimatedValue, View } from 'nsh'
+import { useCompTokens } from '../../foundation/component-tokens'
+import { buildShape, morphKeyframes, morphPolygonPoints, VERTEX_COUNT } from '../../foundation/shape'
+import { cornerRadius } from '../../foundation/theme'
+import { clamp01 } from '../progress'
+import { LOADING_INDICATOR_SHAPES } from './shapes'
 import {
   LOADING_INDICATOR_TOKENS,
-} from "./tokens";
-import { clamp01 } from "../progress";
-import type { Shape } from "../../foundation/shape";
-import { VERTEX_COUNT, buildShape, morphKeyframes, morphPolygonPoints } from "../../foundation/shape";
-import { LOADING_INDICATOR_SHAPES } from "./shapes";
-import { cornerRadius } from "../../foundation/theme";
-import loadingIndicatorData from "./tokens.json";
+} from './tokens'
 
-import type { LoadingIndicatorTokenContract } from "./tokens";
+import loadingIndicatorData from './tokens.json'
 
-export * from "./tokens";
-export * from "./shapes";
+export * from './shapes'
+export * from './tokens'
 
-export type LoadingIndicatorProps = {
-  /** Component footprint, square edge in points (default 48 — the hub
+export interface LoadingIndicatorProps {
+  /**
+   * Component footprint, square edge in points (default 48 — the hub
    * default; clamped to the guidelines' 24–240 range). The morphing shape
-   * draws at 38/48 of it, which is where the spec's margin lands. */
-  size?: number;
-  /** Fill color; defaults to the theme-reactive `primary` token
+   * draws at 38/48 of it, which is where the spec's margin lands.
+   */
+  size?: number
+  /**
+   * Fill color; defaults to the theme-reactive `primary` token
    * (md.comp.loading-indicator.active-indicator.color). Consumed as a
    * Canvas paint (`fillStyle`/`strokeStyle` — `CanvasPaint` accepts an
-   * `AnimatedNode`), so an animated color binds unchanged. */
-  color?: AnimatedColor;
-  /** DETERMINATE progress, 0..1 (androidx's determinate overload): the
+   * `AnimatedNode`), so an animated color binds unchanged.
+   */
+  color?: AnimatedColor
+  /**
+   * DETERMINATE progress, 0..1 (androidx's determinate overload): the
    * morph freezes into the progress-driven Circle → SoftBurst geometry
    * (determinateShape) with the −progress·180° counterclockwise rotation
    * and no global spin — no timeline runs, the value is announced through
@@ -136,84 +141,104 @@ export type LoadingIndicatorProps = {
    * default). The guidelines' 'Don't transition a loading indicator into
    * a progress indicator' is a usage rule: don't morph an in-flight
    * loading indicator into progress semantics mid-wait (tokens
-   * …determinate.source). */
-  progress?: number;
-  testID?: string;
-  /** Announced to assistive technologies (default "Loading"); renders
+   * …determinate.source).
+   */
+  progress?: number
+  testID?: string
+  /**
+   * Announced to assistive technologies (default "Loading"); renders
    * with the progressbar role the hub accessibility page requires.
-   * Describe the purpose ("loading news article"), not the component. */
-  accessibilityLabel?: string;
-  /** Hides this canvas from the accessibility tree (nsh View prop,
+   * Describe the purpose ("loading news article"), not the component.
+   */
+  accessibilityLabel?: string
+  /**
+   * Hides this canvas from the accessibility tree (nsh View prop,
    * .nsh/types HostProps). Internal wiring: ContainedLoadingIndicator
    * sets it on the morph it wraps so the container is the ONE announced
    * node (role progressbar + label ride the container; tokens
-   * loading-indicator.json the prior build). */
-  accessibilityElementsHidden?: boolean;
+   * loading-indicator.json the prior build).
+   */
+  accessibilityElementsHidden?: boolean
   /** Extra classes, merged after the indicator's own (later classes win). */
-  class?: string;
-  style?: any;
-};
+  class?: string
+  style?: any
+}
 
-export type ContainedLoadingIndicatorProps = {
-  /** Container footprint, square edge in points (default 48 — the hub
+export interface ContainedLoadingIndicatorProps {
+  /**
+   * Container footprint, square edge in points (default 48 — the hub
    * container width AND height; clamped to the guidelines' 24–240 range).
-   * The morph draws at 38/48 of it inside. */
-  size?: number;
-  /** Morphing shape color; defaults to the theme-reactive
+   * The morph draws at 38/48 of it inside.
+   */
+  size?: number
+  /**
+   * Morphing shape color; defaults to the theme-reactive
    * `onPrimaryContainer` token (the official
    * contained.active-indicator.color — the container-visible color rule).
    * Consumed as the inner indicator's Canvas paint (animated-capable —
-   * see LoadingIndicatorProps.color). */
-  color?: AnimatedColor;
-  /** Container fill; defaults to the theme-reactive `primaryContainer`
-   * token (the official contained.container.color). */
-  containerColor?: string;
-  /** DETERMINATE progress, 0..1 (androidx's determinate contained
+   * see LoadingIndicatorProps.color).
+   */
+  color?: AnimatedColor
+  /**
+   * Container fill; defaults to the theme-reactive `primaryContainer`
+   * token (the official contained.container.color).
+   */
+  containerColor?: string
+  /**
+   * DETERMINATE progress, 0..1 (androidx's determinate contained
    * overload): the inner morph freezes into the progress-driven Circle →
    * SoftBurst geometry with no looping; the container announces the value
    * (accessibilityValue 0..100 — the inner canvas stays hidden). Coerced
-   * into 0..1 (NaN reports 0). Omit for the indeterminate morph loop. */
-  progress?: number;
-  testID?: string;
-  /** Announced to assistive technologies (default "Loading"); the role
-   * and label ride the container (the inner canvas is hidden). */
-  accessibilityLabel?: string;
+   * into 0..1 (NaN reports 0). Omit for the indeterminate morph loop.
+   */
+  progress?: number
+  testID?: string
+  /**
+   * Announced to assistive technologies (default "Loading"); the role
+   * and label ride the container (the inner canvas is hidden).
+   */
+  accessibilityLabel?: string
   /** Extra classes, merged after the container's own (later classes win). */
-  class?: string;
-  style?: any;
-};
-
-/** Typed view over the JSON data (JSON values arrive widened to string;
- * the cast documents the schema, which is ours and reviewed by tests). */
-interface LoadingIndicatorTokenData {
-  container: { width: number; height: number; shape: "full" };
-  activeIndicator: { size: number };
-  motion: {
-    morph: {
-      morphIntervalMillis: number;
-      springRamp: {
-        riseMillis: number;
-        riseBezier: [number, number, number, number];
-        settleMillis: number;
-        settleBezier: [number, number, number, number];
-        overshoot: number;
-      };
-    };
-    rotation: { globalRotationMillis: number; quarterTurnDegrees: number };
-  };
-  behavior: { sizeRange: { min: number; max: number } };
+  class?: string
+  style?: any
 }
 
-const DATA = loadingIndicatorData as unknown as LoadingIndicatorTokenData;
+/**
+ * Typed view over the JSON data (JSON values arrive widened to string;
+ * the cast documents the schema, which is ours and reviewed by tests).
+ */
+interface LoadingIndicatorTokenData {
+  container: { width: number, height: number, shape: 'full' }
+  activeIndicator: { size: number }
+  motion: {
+    morph: {
+      morphIntervalMillis: number
+      springRamp: {
+        riseMillis: number
+        riseBezier: [number, number, number, number]
+        settleMillis: number
+        settleBezier: [number, number, number, number]
+        overshoot: number
+      }
+    }
+    rotation: { globalRotationMillis: number, quarterTurnDegrees: number }
+  }
+  behavior: { sizeRange: { min: number, max: number } }
+}
 
-/** The morph cycle, in draw order (wraps back to SoftBurst): the OFFICIAL
+const DATA = loadingIndicatorData as unknown as LoadingIndicatorTokenData
+
+/**
+ * The morph cycle, in draw order (wraps back to SoftBurst): the OFFICIAL
  * seven-shape sequence — constructions src/foundation/tokens/material-shapes.json,
  * resolution shape.ts buildShape, sequence tokens …shapes.officialSequence
- * (the audit-era 4-shape approximation: tokens …shapes.appliedRetired). */
-const RADII: readonly Shape[] = LOADING_INDICATOR_SHAPES;
-const SHAPE_COUNT = RADII.length; // also the number of morphs per cycle
+ * (the audit-era 4-shape approximation: tokens …shapes.appliedRetired).
+ */
+const RADII: readonly Shape[] = LOADING_INDICATOR_SHAPES
+const SHAPE_COUNT = RADII.length // also the number of morphs per cycle
 
-/** The determinate sequence (androidx DeterminateIndicatorPolygons): the
+/**
+ * The determinate sequence (androidx DeterminateIndicatorPolygons): the
  * Circle — RoundedPolygon.Companion.circle(numVertices = 10), the
  * graphics.shapes circle factory's CIRCULAR silhouette (official KDoc:
  * "approximating the rounding of the shape around the underlying polygon
@@ -225,11 +250,15 @@ const SHAPE_COUNT = RADII.length; // also the number of morphs per cycle
  * (androidx morphSequence, circularSequence = false). The circle is not
  * a foundation-library row (material-shapes.json holds exactly the
  * 7-cycle shapes) — its construction is resolved by buildShape kind
- * "circle" at module load. */
+ * "circle" at module load.
+ */
 const DETERMINATE_RADII: readonly Shape[] = [
-  buildShape({ shape: { kind: "circle" }, transform: { rotateDeg: 360 / 20 } }),
+  buildShape({
+    shape: { kind: 'circle' },
+    transform: { rotateDeg: 360 / 20 },
+  }),
   RADII[0],
-];
+]
 
 /**
  * The determinate morph's shape at `progress` (0..1 — coerced, NaN reports
@@ -243,70 +272,80 @@ const DETERMINATE_RADII: readonly Shape[] = [
  * here, structural presence through the fixture).
  */
 export function determinateShape(progress: number): Shape {
-  const p = clamp01(progress);
-  const circle = DETERMINATE_RADII[0];
-  const burst = DETERMINATE_RADII[1];
-  return circle.map((r, v) => r + ((burst[v] ?? r) - r) * p);
+  const p = clamp01(progress)
+  const circle = DETERMINATE_RADII[0]
+  const burst = DETERMINATE_RADII[1]
+  return circle.map((r, v) => r + ((burst[v] ?? r) - r) * p)
 }
 
-/** The determinate whole-shape rotation at `progress`, in degrees:
+/**
+ * The determinate whole-shape rotation at `progress`, in degrees:
  * −progress × 180 COUNTerclockwise (androidx draw rotate(-progressValue *
  * 180); the indeterminate's quarter-turns + global spin are absent).
- * Clamped like determinateShape. */
+ * Clamped like determinateShape.
+ */
 export function determinateRotationDegrees(progress: number): number {
-  return -clamp01(progress) * 180;
+  return -clamp01(progress) * 180
 }
 
-/** Per-vertex interpolate keyframes over 0 → SHAPE_COUNT: one output range
+/**
+ * Per-vertex interpolate keyframes over 0 → SHAPE_COUNT: one output range
  * per vertex, ending with shape 0 again so the loop closes seamlessly at
- * the wrap. */
-const KEYS = morphKeyframes(RADII);
+ * the wrap.
+ */
+const KEYS = morphKeyframes(RADII)
 
-/** One morph lasts the androidx MorphIntervalMillis (650) → a 4550 ms
- * cycle over the official 7-shape set (7 × 650). */
-const MORPH_PERIOD = DATA.motion.morph.morphIntervalMillis * SHAPE_COUNT;
+/**
+ * One morph lasts the androidx MorphIntervalMillis (650) → a 4550 ms
+ * cycle over the official 7-shape set (7 × 650).
+ */
+const MORPH_PERIOD = DATA.motion.morph.morphIntervalMillis * SHAPE_COUNT
 
 /** The quarter-turn per morph, in radians (androidx QuarterRotation). */
-const QUARTER_TURN = (DATA.motion.rotation.quarterTurnDegrees / 360) * Math.PI * 2;
+const QUARTER_TURN = (DATA.motion.rotation.quarterTurnDegrees / 360) * Math.PI * 2
 
-/** Corner polish, as a fraction of the DRAWN shape's size — a 0.01
+/**
+ * Corner polish, as a fraction of the DRAWN shape's size — a 0.01
  * residual round-join stroke over the real tangent-arc corners (a residual polish;
- * the audit-era 0.075 stand-in is retired in the tokens JSON). */
-const CORNER_FRACTION = 0.01;
+ * the audit-era 0.075 stand-in is retired in the tokens JSON).
+ */
+const CORNER_FRACTION = 0.01
 
-/** The per-morph ramp+plateau keyframes over 0 → SHAPE_COUNT (fitted curves):
+/**
+ * The per-morph ramp+plateau keyframes over 0 → SHAPE_COUNT (fitted curves):
  * rise (Bézier fitted to the spring's 0 → +9.48% peak), settle (peak → 1.0
  * exact — the plateau lands ON the target with no snap), hold. The final
- * plateau frame at offset 1 keeps the wrap on shape 0. */
+ * plateau frame at offset 1 keeps the wrap on shape 0.
+ */
 const MORPH_FRAMES: KeyframeValue[] = (() => {
-  const ramp = DATA.motion.morph.springRamp;
-  const interval = DATA.motion.morph.morphIntervalMillis;
-  const riseEnd = ramp.riseMillis / MORPH_PERIOD;
-  const settleEnd = (ramp.riseMillis + ramp.settleMillis) / MORPH_PERIOD;
-  const frames: KeyframeValue[] = [{ offset: 0, value: 0, easing: ramp.riseBezier }];
+  const ramp = DATA.motion.morph.springRamp
+  const interval = DATA.motion.morph.morphIntervalMillis
+  const riseEnd = ramp.riseMillis / MORPH_PERIOD
+  const settleEnd = (ramp.riseMillis + ramp.settleMillis) / MORPH_PERIOD
+  const frames: KeyframeValue[] = [
+    { offset: 0, value: 0, easing: ramp.riseBezier },
+  ]
   for (let m = 0; m < SHAPE_COUNT; m++) {
-    const start = (m * interval) / MORPH_PERIOD;
-    frames.push({ offset: start + riseEnd, value: m + 1 + ramp.overshoot, easing: ramp.settleBezier });
-    frames.push({ offset: start + settleEnd, value: m + 1 });
+    const start = (m * interval) / MORPH_PERIOD
+    frames.push({ offset: start + riseEnd, value: m + 1 + ramp.overshoot, easing: ramp.settleBezier })
+    frames.push({ offset: start + settleEnd, value: m + 1 })
     if (m < SHAPE_COUNT - 1) {
-      frames.push({ offset: start + interval / MORPH_PERIOD, value: m + 1, easing: ramp.riseBezier });
+      frames.push({ offset: start + interval / MORPH_PERIOD, value: m + 1, easing: ramp.riseBezier })
     }
   }
-  frames.push({ offset: 1, value: SHAPE_COUNT });
-  return frames;
-})();
+  frames.push({ offset: 1, value: SHAPE_COUNT })
+  return frames
+})()
 
-const TWO_PI = Math.PI * 2;
+const TWO_PI = Math.PI * 2
 
 /** The guidelines' size bounds (24–240), rendered as a clamp. */
 function clampFootprint(size: number): number {
   return Math.max(
     DATA.behavior.sizeRange.min,
     Math.min(DATA.behavior.sizeRange.max, size),
-  );
+  )
 }
-
-
 
 /**
  * The INDETERMINATE MD3 Expressive loading indicator: a shape-morphing,
@@ -317,10 +356,12 @@ function clampFootprint(size: number): number {
  * a live flip unmounts these loops via cleanup).
  */
 function MorphingIndicator(props: LoadingIndicatorProps) {
-  /** The indicator's own component tokens (md.comp.loading-indicator.*),
+  /**
+   * The indicator's own component tokens (md.comp.loading-indicator.*),
    * bound to the nearest theme (an UNREGISTERED indicator still renders —
-   * the defaults live in the component definition). */
-  const tokens = useCompTokens<LoadingIndicatorTokenContract>("loadingIndicator", LOADING_INDICATOR_TOKENS);
+   * the defaults live in the component definition).
+   */
+  const tokens = useCompTokens<LoadingIndicatorTokenContract>('loadingIndicator', LOADING_INDICATOR_TOKENS)
   // Timeline 1 — the morph: 0 → SHAPE_COUNT through per-morph ramp+plateau
   // keyframes (rise+settle Béziers fitted to the official d0.6/s200 spring,
   // fitted curves) at the androidx 650 ms cadence. The timeline RESTARTS per
@@ -328,39 +369,42 @@ function MorphingIndicator(props: LoadingIndicatorProps) {
   // frame) because 7 quarter-turns (630°) don't close a 360° multiple: the
   // restart steps the rotation accumulator +630° in the same task, emulating
   // androidx's unbounded morphRotationTargetAngle (tokens …rotation.applied).
-  const morph = createAnimatedValue(0);
+  const morph = createAnimatedValue(0)
   // Timeline 2 — the global spin: 360° per GlobalRotationDurationMillis
   // (4666 ms), linear, restarting (androidx infiniteRepeatable tween).
-  const spin = createAnimatedValue(0);
+  const spin = createAnimatedValue(0)
   // The accumulator: +90° per completed morph, mod-free (androidx's angle
   // grows unboundedly; f64 radians stay precise for years of spinning).
-  const turns = createAnimatedValue(0);
-  let accumulatedTurns = 0;
-  let cycling = true;
+  const turns = createAnimatedValue(0)
+  let accumulatedTurns = 0
+  let cycling = true
   cleanup(() => {
-    cycling = false;
-    void morph.stop();
-    void spin.stop();
-  });
+    cycling = false
+    void morph.stop()
+    void spin.stop()
+  })
   void (async () => {
-    let pending = morph.keyframes(MORPH_FRAMES, { duration: MORPH_PERIOD, iterations: 1 });
+    let pending = morph.keyframes(MORPH_FRAMES, { duration: MORPH_PERIOD, iterations: 1 })
+    // `cycling` is flipped by the cleanup above, not inside the loop body.
+    // eslint-disable-next-line no-unmodified-loop-condition
     while (cycling) {
-      const finished = await pending;
-      if (!cycling || !finished) break;
+      const finished = await pending
+      if (!cycling || !finished)
+        break
       // Restart FIRST, step the accumulator SECOND — both synchronous in
       // this task, so no frame can observe (morph = 7, turns stepped) or
       // (morph = 0, turns not stepped): the effective rotation is continuous
       // across the seam either way.
-      pending = morph.keyframes(MORPH_FRAMES, { duration: MORPH_PERIOD, iterations: 1 });
-      accumulatedTurns += QUARTER_TURN * SHAPE_COUNT;
-      turns.set(accumulatedTurns);
+      pending = morph.keyframes(MORPH_FRAMES, { duration: MORPH_PERIOD, iterations: 1 })
+      accumulatedTurns += QUARTER_TURN * SHAPE_COUNT
+      turns.set(accumulatedTurns)
     }
-  })();
+  })()
   void spin.keyframes([0, 360], {
     duration: DATA.motion.rotation.globalRotationMillis,
-    easing: "linear",
-    iterations: "infinite",
-  });
+    easing: 'linear',
+    iterations: 'infinite',
+  })
 
   // Rotation = a 90° quarter-turn per morph + the cycle accumulator + the
   // global spin (androidx draw: rotate(progress·90 + morphRotationTargetAngle
@@ -370,67 +414,72 @@ function MorphingIndicator(props: LoadingIndicatorProps) {
   const rotation = morph
     .mul(QUARTER_TURN)
     .add(turns)
-    .add(spin.mul(TWO_PI / 360));
+    .add(spin.mul(TWO_PI / 360))
 
   // Reactive: closures so a later `size`/token change resizes the canvas
   // (captured consts would keep the first size forever).
-  const width = () => clampFootprint(props.size ?? tokens.container.width());
-  const height = () => clampFootprint(props.size ?? tokens.container.height());
+  const width = () => clampFootprint(props.size ?? tokens.container.width())
+  const height = () => clampFootprint(props.size ?? tokens.container.height())
   // androidx ActiveIndicatorScale = IndicatorSize / min(ContainerWidth,
   // ContainerHeight) = 38/48 — the guidelines' resize invariant.
   const indicatorScale = () =>
-    tokens.activeIndicator.size() /
-    Math.min(tokens.container.width(), tokens.container.height());
+    tokens.activeIndicator.size()
+    / Math.min(tokens.container.width(), tokens.container.height())
 
   return (
     <Canvas
       role="progressbar"
       testID={props.testID}
-      accessibilityLabel={props.accessibilityLabel ?? "Loading"}
+      accessibilityLabel={props.accessibilityLabel ?? 'Loading'}
       accessibilityElementsHidden={props.accessibilityElementsHidden}
-      class={`shrink-0 ${props.class ?? ""}`}
-      style={{ width: width(), height: height(), ...props.style }}
+      class={`shrink-0 ${props.class ?? ''}`}
+      style={{
+        width: width(),
+        height: height(),
+        ...props.style,
+      }}
       draw={(cx, { width }) => {
-        const center = width / 2;
+        const center = width / 2
         // The spec shape: 38/48 of the footprint (the margin note baked
         // in), re-derived from the measured width so resizes hold the
         // ratio (guidelines ratio invariant).
-        const shapeSize = width * indicatorScale();
+        const shapeSize = width * indicatorScale()
         // The stroke straddles the path by half its width, so keep the
         // shape inside the canvas by the rounding radius.
-        const corner = shapeSize * CORNER_FRACTION;
-        const pathRadius = Math.max(0, shapeSize / 2 - corner);
-        const color = props.color ?? tokens.activeIndicator.color();
-        cx.fillStyle = color;
-        cx.strokeStyle = color;
-        cx.lineWidth = 2 * corner;
-        cx.lineJoin = "round";
-        cx.save();
-        cx.translate(center, center);
-        cx.rotate(rotation);
-        cx.beginPath();
+        const corner = shapeSize * CORNER_FRACTION
+        const pathRadius = Math.max(0, shapeSize / 2 - corner)
+        const color = props.color ?? tokens.activeIndicator.color()
+        cx.fillStyle = color
+        cx.strokeStyle = color
+        cx.lineWidth = 2 * corner
+        cx.lineJoin = 'round'
+        cx.save()
+        cx.translate(center, center)
+        cx.rotate(rotation)
+        cx.beginPath()
         for (let v = 0; v < VERTEX_COUNT; v++) {
           const x = morph
             .interpolate({ inputRange: KEYS.inputRange, outputRange: KEYS.xOutputs[v] })
-            .mul(pathRadius);
+            .mul(pathRadius)
           const y = morph
             .interpolate({ inputRange: KEYS.inputRange, outputRange: KEYS.yOutputs[v] })
-            .mul(pathRadius);
+            .mul(pathRadius)
           if (v === 0) {
-            cx.moveTo(x, y);
-          } else {
-            cx.lineTo(x, y);
+            cx.moveTo(x, y)
+          }
+          else {
+            cx.lineTo(x, y)
           }
         }
-        cx.closePath();
+        cx.closePath()
         // Fill + the 0.01 residual round-join stroke (polish over the
         // sampled corners — the real corner arcs come from buildShape).
-        cx.fill();
-        cx.stroke();
-        cx.restore();
+        cx.fill()
+        cx.stroke()
+        cx.restore()
       }}
     />
-  );
+  )
 }
 
 /**
@@ -445,49 +494,55 @@ function MorphingIndicator(props: LoadingIndicatorProps) {
 function DeterminateMorphingIndicator(
   props: LoadingIndicatorProps & { progress: number },
 ) {
-  /** The indicator's own component tokens (md.comp.loading-indicator.*) —
-   * the static form draws the same rows as the loop. */
-  const tokens = useCompTokens<LoadingIndicatorTokenContract>("loadingIndicator", LOADING_INDICATOR_TOKENS);
+  /**
+   * The indicator's own component tokens (md.comp.loading-indicator.*) —
+   * the static form draws the same rows as the loop.
+   */
+  const tokens = useCompTokens<LoadingIndicatorTokenContract>('loadingIndicator', LOADING_INDICATOR_TOKENS)
   // Reactive: closures so a later `size`/token change resizes the canvas.
-  const width = () => clampFootprint(props.size ?? tokens.container.width());
-  const height = () => clampFootprint(props.size ?? tokens.container.height());
+  const width = () => clampFootprint(props.size ?? tokens.container.width())
+  const height = () => clampFootprint(props.size ?? tokens.container.height())
   const indicatorScale = () =>
-    tokens.activeIndicator.size() /
-    Math.min(tokens.container.width(), tokens.container.height());
+    tokens.activeIndicator.size()
+    / Math.min(tokens.container.width(), tokens.container.height())
   return (
     <Canvas
       role="progressbar"
       testID={props.testID}
-      accessibilityLabel={props.accessibilityLabel ?? "Loading"}
+      accessibilityLabel={props.accessibilityLabel ?? 'Loading'}
       accessibilityValue={{
         min: 0,
         max: 100,
         now: Math.round(clamp01(props.progress) * 100),
       }}
       accessibilityElementsHidden={props.accessibilityElementsHidden}
-      class={`shrink-0 ${props.class ?? ""}`}
-      style={{ width: width(), height: height(), ...props.style }}
+      class={`shrink-0 ${props.class ?? ''}`}
+      style={{
+        width: width(),
+        height: height(),
+        ...props.style,
+      }}
       draw={(cx, { width }) => {
-        const center = width / 2;
+        const center = width / 2
         // The spec shape: 38/48 of the footprint, as in the indeterminate
         // impl (androidx determinate scales by the same ActiveIndicatorScale
         // — its extra calculateScaleFactor term is the bounds centering the
         // radius tables' max-radius-1 normalization already covers, tokens
         // …determinate.scale).
-        const shapeSize = width * indicatorScale();
-        const corner = shapeSize * CORNER_FRACTION;
-        const pathRadius = Math.max(0, shapeSize / 2 - corner);
-        const color = props.color ?? tokens.activeIndicator.color();
-        const p = clamp01(props.progress);
-        cx.fillStyle = color;
-        cx.strokeStyle = color;
-        cx.lineWidth = 2 * corner;
-        cx.lineJoin = "round";
-        cx.save();
-        cx.translate(center, center);
+        const shapeSize = width * indicatorScale()
+        const corner = shapeSize * CORNER_FRACTION
+        const pathRadius = Math.max(0, shapeSize / 2 - corner)
+        const color = props.color ?? tokens.activeIndicator.color()
+        const p = clamp01(props.progress)
+        cx.fillStyle = color
+        cx.strokeStyle = color
+        cx.lineWidth = 2 * corner
+        cx.lineJoin = 'round'
+        cx.save()
+        cx.translate(center, center)
         // androidx draw: rotate(-progressValue * 180) — counterclockwise.
-        cx.rotate((determinateRotationDegrees(p) * Math.PI) / 180);
-        cx.beginPath();
+        cx.rotate((determinateRotationDegrees(p) * Math.PI) / 180)
+        cx.beginPath()
         // The Circle → SoftBurst radius lerp AT progress — androidx's
         // activeMorphIndex/adjustedProgress math collapses to the identity
         // over its ONE determinate morph (no wrap), with progress = 1
@@ -499,23 +554,24 @@ function DeterminateMorphingIndicator(
           DETERMINATE_RADII[1],
           p,
           pathRadius * 2,
-        );
+        )
         for (let v = 0; v < VERTEX_COUNT; v++) {
-          const [x, y] = points[v];
+          const [x, y] = points[v]
           if (v === 0) {
-            cx.moveTo(x, y);
-          } else {
-            cx.lineTo(x, y);
+            cx.moveTo(x, y)
+          }
+          else {
+            cx.lineTo(x, y)
           }
         }
-        cx.closePath();
+        cx.closePath()
         // Fill + the same 0.01 residual polish stroke as the loop.
-        cx.fill();
-        cx.stroke();
-        cx.restore();
+        cx.fill()
+        cx.stroke()
+        cx.restore()
       }}
     />
-  );
+  )
 }
 
 /**
@@ -529,30 +585,32 @@ function DeterminateMorphingIndicator(
 export function LoadingIndicator(props: LoadingIndicatorProps) {
   return (
     <>
-      {props.progress === undefined ? (
-        <MorphingIndicator
-          size={props.size}
-          color={props.color}
-          testID={props.testID}
-          accessibilityLabel={props.accessibilityLabel}
-          accessibilityElementsHidden={props.accessibilityElementsHidden}
-          class={props.class}
-          style={props.style}
-        />
-      ) : (
-        <DeterminateMorphingIndicator
-          progress={props.progress}
-          size={props.size}
-          color={props.color}
-          testID={props.testID}
-          accessibilityLabel={props.accessibilityLabel}
-          accessibilityElementsHidden={props.accessibilityElementsHidden}
-          class={props.class}
-          style={props.style}
-        />
-      )}
+      {props.progress === undefined
+        ? (
+            <MorphingIndicator
+              size={props.size}
+              color={props.color}
+              testID={props.testID}
+              accessibilityLabel={props.accessibilityLabel}
+              accessibilityElementsHidden={props.accessibilityElementsHidden}
+              class={props.class}
+              style={props.style}
+            />
+          )
+        : (
+            <DeterminateMorphingIndicator
+              progress={props.progress}
+              size={props.size}
+              color={props.color}
+              testID={props.testID}
+              accessibilityLabel={props.accessibilityLabel}
+              accessibilityElementsHidden={props.accessibilityElementsHidden}
+              class={props.class}
+              style={props.style}
+            />
+          )}
     </>
-  );
+  )
 }
 /**
  * The contained MD3 loading indicator: the same morph (the indeterminate
@@ -572,24 +630,30 @@ export function LoadingIndicator(props: LoadingIndicatorProps) {
  * node).
  */
 export function ContainedLoadingIndicator(props: ContainedLoadingIndicatorProps) {
-  /** The indicator's own component tokens (md.comp.loading-indicator.*) —
-   * the contained rows are `contained.container` / `contained.activeIndicator`. */
-  const tokens = useCompTokens<LoadingIndicatorTokenContract>("loadingIndicator", LOADING_INDICATOR_TOKENS);
+  /**
+   * The indicator's own component tokens (md.comp.loading-indicator.*) —
+   * the contained rows are `contained.container` / `contained.activeIndicator`.
+   */
+  const tokens = useCompTokens<LoadingIndicatorTokenContract>('loadingIndicator', LOADING_INDICATOR_TOKENS)
   // Reactive: as in LoadingIndicator above.
-  const width = () => clampFootprint(props.size ?? tokens.container.width());
-  const height = () => clampFootprint(props.size ?? tokens.container.height());
-  const footprint = () => Math.min(width(), height());
+  const width = () => clampFootprint(props.size ?? tokens.container.width())
+  const height = () => clampFootprint(props.size ?? tokens.container.height())
+  const footprint = () => Math.min(width(), height())
   return (
     <View
       role="progressbar"
       testID={props.testID}
-      accessibilityLabel={props.accessibilityLabel ?? "Loading"}
+      accessibilityLabel={props.accessibilityLabel ?? 'Loading'}
       accessibilityValue={
         props.progress === undefined
           ? undefined
-          : { min: 0, max: 100, now: Math.round(clamp01(props.progress) * 100) }
+          : {
+              min: 0,
+              max: 100,
+              now: Math.round(clamp01(props.progress) * 100),
+            }
       }
-      class={`shrink-0 items-center justify-center ${props.class ?? ""}`}
+      class={`shrink-0 items-center justify-center ${props.class ?? ''}`}
       style={{
         width: width(),
         height: height(),
@@ -608,5 +672,5 @@ export function ContainedLoadingIndicator(props: ContainedLoadingIndicatorProps)
         accessibilityElementsHidden
       />
     </View>
-  );
+  )
 }

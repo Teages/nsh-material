@@ -35,86 +35,109 @@
  * proves it received a nonzero pull.
  */
 
-import type { AnimatedValue, ScrollEvent, ScrollProps } from "nsh";
-import { Scroll, createAnimatedValue, View } from "nsh";
+import type { AnimatedValue, ScrollEvent, ScrollProps } from 'nsh'
+import type { PullToRefreshTokenContract } from './tokens'
 
-import { useCompTokens } from "../../foundation/component-tokens";
+import { createAnimatedValue, Scroll, View } from 'nsh'
+import { useCompTokens } from '../../foundation/component-tokens'
 import {
   PULL_TO_REFRESH_TOKEN_NAME,
   PULL_TO_REFRESH_TOKENS,
-  type PullToRefreshTokenContract,
-} from "./tokens";
-import refreshData from "./tokens.json";
+
+} from './tokens'
+import refreshData from './tokens.json'
 
 interface PullToRefreshData {
-  threshold: number;
-  indicatorMaxDistance: number;
+  threshold: number
+  indicatorMaxDistance: number
 }
 
-const P = refreshData as unknown as PullToRefreshData;
+const P = refreshData as unknown as PullToRefreshData
 
-export * from "./tokens";
+export * from './tokens'
 
 /** The pull's fraction toward the refresh threshold, 0..1 (clamped). */
 export function pullRefreshProgress(pull: number, threshold: number): number {
-  const t = Number.isFinite(threshold) && threshold > 0 ? threshold : P.threshold;
-  const v = Number.isFinite(pull) ? pull : 0;
-  return Math.min(1, Math.max(0, v / t));
+  const t = Number.isFinite(threshold) && threshold > 0
+    ? threshold
+    : P.threshold
+  const v = Number.isFinite(pull)
+    ? pull
+    : 0
+  return Math.min(1, Math.max(0, v / t))
 }
 
-/** A commonly used indicator scale: `min` at rest → 1 at the threshold.
+/**
+ * A commonly used indicator scale: `min` at rest → 1 at the threshold.
  * A documented convenience, not a token (the M3 pull-to-refresh family has
- * no scale row; the demos choose their own interpolation). */
+ * no scale row; the demos choose their own interpolation).
+ */
 export function pullRefreshScale(pull: number, threshold: number, min = 0.6): number {
-  const lo = Number.isFinite(min) ? Math.min(1, Math.max(0, min)) : 0.6;
-  return lo + (1 - lo) * pullRefreshProgress(pull, threshold);
+  const lo = Number.isFinite(min)
+    ? Math.min(1, Math.max(0, min))
+    : 0.6
+  return lo + (1 - lo) * pullRefreshProgress(pull, threshold)
 }
 
 export interface PullToRefreshProps extends ScrollProps {
   /** Whether a refresh is in flight (controlled). */
-  refreshing: boolean;
+  refreshing: boolean
   /** Starts a refresh; never called while `refreshing` or `disabled`. */
-  onRefresh?: () => void;
+  onRefresh?: () => void
   /** Draws the app's own indicator instead of the platform spinner. */
-  indicator?: (pull: AnimatedValue) => import("nsh").JSX.Element;
-  /** Pull distance that triggers a refresh and the overlay height while
-   * refreshing (default 80dp — androidx PositionalThreshold). */
-  threshold?: number;
+  indicator?: (pull: AnimatedValue) => import('nsh').JSX.Element
+  /**
+   * Pull distance that triggers a refresh and the overlay height while
+   * refreshing (default 80dp — androidx PositionalThreshold).
+   */
+  threshold?: number
   /** Refuses refreshes and scrolling. */
-  disabled?: boolean;
+  disabled?: boolean
 }
 
 /** Pull-to-refresh over the native nsh scroll host. */
 export function PullToRefresh(props: PullToRefreshProps) {
-  const pull = createAnimatedValue(0);
-  /** The wrapper's own token (comp.pullToRefresh.threshold), bound here so
-   * an app override reaches the real refresh threshold. */
+  const pull = createAnimatedValue(0)
+  /**
+   * The wrapper's own token (comp.pullToRefresh.threshold), bound here so
+   * an app override reaches the real refresh threshold.
+   */
   const tokens = useCompTokens<PullToRefreshTokenContract>(
     PULL_TO_REFRESH_TOKEN_NAME,
     PULL_TO_REFRESH_TOKENS,
-  );
+  )
   const threshold = () => {
-    const fallback = tokens.threshold();
-    const t = props.threshold ?? fallback;
-    return Number.isFinite(t) && t > 0 ? t : fallback;
-  };
-  const custom = () => props.indicator !== undefined;
+    const fallback = tokens.threshold()
+    const t = props.threshold ?? fallback
+    return Number.isFinite(t) && t > 0
+      ? t
+      : fallback
+  }
+  const custom = () => props.indicator !== undefined
 
   const handleRefresh = () => {
-    if (props.disabled === true || props.refreshing === true) return;
-    props.onRefresh?.();
-  };
+    if (props.disabled === true || props.refreshing === true)
+      return
+    props.onRefresh?.()
+  }
 
   return (
     <View
       testID={props.testID}
       class={props.class}
-      style={[{ flexDirection: "column", position: "relative", flex: 1 }, props.style]}
+      style={[
+        { flexDirection: 'column', position: 'relative', flex: 1 },
+        props.style,
+      ]}
     >
       <Scroll
-        testID={props.testID !== undefined ? `${props.testID}-scroll` : undefined}
+        testID={props.testID !== undefined
+          ? `${props.testID}-scroll`
+          : undefined}
         horizontal={props.horizontal}
-        scrollable={props.disabled === true ? false : props.scrollable}
+        scrollable={props.disabled === true
+          ? false
+          : props.scrollable}
         bounces={props.bounces}
         scrollbar={props.scrollbar}
         contentInset={props.contentInset}
@@ -130,8 +153,14 @@ export function PullToRefresh(props: PullToRefreshProps) {
         scrollEventThrottle={props.scrollEventThrottle}
         refreshing={props.refreshing}
         onRefresh={handleRefresh}
-        refreshIndicator={custom() ? { height: threshold() } : undefined}
-        pullValue={custom() ? pull : undefined}
+        refreshIndicator={custom()
+          ? {
+              height: threshold(),
+            }
+          : undefined}
+        pullValue={custom()
+          ? pull
+          : undefined}
         scrollValue={props.scrollValue}
         onScroll={(e: ScrollEvent) => props.onScroll?.(e)}
         onScrollEnd={props.onScrollEnd}
@@ -145,23 +174,27 @@ export function PullToRefresh(props: PullToRefreshProps) {
           {props.children}
         </View>
       </Scroll>
-      {custom() ? (
-        <View
-          pointerEvents="none"
-          testID={props.testID !== undefined ? `${props.testID}-indicator` : undefined}
-          style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
-            height: threshold(),
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          {props.indicator?.(pull)}
-        </View>
-      ) : null}
+      {custom()
+        ? (
+            <View
+              pointerEvents="none"
+              testID={props.testID !== undefined
+                ? `${props.testID}-indicator`
+                : undefined}
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                right: 0,
+                height: threshold(),
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              {props.indicator?.(pull)}
+            </View>
+          )
+        : null}
     </View>
-  );
+  )
 }

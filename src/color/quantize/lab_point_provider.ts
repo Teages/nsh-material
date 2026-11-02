@@ -21,9 +21,9 @@
  * limitations under the License.
  */
 
-import * as utils from '../utils/color_utils';
+import type { PointProvider } from './point_provider'
 
-import {PointProvider} from './point_provider';
+import * as utils from '../utils/color_utils'
 
 /**
  * Provides conversions needed for K-Means quantization. Converting input to
@@ -35,14 +35,14 @@ export class LabPointProvider implements PointProvider {
    * coordinates of the color.
    */
   fromInt(argb: number): number[] {
-    return utils.labFromArgb(argb);
+    return utils.labFromArgb(argb)
   }
 
   /**
    * Convert a 3-element array to a color represented in ARGB.
    */
   toInt(point: number[]): number {
-    return utils.argbFromLab(point[0], point[1], point[2]);
+    return utils.argbFromLab(point[0], point[1], point[2])
   }
 
   /**
@@ -54,9 +54,9 @@ export class LabPointProvider implements PointProvider {
    * called at least once for each pixel in an image.
    */
   distance(from: number[], to: number[]): number {
-    const dL = from[0] - to[0];
-    const dA = from[1] - to[1];
-    const dB = from[2] - to[2];
-    return dL * dL + dA * dA + dB * dB;
+    const dL = from[0] - to[0]
+    const dA = from[1] - to[1]
+    const dB = from[2] - to[2]
+    return dL * dL + dA * dA + dB * dB
   }
 }

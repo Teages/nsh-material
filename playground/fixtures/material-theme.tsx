@@ -11,55 +11,70 @@
  * expression — the only place nsh re-evaluates.
  */
 
-import { computed, mount, signal, Text, View } from "nsh";
+import type { ColorScheme } from '../../src'
 
+import { computed, mount, signal, Text, View } from 'nsh'
 import {
-  typeStyleFrom,
-  type ColorScheme,
   Button,
+
   createColorScheme,
   MaterialThemeProvider,
+  typeStyleFrom,
   useMaterialTheme,
-} from "../../src";
+} from '../../src'
 
-const OUTER_SOURCE = "#6750a4";
-const NEXT_SOURCE = "#00ff00";
-const INNER_SOURCE = "#ff0000";
+const OUTER_SOURCE = '#6750a4'
+const NEXT_SOURCE = '#00ff00'
+const INNER_SOURCE = '#ff0000'
 
 /** The inner scope's fixed scheme (independent of the outer one). */
-const INNER: ColorScheme = createColorScheme(INNER_SOURCE);
+const INNER: ColorScheme = createColorScheme(INNER_SOURCE)
 
-/** One themed probe pair: a Text whose color is the scheme's primary and a
- * Button whose label is its onPrimary. */
+/**
+ * One themed probe pair: a Text whose color is the scheme's primary and a
+ * Button whose label is its onPrimary.
+ */
 function Probes(props: { prefix: string }) {
-  const md = useMaterialTheme();
+  const md = useMaterialTheme()
   return (
     <View class="flex-col">
-      <Text testID={`fx-${props.prefix}-text`} style={{ color: md.sys.color.primary() }}>
+      <Text
+        testID={`fx-${props.prefix}-text`}
+        style={{
+          color: md.sys.color.primary(),
+        }}
+      >
         {`${props.prefix} primary`}
       </Text>
       <Button testID={`fx-${props.prefix}-button`} label={`${props.prefix} button`} />
     </View>
-  );
+  )
 }
 
 function Frozen() {
   // The documented boundary: a body read is read ONCE (nsh re-evaluates JSX
   // expressions, not bodies). The test pins that this does NOT follow a
   // scheme change, so the rule stays honest instead of silently misleading.
-  const md = useMaterialTheme();
-  const frozen = md.sys.color.primary();
-  return <Text testID="fx-frozen-text" style={{ color: frozen }}>{`frozen ${frozen}`}</Text>;
+  const md = useMaterialTheme()
+  const frozen = md.sys.color.primary()
+  return <Text testID="fx-frozen-text" style={{ color: frozen }}>{`frozen ${frozen}`}</Text>
 }
 
-/** The tail section, kept in ONE component so the enclosing children list
+/**
+ * The tail section, kept in ONE component so the enclosing children list
  * stays short (a long run of provider children is an nsh children-array
- * edge case — see the test note). */
+ * edge case — see the test note).
+ */
 function Tail() {
-  const md = useMaterialTheme();
+  const md = useMaterialTheme()
   return (
     <View class="flex-col">
-      <Text testID="fx-tail-a" style={{ color: md.sys.color.primary() }}>
+      <Text
+        testID="fx-tail-a"
+        style={{
+          color: md.sys.color.primary(),
+        }}
+      >
         {`tail a ${md.sys.color.primary()}`}
       </Text>
       <MaterialThemeProvider scheme={INNER}>
@@ -67,38 +82,45 @@ function Tail() {
       </MaterialThemeProvider>
       <Text testID="fx-tail-b">tail b</Text>
     </View>
-  );
+  )
 }
 
 function TypeAndShape() {
-  const md = useMaterialTheme();
-  const body = typeStyleFrom(md, "bodyLarge");
+  const md = useMaterialTheme()
+  const body = typeStyleFrom(md, 'bodyLarge')
   return (
     <View class="flex-col">
       <Text testID="fx-type-text" style={body}>{`type ${body.fontSize}`}</Text>
       <Text testID="fx-shape-text">{`shape ${md.sys.shape.corner.large()}`}</Text>
     </View>
-  );
+  )
 }
 
-/** A `{ light, dark }` color assignment and a per-COLUMN `sys.typescale`
+/**
+ * A `{ light, dark }` color assignment and a per-COLUMN `sys.typescale`
  * override in one provider: an appearance switch tracks the pair, and the
- * column reaches the `typeStyleFrom` aggregate instead of replacing the row. */
+ * column reaches the `typeStyleFrom` aggregate instead of replacing the row.
+ */
 function PairAndType() {
-  const md = useMaterialTheme();
+  const md = useMaterialTheme()
   return (
     <View class="flex-col">
-      <Text testID="fx-pair-text" style={{ color: md.sys.color.primary() }}>
+      <Text
+        testID="fx-pair-text"
+        style={{
+          color: md.sys.color.primary(),
+        }}
+      >
         {`pair ${md.sys.color.primary()}`}
       </Text>
-      <Text testID="fx-type-field">{`type field ${typeStyleFrom(md, "bodyLarge").fontWeight}/${typeStyleFrom(md, "bodyLarge").fontSize}`}</Text>
+      <Text testID="fx-type-field">{`type field ${typeStyleFrom(md, 'bodyLarge').fontWeight}/${typeStyleFrom(md, 'bodyLarge').fontSize}`}</Text>
     </View>
-  );
+  )
 }
 
 function App() {
-  const source = signal(OUTER_SOURCE);
-  const outer = computed(() => createColorScheme(source()));
+  const source = signal(OUTER_SOURCE)
+  const outer = computed(() => createColorScheme(source()))
 
   return (
     <View class="flex-col gap-2">
@@ -124,8 +146,12 @@ function App() {
         <MaterialThemeProvider
           overrides={{
             sys: {
-              color: { primary: { light: "#112233", dark: "#445566" } },
-              typescale: { bodyLarge: { weight: 700 } },
+              color: {
+                primary: { light: '#112233', dark: '#445566' },
+              },
+              typescale: {
+                bodyLarge: { weight: 700 },
+              },
             },
           }}
         >
@@ -143,7 +169,7 @@ function App() {
         <TypeAndShape />
       </MaterialThemeProvider>
     </View>
-  );
+  )
 }
 
-mount(App);
+mount(App)

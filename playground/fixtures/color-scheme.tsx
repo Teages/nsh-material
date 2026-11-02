@@ -8,37 +8,44 @@
  * without any test-only branches in the library.
  */
 
-import { computed, mount, signal, Text, View } from "nsh";
+import { computed, mount, signal, Text, View } from 'nsh'
 
 import {
   Button,
   ColorSchemeScope,
   createColorScheme,
   useMaterialTheme,
-} from "../../src";
+} from '../../src'
 
 /** The inner scope's fixed scheme source (independent of the outer one). */
-const INNER_SOURCE = "#ff0000";
-const OUTER_SOURCE = "#6750a4";
-const NEXT_SOURCE = "#00ff00";
+const INNER_SOURCE = '#ff0000'
+const OUTER_SOURCE = '#6750a4'
+const NEXT_SOURCE = '#00ff00'
 
-/** A themed text probe: its color is read in the JSX expression, so the
- * nearest ColorSchemeScope supplies it and a scheme change re-resolves it. */
-function ProbeText(props: { testID: string; children: string }) {
-  const md = useMaterialTheme();
+/**
+ * A themed text probe: its color is read in the JSX expression, so the
+ * nearest ColorSchemeScope supplies it and a scheme change re-resolves it.
+ */
+function ProbeText(props: { testID: string, children: string }) {
+  const md = useMaterialTheme()
   return (
-    <Text testID={props.testID} style={{ color: md.sys.color.primary() }}>
+    <Text
+      testID={props.testID}
+      style={{
+        color: md.sys.color.primary(),
+      }}
+    >
       {props.children}
     </Text>
-  );
+  )
 }
 
 function App() {
-  const source = signal(OUTER_SOURCE);
-  const outer = computed(() => createColorScheme(source()));
-  const inner = computed(() => createColorScheme(INNER_SOURCE));
+  const source = signal(OUTER_SOURCE)
+  const outer = computed(() => createColorScheme(source()))
+  const inner = computed(() => createColorScheme(INNER_SOURCE))
   // `null` restores the baseline tokens for the subtree.
-  const nullScheme = signal(false);
+  const nullScheme = signal(false)
 
   return (
     <View class="flex-col gap-2">
@@ -64,22 +71,27 @@ function App() {
           <Text testID="fx-inner-source">{`Inner ${inner().source}`}</Text>
         </ColorSchemeScope>
 
-        <ColorSchemeScope scheme={nullScheme() ? null : inner()}>
+        <ColorSchemeScope scheme={nullScheme()
+          ? null
+          : inner()}
+        >
           <Button testID="fx-nullable-button" label="nullable" />
         </ColorSchemeScope>
         <Text testID="fx-nullable-state">
-          {nullScheme() ? "nullable: baseline" : "nullable: inner"}
+          {nullScheme()
+            ? 'nullable: baseline'
+            : 'nullable: inner'}
         </Text>
         <Button
           testID="fx-toggle-null"
           label="toggle null"
-          onPress={() => nullScheme.update((v) => !v)}
+          onPress={() => nullScheme.update(v => !v)}
         />
       </ColorSchemeScope>
 
       <Button testID="fx-baseline-after-button" label="baseline after" />
     </View>
-  );
+  )
 }
 
-mount(App);
+mount(App)

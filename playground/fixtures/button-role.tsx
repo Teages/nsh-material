@@ -18,13 +18,17 @@
  * checked state).
  */
 
-import { mount, signal, Text, View } from "nsh";
+import { mount, signal, Text, View } from 'nsh'
 
-import { Button } from "../../src";
+import { Button } from '../../src'
 
 function ButtonRoleFixture() {
-  const selected = signal<boolean | undefined>(undefined);
-  const mode = () => (selected() === undefined ? "plain" : selected() ? "checked" : "unchecked");
+  const selected = signal<boolean | undefined>(undefined)
+  const mode = () => (selected() === undefined
+    ? 'plain'
+    : selected()
+      ? 'checked'
+      : 'unchecked')
   return (
     <View class="flex-col gap-3 p-4">
       <Button label="Mode target" selected={selected()} testID="target" />
@@ -41,7 +45,7 @@ function ButtonRoleFixture() {
       </View>
       <Text testID="mode">{mode()}</Text>
     </View>
-  );
+  )
 }
 
-mount(ButtonRoleFixture);
+mount(ButtonRoleFixture)

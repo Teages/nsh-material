@@ -24,56 +24,70 @@
  * row, so its actions keep the Button's own label-large.
  */
 
-import { Scroll, mount, signal, Text, View } from "nsh";
-
-import {
-  Button,
-  DIALOG_TOKENS,
-  defineMaterialTheme,
-  Dialog,
-  FullScreenDialog,
-  FULL_SCREEN_DIALOG_TOKENS,
-  SideSheet,
-  SIDE_SHEET_TOKENS,
-} from "../../src";
 import type {
   DialogTokenContract,
   FullScreenDialogTokenContract,
   SideSheetTokenContract,
-} from "../../src";
+} from '../../src'
 
-/** The three host families registered, so the app can override their rows.
+import { mount, Scroll, signal, Text, View } from 'nsh'
+import {
+  Button,
+  defineMaterialTheme,
+  Dialog,
+  DIALOG_TOKENS,
+  FULL_SCREEN_DIALOG_TOKENS,
+  FullScreenDialog,
+  SIDE_SHEET_TOKENS,
+  SideSheet,
+} from '../../src'
+
+/**
+ * The three host families registered, so the app can override their rows.
  *
  * NOTE the side-sheet registration key: the family's token NAME is the hub's
  * nested namespace `sheet.side` (`comp.sheet.side.*`), not a camelCase word —
  * registering `sideSheet` would silently create an address no component reads
- * (the exact trap this fixture guards by overriding real rows only). */
+ * (the exact trap this fixture guards by overriding real rows only).
+ */
 const app = defineMaterialTheme<{
-  dialog: DialogTokenContract;
-  fullScreenDialog: FullScreenDialogTokenContract;
-  "sheet.side": SideSheetTokenContract;
+  'dialog': DialogTokenContract
+  'fullScreenDialog': FullScreenDialogTokenContract
+  'sheet.side': SideSheetTokenContract
 }>({
   comp: {
-    dialog: DIALOG_TOKENS,
-    fullScreenDialog: FULL_SCREEN_DIALOG_TOKENS,
-    "sheet.side": SIDE_SHEET_TOKENS,
+    'dialog': DIALOG_TOKENS,
+    'fullScreenDialog': FULL_SCREEN_DIALOG_TOKENS,
+    'sheet.side': SIDE_SHEET_TOKENS,
   },
-});
+})
 
-/** The distinct host-action colors. The second set is what `at-flip` swaps in:
+/**
+ * The distinct host-action colors. The second set is what `at-flip` swaps in:
  * a red-derived palette would collide with the baseline primary, so the values
- * are deliberately unrelated to either scheme. */
+ * are deliberately unrelated to either scheme.
+ */
 const SETS = {
-  a: { rest: "#102030", hover: "#ff0000", focus: "#00ff00", pressed: "#0000ff" },
-  b: { rest: "#304050", hover: "#ff00ff", focus: "#00ffff", pressed: "#ffff00" },
-} as const;
+  a: {
+    rest: '#102030',
+    hover: '#ff0000',
+    focus: '#00ff00',
+    pressed: '#0000ff',
+  },
+  b: {
+    rest: '#304050',
+    hover: '#ff00ff',
+    focus: '#00ffff',
+    pressed: '#ffff00',
+  },
+} as const
 
-const set = signal<"a" | "b">("a");
+const set = signal<'a' | 'b'>('a')
 
-const dialogOpen = signal(false);
-const fullOpen = signal(false);
-const sheetOpen = signal(false);
-const pressed = signal("");
+const dialogOpen = signal(false)
+const fullOpen = signal(false)
+const sheetOpen = signal(false)
+const pressed = signal('')
 
 function Screen() {
   return (
@@ -82,7 +96,7 @@ function Screen() {
         comp: {
           dialog: {
             action: {
-              labelText: { color: SETS[set()].rest, size: 21, weight: "700" },
+              labelText: { color: SETS[set()].rest, size: 21, weight: '700' },
               hover: {
                 labelText: { color: SETS[set()].hover },
                 stateLayer: { color: SETS[set()].hover, opacity: 0.5 },
@@ -100,18 +114,18 @@ function Screen() {
           fullScreenDialog: {
             header: {
               action: {
-                labelText: { color: "#556677" },
+                labelText: { color: '#556677' },
                 hover: {
-                  labelText: { color: "#ff8800" },
-                  stateLayer: { color: "#ff8800", opacity: 0.5 },
+                  labelText: { color: '#ff8800' },
+                  stateLayer: { color: '#ff8800', opacity: 0.5 },
                 },
                 focus: {
-                  labelText: { color: "#88ff00" },
-                  stateLayer: { color: "#88ff00", opacity: 0.6 },
+                  labelText: { color: '#88ff00' },
+                  stateLayer: { color: '#88ff00', opacity: 0.6 },
                 },
                 pressed: {
-                  labelText: { color: "#0088ff" },
-                  stateLayer: { color: "#0088ff", opacity: 0.7 },
+                  labelText: { color: '#0088ff' },
+                  stateLayer: { color: '#0088ff', opacity: 0.7 },
                 },
               },
             },
@@ -162,7 +176,14 @@ function Screen() {
             testID="at-full-open"
             onPress={() => fullOpen.set(true)}
           />
-          <Button variant="tonal" label="Flip" testID="at-flip" onPress={() => set.set(set() === "a" ? "b" : "a")} />
+          <Button
+            variant="tonal"
+            label="Flip"
+            testID="at-flip"
+            onPress={() => set.set(set() === 'a'
+              ? 'b'
+              : 'a')}
+          />
           <Text testID="at-pressed" style={{ fontSize: 12, lineHeight: 16 }}>
             {pressed()}
           </Text>
@@ -174,17 +195,17 @@ function Screen() {
         onDismiss={() => dialogOpen.set(false)}
         headline="Projected actions"
         dismiss={{
-          label: "Cancel",
+          label: 'Cancel',
           onPress: () => {
-            pressed.set("cancel");
-            dialogOpen.set(false);
+            pressed.set('cancel')
+            dialogOpen.set(false)
           },
         }}
         confirm={{
-          label: "Save",
+          label: 'Save',
           onPress: () => {
-            pressed.set("save");
-            dialogOpen.set(false);
+            pressed.set('save')
+            dialogOpen.set(false)
           },
         }}
         testID="at"
@@ -197,15 +218,15 @@ function Screen() {
         onDismiss={() => fullOpen.set(false)}
         headline="Projected header action"
         confirm={{
-          label: "Done",
+          label: 'Done',
           onPress: () => {
-            pressed.set("done");
-            fullOpen.set(false);
+            pressed.set('done')
+            fullOpen.set(false)
           },
         }}
         testID="at-full"
       >
-        <Text style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>Full-screen body</Text>
+        <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>Full-screen body</Text>
       </FullScreenDialog>
 
       <SideSheet
@@ -214,15 +235,21 @@ function Screen() {
         onDismiss={() => sheetOpen.set(false)}
         headline="Projected sheet actions"
         actions={[
-          { label: "Reset", onPress: () => pressed.set("reset") },
-          { label: "Apply", onPress: () => pressed.set("apply") },
+          {
+            label: 'Reset',
+            onPress: () => pressed.set('reset'),
+          },
+          {
+            label: 'Apply',
+            onPress: () => pressed.set('apply'),
+          },
         ]}
         testID="at-sheet"
       >
-        <Text style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>Sheet body</Text>
+        <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>Sheet body</Text>
       </SideSheet>
     </app.Provider>
-  );
+  )
 }
 
-mount(Screen);
+mount(Screen)

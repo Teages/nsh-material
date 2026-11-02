@@ -11,80 +11,81 @@
  * cannot drift from the token system or from each other.
  */
 
-import { signal, Text, View } from "nsh";
+import type { RoleName } from '../../../src'
 
+import type { Entry } from '../../model'
+import { signal, Text, View } from 'nsh'
 import {
-  typeStyleFrom,
   BASELINE_COLOR,
   MaterialThemeProvider,
   ROLE_NAMES,
+
+  typeStyleFrom,
   useMaterialTheme,
-  type RoleName,
-} from "../../../src";
-import type { Entry } from "../../model";
+} from '../../../src'
 
 /** The two appearances the baseline data carries. */
-type Scheme = "light" | "dark";
+type Scheme = 'light' | 'dark'
 
 /** One rendered role: the `md.sys.color` name and its display token path. */
-type Swatch = { role: RoleName; token: string };
+interface Swatch { role: RoleName, token: string }
 
 /** A swatch row for one role (`onPrimaryContainer` → `md.sys.color.onPrimaryContainer`). */
-const swatch = (role: RoleName): Swatch => ({ role, token: `md.sys.color.${role}` });
+const swatch = (role: RoleName): Swatch => ({ role, token: `md.sys.color.${role}` })
 
 /** The two schemes, always rendered together. */
-const SCHEMES: { id: Scheme; label: string }[] = [
-  { id: "light", label: "Light" },
-  { id: "dark", label: "Dark" },
-];
+const SCHEMES: { id: Scheme, label: string }[] = [
+  { id: 'light', label: 'Light' },
+  { id: 'dark', label: 'Dark' },
+]
 
 const PRIMARY: Swatch[] = [
-  swatch("primary"),
-  swatch("onPrimary"),
-  swatch("primaryContainer"),
-  swatch("onPrimaryContainer"),
-];
+  swatch('primary'),
+  swatch('onPrimary'),
+  swatch('primaryContainer'),
+  swatch('onPrimaryContainer'),
+]
 
 const SECONDARY: Swatch[] = [
-  swatch("secondary"),
-  swatch("onSecondary"),
-  swatch("secondaryContainer"),
-  swatch("onSecondaryContainer"),
-];
+  swatch('secondary'),
+  swatch('onSecondary'),
+  swatch('secondaryContainer'),
+  swatch('onSecondaryContainer'),
+]
 
 const TERTIARY: Swatch[] = [
-  swatch("tertiary"),
-  swatch("onTertiary"),
-  swatch("tertiaryContainer"),
-  swatch("onTertiaryContainer"),
-];
+  swatch('tertiary'),
+  swatch('onTertiary'),
+  swatch('tertiaryContainer'),
+  swatch('onTertiaryContainer'),
+]
 
 const ERROR: Swatch[] = [
-  swatch("error"),
-  swatch("onError"),
-  swatch("errorContainer"),
-  swatch("onErrorContainer"),
-];
+  swatch('error'),
+  swatch('onError'),
+  swatch('errorContainer'),
+  swatch('onErrorContainer'),
+]
 
 const SURFACE_CONTAINERS: Swatch[] = [
-  swatch("surface"),
-  swatch("surfaceContainerLowest"),
-  swatch("surfaceContainerLow"),
-  swatch("surfaceContainer"),
-  swatch("surfaceContainerHigh"),
-  swatch("surfaceContainerHighest"),
-];
+  swatch('surface'),
+  swatch('surfaceContainerLowest'),
+  swatch('surfaceContainerLow'),
+  swatch('surfaceContainer'),
+  swatch('surfaceContainerHigh'),
+  swatch('surfaceContainerHighest'),
+]
 
 const INVERSE: Swatch[] = [
-  swatch("inverseSurface"),
-  swatch("inverseOnSurface"),
-  swatch("inversePrimary"),
-];
+  swatch('inverseSurface'),
+  swatch('inverseOnSurface'),
+  swatch('inversePrimary'),
+]
 
 const OUTLINE: Swatch[] = [
-  swatch("outline"),
-  swatch("outlineVariant"),
-];
+  swatch('outline'),
+  swatch('outlineVariant'),
+]
 
 /**
  * The fixed baseline assignment of one scheme: all 35 roles, from the
@@ -93,37 +94,43 @@ const OUTLINE: Swatch[] = [
  * `md.sys.color`, never from the JSON.
  */
 function baselineOverrides(scheme: Scheme) {
-  const color: Record<string, string> = {};
-  for (const role of ROLE_NAMES) color[role] = BASELINE_COLOR[scheme][role];
-  return { sys: { color } };
+  const color: Record<string, string> = {}
+  for (const role of ROLE_NAMES) color[role] = BASELINE_COLOR[scheme][role]
+  return {
+    sys: { color },
+  }
 }
 
 /** Stable override objects: a provider's effect sees the same identity. */
 const BASELINE = {
-  light: baselineOverrides("light"),
-  dark: baselineOverrides("dark"),
-} as const;
+  light: baselineOverrides('light'),
+  dark: baselineOverrides('dark'),
+} as const
 
-type Selected = { scheme: Scheme; swatch: Swatch; value: string };
+interface Selected { scheme: Scheme, swatch: Swatch, value: string }
 
 /** One column's body: every color/type value comes from its provider scope. */
 function SchemeColumnBody(props: {
-  testID: string;
-  scheme: { id: Scheme; label: string };
-  tokens: Swatch[];
-  selected: () => Selected | null;
-  onSelect: (selected: Selected) => void;
+  testID: string
+  scheme: { id: Scheme, label: string }
+  tokens: Swatch[]
+  selected: () => Selected | null
+  onSelect: (selected: Selected) => void
 }) {
-  const md = useMaterialTheme();
+  const md = useMaterialTheme()
   return (
     <View class="flex-1 flex-col gap-2">
       <View class="flex-col">
-        <Text style={{ ...typeStyleFrom(md, "titleSmall"), color: md.sys.color.onSurface() }}>
+        <Text style={{
+          ...typeStyleFrom(md, 'titleSmall'),
+          color: md.sys.color.onSurface(),
+        }}
+        >
           {props.scheme.label}
         </Text>
         <Text
           style={{
-            ...typeStyleFrom(md, "labelSmall"),
+            ...typeStyleFrom(md, 'labelSmall'),
             color: md.sys.color.onSurfaceVariant(),
             opacity: 0.6,
           }}
@@ -131,11 +138,11 @@ function SchemeColumnBody(props: {
           {`${props.scheme.id} scheme`}
         </Text>
       </View>
-      <Each of={props.tokens} key={(swatch) => swatch.token}>
+      <Each of={props.tokens} key={swatch => swatch.token}>
         {(swatch) => {
-          const isSelected =
-            props.selected()?.scheme === props.scheme.id &&
-            props.selected()?.swatch.token === swatch().token;
+          const isSelected
+            = props.selected()?.scheme === props.scheme.id
+              && props.selected()?.swatch.token === swatch().token
           return (
             <View
               role="button"
@@ -145,12 +152,13 @@ function SchemeColumnBody(props: {
                   scheme: props.scheme.id,
                   swatch: swatch(),
                   value: md.sys.color[swatch().role](),
-                })
-              }
+                })}
               class="flex-row items-center gap-2 p-1"
               style={{
                 borderRadius: md.sys.shape.corner.small(),
-                backgroundColor: isSelected ? md.sys.color.secondaryContainer() : "transparent",
+                backgroundColor: isSelected
+                  ? md.sys.color.secondaryContainer()
+                  : 'transparent',
               }}
             >
               <View
@@ -164,14 +172,17 @@ function SchemeColumnBody(props: {
               />
               <View class="flex-1 flex-col">
                 <Text
-                  style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurface() }}
+                  style={{
+                    ...typeStyleFrom(md, 'labelSmall'),
+                    color: md.sys.color.onSurface(),
+                  }}
                   numberOfLines={1}
                 >
                   {swatch().token}
                 </Text>
                 <Text
                   style={{
-                    ...typeStyleFrom(md, "labelSmall"),
+                    ...typeStyleFrom(md, 'labelSmall'),
                     color: md.sys.color.onSurfaceVariant(),
                     opacity: 0.6,
                   }}
@@ -181,7 +192,7 @@ function SchemeColumnBody(props: {
                 </Text>
                 <Text
                   style={{
-                    ...typeStyleFrom(md, "labelSmall"),
+                    ...typeStyleFrom(md, 'labelSmall'),
                     color: md.sys.color.onSurfaceVariant(),
                     opacity: 0.6,
                   }}
@@ -191,114 +202,118 @@ function SchemeColumnBody(props: {
                 </Text>
               </View>
             </View>
-          );
+          )
         }}
       </Each>
     </View>
-  );
+  )
 }
 
 /** Two labeled scheme columns plus the last swatch pressed. */
-function RoleSwatches(props: { tokens: Swatch[]; testID: string }) {
-  const selected = signal<Selected | null>(null);
-  const md = useMaterialTheme();
+function RoleSwatches(props: { tokens: Swatch[], testID: string }) {
+  const selected = signal<Selected | null>(null)
+  const md = useMaterialTheme()
   return (
     <View class="w-full flex-col gap-4">
       <View class="flex-row items-start gap-4">
-        <Each of={SCHEMES} key={(scheme) => scheme.id}>
-          {(scheme) => (
+        <Each of={SCHEMES} key={scheme => scheme.id}>
+          {scheme => (
             <MaterialThemeProvider overrides={BASELINE[scheme().id]}>
               <SchemeColumnBody
                 testID={props.testID}
                 scheme={scheme()}
                 tokens={props.tokens}
                 selected={selected}
-                onSelect={(value) => selected.set(value)}
+                onSelect={value => selected.set(value)}
               />
             </MaterialThemeProvider>
           )}
         </Each>
       </View>
-      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{
+        ...typeStyleFrom(md, 'bodySmall'),
+        color: md.sys.color.onSurfaceVariant(),
+      }}
+      >
         {selected() === null
-          ? "Press a swatch to report its baseline scheme value. Both columns are explicit light/dark theme scopes fed by the library's fixed baseline data, so they stay fixed when the system appearance flips."
+          ? 'Press a swatch to report its baseline scheme value. Both columns are explicit light/dark theme scopes fed by the library\'s fixed baseline data, so they stay fixed when the system appearance flips.'
           : `Selected: ${selected()!.swatch.token} · ${selected()!.scheme} ${selected()!.value}`}
       </Text>
     </View>
-  );
+  )
 }
 
 function demo(tokens: Swatch[], testID: string) {
   return function RoleFamilyDemo() {
-    return <RoleSwatches tokens={tokens} testID={testID} />;
-  };
+    return <RoleSwatches tokens={tokens} testID={testID} />
+  }
 }
 
-const PrimaryDemo = demo(PRIMARY, "demo-color-primary");
-const SecondaryDemo = demo(SECONDARY, "demo-color-secondary");
-const TertiaryDemo = demo(TERTIARY, "demo-color-tertiary");
-const ErrorDemo = demo(ERROR, "demo-color-error");
-const SurfaceContainersDemo = demo(SURFACE_CONTAINERS, "demo-color-surface");
-const InverseDemo = demo(INVERSE, "demo-color-inverse");
-const OutlineDemo = demo(OUTLINE, "demo-color-outline");
+const PrimaryDemo = demo(PRIMARY, 'demo-color-primary')
+const SecondaryDemo = demo(SECONDARY, 'demo-color-secondary')
+const TertiaryDemo = demo(TERTIARY, 'demo-color-tertiary')
+const ErrorDemo = demo(ERROR, 'demo-color-error')
+const SurfaceContainersDemo = demo(SURFACE_CONTAINERS, 'demo-color-surface')
+const InverseDemo = demo(INVERSE, 'demo-color-inverse')
+const OutlineDemo = demo(OUTLINE, 'demo-color-outline')
 
 export const entry: Entry = {
-  id: "color-roles",
-  section: "styles",
-  group: "Color",
-  title: "Color roles",
+  id: 'color-roles',
+  section: 'styles',
+  group: 'Color',
+  title: 'Color roles',
   description:
-    "Color roles map a scheme's named colors to surfaces, text and interactive elements, and every role has a light and a dark value.",
-  spec: "styles/color/roles",
+    'Color roles map a scheme\'s named colors to surfaces, text and interactive elements, and every role has a light and a dark value.',
+  spec: 'styles/color/roles',
   examples: [
     {
-      id: "primary",
-      title: "Primary",
-      description: "Primary, on primary, primary container and on primary container.",
-      source: "spec",
+      id: 'primary',
+      title: 'Primary',
+      description: 'Primary, on primary, primary container and on primary container.',
+      source: 'spec',
       Demo: PrimaryDemo,
     },
     {
-      id: "secondary",
-      title: "Secondary",
-      description: "Secondary, on secondary, secondary container and on secondary container.",
-      source: "spec",
+      id: 'secondary',
+      title: 'Secondary',
+      description: 'Secondary, on secondary, secondary container and on secondary container.',
+      source: 'spec',
       Demo: SecondaryDemo,
     },
     {
-      id: "tertiary",
-      title: "Tertiary",
-      description: "Tertiary, on tertiary, tertiary container and on tertiary container.",
-      source: "spec",
+      id: 'tertiary',
+      title: 'Tertiary',
+      description: 'Tertiary, on tertiary, tertiary container and on tertiary container.',
+      source: 'spec',
       Demo: TertiaryDemo,
     },
     {
-      id: "error",
-      title: "Error",
-      description: "Error, on error, error container and on error container.",
-      source: "spec",
+      id: 'error',
+      title: 'Error',
+      description: 'Error, on error, error container and on error container.',
+      source: 'spec',
       Demo: ErrorDemo,
     },
     {
-      id: "surface-containers",
-      title: "Surface containers",
-      description: "Surface and the five surface container levels, from lowest to highest.",
-      source: "spec",
+      id: 'surface-containers',
+      title: 'Surface containers',
+      description: 'Surface and the five surface container levels, from lowest to highest.',
+      source: 'spec',
       Demo: SurfaceContainersDemo,
     },
     {
-      id: "inverse",
-      title: "Inverse",
-      description: "Inverse surface, inverse on surface and inverse primary.",
-      source: "spec",
+      id: 'inverse',
+      title: 'Inverse',
+      description: 'Inverse surface, inverse on surface and inverse primary.',
+      source: 'spec',
       Demo: InverseDemo,
     },
     {
-      id: "outline",
-      title: "Outline",
-      description: "Outline and outline variant.",
-      source: "spec",
+      id: 'outline',
+      title: 'Outline',
+      description: 'Outline and outline variant.',
+      source: 'spec',
       Demo: OutlineDemo,
     },
   ],
-};
+}

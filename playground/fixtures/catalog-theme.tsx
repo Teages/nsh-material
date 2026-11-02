@@ -16,59 +16,75 @@
  * the shape probe renders the resolved node value as text instead.
  */
 
-import { mount, signal, Text, View } from "nsh";
+import { mount, signal, Text, View } from 'nsh'
 
 import {
-  typeStyleFrom,
   Button,
   createColorScheme,
   MaterialThemeProvider,
+  typeStyleFrom,
   useMaterialTheme,
-} from "../../src";
-import { DemoPanel } from "../ui/demo-panel";
-import { StatusChip } from "../ui/status-chip";
+} from '../../src'
+import { DemoPanel } from '../ui/demo-panel'
+import { StatusChip } from '../ui/status-chip'
 
-const OUTER = createColorScheme("#6750a4");
-const OVERRIDE_PRIMARY = "#b00020";
+const OUTER = createColorScheme('#6750a4')
+const OVERRIDE_PRIMARY = '#b00020'
 
 /** A near-scope assignment the test adds and removes. */
-const NEAR = { sys: { color: { primary: "#00ff00" } } } as const;
+const NEAR = {
+  sys: {
+    color: { primary: '#00ff00' },
+  },
+} as const
 
 function Probe(props: { prefix: string }) {
-  const md = useMaterialTheme();
+  const md = useMaterialTheme()
   return (
     <View class="flex-col">
       <Text
         testID={`fx-${props.prefix}-primary`}
-        style={{ color: md.sys.color.primary() }}
+        style={{
+          color: md.sys.color.primary(),
+        }}
       >
         {`${props.prefix} ${md.sys.color.primary()}`}
       </Text>
       <Button testID={`fx-${props.prefix}-button`} label={`${props.prefix} button`} />
     </View>
-  );
+  )
 }
 
-/** The public demo body: rendered by DemoPanel's `demo` slot, inside the
- * same scoped surface as the panel frame. */
+/**
+ * The public demo body: rendered by DemoPanel's `demo` slot, inside the
+ * same scoped surface as the panel frame.
+ */
 function PublicProbeBody() {
-  const md = useMaterialTheme();
+  const md = useMaterialTheme()
   return (
     <View class="flex-col gap-2">
       <StatusChip status="partial" />
-      <Text testID="fx-public-primary" style={{ color: md.sys.color.primary() }}>
+      <Text
+        testID="fx-public-primary"
+        style={{
+          color: md.sys.color.primary(),
+        }}
+      >
         public primary
       </Text>
       <Text
         testID="fx-public-type"
-        style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurface() }}
+        style={{
+          ...typeStyleFrom(md, 'bodySmall'),
+          color: md.sys.color.onSurface(),
+        }}
       >
         public type
       </Text>
       <Text testID="fx-public-corner">{`corner ${md.sys.shape.corner.medium()}`}</Text>
       <Button testID="fx-public-button" label="Scoped action" />
     </View>
-  );
+  )
 }
 
 /** The public catalog UI under the static override scope. */
@@ -80,19 +96,23 @@ function PublicUi() {
       testID="fx-public-panel"
       demo={PublicProbeBody}
     />
-  );
+  )
 }
 
 const STATIC_OVERRIDES = {
   sys: {
     color: { primary: OVERRIDE_PRIMARY },
-    typescale: { bodySmall: { size: 17, weight: 700 } },
-    shape: { corner: { medium: 3 } },
+    typescale: {
+      bodySmall: { size: 17, weight: 700 },
+    },
+    shape: {
+      corner: { medium: 3 },
+    },
   },
-} as const;
+} as const
 
 function App() {
-  const near = signal<typeof NEAR | null>(null);
+  const near = signal<typeof NEAR | null>(null)
   return (
     <View class="flex-col gap-3">
       <MaterialThemeProvider scheme={OUTER}>
@@ -105,7 +125,9 @@ function App() {
         <Button
           testID="fx-near-toggle"
           label="toggle near"
-          onPress={() => near.update((value) => (value === null ? NEAR : null))}
+          onPress={() => near.update(value => (value === null
+            ? NEAR
+            : null))}
         />
 
         <MaterialThemeProvider scheme={OUTER} overrides={STATIC_OVERRIDES}>
@@ -113,7 +135,7 @@ function App() {
         </MaterialThemeProvider>
       </MaterialThemeProvider>
     </View>
-  );
+  )
 }
 
-mount(App);
+mount(App)

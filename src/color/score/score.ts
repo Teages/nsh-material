@@ -21,8 +21,8 @@
  * limitations under the License.
  */
 
-import {Hct} from '../hct/hct';
-import * as math from '../utils/math_utils';
+import { Hct } from '../hct/hct'
+import * as math from '../utils/math_utils'
 
 /**
  * Default options for ranking colors based on usage counts.
@@ -34,24 +34,25 @@ import * as math from '../utils/math_utils';
  *         grayscale.
  */
 declare interface ScoreOptions {
-  desired?: number;
-  fallbackColorARGB?: number;
-  filter?: boolean;
+  desired?: number
+  fallbackColorARGB?: number
+  filter?: boolean
 }
 
 const SCORE_OPTION_DEFAULTS = {
-  desired: 4,  // 4 colors matches what Android wallpaper picker.
-  fallbackColorARGB: 0xff4285f4,  // Google Blue.
-  filter: true,  // Avoid unsuitable colors.
-};
+  desired: 4, // 4 colors matches what Android wallpaper picker.
+  fallbackColorARGB: 0xFF4285F4, // Google Blue.
+  filter: true, // Avoid unsuitable colors.
+}
 
-function compare(a: {hct: Hct, score: number}, b: {hct: Hct, score: number}): number {
+function compare(a: { hct: Hct, score: number }, b: { hct: Hct, score: number }): number {
   if (a.score > b.score) {
-    return -1;
-  } else if (a.score < b.score) {
-    return 1;
+    return -1
   }
-  return 0;
+  else if (a.score < b.score) {
+    return 1
+  }
+  return 0
 }
 
 /**
@@ -63,12 +64,12 @@ function compare(a: {hct: Hct, score: number}, b: {hct: Hct, score: number}): nu
  *  smaller number of appropriate choices.
  */
 export class Score {
-  private static readonly TARGET_CHROMA = 48.0;  // A1 Chroma
-  private static readonly WEIGHT_PROPORTION = 0.7;
-  private static readonly WEIGHT_CHROMA_ABOVE = 0.3;
-  private static readonly WEIGHT_CHROMA_BELOW = 0.1;
-  private static readonly CUTOFF_CHROMA = 5.0;
-  private static readonly CUTOFF_EXCITED_PROPORTION = 0.01;
+  private static readonly TARGET_CHROMA = 48.0 // A1 Chroma
+  private static readonly WEIGHT_PROPORTION = 0.7
+  private static readonly WEIGHT_CHROMA_ABOVE = 0.3
+  private static readonly WEIGHT_CHROMA_BELOW = 0.1
+  private static readonly CUTOFF_CHROMA = 5.0
+  private static readonly CUTOFF_EXCITED_PROPORTION = 0.01
 
   private constructor() {}
 
@@ -86,76 +87,85 @@ export class Score {
    *     provided, Google Blue.
    */
   static score(
-    colorsToPopulation: Map<number, number>, options?: ScoreOptions):
-      number[] {
-    const {desired, fallbackColorARGB, filter} = {...SCORE_OPTION_DEFAULTS, ...options};
+    colorsToPopulation: Map<number, number>,
+    options?: ScoreOptions,
+  ):
+  number[] {
+    const { desired, fallbackColorARGB, filter } = {
+      ...SCORE_OPTION_DEFAULTS,
+      ...options,
+    }
     // Get the HCT color for each Argb value, while finding the per hue count and
     // total count.
-    const colorsHct: Hct[] = [];
-    const huePopulation = new Array<number>(360).fill(0);
-    let populationSum = 0;
+    const colorsHct: Hct[] = []
+    const huePopulation = Array.from<number>({ length: 360 }).fill(0)
+    let populationSum = 0
     for (const [argb, population] of colorsToPopulation.entries()) {
-      const hct = Hct.fromInt(argb);
-      colorsHct.push(hct);
-      const hue = Math.floor(hct.hue);
-      huePopulation[hue] += population;
-      populationSum += population;
+      const hct = Hct.fromInt(argb)
+      colorsHct.push(hct)
+      const hue = Math.floor(hct.hue)
+      huePopulation[hue] += population
+      populationSum += population
     }
 
     // Hues with more usage in neighboring 30 degree slice get a larger number.
-    const hueExcitedProportions = new Array<number>(360).fill(0.0);
+    const hueExcitedProportions = Array.from<number>({ length: 360 }).fill(0.0)
     for (let hue = 0; hue < 360; hue++) {
-      const proportion = huePopulation[hue] / populationSum;
+      const proportion = huePopulation[hue] / populationSum
       for (let i = hue - 14; i < hue + 16; i++) {
-        const neighborHue = math.sanitizeDegreesInt(i);
-        hueExcitedProportions[neighborHue] += proportion;
+        const neighborHue = math.sanitizeDegreesInt(i)
+        hueExcitedProportions[neighborHue] += proportion
       }
     }
 
     // Scores each HCT color based on usage and chroma, while optionally
     // filtering out values that do not have enough chroma or usage.
-    const scoredHct = new Array<{hct: Hct, score: number}>();
+    const scoredHct = new Array<{ hct: Hct, score: number }>()
     for (const hct of colorsHct) {
-      const hue = math.sanitizeDegreesInt(Math.round(hct.hue));
-      const proportion = hueExcitedProportions[hue];
+      const hue = math.sanitizeDegreesInt(Math.round(hct.hue))
+      const proportion = hueExcitedProportions[hue]
       if (filter && (hct.chroma < Score.CUTOFF_CHROMA || proportion <= Score.CUTOFF_EXCITED_PROPORTION)) {
-        continue;
+        continue
       }
 
-      const proportionScore = proportion * 100.0 * Score.WEIGHT_PROPORTION;
-      const chromaWeight = hct.chroma < Score.TARGET_CHROMA ? Score.WEIGHT_CHROMA_BELOW : Score.WEIGHT_CHROMA_ABOVE;
-      const chromaScore = (hct.chroma - Score.TARGET_CHROMA) * chromaWeight;
-      const score = proportionScore + chromaScore;
-      scoredHct.push({hct, score});
+      const proportionScore = proportion * 100.0 * Score.WEIGHT_PROPORTION
+      const chromaWeight = hct.chroma < Score.TARGET_CHROMA
+        ? Score.WEIGHT_CHROMA_BELOW
+        : Score.WEIGHT_CHROMA_ABOVE
+      const chromaScore = (hct.chroma - Score.TARGET_CHROMA) * chromaWeight
+      const score = proportionScore + chromaScore
+      scoredHct.push({ hct, score })
     }
     // Sorted so that colors with higher scores come first.
-    scoredHct.sort(compare);
+    scoredHct.sort(compare)
 
     // Iterates through potential hue differences in degrees in order to select
     // the colors with the largest distribution of hues possible. Starting at
     // 90 degrees(maximum difference for 4 colors) then decreasing down to a
     // 15 degree minimum.
-    const chosenColors: Hct[] = [];
+    const chosenColors: Hct[] = []
     for (let differenceDegrees = 90; differenceDegrees >= 15; differenceDegrees--) {
-      chosenColors.length = 0;
-      for (const {hct} of scoredHct) {
-        const duplicateHue = chosenColors.find(chosenHct => {
-          return math.differenceDegrees(hct.hue, chosenHct.hue) < differenceDegrees;
-        });
+      chosenColors.length = 0
+      for (const { hct } of scoredHct) {
+        const duplicateHue = chosenColors.find((chosenHct) => {
+          return math.differenceDegrees(hct.hue, chosenHct.hue) < differenceDegrees
+        })
         if (!duplicateHue) {
-          chosenColors.push(hct);
+          chosenColors.push(hct)
         }
-        if (chosenColors.length >= desired) break;
+        if (chosenColors.length >= desired)
+          break
       }
-      if (chosenColors.length >= desired) break;
+      if (chosenColors.length >= desired)
+        break
     }
-    const colors: number[] = [];
+    const colors: number[] = []
     if (chosenColors.length === 0) {
-      colors.push(fallbackColorARGB);
+      colors.push(fallbackColorARGB)
     }
     for (const chosenHct of chosenColors) {
-      colors.push(chosenHct.toInt());
+      colors.push(chosenHct.toInt())
     }
-    return colors;
+    return colors
   }
 }

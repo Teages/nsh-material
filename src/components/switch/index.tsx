@@ -81,17 +81,18 @@
  * flips, `icons` changes and theme switches re-resolve everything.
  */
 
-import { computed, createAnimatedValue, effect, signal, View, platform } from "nsh";
+import type { ViewStyle } from 'nsh'
 
-import { useCompTokens } from "../../foundation/component-tokens";
-import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
-import type { ViewStyle } from "nsh";
-import { Icon } from "../../foundation/icon";
-import { useMaterialTheme } from "../../foundation/material-theme";
-import type { BaseTheme } from "../../foundation/material-theme";
-import { springPresetFrom, type SpringPreset } from "../../foundation/motion";
-import { createRipple } from "../../foundation/ripple";
-import { SWITCH_TOKENS, type SwitchTokenContract } from "./tokens";
+import type { AnimatedColor, ComponentTokenTree } from '../../foundation/component-tokens'
+import type { BaseTheme } from '../../foundation/material-theme'
+import type { SpringPreset } from '../../foundation/motion'
+import type { SwitchTokenContract } from './tokens'
+import { computed, createAnimatedValue, effect, platform, signal, View } from 'nsh'
+import { useCompTokens } from '../../foundation/component-tokens'
+import { Icon } from '../../foundation/icon'
+import { useMaterialTheme } from '../../foundation/material-theme'
+import { springPresetFrom } from '../../foundation/motion'
+import { createRipple } from '../../foundation/ripple'
 import {
   blend,
   cornerRadius,
@@ -99,72 +100,88 @@ import {
   springFrom,
   springTransition,
   withAlpha,
-} from "../../foundation/theme";
-import switchData from "./tokens.json";
+} from '../../foundation/theme'
+import { SWITCH_TOKENS } from './tokens'
+import switchData from './tokens.json'
 
-export * from "./tokens";
+export * from './tokens'
 
 export interface SwitchProps {
-  /** Whether the switch is on (controlled: the caller owns the state and
-   * flips it from `onChange`, like Button's contract; defaults false). */
-  checked?: boolean;
+  /**
+   * Whether the switch is on (controlled: the caller owns the state and
+   * flips it from `onChange`, like Button's contract; defaults false).
+   */
+  checked?: boolean
   /** Called with the next state when pressed. */
-  onChange?: (next: boolean) => void;
-  /** Shows the state icons — the hub's "Icon on selected and unselected
+  onChange?: (next: boolean) => void
+  /**
+   * Shows the state icons — the hub's "Icon on selected and unselected
    * switch" configuration: a 16dp check in the on-handle and a 16dp close
    * in the off-handle (both handles 24dp while showing); neither while
-   * disabled. */
-  icons?: boolean;
+   * disabled.
+   */
+  icons?: boolean
   /** Takes no presses and shows the disabled colors. */
-  disabled?: boolean;
-  /** What screen readers read for the control. Defaults to "Switch": the
+  disabled?: boolean
+  /**
+   * What screen readers read for the control. Defaults to "Switch": the
    * track draws no text, so with no label at all the control would be
    * unnamed in the accessibility tree — pass the visible row's label
-   * ("Wi-Fi", …) per the hub's labeling guidance. */
-  accessibilityLabel?: string;
+   * ("Wi-Fi", …) per the hub's labeling guidance.
+   */
+  accessibilityLabel?: string
   /** On the press target (the track). */
-  testID?: string;
-  /** Layout-only classes for the caller (visual overrides go through
-   * `style`, which merges after the component's own styles). */
-  class?: string;
+  testID?: string
+  /**
+   * Layout-only classes for the caller (visual overrides go through
+   * `style`, which merges after the component's own styles).
+   */
+  class?: string
   /** Extra style, merged over the component's own (wins). */
-  style?: any;
+  style?: any
 }
 
-/** Typed view over the JSON data (JSON values arrive widened to string;
+/**
+ * Typed view over the JSON data (JSON values arrive widened to string;
  * the cast documents the schema, which is ours and reviewed by tests). The
  * COLOR sets are component tokens now (./tokens.ts) — the JSON
- * carries only geometry and behavior. */
+ * carries only geometry and behavior.
+ */
 interface SwitchTokenData {
-  track: { width: number; height: number; outlineWidth: number; shape: "full" };
+  track: { width: number, height: number, outlineWidth: number, shape: 'full' }
   handle: {
-    unselected: number;
-    selected: number;
-    withIcon: number;
-    pressed: number;
-    checkedOffsetFromStart: number;
-  };
-  icon: { size: number };
-  behavior: { minTouchTarget: number };
+    unselected: number
+    selected: number
+    withIcon: number
+    pressed: number
+    checkedOffsetFromStart: number
+  }
+  icon: { size: number }
+  behavior: { minTouchTarget: number }
 }
 
-const DATA = switchData as unknown as SwitchTokenData;
+const DATA = switchData as unknown as SwitchTokenData
 
-/** Android gets its pressed feedback from the native ripple (see the
- * header); other platforms render the ported ink. */
-const IS_ANDROID = platform.os === "android";
+/**
+ * Android gets its pressed feedback from the native ripple (see the
+ * header); other platforms render the ported ink.
+ */
+const IS_ANDROID = platform.os === 'android'
 
-/** The state a resolver call resolves. Precedence mirrors the engine's
- * state-style order: disabled first, then pressed > focused > hovered. */
+/**
+ * The state a resolver call resolves. Precedence mirrors the engine's
+ * state-style order: disabled first, then pressed > focused > hovered.
+ */
 export interface SwitchColorState {
-  checked?: boolean;
-  disabled?: boolean;
-  hovered?: boolean;
-  focused?: boolean;
-  pressed?: boolean;
+  checked?: boolean
+  disabled?: boolean
+  hovered?: boolean
+  focused?: boolean
+  pressed?: boolean
 }
 
-/** The colors of a Switch for an interaction/value state, read from the
+/**
+ * The colors of a Switch for an interaction/value state, read from the
  * component token tree (md.comp.switch.*) — `null` outline = not drawn (the
  * set has no selected-outline token). `tokens` defaults to the tree of the
  * nearest theme scope (an unregistered switch still resolves its defaults);
@@ -172,46 +189,55 @@ export interface SwitchColorState {
  * headless tests can only read TEXT spans (spanStyle) and the switch renders
  * none — the fixture binds probe Texts to this same resolver; the CDP probe
  * is the visual cross-check. Pure data:
- * call it inside JSX/computed when it must be reactive. */
+ * call it inside JSX/computed when it must be reactive.
+ */
 export function switchColors(
   state: SwitchColorState,
   tokens: ComponentTokenTree<SwitchTokenContract>,
 ): {
-  /** The track: also the hover/focus `blend(...)` input and the ripple
-   * chain's input — static. */
-  track: string;
-  /** The unselected track's border — consumed only by View `borderColor`
-   * (animated-capable; null when the track draws none). */
-  trackOutline: AnimatedColor | null;
+  /**
+   * The track: also the hover/focus `blend(...)` input and the ripple
+   * chain's input — static.
+   */
+  track: string
+  /**
+   * The unselected track's border — consumed only by View `borderColor`
+   * (animated-capable; null when the track draws none).
+   */
+  trackOutline: AnimatedColor | null
   /** The handle child's View `backgroundColor` (animated-capable). */
-  handle: AnimatedColor;
+  handle: AnimatedColor
   /** The state icons' color — the Icon's static Canvas paint. */
-  icon: string;
+  icon: string
   /** The active interaction row's state-layer color (the ink base). */
-  stateLayer: string;
-  stateLayerOpacity: number;
-  /** The hover row — track `blend(...)` color + sys opacity, both as
-   * tokens so a themed override reaches the composite. */
-  hoverLayer: string;
-  hoverLayerOpacity: number;
-  focusLayer: string;
-  focusLayerOpacity: number;
+  stateLayer: string
+  stateLayerOpacity: number
+  /**
+   * The hover row — track `blend(...)` color + sys opacity, both as
+   * tokens so a themed override reaches the composite.
+   */
+  hoverLayer: string
+  hoverLayerOpacity: number
+  focusLayer: string
+  focusLayerOpacity: number
   /** The pressed row — the ink/Android-ripple input. */
-  pressedLayer: string;
-  pressedLayerOpacity: number;
+  pressedLayer: string
+  pressedLayerOpacity: number
 } {
-  const checked = state.checked ?? false;
-  const enabled = checked ? tokens.selected : tokens.unselected;
+  const checked = state.checked ?? false
+  const enabled = checked ? tokens.selected : tokens.unselected
   if (state.disabled) {
-    const d = checked ? tokens.disabled.selected : tokens.disabled.unselected;
-    const trackOpacity = tokens.disabled.track.opacity();
-    const trackOutline = d.track.outline.color();
+    const d = checked ? tokens.disabled.selected : tokens.disabled.unselected
+    const trackOpacity = tokens.disabled.track.opacity()
+    const trackOutline = d.track.outline.color()
     return {
       // The hub's shared disabled.track.opacity composites the side track
       // color; the unselected outline takes the same alpha (androidx).
       track: withAlpha(d.track.color(), trackOpacity),
       trackOutline:
-        trackOutline === null ? null : withAlpha(trackOutline, trackOpacity),
+        trackOutline === null
+          ? null
+          : withAlpha(trackOutline, trackOpacity),
       handle: withAlpha(d.handle.color(), d.handle.opacity()),
       icon: withAlpha(d.icon.color(), d.icon.opacity()),
       // Unused while disabled (the engine skips hover/focus/active);
@@ -224,7 +250,7 @@ export function switchColors(
       focusLayerOpacity: enabled.focus.stateLayer.opacity(),
       pressedLayer: enabled.pressed.stateLayer.color(),
       pressedLayerOpacity: enabled.pressed.stateLayer.opacity(),
-    };
+    }
   }
   const active = state.pressed
     ? enabled.pressed
@@ -232,14 +258,22 @@ export function switchColors(
       ? enabled.focus
       : state.hovered
         ? enabled.hover
-        : null;
-  const handle = active === null ? enabled.handle.color() : active.handle.color();
-  const trackOutline = active === null ? enabled.track.outline.color() : active.track.outline.color();
+        : null
+  const handle = active === null
+    ? enabled.handle.color()
+    : active.handle.color()
+  const trackOutline = active === null
+    ? enabled.track.outline.color()
+    : active.track.outline.color()
   return {
-    track: active === null ? enabled.track.color() : active.track.color(),
+    track: active === null
+      ? enabled.track.color()
+      : active.track.color(),
     trackOutline,
     handle,
-    icon: active === null ? enabled.icon.color() : active.icon.color(),
+    icon: active === null
+      ? enabled.icon.color()
+      : active.icon.color(),
     stateLayer: (active ?? enabled.hover).stateLayer.color(),
     stateLayerOpacity: (active ?? enabled.hover).stateLayer.opacity(),
     hoverLayer: enabled.hover.stateLayer.color(),
@@ -248,33 +282,42 @@ export function switchColors(
     focusLayerOpacity: enabled.focus.stateLayer.opacity(),
     pressedLayer: enabled.pressed.stateLayer.color(),
     pressedLayerOpacity: enabled.pressed.stateLayer.opacity(),
-  };
+  }
 }
 
-/** The handle's resting diameter from the token tree for a value + icons
- * configuration (the spec's with-icon / selected / unselected handle rows). */
+/**
+ * The handle's resting diameter from the token tree for a value + icons
+ * configuration (the spec's with-icon / selected / unselected handle rows).
+ */
 function restHandleSize(
   tokens: ComponentTokenTree<SwitchTokenContract>,
   icons: boolean,
   checked: boolean,
 ): number {
-  if (icons) return tokens.withIcon.handle.height();
-  return checked ? tokens.selected.handle.height() : tokens.unselected.handle.height();
+  if (icons)
+    return tokens.withIcon.handle.height()
+  return checked
+    ? tokens.selected.handle.height()
+    : tokens.unselected.handle.height()
 }
 
-/** The pre-token default sizes, kept for the exported `travel()` geometry
- * pin (tests call it without a scope). */
+/**
+ * The pre-token default sizes, kept for the exported `travel()` geometry
+ * pin (tests call it without a scope).
+ */
 function defaultRestHandleSize(icons: boolean, checked: boolean): number {
-  if (icons) return DATA.handle.withIcon;
-  return checked ? DATA.handle.selected : DATA.handle.unselected;
+  if (icons)
+    return DATA.handle.withIcon
+  return checked ? DATA.handle.selected : DATA.handle.unselected
 }
 
 /** The track's rest inset for a handle size (androidx thumbPaddingStart). */
 function restInset(tokens: ComponentTokenTree<SwitchTokenContract>, handleSize: number): number {
-  return (tokens.track.height() - handleSize) / 2;
+  return (tokens.track.height() - handleSize) / 2
 }
 
-/** The handle's travel: checked offset − the OFF-state rest inset (16
+/**
+ * The handle's travel: checked offset − the OFF-state rest inset (16
  * plain, 20 with-icon). Keyed to the OFF size — the size the handle's
  * margin is fixed to — so the springing translateX alone lands the grown
  * ON handle on the checked geometry (24..48, right edge inset 4): plain
@@ -282,15 +325,18 @@ function restInset(tokens: ComponentTokenTree<SwitchTokenContract>, handleSize: 
  * inset instead leaves the plain checked handle at 28..52 — flush into
  * the track's right rounded edge (clipped bulge) and 2dp past it when
  * press-grown. Exported for the headless geometry pins (the
- * switchColors evidence-boundary pattern). */
+ * switchColors evidence-boundary pattern).
+ */
 export function travel(icons: boolean): number {
-  return DATA.handle.checkedOffsetFromStart - (DATA.track.height - defaultRestHandleSize(icons, false)) / 2;
+  return DATA.handle.checkedOffsetFromStart - (DATA.track.height - defaultRestHandleSize(icons, false)) / 2
 }
 
-/** Scope-aware travel: the same androidx offset math over the token tree the
- * component bound, so themed handle/track sizes move the handle correctly. */
+/**
+ * Scope-aware travel: the same androidx offset math over the token tree the
+ * component bound, so themed handle/track sizes move the handle correctly.
+ */
 function travelWith(tokens: ComponentTokenTree<SwitchTokenContract>, icons: boolean): number {
-  return DATA.handle.checkedOffsetFromStart - restInset(tokens, restHandleSize(tokens, icons, false));
+  return DATA.handle.checkedOffsetFromStart - restInset(tokens, restHandleSize(tokens, icons, false))
 }
 
 /**
@@ -304,53 +350,60 @@ function travelWith(tokens: ComponentTokenTree<SwitchTokenContract>, icons: bool
  * androidx-derived offsets; its press growth is a center-origin scale that
  * reproduces the official pressed geometry exactly.
  */
-/** The hub's `focus.indicator.*` ring as an nsh OUTLINE (the native channel for
+/**
+ * The hub's `focus.indicator.*` ring as an nsh OUTLINE (the native channel for
  * a line outside the border). The thickness/offset VALUES are absent from both
  * pinned snapshots (sys.json `focusIndicator` note), so the defaults read
  * `null` and no ring is drawn — the focus state layer remains the cue. A theme
  * that assigns `comp.switch.focus.indicator.thickness` / `.offset` gets a real
- * ring here: the channel is wired, not an inert null. */
+ * ring here: the channel is wired, not an inert null.
+ */
 export function switchFocusIndicator(
   tokens: ComponentTokenTree<SwitchTokenContract>,
 ): ViewStyle {
-  const thickness = tokens.focus.indicator.thickness();
-  const offset = tokens.focus.indicator.offset();
-  if (thickness === null || offset === null) return {};
+  const thickness = tokens.focus.indicator.thickness()
+  const offset = tokens.focus.indicator.offset()
+  if (thickness === null || offset === null)
+    return {}
   return {
     outlineWidth: thickness,
     outlineColor: tokens.focus.indicator.color(),
     outlineOffset: offset,
-    outlineStyle: "solid",
-  };
+    outlineStyle: 'solid',
+  }
 }
 
-/** The Switch's motion specs in the reading theme scope: the toggle slide
+/**
+ * The Switch's motion specs in the reading theme scope: the toggle slide
  * (fast spatial) and the icon crossfade (fast effects). The renderer calls
  * this at each animation setup, so `md.sys.motion.spring.*` overrides reach
- * the actual springs; exported so the scope contract is testable. */
-export function switchMotion(md: BaseTheme): { toggle: SpringPreset; icon: SpringPreset } {
+ * the actual springs; exported so the scope contract is testable.
+ */
+export function switchMotion(md: BaseTheme): { toggle: SpringPreset, icon: SpringPreset } {
   return {
-    toggle: springPresetFrom(md, "fastSpatial"),
-    icon: springPresetFrom(md, "fastEffects"),
-  };
+    toggle: springPresetFrom(md, 'fastSpatial'),
+    icon: springPresetFrom(md, 'fastEffects'),
+  }
 }
 
 export function Switch(props: SwitchProps) {
-  const ripple = createRipple();
-  /** The Switch's own component tokens (md.comp.switch.*), bound to the
+  const ripple = createRipple()
+  /**
+   * The Switch's own component tokens (md.comp.switch.*), bound to the
    * nearest theme. Bound here, in the body, because a context lookup happens
-   * once; an UNREGISTERED switch still renders from the defaults. */
-  const tokens = useCompTokens<SwitchTokenContract>("switch", SWITCH_TOKENS);
+   * once; an UNREGISTERED switch still renders from the defaults.
+   */
+  const tokens = useCompTokens<SwitchTokenContract>('switch', SWITCH_TOKENS)
   // The reading scope: the motion springs are read from it at each animation
   // setup, so a sys.motion.spring override reaches the real toggle.
-  const md = useMaterialTheme();
+  const md = useMaterialTheme()
   // Interaction signals for the CHILD handle's per-state colors (the
   // track's own hover/focus blends are native state styles; a child
   // cannot follow the host's native states). Ripple composes its own
   // handlers with these.
-  const hovered = signal(false);
-  const focused = signal(false);
-  const pressed = signal(false);
+  const hovered = signal(false)
+  const focused = signal(false)
+  const pressed = signal(false)
 
   // All colors for one state, resolved once (reactive: re-reads on
   // value/disabled/interaction/theme changes inside the JSX below).
@@ -365,80 +418,99 @@ export function Switch(props: SwitchProps) {
       },
       tokens,
     ),
-  );
+  )
 
   // The handle slide (androidx: FastSpatial on a checked change). The
   // first run restates the mount state, so nothing moves on mount.
-  const x = createAnimatedValue(props.checked ? travelWith(tokens, !!props.icons) : 0);
+  const x = createAnimatedValue(props.checked
+    ? travelWith(tokens, !!props.icons)
+    : 0)
   effect(() => {
-    const motion = switchMotion(md);
-    x.spring(props.checked ? travelWith(tokens, !!props.icons) : 0, motion.toggle);
-  });
+    const motion = switchMotion(md)
+    x.spring(props.checked
+      ? travelWith(tokens, !!props.icons)
+      : 0, motion.toggle)
+  })
 
   // The press growth (androidx: SnapSpec while pressed, FastSpatial on
   // release) as a center-origin scale — 28/16 = 1.75 off, 28/24 ≈ 1.167
   // on — which lands the grown handle exactly on the official pressed
   // geometry (off 2..30, on 22..50 in track coordinates).
-  const grow = createAnimatedValue(1);
+  const grow = createAnimatedValue(1)
 
   // The on/off icon crossfade: resident layers trading places on the
   // fast-effects spring; both fade out while disabled or without icons.
   // Values start from the mount state, so mounting doesn't flash.
   const onIconOpacity = createAnimatedValue(
-    !!props.icons && !props.disabled && !!props.checked ? 1 : 0,
-  );
+    !!props.icons && !props.disabled && !!props.checked
+      ? 1
+      : 0,
+  )
   const offIconOpacity = createAnimatedValue(
-    !!props.icons && !props.disabled && !props.checked ? 1 : 0,
-  );
+    !!props.icons && !props.disabled && !props.checked
+      ? 1
+      : 0,
+  )
   effect(() => {
-    const show = !!props.icons && !props.disabled;
-    const motion = switchMotion(md);
-    onIconOpacity.spring(show && props.checked ? 1 : 0, motion.icon);
-    offIconOpacity.spring(show && !props.checked ? 1 : 0, motion.icon);
-  });
+    const show = !!props.icons && !props.disabled
+    const motion = switchMotion(md)
+    onIconOpacity.spring(show && props.checked
+      ? 1
+      : 0, motion.icon)
+    offIconOpacity.spring(show && !props.checked
+      ? 1
+      : 0, motion.icon)
+  })
 
-  /** The flat state-layer composite for the track's hover/focus styles: the
+  /**
+   * The flat state-layer composite for the track's hover/focus styles: the
    * interaction row's color over the track color (for the selected switch
    * the set makes the layer = the track color, so the blend is the no-op the
-   * spec defines — the handle carries the feedback). */
+   * spec defines — the handle carries the feedback).
+   */
   const trackLayerBackground = (layer: string, opacity: number): string =>
-    layer === colors().track ? colors().track : blend(colors().track, layer, opacity);
+    layer === colors().track
+      ? colors().track
+      : blend(colors().track, layer, opacity)
 
   return (
     <View
       role="switch"
       disabled={props.disabled}
       onPress={() => {
-        if (!props.disabled) props.onChange?.(!props.checked);
+        if (!props.disabled)
+          props.onChange?.(!props.checked)
       }}
       accessibilityState={{ checked: !!props.checked, disabled: !!props.disabled }}
-      accessibilityLabel={props.accessibilityLabel ?? "Switch"}
+      accessibilityLabel={props.accessibilityLabel ?? 'Switch'}
       hitSlop={hitSlopForTarget(tokens.track.width(), tokens.track.height())}
       testID={props.testID}
       onTouchStart={(e) => {
-        if (!props.disabled) ripple.touchProps.onTouchStart(e);
+        if (!props.disabled)
+          ripple.touchProps.onTouchStart(e)
       }}
       onHoverMove={(e) => {
-        ripple.touchProps.onHoverMove(e);
-        if (!hovered()) hovered.set(true);
+        ripple.touchProps.onHoverMove(e)
+        if (!hovered())
+          hovered.set(true)
       }}
       onHoverOut={() => {
-        ripple.touchProps.onHoverOut();
-        hovered.set(false);
+        ripple.touchProps.onHoverOut()
+        hovered.set(false)
       }}
       onPressDown={() => {
         if (!props.disabled) {
-          ripple.touchProps.onPressDown();
-          pressed.set(true);
+          ripple.touchProps.onPressDown()
+          pressed.set(true)
           // Instant growth (androidx presses with SnapSpec).
-          grow.set(tokens.pressed.handle.height() / restHandleSize(tokens, !!props.icons, !!props.checked));
+          grow.set(tokens.pressed.handle.height() / restHandleSize(tokens, !!props.icons, !!props.checked))
         }
       }}
       onPressUp={() => {
-        ripple.touchProps.onPressUp();
-        pressed.set(false);
+        ripple.touchProps.onPressUp()
+        pressed.set(false)
         // The release glides back (androidx springs with FastSpatial).
-        grow.spring(1, switchMotion(md).toggle);
+        grow.spring(1, switchMotion(md).toggle)
       }}
       onLayout={ripple.touchProps.onLayout}
       onFocus={() => focused.set(true)}
@@ -458,17 +530,19 @@ export function Switch(props: SwitchProps) {
           height: tokens.track.height(),
           borderRadius: cornerRadius(tokens.track.shape(), tokens.track.height()),
           borderWidth: tokens.track.outline.width(),
-          borderColor: colors().trackOutline ?? "transparent",
+          borderColor: colors().trackOutline ?? 'transparent',
           backgroundColor: colors().track,
-          flexDirection: "row",
-          alignItems: "center",
-          transitionProperty: "backgroundColor, borderColor",
-          ...springTransition(springFrom(md, "fastSpatial")),
-          overflow: "hidden",
+          flexDirection: 'row',
+          alignItems: 'center',
+          transitionProperty: 'backgroundColor, borderColor',
+          ...springTransition(springFrom(md, 'fastSpatial')),
+          overflow: 'hidden',
         },
         props.style,
       ]}
-      hoverStyle={{ backgroundColor: trackLayerBackground(colors().hoverLayer, colors().hoverLayerOpacity) }}
+      hoverStyle={{
+        backgroundColor: trackLayerBackground(colors().hoverLayer, colors().hoverLayerOpacity),
+      }}
       focusStyle={{
         backgroundColor: trackLayerBackground(colors().focusLayer, colors().focusLayerOpacity),
         ...switchFocusIndicator(tokens),
@@ -477,7 +551,9 @@ export function Switch(props: SwitchProps) {
       {/* The pressed ink (non-Android): clipped by this view's own rounded
           frame (overflow:hidden above); color = the pressed state-layer
           color (a no-op blend on the selected track, per the set). */}
-      {IS_ANDROID ? null : ripple.ink(colors().stateLayer)}
+      {IS_ANDROID
+        ? null
+        : ripple.ink(colors().stateLayer)}
       <View
         accessibilityElementsHidden
         style={{
@@ -491,9 +567,12 @@ export function Switch(props: SwitchProps) {
           height: restHandleSize(tokens, !!props.icons, !!props.checked),
           borderRadius: cornerRadius(tokens.handle.shape(), restHandleSize(tokens, !!props.icons, !!props.checked)),
           backgroundColor: colors().handle,
-          transform: [{ translateX: x }, { scale: grow }],
-          transitionProperty: "width, height, backgroundColor",
-          ...springTransition(springFrom(md, "fastSpatial")),
+          transform: [
+            { translateX: x },
+            { scale: grow },
+          ],
+          transitionProperty: 'width, height, backgroundColor',
+          ...springTransition(springFrom(md, 'fastSpatial')),
         }}
       >
         {/* On/off icons — resident absolute layers (no layout footprint;
@@ -503,13 +582,13 @@ export function Switch(props: SwitchProps) {
         <View
           accessibilityElementsHidden
           style={{
-            position: "absolute",
+            position: 'absolute',
             top: 0,
             left: 0,
             right: 0,
             bottom: 0,
-            alignItems: "center",
-            justifyContent: "center",
+            alignItems: 'center',
+            justifyContent: 'center',
             opacity: onIconOpacity,
           }}
         >
@@ -518,13 +597,13 @@ export function Switch(props: SwitchProps) {
         <View
           accessibilityElementsHidden
           style={{
-            position: "absolute",
+            position: 'absolute',
             top: 0,
             left: 0,
             right: 0,
             bottom: 0,
-            alignItems: "center",
-            justifyContent: "center",
+            alignItems: 'center',
+            justifyContent: 'center',
             opacity: offIconOpacity,
           }}
         >
@@ -532,5 +611,5 @@ export function Switch(props: SwitchProps) {
         </View>
       </View>
     </View>
-  );
+  )
 }

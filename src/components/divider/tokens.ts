@@ -23,8 +23,8 @@
 import type {
   AnimatedColor,
   ComponentDefaults,
-} from "../../foundation/component-tokens";
-import data from "./tokens.json";
+} from '../../foundation/component-tokens'
+import data from './tokens.json'
 
 /**
  * The Divider's PUBLIC value contract, declared BEFORE the defaults. The rule
@@ -32,15 +32,19 @@ import data from "./tokens.json";
  * `AnimatedColor`.
  */
 export interface DividerTokenContract {
-  color: AnimatedColor;
-  /** The hub's `md.comp.divider.thickness` (1dp; androidx agrees), the single
-   * thickness both orientations draw. */
-  thickness: number;
+  color: AnimatedColor
+  /**
+   * The hub's `md.comp.divider.thickness` (1dp; androidx agrees), the single
+   * thickness both orientations draw.
+   */
+  thickness: number
 }
 
-/** `md.comp.divider.*` — the Divider's color token definition, checked against
- * the contract above. */
+/**
+ * `md.comp.divider.*` — the Divider's color token definition, checked against
+ * the contract above.
+ */
 export const DIVIDER_TOKENS: ComponentDefaults<DividerTokenContract> = {
-  color: (md) => md.sys.color.outlineVariant,
+  color: md => md.sys.color.outlineVariant,
   thickness: (data.divider as { thickness: number }).thickness,
-};
+}

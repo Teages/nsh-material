@@ -36,6 +36,6 @@ export enum Variant {
   CONTENT,
   RAINBOW,
   FRUIT_SALAD,
-  CMF
+  CMF,
 
 }

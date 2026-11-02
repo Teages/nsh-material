@@ -20,17 +20,17 @@
  * static SPRING_* presets are the baseline for code outside any scope.
  */
 
-import { Animated, createMotion } from "nsh";
+import type { BaseTheme } from './material-theme'
 
-import type { BaseTheme } from "./material-theme";
-import { springConfig, springConfigFrom } from "./theme";
-import motionTokens from "./tokens/motion.json";
+import { Animated, createMotion } from 'nsh'
+import { springConfig, springConfigFrom } from './theme'
+import motionTokens from './tokens/motion.json'
 
 /** A spring without its target: spread it over a `toValue`. */
 export type SpringPreset = Omit<
-  import("nsh").SpringConfig,
-  "toValue"
->;
+  import('nsh').SpringConfig,
+  'toValue'
+>
 
 /**
  * The static baseline presets, derived from the ONE spring source
@@ -40,23 +40,25 @@ export type SpringPreset = Omit<
  * [[springPresetFrom]] at its animation setup, so a `sys.motion.spring.*`
  * override reaches the real spring. Never hardcode these numbers again.
  */
-export const SPRING_FAST_SPATIAL: SpringPreset = springConfig("fastSpatial");
+export const SPRING_FAST_SPATIAL: SpringPreset = springConfig('fastSpatial')
 
 /** Default spatial spring — see [[SPRING_FAST_SPATIAL]] (expressive scheme). */
-export const SPRING_DEFAULT_SPATIAL: SpringPreset = springConfig("defaultSpatial");
+export const SPRING_DEFAULT_SPATIAL: SpringPreset = springConfig('defaultSpatial')
 
 /** Slow spatial spring — see [[SPRING_FAST_SPATIAL]] (expressive scheme). */
-export const SPRING_SLOW_SPATIAL: SpringPreset = springConfig("slowSpatial");
+export const SPRING_SLOW_SPATIAL: SpringPreset = springConfig('slowSpatial')
 
-/** Fast effects spring — see [[SPRING_FAST_SPATIAL]] (effects are identical in
- * both schemes). */
-export const SPRING_FAST_EFFECTS: SpringPreset = springConfig("fastEffects");
+/**
+ * Fast effects spring — see [[SPRING_FAST_SPATIAL]] (effects are identical in
+ * both schemes).
+ */
+export const SPRING_FAST_EFFECTS: SpringPreset = springConfig('fastEffects')
 
 /** Default effects spring — see [[SPRING_FAST_EFFECTS]]. */
-export const SPRING_DEFAULT_EFFECTS: SpringPreset = springConfig("defaultEffects");
+export const SPRING_DEFAULT_EFFECTS: SpringPreset = springConfig('defaultEffects')
 
 /** Slow effects spring — see [[SPRING_FAST_EFFECTS]]. */
-export const SPRING_SLOW_EFFECTS: SpringPreset = springConfig("slowEffects");
+export const SPRING_SLOW_EFFECTS: SpringPreset = springConfig('slowEffects')
 
 /**
  * The nsh spring config for a token in the READING theme scope. Components
@@ -68,32 +70,32 @@ export const SPRING_SLOW_EFFECTS: SpringPreset = springConfig("slowEffects");
  */
 export function springPresetFrom(
   md: BaseTheme,
-  name: import("./theme").SpringToken,
-  scheme: "expressive" | "standard" = "expressive",
+  name: import('./theme').SpringToken,
+  scheme: 'expressive' | 'standard' = 'expressive',
 ): SpringPreset {
-  return springConfigFrom(md, name, scheme);
+  return springConfigFrom(md, name, scheme)
 }
 
 /** The easing type nsh accepts for timings and transitions. */
-type Easing = import("nsh").Easing;
+type Easing = import('nsh').Easing
 
 /** Easing emphasized — most transitions; begin and end on screen. `cubic-bezier(0.2, 0, 0, 1)`. */
-export const EASING_EMPHASIZED: Easing = [0.2, 0, 0, 1];
+export const EASING_EMPHASIZED: Easing = [0.2, 0, 0, 1]
 
 /** Easing emphasized decelerate — elements entering the screen. `cubic-bezier(0.05, 0.7, 0.1, 1)`. */
-export const EASING_EMPHASIZED_DECELERATE: Easing = [0.05, 0.7, 0.1, 1];
+export const EASING_EMPHASIZED_DECELERATE: Easing = [0.05, 0.7, 0.1, 1]
 
 /** Easing emphasized accelerate — elements exiting the screen. `cubic-bezier(0.3, 0, 0.8, 0.15)`. */
-export const EASING_EMPHASIZED_ACCELERATE: Easing = [0.3, 0, 0.8, 0.15];
+export const EASING_EMPHASIZED_ACCELERATE: Easing = [0.3, 0, 0.8, 0.15]
 
 /** Easing standard — utility transitions. `cubic-bezier(0.2, 0, 0, 1)`. */
-export const EASING_STANDARD: Easing = [0.2, 0, 0, 1];
+export const EASING_STANDARD: Easing = [0.2, 0, 0, 1]
 
 /** Easing standard decelerate — utility transitions entering. `cubic-bezier(0, 0, 0, 1)`. */
-export const EASING_STANDARD_DECELERATE: Easing = [0, 0, 0, 1];
+export const EASING_STANDARD_DECELERATE: Easing = [0, 0, 0, 1]
 
 /** Easing standard accelerate — utility transitions exiting. `cubic-bezier(0.3, 0, 1, 1)`. */
-export const EASING_STANDARD_ACCELERATE: Easing = [0.3, 0, 1, 1];
+export const EASING_STANDARD_ACCELERATE: Easing = [0.3, 0, 1, 1]
 
 /**
  * The MD3 duration scale (exact token values), for `timing` durations and
@@ -118,7 +120,7 @@ export const DURATION = {
   extraLong2: 800,
   extraLong3: 900,
   extraLong4: 1000,
-} as const;
+} as const
 
 /**
  * Overlay enter pairing — an element entering the screen: Emphasized
@@ -134,7 +136,7 @@ export const DURATION = {
 export const ENTER_OVERLAY = {
   duration: DURATION.medium4,
   easing: EASING_EMPHASIZED_DECELERATE,
-} as const;
+} as const
 
 /**
  * Overlay exit pairing — an element leaving the screen: Emphasized
@@ -147,7 +149,7 @@ export const ENTER_OVERLAY = {
 export const EXIT_OVERLAY = {
   duration: DURATION.short4,
   easing: EASING_EMPHASIZED_ACCELERATE,
-} as const;
+} as const
 
 /**
  * A fade on the motion physics system — one opacity spring, spec-chosen:
@@ -180,34 +182,47 @@ export const EXIT_OVERLAY = {
  * resolves when the fade ends (await it before unmounting).
  */
 export function createSpringFade(
-  token: "defaultEffects" | "fastEffects",
+  token: 'defaultEffects' | 'fastEffects',
   md?: BaseTheme,
 ) {
-  const motion = createMotion({ initial: { opacity: 0 } });
-  /** The spring of the READING scope, resolved WHERE THE ANIMATION STARTS.
+  const motion = createMotion({
+    initial: { opacity: 0 },
+  })
+  /**
+   * The spring of the READING scope, resolved WHERE THE ANIMATION STARTS.
    * A component body that captured this at mount would keep the first
    * theme's spring forever (nsh re-runs JSX/effects/handlers, not bodies);
    * `fadeIn`/`fadeOut` call it at setup time instead, so a
    * `sys.motion.spring.*` override made after the overlay mounted reaches
    * the next fade. Tested through the fade's observable settle time on a
    * manual clock (an override is applied between two fades of one mounted
-   * instance), not through a debug read of this function. */
-  const spring = () => (md === undefined ? springConfig(token) : springConfigFrom(md, token));
-  const animate = (toValue: number) => Animated.spring(motion.opacity, { toValue, ...spring() });
+   * instance), not through a debug read of this function.
+   */
+  const spring = () => (md === undefined
+    ? springConfig(token)
+    : springConfigFrom(md, token))
+  const animate = (toValue: number) => Animated.spring(motion.opacity, {
+    toValue,
+    ...spring(),
+  })
   return {
-    /** Style fragment binding the animated opacity — spread it on the
-     * scrim View after its static styles. */
+    /**
+     * Style fragment binding the animated opacity — spread it on the
+     * scrim View after its static styles.
+     */
     style: motion.style,
     /** Fade the scrim in (spring to 1). */
     fadeIn(): void {
-      animate(1).start();
+      animate(1).start()
     },
-    /** Fade the scrim out (spring to 0); resolves `true` when the fade
-     * finished, `false` if something stopped it (a re-open's fadeIn). */
+    /**
+     * Fade the scrim out (spring to 0); resolves `true` when the fade
+     * finished, `false` if something stopped it (a re-open's fadeIn).
+     */
     fadeOut(): Promise<boolean> {
-      return animate(0).start();
+      return animate(0).start()
     },
-  };
+  }
 }
 
 /**
@@ -222,7 +237,7 @@ export function createSpringFade(
 export const ENTER_TRANSIENT = {
   duration: DURATION.short3,
   easing: EASING_EMPHASIZED_DECELERATE,
-} as const;
+} as const
 
 /**
  * Gesture-dismiss thresholds, shared by the drag/swipe-to-dismiss gestures
@@ -239,17 +254,17 @@ export const ENTER_TRANSIENT = {
  *   point Apple's sheet/drawer gestures use; either criterion alone
  *   dismisses.
  */
-export const SWIPE_DISMISS_VELOCITY = 500;
-export const SWIPE_DISMISS_DISTANCE = 0.4;
+export const SWIPE_DISMISS_VELOCITY = 500
+export const SWIPE_DISMISS_DISTANCE = 0.4
 
 /** An enter/exit pair for a whole page or pane (the TRANSITION_* presets). */
 export interface PageTransition {
   /** The incoming surface's motion — `createMotion({ enter: … })` or `play`. */
-  enter: import("nsh").MotionSpec;
+  enter: import('nsh').MotionSpec
   /** The outgoing surface's motion — `play`, awaited, before unmounting. */
-  exit: import("nsh").MotionSpec;
+  exit: import('nsh').MotionSpec
   /** Which hierarchy direction the pair plays; `withDirection` writes it. */
-  direction?: TransitionDirection;
+  direction?: TransitionDirection
 }
 
 /**
@@ -273,14 +288,20 @@ export const TRANSITION_FADE_THROUGH: PageTransition = {
   enter: {
     duration: DURATION.medium2,
     easing: EASING_EMPHASIZED_DECELERATE,
-    keyframes: { opacity: [0, 1], scale: [0.92, 1] },
+    keyframes: {
+      opacity: [0, 1],
+      scale: [0.92, 1],
+    },
   },
   exit: {
     duration: DURATION.short4,
     easing: EASING_EMPHASIZED_ACCELERATE,
-    keyframes: { opacity: [1, 0], scale: [1, 0.92] },
+    keyframes: {
+      opacity: [1, 0],
+      scale: [1, 0.92],
+    },
   },
-};
+}
 
 /**
  * Shared axis on X — forward/backward navigation between peer surfaces
@@ -302,14 +323,20 @@ export const TRANSITION_SHARED_AXIS_X: PageTransition = {
   enter: {
     duration: DURATION.medium2,
     easing: EASING_EMPHASIZED_DECELERATE,
-    keyframes: { opacity: [0, 1], translateX: [30, 0] },
+    keyframes: {
+      opacity: [0, 1],
+      translateX: [30, 0],
+    },
   },
   exit: {
     duration: DURATION.medium2,
     easing: EASING_EMPHASIZED_ACCELERATE,
-    keyframes: { opacity: [1, 0], translateX: [0, -30] },
+    keyframes: {
+      opacity: [1, 0],
+      translateX: [0, -30],
+    },
   },
-};
+}
 
 /**
  * Shared axis on Y — the vertical sibling of TRANSITION_SHARED_AXIS_X:
@@ -323,14 +350,20 @@ export const TRANSITION_SHARED_AXIS_Y: PageTransition = {
   enter: {
     duration: DURATION.medium2,
     easing: EASING_EMPHASIZED_DECELERATE,
-    keyframes: { opacity: [0, 1], translateY: [30, 0] },
+    keyframes: {
+      opacity: [0, 1],
+      translateY: [30, 0],
+    },
   },
   exit: {
     duration: DURATION.medium2,
     easing: EASING_EMPHASIZED_ACCELERATE,
-    keyframes: { opacity: [1, 0], translateY: [0, -30] },
+    keyframes: {
+      opacity: [1, 0],
+      translateY: [0, -30],
+    },
   },
-};
+}
 
 /**
  * Shared axis on Z — the depth sibling: the incoming surface scales up
@@ -344,19 +377,27 @@ export const TRANSITION_SHARED_AXIS_Z: PageTransition = {
   enter: {
     duration: DURATION.medium2,
     easing: EASING_EMPHASIZED_DECELERATE,
-    keyframes: { opacity: [0, 1], scale: [0.92, 1] },
+    keyframes: {
+      opacity: [0, 1],
+      scale: [0.92, 1],
+    },
   },
   exit: {
     duration: DURATION.medium2,
     easing: EASING_EMPHASIZED_ACCELERATE,
-    keyframes: { opacity: [1, 0], scale: [1, 0.92] },
+    keyframes: {
+      opacity: [1, 0],
+      scale: [1, 0.92],
+    },
   },
-};
+}
 
-/** Which spatial direction a page transition plays: forward = deeper into
+/**
+ * Which spatial direction a page transition plays: forward = deeper into
  * the hierarchy (the incoming page enters from the right/below), backward =
- * the pop back out (the signs mirror). */
-export type TransitionDirection = "forward" | "backward";
+ * the pop back out (the signs mirror).
+ */
+export type TransitionDirection = 'forward' | 'backward'
 
 /**
  * Mirrors a transition's translate channels (and nothing else) so the same
@@ -370,34 +411,41 @@ export type TransitionDirection = "forward" | "backward";
  * and backward with slideIn(-…)/slideOut(+…); the fade stays identical.
  */
 function mirrorTranslate(
-  keyframes: import("nsh").MotionSpec["keyframes"],
-): import("nsh").MotionSpec["keyframes"] {
-  const flip = (value: import("nsh").KeyframeValue): import("nsh").KeyframeValue => {
-    if (typeof value === "number") return -value;
-    if (typeof value === "object" && typeof value.value === "number") {
-      return { ...value, value: -value.value };
+  keyframes: import('nsh').MotionSpec['keyframes'],
+): import('nsh').MotionSpec['keyframes'] {
+  const flip = (value: import('nsh').KeyframeValue): import('nsh').KeyframeValue => {
+    if (typeof value === 'number')
+      return -value
+    if (typeof value === 'object' && typeof value.value === 'number') {
+      return { ...value, value: -value.value }
     }
-    return value;
-  };
+    return value
+  }
   if (Array.isArray(keyframes)) {
     // MotionFrame channel values are plain numbers/strings (Keyframe objects
     // only exist in the per-channel form), so mirror only the numbers.
     return keyframes.map((frame) => {
-      const next: import("nsh").MotionFrame = { ...frame };
-      if (typeof frame.translateX === "number") next.translateX = -frame.translateX;
-      if (typeof frame.translateY === "number") next.translateY = -frame.translateY;
-      return next;
-    });
+      const next: import('nsh').MotionFrame = { ...frame }
+      if (typeof frame.translateX === 'number')
+        next.translateX = -frame.translateX
+      if (typeof frame.translateY === 'number')
+        next.translateY = -frame.translateY
+      return next
+    })
   }
   return {
     ...keyframes,
     ...(keyframes.translateX === undefined
       ? {}
-      : { translateX: keyframes.translateX.map(flip) }),
+      : {
+          translateX: keyframes.translateX.map(flip),
+        }),
     ...(keyframes.translateY === undefined
       ? {}
-      : { translateY: keyframes.translateY.map(flip) }),
-  };
+      : {
+          translateY: keyframes.translateY.map(flip),
+        }),
+  }
 }
 
 /**
@@ -414,18 +462,27 @@ export function withDirection(
   transition: PageTransition,
   direction: TransitionDirection,
 ): PageTransition {
-  if (direction === "forward") return { ...transition, direction };
+  if (direction === 'forward')
+    return { ...transition, direction }
   return {
     direction,
-    enter: { ...transition.enter, keyframes: mirrorTranslate(transition.enter.keyframes) },
-    exit: { ...transition.exit, keyframes: mirrorTranslate(transition.exit.keyframes) },
-  };
+    enter: {
+      ...transition.enter,
+      keyframes: mirrorTranslate(transition.enter.keyframes),
+    },
+    exit: {
+      ...transition.exit,
+      keyframes: mirrorTranslate(transition.exit.keyframes),
+    },
+  }
 }
 
-/** The androidx shared-axis slide distance as a fraction of the content
+/**
+ * The androidx shared-axis slide distance as a fraction of the content
  * width (MaterialTransitions.kt:159 `SlideFraction = 0.2f`) — read by demos
- * that measure their pane instead of using a fixed point distance. */
-export const SHARED_AXIS_SLIDE_FRACTION = motionTokens.sharedAxis.slideFraction;
+ * that measure their pane instead of using a fixed point distance.
+ */
+export const SHARED_AXIS_SLIDE_FRACTION = motionTokens.sharedAxis.slideFraction
 
 /**
  * Shared-axis X factory with an explicit direction and a measured slide
@@ -442,19 +499,25 @@ export function sharedAxisX(
   distance: number = motionTokens.sharedAxis.slideDistance,
 ): PageTransition {
   const forward: PageTransition = {
-    direction: "forward",
+    direction: 'forward',
     enter: {
       duration: DURATION.medium2,
       easing: EASING_EMPHASIZED_DECELERATE,
-      keyframes: { opacity: [0, 1], translateX: [distance, 0] },
+      keyframes: {
+        opacity: [0, 1],
+        translateX: [distance, 0],
+      },
     },
     exit: {
       duration: DURATION.medium2,
       easing: EASING_EMPHASIZED_ACCELERATE,
-      keyframes: { opacity: [1, 0], translateX: [0, -distance] },
+      keyframes: {
+        opacity: [1, 0],
+        translateX: [0, -distance],
+      },
     },
-  };
-  return withDirection(forward, direction);
+  }
+  return withDirection(forward, direction)
 }
 
 /**
@@ -473,19 +536,23 @@ export function lateralX(
   distance: number,
 ): PageTransition {
   const forward: PageTransition = {
-    direction: "forward",
+    direction: 'forward',
     enter: {
       duration: DURATION.medium2,
       easing: EASING_EMPHASIZED_DECELERATE,
-      keyframes: { translateX: [distance, 0] },
+      keyframes: {
+        translateX: [distance, 0],
+      },
     },
     exit: {
       duration: DURATION.medium2,
       easing: EASING_EMPHASIZED_ACCELERATE,
-      keyframes: { translateX: [0, -distance] },
+      keyframes: {
+        translateX: [0, -distance],
+      },
     },
-  };
-  return withDirection(forward, direction);
+  }
+  return withDirection(forward, direction)
 }
 
 /**
@@ -499,20 +566,28 @@ export function lateralX(
  * x/y expansion as Android's; nsh has no per-axis expand channel, so the
  * scale+fade form is the library's documented approximation.
  */
-export const TRANSITION_ENTER: import("nsh").MotionSpec = {
+export const TRANSITION_ENTER: import('nsh').MotionSpec = {
   duration: DURATION.medium4,
   easing: EASING_EMPHASIZED_DECELERATE,
-  keyframes: { opacity: [0, 1], scale: [motionTokens.enterExit.scale, 1] },
-};
+  keyframes: {
+    opacity: [0, 1],
+    scale: [motionTokens.enterExit.scale, 1],
+  },
+}
 
-/** Enter's exit counterpart: Emphasized Accelerate over short4 (200 ms),
+/**
+ * Enter's exit counterpart: Emphasized Accelerate over short4 (200 ms),
  * fading out while scaling down to 80 % (the same token rows as
- * TRANSITION_ENTER). */
-export const TRANSITION_EXIT: import("nsh").MotionSpec = {
+ * TRANSITION_ENTER).
+ */
+export const TRANSITION_EXIT: import('nsh').MotionSpec = {
   duration: DURATION.short4,
   easing: EASING_EMPHASIZED_ACCELERATE,
-  keyframes: { opacity: [1, 0], scale: [1, motionTokens.enterExit.scale] },
-};
+  keyframes: {
+    opacity: [1, 0],
+    scale: [1, motionTokens.enterExit.scale],
+  },
+}
 
 /**
  * Container transform timing: Emphasized over long2 (500 ms) — the hub's own
@@ -524,7 +599,7 @@ export const TRANSITION_EXIT: import("nsh").MotionSpec = {
 export const TRANSITION_CONTAINER = {
   duration: DURATION.long2,
   easing: EASING_EMPHASIZED,
-} as const;
+} as const
 
 /**
  * Skeleton pulse: a subtle three-stop breathing loop (1 → 0.45 → 1) over
@@ -534,33 +609,39 @@ export const TRANSITION_CONTAINER = {
  * floor is recorded in src/foundation/tokens/motion.json §skeleton. The loop ENDS at 1,
  * so reduced motion lands on a visible static placeholder.
  */
-export const SKELETON_PULSE: import("nsh").MotionSpec = {
+export const SKELETON_PULSE: import('nsh').MotionSpec = {
   duration: DURATION.extraLong4,
   easing: EASING_EMPHASIZED,
-  iterations: "infinite",
-  keyframes: { opacity: [1, motionTokens.skeleton.minOpacity, 1] },
-};
-
-/** A motion scheme: the six springs (spatial + effects, fast/default/slow)
- * plus the enter/exit pairings, as one coherent object — pick a scheme once
- * at the app/theme level and read the springs from it instead of reaching
- * for individual SPRING_* constants. */
-export interface MotionScheme {
-  spatial: { fast: SpringPreset; default: SpringPreset; slow: SpringPreset };
-  effects: { fast: SpringPreset; default: SpringPreset; slow: SpringPreset };
-  /** §338 "Element enters screen": Emphasized Decelerate over medium4. */
-  enter: typeof ENTER_OVERLAY;
-  /** §338 "Element exits permanently": Emphasized Accelerate over short4. */
-  exit: typeof EXIT_OVERLAY;
+  iterations: 'infinite',
+  keyframes: {
+    opacity: [1, motionTokens.skeleton.minOpacity, 1],
+  },
 }
 
-/** The pinned standard-scheme springs (StandardMotionTokens.kt), read from
- * the same data as the expressive scheme. */
+/**
+ * A motion scheme: the six springs (spatial + effects, fast/default/slow)
+ * plus the enter/exit pairings, as one coherent object — pick a scheme once
+ * at the app/theme level and read the springs from it instead of reaching
+ * for individual SPRING_* constants.
+ */
+export interface MotionScheme {
+  spatial: { fast: SpringPreset, default: SpringPreset, slow: SpringPreset }
+  effects: { fast: SpringPreset, default: SpringPreset, slow: SpringPreset }
+  /** §338 "Element enters screen": Emphasized Decelerate over medium4. */
+  enter: typeof ENTER_OVERLAY
+  /** §338 "Element exits permanently": Emphasized Accelerate over short4. */
+  exit: typeof EXIT_OVERLAY
+}
+
+/**
+ * The pinned standard-scheme springs (StandardMotionTokens.kt), read from
+ * the same data as the expressive scheme.
+ */
 const STANDARD_SPATIAL = {
-  fast: springConfig("fastSpatial", "standard"),
-  default: springConfig("defaultSpatial", "standard"),
-  slow: springConfig("slowSpatial", "standard"),
-} as const;
+  fast: springConfig('fastSpatial', 'standard'),
+  default: springConfig('defaultSpatial', 'standard'),
+  slow: springConfig('slowSpatial', 'standard'),
+} as const
 
 /**
  * A motion scheme by name (the MD3 motion reference ("Two schemes:
@@ -577,19 +658,19 @@ const STANDARD_SPATIAL = {
  * system (§297-335) is scheme-independent — the spring schemes and the
  * transition pairings are two layers of the same system.
  */
-export function createMotionScheme(scheme: "standard" | "expressive"): MotionScheme {
-  const effects: MotionScheme["effects"] = {
+export function createMotionScheme(scheme: 'standard' | 'expressive'): MotionScheme {
+  const effects: MotionScheme['effects'] = {
     fast: SPRING_FAST_EFFECTS,
     default: SPRING_DEFAULT_EFFECTS,
     slow: SPRING_SLOW_EFFECTS,
-  };
-  const enterExit = { enter: ENTER_OVERLAY, exit: EXIT_OVERLAY } as const;
-  if (scheme === "standard") {
+  }
+  const enterExit = { enter: ENTER_OVERLAY, exit: EXIT_OVERLAY } as const
+  if (scheme === 'standard') {
     return {
       spatial: STANDARD_SPATIAL,
       effects,
       ...enterExit,
-    };
+    }
   }
   return {
     spatial: {
@@ -599,5 +680,5 @@ export function createMotionScheme(scheme: "standard" | "expressive"): MotionSch
     },
     effects,
     ...enterExit,
-  };
+  }
 }

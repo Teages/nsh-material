@@ -111,361 +111,385 @@
  * stays recorded in ./tokens.json `androidxDelta`.
  */
 
-import { colorRef, typescaleColumns } from "../../foundation/component-refs";
-import { derive, textStyleFromColumns } from "../../foundation/component-tokens";
+import type { TextStyle, ViewStyle } from 'nsh'
 import type {
   AnimatedColor,
   ComponentDefaults,
   ComponentTokenNode,
   StaticColor,
   TypeColumnNodes,
-} from "../../foundation/component-tokens";
+} from '../../foundation/component-tokens'
 import type {
   BaseTheme,
   ElevationRow,
-} from "../../foundation/material-theme";
-import { withAlpha } from "../../foundation/theme";
-import type { CornerToken } from "../../foundation/theme";
-import type { TextStyle, ViewStyle } from "nsh";
+} from '../../foundation/material-theme'
+import type { CornerToken } from '../../foundation/theme'
+import { colorRef, typescaleColumns } from '../../foundation/component-refs'
+import { derive } from '../../foundation/component-tokens'
+import { withAlpha } from '../../foundation/theme'
 
 /** The dial set's registration key / override address (`md.comp.timePicker.*`). */
-export const TIME_PICKER_TOKEN_NAME = "timePicker";
+export const TIME_PICKER_TOKEN_NAME = 'timePicker'
 
 /** The input set's registration key / override address (`md.comp.timeInput.*`). */
-export const TIME_INPUT_TOKEN_NAME = "timeInput";
+export const TIME_INPUT_TOKEN_NAME = 'timeInput'
 
 /** One hub TYPOGRAPHY row: its five columns plus the `type` aggregate. */
 export interface TimeTypeTokenContract {
   /** `null` = no published family (host default face). */
-  readonly font: string | null;
-  readonly size: number;
-  readonly lineHeight: number;
-  readonly tracking: number;
-  readonly weight: NonNullable<TextStyle["fontWeight"]>;
+  readonly font: string | null
+  readonly size: number
+  readonly lineHeight: number
+  readonly tracking: number
+  readonly weight: NonNullable<TextStyle['fontWeight']>
   /** DERIVED from exactly the five columns above. */
-  readonly type: TextStyle;
+  readonly type: TextStyle
 }
 
-/** One side (selected / unselected) in one interaction state. The hub names
+/**
+ * One side (selected / unselected) in one interaction state. The hub names
  * these `…selected.hover.label-text.color` / `…selected.hover.state-layer
- * .color`, so the STATE sits under the SIDE. */
+ * .color`, so the STATE sits under the SIDE.
+ */
 export interface TimeInteractionStateTokenContract {
-  readonly labelText: { readonly color: StaticColor };
-  readonly stateLayer: { readonly color: StaticColor };
+  readonly labelText: { readonly color: StaticColor }
+  readonly stateLayer: { readonly color: StaticColor }
 }
 
 /** One side's three interaction states (`selected.{hover,focus,pressed}`). */
 export interface TimeSelectionStateContract {
-  readonly hover: TimeInteractionStateTokenContract;
-  readonly focus: TimeInteractionStateTokenContract;
-  readonly pressed: TimeInteractionStateTokenContract;
+  readonly hover: TimeInteractionStateTokenContract
+  readonly focus: TimeInteractionStateTokenContract
+  readonly pressed: TimeInteractionStateTokenContract
 }
 
 /** The state-layer OPACITY rows (`<row>.hover.stateLayer.opacity`). */
 export interface TimeStateOpacityContract {
-  readonly hover: { readonly stateLayer: { readonly opacity: number } };
-  readonly focus: { readonly stateLayer: { readonly opacity: number } };
-  readonly pressed: { readonly stateLayer: { readonly opacity: number } };
+  readonly hover: { readonly stateLayer: { readonly opacity: number } }
+  readonly focus: { readonly stateLayer: { readonly opacity: number } }
+  readonly pressed: { readonly stateLayer: { readonly opacity: number } }
 }
 
 /** One interaction row: both sides' states plus the three opacity rows. */
 export interface TimeInteractionTokenContract extends TimeStateOpacityContract {
-  readonly selected: TimeSelectionStateContract;
-  readonly unselected: TimeSelectionStateContract;
+  readonly selected: TimeSelectionStateContract
+  readonly unselected: TimeSelectionStateContract
 }
 
 /** The dial's period selector (no unselected container row — transparent). */
 export interface TimePickerPeriodSelectorTokenContract {
-  readonly container: { readonly shape: CornerToken | "full" };
-  readonly vertical: { readonly container: { readonly width: number; readonly height: number } };
-  readonly horizontal: { readonly container: { readonly width: number; readonly height: number } };
-  readonly outline: { readonly color: StaticColor; readonly width: number };
-  readonly labelText: TimeTypeTokenContract;
+  readonly container: { readonly shape: CornerToken | 'full' }
+  readonly vertical: { readonly container: { readonly width: number, readonly height: number } }
+  readonly horizontal: { readonly container: { readonly width: number, readonly height: number } }
+  readonly outline: { readonly color: StaticColor, readonly width: number }
+  readonly labelText: TimeTypeTokenContract
   readonly selected: {
-    readonly container: { readonly color: StaticColor };
-    readonly labelText: { readonly color: StaticColor };
-  };
-  readonly unselected: { readonly labelText: { readonly color: StaticColor } };
-  readonly hover: TimeInteractionTokenContract;
-  readonly focus: TimeInteractionTokenContract;
-  readonly pressed: TimeInteractionTokenContract;
+    readonly container: { readonly color: StaticColor }
+    readonly labelText: { readonly color: StaticColor }
+  }
+  readonly unselected: { readonly labelText: { readonly color: StaticColor } }
+  readonly hover: TimeInteractionTokenContract
+  readonly focus: TimeInteractionTokenContract
+  readonly pressed: TimeInteractionTokenContract
 }
 
 /** The input's period selector (base 52×72 container + the same halves). */
 export interface TimeInputPeriodSelectorTokenContract {
   readonly container: {
-    readonly shape: CornerToken | "full";
-    readonly width: number;
-    readonly height: number;
-  };
-  readonly outline: { readonly color: StaticColor; readonly width: number };
-  readonly labelText: TimeTypeTokenContract;
+    readonly shape: CornerToken | 'full'
+    readonly width: number
+    readonly height: number
+  }
+  readonly outline: { readonly color: StaticColor, readonly width: number }
+  readonly labelText: TimeTypeTokenContract
   readonly selected: {
-    readonly container: { readonly color: StaticColor };
-    readonly labelText: { readonly color: StaticColor };
-  };
-  readonly unselected: { readonly labelText: { readonly color: StaticColor } };
-  readonly hover: TimeInteractionTokenContract;
-  readonly focus: TimeInteractionTokenContract;
-  readonly pressed: TimeInteractionTokenContract;
+    readonly container: { readonly color: StaticColor }
+    readonly labelText: { readonly color: StaticColor }
+  }
+  readonly unselected: { readonly labelText: { readonly color: StaticColor } }
+  readonly hover: TimeInteractionTokenContract
+  readonly focus: TimeInteractionTokenContract
+  readonly pressed: TimeInteractionTokenContract
 }
 
 /** The androidx Expressive dial/scroll style (hub-silent). */
 export interface TimePickerVibrantTokenContract {
-  readonly container: AnimatedColor;
+  readonly container: AnimatedColor
   readonly clockDial: {
-    readonly container: StaticColor;
-    readonly selected: StaticColor;
-    readonly unselected: StaticColor;
-  };
-  readonly selector: StaticColor;
+    readonly container: StaticColor
+    readonly selected: StaticColor
+    readonly unselected: StaticColor
+  }
+  readonly selector: StaticColor
   readonly timeSelector: {
-    readonly selectedContainer: AnimatedColor;
-    readonly unselectedContainer: AnimatedColor;
-    readonly selectedLabel: StaticColor;
-    readonly unselectedLabel: StaticColor;
-  };
+    readonly selectedContainer: AnimatedColor
+    readonly unselectedContainer: AnimatedColor
+    readonly selectedLabel: StaticColor
+    readonly unselectedLabel: StaticColor
+  }
   readonly periodSelector: {
-    readonly selectedContainer: StaticColor;
-    readonly unselectedContainer: StaticColor;
-    readonly selectedLabel: StaticColor;
-    readonly unselectedLabel: StaticColor;
-    readonly outline: StaticColor;
-  };
+    readonly selectedContainer: StaticColor
+    readonly unselectedContainer: StaticColor
+    readonly selectedLabel: StaticColor
+    readonly unselectedLabel: StaticColor
+    readonly outline: StaticColor
+  }
   readonly scroll: {
-    readonly container: { readonly color: AnimatedColor };
-    readonly content: { readonly color: StaticColor };
-    readonly selectedContent: { readonly color: StaticColor };
-  };
-  readonly fieldWidth: number;
-  readonly fieldWidthPortrait24h: number;
-  readonly fieldHeight: number;
-  readonly separatorWidth: number;
-  readonly periodSelectorWidth: number;
-  readonly periodSelectorHeight: number;
+    readonly container: { readonly color: AnimatedColor }
+    readonly content: { readonly color: StaticColor }
+    readonly selectedContent: { readonly color: StaticColor }
+  }
+  readonly fieldWidth: number
+  readonly fieldWidthPortrait24h: number
+  readonly fieldHeight: number
+  readonly separatorWidth: number
+  readonly periodSelectorWidth: number
+  readonly periodSelectorHeight: number
   /** The uncontained toggle's 140dp form (androidx UncontainedToggleHeight). */
-  readonly uncontainedToggleHeight: number;
-  readonly fieldShape: CornerToken | "full";
-  readonly periodSelectorShape: CornerToken | "full";
-  readonly verticalGap: number;
-  readonly bottomMargin: number;
-  readonly periodTogglePadding: number;
-  readonly periodToggleLargePadding: number;
+  readonly uncontainedToggleHeight: number
+  readonly fieldShape: CornerToken | 'full'
+  readonly periodSelectorShape: CornerToken | 'full'
+  readonly verticalGap: number
+  readonly bottomMargin: number
+  readonly periodTogglePadding: number
+  readonly periodToggleLargePadding: number
 }
 
 /** The androidx TimeScroll geometry/colors (hub-silent). */
 export interface TimeScrollTokenContract {
-  readonly container: { readonly color: AnimatedColor };
-  readonly content: { readonly color: StaticColor };
-  readonly selectedContent: { readonly color: StaticColor };
-  readonly fieldWidth: number;
-  readonly fieldHeight: number;
-  readonly fieldHeightUncontained: number;
-  readonly itemHeight: number;
-  readonly itemHeightUncontained: number;
-  readonly separatorWidth: number;
+  readonly container: { readonly color: AnimatedColor }
+  readonly content: { readonly color: StaticColor }
+  readonly selectedContent: { readonly color: StaticColor }
+  readonly fieldWidth: number
+  readonly fieldHeight: number
+  readonly fieldHeightUncontained: number
+  readonly itemHeight: number
+  readonly itemHeightUncontained: number
+  readonly separatorWidth: number
 }
 
 /** `md.comp.time-picker.*` — the DIAL set's PUBLIC value contract. */
 export interface TimePickerTokenContract {
   readonly container: {
-    readonly color: AnimatedColor;
-    readonly elevation: ElevationRow;
-    readonly shape: CornerToken | "full";
-  };
+    readonly color: AnimatedColor
+    readonly elevation: ElevationRow
+    readonly shape: CornerToken | 'full'
+  }
   readonly clockDial: {
-    readonly color: StaticColor;
-    readonly shape: CornerToken | "full";
-    readonly container: { readonly size: number };
-    readonly labelText: TimeTypeTokenContract;
-    readonly selected: { readonly labelText: { readonly color: StaticColor } };
-    readonly unselected: { readonly labelText: { readonly color: StaticColor } };
+    readonly color: StaticColor
+    readonly shape: CornerToken | 'full'
+    readonly container: { readonly size: number }
+    readonly labelText: TimeTypeTokenContract
+    readonly selected: { readonly labelText: { readonly color: StaticColor } }
+    readonly unselected: { readonly labelText: { readonly color: StaticColor } }
     readonly selector: {
       readonly handle: {
         readonly container: {
-          readonly color: StaticColor;
-          readonly shape: CornerToken | "full";
-          readonly size: number;
-        };
-      };
+          readonly color: StaticColor
+          readonly shape: CornerToken | 'full'
+          readonly size: number
+        }
+      }
       readonly center: {
         readonly container: {
-          readonly color: StaticColor;
-          readonly shape: CornerToken | "full";
-          readonly size: number;
-        };
-      };
+          readonly color: StaticColor
+          readonly shape: CornerToken | 'full'
+          readonly size: number
+        }
+      }
       readonly track: {
-        readonly container: { readonly color: StaticColor; readonly width: number };
-      };
-    };
-  };
+        readonly container: { readonly color: StaticColor, readonly width: number }
+      }
+    }
+  }
   readonly timeSelector: {
-    readonly container: {
-      readonly shape: CornerToken | "full";
-      readonly width: number;
-      readonly height: number;
-    };
-    readonly "24hVertical": { readonly container: { readonly width: number } };
-    readonly labelText: TimeTypeTokenContract;
-    readonly selected: {
-      readonly container: { readonly color: AnimatedColor };
-      readonly labelText: { readonly color: StaticColor };
-    };
-    readonly unselected: {
-      readonly container: { readonly color: AnimatedColor };
-      readonly labelText: { readonly color: StaticColor };
-    };
-    readonly separator: TimeTypeTokenContract & {
-      readonly color: StaticColor;
+    readonly 'container': {
+      readonly shape: CornerToken | 'full'
+      readonly width: number
+      readonly height: number
+    }
+    readonly '24hVertical': { readonly container: { readonly width: number } }
+    readonly 'labelText': TimeTypeTokenContract
+    readonly 'selected': {
+      readonly container: { readonly color: AnimatedColor }
+      readonly labelText: { readonly color: StaticColor }
+    }
+    readonly 'unselected': {
+      readonly container: { readonly color: AnimatedColor }
+      readonly labelText: { readonly color: StaticColor }
+    }
+    readonly 'separator': TimeTypeTokenContract & {
+      readonly color: StaticColor
       /** androidx DisplaySeparatorWidth (the hub publishes no width row). */
-      readonly width: number;
-    };
-    readonly hover: TimeInteractionTokenContract;
-    readonly focus: TimeInteractionTokenContract;
-    readonly pressed: TimeInteractionTokenContract;
-  };
-  readonly periodSelector: TimePickerPeriodSelectorTokenContract;
-  readonly headline: TimeTypeTokenContract & { readonly color: StaticColor };
+      readonly width: number
+    }
+    readonly 'hover': TimeInteractionTokenContract
+    readonly 'focus': TimeInteractionTokenContract
+    readonly 'pressed': TimeInteractionTokenContract
+  }
+  readonly periodSelector: TimePickerPeriodSelectorTokenContract
+  readonly headline: TimeTypeTokenContract & { readonly color: StaticColor }
   /** Extension: the dial set has no supporting-text rows (see header). */
   readonly supportingText: TimeTypeTokenContract & {
-    readonly color: StaticColor;
-    readonly error: AnimatedColor;
-  };
+    readonly color: StaticColor
+    readonly error: AnimatedColor
+  }
   /** Extension: the Expressive scroll wheel (androidx ScrollField). */
-  readonly scroll: TimeScrollTokenContract;
+  readonly scroll: TimeScrollTokenContract
   /** Extension: the androidx Expressive style (hub-silent). */
-  readonly vibrant: TimePickerVibrantTokenContract;
+  readonly vibrant: TimePickerVibrantTokenContract
 }
 
 /** `md.comp.time-input.*` — the INPUT set's PUBLIC value contract. */
 export interface TimeInputTokenContract {
   readonly container: {
-    readonly color: AnimatedColor;
-    readonly elevation: ElevationRow;
-    readonly shape: CornerToken | "full";
-  };
+    readonly color: AnimatedColor
+    readonly elevation: ElevationRow
+    readonly shape: CornerToken | 'full'
+  }
   readonly timeInputField: {
     readonly container: {
-      readonly color: StaticColor;
-      readonly shape: CornerToken | "full";
-      readonly width: number;
-      readonly height: number;
-    };
-    readonly labelText: TimeTypeTokenContract & { readonly color: StaticColor };
+      readonly color: StaticColor
+      readonly shape: CornerToken | 'full'
+      readonly width: number
+      readonly height: number
+    }
+    readonly labelText: TimeTypeTokenContract & { readonly color: StaticColor }
     readonly supportingText: TimeTypeTokenContract & {
-      readonly color: StaticColor;
+      readonly color: StaticColor
       /** Extension: androidx's invalid range hint (hub publishes no error row). */
-      readonly error: AnimatedColor;
-    };
+      readonly error: AnimatedColor
+    }
     readonly separator: TimeTypeTokenContract & {
-      readonly color: StaticColor;
+      readonly color: StaticColor
       /** androidx DisplaySeparatorWidth (the hub publishes no width row). */
-      readonly width: number;
-    };
+      readonly width: number
+    }
     readonly hover: {
-      readonly labelText: { readonly color: StaticColor };
-      readonly stateLayer: { readonly color: StaticColor; readonly opacity: number };
-    };
+      readonly labelText: { readonly color: StaticColor }
+      readonly stateLayer: { readonly color: StaticColor, readonly opacity: number }
+    }
     readonly focus: {
-      readonly container: { readonly color: AnimatedColor };
-      readonly outline: { readonly color: AnimatedColor; readonly width: number };
-      readonly labelText: { readonly color: AnimatedColor };
-    };
-  };
-  readonly periodSelector: TimeInputPeriodSelectorTokenContract;
-  readonly headline: TimeTypeTokenContract & { readonly color: AnimatedColor };
+      readonly container: { readonly color: AnimatedColor }
+      readonly outline: { readonly color: AnimatedColor, readonly width: number }
+      readonly labelText: { readonly color: AnimatedColor }
+    }
+  }
+  readonly periodSelector: TimeInputPeriodSelectorTokenContract
+  readonly headline: TimeTypeTokenContract & { readonly color: AnimatedColor }
   readonly focus: {
     readonly indicator: {
-      readonly color: StaticColor;
-      readonly thickness: number | null;
-      readonly outline: { readonly offset: number | null };
-    };
-  };
+      readonly color: StaticColor
+      readonly thickness: number | null
+      readonly outline: { readonly offset: number | null }
+    }
+  }
   /** Extension: the family's own copies of the md.comp.dialog roles. */
   readonly dialog: {
-    readonly title: AnimatedColor;
-    readonly supportingText: AnimatedColor;
-    readonly scrim: AnimatedColor;
-  };
+    readonly title: AnimatedColor
+    readonly supportingText: AnimatedColor
+    readonly scrim: AnimatedColor
+  }
   /** Extension: the androidx Expressive text fields (hub-silent). */
   readonly vibrant: {
-    readonly fieldContainer: StaticColor;
-    readonly fieldFocusContainer: AnimatedColor;
-    readonly fieldFocusOutline: AnimatedColor;
-    readonly fieldLabel: StaticColor;
-    readonly fieldFocusLabel: AnimatedColor;
-    readonly fieldErrorContainer: AnimatedColor;
-    readonly fieldErrorOutline: AnimatedColor;
-    readonly separator: StaticColor;
+    readonly fieldContainer: StaticColor
+    readonly fieldFocusContainer: AnimatedColor
+    readonly fieldFocusOutline: AnimatedColor
+    readonly fieldLabel: StaticColor
+    readonly fieldFocusLabel: AnimatedColor
+    readonly fieldErrorContainer: AnimatedColor
+    readonly fieldErrorOutline: AnimatedColor
+    readonly separator: StaticColor
     readonly periodSelector: {
-      readonly selectedContainer: StaticColor;
-      readonly unselectedContainer: StaticColor;
-      readonly selectedLabel: StaticColor;
-      readonly unselectedLabel: StaticColor;
-      readonly outline: StaticColor;
-    };
-    readonly fieldWidth: number;
-    readonly fieldWidthPortrait24h: number;
-    readonly fieldHeight: number;
-    readonly separatorWidth: number;
-    readonly periodSelectorWidth: number;
-    readonly periodSelectorHeight: number;
-    readonly fieldShape: CornerToken | "full";
-    readonly periodSelectorShape: CornerToken | "full";
-  };
+      readonly selectedContainer: StaticColor
+      readonly unselectedContainer: StaticColor
+      readonly selectedLabel: StaticColor
+      readonly unselectedLabel: StaticColor
+      readonly outline: StaticColor
+    }
+    readonly fieldWidth: number
+    readonly fieldWidthPortrait24h: number
+    readonly fieldHeight: number
+    readonly separatorWidth: number
+    readonly periodSelectorWidth: number
+    readonly periodSelectorHeight: number
+    readonly fieldShape: CornerToken | 'full'
+    readonly periodSelectorShape: CornerToken | 'full'
+  }
 }
 
 // ---------------------------------------------------------------------------
 // Shared value helpers
 // ---------------------------------------------------------------------------
 
-/** One side's rest+state colors (the hub repeats the rest label role in
- * every state row). */
-function stateColors(role: keyof BaseTheme["sys"]["color"]) {
+/**
+ * One side's rest+state colors (the hub repeats the rest label role in
+ * every state row).
+ */
+function stateColors(role: keyof BaseTheme['sys']['color']) {
   const entry = () => ({
-    labelText: { color: colorRef(role) },
-    stateLayer: { color: colorRef(role) },
-  });
-  return { hover: entry(), focus: entry(), pressed: entry() };
+    labelText: {
+      color: colorRef(role),
+    },
+    stateLayer: {
+      color: colorRef(role),
+    },
+  })
+  return {
+    hover: entry(),
+    focus: entry(),
+    pressed: entry(),
+  }
 }
 
 /** The three state-layer OPACITY rows of one interaction row. */
 function stateOpacities(): ComponentDefaults<TimeStateOpacityContract> {
-  const opacity = (state: "hover" | "focus" | "pressed") => ({
-    stateLayer: { opacity: (md: BaseTheme) => md.sys.state[state].stateLayerOpacity },
-  });
+  const opacity = (state: 'hover' | 'focus' | 'pressed') => ({
+    stateLayer: {
+      opacity: (md: BaseTheme) => md.sys.state[state].stateLayerOpacity,
+    },
+  })
   return {
-    hover: opacity("hover"),
-    focus: opacity("focus"),
-    pressed: opacity("pressed"),
-  };
+    hover: opacity('hover'),
+    focus: opacity('focus'),
+    pressed: opacity('pressed'),
+  }
 }
 
 // Column pickers (the `type` aggregate reads its own row through these).
-const pickClockDialLabel = (c: ComponentTokenNode) =>
-  (c as unknown as { clockDial: { labelText: TypeColumnNodes } }).clockDial.labelText;
-const pickTimeSelectorLabel = (c: ComponentTokenNode) =>
-  (c as unknown as { timeSelector: { labelText: TypeColumnNodes } }).timeSelector.labelText;
-const pickTimeSelectorSeparator = (c: ComponentTokenNode) =>
-  (c as unknown as { timeSelector: { separator: TypeColumnNodes } }).timeSelector.separator;
-const pickDialPeriodLabel = (c: ComponentTokenNode) =>
-  (c as unknown as { periodSelector: { labelText: TypeColumnNodes } }).periodSelector.labelText;
-const pickDialHeadline = (c: ComponentTokenNode) =>
-  (c as unknown as { headline: TypeColumnNodes }).headline;
-const pickDialSupporting = (c: ComponentTokenNode) =>
-  (c as unknown as { supportingText: TypeColumnNodes }).supportingText;
-const pickFieldLabel = (c: ComponentTokenNode) =>
-  (c as unknown as { timeInputField: { labelText: TypeColumnNodes } }).timeInputField.labelText;
-const pickFieldSupporting = (c: ComponentTokenNode) =>
-  (c as unknown as { timeInputField: { supportingText: TypeColumnNodes } }).timeInputField
-    .supportingText;
-const pickFieldSeparator = (c: ComponentTokenNode) =>
-  (c as unknown as { timeInputField: { separator: TypeColumnNodes } }).timeInputField.separator;
-const pickInputPeriodLabel = (c: ComponentTokenNode) =>
-  (c as unknown as { periodSelector: { labelText: TypeColumnNodes } }).periodSelector.labelText;
-const pickInputHeadline = (c: ComponentTokenNode) =>
-  (c as unknown as { headline: TypeColumnNodes }).headline;
+function pickClockDialLabel(c: ComponentTokenNode) {
+  return (c as unknown as { clockDial: { labelText: TypeColumnNodes } }).clockDial.labelText
+}
+function pickTimeSelectorLabel(c: ComponentTokenNode) {
+  return (c as unknown as { timeSelector: { labelText: TypeColumnNodes } }).timeSelector.labelText
+}
+function pickTimeSelectorSeparator(c: ComponentTokenNode) {
+  return (c as unknown as { timeSelector: { separator: TypeColumnNodes } }).timeSelector.separator
+}
+function pickDialPeriodLabel(c: ComponentTokenNode) {
+  return (c as unknown as { periodSelector: { labelText: TypeColumnNodes } }).periodSelector.labelText
+}
+function pickDialHeadline(c: ComponentTokenNode) {
+  return (c as unknown as { headline: TypeColumnNodes }).headline
+}
+function pickDialSupporting(c: ComponentTokenNode) {
+  return (c as unknown as { supportingText: TypeColumnNodes }).supportingText
+}
+function pickFieldLabel(c: ComponentTokenNode) {
+  return (c as unknown as { timeInputField: { labelText: TypeColumnNodes } }).timeInputField.labelText
+}
+function pickFieldSupporting(c: ComponentTokenNode) {
+  return (c as unknown as { timeInputField: { supportingText: TypeColumnNodes } }).timeInputField.supportingText
+}
+function pickFieldSeparator(c: ComponentTokenNode) {
+  return (c as unknown as { timeInputField: { separator: TypeColumnNodes } }).timeInputField.separator
+}
+function pickInputPeriodLabel(c: ComponentTokenNode) {
+  return (c as unknown as { periodSelector: { labelText: TypeColumnNodes } }).periodSelector.labelText
+}
+function pickInputHeadline(c: ComponentTokenNode) {
+  return (c as unknown as { headline: TypeColumnNodes }).headline
+}
 
 // ---------------------------------------------------------------------------
 // md.comp.time-picker — the DIAL set
@@ -475,110 +499,160 @@ const pickInputHeadline = (c: ComponentTokenNode) =>
 const TIME_PICKER_TOKENS_DEF = {
   container: {
     // container.color = surface-container-high (the card View's background)
-    color: colorRef("surfaceContainerHigh"),
+    color: colorRef('surfaceContainerHigh'),
     // container.elevation = md.sys.elevation.level3
     elevation: (md: BaseTheme) => md.sys.elevation.level3,
     // container.shape = corner.extra-large
-    shape: "extraLarge",
+    shape: 'extraLarge',
   },
   clockDial: {
     // clock-dial.color = surface-container-highest — static (Canvas fill).
-    color: colorRef("surfaceContainerHighest"),
+    color: colorRef('surfaceContainerHighest'),
     // clock-dial.shape = corner.full
-    shape: "full",
+    shape: 'full',
     // clock-dial.container.size = 256dp
     container: { size: 256 },
     // clock-dial.label-text.type = body-large
-    labelText: typescaleColumns("bodyLarge", pickClockDialLabel),
+    labelText: typescaleColumns('bodyLarge', pickClockDialLabel),
     // clock-dial.selected.label-text.color = on-primary (dim()-composed).
-    selected: { labelText: { color: colorRef("onPrimary") } },
+    selected: {
+      labelText: {
+        color: colorRef('onPrimary'),
+      },
+    },
     // clock-dial.unselected.label-text.color = on-surface (Canvas-composited).
-    unselected: { labelText: { color: colorRef("onSurface") } },
+    unselected: {
+      labelText: {
+        color: colorRef('onSurface'),
+      },
+    },
     selector: {
       // selector.handle.container = primary, corner.full, 48dp
       handle: {
-        container: { color: colorRef("primary"), shape: "full", size: 48 },
+        container: {
+          color: colorRef('primary'),
+          shape: 'full',
+          size: 48,
+        },
       },
       // selector.center.container = primary, corner.full, 8dp
       center: {
-        container: { color: colorRef("primary"), shape: "full", size: 8 },
+        container: {
+          color: colorRef('primary'),
+          shape: 'full',
+          size: 8,
+        },
       },
       // selector.track.container = primary, 2dp
-      track: { container: { color: colorRef("primary"), width: 2 } },
+      track: {
+        container: {
+          color: colorRef('primary'),
+          width: 2,
+        },
+      },
     },
   },
   timeSelector: {
     // time-selector.container = corner.small, 96×80
-    container: { shape: "small", width: 96, height: 80 },
+    'container': { shape: 'small', width: 96, height: 80 },
     // time-selector.24h-vertical.container.width = 114dp
-    "24hVertical": { container: { width: 114 } },
+    '24hVertical': {
+      container: { width: 114 },
+    },
     // time-selector.label-text.type = display-large
-    labelText: typescaleColumns("displayLarge", pickTimeSelectorLabel),
+    'labelText': typescaleColumns('displayLarge', pickTimeSelectorLabel),
     // selected.container = primary-container (View background, animated)
-    selected: {
-      container: { color: colorRef("primaryContainer") },
+    'selected': {
+      container: {
+        color: colorRef('primaryContainer'),
+      },
       // selected.label-text.color = on-primary-container (dim()-composed)
-      labelText: { color: colorRef("onPrimaryContainer") },
-      ...stateColors("onPrimaryContainer"),
+      labelText: {
+        color: colorRef('onPrimaryContainer'),
+      },
+      ...stateColors('onPrimaryContainer'),
     },
-    unselected: {
+    'unselected': {
       // unselected.container = surface-container-highest
-      container: { color: colorRef("surfaceContainerHighest") },
+      container: {
+        color: colorRef('surfaceContainerHighest'),
+      },
       // unselected.label-text.color = on-surface
-      labelText: { color: colorRef("onSurface") },
-      ...stateColors("onSurface"),
+      labelText: {
+        color: colorRef('onSurface'),
+      },
+      ...stateColors('onSurface'),
     },
-    separator: {
+    'separator': {
       // time-selector.separator.color = on-surface; type = display-large
-      color: colorRef("onSurface"),
+      color: colorRef('onSurface'),
       // androidx DisplaySeparatorWidth = 24dp (the hub publishes no width).
       width: 24,
-      ...typescaleColumns("displayLarge", pickTimeSelectorSeparator),
+      ...typescaleColumns('displayLarge', pickTimeSelectorSeparator),
     },
     // The state-layer OPACITY rows are the sys interaction rates.
     ...stateOpacities(),
   },
   periodSelector: {
     // period-selector.container.shape = corner.small
-    container: { shape: "small" },
+    container: { shape: 'small' },
     // vertical form 52×80; horizontal (landscape) 216×38.
-    vertical: { container: { width: 52, height: 80 } },
-    horizontal: { container: { width: 216, height: 38 } },
+    vertical: {
+      container: { width: 52, height: 80 },
+    },
+    horizontal: {
+      container: { width: 216, height: 38 },
+    },
     // period-selector.outline = outline, 1dp.
-    outline: { color: colorRef("outline"), width: 1 },
+    outline: {
+      color: colorRef('outline'),
+      width: 1,
+    },
     // period-selector.label-text.type = title-medium.
-    labelText: typescaleColumns("titleMedium", pickDialPeriodLabel),
+    labelText: typescaleColumns('titleMedium', pickDialPeriodLabel),
     selected: {
       // selected.container.color = tertiary-container (blend input).
-      container: { color: colorRef("tertiaryContainer") },
+      container: {
+        color: colorRef('tertiaryContainer'),
+      },
       // selected.label-text.color = on-tertiary-container.
-      labelText: { color: colorRef("onTertiaryContainer") },
-      ...stateColors("onTertiaryContainer"),
+      labelText: {
+        color: colorRef('onTertiaryContainer'),
+      },
+      ...stateColors('onTertiaryContainer'),
     },
     // No unselected container row exists (androidx paints transparent).
     unselected: {
-      labelText: { color: colorRef("onSurfaceVariant") },
-      ...stateColors("onSurfaceVariant"),
+      labelText: {
+        color: colorRef('onSurfaceVariant'),
+      },
+      ...stateColors('onSurfaceVariant'),
     },
     ...stateOpacities(),
   },
   // headline = on-surface-variant + label-medium.
   headline: {
-    color: colorRef("onSurfaceVariant"),
-    ...typescaleColumns("labelMedium", pickDialHeadline),
+    color: colorRef('onSurfaceVariant'),
+    ...typescaleColumns('labelMedium', pickDialHeadline),
   },
   // Extension: the dial's optional supporting caption (the hub's dial set
   // publishes no supporting-text rows; the input-family body-small role).
   supportingText: {
-    color: colorRef("onSurfaceVariant"),
-    error: colorRef("error"),
-    ...typescaleColumns("bodySmall", pickDialSupporting),
+    color: colorRef('onSurfaceVariant'),
+    error: colorRef('error'),
+    ...typescaleColumns('bodySmall', pickDialSupporting),
   },
   // Extension: androidx ScrollField geometry/colors for TimeScroll.
   scroll: {
-    container: { color: colorRef("surfaceContainerLowest") },
-    content: { color: colorRef("outline") },
-    selectedContent: { color: colorRef("onSurface") },
+    container: {
+      color: colorRef('surfaceContainerLowest'),
+    },
+    content: {
+      color: colorRef('outline'),
+    },
+    selectedContent: {
+      color: colorRef('onSurface'),
+    },
     fieldWidth: 100,
     fieldHeight: 120,
     fieldHeightUncontained: 136,
@@ -588,30 +662,36 @@ const TIME_PICKER_TOKENS_DEF = {
   },
   // Extension: androidx Expressive style (hub-silent).
   vibrant: {
-    container: colorRef("surfaceContainer"),
+    container: colorRef('surfaceContainer'),
     clockDial: {
-      container: colorRef("surfaceContainerLowest"),
-      selected: colorRef("onPrimary"),
-      unselected: colorRef("onSurface"),
+      container: colorRef('surfaceContainerLowest'),
+      selected: colorRef('onPrimary'),
+      unselected: colorRef('onSurface'),
     },
-    selector: colorRef("primary"),
+    selector: colorRef('primary'),
     timeSelector: {
-      selectedContainer: colorRef("surfaceContainerLowest"),
-      unselectedContainer: colorRef("surfaceContainerLowest"),
-      selectedLabel: colorRef("primary"),
-      unselectedLabel: colorRef("onSurface"),
+      selectedContainer: colorRef('surfaceContainerLowest'),
+      unselectedContainer: colorRef('surfaceContainerLowest'),
+      selectedLabel: colorRef('primary'),
+      unselectedLabel: colorRef('onSurface'),
     },
     periodSelector: {
-      selectedContainer: colorRef("primaryContainer"),
-      unselectedContainer: colorRef("surfaceContainerLowest"),
-      selectedLabel: colorRef("onPrimaryContainer"),
-      unselectedLabel: colorRef("onSurfaceVariant"),
-      outline: colorRef("outline"),
+      selectedContainer: colorRef('primaryContainer'),
+      unselectedContainer: colorRef('surfaceContainerLowest'),
+      selectedLabel: colorRef('onPrimaryContainer'),
+      unselectedLabel: colorRef('onSurfaceVariant'),
+      outline: colorRef('outline'),
     },
     scroll: {
-      container: { color: colorRef("surfaceContainerLowest") },
-      content: { color: colorRef("outline") },
-      selectedContent: { color: colorRef("onSurface") },
+      container: {
+        color: colorRef('surfaceContainerLowest'),
+      },
+      content: {
+        color: colorRef('outline'),
+      },
+      selectedContent: {
+        color: colorRef('onSurface'),
+      },
     },
     fieldWidth: 100,
     fieldWidthPortrait24h: 132,
@@ -620,14 +700,14 @@ const TIME_PICKER_TOKENS_DEF = {
     periodSelectorWidth: 56,
     periodSelectorHeight: 120,
     uncontainedToggleHeight: 140,
-    fieldShape: "large",
-    periodSelectorShape: "full",
+    fieldShape: 'large',
+    periodSelectorShape: 'full',
     verticalGap: 12,
     bottomMargin: 0,
     periodTogglePadding: 8,
     periodToggleLargePadding: 16,
   },
-};
+}
 
 // ---------------------------------------------------------------------------
 // md.comp.time-input — the INPUT set
@@ -637,118 +717,138 @@ const TIME_PICKER_TOKENS_DEF = {
 const TIME_INPUT_TOKENS_DEF = {
   container: {
     // container.color = surface-container-high (the dialog card's fill).
-    color: colorRef("surfaceContainerHigh"),
+    color: colorRef('surfaceContainerHigh'),
     // container.elevation = md.sys.elevation.level3.
     elevation: (md: BaseTheme) => md.sys.elevation.level3,
     // container.shape = corner.extra-large.
-    shape: "extraLarge",
+    shape: 'extraLarge',
   },
   timeInputField: {
     container: {
       // time-input-field.container = surface-container-highest, corner.small.
-      color: colorRef("surfaceContainerHighest"),
-      shape: "small",
+      color: colorRef('surfaceContainerHighest'),
+      shape: 'small',
       // container.width = 96dp, .height = 72dp.
       width: 96,
       height: 72,
     },
     labelText: {
       // label-text.color = on-surface (dim() on disabled) — static.
-      color: colorRef("onSurface"),
+      color: colorRef('onSurface'),
       // label-text.type = display-medium.
-      ...typescaleColumns("displayMedium", pickFieldLabel),
+      ...typescaleColumns('displayMedium', pickFieldLabel),
     },
     supportingText: {
       // supporting-text.color = on-surface-variant; type = body-small.
-      color: colorRef("onSurfaceVariant"),
+      color: colorRef('onSurfaceVariant'),
       // androidx error hint (hub publishes no error row) — a Text color.
-      error: colorRef("error"),
-      ...typescaleColumns("bodySmall", pickFieldSupporting),
+      error: colorRef('error'),
+      ...typescaleColumns('bodySmall', pickFieldSupporting),
     },
     separator: {
       // separator.color = on-surface; type = display-large.
-      color: colorRef("onSurface"),
+      color: colorRef('onSurface'),
       // androidx DisplaySeparatorWidth = 24dp.
       width: 24,
-      ...typescaleColumns("displayLarge", pickFieldSeparator),
+      ...typescaleColumns('displayLarge', pickFieldSeparator),
     },
     hover: {
       // hover.label-text.color = on-surface (unchanged per state).
-      labelText: { color: colorRef("onSurface") },
+      labelText: {
+        color: colorRef('onSurface'),
+      },
       // hover.state-layer.color = on-surface, opacity = sys hover rate.
       stateLayer: {
-        color: colorRef("onSurface"),
+        color: colorRef('onSurface'),
         opacity: (md: BaseTheme) => md.sys.state.hover.stateLayerOpacity,
       },
     },
     focus: {
       // focus.container.color = primary-container (the focused fill).
-      container: { color: colorRef("primaryContainer") },
+      container: {
+        color: colorRef('primaryContainer'),
+      },
       // focus.outline.color = primary; .width = 2dp.
-      outline: { color: colorRef("primary"), width: 2 },
+      outline: {
+        color: colorRef('primary'),
+        width: 2,
+      },
       // focus.label-text.color = on-primary-container.
-      labelText: { color: colorRef("onPrimaryContainer") },
+      labelText: {
+        color: colorRef('onPrimaryContainer'),
+      },
     },
   },
   periodSelector: {
     // period-selector.container = corner.small, 52×72.
-    container: { shape: "small", width: 52, height: 72 },
+    container: { shape: 'small', width: 52, height: 72 },
     // period-selector.outline = outline, 1dp.
-    outline: { color: colorRef("outline"), width: 1 },
+    outline: {
+      color: colorRef('outline'),
+      width: 1,
+    },
     // period-selector.label-text.type = title-medium.
-    labelText: typescaleColumns("titleMedium", pickInputPeriodLabel),
+    labelText: typescaleColumns('titleMedium', pickInputPeriodLabel),
     selected: {
       // selected.container.color = tertiary-container.
-      container: { color: colorRef("tertiaryContainer") },
+      container: {
+        color: colorRef('tertiaryContainer'),
+      },
       // selected.label-text.color = on-tertiary-container.
-      labelText: { color: colorRef("onTertiaryContainer") },
-      ...stateColors("onTertiaryContainer"),
+      labelText: {
+        color: colorRef('onTertiaryContainer'),
+      },
+      ...stateColors('onTertiaryContainer'),
     },
     unselected: {
-      labelText: { color: colorRef("onSurfaceVariant") },
-      ...stateColors("onSurfaceVariant"),
+      labelText: {
+        color: colorRef('onSurfaceVariant'),
+      },
+      ...stateColors('onSurfaceVariant'),
     },
     ...stateOpacities(),
   },
   // headline = on-surface-variant + label-medium.
   headline: {
-    color: colorRef("onSurfaceVariant"),
-    ...typescaleColumns("labelMedium", pickInputHeadline),
+    color: colorRef('onSurfaceVariant'),
+    ...typescaleColumns('labelMedium', pickInputHeadline),
   },
   // The focus-indicator rows (the sys thickness/offset are unpublished —
   // `null` here, so no ring renders by default; a theme assignment is consumed
   // by timeInputFocusIndicator on the focused field).
   focus: {
     indicator: {
-      color: colorRef("secondary"),
+      color: colorRef('secondary'),
       thickness: (md: BaseTheme) => md.sys.state.focusIndicator.thickness,
-      outline: { offset: (md: BaseTheme) => md.sys.state.focusIndicator.outerOffset },
+      outline: {
+        offset: (md: BaseTheme) => md.sys.state.focusIndicator.outerOffset,
+      },
     },
   },
   // Extension: the family's own copies of the md.comp.dialog roles (a
   // component token may not reference another component's tree).
   dialog: {
-    title: colorRef("onSurface"),
-    supportingText: colorRef("onSurfaceVariant"),
+    title: colorRef('onSurface'),
+    supportingText: colorRef('onSurfaceVariant'),
     // androidx ScrimTokens.ContainerColor (scrim) at 0.32 opacity.
-    scrim: derive((md) => withAlpha(md.sys.color.scrim(), 0.32)),
+    scrim: derive(md => withAlpha(md.sys.color.scrim(), 0.32)),
   },
   // Extension: androidx Expressive text fields (hub-silent).
   vibrant: {
-    fieldContainer: colorRef("surfaceContainerLowest"),
-    fieldFocusContainer: colorRef("surfaceContainerLowest"),
-    fieldFocusOutline: colorRef("primary"),
-    fieldLabel: colorRef("onSurface"),
-    fieldFocusLabel: colorRef("primary"),
-    fieldErrorContainer: colorRef("errorContainer"),
-    fieldErrorOutline: colorRef("error"),
-    separator: colorRef("onSurface"),
+    fieldContainer: colorRef('surfaceContainerLowest'),
+    fieldFocusContainer: colorRef('surfaceContainerLowest'),
+    fieldFocusOutline: colorRef('primary'),
+    fieldLabel: colorRef('onSurface'),
+    fieldFocusLabel: colorRef('primary'),
+    fieldErrorContainer: colorRef('errorContainer'),
+    fieldErrorOutline: colorRef('error'),
+    separator: colorRef('onSurface'),
     periodSelector: {
-      selectedContainer: colorRef("primaryContainer"),
-      unselectedContainer: colorRef("surfaceContainerLowest"),
-      selectedLabel: colorRef("onPrimaryContainer"),
-      unselectedLabel: colorRef("onSurfaceVariant"),
-      outline: colorRef("outline"),
+      selectedContainer: colorRef('primaryContainer'),
+      unselectedContainer: colorRef('surfaceContainerLowest'),
+      selectedLabel: colorRef('onPrimaryContainer'),
+      unselectedLabel: colorRef('onSurfaceVariant'),
+      outline: colorRef('outline'),
     },
     fieldWidth: 100,
     fieldWidthPortrait24h: 132,
@@ -756,39 +856,44 @@ const TIME_INPUT_TOKENS_DEF = {
     separatorWidth: 16,
     periodSelectorWidth: 56,
     periodSelectorHeight: 120,
-    fieldShape: "large",
-    periodSelectorShape: "full",
+    fieldShape: 'large',
+    periodSelectorShape: 'full',
   },
-};
+}
 
-/** `md.comp.time-picker.*` — the DIAL set's token definitions (the helper
+/**
+ * `md.comp.time-picker.*` — the DIAL set's token definitions (the helper
  * builders above are typed group-wise; the whole tree is re-asserted here
- * against the public contract). */
-export const TIME_PICKER_TOKENS = TIME_PICKER_TOKENS_DEF as unknown as ComponentDefaults<TimePickerTokenContract>;
+ * against the public contract).
+ */
+export const TIME_PICKER_TOKENS = TIME_PICKER_TOKENS_DEF as unknown as ComponentDefaults<TimePickerTokenContract>
 
 /** `md.comp.time-input.*` — the INPUT set's token definitions. */
-export const TIME_INPUT_TOKENS = TIME_INPUT_TOKENS_DEF as unknown as ComponentDefaults<TimeInputTokenContract>;
+export const TIME_INPUT_TOKENS = TIME_INPUT_TOKENS_DEF as unknown as ComponentDefaults<TimeInputTokenContract>
 
-/** The time-input set's `focus.indicator.*` rows as an nsh OUTLINE. The
+/**
+ * The time-input set's `focus.indicator.*` rows as an nsh OUTLINE. The
  * pinned sys thickness/offset are `null` (no ring by default); a theme that
  * assigns both is consumed on the focused field, the native focus channel the
- * other families already use. */
+ * other families already use.
+ */
 export function timeInputFocusIndicator(tokens: {
   focus: {
     indicator: {
-      thickness: () => number | null;
-      outline: { offset: () => number | null };
-      color: () => string;
-    };
-  };
+      thickness: () => number | null
+      outline: { offset: () => number | null }
+      color: () => string
+    }
+  }
 }): ViewStyle {
-  const thickness = tokens.focus.indicator.thickness();
-  const offset = tokens.focus.indicator.outline.offset();
-  if (thickness === null || offset === null) return {};
+  const thickness = tokens.focus.indicator.thickness()
+  const offset = tokens.focus.indicator.outline.offset()
+  if (thickness === null || offset === null)
+    return {}
   return {
     outlineWidth: thickness,
     outlineColor: tokens.focus.indicator.color(),
     outlineOffset: offset,
-    outlineStyle: "solid",
-  };
+    outlineStyle: 'solid',
+  }
 }

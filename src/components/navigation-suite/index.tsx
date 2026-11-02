@@ -67,83 +67,97 @@
  * (tests/components/navigation-suite: the override fixture).
  */
 
-import type { JSX } from "nsh";
-import { computed, windowSize } from "nsh";
-import { View } from "nsh";
+import type { JSX } from 'nsh'
+import type { IconName } from '../../foundation/icon'
+import { computed, View, windowSize } from 'nsh'
 
-import type { IconName } from "../../foundation/icon";
-import { NavigationBar } from "../navigation-bar";
-import { NavigationDrawer } from "../navigation-drawer";
-import { NavigationRail } from "../navigation-rail";
+import { NavigationBar } from '../navigation-bar'
+import { NavigationDrawer } from '../navigation-drawer'
+import { NavigationRail } from '../navigation-rail'
 
 /** The three presentations the suite chooses between. */
-export type NavigationSuitePresentation = "bar" | "rail" | "drawer";
+export type NavigationSuitePresentation = 'bar' | 'rail' | 'drawer'
 /** "auto" follows the window width; an explicit value pins one surface. */
-export type NavigationSuiteLayout = "auto" | NavigationSuitePresentation;
+export type NavigationSuiteLayout = 'auto' | NavigationSuitePresentation
 
-/** A destination shared by every presentation (the union of the bar/rail/
- * drawer item shapes; icons are names so all three render them). */
+/**
+ * A destination shared by every presentation (the union of the bar/rail/
+ * drawer item shapes; icons are names so all three render them).
+ */
 export interface NavigationSuiteItem {
-  id: string;
-  label: string;
+  id: string
+  label: string
   /** The destination icon (name — sized + colored by the active chrome). */
-  icon: IconName;
+  icon: IconName
   /** The selected-state icon (filled/outline pair; falls back to icon). */
-  activeIcon?: IconName;
+  activeIcon?: IconName
   /** Optional badge element (the Badge component's own tokens). */
-  badge?: JSX.Element;
+  badge?: JSX.Element
 }
 
 export interface NavigationSuiteProps {
   /** The destinations, in order (the hub recommends 3–5 for the bar). */
-  items?: NavigationSuiteItem[];
+  items?: NavigationSuiteItem[]
   /** Alias for `items` (either name is accepted; `items` wins). */
-  destinations?: NavigationSuiteItem[];
+  destinations?: NavigationSuiteItem[]
   /** The selected destination's id. */
-  value: string;
+  value: string
   /** Called with the pressed destination's id. */
-  onChange?: (id: string) => void;
-  /** "auto" (default) follows the M3 breakpoints; "bar" | "rail" |
-   * "drawer" pins one presentation for tests/previews. */
-  layout?: NavigationSuiteLayout;
+  onChange?: (id: string) => void
+  /**
+   * "auto" (default) follows the M3 breakpoints; "bar" | "rail" |
+   * "drawer" pins one presentation for tests/previews.
+   */
+  layout?: NavigationSuiteLayout
   /** The content pane: placed beside the rail/drawer and above the bar. */
-  children?: JSX.Element;
+  children?: JSX.Element
   /** Forwarded to the rail/drawer header slot (menu icon, FAB, logo). */
-  header?: JSX.Element;
+  header?: JSX.Element
   /** Layout-only classes for the root container. */
-  class?: string;
+  class?: string
   /** Extra style for the root container, merged after the component's own. */
-  style?: any;
-  /** Test id of the root. The active chrome gets `<testID>-bar` /
+  style?: any
+  /**
+   * Test id of the root. The active chrome gets `<testID>-bar` /
    * `<testID>-rail` / `<testID>-drawer`; item ids follow that component's
-   * own convention (`<chrome>-<id>`, drawer `<chrome>-item-<id>`). */
-  testID?: string;
+   * own convention (`<chrome>-<id>`, drawer `<chrome>-item-<id>`).
+   */
+  testID?: string
 }
 
-/** The suite's M3 breakpoints, from the hub foundations/layout/breakpoints
- * table (shared with playground/shell.tsx and window-size-classes). */
+/**
+ * The suite's M3 breakpoints, from the hub foundations/layout/breakpoints
+ * table (shared with playground/shell.tsx and window-size-classes).
+ */
 export const NAVIGATION_SUITE_BREAKPOINTS = {
   medium: 600,
   expanded: 840,
-} as const;
+} as const
 
-/** The presentation for a window width and layout setting. Pure data, so
+/**
+ * The presentation for a window width and layout setting. Pure data, so
  * demos/tests can caption the same decision the component renders (the
- * hub breakpoints: compact <600, medium 600–839, expanded >=840). */
+ * hub breakpoints: compact <600, medium 600–839, expanded >=840).
+ */
 export function navigationSuitePresentation(
   width: number,
-  layout: NavigationSuiteLayout = "auto",
+  layout: NavigationSuiteLayout = 'auto',
 ): NavigationSuitePresentation {
-  if (layout !== "auto") return layout;
-  if (width < NAVIGATION_SUITE_BREAKPOINTS.medium) return "bar";
-  if (width < NAVIGATION_SUITE_BREAKPOINTS.expanded) return "rail";
-  return "drawer";
+  if (layout !== 'auto')
+    return layout
+  if (width < NAVIGATION_SUITE_BREAKPOINTS.medium)
+    return 'bar'
+  if (width < NAVIGATION_SUITE_BREAKPOINTS.expanded)
+    return 'rail'
+  return 'drawer'
 }
 
-/** The destinations of a props object (items wins over the destinations
- * alias). */
+/**
+ * The destinations of a props object (items wins over the destinations
+ * alias).
+ */
 function suiteItems(props: NavigationSuiteProps): NavigationSuiteItem[] {
-  return props.items ?? props.destinations ?? [];
+  return props.items ?? props.destinations ?? []
 }
 
 /**
@@ -152,10 +166,12 @@ function suiteItems(props: NavigationSuiteProps): NavigationSuiteItem[] {
  */
 export function NavigationSuite(props: NavigationSuiteProps) {
   const presentation = computed<NavigationSuitePresentation>(() =>
-    navigationSuitePresentation(windowSize().width, props.layout ?? "auto"),
-  );
+    navigationSuitePresentation(windowSize().width, props.layout ?? 'auto'),
+  )
   const chromeID = (kind: NavigationSuitePresentation) =>
-    props.testID ? `${props.testID}-${kind}` : undefined;
+    props.testID
+      ? `${props.testID}-${kind}`
+      : undefined
 
   return (
     <View
@@ -166,40 +182,42 @@ export function NavigationSuite(props: NavigationSuiteProps) {
           flex: 1,
           // Bar = content above the bottom chrome; rail/drawer = chrome
           // beside the content, on the leading edge.
-          flexDirection: presentation() === "bar" ? "column" : "row",
-          alignItems: "stretch",
+          flexDirection: presentation() === 'bar'
+            ? 'column'
+            : 'row',
+          alignItems: 'stretch',
         },
         props.style,
       ]}
     >
-      <If when={presentation() === "rail"}>
+      <If when={presentation() === 'rail'}>
         <NavigationRail
           items={suiteItems(props)}
           value={props.value}
           onChange={props.onChange}
           header={props.header}
-          testID={chromeID("rail")}
+          testID={chromeID('rail')}
         />
       </If>
-      <If when={presentation() === "drawer"}>
+      <If when={presentation() === 'drawer'}>
         <NavigationDrawer
           variant="standard"
           items={suiteItems(props)}
           value={props.value}
           onChange={props.onChange}
           header={props.header}
-          testID={chromeID("drawer")}
+          testID={chromeID('drawer')}
         />
       </If>
       <View style={{ flex: 1, minWidth: 0 }}>{props.children}</View>
-      <If when={presentation() === "bar"}>
+      <If when={presentation() === 'bar'}>
         <NavigationBar
           items={suiteItems(props)}
           value={props.value}
           onChange={props.onChange}
-          testID={chromeID("bar")}
+          testID={chromeID('bar')}
         />
       </If>
     </View>
-  );
+  )
 }

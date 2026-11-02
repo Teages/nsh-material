@@ -13,43 +13,45 @@
  * fixture drives real hover/focus so the signals must not throw or stick.
  */
 
-import { mount, Text, View } from "nsh";
+import type { IconButtonInteraction, IconButtonTokenContract } from '../../src'
 
+import { mount, Text, View } from 'nsh'
 import {
   defineMaterialTheme,
   ICON_BUTTON_TOKENS,
   IconButton,
   iconButtonColors,
-  type IconButtonInteraction,
-  type IconButtonTokenContract,
+
   useCompTokens,
-} from "../../src";
+} from '../../src'
 
 const app = defineMaterialTheme<{ iconButton: IconButtonTokenContract }>({
   comp: { iconButton: ICON_BUTTON_TOKENS },
-});
+})
 
-/** Distinctive per-state values (the hub's own rows all equal the resting
- * icon color, so only the override can prove a row is read). */
-const HOVER_ICON = "#ff0000ff";
-const FOCUS_ICON = "#00ff00ff";
-const PRESSED_ICON = "#0000ffff";
+/**
+ * Distinctive per-state values (the hub's own rows all equal the resting
+ * icon color, so only the override can prove a row is read).
+ */
+const HOVER_ICON = '#ff0000ff'
+const FOCUS_ICON = '#00ff00ff'
+const PRESSED_ICON = '#0000ffff'
 
-function Probe(props: { id: string; interaction: IconButtonInteraction }) {
-  const tokens = useCompTokens<IconButtonTokenContract>("iconButton", ICON_BUTTON_TOKENS);
+function Probe(props: { id: string, interaction: IconButtonInteraction }) {
+  const tokens = useCompTokens<IconButtonTokenContract>('iconButton', ICON_BUTTON_TOKENS)
   return (
     <View testID={props.id}>
       <Text
         style={{
           fontSize: 12,
           lineHeight: 16,
-          color: iconButtonColors("filled", { interaction: props.interaction }, tokens).content,
+          color: iconButtonColors('filled', { interaction: props.interaction }, tokens).content,
         }}
       >
         {props.id}
       </Text>
     </View>
-  );
+  )
 }
 
 function Demo() {
@@ -59,9 +61,15 @@ function Demo() {
         comp: {
           iconButton: {
             filled: {
-              hovered: { icon: { color: HOVER_ICON } },
-              focused: { icon: { color: FOCUS_ICON } },
-              pressed: { icon: { color: PRESSED_ICON } },
+              hovered: {
+                icon: { color: HOVER_ICON },
+              },
+              focused: {
+                icon: { color: FOCUS_ICON },
+              },
+              pressed: {
+                icon: { color: PRESSED_ICON },
+              },
             },
           },
         },
@@ -83,7 +91,7 @@ function Demo() {
         <Probe id="ib-state-pressed" interaction="pressed" />
       </View>
     </app.Provider>
-  );
+  )
 }
 
-mount(Demo);
+mount(Demo)

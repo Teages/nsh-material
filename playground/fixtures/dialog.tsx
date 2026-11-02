@@ -30,57 +30,62 @@
  * at the scrim testID's middle lands on the scrim, not on the card.
  */
 
+import type { TextStyle } from 'nsh'
+
+import type { DialogTokenContract, FullScreenDialogTokenContract } from '../../src'
+import { mount, Scroll, signal, Text, View } from 'nsh'
 import {
   Button,
-  useCompTokens,
-  DIALOG_TOKENS,
-  DIALOG_TOKEN_NAME,
-  FULL_SCREEN_DIALOG_TOKENS,
-  FULL_SCREEN_DIALOG_TOKEN_NAME,
-  type DialogTokenContract,
-  type FullScreenDialogTokenContract,
-  TextField,
   Dialog,
-  FullScreenDialog,
-  withAlpha,
-} from "../../src";
+  DIALOG_TOKEN_NAME,
+  DIALOG_TOKENS,
 
-import type { TextStyle } from "nsh";
-import { Scroll, Text, View, mount, signal } from "nsh";
+  FULL_SCREEN_DIALOG_TOKEN_NAME,
+  FULL_SCREEN_DIALOG_TOKENS,
+  FullScreenDialog,
+
+  TextField,
+  useCompTokens,
+  withAlpha,
+} from '../../src'
 
 function Caption(props: { children: string }) {
-  return <Text style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>{props.children}</Text>;
+  return <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>{props.children}</Text>
 }
 
 /** Press counter Text for one action (the positive control). */
-function Count(props: { id: string; counts: () => Record<string, number> }) {
+function Count(props: { id: string, counts: () => Record<string, number> }) {
   return (
-    <Text testID={`c-${props.id}`} style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+    <Text testID={`c-${props.id}`} style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
       {props.counts()[props.id] ?? 0}
     </Text>
-  );
+  )
 }
 
-/** A color-encoded probe: the resolved color rides the Text's own `color`
- * (spanStyle reads it as `id:<id> >> text:<id>`). */
-function Probe(props: { id: string; color: NonNullable<TextStyle["color"]> }) {
+/**
+ * A color-encoded probe: the resolved color rides the Text's own `color`
+ * (spanStyle reads it as `id:<id> >> text:<id>`).
+ */
+function Probe(props: { id: string, color: NonNullable<TextStyle['color']> }) {
   return (
     <View testID={`p-${props.id}`}>
       <Text style={{ fontSize: 14, lineHeight: 20, color: props.color }}>{`p-${props.id}`}</Text>
     </View>
-  );
+  )
 }
 
-/** Basic-set probes (md.comp.dialog.*) + full-screen-set probes
- * (md.comp.full-screen-dialog.*), both bound to the trees the renderers read. */
+/**
+ * Basic-set probes (md.comp.dialog.*) + full-screen-set probes
+ * (md.comp.full-screen-dialog.*), both bound to the trees the renderers read.
+ */
 function ProbeRows() {
-  const dialog = useCompTokens<DialogTokenContract>(DIALOG_TOKEN_NAME, DIALOG_TOKENS);
+  const dialog = useCompTokens<DialogTokenContract>(DIALOG_TOKEN_NAME, DIALOG_TOKENS)
   const full = useCompTokens<FullScreenDialogTokenContract>(
     FULL_SCREEN_DIALOG_TOKEN_NAME,
     FULL_SCREEN_DIALOG_TOKENS,
-  );
+  )
   return (
-    <View style={{ flexDirection: "column", rowGap: 8 }}>
+    <View style={{ flexDirection: 'column', rowGap: 8 }}>
       {/* Basic card rows. */}
       <Probe id="container" color={dialog.container.color()} />
       {/* The scrim is composed at read time (color × opacity), the same
@@ -101,23 +106,23 @@ function ProbeRows() {
       <Probe id="fs-action" color={full.header.action.labelText.color()} />
       <Probe id="fs-on-scroll" color={full.header.onScroll.container.color()} />
     </View>
-  );
+  )
 }
 
 function DialogDemoApp() {
-  const open = signal(false);
-  const anatomyOpen = signal(false);
-  const fullOpen = signal(false);
-  const counts = signal<Record<string, number>>({});
-  const events = signal<string[]>([]);
-  const name = signal("");
-  const bump = (id: string) => counts.update((c) => ({ ...c, [id]: (c[id] ?? 0) + 1 }));
-  const log = (msg: string) => events.update((e) => [...e, msg]);
+  const open = signal(false)
+  const anatomyOpen = signal(false)
+  const fullOpen = signal(false)
+  const counts = signal<Record<string, number>>({})
+  const events = signal<string[]>([])
+  const name = signal('')
+  const bump = (id: string) => counts.update(c => ({ ...c, [id]: (c[id] ?? 0) + 1 }))
+  const log = (msg: string) => events.update(e => [...e, msg])
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#ffffff" }}>
+    <View style={{ flex: 1, backgroundColor: '#ffffff' }}>
       <Scroll style={{ flex: 1 }}>
-        <View style={{ flexDirection: "column", rowGap: 24, padding: 16 }}>
+        <View style={{ flexDirection: 'column', rowGap: 24, padding: 16 }}>
           {/* Headless screen engine: scroll content ABOVE the content
               origin is clipped (nsh-testing screen.rs shown()) — the
               first row's controls must sit below the scroll origin
@@ -127,16 +132,16 @@ function DialogDemoApp() {
           {/* 1 — basic dialog: triggers + action counters (the surface is
               root-hosted below) */}
           <Caption>Basic dialog (root-hosted overlay)</Caption>
-          <View style={{ flexDirection: "row", columnGap: 16, alignItems: "center" }}>
+          <View style={{ flexDirection: 'row', columnGap: 16, alignItems: 'center' }}>
             <Button
               testID="dx-open"
               label="Open dialog"
               onPress={() => {
-                open.set(true);
-                log("open");
+                open.set(true)
+                log('open')
               }}
             />
-            <View style={{ flexDirection: "row", columnGap: 8 }}>
+            <View style={{ flexDirection: 'row', columnGap: 8 }}>
               <Count id="confirm" counts={() => counts()} />
               <Count id="dismiss-action" counts={() => counts()} />
             </View>
@@ -148,9 +153,9 @@ function DialogDemoApp() {
             testID="dx-anatomy-open"
             label="Open anatomy dialog"
             onPress={() => {
-              name.set("");
-              anatomyOpen.set(true);
-              log("anatomy-open");
+              name.set('')
+              anatomyOpen.set(true)
+              log('anatomy-open')
             }}
           />
 
@@ -160,8 +165,8 @@ function DialogDemoApp() {
             testID="dx-full-open"
             label="Open full-screen dialog"
             onPress={() => {
-              fullOpen.set(true);
-              log("full-open");
+              fullOpen.set(true)
+              log('full-open')
             }}
           />
 
@@ -172,8 +177,10 @@ function DialogDemoApp() {
         </View>
       </Scroll>
 
-      <Text testID="ev" style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
-        {events().length ? events().join("|") : "no events"}
+      <Text testID="ev" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+        {events().length
+          ? events().join('|')
+          : 'no events'}
       </Text>
 
       {/* The basic dialog, root-hosted as a SIBLING of the Scroll: the
@@ -184,25 +191,25 @@ function DialogDemoApp() {
       <Dialog
         open={open()}
         onDismiss={() => {
-          open.set(false);
-          log("dismiss");
+          open.set(false)
+          log('dismiss')
         }}
         headline="Reset settings?"
         style={{ marginBottom: 384 }}
         confirm={{
-          label: "Reset",
+          label: 'Reset',
           onPress: () => {
-            bump("confirm");
-            open.set(false);
-            log("confirm");
+            bump('confirm')
+            open.set(false)
+            log('confirm')
           },
         }}
         dismiss={{
-          label: "Cancel",
+          label: 'Cancel',
           onPress: () => {
-            bump("dismiss-action");
-            open.set(false);
-            log("dismiss-action");
+            bump('dismiss-action')
+            open.set(false)
+            log('dismiss-action')
           },
         }}
         testID="mx"
@@ -218,35 +225,35 @@ function DialogDemoApp() {
       <Dialog
         open={anatomyOpen()}
         onDismiss={() => {
-          anatomyOpen.set(false);
-          log("anatomy-dismiss");
+          anatomyOpen.set(false)
+          log('anatomy-dismiss')
         }}
         icon="warning"
         headline="Delete project?"
         divider
-        form={
+        form={(
           <TextField
             variant="outlined"
             label="Project name"
             value={name()}
-            onChange={(next) => name.set(next)}
+            onChange={next => name.set(next)}
             testID="ax-field"
           />
-        }
+        )}
         confirm={{
-          label: "Delete",
+          label: 'Delete',
           disabled: true,
           onPress: () => {
-            bump("anatomy-confirm");
-            anatomyOpen.set(false);
-            log("anatomy-confirm");
+            bump('anatomy-confirm')
+            anatomyOpen.set(false)
+            log('anatomy-confirm')
           },
         }}
         dismiss={{
-          label: "Cancel",
+          label: 'Cancel',
           onPress: () => {
-            anatomyOpen.set(false);
-            log("anatomy-dismiss-action");
+            anatomyOpen.set(false)
+            log('anatomy-dismiss-action')
           },
         }}
         testID="ax"
@@ -260,16 +267,16 @@ function DialogDemoApp() {
       <FullScreenDialog
         open={fullOpen()}
         onDismiss={() => {
-          fullOpen.set(false);
-          log("full-dismiss");
+          fullOpen.set(false)
+          log('full-dismiss')
         }}
         headline="Edit profile"
         divider
         confirm={{
-          label: "Save",
+          label: 'Save',
           onPress: () => {
-            fullOpen.set(false);
-            log("full-save");
+            fullOpen.set(false)
+            log('full-save')
           },
         }}
         testID="fx"
@@ -278,15 +285,15 @@ function DialogDemoApp() {
           variant="outlined"
           label="Display name"
           value={name()}
-          onChange={(next) => name.set(next)}
+          onChange={next => name.set(next)}
           testID="fx-field"
         />
-        <Text style={{ fontSize: 12, lineHeight: 16, color: "#000000" }}>
+        <Text style={{ fontSize: 12, lineHeight: 16, color: '#000000' }}>
           Full-screen content
         </Text>
       </FullScreenDialog>
     </View>
-  );
+  )
 }
 
-mount(DialogDemoApp);
+mount(DialogDemoApp)

@@ -19,46 +19,47 @@
  * expand frames; those stay UNVERIFIED by pixels (the test header records it).
  */
 
-import { mount, signal, Text, View } from "nsh";
+import type { ButtonGroupTokenContract } from '../../src'
 
+import { mount, signal, Text, View } from 'nsh'
 import {
   BUTTON_GROUP_TOKEN_NAME,
   BUTTON_GROUP_TOKENS,
+
   ConnectedButtonGroup,
   defineMaterialTheme,
   segmentGrow,
   useCompTokens,
-  type ButtonGroupTokenContract,
-} from "../../src";
+} from '../../src'
 
 const app = defineMaterialTheme<{ buttonGroup: ButtonGroupTokenContract }>({
   comp: { buttonGroup: BUTTON_GROUP_TOKENS },
-});
+})
 
 /** Distinctive values so no assertion can coincide with the spec defaults. */
-const OVERRIDDEN_HEIGHT = 64;
-const OVERRIDDEN_BETWEEN_SPACE = 20;
-const OVERRIDDEN_INNER_CORNER = 3;
-const OVERRIDDEN_PRESSED_INNER_CORNER = 1;
-const OVERRIDDEN_SELECTED_INNER_CORNER = 6;
-const OVERRIDDEN_MULTIPLIER = 0.4;
-const OVERRIDDEN_STIFFNESS = 123;
-const OVERRIDDEN_DAMPING = 0.5;
+const OVERRIDDEN_HEIGHT = 64
+const OVERRIDDEN_BETWEEN_SPACE = 20
+const OVERRIDDEN_INNER_CORNER = 3
+const OVERRIDDEN_PRESSED_INNER_CORNER = 1
+const OVERRIDDEN_SELECTED_INNER_CORNER = 6
+const OVERRIDDEN_MULTIPLIER = 0.4
+const OVERRIDDEN_STIFFNESS = 123
+const OVERRIDDEN_DAMPING = 0.5
 
 const OPTIONS = [
-  { id: "a", label: "Alpha" },
-  { id: "b", label: "Beta" },
-  { id: "c", label: "Gamma" },
-];
+  { id: 'a', label: 'Alpha' },
+  { id: 'b', label: 'Beta' },
+  { id: 'c', label: 'Gamma' },
+]
 
 /** The probes read the tree in the OVERRIDING scope (a child of Provider). */
 function Probes() {
   const tokens = useCompTokens<ButtonGroupTokenContract>(
     BUTTON_GROUP_TOKEN_NAME,
     BUTTON_GROUP_TOKENS,
-  );
-  const medium = tokens.connected.medium;
-  const width = tokens.standard.medium.pressed.item.width;
+  )
+  const medium = tokens.connected.medium
+  const width = tokens.standard.medium.pressed.item.width
   return (
     <View>
       <Text testID="override-inner">{`${medium.innerCorner.cornerSize()}`}</Text>
@@ -77,21 +78,26 @@ function Probes() {
         {`${width.motion.spring.stiffness()}/${width.motion.spring.damping()}`}
       </Text>
     </View>
-  );
+  )
 }
 
 function Demo() {
-  const defaultFrame = signal("0x0");
-  const overrideFrame = signal("0x0");
+  const defaultFrame = signal('0x0')
+  const overrideFrame = signal('0x0')
   return (
-    <View style={{ flexDirection: "column", rowGap: 8, alignItems: "flex-start", padding: 16 }}>
+    <View style={{
+      flexDirection: 'column',
+      rowGap: 8,
+      alignItems: 'flex-start',
+      padding: 16,
+    }}
+    >
       <View
-        style={{ alignSelf: "flex-start" }}
-        onLayout={(e) =>
-          defaultFrame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)
-        }
+        style={{ alignSelf: 'flex-start' }}
+        onLayout={e =>
+          defaultFrame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)}
       >
-        <ConnectedButtonGroup options={OPTIONS} value={["a"]} testID="bgo-default" />
+        <ConnectedButtonGroup options={OPTIONS} value={['a']} testID="bgo-default" />
       </View>
       <Text testID="default-frame">{`default ${defaultFrame()}`}</Text>
       <app.Provider
@@ -103,8 +109,12 @@ function Demo() {
                   container: { height: OVERRIDDEN_HEIGHT },
                   betweenSpace: OVERRIDDEN_BETWEEN_SPACE,
                   innerCorner: { cornerSize: OVERRIDDEN_INNER_CORNER },
-                  pressed: { innerCorner: { cornerSize: OVERRIDDEN_PRESSED_INNER_CORNER } },
-                  selected: { innerCorner: { cornerSize: OVERRIDDEN_SELECTED_INNER_CORNER } },
+                  pressed: {
+                    innerCorner: { cornerSize: OVERRIDDEN_PRESSED_INNER_CORNER },
+                  },
+                  selected: {
+                    innerCorner: { cornerSize: OVERRIDDEN_SELECTED_INNER_CORNER },
+                  },
                 },
               },
               standard: {
@@ -129,22 +139,21 @@ function Demo() {
         }}
       >
         <View
-          style={{ alignSelf: "flex-start" }}
-          onLayout={(e) =>
-            overrideFrame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)
-          }
+          style={{ alignSelf: 'flex-start' }}
+          onLayout={e =>
+            overrideFrame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)}
         >
           {/* The standard press rows are still read through the component's
               computed size row (the weight multiplier and the morph spring),
               while the group hugs its content so the betweenSpace override is
               measurable as a width delta against the default group. */}
-          <ConnectedButtonGroup options={OPTIONS} value={["a"]} testID="bgo-override" />
+          <ConnectedButtonGroup options={OPTIONS} value={['a']} testID="bgo-override" />
         </View>
         <Text testID="override-frame">{`override ${overrideFrame()}`}</Text>
         <Probes />
       </app.Provider>
     </View>
-  );
+  )
 }
 
-mount(Demo);
+mount(Demo)

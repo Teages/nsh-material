@@ -20,27 +20,28 @@
  * probes stay out of it (the family test already pins the tree).
  */
 
-import { mount, signal, Text, View } from "nsh";
+import type { SearchViewTokenContract } from '../../src'
 
+import { mount, signal, Text, View } from 'nsh'
 import {
   defineMaterialTheme,
-  SearchView,
   SEARCH_VIEW_TOKENS,
-  type SearchViewTokenContract,
-} from "../../src";
+  SearchView,
+
+} from '../../src'
 
 const app = defineMaterialTheme<{ searchView: SearchViewTokenContract }>({
   comp: { searchView: SEARCH_VIEW_TOKENS },
-});
+})
 
 /** Distinctive value so no assertion can coincide with the spec default. */
-const OVERRIDDEN_HEADER_HEIGHT = 120;
+const OVERRIDDEN_HEADER_HEIGHT = 120
 /** The fixed surface height both views render at (600 − header − divider). */
-const SURFACE_HEIGHT = 600;
+const SURFACE_HEIGHT = 600
 
 /** One open full-screen divided view with its results-viewport caption. */
 function ViewportHost(props: { id: string }) {
-  const frame = signal("0x0");
+  const frame = signal('0x0')
   return (
     <View>
       <SearchView
@@ -50,20 +51,19 @@ function ViewportHost(props: { id: string }) {
         placeholder="Search"
         variant="divided"
         style={{ height: SURFACE_HEIGHT }}
-        results={
+        results={(
           <View
-            style={{ height: "100%" }}
-            onLayout={(e) =>
-              frame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)
-            }
+            style={{ height: '100%' }}
+            onLayout={e =>
+              frame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)}
           >
             <Text>{`${props.id}-results`}</Text>
           </View>
-        }
+        )}
       />
       <Text testID={`${props.id}-frame`}>{`${props.id} ${frame()}`}</Text>
     </View>
-  );
+  )
 }
 
 function Demo() {
@@ -74,7 +74,11 @@ function Demo() {
         overrides={{
           comp: {
             searchView: {
-              fullScreen: { header: { container: { height: OVERRIDDEN_HEADER_HEIGHT } } },
+              fullScreen: {
+                header: {
+                  container: { height: OVERRIDDEN_HEADER_HEIGHT },
+                },
+              },
             },
           },
         }}
@@ -82,7 +86,7 @@ function Demo() {
         <ViewportHost id="sv-override" />
       </app.Provider>
     </View>
-  );
+  )
 }
 
-mount(Demo);
+mount(Demo)

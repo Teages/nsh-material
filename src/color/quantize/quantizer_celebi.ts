@@ -21,8 +21,8 @@
  * limitations under the License.
  */
 
-import {QuantizerWsmeans} from './quantizer_wsmeans';
-import {QuantizerWu} from './quantizer_wu';
+import { QuantizerWsmeans } from './quantizer_wsmeans'
+import { QuantizerWu } from './quantizer_wu'
 
 /**
  * An image quantizer that improves on the quality of a standard K-Means
@@ -50,8 +50,8 @@ export class QuantizerCelebi {
    *     quantized image.
    */
   static quantize(pixels: number[], maxColors: number): Map<number, number> {
-    const wu = new QuantizerWu();
-    const wuResult = wu.quantize(pixels, maxColors);
-    return QuantizerWsmeans.quantize(pixels, wuResult, maxColors);
+    const wu = new QuantizerWu()
+    const wuResult = wu.quantize(pixels, maxColors)
+    return QuantizerWsmeans.quantize(pixels, wuResult, maxColors)
   }
 }

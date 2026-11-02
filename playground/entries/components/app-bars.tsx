@@ -17,28 +17,34 @@
  * chip row under the chrome row).
  */
 
-import { createAnimatedValue, Scroll, signal, Text, View } from "nsh";
+import type { Entry } from '../../model'
 
-import { typeStyleFrom, Button, Chip, IconButton, TopAppBar, useMaterialTheme } from "../../../src";
-import type { Entry } from "../../model";
+import { createAnimatedValue, Scroll, signal, Text, View } from 'nsh'
+import { Button, Chip, IconButton, TopAppBar, typeStyleFrom, useMaterialTheme } from '../../../src'
 
 function SmallDemo() {
-  const md = useMaterialTheme();
-  const presses = signal(0);
+  const md = useMaterialTheme()
+  const presses = signal(0)
   return (
     <View class="w-full flex-col gap-3">
-      <View class="w-full overflow-hidden border" style={{ borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant() }}>
+      <View
+        class="w-full overflow-hidden border"
+        style={{
+          borderRadius: md.sys.shape.corner.medium(),
+          borderColor: md.sys.color.outlineVariant(),
+        }}
+      >
         <TopAppBar
           title="Library"
-          leading={
+          leading={(
             <IconButton
               variant="standard"
               icon="menu"
               accessibilityLabel="Menu"
-              onPress={() => presses.update((n) => n + 1)}
+              onPress={() => presses.update(n => n + 1)}
               testID="demo-appbar-small-menu"
             />
-          }
+          )}
           actions={[
             <IconButton
               variant="standard"
@@ -56,60 +62,91 @@ function SmallDemo() {
           testID="demo-appbar-small"
         />
       </View>
-      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>Menu pressed: {presses()}</Text>
+      <Text style={{
+        ...typeStyleFrom(md, 'bodySmall'),
+        color: md.sys.color.onSurfaceVariant(),
+      }}
+      >Menu pressed: {presses()}
+      </Text>
     </View>
-  );
+  )
 }
 
 function SmallWithSubtitleDemo() {
-  const md = useMaterialTheme();
+  const md = useMaterialTheme()
   return (
-    <View class="w-full overflow-hidden border" style={{ borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant() }}>
+    <View
+      class="w-full overflow-hidden border"
+      style={{
+        borderRadius: md.sys.shape.corner.medium(),
+        borderColor: md.sys.color.outlineVariant(),
+      }}
+    >
       <TopAppBar title="Inbox" subtitle="3 unread messages" testID="demo-appbar-small-subtitle" />
     </View>
-  );
+  )
 }
 
 function CenterAlignedDemo() {
-  const md = useMaterialTheme();
+  const md = useMaterialTheme()
   return (
-    <View class="w-full overflow-hidden border" style={{ borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant() }}>
+    <View
+      class="w-full overflow-hidden border"
+      style={{
+        borderRadius: md.sys.shape.corner.medium(),
+        borderColor: md.sys.color.outlineVariant(),
+      }}
+    >
       <TopAppBar
         title="Gallery"
         centerAligned
         leading="menu"
-        actions={["search"]}
+        actions={['search']}
         testID="demo-appbar-center"
       />
     </View>
-  );
+  )
 }
 
 function CenterAlignedWithSubtitleDemo() {
-  const md = useMaterialTheme();
+  const md = useMaterialTheme()
   return (
-    <View class="w-full overflow-hidden border" style={{ borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant() }}>
+    <View
+      class="w-full overflow-hidden border"
+      style={{
+        borderRadius: md.sys.shape.corner.medium(),
+        borderColor: md.sys.color.outlineVariant(),
+      }}
+    >
       <TopAppBar
         title="Trips"
         subtitle="4 destinations · 12 days"
         centerAligned
         leading="arrow-back"
-        actions={["more-vert"]}
+        actions={['more-vert']}
         testID="demo-appbar-center-subtitle"
       />
     </View>
-  );
+  )
 }
 
-/** A medium/large bar wired to a demo-owned scroll value through the same
- * `scrollValue` path a real `Scroll` would drive. */
-function collapsingDemo(size: "medium" | "large", title: string, testID: string) {
+/**
+ * A medium/large bar wired to a demo-owned scroll value through the same
+ * `scrollValue` path a real `Scroll` would drive.
+ */
+function collapsingDemo(size: 'medium' | 'large', title: string, testID: string) {
   return function CollapsingDemo() {
-    const md = useMaterialTheme();
-    const scroll = createAnimatedValue(0);
+    const md = useMaterialTheme()
+    const scroll = createAnimatedValue(0)
     return (
       <View class="w-full flex-col gap-3">
-        <View class="h-44 w-full overflow-hidden border" style={{ borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant() }}>
+        <View
+          class="h-44 w-full overflow-hidden border"
+          style={{
+            borderRadius: md.sys.shape.corner.medium(),
+            borderColor: md.sys.color.outlineVariant(),
+          }}
+        >
           <TopAppBar
             size={size}
             title={title}
@@ -128,27 +165,43 @@ function collapsingDemo(size: "medium" | "large", title: string, testID: string)
             testID={`${testID}-up`}
           />
         </View>
-        <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
+        <Text style={{
+          ...typeStyleFrom(md, 'bodySmall'),
+          color: md.sys.color.onSurfaceVariant(),
+        }}
+        >
           Scrolling past the threshold collapses the bar to the small phase.
         </Text>
       </View>
-    );
-  };
+    )
+  }
 }
 
-const MediumCollapsingDemo = collapsingDemo("medium", "Reading list", "demo-appbar-medium-collapsing");
-const LargeCollapsingDemo = collapsingDemo("large", "Trips", "demo-appbar-large-collapsing");
+const MediumCollapsingDemo = collapsingDemo('medium', 'Reading list', 'demo-appbar-medium-collapsing')
+const LargeCollapsingDemo = collapsingDemo('large', 'Trips', 'demo-appbar-large-collapsing')
 
-/** Adaptive actions: the bar measures its width (onLayout) and moves the
+/**
+ * Adaptive actions: the bar measures its width (onLayout) and moves the
  * trailing actions that do not fit into the overflow Menu — the hub
  * guidelines Resizing rule ("actions … collapse into an overflow menu at
  * smaller window sizes … visible again at larger sizes"). The panel below
  * is deliberately narrow so the behavior is visible without resizing the
- * window. */
+ * window.
+ */
 function AdaptiveActionsDemo() {
-  const md = useMaterialTheme();
-  const chosen = signal("none");
-  const labels = ["Search", "Share", "Favorite", "Download", "Edit", "Delete", "Mail", "Phone", "Camera"];
+  const md = useMaterialTheme()
+  const chosen = signal('none')
+  const labels = [
+    'Search',
+    'Share',
+    'Favorite',
+    'Download',
+    'Edit',
+    'Delete',
+    'Mail',
+    'Phone',
+    'Camera',
+  ]
   return (
     <View class="w-full flex-col gap-3">
       <View
@@ -163,27 +216,49 @@ function AdaptiveActionsDemo() {
           title="Files"
           adaptiveActions
           leading="menu"
-          actions={["search", "share", "favorite", "download", "edit", "delete", "mail", "phone", "camera"]}
+          actions={[
+            'search',
+            'share',
+            'favorite',
+            'download',
+            'edit',
+            'delete',
+            'mail',
+            'phone',
+            'camera',
+          ]}
           actionLabels={labels}
-          onActionPress={(index) => chosen.set(labels[index] ?? `Action ${index + 1}`)}
+          onActionPress={index => chosen.set(labels[index] ?? `Action ${index + 1}`)}
           testID="demo-appbar-adaptive"
         />
       </View>
-      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{
+        ...typeStyleFrom(md, 'bodySmall'),
+        color: md.sys.color.onSurfaceVariant(),
+      }}
+      >
         Overflow choice: {chosen()}
       </Text>
     </View>
-  );
+  )
 }
 
-/** A bar fixed above a real `Scroll`; the scroll's offset is the caller's
+/**
+ * A bar fixed above a real `Scroll`; the scroll's offset is the caller's
  * `scrollOffset`. Pinned keeps the bar in place (androidx PinnedScrollBehavior:
- * it "will stay fixed in place when content is scrolled"). */
+ * it "will stay fixed in place when content is scrolled").
+ */
 function PinnedOnScrollDemo() {
-  const md = useMaterialTheme();
-  const offset = signal(0);
+  const md = useMaterialTheme()
+  const offset = signal(0)
   return (
-    <View class="w-full overflow-hidden border" style={{ borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant() }}>
+    <View
+      class="w-full overflow-hidden border"
+      style={{
+        borderRadius: md.sys.shape.corner.medium(),
+        borderColor: md.sys.color.outlineVariant(),
+      }}
+    >
       <TopAppBar
         title="Pinned bar"
         leading="arrow-back"
@@ -194,27 +269,48 @@ function PinnedOnScrollDemo() {
       <Scroll
         testID="demo-appbar-pinned-scroll"
         style={{ height: 160 }}
-        onScroll={(e) => offset.set(Math.round(e.offset.y))}
+        onScroll={e => offset.set(Math.round(e.offset.y))}
       >
         {Array.from({ length: 20 }).map((_, i) => (
-          <Text class="px-4 py-2" style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurface() }}>{`Row ${i + 1}`}</Text>
+          <Text
+            class="px-4 py-2"
+            style={{
+              ...typeStyleFrom(md, 'bodyMedium'),
+              color: md.sys.color.onSurface(),
+            }}
+          >{`Row ${i + 1}`}
+          </Text>
         ))}
       </Scroll>
-      <Text class="px-4 py-2" style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
+      <Text
+        class="px-4 py-2"
+        style={{
+          ...typeStyleFrom(md, 'bodySmall'),
+          color: md.sys.color.onSurfaceVariant(),
+        }}
+      >
         Scrolled {offset()} pt — the bar stays put and fills.
       </Text>
     </View>
-  );
+  )
 }
 
-/** Enter-always: the bar's height follows the offset and re-enters as soon
+/**
+ * Enter-always: the bar's height follows the offset and re-enters as soon
  * as the content scrolls back up (androidx EnterAlwaysScrollBehavior:
- * "immediately collapse … immediately appear"). */
+ * "immediately collapse … immediately appear").
+ */
 function EnterAlwaysDemo() {
-  const md = useMaterialTheme();
-  const offset = signal(0);
+  const md = useMaterialTheme()
+  const offset = signal(0)
   return (
-    <View class="w-full overflow-hidden border" style={{ borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant() }}>
+    <View
+      class="w-full overflow-hidden border"
+      style={{
+        borderRadius: md.sys.shape.corner.medium(),
+        borderColor: md.sys.color.outlineVariant(),
+      }}
+    >
       <TopAppBar
         title="Enter always"
         leading="arrow-back"
@@ -225,61 +321,90 @@ function EnterAlwaysDemo() {
       <Scroll
         testID="demo-appbar-enter-scroll"
         style={{ height: 160 }}
-        onScroll={(e) => offset.set(Math.round(e.offset.y))}
+        onScroll={e => offset.set(Math.round(e.offset.y))}
       >
         {Array.from({ length: 20 }).map((_, i) => (
-          <Text class="px-4 py-2" style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurface() }}>{`Row ${i + 1}`}</Text>
+          <Text
+            class="px-4 py-2"
+            style={{
+              ...typeStyleFrom(md, 'bodyMedium'),
+              color: md.sys.color.onSurface(),
+            }}
+          >{`Row ${i + 1}`}
+          </Text>
         ))}
       </Scroll>
-      <Text class="px-4 py-2" style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
+      <Text
+        class="px-4 py-2"
+        style={{
+          ...typeStyleFrom(md, 'bodySmall'),
+          color: md.sys.color.onSurfaceVariant(),
+        }}
+      >
         Scrolled {offset()} pt — scroll up to bring the bar back.
       </Text>
     </View>
-  );
+  )
 }
 
-/** The flexible heights: medium 112 (136 with a subtitle) and large 120
- * (152) with the multi-line headline the hub allows on the flexible bars. */
-function flexibleDemo(size: "medium" | "large", title: string, subtitle: string, testID: string) {
+/**
+ * The flexible heights: medium 112 (136 with a subtitle) and large 120
+ * (152) with the multi-line headline the hub allows on the flexible bars.
+ */
+function flexibleDemo(size: 'medium' | 'large', title: string, subtitle: string, testID: string) {
   return function FlexibleDemo() {
-    const md = useMaterialTheme();
+    const md = useMaterialTheme()
     return (
-      <View class="w-full overflow-hidden border" style={{ borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant() }}>
-        <TopAppBar size={size} title={title} subtitle={subtitle} leading="menu" actions={["more-vert"]} testID={testID} />
+      <View
+        class="w-full overflow-hidden border"
+        style={{
+          borderRadius: md.sys.shape.corner.medium(),
+          borderColor: md.sys.color.outlineVariant(),
+        }}
+      >
+        <TopAppBar size={size} title={title} subtitle={subtitle} leading="menu" actions={['more-vert']} testID={testID} />
       </View>
-    );
-  };
+    )
+  }
 }
 
 const MediumFlexibleDemo = flexibleDemo(
-  "medium",
-  "A headline that wraps to a second line",
-  "Label large subtitle",
-  "demo-appbar-medium-flexible",
-);
+  'medium',
+  'A headline that wraps to a second line',
+  'Label large subtitle',
+  'demo-appbar-medium-flexible',
+)
 const LargeFlexibleDemo = flexibleDemo(
-  "large",
-  "A large flexible headline that wraps",
-  "Title medium subtitle",
-  "demo-appbar-large-flexible",
-);
+  'large',
+  'A large flexible headline that wraps',
+  'Title medium subtitle',
+  'demo-appbar-large-flexible',
+)
 
-/** Custom two rows: the bar's chrome row shares the top with a caller row of
+/**
+ * Custom two rows: the bar's chrome row shares the top with a caller row of
  * controls (hub: "Can animate on and off screen with another bar of
- * controls, like a row of chips"). */
+ * controls, like a row of chips").
+ */
 function CustomTwoRowsDemo() {
-  const md = useMaterialTheme();
-  const selected = signal("Audio");
-  const filters = ["Audio", "Video", "Docs"];
+  const md = useMaterialTheme()
+  const selected = signal('Audio')
+  const filters = ['Audio', 'Video', 'Docs']
   return (
-    <View class="w-full overflow-hidden border" style={{ borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant() }}>
+    <View
+      class="w-full overflow-hidden border"
+      style={{
+        borderRadius: md.sys.shape.corner.medium(),
+        borderColor: md.sys.color.outlineVariant(),
+      }}
+    >
       <TopAppBar
         title="Downloads"
         leading="arrow-back"
-        actions={["search"]}
-        secondRow={
+        actions={['search']}
+        secondRow={(
           <View class="flex-row flex-wrap gap-2 px-3 pb-2">
-            {filters.map((label) => (
+            {filters.map(label => (
               <Chip
                 label={label}
                 selected={selected() === label}
@@ -288,93 +413,109 @@ function CustomTwoRowsDemo() {
               />
             ))}
           </View>
-        }
+        )}
         testID="demo-appbar-two-rows"
       />
-      <Text class="px-4 py-2" style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
+      <Text
+        class="px-4 py-2"
+        style={{
+          ...typeStyleFrom(md, 'bodySmall'),
+          color: md.sys.color.onSurfaceVariant(),
+        }}
+      >
         Showing {selected()}
       </Text>
     </View>
-  );
+  )
 }
 
 export const entry: Entry = {
-  id: "app-bars",
-  section: "components",
-  group: "Navigation",
-  title: "App bars",
+  id: 'app-bars',
+  section: 'components',
+  group: 'Navigation',
+  title: 'App bars',
   description:
-    "App bars are placed at the top of the screen to help people navigate through a product.",
-  spec: "components/app-bars",
+    'App bars are placed at the top of the screen to help people navigate through a product.',
+  spec: 'components/app-bars',
   examples: [
-    { id: "small", title: "Small", source: "catalog", Demo: SmallDemo },
     {
-      id: "small-with-subtitle",
-      title: "Small with subtitle",
-      source: "catalog",
+      id: 'small',
+      title: 'Small',
+      source: 'catalog',
+      Demo: SmallDemo,
+    },
+    {
+      id: 'small-with-subtitle',
+      title: 'Small with subtitle',
+      source: 'catalog',
       Demo: SmallWithSubtitleDemo,
     },
-    { id: "center-aligned", title: "Center-aligned", source: "catalog", Demo: CenterAlignedDemo },
     {
-      id: "center-aligned-with-subtitle",
-      title: "Center-aligned with subtitle",
-      source: "catalog",
+      id: 'center-aligned',
+      title: 'Center-aligned',
+      source: 'catalog',
+      Demo: CenterAlignedDemo,
+    },
+    {
+      id: 'center-aligned-with-subtitle',
+      title: 'Center-aligned with subtitle',
+      source: 'catalog',
       Demo: CenterAlignedWithSubtitleDemo,
     },
     {
-      id: "adaptive-actions",
-      title: "Adaptive actions",
+      id: 'adaptive-actions',
+      title: 'Adaptive actions',
       description:
-        "Trailing actions collapse into an overflow menu when the bar runs out of width, and return at larger sizes.",
-      source: "catalog",
+        'Trailing actions collapse into an overflow menu when the bar runs out of width, and return at larger sizes.',
+      source: 'catalog',
       Demo: AdaptiveActionsDemo,
     },
     {
-      id: "pinned-on-scroll",
-      title: "Pinned on scroll",
-      description: "The bar stays in place while the page scrolls under it.",
-      source: "catalog",
+      id: 'pinned-on-scroll',
+      title: 'Pinned on scroll',
+      description: 'The bar stays in place while the page scrolls under it.',
+      source: 'catalog',
       Demo: PinnedOnScrollDemo,
     },
     {
-      id: "enter-always",
-      title: "Enter-always",
-      description: "The bar collapses with the scroll and re-enters as soon as the page scrolls back up.",
-      source: "catalog",
+      id: 'enter-always',
+      title: 'Enter-always',
+      description: 'The bar collapses with the scroll and re-enters as soon as the page scrolls back up.',
+      source: 'catalog',
       Demo: EnterAlwaysDemo,
     },
     {
-      id: "medium-collapsing",
-      title: "Medium collapsing",
-      source: "catalog",
+      id: 'medium-collapsing',
+      title: 'Medium collapsing',
+      source: 'catalog',
       Demo: MediumCollapsingDemo,
     },
     {
-      id: "large-collapsing",
-      title: "Large collapsing",
-      source: "catalog",
+      id: 'large-collapsing',
+      title: 'Large collapsing',
+      source: 'catalog',
       Demo: LargeCollapsingDemo,
     },
     {
-      id: "medium-flexible",
-      title: "Medium flexible",
-      description: "The expressive medium app bar, which supports multi-line content.",
-      source: "spec",
+      id: 'medium-flexible',
+      title: 'Medium flexible',
+      description: 'The expressive medium app bar, which supports multi-line content.',
+      source: 'spec',
       Demo: MediumFlexibleDemo,
     },
     {
-      id: "large-flexible",
-      title: "Large flexible",
-      description: "The expressive large app bar, which supports multi-line content.",
-      source: "spec",
+      id: 'large-flexible',
+      title: 'Large flexible',
+      description: 'The expressive large app bar, which supports multi-line content.',
+      source: 'spec',
       Demo: LargeFlexibleDemo,
     },
     {
-      id: "custom-two-rows",
-      title: "Custom two rows",
-      description: "A bar of controls, like a row of chips, sharing the top with the app bar.",
-      source: "spec",
+      id: 'custom-two-rows',
+      title: 'Custom two rows',
+      description: 'A bar of controls, like a row of chips, sharing the top with the app bar.',
+      source: 'spec',
       Demo: CustomTwoRowsDemo,
     },
   ],
-};
+}

@@ -23,76 +23,81 @@
  *   resolver, the same way the component does).
  */
 
-import { mount, signal, Text, View } from "nsh";
+import type { DateInputTokenContract, DatePickerTokenContract } from '../../src'
 
+import { mount, signal, Text, View } from 'nsh'
 import {
   DATE_INPUT_TOKENS,
-  DATE_PICKER_TOKENS,
   DATE_PICKER_TOKEN_NAME,
+  DATE_PICKER_TOKENS,
+
   DatePicker,
+  datePickerDayColors,
   DatePickerDialog,
   DatePickerInputDialog,
-  datePickerDayColors,
+
   defineMaterialTheme,
   useCompTokens,
-  type DateInputTokenContract,
-  type DatePickerTokenContract,
-} from "../../src";
+} from '../../src'
 
 const app = defineMaterialTheme<{
-  datePicker: DatePickerTokenContract;
-  dateInput: DateInputTokenContract;
+  datePicker: DatePickerTokenContract
+  dateInput: DateInputTokenContract
 }>({
   comp: { datePicker: DATE_PICKER_TOKENS, dateInput: DATE_INPUT_TOKENS },
-});
+})
 
-/** Distinctive values so no assertion can coincide with a spec default
- * (docked 360×456 / 48dp / body-large 16 / label-large 14 / headline 32…). */
-const CARD = { width: 400, height: 500 };
-const MENU_COLOR = "#102030ff";
-const MENU_SIZE = 17;
-const DAY_COLOR = "#123456ff";
-const DAY_SIZE = 19;
-const OUTSIDE_COLOR = "#654321ff";
-const TODAY_COLOR = "#00aa00ff";
-const SELECTED_FILL = "#ff0000ff";
-const SELECTED_LABEL = "#ffff00ff";
-const HOVER_LAYER_COLOR = "#009999ff";
-const WEEKDAY_COLOR = "#0000ffff";
-const WEEKDAY_SIZE = 15;
-const MODAL_HEADLINE_COLOR = "#aa0000ff";
-const MODAL_HEADLINE_SIZE = 40;
-const MODAL_SUPPORTING_COLOR = "#00aa00ff";
-const MODAL_SUPPORTING_SIZE = 15;
-const INPUT_HEADLINE_COLOR = "#aa00aaff";
-const INPUT_HEADLINE_SIZE = 41;
-const INPUT_SUPPORTING_COLOR = "#333333ff";
-const INPUT_SUPPORTING_SIZE = 16;
+/**
+ * Distinctive values so no assertion can coincide with a spec default
+ * (docked 360×456 / 48dp / body-large 16 / label-large 14 / headline 32…).
+ */
+const CARD = { width: 400, height: 500 }
+const MENU_COLOR = '#102030ff'
+const MENU_SIZE = 17
+const DAY_COLOR = '#123456ff'
+const DAY_SIZE = 19
+const OUTSIDE_COLOR = '#654321ff'
+const TODAY_COLOR = '#00aa00ff'
+const SELECTED_FILL = '#ff0000ff'
+const SELECTED_LABEL = '#ffff00ff'
+const HOVER_LAYER_COLOR = '#009999ff'
+const WEEKDAY_COLOR = '#0000ffff'
+const WEEKDAY_SIZE = 15
+const MODAL_HEADLINE_COLOR = '#aa0000ff'
+const MODAL_HEADLINE_SIZE = 40
+const MODAL_SUPPORTING_COLOR = '#00aa00ff'
+const MODAL_SUPPORTING_SIZE = 15
+const INPUT_HEADLINE_COLOR = '#aa00aaff'
+const INPUT_HEADLINE_SIZE = 41
+const INPUT_SUPPORTING_COLOR = '#333333ff'
+const INPUT_SUPPORTING_SIZE = 16
 
-/** Reads the resolver the real cells use, in the OVERRIDING scope, so the
- * per-state rows are proven through the component's own composition. */
-function Probe(props: { id: string; color: string }) {
+/**
+ * Reads the resolver the real cells use, in the OVERRIDING scope, so the
+ * per-state rows are proven through the component's own composition.
+ */
+function Probe(props: { id: string, color: string }) {
   return (
     <View testID={props.id}>
       <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>{props.id}</Text>
     </View>
-  );
+  )
 }
 
 function Probes() {
-  const tokens = useCompTokens<DatePickerTokenContract>(DATE_PICKER_TOKEN_NAME, DATE_PICKER_TOKENS);
-  const selected = datePickerDayColors({ selected: true }, tokens.docked.date);
-  const unselected = datePickerDayColors({}, tokens.docked.date);
+  const tokens = useCompTokens<DatePickerTokenContract>(DATE_PICKER_TOKEN_NAME, DATE_PICKER_TOKENS)
+  const selected = datePickerDayColors({ selected: true }, tokens.docked.date)
+  const unselected = datePickerDayColors({}, tokens.docked.date)
   return (
     <View>
-      <Probe id="dpo-probe-selected-fill" color={selected.container ?? "transparent"} />
+      <Probe id="dpo-probe-selected-fill" color={selected.container ?? 'transparent'} />
       <Probe id="dpo-probe-hover-layer" color={unselected.stateLayer.hover} />
     </View>
-  );
+  )
 }
 
 function Demo() {
-  const frame = signal("0x0");
+  const frame = signal('0x0')
   return (
     <app.Provider
       overrides={{
@@ -100,25 +105,41 @@ function Demo() {
           datePicker: {
             docked: {
               container: { width: CARD.width, height: CARD.height },
-              menuButton: { labelText: { color: MENU_COLOR, size: MENU_SIZE } },
+              menuButton: {
+                labelText: { color: MENU_COLOR, size: MENU_SIZE },
+              },
               date: {
                 labelText: { size: DAY_SIZE },
                 unselected: {
                   labelText: { color: DAY_COLOR },
-                  outsideMonth: { labelText: { color: OUTSIDE_COLOR } },
+                  outsideMonth: {
+                    labelText: { color: OUTSIDE_COLOR },
+                  },
                   // The per-state COLOR rows (the hub repeats them per state).
-                  hover: { stateLayer: { color: HOVER_LAYER_COLOR } },
+                  hover: {
+                    stateLayer: { color: HOVER_LAYER_COLOR },
+                  },
                 },
-                today: { labelText: { color: TODAY_COLOR } },
+                today: {
+                  labelText: { color: TODAY_COLOR },
+                },
                 selected: {
                   container: { color: SELECTED_FILL },
                   labelText: { color: SELECTED_LABEL },
                 },
-                hover: { stateLayer: { opacity: 0.2 } },
-                focus: { stateLayer: { opacity: 0.3 } },
-                pressed: { stateLayer: { opacity: 0.4 } },
+                hover: {
+                  stateLayer: { opacity: 0.2 },
+                },
+                focus: {
+                  stateLayer: { opacity: 0.3 },
+                },
+                pressed: {
+                  stateLayer: { opacity: 0.4 },
+                },
               },
-              weekdays: { labelText: { color: WEEKDAY_COLOR, size: WEEKDAY_SIZE } },
+              weekdays: {
+                labelText: { color: WEEKDAY_COLOR, size: WEEKDAY_SIZE },
+              },
             },
             modal: {
               container: { width: 400, height: 560 },
@@ -129,9 +150,13 @@ function Demo() {
               },
               date: {
                 labelText: { size: 18 },
-                unselected: { labelText: { color: "#111111ff" } },
+                unselected: {
+                  labelText: { color: '#111111ff' },
+                },
               },
-              weekdays: { labelText: { color: "#222222ff" } },
+              weekdays: {
+                labelText: { color: '#222222ff' },
+              },
             },
           },
           dateInput: {
@@ -150,14 +175,14 @@ function Demo() {
         },
       }}
     >
-      <View style={{ flexDirection: "column", rowGap: 8 }}>
+      <View style={{ flexDirection: 'column', rowGap: 8 }}>
         <Probes />
         {/* The REAL docked picker: the wrapper shrink-wraps it, so the frame
             IS the mounted card's measured size (the overridden container
             width/height rows). Selected 2025-06-10, today 2025-06-15. */}
         <View
-          style={{ alignSelf: "flex-start" }}
-          onLayout={(e) => frame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)}
+          style={{ alignSelf: 'flex-start' }}
+          onLayout={e => frame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)}
         >
           <DatePicker value="2025-06-10" testID="dpo" />
         </View>
@@ -167,7 +192,10 @@ function Demo() {
           open
           value="2025-06-15"
           headline="Pick"
-          confirm={{ label: "OK", onPress: () => {} }}
+          confirm={{
+            label: 'OK',
+            onPress: () => {},
+          }}
           testID="dpd"
         />
         {/* The REAL modal date-input dialog (its own comp.dateInput set). */}
@@ -175,12 +203,15 @@ function Demo() {
           open
           value="2025-06-15"
           headline="Type"
-          confirm={{ label: "OK", onPress: () => {} }}
+          confirm={{
+            label: 'OK',
+            onPress: () => {},
+          }}
           testID="dpi"
         />
       </View>
     </app.Provider>
-  );
+  )
 }
 
-mount(Demo);
+mount(Demo)

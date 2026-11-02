@@ -8,75 +8,82 @@
  * against its demo.
  */
 
-import { describe, expect, open, test } from "nsh/test";
+import type { Entry } from './model'
 
-import { entry as appBars } from "./entries/components/app-bars";
-import { entry as navigationBar } from "./entries/components/navigation-bar";
-import { entry as navigationDrawer } from "./entries/components/navigation-drawer";
-import { entry as navigationRail } from "./entries/components/navigation-rail";
-import { entry as tabs } from "./entries/components/tabs";
-import { entry as toolbars } from "./entries/components/toolbars";
-import type { Entry } from "./model";
+import { describe, expect, open, test } from 'nsh/test'
+import { entry as appBars } from './entries/components/app-bars'
+import { entry as navigationBar } from './entries/components/navigation-bar'
+import { entry as navigationDrawer } from './entries/components/navigation-drawer'
+import { entry as navigationRail } from './entries/components/navigation-rail'
+import { entry as tabs } from './entries/components/tabs'
+import { entry as toolbars } from './entries/components/toolbars'
 
-const ENTRIES: Entry[] = [appBars, navigationBar, navigationDrawer, navigationRail, tabs, toolbars];
+const ENTRIES: Entry[] = [
+  appBars,
+  navigationBar,
+  navigationDrawer,
+  navigationRail,
+  tabs,
+  toolbars,
+]
 
 /** Opens a Navigation entry's detail page in the compact shell. */
 async function openEntry(id: string) {
-  const app = await open("./App.tsx");
-  await app.press(`id:entry-${id}`);
-  await app.waitFor("id:detail-page");
-  return app;
+  const app = await open('./App.tsx')
+  await app.press(`id:entry-${id}`)
+  await app.waitFor('id:detail-page')
+  return app
 }
 
-describe("navigation demos", () => {
+describe('navigation demos', () => {
   for (const entry of ENTRIES) {
     test(`${entry.id}: every example panel matches its Demo honestly`, async () => {
-      const app = await openEntry(entry.id);
+      const app = await openEntry(entry.id)
       // Every Navigation entry has at least one demo, so no page placeholder.
-      expect(app.shows("id:not-implemented-page")).toBe(false);
+      expect(app.shows('id:not-implemented-page')).toBe(false)
       for (const example of entry.examples) {
-        expect(app.shows(`id:example-${entry.id}-${example.id}`)).toBe(true);
-        const placeholder = app.shows(`id:not-implemented-${entry.id}-${example.id}`);
-        expect(placeholder).toBe(example.Demo === undefined);
+        expect(app.shows(`id:example-${entry.id}-${example.id}`)).toBe(true)
+        const placeholder = app.shows(`id:not-implemented-${entry.id}-${example.id}`)
+        expect(placeholder).toBe(example.Demo === undefined)
       }
-    });
+    })
   }
 
-  test("app bars: the small bar's menu action counts", async () => {
-    const app = await openEntry("app-bars");
-    await app.press("id:demo-appbar-small-menu");
-    await app.waitFor("text:Menu pressed: 1");
-  });
+  test('app bars: the small bar\'s menu action counts', async () => {
+    const app = await openEntry('app-bars')
+    await app.press('id:demo-appbar-small-menu')
+    await app.waitFor('text:Menu pressed: 1')
+  })
 
-  test("navigation bar: pressing a destination selects it", async () => {
-    const app = await openEntry("navigation-bar");
-    await app.press("id:demo-navbar-search");
-    await app.waitFor("text:Selected: Search");
-  });
+  test('navigation bar: pressing a destination selects it', async () => {
+    const app = await openEntry('navigation-bar')
+    await app.press('id:demo-navbar-search')
+    await app.waitFor('text:Selected: Search')
+  })
 
-  test("navigation drawer: opening the modal and picking a destination", async () => {
-    const app = await openEntry("navigation-drawer");
-    await app.press("id:demo-drawer-modal-open");
-    await app.waitFor("id:demo-drawer-modal");
-    await app.press("id:demo-drawer-modal-item-starred");
-    await app.waitFor("text:Selected: Starred");
-  });
+  test('navigation drawer: opening the modal and picking a destination', async () => {
+    const app = await openEntry('navigation-drawer')
+    await app.press('id:demo-drawer-modal-open')
+    await app.waitFor('id:demo-drawer-modal')
+    await app.press('id:demo-drawer-modal-item-starred')
+    await app.waitFor('text:Selected: Starred')
+  })
 
-  test("navigation rail: pressing a destination selects it", async () => {
-    const app = await openEntry("navigation-rail");
-    await app.press("id:demo-rail-search");
-    await app.waitFor("text:Selected: Search");
-  });
+  test('navigation rail: pressing a destination selects it', async () => {
+    const app = await openEntry('navigation-rail')
+    await app.press('id:demo-rail-search')
+    await app.waitFor('text:Selected: Search')
+  })
 
-  test("tabs: pressing a primary tab switches the content", async () => {
-    const app = await openEntry("tabs");
-    await app.press("id:demo-tabs-primary-text-favorites");
-    await app.waitFor("text:Favorites content");
-  });
+  test('tabs: pressing a primary tab switches the content', async () => {
+    const app = await openEntry('tabs')
+    await app.press('id:demo-tabs-primary-text-favorites')
+    await app.waitFor('text:Favorites content')
+  })
 
-  test("toolbars: expanding the horizontal toolbar reveals its labels", async () => {
-    const app = await openEntry("toolbars");
-    await app.press("id:demo-toolbar-horizontal-toggle");
-    await app.waitFor("text:Expanded: yes");
-  });
-});
+  test('toolbars: expanding the horizontal toolbar reveals its labels', async () => {
+    const app = await openEntry('toolbars')
+    await app.press('id:demo-toolbar-horizontal-toggle')
+    await app.waitFor('text:Expanded: yes')
+  })
+})

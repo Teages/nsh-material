@@ -12,4 +12,4 @@
  * spring and the overflow behavior), together with the technique notes.
  */
 
-export * from "../docked-toolbar/tokens";
+export * from '../docked-toolbar/tokens'

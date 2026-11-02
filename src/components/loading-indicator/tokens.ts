@@ -45,20 +45,20 @@
 import type {
   AnimatedColor,
   ComponentDefaults,
-} from "../../foundation/component-tokens";
-import type { CornerToken } from "../../foundation/theme";
-import data from "./tokens.json";
+} from '../../foundation/component-tokens'
+import type { CornerToken } from '../../foundation/theme'
+import data from './tokens.json'
 
 /** The geometry rows in ./tokens.json (the single numeric source). */
 interface LoadingIndicatorTokenData {
-  container: { width: number; height: number; shape: CornerToken | "full" };
-  activeIndicator: { size: number };
+  container: { width: number, height: number, shape: CornerToken | 'full' }
+  activeIndicator: { size: number }
 }
 
-const LOADING = data as unknown as LoadingIndicatorTokenData;
+const LOADING = data as unknown as LoadingIndicatorTokenData
 
 /** A shape row: `md.sys.shape.corner.*`, including the `full` alias. */
-export type LoadingIndicatorCorner = CornerToken | "full";
+export type LoadingIndicatorCorner = CornerToken | 'full'
 
 /**
  * The loading indicator's PUBLIC value contract.
@@ -69,25 +69,27 @@ export type LoadingIndicatorCorner = CornerToken | "full";
  */
 export interface LoadingIndicatorTokenContract {
   activeIndicator: {
-    color: AnimatedColor;
-    size: number;
-  };
+    color: AnimatedColor
+    size: number
+  }
   container: {
-    height: number;
-    width: number;
-    shape: LoadingIndicatorCorner;
-  };
+    height: number
+    width: number
+    shape: LoadingIndicatorCorner
+  }
   contained: {
-    container: { color: AnimatedColor };
-    activeIndicator: { color: AnimatedColor };
-  };
+    container: { color: AnimatedColor }
+    activeIndicator: { color: AnimatedColor }
+  }
 }
 
-/** `md.comp.loading-indicator.*` — the indicator's token definitions, checked
- * against the contract above. */
+/**
+ * `md.comp.loading-indicator.*` — the indicator's token definitions, checked
+ * against the contract above.
+ */
 export const LOADING_INDICATOR_TOKENS: ComponentDefaults<LoadingIndicatorTokenContract> = {
   activeIndicator: {
-    color: (md) => md.sys.color.primary,
+    color: md => md.sys.color.primary,
     size: LOADING.activeIndicator.size,
   },
   container: {
@@ -96,7 +98,11 @@ export const LOADING_INDICATOR_TOKENS: ComponentDefaults<LoadingIndicatorTokenCo
     shape: LOADING.container.shape,
   },
   contained: {
-    container: { color: (md) => md.sys.color.primaryContainer },
-    activeIndicator: { color: (md) => md.sys.color.onPrimaryContainer },
+    container: {
+      color: md => md.sys.color.primaryContainer,
+    },
+    activeIndicator: {
+      color: md => md.sys.color.onPrimaryContainer,
+    },
   },
-};
+}

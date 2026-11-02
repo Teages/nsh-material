@@ -12,13 +12,13 @@
  * [[baselineRole]] for the no-scope fallback.
  */
 
-import { colorScheme } from "nsh";
+import type { RefKey } from '../color/ref'
 
-import type { RefKey } from "../color/ref";
-import color from "./tokens/color.json";
-import { pathValue } from "./theme-scope";
-import type { ColorPair, ThemeScopeNode } from "./theme-scope";
-import type { CornerToken } from "./theme";
+import type { CornerToken } from './theme'
+import type { ColorPair, ThemeScopeNode } from './theme-scope'
+import { colorScheme } from 'nsh'
+import { pathValue } from './theme-scope'
+import color from './tokens/color.json'
 
 /**
  * The app's STATIC baseline scheme: the 35 system color roles, per appearance,
@@ -29,16 +29,16 @@ import type { CornerToken } from "./theme";
  * and the data cannot drift. `manifests.test.ts` guards that both appearances
  * carry the same keys.
  */
-export type RoleName = keyof typeof color.light;
+export type RoleName = keyof typeof color.light
 
 /** Every system color role, in the baseline data's order (`md.sys.color.*`). */
-export const ROLE_NAMES = Object.keys(color.light) as readonly RoleName[];
+export const ROLE_NAMES = Object.keys(color.light) as readonly RoleName[]
 
 /** The static baseline values, per appearance. */
 export const BASELINE_COLOR = color as unknown as {
-  readonly light: Readonly<Record<RoleName, string>>;
-  readonly dark: Readonly<Record<RoleName, string>>;
-};
+  readonly light: Readonly<Record<RoleName, string>>
+  readonly dark: Readonly<Record<RoleName, string>>
+}
 
 /**
  * The app's STATIC baseline for a color role (no scope walk): the value the
@@ -50,7 +50,9 @@ export const BASELINE_COLOR = color as unknown as {
  * inside a JSX expression or a `computed()` follows a light/dark flip.
  */
 export function baselineRole(name: RoleName): string {
-  return colorScheme() === "dark" ? BASELINE_COLOR.dark[name] : BASELINE_COLOR.light[name];
+  return colorScheme() === 'dark'
+    ? BASELINE_COLOR.dark[name]
+    : BASELINE_COLOR.light[name]
 }
 
 /**
@@ -63,32 +65,43 @@ export function baselineRole(name: RoleName): string {
  * per-token assignment are ordered identically everywhere.
  */
 export function roleAtScope(scope: ThemeScopeNode, name: RoleName): string | undefined {
-  const assigned = pathValue(scope.overrides(), ["sys", "color", name]);
-  if (assigned !== undefined) return asColor(assigned);
-  const scheme = scope.scheme();
-  if (scheme !== null) return scheme[colorScheme() === "dark" ? "dark" : "light"][name];
-  return undefined;
+  const assigned = pathValue(scope.overrides(), ['sys', 'color', name])
+  if (assigned !== undefined)
+    return asColor(assigned)
+  const scheme = scope.scheme()
+  if (scheme !== null) {
+    return scheme[colorScheme() === 'dark'
+      ? 'dark'
+      : 'light'][name]
+  }
+  return undefined
 }
 
 /** A `sys.color.*` assignment (a literal or a light/dark pair) as one value. */
 export function asColor(value: unknown): string {
-  if (typeof value === "string") return value;
-  const pair = value as ColorPair;
-  return colorScheme() === "dark" ? pair.dark : pair.light;
+  if (typeof value === 'string')
+    return value
+  const pair = value as ColorPair
+  return colorScheme() === 'dark'
+    ? pair.dark
+    : pair.light
 }
 
-/** What ONE scope provides for a reference tone (explicit assignment, else its
- * scheme's ladder); the per-scope half of the ref resolver. */
+/**
+ * What ONE scope provides for a reference tone (explicit assignment, else its
+ * scheme's ladder); the per-scope half of the ref resolver.
+ */
 export function refAtScope(scope: ThemeScopeNode, key: RefKey): string | undefined {
-  const assigned = pathValue(scope.overrides(), ["ref", "palette", key]);
-  if (assigned !== undefined) return asColor(assigned);
-  const scheme = scope.scheme();
-  if (scheme !== null) return scheme.ref[key];
-  return undefined;
+  const assigned = pathValue(scope.overrides(), ['ref', 'palette', key])
+  if (assigned !== undefined)
+    return asColor(assigned)
+  const scheme = scope.scheme()
+  if (scheme !== null)
+    return scheme.ref[key]
+  return undefined
 }
 
 /** What ONE scope assigns to a fixed corner radius (`undefined` = nothing). */
 export function cornerAtScope(scope: ThemeScopeNode, corner: CornerToken): number | undefined {
-  return pathValue(scope.overrides(), ["sys", "shape", "corner", corner]) as number | undefined;
+  return pathValue(scope.overrides(), ['sys', 'shape', 'corner', corner]) as number | undefined
 }
-

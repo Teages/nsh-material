@@ -13,17 +13,17 @@
  * engine (see ./material-theme-overrides.tsx).
  */
 
-import { mount, Text, View } from "nsh";
+import { mount, Text, View } from 'nsh'
 
-import { typeStyleFrom, Button, MaterialThemeProvider, useMaterialTheme } from "../../src";
+import { Button, MaterialThemeProvider, typeStyleFrom, useMaterialTheme } from '../../src'
 
 function TypeProbe() {
-  const md = useMaterialTheme();
+  const md = useMaterialTheme()
   return (
     <Text testID="ts-probe">
-      {`probe ${typeStyleFrom(md, "labelLarge").fontSize}/${md.sys.typescale.labelLarge.size()}`}
+      {`probe ${typeStyleFrom(md, 'labelLarge').fontSize}/${md.sys.typescale.labelLarge.size()}`}
     </Text>
-  );
+  )
 }
 
 function App() {
@@ -31,13 +31,19 @@ function App() {
     <View class="flex-col gap-2">
       <Button testID="ts-base" size="sm" label="base" />
       <MaterialThemeProvider
-        overrides={{ sys: { typescale: { labelLarge: { size: 19, weight: 700 } } } }}
+        overrides={{
+          sys: {
+            typescale: {
+              labelLarge: { size: 19, weight: 700 },
+            },
+          },
+        }}
       >
         <Button testID="ts-ov" size="sm" label="override" />
         <TypeProbe />
       </MaterialThemeProvider>
     </View>
-  );
+  )
 }
 
-mount(App);
+mount(App)

@@ -17,48 +17,48 @@
  * resolver probes only document the token tree in the overriding scope.
  */
 
-import { mount, signal, Text, View } from "nsh";
+import type { SearchBarTokenContract } from '../../src'
 
+import { mount, signal, Text, View } from 'nsh'
 import {
   defineMaterialTheme,
-  SearchBar,
   SEARCH_BAR_TOKEN_NAME,
   SEARCH_BAR_TOKENS,
+  SearchBar,
+
   useCompTokens,
-  type SearchBarTokenContract,
-} from "../../src";
+} from '../../src'
 
 const app = defineMaterialTheme<{ searchBar: SearchBarTokenContract }>({
   comp: { searchBar: SEARCH_BAR_TOKENS },
-});
+})
 
 /** Distinctive value so no assertion can coincide with the spec default. */
-const OVERRIDDEN_HEIGHT = 72;
-const BAR_WIDTH = 320;
+const OVERRIDDEN_HEIGHT = 72
+const BAR_WIDTH = 320
 
 /** The probes read the tree in the OVERRIDING scope (a child of Provider). */
 function Probes() {
   const tokens = useCompTokens<SearchBarTokenContract>(
     SEARCH_BAR_TOKEN_NAME,
     SEARCH_BAR_TOKENS,
-  );
+  )
   return (
     <View>
       <Text testID="override-height">{`${tokens.container.height()}`}</Text>
     </View>
-  );
+  )
 }
 
 function Demo() {
-  const defaultFrame = signal("0x0");
-  const overrideFrame = signal("0x0");
+  const defaultFrame = signal('0x0')
+  const overrideFrame = signal('0x0')
   return (
-    <View style={{ flexDirection: "column", rowGap: 8, padding: 16 }}>
+    <View style={{ flexDirection: 'column', rowGap: 8, padding: 16 }}>
       <View
-        style={{ alignSelf: "flex-start", width: BAR_WIDTH }}
-        onLayout={(e) =>
-          defaultFrame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)
-        }
+        style={{ alignSelf: 'flex-start', width: BAR_WIDTH }}
+        onLayout={e =>
+          defaultFrame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)}
       >
         <SearchBar testID="sbo-default" value="" placeholder="Default query" />
       </View>
@@ -73,10 +73,9 @@ function Demo() {
         }}
       >
         <View
-          style={{ alignSelf: "flex-start", width: BAR_WIDTH }}
-          onLayout={(e) =>
-            overrideFrame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)
-          }
+          style={{ alignSelf: 'flex-start', width: BAR_WIDTH }}
+          onLayout={e =>
+            overrideFrame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)}
         >
           <SearchBar testID="sbo-override" value="" placeholder="Override query" />
         </View>
@@ -84,7 +83,7 @@ function Demo() {
         <Probes />
       </app.Provider>
     </View>
-  );
+  )
 }
 
-mount(Demo);
+mount(Demo)

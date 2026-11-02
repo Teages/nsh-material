@@ -9,62 +9,39 @@
  * demos gets a real interaction.
  */
 
-import { describe, expect, open, test } from "nsh/test";
-
-import { entry as checkbox } from "./entries/components/checkbox";
-import { entry as chips } from "./entries/components/chips";
-import { entry as datePickers } from "./entries/components/date-pickers";
-import { entry as menus } from "./entries/components/menus";
-import { entry as radioButton } from "./entries/components/radio-button";
-import { entry as scrollField } from "./entries/components/scroll-field";
-import { entry as sliders } from "./entries/components/sliders";
-import { entry as switchEntry } from "./entries/components/switch";
-import { entry as timePickers } from "./entries/components/time-pickers";
-import { computeStatus, type Entry } from "./model";
-
-const ENTRIES: Entry[] = [
-  checkbox,
-  chips,
-  datePickers,
-  menus,
-  radioButton,
-  scrollField,
-  sliders,
-  switchEntry,
-  timePickers,
-];
+import { open, test } from 'nsh/test'
 
 /** Opens a Selection entry's detail page in the compact shell. */
 async function openEntry(id: string) {
-  const app = await open("./App.tsx");
-  await app.press(`id:entry-${id}`);
-  await app.waitFor("id:detail-page");
-  return app;
+  const app = await open('./App.tsx')
+  await app.press(`id:entry-${id}`)
+  await app.waitFor('id:detail-page')
+  return app
 }
 
-test("radio button: selecting a group option moves the selection", async () => {
-  const app = await openEntry("radio-button");
-  await app.press("id:demo-radio-group-b");
-  await app.waitFor("text:Current: Beta");
-});
+test('radio button: selecting a group option moves the selection', async () => {
+  const app = await openEntry('radio-button')
+  await app.press('id:demo-radio-group-b')
+  await app.waitFor('text:Current: Beta')
+})
 
-test("sliders: dragging the continuous slider reaches the max", async () => {
-  const app = await openEntry("sliders");
-  await app.drag("id:demo-slider", { x: 400, y: 0 });
-  await app.waitFor("text:Value: 100");
-});
+test('sliders: dragging the continuous slider reaches the max', async () => {
+  const app = await openEntry('sliders')
+  await app.drag('id:demo-slider', { x: 400, y: 0 })
+  await app.waitFor('text:Value: 100')
+})
 
-test("switch: the basic switch toggles on", async () => {
-  const app = await openEntry("switch");
-  await app.press("id:demo-switch-off");
-  await app.waitFor("text:Airplane: on · Notifications: on");
-});
+test('switch: the basic switch toggles on', async () => {
+  const app = await openEntry('switch')
+  await app.press('id:demo-switch-off')
+  await app.waitFor('text:Airplane: on · Notifications: on')
+})
 
-test("time pickers: picking a quick time and confirming commits it", async () => {
-  const app = await openEntry("time-pickers");
-  await app.press("id:demo-timepicker-open");
-  await app.waitFor("id:demo-timepicker");
-  await app.press("id:demo-timepicker-0900");
-  await app.press("id:demo-timepicker-confirm");
-  await app.waitFor("text:Committed: 09:00");
-});
+test('time pickers: picking a quick time and confirming commits it', async () => {
+  const app = await openEntry('time-pickers')
+  await app.press('id:demo-timepicker-open')
+  await app.waitFor('id:demo-timepicker')
+  await app.press('id:demo-timepicker-0900')
+  await app.press('id:demo-timepicker-confirm')
+  await app.waitFor('text:Committed: 09:00')
+})

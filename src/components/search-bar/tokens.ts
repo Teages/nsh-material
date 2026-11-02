@@ -120,186 +120,202 @@
  *   `notExposed.supportingTextType`.
  */
 
-import { colorRef, typescaleColumns } from "../../foundation/component-refs";
+import type { TextStyle } from 'nsh'
 import type {
   AnimatedColor,
   ComponentDefaults,
   ComponentTokenNode,
   StaticColor,
   TypeColumnNodes,
-} from "../../foundation/component-tokens";
+} from '../../foundation/component-tokens'
 import type {
   BaseTheme,
   ElevationRow,
-} from "../../foundation/material-theme";
-import type { CornerToken, SpringSpec, TypeRole } from "../../foundation/theme";
-import type { TextStyle } from "nsh";
+} from '../../foundation/material-theme'
+import type { CornerToken, SpringSpec, TypeRole } from '../../foundation/theme'
+import { colorRef, typescaleColumns } from '../../foundation/component-refs'
 
 /** The hub's registration key / override address (`md.comp.searchBar.*`). */
-export const SEARCH_BAR_TOKEN_NAME = "searchBar";
+export const SEARCH_BAR_TOKEN_NAME = 'searchBar'
 
-/** One hub TYPOGRAPHY row: its five columns plus the `type` aggregate the
- * renderer hands the Input. */
+/**
+ * One hub TYPOGRAPHY row: its five columns plus the `type` aggregate the
+ * renderer hands the Input.
+ */
 export interface SearchBarTypeTokenContract {
   /** `null` = no published family (host default face). */
-  readonly font: string | null;
-  readonly size: number;
-  readonly lineHeight: number;
-  readonly tracking: number;
-  readonly weight: NonNullable<TextStyle["fontWeight"]>;
+  readonly font: string | null
+  readonly size: number
+  readonly lineHeight: number
+  readonly tracking: number
+  readonly weight: NonNullable<TextStyle['fontWeight']>
   /** DERIVED from exactly the five columns above. */
-  readonly type: TextStyle;
+  readonly type: TextStyle
 }
 
-/** One interaction row (`hover.*` / `pressed.*`): its state layer plus the
- * supporting-text row the hub repeats for that state. */
+/**
+ * One interaction row (`hover.*` / `pressed.*`): its state layer plus the
+ * supporting-text row the hub repeats for that state.
+ */
 export interface SearchBarInteractionTokenContract {
   readonly stateLayer: {
     /** Static: the hover `blend(...)` / ripple / ink input. */
-    readonly color: StaticColor;
+    readonly color: StaticColor
     /** The sys `state.<state>.stateLayerOpacity` row. */
-    readonly opacity: number;
-  };
+    readonly opacity: number
+  }
   /** Static: the placeholder is not animatable. */
-  readonly supportingText: { readonly color: StaticColor };
+  readonly supportingText: { readonly color: StaticColor }
 }
 
-/** The hub's `focus.indicator.*` ring. `null` thickness/offset = the
+/**
+ * The hub's `focus.indicator.*` ring. `null` thickness/offset = the
  * unpublished sys rows (no ring by default; a theme assignment is consumed
- * through `searchBarFocusIndicator`). */
+ * through `searchBarFocusIndicator`).
+ */
 export interface SearchBarFocusIndicatorTokenContract {
   /** Static: the outline color. */
-  readonly color: StaticColor;
-  readonly thickness: number | null;
-  readonly outline: { readonly offset: number | null };
+  readonly color: StaticColor
+  readonly thickness: number | null
+  readonly outline: { readonly offset: number | null }
 }
 
-/** `md.comp.searchBar.*` — the SearchBar's PUBLIC value contract, declared
+/**
+ * `md.comp.searchBar.*` — the SearchBar's PUBLIC value contract, declared
  * BEFORE its defaults. The single source for the component read
  * (`useCompTokens<SearchBarTokenContract>`), the resolver tree
  * (`ComponentTokenTree<SearchBarTokenContract>`), the app's
  * `md.comp.searchBar.*` and its overrides; the defaults below are CHECKED
- * against it, never inferred back from `typeof SEARCH_BAR_TOKENS`. */
+ * against it, never inferred back from `typeof SEARCH_BAR_TOKENS`.
+ */
 export interface SearchBarTokenContract {
   readonly container: {
     /** Static: the View fill AND the hover `blend(...)` base. */
-    readonly color: StaticColor;
+    readonly color: StaticColor
     /** The whole `md.sys.elevation.level3` row (dp + boxShadow). */
-    readonly elevation: ElevationRow;
-    readonly height: number;
+    readonly elevation: ElevationRow
+    readonly height: number
     /** `md.sys.shape.corner.full` — container-relative (28 at 56dp). */
-    readonly shape: CornerToken | "full";
-  };
-  readonly hover: SearchBarInteractionTokenContract;
-  readonly pressed: SearchBarInteractionTokenContract;
-  readonly focus: { readonly indicator: SearchBarFocusIndicatorTokenContract };
+    readonly shape: CornerToken | 'full'
+  }
+  readonly hover: SearchBarInteractionTokenContract
+  readonly pressed: SearchBarInteractionTokenContract
+  readonly focus: { readonly indicator: SearchBarFocusIndicatorTokenContract }
   readonly leadingIcon: {
     /** Static: the Canvas-drawn Icon paint. */
-    readonly color: StaticColor;
+    readonly color: StaticColor
     /** The baseline `leading-icon-label-space` row (16dp). */
-    readonly leadingIconLabelSpace: number;
-  };
+    readonly leadingIconLabelSpace: number
+  }
   readonly trailingIcon: {
     /** Static: the Icon paint AND the actions' ripple / ink layers. */
-    readonly color: StaticColor;
+    readonly color: StaticColor
     /** The baseline `label-trailing-icon-space` row (16dp). */
-    readonly labelTrailingIconSpace: number;
-  };
-  readonly icon: { readonly size: number };
+    readonly labelTrailingIconSpace: number
+  }
+  readonly icon: { readonly size: number }
   readonly avatar: {
-    readonly size: number;
-    readonly shape: CornerToken | "full";
-  };
+    readonly size: number
+    readonly shape: CornerToken | 'full'
+  }
   readonly supportingText: SearchBarTypeTokenContract & {
     /** Static: the query placeholder (`placeholderTextColor`). */
-    readonly color: StaticColor;
-  };
+    readonly color: StaticColor
+  }
   readonly inputText: SearchBarTypeTokenContract & {
     /** The query text — the Input's animatable Text `color`. */
-    readonly color: AnimatedColor;
-  };
-  readonly leadingSpace: number;
-  readonly trailingSpace: number;
+    readonly color: AnimatedColor
+  }
+  readonly leadingSpace: number
+  readonly trailingSpace: number
   readonly contained: {
-    readonly leadingMargin: number;
-    readonly trailingMargin: number;
-    readonly leadingSpace: number;
-    readonly trailingSpace: number;
-    readonly noActions: { readonly leadingSpace: number; readonly trailingSpace: number };
-    readonly iconLabel: { readonly gap: number };
-    readonly avatar: { readonly targetSize: number };
+    readonly leadingMargin: number
+    readonly trailingMargin: number
+    readonly leadingSpace: number
+    readonly trailingSpace: number
+    readonly noActions: { readonly leadingSpace: number, readonly trailingSpace: number }
+    readonly iconLabel: { readonly gap: number }
+    readonly avatar: { readonly targetSize: number }
     readonly trailingActions: {
-      readonly gap: number;
-      readonly leadingSpace: number;
-      readonly trailingSpace: number;
-    };
+      readonly gap: number
+      readonly leadingSpace: number
+      readonly trailingSpace: number
+    }
     /** `md.sys.motion.spring.fast.spatial` — the whole sys row. */
-    readonly motion: { readonly spring: SpringSpec };
-  };
+    readonly motion: { readonly spring: SpringSpec }
+  }
 }
 
 /** The hub's state-row name for a sys interaction row (`hover` → `hover`). */
-const STATE_KEY = { hover: "hover", pressed: "pressed" } as const;
+const STATE_KEY = { hover: 'hover', pressed: 'pressed' } as const
 
-/** One interaction row: the on-surface sys color ref plus its own sys rate,
- * and the hub's repeated supporting-text row. */
+/**
+ * One interaction row: the on-surface sys color ref plus its own sys rate,
+ * and the hub's repeated supporting-text row.
+ */
 function interaction(
   state: keyof typeof STATE_KEY,
 ): ComponentDefaults<SearchBarInteractionTokenContract> {
   return {
     stateLayer: {
-      color: colorRef("onSurface"),
+      color: colorRef('onSurface'),
       opacity: (md: BaseTheme) => md.sys.state[STATE_KEY[state]].stateLayerOpacity,
     },
-    supportingText: { color: colorRef("onSurfaceVariant") },
-  };
+    supportingText: {
+      color: colorRef('onSurfaceVariant'),
+    },
+  }
 }
 
-const INPUT_COLUMNS = (comp: ComponentTokenNode) =>
-  (comp as unknown as { inputText: TypeColumnNodes }).inputText;
-const SUPPORTING_COLUMNS = (comp: ComponentTokenNode) =>
-  (comp as unknown as { supportingText: TypeColumnNodes }).supportingText;
+function INPUT_COLUMNS(comp: ComponentTokenNode) {
+  return (comp as unknown as { inputText: TypeColumnNodes }).inputText
+}
+function SUPPORTING_COLUMNS(comp: ComponentTokenNode) {
+  return (comp as unknown as { supportingText: TypeColumnNodes }).supportingText
+}
 
 /** `md.comp.search-bar.input-text.font = body-large`. */
-const INPUT_ROLE: TypeRole = "bodyLarge";
+const INPUT_ROLE: TypeRole = 'bodyLarge'
 /** `md.comp.search-bar.supporting-text.font = body-large`. */
-const SUPPORTING_ROLE: TypeRole = "bodyLarge";
+const SUPPORTING_ROLE: TypeRole = 'bodyLarge'
 
-/** `md.comp.searchBar.*` — the SearchBar's token definitions, CHECKED against
+/**
+ * `md.comp.searchBar.*` — the SearchBar's token definitions, CHECKED against
  * the contract above (a wrong or missing default is a compile error; the
- * public type never comes from `typeof SEARCH_BAR_TOKENS`). */
+ * public type never comes from `typeof SEARCH_BAR_TOKENS`).
+ */
 export const SEARCH_BAR_TOKENS: ComponentDefaults<SearchBarTokenContract> = {
   // md.comp.search-bar.container.* — the Common-token rows shared by both
   // styles (androidx ContainerColor/Elevation/Shape/Height agree).
   container: {
     // STATIC: the fill and the hover blend base.
-    color: colorRef("surfaceContainerHigh"),
+    color: colorRef('surfaceContainerHigh'),
     // md.sys.elevation.level3 — the ONE enabled elevation row.
-    elevation: (md) => md.sys.elevation.level3,
+    elevation: md => md.sys.elevation.level3,
     height: 56,
     // md.sys.shape.corner.full → 28 at the 56dp height.
-    shape: "full",
+    shape: 'full',
   },
   // md.comp.search-bar.hover.*
-  hover: interaction("hover"),
+  hover: interaction('hover'),
   // md.comp.search-bar.pressed.*
-  pressed: interaction("pressed"),
+  pressed: interaction('pressed'),
   // md.comp.search-bar.focus.indicator.*
   focus: {
     indicator: {
-      color: colorRef("secondary"),
+      color: colorRef('secondary'),
       // md.sys.state.focus-indicator.thickness (null in the pinned snapshot).
-      thickness: (md) => md.sys.state.focusIndicator.thickness,
+      thickness: md => md.sys.state.focusIndicator.thickness,
       outline: {
         // md.sys.state.focus-indicator.outer-offset (null too).
-        offset: (md) => md.sys.state.focusIndicator.outerOffset,
+        offset: md => md.sys.state.focusIndicator.outerOffset,
       },
     },
   },
   // md.comp.search-bar.leading-icon.*
   leadingIcon: {
     // md.sys.color.on-surface (androidx LeadingIconColor).
-    color: colorRef("onSurface"),
+    color: colorRef('onSurface'),
     // md.comp.search-bar.leading-icon.leading-icon-label-space = 16dp.
     leadingIconLabelSpace: 16,
   },
@@ -307,7 +323,7 @@ export const SEARCH_BAR_TOKENS: ComponentDefaults<SearchBarTokenContract> = {
   trailingIcon: {
     // md.sys.color.on-surface-variant (androidx TrailingIconColor) — the
     // Icon paint and the actions' ripple / ink content color.
-    color: colorRef("onSurfaceVariant"),
+    color: colorRef('onSurfaceVariant'),
     // md.comp.search-bar.trailing-icon.label-trailing-icon-space = 16dp.
     labelTrailingIconSpace: 16,
   },
@@ -317,17 +333,17 @@ export const SEARCH_BAR_TOKENS: ComponentDefaults<SearchBarTokenContract> = {
   avatar: {
     size: 30,
     // md.sys.shape.corner.full → a 15dp circle at the 30dp size.
-    shape: "full",
+    shape: 'full',
   },
   // md.comp.search-bar.supporting-text.* = on-surface-variant + body-large.
   supportingText: {
-    color: colorRef("onSurfaceVariant"),
+    color: colorRef('onSurfaceVariant'),
     ...typescaleColumns(SUPPORTING_ROLE, SUPPORTING_COLUMNS),
   },
   // md.comp.search-bar.input-text.* = on-surface + body-large.
   inputText: {
     // The Input's animatable Text color.
-    color: colorRef("onSurface"),
+    color: colorRef('onSurface'),
     ...typescaleColumns(INPUT_ROLE, INPUT_COLUMNS),
   },
   // md.comp.search-bar.leading-space / trailing-space = 16dp (baseline).
@@ -352,10 +368,10 @@ export const SEARCH_BAR_TOKENS: ComponentDefaults<SearchBarTokenContract> = {
     motion: {
       // md.comp.search-bar.contained.motion.spring =
       // md.sys.motion.spring.fast.spatial — one live reference.
-      spring: (md) => md.sys.motion.spring.fast.spatial,
+      spring: md => md.sys.motion.spring.fast.spatial,
     },
   },
-};
+}
 
 /**
  * The hint's color for the bar's current POINTER state: the resting
@@ -374,34 +390,39 @@ export const SEARCH_BAR_TOKENS: ComponentDefaults<SearchBarTokenContract> = {
  */
 export function searchBarPlaceholderColor(
   tokens: {
-    supportingText: { color: () => StaticColor };
-    hover: { supportingText: { color: () => StaticColor } };
+    supportingText: { color: () => StaticColor }
+    hover: { supportingText: { color: () => StaticColor } }
   },
   hovered: boolean,
 ): StaticColor {
-  return hovered ? tokens.hover.supportingText.color() : tokens.supportingText.color();
+  return hovered
+    ? tokens.hover.supportingText.color()
+    : tokens.supportingText.color()
 }
 
-/** The hub's `focus.indicator.*` ring as an nsh OUTLINE. The thickness/offset
+/**
+ * The hub's `focus.indicator.*` ring as an nsh OUTLINE. The thickness/offset
  * defaults are the unpublished sys gap (`null` → no ring, so the default
  * rendering is unchanged); a theme assignment at either row is consumed through
- * this helper. */
+ * this helper.
+ */
 export function searchBarFocusIndicator(tokens: {
   focus: {
     indicator: {
-      color: () => StaticColor;
-      thickness: () => number | null;
-      outline: { offset: () => number | null };
-    };
-  };
-}): import("nsh").ViewStyle {
-  const thickness = tokens.focus.indicator.thickness();
-  const offset = tokens.focus.indicator.outline.offset();
-  if (thickness === null || offset === null) return {};
+      color: () => StaticColor
+      thickness: () => number | null
+      outline: { offset: () => number | null }
+    }
+  }
+}): import('nsh').ViewStyle {
+  const thickness = tokens.focus.indicator.thickness()
+  const offset = tokens.focus.indicator.outline.offset()
+  if (thickness === null || offset === null)
+    return {}
   return {
     outlineWidth: thickness,
     outlineColor: tokens.focus.indicator.color(),
     outlineOffset: offset,
-    outlineStyle: "solid",
-  };
+    outlineStyle: 'solid',
+  }
 }

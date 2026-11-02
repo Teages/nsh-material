@@ -9,50 +9,52 @@
  * value-indicator type are leaves in ./tokens.ts.
  */
 
-import type { TextStyle } from "nsh";
+import type { TextStyle } from 'nsh'
 
-import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
-import { withAlpha } from "../../foundation/theme";
-import type { SliderTokenContract } from "./tokens";
+import type { AnimatedColor, ComponentTokenTree } from '../../foundation/component-tokens'
+import type { SliderTokenContract } from './tokens'
+import { withAlpha } from '../../foundation/theme'
 
-export type SliderSize = "xs" | "s" | "m" | "l" | "xl";
+export type SliderSize = 'xs' | 's' | 'm' | 'l' | 'xl'
 
 /** `props.size` → the hub's size-set segment (`md.comp.slider.<set>`). */
 export const SLIDER_SIZE_SET = {
-  xs: "xsmall",
-  s: "small",
-  m: "medium",
-  l: "large",
-  xl: "xlarge",
-} as const;
+  xs: 'xsmall',
+  s: 'small',
+  m: 'medium',
+  l: 'large',
+  xl: 'xlarge',
+} as const
 
 /** One size set's resolved geometry (the hub's LENGTH rows). */
 export interface SliderSizeGeometry {
   /** `active.track.height` — the active segment thickness. */
-  track: number;
+  track: number
   /** `inactive.track.height` — the inactive segments' thickness. */
-  inactiveTrack: number;
+  inactiveTrack: number
   /** `active.track.shape.leading` — the leading outer corner radius. */
-  trackCornerLeading: number;
+  trackCornerLeading: number
   /** `inactive.track.shape.trailing` — the trailing outer corner radius. */
-  trackCornerTrailing: number;
+  trackCornerTrailing: number
   /** `active.handle.height`. */
-  handle: number;
+  handle: number
   /** `handle.width` (4dp at every size). */
-  handleWidth: number;
+  handleWidth: number
   /** `icon.size` — absent for xs/s (the hub publishes no icon rows). */
-  insetIconSize: number | undefined;
+  insetIconSize: number | undefined
   /** `icon.padding`. */
-  insetIconPadding: number | undefined;
+  insetIconPadding: number | undefined
 }
 
-/** Resolves one size set (`md.comp.slider.{xsmall..xlarge}.*`) plus the
- * common handle width. Read inside JSX accessors to stay reactive. */
+/**
+ * Resolves one size set (`md.comp.slider.{xsmall..xlarge}.*`) plus the
+ * common handle width. Read inside JSX accessors to stay reactive.
+ */
 export function sliderSize(
   size: SliderSize,
   tokens: ComponentTokenTree<SliderTokenContract>,
 ): SliderSizeGeometry {
-  const set = tokens[SLIDER_SIZE_SET[size]];
+  const set = tokens[SLIDER_SIZE_SET[size]]
   return {
     track: set.active.track.height(),
     inactiveTrack: set.inactive.track.height(),
@@ -62,54 +64,62 @@ export function sliderSize(
     handleWidth: tokens.handle.width(),
     insetIconSize: set.icon.size(),
     insetIconPadding: set.icon.padding(),
-  };
+  }
 }
 
-export type SliderInteraction = "hover" | "focus" | "pressed";
+export type SliderInteraction = 'hover' | 'focus' | 'pressed'
 
 export interface SliderColorsState {
-  disabled?: boolean;
-  /** Which per-state row group to read (the current generation colors the
+  disabled?: boolean
+  /**
+   * Which per-state row group to read (the current generation colors the
    * track like rest in every interaction state and only narrows the
    * handle; the groups exist so a theme can retune one state without
-   * touching its siblings). */
-  interaction?: SliderInteraction;
+   * touching its siblings).
+   */
+  interaction?: SliderInteraction
 }
 
 export interface SliderColors {
-  activeTrack: AnimatedColor;
-  inactiveTrack: AnimatedColor;
-  handle: AnimatedColor;
-  /** Per-step stop indicators on the active span (`active.stop-indicator
-   * .container.color` at its opacity row). */
-  stopActive: AnimatedColor;
+  activeTrack: AnimatedColor
+  inactiveTrack: AnimatedColor
+  handle: AnimatedColor
+  /**
+   * Per-step stop indicators on the active span (`active.stop-indicator
+   * .container.color` at its opacity row).
+   */
+  stopActive: AnimatedColor
   /** Stop indicators on an inactive segment. */
-  stopInactive: AnimatedColor;
-  /** The trailing/leading END stops (`stop-indicator.color`; the disabled
-   * slider keeps the disabled inactive container row). */
-  endStop: AnimatedColor;
-  valueIndicatorContainer: AnimatedColor;
-  valueIndicatorText: AnimatedColor;
+  stopInactive: AnimatedColor
+  /**
+   * The trailing/leading END stops (`stop-indicator.color`; the disabled
+   * slider keeps the disabled inactive container row).
+   */
+  endStop: AnimatedColor
+  valueIndicatorContainer: AnimatedColor
+  valueIndicatorText: AnimatedColor
 }
 
-/** The slider's colors for a state, resolved through the token tree.
+/**
+ * The slider's colors for a state, resolved through the token tree.
  * Exported because the headless tests can only read TEXT spans and the
  * track/handle/stops are View-drawn — the fixture binds probe Texts to this
  * same resolver; that verifies the RESOLVER's values and reactivity, NOT
  * the rendered visuals. Pure token reads: call it inside JSX/computed when
- * it must be reactive. */
+ * it must be reactive.
+ */
 export function sliderColors(
   state: SliderColorsState,
   tokens: ComponentTokenTree<SliderTokenContract>,
 ): SliderColors {
-  const disabled = state.disabled === true;
-  const interaction = state.interaction;
+  const disabled = state.disabled === true
+  const interaction = state.interaction
   return {
     activeTrack: disabled
       ? withAlpha(tokens.disabled.active.track.color(), tokens.disabled.active.track.opacity())
-      : interaction === "pressed"
+      : interaction === 'pressed'
         ? tokens.pressed.active.track.color()
-        : interaction === "focus"
+        : interaction === 'focus'
           ? tokens.focus.active.track.color()
           : tokens.active.track.color(),
     inactiveTrack: disabled
@@ -117,9 +127,9 @@ export function sliderColors(
           tokens.disabled.inactive.track.color(),
           tokens.disabled.inactive.track.opacity(),
         )
-      : interaction === "pressed"
+      : interaction === 'pressed'
         ? tokens.pressed.inactive.track.color()
-        : interaction === "focus"
+        : interaction === 'focus'
           ? tokens.focus.inactive.track.color()
           : tokens.inactive.track.color(),
     // The current pressed row owns the handle color; the focus/hover handle
@@ -128,7 +138,7 @@ export function sliderColors(
     // is suppressed separately).
     handle: disabled
       ? withAlpha(tokens.disabled.handle.color(), tokens.disabled.handle.opacity())
-      : interaction === "pressed"
+      : interaction === 'pressed'
         ? (tokens.pressed.handle.color() ?? tokens.handle.color())
         : tokens.handle.color(),
     stopActive: disabled
@@ -153,32 +163,38 @@ export function sliderColors(
     // its rows are state-independent.
     valueIndicatorContainer: tokens.valueIndicator.container.color(),
     valueIndicatorText: tokens.valueIndicator.label.labelText.color(),
-  };
+  }
 }
 
-/** The handle width for an interaction state: `handle.width` resting,
+/**
+ * The handle width for an interaction state: `handle.width` resting,
  * `pressed.handle.width` while pressed/dragged/focused (androidx
  * ThumbContent halves the thumb width and it SNAPS — no transition). The
  * caller passes `false` while disabled (disabled.handle.width is the full
- * rest width). */
+ * rest width).
+ */
 export function sliderHandleWidth(
   interacted: boolean,
   tokens: ComponentTokenTree<SliderTokenContract>,
   interaction?: SliderInteraction,
 ): number {
   if (!interacted) {
-    return interaction === "hover" ? tokens.hover.handle.width() : tokens.handle.width();
+    return interaction === 'hover'
+      ? tokens.hover.handle.width()
+      : tokens.handle.width()
   }
-  return interaction === "focus"
+  return interaction === 'focus'
     ? tokens.focus.handle.width()
-    : tokens.pressed.handle.width();
+    : tokens.pressed.handle.width()
 }
 
-/** The value indicator's text style — the hub's VERBATIM mixed row:
+/**
+ * The value indicator's text style — the hub's VERBATIM mixed row:
  * size/line-height/font from label-large, weight/tracking from body-large,
- * composed by the `type` aggregate over the five column tokens. */
+ * composed by the `type` aggregate over the five column tokens.
+ */
 export function sliderValueTextStyle(
   tokens: ComponentTokenTree<SliderTokenContract>,
 ): TextStyle {
-  return tokens.valueIndicator.label.labelText.type();
+  return tokens.valueIndicator.label.labelText.type()
 }

@@ -16,38 +16,34 @@
  * labels, a11y and typescales) stays pinned on the shared library fixture.
  */
 
-import { Scroll, mount, Text, View } from "nsh";
+import type { AnimatedColor, DateRangePickerTokenContract } from '../../src'
 
-import {
-  useCompTokens,
-  dateRangePickerColors,
-  DATE_RANGE_PICKER_TOKEN_NAME,
-  DATE_RANGE_PICKER_TOKENS,
-  type DateRangePickerTokenContract,
-} from "../../src";
-import type { AnimatedColor } from "../../src";
+import { mount, Scroll, Text, View } from 'nsh'
+import { DATE_RANGE_PICKER_TOKEN_NAME, DATE_RANGE_PICKER_TOKENS, dateRangePickerColors, useCompTokens } from '../../src'
 
-/** A text probe for one resolved color (spanStyle reads it via
+/**
+ * A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR — the probe
  * Text's animatable `color` slot, so an AnimatedNode override flows through
- * the probe the same way it flows through the real labels. */
-function Probe(props: { id: string; color: AnimatedColor }) {
+ * the probe the same way it flows through the real labels.
+ */
+function Probe(props: { id: string, color: AnimatedColor }) {
   return (
     <View testID={props.id}>
       <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>{props.id}</Text>
     </View>
-  );
+  )
 }
 
 function DateRangePickerTokensApp() {
   const tokens = useCompTokens<DateRangePickerTokenContract>(
     DATE_RANGE_PICKER_TOKEN_NAME,
     DATE_RANGE_PICKER_TOKENS,
-  );
+  )
 
   return (
-    <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
-      <View style={{ flexDirection: "column", rowGap: 12, padding: 16 }}>
+    <Scroll style={{ flex: 1, backgroundColor: '#ffffff' }}>
+      <View style={{ flexDirection: 'column', rowGap: 12, padding: 16 }}>
         {/* Weekdays + month subhead text rows. */}
         <Probe id="probe-weekdays" color={tokens.weekdays.labelText.color()} />
         <Probe id="probe-subhead" color={tokens.rangeSelection.month.subhead.color()} />
@@ -58,12 +54,12 @@ function DateRangePickerTokensApp() {
         <Probe id="probe-plain-layer" color={dateRangePickerColors({}, tokens).layer} />
         <Probe
           id="probe-plain-fill"
-          color={dateRangePickerColors({}, tokens).container ?? "transparent"}
+          color={dateRangePickerColors({}, tokens).container ?? 'transparent'}
         />
         <Probe id="probe-today-label" color={dateRangePickerColors({ today: true }, tokens).label} />
         <Probe
           id="probe-today-outline"
-          color={dateRangePickerColors({ today: true }, tokens).outline ?? "transparent"}
+          color={dateRangePickerColors({ today: true }, tokens).outline ?? 'transparent'}
         />
         <Probe
           id="probe-selected-label"
@@ -71,7 +67,7 @@ function DateRangePickerTokensApp() {
         />
         <Probe
           id="probe-selected-fill"
-          color={dateRangePickerColors({ selected: true }, tokens).container ?? "transparent"}
+          color={dateRangePickerColors({ selected: true }, tokens).container ?? 'transparent'}
         />
         <Probe
           id="probe-selected-layer"
@@ -83,7 +79,7 @@ function DateRangePickerTokensApp() {
         />
         <Probe
           id="probe-in-range-fill"
-          color={dateRangePickerColors({ inRange: true }, tokens).container ?? "transparent"}
+          color={dateRangePickerColors({ inRange: true }, tokens).container ?? 'transparent'}
         />
         {/* The in-range layer is the hub's on-primary-container row
             (distinct from its on-secondary-container label). */}
@@ -98,7 +94,7 @@ function DateRangePickerTokensApp() {
         />
         <Probe
           id="probe-in-range-today-outline"
-          color={dateRangePickerColors({ inRange: true, today: true }, tokens).outline ?? "transparent"}
+          color={dateRangePickerColors({ inRange: true, today: true }, tokens).outline ?? 'transparent'}
         />
 
         {/* Disabled: plain labels @0.38, the endpoint circle + label @0.38,
@@ -113,15 +109,15 @@ function DateRangePickerTokensApp() {
         />
         <Probe
           id="probe-disabled-selected-fill"
-          color={dateRangePickerColors({ selected: true, disabled: true }, tokens).container ?? "transparent"}
+          color={dateRangePickerColors({ selected: true, disabled: true }, tokens).container ?? 'transparent'}
         />
         <Probe
           id="probe-disabled-in-range-fill"
-          color={dateRangePickerColors({ inRange: true, disabled: true }, tokens).container ?? "transparent"}
+          color={dateRangePickerColors({ inRange: true, disabled: true }, tokens).container ?? 'transparent'}
         />
       </View>
     </Scroll>
-  );
+  )
 }
 
-mount(DateRangePickerTokensApp);
+mount(DateRangePickerTokensApp)

@@ -25,60 +25,66 @@
  * container/hover/selected visuals are covered by the CDP verification.
  */
 
-import { Scroll, mount, signal, Text, View } from "nsh";
+import type { IconButtonTokenContract, IconButtonVariant } from '../../src'
 
+import { mount, Scroll, signal, Text, View } from 'nsh'
 import {
-  IconButton,
-  iconButtonColors,
-  type IconButtonTokenContract,
-  type IconButtonVariant,
-  useCompTokens,
-  ICON_BUTTON_TOKENS,
   createColorScheme,
   defineMaterialTheme,
-} from "../../src";
+  ICON_BUTTON_TOKENS,
+  IconButton,
+  iconButtonColors,
 
-/** The app theme registering the component under the hub's namespace, so the
+  useCompTokens,
+} from '../../src'
+
+/**
+ * The app theme registering the component under the hub's namespace, so the
  * fixture can prove a SCOPED override of a state row reaches the same resolver
- * the button consumes. */
+ * the button consumes.
+ */
 const iconButtonApp = defineMaterialTheme<{ iconButton: IconButtonTokenContract }>({
   comp: { iconButton: ICON_BUTTON_TOKENS },
-});
+})
 
-/** A resolver probe bound in ITS OWN theme scope (so a provider override is
- * visible to the `useCompTokens` read). */
-function ScopedPressedProbe(props: { id: string; variant: IconButtonVariant; selected?: boolean }) {
-  const tokens = useCompTokens<IconButtonTokenContract>("iconButton", ICON_BUTTON_TOKENS);
+/**
+ * A resolver probe bound in ITS OWN theme scope (so a provider override is
+ * visible to the `useCompTokens` read).
+ */
+function ScopedPressedProbe(props: { id: string, variant: IconButtonVariant, selected?: boolean }) {
+  const tokens = useCompTokens<IconButtonTokenContract>('iconButton', ICON_BUTTON_TOKENS)
   return (
     <Probe
       id={props.id}
       color={iconButtonColors(props.variant, { selected: props.selected }, tokens).pressed.color}
     />
-  );
+  )
 }
 
-/** A text probe for one resolved color, ENCODED IN THE SPAN's `color`
+/**
+ * A text probe for one resolved color, ENCODED IN THE SPAN's `color`
  * (spanStyle reads it via `id:<id> >> text:<id>`; this engine build does not
- * surface a span backgroundColor — see the header). */
-function Probe(props: { id: string; color: string }) {
+ * surface a span backgroundColor — see the header).
+ */
+function Probe(props: { id: string, color: string }) {
   return (
     <View testID={props.id}>
       <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>
         {props.id}
       </Text>
     </View>
-  );
+  )
 }
 
 /** A static (non-toggle) icon button with a named icon and testID. */
 function Row(props: {
-  id: string;
-  variant: IconButtonVariant;
-  size?: "xs" | "sm" | "md" | "lg" | "xl";
-  width?: "narrow" | "default" | "wide";
-  selected?: boolean;
-  disabled?: boolean;
-  onPress?: () => void;
+  id: string
+  variant: IconButtonVariant
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl'
+  width?: 'narrow' | 'default' | 'wide'
+  selected?: boolean
+  disabled?: boolean
+  onPress?: () => void
 }) {
   return (
     <IconButton
@@ -91,28 +97,30 @@ function Row(props: {
       testID={props.id}
       onPress={props.onPress}
     />
-  );
+  )
 }
 
-/** ONE IconButton whose size/width flip AFTER mount: each press cycles
+/**
+ * ONE IconButton whose size/width flip AFTER mount: each press cycles
  * xs/narrow → lg/wide → sm/default. A hugging wrapper's `onLayout` reads
  * the button's REAL rendered frame into the caption text — the headless
  * API has no direct view-frame read (see the header), so this text is
  * the observable that fails if the component ever captures size/width
  * once at mount (component bodies run once; the resolution must sit in
- * the component's `computed`s). */
+ * the component's `computed`s).
+ */
 function DynamicGeometryProbe() {
-  const phase = signal(0);
-  const frame = signal("");
+  const phase = signal(0)
+  const frame = signal('')
   const phases = [
-    { size: "xs", width: "narrow" },
-    { size: "lg", width: "wide" },
-    { size: "sm", width: "default" },
-  ] as const;
+    { size: 'xs', width: 'narrow' },
+    { size: 'lg', width: 'wide' },
+    { size: 'sm', width: 'default' },
+  ] as const
   return (
-    <View style={{ flexDirection: "column", alignItems: "flex-start", rowGap: 4 }}>
+    <View style={{ flexDirection: 'column', alignItems: 'flex-start', rowGap: 4 }}>
       <View
-        onLayout={(e) => frame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)}
+        onLayout={e => frame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)}
       >
         {/* phase() reads INSIDE the JSX expressions — a body-level capture
             would freeze the probe at phase 0 (bodies run once). */}
@@ -123,30 +131,30 @@ function DynamicGeometryProbe() {
           icon="favorite"
           accessibilityLabel="Dynamic geometry"
           testID="ib-dynamic"
-          onPress={() => phase.update((v) => (v + 1) % 3)}
+          onPress={() => phase.update(v => (v + 1) % 3)}
         />
       </View>
-      <Text testID="c-dynamic-frame" style={{ fontSize: 12, lineHeight: 16, color: "#000000" }}>
+      <Text testID="c-dynamic-frame" style={{ fontSize: 12, lineHeight: 16, color: '#000000' }}>
         {frame()}
       </Text>
     </View>
-  );
+  )
 }
 
 function IconButtonDemoApp() {
-  const taps = signal(0);
-  const selected = signal(false);
-  const bump = () => taps.update((c) => c + 1);
-  const tokens = useCompTokens<IconButtonTokenContract>("iconButton", ICON_BUTTON_TOKENS);
-  const colors = (v: IconButtonVariant, state?: { selected?: boolean; disabled?: boolean }) =>
-    iconButtonColors(v, state ?? {}, tokens);
+  const taps = signal(0)
+  const selected = signal(false)
+  const bump = () => taps.update(c => c + 1)
+  const tokens = useCompTokens<IconButtonTokenContract>('iconButton', ICON_BUTTON_TOKENS)
+  const colors = (v: IconButtonVariant, state?: { selected?: boolean, disabled?: boolean }) =>
+    iconButtonColors(v, state ?? {}, tokens)
 
   return (
-    <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
-      <View style={{ flexDirection: "column", rowGap: 12, padding: 16 }}>
+    <Scroll style={{ flex: 1, backgroundColor: '#ffffff' }}>
+      <View style={{ flexDirection: 'column', rowGap: 12, padding: 16 }}>
         {/* Static variant buttons: unselected + selected (named icons —
             the component sizes and colors them). */}
-        <View style={{ flexDirection: "row", columnGap: 8 }}>
+        <View style={{ flexDirection: 'row', columnGap: 8 }}>
           <Row id="ib-standard" variant="standard" onPress={bump} />
           <Row id="ib-filled" variant="filled" onPress={bump} />
           <Row id="ib-tonal" variant="tonal" onPress={bump} />
@@ -161,29 +169,33 @@ function IconButtonDemoApp() {
 
         {/* Toggle: the caller flips `selected` from onPress (controlled,
             like Button's contract); the caption echoes it. */}
-        <View style={{ flexDirection: "row", columnGap: 8, alignItems: "center" }}>
+        <View style={{ flexDirection: 'row', columnGap: 8, alignItems: 'center' }}>
           <IconButton
             variant="filled"
             icon="favorite"
             selected={selected()}
             accessibilityLabel="Add to favorites"
             testID="ib-toggle"
-            onPress={() => selected.update((s) => !s)}
+            onPress={() => selected.update(s => !s)}
           />
-          <Text testID="c-selected" style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
-            {selected() ? "Selected: yes": "Selected: no"}
+          <Text testID="c-selected" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+            {selected()
+              ? 'Selected: yes'
+              : 'Selected: no'}
           </Text>
           {/* Bound to the same `selected` signal the toggle displays: the
               resolver's colors must flip with it (resolver reactivity —
               not the IconButton's own node, see the header). */}
           <Probe
             id="probe-toggle-content"
-            color={colors("filled", { selected: selected() }).content}
+            color={colors('filled', {
+              selected: selected(),
+            }).content}
           />
         </View>
 
         {/* Disabled (unselected + selected): presses must be gated. */}
-        <View style={{ flexDirection: "row", columnGap: 8 }}>
+        <View style={{ flexDirection: 'row', columnGap: 8 }}>
           <Row id="ib-disabled" variant="filled" disabled onPress={bump} />
           <Row id="ib-disabled-selected" variant="outlined" selected disabled onPress={bump} />
           <Row id="ib-tinted-disabled" variant="tinted" disabled onPress={bump} />
@@ -193,7 +205,7 @@ function IconButtonDemoApp() {
             render and stay pressable (geometry itself is asserted as pure
             token math in button.test.tsx — the headless API reads spans,
             not View frames). */}
-        <View style={{ flexDirection: "row", columnGap: 8, alignItems: "center" }}>
+        <View style={{ flexDirection: 'row', columnGap: 8, alignItems: 'center' }}>
           <Row id="ib-size-xs" variant="filled" size="xs" onPress={bump} />
           <Row id="ib-size-lg" variant="filled" size="lg" onPress={bump} />
           <Row id="ib-width-narrow" variant="filled" width="narrow" onPress={bump} />
@@ -205,75 +217,75 @@ function IconButtonDemoApp() {
         <DynamicGeometryProbe />
 
         {/* Press counter shared by every pressable icon button. */}
-        <Text testID="c-taps" style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+        <Text testID="c-taps" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
           {`Taps: ${taps()}`}
         </Text>
 
         {/* Content probes (color = the icon color) — unselected and
             selected per variant. The transparent states' null containers
             are proven by the pure resolver test in button.test.tsx. */}
-        <View style={{ flexDirection: "row", columnGap: 8 }}>
-          <Probe id="probe-standard-content" color={colors("standard").content} />
-          <Probe id="probe-filled-content" color={colors("filled").content} />
-          <Probe id="probe-tonal-content" color={colors("tonal").content} />
-          <Probe id="probe-outlined-content" color={colors("outlined").content} />
-          <Probe id="probe-tinted-content" color={colors("tinted").content} />
-          <Probe id="probe-standard-sel-content" color={colors("standard", { selected: true }).content} />
-          <Probe id="probe-filled-sel-content" color={colors("filled", { selected: true }).content} />
-          <Probe id="probe-tonal-sel-content" color={colors("tonal", { selected: true }).content} />
-          <Probe id="probe-outlined-sel-content" color={colors("outlined", { selected: true }).content} />
-          <Probe id="probe-tinted-sel-content" color={colors("tinted", { selected: true }).content} />
+        <View style={{ flexDirection: 'row', columnGap: 8 }}>
+          <Probe id="probe-standard-content" color={colors('standard').content} />
+          <Probe id="probe-filled-content" color={colors('filled').content} />
+          <Probe id="probe-tonal-content" color={colors('tonal').content} />
+          <Probe id="probe-outlined-content" color={colors('outlined').content} />
+          <Probe id="probe-tinted-content" color={colors('tinted').content} />
+          <Probe id="probe-standard-sel-content" color={colors('standard', { selected: true }).content} />
+          <Probe id="probe-filled-sel-content" color={colors('filled', { selected: true }).content} />
+          <Probe id="probe-tonal-sel-content" color={colors('tonal', { selected: true }).content} />
+          <Probe id="probe-outlined-sel-content" color={colors('outlined', { selected: true }).content} />
+          <Probe id="probe-tinted-sel-content" color={colors('tinted', { selected: true }).content} />
         </View>
 
         {/* Container probes — the resolved CONTAINER color encoded in
             the span's `color` (see the header; these states all have a
             container per the token data). */}
-        <View style={{ flexDirection: "row", columnGap: 8 }}>
-          <Probe id="probe-filled-container" color={colors("filled").container ?? ""} />
-          <Probe id="probe-tonal-container" color={colors("tonal").container ?? ""} />
-          <Probe id="probe-tinted-container" color={colors("tinted").container ?? ""} />
-          <Probe id="probe-filled-sel-container" color={colors("filled", { selected: true }).container ?? ""} />
-          <Probe id="probe-tonal-sel-container" color={colors("tonal", { selected: true }).container ?? ""} />
-          <Probe id="probe-outlined-sel-container" color={colors("outlined", { selected: true }).container ?? ""} />
-          <Probe id="probe-tinted-sel-container" color={colors("tinted", { selected: true }).container ?? ""} />
+        <View style={{ flexDirection: 'row', columnGap: 8 }}>
+          <Probe id="probe-filled-container" color={colors('filled').container ?? ''} />
+          <Probe id="probe-tonal-container" color={colors('tonal').container ?? ''} />
+          <Probe id="probe-tinted-container" color={colors('tinted').container ?? ''} />
+          <Probe id="probe-filled-sel-container" color={colors('filled', { selected: true }).container ?? ''} />
+          <Probe id="probe-tonal-sel-container" color={colors('tonal', { selected: true }).container ?? ''} />
+          <Probe id="probe-outlined-sel-container" color={colors('outlined', { selected: true }).container ?? ''} />
+          <Probe id="probe-tinted-sel-container" color={colors('tinted', { selected: true }).container ?? ''} />
         </View>
 
         {/* Disabled probes: filled (content + container), the standard
             variant's disabled container (hub states caption; see the
             JSON's standard.sourceNote), and the outlined toggle's
             selected disabled container — all color-encoded. */}
-        <View style={{ flexDirection: "row", columnGap: 8 }}>
+        <View style={{ flexDirection: 'row', columnGap: 8 }}>
           <Probe
             id="probe-filled-disabled-content"
-            color={colors("filled", { disabled: true }).content}
+            color={colors('filled', { disabled: true }).content}
           />
           <Probe
             id="probe-filled-disabled-container"
-            color={colors("filled", { disabled: true }).container ?? ""}
+            color={colors('filled', { disabled: true }).container ?? ''}
           />
           <Probe
             id="probe-tinted-disabled-container"
-            color={colors("tinted", { disabled: true }).container ?? ""}
+            color={colors('tinted', { disabled: true }).container ?? ''}
           />
           <Probe
             id="probe-outlined-sel-disabled-container"
-            color={colors("outlined", { selected: true, disabled: true }).container ?? ""}
+            color={colors('outlined', { selected: true, disabled: true }).container ?? ''}
           />
         </View>
 
         {/* Interaction-row probes: the state-layer COLOR per state and toggle
             row (the opacity rides the resolver's returned opacity — pinned as
             pure token math in button.test.tsx). */}
-        <View style={{ flexDirection: "row", columnGap: 8 }}>
-          <Probe id="probe-filled-hover-layer" color={colors("filled").hovered.color} />
-          <Probe id="probe-filled-focus-layer" color={colors("filled").focused.color} />
+        <View style={{ flexDirection: 'row', columnGap: 8 }}>
+          <Probe id="probe-filled-hover-layer" color={colors('filled').hovered.color} />
+          <Probe id="probe-filled-focus-layer" color={colors('filled').focused.color} />
           <Probe
             id="probe-filled-sel-hover-layer"
-            color={colors("filled", { selected: true }).hovered.color}
+            color={colors('filled', { selected: true }).hovered.color}
           />
           <Probe
             id="probe-outlined-sel-pressed-layer"
-            color={colors("outlined", { selected: true }).pressed.color}
+            color={colors('outlined', { selected: true }).pressed.color}
           />
         </View>
 
@@ -282,14 +294,20 @@ function IconButtonDemoApp() {
             .color`
             each bind their own `useCompTokens`, so the resolver read differs
             only by the scope (the same read the IconButton performs). */}
-        <View style={{ flexDirection: "row", columnGap: 8 }}>
+        <View style={{ flexDirection: 'row', columnGap: 8 }}>
           <ScopedPressedProbe id="probe-base-pressed-layer" variant="filled" selected />
-          <iconButtonApp.Provider scheme={createColorScheme("#6750a4")}>
+          <iconButtonApp.Provider scheme={createColorScheme('#6750a4')}>
             <iconButtonApp.Provider
               overrides={{
                 comp: {
                   iconButton: {
-                    filled: { selected: { pressed: { stateLayer: { color: "#00ff00" } } } },
+                    filled: {
+                      selected: {
+                        pressed: {
+                          stateLayer: { color: '#00ff00' },
+                        },
+                      },
+                    },
                   },
                 },
               }}
@@ -300,7 +318,7 @@ function IconButtonDemoApp() {
         </View>
       </View>
     </Scroll>
-  );
+  )
 }
 
-mount(IconButtonDemoApp);
+mount(IconButtonDemoApp)

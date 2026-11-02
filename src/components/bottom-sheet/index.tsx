@@ -110,7 +110,10 @@
  * cap (hub Scrolling).
  */
 
-import type { JSX, ViewStyle } from "nsh";
+import type { JSX, ViewStyle } from 'nsh'
+import type { ComponentTokenTree } from '../../foundation/component-tokens'
+import type { ElevationRow } from '../../foundation/material-theme'
+import type { SheetBottomTokenContract } from './tokens'
 import {
   cleanup,
   createAnimatedValue,
@@ -119,120 +122,141 @@ import {
   keymap,
   signal,
   View,
-} from "nsh";
+} from 'nsh'
+import { useCompTokens } from '../../foundation/component-tokens'
+import { useMaterialTheme } from '../../foundation/material-theme'
 import {
   createSpringFade,
   EXIT_OVERLAY,
   springPresetFrom,
   SWIPE_DISMISS_DISTANCE,
   SWIPE_DISMISS_VELOCITY,
-} from "../../foundation/motion";
+} from '../../foundation/motion'
+import { cornerRadius, hitSlopForTarget, withAlpha } from '../../foundation/theme'
 import {
   BOTTOM_SHEET_TOKENS,
+
   sheetFocusIndicator,
-  type SheetBottomTokenContract,
-} from "./tokens";
-import { type ComponentTokenTree, useCompTokens } from "../../foundation/component-tokens";
-import type { ElevationRow } from "../../foundation/material-theme";
-import { useMaterialTheme } from "../../foundation/material-theme";
-import { cornerRadius, hitSlopForTarget, withAlpha } from "../../foundation/theme";
-import sheetData from "./tokens.json";
+} from './tokens'
+import sheetData from './tokens.json'
 
-export * from "./tokens";
+export * from './tokens'
 
-/** Where the sheet rests before its entrance, in points below the bottom
- * edge (the legacy park; androidx springs from the Hidden anchor). */
-const OFFSCREEN = 400;
+/**
+ * Where the sheet rests before its entrance, in points below the bottom
+ * edge (the legacy park; androidx springs from the Hidden anchor).
+ */
+const OFFSCREEN = 400
 
 /** The two hub variants. */
-export type BottomSheetVariant = "modal" | "standard";
+export type BottomSheetVariant = 'modal' | 'standard'
 
 export interface BottomSheetProps {
-  /** Modal: whether the sheet shows. Standard: ignored (a permanently
-   * visible inline dock — gate it by rendering). */
-  open: boolean;
-  /** "modal" (default): scrim overlay + docked sheet with dismissal
-   * machinery. "standard": inline dock, no scrim, no dismissal. */
-  variant?: BottomSheetVariant;
-  /** Modal: called when the scrim is tapped, Escape pressed, the sheet
-   * dragged down past the threshold, or the handle pressed by default. */
-  onDismiss?: () => void;
+  /**
+   * Modal: whether the sheet shows. Standard: ignored (a permanently
+   * visible inline dock — gate it by rendering).
+   */
+  open: boolean
+  /**
+   * "modal" (default): scrim overlay + docked sheet with dismissal
+   * machinery. "standard": inline dock, no scrim, no dismissal.
+   */
+  variant?: BottomSheetVariant
+  /**
+   * Modal: called when the scrim is tapped, Escape pressed, the sheet
+   * dragged down past the threshold, or the handle pressed by default.
+   */
+  onDismiss?: () => void
   /** Show the drag handle (default true — the hub marks it optional). */
-  dragHandle?: boolean;
-  /** The drag handle's screen-reader label (default "Drag handle" —
-   * androidx's contentDescription string). */
-  accessibilityLabel?: string;
-  /** Overrides the handle press. Default: modal walks the dismissal
-   * path; standard is a no-op. */
-  onHandlePress?: () => void;
+  dragHandle?: boolean
+  /**
+   * The drag handle's screen-reader label (default "Drag handle" —
+   * androidx's contentDescription string).
+   */
+  accessibilityLabel?: string
+  /**
+   * Overrides the handle press. Default: modal walks the dismissal
+   * path; standard is a no-op.
+   */
+  onHandlePress?: () => void
   /** The sheet's content, laid out below the drag handle. */
-  children?: JSX.Element;
-  testID?: string;
+  children?: JSX.Element
+  testID?: string
   /** Extra classes for the sheet card, merged after the component's own. */
-  class?: string;
+  class?: string
   /** Style passthrough for the sheet card. */
-  style?: any;
+  style?: any
 }
 
-/** Typed view over the JSON data (JSON values arrive widened to string;
- * the cast documents the schema, which is ours and reviewed by tests). */
+/**
+ * Typed view over the JSON data (JSON values arrive widened to string;
+ * the cast documents the schema, which is ours and reviewed by tests).
+ */
 interface ContainerData {
-  maxWidth: number;
-  maxHeight: string;
-  contentPaddingHorizontal: number;
+  maxWidth: number
+  maxHeight: string
+  contentPaddingHorizontal: number
 }
 interface DragHandleData {
-  width: number;
-  height: number;
-  verticalPadding: number;
-  shapeRadius: number;
+  width: number
+  height: number
+  verticalPadding: number
+  shapeRadius: number
 }
 interface Data {
-  container: ContainerData;
-  dragHandle: DragHandleData;
+  container: ContainerData
+  dragHandle: DragHandleData
 }
 
-const SHEET = sheetData as unknown as Data;
+const SHEET = sheetData as unknown as Data
 
-/** The container style shared by both sheets: the container color/shape rows,
+/**
+ * The container style shared by both sheets: the container color/shape rows,
  * the extra-large TOP-corner rounding (per-corner radii — CONVENTIONS engine
- * ruling 4) and the variant's level-1 elevation row. */
+ * ruling 4) and the variant's level-1 elevation row.
+ */
 function containerStyle(
   tokens: ComponentTokenTree<SheetBottomTokenContract>,
   elevation: ElevationRow,
 ): ViewStyle {
-  const r = cornerRadius(tokens.docked.container.shape(), SHEET.container.maxWidth);
+  const r = cornerRadius(tokens.docked.container.shape(), SHEET.container.maxWidth)
   return {
-    flexDirection: "column",
+    flexDirection: 'column',
     backgroundColor: tokens.docked.container.color(),
     borderTopLeftRadius: r,
     borderTopRightRadius: r,
-    ...(elevation.boxShadow === null ? {} : { boxShadow: elevation.boxShadow }),
-  };
+    ...(elevation.boxShadow === null
+      ? {}
+      : { boxShadow: elevation.boxShadow }),
+  }
 }
 
-/** The content insets (JSON the prior-build change: the horizontal
+/**
+ * The content insets (JSON the prior-build change: the horizontal
  * house continuity only — androidx pads nothing, the caller's content
- * reaches the bottom edge). */
+ * reaches the bottom edge).
+ */
 function contentInsets(): ViewStyle {
   return {
     paddingLeft: SHEET.container.contentPaddingHorizontal,
     paddingRight: SHEET.container.contentPaddingHorizontal,
-  };
+  }
 }
 
-/** The drag handle: the 32×4 on-surface-variant pill centered by a 22/22
+/**
+ * The drag handle: the 32×4 on-surface-variant pill centered by a 22/22
  * wrapper (the measurements row) whose 32×48 frame is the press host —
  * the a11y page's interactive top strip and the 48dp hit target. Press:
  * the caller's onHandlePress, else the variant's default (modal → the
- * dismissal path; standard → nothing). */
+ * dismissal path; standard → nothing).
+ */
 function DragHandle(props: {
-  label: string;
-  testID?: string;
-  onPress: () => void;
+  label: string
+  testID?: string
+  onPress: () => void
 }) {
-  const tokens = useCompTokens<SheetBottomTokenContract>("sheet.bottom", BOTTOM_SHEET_TOKENS);
-  const h = SHEET.dragHandle;
+  const tokens = useCompTokens<SheetBottomTokenContract>('sheet.bottom', BOTTOM_SHEET_TOKENS)
+  const h = SHEET.dragHandle
   return (
     <View
       role="button"
@@ -244,7 +268,7 @@ function DragHandle(props: {
       )}
       onPress={props.onPress}
       style={{
-        alignSelf: "center",
+        alignSelf: 'center',
         paddingTop: h.verticalPadding,
         paddingBottom: h.verticalPadding,
       }}
@@ -254,23 +278,23 @@ function DragHandle(props: {
         style={{
           width: tokens.docked.dragHandle.width(),
           height: tokens.docked.dragHandle.height(),
-          borderRadius: cornerRadius("full", tokens.docked.dragHandle.height()),
+          borderRadius: cornerRadius('full', tokens.docked.dragHandle.height()),
           backgroundColor: tokens.docked.dragHandle.color(),
         }}
       />
     </View>
-  );
+  )
 }
 
 export function BottomSheet(props: BottomSheetProps) {
-  const modal = () => (props.variant ?? "modal") === "modal";
+  const modal = () => (props.variant ?? 'modal') === 'modal'
   // The reading scope for the enter spring (sys.motion.spring overrides).
-  const md = useMaterialTheme();
+  const md = useMaterialTheme()
 
   // The modal surface mounts when opened and STAYS mounted until its
   // exit animation finishes (SheetSurface reports back via `onExited`).
-  const y = createAnimatedValue(OFFSCREEN);
-  const mounted = signal(false);
+  const y = createAnimatedValue(OFFSCREEN)
+  const mounted = signal(false)
 
   // Escape closes a MODAL sheet while open — the same path as the scrim
   // tap. Binding is scoped to `modal && open` (effect + cleanup): the
@@ -281,27 +305,29 @@ export function BottomSheet(props: BottomSheetProps) {
   // focus — keymap.rs `edits_text` treats every non-typing key, Escape
   // included, as one it may use.
   effect(() => {
-    if (!modal() || !props.open) return;
+    if (!modal() || !props.open)
+      return
     const unbind = keymap.bind(
-      "escape",
+      'escape',
       () => {
-        Keyboard.dismiss();
-        props.onDismiss?.();
+        Keyboard.dismiss()
+        props.onDismiss?.()
       },
-      { when: "always" },
-    );
-    cleanup(unbind);
-  });
+      { when: 'always' },
+    )
+    cleanup(unbind)
+  })
 
   // The sheet enters from below whenever it opens: parked off-screen, then
   // sprung up. (No park on close — the exit's timing animation ends at the
   // park position, and a re-open re-parks first anyway.)
   effect(() => {
-    if (!modal() || !props.open) return;
-    y.set(OFFSCREEN);
-    y.spring(0, springPresetFrom(md, "defaultSpatial"));
-    mounted.set(true);
-  });
+    if (!modal() || !props.open)
+      return
+    y.set(OFFSCREEN)
+    y.spring(0, springPresetFrom(md, 'defaultSpatial'))
+    mounted.set(true)
+  })
 
   return (
     <>
@@ -314,97 +340,107 @@ export function BottomSheet(props: BottomSheetProps) {
         </If>
       </If>
     </>
-  );
+  )
 }
 
-/** The standard sheet: a permanently visible inline dock (hub standard
+/**
+ * The standard sheet: a permanently visible inline dock (hub standard
  * bottom sheet — co-exists with the main UI). Full width up to 640dp,
  * horizontally centered; the caller positions it in their layout and
  * gates it by rendering (`open` is ignored — the drawer's standard
  * ruling). No scrim, no Escape, no drag machinery (JSON
- * notExposed.detents); onDismiss has no path here. */
+ * notExposed.detents); onDismiss has no path here.
+ */
 function StandardSheet(props: BottomSheetProps) {
-  const tokens = useCompTokens<SheetBottomTokenContract>("sheet.bottom", BOTTOM_SHEET_TOKENS);
+  const tokens = useCompTokens<SheetBottomTokenContract>('sheet.bottom', BOTTOM_SHEET_TOKENS)
   const handlePress = () => {
     // No default dismissal exists for an inline dock (nothing to
     // dismiss) — only an explicit override speaks.
-    props.onHandlePress?.();
-  };
+    props.onHandlePress?.()
+  }
   return (
     <View
       testID={props.testID}
       class={props.class}
       style={[
         {
-          width: "100%",
+          width: '100%',
           maxWidth: SHEET.container.maxWidth,
-          alignSelf: "center",
+          alignSelf: 'center',
           ...containerStyle(tokens, tokens.docked.standard.container.elevation()),
           ...contentInsets(),
         },
         props.style,
       ]}
     >
-      {props.dragHandle !== false ? (
-        <DragHandle
-          label={props.accessibilityLabel ?? "Drag handle"}
-          testID={props.testID ? `${props.testID}-handle` : undefined}
-          onPress={handlePress}
-        />
-      ) : null}
+      {props.dragHandle !== false
+        ? (
+            <DragHandle
+              label={props.accessibilityLabel ?? 'Drag handle'}
+              testID={props.testID
+                ? `${props.testID}-handle`
+                : undefined}
+              onPress={handlePress}
+            />
+          )
+        : null}
       {props.children}
     </View>
-  );
+  )
 }
 
-/** The modal sheet surface's props: the sheet's own plus the animated y
+/**
+ * The modal sheet surface's props: the sheet's own plus the animated y
  * (owned by BottomSheet, whose open-effect drives the entrance spring)
  * and the unmount report. `{...props}` keeps the sheet's props reactive
- * getters. */
+ * getters.
+ */
 type SheetSurfaceProps = BottomSheetProps & {
-  y: import("nsh").AnimatedValue;
-  onExited: () => void;
-};
+  y: import('nsh').AnimatedValue
+  onExited: () => void
+}
 
-/** The modal surface: scrim + docked sheet. Mounted fresh per open
+/**
+ * The modal surface: scrim + docked sheet. Mounted fresh per open
  * (BottomSheet's `<If>` re-creates it); the scrim's spring starts from 0
  * and the open-effect below fades it in, so every opening animates. The
  * sheet itself enters by the spring on the passed-in `y` (BottomSheet's
- * open-effect). */
+ * open-effect).
+ */
 function SheetSurface(props: SheetSurfaceProps) {
-  const tokens = useCompTokens<SheetBottomTokenContract>("sheet.bottom", BOTTOM_SHEET_TOKENS);
-  const md = useMaterialTheme();
+  const tokens = useCompTokens<SheetBottomTokenContract>('sheet.bottom', BOTTOM_SHEET_TOKENS)
+  const md = useMaterialTheme()
   // The scrim: one opacity spring on the default-effects token (see
   // createSpringFade; NOT the enter/exit screen pairings, which snap an
   // opacity). Mounted fresh per open; fadeIn() runs from the open-effect
   // below, so mounting never plays a fade by itself.
-  const scrim = createSpringFade("defaultEffects", md);
+  const scrim = createSpringFade('defaultEffects', md)
 
   // Exit bookkeeping (dialog.tsx's): `seq` invalidates stale exits — only
   // the LATEST exit may report the unmount. A re-open mid-exit: the
   // open-effect has re-parked and re-sprung `y` (interrupting the exit
   // timing), and the scrim's fadeIn() re-targets its own spring — no
   // replay machinery needed.
-  const seq = { n: 0 };
+  const seq = { n: 0 }
 
   // The sheet's laid-out height, for the drag-to-dismiss distance
   // threshold (header §Drag-to-dismiss). Written by the card's onLayout;
   // a plain local — read only inside the gesture handler, no rendering
   // depends on it. Zero until the first layout, in which case the
   // distance criterion stays silent and velocity alone can dismiss.
-  let sheetHeight = 0;
+  let sheetHeight = 0
 
   // The handle press: the caller's override, else the hub's
   // "toggle through preset heights or close" arm with one content
   // height — close, through the same path as the scrim tap.
   const handlePress = () => {
     if (props.onHandlePress) {
-      props.onHandlePress();
-      return;
+      props.onHandlePress()
+      return
     }
-    Keyboard.dismiss();
-    props.onDismiss?.();
-  };
+    Keyboard.dismiss()
+    props.onDismiss?.()
+  }
 
   // Release of a drag-to-dismiss. The pan binding (below) already stopped
   // whatever was animating `y` at grab and followed the finger on the UI
@@ -419,25 +455,29 @@ function SheetSurface(props: SheetSurfaceProps) {
   // including a system-cancelled drag (a scroll view took the touches) —
   // springs back to rest on the default spatial spring with the release
   // velocity.
-  const panEnd = (e: import("nsh").PanEvent) => {
-    const settle = () => props.y.spring(0, { ...springPresetFrom(md, "defaultSpatial"), velocity: e.velocityY });
-    if (e.cancelled) return settle();
-    const dragged = sheetHeight > 0 && (e.valueY ?? 0) > sheetHeight * SWIPE_DISMISS_DISTANCE;
+  const panEnd = (e: import('nsh').PanEvent) => {
+    const settle = () => props.y.spring(0, {
+      ...springPresetFrom(md, 'defaultSpatial'),
+      velocity: e.velocityY,
+    })
+    if (e.cancelled)
+      return settle()
+    const dragged = sheetHeight > 0 && (e.valueY ?? 0) > sheetHeight * SWIPE_DISMISS_DISTANCE
     if (dragged || e.velocityY > SWIPE_DISMISS_VELOCITY) {
-      Keyboard.dismiss();
-      props.onDismiss?.();
-      return;
+      Keyboard.dismiss()
+      props.onDismiss?.()
+      return
     }
-    settle();
-  };
+    settle()
+  }
 
   effect(() => {
     if (props.open) {
-      seq.n++;
-      scrim.fadeIn(); // re-targets an in-flight exit smoothly (one spring)
-      return;
+      seq.n++
+      scrim.fadeIn() // re-targets an in-flight exit smoothly (one spring)
+      return
     }
-    const s = seq.n;
+    const s = seq.n
     void (async () => {
       await Promise.all([
         props.y.timing(OFFSCREEN, {
@@ -445,11 +485,12 @@ function SheetSurface(props: SheetSurfaceProps) {
           easing: EXIT_OVERLAY.easing,
         }),
         scrim.fadeOut(),
-      ]);
+      ])
       // Only the latest exit unmounts, and only while still closed.
-      if (s === seq.n && !props.open) props.onExited();
-    })();
-  });
+      if (s === seq.n && !props.open)
+        props.onExited()
+    })()
+  })
 
   return (
     <>
@@ -458,10 +499,12 @@ function SheetSurface(props: SheetSurfaceProps) {
            rows; androidx ScrimDefaults (BottomSheetDefaults.ScrimColor =
            ScrimTokens.ContainerColor.copy(ContainerOpacity = 0.32f)).
            Clicks indication-less (androidx Scrim) — no ripple here. */
-        testID={props.testID ? `${props.testID}-scrim` : undefined}
+        testID={props.testID
+          ? `${props.testID}-scrim`
+          : undefined}
         style={[
           {
-            position: "absolute",
+            position: 'absolute',
             left: 0,
             top: 0,
             right: 0,
@@ -472,8 +515,8 @@ function SheetSurface(props: SheetSurfaceProps) {
           scrim.style,
         ]}
         onPress={() => {
-          Keyboard.dismiss();
-          props.onDismiss?.();
+          Keyboard.dismiss()
+          props.onDismiss?.()
         }}
       />
       <View
@@ -484,36 +527,42 @@ function SheetSurface(props: SheetSurfaceProps) {
         pan={{ y: props.y }}
         onPanEnd={panEnd}
         onLayout={(bounds) => {
-          sheetHeight = bounds.size.height;
+          sheetHeight = bounds.size.height
         }}
         class={props.class}
         style={[
           {
-            position: "absolute",
+            position: 'absolute',
             bottom: 0,
             left: 0,
             right: 0,
             zIndex: 50,
-            width: "100%",
+            width: '100%',
             maxWidth: SHEET.container.maxWidth,
-            alignSelf: "center",
+            alignSelf: 'center',
             maxHeight: SHEET.container.maxHeight,
             ...containerStyle(tokens, tokens.docked.modal.container.elevation()),
             ...contentInsets(),
-            transform: [{ translateY: props.y }],
+            transform: [
+              { translateY: props.y },
+            ],
           },
           props.style,
         ]}
       >
-        {props.dragHandle !== false ? (
-          <DragHandle
-            label={props.accessibilityLabel ?? "Drag handle"}
-            testID={props.testID ? `${props.testID}-handle` : undefined}
-            onPress={handlePress}
-          />
-        ) : null}
+        {props.dragHandle !== false
+          ? (
+              <DragHandle
+                label={props.accessibilityLabel ?? 'Drag handle'}
+                testID={props.testID
+                  ? `${props.testID}-handle`
+                  : undefined}
+                onPress={handlePress}
+              />
+            )
+          : null}
         {props.children}
       </View>
     </>
-  );
+  )
 }

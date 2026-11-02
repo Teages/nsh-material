@@ -3,14 +3,14 @@
  * in display order: adding an entry touches exactly one file.
  */
 
-import type { CatalogGroup } from "../model";
+import type { CatalogGroup } from '../model'
 
-import { entry as search } from "../entries/components/search";
-import { entry as textFields } from "../entries/components/text-fields";
+import { entry as search } from '../entries/components/search'
+import { entry as textFields } from '../entries/components/text-fields'
 
 export const GROUP: CatalogGroup = {
-  id: "text-inputs",
-  section: "components",
-  title: "Text inputs",
+  id: 'text-inputs',
+  section: 'components',
+  title: 'Text inputs',
   entries: [search, textFields],
-};
+}

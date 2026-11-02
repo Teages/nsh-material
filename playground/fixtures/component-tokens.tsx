@@ -10,9 +10,10 @@
  * ./material-theme-overrides.tsx).
  */
 
-import { mount, Text, View } from "nsh";
-import type { ColorValue, LengthValue, TextStyle } from "nsh";
+import type { ColorValue, LengthValue, TextStyle } from 'nsh'
+import type { ButtonTokenContract, ComponentDefaults, ComponentTokenTree } from '../../src'
 
+import { mount, Text, View } from 'nsh'
 import {
   Button,
   BUTTON_TOKENS,
@@ -23,76 +24,84 @@ import {
   tokenPath,
   useCompTokens,
   withAlpha,
-} from "../../src";
-import type { ButtonTokenContract, ComponentDefaults, ComponentTokenTree } from "../../src";
+} from '../../src'
 
-/** The app's theme: Button registered, so `md.comp.button` exists (and the
- * multi-component case lives in ./component-tokens-card.tsx). */
+/**
+ * The app's theme: Button registered, so `md.comp.button` exists (and the
+ * multi-component case lives in ./component-tokens-card.tsx).
+ */
 const app = defineMaterialTheme<{ button: ButtonTokenContract }>({
   comp: { button: BUTTON_TOKENS },
-});
+})
 
-const INNER = createColorScheme("#ff0000");
-const GREEN = "#00ff00";
+const INNER = createColorScheme('#ff0000')
+const GREEN = '#00ff00'
 
-/** An EXPLICIT-CONTRACT component (the recommended shape for new components):
+/**
+ * An EXPLICIT-CONTRACT component (the recommended shape for new components):
  * the `ComponentDefaults<StatusToken>` annotation is the public contract in
  * nsh's own value types, and the defaults still use all three forms — literal,
- * reference, derivation. */
+ * reference, derivation.
+ */
 interface StatusToken {
-  paddingX: LengthValue;
-  backgroundColor: ColorValue;
-  title: { fontFamily: string; fontWeight: TextStyle["fontWeight"] };
-  accent: ColorValue;
-  muted: ColorValue;
+  paddingX: LengthValue
+  backgroundColor: ColorValue
+  title: { fontFamily: string, fontWeight: TextStyle['fontWeight'] }
+  accent: ColorValue
+  muted: ColorValue
 }
 
 const STATUS_TOKENS: ComponentDefaults<StatusToken> = {
   paddingX: 8,
-  backgroundColor: "#aaaaaa",
-  title: { fontFamily: "Fixture Sans", fontWeight: "500" },
-  accent: (md) => md.sys.color.primary,
-  muted: derive((md) => withAlpha(md.sys.color.onSurface(), 0.38)),
-};
+  backgroundColor: '#aaaaaa',
+  title: { fontFamily: 'Fixture Sans', fontWeight: '500' },
+  accent: md => md.sys.color.primary,
+  muted: derive(md => withAlpha(md.sys.color.onSurface(), 0.38)),
+}
 
-/** Compile-time only (never executed): the explicit contract keeps the PUBLIC
+/**
+ * Compile-time only (never executed): the explicit contract keeps the PUBLIC
  * types broad — `fontWeight` is the platform field type, not the literal
- * `"500"` the defaults happen to use — and a wrong default is still rejected. */
+ * `"500"` the defaults happen to use — and a wrong default is still rejected.
+ */
 export function statusContractTypes() {
   const typeOnly = (md: ComponentTokenTree<StatusToken>) => {
-    const weight: TextStyle["fontWeight"] = md.title.fontWeight();
-    const pad: LengthValue = md.paddingX();
-    const accent: ColorValue = md.accent();
-    return [weight, pad, accent];
-  };
+    const weight: TextStyle['fontWeight'] = md.title.fontWeight()
+    const pad: LengthValue = md.paddingX()
+    const accent: ColorValue = md.accent()
+    return [weight, pad, accent]
+  }
   const badDefaults = () => {
     const bad: ComponentDefaults<StatusToken> = {
       paddingX: 8,
       // @ts-expect-error a default must be a ColorValue (or derive/reference to one)
       backgroundColor: 12,
-      title: { fontFamily: "Fixture Sans", fontWeight: "500" },
-      accent: (md) => md.sys.color.primary,
-      muted: derive((md) => withAlpha(md.sys.color.onSurface(), 0.38)),
-    };
-    return bad;
-  };
-  return [typeOnly, badDefaults] as const;
+      title: { fontFamily: 'Fixture Sans', fontWeight: '500' },
+      accent: md => md.sys.color.primary,
+      muted: derive(md => withAlpha(md.sys.color.onSurface(), 0.38)),
+    }
+    return bad
+  }
+  return [typeOnly, badDefaults] as const
 }
 
-/** Reads the contract component's own tokens (unregistered: defaults only;
- * the name keeps the `comp.status.*` paths while nothing is registered). */
+/**
+ * Reads the contract component's own tokens (unregistered: defaults only;
+ * the name keeps the `comp.status.*` paths while nothing is registered).
+ */
 function StatusProbe() {
-  const md = useCompTokens<StatusToken>("status", STATUS_TOKENS);
+  const md = useCompTokens<StatusToken>('status', STATUS_TOKENS)
   return (
     <Text testID="fx-status">{`status ${md.accent()} ${md.muted()} ${
       md.title.fontWeight()
-    } ${md.paddingX()}`}</Text>
-  );
+    } ${md.paddingX()}`}
+    </Text>
+  )
 }
 
 /** What the app reads for the registered component (+ the leaf path). */
 function Probe(props: { prefix: string }) {
-  const md = app.useTheme();
+  const md = app.useTheme()
   return (
     <View class="flex-col">
       <Button testID={`fx-${props.prefix}-button`} label={`${props.prefix} button`} />
@@ -103,17 +112,17 @@ function Probe(props: { prefix: string }) {
         {`${props.prefix} path ${tokenPath(md.comp.button.filled.container.color)}`}
       </Text>
     </View>
-  );
+  )
 }
 
 /** Unregistered: a Button under the plain provider, no app theme at all. */
 function Unregistered() {
-  return <Button testID="fx-unreg-button" label="unreg button" />;
+  return <Button testID="fx-unreg-button" label="unreg button" />
 }
 
 /** Reads the derived + nullable leaves. */
 function DerivedProbes() {
-  const md = app.useTheme();
+  const md = app.useTheme()
   return (
     <View class="flex-col">
       <Button testID="fx-disabled-button" label="disabled button" disabled />
@@ -142,15 +151,15 @@ function DerivedProbes() {
           md.comp.button.tonal.selected.container.color(),
           md.comp.button.elevated.selected.container.color(),
           md.comp.button.outlined.selected.container.color(),
-        ].join("|")} outlinedSelectedOutline ${String(
+        ].join('|')} outlinedSelectedOutline ${String(
           md.comp.button.outlined.selected.outline.color(),
         )} outlinedSelectedDisabled ${withAlpha(
-          md.comp.button.outlined.selected.disabled.container.color() ?? "#000000",
+          md.comp.button.outlined.selected.disabled.container.color() ?? '#000000',
           md.comp.button.outlined.selected.disabled.container.opacity(),
         )}`}
       </Text>
     </View>
-  );
+  )
 }
 
 function App() {
@@ -162,11 +171,20 @@ function App() {
         <Unregistered />
       </MaterialThemeProvider>
 
-      <app.Provider scheme={createColorScheme("#6750a4")}>
+      <app.Provider scheme={createColorScheme('#6750a4')}>
         <Probe prefix="base" />
 
         {/* Overrides ONE leaf of the registered component. */}
-        <app.Provider overrides={{ comp: { button: { filled: { labelText: { color: GREEN } } } } }}>
+        <app.Provider overrides={{
+          comp: {
+            button: {
+              filled: {
+                labelText: { color: GREEN },
+              },
+            },
+          },
+        }}
+        >
           <Probe prefix="ov" />
           {/* A provider with nothing of its own inherits the assignment. */}
           <app.Provider>
@@ -176,14 +194,19 @@ function App() {
 
         {/* The component default is a REFERENCE: overriding the system role it
             points at moves the component. */}
-        <app.Provider overrides={{ sys: { color: { onPrimary: GREEN } } }}>
+        <app.Provider overrides={{
+          sys: {
+            color: { onPrimary: GREEN },
+          },
+        }}
+        >
           <Probe prefix="sys" />
         </app.Provider>
 
         <DerivedProbes />
       </app.Provider>
     </View>
-  );
+  )
 }
 
-mount(App);
+mount(App)

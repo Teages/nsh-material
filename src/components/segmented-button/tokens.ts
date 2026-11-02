@@ -98,100 +98,116 @@
  * time — the tokens stay pure design data.
  */
 
-import type { TextStyle } from "nsh";
+import type { TextStyle } from 'nsh'
 
-import { colorRef, typescaleRowFrom } from "../../foundation/component-refs";
-import { derive, textStyleFromColumns } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
   StaticColor,
-} from "../../foundation/component-tokens";
-import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
-import { typeStyleFrom } from "../../foundation/theme";
-import type { RoleName, TypeRole } from "../../foundation/theme";
+} from '../../foundation/component-tokens'
+import type { BaseTheme, TokenNode } from '../../foundation/material-theme'
+import type { RoleName, TypeRole } from '../../foundation/theme'
+import { colorRef, typescaleRowFrom } from '../../foundation/component-refs'
+import { derive, textStyleFromColumns } from '../../foundation/component-tokens'
+import { typeStyleFrom } from '../../foundation/theme'
 
-/** The disabled content opacity of the hub's label-text / icon rows (0.38).
+/**
+ * The disabled content opacity of the hub's label-text / icon rows (0.38).
  * Kept as a literal in BOTH the composed color and the exposed opacity leaf so
- * a caller-owned element icon can fade at the same value. */
-const DISABLED_CONTENT_OPACITY = 0.38;
+ * a caller-owned element icon can fade at the same value.
+ */
+const DISABLED_CONTENT_OPACITY = 0.38
 
 /** The disabled outline opacity (0.12). */
-const DISABLED_OUTLINE_OPACITY = 0.12;
+const DISABLED_OUTLINE_OPACITY = 0.12
 
-/** One interaction row (`hovered` / `focused` / `pressed`): the state layer's
- * color plus the label/icon colors of that state. */
+/**
+ * One interaction row (`hovered` / `focused` / `pressed`): the state layer's
+ * color plus the label/icon colors of that state.
+ */
 export interface SegmentedButtonInteractionTokenContract {
-  readonly labelText: { readonly color: StaticColor };
-  readonly icon: { readonly color: StaticColor };
-  readonly stateLayer: { readonly color: StaticColor };
+  readonly labelText: { readonly color: StaticColor }
+  readonly icon: { readonly color: StaticColor }
+  readonly stateLayer: { readonly color: StaticColor }
 }
 
-/** One selection state's enabled rows. `container.color: null` is the
- * unselected transparent row (absence of a fill is data, not a locked type). */
+/**
+ * One selection state's enabled rows. `container.color: null` is the
+ * unselected transparent row (absence of a fill is data, not a locked type).
+ */
 export interface SegmentedButtonStateTokenContract {
   /** Static: the fill also feeds the `stateLayerBackground(...)` composites. */
-  readonly container: { readonly color: StaticColor | null };
+  readonly container: { readonly color: StaticColor | null }
   /** Static: the label Text. */
-  readonly labelText: { readonly color: StaticColor };
+  readonly labelText: { readonly color: StaticColor }
   /** Static: the named Icon and the Canvas check. */
-  readonly icon: { readonly color: StaticColor };
-  readonly hover: SegmentedButtonInteractionTokenContract;
-  readonly focus: SegmentedButtonInteractionTokenContract;
-  readonly pressed: SegmentedButtonInteractionTokenContract;
+  readonly icon: { readonly color: StaticColor }
+  readonly hover: SegmentedButtonInteractionTokenContract
+  readonly focus: SegmentedButtonInteractionTokenContract
+  readonly pressed: SegmentedButtonInteractionTokenContract
 }
 
-/** The global disabled rows (the hub publishes them once, not per selection).
- * Colors and opacities stay separate leaves; the renderer composes them. */
+/**
+ * The global disabled rows (the hub publishes them once, not per selection).
+ * Colors and opacities stay separate leaves; the renderer composes them.
+ */
 export interface SegmentedButtonDisabledTokenContract {
-  readonly outline: { readonly color: StaticColor; readonly opacity: number };
-  readonly labelText: { readonly color: StaticColor; readonly opacity: number };
-  readonly icon: { readonly color: StaticColor; readonly opacity: number };
-  /** androidx extension (the hub has no disabled container row): the selected
-   * segment keeps secondary-container at full opacity, unselected is null. */
-  readonly container: { readonly color: StaticColor | null };
+  readonly outline: { readonly color: StaticColor, readonly opacity: number }
+  readonly labelText: { readonly color: StaticColor, readonly opacity: number }
+  readonly icon: { readonly color: StaticColor, readonly opacity: number }
+  /**
+   * androidx extension (the hub has no disabled container row): the selected
+   * segment keeps secondary-container at full opacity, unselected is null.
+   */
+  readonly container: { readonly color: StaticColor | null }
 }
 
-/** `md.comp.outlinedSegmentedButton.*` — the Segmented Button's PUBLIC value
+/**
+ * `md.comp.outlinedSegmentedButton.*` — the Segmented Button's PUBLIC value
  * contract, the single source for the component read, the resolver tree, the
  * app's `md.comp.outlinedSegmentedButton.*` and its overrides. Never derived
- * from `typeof SEGMENTED_BUTTON_TOKENS`. */
+ * from `typeof SEGMENTED_BUTTON_TOKENS`.
+ */
 export interface SegmentedButtonTokenContract {
   readonly container: {
-    readonly height: number;
-    /** The hub's `md.sys.shape.corner.full` resolved against the container
-     * height (full is container-relative; see the header). */
-    readonly shape: number;
-  };
-  readonly withIcon: { readonly icon: { readonly size: number } };
-  readonly outline: { readonly color: AnimatedColor; readonly width: number };
+    readonly height: number
+    /**
+     * The hub's `md.sys.shape.corner.full` resolved against the container
+     * height (full is container-relative; see the header).
+     */
+    readonly shape: number
+  }
+  readonly withIcon: { readonly icon: { readonly size: number } }
+  readonly outline: { readonly color: AnimatedColor, readonly width: number }
   /** The hub's five TYPOGRAPHY columns plus the aggregate they define. */
   readonly labelText: {
-    readonly font: string | null;
-    readonly size: number;
-    readonly lineHeight: number;
-    readonly tracking: number;
-    readonly weight: NonNullable<TextStyle["fontWeight"]>;
-    readonly type: TextStyle;
-  };
-  readonly hover: { readonly stateLayer: { readonly opacity: number } };
+    readonly font: string | null
+    readonly size: number
+    readonly lineHeight: number
+    readonly tracking: number
+    readonly weight: NonNullable<TextStyle['fontWeight']>
+    readonly type: TextStyle
+  }
+  readonly hover: { readonly stateLayer: { readonly opacity: number } }
   readonly focus: {
-    readonly stateLayer: { readonly opacity: number };
+    readonly stateLayer: { readonly opacity: number }
     readonly indicator: {
-      readonly color: StaticColor;
+      readonly color: StaticColor
       /** `null` = the pinned sys row has no value → no ring is drawn. */
-      readonly thickness: number | null;
-      readonly outline: { readonly offset: number | null };
-    };
-  };
-  readonly pressed: { readonly stateLayer: { readonly opacity: number } };
-  readonly selected: SegmentedButtonStateTokenContract;
-  readonly unselected: SegmentedButtonStateTokenContract;
-  readonly disabled: SegmentedButtonDisabledTokenContract;
+      readonly thickness: number | null
+      readonly outline: { readonly offset: number | null }
+    }
+  }
+  readonly pressed: { readonly stateLayer: { readonly opacity: number } }
+  readonly selected: SegmentedButtonStateTokenContract
+  readonly unselected: SegmentedButtonStateTokenContract
+  readonly disabled: SegmentedButtonDisabledTokenContract
 }
 
-/** The label-text columns as token DEFAULTS (references), read from the sys
- * typescale row (the hub's `md.sys.typescale.label-large.*`). */
+/**
+ * The label-text columns as token DEFAULTS (references), read from the sys
+ * typescale row (the hub's `md.sys.typescale.label-large.*`).
+ */
 function labelColumns(role: TypeRole) {
   return {
     font: (md: BaseTheme) => typescaleRowFrom(md, role).font,
@@ -199,35 +215,53 @@ function labelColumns(role: TypeRole) {
     lineHeight: (md: BaseTheme) => typescaleRowFrom(md, role).lineHeight,
     tracking: (md: BaseTheme) => typescaleRowFrom(md, role).tracking,
     weight: (md: BaseTheme) => typescaleRowFrom(md, role).weight,
-  };
+  }
 }
 
-/** One enabled selection row's colors (the hub's selected / unselected
+/**
+ * One enabled selection row's colors (the hub's selected / unselected
  * groups). Every interaction row repeats the rest colors — only the state
- * layer moves. */
+ * layer moves.
+ */
 function stateRow(roles: {
-  container: RoleName | null;
-  labelText: RoleName;
-  icon: RoleName;
-  stateLayer: RoleName;
+  container: RoleName | null
+  labelText: RoleName
+  icon: RoleName
+  stateLayer: RoleName
 }): ComponentDefaults<SegmentedButtonStateTokenContract> {
   const interaction: ComponentDefaults<SegmentedButtonInteractionTokenContract> = {
-    labelText: { color: colorRef(roles.labelText) },
-    icon: { color: colorRef(roles.icon) },
-    stateLayer: { color: colorRef(roles.stateLayer) },
-  };
+    labelText: {
+      color: colorRef(roles.labelText),
+    },
+    icon: {
+      color: colorRef(roles.icon),
+    },
+    stateLayer: {
+      color: colorRef(roles.stateLayer),
+    },
+  }
   return {
-    container: { color: roles.container === null ? null : colorRef(roles.container) },
-    labelText: { color: colorRef(roles.labelText) },
-    icon: { color: colorRef(roles.icon) },
+    container: {
+      color: roles.container === null
+        ? null
+        : colorRef(roles.container),
+    },
+    labelText: {
+      color: colorRef(roles.labelText),
+    },
+    icon: {
+      color: colorRef(roles.icon),
+    },
     hover: interaction,
     focus: interaction,
     pressed: interaction,
-  };
+  }
 }
 
-/** `md.comp.outlinedSegmentedButton.*` — the Segmented Button's token
- * definitions, CHECKED against the contract above. */
+/**
+ * `md.comp.outlinedSegmentedButton.*` — the Segmented Button's token
+ * definitions, CHECKED against the contract above.
+ */
 export const SEGMENTED_BUTTON_TOKENS: ComponentDefaults<SegmentedButtonTokenContract> = {
   container: {
     height: 40,
@@ -236,67 +270,83 @@ export const SEGMENTED_BUTTON_TOKENS: ComponentDefaults<SegmentedButtonTokenCont
     shape: derive((md, comp) =>
       (comp as unknown as { container: { height: () => number } }).container.height() / 2),
   },
-  withIcon: { icon: { size: 18 } },
+  withIcon: {
+    icon: { size: 18 },
+  },
   outline: {
-    color: colorRef("outline") as unknown as (md: BaseTheme) => TokenNode<AnimatedColor>,
+    color: colorRef('outline') as unknown as (md: BaseTheme) => TokenNode<AnimatedColor>,
     width: 1,
   },
   labelText: {
-    ...labelColumns("labelLarge"),
+    ...labelColumns('labelLarge'),
     type: derive((md, comp) => {
       // The derive argument is the component's OWN tree, typed open
       // (`TokenNode<Record<string, unknown>>`); narrow it to this row.
       const cols = comp as unknown as {
-        labelText: import("../../foundation/component-tokens").TypeColumnNodes;
-      };
-      return textStyleFromColumns(typeStyleFrom(md, "labelLarge"), {
+        labelText: import('../../foundation/component-tokens').TypeColumnNodes
+      }
+      return textStyleFromColumns(typeStyleFrom(md, 'labelLarge'), {
         font: cols.labelText.font,
         size: cols.labelText.size,
         lineHeight: cols.labelText.lineHeight,
         tracking: cols.labelText.tracking,
         weight: cols.labelText.weight,
-      });
+      })
     }),
   },
-  hover: { stateLayer: { opacity: (md) => md.sys.state.hover.stateLayerOpacity } },
-  focus: {
-    stateLayer: { opacity: (md) => md.sys.state.focus.stateLayerOpacity },
-    indicator: {
-      color: colorRef("secondary"),
-      // The pinned snapshots publish no numeric thickness/offset: the sys rows
-      // are addressable null defaults (a theme may assign them).
-      thickness: (md) => md.sys.state.focusIndicator.thickness,
-      outline: { offset: (md) => md.sys.state.focusIndicator.outerOffset },
+  hover: {
+    stateLayer: {
+      opacity: md => md.sys.state.hover.stateLayerOpacity,
     },
   },
-  pressed: { stateLayer: { opacity: (md) => md.sys.state.pressed.stateLayerOpacity } },
+  focus: {
+    stateLayer: {
+      opacity: md => md.sys.state.focus.stateLayerOpacity,
+    },
+    indicator: {
+      color: colorRef('secondary'),
+      // The pinned snapshots publish no numeric thickness/offset: the sys rows
+      // are addressable null defaults (a theme may assign them).
+      thickness: md => md.sys.state.focusIndicator.thickness,
+      outline: {
+        offset: md => md.sys.state.focusIndicator.outerOffset,
+      },
+    },
+  },
+  pressed: {
+    stateLayer: {
+      opacity: md => md.sys.state.pressed.stateLayerOpacity,
+    },
+  },
   selected: stateRow({
-    container: "secondaryContainer",
-    labelText: "onSecondaryContainer",
-    icon: "onSecondaryContainer",
-    stateLayer: "onSecondaryContainer",
+    container: 'secondaryContainer',
+    labelText: 'onSecondaryContainer',
+    icon: 'onSecondaryContainer',
+    stateLayer: 'onSecondaryContainer',
   }),
   unselected: stateRow({
     container: null,
-    labelText: "onSurface",
-    icon: "onSurface",
-    stateLayer: "onSurface",
+    labelText: 'onSurface',
+    icon: 'onSurface',
+    stateLayer: 'onSurface',
   }),
   disabled: {
     outline: {
-      color: colorRef("onSurface"),
+      color: colorRef('onSurface'),
       opacity: DISABLED_OUTLINE_OPACITY,
     },
     labelText: {
-      color: colorRef("onSurface"),
+      color: colorRef('onSurface'),
       opacity: DISABLED_CONTENT_OPACITY,
     },
     icon: {
-      color: colorRef("onSurface"),
+      color: colorRef('onSurface'),
       opacity: DISABLED_CONTENT_OPACITY,
     },
     // androidx DisabledActiveContainerColor = SelectedContainerColor; the hub
     // publishes no disabled container row (see the header).
-    container: { color: colorRef("secondaryContainer") },
+    container: {
+      color: colorRef('secondaryContainer'),
+    },
   },
-};
+}

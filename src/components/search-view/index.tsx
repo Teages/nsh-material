@@ -96,7 +96,11 @@
  * open/close flips re-resolve.
  */
 
-import type { JSX } from "nsh";
+import type { JSX } from 'nsh'
+import type { IconName } from '../../foundation/icon'
+import type { SearchBarTokenContract, SearchBarVariant } from '../search-bar'
+
+import type { SearchViewTokenContract } from './tokens'
 import {
   cleanup,
   computed,
@@ -104,174 +108,210 @@ import {
   effect,
   Keyboard,
   keymap,
+  platform,
   Scroll,
   signal,
   View,
-  platform,
-} from "nsh";
-import { Input } from "nsh/base";
-
-import { useCompTokens } from "../../foundation/component-tokens";
-import { useMaterialTheme } from "../../foundation/material-theme";
-import { Icon, type IconName } from "../../foundation/icon";
-import { createRipple } from "../../foundation/ripple";
-import { ENTER_OVERLAY, EXIT_OVERLAY } from "../../foundation/motion";
+} from 'nsh'
+import { Input } from 'nsh/base'
+import { useCompTokens } from '../../foundation/component-tokens'
+import { Icon } from '../../foundation/icon'
+import { useMaterialTheme } from '../../foundation/material-theme'
+import { ENTER_OVERLAY, EXIT_OVERLAY } from '../../foundation/motion'
+import { createRipple } from '../../foundation/ripple'
+import { cornerRadius, stateLayerOpacityFrom, withAlpha } from '../../foundation/theme'
 import {
-  SearchBar,
   SEARCH_BAR_TOKEN_NAME,
   SEARCH_BAR_TOKENS,
-  type SearchBarTokenContract,
-  type SearchBarVariant,
-} from "../search-bar";
+  SearchBar,
+
+} from '../search-bar'
+import searchBarData from '../search-bar/tokens.json'
 import {
   SEARCH_VIEW_TOKEN_NAME,
   SEARCH_VIEW_TOKENS,
-  type SearchViewTokenContract,
-} from "./tokens";
-import { cornerRadius, stateLayerOpacityFrom, withAlpha } from "../../foundation/theme";
-import searchData from "./tokens.json";
-import searchBarData from "../search-bar/tokens.json";
 
-export * from "./tokens";
+} from './tokens'
+import searchData from './tokens.json'
 
-/** The style axis is shared with SearchBar (SearchViewVariant); the hub's
- * two focused layouts. */
-export type SearchViewVariant = SearchBarVariant;
+export * from './tokens'
+
+/**
+ * The style axis is shared with SearchBar (SearchViewVariant); the hub's
+ * two focused layouts.
+ */
+export type SearchViewVariant = SearchBarVariant
 /** The focused-search layout (guidelines Focused search layouts). */
-export type SearchViewLayout = "fullScreen" | "docked";
+export type SearchViewLayout = 'fullScreen' | 'docked'
 
 export interface SearchViewProps {
-  /** Controlled focused-search state: false renders nothing, true the
+  /**
+   * Controlled focused-search state: false renders nothing, true the
    * expanded surface. Flip it back to false in `onOpenChange` to close.
    * Pair with an entry SearchBar's onFocusChange (the hub's
-   * focused-search flow: selecting the entry point opens focused search). */
-  open: boolean;
-  /** Called with the next state on every close path (back affordance,
+   * focused-search flow: selecting the entry point opens focused search).
+   */
+  open: boolean
+  /**
+   * Called with the next state on every close path (back affordance,
    * docked scrim, Escape). The view animates its own enter/exit; the
-   * caller only flips `open`. */
-  onOpenChange?: (open: boolean) => void;
+   * caller only flips `open`.
+   */
+  onOpenChange?: (open: boolean) => void
   /** The controlled query text. */
-  query: string;
+  query: string
   /** Called with the next text on every edit (and with "" on clear). */
-  onChange?: (next: string) => void;
+  onChange?: (next: string) => void
   /** Shown while the query is empty (the header's supporting-text rows). */
-  placeholder?: string;
-  /** Suggestions/results below the header, hosted in a `Scroll` — the app
+  placeholder?: string
+  /**
+   * Suggestions/results below the header, hosted in a `Scroll` — the app
    * supplies them, per the official expanded-search pattern (the
    * "container for search suggestions or results"; "Use the list
-   * component to add content"). */
-  results?: JSX.Element;
-  /** Replaces the default trailing clear affordance (the header's
+   * component to add content").
+   */
+  results?: JSX.Element
+  /**
+   * Replaces the default trailing clear affordance (the header's
    * trailing-icon slot) — the element owns its look and handlers.
-   * Color it against surface-container-high yourself. */
-  trailing?: JSX.Element;
-  /** Called with the current query when the keyboard's return key fires.
+   * Color it against surface-container-high yourself.
+   */
+  trailing?: JSX.Element
+  /**
+   * Called with the current query when the keyboard's return key fires.
    * The input then rests UNFOCUSED ("the input text should remain
    * visible, but not in focus") and the view stays open; collapse in here
-   * (via `onOpenChange`) if wanted. */
-  onSubmit?: (query: string) => void;
-  /** The style axis, shared with SearchBar: "contained" (default — the
+   * (via `onOpenChange`) if wanted.
+   */
+  onSubmit?: (query: string) => void
+  /**
+   * The style axis, shared with SearchBar: "contained" (default — the
    * header is the embedded bar, stage margins held at the focused 12dp) or
    * "divided" (baseline — a flat header region on the surface + the
-   * outline divider). */
-  variant?: SearchViewVariant;
-  /** The focused-search layout: "fullScreen" (default — fills the screen;
+   * outline divider).
+   */
+  variant?: SearchViewVariant
+  /**
+   * The focused-search layout: "fullScreen" (default — fills the screen;
    * compact windows) or "docked" (a popup column with a scrim; medium and
-   * expanded windows). The hub swaps by window size — the caller's call. */
-  layout?: SearchViewLayout;
-  /** The header input took or lost the focus, forwarded from the embedded
+   * expanded windows). The hub swaps by window size — the caller's call.
+   */
+  layout?: SearchViewLayout
+  /**
+   * The header input took or lost the focus, forwarded from the embedded
    * bar / composed header. Informational: a blur never closes the view
-   * (the submit guideline leaves it unfocused while results stay visible). */
-  onFocusChange?: (focused: boolean) => void;
-  /** What screen readers call the header input; default the placeholder
-   * (the bar set's labeling rule, consumed). */
-  accessibilityLabel?: string;
-  testID?: string;
+   * (the submit guideline leaves it unfocused while results stay visible).
+   */
+  onFocusChange?: (focused: boolean) => void
+  /**
+   * What screen readers call the header input; default the placeholder
+   * (the bar set's labeling rule, consumed).
+   */
+  accessibilityLabel?: string
+  testID?: string
   /** Extra classes, merged after the component's own (can override). */
-  class?: string;
+  class?: string
   /** Extra style, merged over the component's own. */
-  style?: any;
+  style?: any
 }
 
-/** Typed views over the remaining JSON data (JSON values arrive widened to
+/**
+ * Typed views over the remaining JSON data (JSON values arrive widened to
  * string; the casts document the schema, which is ours and reviewed by
  * tests). Everything here is a NON-token row: the docked size budget, the
  * borrowed divider thickness, the a11y action target and the overlay motion
- * projection. All component rows live in ./tokens.ts. */
+ * projection. All component rows live in ./tokens.ts.
+ */
 interface SearchViewTokenData {
   docked: {
-    widthMin: number;
-    widthMax: number;
-    heightMin: number;
-    heightMaxFraction: number;
-  };
-  divider: { thickness: number };
-  motion: { enter: { rise: number } };
+    widthMin: number
+    widthMax: number
+    heightMin: number
+    heightMaxFraction: number
+  }
+  divider: { thickness: number }
+  motion: { enter: { rise: number } }
 }
 
-const DATA = searchData as unknown as SearchViewTokenData;
+const DATA = searchData as unknown as SearchViewTokenData
 
-/** The 48dp header action target — the sys a11y floor, read from the
+/**
+ * The 48dp header action target — the sys a11y floor, read from the
  * SEARCH-BAR owner (search-bar.json `baseline.actionTarget`, cited not
- * duplicated). */
-const BAR = searchBarData as unknown as { baseline: { actionTarget: { size: number } } };
-const TARGET = BAR.baseline.actionTarget.size;
+ * duplicated).
+ */
+const BAR = searchBarData as unknown as { baseline: { actionTarget: { size: number } } }
+const TARGET = BAR.baseline.actionTarget.size
 
-/** Android gets its pressed feedback from the native ripple (see the
- * search-bar header); other platforms render the ported ink. */
-const IS_ANDROID = platform.os === "android";
+/**
+ * Android gets its pressed feedback from the native ripple (see the
+ * search-bar header); other platforms render the ported ink.
+ */
+const IS_ANDROID = platform.os === 'android'
 
-/** The entrance settle: an 8pt rise (the JSON's motion.enter.rise — the
- * overlay fade+slide approximation, see the header). */
-const SURFACE_RISE = DATA.motion.enter.rise;
+/**
+ * The entrance settle: an 8pt rise (the JSON's motion.enter.rise — the
+ * overlay fade+slide approximation, see the header).
+ */
+const SURFACE_RISE = DATA.motion.enter.rise
 
-/** The surface's enter: fades in while settling 8pt down from the bar that
+/**
+ * The surface's enter: fades in while settling 8pt down from the bar that
  * spawned it — the overlay enter pairing (Emphasized Decelerate over
  * medium4/400 ms, motion.ts ENTER_OVERLAY — the MD3 motion duration scale
  * "Element enters screen"), the press-open projection of the recorded
  * spring pair (the JSON's motion block). Keyframed on purpose: an
  * earlier verification round hung press-open mounts when springs were started
- * inside the press batch (the routed-fix note on the surface). */
-const SURFACE_ENTER: import("nsh").MotionSpec = {
+ * inside the press batch (the routed-fix note on the surface).
+ */
+const SURFACE_ENTER: import('nsh').MotionSpec = {
   duration: ENTER_OVERLAY.duration,
   easing: ENTER_OVERLAY.easing,
-  keyframes: { opacity: [0, 1], translateY: [SURFACE_RISE, 0] },
-};
+  keyframes: {
+    opacity: [0, 1],
+    translateY: [SURFACE_RISE, 0],
+  },
+}
 
-/** The exit mirrors the enter — back up toward the bar and out — at the
+/**
+ * The exit mirrors the enter — back up toward the bar and out — at the
  * overlay exit pairing (Emphasized Accelerate over short4/200 ms, §338
- * "Element exits permanently"); the unmount waits for it (seq below). */
-const SURFACE_EXIT: import("nsh").MotionSpec = {
+ * "Element exits permanently"); the unmount waits for it (seq below).
+ */
+const SURFACE_EXIT: import('nsh').MotionSpec = {
   duration: EXIT_OVERLAY.duration,
   easing: EXIT_OVERLAY.easing,
-  keyframes: { opacity: [1, 0], translateY: [0, SURFACE_RISE] },
-};
+  keyframes: {
+    opacity: [1, 0],
+    translateY: [0, SURFACE_RISE],
+  },
+}
 
-
-
-/** One 48dp header action target (the back affordance, the divided
+/**
+ * One 48dp header action target (the back affordance, the divided
  * style's default clear): the ink ripple on non-Android, the native
  * ripple on Android, hover/focus state layers on the element itself at
- * the content color (the bar's action machinery, consumed). */
+ * the content color (the bar's action machinery, consumed).
+ */
 function ActionTarget(props: {
-  icon: IconName;
+  icon: IconName
   /** md.comp.search-bar.icon.size (consumed; the view set has none). */
-  iconSize: number;
-  color: string;
-  accessibilityLabel: string;
-  onPress?: () => void;
-  testID?: string;
+  iconSize: number
+  color: string
+  accessibilityLabel: string
+  onPress?: () => void
+  testID?: string
 }) {
-  const md = useMaterialTheme();
-  const ripple = createRipple();
+  const md = useMaterialTheme()
+  const ripple = createRipple()
   // The state-layer colors, memoized in computeds: the hover/focus bind
   // getters then carry a cached value (recomputed only when the theme
   // role actually changes) instead of a fresh withAlpha allocation per
   // re-bind — a headless interrupt landed inside this bind
-  //, so the mount path carries zero per-bind
+  // , so the mount path carries zero per-bind
   // allocations.
-  const hoverBg = computed(() => withAlpha(props.color, stateLayerOpacityFrom(md, "hover")));
-  const focusBg = computed(() => withAlpha(props.color, stateLayerOpacityFrom(md, "focus")));
+  const hoverBg = computed(() => withAlpha(props.color, stateLayerOpacityFrom(md, 'hover')))
+  const focusBg = computed(() => withAlpha(props.color, stateLayerOpacityFrom(md, 'focus')))
   return (
     <View
       role="button"
@@ -285,31 +325,39 @@ function ActionTarget(props: {
       style={{
         width: TARGET,
         height: TARGET,
-        alignItems: "center",
-        justifyContent: "center",
+        alignItems: 'center',
+        justifyContent: 'center',
         borderRadius: TARGET / 2,
         // Clipping is the ripple host's job (./ripple header): the ink
         // covers the host's farthest-corner circle, larger than the 48dp
         // box — clip it so no oversized child ever re-enters layout.
-        overflow: "hidden",
+        overflow: 'hidden',
       }}
-      hoverStyle={{ backgroundColor: hoverBg() }}
-      focusStyle={{ backgroundColor: focusBg() }}
+      hoverStyle={{
+        backgroundColor: hoverBg(),
+      }}
+      focusStyle={{
+        backgroundColor: focusBg(),
+      }}
     >
-      {IS_ANDROID ? null : ripple.ink(props.color)}
+      {IS_ANDROID
+        ? null
+        : ripple.ink(props.color)}
       <Icon name={props.icon} size={props.iconSize} color={props.color} />
     </View>
-  );
+  )
 }
 
-/** The back affordance: the focused-search close ("The back icon releases
+/**
+ * The back affordance: the focused-search close ("The back icon releases
  * focus, dismisses any suggestions or results, and returns the search bar
- * to its original state"), in the header leading-icon color. */
+ * to its original state"), in the header leading-icon color.
+ */
 function BackAffordance(props: {
-  onClose: () => void;
-  color: string;
-  iconSize: number;
-  testID?: string;
+  onClose: () => void
+  color: string
+  iconSize: number
+  testID?: string
 }) {
   return (
     <ActionTarget
@@ -320,32 +368,37 @@ function BackAffordance(props: {
       onPress={props.onClose}
       testID={props.testID}
     />
-  );
+  )
 }
 
-/** The DIVIDED (baseline) header: a flat region of the surface — no pill,
+/**
+ * The DIVIDED (baseline) header: a flat region of the surface — no pill,
  * no shadow of its own — composed from the view set's header rows (the
  * pill anatomy would be wrong for the baseline panel; see the header).
  * Rendered by `dividedHeader()` inside the surface (below) so every read
  * closes over the LIVE props getters — a separate component fed from a
- * props-snapshot object would freeze the row (the routed fix). */
+ * props-snapshot object would freeze the row (the routed fix).
+ */
 
-/** The MD3 focused-search surface: header + results, docked or full-screen.
+/**
+ * The MD3 focused-search surface: header + results, docked or full-screen.
  * `open` is CONTROLLED — false renders nothing, true mounts the surface,
  * which animates its own entrance and stays mounted through its exit
  * (Motion below). The caller owns the state; the official collapsed→
  * expanded morph is approximated with the fade+settle (see the header).
  * Per the official pattern the APP supplies the results: `results` is
- * caller-rendered and hosted in a `Scroll` below the header. */
+ * caller-rendered and hosted in a `Scroll` below the header.
+ */
 export function SearchView(props: SearchViewProps) {
   // The surface mounts when opened and STAYS mounted until its exit
   // animation finishes (SearchSurface reports back via `onExited`): the
   // unmount decision lives with the motion, so a close always animates out
   // (dialog.tsx's overlay-exit pattern).
-  const mounted = signal(false);
+  const mounted = signal(false)
   effect(() => {
-    if (props.open) mounted.set(true);
-  });
+    if (props.open)
+      mounted.set(true)
+  })
 
   // Escape closes while open (web.md semantics: "Escape leaves a field,
   // closes the dialog, then goes back" — here the field is the view's
@@ -355,14 +408,15 @@ export function SearchView(props: SearchViewProps) {
   // every non-typing key as one the focused input may use), and while the
   // binding is active the platform consumes the key.
   const close = () => {
-    Keyboard.dismiss();
-    props.onOpenChange?.(false);
-  };
+    Keyboard.dismiss()
+    props.onOpenChange?.(false)
+  }
   effect(() => {
-    if (!props.open) return;
-    const unbind = keymap.bind("escape", close, { when: "always" });
-    cleanup(unbind);
-  });
+    if (!props.open)
+      return
+    const unbind = keymap.bind('escape', close, { when: 'always' })
+    cleanup(unbind)
+  })
 
   // Branch on state in JSX, not in the body (jsx-and-components.md §Props):
   // closed the view renders nothing; `mounted` (not `open`) gates the
@@ -371,27 +425,33 @@ export function SearchView(props: SearchViewProps) {
     <If when={mounted()}>
       <SearchSurface {...props} onClose={close} onExited={() => mounted.set(false)} />
     </If>
-  );
+  )
 }
 
-/** Props of the mounted search surface: the view's own plus the unmount
+/**
+ * Props of the mounted search surface: the view's own plus the unmount
  * report and the ONE close path. `{...props}` keeps every prop a getter,
  * so the surface follows `open` reactively (jsx-and-components.md
- * §Spreading props). */
+ * §Spreading props).
+ */
 type SearchSurfaceProps = SearchViewProps & {
-  /** SearchView's one close path (Keyboard.dismiss + onOpenChange(false));
-   * the back affordance, the docked scrim and Escape route through it. */
-  onClose: () => void;
-  onExited: () => void;
-};
+  /**
+   * SearchView's one close path (Keyboard.dismiss + onOpenChange(false));
+   * the back affordance, the docked scrim and Escape route through it.
+   */
+  onClose: () => void
+  onExited: () => void
+}
 
-/** The search surface: header + results as ONE face under the motion —
+/**
+ * The search surface: header + results as ONE face under the motion —
  * like the official expanded view (one surface; the docked popup's
  * scrim sits OUTSIDE the moving face, so only the popup settles).
  * Mounted fresh per open (SearchView's `<If>` re-creates it), so the
  * `enter` motion — which plays when `createMotion` runs, i.e. when this
  * body runs — animates every opening; a re-open that interrupts an exit
- * replays it from the flip effect instead. */
+ * replays it from the flip effect instead.
+ */
 function SearchSurface(props: SearchSurfaceProps) {
   // Mount-enter (dialog.tsx's overlay-exact pattern — the press-open mount
   // machinery with a green headless record; see the motion block in
@@ -403,15 +463,17 @@ function SearchSurface(props: SearchSurfaceProps) {
   // engine's 2s budget mid-render and the whole
   // commit was discarded. The keyframed overlay pairing (durations, not
   // spring frame-pumps) is the proven press-open projection.
-  const surface = createMotion({ enter: SURFACE_ENTER });
-  /** The view's own component tokens (md.comp.search-view.*), bound to the
+  const surface = createMotion({ enter: SURFACE_ENTER })
+  /**
+   * The view's own component tokens (md.comp.search-view.*), bound to the
    * nearest theme. Bound here, in the mounted surface body, because a
    * context lookup happens once; an UNREGISTERED view still resolves its
-   * defaults. */
+   * defaults.
+   */
   const tokens = useCompTokens<SearchViewTokenContract>(
     SEARCH_VIEW_TOKEN_NAME,
     SEARCH_VIEW_TOKENS,
-  );
+  )
   // The EMBEDDED bar's own rows, read one way (single source: the view set
   // carries no icon-size row and no bar height; `consumed.*` in
   // ./tokens.json cites them). It still resolves when the app never
@@ -419,42 +481,43 @@ function SearchSurface(props: SearchSurfaceProps) {
   const barTokens = useCompTokens<SearchBarTokenContract>(
     SEARCH_BAR_TOKEN_NAME,
     SEARCH_BAR_TOKENS,
-  );
+  )
 
   // Exit bookkeeping (dialog.tsx): `exiting` marks an exit in flight (a
   // re-open then replays the entrance, interrupting it); `seq` invalidates
   // stale exits — only the LATEST exit may report the unmount.
-  let exiting = false;
-  const seq = { n: 0 };
+  let exiting = false
+  const seq = { n: 0 }
   effect(() => {
     if (props.open) {
-      seq.n++;
+      seq.n++
       if (exiting) {
-        exiting = false;
-        void surface.play(SURFACE_ENTER);
+        exiting = false
+        void surface.play(SURFACE_ENTER)
       }
-      return;
+      return
     }
-    exiting = true;
-    const s = seq.n;
+    exiting = true
+    const s = seq.n
     void (async () => {
-      await surface.play(SURFACE_EXIT);
+      await surface.play(SURFACE_EXIT)
       // Only the latest exit unmounts, and only while still closed.
-      if (s === seq.n && !props.open) props.onExited();
-    })();
-  });
+      if (s === seq.n && !props.open)
+        props.onExited()
+    })()
+  })
 
   // Slot + layout resolution (the body runs once — resolve through
   // closures so the JSX expressions re-read them).
-  const contained = () => (props.variant ?? "contained") === "contained";
-  const docked = () => (props.layout ?? "fullScreen") === "docked";
+  const contained = () => (props.variant ?? 'contained') === 'contained'
+  const docked = () => (props.layout ?? 'fullScreen') === 'docked'
   // The DIVIDED header container heights (md.comp.search-view.<layout>
   // .header.container.height); the contained header is the embedded bar.
   const headerHeight = () =>
     docked()
       ? tokens.docked.header.container.height()
-      : tokens.fullScreen.header.container.height();
-  const baseID = () => props.testID;
+      : tokens.fullScreen.header.container.height()
+  const baseID = () => props.testID
 
   // ── The header stage ─────────────────────────────────────────────────
   // Contained: the EMBEDDED SearchBar, pinned to the view's rows (the
@@ -468,17 +531,19 @@ function SearchSurface(props: SearchSurfaceProps) {
       value={props.query}
       onChange={props.onChange}
       placeholder={props.placeholder}
-      leadingIcon={
+      leadingIcon={(
         <BackAffordance
           onClose={props.onClose}
           color={tokens.header.leadingIcon.color()}
           iconSize={barTokens.icon.size()}
-          testID={baseID() != null ? `${baseID()}-back` : undefined}
+          testID={baseID() != null
+            ? `${baseID()}-back`
+            : undefined}
         />
-      }
+      )}
       trailingIcon={props.trailing}
-      onSubmit={(q) => props.onSubmit?.(q)}
-      onFocusChange={(f) => props.onFocusChange?.(f)}
+      onSubmit={q => props.onSubmit?.(q)}
+      onFocusChange={f => props.onFocusChange?.(f)}
       accessibilityLabel={props.accessibilityLabel}
       style={
         docked()
@@ -501,18 +566,20 @@ function SearchSurface(props: SearchSurfaceProps) {
             }
       }
     />
-  );
+  )
 
   // The results Scroll — the "container for search suggestions or
   // results" (the app supplies the content; "Use the list component").
   const resultsScroll = () => (
     <Scroll
-      testID={baseID() != null ? `${baseID()}-results` : undefined}
+      testID={baseID() != null
+        ? `${baseID()}-results`
+        : undefined}
       style={{ flex: 1 }}
     >
       {props.results}
     </Scroll>
-  );
+  )
 
   // The baseline divider (the divided style separates bar and results).
   const divider = () => (
@@ -525,7 +592,7 @@ function SearchSurface(props: SearchSurfaceProps) {
         flexShrink: 0,
       }}
     />
-  );
+  )
 
   // The DIVIDED (baseline) header — a factory over the LIVE props getters
   // (the divided row would freeze from a props snapshot; see the header
@@ -534,11 +601,13 @@ function SearchSurface(props: SearchSurfaceProps) {
   const dividedHeader = () => (
     <View
       role="search"
-      testID={baseID() != null ? `${baseID()}-bar` : undefined}
+      testID={baseID() != null
+        ? `${baseID()}-bar`
+        : undefined}
       style={{
         height: headerHeight(),
-        flexDirection: "row",
-        alignItems: "center",
+        flexDirection: 'row',
+        alignItems: 'center',
         paddingLeft: tokens.leadingSpace(),
         paddingRight: tokens.trailingSpace(),
       }}
@@ -547,11 +616,16 @@ function SearchSurface(props: SearchSurfaceProps) {
         onClose={props.onClose}
         color={tokens.header.leadingIcon.color()}
         iconSize={barTokens.icon.size()}
-        testID={baseID() != null ? `${baseID()}-back` : undefined}
+        testID={baseID() != null
+          ? `${baseID()}-back`
+          : undefined}
       />
       {/* icon↔label gap: the divided baseline's 16dp rows (the view set's
           leading-icon.leading-icon-label-space / label-trailing-icon-space). */}
-      <View style={{ width: tokens.leadingIcon.leadingIconLabelSpace() }} />
+      <View style={{
+        width: tokens.leadingIcon.leadingIconLabelSpace(),
+      }}
+      />
       <Input
         value={props.query}
         onChange={props.onChange}
@@ -560,8 +634,10 @@ function SearchSurface(props: SearchSurfaceProps) {
         accessibilityLabel={props.accessibilityLabel ?? props.placeholder}
         onFocus={() => props.onFocusChange?.(true)}
         onBlur={() => props.onFocusChange?.(false)}
-        onSubmit={(e) => props.onSubmit?.(e.text)}
-        testID={baseID() != null ? `${baseID()}-input` : undefined}
+        onSubmit={e => props.onSubmit?.(e.text)}
+        testID={baseID() != null
+          ? `${baseID()}-input`
+          : undefined}
         style={[
           // header.input-text.{font,size,line-height,tracking,weight} composed
           // into the `type` aggregate.
@@ -574,40 +650,51 @@ function SearchSurface(props: SearchSurfaceProps) {
           },
         ]}
       />
-      <View style={{ width: tokens.trailingIcon.labelTrailingIconSpace() }} />
-      {props.trailing != null ? (
-        <View
-          testID={baseID() != null ? `${baseID()}-trailing` : undefined}
-          style={{
-            width: TARGET,
-            height: TARGET,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          {props.trailing}
-        </View>
-      ) : (
-        <If when={props.query !== ""}>
-          <ActionTarget
-            icon="close"
-            iconSize={barTokens.icon.size()}
-            color={tokens.header.trailingIcon.color()}
-            accessibilityLabel="Clear search"
-            onPress={() => props.onChange?.("")}
-            testID={baseID() != null ? `${baseID()}-clear` : undefined}
-          />
-        </If>
-      )}
+      <View style={{
+        width: tokens.trailingIcon.labelTrailingIconSpace(),
+      }}
+      />
+      {props.trailing != null
+        ? (
+            <View
+              testID={baseID() != null
+                ? `${baseID()}-trailing`
+                : undefined}
+              style={{
+                width: TARGET,
+                height: TARGET,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              {props.trailing}
+            </View>
+          )
+        : (
+            <If when={props.query !== ''}>
+              <ActionTarget
+                icon="close"
+                iconSize={barTokens.icon.size()}
+                color={tokens.header.trailingIcon.color()}
+                accessibilityLabel="Clear search"
+                onPress={() => props.onChange?.('')}
+                testID={baseID() != null
+                  ? `${baseID()}-clear`
+                  : undefined}
+              />
+            </If>
+          )}
     </View>
-  );
+  )
 
   // ── Full-screen ──────────────────────────────────────────────────────
   const fullScreenSurface = () => (
     <View
-      testID={baseID() != null ? `${baseID()}-surface` : undefined}
+      testID={baseID() != null
+        ? `${baseID()}-surface`
+        : undefined}
       class={`absolute inset-0 z-50 flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] ${
-        props.class ?? ""
+        props.class ?? ''
       }`}
       style={[
         surface.style,
@@ -620,30 +707,40 @@ function SearchSurface(props: SearchSurfaceProps) {
         props.style,
       ]}
     >
-      {contained() ? barHeader() : dividedHeader()}
-      {contained() ? null : divider()}
+      {contained()
+        ? barHeader()
+        : dividedHeader()}
+      {contained()
+        ? null
+        : divider()}
       {resultsScroll()}
     </View>
-  );
+  )
 
   // ── Docked ───────────────────────────────────────────────────────────
   // The popup's height budget: the results min 240dp / max 2/3 of the
   // screen height (specs Measurements — percentage form, the engine's
   // LengthValue).
-  const popupHeight = (): import("nsh").ViewStyle => ({
+  const popupHeight = (): import('nsh').ViewStyle => ({
     minHeight: DATA.docked.heightMin,
     maxHeight: `${Math.round(DATA.docked.heightMaxFraction * 10000) / 100}%` as `${number}%`,
-  });
-  /** md.comp.search-view.container.elevation's nsh shadow channel (level3 on
-   * both docked panels; the full-screen surface casts none). */
-  const panelShadow = (): import("nsh").ViewStyle => {
-    const shadow = tokens.container.elevation().boxShadow;
-    return shadow === null ? {} : { boxShadow: shadow };
-  };
+  })
+  /**
+   * md.comp.search-view.container.elevation's nsh shadow channel (level3 on
+   * both docked panels; the full-screen surface casts none).
+   */
+  const panelShadow = (): import('nsh').ViewStyle => {
+    const shadow = tokens.container.elevation().boxShadow
+    return shadow === null
+      ? {}
+      : { boxShadow: shadow }
+  }
   const dockedSurface = () => (
     <View
-      testID={baseID() != null ? `${baseID()}-surface` : undefined}
-      class={`absolute inset-0 z-50 ${props.class ?? ""}`}
+      testID={baseID() != null
+        ? `${baseID()}-surface`
+        : undefined}
+      class={`absolute inset-0 z-50 ${props.class ?? ''}`}
       style={props.style}
     >
       {/* The scrim covering main content (guidelines; androidx Scrim @
@@ -652,9 +749,11 @@ function SearchSurface(props: SearchSurfaceProps) {
         role="button"
         accessibilityLabel="Close search"
         onPress={props.onClose}
-        testID={baseID() != null ? `${baseID()}-scrim` : undefined}
+        testID={baseID() != null
+          ? `${baseID()}-scrim`
+          : undefined}
         style={{
-          position: "absolute",
+          position: 'absolute',
           top: 0,
           left: 0,
           right: 0,
@@ -668,64 +767,71 @@ function SearchSurface(props: SearchSurfaceProps) {
       <View
         class="pt-[env(safe-area-inset-top)]"
         style={{
-          position: "absolute",
+          position: 'absolute',
           top: 0,
           left: 0,
           right: 0,
           bottom: 0,
-          flexDirection: "column",
-          alignItems: "center",
+          flexDirection: 'column',
+          alignItems: 'center',
           ...surface.style,
         }}
       >
         <View
           style={{
-            width: "100%",
+            width: '100%',
             maxWidth: DATA.docked.widthMax,
             minWidth: DATA.docked.widthMin,
-            flexDirection: "column",
+            flexDirection: 'column',
           }}
         >
-          {contained() ? (
-            <View style={{ flexDirection: "column" }}>
-              {barHeader()}
-              {/* contained.docked.bar-results.gap = 2dp. */}
-              <View style={{ height: tokens.contained.docked.barResults.gap() }} />
-              <View
-                style={{
-                  // contained.docked.results.shape = corner medium;
-                  // container.elevation = level3 on the floating panel.
-                  borderRadius: cornerRadius(tokens.contained.docked.results.shape(), 1),
-                  backgroundColor: tokens.container.color(),
-                  ...panelShadow(),
-                  ...popupHeight(),
-                  flexDirection: "column",
-                }}
-              >
-                {resultsScroll()}
-              </View>
-            </View>
-          ) : (
-            <View
-              style={{
-                // docked.container.shape = corner extra-large (baseline panel);
-                // the docked panel carries container.elevation (level3).
-                borderRadius: cornerRadius(tokens.docked.container.shape(), 1),
-                backgroundColor: tokens.container.color(),
-                ...panelShadow(),
-                ...popupHeight(),
-                flexDirection: "column",
-              }}
-            >
-              {dividedHeader()}
-              {divider()}
-              {resultsScroll()}
-            </View>
-          )}
+          {contained()
+            ? (
+                <View style={{ flexDirection: 'column' }}>
+                  {barHeader()}
+                  {/* contained.docked.bar-results.gap = 2dp. */}
+                  <View style={{
+                    height: tokens.contained.docked.barResults.gap(),
+                  }}
+                  />
+                  <View
+                    style={{
+                      // contained.docked.results.shape = corner medium;
+                      // container.elevation = level3 on the floating panel.
+                      borderRadius: cornerRadius(tokens.contained.docked.results.shape(), 1),
+                      backgroundColor: tokens.container.color(),
+                      ...panelShadow(),
+                      ...popupHeight(),
+                      flexDirection: 'column',
+                    }}
+                  >
+                    {resultsScroll()}
+                  </View>
+                </View>
+              )
+            : (
+                <View
+                  style={{
+                    // docked.container.shape = corner extra-large (baseline panel);
+                    // the docked panel carries container.elevation (level3).
+                    borderRadius: cornerRadius(tokens.docked.container.shape(), 1),
+                    backgroundColor: tokens.container.color(),
+                    ...panelShadow(),
+                    ...popupHeight(),
+                    flexDirection: 'column',
+                  }}
+                >
+                  {dividedHeader()}
+                  {divider()}
+                  {resultsScroll()}
+                </View>
+              )}
         </View>
       </View>
     </View>
-  );
+  )
 
-  return docked() ? dockedSurface() : fullScreenSurface();
+  return docked()
+    ? dockedSurface()
+    : fullScreenSurface()
 }

@@ -6,30 +6,37 @@
  * chip at all, so the whole row stays one trailing column.
  */
 
-import { Text, View } from "nsh";
+import type { Status } from '../model'
 
-import { typeStyleFrom, useMaterialTheme } from "../../src";
-import { statusLabel, type Status } from "../model";
+import { Text, View } from 'nsh'
+import { typeStyleFrom, useMaterialTheme } from '../../src'
+import { statusLabel } from '../model'
 
 function Pill(props: { label: string }) {
-  const md = useMaterialTheme();
+  const md = useMaterialTheme()
   return (
     <View
       class="rounded-full border px-2 py-1"
-      style={{ borderColor: md.sys.color.outlineVariant() }}
+      style={{
+        borderColor: md.sys.color.outlineVariant(),
+      }}
     >
-      <Text style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{
+        ...typeStyleFrom(md, 'labelSmall'),
+        color: md.sys.color.onSurfaceVariant(),
+      }}
+      >
         {props.label}
       </Text>
     </View>
-  );
+  )
 }
 
-export function StatusChip(props: { status: Status; catalogOnly?: boolean }) {
+export function StatusChip(props: { status: Status, catalogOnly?: boolean }) {
   return (
-    <If when={props.status !== "ready" || props.catalogOnly === true}>
+    <If when={props.status !== 'ready' || props.catalogOnly === true}>
       <View class="flex-row items-center gap-1">
-        <If when={props.status !== "ready"}>
+        <If when={props.status !== 'ready'}>
           <Pill label={statusLabel(props.status)} />
         </If>
         <If when={props.catalogOnly === true}>
@@ -37,5 +44,5 @@ export function StatusChip(props: { status: Status; catalogOnly?: boolean }) {
         </If>
       </View>
     </If>
-  );
+  )
 }

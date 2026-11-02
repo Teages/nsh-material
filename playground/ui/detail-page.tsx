@@ -12,27 +12,36 @@
  * plain registry data; nothing here writes a status label or a count.
  */
 
-import { Scroll, Text, View } from "nsh";
+import type { Entry } from '../model'
 
-import { typeStyleFrom, useMaterialTheme } from "../../src";
-import { computeStatus, coverageLabel, type Entry } from "../model";
-import { DemoPanel } from "./demo-panel";
-import { PagePlaceholder } from "./placeholder";
-import { SpecRef } from "./spec-ref";
-import { StatusChip } from "./status-chip";
+import { Scroll, Text, View } from 'nsh'
+import { typeStyleFrom, useMaterialTheme } from '../../src'
+import { computeStatus, coverageLabel } from '../model'
+import { DemoPanel } from './demo-panel'
+import { PagePlaceholder } from './placeholder'
+import { SpecRef } from './spec-ref'
+import { StatusChip } from './status-chip'
 
 export function DetailPage(props: { entry: Entry }) {
-  const md = useMaterialTheme();
+  const md = useMaterialTheme()
   return (
     <Scroll class="flex-1" contentClass="p-4 gap-6" testID="detail-page">
       <View class="flex-col gap-2">
         <View class="flex-row flex-wrap items-center gap-2">
-          <Text style={{ ...typeStyleFrom(md, "headlineMedium"), color: md.sys.color.onSurface() }}>
+          <Text style={{
+            ...typeStyleFrom(md, 'headlineMedium'),
+            color: md.sys.color.onSurface(),
+          }}
+          >
             {props.entry.title}
           </Text>
           <StatusChip status={computeStatus(props.entry)} catalogOnly={props.entry.catalogOnly} />
         </View>
-        <Text style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}>
+        <Text style={{
+          ...typeStyleFrom(md, 'bodyMedium'),
+          color: md.sys.color.onSurfaceVariant(),
+        }}
+        >
           {props.entry.description}
         </Text>
         <If when={props.entry.note}>
@@ -43,24 +52,31 @@ export function DetailPage(props: { entry: Entry }) {
               backgroundColor: md.sys.color.surfaceContainerHigh(),
             }}
           >
-            <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurface() }}>
+            <Text style={{
+              ...typeStyleFrom(md, 'bodySmall'),
+              color: md.sys.color.onSurface(),
+            }}
+            >
               {props.entry.note}
             </Text>
           </View>
         </If>
         <SpecRef spec={props.entry.spec} />
         <Text
-          style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}
+          style={{
+            ...typeStyleFrom(md, 'bodySmall'),
+            color: md.sys.color.onSurfaceVariant(),
+          }}
           testID="entry-coverage"
         >
           {coverageLabel(props.entry)}
         </Text>
       </View>
-      <If when={computeStatus(props.entry) === "missing"}>
+      <If when={computeStatus(props.entry) === 'missing'}>
         <PagePlaceholder />
       </If>
       <View class="flex-col gap-6">
-        {props.entry.examples.map((example) => (
+        {props.entry.examples.map(example => (
           <DemoPanel
             title={example.title}
             description={example.description}
@@ -71,5 +87,5 @@ export function DetailPage(props: { entry: Entry }) {
         ))}
       </View>
     </Scroll>
-  );
+  )
 }

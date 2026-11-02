@@ -32,33 +32,37 @@
  * barrel does not export it (src/CONVENTIONS.md, "Repo layout").
  */
 
-import type { ComponentTokenNode, TypeColumnNodes } from "./component-tokens";
-import { derive, textStyleFromColumns } from "./component-tokens";
-import type { BaseTheme, ElevationRow, TokenNode, TypescaleRow } from "./material-theme";
-import type { ElevationLevel, RoleName, TypeRole } from "./theme";
-import { typeStyleFrom } from "./theme";
+import type { ComponentTokenNode, TypeColumnNodes } from './component-tokens'
+import type { BaseTheme, ElevationRow, TokenNode, TypescaleRow } from './material-theme'
+import type { ElevationLevel, RoleName, TypeRole } from './theme'
+import { derive, textStyleFromColumns } from './component-tokens'
+import { typeStyleFrom } from './theme'
 
 /** A reference to one `md.sys.color.<role>` system role. */
 export function colorRef(role: RoleName): (md: BaseTheme) => TokenNode<string> {
-  return (md) => md.sys.color[role];
+  return md => md.sys.color[role]
 }
 
 /** A reference to one `md.sys.elevation.<level>` row (dp + `boxShadow`). */
 export function elevationRef(level: ElevationLevel): (md: BaseTheme) => TokenNode<ElevationRow> {
-  return (md) => md.sys.elevation[level];
+  return md => md.sys.elevation[level]
 }
 
-/** The `md.sys.typescale.<role>` ROW node of the reading scope — a group of
- * the hub's five columns, so a caller reads `.size`, `.font`, … off it. */
+/**
+ * The `md.sys.typescale.<role>` ROW node of the reading scope — a group of
+ * the hub's five columns, so a caller reads `.size`, `.font`, … off it.
+ */
 export function typescaleRowFrom(md: BaseTheme, role: TypeRole): TokenNode<TypescaleRow> {
-  return md.sys.typescale[role];
+  return md.sys.typescale[role]
 }
 
-/** One TYPOGRAPHY row: the five spec COLUMNS over the sys typescale row of
+/**
+ * One TYPOGRAPHY row: the five spec COLUMNS over the sys typescale row of
  * `role`, plus the `type` aggregate derived from exactly those columns. `pick`
  * addresses the row inside the component's own token tree, so a column
  * override and the aggregate can never disagree (a direct `type` assignment
- * still wins). */
+ * still wins).
+ */
 export function typescaleColumns(
   role: TypeRole,
   pick: (comp: ComponentTokenNode) => TypeColumnNodes,
@@ -70,5 +74,5 @@ export function typescaleColumns(
     tracking: (md: BaseTheme) => typescaleRowFrom(md, role).tracking,
     weight: (md: BaseTheme) => typescaleRowFrom(md, role).weight,
     type: derive((md, comp) => textStyleFromColumns(typeStyleFrom(md, role), pick(comp))),
-  };
+  }
 }

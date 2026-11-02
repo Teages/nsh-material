@@ -37,39 +37,41 @@
 import type {
   ComponentDefaults,
   StaticColor,
-} from "../../foundation/component-tokens";
+} from '../../foundation/component-tokens'
 
 /** The registration key / override address (`comp.scrollbar.*`). */
-export const SCROLLBAR_TOKEN_NAME = "scrollbar";
+export const SCROLLBAR_TOKEN_NAME = 'scrollbar'
 
 /** The scrollbar's PUBLIC value contract, declared BEFORE the defaults. */
 export interface ScrollbarTokenContract {
   readonly thumb: {
     /** Static: composed with `opacity` through `withAlpha`. */
-    readonly color: StaticColor;
-    readonly opacity: number;
-    readonly thickness: number;
-    readonly minLength: number;
-    readonly maxLengthFraction: number;
-    readonly mainAxisInset: number;
-    readonly crossAxisInset: number;
-  };
+    readonly color: StaticColor
+    readonly opacity: number
+    readonly thickness: number
+    readonly minLength: number
+    readonly maxLengthFraction: number
+    readonly mainAxisInset: number
+    readonly crossAxisInset: number
+  }
   readonly track: {
     /** Static: the transparent default (the painted track is the prop). */
-    readonly color: StaticColor;
-  };
+    readonly color: StaticColor
+  }
   readonly fade: {
-    readonly durationMillis: number;
-    readonly delayMillis: number;
-  };
+    readonly durationMillis: number
+    readonly delayMillis: number
+  }
 }
 
-/** `comp.scrollbar.*` — the non-interactive scrollbar's token definitions,
- * checked against the contract above. */
+/**
+ * `comp.scrollbar.*` — the non-interactive scrollbar's token definitions,
+ * checked against the contract above.
+ */
 export const SCROLLBAR_TOKENS: ComponentDefaults<ScrollbarTokenContract> = {
   thumb: {
     // NonInteractiveScrollbarDefaults.thumbColor = colorScheme.outline.
-    color: (md) => md.sys.color.outline,
+    color: md => md.sys.color.outline,
     // NonInteractiveScrollbarDefaults.ThumbOpacity = 0.7f.
     opacity: 0.7,
     // Thickness = 4dp.
@@ -84,7 +86,7 @@ export const SCROLLBAR_TOKENS: ComponentDefaults<ScrollbarTokenContract> = {
     crossAxisInset: 0,
   },
   // NonInteractiveScrollbarDefaults.trackColor = Color.Transparent.
-  track: { color: "transparent" },
+  track: { color: 'transparent' },
   // ThumbFadeDurationMillis / ThumbFadeDelayMillis.
   fade: { durationMillis: 250, delayMillis: 400 },
-};
+}

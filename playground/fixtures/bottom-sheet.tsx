@@ -15,65 +15,62 @@
  * the root. The standard dock is in-flow (no mount machinery at all).
  */
 
-import {
-  Button,
-  BottomSheet,
-  type BottomSheetVariant,
-  BOTTOM_SHEET_TOKENS,
-  useCompTokens,
-  withAlpha,
-} from "../../src";
-import type { SheetBottomTokenContract } from "../../src";
-import type { JSX } from "nsh";
-import type { TextStyle } from "nsh";
-import { Scroll, Text, View, mount, signal } from "nsh";
+import type { JSX, TextStyle } from 'nsh'
+import type { BottomSheetVariant, SheetBottomTokenContract } from '../../src'
+import { mount, Scroll, signal, Text, View } from 'nsh'
+import { BOTTOM_SHEET_TOKENS, BottomSheet, Button, useCompTokens, withAlpha } from '../../src'
 
 function Caption(props: { children: string }) {
-  return <Text style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>{props.children}</Text>;
+  return <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>{props.children}</Text>
 }
 
 /** Press counter Text (positive control for the sheet's content rows). */
-function Count(props: { id: string; counts: () => Record<string, number> }) {
+function Count(props: { id: string, counts: () => Record<string, number> }) {
   return (
-    <Text testID={`c-${props.id}`} style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+    <Text testID={`c-${props.id}`} style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
       {props.counts()[props.id] ?? 0}
     </Text>
-  );
+  )
 }
 
-/** Probe Texts bound to the colors resolver (light-scheme pins; the real
+/**
+ * Probe Texts bound to the colors resolver (light-scheme pins; the real
  * card/handle/scrim are Views — span-unreadable). The standard row's
- * scrim slot is null → a fully transparent probe. */
-function ProbeRow(props: { id: string; variant: BottomSheetVariant }) {
-  const tokens = useCompTokens<SheetBottomTokenContract>("sheet.bottom", BOTTOM_SHEET_TOKENS);
-  const probe = (slot: string, color: () => TextStyle["color"] | null): JSX.Element => (
+ * scrim slot is null → a fully transparent probe.
+ */
+function ProbeRow(props: { id: string, variant: BottomSheetVariant }) {
+  const tokens = useCompTokens<SheetBottomTokenContract>('sheet.bottom', BOTTOM_SHEET_TOKENS)
+  const probe = (slot: string, color: () => TextStyle['color'] | null): JSX.Element => (
     <View testID={`p-${props.id}-${slot}`}>
       <Text
-        style={{ fontSize: 14, lineHeight: 20, color: color() ?? "#00000000" }}
-      >{`p-${props.id}-${slot}`}</Text>
+        style={{ fontSize: 14, lineHeight: 20, color: color() ?? '#00000000' }}
+      >{`p-${props.id}-${slot}`}
+      </Text>
     </View>
-  );
+  )
   return (
-    <View style={{ flexDirection: "column", rowGap: 8 }}>
-      {probe("container", () => tokens.docked.container.color())}
-      {probe("handle", () => tokens.docked.dragHandle.color())}
-      {probe("scrim", () => props.variant === "modal" ? withAlpha(tokens.scrim.color(), tokens.scrim.opacity()) : null)}
+    <View style={{ flexDirection: 'column', rowGap: 8 }}>
+      {probe('container', () => tokens.docked.container.color())}
+      {probe('handle', () => tokens.docked.dragHandle.color())}
+      {probe('scrim', () => props.variant === 'modal'
+        ? withAlpha(tokens.scrim.color(), tokens.scrim.opacity())
+        : null)}
     </View>
-  );
+  )
 }
 
 function BottomSheetDemoApp() {
-  const modalOpen = signal(false);
-  const noHandleOpen = signal(false);
-  const counts = signal<Record<string, number>>({});
-  const events = signal<string[]>([]);
-  const bump = (id: string) => counts.update((c) => ({ ...c, [id]: (c[id] ?? 0) + 1 }));
-  const log = (msg: string) => events.update((e) => [...e, msg]);
+  const modalOpen = signal(false)
+  const noHandleOpen = signal(false)
+  const counts = signal<Record<string, number>>({})
+  const events = signal<string[]>([])
+  const bump = (id: string) => counts.update(c => ({ ...c, [id]: (c[id] ?? 0) + 1 }))
+  const log = (msg: string) => events.update(e => [...e, msg])
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#ffffff" }}>
+    <View style={{ flex: 1, backgroundColor: '#ffffff' }}>
       <Scroll style={{ flex: 1 }}>
-        <View style={{ flexDirection: "column", rowGap: 24, padding: 16 }}>
+        <View style={{ flexDirection: 'column', rowGap: 24, padding: 16 }}>
           {/* Headless screen engine: scroll content ABOVE the content
               origin is clipped (nsh-testing screen.rs shown()) — the
               first row's controls must sit below the scroll origin
@@ -82,16 +79,16 @@ function BottomSheetDemoApp() {
 
           {/* 1 — modal trigger + counters (the surface is root-hosted) */}
           <Caption>Modal sheet (root-hosted overlay)</Caption>
-          <View style={{ flexDirection: "row", columnGap: 16, alignItems: "center" }}>
+          <View style={{ flexDirection: 'row', columnGap: 16, alignItems: 'center' }}>
             <Button
               testID="dx-open"
               label="Open sheet"
               onPress={() => {
-                modalOpen.set(true);
-                log("open");
+                modalOpen.set(true)
+                log('open')
               }}
             />
-            <View style={{ flexDirection: "row", columnGap: 8 }}>
+            <View style={{ flexDirection: 'row', columnGap: 8 }}>
               <Count id="share" counts={() => counts()} />
               <Count id="del" counts={() => counts()} />
             </View>
@@ -100,19 +97,19 @@ function BottomSheetDemoApp() {
           {/* 2 — standard dock: inline, `open` ignored, no dismissal
               machinery; the handle speaks only through onHandlePress */}
           <Caption>Standard dock (open ignored)</Caption>
-          <View style={{ flexDirection: "column", rowGap: 8 }}>
+          <View style={{ flexDirection: 'column', rowGap: 8 }}>
             <BottomSheet
               variant="standard"
               open={false}
               accessibilityLabel="Dock handle"
-              onHandlePress={() => log("std-handle")}
+              onHandlePress={() => log('std-handle')}
               testID="sd"
             >
-              <View style={{ flexDirection: "row", columnGap: 12, alignItems: "center" }}>
+              <View style={{ flexDirection: 'row', columnGap: 12, alignItems: 'center' }}>
                 <Button
                   testID="sd-act"
                   label="Standard action"
-                  onPress={() => bump("sd")}
+                  onPress={() => bump('sd')}
                 />
                 <Count id="sd" counts={() => counts()} />
               </View>
@@ -125,20 +122,20 @@ function BottomSheetDemoApp() {
             testID="dx-open-nohandle"
             label="Open no-handle sheet"
             onPress={() => {
-              noHandleOpen.set(true);
-              log("open-nohandle");
+              noHandleOpen.set(true)
+              log('open-nohandle')
             }}
           />
 
           {/* Colors resolver probes — md.comp.sheet.bottom's color rows
               (see the header's evidence boundary). */}
           <Caption>Sheet colors</Caption>
-          <View style={{ flexDirection: "row", columnGap: 24 }}>
-            <View style={{ flexDirection: "column", rowGap: 8 }}>
+          <View style={{ flexDirection: 'row', columnGap: 24 }}>
+            <View style={{ flexDirection: 'column', rowGap: 8 }}>
               <Caption>modal</Caption>
               <ProbeRow id="m" variant="modal" />
             </View>
-            <View style={{ flexDirection: "column", rowGap: 8 }}>
+            <View style={{ flexDirection: 'column', rowGap: 8 }}>
               <Caption>standard</Caption>
               <ProbeRow id="s" variant="standard" />
             </View>
@@ -146,8 +143,10 @@ function BottomSheetDemoApp() {
         </View>
       </Scroll>
 
-      <Text testID="ev" style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
-        {events().length ? events().join("|"): "no events"}
+      <Text testID="ev" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+        {events().length
+          ? events().join('|')
+          : 'no events'}
       </Text>
 
       {/* The modal surface, root-hosted as a SIBLING of the Scroll
@@ -158,22 +157,22 @@ function BottomSheetDemoApp() {
       <BottomSheet
         open={modalOpen()}
         onDismiss={() => {
-          modalOpen.set(false);
-          log("dismiss");
+          modalOpen.set(false)
+          log('dismiss')
         }}
         testID="mx"
       >
-        <Text style={{ fontSize: 16, lineHeight: 24, color: "#000000" }}>Sheet actions</Text>
-        <View style={{ flexDirection: "row", columnGap: 12, paddingTop: 8 }}>
+        <Text style={{ fontSize: 16, lineHeight: 24, color: '#000000' }}>Sheet actions</Text>
+        <View style={{ flexDirection: 'row', columnGap: 12, paddingTop: 8 }}>
           <Button
             testID="mx-act-share"
             label="Share"
-            onPress={() => bump("share")}
+            onPress={() => bump('share')}
           />
           <Button
             testID="mx-act-del"
             label="Delete"
-            onPress={() => bump("del")}
+            onPress={() => bump('del')}
           />
         </View>
         {/* Filler: keeps the card ≈220dp tall so the drag test's 100pt
@@ -190,18 +189,24 @@ function BottomSheetDemoApp() {
       <BottomSheet
         open={noHandleOpen()}
         onDismiss={() => {
-          noHandleOpen.set(false);
-          log("dismiss-nohandle");
+          noHandleOpen.set(false)
+          log('dismiss-nohandle')
         }}
         dragHandle={false}
         testID="mn"
       >
-        <Text style={{ fontSize: 16, lineHeight: 24, color: "#000000", paddingBottom: 16 }}>
+        <Text style={{
+          fontSize: 16,
+          lineHeight: 24,
+          color: '#000000',
+          paddingBottom: 16,
+        }}
+        >
           No handle here
         </Text>
       </BottomSheet>
     </View>
-  );
+  )
 }
 
-mount(BottomSheetDemoApp);
+mount(BottomSheetDemoApp)

@@ -21,11 +21,12 @@
  * limitations under the License.
  */
 
-import {SpecVersion} from '../dynamiccolor/color_spec';
-import {DynamicScheme, Platform} from '../dynamiccolor/dynamic_scheme';
-import {Variant} from '../dynamiccolor/variant';
-import {Hct} from '../hct/hct';
-import {TonalPalette} from '../palettes/tonal_palette';
+import type { SpecVersion } from '../dynamiccolor/color_spec'
+import type { Platform } from '../dynamiccolor/dynamic_scheme'
+import type { Hct } from '../hct/hct'
+import { DynamicScheme } from '../dynamiccolor/dynamic_scheme'
+import { Variant } from '../dynamiccolor/variant'
+import { TonalPalette } from '../palettes/tonal_palette'
 
 /**
  * A scheme that places the source color in `Scheme.primaryContainer`.
@@ -38,18 +39,21 @@ import {TonalPalette} from '../palettes/tonal_palette';
  */
 export class SchemeContent extends DynamicScheme {
   constructor(
-      sourceColorHct: Hct, isDark: boolean, contrastLevel: number,
-      specVersion?: SpecVersion, platform?: Platform);
+    sourceColorHct: Hct, isDark: boolean, contrastLevel: number,
+    specVersion?: SpecVersion, platform?: Platform)
   constructor(
-      sourceColorHcts: Hct[], isDark: boolean, contrastLevel: number,
-      specVersion?: SpecVersion, platform?: Platform);
+    sourceColorHcts: Hct[], isDark: boolean, contrastLevel: number,
+    specVersion?: SpecVersion, platform?: Platform)
   constructor(
-      sourceColorOrList: Hct|Hct[], isDark: boolean, contrastLevel: number,
-      specVersion: SpecVersion = DynamicScheme.DEFAULT_SPEC_VERSION,
-      platform: Platform = DynamicScheme.DEFAULT_PLATFORM) {
-    const sourceColorHcts = Array.isArray(sourceColorOrList) ?
-        sourceColorOrList :
-        [sourceColorOrList];
+    sourceColorOrList: Hct | Hct[],
+    isDark: boolean,
+    contrastLevel: number,
+    specVersion: SpecVersion = DynamicScheme.DEFAULT_SPEC_VERSION,
+    platform: Platform = DynamicScheme.DEFAULT_PLATFORM,
+  ) {
+    const sourceColorHcts = Array.isArray(sourceColorOrList)
+      ? sourceColorOrList
+      : [sourceColorOrList]
     super({
       sourceColorHcts,
       variant: Variant.CONTENT,
@@ -57,11 +61,13 @@ export class SchemeContent extends DynamicScheme {
       isDark,
       platform,
       specVersion,
-      tertiaryPalette: sourceColorHcts.length > 1 && platform === 'watch' &&
-              sourceColorHcts[0].toInt() !== sourceColorHcts[1].toInt() ?
-          TonalPalette.fromHueAndChroma(
-              sourceColorHcts[1].hue, sourceColorHcts[1].chroma) :
-          undefined,
-    });
+      tertiaryPalette: sourceColorHcts.length > 1 && platform === 'watch'
+        && sourceColorHcts[0].toInt() !== sourceColorHcts[1].toInt()
+        ? TonalPalette.fromHueAndChroma(
+            sourceColorHcts[1].hue,
+            sourceColorHcts[1].chroma,
+          )
+        : undefined,
+    })
   }
 }

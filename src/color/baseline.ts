@@ -18,14 +18,15 @@
  * vocabulary.
  */
 
-import { Hct } from "./hct/hct";
-import { TonalPalette } from "./palettes/tonal_palette";
-import { refLadder, type RefKey } from "./ref";
+import type { RefKey } from './ref'
+import { Hct } from './hct/hct'
+import { TonalPalette } from './palettes/tonal_palette'
+import { refLadder } from './ref'
 
 /** The official baseline seed (m3.material.io baseline scheme). */
-export const BASELINE_SEED = 0xff6750a4;
+export const BASELINE_SEED = 0xFF6750A4
 
-const seed = Hct.fromInt(BASELINE_SEED);
+const seed = Hct.fromInt(BASELINE_SEED)
 
 /** The classic baseline palettes: one tonal ladder per reference palette. */
 const BASELINE_PALETTES = {
@@ -35,7 +36,7 @@ const BASELINE_PALETTES = {
   neutral: TonalPalette.fromHueAndChroma(seed.hue, 6),
   neutralVariant: TonalPalette.fromHueAndChroma(seed.hue, 8),
   error: TonalPalette.fromHueAndChroma(25, 84),
-} as const;
+} as const
 
 /** The baseline reference ladder (78 tokens), built once at module load. */
-export const BASELINE_REF: Readonly<Record<RefKey, string>> = refLadder(BASELINE_PALETTES);
+export const BASELINE_REF: Readonly<Record<RefKey, string>> = refLadder(BASELINE_PALETTES)

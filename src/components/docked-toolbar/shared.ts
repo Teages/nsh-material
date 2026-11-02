@@ -14,32 +14,42 @@
  * stays exactly the same.
  */
 
-import type { IconName } from "../../foundation/icon";
-import type { JSX } from "nsh";
+import type { JSX } from 'nsh'
+import type { IconName } from '../../foundation/icon'
 
-/** An icon slot: a name from ./icon (sized + colored by the component) or a
- * caller-built element (caller owns size and color). */
-export type FloatingToolbarIcon = IconName | JSX.Element;
+/**
+ * An icon slot: a name from ./icon (sized + colored by the component) or a
+ * caller-built element (caller owns size and color).
+ */
+export type FloatingToolbarIcon = IconName | JSX.Element
 
 /** One action in a toolbar. */
 export interface FloatingToolbarItem {
-  id: string;
-  /** Shown beside the icon while the floating toolbar is expanded (icons only
-   * while collapsed). Falls back into the item's accessible name. */
-  label?: string;
-  /** The action's icon: a name (recommended — colored per the selection and
-   * disabled states) or an element (caller owns its color). */
-  icon: FloatingToolbarIcon;
-  /** What screen readers read for the item (a collapsed pill is icon-only, so
+  id: string
+  /**
+   * Shown beside the icon while the floating toolbar is expanded (icons only
+   * while collapsed). Falls back into the item's accessible name.
+   */
+  label?: string
+  /**
+   * The action's icon: a name (recommended — colored per the selection and
+   * disabled states) or an element (caller owns its color).
+   */
+  icon: FloatingToolbarIcon
+  /**
+   * What screen readers read for the item (a collapsed pill is icon-only, so
    * an accessible name is required). Falls back to `label`, then the icon name
-   * humanized ("arrow-back" → "arrow back"). */
-  accessibilityLabel?: string;
+   * humanized ("arrow-back" → "arrow back").
+   */
+  accessibilityLabel?: string
 }
 
-/** What `onOverflowChange` reports: the trailing actions that do not fit in
- * the measured toolbar run. */
+/**
+ * What `onOverflowChange` reports: the trailing actions that do not fit in
+ * the measured toolbar run.
+ */
 export interface FloatingToolbarOverflowState {
-  visible: number;
-  hidden: number;
-  overflow: boolean;
+  visible: number
+  hidden: number
+  overflow: boolean
 }

@@ -50,92 +50,105 @@
  * until a theme assigns both).
  */
 
-import { colorRef, typescaleColumns } from "../../foundation/component-refs";
+import type { TextStyle } from 'nsh'
 import type {
   AnimatedColor,
   ComponentDefaults,
   ComponentTokenNode,
   StaticColor,
   TypeColumnNodes,
-} from "../../foundation/component-tokens";
+} from '../../foundation/component-tokens'
 import type {
   ElevationRow,
-} from "../../foundation/material-theme";
-import type { CornerToken, TypeRole } from "../../foundation/theme";
-import type { TextStyle } from "nsh";
+} from '../../foundation/material-theme'
+import type { CornerToken, TypeRole } from '../../foundation/theme'
+import { colorRef, typescaleColumns } from '../../foundation/component-refs'
 
 /** The hub's registration key / override address (`md.comp.menu.*`). */
-export const MENU_TOKEN_NAME = "menu";
+export const MENU_TOKEN_NAME = 'menu'
 
-/** One TYPOGRAPHY row: its `color` row plus the five columns and the derived
- * `type` aggregate. */
+/**
+ * One TYPOGRAPHY row: its `color` row plus the five columns and the derived
+ * `type` aggregate.
+ */
 export interface MenuTypeTokenContract {
   /** The Text `color` (animatable). */
-  readonly color: AnimatedColor;
+  readonly color: AnimatedColor
   /** `null` = no published family (host default face). */
-  readonly font: string | null;
-  readonly size: number;
-  readonly lineHeight: number;
-  readonly tracking: number;
-  readonly weight: NonNullable<TextStyle["fontWeight"]>;
+  readonly font: string | null
+  readonly size: number
+  readonly lineHeight: number
+  readonly tracking: number
+  readonly weight: NonNullable<TextStyle['fontWeight']>
   /** DERIVED from exactly the five columns above. */
-  readonly type: TextStyle;
+  readonly type: TextStyle
 }
 
-/** `md.comp.menu.*` — the Menu family's PUBLIC value contract, declared
- * BEFORE its defaults. */
+/**
+ * `md.comp.menu.*` — the Menu family's PUBLIC value contract, declared
+ * BEFORE its defaults.
+ */
 export interface MenuTokenContract {
   readonly container: {
     /** The panel's and the submenu panel's View `backgroundColor`. */
-    readonly color: AnimatedColor;
-    readonly shape: CornerToken;
+    readonly color: AnimatedColor
+    readonly shape: CornerToken
     /** Static: re-tints the elevation row's baked shadow layers. */
-    readonly shadowColor: StaticColor;
+    readonly shadowColor: StaticColor
     /** Read through its `boxShadow` channel. */
-    readonly elevation: ElevationRow;
-  };
-  /** HOUSE PROJECTION (see the header): the Expressive sibling set's
-   * trailing-supporting-text rows. */
-  readonly trailingText: MenuTypeTokenContract;
+    readonly elevation: ElevationRow
+  }
+  /**
+   * HOUSE PROJECTION (see the header): the Expressive sibling set's
+   * trailing-supporting-text rows.
+   */
+  readonly trailingText: MenuTypeTokenContract
   readonly focus: {
     readonly indicator: {
       /** Static: the native outline channel's color. */
-      readonly color: StaticColor;
-      /** `null` = no published value (sys.json focusIndicator note): no ring
-       * is drawn until a theme assigns one. */
-      readonly thickness: number | null;
-      readonly outline: { readonly offset: number | null };
-    };
-  };
+      readonly color: StaticColor
+      /**
+       * `null` = no published value (sys.json focusIndicator note): no ring
+       * is drawn until a theme assigns one.
+       */
+      readonly thickness: number | null
+      readonly outline: { readonly offset: number | null }
+    }
+  }
 }
 
-const TRAILING_TEXT_COLUMNS = (comp: ComponentTokenNode) =>
-  (comp as unknown as { trailingText: TypeColumnNodes }).trailingText;
+function TRAILING_TEXT_COLUMNS(comp: ComponentTokenNode) {
+  return (comp as unknown as { trailingText: TypeColumnNodes }).trailingText
+}
 
-/** md.comp.menus.menu-item.trailing-supporting-text.type = label-large (the
- * house projection's sibling-set row). */
-const TRAILING_TEXT_ROLE: TypeRole = "labelLarge";
+/**
+ * md.comp.menus.menu-item.trailing-supporting-text.type = label-large (the
+ * house projection's sibling-set row).
+ */
+const TRAILING_TEXT_ROLE: TypeRole = 'labelLarge'
 
-/** `md.comp.menu.*` — the Menu's token definitions, CHECKED against the public
- * contract above. */
+/**
+ * `md.comp.menu.*` — the Menu's token definitions, CHECKED against the public
+ * contract above.
+ */
 export const MENU_TOKENS: ComponentDefaults<MenuTokenContract> = {
   container: {
     // md.comp.menu.container.color = surface-container (androidx
     // MenuTokens.ContainerColor agrees). ANIMATED: the panel's and the
     // submenu panel's View `backgroundColor`.
-    color: colorRef("surfaceContainer"),
+    color: colorRef('surfaceContainer'),
     // md.comp.menu.container.shape = md.sys.shape.corner.extra-small.
-    shape: "extraSmall",
+    shape: 'extraSmall',
     // md.comp.menu.container.shadow-color = md.sys.color.shadow (a real role,
     // neutral tone 0) — CONSUMED by shadowWithColor (see the header).
-    shadowColor: colorRef("shadow"),
+    shadowColor: colorRef('shadow'),
     // md.comp.menu.container.elevation = md.sys.elevation.level2.
-    elevation: (md) => md.sys.elevation.level2,
+    elevation: md => md.sys.elevation.level2,
   },
   // HOUSE PROJECTION: md.comp.menus.menu-item.trailing-supporting-text.*
   // (label-large) + the expressive standard set's color row.
   trailingText: {
-    color: colorRef("onSurfaceVariant"),
+    color: colorRef('onSurfaceVariant'),
     ...typescaleColumns(TRAILING_TEXT_ROLE, TRAILING_TEXT_COLUMNS),
   },
   // md.comp.menu.focus.indicator.* — the color row; the two sys rows are
@@ -143,9 +156,11 @@ export const MENU_TOKENS: ComponentDefaults<MenuTokenContract> = {
   // in foundation/tokens/sys.json).
   focus: {
     indicator: {
-      color: colorRef("secondary"),
-      thickness: (md) => md.sys.state.focusIndicator.thickness,
-      outline: { offset: (md) => md.sys.state.focusIndicator.outerOffset },
+      color: colorRef('secondary'),
+      thickness: md => md.sys.state.focusIndicator.thickness,
+      outline: {
+        offset: md => md.sys.state.focusIndicator.outerOffset,
+      },
     },
   },
-};
+}

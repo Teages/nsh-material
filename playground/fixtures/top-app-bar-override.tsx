@@ -13,32 +13,35 @@
  * overridden height, not the 64 default).
  */
 
-import { mount, signal, Text, View } from "nsh";
+import type { TopAppBarTokenContract } from '../../src'
 
+import { mount, signal, Text, View } from 'nsh'
 import {
-  TopAppBar,
+  defineMaterialTheme,
   TOP_APP_BAR_TOKEN_NAME,
   TOP_APP_BAR_TOKENS,
-  defineMaterialTheme,
+  TopAppBar,
+
   useCompTokens,
-  type TopAppBarTokenContract,
-} from "../../src";
+} from '../../src'
 
 const app = defineMaterialTheme<{ appBar: TopAppBarTokenContract }>({
   comp: { appBar: TOP_APP_BAR_TOKENS },
-});
+})
 
-/** Distinctive values so an assertion cannot coincide with the defaults
- * (headline-medium 28pt, small container 64dp). */
-const OVERRIDDEN_TITLE_SIZE = 31;
-const OVERRIDDEN_SMALL_HEIGHT = 72;
+/**
+ * Distinctive values so an assertion cannot coincide with the defaults
+ * (headline-medium 28pt, small container 64dp).
+ */
+const OVERRIDDEN_TITLE_SIZE = 31
+const OVERRIDDEN_SMALL_HEIGHT = 72
 
 /** The probes read the tree in the OVERRIDING scope (a child of Provider). */
 function Probes() {
   const tokens = useCompTokens<TopAppBarTokenContract>(
     TOP_APP_BAR_TOKEN_NAME,
     TOP_APP_BAR_TOKENS,
-  );
+  )
   return (
     <View>
       {/* The derived aggregate over the overridden column. */}
@@ -46,18 +49,22 @@ function Probes() {
       {/* The overridden geometry row. */}
       <Text testID="override-small-height">{`${tokens.small.container.height()}`}</Text>
     </View>
-  );
+  )
 }
 
 function Demo() {
-  const smallFrame = signal("");
+  const smallFrame = signal('')
   return (
     <app.Provider
       overrides={{
         comp: {
           appBar: {
-            mediumFlexible: { title: { size: OVERRIDDEN_TITLE_SIZE } },
-            small: { container: { height: OVERRIDDEN_SMALL_HEIGHT } },
+            mediumFlexible: {
+              title: { size: OVERRIDDEN_TITLE_SIZE },
+            },
+            small: {
+              container: { height: OVERRIDDEN_SMALL_HEIGHT },
+            },
           },
         },
       }}
@@ -70,13 +77,13 @@ function Demo() {
           subtitle="Sub"
           testID="tbo-medium"
         />
-        <View onLayout={(e) => smallFrame.set(`${Math.round(e.size.height)}`)}>
+        <View onLayout={e => smallFrame.set(`${Math.round(e.size.height)}`)}>
           <TopAppBar title="Chrome" leading="menu" testID="tbo-small" />
         </View>
         <Text testID="c-small-frame">{`small frame: ${smallFrame()}`}</Text>
       </View>
     </app.Provider>
-  );
+  )
 }
 
-mount(Demo);
+mount(Demo)

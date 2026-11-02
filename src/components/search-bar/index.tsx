@@ -76,156 +76,188 @@
  * focus flips re-resolve.
  */
 
-import type { JSX, YNode } from "nsh";
-import { effect, signal, LayoutAnimation } from "nsh";
-import { Input } from "nsh/base";
-import { View, platform } from "nsh";
+import type { JSX, YNode } from 'nsh'
+import type { IconName } from '../../foundation/icon'
+import type { SearchBarTokenContract } from './tokens'
 
-import { useCompTokens } from "../../foundation/component-tokens";
-import { useMaterialTheme } from "../../foundation/material-theme";
-import { Icon, type IconName } from "../../foundation/icon";
-import { createRipple } from "../../foundation/ripple";
+import { effect, LayoutAnimation, platform, signal, View } from 'nsh'
+import { Input } from 'nsh/base'
+import { useCompTokens } from '../../foundation/component-tokens'
+import { Icon } from '../../foundation/icon'
+import { useMaterialTheme } from '../../foundation/material-theme'
+import { createRipple } from '../../foundation/ripple'
+import {
+  blend,
+  cornerRadius,
+  springTransition,
+  stateLayerOpacityFrom,
+  withAlpha,
+} from '../../foundation/theme'
 import {
   SEARCH_BAR_TOKEN_NAME,
   SEARCH_BAR_TOKENS,
   searchBarFocusIndicator,
   searchBarPlaceholderColor,
-  type SearchBarTokenContract,
-} from "./tokens";
-import {
-  blend,
-  cornerRadius,
-  stateLayerOpacityFrom,
-  springTransition,
-  withAlpha,
-} from "../../foundation/theme";
-import searchBarData from "./tokens.json";
 
-export * from "./tokens";
+} from './tokens'
+import searchBarData from './tokens.json'
 
-export type SearchBarVariant = "contained" | "divided";
-/** An icon slot: a name from ./icon (sized + colored by the component) or
+export * from './tokens'
+
+export type SearchBarVariant = 'contained' | 'divided'
+/**
+ * An icon slot: a name from ./icon (sized + colored by the component) or
  * a caller-built element (caller owns size, color and handlers). `null`
- * removes the slot (leading: no icon; trailing: no actions at all). */
-export type SearchBarIcon = IconName | JSX.Element | null;
+ * removes the slot (leading: no icon; trailing: no actions at all).
+ */
+export type SearchBarIcon = IconName | JSX.Element | null
 
 export interface SearchBarProps {
   /** The controlled query text. */
-  value: string;
+  value: string
   /** Called with the next text on every edit (and with "" on clear). */
-  onChange?: (next: string) => void;
-  /** The hinted search text — the set's supporting-text rows
+  onChange?: (next: string) => void
+  /**
+   * The hinted search text — the set's supporting-text rows
    * (on-surface-variant, body-large); doubles as the accessibility label
    * per the hub ("The hinted search text should be used as the
-   * accessibility label describing the search bar"). */
-  placeholder?: string;
-  /** The style axis: "contained" (default — the recommended expressive
+   * accessibility label describing the search bar").
+   */
+  placeholder?: string
+  /**
+   * The style axis: "contained" (default — the recommended expressive
    * style: 24↔12dp margin morph on focus, 4dp-from-target spacing, spring
-   * motion) or "divided" (baseline 16dp spacing, no margins/motion). */
-  variant?: SearchBarVariant;
-  /** Leading icon; default the non-functional "search" icon, `null` for
-   * none. A name renders at 24dp in on-surface; an element owns itself. */
-  leadingIcon?: SearchBarIcon;
-  /** Trailing icon; default the clear affordance while the query is
+   * motion) or "divided" (baseline 16dp spacing, no margins/motion).
+   */
+  variant?: SearchBarVariant
+  /**
+   * Leading icon; default the non-functional "search" icon, `null` for
+   * none. A name renders at 24dp in on-surface; an element owns itself.
+   */
+  leadingIcon?: SearchBarIcon
+  /**
+   * Trailing icon; default the clear affordance while the query is
    * non-empty, `null` for no trailing actions. A name renders at 24dp in
    * on-surface-variant and reports presses to `onTrailingIconPress`; an
-   * element owns its press handling (and its accessibility label). */
-  trailingIcon?: SearchBarIcon;
+   * element owns its press handling (and its accessibility label).
+   */
+  trailingIcon?: SearchBarIcon
   /** Press report for a NAMED trailingIcon (elements handle their own). */
-  onTrailingIconPress?: () => void;
-  /** The optional avatar: a 30dp round stage (corner full) inside a 48dp
-   * target — an image, initials, any element; it owns its look. */
-  avatar?: JSX.Element;
+  onTrailingIconPress?: () => void
+  /**
+   * The optional avatar: a 30dp round stage (corner full) inside a 48dp
+   * target — an image, initials, any element; it owns its look.
+   */
+  avatar?: JSX.Element
   /** The return key ("search") submits the query. */
-  onSubmit?: (query: string) => void;
-  /** The input took or lost the focus (the focused-search trigger — the
+  onSubmit?: (query: string) => void
+  /**
+   * The input took or lost the focus (the focused-search trigger — the
    * caller opens its suggestions/results surface here; it also drives the
-   * contained style's margin morph internally). */
-  onFocusChange?: (focused: boolean) => void;
-  /** What screen readers call the bar's input; default the placeholder
-   * (the hinted search text, per the hub labeling rule). */
-  accessibilityLabel?: string;
-  /** Layout-only classes for the caller (visual overrides go through
-   * `style`, which merges after the component's own styles). */
-  class?: string;
+   * contained style's margin morph internally).
+   */
+  onFocusChange?: (focused: boolean) => void
+  /**
+   * What screen readers call the bar's input; default the placeholder
+   * (the hinted search text, per the hub labeling rule).
+   */
+  accessibilityLabel?: string
+  /**
+   * Layout-only classes for the caller (visual overrides go through
+   * `style`, which merges after the component's own styles).
+   */
+  class?: string
   /** Extra style, merged over the component's own (wins). */
-  style?: any;
-  testID?: string;
+  style?: any
+  testID?: string
 }
 
-/** Typed view over the remaining JSON data (JSON values arrive widened to
+/**
+ * Typed view over the remaining JSON data (JSON values arrive widened to
  * string; the cast documents the schema, which is ours and reviewed by
  * tests). Everything here is a NON-token row: the guidelines' focused
  * margin (owned numerically by the search-view set) and the a11y action
- * target. All component rows live in ./tokens.ts. */
+ * target. All component rows live in ./tokens.ts.
+ */
 interface SearchBarTokenData {
   focus: {
-    marginMorph: { unfocused: number; focused: number; source: string; status: string };
-  };
+    marginMorph: { unfocused: number, focused: number, source: string, status: string }
+  }
   baseline: {
-    actionTarget: { size: number; source: string };
-  };
+    actionTarget: { size: number, source: string }
+  }
 }
 
-const DATA = searchBarData as unknown as SearchBarTokenData;
+const DATA = searchBarData as unknown as SearchBarTokenData
 
-/** Android gets its pressed feedback from the native ripple (see the
- * header); other platforms render the ported ink. */
-const IS_ANDROID = platform.os === "android";
+/**
+ * Android gets its pressed feedback from the native ripple (see the
+ * header); other platforms render the ported ink.
+ */
+const IS_ANDROID = platform.os === 'android'
 
-/** The focus margin-morph LayoutAnimation projection: margins are layout —
+/**
+ * The focus margin-morph LayoutAnimation projection: margins are layout —
  * AnimatedValue cannot bind them and style transitions do not apply — so the
  * token's fast-spatial spring row is projected onto ONE config (damping
  * fraction + the ±2% settle duration from `springTransition`) that serves
  * both directions. Built per focus flip inside the effect, because the spring
  * row resolves in the reading theme; the JSON's motion note records the
- * projection itself. */
-function morphLayoutSpring(spec: import("../../foundation/theme").SpringSpec): import("nsh").LayoutAnimationConfig {
-  const projected = springTransition(spec);
+ * projection itself.
+ */
+function morphLayoutSpring(spec: import('../../foundation/theme').SpringSpec): import('nsh').LayoutAnimationConfig {
+  const projected = springTransition(spec)
   return {
     duration: Number(projected.transitionDuration),
-    update: { type: "spring", springDamping: spec.damping },
-  };
+    update: { type: 'spring', springDamping: spec.damping },
+  }
 }
 
-
-
-/** Renders an icon slot per the icon contract (name → sized + colored
- * Icon; element → untouched; null/undefined → nothing). */
+/**
+ * Renders an icon slot per the icon contract (name → sized + colored
+ * Icon; element → untouched; null/undefined → nothing).
+ */
 function renderIconSlot(
   spec: SearchBarIcon,
   size: number,
   color: string,
 ): JSX.Element | null {
-  if (spec === null || spec === undefined) return null;
-  return typeof spec === "string" ? <Icon name={spec as IconName} size={size} color={color} /> : spec;
+  if (spec === null || spec === undefined)
+    return null
+  return typeof spec === 'string'
+    ? <Icon name={spec as IconName} size={size} color={color} />
+    : spec
 }
 
-/** One 48dp trailing action target (the clear affordance or a named
+/**
+ * One 48dp trailing action target (the clear affordance or a named
  * trailing icon): the ink ripple on non-Android, the native ripple on
  * Android, hover/focus state layers on the element itself — the pressed
  * state-layer rows apply to the bar's interactive children (see the
  * header). The layer color follows the content-color rule (the trailing
- * icon's on-surface-variant; the JSON's pressed.applied). */
+ * icon's on-surface-variant; the JSON's pressed.applied).
+ */
 function TrailingAction(props: {
-  icon: Exclude<SearchBarIcon, null>;
+  icon: Exclude<SearchBarIcon, null>
   /** md.comp.search-bar.icon.size. */
-  iconSize: number;
-  target: number;
-  /** The action content color (the trailing-icon token leaf) — a getter so
-   * the state layers follow theme/override changes. */
-  color: () => string;
+  iconSize: number
+  target: number
+  /**
+   * The action content color (the trailing-icon token leaf) — a getter so
+   * the state layers follow theme/override changes.
+   */
+  color: () => string
   /** md.comp.search-bar.hover.state-layer.opacity (sys hover rate). */
-  hoverOpacity: number;
+  hoverOpacity: number
   /** md.comp.search-bar.pressed.state-layer.opacity (sys pressed rate). */
-  pressedOpacity: number;
-  accessibilityLabel: string;
-  onPress?: () => void;
-  testID?: string;
+  pressedOpacity: number
+  accessibilityLabel: string
+  onPress?: () => void
+  testID?: string
 }) {
-  const md = useMaterialTheme();
-  const ripple = createRipple();
-  const layer = props.color;
+  const md = useMaterialTheme()
+  const ripple = createRipple()
+  const layer = props.color
   return (
     <View
       role="button"
@@ -234,25 +266,36 @@ function TrailingAction(props: {
       testID={props.testID}
       {...ripple.touchProps}
       android={{
-        ripple: { color: layer(), foreground: true },
+        ripple: {
+          color: layer(),
+          foreground: true,
+        },
       }}
       style={{
         width: props.target,
         height: props.target,
-        alignItems: "center",
-        justifyContent: "center",
+        alignItems: 'center',
+        justifyContent: 'center',
         borderRadius: props.target / 2,
       }}
       // The state-layer rule: the layer takes the action's CONTENT color
       // (on-surface-variant) at the bar set's own opacity rows.
-      activeStyle={{ backgroundColor: withAlpha(layer(), props.pressedOpacity) }}
-      hoverStyle={{ backgroundColor: withAlpha(layer(), props.hoverOpacity) }}
-      focusStyle={{ backgroundColor: withAlpha(layer(), stateLayerOpacityFrom(md, "focus")) }}
+      activeStyle={{
+        backgroundColor: withAlpha(layer(), props.pressedOpacity),
+      }}
+      hoverStyle={{
+        backgroundColor: withAlpha(layer(), props.hoverOpacity),
+      }}
+      focusStyle={{
+        backgroundColor: withAlpha(layer(), stateLayerOpacityFrom(md, 'focus')),
+      }}
     >
-      {IS_ANDROID ? null : ripple.ink(layer())}
+      {IS_ANDROID
+        ? null
+        : ripple.ink(layer())}
       {renderIconSlot(props.icon, props.iconSize, layer())}
     </View>
-  );
+  )
 }
 
 /**
@@ -261,68 +304,82 @@ function TrailingAction(props: {
  * presses itself; its trailing actions ripple.
  */
 export function SearchBar(props: SearchBarProps) {
-  /** The bar's own component tokens (md.comp.search-bar.*), bound to the
+  /**
+   * The bar's own component tokens (md.comp.search-bar.*), bound to the
    * nearest theme. Bound here, in the body, because a context lookup happens
-   * once; an UNREGISTERED bar still resolves its defaults. */
+   * once; an UNREGISTERED bar still resolves its defaults.
+   */
   const tokens = useCompTokens<SearchBarTokenContract>(
     SEARCH_BAR_TOKEN_NAME,
     SEARCH_BAR_TOKENS,
-  );
-  const variant = props.variant ?? "contained";
-  const contained = variant === "contained";
+  )
+  const variant = props.variant ?? 'contained'
+  const contained = variant === 'contained'
   // The contained style's focus response: the 24↔12dp margin morph (the
   // divided baseline animates nothing).
-  const focused = signal(false);
+  const focused = signal(false)
   // Whether the pointer rests on the bar (the framework's hover edges — the
   // same signal the bar's own `hoverStyle` layer rides): the PLACEHOLDER takes
   // `hover.supportingText.color` while it does (see the placeholder read).
-  const hovered = signal(false);
+  const hovered = signal(false)
   // The clear affordance's re-focus target (imperative node, the
   // time-picker/search-view ref precedent).
-  let input: YNode | null = null;
-  let prevFocused = false;
+  let input: YNode | null = null
+  let prevFocused = false
   effect(() => {
-    const now = focused();
-    if (now === prevFocused) return;
-    prevFocused = now;
+    const now = focused()
+    if (now === prevFocused)
+      return
+    prevFocused = now
     // md.comp.search-bar.contained.motion.spring = the sys fast-spatial row.
-    if (contained) LayoutAnimation.configureNext(morphLayoutSpring(tokens.contained.motion.spring()));
-  });
+    if (contained)
+      LayoutAnimation.configureNext(morphLayoutSpring(tokens.contained.motion.spring()))
+  })
 
   // Slot resolution (undefined = the spec default, null = removed).
-  const leading = () => (props.leadingIcon === undefined ? "search" : props.leadingIcon);
-  const clearActive = () => props.trailingIcon === undefined && props.value !== "";
-  const trailingSlot = () => (props.trailingIcon === undefined ? "close" : props.trailingIcon);
-
+  const leading = () => (props.leadingIcon === undefined
+    ? 'search'
+    : props.leadingIcon)
+  const clearActive = () => props.trailingIcon === undefined && props.value !== ''
   // Whether each side carries action slots (the contained 4/16 padding
   // split): the trailing side reserves its target whenever ANY trailing
   // action can exist (the clear pops inside it mid-typing, so the
   // padding must not flip under the user's hands); only a bar with every
   // trailing action removed (trailingIcon = null, no avatar) drops to the
   // no-actions rows.
-  const hasLeading = () => leading() !== null;
-  const hasTrailing = () => props.trailingIcon !== null || props.avatar !== undefined;
+  const hasLeading = () => leading() !== null
+  const hasTrailing = () => props.trailingIcon !== null || props.avatar !== undefined
 
   // Geometry: every value is a token row (the getters keep the reads in the
   // JSX expressions so theme overrides re-resolve).
-  const barHeight = () => tokens.container.height();
+  const barHeight = () => tokens.container.height()
   // corner full at the container height = the 28dp pill radius (an exact
   // number keeps color transitions step-free).
-  const barRadius = () => cornerRadius(tokens.container.shape(), tokens.container.height());
+  const barRadius = () => cornerRadius(tokens.container.shape(), tokens.container.height())
   // Spacing: contained = 4dp from the 48dp targets on slot sides, the
   // 16dp no-actions rows otherwise; divided = the flat 16dp baseline.
   const actionTarget = () =>
-    contained ? tokens.contained.avatar.targetSize() : DATA.baseline.actionTarget.size;
+    contained
+      ? tokens.contained.avatar.targetSize()
+      : DATA.baseline.actionTarget.size
   const slotLeadingSpace = () =>
-    contained ? tokens.contained.leadingSpace() : tokens.leadingSpace();
+    contained
+      ? tokens.contained.leadingSpace()
+      : tokens.leadingSpace()
   const bareLeadingSpace = () =>
-    contained ? tokens.contained.noActions.leadingSpace() : tokens.leadingSpace();
+    contained
+      ? tokens.contained.noActions.leadingSpace()
+      : tokens.leadingSpace()
   // The container's own trailing edge padding; the trailing-actions group's
   // trailing-space row duplicates this edge (recorded in ./tokens.json).
   const slotTrailingSpace = () =>
-    contained ? tokens.contained.trailingSpace() : tokens.trailingSpace();
+    contained
+      ? tokens.contained.trailingSpace()
+      : tokens.trailingSpace()
   const bareTrailingSpace = () =>
-    contained ? tokens.contained.noActions.trailingSpace() : tokens.trailingSpace();
+    contained
+      ? tokens.contained.noActions.trailingSpace()
+      : tokens.trailingSpace()
   // Icon↔label gaps: contained.icon-label.gap on the leading side, the
   // trailing-actions leading-space on the trailing side; the baseline's 16dp
   // rows apply only where the corresponding slot exists (they measure to the
@@ -332,15 +389,17 @@ export function SearchBar(props: SearchBarProps) {
       ? tokens.contained.iconLabel.gap()
       : hasLeading()
         ? tokens.leadingIcon.leadingIconLabelSpace()
-        : 0;
+        : 0
   const labelTrailingGap = () =>
     contained
       ? tokens.contained.trailingActions.leadingSpace()
       : props.trailingIcon !== null
         ? tokens.trailingIcon.labelTrailingIconSpace()
-        : 0;
+        : 0
   // The gap between two trailing actions (contained.trailing-actions.gap).
-  const trailingActionsGap = () => (contained ? tokens.contained.trailingActions.gap() : 0);
+  const trailingActionsGap = () => (contained
+    ? tokens.contained.trailingActions.gap()
+    : 0)
 
   // Margins: the contained morph (24 unfocused ↔ 12 focused); divided 0. The
   // focused value is the search-view set's row — see ./tokens.json.
@@ -349,7 +408,7 @@ export function SearchBar(props: SearchBarProps) {
       ? focused()
         ? DATA.focus.marginMorph.focused
         : tokens.contained.leadingMargin()
-      : 0;
+      : 0
 
   return (
     <View
@@ -367,13 +426,19 @@ export function SearchBar(props: SearchBarProps) {
           ...(tokens.container.elevation().boxShadow === null
             ? {}
             : { boxShadow: tokens.container.elevation().boxShadow }),
-          flexDirection: "row",
-          alignItems: "center",
-          paddingLeft: hasLeading() ? slotLeadingSpace() : bareLeadingSpace(),
-          paddingRight: hasTrailing() ? slotTrailingSpace() : bareTrailingSpace(),
+          flexDirection: 'row',
+          alignItems: 'center',
+          paddingLeft: hasLeading()
+            ? slotLeadingSpace()
+            : bareLeadingSpace(),
+          paddingRight: hasTrailing()
+            ? slotTrailingSpace()
+            : bareTrailingSpace(),
           // md.comp.search-bar.focus.indicator.* — an OUTLINE ring once a
           // theme assigns the two unpublished sys rows (null → no ring).
-          ...(focused() ? searchBarFocusIndicator(tokens) : {}),
+          ...(focused()
+            ? searchBarFocusIndicator(tokens)
+            : {}),
         },
         props.style,
       ]}
@@ -398,16 +463,23 @@ export function SearchBar(props: SearchBarProps) {
       <If when={hasLeading()}>
         <View
           style={{
-            width: contained ? actionTarget() : tokens.icon.size(),
-            height: contained ? actionTarget() : tokens.icon.size(),
-            alignItems: "center",
-            justifyContent: "center",
+            width: contained
+              ? actionTarget()
+              : tokens.icon.size(),
+            height: contained
+              ? actionTarget()
+              : tokens.icon.size(),
+            alignItems: 'center',
+            justifyContent: 'center',
           }}
         >
           {renderIconSlot(leading(), tokens.icon.size(), tokens.leadingIcon.color())}
         </View>
       </If>
-      <View style={{ width: iconLabelGap() }} />
+      <View style={{
+        width: iconLabelGap(),
+      }}
+      />
       <Input
         value={props.value}
         onChange={props.onChange}
@@ -415,18 +487,20 @@ export function SearchBar(props: SearchBarProps) {
         returnKeyType="search"
         accessibilityLabel={props.accessibilityLabel ?? props.placeholder}
         onFocus={() => {
-          focused.set(true);
-          props.onFocusChange?.(true);
+          focused.set(true)
+          props.onFocusChange?.(true)
         }}
         onBlur={() => {
-          focused.set(false);
-          props.onFocusChange?.(false);
+          focused.set(false)
+          props.onFocusChange?.(false)
         }}
-        onSubmit={(e) => props.onSubmit?.(e.text)}
+        onSubmit={e => props.onSubmit?.(e.text)}
         ref={(node: YNode) => {
-          input = node;
+          input = node
         }}
-        testID={props.testID != null ? `${props.testID}-input` : undefined}
+        testID={props.testID != null
+          ? `${props.testID}-input`
+          : undefined}
         style={[
           // md.comp.search-bar.input-text.{font,size,line-height,tracking,
           // weight} composed into the `type` aggregate.
@@ -443,7 +517,10 @@ export function SearchBar(props: SearchBarProps) {
           },
         ]}
       />
-      <View style={{ width: labelTrailingGap() }} />
+      <View style={{
+        width: labelTrailingGap(),
+      }}
+      />
       <If when={clearActive()}>
         <TrailingAction
           icon="close"
@@ -454,16 +531,21 @@ export function SearchBar(props: SearchBarProps) {
           pressedOpacity={tokens.pressed.stateLayer.opacity()}
           accessibilityLabel="Clear search"
           onPress={() => {
-            props.onChange?.("");
+            props.onChange?.('')
             // Clear keeps input focus (the JSON's behavior.clearKeepsFocus
             // ruling): the user continues typing after the affordance.
-            input?.focus();
+            input?.focus()
           }}
-          testID={props.testID != null ? `${props.testID}-clear` : undefined}
+          testID={props.testID != null
+            ? `${props.testID}-clear`
+            : undefined}
         />
       </If>
       <If when={props.trailingIcon != null && clearActive()}>
-        <View style={{ width: trailingActionsGap() }} />
+        <View style={{
+          width: trailingActionsGap(),
+        }}
+        />
       </If>
       <If when={props.trailingIcon != null}>
         <TrailingAction
@@ -476,18 +558,24 @@ export function SearchBar(props: SearchBarProps) {
           // Named icons get a generic label — callers needing a specific
           // one pass the element escape hatch (it owns its label).
           accessibilityLabel="Search action"
-          onPress={typeof props.trailingIcon === "string" ? props.onTrailingIconPress : undefined}
-          testID={props.testID != null ? `${props.testID}-action` : undefined}
+          onPress={typeof props.trailingIcon === 'string'
+            ? props.onTrailingIconPress
+            : undefined}
+          testID={props.testID != null
+            ? `${props.testID}-action`
+            : undefined}
         />
       </If>
       <If when={props.avatar !== undefined}>
         <View
-          testID={props.testID != null ? `${props.testID}-avatar` : undefined}
+          testID={props.testID != null
+            ? `${props.testID}-avatar`
+            : undefined}
           style={{
             width: actionTarget(),
             height: actionTarget(),
-            alignItems: "center",
-            justifyContent: "center",
+            alignItems: 'center',
+            justifyContent: 'center',
           }}
         >
           {/* The 30dp corner-full stage (avatar.size/shape): the element
@@ -497,9 +585,9 @@ export function SearchBar(props: SearchBarProps) {
               width: tokens.avatar.size(),
               height: tokens.avatar.size(),
               borderRadius: cornerRadius(tokens.avatar.shape(), tokens.avatar.size()),
-              overflow: "hidden",
-              alignItems: "center",
-              justifyContent: "center",
+              overflow: 'hidden',
+              alignItems: 'center',
+              justifyContent: 'center',
             }}
           >
             {props.avatar}
@@ -507,5 +595,5 @@ export function SearchBar(props: SearchBarProps) {
         </View>
       </If>
     </View>
-  );
+  )
 }

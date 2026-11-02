@@ -10,37 +10,49 @@
  * It opens on mount (indefinite) so the slot is visible without a press.
  */
 
-import type { JSX } from "nsh";
-import { signal, Text, View } from "nsh";
+import type { JSX } from 'nsh'
+import type { SnackbarTokenContract } from '../../../src'
 
+import type { Entry } from '../../model'
+import { signal, Text, View } from 'nsh'
 import {
-  typeStyleFrom,
   Button,
   Icon,
   Snackbar,
   SNACKBAR_TOKENS,
   snackbarColors,
-  type SnackbarTokenContract,
+
+  typeStyleFrom,
   useCompTokens,
   useMaterialTheme,
-} from "../../../src";
-import type { Entry } from "../../model";
+} from '../../../src'
 
 function Stage(props: { children?: JSX.Element }) {
-  const md = useMaterialTheme();
+  const md = useMaterialTheme()
   return (
-    <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant()}} class="relative h-64 w-full overflow-hidden border">
+    <View
+      style={{
+        borderRadius: md.sys.shape.corner.medium(),
+        borderColor: md.sys.color.outlineVariant(),
+      }}
+      class="relative h-64 w-full overflow-hidden border"
+    >
       <View class="flex-1 flex-col items-center justify-center gap-3 px-4">{props.children}</View>
     </View>
-  );
+  )
 }
 
 function SimpleDemo() {
-  const md = useMaterialTheme();
-  const open = signal(false);
+  const md = useMaterialTheme()
+  const open = signal(false)
   return (
     <Stage>
-      <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant()}}>A brief confirmation</Text>
+      <Text style={{
+        ...typeStyleFrom(md, 'bodyMedium'),
+        color: md.sys.color.onSurfaceVariant(),
+      }}
+      >A brief confirmation
+      </Text>
       <Button
         variant="tonal"
         label="Show snackbar"
@@ -55,16 +67,21 @@ function SimpleDemo() {
         testID="demo-snackbar-simple"
       />
     </Stage>
-  );
+  )
 }
 
 function WithActionDemo() {
-  const md = useMaterialTheme();
-  const open = signal(false);
-  const undos = signal(0);
+  const md = useMaterialTheme()
+  const open = signal(false)
+  const undos = signal(0)
   return (
     <Stage>
-      <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant()}}>{`Undone ${undos()} times`}</Text>
+      <Text style={{
+        ...typeStyleFrom(md, 'bodyMedium'),
+        color: md.sys.color.onSurfaceVariant(),
+      }}
+      >{`Undone ${undos()} times`}
+      </Text>
       <Button
         variant="tonal"
         label="Show snackbar"
@@ -77,22 +94,26 @@ function WithActionDemo() {
         actionLabel="Undo"
         duration={4000}
         onAction={() => {
-          undos.update((n) => n + 1);
-          open.set(false);
+          undos.update(n => n + 1)
+          open.set(false)
         }}
         onDismiss={() => open.set(false)}
         testID="demo-snackbar-action"
       />
     </Stage>
-  );
+  )
 }
 
 function IndefiniteDemo() {
-  const md = useMaterialTheme();
-  const open = signal(false);
+  const md = useMaterialTheme()
+  const open = signal(false)
   return (
     <Stage>
-      <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant()}}>
+      <Text style={{
+        ...typeStyleFrom(md, 'bodyMedium'),
+        color: md.sys.color.onSurfaceVariant(),
+      }}
+      >
         Stays until it is dismissed — no timer runs
       </Text>
       <View class="flex-row flex-wrap items-center justify-center gap-3">
@@ -117,15 +138,20 @@ function IndefiniteDemo() {
         testID="demo-snackbar-indefinite"
       />
     </Stage>
-  );
+  )
 }
 
 function MultiLineDemo() {
-  const md = useMaterialTheme();
-  const open = signal(false);
+  const md = useMaterialTheme()
+  const open = signal(false)
   return (
     <Stage>
-      <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant()}}>A message that wraps</Text>
+      <Text style={{
+        ...typeStyleFrom(md, 'bodyMedium'),
+        color: md.sys.color.onSurfaceVariant(),
+      }}
+      >A message that wraps
+      </Text>
       <Button
         variant="tonal"
         label="Show snackbar"
@@ -140,15 +166,20 @@ function MultiLineDemo() {
         testID="demo-snackbar-multiline"
       />
     </Stage>
-  );
+  )
 }
 
 function WithDismissActionDemo() {
-  const md = useMaterialTheme();
-  const open = signal(false);
+  const md = useMaterialTheme()
+  const open = signal(false)
   return (
     <Stage>
-      <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant()}}>A trailing close affordance</Text>
+      <Text style={{
+        ...typeStyleFrom(md, 'bodyMedium'),
+        color: md.sys.color.onSurfaceVariant(),
+      }}
+      >A trailing close affordance
+      </Text>
       <Button
         variant="tonal"
         label="Show snackbar"
@@ -164,18 +195,22 @@ function WithDismissActionDemo() {
         testID="demo-snackbar-dismiss"
       />
     </Stage>
-  );
+  )
 }
 
 function CustomDemo() {
-  const md = useMaterialTheme();
-  const open = signal(true);
+  const md = useMaterialTheme()
+  const open = signal(true)
   // The demo reads the pill's icon row through the component's own token
   // tree (snackbarColors takes the tree the resolver reads).
-  const snackbarTokens = useCompTokens<SnackbarTokenContract>("snackbar", SNACKBAR_TOKENS);
+  const snackbarTokens = useCompTokens<SnackbarTokenContract>('snackbar', SNACKBAR_TOKENS)
   return (
     <Stage>
-      <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant()}}>
+      <Text style={{
+        ...typeStyleFrom(md, 'bodyMedium'),
+        color: md.sys.color.onSurfaceVariant(),
+      }}
+      >
         Caller content inside the spec surface
       </Text>
       <Button
@@ -192,33 +227,79 @@ function CustomDemo() {
       >
         <View class="flex-row items-center gap-3">
           <Icon name="check-circle" size={20} color={snackbarColors(snackbarTokens).icon} />
-          <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.inverseOnSurface()}} class="flex-1">Upload complete</Text>
-          <View style={{borderRadius: md.sys.shape.corner.medium()}}
-            role="button" class="px-2 py-1"
+          <Text
+            style={{
+              ...typeStyleFrom(md, 'bodyMedium'),
+              color: md.sys.color.inverseOnSurface(),
+            }}
+            class="flex-1"
+          >Upload complete
+          </Text>
+          <View
+            style={{
+              borderRadius: md.sys.shape.corner.medium(),
+            }}
+            role="button"
+            class="px-2 py-1"
             onPress={() => open.set(false)}
             testID="demo-snackbar-custom-undo"
           >
-            <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.inversePrimary()}}>Undo</Text>
+            <Text style={{
+              ...typeStyleFrom(md, 'bodyMedium'),
+              color: md.sys.color.inversePrimary(),
+            }}
+            >Undo
+            </Text>
           </View>
         </View>
       </Snackbar>
     </Stage>
-  );
+  )
 }
 
 export const entry: Entry = {
-  id: "snackbar",
-  section: "components",
-  group: "Communication",
-  title: "Snackbar",
-  description: "Snackbars show short updates about app processes at the bottom of the screen.",
-  spec: "components/snackbar",
+  id: 'snackbar',
+  section: 'components',
+  group: 'Communication',
+  title: 'Snackbar',
+  description: 'Snackbars show short updates about app processes at the bottom of the screen.',
+  spec: 'components/snackbar',
   examples: [
-    { id: "simple", title: "Simple", source: "catalog", Demo: SimpleDemo },
-    { id: "with-action", title: "With action", source: "catalog", Demo: WithActionDemo },
-    { id: "indefinite", title: "Indefinite", source: "catalog", Demo: IndefiniteDemo },
-    { id: "multi-line", title: "Multi-line", source: "catalog", Demo: MultiLineDemo },
-    { id: "with-dismiss-action", title: "With dismiss action", source: "catalog", Demo: WithDismissActionDemo },
-    { id: "custom", title: "Custom", source: "catalog", Demo: CustomDemo },
+    {
+      id: 'simple',
+      title: 'Simple',
+      source: 'catalog',
+      Demo: SimpleDemo,
+    },
+    {
+      id: 'with-action',
+      title: 'With action',
+      source: 'catalog',
+      Demo: WithActionDemo,
+    },
+    {
+      id: 'indefinite',
+      title: 'Indefinite',
+      source: 'catalog',
+      Demo: IndefiniteDemo,
+    },
+    {
+      id: 'multi-line',
+      title: 'Multi-line',
+      source: 'catalog',
+      Demo: MultiLineDemo,
+    },
+    {
+      id: 'with-dismiss-action',
+      title: 'With dismiss action',
+      source: 'catalog',
+      Demo: WithDismissActionDemo,
+    },
+    {
+      id: 'custom',
+      title: 'Custom',
+      source: 'catalog',
+      Demo: CustomDemo,
+    },
   ],
-};
+}

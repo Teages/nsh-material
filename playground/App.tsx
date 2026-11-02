@@ -9,8 +9,8 @@
  * resolves the app entry next to the root `nsh.json`).
  */
 
-import { mount } from "nsh";
+import { mount } from 'nsh'
 
-import { App } from "./shell";
+import { App } from './shell'
 
-mount(App);
+mount(App)

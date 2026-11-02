@@ -49,8 +49,8 @@
  * ```
  */
 
-import type { BaseTheme } from "./material-theme";
-import data from "./tokens/spacing.json";
+import type { BaseTheme } from './material-theme'
+import data from './tokens/spacing.json'
 
 /**
  * The official system spacing token names, in the hub's order: the 0x base
@@ -61,33 +61,35 @@ import data from "./tokens/spacing.json";
  * (`space100` = `md.sys.measurement.space100`), spelled exactly as the hub
  * prints it.
  */
-export type SpacingToken =
-  | "space0"
-  | "space25"
-  | "space50"
-  | "space75"
-  | "space100"
-  | "space125"
-  | "space200"
-  | "space300"
-  | "space400"
-  | "space500"
-  | "space600"
-  | "space700"
-  | "space800"
-  | "space900";
+export type SpacingToken
+  = | 'space0'
+    | 'space25'
+    | 'space50'
+    | 'space75'
+    | 'space100'
+    | 'space125'
+    | 'space200'
+    | 'space300'
+    | 'space400'
+    | 'space500'
+    | 'space600'
+    | 'space700'
+    | 'space800'
+    | 'space900'
 
 /** One row of the official scale. */
 export interface SpacingTokenEntry {
   /** The short token name (`space100`) — the key [[spacing]] takes. */
-  readonly name: SpacingToken;
+  readonly name: SpacingToken
   /** The Material system token id (`md.sys.measurement.space100`). */
-  readonly systemToken: string;
-  /** The value in dp — the same number [[spacing]] returns, in points (MD3
-   * density is 1:1 here). */
-  readonly dp: number;
+  readonly systemToken: string
+  /**
+   * The value in dp — the same number [[spacing]] returns, in points (MD3
+   * density is 1:1 here).
+   */
+  readonly dp: number
   /** The value as a multiple of `space100` (8dp): 0.25, 0.5, … 9. */
-  readonly multiplier: number;
+  readonly multiplier: number
 }
 
 /**
@@ -98,15 +100,15 @@ export interface SpacingTokenEntry {
  * The rows come from src/foundation/tokens/spacing.json; values are pinned by
  * tests/foundation/spacing.test.tsx against the official table.
  */
-export const SPACING_TOKENS: readonly SpacingTokenEntry[] = data.tokens.map((row) => ({
+export const SPACING_TOKENS: readonly SpacingTokenEntry[] = data.tokens.map(row => ({
   name: row.name as SpacingToken,
   systemToken: row.systemToken,
   dp: row.dp,
   multiplier: row.multiplier,
-}));
+}))
 
 /** One lookup row per token, so `spacing()` is a table read, not a scan. */
-const SPACING_BY_NAME = new Map<string, number>(SPACING_TOKENS.map((t) => [t.name, t.dp]));
+const SPACING_BY_NAME = new Map<string, number>(SPACING_TOKENS.map(t => [t.name, t.dp]))
 
 /**
  * The STATIC baseline value of a system spacing token, in points — the row's
@@ -116,7 +118,7 @@ const SPACING_BY_NAME = new Map<string, number>(SPACING_TOKENS.map((t) => [t.nam
  * `md.sys.measurement.*` override must reach the length.
  */
 export function spacing(name: SpacingToken): number {
-  return SPACING_BY_NAME.get(name) ?? 0;
+  return SPACING_BY_NAME.get(name) ?? 0
 }
 
 /**
@@ -130,5 +132,5 @@ export function spacing(name: SpacingToken): number {
  * the value must follow a theme change.
  */
 export function spacingFrom(md: BaseTheme, name: SpacingToken): number {
-  return md.sys.measurement[name]();
+  return md.sys.measurement[name]()
 }

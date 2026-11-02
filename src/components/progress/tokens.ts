@@ -63,103 +63,105 @@
 import type {
   AnimatedColor,
   ComponentDefaults,
-} from "../../foundation/component-tokens";
-import type { CornerToken } from "../../foundation/theme";
-import data from "./tokens.json";
+} from '../../foundation/component-tokens'
+import type { CornerToken } from '../../foundation/theme'
+import data from './tokens.json'
 
 /** The progress rows of the shared JSON (geometry + legacy/motion records). */
 interface ProgressTokenData {
   common: {
     shape: {
-      activeIndicator: ProgressCorner;
-      track: ProgressCorner;
-      stopIndicator: ProgressCorner;
-    };
-  };
+      activeIndicator: ProgressCorner
+      track: ProgressCorner
+      stopIndicator: ProgressCorner
+    }
+  }
   linear: {
-    height: number;
-    withWaveHeight: number;
-    thickness: number;
-    trackThickness: number;
-    stopSize: number;
-    trackActiveSpace: number;
-    stopTrailingSpace: number;
-    waveAmplitude: number;
-    waveWavelength: number;
-    indeterminateWaveWavelength: number;
-  };
+    height: number
+    withWaveHeight: number
+    thickness: number
+    trackThickness: number
+    stopSize: number
+    trackActiveSpace: number
+    stopTrailingSpace: number
+    waveAmplitude: number
+    waveWavelength: number
+    indeterminateWaveWavelength: number
+  }
   circular: {
-    size: number;
-    withWaveSize: number;
-    thickness: number;
-    trackThickness: number;
-    trackActiveSpace: number;
-    waveAmplitude: number;
-    waveWavelength: number;
-  };
+    size: number
+    withWaveSize: number
+    thickness: number
+    trackThickness: number
+    trackActiveSpace: number
+    waveAmplitude: number
+    waveWavelength: number
+  }
 }
 
 /** A shape row: `md.sys.shape.corner.*`, including the `full` alias. */
-export type ProgressCorner = CornerToken | "full";
+export type ProgressCorner = CornerToken | 'full'
 
-const PROGRESS = data as unknown as ProgressTokenData;
+const PROGRESS = data as unknown as ProgressTokenData
 
 /** The color+shape slots shared by the three common indicator elements. */
 export interface ProgressElementTokenContract {
-  color: AnimatedColor;
-  shape: ProgressCorner;
+  color: AnimatedColor
+  shape: ProgressCorner
 }
 
 /** `md.comp.progress-indicator.linear.*` — the horizontal form's rows. */
 export interface ProgressLinearTokenContract {
-  height: number;
-  withWave: { height: number };
+  height: number
+  withWave: { height: number }
   activeIndicator: {
-    thickness: number;
-    wave: { amplitude: number; wavelength: number };
-  };
-  track: { thickness: number };
-  stopIndicator: { size: number; trailingSpace: number };
-  trackActiveIndicatorSpace: number;
+    thickness: number
+    wave: { amplitude: number, wavelength: number }
+  }
+  track: { thickness: number }
+  stopIndicator: { size: number, trailingSpace: number }
+  trackActiveIndicatorSpace: number
   indeterminate: {
-    activeIndicator: { wave: { wavelength: number } };
-  };
+    activeIndicator: { wave: { wavelength: number } }
+  }
 }
 
 /** `md.comp.progress-indicator.circular.*` — the ring's rows. */
 export interface ProgressCircularTokenContract {
-  size: number;
-  withWave: { size: number };
+  size: number
+  withWave: { size: number }
   activeIndicator: {
-    thickness: number;
-    wave: { amplitude: number; wavelength: number };
-  };
-  track: { thickness: number };
-  trackActiveIndicatorSpace: number;
+    thickness: number
+    wave: { amplitude: number, wavelength: number }
+  }
+  track: { thickness: number }
+  trackActiveIndicatorSpace: number
 }
 
 /** The Progress indicator's PUBLIC value contract. */
 export interface ProgressTokenContract {
-  activeIndicator: ProgressElementTokenContract;
-  track: ProgressElementTokenContract;
-  stopIndicator: ProgressElementTokenContract;
-  linear: ProgressLinearTokenContract;
-  circular: ProgressCircularTokenContract;
+  activeIndicator: ProgressElementTokenContract
+  track: ProgressElementTokenContract
+  stopIndicator: ProgressElementTokenContract
+  linear: ProgressLinearTokenContract
+  circular: ProgressCircularTokenContract
 }
 
-/** `md.comp.progress-indicator.*` — the merged progress-indicator
- * definitions, checked against the contract above. */
+/**
+ * `md.comp.progress-indicator.*` — the merged progress-indicator
+ * definitions, checked against the contract above.
+ */
 export const PROGRESS_TOKENS: ComponentDefaults<ProgressTokenContract> = {
   activeIndicator: {
-    color: (md) => md.sys.color.primary,
+    color: md => md.sys.color.primary,
     shape: PROGRESS.common.shape.activeIndicator,
   },
   track: {
-    color: (md) => md.sys.color.secondaryContainer,
+    color: md => md.sys.color.secondaryContainer,
     shape: PROGRESS.common.shape.track,
   },
   stopIndicator: {
-    color: (md) => md.sys.color.primary,
+    color: md => md.sys.color.primary,
     shape: PROGRESS.common.shape.stopIndicator,
   },
   linear: {
@@ -197,4 +199,4 @@ export const PROGRESS_TOKENS: ComponentDefaults<ProgressTokenContract> = {
     track: { thickness: PROGRESS.circular.trackThickness },
     trackActiveIndicatorSpace: PROGRESS.circular.trackActiveSpace,
   },
-};
+}

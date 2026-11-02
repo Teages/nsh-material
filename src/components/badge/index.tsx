@@ -27,66 +27,75 @@
  *   block it.
  */
 
-import { Text, View } from "nsh";
-import type { JSX } from "nsh";
+import type { JSX } from 'nsh'
+import type { CornerToken } from '../../foundation/theme'
 
-import { type CornerToken, cornerRadius } from "../../foundation/theme";
-import { useCompTokens } from "../../foundation/component-tokens";
-import { BADGE_TOKENS } from "./tokens";
-import data from "./tokens.json";
+import type { BadgeTokenContract } from './tokens'
+import { Text, View } from 'nsh'
+import { useCompTokens } from '../../foundation/component-tokens'
+import { cornerRadius } from '../../foundation/theme'
+import { BADGE_TOKENS } from './tokens'
 
-import type { BadgeTokenContract } from "./tokens";
+import data from './tokens.json'
 
-export * from "./tokens";
+export * from './tokens'
 
 export interface BadgeProps {
   /** Count shown in a pill (capped at "99+"); leave out for a dot. */
-  count?: number;
+  count?: number
   /** Show the pill even when the count is 0. */
-  showZero?: boolean;
+  showZero?: boolean
   /** Force the 6dp dot regardless of `count`. */
-  dot?: boolean;
+  dot?: boolean
   /** Element the badge sits on; without it the badge stands alone. */
-  children?: JSX.Element;
-  testID?: string;
-  /** Layout-only classes for the caller (visual overrides go through
-   * `style`, which merges after the component's own styles). */
-  class?: string;
+  children?: JSX.Element
+  testID?: string
+  /**
+   * Layout-only classes for the caller (visual overrides go through
+   * `style`, which merges after the component's own styles).
+   */
+  class?: string
   /** Extra style, merged over the component's own (wins). */
-  style?: any;
+  style?: any
 }
 
-/** Typed view over the badge rows of the shared JSON (the color rows live in
- * ./tokens.ts). */
+/**
+ * Typed view over the badge rows of the shared JSON (the color rows live in
+ * ./tokens.ts).
+ */
 interface BadgeData {
-  type: { role: "labelSmall" };
+  type: { role: 'labelSmall' }
   geometry: {
-    dot: { size: number; shape: CornerToken };
+    dot: { size: number, shape: CornerToken }
     large: {
-      size: number;
-      shape: CornerToken;
-      horizontalPadding: number;
-      oneDigitMinWidth: number;
-    };
-    offset: { dot: { top: number; right: number }; large: { top: number; right: number } };
-  };
+      size: number
+      shape: CornerToken
+      horizontalPadding: number
+      oneDigitMinWidth: number
+    }
+    offset: { dot: { top: number, right: number }, large: { top: number, right: number } }
+  }
 }
 
-const BADGE = (data as unknown as { badge: BadgeData }).badge;
+const BADGE = (data as unknown as { badge: BadgeData }).badge
 
-/** The MD3 badge: a 6dp error dot or a 16dp error count pill
+/**
+ * The MD3 badge: a 6dp error dot or a 16dp error count pill
  * (label-small, on-error), optionally wrapped around a child element it
- * pins to the child's top-trailing corner per the hub measurements. */
+ * pins to the child's top-trailing corner per the hub measurements.
+ */
 export function Badge(props: BadgeProps) {
-  /** The badge's own component tokens (md.comp.badge.*), bound to the nearest
-   * theme — an UNREGISTERED badge still renders from its definition. */
-  const tokens = useCompTokens<BadgeTokenContract>("badge", BADGE_TOKENS);
+  /**
+   * The badge's own component tokens (md.comp.badge.*), bound to the nearest
+   * theme — an UNREGISTERED badge still renders from its definition.
+   */
+  const tokens = useCompTokens<BadgeTokenContract>('badge', BADGE_TOKENS)
 
   // Once-only decision: wrapping a child vs standing alone.
-  const wrapped = props.children !== undefined;
-  const isDot = () => props.dot === true || props.count === undefined;
-  const visible = () => isDot() || props.showZero === true || (props.count ?? 0) > 0;
-  const count = () => Math.max(0, props.count ?? 0);
+  const wrapped = props.children !== undefined
+  const isDot = () => props.dot === true || props.count === undefined
+  const visible = () => isDot() || props.showZero === true || (props.count ?? 0) > 0
+  const count = () => Math.max(0, props.count ?? 0)
 
   return (
     <View
@@ -96,54 +105,72 @@ export function Badge(props: BadgeProps) {
         [
           // The wrapper sizes itself to the child (no column stretch);
           // absolute badge children anchor to it.
-          wrapped ? { alignSelf: "flex-start", position: "relative" } : {},
+          wrapped
+            ? { alignSelf: 'flex-start', position: 'relative' }
+            : {},
           props.style,
         ]
       }
     >
       {props.children}
-      {visible() ? (
-        isDot() ? (
-          <View
-            pointerEvents="none"
-            style={[
-              {
-                width: tokens.size(),
-                height: tokens.size(),
-                borderRadius: cornerRadius(tokens.shape(), tokens.size()),
-                backgroundColor: tokens.color(),
-              },
-              // The 6x6 measurement pins the dot's box exactly at the
-              // anchor's top-trailing corner (top 6-6=0, right 6-6=0).
-              wrapped ? { position: "absolute", ...BADGE.geometry.offset.dot } : {},
-            ]}
-          />
-        ) : (
-          <View
-            pointerEvents="none"
-            style={[
-              {
-                height: tokens.large.size(),
-                minWidth: BADGE.geometry.large.oneDigitMinWidth,
-                borderRadius: cornerRadius(tokens.large.shape(), tokens.large.size()),
-                backgroundColor: tokens.large.color(),
-                alignItems: "center",
-                justifyContent: "center",
-                paddingHorizontal: BADGE.geometry.large.horizontalPadding,
-              },
-              // The 14x12 measurement (bottom-leading corner 14 down /
-              // 12 in) resolves to top 14-16=-2, right 12-16=-4 for the
-              // 16dp one-digit box; wider caps keep the pin (the androidx
-              // leading-edge delta is recorded in the JSON).
-              wrapped ? { position: "absolute", ...BADGE.geometry.offset.large } : {},
-            ]}
-          >
-            <Text style={[tokens.large.labelText.type(), { color: tokens.large.labelText.color() }]}>
-              {count() > 99 ? "99+" : String(count())}
-            </Text>
-          </View>
-        )
-      ) : null}
+      {visible()
+        ? (
+            isDot()
+              ? (
+                  <View
+                    pointerEvents="none"
+                    style={[
+                      {
+                        width: tokens.size(),
+                        height: tokens.size(),
+                        borderRadius: cornerRadius(tokens.shape(), tokens.size()),
+                        backgroundColor: tokens.color(),
+                      },
+                      // The 6x6 measurement pins the dot's box exactly at the
+                      // anchor's top-trailing corner (top 6-6=0, right 6-6=0).
+                      wrapped
+                        ? { position: 'absolute', ...BADGE.geometry.offset.dot }
+                        : {},
+                    ]}
+                  />
+                )
+              : (
+                  <View
+                    pointerEvents="none"
+                    style={[
+                      {
+                        height: tokens.large.size(),
+                        minWidth: BADGE.geometry.large.oneDigitMinWidth,
+                        borderRadius: cornerRadius(tokens.large.shape(), tokens.large.size()),
+                        backgroundColor: tokens.large.color(),
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        paddingHorizontal: BADGE.geometry.large.horizontalPadding,
+                      },
+                      // The 14x12 measurement (bottom-leading corner 14 down /
+                      // 12 in) resolves to top 14-16=-2, right 12-16=-4 for the
+                      // 16dp one-digit box; wider caps keep the pin (the androidx
+                      // leading-edge delta is recorded in the JSON).
+                      wrapped
+                        ? { position: 'absolute', ...BADGE.geometry.offset.large }
+                        : {},
+                    ]}
+                  >
+                    <Text style={[
+                      tokens.large.labelText.type(),
+                      {
+                        color: tokens.large.labelText.color(),
+                      },
+                    ]}
+                    >
+                      {count() > 99
+                        ? '99+'
+                        : String(count())}
+                    </Text>
+                  </View>
+                )
+          )
+        : null}
     </View>
-  );
+  )
 }

@@ -145,75 +145,72 @@
  * tokens, signals) lives inside a JSX expression or the accessor it calls.
  */
 
+import type { Signal } from 'nsh'
+import type { ComponentTokenTree } from '../../foundation/component-tokens'
+
+import type { DateInputTokenContract, DatePickerDateTokenContract, DatePickerTokenContract } from './tokens'
 import {
   cleanup,
   createMotion,
   effect,
-  keymap,
-  platform,
-  type Signal,
-  signal,
-  untracked,
   Keyboard,
-  Text,
-  View,
-} from "nsh";
+  keymap,
 
-import { Button, IconButton } from "../button";
-import { Divider } from "../divider";
-import { TextField } from "../text-field";
+  signal,
+  Text,
+  untracked,
+  View,
+} from 'nsh'
 import {
   clampMonthIndex,
   daysInMonth,
   formatLongISO,
   isoOf,
   isSelectableISO,
-  monthIndexOf,
   MONTH_NAMES,
-  normalizeISO,
+  monthIndexOf,
   noonDate,
+  normalizeISO,
   parseISODate,
   todayISO,
   WEEKDAY_LETTERS,
   WEEKDAY_NAMES,
-} from "../../foundation/calendar";
+} from '../../foundation/calendar'
+import { useCompTokens } from '../../foundation/component-tokens'
+import { useMaterialTheme } from '../../foundation/material-theme'
 
+import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from '../../foundation/motion'
+import { createRipple } from '../../foundation/ripple'
+import {
+  blend,
+  cornerRadius,
+  hitSlopForTarget,
+  springFrom,
+  springTransition,
+  withAlpha,
+} from '../../foundation/theme'
+import { Button, IconButton } from '../button'
+import { Divider } from '../divider'
+import { TextField } from '../text-field'
 // Design-data view + pure color resolvers live in ./data.
-import { D, IS_ANDROID, datePickerDayColors } from "./data";
-import { type ComponentTokenTree, useCompTokens } from "../../foundation/component-tokens";
+import { D, datePickerDayColors, IS_ANDROID } from './data'
 import {
   DATE_INPUT_TOKEN_NAME,
   DATE_INPUT_TOKENS,
   DATE_PICKER_TOKEN_NAME,
   DATE_PICKER_TOKENS,
-  type DateInputTokenContract,
-  type DatePickerDateTokenContract,
-  type DatePickerTokenContract,
-} from "./tokens";
-import { useMaterialTheme } from "../../foundation/material-theme";
-import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from "../../foundation/motion";
-import { createRipple } from "../../foundation/ripple";
-import {
-  blend,
-  hitSlopForTarget,
-  spring,
-  springFrom,
-  springTransition,
-  withAlpha,
-  cornerRadius,
-} from "../../foundation/theme";
-import data from "./tokens.json";
 
-export * from "./tokens";
-
-// Public surface of the split-out module (data views stay internal).
-export { datePickerDayColors } from "./data";
+} from './tokens'
 
 // Public date-math surface, re-exported so the barrel keeps exposing these
 // through ./date-picker exactly as before. The implementations live in
 // ./calendar, shared with ./date-range-picker (see that module's header).
-export { daysInMonth, formatLongISO, isLeapYear, isoOf, parseISODate, todayISO } from "../../foundation/calendar";
+export { daysInMonth, formatLongISO, isLeapYear, isoOf, parseISODate, todayISO } from '../../foundation/calendar'
 
+// Public surface of the split-out module (data views stay internal).
+export { datePickerDayColors } from './data'
+
+export * from './tokens'
 
 // ---------------------------------------------------------------------------
 // Shared month grid (nav row + weekday header + 6 fixed week rows) — mode
@@ -223,112 +220,136 @@ export { daysInMonth, formatLongISO, isLeapYear, isoOf, parseISODate, todayISO }
 
 export interface DatePickerProps {
   /** Selected date as a local ISO `"YYYY-MM-DD"` string; `undefined` = none. */
-  value?: string;
-  /** Called with the newly picked ISO date (or `undefined` if the API later
-   * grows a clear affordance — day presses always produce a date). */
-  onChange?: (iso: string | undefined) => void;
+  value?: string
+  /**
+   * Called with the newly picked ISO date (or `undefined` if the API later
+   * grows a clear affordance — day presses always produce a date).
+   */
+  onChange?: (iso: string | undefined) => void
   /** Earliest selectable date (inclusive); clamps navigation too. */
-  min?: string;
+  min?: string
   /** Latest selectable date (inclusive); clamps navigation too. */
-  max?: string;
+  max?: string
   /** Dates that cannot be picked (e.g. booked-out days). */
-  disabledDates?: string[];
+  disabledDates?: string[]
   /** First day of week: 0 = Sunday (default), 1 = Monday (v1 convention). */
-  startWeekday?: 0 | 1;
-  testID?: string;
+  startWeekday?: 0 | 1
+  testID?: string
   /** Extra classes for the root, merged after the component's own. */
-  class?: string;
+  class?: string
   /** Style passthrough for the root. */
-  style?: any;
+  style?: any
 }
 
 export interface DatePickerDialogProps {
   /** Whether the dialog shows. */
-  open: boolean;
-  /** Called when the scrim is tapped or Escape pressed (closing is the
-   * caller's job). */
-  onDismiss?: () => void;
+  open: boolean
+  /**
+   * Called when the scrim is tapped or Escape pressed (closing is the
+   * caller's job).
+   */
+  onDismiss?: () => void
   /** The committed date (local ISO `YYYY-MM-DD`); `undefined` = none. */
-  value?: string;
-  /** Called when `confirm` is pressed, with the draft (may be `undefined` —
-   * confirming with nothing selected commits a clear). */
-  onChange?: (iso: string | undefined) => void;
-  min?: string;
-  max?: string;
-  disabledDates?: string[];
-  startWeekday?: 0 | 1;
-  /** Dialog title (default "Select date") — rendered as the modal header's
-   * supporting text above the draft display. */
-  headline?: string;
-  /** The commit action; its `onPress` runs after the draft is committed via
-   * `onChange` (close the dialog there). Omit for a look-at-only dialog. */
-  confirm?: { label: string; onPress: () => void };
-  testID?: string;
+  value?: string
+  /**
+   * Called when `confirm` is pressed, with the draft (may be `undefined` —
+   * confirming with nothing selected commits a clear).
+   */
+  onChange?: (iso: string | undefined) => void
+  min?: string
+  max?: string
+  disabledDates?: string[]
+  startWeekday?: 0 | 1
+  /**
+   * Dialog title (default "Select date") — rendered as the modal header's
+   * supporting text above the draft display.
+   */
+  headline?: string
+  /**
+   * The commit action; its `onPress` runs after the draft is committed via
+   * `onChange` (close the dialog there). Omit for a look-at-only dialog.
+   */
+  confirm?: { label: string, onPress: () => void }
+  testID?: string
   /** Extra classes for the card, merged after the component's own. */
-  class?: string;
+  class?: string
   /** Style passthrough for the card. */
-  style?: any;
+  style?: any
 }
 
-/** A 40/48pt grid slot; `null` = blank slot outside the shown month (modal
+/**
+ * A 40/48pt grid slot; `null` = blank slot outside the shown month (modal
  * mode), `outside` = a rendered, non-interactive outside-month label
- * (docked mode — the docked set's on-surface@0.38 rows). */
-type DaySlot = { iso: string; day: number; outside: boolean } | null;
+ * (docked mode — the docked set's on-surface@0.38 rows).
+ */
+type DaySlot = { iso: string, day: number, outside: boolean } | null
 
-/** One enabled day cell: the element's own state layers for hover/focus,
+/**
+ * One enabled day cell: the element's own state layers for hover/focus,
  * the ink ripple for the press, the today outline and the selected fill.
  * A static child of the week row (the MenuItem precedent): the body runs
  * once per mount, so the ripple instance lives for the row's lifetime and
- * every varying value arrives as a getter prop read inside the JSX. */
+ * every varying value arrives as a getter prop read inside the JSX.
+ */
 function DayCell(props: {
-  iso: string;
-  day: number;
-  selected: boolean;
-  today: boolean;
-  enabled: boolean;
-  /** The date token group of the surface's own hub set
+  iso: string
+  day: number
+  selected: boolean
+  today: boolean
+  enabled: boolean
+  /**
+   * The date token group of the surface's own hub set
    * (`comp.datePicker.<docked|modal>.date.*`) — the cell reads ONLY this
-   * group, so docked and modal rows stay independently overridable. */
-  date: ComponentTokenTree<DatePickerDateTokenContract>;
-  onChange?: (iso: string) => void;
-  testID?: string;
+   * group, so docked and modal rows stay independently overridable.
+   */
+  date: ComponentTokenTree<DatePickerDateTokenContract>
+  onChange?: (iso: string) => void
+  testID?: string
 }) {
-  const ripple = createRipple();
-  const date = props.date;
+  const ripple = createRipple()
+  const date = props.date
   // The reading scope for the day cell's color transition.
-  const md = useMaterialTheme();
-  const size = () => date.container.width();
+  const md = useMaterialTheme()
+  const size = () => date.container.width()
   const colors = () =>
     datePickerDayColors(
       { selected: props.selected, today: props.today, disabled: !props.enabled },
       date,
-    );
+    )
 
-  /** The flat state-layer composite for hover/focus: the transparent
+  /**
+   * The flat state-layer composite for hover/focus: the transparent
    * unselected/today cells get the layer color at the alpha, the selected
    * primary fill a pre-blended background (theme.blend). The color is the
-   * hub's per-state row (`date.<state>.stateLayer.color`). */
+   * hub's per-state row (`date.<state>.stateLayer.color`).
+   */
   const layered = (alpha: number, color: string): string => {
-    const c = colors();
-    return c.container === null ? withAlpha(color, alpha) : blend(c.container, color, alpha);
-  };
+    const c = colors()
+    return c.container === null
+      ? withAlpha(color, alpha)
+      : blend(c.container, color, alpha)
+  }
 
   return (
     <View
       role="button"
       disabled={!props.enabled}
-      onPress={props.enabled ? () => props.onChange?.(props.iso) : undefined}
+      onPress={props.enabled
+        ? () => props.onChange?.(props.iso)
+        : undefined}
       accessibilityLabel={formatLongISO(props.iso)}
       accessibilityState={{ selected: props.selected, disabled: !props.enabled }}
       hitSlop={hitSlopForTarget(size(), size())}
       testID={props.testID}
       onTouchStart={(e) => {
-        if (props.enabled) ripple.touchProps.onTouchStart(e);
+        if (props.enabled)
+          ripple.touchProps.onTouchStart(e)
       }}
       onHoverMove={ripple.touchProps.onHoverMove}
       onHoverOut={ripple.touchProps.onHoverOut}
       onPressDown={() => {
-        if (props.enabled) ripple.touchProps.onPressDown();
+        if (props.enabled)
+          ripple.touchProps.onPressDown()
       }}
       onPressUp={ripple.touchProps.onPressUp}
       onLayout={ripple.touchProps.onLayout}
@@ -349,14 +370,16 @@ function DayCell(props: {
           borderRadius: cornerRadius(date.container.shape(), size()),
           // date.today.container.outline.width (the ring draws only on the
           // today row, whose color/token the resolver reports).
-          borderWidth: colors().outline ? date.today.container.outline.width() : 0,
+          borderWidth: colors().outline
+            ? date.today.container.outline.width()
+            : 0,
           borderColor: colors().outline ?? undefined,
           backgroundColor: colors().container ?? undefined,
-          alignItems: "center",
-          justifyContent: "center",
-          transitionProperty: "backgroundColor, borderColor",
-          ...springTransition(springFrom(md, "defaultEffects")),
-          overflow: "hidden",
+          alignItems: 'center',
+          justifyContent: 'center',
+          transitionProperty: 'backgroundColor, borderColor',
+          ...springTransition(springFrom(md, 'defaultEffects')),
+          overflow: 'hidden',
         },
       ]}
       hoverStyle={{
@@ -368,46 +391,60 @@ function DayCell(props: {
     >
       {/* The pressed ink (non-Android): clipped by this cell's own rounded
           frame (overflow:hidden above); color = the state layer's color. */}
-      {IS_ANDROID ? null : ripple.ink(colors().stateLayer.pressed)}
+      {IS_ANDROID
+        ? null
+        : ripple.ink(colors().stateLayer.pressed)}
       {/* date.label-text.type — the aggregate derived from the five columns. */}
-      <Text style={[date.labelText.type(), { color: colors().content }]}>
+      <Text style={[
+        date.labelText.type(),
+        { color: colors().content },
+      ]}
+      >
         {props.day}
       </Text>
     </View>
-  );
+  )
 }
 
-/** The month grid shared by both pickers: the month/nav row (the docked
+/**
+ * The month grid shared by both pickers: the month/nav row (the docked
  * header token height; androidx MonthYearHeight on the modal), the weekday
  * header row and the fixed 6-week grid. Owns the shown-month machinery
  * (selection sync + boundary clamps — the legacy rules, boundary-tested),
- * so the docked and modal grids cannot drift. */
+ * so the docked and modal grids cannot drift.
+ */
 function PickerGrid(props: {
-  mode: "docked" | "modal";
-  value?: string;
-  onChange?: (iso: string | undefined) => void;
-  min?: string;
-  max?: string;
-  disabledDates?: string[];
-  startWeekday?: 0 | 1;
-  testID?: string;
+  mode: 'docked' | 'modal'
+  value?: string
+  onChange?: (iso: string | undefined) => void
+  min?: string
+  max?: string
+  disabledDates?: string[]
+  startWeekday?: 0 | 1
+  testID?: string
 }) {
-  const tokens = useCompTokens<DatePickerTokenContract>(DATE_PICKER_TOKEN_NAME, DATE_PICKER_TOKENS);
-  const mode = props.mode;
-  /** The `surface` selector: the grid reads ONLY the rows of its own hub set
+  const tokens = useCompTokens<DatePickerTokenContract>(DATE_PICKER_TOKEN_NAME, DATE_PICKER_TOKENS)
+  const mode = props.mode
+  /**
+   * The `surface` selector: the grid reads ONLY the rows of its own hub set
    * (docked vs modal), so an override of one surface's date/weekdays/
-   * container rows never leaks into the other. */
-  const surface = mode === "docked" ? tokens.docked : tokens.modal;
-  const date = surface.date;
-  const weekdays = surface.weekdays;
+   * container rows never leaks into the other.
+   */
+  const surface = mode === 'docked'
+    ? tokens.docked
+    : tokens.modal
+  const date = surface.date
+  const weekdays = surface.weekdays
   // Accessor functions: the reads happen inside the JSX expressions, so a
   // geometry override (or a theme swap) re-resolves them.
-  const size = () => date.container.width();
+  const size = () => date.container.width()
   const navHeight = () =>
-    mode === "docked" ? tokens.docked.header.height() : D.modal.header.navRowHeight;
-  const today = todayISO(); // local date when the grid mounted
-  const selected = () => normalizeISO(props.value);
-  const start = () => props.startWeekday ?? 0;
+    mode === 'docked'
+      ? tokens.docked.header.height()
+      : D.modal.header.navRowHeight
+  const today = todayISO() // local date when the grid mounted
+  const selected = () => normalizeISO(props.value)
+  const start = () => props.startWeekday ?? 0
 
   // Shown month, initialized from the selection (or today) and clamped into
   // [min, max] so an out-of-range seed still renders a sane month. Kept as a
@@ -416,8 +453,11 @@ function PickerGrid(props: {
     monthIndexOf(selected() ?? todayISO()),
     normalizeISO(props.min),
     normalizeISO(props.max),
-  );
-  const shown = signal({ y: Math.floor(initialIndex / 12), m: ((initialIndex % 12) + 12) % 12 });
+  )
+  const shown = signal({
+    y: Math.floor(initialIndex / 12),
+    m: ((initialIndex % 12) + 12) % 12,
+  })
 
   // Follow external changes to `value` OR `min` OR `max` (e.g. a form
   // resetting the field, or a caller tightening a boundary): the shown
@@ -429,81 +469,110 @@ function PickerGrid(props: {
   // dependencies to the three props only: writing a signal it also tracked
   // would re-run the effect forever (reactivity.md).
   effect(() => {
-    const v = normalizeISO(props.value);
-    const d = v === undefined ? null : parseISODate(v);
-    const target =
-      d === null
+    const v = normalizeISO(props.value)
+    const d = v === undefined
+      ? null
+      : parseISODate(v)
+    const target
+      = d === null
         ? untracked(() => shown().y * 12 + shown().m)
-        : d.getFullYear() * 12 + d.getMonth();
-    const idx = clampMonthIndex(target, normalizeISO(props.min), normalizeISO(props.max));
-    const y = Math.floor(idx / 12);
-    const m = ((idx % 12) + 12) % 12;
-    const cur = untracked(() => shown());
-    if (cur.y !== y || cur.m !== m) shown.set({ y, m });
-  });
+        : d.getFullYear() * 12 + d.getMonth()
+    const idx = clampMonthIndex(target, normalizeISO(props.min), normalizeISO(props.max))
+    const y = Math.floor(idx / 12)
+    const m = ((idx % 12) + 12) % 12
+    const cur = untracked(() => shown())
+    if (cur.y !== y || cur.m !== m)
+      shown.set({ y, m })
+  })
 
-  const shownIndex = () => shown().y * 12 + shown().m;
+  const shownIndex = () => shown().y * 12 + shown().m
 
   const stepMonth = (delta: number) => {
     shown.update(({ y, m }) => {
-      const idx = y * 12 + m + delta;
-      return { y: Math.floor(idx / 12), m: ((idx % 12) + 12) % 12 };
-    });
-  };
+      const idx = y * 12 + m + delta
+      return {
+        y: Math.floor(idx / 12),
+        m: ((idx % 12) + 12) % 12,
+      }
+    })
+  }
 
   // Navigation bounds: cannot page before min's month or after max's month.
   const atStart = () => {
-    const lo = normalizeISO(props.min);
-    return lo !== undefined && shownIndex() <= monthIndexOf(lo);
-  };
+    const lo = normalizeISO(props.min)
+    return lo !== undefined && shownIndex() <= monthIndexOf(lo)
+  }
   const atEnd = () => {
-    const hi = normalizeISO(props.max);
-    return hi !== undefined && shownIndex() >= monthIndexOf(hi);
-  };
+    const hi = normalizeISO(props.max)
+    return hi !== undefined && shownIndex() >= monthIndexOf(hi)
+  }
   const isEnabled = (iso: string) =>
-    isSelectableISO(iso, props.min, props.max, props.disabledDates);
+    isSelectableISO(iso, props.min, props.max, props.disabledDates)
 
-  const monthLabel = () => `${MONTH_NAMES[shown().m]} ${shown().y}`;
+  const monthLabel = () => `${MONTH_NAMES[shown().m]} ${shown().y}`
 
-  /** 42 slots for the shown month. Docked mode renders the outside-month
+  /**
+   * 42 slots for the shown month. Docked mode renders the outside-month
    * days as dimmed non-interactive labels (the docked set's outside-month
    * rows); modal mode pads with blank slots (its set has no rows for
-   * them). */
+   * them).
+   */
   const slots = (): DaySlot[] => {
-    const { y, m } = shown();
-    const firstWeekday = noonDate(y, m, 1).getDay();
-    const offset = (firstWeekday - start() + 7) % 7;
-    const total = daysInMonth(y, m);
-    const prevM = m === 0 ? 11 : m - 1;
-    const prevY = m === 0 ? y - 1 : y;
-    const prevDays = daysInMonth(prevY, prevM);
-    const nextM = m === 11 ? 0 : m + 1;
-    const nextY = m === 11 ? y + 1 : y;
-    const out: DaySlot[] = [];
+    const { y, m } = shown()
+    const firstWeekday = noonDate(y, m, 1).getDay()
+    const offset = (firstWeekday - start() + 7) % 7
+    const total = daysInMonth(y, m)
+    const prevM = m === 0
+      ? 11
+      : m - 1
+    const prevY = m === 0
+      ? y - 1
+      : y
+    const prevDays = daysInMonth(prevY, prevM)
+    const nextM = m === 11
+      ? 0
+      : m + 1
+    const nextY = m === 11
+      ? y + 1
+      : y
+    const out: DaySlot[] = []
     for (let i = 0; i < 42; i++) {
-      const day = i - offset + 1;
+      const day = i - offset + 1
       if (day >= 1 && day <= total) {
-        out.push({ iso: isoOf(noonDate(y, m, day)), day, outside: false });
-      } else if (mode === "docked") {
-        const dayInMonth = day < 1 ? prevDays + day : day - total;
-        const iso =
-          day < 1
+        out.push({
+          iso: isoOf(noonDate(y, m, day)),
+          day,
+          outside: false,
+        })
+      }
+      else if (mode === 'docked') {
+        const dayInMonth = day < 1
+          ? prevDays + day
+          : day - total
+        const iso
+          = day < 1
             ? isoOf(noonDate(prevY, prevM, dayInMonth))
-            : isoOf(noonDate(nextY, nextM, dayInMonth));
-        out.push({ iso, day: dayInMonth, outside: true });
-      } else {
-        out.push(null);
+            : isoOf(noonDate(nextY, nextM, dayInMonth))
+        out.push({ iso, day: dayInMonth, outside: true })
+      }
+      else {
+        out.push(null)
       }
     }
-    return out;
-  };
+    return out
+  }
 
   return (
-    <View style={{ flexDirection: "column" }}>
+    <View style={{ flexDirection: 'column' }}>
       {/* flex-row is what lays the label + chevrons side by side. GEOMETRY
           BOUNDARY: the headless harness cannot assert layout, so the row
           composition is verified visually (CDP), not headlessly. */}
-      <View style={{ height: navHeight(), flexDirection: "row", alignItems: "center" }}>
+      <View style={{
+        height: navHeight(),
+        flexDirection: 'row',
+        alignItems: 'center',
+      }}
+      >
         {/* The month label rides the docked set's menu-button label rows
             (label-large, on-surface-variant) on the 40dp pill row — it IS
             the hub's month menu button minus the dropdown
@@ -516,14 +585,16 @@ function PickerGrid(props: {
               D.docked.menuButton.containerShape,
               D.docked.menuButton.containerHeight,
             ),
-            justifyContent: "center",
+            justifyContent: 'center',
           }}
         >
           <Text
             style={[
               // docked.menu-button.label-text.type (label-large, derived).
               tokens.docked.menuButton.labelText.type(),
-              { color: tokens.docked.menuButton.labelText.color() },
+              {
+                color: tokens.docked.menuButton.labelText.color(),
+              },
             ]}
           >
             {monthLabel()}
@@ -535,7 +606,9 @@ function PickerGrid(props: {
           accessibilityLabel="Previous month"
           disabled={atStart()}
           onPress={() => stepMonth(-1)}
-          testID={props.testID ? `${props.testID}-prev` : undefined}
+          testID={props.testID
+            ? `${props.testID}-prev`
+            : undefined}
         />
         <IconButton
           variant="standard"
@@ -543,22 +616,36 @@ function PickerGrid(props: {
           accessibilityLabel="Next month"
           disabled={atEnd()}
           onPress={() => stepMonth(1)}
-          testID={props.testID ? `${props.testID}-next` : undefined}
+          testID={props.testID
+            ? `${props.testID}-next`
+            : undefined}
         />
       </View>
-      <View role="grid" testID={props.testID ? `${props.testID}-grid` : undefined}>
-        <View role="row" style={{ flexDirection: "row" }}>
+      <View
+        role="grid"
+        testID={props.testID
+          ? `${props.testID}-grid`
+          : undefined}
+      >
+        <View role="row" style={{ flexDirection: 'row' }}>
           {WEEKDAY_LETTERS.map((_, i) => (
             <View
               role="columnheader"
               accessibilityLabel={WEEKDAY_NAMES[(i + start()) % 7]}
-              style={{ width: size(), height: size(), alignItems: "center", justifyContent: "center" }}
+              style={{
+                width: size(),
+                height: size(),
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
             >
               <Text
                 style={[
                   // <set>.weekdays.label-text.type (body-large, derived).
                   weekdays.labelText.type(),
-                  { color: weekdays.labelText.color() },
+                  {
+                    color: weekdays.labelText.color(),
+                  },
                 ]}
               >
                 {WEEKDAY_LETTERS[(i + start()) % 7]}
@@ -568,26 +655,43 @@ function PickerGrid(props: {
         </View>
         {slots()
           .reduce<DaySlot[][]>((rows, slot, i) => {
-            if (i % 7 === 0) rows.push([]);
-            rows[rows.length - 1]!.push(slot);
-            return rows;
+            if (i % 7 === 0)
+              rows.push([])
+            rows[rows.length - 1]!.push(slot)
+            return rows
           }, [])
-          .map((week) => (
-            <View role="row" style={{ flexDirection: "row", height: size() }}>
+          .map(week => (
+            <View
+              role="row"
+              style={{
+                flexDirection: 'row',
+                height: size(),
+              }}
+            >
               {week.map((slot) => {
                 if (slot === null) {
-                  return <View role="none" style={{ width: size(), height: size() }} />;
+                  return (
+                    <View
+                      role="none"
+                      style={{
+                        width: size(),
+                        height: size(),
+                      }}
+                    />
+                  )
                 }
                 if (slot.outside) {
                   return (
                     <View
                       role="none"
-                      testID={props.testID ? `${props.testID}-day-${slot.iso}` : undefined}
+                      testID={props.testID
+                        ? `${props.testID}-day-${slot.iso}`
+                        : undefined}
                       style={{
                         width: size(),
                         height: size(),
-                        alignItems: "center",
-                        justifyContent: "center",
+                        alignItems: 'center',
+                        justifyContent: 'center',
                       }}
                     >
                       <Text
@@ -605,7 +709,7 @@ function PickerGrid(props: {
                         {slot.day}
                       </Text>
                     </View>
-                  );
+                  )
                 }
                 return (
                   <DayCell
@@ -616,32 +720,36 @@ function PickerGrid(props: {
                     enabled={isEnabled(slot.iso)}
                     date={date}
                     onChange={props.onChange}
-                    testID={props.testID ? `${props.testID}-day-${slot.iso}` : undefined}
+                    testID={props.testID
+                      ? `${props.testID}-day-${slot.iso}`
+                      : undefined}
                   />
-                );
+                )
               })}
             </View>
           ))}
       </View>
     </View>
-  );
+  )
 }
 
 // ---------------------------------------------------------------------------
 // DatePicker (docked)
 // ---------------------------------------------------------------------------
 
-/** Docked month grid on its spec surface: a 360×456 surface-container-high
+/**
+ * Docked month grid on its spec surface: a 360×456 surface-container-high
  * card (corner-large, level-3 shadow) holding the month/nav header, the
  * weekday row and the fixed 6-week grid of 48dp day cells (the legacy
  * build rendered a bare 280px grid — the container rows are spec-forced;
  * JSON the prior-build change). Selecting a day reports through
  * `onChange` immediately; constraints gate presses, never committed
- * state. */
+ * state.
+ */
 export function DatePicker(props: DatePickerProps) {
-  const tokens = useCompTokens<DatePickerTokenContract>(DATE_PICKER_TOKEN_NAME, DATE_PICKER_TOKENS);
+  const tokens = useCompTokens<DatePickerTokenContract>(DATE_PICKER_TOKEN_NAME, DATE_PICKER_TOKENS)
   // The DOCKED hub set's container rows (comp.datePicker.docked.container.*).
-  const container = tokens.docked.container;
+  const container = tokens.docked.container
   return (
     <View
       testID={props.testID}
@@ -650,8 +758,8 @@ export function DatePicker(props: DatePickerProps) {
         {
           width: container.width(),
           height: container.height(),
-          flexDirection: "column",
-          justifyContent: "center",
+          flexDirection: 'column',
+          justifyContent: 'center',
           // ENGINEERING inset (JSON container.horizontalPadding) — not a row.
           paddingLeft: D.container.horizontalPadding,
           paddingRight: D.container.horizontalPadding,
@@ -676,126 +784,144 @@ export function DatePicker(props: DatePickerProps) {
         testID={props.testID}
       />
     </View>
-  );
+  )
 }
 
 // ---------------------------------------------------------------------------
 // DatePickerDialog (modal draft + confirm)
 // ---------------------------------------------------------------------------
 
-/** The card's enter: fades in while growing from 80% (the M3 dialog
+/**
+ * The card's enter: fades in while growing from 80% (the M3 dialog
  * scale-in approximation — ./tokens.json motion.scaleNote; the
- * the Dialog's documented values, no numeric spec in either source). */
-const CARD_ENTER: import("nsh").MotionSpec = {
+ * the Dialog's documented values, no numeric spec in either source).
+ */
+const CARD_ENTER: import('nsh').MotionSpec = {
   duration: ENTER_OVERLAY.duration,
   easing: ENTER_OVERLAY.easing,
-  keyframes: { opacity: [0, 1], scale: [0.8, 1] },
-};
+  keyframes: {
+    opacity: [0, 1],
+    scale: [0.8, 1],
+  },
+}
 
 /** The card's exit: the mirror image — shrinks to 90% while fading out. */
-const CARD_EXIT: import("nsh").MotionSpec = {
+const CARD_EXIT: import('nsh').MotionSpec = {
   duration: EXIT_OVERLAY.duration,
   easing: EXIT_OVERLAY.easing,
-  keyframes: { opacity: [1, 0], scale: [1, 0.9] },
-};
+  keyframes: {
+    opacity: [1, 0],
+    scale: [1, 0.9],
+  },
+}
 
-/** Props of the mounted dialog surface: the dialog's own plus the draft
+/**
+ * Props of the mounted dialog surface: the dialog's own plus the draft
  * signal (owned by DatePickerDialog — it survives the close/reopen cycle)
  * and the unmount report. `{...props}` keeps every prop a getter, so the
  * surface follows `open` reactively (jsx-and-components.md §Spreading
- * props). */
+ * props).
+ */
 type DialogSurfaceProps = DatePickerDialogProps & {
-  draft: Signal<string | undefined>;
-  onExited: () => void;
-};
+  draft: Signal<string | undefined>
+  onExited: () => void
+}
 
-/** The modal surface: scrim + card, each with its own motion. Mounted
+/**
+ * The modal surface: scrim + card, each with its own motion. Mounted
  * fresh per open (DatePickerDialog's `<If>` re-creates it), so the `enter`
  * motions — which play when `createMotion` runs, i.e. when this body runs
- * — animate every opening. */
+ * — animate every opening.
+ */
 function DialogSurface(props: DialogSurfaceProps) {
-  const tokens = useCompTokens<DatePickerTokenContract>(DATE_PICKER_TOKEN_NAME, DATE_PICKER_TOKENS);
-  const md = useMaterialTheme();
+  const tokens = useCompTokens<DatePickerTokenContract>(DATE_PICKER_TOKEN_NAME, DATE_PICKER_TOKENS)
+  const md = useMaterialTheme()
   // The MODAL hub set's container/header rows (comp.datePicker.modal.*).
-  const container = tokens.modal.container;
-  const header = tokens.modal.header;
+  const container = tokens.modal.container
+  const header = tokens.modal.header
   // The scrim: one opacity spring on the default-effects token (see
   // createSpringFade; NOT the enter/exit screen pairings, which snap an
   // opacity).
-  const scrim = createSpringFade("defaultEffects", md);
-  const card = createMotion({ enter: CARD_ENTER });
+  const scrim = createSpringFade('defaultEffects', md)
+  const card = createMotion({ enter: CARD_ENTER })
 
   // Exit bookkeeping (the Dialog pattern): `exiting` marks an exit in
   // flight (a re-open then replays the entrances, interrupting it); `seq`
   // invalidates stale exits — only the LATEST exit may report the unmount.
-  let exiting = false;
-  const seq = { n: 0 };
+  let exiting = false
+  const seq = { n: 0 }
   effect(() => {
     if (props.open) {
-      seq.n++;
-      scrim.fadeIn(); // re-targets an in-flight exit smoothly (one spring)
+      seq.n++
+      scrim.fadeIn() // re-targets an in-flight exit smoothly (one spring)
       if (exiting) {
-        exiting = false;
-        void card.play(CARD_ENTER);
+        exiting = false
+        void card.play(CARD_ENTER)
       }
-      return;
+      return
     }
-    exiting = true;
-    const s = seq.n;
+    exiting = true
+    const s = seq.n
     void (async () => {
       await Promise.all([
         scrim.fadeOut(),
         card.play(CARD_EXIT),
-      ]);
+      ])
       // Only the latest exit unmounts, and only while still closed.
-      if (s === seq.n && !props.open) props.onExited();
-    })();
-  });
+      if (s === seq.n && !props.open)
+        props.onExited()
+    })()
+  })
 
-  const draft = props.draft;
+  const draft = props.draft
 
   const draftText = () => {
-    const d = draft();
-    return d === undefined ? "No date selected" : formatLongISO(d);
-  };
+    const d = draft()
+    return d === undefined
+      ? 'No date selected'
+      : formatLongISO(d)
+  }
 
   // Only a concrete draft that the CURRENT constraints forbid is invalid;
   // `undefined` is the legitimate clear commit (header, CONFIRM POLICY).
   const draftValid = () =>
-    draft() === undefined ||
-    isSelectableISO(draft()!, props.min, props.max, props.disabledDates);
+    draft() === undefined
+    || isSelectableISO(draft()!, props.min, props.max, props.disabledDates)
 
   const commit = () => {
     // Guard under the disabled button: a boundary update landing between a
     // render and a press can never commit a now-forbidden draft.
-    if (!draftValid()) return;
-    Keyboard.dismiss();
-    props.onChange?.(draft());
-    props.confirm?.onPress();
-  };
+    if (!draftValid())
+      return
+    Keyboard.dismiss()
+    props.onChange?.(draft())
+    props.confirm?.onPress()
+  }
 
   const dismiss = () => {
-    Keyboard.dismiss();
-    props.onDismiss?.();
-  };
+    Keyboard.dismiss()
+    props.onDismiss?.()
+  }
 
   return (
     <View
       /* The scrim: md.sys.color.scrim @ 32% — androidx ScrimDefaults
          (ScrimTokens.ContainerOpacity = 0.32f); neither date-picker set
          defines scrim rows (the md.comp.date-picker.scrim token). */
-      testID={props.testID ? `${props.testID}-scrim` : undefined}
-      accessibilityLabel={props.headline ?? "Select date"}
+      testID={props.testID
+        ? `${props.testID}-scrim`
+        : undefined}
+      accessibilityLabel={props.headline ?? 'Select date'}
       role="alert"
       style={[
         {
-          position: "absolute",
+          position: 'absolute',
           left: 0,
           top: 0,
           right: 0,
           bottom: 0,
           zIndex: 50,
-          justifyContent: "center",
+          justifyContent: 'center',
           backgroundColor: tokens.scrim(),
         },
         scrim.style,
@@ -809,11 +935,11 @@ function DialogSurface(props: DialogSurfaceProps) {
         class={props.class}
         style={[
           {
-            alignSelf: "center",
+            alignSelf: 'center',
             width: container.width(),
             height: container.height(),
-            flexDirection: "column",
-            justifyContent: "center",
+            flexDirection: 'column',
+            justifyContent: 'center',
             borderRadius: cornerRadius(container.shape(), container.width()),
             backgroundColor: container.color(),
             // modal.container.elevation = md.sys.elevation.level3 (boxShadow).
@@ -830,7 +956,11 @@ function DialogSurface(props: DialogSurfaceProps) {
             (headline-large) — the modal set's own slots; the insets are
             androidx DatePickerTitlePadding/HeadlinePadding (JSON
             modal.header.paddingsSource). */}
-        <View style={{ height: header.container.height(), flexDirection: "column" }}>
+        <View style={{
+          height: header.container.height(),
+          flexDirection: 'column',
+        }}
+        >
           <View
             style={{
               paddingLeft: D.modal.header.titlePadding.start,
@@ -839,14 +969,18 @@ function DialogSurface(props: DialogSurfaceProps) {
             }}
           >
             <Text
-              testID={props.testID ? `${props.testID}-supporting` : undefined}
+              testID={props.testID
+                ? `${props.testID}-supporting`
+                : undefined}
               style={[
                 // modal.header.supporting-text.type (label-large, derived).
                 header.supportingText.type(),
-                { color: header.supportingText.color() },
+                {
+                  color: header.supportingText.color(),
+                },
               ]}
             >
-              {props.headline ?? "Select date"}
+              {props.headline ?? 'Select date'}
             </Text>
           </View>
           <View
@@ -857,11 +991,15 @@ function DialogSurface(props: DialogSurfaceProps) {
             }}
           >
             <Text
-              testID={props.testID ? `${props.testID}-draft` : undefined}
+              testID={props.testID
+                ? `${props.testID}-draft`
+                : undefined}
               style={[
                 // modal.header.headline.type (headline-large, derived).
                 header.headline.type(),
-                { color: header.headline.color() },
+                {
+                  color: header.headline.color(),
+                },
               ]}
             >
               {draftText()}
@@ -877,52 +1015,63 @@ function DialogSurface(props: DialogSurfaceProps) {
           <PickerGrid
             mode="modal"
             value={draft()}
-            onChange={(iso) => draft.set(iso)}
+            onChange={iso => draft.set(iso)}
             min={props.min}
             max={props.max}
             disabledDates={props.disabledDates}
             startWeekday={props.startWeekday}
-            testID={props.testID ? `${props.testID}-picker` : undefined}
+            testID={props.testID
+              ? `${props.testID}-picker`
+              : undefined}
           />
         </View>
         {/* The modal anatomy's divider above the actions — the standalone
             Divider component (md.comp.divider.*; the Dialog divider rule;
             only when a confirm action exists). */}
-        {props.confirm != null ? (
-          <Divider
-            testID={props.testID ? `${props.testID}-divider` : undefined}
-            style={{
-              marginLeft: D.container.horizontalPadding,
-              marginRight: D.container.horizontalPadding,
-            }}
-          />
-        ) : null}
-        {props.confirm != null ? (
-          <View
-            style={{
-              flexDirection: "row",
-              justifyContent: "flex-end",
-              paddingLeft: D.container.horizontalPadding,
-              paddingRight: D.container.horizontalPadding,
-              paddingTop: 8,
-            }}
-          >
-            <Button
-              variant="text"
-              size="sm"
-              label={props.confirm.label}
-              disabled={!draftValid()}
-              onPress={commit}
-              testID={props.testID ? `${props.testID}-confirm` : undefined}
-            />
-          </View>
-        ) : null}
+        {props.confirm != null
+          ? (
+              <Divider
+                testID={props.testID
+                  ? `${props.testID}-divider`
+                  : undefined}
+                style={{
+                  marginLeft: D.container.horizontalPadding,
+                  marginRight: D.container.horizontalPadding,
+                }}
+              />
+            )
+          : null}
+        {props.confirm != null
+          ? (
+              <View
+                style={{
+                  flexDirection: 'row',
+                  justifyContent: 'flex-end',
+                  paddingLeft: D.container.horizontalPadding,
+                  paddingRight: D.container.horizontalPadding,
+                  paddingTop: 8,
+                }}
+              >
+                <Button
+                  variant="text"
+                  size="sm"
+                  label={props.confirm.label}
+                  disabled={!draftValid()}
+                  onPress={commit}
+                  testID={props.testID
+                    ? `${props.testID}-confirm`
+                    : undefined}
+                />
+              </View>
+            )
+          : null}
       </View>
     </View>
-  );
+  )
 }
 
-/** Modal date picker on its spec surface (360×524 surface-container-high
+/**
+ * Modal date picker on its spec surface (360×524 surface-container-high
  * card, corner-extra-large, level-3 shadow, over the 32% scrim — the Dialog
  * overlay pattern with the enter/exit pairing and the Escape
  * binding): the 120dp header (headline prop as the supporting text, the
@@ -934,45 +1083,49 @@ function DialogSurface(props: DialogSurfaceProps) {
  * `value` seeds no draft). Confirm validates the draft against the
  * CURRENT `min`/`max`/`disabledDates` and disables + refuses when the
  * constraints forbid it; an `undefined` draft stays committable — see the
- * CONFIRM POLICY in this file's header. */
+ * CONFIRM POLICY in this file's header.
+ */
 export function DatePickerDialog(props: DatePickerDialogProps) {
-  const draft = signal<string | undefined>(normalizeISO(props.value));
+  const draft = signal<string | undefined>(normalizeISO(props.value))
 
   // Re-seed the draft from the committed value every time the dialog opens.
   effect(() => {
-    if (props.open) draft.set(normalizeISO(props.value));
-  });
+    if (props.open)
+      draft.set(normalizeISO(props.value))
+  })
 
   // The overlay mounts when opened and STAYS mounted until its surface's
   // exit animation finishes (DialogSurface reports back via `onExited`):
   // the unmount decision lives with the motions, so a close always
   // animates out.
-  const mounted = signal(false);
+  const mounted = signal(false)
   effect(() => {
-    if (props.open) mounted.set(true);
-  });
+    if (props.open)
+      mounted.set(true)
+  })
 
   // Escape closes while open — the same path as the scrim tap (additive;
   // the Dialog rule: a keymap 'escape' binding with when:"always",
   // unbound by the effect's cleanup on close and on unmount).
   effect(() => {
-    if (!props.open) return;
+    if (!props.open)
+      return
     const unbind = keymap.bind(
-      "escape",
+      'escape',
       () => {
-        Keyboard.dismiss();
-        props.onDismiss?.();
+        Keyboard.dismiss()
+        props.onDismiss?.()
       },
-      { when: "always" },
-    );
-    cleanup(unbind);
-  });
+      { when: 'always' },
+    )
+    cleanup(unbind)
+  })
 
   return (
     <If when={mounted()}>
       <DialogSurface {...props} draft={draft} onExited={() => mounted.set(false)} />
     </If>
-  );
+  )
 }
 
 // ---------------------------------------------------------------------------
@@ -981,71 +1134,94 @@ export function DatePickerDialog(props: DatePickerDialogProps) {
 
 export interface DatePickerInputDialogProps {
   /** Whether the dialog shows. */
-  open: boolean;
-  /** Called when the scrim is tapped or Escape pressed (closing is the
-   * caller's job). */
-  onDismiss?: () => void;
+  open: boolean
+  /**
+   * Called when the scrim is tapped or Escape pressed (closing is the
+   * caller's job).
+   */
+  onDismiss?: () => void
   /** The committed date (local ISO `YYYY-MM-DD`); `undefined` = none. */
-  value?: string;
-  /** Called when `confirm` is pressed, with the visible draft (may be
+  value?: string
+  /**
+   * Called when `confirm` is pressed, with the visible draft (may be
    * `undefined` — confirming an emptied field commits a clear). Confirm
    * only runs while the visible input is a complete, constraint-valid
-   * date or empty (see the DATE INPUT MODE header). */
-  onChange?: (iso: string | undefined) => void;
-  min?: string;
-  max?: string;
-  disabledDates?: string[];
-  /** Dialog title (default "Select date") — rendered as the header's
-   * supporting text above the draft display. */
-  headline?: string;
-  /** The commit action; its `onPress` runs after the draft is committed via
-   * `onChange` (close the dialog there). Omit for a look-at-only dialog. */
-  confirm?: { label: string; onPress: () => void };
-  testID?: string;
+   * date or empty (see the DATE INPUT MODE header).
+   */
+  onChange?: (iso: string | undefined) => void
+  min?: string
+  max?: string
+  disabledDates?: string[]
+  /**
+   * Dialog title (default "Select date") — rendered as the header's
+   * supporting text above the draft display.
+   */
+  headline?: string
+  /**
+   * The commit action; its `onPress` runs after the draft is committed via
+   * `onChange` (close the dialog there). Omit for a look-at-only dialog.
+   */
+  confirm?: { label: string, onPress: () => void }
+  testID?: string
   /** Extra classes for the card, merged after the component's own. */
-  class?: string;
+  class?: string
   /** Style passthrough for the card. */
-  style?: any;
+  style?: any
 }
 
-/** Digits the en-US MM/DD/YYYY pattern accepts — the SEMANTIC reading of
+/**
+ * Digits the en-US MM/DD/YYYY pattern accepts — the SEMANTIC reading of
  * any visible buffer (delimiters and every other character ignored, the
  * digit run capped at the pattern's 8; androidx DateInputTransformation
- * reverts non-digit / over-length changes). */
-const dateBufferDigits = (raw: string): string => raw.replace(/\D+/g, "").slice(0, 8);
+ * reverts non-digit / over-length changes).
+ */
+const dateBufferDigits = (raw: string): string => raw.replace(/\D+/g, '').slice(0, 8)
 
-/** The CANONICAL display of a digit run: the pattern's "/" inserted after
+/**
+ * The CANONICAL display of a digit run: the pattern's "/" inserted after
  * the second and fourth digit (androidx DateOutputTransformation). The
  * only shape the field rests in — typed delimiters are noise and are
  * canonicalized away exactly like letters (androidx reverts non-digits;
- * the delimiters are the field's output, not the user's input). */
-const displayDateDigits = (d: string): string => {
-  let out = d.slice(0, 2);
-  if (d.length > 2) out += `/${d.slice(2, 4)}`;
-  if (d.length > 4) out += `/${d.slice(4, 8)}`;
-  return out;
-};
+ * the delimiters are the field's output, not the user's input).
+ */
+function displayDateDigits(d: string): string {
+  let out = d.slice(0, 2)
+  if (d.length > 2)
+    out += `/${d.slice(2, 4)}`
+  if (d.length > 4)
+    out += `/${d.slice(4, 8)}`
+  return out
+}
 
-/** Eight digits → a strict ISO date through ./calendar (month range +
+/**
+ * Eight digits → a strict ISO date through ./calendar (month range +
  * real-calendar check — "02292025" fails, "02292024" parses); anything
- * else is `undefined`. */
-const isoFromDateDigits = (d: string): string | undefined => {
-  if (d.length !== 8) return undefined;
-  return normalizeISO(`${d.slice(4)}-${d.slice(0, 2)}-${d.slice(2, 4)}`);
-};
+ * else is `undefined`.
+ */
+function isoFromDateDigits(d: string): string | undefined {
+  if (d.length !== 8)
+    return undefined
+  return normalizeISO(`${d.slice(4)}-${d.slice(0, 2)}-${d.slice(2, 4)}`)
+}
 
-/** A strict ISO date → the field's seed display (the open-time seed; the
+/**
+ * A strict ISO date → the field's seed display (the open-time seed; the
  * year zero-pads so year 999 seeds "0999…" — a partial, honest for a
- * pattern that cannot show a 3-digit year). */
-const seedDisplayFromISO = (iso: string | undefined): string => {
-  const d = iso === undefined ? null : parseISODate(iso);
-  if (d === null) return "";
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return displayDateDigits(`${m}${day}${String(d.getFullYear()).padStart(4, "0")}`);
-};
+ * pattern that cannot show a 3-digit year).
+ */
+function seedDisplayFromISO(iso: string | undefined): string {
+  const d = iso === undefined
+    ? null
+    : parseISODate(iso)
+  if (d === null)
+    return ''
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return displayDateDigits(`${m}${day}${String(d.getFullYear()).padStart(4, '0')}`)
+}
 
-/** The modal date input: the Dialog overlay pattern (32% scrim,
+/**
+ * The modal date input: the Dialog overlay pattern (32% scrim,
  * enter/exit pairing, Escape `when:"always"`) around the md.comp.date-
  * input.modal card — 328×512 surface-container-high, corner-extra-large,
  * level-3 — holding the 120dp header (the `headline` prop as the
@@ -1056,92 +1232,100 @@ const seedDisplayFromISO = (iso: string | undefined): string => {
  * draft (complete+valid → the ISO, empty → a clear, partial/invalid → the
  * draft resets), confirm gates on the same validity, and reopening
  * re-seeds the field from `value` (normalized — a garbage `value` seeds an
- * empty field). */
+ * empty field).
+ */
 export function DatePickerInputDialog(props: DatePickerInputDialogProps) {
   // The overlay mounts when opened and STAYS mounted until its surface's
   // exit animation finishes (the surface reports back via `onExited`):
   // the unmount decision lives with the motions, so a close always
   // animates out.
-  const mounted = signal(false);
+  const mounted = signal(false)
   effect(() => {
-    if (props.open) mounted.set(true);
-  });
+    if (props.open)
+      mounted.set(true)
+  })
 
   // Escape closes while open — the same path as the scrim tap (additive;
   // the Dialog rule: a keymap 'escape' binding with when:"always",
   // unbound by the effect's cleanup on close and on unmount).
   effect(() => {
-    if (!props.open) return;
+    if (!props.open)
+      return
     const unbind = keymap.bind(
-      "escape",
+      'escape',
       () => {
-        Keyboard.dismiss();
-        props.onDismiss?.();
+        Keyboard.dismiss()
+        props.onDismiss?.()
       },
-      { when: "always" },
-    );
-    cleanup(unbind);
-  });
+      { when: 'always' },
+    )
+    cleanup(unbind)
+  })
 
   return (
     <If when={mounted()}>
       <InputDialogSurface {...props} onExited={() => mounted.set(false)} />
     </If>
-  );
+  )
 }
 
-/** Props of the mounted input surface: the dialog's own plus the unmount
+/**
+ * Props of the mounted input surface: the dialog's own plus the unmount
  * report. `{...props}` keeps every prop a getter (jsx-and-components.md
- * §Spreading props). */
-type InputDialogSurfaceProps = DatePickerInputDialogProps & { onExited: () => void };
+ * §Spreading props).
+ */
+type InputDialogSurfaceProps = DatePickerInputDialogProps & { onExited: () => void }
 
-/** The input surface: scrim + card, each with its own motion. Mounted
+/**
+ * The input surface: scrim + card, each with its own motion. Mounted
  * fresh per open (DatePickerInputDialog's `<If>` re-creates it), so the
  * enter motions replay on every opening AND the digits seed from the
- * current `value` at mount — the re-seed-on-open rule. */
+ * current `value` at mount — the re-seed-on-open rule.
+ */
 function InputDialogSurface(props: InputDialogSurfaceProps) {
   // md.comp.date-input.modal is its OWN component namespace (comp.dateInput.*).
-  const tokens = useCompTokens<DateInputTokenContract>(DATE_INPUT_TOKEN_NAME, DATE_INPUT_TOKENS);
+  const tokens = useCompTokens<DateInputTokenContract>(DATE_INPUT_TOKEN_NAME, DATE_INPUT_TOKENS)
   // The scrim is a PICKER-namespace engineering row (comp.datePicker.scrim) —
   // the input set publishes none, so it reads the picker's token.
   const pickerTokens = useCompTokens<DatePickerTokenContract>(
     DATE_PICKER_TOKEN_NAME,
     DATE_PICKER_TOKENS,
-  );
-  const md = useMaterialTheme();
-  const container = tokens.modal.container;
-  const header = tokens.modal.header;
+  )
+  const md = useMaterialTheme()
+  const container = tokens.modal.container
+  const header = tokens.modal.header
   // The scrim: one opacity spring on the default-effects token (see
   // createSpringFade; NOT the enter/exit screen pairings, which snap an
   // opacity). The card rides the Dialog's documented scale-in
   // approximation (no numeric spec in either source).
-  const scrim = createSpringFade("defaultEffects", md);
-  const card = createMotion({ enter: CARD_ENTER });
+  const scrim = createSpringFade('defaultEffects', md)
+  const card = createMotion({ enter: CARD_ENTER })
 
   // Exit bookkeeping (the Dialog pattern): only the LATEST exit may
   // report the unmount, and only while still closed.
-  let exiting = false;
-  const seq = { n: 0 };
+  let exiting = false
+  const seq = { n: 0 }
   effect(() => {
     if (props.open) {
-      seq.n++;
-      scrim.fadeIn(); // re-targets an in-flight exit smoothly (one spring)
+      seq.n++
+      scrim.fadeIn() // re-targets an in-flight exit smoothly (one spring)
       if (exiting) {
-        exiting = false;
-        void card.play(CARD_ENTER);
+        exiting = false
+        void card.play(CARD_ENTER)
       }
-      return;
+      return
     }
-    exiting = true;
-    const s = seq.n;
+    exiting = true
+    const s = seq.n
     void (async () => {
       await Promise.all([
         scrim.fadeOut(),
         card.play(CARD_EXIT),
-      ]);
-      if (s === seq.n && !props.open) props.onExited();
-    })();
-  });
+      ])
+      if (s === seq.n && !props.open)
+        props.onExited()
+    })()
+  })
 
   // The VISIBLE buffer — the exact text the input shows. Every change
   // lands here raw (below), so the signal and the engine's buffer can
@@ -1150,7 +1334,7 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
   // already holds the same text (the core engine rule: Prop::Value
   // overwrites the buffer whenever it differs from it). The heal effect
   // then evicts what the pattern rejects — see its comment.
-  const text = signal<string>(seedDisplayFromISO(normalizeISO(props.value)));
+  const text = signal<string>(seedDisplayFromISO(normalizeISO(props.value)))
 
   // THE HEAL (canonicalization of the ACTUAL buffer): batch 1 renders the
   // raw keystroke (buffer = exactly what the user typed); this effect runs
@@ -1168,85 +1352,107 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
   // semantics below read only this healed signal. Idempotent: canonical
   // input writes nothing, so the effect rests.
   effect(() => {
-    const t = text();
-    const canonical = displayDateDigits(dateBufferDigits(t));
-    if (canonical !== t) text.set(canonical);
-  });
+    const t = text()
+    const canonical = displayDateDigits(dateBufferDigits(t))
+    if (canonical !== t)
+      text.set(canonical)
+  })
 
   const selectable = (iso: string) =>
-    isSelectableISO(iso, props.min, props.max, props.disabledDates);
+    isSelectableISO(iso, props.min, props.max, props.disabledDates)
 
-  /** The semantic digits of the VISIBLE buffer (delimiters ignored, capped
-   * at the pattern's 8 — identical to what the user reads left-to-right). */
-  const digits = () => dateBufferDigits(text());
+  /**
+   * The semantic digits of the VISIBLE buffer (delimiters ignored, capped
+   * at the pattern's 8 — identical to what the user reads left-to-right).
+   */
+  const digits = () => dateBufferDigits(text())
 
-  /** The visible buffer rests in its canonical shape (the heal settled).
+  /**
+   * The visible buffer rests in its canonical shape (the heal settled).
    * The only non-canonical reads are the transient render between a noisy
    * keystroke and the heal flush — commit re-checks this live at press
-   * time, so a non-canonical display can never be what a confirm commits. */
-  const bufferCanonical = () => text() === displayDateDigits(dateBufferDigits(text()));
+   * time, so a non-canonical display can never be what a confirm commits.
+   */
+  const bufferCanonical = () => text() === displayDateDigits(dateBufferDigits(text()))
 
-  /** The draft confirm would commit: `undefined` for the emptied buffer
+  /**
+   * The draft confirm would commit: `undefined` for the emptied buffer
    * (the legitimate clear), the parsed date when the visible text is
    * canonical AND its 8 digits parse and pass the constraints — anything
    * else (partial, non-canonical, invalid) is not committable, so the
-   * headline display always shows exactly the commit value. */
+   * headline display always shows exactly the commit value.
+   */
   const draftISO = () => {
-    if (text() === "") return undefined;
-    if (!bufferCanonical()) return undefined;
-    const iso = isoFromDateDigits(digits());
-    return iso !== undefined && selectable(iso) ? iso : undefined;
-  };
+    if (text() === '')
+      return undefined
+    if (!bufferCanonical())
+      return undefined
+    const iso = isoFromDateDigits(digits())
+    return iso !== undefined && selectable(iso)
+      ? iso
+      : undefined
+  }
 
-  /** Valid = confirmable: empty (the clear) or a complete, canonical,
+  /**
+   * Valid = confirmable: empty (the clear) or a complete, canonical,
    * constraint-valid date. Confirm hard-blocks otherwise — the visible
-   * string and the committable date can never disagree. */
-  const draftValid = () => text() === "" || draftISO() !== undefined;
+   * string and the committable date can never disagree.
+   */
+  const draftValid = () => text() === '' || draftISO() !== undefined
 
-  /** The error supporting text: a NON-CANONICAL buffer (the transient
+  /**
+   * The error supporting text: a NON-CANONICAL buffer (the transient
    * between a noisy keystroke and the heal flush — never settles visible)
    * or a complete unparseable date (e.g. 13/45/2025) is the pattern
    * error; a parsed date that `min`/`max` forbid is the range error; a
    * `disabledDates` hit names the date. Empty and canonical partials show
    * nothing (androidx evaluates at full length; confirm's gate explains a
-   * partial). */
+   * partial).
+   */
   const errorText = (): string | undefined => {
-    if (text() === "") return undefined;
-    if (!bufferCanonical()) return "Enter a valid date: MM/DD/YYYY.";
-    const d = digits();
-    if (d.length < 8) return undefined;
-    const iso = isoFromDateDigits(d);
-    if (iso === undefined) return "Enter a valid date: MM/DD/YYYY.";
+    if (text() === '')
+      return undefined
+    if (!bufferCanonical())
+      return 'Enter a valid date: MM/DD/YYYY.'
+    const d = digits()
+    if (d.length < 8)
+      return undefined
+    const iso = isoFromDateDigits(d)
+    if (iso === undefined)
+      return 'Enter a valid date: MM/DD/YYYY.'
     if (!selectable(iso)) {
-      const lo = normalizeISO(props.min);
-      const hi = normalizeISO(props.max);
+      const lo = normalizeISO(props.min)
+      const hi = normalizeISO(props.max)
       if ((lo !== undefined && iso < lo) || (hi !== undefined && iso > hi)) {
-        return "Date is outside the allowed range.";
+        return 'Date is outside the allowed range.'
       }
-      return `${formatLongISO(iso)} is not allowed.`;
+      return `${formatLongISO(iso)} is not allowed.`
     }
-    return undefined;
-  };
+    return undefined
+  }
 
   const commit = () => {
     // Hard block under the disabled button (the DatePickerDialog pattern),
     // reading the LIVE buffer: a display that is not committable can never
     // commit, even if a stale render left the button momentarily enabled.
-    if (!draftValid()) return;
-    Keyboard.dismiss();
-    props.onChange?.(draftISO());
-    props.confirm?.onPress();
-  };
+    if (!draftValid())
+      return
+    Keyboard.dismiss()
+    props.onChange?.(draftISO())
+    props.confirm?.onPress()
+  }
 
   const dismiss = () => {
-    Keyboard.dismiss();
-    props.onDismiss?.();
-  };
+    Keyboard.dismiss()
+    props.onDismiss?.()
+  }
 
   const draftText = () => {
-    const d = draftISO();
-    return d === undefined ? "No date selected" : formatLongISO(d);
-  };
+    const d = draftISO()
+    return d === undefined
+      ? 'No date selected'
+      : formatLongISO(d)
+  }
 
   return (
     <View
@@ -1254,18 +1460,20 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
          (ScrimTokens.ContainerOpacity = 0.32f); the modal-input set
          defines no scrim rows (the md.comp.date-picker.scrim token — the
          Dialog rule). */
-      testID={props.testID ? `${props.testID}-scrim` : undefined}
-      accessibilityLabel={props.headline ?? "Select date"}
+      testID={props.testID
+        ? `${props.testID}-scrim`
+        : undefined}
+      accessibilityLabel={props.headline ?? 'Select date'}
       role="alert"
       style={[
         {
-          position: "absolute",
+          position: 'absolute',
           left: 0,
           top: 0,
           right: 0,
           bottom: 0,
           zIndex: 50,
-          justifyContent: "center",
+          justifyContent: 'center',
           backgroundColor: pickerTokens.scrim(),
         },
         scrim.style,
@@ -1279,10 +1487,10 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
         class={props.class}
         style={[
           {
-            alignSelf: "center",
+            alignSelf: 'center',
             width: container.width(),
             height: container.height(),
-            flexDirection: "column",
+            flexDirection: 'column',
             borderRadius: cornerRadius(container.shape(), container.width()),
             backgroundColor: container.color(),
             // date-input.modal.container.elevation = level3 (boxShadow).
@@ -1298,7 +1506,11 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
             paddings (the input header shares the modal anatomy — the
             date-input set's header rows agree with the modal set's on
             every value; the paddings ride D.modal.header). */}
-        <View style={{ height: header.container.height(), flexDirection: "column" }}>
+        <View style={{
+          height: header.container.height(),
+          flexDirection: 'column',
+        }}
+        >
           <View
             style={{
               paddingLeft: D.modal.header.titlePadding.start,
@@ -1307,14 +1519,18 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
             }}
           >
             <Text
-              testID={props.testID ? `${props.testID}-supporting` : undefined}
+              testID={props.testID
+                ? `${props.testID}-supporting`
+                : undefined}
               style={[
                 // date-input.modal.header.supporting-text.type (derived).
                 header.supportingText.type(),
-                { color: header.supportingText.color() },
+                {
+                  color: header.supportingText.color(),
+                },
               ]}
             >
-              {props.headline ?? "Select date"}
+              {props.headline ?? 'Select date'}
             </Text>
           </View>
           <View
@@ -1325,11 +1541,15 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
             }}
           >
             <Text
-              testID={props.testID ? `${props.testID}-draft` : undefined}
+              testID={props.testID
+                ? `${props.testID}-draft`
+                : undefined}
               style={[
                 // date-input.modal.header.headline.type (derived).
                 header.headline.type(),
-                { color: header.headline.color() },
+                {
+                  color: header.headline.color(),
+                },
               ]}
             >
               {draftText()}
@@ -1354,10 +1574,12 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
             accessibilityLabel="Date, MM/DD/YYYY"
             placeholder="MM/DD/YYYY"
             value={text()}
-            onChange={(raw) => text.set(raw)}
+            onChange={raw => text.set(raw)}
             error={errorText() != null}
             supportingText={errorText()}
-            testID={props.testID ? `${props.testID}-field` : undefined}
+            testID={props.testID
+              ? `${props.testID}-field`
+              : undefined}
           />
         </View>
         {/* The family divider above the actions — the standalone Divider
@@ -1365,34 +1587,42 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
             confirm action exists), inset to the field's 24 (the modal-input
             set publishes no divider inset rows; androidx's input field
             padding is the nearest published value). */}
-        {props.confirm != null ? (
-          <Divider
-            testID={props.testID ? `${props.testID}-divider` : undefined}
-            style={{ marginLeft: 24, marginRight: 24 }}
-          />
-        ) : null}
-        {props.confirm != null ? (
-          <View
-            style={{
-              flexDirection: "row",
-              justifyContent: "flex-end",
-              paddingLeft: 24,
-              paddingRight: 24,
-              paddingTop: 8,
-              paddingBottom: 12,
-            }}
-          >
-            <Button
-              variant="text"
-              size="sm"
-              label={props.confirm.label}
-              disabled={!draftValid()}
-              onPress={commit}
-              testID={props.testID ? `${props.testID}-confirm` : undefined}
-            />
-          </View>
-        ) : null}
+        {props.confirm != null
+          ? (
+              <Divider
+                testID={props.testID
+                  ? `${props.testID}-divider`
+                  : undefined}
+                style={{ marginLeft: 24, marginRight: 24 }}
+              />
+            )
+          : null}
+        {props.confirm != null
+          ? (
+              <View
+                style={{
+                  flexDirection: 'row',
+                  justifyContent: 'flex-end',
+                  paddingLeft: 24,
+                  paddingRight: 24,
+                  paddingTop: 8,
+                  paddingBottom: 12,
+                }}
+              >
+                <Button
+                  variant="text"
+                  size="sm"
+                  label={props.confirm.label}
+                  disabled={!draftValid()}
+                  onPress={commit}
+                  testID={props.testID
+                    ? `${props.testID}-confirm`
+                    : undefined}
+                />
+              </View>
+            )
+          : null}
       </View>
     </View>
-  );
+  )
 }

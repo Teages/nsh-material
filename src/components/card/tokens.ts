@@ -73,22 +73,25 @@
  *   md.comp.<variant>Card.disabled.outline.{color,opacity}
  */
 
-import { colorRef, elevationRef } from "../../foundation/component-refs";
-import type { AnimatedColor, ComponentDefaults, StaticColor } from "../../foundation/component-tokens";
-import type { ElevationRow } from "../../foundation/material-theme";
-import type { CornerToken, ElevationLevel, RoleName } from "../../foundation/theme";
-import data from "./tokens.json";
+import type { AnimatedColor, ComponentDefaults, StaticColor } from '../../foundation/component-tokens'
+import type { ElevationRow } from '../../foundation/material-theme'
+import type { CornerToken, ElevationLevel, RoleName } from '../../foundation/theme'
+import { colorRef, elevationRef } from '../../foundation/component-refs'
+import data from './tokens.json'
 
-/** One interaction row of a card set (`hover` / `focus` / `pressed`): the
+/**
+ * One interaction row of a card set (`hover` / `focus` / `pressed`): the
  * state layer's color and opacity as SEPARATE tokens (the hub's shape) plus
- * the state's container elevation and border color. */
+ * the state's container elevation and border color.
+ */
 export interface CardStateTokenContract {
-  stateLayer: { color: StaticColor; opacity: number };
-  container: { elevation: ElevationRow };
-  outline: { color: AnimatedColor | null };
+  stateLayer: { color: StaticColor, opacity: number }
+  container: { elevation: ElevationRow }
+  outline: { color: AnimatedColor | null }
 }
 
-/** One card set's PUBLIC contract (`md.comp.<variant>Card.*`): the hub's
+/**
+ * One card set's PUBLIC contract (`md.comp.<variant>Card.*`): the hub's
  * container color/elevation/shape, the border, the three interaction rows and
  * the disabled rows.
  *
@@ -100,110 +103,137 @@ export interface CardStateTokenContract {
  * reference to `md.sys.shape.corner.medium`; every elevation leaf is the
  * whole `md.sys.elevation.level*` row (dp + the nsh `boxShadow` channel).
  * `disabled.container.color: null` keeps the enabled container (the outlined
- * row's hub value). */
+ * row's hub value).
+ */
 export interface CardVariantTokenContract {
-  container: { color: StaticColor; elevation: ElevationRow; shape: number };
-  outline: { color: AnimatedColor | null; width: number };
-  hover: CardStateTokenContract;
-  focus: CardStateTokenContract;
-  pressed: CardStateTokenContract;
+  container: { color: StaticColor, elevation: ElevationRow, shape: number }
+  outline: { color: AnimatedColor | null, width: number }
+  hover: CardStateTokenContract
+  focus: CardStateTokenContract
+  pressed: CardStateTokenContract
   disabled: {
-    container: { color: StaticColor | null; elevation: ElevationRow; opacity: number };
-    outline: { color: AnimatedColor | null; opacity: number };
-  };
+    container: { color: StaticColor | null, elevation: ElevationRow, opacity: number }
+    outline: { color: AnimatedColor | null, opacity: number }
+  }
 }
 
 /** `md.comp.{filled,elevated,outlined}Card.*` — one contract per hub set. */
 export interface CardTokenContract {
-  elevated: CardVariantTokenContract;
-  filled: CardVariantTokenContract;
-  outlined: CardVariantTokenContract;
+  elevated: CardVariantTokenContract
+  filled: CardVariantTokenContract
+  outlined: CardVariantTokenContract
 }
 
 /** The non-color design data of one variant row in ./tokens.json. */
 interface VariantData {
   elevation: {
-    rest: ElevationLevel;
-    hover: ElevationLevel;
-    focus: ElevationLevel;
-    pressed: ElevationLevel;
-    disabled: ElevationLevel;
-  };
-  outlineWidth: number;
+    rest: ElevationLevel
+    hover: ElevationLevel
+    focus: ElevationLevel
+    pressed: ElevationLevel
+    disabled: ElevationLevel
+  }
+  outlineWidth: number
 }
 
-const VARIANTS = data.variant as unknown as Record<keyof CardTokenContract, VariantData>;
-const CORNER = data.geometry.corner.shape as CornerToken;
+const VARIANTS = data.variant as unknown as Record<keyof CardTokenContract, VariantData>
+const CORNER = data.geometry.corner.shape as CornerToken
 
-/** The token namespace names of the three hub sets. The hub spells the
+/**
+ * The token namespace names of the three hub sets. The hub spells the
  * variant as a PREFIX (`md.comp.filled-card`), so each set is its own
- * component-token namespace rather than a child of `comp.card`. */
+ * component-token namespace rather than a child of `comp.card`.
+ */
 export const CARD_TOKEN_NAMES = {
-  elevated: "elevatedCard",
-  filled: "filledCard",
-  outlined: "outlinedCard",
-} as const;
+  elevated: 'elevatedCard',
+  filled: 'filledCard',
+  outlined: 'outlinedCard',
+} as const
 
-/** One card set: the container row, the outline, the three interaction rows
- * and the disabled rows, all built from ./tokens.json + the system roles. */
+/**
+ * One card set: the container row, the outline, the three interaction rows
+ * and the disabled rows, all built from ./tokens.json + the system roles.
+ */
 function variantTokens(
   variant: keyof CardTokenContract,
   containerRole: RoleName,
-  disabled: { color: RoleName | null; outline: RoleName | null },
+  disabled: { color: RoleName | null, outline: RoleName | null },
 ): ComponentDefaults<CardVariantTokenContract> {
-  const v = VARIANTS[variant];
+  const v = VARIANTS[variant]
   const state = (
-    kind: "hover" | "focus" | "pressed",
+    kind: 'hover' | 'focus' | 'pressed',
     outline: RoleName | null,
   ): ComponentDefaults<CardStateTokenContract> => ({
     stateLayer: {
-      color: colorRef("onSurface"),
-      opacity: (md) => md.sys.state[kind].stateLayerOpacity,
+      color: colorRef('onSurface'),
+      opacity: md => md.sys.state[kind].stateLayerOpacity,
     },
-    container: { elevation: elevationRef(v.elevation[kind]) },
-    outline: { color: outline === null ? null : colorRef(outline) },
-  });
+    container: {
+      elevation: elevationRef(v.elevation[kind]),
+    },
+    outline: {
+      color: outline === null
+        ? null
+        : colorRef(outline),
+    },
+  })
   return {
     container: {
       color: colorRef(containerRole),
       elevation: elevationRef(v.elevation.rest),
-      shape: (md) => md.sys.shape.corner[CORNER],
+      shape: md => md.sys.shape.corner[CORNER],
     },
     outline: {
-      color: variant === "outlined" ? colorRef("outlineVariant") : null,
+      color: variant === 'outlined'
+        ? colorRef('outlineVariant')
+        : null,
       width: v.outlineWidth,
     },
-    hover: state("hover", variant === "outlined" ? "outlineVariant" : null),
+    hover: state('hover', variant === 'outlined'
+      ? 'outlineVariant'
+      : null),
     // The outlined set's ONE per-state border change: focus → on-surface.
-    focus: state("focus", variant === "outlined" ? "onSurface" : null),
-    pressed: state("pressed", variant === "outlined" ? "outlineVariant" : null),
+    focus: state('focus', variant === 'outlined'
+      ? 'onSurface'
+      : null),
+    pressed: state('pressed', variant === 'outlined'
+      ? 'outlineVariant'
+      : null),
     disabled: {
       container: {
-        color: disabled.color === null ? null : colorRef(disabled.color),
+        color: disabled.color === null
+          ? null
+          : colorRef(disabled.color),
         elevation: elevationRef(v.elevation.disabled),
         opacity: 0.38,
       },
       outline: {
-        color: disabled.outline === null ? null : colorRef(disabled.outline),
-        opacity: disabled.outline === null ? 0 : 0.12,
+        color: disabled.outline === null
+          ? null
+          : colorRef(disabled.outline),
+        opacity: disabled.outline === null
+          ? 0
+          : 0.12,
       },
     },
-  };
+  }
 }
 
-/** `md.comp.<variant>Card.*` — the Card family's token definitions, CHECKED
- * against the contract above. */
+/**
+ * `md.comp.<variant>Card.*` — the Card family's token definitions, CHECKED
+ * against the contract above.
+ */
 export const CARD_TOKENS: ComponentDefaults<CardTokenContract> = {
-  elevated: variantTokens("elevated", "surfaceContainerLow", {
-    color: "surface",
+  elevated: variantTokens('elevated', 'surfaceContainerLow', {
+    color: 'surface',
     outline: null,
   }),
-  filled: variantTokens("filled", "surfaceContainerHighest", {
-    color: "surfaceVariant",
+  filled: variantTokens('filled', 'surfaceContainerHighest', {
+    color: 'surfaceVariant',
     outline: null,
   }),
-  outlined: variantTokens("outlined", "surface", {
+  outlined: variantTokens('outlined', 'surface', {
     color: null,
-    outline: "outline",
+    outline: 'outline',
   }),
-};
+}

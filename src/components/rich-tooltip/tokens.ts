@@ -80,130 +80,141 @@
  * state-layer `opacity` leaves are the sys rows.
  */
 
+import type { TextStyle } from 'nsh'
 import type {
   AnimatedColor,
   ComponentDefaults,
   StaticColor,
   TypeColumnNodes,
-} from "../../foundation/component-tokens";
-import { derive, textStyleFromColumns } from "../../foundation/component-tokens";
-import type { BaseTheme, ElevationRow } from "../../foundation/material-theme";
-import { typeStyleFrom } from "../../foundation/theme";
-import type { CornerToken, TypeRole } from "../../foundation/theme";
-import type { TextStyle } from "nsh";
+} from '../../foundation/component-tokens'
+import type { BaseTheme, ElevationRow } from '../../foundation/material-theme'
+import type { CornerToken, TypeRole } from '../../foundation/theme'
+import { derive, textStyleFromColumns } from '../../foundation/component-tokens'
+import { typeStyleFrom } from '../../foundation/theme'
 
 /** The hub's `label-text.*` / `subhead.*` / `supporting-text.*` type rows. */
 export interface RichTooltipTextTokenContract {
-  color: AnimatedColor;
+  color: AnimatedColor
   /** null: no published family column (the base carries the ref slot). */
-  font: string | null;
-  lineHeight: number;
-  size: number;
-  tracking: number;
-  weight: NonNullable<TextStyle["fontWeight"]>;
-  type: TextStyle;
+  font: string | null
+  lineHeight: number
+  size: number
+  tracking: number
+  weight: NonNullable<TextStyle['fontWeight']>
+  type: TextStyle
 }
 
 /** One interaction row of the action (label color + state layer). */
 export interface RichTooltipActionStateTokenContract {
-  labelText: { color: AnimatedColor };
-  stateLayer: { color: StaticColor; opacity: number };
+  labelText: { color: AnimatedColor }
+  stateLayer: { color: StaticColor, opacity: number }
 }
 
 /** `md.comp.rich-tooltip.*` — the rich Tooltip's PUBLIC value contract. */
 export interface RichTooltipTokenContract {
   container: {
-    color: StaticColor;
-    elevation: ElevationRow;
-    shadowColor: StaticColor;
-    shape: CornerToken;
-  };
-  subhead: RichTooltipTextTokenContract;
-  supportingText: RichTooltipTextTokenContract;
+    color: StaticColor
+    elevation: ElevationRow
+    shadowColor: StaticColor
+    shape: CornerToken
+  }
+  subhead: RichTooltipTextTokenContract
+  supportingText: RichTooltipTextTokenContract
   action: {
-    labelText: RichTooltipTextTokenContract;
-    hover: RichTooltipActionStateTokenContract;
-    focus: RichTooltipActionStateTokenContract;
-    pressed: RichTooltipActionStateTokenContract;
-  };
+    labelText: RichTooltipTextTokenContract
+    hover: RichTooltipActionStateTokenContract
+    focus: RichTooltipActionStateTokenContract
+    pressed: RichTooltipActionStateTokenContract
+  }
 }
 
-/** The seven `*.label-text.*` / `subhead.*` / `supporting-text.*` rows for one
+/**
+ * The seven `*.label-text.*` / `subhead.*` / `supporting-text.*` rows for one
  * type role. `columns` selects this row from the component's own resolved
  * tree, so the `type` aggregate is built from the SAME nodes a theme can
- * override one at a time. */
+ * override one at a time.
+ */
 function textRow(
   role: TypeRole,
-  color: "onSurfaceVariant" | "primary",
+  color: 'onSurfaceVariant' | 'primary',
   columns: (comp: unknown) => TypeColumnNodes,
 ): ComponentDefaults<RichTooltipTextTokenContract> {
   return {
     // STATIC role reference, resolved in the scope that reads the row.
-    color: (md) => md.sys.color[color],
+    color: md => md.sys.color[color],
     // No published family column; the aggregate's base carries the ref slot.
     font: null,
-    lineHeight: derive((md) => md.sys.typescale[role].lineHeight()),
-    size: derive((md) => md.sys.typescale[role].size()),
-    tracking: derive((md) => md.sys.typescale[role].tracking()),
-    weight: derive((md) => md.sys.typescale[role].weight()),
+    lineHeight: derive(md => md.sys.typescale[role].lineHeight()),
+    size: derive(md => md.sys.typescale[role].size()),
+    tracking: derive(md => md.sys.typescale[role].tracking()),
+    weight: derive(md => md.sys.typescale[role].weight()),
     // The hub's TYPOGRAPHY row: its own five columns, read back from this
     // component's tree.
     type: derive((md, comp) =>
       textStyleFromColumns(typeStyleFrom(md, role), columns(comp)),
     ),
-  };
+  }
 }
 
 /** The subhead row's columns inside `comp.richTooltip.*`. */
-const subheadColumns = (comp: unknown) =>
-  (comp as { subhead: TypeColumnNodes }).subhead;
+function subheadColumns(comp: unknown) {
+  return (comp as { subhead: TypeColumnNodes }).subhead
+}
 /** The supporting-text row's columns inside `comp.richTooltip.*`. */
-const supportingColumns = (comp: unknown) =>
-  (comp as { supportingText: TypeColumnNodes }).supportingText;
+function supportingColumns(comp: unknown) {
+  return (comp as { supportingText: TypeColumnNodes }).supportingText
+}
 /** The action label row's columns inside `comp.richTooltip.*`. */
-const actionColumns = (comp: unknown) =>
-  (comp as { action: { labelText: TypeColumnNodes } }).action.labelText;
-
-/** One action interaction row (the label stays primary in every state; the
- * layer carries the sys opacity row). */
-function actionState(
-  state: "hover" | "focus" | "pressed",
-): ComponentDefaults<RichTooltipActionStateTokenContract> {
-  return {
-    labelText: { color: (md) => md.sys.color.primary },
-    stateLayer: {
-      color: (md) => md.sys.color.primary,
-      opacity: (md) => md.sys.state[state].stateLayerOpacity,
-    },
-  };
+function actionColumns(comp: unknown) {
+  return (comp as { action: { labelText: TypeColumnNodes } }).action.labelText
 }
 
-/** `md.comp.rich-tooltip.*` — the rich Tooltip's token definitions, CHECKED
- * against the contract above. */
+/**
+ * One action interaction row (the label stays primary in every state; the
+ * layer carries the sys opacity row).
+ */
+function actionState(
+  state: 'hover' | 'focus' | 'pressed',
+): ComponentDefaults<RichTooltipActionStateTokenContract> {
+  return {
+    labelText: {
+      color: md => md.sys.color.primary,
+    },
+    stateLayer: {
+      color: md => md.sys.color.primary,
+      opacity: md => md.sys.state[state].stateLayerOpacity,
+    },
+  }
+}
+
+/**
+ * `md.comp.rich-tooltip.*` — the rich Tooltip's token definitions, CHECKED
+ * against the contract above.
+ */
 export const RICH_TOOLTIP_TOKENS: ComponentDefaults<RichTooltipTokenContract> = {
   container: {
     // STATIC: the hover/focus composites blend the state layers INTO this
     // fill (stateLayerBackground), so it cannot animate.
-    color: (md) => md.sys.color.surfaceContainer,
+    color: md => md.sys.color.surfaceContainer,
     // md.sys.elevation.level2 — the ROW (dp + boxShadow), so the component can
     // re-tint the baked shadow layers with container.shadowColor.
     elevation: (md: BaseTheme) => md.sys.elevation.level2,
     // md.sys.color.shadow (neutral tone 0, #000000) — shadowWithColor
     // re-tints the elevation from it.
-    shadowColor: (md) => md.sys.color.shadow,
-    shape: "medium",
+    shadowColor: md => md.sys.color.shadow,
+    shape: 'medium',
   },
   // title-small, on-surface-variant.
-  subhead: textRow("titleSmall", "onSurfaceVariant", subheadColumns),
+  subhead: textRow('titleSmall', 'onSurfaceVariant', subheadColumns),
   // body-medium (the prior-build change: the pre-rebuild body-small),
   // on-surface-variant.
-  supportingText: textRow("bodyMedium", "onSurfaceVariant", supportingColumns),
+  supportingText: textRow('bodyMedium', 'onSurfaceVariant', supportingColumns),
   action: {
     // label-large, primary; the four label-color rows agree on primary in the
     // hub's values, but stay separate leaves (enabled here, per-state below).
-    labelText: textRow("labelLarge", "primary", actionColumns),
-    hover: actionState("hover"),
-    focus: actionState("focus"),
-    pressed: actionState("pressed"),
+    labelText: textRow('labelLarge', 'primary', actionColumns),
+    hover: actionState('hover'),
+    focus: actionState('focus'),
+    pressed: actionState('pressed'),
   },
-};
+}

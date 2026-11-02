@@ -21,7 +21,7 @@
  * limitations under the License.
  */
 
-import * as math from '../utils/math_utils';
+import * as math from '../utils/math_utils'
 
 /**
  * A class containing a value that changes with the contrast level.
@@ -40,10 +40,10 @@ export class ContrastCurve {
    * @param high Value for contrast level 1.0
    */
   constructor(
-      readonly low: number,
-      readonly normal: number,
-      readonly medium: number,
-      readonly high: number,
+    readonly low: number,
+    readonly normal: number,
+    readonly medium: number,
+    readonly high: number,
   ) {}
 
   /**
@@ -55,15 +55,19 @@ export class ContrastCurve {
    */
   get(contrastLevel: number): number {
     if (contrastLevel <= -1.0) {
-      return this.low;
-    } else if (contrastLevel < 0.0) {
-      return math.lerp(this.low, this.normal, (contrastLevel - (-1)) / 1);
-    } else if (contrastLevel < 0.5) {
-      return math.lerp(this.normal, this.medium, (contrastLevel - 0) / 0.5);
-    } else if (contrastLevel < 1.0) {
-      return math.lerp(this.medium, this.high, (contrastLevel - 0.5) / 0.5);
-    } else {
-      return this.high;
+      return this.low
+    }
+    else if (contrastLevel < 0.0) {
+      return math.lerp(this.low, this.normal, (contrastLevel - (-1)) / 1)
+    }
+    else if (contrastLevel < 0.5) {
+      return math.lerp(this.normal, this.medium, (contrastLevel - 0) / 0.5)
+    }
+    else if (contrastLevel < 1.0) {
+      return math.lerp(this.medium, this.high, (contrastLevel - 0.5) / 0.5)
+    }
+    else {
+      return this.high
     }
   }
 }

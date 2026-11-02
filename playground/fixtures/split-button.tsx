@@ -23,52 +23,48 @@
  * marker caption bound to the same resolver call.
  */
 
-import { Scroll, mount, signal, Text, View } from "nsh";
+import type { AnimatedColor, ButtonTokenContract, SplitButtonSize, SplitButtonVariant } from '../../src'
 
-import type { AnimatedColor } from "../../src";
-import {
-  BUTTON_TOKENS,
-  useCompTokens,
-  SplitButton,
-  splitButtonColors,
-  type ButtonTokenContract,
-  type SplitButtonSize,
-  type SplitButtonVariant,
-} from "../../src";
+import { mount, Scroll, signal, Text, View } from 'nsh'
+import { BUTTON_TOKENS, SplitButton, splitButtonColors, useCompTokens } from '../../src'
 
 /** The attached menu's entries (IconNames used by the legacy fixture). */
 const ITEMS = [
-  { id: "draft", label: "Save as draft", icon: "edit" as const },
-  { id: "offline", label: "Save offline", icon: "download" as const },
-  { id: "scheduled", label: "Schedule save", icon: "event" as const },
-];
+  { id: 'draft', label: 'Save as draft', icon: 'edit' as const },
+  { id: 'offline', label: 'Save offline', icon: 'download' as const },
+  { id: 'scheduled', label: 'Schedule save', icon: 'event' as const },
+]
 
-/** A text probe for one resolved color (spanStyle reads it via
+/**
+ * A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the
- * header — span backgroundColor is a dead mechanism headlessly). */
-function Probe(props: { id: string; color: string | AnimatedColor | null }) {
+ * header — span backgroundColor is a dead mechanism headlessly).
+ */
+function Probe(props: { id: string, color: string | AnimatedColor | null }) {
   return (
     <View testID={props.id}>
       <Text style={{ fontSize: 12, lineHeight: 16, color: props.color ?? undefined }}>
         {props.id}
       </Text>
     </View>
-  );
+  )
 }
 
-/** One split button with its own action counter and menu-pick echo
- * (captions are prefixed with the id so assertions cannot cross rows). */
+/**
+ * One split button with its own action counter and menu-pick echo
+ * (captions are prefixed with the id so assertions cannot cross rows).
+ */
 function Row(props: {
-  id: string;
-  label: string;
-  variant?: SplitButtonVariant;
-  size?: SplitButtonSize;
-  disabled?: boolean;
+  id: string
+  label: string
+  variant?: SplitButtonVariant
+  size?: SplitButtonSize
+  disabled?: boolean
 }) {
-  const count = signal(0);
-  const pick = signal("none");
+  const count = signal(0)
+  const pick = signal('none')
   return (
-    <View style={{ flexDirection: "row", columnGap: 8, alignItems: "center" }}>
+    <View style={{ flexDirection: 'row', columnGap: 8, alignItems: 'center' }}>
       <SplitButton
         label={props.label}
         variant={props.variant}
@@ -76,32 +72,32 @@ function Row(props: {
         disabled={props.disabled}
         items={ITEMS}
         testID={`sb-${props.id}`}
-        onAction={() => count.update((c) => c + 1)}
-        onChange={(id) => pick.set(id)}
+        onAction={() => count.update(c => c + 1)}
+        onChange={id => pick.set(id)}
       />
-      <Text testID={`c-${props.id}`} style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+      <Text testID={`c-${props.id}`} style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
         {`${props.id}:${count()}`}
       </Text>
-      <Text testID={`pick-${props.id}`} style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+      <Text testID={`pick-${props.id}`} style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
         {`Pick: ${pick()}`}
       </Text>
     </View>
-  );
+  )
 }
 
 function SplitButtonDemoApp() {
-  const taps = signal(0);
+  const taps = signal(0)
   // The component token tree the probes resolve through (the component binds
   // the same tree in its own body — md.comp.split-button.*).
   // The hub's split-button Color section reuses md.comp.button.<variant>.* —
   // the resolver reads that tree one-way (no split-button color table).
-  const tokens = useCompTokens<ButtonTokenContract>("button", BUTTON_TOKENS);
+  const tokens = useCompTokens<ButtonTokenContract>('button', BUTTON_TOKENS)
   const c = (variant: SplitButtonVariant, state: { disabled?: boolean } = {}) =>
-    splitButtonColors(variant, state, tokens);
+    splitButtonColors(variant, state, tokens)
 
   return (
-    <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
-      <View style={{ flexDirection: "column", rowGap: 14, padding: 16 }}>
+    <Scroll style={{ flex: 1, backgroundColor: '#ffffff' }}>
+      <View style={{ flexDirection: 'column', rowGap: 14, padding: 16 }}>
         {/* The hub's four color configurations (action presses + picks) */}
         <Row id="filled" label="Save" variant="filled" />
         <Row id="tonal" label="Share" variant="tonal" />
@@ -117,15 +113,15 @@ function SplitButtonDemoApp() {
         <Row id="size-xl" label="SXL" variant="filled" size="xl" />
 
         {/* Leading-icon contract: a name (the component sizes + colors it) */}
-        <View style={{ flexDirection: "row", columnGap: 8, alignItems: "center" }}>
+        <View style={{ flexDirection: 'row', columnGap: 8, alignItems: 'center' }}>
           <SplitButton
             label="With icon"
             icon="add"
             items={ITEMS}
             testID="sb-icon"
-            onAction={() => taps.update((n) => n + 1)}
+            onAction={() => taps.update(n => n + 1)}
           />
-          <Text testID="c-icon" style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+          <Text testID="c-icon" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
             {taps()}
           </Text>
         </View>
@@ -135,34 +131,36 @@ function SplitButtonDemoApp() {
 
         {/* Resolver probes — enabled rows (see the header's evidence
             boundary): every resolved value rides the probe text's COLOR. */}
-        <Probe id="probe-filled-container" color={c("filled").container} />
-        <Probe id="probe-tonal-container" color={c("tonal").container} />
-        <Probe id="probe-elevated-container" color={c("elevated").container} />
-        <Probe id="probe-filled-content" color={c("filled").content} />
-        <Probe id="probe-tonal-content" color={c("tonal").content} />
-        <Probe id="probe-elevated-content" color={c("elevated").content} />
-        <Probe id="probe-outlined-content" color={c("outlined").content} />
-        <Probe id="probe-outlined-outline" color={c("outlined").outline} />
+        <Probe id="probe-filled-container" color={c('filled').container} />
+        <Probe id="probe-tonal-container" color={c('tonal').container} />
+        <Probe id="probe-elevated-container" color={c('elevated').container} />
+        <Probe id="probe-filled-content" color={c('filled').content} />
+        <Probe id="probe-tonal-content" color={c('tonal').content} />
+        <Probe id="probe-elevated-content" color={c('elevated').content} />
+        <Probe id="probe-outlined-content" color={c('outlined').content} />
+        <Probe id="probe-outlined-outline" color={c('outlined').outline} />
         {/* The outlined variant's container row is NULL (no container
             token): a null color is not headlessly observable, so the same
             resolver call drives this marker caption instead. */}
-        <Text testID="probe-outlined-container-marker" style={{ fontSize: 12, lineHeight: 16, color: "#000000" }}>
-          {c("outlined").container === null ? "outlined container: null": "outlined container: set"}
+        <Text testID="probe-outlined-container-marker" style={{ fontSize: 12, lineHeight: 16, color: '#000000' }}>
+          {c('outlined').container === null
+            ? 'outlined container: null'
+            : 'outlined container: set'}
         </Text>
 
         {/* Resolver probes — disabled rows (the disabled token set) */}
         <Probe
           id="probe-filled-disabled-container"
-          color={c("filled", { disabled: true }).container}
+          color={c('filled', { disabled: true }).container}
         />
-        <Probe id="probe-filled-disabled-content" color={c("filled", { disabled: true }).content} />
+        <Probe id="probe-filled-disabled-content" color={c('filled', { disabled: true }).content} />
         <Probe
           id="probe-outlined-disabled-outline"
-          color={c("outlined", { disabled: true }).outline}
+          color={c('outlined', { disabled: true }).outline}
         />
       </View>
     </Scroll>
-  );
+  )
 }
 
-mount(SplitButtonDemoApp);
+mount(SplitButtonDemoApp)

@@ -139,298 +139,346 @@
  * through `cornerRadius`.
  */
 
-import { colorRef, typescaleColumns } from "../../foundation/component-refs";
-import { textStyleFromColumns } from "../../foundation/component-tokens";
+import type { TextStyle } from 'nsh'
 import type {
   AnimatedColor,
   ComponentDefaults,
   ComponentTokenNode,
   StaticColor,
   TypeColumnNodes,
-} from "../../foundation/component-tokens";
+} from '../../foundation/component-tokens'
 import type {
   BaseTheme,
   ElevationRow,
-} from "../../foundation/material-theme";
-import type { CornerToken, RoleName, TypeRole } from "../../foundation/theme";
-import type { TextStyle } from "nsh";
+} from '../../foundation/material-theme'
+import type { CornerToken, RoleName, TypeRole } from '../../foundation/theme'
+import { colorRef, typescaleColumns } from '../../foundation/component-refs'
 
 /** The hub's registration key / override address (`md.comp.list.*`). */
-export const LIST_TOKEN_NAME = "list";
+export const LIST_TOKEN_NAME = 'list'
 
-/** One hub text row: the group's COLOR row plus its TYPOGRAPHY columns. The
+/**
+ * One hub text row: the group's COLOR row plus its TYPOGRAPHY columns. The
  * hub nests both under the same name (`label-text.color` and
- * `label-text.type`/`font`/…), so one group carries both. */
+ * `label-text.type`/`font`/…), so one group carries both.
+ */
 export interface ListTypeTokenContract {
   /** `label-text.color` etc. — an animatable Text `color`. */
-  readonly color: AnimatedColor;
+  readonly color: AnimatedColor
   /** `null` = no published family (host default face). */
-  readonly font: string | null;
-  readonly size: number;
-  readonly lineHeight: number;
-  readonly tracking: number;
-  readonly weight: NonNullable<TextStyle["fontWeight"]>;
+  readonly font: string | null
+  readonly size: number
+  readonly lineHeight: number
+  readonly tracking: number
+  readonly weight: NonNullable<TextStyle['fontWeight']>
   /** DERIVED from exactly the five columns above. */
-  readonly type: TextStyle;
+  readonly type: TextStyle
 }
 
 /** One interaction row's state layer (`<state>.state-layer.*`). */
 export interface ListStateLayerTokenContract {
   /** Static: the hover/focus blends and the pressed ripple input. */
-  readonly color: StaticColor;
+  readonly color: StaticColor
   /** The sys `state.<state>.stateLayerOpacity` row. */
-  readonly opacity: number;
+  readonly opacity: number
 }
 
 /** One disabled content channel: the hub's color + opacity PAIR. */
 export interface ListDisabledContentTokenContract {
   /** Static: feeds the Text color, the icon paint and `withAlpha`. */
-  readonly color: StaticColor;
+  readonly color: StaticColor
   /** The hub's per-channel disabled opacity (0.38). */
-  readonly opacity: number;
+  readonly opacity: number
 }
 
-/** One selection state's interaction CONTENT rows plus its state layer
- * (unselected rows spell `leading-icon.icon.color`; see the selected twin). */
+/**
+ * One selection state's interaction CONTENT rows plus its state layer
+ * (unselected rows spell `leading-icon.icon.color`; see the selected twin).
+ */
 export interface ListInteractionTokenContract {
-  readonly stateLayer: ListStateLayerTokenContract;
-  readonly labelText: { readonly color: AnimatedColor };
-  readonly leadingIcon: { readonly icon: { readonly color: StaticColor } };
-  readonly trailingIcon: { readonly icon: { readonly color: StaticColor } };
+  readonly stateLayer: ListStateLayerTokenContract
+  readonly labelText: { readonly color: AnimatedColor }
+  readonly leadingIcon: { readonly icon: { readonly color: StaticColor } }
+  readonly trailingIcon: { readonly icon: { readonly color: StaticColor } }
 }
 
-/** The SELECTED interaction rows use `leading-icon.color` (no `.icon`
- * segment) — the hub's own spelling difference. */
+/**
+ * The SELECTED interaction rows use `leading-icon.color` (no `.icon`
+ * segment) — the hub's own spelling difference.
+ */
 export interface ListSelectedInteractionTokenContract {
-  readonly stateLayer: ListStateLayerTokenContract;
-  readonly labelText: { readonly color: AnimatedColor };
-  readonly leadingIcon: { readonly color: StaticColor };
-  readonly trailingIcon: { readonly color: StaticColor };
+  readonly stateLayer: ListStateLayerTokenContract
+  readonly labelText: { readonly color: AnimatedColor }
+  readonly leadingIcon: { readonly color: StaticColor }
+  readonly trailingIcon: { readonly color: StaticColor }
 }
 
-/** The pressed row also carries the pressed container shape
- * (`pressed.container.expressive.shape`). */
+/**
+ * The pressed row also carries the pressed container shape
+ * (`pressed.container.expressive.shape`).
+ */
 export interface ListPressedTokenContract extends ListInteractionTokenContract {
-  readonly container: { readonly expressive: { readonly shape: CornerToken } };
+  readonly container: { readonly expressive: { readonly shape: CornerToken } }
 }
 
 /** The selected pressed row's shape spelling. */
 export interface ListSelectedPressedTokenContract
   extends ListSelectedInteractionTokenContract {
-  readonly container: { readonly expressive: { readonly shape: CornerToken } };
+  readonly container: { readonly expressive: { readonly shape: CornerToken } }
 }
 
-/** A container whose shape row is the expressive one (`container.expressive
- * .shape`); the enabled item also carries color + elevation. */
+/**
+ * A container whose shape row is the expressive one (`container.expressive
+ * .shape`); the enabled item also carries color + elevation.
+ */
 export interface ListItemContainerTokenContract {
   /** Static: the View fill AND the hover/focus `blend(...)` base. */
-  readonly color: StaticColor;
-  readonly elevation: ElevationRow;
-  readonly expressive: { readonly shape: CornerToken };
+  readonly color: StaticColor
+  readonly elevation: ElevationRow
+  readonly expressive: { readonly shape: CornerToken }
 }
 
 /** One selection state's rest content rows. */
 export interface ListContentTokenContract {
-  readonly labelText: { readonly color: AnimatedColor };
-  readonly supportingText: { readonly color: AnimatedColor };
-  readonly overline: { readonly color: AnimatedColor };
-  readonly trailingSupportingText: { readonly color: AnimatedColor };
-  readonly leadingIcon: { readonly color: StaticColor };
-  readonly trailingIcon: { readonly color: StaticColor };
+  readonly labelText: { readonly color: AnimatedColor }
+  readonly supportingText: { readonly color: AnimatedColor }
+  readonly overline: { readonly color: AnimatedColor }
+  readonly trailingSupportingText: { readonly color: AnimatedColor }
+  readonly leadingIcon: { readonly color: StaticColor }
+  readonly trailingIcon: { readonly color: StaticColor }
 }
 
-/** The disabled content rows: each is a color + opacity pair, and the
- * container carries only the `container.expressive.shape` row. */
+/**
+ * The disabled content rows: each is a color + opacity pair, and the
+ * container carries only the `container.expressive.shape` row.
+ */
 export interface ListDisabledTokenContract {
-  readonly stateLayer: ListStateLayerTokenContract;
-  readonly labelText: ListDisabledContentTokenContract;
-  readonly supportingText: ListDisabledContentTokenContract;
-  readonly overline: ListDisabledContentTokenContract;
-  readonly leadingIcon: ListDisabledContentTokenContract;
-  readonly trailingIcon: ListDisabledContentTokenContract;
-  readonly container: { readonly expressive: { readonly shape: CornerToken } };
+  readonly stateLayer: ListStateLayerTokenContract
+  readonly labelText: ListDisabledContentTokenContract
+  readonly supportingText: ListDisabledContentTokenContract
+  readonly overline: ListDisabledContentTokenContract
+  readonly leadingIcon: ListDisabledContentTokenContract
+  readonly trailingIcon: ListDisabledContentTokenContract
+  readonly container: { readonly expressive: { readonly shape: CornerToken } }
 }
 
-/** The selected disabled rows add the translucent container and the
- * trailing-supporting-text pair to the disabled shape. */
+/**
+ * The selected disabled rows add the translucent container and the
+ * trailing-supporting-text pair to the disabled shape.
+ */
 export interface ListSelectedDisabledTokenContract extends ListDisabledTokenContract {
   readonly container: {
-    readonly color: StaticColor;
-    readonly opacity: number;
-    readonly expressive: { readonly shape: CornerToken };
-  };
-  readonly trailingSupportingText: ListDisabledContentTokenContract;
+    readonly color: StaticColor
+    readonly opacity: number
+    readonly expressive: { readonly shape: CornerToken }
+  }
+  readonly trailingSupportingText: ListDisabledContentTokenContract
 }
 
 /** The selected state's rest rows plus its three interaction rows. */
 export interface ListSelectedTokenContract extends ListContentTokenContract {
   readonly container: {
     /** Static: the fill AND the hover/focus `blend(...)` base. */
-    readonly color: StaticColor;
-    readonly expressive: { readonly shape: CornerToken };
-  };
-  readonly hover: ListSelectedInteractionTokenContract;
-  readonly focus: ListSelectedInteractionTokenContract;
-  readonly pressed: ListSelectedPressedTokenContract;
+    readonly color: StaticColor
+    readonly expressive: { readonly shape: CornerToken }
+  }
+  readonly hover: ListSelectedInteractionTokenContract
+  readonly focus: ListSelectedInteractionTokenContract
+  readonly pressed: ListSelectedPressedTokenContract
   /** The hub spells the hover/focus SHAPE rows `hovered`/`focused`. */
-  readonly hovered: { readonly container: { readonly expressive: { readonly shape: CornerToken } } };
-  readonly focused: { readonly container: { readonly expressive: { readonly shape: CornerToken } } };
-  readonly disabled: ListSelectedDisabledTokenContract;
+  readonly hovered: { readonly container: { readonly expressive: { readonly shape: CornerToken } } }
+  readonly focused: { readonly container: { readonly expressive: { readonly shape: CornerToken } } }
+  readonly disabled: ListSelectedDisabledTokenContract
 }
 
 /** One list row (`md.comp.list.list-item.*`). */
 export interface ListItemTokenContract {
-  readonly container: ListItemContainerTokenContract;
-  readonly oneLine: { readonly container: { readonly height: number } };
-  readonly twoLine: { readonly container: { readonly height: number } };
-  readonly threeLine: { readonly container: { readonly height: number } };
-  readonly labelText: ListTypeTokenContract;
-  readonly supportingText: ListTypeTokenContract;
-  readonly overline: ListTypeTokenContract;
-  readonly trailingSupportingText: ListTypeTokenContract;
+  readonly container: ListItemContainerTokenContract
+  readonly oneLine: { readonly container: { readonly height: number } }
+  readonly twoLine: { readonly container: { readonly height: number } }
+  readonly threeLine: { readonly container: { readonly height: number } }
+  readonly labelText: ListTypeTokenContract
+  readonly supportingText: ListTypeTokenContract
+  readonly overline: ListTypeTokenContract
+  readonly trailingSupportingText: ListTypeTokenContract
   readonly leadingIcon: {
-    readonly color: StaticColor;
-    readonly expressive: { readonly size: number };
-  };
+    readonly color: StaticColor
+    readonly expressive: { readonly size: number }
+  }
   readonly trailingIcon: {
-    readonly color: StaticColor;
-    readonly expressive: { readonly size: number };
-  };
-  readonly leadingSpace: number;
-  readonly trailingSpace: number;
-  readonly topSpace: number;
-  readonly bottomSpace: number;
-  readonly betweenSpace: number;
-  readonly hover: ListInteractionTokenContract;
-  readonly hovered: { readonly container: { readonly expressive: { readonly shape: CornerToken } } };
-  readonly focus: ListInteractionTokenContract;
-  readonly focused: { readonly container: { readonly expressive: { readonly shape: CornerToken } } };
-  readonly pressed: ListPressedTokenContract;
-  readonly disabled: ListDisabledTokenContract;
-  readonly selected: ListSelectedTokenContract;
+    readonly color: StaticColor
+    readonly expressive: { readonly size: number }
+  }
+  readonly leadingSpace: number
+  readonly trailingSpace: number
+  readonly topSpace: number
+  readonly bottomSpace: number
+  readonly betweenSpace: number
+  readonly hover: ListInteractionTokenContract
+  readonly hovered: { readonly container: { readonly expressive: { readonly shape: CornerToken } } }
+  readonly focus: ListInteractionTokenContract
+  readonly focused: { readonly container: { readonly expressive: { readonly shape: CornerToken } } }
+  readonly pressed: ListPressedTokenContract
+  readonly disabled: ListDisabledTokenContract
+  readonly selected: ListSelectedTokenContract
 }
 
-/** `md.comp.list.*` — the List family's PUBLIC value contract, declared
- * BEFORE its defaults. */
+/**
+ * `md.comp.list.*` — the List family's PUBLIC value contract, declared
+ * BEFORE its defaults.
+ */
 export interface ListTokenContract {
   /** `md.comp.list.container.shape` — the grouping surface's corner. */
-  readonly container: { readonly shape: CornerToken };
+  readonly container: { readonly shape: CornerToken }
   /** `md.comp.list.segmented.gap` — the segmented variant's row gap. */
-  readonly segmented: { readonly gap: number };
-  /** `md.comp.list.focus.indicator.*` — the color row plus the two
-   * unpublished sys rows (addressable `null`s; no ring is drawn). */
+  readonly segmented: { readonly gap: number }
+  /**
+   * `md.comp.list.focus.indicator.*` — the color row plus the two
+   * unpublished sys rows (addressable `null`s; no ring is drawn).
+   */
   readonly focus: {
     readonly indicator: {
-      readonly color: StaticColor;
-      readonly thickness: number | null;
-      readonly outline: { readonly offset: number | null };
-    };
-  };
-  readonly listItem: ListItemTokenContract;
+      readonly color: StaticColor
+      readonly thickness: number | null
+      readonly outline: { readonly offset: number | null }
+    }
+  }
+  readonly listItem: ListItemTokenContract
   /** `md.comp.list.expand.*` — the expand interaction's rows. */
   readonly expand: {
-    readonly container: { readonly shape: CornerToken };
-    readonly trailingIcon: { readonly shape: CornerToken | "full" };
+    readonly container: { readonly shape: CornerToken }
+    readonly trailingIcon: { readonly shape: CornerToken | 'full' }
     readonly collapsed: {
       readonly listItem: {
         readonly trailingIcon: {
-          readonly container: { readonly color: StaticColor };
-          readonly icon: { readonly color: StaticColor };
-        };
-      };
-    };
+          readonly container: { readonly color: StaticColor }
+          readonly icon: { readonly color: StaticColor }
+        }
+      }
+    }
     readonly expanded: {
       readonly listItem: {
-        readonly container: { readonly color: AnimatedColor };
+        readonly container: { readonly color: AnimatedColor }
         readonly trailingIcon: {
-          readonly container: { readonly color: AnimatedColor };
-          readonly icon: { readonly color: StaticColor };
-        };
-      };
-    };
-  };
+          readonly container: { readonly color: AnimatedColor }
+          readonly icon: { readonly color: StaticColor }
+        }
+      }
+    }
+  }
 }
 
 /** The hub's state-row name for a sys interaction row (`hover` → `hover`). */
-const STATE_KEY = { hover: "hover", focus: "focus", pressed: "pressed" } as const;
+const STATE_KEY = { hover: 'hover', focus: 'focus', pressed: 'pressed' } as const
 
 /** One interaction row: the on-surface sys color ref plus its own sys rate. */
 function stateLayer(state: keyof typeof STATE_KEY) {
   return {
-    color: colorRef("onSurface"),
+    color: colorRef('onSurface'),
     opacity: (md: BaseTheme) => md.sys.state[STATE_KEY[state]].stateLayerOpacity,
-  };
+  }
 }
 
-/** The disabled state layer: on-surface @ the hub's 0.1 (no sys rate row is
- * published for the disabled state). */
+/**
+ * The disabled state layer: on-surface @ the hub's 0.1 (no sys rate row is
+ * published for the disabled state).
+ */
 function disabledStateLayer() {
-  return { color: colorRef("onSurface"), opacity: 0.1 };
+  return {
+    color: colorRef('onSurface'),
+    opacity: 0.1,
+  }
 }
 
 /** One disabled content channel: on-surface at the hub's 0.38. */
 function disabledContent() {
-  return { color: colorRef("onSurface"), opacity: 0.38 };
+  return {
+    color: colorRef('onSurface'),
+    opacity: 0.38,
+  }
 }
 
-const LIST_ITEM = (comp: ComponentTokenNode) =>
-  (comp as unknown as { listItem: Record<string, TypeColumnNodes> }).listItem;
-const LABEL_COLUMNS = (comp: ComponentTokenNode) => LIST_ITEM(comp).labelText;
-const SUPPORTING_COLUMNS = (comp: ComponentTokenNode) => LIST_ITEM(comp).supportingText;
-const OVERLINE_COLUMNS = (comp: ComponentTokenNode) => LIST_ITEM(comp).overline;
-const TRAILING_COLUMNS = (comp: ComponentTokenNode) => LIST_ITEM(comp).trailingSupportingText;
+function LIST_ITEM(comp: ComponentTokenNode) {
+  return (comp as unknown as { listItem: Record<string, TypeColumnNodes> }).listItem
+}
+const LABEL_COLUMNS = (comp: ComponentTokenNode) => LIST_ITEM(comp).labelText
+const SUPPORTING_COLUMNS = (comp: ComponentTokenNode) => LIST_ITEM(comp).supportingText
+const OVERLINE_COLUMNS = (comp: ComponentTokenNode) => LIST_ITEM(comp).overline
+const TRAILING_COLUMNS = (comp: ComponentTokenNode) => LIST_ITEM(comp).trailingSupportingText
 
 /** The four hub text rows reference four sys roles. */
-const LABEL_ROLE: TypeRole = "bodyLarge";
-const SUPPORTING_ROLE: TypeRole = "bodyMedium";
-const OVERLINE_ROLE: TypeRole = "labelSmall";
-const TRAILING_ROLE: TypeRole = "labelSmall";
+const LABEL_ROLE: TypeRole = 'bodyLarge'
+const SUPPORTING_ROLE: TypeRole = 'bodyMedium'
+const OVERLINE_ROLE: TypeRole = 'labelSmall'
+const TRAILING_ROLE: TypeRole = 'labelSmall'
 
-/** One unselected interaction row (the hub spells icon rows
- * `leading-icon.icon.color` here). */
+/**
+ * One unselected interaction row (the hub spells icon rows
+ * `leading-icon.icon.color` here).
+ */
 function interaction(
-  kind: "hover" | "focus" | "pressed",
+  kind: 'hover' | 'focus' | 'pressed',
   labelRole: RoleName,
   iconRole: RoleName,
 ): ComponentDefaults<ListInteractionTokenContract> {
   return {
     stateLayer: stateLayer(kind),
-    labelText: { color: colorRef(labelRole) },
-    leadingIcon: { icon: { color: colorRef(iconRole) } },
-    trailingIcon: { icon: { color: colorRef(iconRole) } },
-  };
+    labelText: {
+      color: colorRef(labelRole),
+    },
+    leadingIcon: {
+      icon: {
+        color: colorRef(iconRole),
+      },
+    },
+    trailingIcon: {
+      icon: {
+        color: colorRef(iconRole),
+      },
+    },
+  }
 }
 
 /** One selected interaction row (the hub drops the `.icon` segment). */
 function selectedInteraction(
-  kind: "hover" | "focus" | "pressed",
+  kind: 'hover' | 'focus' | 'pressed',
   labelRole: RoleName,
   iconRole: RoleName,
 ): ComponentDefaults<ListSelectedInteractionTokenContract> {
   return {
     stateLayer: stateLayer(kind),
-    labelText: { color: colorRef(labelRole) },
-    leadingIcon: { color: colorRef(iconRole) },
-    trailingIcon: { color: colorRef(iconRole) },
-  };
+    labelText: {
+      color: colorRef(labelRole),
+    },
+    leadingIcon: {
+      color: colorRef(iconRole),
+    },
+    trailingIcon: {
+      color: colorRef(iconRole),
+    },
+  }
 }
 
-/** `md.comp.list.*` — the List's token definitions, CHECKED against the
- * public contract above. */
+/**
+ * `md.comp.list.*` — the List's token definitions, CHECKED against the
+ * public contract above.
+ */
 export const LIST_TOKENS: ComponentDefaults<ListTokenContract> = {
   // md.comp.list.container.shape = md.sys.shape.corner.large (androidx
   // ListTokens.ContainerShape agrees).
-  container: { shape: "large" },
+  container: { shape: 'large' },
   // md.comp.list.segmented.gap = 2dp (androidx SegmentedGap agrees).
   segmented: { gap: 2 },
   // md.comp.list.focus.indicator.* — the color row; the two sys rows are
   // addressable nulls (no published numbers — see ./tokens.json).
   focus: {
     indicator: {
-      color: colorRef("secondary"),
-      thickness: (md) => md.sys.state.focusIndicator.thickness,
+      color: colorRef('secondary'),
+      thickness: md => md.sys.state.focusIndicator.thickness,
       // The hub's `inner-offset`; the vendored sys tree models `outerOffset`.
-      outline: { offset: (md) => md.sys.state.focusIndicator.outerOffset },
+      outline: {
+        offset: md => md.sys.state.focusIndicator.outerOffset,
+      },
     },
   },
   listItem: {
@@ -439,32 +487,47 @@ export const LIST_TOKENS: ComponentDefaults<ListTokenContract> = {
     // ItemContainerExpressiveShape agree.
     container: {
       // STATIC: the hover/focus backgrounds blend their layers INTO this fill.
-      color: colorRef("surface"),
-      elevation: (md) => md.sys.elevation.level0,
-      expressive: { shape: "extraSmall" },
+      color: colorRef('surface'),
+      elevation: md => md.sys.elevation.level0,
+      expressive: { shape: 'extraSmall' },
     },
     // md.comp.list.list-item.one-line|two-line|three-line.container.height
-    oneLine: { container: { height: 56 } },
-    twoLine: { container: { height: 72 } },
-    threeLine: { container: { height: 88 } },
+    oneLine: {
+      container: { height: 56 },
+    },
+    twoLine: {
+      container: { height: 72 },
+    },
+    threeLine: {
+      container: { height: 88 },
+    },
     // md.comp.list.list-item.{label-text,supporting-text,overline,
     // trailing-supporting-text}.* — five columns + the derived aggregate.
-    labelText: { color: colorRef("onSurface"), ...typescaleColumns(LABEL_ROLE, LABEL_COLUMNS) },
+    labelText: {
+      color: colorRef('onSurface'),
+      ...typescaleColumns(LABEL_ROLE, LABEL_COLUMNS),
+    },
     supportingText: {
-      color: colorRef("onSurfaceVariant"),
+      color: colorRef('onSurfaceVariant'),
       ...typescaleColumns(SUPPORTING_ROLE, SUPPORTING_COLUMNS),
     },
     overline: {
-      color: colorRef("onSurfaceVariant"),
+      color: colorRef('onSurfaceVariant'),
       ...typescaleColumns(OVERLINE_ROLE, OVERLINE_COLUMNS),
     },
     trailingSupportingText: {
-      color: colorRef("onSurfaceVariant"),
+      color: colorRef('onSurfaceVariant'),
       ...typescaleColumns(TRAILING_ROLE, TRAILING_COLUMNS),
     },
     // md.comp.list.list-item.{leading,trailing}-icon.{color,expressive.size}
-    leadingIcon: { color: colorRef("onSurfaceVariant"), expressive: { size: 20 } },
-    trailingIcon: { color: colorRef("onSurfaceVariant"), expressive: { size: 20 } },
+    leadingIcon: {
+      color: colorRef('onSurfaceVariant'),
+      expressive: { size: 20 },
+    },
+    trailingIcon: {
+      color: colorRef('onSurfaceVariant'),
+      expressive: { size: 20 },
+    },
     // md.comp.list.list-item.{leading,trailing,top,bottom,between}-space
     leadingSpace: 16,
     trailingSpace: 16,
@@ -473,16 +536,26 @@ export const LIST_TOKENS: ComponentDefaults<ListTokenContract> = {
     betweenSpace: 12,
     // md.comp.list.list-item.hover.* — unselected content keeps its rest
     // colors; the layer is on-surface at the sys hover rate.
-    hover: interaction("hover", "onSurface", "onSurfaceVariant"),
+    hover: interaction('hover', 'onSurface', 'onSurfaceVariant'),
     // md.comp.list.list-item.hovered.container.expressive.shape = medium
-    hovered: { container: { expressive: { shape: "medium" } } },
-    focus: interaction("focus", "onSurface", "onSurfaceVariant"),
+    hovered: {
+      container: {
+        expressive: { shape: 'medium' },
+      },
+    },
+    focus: interaction('focus', 'onSurface', 'onSurfaceVariant'),
     // md.comp.list.list-item.focused.container.expressive.shape = large
-    focused: { container: { expressive: { shape: "large" } } },
+    focused: {
+      container: {
+        expressive: { shape: 'large' },
+      },
+    },
     // md.comp.list.list-item.pressed.* + pressed.container.expressive.shape
     pressed: {
-      ...interaction("pressed", "onSurface", "onSurfaceVariant"),
-      container: { expressive: { shape: "large" } },
+      ...interaction('pressed', 'onSurface', 'onSurfaceVariant'),
+      container: {
+        expressive: { shape: 'large' },
+      },
     },
     // md.comp.list.list-item.disabled.* — the content pairs at 0.38, the
     // state layer at 0.1, and the disabled shape (same as rest: no morph).
@@ -493,39 +566,63 @@ export const LIST_TOKENS: ComponentDefaults<ListTokenContract> = {
       overline: disabledContent(),
       leadingIcon: disabledContent(),
       trailingIcon: disabledContent(),
-      container: { expressive: { shape: "extraSmall" } },
+      container: {
+        expressive: { shape: 'extraSmall' },
+      },
     },
     selected: {
       // md.comp.list.list-item.selected.container.{color,expressive.shape}
       container: {
-        color: colorRef("secondaryContainer"),
-        expressive: { shape: "large" },
+        color: colorRef('secondaryContainer'),
+        expressive: { shape: 'large' },
       },
       // md.comp.list.list-item.selected.{label-text,supporting-text,overline,
       // trailing-supporting-text,leading-icon,trailing-icon}.color
-      labelText: { color: colorRef("onSecondaryContainer") },
-      supportingText: { color: colorRef("onSecondaryContainer") },
-      overline: { color: colorRef("onSecondaryContainer") },
-      trailingSupportingText: { color: colorRef("onSecondaryContainer") },
-      leadingIcon: { color: colorRef("onSecondaryContainer") },
-      trailingIcon: { color: colorRef("onSecondaryContainer") },
+      labelText: {
+        color: colorRef('onSecondaryContainer'),
+      },
+      supportingText: {
+        color: colorRef('onSecondaryContainer'),
+      },
+      overline: {
+        color: colorRef('onSecondaryContainer'),
+      },
+      trailingSupportingText: {
+        color: colorRef('onSecondaryContainer'),
+      },
+      leadingIcon: {
+        color: colorRef('onSecondaryContainer'),
+      },
+      trailingIcon: {
+        color: colorRef('onSecondaryContainer'),
+      },
       // md.comp.list.list-item.selected.hover.* — the hub's selected icon
       // interaction rows read on-surface (kept verbatim; see the header).
-      hover: selectedInteraction("hover", "onSecondaryContainer", "onSurface"),
+      hover: selectedInteraction('hover', 'onSecondaryContainer', 'onSurface'),
       // md.comp.list.list-item.selected.hovered.container.expressive.shape
-      hovered: { container: { expressive: { shape: "large" } } },
-      focus: selectedInteraction("focus", "onSecondaryContainer", "onSurface"),
-      focused: { container: { expressive: { shape: "large" } } },
+      hovered: {
+        container: {
+          expressive: { shape: 'large' },
+        },
+      },
+      focus: selectedInteraction('focus', 'onSecondaryContainer', 'onSurface'),
+      focused: {
+        container: {
+          expressive: { shape: 'large' },
+        },
+      },
       pressed: {
-        ...selectedInteraction("pressed", "onSecondaryContainer", "onSurface"),
-        container: { expressive: { shape: "large" } },
+        ...selectedInteraction('pressed', 'onSecondaryContainer', 'onSurface'),
+        container: {
+          expressive: { shape: 'large' },
+        },
       },
       // md.comp.list.list-item.selected.disabled.*
       disabled: {
         container: {
-          color: colorRef("onSurface"),
+          color: colorRef('onSurface'),
           opacity: 0.38,
-          expressive: { shape: "large" },
+          expressive: { shape: 'large' },
         },
         labelText: disabledContent(),
         supportingText: disabledContent(),
@@ -539,30 +636,40 @@ export const LIST_TOKENS: ComponentDefaults<ListTokenContract> = {
   },
   expand: {
     // md.comp.list.expand.container.shape = corner.large
-    container: { shape: "large" },
+    container: { shape: 'large' },
     // md.comp.list.expand.trailing-icon.shape = corner.full (the chip circle)
-    trailingIcon: { shape: "full" },
+    trailingIcon: { shape: 'full' },
     collapsed: {
       listItem: {
         trailingIcon: {
           // md.comp.list.expand.collapsed.list-item.trailing-icon.container.color
-          container: { color: colorRef("surface") },
+          container: {
+            color: colorRef('surface'),
+          },
           // …trailing-icon.icon.color = on-surface
-          icon: { color: colorRef("onSurface") },
+          icon: {
+            color: colorRef('onSurface'),
+          },
         },
       },
     },
     expanded: {
       listItem: {
         // md.comp.list.expand.expanded.list-item.container.color = surface
-        container: { color: colorRef("surface") },
+        container: {
+          color: colorRef('surface'),
+        },
         trailingIcon: {
           // …trailing-icon.container.color = surface-container
-          container: { color: colorRef("surfaceContainer") },
+          container: {
+            color: colorRef('surfaceContainer'),
+          },
           // …trailing-icon.icon.color = on-surface
-          icon: { color: colorRef("onSurface") },
+          icon: {
+            color: colorRef('onSurface'),
+          },
         },
       },
     },
   },
-};
+}

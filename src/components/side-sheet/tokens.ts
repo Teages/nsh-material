@@ -128,57 +128,67 @@
  * remaining rows stay plain strings on the resolver/probe surface.
  */
 
-import type { TextStyle, ViewStyle } from "nsh";
+import type { TextStyle, ViewStyle } from 'nsh'
 
-import { colorRef, typescaleRowFrom } from "../../foundation/component-refs";
-import { derive, textStyleFromColumns } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
   StaticColor,
   TypeColumnNodes,
-} from "../../foundation/component-tokens";
+} from '../../foundation/component-tokens'
 import type {
   ElevationRow,
-} from "../../foundation/material-theme";
-import type { CornerToken, TypeRole } from "../../foundation/theme";
-import { typeStyleFrom } from "../../foundation/theme";
+} from '../../foundation/material-theme'
+import type { CornerToken, TypeRole } from '../../foundation/theme'
+import { colorRef, typescaleRowFrom } from '../../foundation/component-refs'
+import { derive, textStyleFromColumns } from '../../foundation/component-tokens'
+import { typeStyleFrom } from '../../foundation/theme'
 
-/** The hub's nested namespace `md.comp.sheet.side` as the Registration key /
+/**
+ * The hub's nested namespace `md.comp.sheet.side` as the Registration key /
  * override address `comp.sheet.side` (the bottom sheet's `"sheet.bottom"`
- * precedent). */
-export const SIDE_SHEET_TOKEN_NAME = "sheet.side";
+ * precedent).
+ */
+export const SIDE_SHEET_TOKEN_NAME = 'sheet.side'
 
-/** The default dock width (`md.comp.sheet.side.docked.container.width`), shared
- * by the token default and the pure width helper so the value exists once. */
-export const SIDE_SHEET_DEFAULT_WIDTH = 256;
+/**
+ * The default dock width (`md.comp.sheet.side.docked.container.width`), shared
+ * by the token default and the pure width helper so the value exists once.
+ */
+export const SIDE_SHEET_DEFAULT_WIDTH = 256
 
-/** The hub's five headline TYPOGRAPHY columns plus the derived aggregate
- * (`headline.type` = font + weight + size + tracking + line-height). */
+/**
+ * The hub's five headline TYPOGRAPHY columns plus the derived aggregate
+ * (`headline.type` = font + weight + size + tracking + line-height).
+ */
 export interface SideSheetHeadlineTokenContract {
-  readonly color: AnimatedColor;
-  readonly font: string | null;
-  readonly size: number;
-  readonly lineHeight: number;
-  readonly tracking: number;
-  readonly weight: NonNullable<TextStyle["fontWeight"]>;
-  readonly type: TextStyle;
+  readonly color: AnimatedColor
+  readonly font: string | null
+  readonly size: number
+  readonly lineHeight: number
+  readonly tracking: number
+  readonly weight: NonNullable<TextStyle['fontWeight']>
+  readonly type: TextStyle
 }
 
-/** One action interaction row: the hub's `label-text.color` plus the two
+/**
+ * One action interaction row: the hub's `label-text.color` plus the two
  * `state-layer.*` leaves. CONSUMED: the action row projects them into the
- * hosted text Button's nested scope (../button/action-theme.ts). */
+ * hosted text Button's nested scope (../button/action-theme.ts).
+ */
 export interface SideSheetActionStateContract {
-  readonly labelText: { readonly color: StaticColor };
-  readonly stateLayer: { readonly color: StaticColor; readonly opacity: number };
+  readonly labelText: { readonly color: StaticColor }
+  readonly stateLayer: { readonly color: StaticColor, readonly opacity: number }
 }
 
-/** The hub's `docked.focus.indicator.*` rows. `null` thickness/offset = the
- * pinned sys rows publish no value → no ring is drawn. */
+/**
+ * The hub's `docked.focus.indicator.*` rows. `null` thickness/offset = the
+ * pinned sys rows publish no value → no ring is drawn.
+ */
 export interface SideSheetFocusIndicatorContract {
-  readonly color: StaticColor;
-  readonly thickness: number | null;
-  readonly outline: { readonly offset: number | null };
+  readonly color: StaticColor
+  readonly thickness: number | null
+  readonly outline: { readonly offset: number | null }
 }
 
 /** The Side sheet's PUBLIC value contract, declared BEFORE the defaults. */
@@ -186,147 +196,163 @@ export interface SideSheetTokenContract {
   readonly docked: {
     readonly container: {
       /** `md.sys.shape.corner.none` (the shared docked corner). */
-      readonly shape: CornerToken;
+      readonly shape: CornerToken
       /** `docked.container.width` = 256dp. */
-      readonly width: number;
+      readonly width: number
       /** `docked.container.height` = 100 percent. */
-      readonly height: NonNullable<ViewStyle["height"]>;
-    };
+      readonly height: NonNullable<ViewStyle['height']>
+    }
     readonly standard: {
-      readonly container: { readonly color: AnimatedColor; readonly elevation: ElevationRow };
-    };
+      readonly container: { readonly color: AnimatedColor, readonly elevation: ElevationRow }
+    }
     readonly modal: {
       readonly container: {
-        readonly color: AnimatedColor;
-        readonly elevation: ElevationRow;
+        readonly color: AnimatedColor
+        readonly elevation: ElevationRow
         /** `md.sys.shape.corner.large.start` — the leading 16dp corners. */
-        readonly shape: CornerToken;
-      };
+        readonly shape: CornerToken
+      }
       /** ANDROIDX EXTENSION: no hub scrim rows (see the header). */
-      readonly scrim: { readonly color: StaticColor; readonly opacity: number };
-    };
-    readonly headline: SideSheetHeadlineTokenContract;
+      readonly scrim: { readonly color: StaticColor, readonly opacity: number }
+    }
+    readonly headline: SideSheetHeadlineTokenContract
     /** Consumed by the opt-in `divider` prop (the action-row separator). */
-    readonly divider: { readonly color: StaticColor };
-    /** CONSUMED through the action-row projection (../button/action-theme.ts):
+    readonly divider: { readonly color: StaticColor }
+    /**
+     * CONSUMED through the action-row projection (../button/action-theme.ts):
      * the hosted text Button chooses the state, these rows supply its values.
-     * No rest row exists in the hub set, so nothing is projected at rest. */
+     * No rest row exists in the hub set, so nothing is projected at rest.
+     */
     readonly action: {
-      readonly hover: SideSheetActionStateContract;
-      readonly focus: SideSheetActionStateContract;
-      readonly pressed: SideSheetActionStateContract;
-    };
+      readonly hover: SideSheetActionStateContract
+      readonly focus: SideSheetActionStateContract
+      readonly pressed: SideSheetActionStateContract
+    }
     /** Transcribed-not-applied: no sheet-owned keyboard focus stop. */
-    readonly focus: { readonly indicator: SideSheetFocusIndicatorContract };
-  };
+    readonly focus: { readonly indicator: SideSheetFocusIndicatorContract }
+  }
   /** Transcribed-not-applied: the API offers no detached configuration. */
-  readonly detached: { readonly container: { readonly shape: CornerToken } };
+  readonly detached: { readonly container: { readonly shape: CornerToken } }
 }
 
 /** The headline's columns as token DEFAULTS (references) over the sys row. */
-function headlineColumns(role: TypeRole): ComponentDefaults<Omit<SideSheetHeadlineTokenContract, "type" | "color">> {
+function headlineColumns(role: TypeRole): ComponentDefaults<Omit<SideSheetHeadlineTokenContract, 'type' | 'color'>> {
   return {
-    font: (md) => typescaleRowFrom(md, role).font,
-    size: (md) => typescaleRowFrom(md, role).size,
-    lineHeight: (md) => typescaleRowFrom(md, role).lineHeight,
-    tracking: (md) => typescaleRowFrom(md, role).tracking,
-    weight: (md) => typescaleRowFrom(md, role).weight,
-  };
+    font: md => typescaleRowFrom(md, role).font,
+    size: md => typescaleRowFrom(md, role).size,
+    lineHeight: md => typescaleRowFrom(md, role).lineHeight,
+    tracking: md => typescaleRowFrom(md, role).tracking,
+    weight: md => typescaleRowFrom(md, role).weight,
+  }
 }
 
 /** The headline's type role (`docked.headline.*` = md.sys.typescale.title-large). */
-const HEADLINE_ROLE: TypeRole = "titleLarge";
+const HEADLINE_ROLE: TypeRole = 'titleLarge'
 
-/** One action interaction row: the hub's label-text color plus the state-layer
- * color and its sys opacity row (all primary). */
-function actionState(kind: "hover" | "focus" | "pressed"): ComponentDefaults<SideSheetActionStateContract> {
+/**
+ * One action interaction row: the hub's label-text color plus the state-layer
+ * color and its sys opacity row (all primary).
+ */
+function actionState(kind: 'hover' | 'focus' | 'pressed'): ComponentDefaults<SideSheetActionStateContract> {
   return {
-    labelText: { color: colorRef("primary") },
-    stateLayer: {
-      color: colorRef("primary"),
-      opacity: (md) => md.sys.state[kind].stateLayerOpacity,
+    labelText: {
+      color: colorRef('primary'),
     },
-  };
+    stateLayer: {
+      color: colorRef('primary'),
+      opacity: md => md.sys.state[kind].stateLayerOpacity,
+    },
+  }
 }
 
 /** The hub's `focus.indicator.*` rows (color + the two sys null rows). */
 function focusIndicator(): ComponentDefaults<SideSheetFocusIndicatorContract> {
   return {
-    color: colorRef("secondary"),
+    color: colorRef('secondary'),
     // The pinned snapshots publish no numeric values: the sys rows are
     // addressable null defaults (a theme may assign them).
-    thickness: (md) => md.sys.state.focusIndicator.thickness,
-    outline: { offset: (md) => md.sys.state.focusIndicator.outerOffset },
-  };
+    thickness: md => md.sys.state.focusIndicator.thickness,
+    outline: {
+      offset: md => md.sys.state.focusIndicator.outerOffset,
+    },
+  }
 }
 
-/** `md.comp.sheet.side.*` — the Side sheet's token definitions, checked
- * against the contract above. */
+/**
+ * `md.comp.sheet.side.*` — the Side sheet's token definitions, checked
+ * against the contract above.
+ */
 export const SIDE_SHEET_TOKENS: ComponentDefaults<SideSheetTokenContract> = {
   docked: {
     container: {
       // md.comp.sheet.side.docked.container.shape = md.sys.shape.corner.none.
       // A CornerToken (not a number) so the renderer resolves the corner
       // against the dock width, like the modal row below.
-      shape: "none",
+      shape: 'none',
       // md.comp.sheet.side.docked.container.width = 256dp.
       width: SIDE_SHEET_DEFAULT_WIDTH,
       // md.comp.sheet.side.docked.container.height = 100 percent.
-      height: "100%",
+      height: '100%',
     },
     standard: {
       container: {
         // docked.standard.container.color = surface.
-        color: colorRef("surface"),
+        color: colorRef('surface'),
         // docked.standard.container.elevation = md.sys.elevation.level0.
-        elevation: (md) => md.sys.elevation.level0,
+        elevation: md => md.sys.elevation.level0,
       },
     },
     modal: {
       container: {
         // docked.modal.container.color = surface-container-low.
-        color: colorRef("surfaceContainerLow"),
+        color: colorRef('surfaceContainerLow'),
         // docked.modal.container.elevation = md.sys.elevation.level1.
-        elevation: (md) => md.sys.elevation.level1,
+        elevation: md => md.sys.elevation.level1,
         // docked.modal.container.shape = md.sys.shape.corner.large.start —
         // the repo's tokens have no `.start` axis, so the `large` corner is
         // applied to the physically leading corners (LTR; JSON behavior.rtl).
-        shape: "large",
+        shape: 'large',
       },
       // ANDROIDX EXTENSION: no hub scrim rows; androidx ScrimDefaults applies
       // md.sys.color.scrim at ScrimTokens.ContainerOpacity (0.32). Split into
       // color + opacity leaves so a theme can retune either.
       scrim: {
-        color: colorRef("scrim"),
+        color: colorRef('scrim'),
         opacity: 0.32,
       },
     },
     headline: {
       // docked.headline.color = on-surface-variant.
-      color: colorRef("onSurfaceVariant"),
+      color: colorRef('onSurfaceVariant'),
       ...headlineColumns(HEADLINE_ROLE),
       // docked.headline.type = the TYPOGRAPHY row composed from EXACTLY the
       // five columns above.
       type: derive((md, comp) => {
-        const cols = comp as unknown as { docked: { headline: TypeColumnNodes } };
-        return textStyleFromColumns(typeStyleFrom(md, HEADLINE_ROLE), cols.docked.headline);
+        const cols = comp as unknown as { docked: { headline: TypeColumnNodes } }
+        return textStyleFromColumns(typeStyleFrom(md, HEADLINE_ROLE), cols.docked.headline)
       }),
     },
     // docked.divider.color = outline. Static; consumed by the opt-in
     // `divider` prop (the hub's conditional separator above the actions).
-    divider: { color: colorRef("outline") },
+    divider: {
+      color: colorRef('outline'),
+    },
     // docked.action.<state>.{label-text.color,state-layer.color,state-layer.opacity}
     // = primary + the sys state opacities. CONSUMED by the action row's nested
     // scope (../button/action-theme.ts): the hosted text Button paints these
     // rows through its own hover/focus/press machinery.
     action: {
-      hover: actionState("hover"),
-      focus: actionState("focus"),
-      pressed: actionState("pressed"),
+      hover: actionState('hover'),
+      focus: actionState('focus'),
+      pressed: actionState('pressed'),
     },
-    focus: { indicator: focusIndicator() },
+    focus: {
+      indicator: focusIndicator(),
+    },
   },
   // md.comp.sheet.side.detached.container.shape = md.sys.shape.corner.large.
   // Unconsumed: the API offers no detached configuration.
-  detached: { container: { shape: "large" } },
-};
+  detached: {
+    container: { shape: 'large' },
+  },
+}

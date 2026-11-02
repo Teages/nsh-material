@@ -66,64 +66,73 @@
  * composite aggregate the renderer passes to the Text style.
  */
 
+import type { TextStyle } from 'nsh'
 import type {
   AnimatedColor,
   ComponentDefaults,
   TypeColumnNodes,
-} from "../../foundation/component-tokens";
-import { derive, textStyleFromColumns } from "../../foundation/component-tokens";
-import { typeStyleFrom } from "../../foundation/theme";
-import type { CornerToken } from "../../foundation/theme";
-import type { TextStyle } from "nsh";
+} from '../../foundation/component-tokens'
+import type { CornerToken } from '../../foundation/theme'
+import { derive, textStyleFromColumns } from '../../foundation/component-tokens'
+import { typeStyleFrom } from '../../foundation/theme'
 
-/** The hub's `supporting-text.*` rows, each addressable on its own plus the
- * composite `type` the renderer consumes. */
+/**
+ * The hub's `supporting-text.*` rows, each addressable on its own plus the
+ * composite `type` the renderer consumes.
+ */
 export interface TooltipSupportingTextTokenContract {
-  color: AnimatedColor;
+  color: AnimatedColor
   /** null: no published family column. */
-  font: string | null;
-  lineHeight: number;
-  size: number;
-  tracking: number;
-  weight: NonNullable<TextStyle["fontWeight"]>;
-  type: TextStyle;
+  font: string | null
+  lineHeight: number
+  size: number
+  tracking: number
+  weight: NonNullable<TextStyle['fontWeight']>
+  type: TextStyle
 }
 
 /** `md.comp.plain-tooltip.*` — the plain Tooltip's PUBLIC value contract. */
 export interface TooltipTokenContract {
   container: {
-    color: AnimatedColor;
-    shape: CornerToken;
-  };
-  supportingText: TooltipSupportingTextTokenContract;
+    color: AnimatedColor
+    shape: CornerToken
+  }
+  supportingText: TooltipSupportingTextTokenContract
 }
 
-/** The five hub columns, read from THIS tooltip's own resolved tree so the
- * `type` aggregate follows a column override in the same scope. */
-const supportingColumns = (comp: unknown) =>
-  (comp as { supportingText: TypeColumnNodes }).supportingText;
+/**
+ * The five hub columns, read from THIS tooltip's own resolved tree so the
+ * `type` aggregate follows a column override in the same scope.
+ */
+function supportingColumns(comp: unknown) {
+  return (comp as { supportingText: TypeColumnNodes }).supportingText
+}
 
-/** One field of the canonical `md.sys.typescale.bodySmall` row, read in the
+/**
+ * One field of the canonical `md.sys.typescale.bodySmall` row, read in the
  * scope that consumes the tooltip (so a themed typescale override reaches the
  * leaf). Each is written separately so the derivation's value type stays the
- * leaf's declared type. */
-const lineHeight = () => derive((md) => md.sys.typescale.bodySmall.lineHeight());
-const size = () => derive((md) => md.sys.typescale.bodySmall.size());
-const tracking = () => derive((md) => md.sys.typescale.bodySmall.tracking());
-const weight = () => derive((md) => md.sys.typescale.bodySmall.weight());
+ * leaf's declared type.
+ */
+const lineHeight = () => derive(md => md.sys.typescale.bodySmall.lineHeight())
+const size = () => derive(md => md.sys.typescale.bodySmall.size())
+const tracking = () => derive(md => md.sys.typescale.bodySmall.tracking())
+const weight = () => derive(md => md.sys.typescale.bodySmall.weight())
 
-/** `md.comp.plain-tooltip.*` — the plain Tooltip's token definitions, CHECKED
- * against the contract above. */
+/**
+ * `md.comp.plain-tooltip.*` — the plain Tooltip's token definitions, CHECKED
+ * against the contract above.
+ */
 export const TOOLTIP_TOKENS: ComponentDefaults<TooltipTokenContract> = {
   container: {
     // md.comp.plain-tooltip.container.color.
-    color: (md) => md.sys.color.inverseSurface,
+    color: md => md.sys.color.inverseSurface,
     // md.comp.plain-tooltip.container.shape.
-    shape: "extraSmall",
+    shape: 'extraSmall',
   },
   supportingText: {
     // md.comp.plain-tooltip.supporting-text.color.
-    color: (md) => md.sys.color.inverseOnSurface,
+    color: md => md.sys.color.inverseOnSurface,
     // No published family column; the aggregate's base carries the ref slot.
     font: null,
     lineHeight: lineHeight(),
@@ -133,7 +142,7 @@ export const TOOLTIP_TOKENS: ComponentDefaults<TooltipTokenContract> = {
     // md.comp.plain-tooltip.supporting-text.type — the hub's aggregate of the
     // five columns above.
     type: derive((md, comp) =>
-      textStyleFromColumns(typeStyleFrom(md, "bodySmall"), supportingColumns(comp)),
+      textStyleFromColumns(typeStyleFrom(md, 'bodySmall'), supportingColumns(comp)),
     ),
   },
-};
+}

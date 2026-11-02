@@ -17,107 +17,117 @@
  * (verified dead mechanism).
  */
 
-import type { TextStyle } from "nsh";
-import { Scroll, Text, View, mount, signal } from "nsh";
+import type { TextStyle } from 'nsh'
+import type { RadioGroupOption, RadioTokenContract } from '../../src'
 
+import { mount, Scroll, signal, Text, View } from 'nsh'
 import {
-  Radio,
-  RadioGroup,
-  radioColors,
   createColorScheme,
   defineMaterialTheme,
-  type RadioGroupOption,
-  type RadioTokenContract,
-  useCompTokens,
+  Radio,
   RADIO_TOKENS,
-} from "../../src";
+  radioColors,
+  RadioGroup,
 
-/** The app theme registering the radio under the hub's namespace, so the
+  useCompTokens,
+} from '../../src'
+
+/**
+ * The app theme registering the radio under the hub's namespace, so the
  * fixture can prove a SCOPED override of a state row reaches the resolver
- * (the scope chain, not just the default tree). */
+ * (the scope chain, not just the default tree).
+ */
 const radioApp = defineMaterialTheme<{ radioButton: RadioTokenContract }>({
   comp: { radioButton: RADIO_TOKENS },
-});
+})
 
-/** A resolver probe bound in ITS OWN theme scope (so a provider override is
- * visible to the `useCompTokens` read). */
+/**
+ * A resolver probe bound in ITS OWN theme scope (so a provider override is
+ * visible to the `useCompTokens` read).
+ */
 function ScopedPressedProbe(props: { id: string }) {
-  const tokens = useCompTokens<RadioTokenContract>("radioButton", RADIO_TOKENS);
-  return <Probe id={props.id} color={radioColors({ interaction: "pressed" }, tokens).pressedRipple} />;
+  const tokens = useCompTokens<RadioTokenContract>('radioButton', RADIO_TOKENS)
+  return <Probe id={props.id} color={radioColors({ interaction: 'pressed' }, tokens).pressedRipple} />
 }
 
-/** A text probe for one resolved color (spanStyle reads it via
+/**
+ * A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
- * span backgroundColor is a dead mechanism headlessly). */
-function Probe(props: { id: string; color: TextStyle["color"] }) {
+ * span backgroundColor is a dead mechanism headlessly).
+ */
+function Probe(props: { id: string, color: TextStyle['color'] }) {
   return (
     <View testID={props.id}>
       <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>{props.id}</Text>
     </View>
-  );
+  )
 }
 
 /** The demo options: two selectable + one per-option disabled row. */
 const PLAN_OPTIONS: RadioGroupOption[] = [
-  { id: "home", label: "Home" },
-  { id: "office", label: "Office" },
-  { id: "off", label: "Not applicable", disabled: true },
-];
+  { id: 'home', label: 'Home' },
+  { id: 'office', label: 'Office' },
+  { id: 'off', label: 'Not applicable', disabled: true },
+]
 
-/** One group with a value caption and a change COUNTER — the counter
+/**
+ * One group with a value caption and a change COUNTER — the counter
  * pins the no-deselect rule (re-pressing the selected row must not
- * increment it). */
-function GroupRow(props: { id: string; options?: RadioGroupOption[]; initial?: string }) {
-  const value = signal(props.initial ?? "home");
-  const picks = signal(0);
+ * increment it).
+ */
+function GroupRow(props: { id: string, options?: RadioGroupOption[], initial?: string }) {
+  const value = signal(props.initial ?? 'home')
+  const picks = signal(0)
   return (
-    <View style={{ flexDirection: "column", rowGap: 4 }}>
+    <View style={{ flexDirection: 'column', rowGap: 4 }}>
       <RadioGroup
         options={props.options ?? PLAN_OPTIONS}
         value={value()}
         onChange={(id) => {
-          value.set(id);
-          picks.update((n) => n + 1);
+          value.set(id)
+          picks.update(n => n + 1)
         }}
         testID={`rg-${props.id}`}
       />
-      <Text testID={`value-${props.id}`} style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+      <Text testID={`value-${props.id}`} style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
         {`${props.id} value: ${value()}`}
       </Text>
-      <Text testID={`picks-${props.id}`} style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+      <Text testID={`picks-${props.id}`} style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
         {`${props.id} picks: ${picks()}`}
       </Text>
     </View>
-  );
+  )
 }
 
-/** Bare radios wired to their own signals (their onChange reports every
+/**
+ * Bare radios wired to their own signals (their onChange reports every
  * press — the fixture toggles, which a bare radio's caller may do; the
- * no-deselect rule belongs to the group). */
-function BareRow(props: { id: string; disabled?: boolean; initial?: boolean }) {
-  const checked = signal(props.initial ?? false);
+ * no-deselect rule belongs to the group).
+ */
+function BareRow(props: { id: string, disabled?: boolean, initial?: boolean }) {
+  const checked = signal(props.initial ?? false)
   return (
-    <View style={{ flexDirection: "row", columnGap: 8, alignItems: "center" }}>
+    <View style={{ flexDirection: 'row', columnGap: 8, alignItems: 'center' }}>
       <Radio
         checked={checked()}
-        onChange={() => checked.update((v) => !v)}
+        onChange={() => checked.update(v => !v)}
         disabled={props.disabled}
         accessibilityLabel={`bare ${props.id}`}
         testID={`radio-${props.id}`}
       />
-      <Text testID={`bare-${props.id}`} style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+      <Text testID={`bare-${props.id}`} style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
         {`${props.id} checked: ${checked()}`}
       </Text>
     </View>
-  );
+  )
 }
 
 function RadioDemoApp() {
-  const radioTokens = useCompTokens<RadioTokenContract>("radioButton", RADIO_TOKENS);
-  const rc = (state: Parameters<typeof radioColors>[0]) => radioColors(state, radioTokens);
+  const radioTokens = useCompTokens<RadioTokenContract>('radioButton', RADIO_TOKENS)
+  const rc = (state: Parameters<typeof radioColors>[0]) => radioColors(state, radioTokens)
   return (
-    <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
-      <View style={{ flexDirection: "column", rowGap: 14, padding: 16 }}>
+    <Scroll style={{ flex: 1, backgroundColor: '#ffffff' }}>
+      <View style={{ flexDirection: 'column', rowGap: 14, padding: 16 }}>
         {/* Selection cycles: move the value across rows (the change
             counter must track every REAL change), then the no-deselect
             re-press and the disabled option against the same counter. */}
@@ -148,8 +158,8 @@ function RadioDemoApp() {
         <Probe id="probe-sel-pressed-base" color={rc({ selected: true }).pressedBase} />
         <Probe id="probe-sel-pressed-ripple" color={rc({ selected: true }).pressedRipple} />
         <Probe id="probe-unsel-icon" color={rc({}).icon} />
-        <Probe id="probe-unsel-interacted-icon" color={rc({ interaction: "focus" }).icon} />
-        <Probe id="probe-sel-pressed-icon" color={rc({ selected: true, interaction: "pressed" }).icon} />
+        <Probe id="probe-unsel-interacted-icon" color={rc({ interaction: 'focus' }).icon} />
+        <Probe id="probe-sel-pressed-icon" color={rc({ selected: true, interaction: 'pressed' }).icon} />
         <Probe id="probe-unsel-hover-layer" color={rc({}).hoverLayer} />
         <Probe id="probe-unsel-focus-layer" color={rc({}).focusLayer} />
         <Probe id="probe-unsel-pressed-base" color={rc({}).pressedBase} />
@@ -163,12 +173,16 @@ function RadioDemoApp() {
             the base scope and a nested provider each bind their own
             `useCompTokens`, so the resolver read differs only by scope. */}
         <ScopedPressedProbe id="probe-base-pressed" />
-        <radioApp.Provider scheme={createColorScheme("#6750a4")}>
+        <radioApp.Provider scheme={createColorScheme('#6750a4')}>
           <radioApp.Provider
             overrides={{
               comp: {
                 radioButton: {
-                  unselected: { pressed: { stateLayer: { color: "#00ff00" } } },
+                  unselected: {
+                    pressed: {
+                      stateLayer: { color: '#00ff00' },
+                    },
+                  },
                 },
               },
             }}
@@ -178,7 +192,7 @@ function RadioDemoApp() {
         </radioApp.Provider>
       </View>
     </Scroll>
-  );
+  )
 }
 
-mount(RadioDemoApp);
+mount(RadioDemoApp)

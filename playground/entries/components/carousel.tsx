@@ -15,64 +15,65 @@
  * checklist row while being explicit about it.
  */
 
-import type { JSX } from "nsh";
-import { Scroll, Text, View, signal } from "nsh";
+import type { JSX } from 'nsh'
+import type { CarouselAlignment, CarouselItemContext, CarouselLayout, RoleName } from '../../../src'
 
+import type { Entry } from '../../model'
+import { Scroll, signal, Text, View } from 'nsh'
 import {
   Carousel,
-  type CarouselAlignment,
-  type CarouselItemContext,
-  type CarouselLayout,
+
   useMaterialTheme,
-  type RoleName,
-} from "../../../src";
-import type { Entry } from "../../model";
+
+} from '../../../src'
 
 interface CatalogItem {
-  id: string;
-  label: string;
-  description: string;
-  background: RoleName;
-  foreground: RoleName;
-  aspectRatio?: number;
-  aspectLabel?: string;
+  id: string
+  label: string
+  description: string
+  background: RoleName
+  foreground: RoleName
+  aspectRatio?: number
+  aspectLabel?: string
 }
 
-const ITEM_ROLES: { background: RoleName; foreground: RoleName }[] = [
-  { background: "primaryContainer", foreground: "onPrimaryContainer" },
-  { background: "secondaryContainer", foreground: "onSecondaryContainer" },
-  { background: "tertiaryContainer", foreground: "onTertiaryContainer" },
-  { background: "surfaceContainerHighest", foreground: "onSurface" },
-  { background: "errorContainer", foreground: "onErrorContainer" },
-  { background: "surfaceContainerHigh", foreground: "onSurface" },
-];
+const ITEM_ROLES: { background: RoleName, foreground: RoleName }[] = [
+  { background: 'primaryContainer', foreground: 'onPrimaryContainer' },
+  { background: 'secondaryContainer', foreground: 'onSecondaryContainer' },
+  { background: 'tertiaryContainer', foreground: 'onTertiaryContainer' },
+  { background: 'surfaceContainerHighest', foreground: 'onSurface' },
+  { background: 'errorContainer', foreground: 'onErrorContainer' },
+  { background: 'surfaceContainerHigh', foreground: 'onSurface' },
+]
 
-const ASPECTS: { aspectRatio: number; aspectLabel: string }[] = [
-  { aspectRatio: 16 / 9, aspectLabel: "16:9" },
-  { aspectRatio: 9 / 16, aspectLabel: "9:16" },
-  { aspectRatio: 1, aspectLabel: "1:1" },
-  { aspectRatio: 3 / 4, aspectLabel: "3:4" },
-  { aspectRatio: 16 / 9, aspectLabel: "16:9" },
-  { aspectRatio: 9 / 16, aspectLabel: "9:16" },
-];
+const ASPECTS: { aspectRatio: number, aspectLabel: string }[] = [
+  { aspectRatio: 16 / 9, aspectLabel: '16:9' },
+  { aspectRatio: 9 / 16, aspectLabel: '9:16' },
+  { aspectRatio: 1, aspectLabel: '1:1' },
+  { aspectRatio: 3 / 4, aspectLabel: '3:4' },
+  { aspectRatio: 16 / 9, aspectLabel: '16:9' },
+  { aspectRatio: 9 / 16, aspectLabel: '9:16' },
+]
 
 const NAMES = [
-  ["Alpine lake", "Landscapes"],
-  ["Night market", "City"],
-  ["Studio session", "Music"],
-  ["Coastal trail", "Outdoors"],
-  ["Street food", "Food"],
-  ["Museum light", "Art"],
-  ["Desert road", "Travel"],
-  ["Garden study", "Nature"],
-];
+  ['Alpine lake', 'Landscapes'],
+  ['Night market', 'City'],
+  ['Studio session', 'Music'],
+  ['Coastal trail', 'Outdoors'],
+  ['Street food', 'Food'],
+  ['Museum light', 'Art'],
+  ['Desert road', 'Travel'],
+  ['Garden study', 'Nature'],
+]
 
 function makeItems(count: number, withAspects: boolean): CatalogItem[] {
-  const items: CatalogItem[] = [];
+  const items: CatalogItem[] = []
   for (let index = 0; index < count; index++) {
-    const palette = ITEM_ROLES[index % ITEM_ROLES.length];
-    const name = NAMES[index % NAMES.length];
-    const aspect = withAspects ? ASPECTS[index % ASPECTS.length] : undefined;
+    const palette = ITEM_ROLES[index % ITEM_ROLES.length]
+    const name = NAMES[index % NAMES.length]
+    const aspect = withAspects
+      ? ASPECTS[index % ASPECTS.length]
+      : undefined
     items.push({
       id: `item-${index}`,
       label: name[0],
@@ -81,54 +82,61 @@ function makeItems(count: number, withAspects: boolean): CatalogItem[] {
       foreground: palette.foreground,
       aspectRatio: aspect?.aspectRatio,
       aspectLabel: aspect?.aspectLabel,
-    });
+    })
   }
-  return items;
+  return items
 }
 
-/** One carousel item: a media layer that rides `ctx.parallax` behind the
- * stationary label, on the token container. */
+/**
+ * One carousel item: a media layer that rides `ctx.parallax` behind the
+ * stationary label, on the token container.
+ */
 function ItemContent(props: {
-  item: CatalogItem;
-  ctx: CarouselItemContext;
-  showGeometry?: boolean;
+  item: CatalogItem
+  ctx: CarouselItemContext
+  showGeometry?: boolean
 }) {
-  const md = useMaterialTheme();
+  const md = useMaterialTheme()
   return (
-    <View style={{ width: "100%", height: "100%", overflow: "hidden" }}>
+    <View style={{ width: '100%', height: '100%', overflow: 'hidden' }}>
       {/* The parallax media layer: 160dp of slack on each side so the
           scroll-linked translation never exposes an edge. */}
       <View
         style={{
-          position: "absolute",
+          position: 'absolute',
           left: -160,
           right: -160,
           top: 0,
           bottom: 0,
           backgroundColor: md.sys.color[props.item.background](),
-          transform: [{ translateX: props.ctx.parallax ?? 0 }],
+          transform: [
+            { translateX: props.ctx.parallax ?? 0 },
+          ],
         }}
       />
       <View
         style={{
           flex: 1,
           padding: 12,
-          justifyContent: "space-between",
+          justifyContent: 'space-between',
         }}
       >
-        <View style={{ flexDirection: "column" }}>
+        <View style={{ flexDirection: 'column' }}>
           <Text
             style={{
               color: md.sys.color[props.item.foreground](),
               fontSize: 16,
-              fontWeight: "700",
+              fontWeight: '700',
             }}
             numberOfLines={1}
           >
             {props.item.label}
           </Text>
           <Text
-            style={{ color: md.sys.color[props.item.foreground](), fontSize: 12 }}
+            style={{
+              color: md.sys.color[props.item.foreground](),
+              fontSize: 12,
+            }}
             numberOfLines={1}
           >
             {props.item.description}
@@ -137,27 +145,32 @@ function ItemContent(props: {
         <If when={props.showGeometry === true}>
           <Text
             testID={`demo-carousel-item-geometry-${props.ctx.index}`}
-            style={{ color: md.sys.color[props.item.foreground](), fontSize: 11 }}
+            style={{
+              color: md.sys.color[props.item.foreground](),
+              fontSize: 11,
+            }}
           >
-            {`${props.item.aspectLabel ?? "item"} ${props.ctx.width}×${props.ctx.height}`}
+            {`${props.item.aspectLabel ?? 'item'} ${props.ctx.width}×${props.ctx.height}`}
           </Text>
         </If>
       </View>
     </View>
-  );
+  )
 }
 
-/** The dedicated vertically-scrolling page of all items (accessibility.md's
- * recommended Show all solution), with its own back control. */
+/**
+ * The dedicated vertically-scrolling page of all items (accessibility.md's
+ * recommended Show all solution), with its own back control.
+ */
 function ShowAllPage(props: {
-  id: string;
-  items: CatalogItem[];
-  onBack: () => void;
+  id: string
+  items: CatalogItem[]
+  onBack: () => void
 }) {
-  const md = useMaterialTheme();
+  const md = useMaterialTheme()
   return (
-    <View style={{ flexDirection: "column", rowGap: 8 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+    <View style={{ flexDirection: 'column', rowGap: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View
           role="button"
           accessibilityLabel="Back"
@@ -165,25 +178,30 @@ function ShowAllPage(props: {
           onPress={props.onBack}
           style={{ paddingVertical: 8, paddingHorizontal: 4 }}
         >
-          <Text style={{ color: md.sys.color.primary(), fontSize: 14, fontWeight: "700" }}>
+          <Text style={{
+            color: md.sys.color.primary(),
+            fontSize: 14,
+            fontWeight: '700',
+          }}
+          >
             Back
           </Text>
         </View>
         <Text
           testID={`${props.id}-show-all-page`}
-          style={{ flex: 1, fontSize: 18, fontWeight: "700" }}
+          style={{ flex: 1, fontSize: 18, fontWeight: '700' }}
         >
           {`All ${props.items.length} items`}
         </Text>
       </View>
       <Scroll testID={`${props.id}-show-all-scroll`} style={{ height: 320 }}>
-        <View style={{ flexDirection: "column", rowGap: 8 }}>
+        <View style={{ flexDirection: 'column', rowGap: 8 }}>
           {props.items.map((item, index) => (
             <View
               testID={`${props.id}-show-all-item-${index}`}
               style={{
-                flexDirection: "row",
-                alignItems: "center",
+                flexDirection: 'row',
+                alignItems: 'center',
                 gap: 12,
                 padding: 12,
                 borderRadius: 12,
@@ -198,11 +216,15 @@ function ShowAllPage(props: {
                   backgroundColor: md.sys.color[item.background](),
                 }}
               />
-              <View style={{ flex: 1, flexDirection: "column" }}>
-                <Text style={{ fontSize: 14, fontWeight: "700" }}>
+              <View style={{ flex: 1, flexDirection: 'column' }}>
+                <Text style={{ fontSize: 14, fontWeight: '700' }}>
                   {`${index + 1}. ${item.label}`}
                 </Text>
-                <Text style={{ fontSize: 12, color: md.sys.color.onSurfaceVariant() }}>
+                <Text style={{
+                  fontSize: 12,
+                  color: md.sys.color.onSurfaceVariant(),
+                }}
+                >
                   {item.description}
                 </Text>
               </View>
@@ -211,40 +233,42 @@ function ShowAllPage(props: {
         </View>
       </Scroll>
     </View>
-  );
+  )
 }
 
 interface DemoProps {
-  id: string;
-  layout: CarouselLayout;
-  count: number;
-  alignment?: CarouselAlignment;
-  aspects?: boolean;
-  fading?: boolean;
-  itemHeight?: number;
-  itemWidth?: number;
-  preferredItemWidth?: number;
-  showGeometry?: boolean;
-  withShowAll?: boolean;
-  note?: string;
+  id: string
+  layout: CarouselLayout
+  count: number
+  alignment?: CarouselAlignment
+  aspects?: boolean
+  fading?: boolean
+  itemHeight?: number
+  itemWidth?: number
+  preferredItemWidth?: number
+  showGeometry?: boolean
+  withShowAll?: boolean
+  note?: string
 }
 
-/** One demo: the real Carousel, its selection/press caption, and the Show all
- * page when the example asks for it. */
+/**
+ * One demo: the real Carousel, its selection/press caption, and the Show all
+ * page when the example asks for it.
+ */
 function CarouselDemo(props: DemoProps) {
-  const md = useMaterialTheme();
-  const selected = signal(0);
-  const pressed = signal("none");
-  const showAllOpen = signal(false);
-  const items = makeItems(props.count, props.aspects === true);
+  const md = useMaterialTheme()
+  const selected = signal(0)
+  const pressed = signal('none')
+  const showAllOpen = signal(false)
+  const items = makeItems(props.count, props.aspects === true)
   const renderItem = (item: CatalogItem, ctx: CarouselItemContext): JSX.Element => (
     <ItemContent item={item} ctx={ctx} showGeometry={props.showGeometry} />
-  );
+  )
 
   return (
-    <View style={{ width: "100%", flexDirection: "column", rowGap: 8 }}>
+    <View style={{ width: '100%', flexDirection: 'column', rowGap: 8 }}>
       <If when={!showAllOpen()}>
-        <View style={{ width: "100%", flexDirection: "column", rowGap: 4 }}>
+        <View style={{ width: '100%', flexDirection: 'column', rowGap: 4 }}>
           <Carousel
             testID={props.id}
             items={items}
@@ -255,26 +279,38 @@ function CarouselDemo(props: DemoProps) {
             itemWidth={props.itemWidth}
             preferredItemWidth={props.preferredItemWidth}
             renderItem={renderItem}
-            onIndexChange={(index) => selected.set(index)}
-            onItemPress={(item) => pressed.set(item.label)}
-            itemLabel={(item) => item.label}
+            onIndexChange={index => selected.set(index)}
+            onItemPress={item => pressed.set(item.label)}
+            itemLabel={item => item.label}
             showAll={
               props.withShowAll
-                ? { label: "Show all", onPress: () => showAllOpen.set(true) }
+                ? {
+                    label: 'Show all',
+                    onPress: () => showAllOpen.set(true),
+                  }
                 : undefined
             }
           />
           <Text
             testID={`${props.id}-caption`}
-            style={{ fontSize: 12, color: md.sys.color.onSurfaceVariant() }}
+            style={{
+              fontSize: 12,
+              color: md.sys.color.onSurfaceVariant(),
+            }}
           >
             {`Selected: ${selected() + 1} of ${items.length} · Last press: ${pressed()}`}
           </Text>
-          {props.note != null ? (
-            <Text style={{ fontSize: 12, color: md.sys.color.onSurfaceVariant() }}>
-              {props.note}
-            </Text>
-          ) : null}
+          {props.note != null
+            ? (
+                <Text style={{
+                  fontSize: 12,
+                  color: md.sys.color.onSurfaceVariant(),
+                }}
+                >
+                  {props.note}
+                </Text>
+              )
+            : null}
         </View>
       </If>
       <If when={showAllOpen()}>
@@ -285,11 +321,11 @@ function CarouselDemo(props: DemoProps) {
         />
       </If>
     </View>
-  );
+  )
 }
 
 function MultiBrowseDemo() {
-  return <CarouselDemo id="demo-carousel-multi-browse" layout="multi-browse" count={8} />;
+  return <CarouselDemo id="demo-carousel-multi-browse" layout="multi-browse" count={8} />
 }
 
 function UncontainedDemo() {
@@ -301,12 +337,12 @@ function UncontainedDemo() {
       itemWidth={260}
       note="Default scrolling: items flow past the edge at a single size."
     />
-  );
+  )
 }
 
 function HeroDemo() {
   return (
-    <View style={{ width: "100%", flexDirection: "column", rowGap: 16 }}>
+    <View style={{ width: '100%', flexDirection: 'column', rowGap: 16 }}>
       <CarouselDemo
         id="demo-carousel-hero-start"
         layout="hero"
@@ -323,7 +359,7 @@ function HeroDemo() {
         note="Center-aligned hero: the large item is centered between two smalls."
       />
     </View>
-  );
+  )
 }
 
 function MultiAspectDemo() {
@@ -337,7 +373,7 @@ function MultiAspectDemo() {
       showGeometry
       note="Widths derive from each item's aspect ratio, from 9:16 to 16:9."
     />
-  );
+  )
 }
 
 function FadingDemo() {
@@ -349,7 +385,7 @@ function FadingDemo() {
       itemHeight={170}
       note="Library extension: the multi-browse keylines plus a scroll-linked alpha as items leave."
     />
-  );
+  )
 }
 
 function WithShowAllDemo() {
@@ -361,22 +397,52 @@ function WithShowAllDemo() {
       withShowAll
       note="The Show all button opens a dedicated vertically scrolling page of every item."
     />
-  );
+  )
 }
 
 export const entry: Entry = {
-  id: "carousel",
-  section: "components",
-  group: "Containment",
-  title: "Carousel",
-  description: "Carousels show a collection of items that can be scrolled on and off the screen.",
-  spec: "components/carousel",
+  id: 'carousel',
+  section: 'components',
+  group: 'Containment',
+  title: 'Carousel',
+  description: 'Carousels show a collection of items that can be scrolled on and off the screen.',
+  spec: 'components/carousel',
   examples: [
-    { id: "multi-browse", title: "Multi-browse", source: "spec", Demo: MultiBrowseDemo },
-    { id: "uncontained", title: "Uncontained", source: "spec", Demo: UncontainedDemo },
-    { id: "hero", title: "Hero", source: "spec", Demo: HeroDemo },
-    { id: "multi-aspect", title: "Multi-aspect", source: "spec", Demo: MultiAspectDemo },
-    { id: "fading", title: "Fading", source: "spec", Demo: FadingDemo },
-    { id: "with-show-all", title: 'With "show all"', source: "spec", Demo: WithShowAllDemo },
+    {
+      id: 'multi-browse',
+      title: 'Multi-browse',
+      source: 'spec',
+      Demo: MultiBrowseDemo,
+    },
+    {
+      id: 'uncontained',
+      title: 'Uncontained',
+      source: 'spec',
+      Demo: UncontainedDemo,
+    },
+    {
+      id: 'hero',
+      title: 'Hero',
+      source: 'spec',
+      Demo: HeroDemo,
+    },
+    {
+      id: 'multi-aspect',
+      title: 'Multi-aspect',
+      source: 'spec',
+      Demo: MultiAspectDemo,
+    },
+    {
+      id: 'fading',
+      title: 'Fading',
+      source: 'spec',
+      Demo: FadingDemo,
+    },
+    {
+      id: 'with-show-all',
+      title: 'With "show all"',
+      source: 'spec',
+      Demo: WithShowAllDemo,
+    },
   ],
-};
+}

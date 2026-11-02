@@ -17,37 +17,42 @@
  * consuming component's tokens.ts.
  */
 
-import type { TextStyle, ViewStyle } from "nsh";
+import type { TextStyle, ViewStyle } from 'nsh'
 
-import type { BaseTheme } from "./material-theme";
-import sys from "./tokens/sys.json";
+import type { BaseTheme } from './material-theme'
+import sys from './tokens/sys.json'
 
-export type { RoleName } from "./theme-resolve";
-export { BASELINE_COLOR, ROLE_NAMES } from "./theme-resolve";
+export type { RoleName } from './theme-resolve'
+export { BASELINE_COLOR, ROLE_NAMES } from './theme-resolve'
 
 /** Parses `#rgb`, `#rrggbb` or `#rrggbbaa` to [r, g, b, a]; null if not hex. */
 function parseHex(color: string): [number, number, number, number] | null {
-  const m = /^#([0-9a-f]{3,8})$/i.exec(color.trim());
-  if (!m) return null;
-  let h = m[1];
+  const m = /^#([0-9a-f]{3,8})$/i.exec(color.trim())
+  if (!m)
+    return null
+  let h = m[1]
   if (h.length === 3 || h.length === 4) {
     h = h
-      .split("")
-      .map((c) => c + c)
-      .join("");
+      .split('')
+      .map(c => c + c)
+      .join('')
   }
-  if (h.length !== 6 && h.length !== 8) return null;
-  const r = parseInt(h.slice(0, 2), 16);
-  const g = parseInt(h.slice(2, 4), 16);
-  const b = parseInt(h.slice(4, 6), 16);
-  const a = h.length === 8 ? parseInt(h.slice(6, 8), 16) / 255 : 1;
-  return [r, g, b, a];
+  if (h.length !== 6 && h.length !== 8)
+    return null
+  const r = Number.parseInt(h.slice(0, 2), 16)
+  const g = Number.parseInt(h.slice(2, 4), 16)
+  const b = Number.parseInt(h.slice(4, 6), 16)
+  const a = h.length === 8
+    ? Number.parseInt(h.slice(6, 8), 16) / 255
+    : 1
+  return [r, g, b, a]
 }
 
-const hex2 = (n: number) =>
-  Math.max(0, Math.min(255, Math.round(n)))
+function hex2(n: number) {
+  return Math.max(0, Math.min(255, Math.round(n)))
     .toString(16)
-    .padStart(2, "0");
+    .padStart(2, '0')
+}
 
 /**
  * `color` at `opacity` (0..1), as an 8-digit hex string (the engine and the
@@ -58,10 +63,11 @@ const hex2 = (n: number) =>
  * colors (already-rgba strings from elsewhere) pass through unchanged.
  */
 export function withAlpha(color: string, opacity: number): string {
-  const p = parseHex(color);
-  if (!p) return color;
-  const a = Math.max(0, Math.min(1, opacity));
-  return `#${hex2(p[0])}${hex2(p[1])}${hex2(p[2])}${hex2(p[3] * a * 255)}`;
+  const p = parseHex(color)
+  if (!p)
+    return color
+  const a = Math.max(0, Math.min(1, opacity))
+  return `#${hex2(p[0])}${hex2(p[1])}${hex2(p[2])}${hex2(p[3] * a * 255)}`
 }
 
 /**
@@ -74,17 +80,18 @@ export function withAlpha(color: string, opacity: number): string {
  * not an established fact.
  */
 export function blend(container: string, overlay: string, overlayAlpha: number): string {
-  const c = parseHex(container);
-  const o = parseHex(overlay);
-  if (!c || !o) return container;
-  const a = o[3] * Math.max(0, Math.min(1, overlayAlpha));
+  const c = parseHex(container)
+  const o = parseHex(overlay)
+  if (!c || !o)
+    return container
+  const a = o[3] * Math.max(0, Math.min(1, overlayAlpha))
   return `#${hex2(o[0] * a + c[0] * (1 - a))}${hex2(o[1] * a + c[1] * (1 - a))}${hex2(
     o[2] * a + c[2] * (1 - a),
-  )}`;
+  )}`
 }
 
 /** Shape corner tokens (sys.json shape.corner keys). */
-export type CornerToken = keyof typeof sys.shape.corner;
+export type CornerToken = keyof typeof sys.shape.corner
 
 /**
  * A corner radius in pt. `"full"` resolves to half the container's smaller
@@ -92,22 +99,27 @@ export type CornerToken = keyof typeof sys.shape.corner;
  * clamps anything larger to the same value, but an exact number keeps
  * CSS transitions interpolating through visible steps (9999 jumps).
  */
-export function cornerRadius(corner: CornerToken | "full", containerMinSide: number): number {
-  if (corner === "full") return containerMinSide / 2;
-  return sys.shape.corner[corner];
+export function cornerRadius(corner: CornerToken | 'full', containerMinSide: number): number {
+  if (corner === 'full')
+    return containerMinSide / 2
+  return sys.shape.corner[corner]
 }
 
 /** Elevation level names (sys.json elevation.levels keys). */
-export type ElevationLevel = keyof typeof sys.elevation.levels;
+export type ElevationLevel = keyof typeof sys.elevation.levels
 
-/** The STATIC baseline style fragment for an elevation level (empty for
+/**
+ * The STATIC baseline style fragment for an elevation level (empty for
  * level 0). Components read the reading-scope row
  * (`md.sys.elevation.<level>().boxShadow`), whose shadow already follows
  * `md.sys.color.shadow`; this helper is the data-level reference used by
- * tests and by code outside any theme scope. */
+ * tests and by code outside any theme scope.
+ */
 export function elevationStyle(level: ElevationLevel): ViewStyle {
-  const shadow = sys.elevation.levels[level].boxShadow;
-  return shadow ? { boxShadow: shadow } : {};
+  const shadow = sys.elevation.levels[level].boxShadow
+  return shadow
+    ? { boxShadow: shadow }
+    : {}
 }
 
 /**
@@ -125,21 +137,25 @@ export function elevationStyle(level: ElevationLevel): ViewStyle {
  * Non-hex token colors pass through unchanged (the CSS string is returned).
  */
 export function shadowWithColor(boxShadow: string | null, color: string): string | null {
-  if (boxShadow === null) return null;
-  const p = parseHex(color);
-  if (!p) return boxShadow;
+  if (boxShadow === null)
+    return null
+  const p = parseHex(color)
+  if (!p)
+    return boxShadow
   return boxShadow.replace(/rgba?\([^)]*\)|#[0-9a-f]{3,8}/gi, (token) => {
-    const hex = parseHex(token);
-    let alpha = hex ? hex[3] : 1;
+    const hex = parseHex(token)
+    let alpha = hex ? hex[3] : 1
     if (!hex) {
-      const m = /^rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)\s*\)$/i.exec(token);
-      if (m) alpha = Number(m[1]);
+      const m = /^rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)\s*\)$/i.exec(token)
+      if (m)
+        alpha = Number(m[1])
     }
-    return `rgba(${p[0]}, ${p[1]}, ${p[2]}, ${(p[3] * alpha).toFixed(4)})`;
-  });
+    return `rgba(${p[0]}, ${p[1]}, ${p[2]}, ${(p[3] * alpha).toFixed(4)})`
+  })
 }
 
-/** An elevation row's `boxShadow` with its baked shadow color replaced by the
+/**
+ * An elevation row's `boxShadow` with its baked shadow color replaced by the
  * reading scope's `md.sys.color.shadow`.
  *
  * The sys data's CSS strings bake `rgba(0,0,0,α)` (the spec's Shadow role). The
@@ -151,36 +167,41 @@ export function shadowWithColor(boxShadow: string | null, color: string): string
  * derived in the reading scope), without every component re-tinting itself.
  */
 export function elevationShadow(boxShadow: string | null, color: string): string | null {
-  if (boxShadow === null) return null;
-  const p = parseHex(color);
+  if (boxShadow === null)
+    return null
+  const p = parseHex(color)
   // Black at full alpha is the value the strings already bake in.
-  if (p !== null && p[0] === 0 && p[1] === 0 && p[2] === 0 && p[3] === 1) return boxShadow;
-  return shadowWithColor(boxShadow, color);
+  if (p !== null && p[0] === 0 && p[1] === 0 && p[2] === 0 && p[3] === 1)
+    return boxShadow
+  return shadowWithColor(boxShadow, color)
 }
 
 /** Typescale role names (sys.json type.baseline keys). */
-export type TypeRole = keyof typeof sys.type.baseline;
+export type TypeRole = keyof typeof sys.type.baseline
 
 /** The two type-style sets of the M3 scale. */
-export type TypeSet = "baseline" | "emphasized";
+export type TypeSet = 'baseline' | 'emphasized'
 
-/** The full text style of a typescale role (size, line height, weight, tracking).
+/**
+ * The full text style of a typescale role (size, line height, weight, tracking).
  *
  * This is the STATIC baseline read (the app's design data), for code outside
  * any scope. A component that must follow the reading scope uses
  * [[typeStyleFrom]] instead, which aggregates the hub's `md.sys.typescale`
- * columns in that scope. */
-export function typeStyle(r: TypeRole, set: TypeSet = "baseline"): TextStyle {
-  const row = sys.type[set][r];
+ * columns in that scope.
+ */
+export function typeStyle(r: TypeRole, set: TypeSet = 'baseline'): TextStyle {
+  const row = sys.type[set][r]
   return {
     fontSize: row.size,
     lineHeight: row.lineHeight,
     fontWeight: row.weight,
     letterSpacing: row.tracking,
-  };
+  }
 }
 
-/** The typescale row of the READING scope, as a Text style.
+/**
+ * The typescale row of the READING scope, as a Text style.
  *
  * This is the nsh-native aggregate over the canonical
  * `md.sys.typescale.<role>.<column>` nodes: it reads the five columns from the
@@ -195,123 +216,135 @@ export function typeStyle(r: TypeRole, set: TypeSet = "baseline"): TextStyle {
  * freeze at mount. This is what makes a `sys.typescale` override a live token
  * for every non-token consumer.
  */
-/** A typescale row (the hub's five columns) as a Text style fragment. One
- * conversion for the baseline and emphasized sets, so the two cannot drift. */
+/**
+ * A typescale row (the hub's five columns) as a Text style fragment. One
+ * conversion for the baseline and emphasized sets, so the two cannot drift.
+ */
 export function typescaleToTextStyle(row: {
-  font: string | null;
-  size: number;
-  lineHeight: number;
-  tracking: number;
-  weight: number;
+  font: string | null
+  size: number
+  lineHeight: number
+  tracking: number
+  weight: number
 }): TextStyle {
   const style: TextStyle = {
     fontSize: row.size,
     lineHeight: row.lineHeight,
     fontWeight: row.weight,
     letterSpacing: row.tracking,
-  };
-  if (row.font !== null) style.fontFamily = row.font;
-  return style;
+  }
+  if (row.font !== null)
+    style.fontFamily = row.font
+  return style
 }
 
-/** The typescale row of the READING scope, as a Text style. `baseline` reads
+/**
+ * The typescale row of the READING scope, as a Text style. `baseline` reads
  * the canonical `md.sys.typescale.<role>` row; `emphasized` reads the hub's
  * `md.sys.typescale.emphasized.<role>` branch. Both go through the SAME
- * `typescaleToTextStyle` conversion, so the two sets cannot drift. */
+ * `typescaleToTextStyle` conversion, so the two sets cannot drift.
+ */
 export function typeStyleFrom(
   md: BaseTheme,
   r: TypeRole,
-  set: TypeSet = "baseline",
+  set: TypeSet = 'baseline',
 ): TextStyle {
-  return set === "emphasized"
+  return set === 'emphasized'
     ? typescaleToTextStyle(md.sys.typescale.emphasized[r]())
-    : typescaleToTextStyle(md.sys.typescale[r]());
+    : typescaleToTextStyle(md.sys.typescale[r]())
 }
 
 /** A spring from the motion physics system (mass normalized to 1). */
 export interface SpringSpec {
-  stiffness: number;
-  damping: number;
+  stiffness: number
+  damping: number
 }
 
 /** Spring token names shared by both motion schemes. */
-export type SpringToken = keyof typeof sys.motion.spring.expressive;
+export type SpringToken = keyof typeof sys.motion.spring.expressive
 
-/** The spring parameters of a motion token ("fastSpatial", …), in the
+/**
+ * The spring parameters of a motion token ("fastSpatial", …), in the
  * expressive (GM3 default) or standard scheme. NOTE: `damping` is the
  * androidx damping FRACTION (dampingRatio ζ, 0..1 — MotionTokens.kt's
  * values), NOT the damping coefficient nsh's `Animated.spring` takes —
  * pass the spec through `springConfig()` for Animated springs. For the
- * CSS-transition projection see `springTransition`. */
-export function spring(name: SpringToken, scheme: "expressive" | "standard" = "expressive"): SpringSpec {
-  return sys.motion.spring[scheme][name];
+ * CSS-transition projection see `springTransition`.
+ */
+export function spring(name: SpringToken, scheme: 'expressive' | 'standard' = 'expressive'): SpringSpec {
+  return sys.motion.spring[scheme][name]
 }
 
 /** Flat androidx spring name -> the hub's canonical `<speed>.<kind>` path. */
-const SPRING_PATH: Record<SpringToken, readonly [speed: "fast" | "default" | "slow", kind: "spatial" | "effects"]> = {
-  fastSpatial: ["fast", "spatial"],
-  defaultSpatial: ["default", "spatial"],
-  slowSpatial: ["slow", "spatial"],
-  fastEffects: ["fast", "effects"],
-  defaultEffects: ["default", "effects"],
-  slowEffects: ["slow", "effects"],
-};
+const SPRING_PATH: Record<SpringToken, readonly [speed: 'fast' | 'default' | 'slow', kind: 'spatial' | 'effects']> = {
+  fastSpatial: ['fast', 'spatial'],
+  defaultSpatial: ['default', 'spatial'],
+  slowSpatial: ['slow', 'spatial'],
+  fastEffects: ['fast', 'effects'],
+  defaultEffects: ['default', 'effects'],
+  slowEffects: ['slow', 'effects'],
+}
 
-/** The spring of the READING scope (`md.sys.motion.spring.<speed>.<kind>`,
+/**
+ * The spring of the READING scope (`md.sys.motion.spring.<speed>.<kind>`,
  * expressive/GM3 default, or the `.standard` branch). Pass the theme from
  * `useMaterialTheme()` read in the component body; call this inside an event
  * handler / animation setup so a theme override is picked up at that moment.
- * `spring()` stays the static baseline read. */
+ * `spring()` stays the static baseline read.
+ */
 export function springFrom(
   md: BaseTheme,
   name: SpringToken,
-  scheme: "expressive" | "standard" = "expressive",
+  scheme: 'expressive' | 'standard' = 'expressive',
 ): SpringSpec {
-  const [speed, kind] = SPRING_PATH[name];
-  return scheme === "standard"
+  const [speed, kind] = SPRING_PATH[name]
+  return scheme === 'standard'
     ? md.sys.motion.spring.standard[speed][kind]()
-    : md.sys.motion.spring[speed][kind]();
+    : md.sys.motion.spring[speed][kind]()
 }
 
 /** [[springConfig]] over the reading scope's spring row (see [[springFrom]]). */
 export function springConfigFrom(
   md: BaseTheme,
   name: SpringToken,
-  scheme: "expressive" | "standard" = "expressive",
+  scheme: 'expressive' | 'standard' = 'expressive',
   mass = 1,
-): { stiffness: number; damping: number; mass: number } {
-  const s = springFrom(md, name, scheme);
+): { stiffness: number, damping: number, mass: number } {
+  const s = springFrom(md, name, scheme)
   return {
     stiffness: s.stiffness,
     damping: s.damping * 2 * Math.sqrt(s.stiffness * mass),
     mass,
-  };
+  }
 }
 
-/** A motion token as an nsh spring config (spread it over a `toValue`):
+/**
+ * A motion token as an nsh spring config (spread it over a `toValue`):
  * converts the token's damping FRACTION ζ into the damping COEFFICIENT
  * c = ζ·2·√(k·m) that `Animated.spring` integrates (its defaults 170/26
  * follow the same convention). Spreading the raw `spring()` token turns
  * ζ 0.9 into c 0.9 ≈ ζ 0.012 — a near-undamped wobble that visibly rings
  * for seconds (the split-button chevron bug this fixed). Mass defaults to
- * 1: androidx normalizes it out of the tokens. */
+ * 1: androidx normalizes it out of the tokens.
+ */
 export function springConfig(
   name: SpringToken,
-  scheme: "expressive" | "standard" = "expressive",
+  scheme: 'expressive' | 'standard' = 'expressive',
   mass = 1,
-): { stiffness: number; damping: number; mass: number } {
-  const s = spring(name, scheme);
+): { stiffness: number, damping: number, mass: number } {
+  const s = spring(name, scheme)
   return {
     stiffness: s.stiffness,
     damping: s.damping * 2 * Math.sqrt(s.stiffness * mass),
     mass,
-  };
+  }
 }
 
 /** The hub's two easing sets (`md.sys.motion.easing.<set>`). */
-export type EasingToken = keyof typeof sys.motion.easing;
+export type EasingToken = keyof typeof sys.motion.easing
 
-/** One easing set: the base curve plus the two direction rows.
+/**
+ * One easing set: the base curve plus the two direction rows.
  *
  * SOURCE MAPPING: the hub's base path is `md.sys.motion.easing.<set>` itself
  * (with `.decelerate`/`.accelerate` as its siblings). A token node is either
@@ -319,34 +352,38 @@ export type EasingToken = keyof typeof sys.motion.easing;
  * therefore projects the set as three leaves and carries the hub's base curve
  * in the LOCAL `easing.<set>.base` value channel. That `base` key is an nsh
  * adaptation, NOT a hub token path; `bezier(md, "<set>")` is the ergonomic
- * bridge to the hub spelling. */
+ * bridge to the hub spelling.
+ */
 export interface EasingSet {
-  readonly base: readonly number[];
-  readonly decelerate: readonly number[];
-  readonly accelerate: readonly number[];
+  readonly base: readonly number[]
+  readonly decelerate: readonly number[]
+  readonly accelerate: readonly number[]
 }
 
-/** A hub easing path: the set's base curve (`standard`) or one of its
+/**
+ * A hub easing path: the set's base curve (`standard`) or one of its
  * direction rows (`standard.decelerate`). The canonical token path of the
- * base curve is `standard.base`; the set name is the helper spelling. */
-export type EasingPath = EasingToken | `${EasingToken}.decelerate` | `${EasingToken}.accelerate`;
+ * base curve is `standard.base`; the set name is the helper spelling.
+ */
+export type EasingPath = EasingToken | `${EasingToken}.decelerate` | `${EasingToken}.accelerate`
 
 /** One easing path's curve from the design data. */
 function easingCurve(name: EasingPath): readonly number[] {
-  const [set, part] = name.split(".") as [EasingToken, keyof EasingSet | undefined];
-  return sys.motion.easing[set][part ?? "base"];
+  const [set, part] = name.split('.') as [EasingToken, keyof EasingSet | undefined]
+  return sys.motion.easing[set][part ?? 'base']
 }
 
 /** The style-engine type of a CSS timing function. */
-type TimingFunction = NonNullable<ViewStyle["transitionTimingFunction"]>;
+type TimingFunction = NonNullable<ViewStyle['transitionTimingFunction']>
 
 /** An easing path as a CSS `cubic-bezier()` string. */
 export function bezier(name: EasingPath): TimingFunction {
-  const [x1, y1, x2, y2] = easingCurve(name);
-  return `cubic-bezier(${x1}, ${y1}, ${x2}, ${y2})` as TimingFunction;
+  const [x1, y1, x2, y2] = easingCurve(name)
+  return `cubic-bezier(${x1}, ${y1}, ${x2}, ${y2})` as TimingFunction
 }
 
-/** An easing path as a CSS `cubic-bezier()` string in the reading scope.
+/**
+ * An easing path as a CSS `cubic-bezier()` string in the reading scope.
  *
  * The set-name spelling reads the LOCAL base channel (`easing.<set>.base`,
  * the nsh projection of the hub's `<set>` base); `.decelerate`/`.accelerate`
@@ -355,41 +392,44 @@ export function bezier(name: EasingPath): TimingFunction {
  * STANDARD curve as the documented fallback (sys.json
  * `motion.emphasizedEasing`, which cites the hub's "use standard as fallback"
  * direction), NOT a claim that emphasized is exactly that curve. The
- * decelerate/accelerate rows are real single beziers in both sets. */
+ * decelerate/accelerate rows are real single beziers in both sets.
+ */
 export function bezierFrom(md: BaseTheme, name: EasingPath): TimingFunction {
-  const [set, part] = name.split(".") as [EasingToken, keyof EasingSet | undefined];
-  const row = md.sys.motion.easing[set];
-  const curve = row[part ?? "base"]();
-  const [x1, y1, x2, y2] = curve;
-  return `cubic-bezier(${x1}, ${y1}, ${x2}, ${y2})` as TimingFunction;
+  const [set, part] = name.split('.') as [EasingToken, keyof EasingSet | undefined]
+  const row = md.sys.motion.easing[set]
+  const curve = row[part ?? 'base']()
+  const [x1, y1, x2, y2] = curve
+  return `cubic-bezier(${x1}, ${y1}, ${x2}, ${y2})` as TimingFunction
 }
 
-/** The easing curve of the READING scope as nsh's native `Easing` value (the
+/**
+ * The easing curve of the READING scope as nsh's native `Easing` value (the
  * array form `Animated.timing` / `keyframes` take). [[bezierFrom]] is the CSS
  * string projection of the same token for view transitions; both read the
  * same node, so a `sys.motion.easing.<set>.<curve>` override reaches whichever
- * channel the animation uses. */
-export function easingFrom(md: BaseTheme, name: EasingPath): import("nsh").Easing {
-  const [set, part] = name.split(".") as [EasingToken, keyof EasingSet | undefined];
-  const curve = md.sys.motion.easing[set][part ?? "base"]();
+ * channel the animation uses.
+ */
+export function easingFrom(md: BaseTheme, name: EasingPath): import('nsh').Easing {
+  const [set, part] = name.split('.') as [EasingToken, keyof EasingSet | undefined]
+  const curve = md.sys.motion.easing[set][part ?? 'base']()
   // The token carries four control points; nsh's tuple form is the same four
   // numbers. The explicit tuple (not a cast) keeps the readonly token value
   // from being handed to a mutable parameter by accident.
-  const tuple: [number, number, number, number] = [curve[0], curve[1], curve[2], curve[3]];
-  return tuple;
+  const tuple: [number, number, number, number] = [curve[0], curve[1], curve[2], curve[3]]
+  return tuple
 }
 
 /** Duration token names (sys.json motion.duration keys). */
-export type DurationToken = keyof typeof sys.motion.duration;
+export type DurationToken = keyof typeof sys.motion.duration
 
 /** A duration token in milliseconds. */
 export function duration(name: DurationToken): number {
-  return sys.motion.duration[name];
+  return sys.motion.duration[name]
 }
 
 /** A duration token in the reading scope (see [[duration]] for the static read). */
 export function durationFrom(md: BaseTheme, name: DurationToken): number {
-  return md.sys.motion.duration[name]();
+  return md.sys.motion.duration[name]()
 }
 
 /**
@@ -406,35 +446,40 @@ export function durationFrom(md: BaseTheme, name: DurationToken): number {
  */
 export function springTransition(s: SpringSpec): Pick<
   Required<ViewStyle>,
-  "transitionDuration" | "transitionTimingFunction"
+  'transitionDuration' | 'transitionTimingFunction'
 > {
-  const omega = Math.sqrt(s.stiffness);
-  const zeta = s.damping;
-  let ms: number;
-  let curve: TimingFunction;
+  const omega = Math.sqrt(s.stiffness)
+  const zeta = s.damping
+  let ms: number
+  let curve: TimingFunction
   if (zeta < 1) {
-    ms = (-Math.log(0.02 * Math.sqrt(1 - zeta * zeta)) / (zeta * omega)) * 1000;
-    const overshoot = Math.exp((-zeta * Math.PI) / Math.sqrt(1 - zeta * zeta));
-    curve = `cubic-bezier(0.3, ${(1 + overshoot * 5.6).toFixed(2)}, 0.6, 1)` as TimingFunction;
-  } else {
-    ms = (5.8 / omega) * 1000;
-    curve = bezier("standard");
+    ms = (-Math.log(0.02 * Math.sqrt(1 - zeta * zeta)) / (zeta * omega)) * 1000
+    const overshoot = Math.exp((-zeta * Math.PI) / Math.sqrt(1 - zeta * zeta))
+    curve = `cubic-bezier(0.3, ${(1 + overshoot * 5.6).toFixed(2)}, 0.6, 1)` as TimingFunction
   }
-  return { transitionDuration: Math.round(ms / 10) * 10, transitionTimingFunction: curve };
+  else {
+    ms = (5.8 / omega) * 1000
+    curve = bezier('standard')
+  }
+  return { transitionDuration: Math.round(ms / 10) * 10, transitionTimingFunction: curve }
 }
 
-/** State-layer opacities (sys.json state.stateLayerOpacity) — the STATIC
+/**
+ * State-layer opacities (sys.json state.stateLayerOpacity) — the STATIC
  * baseline. Components that must follow the reading scope call
- * [[stateLayerOpacityFrom]] with the theme bound in their body. */
-export const STATE_LAYER_OPACITY = sys.state.stateLayerOpacity;
+ * [[stateLayerOpacityFrom]] with the theme bound in their body.
+ */
+export const STATE_LAYER_OPACITY = sys.state.stateLayerOpacity
 
-/** One state-layer opacity in the reading scope
- * (`md.sys.state.<state>.stateLayerOpacity`). */
+/**
+ * One state-layer opacity in the reading scope
+ * (`md.sys.state.<state>.stateLayerOpacity`).
+ */
 export function stateLayerOpacityFrom(
   md: BaseTheme,
-  state: "hover" | "focus" | "pressed" | "dragged",
+  state: 'hover' | 'focus' | 'pressed' | 'dragged',
 ): number {
-  return md.sys.state[state].stateLayerOpacity();
+  return md.sys.state[state].stateLayerOpacity()
 }
 
 /**
@@ -450,7 +495,9 @@ export function stateLayerBackground(
   layerColor: string,
   alpha: number,
 ): string {
-  return container === null ? withAlpha(layerColor, alpha) : blend(container, layerColor, alpha);
+  return container === null
+    ? withAlpha(layerColor, alpha)
+    : blend(container, layerColor, alpha)
 }
 
 /**
@@ -464,6 +511,8 @@ export function hitSlopForTarget(
   height: number,
   minTarget: number = sys.a11y.minTouchTarget,
 ): number | undefined {
-  const m = Math.min(width, height);
-  return m >= minTarget ? undefined : Math.ceil((minTarget - m) / 2);
+  const m = Math.min(width, height)
+  return m >= minTarget
+    ? undefined
+    : Math.ceil((minTarget - m) / 2)
 }

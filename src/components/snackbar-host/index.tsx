@@ -140,6 +140,8 @@
  * header + the JSON notExposed).
  */
 
+import type { SnackbarDurationName } from '../snackbar'
+import type { SnackbarTokenContract } from '../snackbar/tokens'
 import {
   cleanup,
   computed,
@@ -149,122 +151,141 @@ import {
   signal,
   untracked,
   View,
-} from "nsh";
-import { useCompTokens } from "../../foundation/component-tokens";
-import { useMaterialTheme } from "../../foundation/material-theme";
-import {
-  createSnackbarMotion,
-  SnackbarPillBody,
-  snackbarColors,
-  snackbarContainerStyle,
-  snackbarDurationMs,
-  type SnackbarDurationName,
-} from "../snackbar";
-import { SNACKBAR_TOKENS, type SnackbarTokenContract } from "../snackbar/tokens";
+} from 'nsh'
+import { useCompTokens } from '../../foundation/component-tokens'
+import { useMaterialTheme } from '../../foundation/material-theme'
 import {
   EXIT_OVERLAY,
   springPresetFrom,
   SWIPE_DISMISS_DISTANCE,
   SWIPE_DISMISS_VELOCITY,
-} from "../../foundation/motion";
+} from '../../foundation/motion'
+import {
+  createSnackbarMotion,
+  snackbarColors,
+  snackbarContainerStyle,
+  snackbarDurationMs,
+
+  SnackbarPillBody,
+} from '../snackbar'
+import { SNACKBAR_TOKENS } from '../snackbar/tokens'
 
 export interface SnackbarEntry {
   /** Stable identity — keys the `<Each>` row and names the entry's testID. */
-  id: string;
+  id: string
   /** The message. */
-  message: string;
+  message: string
   /** Label of the optional action button. */
-  actionLabel?: string;
-  /** Milliseconds before auto-dismiss, or a preset name
+  actionLabel?: string
+  /**
+   * Milliseconds before auto-dismiss, or a preset name
    * ("short" | "long" | "indefinite"). DEFAULT: androidx's rule — 4000ms
-   * without an action, indefinite with one (see the header's TIMERS). */
-  duration?: number | SnackbarDurationName;
-  /** The close affordance (hub icon rows; androidx withDismissAction):
-   * a trailing 24dp close button whose press reports onDismiss(id). */
-  withDismissAction?: boolean;
+   * without an action, indefinite with one (see the header's TIMERS).
+   */
+  duration?: number | SnackbarDurationName
+  /**
+   * The close affordance (hub icon rows; androidx withDismissAction):
+   * a trailing 24dp close button whose press reports onDismiss(id).
+   */
+  withDismissAction?: boolean
 }
 
 export interface SnackbarHostProps {
-  /** The controlled queue, oldest first. The host renders
+  /**
+   * The controlled queue, oldest first. The host renders
    * `queue[0 .. maxVisible-1]` and never mutates it — remove dismissed
-   * entries yourself in `onDismiss`. */
-  queue: SnackbarEntry[];
-  /** Called when an entry's timer fires, or right after its action press
-   * (see ACTION PRESS above). Remove the entry from `queue` here. */
-  onDismiss?: (id: string) => void;
+   * entries yourself in `onDismiss`.
+   */
+  queue: SnackbarEntry[]
+  /**
+   * Called when an entry's timer fires, or right after its action press
+   * (see ACTION PRESS above). Remove the entry from `queue` here.
+   */
+  onDismiss?: (id: string) => void
   /** Called when an entry's action is pressed, before `onDismiss(id)`. */
-  onAction?: (id: string) => void;
-  /** How many entries show at once (default 1 — the hub's one-at-a-time
-   * guidance; >1 stacks a column, oldest first / newest at the bottom). */
-  maxVisible?: number;
-  testID?: string;
+  onAction?: (id: string) => void
+  /**
+   * How many entries show at once (default 1 — the hub's one-at-a-time
+   * guidance; >1 stacks a column, oldest first / newest at the bottom).
+   */
+  maxVisible?: number
+  testID?: string
   /** Extra classes for the anchor, merged after the component's own. */
-  class?: string;
+  class?: string
   /** Style passthrough for the anchor. */
-  style?: any;
+  style?: any
 }
 
-/** A snapshot in the host's exiting overlay: the entry plus whether it
+/**
+ * A snapshot in the host's exiting overlay: the entry plus whether it
  * already slid off-screen (SWIPE-TO-DISMISS — the departing row then has
- * nothing to animate and unmounts at once). */
-type DepartingEntry = { entry: SnackbarEntry; swiped?: boolean };
+ * nothing to animate and unmounts at once).
+ */
+interface DepartingEntry { entry: SnackbarEntry, swiped?: boolean }
 
-/** One visible entry: the ./snackbar pill plus its own per-mount timer.
+/**
+ * One visible entry: the ./snackbar pill plus its own per-mount timer.
  * An instance is born either LIVE (`departing: false` — enter motion,
  * timer, presses, swipe-to-dismiss) or DEPARTING (`departing: true` —
  * plays the exit, then reports `onExited`; see MOTION in this file's
- * header). */
+ * header).
+ */
 function SnackbarHostEntry(props: {
-  entry: SnackbarEntry;
-  departing: boolean;
-  /** Snapshot mark: this row already slid off-screen (SWIPE-TO-DISMISS);
-   * skip the exit, drop the snapshot at once. DEPARTING rows only. */
-  swiped?: boolean;
-  /** Report-time capture: snapshots the entry into the host's exiting
+  entry: SnackbarEntry
+  departing: boolean
+  /**
+   * Snapshot mark: this row already slid off-screen (SWIPE-TO-DISMISS);
+   * skip the exit, drop the snapshot at once. DEPARTING rows only.
+   */
+  swiped?: boolean
+  /**
+   * Report-time capture: snapshots the entry into the host's exiting
    * overlay before onDismiss runs (LIVE rows only). `swiped` marks a row
-   * that already slid off-screen (SWIPE-TO-DISMISS in this file's header). */
-  onDepart?: (entry: SnackbarEntry, swiped?: boolean) => void;
+   * that already slid off-screen (SWIPE-TO-DISMISS in this file's header).
+   */
+  onDepart?: (entry: SnackbarEntry, swiped?: boolean) => void
   /** Exit finished: the host drops the snapshot, unmounting this row. */
-  onExited?: (id: string) => void;
-  onDismiss?: (id: string) => void;
-  onAction?: (id: string) => void;
-  testID?: string;
+  onExited?: (id: string) => void
+  onDismiss?: (id: string) => void
+  onAction?: (id: string) => void
+  testID?: string
 }) {
   // LIVE rows start hidden below and enter from the effects below;
   // DEPARTING rows start at rest (they are already on screen) and only
   // ever exit. (./snackbar's createSnackbarMotion({ atRest }).)
-  const md = useMaterialTheme();
-  const pill = createSnackbarMotion({ atRest: props.departing, md });
+  const md = useMaterialTheme()
+  const pill = createSnackbarMotion({ atRest: props.departing, md })
   // The pill's colors (./snackbar's resolver over this row's own token tree
   // binding) — one computed per row.
-  const tokens = useCompTokens<SnackbarTokenContract>("snackbar", SNACKBAR_TOKENS);
-  const colors = computed(() => snackbarColors(tokens));
+  const tokens = useCompTokens<SnackbarTokenContract>('snackbar', SNACKBAR_TOKENS)
+  const colors = computed(() => snackbarColors(tokens))
   // The message's measured line count: >1 grows the pill to the hub's
   // `with-two-lines.container.height` row (androidx Snackbar.kt measures it).
-  const twoLines = signal(false);
+  const twoLines = signal(false)
 
   // LIVE rows enter on mount (the pill starts hidden below; the springs
   // play from the effect — the fab-menu stagger precedent). DEPARTING
   // rows are born at rest (createSnackbarMotion's atRest) and never enter.
   effect(() => {
-    if (!props.departing) pill.enter();
-  });
+    if (!props.departing)
+      pill.enter()
+  })
 
   // Swipe-to-dismiss (header §SWIPE-TO-DISMISS): the row's horizontal drag
   // value, pan-bound below on LIVE rows. DEPARTING rows never bind it —
   // they are born after the gesture that dismissed their live twin.
-  const x = createAnimatedValue(0);
+  const x = createAnimatedValue(0)
   // The row's laid-out width, for the swipe distance threshold; a plain
   // local written by onLayout and read only in the gesture handler. Zero
   // until the first layout — the distance criterion then stays silent and
   // velocity alone can dismiss.
-  let rowWidth = 0;
+  let rowWidth = 0
   // One-report latch (header §SWIPE-TO-DISMISS): set the moment a swipe
   // release commits to dismissing. The timer and the action/close presses
   // below check it, so a timer firing during the slide-out cannot
   // double-report — the snapshot mechanism still guarantees exactly one
   // onDismiss.
-  let reported = false;
+  let reported = false
 
   // One timeout per mounted LIVE entry, per the header's TIMERS contract:
   // starts at mount, cleared on unmount, never restarted. All fields are
@@ -278,46 +299,51 @@ function SnackbarHostEntry(props: {
   // late report (the lifecycle smoke tests lock this). INDEFINITE entries
   // (snackbarDurationMs → null) run none.
   effect(() => {
-    if (props.departing) return;
-    const entry = untracked(() => props.entry);
-    const entryId = entry.id;
-    const ms = snackbarDurationMs(entry.duration, entry.actionLabel != null);
-    if (ms == null) return;
+    if (props.departing)
+      return
+    const entry = untracked(() => props.entry)
+    const entryId = entry.id
+    const ms = snackbarDurationMs(entry.duration, entry.actionLabel != null)
+    if (ms == null)
+      return
     const timer = setTimeout(() => {
       // A swipe dismissal in flight owns the report (SWIPE-TO-DISMISS):
       // the timer loses the race and stays silent — no double onDismiss.
-      if (reported) return;
-      props.onDepart?.(entry);
-      props.onDismiss?.(entryId);
-    }, ms);
-    cleanup(() => clearTimeout(timer));
-  });
+      if (reported)
+        return
+      props.onDepart?.(entry)
+      props.onDismiss?.(entryId)
+    }, ms)
+    cleanup(() => clearTimeout(timer))
+  })
 
   const pressAction = () => {
     // An exiting row is inert, and a row whose swipe is sliding out has
     // already latched the report (SWIPE-TO-DISMISS).
-    if (props.departing || reported) return;
-    Keyboard.dismiss();
+    if (props.departing || reported)
+      return
+    Keyboard.dismiss()
     // Capture FIRST (header, CALLBACK ORDERING GUARANTEE): onAction may
     // mutate the queue synchronously, which must not retarget the
     // follow-up onDismiss at a different entry than the pressed one. The
     // departure is snapshotted before either callback so the parent's
     // synchronous removal hands the row straight to its exit.
-    const entry = untracked(() => props.entry);
-    props.onDepart?.(entry);
-    props.onAction?.(entry.id);
-    props.onDismiss?.(entry.id);
-  };
+    const entry = untracked(() => props.entry)
+    props.onDepart?.(entry)
+    props.onAction?.(entry.id)
+    props.onDismiss?.(entry.id)
+  }
 
   // The close affordance (header §ACTION PRESS): the entry's normal
   // dismiss path — snapshot first, then onDismiss(id) — with the same
   // inertness and latch rules as the action press.
   const pressDismiss = () => {
-    if (props.departing || reported) return;
-    const entry = untracked(() => props.entry);
-    props.onDepart?.(entry);
-    props.onDismiss?.(entry.id);
-  };
+    if (props.departing || reported)
+      return
+    const entry = untracked(() => props.entry)
+    props.onDepart?.(entry)
+    props.onDismiss?.(entry.id)
+  }
 
   // Release of a swipe-to-dismiss (header §SWIPE-TO-DISMISS). The pan
   // binding below already followed the finger on the UI thread (and stopped
@@ -333,28 +359,36 @@ function SnackbarHostEntry(props: {
   // system-cancelled gesture — springs back to rest on the default spatial
   // spring with the release velocity. The slide direction follows the
   // finger; RTL mirroring is not handled (header note).
-  const panEnd = (e: import("nsh").PanEvent) => {
-    if (reported) return;
-    const settle = () => x.spring(0, { ...springPresetFrom(md, "defaultSpatial"), velocity: e.velocityX });
-    if (e.cancelled) return settle();
-    const at = e.valueX ?? 0;
-    const dragged = rowWidth > 0 && Math.abs(at) > rowWidth * SWIPE_DISMISS_DISTANCE;
-    if (!dragged && Math.abs(e.velocityX) <= SWIPE_DISMISS_VELOCITY) return settle();
-    reported = true;
-    const entry = untracked(() => props.entry);
+  const panEnd = (e: import('nsh').PanEvent) => {
+    if (reported)
+      return
+    const settle = () => x.spring(0, {
+      ...springPresetFrom(md, 'defaultSpatial'),
+      velocity: e.velocityX,
+    })
+    if (e.cancelled)
+      return settle()
+    const at = e.valueX ?? 0
+    const dragged = rowWidth > 0 && Math.abs(at) > rowWidth * SWIPE_DISMISS_DISTANCE
+    if (!dragged && Math.abs(e.velocityX) <= SWIPE_DISMISS_VELOCITY)
+      return settle()
+    reported = true
+    const entry = untracked(() => props.entry)
     // The criterion that committed decides the slide direction: a fling
     // follows the release velocity, a slow deliberate drag follows where
     // the finger left the row (default leftward when both are zero).
-    const target =
-      (Math.abs(e.velocityX) > SWIPE_DISMISS_VELOCITY ? e.velocityX : at) < 0
+    const target
+      = (Math.abs(e.velocityX) > SWIPE_DISMISS_VELOCITY
+        ? e.velocityX
+        : at) < 0
         ? -rowWidth
-        : rowWidth;
+        : rowWidth
     void (async () => {
-      await x.timing(target, { duration: EXIT_OVERLAY.duration, easing: EXIT_OVERLAY.easing });
-      props.onDepart?.(entry, true);
-      props.onDismiss?.(entry.id);
-    })();
-  };
+      await x.timing(target, { duration: EXIT_OVERLAY.duration, easing: EXIT_OVERLAY.easing })
+      props.onDepart?.(entry, true)
+      props.onDismiss?.(entry.id)
+    })()
+  }
 
   // DEPARTING rows play the exit and then ask to be unmounted. The check
   // after the await keeps a snapshot whose id was re-added mid-exit from
@@ -363,17 +397,19 @@ function SnackbarHostEntry(props: {
   // §SWIPE-TO-DISMISS) — so it skips the drop-and-fade (replaying it from
   // rest would visibly re-enter the pill) and drops at once.
   effect(() => {
-    if (!props.departing) return;
-    const entryId = untracked(() => props.entry).id;
+    if (!props.departing)
+      return
+    const entryId = untracked(() => props.entry).id
     if (props.swiped) {
-      props.onExited?.(entryId);
-      return;
+      props.onExited?.(entryId)
+      return
     }
     void (async () => {
-      await pill.exit();
-      if (props.departing) props.onExited?.(entryId);
-    })();
-  });
+      await pill.exit()
+      if (props.departing)
+        props.onExited?.(entryId)
+    })()
+  })
 
   return (
     <View
@@ -388,8 +424,8 @@ function SnackbarHostEntry(props: {
         : {
             pan: { x },
             onPanEnd: panEnd,
-            onLayout: (bounds: import("nsh").Bounds) => {
-              rowWidth = bounds.size.width;
+            onLayout: (bounds: import('nsh').Bounds) => {
+              rowWidth = bounds.size.width
             },
           })}
       // The pill frame (md.comp.snackbar container rows) + the enter/exit
@@ -397,7 +433,9 @@ function SnackbarHostEntry(props: {
       // it invisible so even a pre-effect frame can never flash it at its
       // resting spot (no motion style at all — it slides via `x`).
       style={[
-        props.swiped ? { opacity: 0 } : pill.style,
+        props.swiped
+          ? { opacity: 0 }
+          : pill.style,
         snackbarContainerStyle(tokens, colors, twoLines()),
       ]}
     >
@@ -409,28 +447,28 @@ function SnackbarHostEntry(props: {
         onDismissPress={pressDismiss}
         colors={colors}
         tokens={tokens}
-        onLines={(lines) => twoLines.set(lines > 1)}
+        onLines={lines => twoLines.set(lines > 1)}
         testID={props.testID}
       />
     </View>
-  );
+  )
 }
 
 export function SnackbarHost(props: SnackbarHostProps) {
-  const max = () => Math.max(1, Math.floor(props.maxVisible ?? 1));
-  const visible = () => props.queue.slice(0, max());
+  const max = () => Math.max(1, Math.floor(props.maxVisible ?? 1))
+  const visible = () => props.queue.slice(0, max())
 
   // The EXITING OVERLAY (header §MOTION): id → snapshot of entries left
   // the visible window and playing their exit. Captured at report time and
   // by the reconcile effect below; dropped when an exit finishes. The value
   // carries the swiped mark (header §SWIPE-TO-DISMISS) for rows whose live
   // twin already slid them off-screen.
-  const exiting = signal(new Map<string, DepartingEntry>());
+  const exiting = signal(new Map<string, DepartingEntry>())
   // What the last reconcile pass rendered (plain, untracked mirror), with
   // each row's latest departing mark — the safety-net re-snapshot of a
   // vanished id uses it, so a swiped row can never come back flag-less and
   // replay a visible exit from rest.
-  const prevRendered = new Map<string, DepartingEntry>();
+  const prevRendered = new Map<string, DepartingEntry>()
 
   // Reconcile: snapshot parent-driven departures (a cleared queue, a
   // maxVisible shrink) and cancel snapshots whose id returned to the
@@ -439,42 +477,47 @@ export function SnackbarHost(props: SnackbarHostProps) {
   // §MOTION: report-time capture is what keeps the host's own paths
   // frame-perfect; this pass is the safety net).
   effect(() => {
-    const vis = visible();
-    const ids = new Set(vis.map((e) => e.id));
-    const current = untracked(() => exiting());
+    const vis = visible()
+    const ids = new Set(vis.map(e => e.id))
+    const current = untracked(() => exiting())
     for (const [id, rendered] of prevRendered) {
       if (!ids.has(id) && !current.has(id)) {
         exiting.update((m) => {
-          const next = new Map(m);
-          next.set(id, rendered);
-          return next;
-        });
+          const next = new Map(m)
+          next.set(id, rendered)
+          return next
+        })
       }
     }
-    let changed = false;
-    const next = new Map(current);
+    let changed = false
+    const next = new Map(current)
     for (const id of ids) {
-      if (next.delete(id)) changed = true;
+      if (next.delete(id))
+        changed = true
     }
-    if (changed) exiting.set(next);
-    prevRendered.clear();
-    for (const e of vis) prevRendered.set(e.id, { entry: e });
-  });
+    if (changed)
+      exiting.set(next)
+    prevRendered.clear()
+    for (const e of vis) prevRendered.set(e.id, { entry: e })
+  })
 
   const dropExited = (id: string) => {
     exiting.update((m) => {
-      if (!m.has(id)) return m;
-      const next = new Map(m);
-      next.delete(id);
-      return next;
-    });
-  };
+      if (!m.has(id))
+        return m
+      const next = new Map(m)
+      next.delete(id)
+      return next
+    })
+  }
 
-  const live = () => visible();
+  const live = () => visible()
   const exitingRows = () => {
-    const ids = new Set(visible().map((e) => e.id));
-    return [...exiting().values()].filter((de) => !ids.has(de.entry.id));
-  };
+    const ids = new Set(visible().map(e => e.id))
+    return [
+      ...exiting().values(),
+    ].filter(de => !ids.has(de.entry.id))
+  }
 
   return (
     <If when={live().length > 0 || exitingRows().length > 0}>
@@ -483,19 +526,19 @@ export function SnackbarHost(props: SnackbarHostProps) {
         class={props.class}
         style={[
           {
-            position: "absolute",
+            position: 'absolute',
             bottom: 16,
             left: 16,
             right: 16,
             zIndex: 50,
-            flexDirection: "column",
+            flexDirection: 'column',
             rowGap: 8,
           },
           props.style,
         ]}
       >
-        <Each of={live()} key={(entry) => entry.id}>
-          {(entry) => (
+        <Each of={live()} key={entry => entry.id}>
+          {entry => (
             <SnackbarHostEntry
               entry={entry()}
               departing={false}
@@ -507,30 +550,34 @@ export function SnackbarHost(props: SnackbarHostProps) {
                 // swiped — never replay a visible exit (header
                 // §SWIPE-TO-DISMISS).
                 exiting.update((m) => {
-                  const next = new Map(m);
-                  next.set(e.id, { entry: e, swiped });
-                  return next;
-                });
-                prevRendered.set(e.id, { entry: e, swiped });
+                  const next = new Map(m)
+                  next.set(e.id, { entry: e, swiped })
+                  return next
+                })
+                prevRendered.set(e.id, { entry: e, swiped })
               }}
               onDismiss={props.onDismiss}
               onAction={props.onAction}
-              testID={props.testID ? `${props.testID}-item-${entry().id}` : undefined}
+              testID={props.testID
+                ? `${props.testID}-item-${entry().id}`
+                : undefined}
             />
           )}
         </Each>
-        <Each of={exitingRows()} key={(de) => de.entry.id}>
-          {(de) => (
+        <Each of={exitingRows()} key={de => de.entry.id}>
+          {de => (
             <SnackbarHostEntry
               entry={de().entry}
               swiped={de().swiped}
               departing={true}
               onExited={dropExited}
-              testID={props.testID ? `${props.testID}-item-${de().entry.id}` : undefined}
+              testID={props.testID
+                ? `${props.testID}-item-${de().entry.id}`
+                : undefined}
             />
           )}
         </Each>
       </View>
     </If>
-  );
+  )
 }

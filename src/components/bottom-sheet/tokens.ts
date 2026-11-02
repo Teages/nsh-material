@@ -61,14 +61,14 @@
  *   md.comp.sheet.bottom.scrim.{color,opacity}   (androidx extension)
  */
 
+import type { ViewStyle } from 'nsh'
 import type {
   AnimatedColor,
   ComponentDefaults,
   StaticColor,
-} from "../../foundation/component-tokens";
-import type { BaseTheme, ElevationRow } from "../../foundation/material-theme";
-import type { CornerToken } from "../../foundation/theme";
-import type { ViewStyle } from "nsh";
+} from '../../foundation/component-tokens'
+import type { BaseTheme, ElevationRow } from '../../foundation/material-theme'
+import type { CornerToken } from '../../foundation/theme'
 
 /**
  * The Bottom Sheet's PUBLIC value contract, declared BEFORE the defaults.
@@ -81,78 +81,93 @@ import type { ViewStyle } from "nsh";
 export interface SheetBottomTokenContract {
   docked: {
     container: {
-      color: AnimatedColor;
-      /** `md.sys.shape.corner.extra-large.top` == the repo's extraLarge
-       * top-corner token (28dp, applied as per-corner radii). */
-      shape: CornerToken;
-    };
-    modal: { container: { elevation: ElevationRow } };
-    standard: { container: { elevation: ElevationRow } };
+      color: AnimatedColor
+      /**
+       * `md.sys.shape.corner.extra-large.top` == the repo's extraLarge
+       * top-corner token (28dp, applied as per-corner radii).
+       */
+      shape: CornerToken
+    }
+    modal: { container: { elevation: ElevationRow } }
+    standard: { container: { elevation: ElevationRow } }
     dragHandle: {
-      color: AnimatedColor;
-      width: number;
-      height: number;
-    };
-  };
+      color: AnimatedColor
+      width: number
+      height: number
+    }
+  }
   focus: {
     indicator: {
-      color: StaticColor;
+      color: StaticColor
       /** null: the sys row has no numeric value in either snapshot. */
-      thickness: number | null;
+      thickness: number | null
       /** null: same unpublished sys gap (`outer-offset`). */
-      offset: number | null;
-    };
-  };
+      offset: number | null
+    }
+  }
   /** ANDROIDX EXTENSION: no hub scrim rows exist (see ./tokens.json). */
   scrim: {
-    color: StaticColor;
-    opacity: number;
-  };
+    color: StaticColor
+    opacity: number
+  }
 }
 
-/** `md.comp.sheet.bottom.*` — the Bottom Sheet's token definitions, checked
- * against the contract above. */
+/**
+ * `md.comp.sheet.bottom.*` — the Bottom Sheet's token definitions, checked
+ * against the contract above.
+ */
 export const BOTTOM_SHEET_TOKENS: ComponentDefaults<SheetBottomTokenContract> = {
   docked: {
     container: {
-      color: (md) => md.sys.color.surfaceContainerLow,
-      shape: "extraLarge",
+      color: md => md.sys.color.surfaceContainerLow,
+      shape: 'extraLarge',
     },
-    modal: { container: { elevation: (md: BaseTheme) => md.sys.elevation.level1 } },
-    standard: { container: { elevation: (md: BaseTheme) => md.sys.elevation.level1 } },
+    modal: {
+      container: {
+        elevation: (md: BaseTheme) => md.sys.elevation.level1,
+      },
+    },
+    standard: {
+      container: {
+        elevation: (md: BaseTheme) => md.sys.elevation.level1,
+      },
+    },
     dragHandle: {
-      color: (md) => md.sys.color.onSurfaceVariant,
+      color: md => md.sys.color.onSurfaceVariant,
       width: 32,
       height: 4,
     },
   },
   focus: {
     indicator: {
-      color: (md) => md.sys.color.secondary,
+      color: md => md.sys.color.secondary,
       thickness: null,
       offset: null,
     },
   },
   scrim: {
     // androidx ScrimTokens.ContainerColor / ContainerOpacity.
-    color: (md) => md.sys.color.scrim,
+    color: md => md.sys.color.scrim,
     opacity: 0.32,
   },
-};
+}
 
-/** The hub's `focus.indicator.*` ring as an nsh OUTLINE. The thickness/offset
+/**
+ * The hub's `focus.indicator.*` ring as an nsh OUTLINE. The thickness/offset
  * defaults are the unpublished sys gap (null → no ring); a theme assignment is
- * consumed. Shared with the drag handle's focus style. */
+ * consumed. Shared with the drag handle's focus style.
+ */
 export function sheetFocusIndicator(
-  tokens: { focus: { indicator: { thickness: () => number | null; offset: () => number | null; color: () => string } } },
+  tokens: { focus: { indicator: { thickness: () => number | null, offset: () => number | null, color: () => string } } },
 ): ViewStyle {
-  const thickness = tokens.focus.indicator.thickness();
-  const offset = tokens.focus.indicator.offset();
-  if (thickness === null || offset === null) return {};
+  const thickness = tokens.focus.indicator.thickness()
+  const offset = tokens.focus.indicator.offset()
+  if (thickness === null || offset === null)
+    return {}
   return {
     outlineWidth: thickness,
     outlineColor: tokens.focus.indicator.color(),
     outlineOffset: offset,
-    outlineStyle: "solid",
-  };
+    outlineStyle: 'solid',
+  }
 }

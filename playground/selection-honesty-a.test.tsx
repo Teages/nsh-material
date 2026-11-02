@@ -9,18 +9,19 @@
  * demos gets a real interaction.
  */
 
-import { describe, expect, open, test } from "nsh/test";
+import type { Entry } from './model'
 
-import { entry as checkbox } from "./entries/components/checkbox";
-import { entry as chips } from "./entries/components/chips";
-import { entry as datePickers } from "./entries/components/date-pickers";
-import { entry as menus } from "./entries/components/menus";
-import { entry as radioButton } from "./entries/components/radio-button";
-import { entry as scrollField } from "./entries/components/scroll-field";
-import { entry as sliders } from "./entries/components/sliders";
-import { entry as switchEntry } from "./entries/components/switch";
-import { entry as timePickers } from "./entries/components/time-pickers";
-import { computeStatus, type Entry } from "./model";
+import { expect, open, test } from 'nsh/test'
+import { entry as checkbox } from './entries/components/checkbox'
+import { entry as chips } from './entries/components/chips'
+import { entry as datePickers } from './entries/components/date-pickers'
+import { entry as menus } from './entries/components/menus'
+import { entry as radioButton } from './entries/components/radio-button'
+import { entry as scrollField } from './entries/components/scroll-field'
+import { entry as sliders } from './entries/components/sliders'
+import { entry as switchEntry } from './entries/components/switch'
+import { entry as timePickers } from './entries/components/time-pickers'
+import { computeStatus } from './model'
 
 const ENTRIES: Entry[] = [
   checkbox,
@@ -32,24 +33,24 @@ const ENTRIES: Entry[] = [
   sliders,
   switchEntry,
   timePickers,
-];
+]
 
 /** Opens a Selection entry's detail page in the compact shell. */
 async function openEntry(id: string) {
-  const app = await open("./App.tsx");
-  await app.press(`id:entry-${id}`);
-  await app.waitFor("id:detail-page");
-  return app;
+  const app = await open('./App.tsx')
+  await app.press(`id:entry-${id}`)
+  await app.waitFor('id:detail-page')
+  return app
 }
 
-  for (const entry of ENTRIES.slice(0, 5)) {
-    test(`${entry.id}: every example panel matches its Demo honestly`, async () => {
-      const app = await openEntry(entry.id);
-      expect(app.shows("id:not-implemented-page")).toBe(computeStatus(entry) === "missing");
-      for (const example of entry.examples) {
-        expect(app.shows(`id:example-${entry.id}-${example.id}`)).toBe(true);
-        const placeholder = app.shows(`id:not-implemented-${entry.id}-${example.id}`);
-        expect(placeholder).toBe(example.Demo === undefined);
-      }
-    });
-  }
+for (const entry of ENTRIES.slice(0, 5)) {
+  test(`${entry.id}: every example panel matches its Demo honestly`, async () => {
+    const app = await openEntry(entry.id)
+    expect(app.shows('id:not-implemented-page')).toBe(computeStatus(entry) === 'missing')
+    for (const example of entry.examples) {
+      expect(app.shows(`id:example-${entry.id}-${example.id}`)).toBe(true)
+      const placeholder = app.shows(`id:not-implemented-${entry.id}-${example.id}`)
+      expect(placeholder).toBe(example.Demo === undefined)
+    }
+  })
+}

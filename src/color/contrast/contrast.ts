@@ -27,8 +27,8 @@
 //
 // tslint:disable:class-as-namespace
 
-import * as utils from '../utils/color_utils';
-import * as math from '../utils/math_utils';
+import * as utils from '../utils/color_utils'
+import * as math from '../utils/math_utils'
 
 /**
  * Utility methods for calculating contrast given two colors, or calculating a
@@ -50,15 +50,19 @@ export class Contrast {
    * @param toneB Tone between 0 and 100. Values outside will be clamped.
    */
   static ratioOfTones(toneA: number, toneB: number): number {
-    toneA = math.clampDouble(0.0, 100.0, toneA);
-    toneB = math.clampDouble(0.0, 100.0, toneB);
-    return Contrast.ratioOfYs(utils.yFromLstar(toneA), utils.yFromLstar(toneB));
+    toneA = math.clampDouble(0.0, 100.0, toneA)
+    toneB = math.clampDouble(0.0, 100.0, toneB)
+    return Contrast.ratioOfYs(utils.yFromLstar(toneA), utils.yFromLstar(toneB))
   }
 
   static ratioOfYs(y1: number, y2: number): number {
-    const lighter = y1 > y2 ? y1 : y2;
-    const darker = (lighter === y2) ? y1 : y2;
-    return (lighter + 5.0) / (darker + 5.0);
+    const lighter = y1 > y2
+      ? y1
+      : y2
+    const darker = (lighter === y2)
+      ? y1
+      : y2
+    return (lighter + 5.0) / (darker + 5.0)
   }
 
   /**
@@ -73,24 +77,24 @@ export class Contrast {
    */
   static lighter(tone: number, ratio: number): number {
     if (tone < 0.0 || tone > 100.0) {
-      return -1.0;
+      return -1.0
     }
 
-    const darkY = utils.yFromLstar(tone);
-    const lightY = ratio * (darkY + 5.0) - 5.0;
-    const realContrast = Contrast.ratioOfYs(lightY, darkY);
-    const delta = Math.abs(realContrast - ratio);
+    const darkY = utils.yFromLstar(tone)
+    const lightY = ratio * (darkY + 5.0) - 5.0
+    const realContrast = Contrast.ratioOfYs(lightY, darkY)
+    const delta = Math.abs(realContrast - ratio)
     if (realContrast < ratio && delta > 0.04) {
-      return -1;
+      return -1
     }
 
     // Ensure gamut mapping, which requires a 'range' on tone, will still result
     // the correct ratio by darkening slightly.
-    const returnValue = utils.lstarFromY(lightY) + 0.4;
+    const returnValue = utils.lstarFromY(lightY) + 0.4
     if (returnValue < 0 || returnValue > 100) {
-      return -1;
+      return -1
     }
-    return returnValue;
+    return returnValue
   }
 
   /**
@@ -105,25 +109,25 @@ export class Contrast {
    */
   static darker(tone: number, ratio: number): number {
     if (tone < 0.0 || tone > 100.0) {
-      return -1.0;
+      return -1.0
     }
 
-    const lightY = utils.yFromLstar(tone);
-    const darkY = ((lightY + 5.0) / ratio) - 5.0;
-    const realContrast = Contrast.ratioOfYs(lightY, darkY);
+    const lightY = utils.yFromLstar(tone)
+    const darkY = ((lightY + 5.0) / ratio) - 5.0
+    const realContrast = Contrast.ratioOfYs(lightY, darkY)
 
-    const delta = Math.abs(realContrast - ratio);
+    const delta = Math.abs(realContrast - ratio)
     if (realContrast < ratio && delta > 0.04) {
-      return -1;
+      return -1
     }
 
     // Ensure gamut mapping, which requires a 'range' on tone, will still result
     // the correct ratio by darkening slightly.
-    const returnValue = utils.lstarFromY(darkY) - 0.4;
+    const returnValue = utils.lstarFromY(darkY) - 0.4
     if (returnValue < 0 || returnValue > 100) {
-      return -1;
+      return -1
     }
-    return returnValue;
+    return returnValue
   }
 
   /**
@@ -141,8 +145,10 @@ export class Contrast {
    * Range is 1 to 21, invalid values have undefined behavior.
    */
   static lighterUnsafe(tone: number, ratio: number): number {
-    const lighterSafe = Contrast.lighter(tone, ratio);
-    return (lighterSafe < 0.0) ? 100.0 : lighterSafe;
+    const lighterSafe = Contrast.lighter(tone, ratio)
+    return (lighterSafe < 0.0)
+      ? 100.0
+      : lighterSafe
   }
 
   /**
@@ -160,7 +166,9 @@ export class Contrast {
    * Range is 1 to 21, invalid values have undefined behavior.
    */
   static darkerUnsafe(tone: number, ratio: number): number {
-    const darkerSafe = Contrast.darker(tone, ratio);
-    return (darkerSafe < 0.0) ? 0.0 : darkerSafe;
+    const darkerSafe = Contrast.darker(tone, ratio)
+    return (darkerSafe < 0.0)
+      ? 0.0
+      : darkerSafe
   }
 }

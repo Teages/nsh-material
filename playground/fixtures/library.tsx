@@ -21,11 +21,10 @@
  * (the last Tab stop), without counting the scroll content's stops.
  */
 
-import { cleanup, computed, effect, mount, signal } from "nsh";
-import { Scroll, Text, View } from "nsh";
+import type { SnackbarEntry, TimePickerVariant } from '../../src'
 
+import { cleanup, computed, effect, mount, Scroll, signal, Text, View } from 'nsh'
 import {
-  typeStyleFrom,
   BottomSheet,
   Button,
   Checkbox,
@@ -36,6 +35,7 @@ import {
   DateRangePicker,
   Dialog,
   formatLongISO,
+  Icon,
   IconButton,
   isoOf,
   List,
@@ -50,6 +50,7 @@ import {
   SegmentedButton,
   Slider,
   Snackbar,
+
   SnackbarHost,
   SplitButton,
   Switch,
@@ -57,53 +58,60 @@ import {
   TextField,
   TimeInput,
   TimePickerDialog,
-  type SnackbarEntry,
-  type TimePickerVariant,
-  Icon,
+
+  typeStyleFrom,
   useMaterialTheme,
-} from "../../src";
+} from '../../src'
 
 export function FixtureApp() {
-  const md = useMaterialTheme();
-  const taps = signal(0);
-  const starred = signal(false);
-  const checked = signal(false);
+  const md = useMaterialTheme()
+  const taps = signal(0)
+  const starred = signal(false)
+  const checked = signal(false)
   // Tri-state select-all children: one pre-checked → parent opens mixed.
-  const tri1 = signal(false);
-  const tri2 = signal(true);
-  const tri3 = signal(false);
+  const tri1 = signal(false)
+  const tri2 = signal(true)
+  const tri3 = signal(false)
   // The documented parent pattern: all → true, none → false, else "mixed".
-  const triState = computed<boolean | "mixed">(() =>
-    tri1() && tri2() && tri3() ? true : tri1() || tri2() || tri3() ? "mixed" : false,
-  );
+  const triState = computed<boolean | 'mixed'>(() =>
+    tri1() && tri2() && tri3()
+      ? true
+      : tri1() || tri2() || tri3()
+        ? 'mixed'
+        : false,
+  )
   const triWord = computed(() =>
-    tri1() && tri2() && tri3() ? "on" : tri1() || tri2() || tri3() ? "mixed" : "off",
-  );
-  const power = signal(false);
-  const plan = signal("days");
-  const name = signal("");
-  const level = signal(20);
+    tri1() && tri2() && tri3()
+      ? 'on'
+      : tri1() || tri2() || tri3()
+        ? 'mixed'
+        : 'off',
+  )
+  const power = signal(false)
+  const plan = signal('days')
+  const name = signal('')
+  const level = signal(20)
 
   // Slider ranges (drag / step semantics / disabled).
-  const dragLevel = signal(0);
-  const capped = signal(0);
-  const offset = signal(20);
-  const frozen = signal(40);
-  const frozenTaps = signal(0);
+  const dragLevel = signal(0)
+  const capped = signal(0)
+  const offset = signal(20)
+  const frozen = signal(40)
+  const frozenTaps = signal(0)
 
   // Radio group, chip.
-  const pick = signal("a");
-  const chipTaps = signal(0);
-  const removed = signal(0);
+  const pick = signal('a')
+  const chipTaps = signal(0)
+  const removed = signal(0)
 
   // Connected button group (single select) and split button.
-  const group = signal<string[]>(["All"]);
-  const splitTaps = signal(0);
-  const splitPick = signal("none");
+  const group = signal<string[]>(['All'])
+  const splitTaps = signal(0)
+  const splitPick = signal('none')
 
   // Disabled controls.
-  const disabledTaps = signal(0);
-  const disabledFlips = signal(0);
+  const disabledTaps = signal(0)
+  const disabledFlips = signal(0)
 
   // Loading button: a fake save that auto-resets after 5 s. The window must
   // outlast a press step's settle wait — a step resolves only once the app
@@ -113,52 +121,53 @@ export function FixtureApp() {
   // window (the original 600 ms) would be consumed entirely inside the
   // toggle press, before any waitFor could observe the loading state. The
   // gated test also needs it to outlast two such capped steps (~4 s).
-  const saving = signal(false);
-  const saved = signal(0);
+  const saving = signal(false)
+  const saved = signal(0)
 
   effect(() => {
-    if (!saving()) return;
-    const id = setTimeout(() => saving.set(false), 5000);
-    cleanup(() => clearTimeout(id));
-  });
+    if (!saving())
+      return
+    const id = setTimeout(() => saving.set(false), 5000)
+    cleanup(() => clearTimeout(id))
+  })
 
   // Lifecycle smoke section: a toggle signal mounting/unmounting an <If>
   // branch that contains an already-loading button + its toggle, and a
   // sibling control whose counter must keep advancing after the churn.
-  const sectionShown = signal(false);
-  const sectionSaving = signal(true);
-  const sectionSaved = signal(0);
-  const siblingTaps = signal(0);
+  const sectionShown = signal(false)
+  const sectionSaving = signal(true)
+  const sectionSaved = signal(0)
+  const siblingTaps = signal(0)
 
   // Overlays.
-  const dialogOpen = signal(false);
-  const confirmed = signal(0);
-  const dismissed = signal(0);
+  const dialogOpen = signal(false)
+  const confirmed = signal(0)
+  const dismissed = signal(0)
   // Form dialog (fx-formdialog): a TextField in the Dialog's form slot,
   // autoFocus — fresh mount per open. The escape-while-editing test's
   // fixture: with the field holding the keyboard focus, Escape must still
   // close (keymap when:"always"). Saved echoes only a confirm press;
   // formDismissed counts close paths that took onDismiss.
-  const formOpen = signal(false);
-  const formName = signal("");
-  const formSaved = signal("");
-  const formDismissed = signal(0);
+  const formOpen = signal(false)
+  const formName = signal('')
+  const formSaved = signal('')
+  const formDismissed = signal(0)
   // Nested dialogs (fx-nested-outer/inner, fixture-only): the outer's
   // confirm opens a SECOND dialog on top without closing the first — two
   // escape bindings exist at once, and nsh's "newest binding runs" rule
   // must close only the topmost per press. The counters distinguish which
   // dialog each Escape actually dismissed (outer/inner order).
-  const nestedOpen = signal(false);
-  const nestedInnerOpen = signal(false);
-  const nestedOuterDismissed = signal(0);
-  const nestedInnerDismissed = signal(0);
-  const sheetOpen = signal(false);
-  const sheetPick = signal("none");
-  const snackOpen = signal(false);
-  const menuOpen = signal(false);
-  const choice = signal("A");
-  const drawerOpen = signal(false);
-  const drawerValue = signal("mail");
+  const nestedOpen = signal(false)
+  const nestedInnerOpen = signal(false)
+  const nestedOuterDismissed = signal(0)
+  const nestedInnerDismissed = signal(0)
+  const sheetOpen = signal(false)
+  const sheetPick = signal('none')
+  const snackOpen = signal(false)
+  const menuOpen = signal(false)
+  const choice = signal('A')
+  const drawerOpen = signal(false)
+  const drawerValue = signal('mail')
 
   // Rich tooltip (fx-richtooltip): LONG-PRESS trigger with an action — the
   // actionable official tooltip is PERSISTENT (no auto-hide timer), so the
@@ -167,7 +176,7 @@ export function FixtureApp() {
   // variant with an explicit 600 ms autoHideMs (a short window the tests
   // stand well clear of, like the snackbar timings above): it keeps the
   // wrapper-tap-hides convenience and the timer machinery.
-  const rtActions = signal(0);
+  const rtActions = signal(0)
 
   // Dynamic rich tooltip (fx-rt-dynamic): the SAME wrapper drives `action`
   // and `autoHideMs` from these signals so the tests can flip the
@@ -175,24 +184,27 @@ export function FixtureApp() {
   // (auto-hides). "Give action" toggles the action on/off (persistent ⇄
   // plain); the autoHide knob pins an explicit 600 ms (explicit timing
   // beats persistence). The action counter echoes the pill's presses.
-  const rtDynHasAction = signal(false);
-  const rtDynAutoHide = signal<number | undefined>(undefined);
-  const rtDynActions = signal(0);
+  const rtDynHasAction = signal(false)
+  const rtDynAutoHide = signal<number | undefined>(undefined)
+  const rtDynActions = signal(0)
   const rtDynAction = () =>
     rtDynHasAction()
-      ? { label: "Redo", onPress: () => rtDynActions.update((n) => n + 1) }
-      : undefined;
+      ? {
+          label: 'Redo',
+          onPress: () => rtDynActions.update(n => n + 1),
+        }
+      : undefined
 
   // Search view (fx-searchview): controlled open + query, with the submit
   // echo in the caption. The query OUTLIVES a close (the caller owns it —
   // reopening shows the text as it was left, per the controlled contract).
-  const svOpen = signal(false);
-  const svQuery = signal("");
-  const svSubmitted = signal("");
+  const svOpen = signal(false)
+  const svQuery = signal('')
+  const svSubmitted = signal('')
 
   // Tabs (primary + secondary variants) and their caption echoes.
-  const tab = signal("albums");
-  const secTab = signal("overview");
+  const tab = signal('albums')
+  const secTab = signal('overview')
 
   // --- Date pickers (see the fx-datepicker* sections below) -----------------
   //
@@ -201,26 +213,30 @@ export function FixtureApp() {
   // library's own parseISODate — that is the demo contract: garbage renders
   // as no selection, never as a date. minA starts unconstrained and the
   // tighten knob pins it to 2025-08-01 mid-session.
-  const dateA = signal<string | undefined>(undefined);
-  const minA = signal<string | undefined>(undefined);
+  const dateA = signal<string | undefined>(undefined)
+  const minA = signal<string | undefined>(undefined)
   const captionA = () => {
-    const d = parseISODate(dateA() ?? "");
-    return d === null ? "Date: none" : `Date: ${isoOf(d)} · ${formatLongISO(isoOf(d))}`;
-  };
+    const d = parseISODate(dateA() ?? '')
+    return d === null
+      ? 'Date: none'
+      : `Date: ${isoOf(d)} · ${formatLongISO(isoOf(d))}`
+  }
 
   // Docked picker B (fx-datemin): hard-coded min/max boundaries.
-  const dateB = signal<string | undefined>(undefined);
+  const dateB = signal<string | undefined>(undefined)
 
   // Dialog (fx-datedialog): committed value + a dynamic min. committedD
   // holds the raw string (the dialog seeds its draft from it); the caption
   // normalizes so a garbage commit still reads as none.
-  const dialogOpenD = signal(false);
-  const committedD = signal<string | undefined>(undefined);
-  const minD = signal<string | undefined>(undefined);
+  const dialogOpenD = signal(false)
+  const committedD = signal<string | undefined>(undefined)
+  const minD = signal<string | undefined>(undefined)
   const captionD = () => {
-    const d = parseISODate(committedD() ?? "");
-    return d === null ? "Committed: none" : `Committed: ${isoOf(d)}`;
-  };
+    const d = parseISODate(committedD() ?? '')
+    return d === null
+      ? 'Committed: none'
+      : `Committed: ${isoOf(d)}`
+  }
 
   // --- SnackbarHost (fx-snackhost): a controlled queue the tests drive ----
   //
@@ -232,20 +248,22 @@ export function FixtureApp() {
   // PRESSED entry, exactly once. Durations: 60 s entries never auto-dismiss
   // inside a test; the short ones (0.9 s / 1.2 s / 2.6 s) exist for the
   // timing tests, which stand well clear of them on the system clock.
-  const hostMounted = signal(true);
-  const hostQueue = signal<SnackbarEntry[]>([]);
-  const hostActions = signal(0);
-  const hostDismissals = signal(0);
-  const hostLastDismiss = signal<string | undefined>(undefined);
+  const hostMounted = signal(true)
+  const hostQueue = signal<SnackbarEntry[]>([])
+  const hostActions = signal(0)
+  const hostDismissals = signal(0)
+  const hostLastDismiss = signal<string | undefined>(undefined)
   const hostDismiss = (id: string) => {
-    hostDismissals.update((n) => n + 1);
-    hostLastDismiss.set(id);
-    hostQueue.update((q) => q.filter((e) => e.id !== id));
-  };
+    hostDismissals.update(n => n + 1)
+    hostLastDismiss.set(id)
+    hostQueue.update(q => q.filter(e => e.id !== id))
+  }
   const hostAction = (_id: string) => {
-    hostActions.update((n) => n + 1);
-    hostQueue.set([{ id: "followup", message: "Follow-up toast", duration: 60000 }]);
-  };
+    hostActions.update(n => n + 1)
+    hostQueue.set([
+      { id: 'followup', message: 'Follow-up toast', duration: 60000 },
+    ])
+  }
 
   // --- DateRangePicker (fx-range): controlled start/end + constraint knobs
   //
@@ -254,10 +272,10 @@ export function FixtureApp() {
   // "externally controlled" update path (parent sets BOTH endpoints, the
   // picker re-anchors), and the min/max knobs tighten the boundaries
   // mid-session.
-  const rangeStart = signal<string | undefined>(undefined);
-  const rangeEnd = signal<string | undefined>(undefined);
-  const rangeMin = signal<string | undefined>(undefined);
-  const rangeMax = signal<string | undefined>(undefined);
+  const rangeStart = signal<string | undefined>(undefined)
+  const rangeEnd = signal<string | undefined>(undefined)
+  const rangeMin = signal<string | undefined>(undefined)
+  const rangeMax = signal<string | undefined>(undefined)
 
   // --- Time pickers (the fx-time* sections below) ---------------------------
   //
@@ -265,24 +283,33 @@ export function FixtureApp() {
   // echo from onValidityChange. timeStep feeds minuteStep — undefined is
   // the default step; NaN and Infinity are the hostile knob values the
   // clamp policy must neutralize.
-  const timeA = signal<string | undefined>(undefined);
-  const timeAValid = signal(true);
-  const timeStep = signal<number | undefined>(undefined);
+  const timeA = signal<string | undefined>(undefined)
+  const timeAValid = signal(true)
+  const timeStep = signal<number | undefined>(undefined)
   const stepWord = () => {
-    const s = timeStep();
-    return s === undefined ? "default" : Number.isNaN(s) ? "NaN" : String(s);
-  };
+    const s = timeStep()
+    return s === undefined
+      ? 'default'
+      : Number.isNaN(s)
+        ? 'NaN'
+        : String(s)
+  }
 
   // TimePickerDialog (fx-timedialog): committed value + a clock knob (the
   // floating "Dialog 12h" button flips the variant while open) and a seed
   // knob that changes the COMMITTED value behind a closed dialog.
-  const tdialogOpen = signal(false);
-  const committedT = signal<string | undefined>(undefined);
-  const tdialogVariant = signal<TimePickerVariant>(24);
-  const disabledTimeTaps = signal(0);
+  const tdialogOpen = signal(false)
+  const committedT = signal<string | undefined>(undefined)
+  const tdialogVariant = signal<TimePickerVariant>(24)
+  const disabledTimeTaps = signal(0)
 
   return (
-    <View class="flex-1 flex-col" style={{ backgroundColor: md.sys.color.surface() }}>
+    <View
+      class="flex-1 flex-col"
+      style={{
+        backgroundColor: md.sys.color.surface(),
+      }}
+    >
       <Scroll class="flex-1">
         <View class="flex-col gap-4 p-4">
           {/* Slider: a tap seeks to where it landed; the caption echoes. */}
@@ -292,7 +319,7 @@ export function FixtureApp() {
             max={100}
             step={1}
             testID="fx-slider"
-            onChange={(next) => level.set(next)}
+            onChange={next => level.set(next)}
           />
           <Text testID="fx-slider-caption">Level: {level()}</Text>
 
@@ -304,7 +331,7 @@ export function FixtureApp() {
             max={100}
             step={5}
             testID="fx-slider-drag"
-            onChange={(next) => dragLevel.set(next)}
+            onChange={next => dragLevel.set(next)}
           />
           <Text testID="fx-slider-drag-caption">Drag: {dragLevel()}</Text>
 
@@ -316,7 +343,7 @@ export function FixtureApp() {
             max={10}
             step={6}
             testID="fx-slider-capped"
-            onChange={(next) => capped.set(next)}
+            onChange={next => capped.set(next)}
           />
           <Text testID="fx-slider-capped-caption">Capped: {capped()}</Text>
 
@@ -328,7 +355,7 @@ export function FixtureApp() {
             max={80}
             step={7}
             testID="fx-slider-offset"
-            onChange={(next) => offset.set(next)}
+            onChange={next => offset.set(next)}
           />
           <Text testID="fx-slider-offset-caption">Offset: {offset()}</Text>
 
@@ -341,7 +368,7 @@ export function FixtureApp() {
             step={1}
             disabled={true}
             testID="fx-slider-disabled"
-            onChange={() => frozenTaps.update((n) => n + 1)}
+            onChange={() => frozenTaps.update(n => n + 1)}
           />
           <Text testID="fx-slider-disabled-caption">
             Frozen: {frozen()} · {frozenTaps()}
@@ -352,7 +379,7 @@ export function FixtureApp() {
             variant="filled"
             label="Tap"
             testID="fx-button"
-            onPress={() => taps.update((n) => n + 1)}
+            onPress={() => taps.update(n => n + 1)}
           />
           <Text testID="fx-button-caption">Taps: {taps()}</Text>
 
@@ -364,9 +391,12 @@ export function FixtureApp() {
             label="Save"
             loading={saving()}
             testID="fx-loading"
-            onPress={() => saved.update((n) => n + 1)}
+            onPress={() => saved.update(n => n + 1)}
           />
-          <Text testID="fx-loading-caption">Saved: {saved()} · Loading: {saving() ? "yes" : "no"}</Text>
+          <Text testID="fx-loading-caption">Saved: {saved()} · Loading: {saving()
+            ? 'yes'
+            : 'no'}
+          </Text>
           <Button
             variant="tonal"
             label="Start save"
@@ -386,7 +416,7 @@ export function FixtureApp() {
             variant="text"
             label="Toggle loading section"
             testID="fx-loading-section"
-            onPress={() => sectionShown.update((s) => !s)}
+            onPress={() => sectionShown.update(s => !s)}
           />
           <If when={sectionShown()}>
             <View class="flex-col gap-2">
@@ -395,7 +425,7 @@ export function FixtureApp() {
                 label="Section save"
                 loading={sectionSaving()}
                 testID="fx-loading-section-save"
-                onPress={() => sectionSaved.update((n) => n + 1)}
+                onPress={() => sectionSaved.update(n => n + 1)}
               />
               <Button
                 variant="text"
@@ -409,7 +439,7 @@ export function FixtureApp() {
             variant="outlined"
             label="Sibling"
             testID="fx-loading-sibling"
-            onPress={() => siblingTaps.update((n) => n + 1)}
+            onPress={() => siblingTaps.update(n => n + 1)}
           />
           <Text testID="fx-loading-sibling-caption">Sibling: {siblingTaps()}</Text>
 
@@ -421,12 +451,23 @@ export function FixtureApp() {
               testID="fx-iconbutton"
               accessibilityLabel="Star"
               selected={starred()}
-              onPress={() => starred.update((s) => !s)}
-              icon={<Icon name="star" size={24} color={
-                starred() ? md.sys.color.primary() : md.sys.color.onSurfaceVariant()
-              } />}
+              onPress={() => starred.update(s => !s)}
+              icon={(
+                <Icon
+                  name="star"
+                  size={24}
+                  color={
+                    starred()
+                      ? md.sys.color.primary()
+                      : md.sys.color.onSurfaceVariant()
+                  }
+                />
+              )}
             />
-            <Text testID="fx-iconbutton-caption">Star: {starred() ? "on" : "off"}</Text>
+            <Text testID="fx-iconbutton-caption">Star: {starred()
+              ? 'on'
+              : 'off'}
+            </Text>
           </View>
 
           {/* Controlled checkbox. */}
@@ -434,9 +475,12 @@ export function FixtureApp() {
             <Checkbox
               checked={checked()}
               testID="fx-checkbox"
-              onChange={(next) => checked.set(next)}
+              onChange={next => checked.set(next)}
             />
-            <Text testID="fx-checkbox-caption">Box: {checked() ? "checked" : "unchecked"}</Text>
+            <Text testID="fx-checkbox-caption">Box: {checked()
+              ? 'checked'
+              : 'unchecked'}
+            </Text>
           </View>
 
           {/* Tri-state select-all: the parent's `checked` is derived from
@@ -450,18 +494,24 @@ export function FixtureApp() {
               testID="fx-tristate-parent"
               accessibilityLabel="Select all"
               onChange={(next) => {
-                tri1.set(next);
-                tri2.set(next);
-                tri3.set(next);
+                tri1.set(next)
+                tri2.set(next)
+                tri3.set(next)
               }}
             />
             <View class="flex-row items-center gap-3">
-              <Checkbox checked={tri1()} testID="fx-tristate-c1" accessibilityLabel="Task 1" onChange={(n) => tri1.set(n)} />
-              <Checkbox checked={tri2()} testID="fx-tristate-c2" accessibilityLabel="Task 2" onChange={(n) => tri2.set(n)} />
-              <Checkbox checked={tri3()} testID="fx-tristate-c3" accessibilityLabel="Task 3" onChange={(n) => tri3.set(n)} />
+              <Checkbox checked={tri1()} testID="fx-tristate-c1" accessibilityLabel="Task 1" onChange={n => tri1.set(n)} />
+              <Checkbox checked={tri2()} testID="fx-tristate-c2" accessibilityLabel="Task 2" onChange={n => tri2.set(n)} />
+              <Checkbox checked={tri3()} testID="fx-tristate-c3" accessibilityLabel="Task 3" onChange={n => tri3.set(n)} />
             </View>
             <Text testID="fx-tristate-caption">
-              Parent: {triWord()} · Selected: {(tri1() ? 1 : 0) + (tri2() ? 1 : 0) + (tri3() ? 1 : 0)}/3
+              Parent: {triWord()} · Selected: {(tri1()
+                ? 1
+                : 0) + (tri2()
+                ? 1
+                : 0) + (tri3()
+                ? 1
+                : 0)}/3
             </Text>
           </View>
 
@@ -470,21 +520,26 @@ export function FixtureApp() {
             <Switch
               checked={power()}
               testID="fx-switch"
-              onChange={(next) => power.set(next)}
+              onChange={next => power.set(next)}
             />
-            <Text testID="fx-switch-caption">Power: {power() ? "on" : "off"}</Text>
+            <Text testID="fx-switch-caption">Power: {power()
+              ? 'on'
+              : 'off'}
+            </Text>
           </View>
 
           {/* Single-select segmented button; segments are fx-segmented-<id>. */}
           <SegmentedButton
             testID="fx-segmented"
             options={[
-              { id: "days", label: "Days" },
-              { id: "weeks", label: "Weeks" },
-              { id: "months", label: "Months" },
+              { id: 'days', label: 'Days' },
+              { id: 'weeks', label: 'Weeks' },
+              { id: 'months', label: 'Months' },
             ]}
-            value={[plan()]}
-            onChange={(next) => plan.set(next[0] ?? "days")}
+            value={[
+              plan(),
+            ]}
+            onChange={next => plan.set(next[0] ?? 'days')}
           />
           <Text testID="fx-segmented-caption">Plan: {plan()}</Text>
 
@@ -495,14 +550,14 @@ export function FixtureApp() {
             testID="fx-buttongroup"
             expandOnPress
             options={[
-              { id: "All", label: "All", icon: "image" },
-              { id: "Starred", label: "Starred", icon: "star" },
-              { id: "Shared", label: "Shared", icon: "share" },
+              { id: 'All', label: 'All', icon: 'image' },
+              { id: 'Starred', label: 'Starred', icon: 'star' },
+              { id: 'Shared', label: 'Shared', icon: 'share' },
             ]}
             value={group()}
-            onChange={(next) => group.set(next)}
+            onChange={next => group.set(next)}
           />
-          <Text testID="fx-buttongroup-caption">Group: {group()[0] ?? "none"}</Text>
+          <Text testID="fx-buttongroup-caption">Group: {group()[0] ?? 'none'}</Text>
 
           {/* Split button: the leading segment counts actions, the trailing
               toggle opens the attached menu (fx-splitbutton-panel, items
@@ -511,12 +566,12 @@ export function FixtureApp() {
             testID="fx-splitbutton"
             label="Save"
             items={[
-              { id: "draft", label: "Save as draft", icon: "edit" },
-              { id: "offline", label: "Save offline", icon: "download" },
-              { id: "scheduled", label: "Schedule save", icon: "event" },
+              { id: 'draft', label: 'Save as draft', icon: 'edit' },
+              { id: 'offline', label: 'Save offline', icon: 'download' },
+              { id: 'scheduled', label: 'Schedule save', icon: 'event' },
             ]}
-            onAction={() => splitTaps.update((n) => n + 1)}
-            onChange={(id) => splitPick.set(id)}
+            onAction={() => splitTaps.update(n => n + 1)}
+            onChange={id => splitPick.set(id)}
           />
           <Text testID="fx-splitbutton-caption">
             Split: {splitTaps()} · Pick: {splitPick()}
@@ -528,7 +583,7 @@ export function FixtureApp() {
             label="Name"
             value={name()}
             testID="fx-textfield"
-            onChange={(next) => name.set(next)}
+            onChange={next => name.set(next)}
           />
           <Text testID="fx-textfield-caption">Echo: {name()}</Text>
 
@@ -536,12 +591,12 @@ export function FixtureApp() {
           <RadioGroup
             testID="fx-radio"
             options={[
-              { id: "a", label: "Alpha" },
-              { id: "b", label: "Beta" },
-              { id: "c", label: "Gamma" },
+              { id: 'a', label: 'Alpha' },
+              { id: 'b', label: 'Beta' },
+              { id: 'c', label: 'Gamma' },
             ]}
             value={pick()}
-            onChange={(id) => pick.set(id)}
+            onChange={id => pick.set(id)}
           />
           <Text testID="fx-radio-caption">Pick: {pick()}</Text>
 
@@ -551,8 +606,8 @@ export function FixtureApp() {
             variant="input"
             label="ada@example.com"
             testID="fx-chip"
-            onPress={() => chipTaps.update((n) => n + 1)}
-            onDelete={() => removed.update((n) => n + 1)}
+            onPress={() => chipTaps.update(n => n + 1)}
+            onDelete={() => removed.update(n => n + 1)}
           />
           <Text testID="fx-chip-caption">
             Chip taps: {chipTaps()} · Removed: {removed()}
@@ -565,7 +620,7 @@ export function FixtureApp() {
             label="No tap"
             disabled={true}
             testID="fx-button-disabled"
-            onPress={() => disabledTaps.update((n) => n + 1)}
+            onPress={() => disabledTaps.update(n => n + 1)}
           />
           <Text testID="fx-button-disabled-caption">Disabled taps: {disabledTaps()}</Text>
           <View class="flex-row items-center gap-3">
@@ -573,7 +628,7 @@ export function FixtureApp() {
               checked={false}
               disabled={true}
               testID="fx-switch-disabled"
-              onChange={() => disabledFlips.update((n) => n + 1)}
+              onChange={() => disabledFlips.update(n => n + 1)}
             />
             <Text testID="fx-switch-disabled-caption">Disabled flips: {disabledFlips()}</Text>
           </View>
@@ -585,7 +640,7 @@ export function FixtureApp() {
           <View class="flex-col gap-2">
             <DatePicker
               value={dateA()}
-              onChange={(iso) => dateA.set(iso)}
+              onChange={iso => dateA.set(iso)}
               min={minA()}
               testID="fx-datepicker"
             />
@@ -596,21 +651,21 @@ export function FixtureApp() {
                 size="sm"
                 label="Invalid value"
                 testID="fx-datepicker-invalid"
-                onPress={() => dateA.set("2023-02-29")}
+                onPress={() => dateA.set('2023-02-29')}
               />
               <Button
                 variant="outlined"
                 size="sm"
                 label="Bad month"
                 testID="fx-datepicker-badmonth"
-                onPress={() => dateA.set("2024-13-01")}
+                onPress={() => dateA.set('2024-13-01')}
               />
               <Button
                 variant="outlined"
                 size="sm"
                 label="Tighten min"
                 testID="fx-datepicker-tighten"
-                onPress={() => minA.set("2025-08-01")}
+                onPress={() => minA.set('2025-08-01')}
               />
             </View>
           </View>
@@ -622,13 +677,13 @@ export function FixtureApp() {
           <View class="flex-col gap-2">
             <DatePicker
               value={dateB()}
-              onChange={(iso) => dateB.set(iso)}
+              onChange={iso => dateB.set(iso)}
               min="2024-12-15"
               max="2025-01-15"
-              disabledDates={["2024-12-25"]}
+              disabledDates={['2024-12-25']}
               testID="fx-datemin"
             />
-            <Text testID="fx-datemin-caption">Picked: {dateB() ?? "none"}</Text>
+            <Text testID="fx-datemin-caption">Picked: {dateB() ?? 'none'}</Text>
           </View>
           {/* Date range picker: controlled start/end echoed in the caption;
               the preset/min/max knobs drive it from the parent side. */}
@@ -637,15 +692,15 @@ export function FixtureApp() {
               start={rangeStart()}
               end={rangeEnd()}
               onChange={(r) => {
-                rangeStart.set(r.start);
-                rangeEnd.set(r.end);
+                rangeStart.set(r.start)
+                rangeEnd.set(r.end)
               }}
               min={rangeMin()}
               max={rangeMax()}
               testID="fx-range"
             />
             <Text testID="fx-range-caption">
-              Range: {rangeStart() ?? "none"} → {rangeEnd() ?? "none"}
+              Range: {rangeStart() ?? 'none'} → {rangeEnd() ?? 'none'}
             </Text>
             <View class="flex-row flex-wrap gap-2">
               <Button
@@ -654,8 +709,8 @@ export function FixtureApp() {
                 label="Preset range"
                 testID="fx-range-preset"
                 onPress={() => {
-                  rangeStart.set("2026-12-24");
-                  rangeEnd.set("2026-12-31");
+                  rangeStart.set('2026-12-24')
+                  rangeEnd.set('2026-12-31')
                 }}
               />
               <Button
@@ -663,14 +718,18 @@ export function FixtureApp() {
                 size="sm"
                 label="Toggle min"
                 testID="fx-range-min"
-                onPress={() => rangeMin.update((v) => (v === undefined ? "2026-11-10" : undefined))}
+                onPress={() => rangeMin.update(v => (v === undefined
+                  ? '2026-11-10'
+                  : undefined))}
               />
               <Button
                 variant="outlined"
                 size="sm"
                 label="Toggle max"
                 testID="fx-range-max"
-                onPress={() => rangeMax.update((v) => (v === undefined ? "2026-11-20" : undefined))}
+                onPress={() => rangeMax.update(v => (v === undefined
+                  ? '2026-11-20'
+                  : undefined))}
               />
             </View>
           </View>
@@ -682,19 +741,21 @@ export function FixtureApp() {
           <View class="flex-col gap-2">
             <TimeInput
               value={timeA()}
-              onChange={(t) => timeA.set(t)}
-              onValidityChange={(v) => timeAValid.set(v)}
+              onChange={t => timeA.set(t)}
+              onValidityChange={v => timeAValid.set(v)}
               minuteStep={timeStep()}
               testID="fx-timeinput"
             />
             <Text testID="fx-timeinput-caption">
-              Time: {timeA() ?? "none"} · Valid: {timeAValid() ? "yes" : "no"} · Step: {stepWord()}
+              Time: {timeA() ?? 'none'} · Valid: {timeAValid()
+                ? 'yes'
+                : 'no'} · Step: {stepWord()}
             </Text>
             <View class="flex-row flex-wrap gap-2">
               <Button variant="outlined" size="sm" label="Step NaN" testID="fx-time-step-nan" onPress={() => timeStep.set(Number.NaN)} />
               <Button variant="outlined" size="sm" label="Step Inf" testID="fx-time-step-inf" onPress={() => timeStep.set(Number.POSITIVE_INFINITY)} />
               <Button variant="outlined" size="sm" label="Step default" testID="fx-time-step-default" onPress={() => timeStep.set(undefined)} />
-              <Button variant="outlined" size="sm" label="Preset 09:05" testID="fx-time-preset" onPress={() => timeA.set("09:05")} />
+              <Button variant="outlined" size="sm" label="Preset 09:05" testID="fx-time-preset" onPress={() => timeA.set('09:05')} />
             </View>
 
             {/* Disabled time input: fields and steppers inert (onChange
@@ -702,7 +763,7 @@ export function FixtureApp() {
             <TimeInput
               value="09:05"
               disabled={true}
-              onChange={() => disabledTimeTaps.update((n) => n + 1)}
+              onChange={() => disabledTimeTaps.update(n => n + 1)}
               testID="fx-timedisabled"
             />
             <Text testID="fx-timedisabled-caption">Frozen time: 09:05 · {disabledTimeTaps()}</Text>
@@ -720,10 +781,9 @@ export function FixtureApp() {
                 testID="fx-snackhost-queue2"
                 onPress={() =>
                   hostQueue.set([
-                    { id: "a", message: "Alpha toast", duration: 900 },
-                    { id: "b", message: "Beta toast", duration: 2600 },
-                  ])
-                }
+                    { id: 'a', message: 'Alpha toast', duration: 900 },
+                    { id: 'b', message: 'Beta toast', duration: 2600 },
+                  ])}
               />
               <Button
                 variant="outlined"
@@ -732,10 +792,9 @@ export function FixtureApp() {
                 testID="fx-snackhost-queue-static"
                 onPress={() =>
                   hostQueue.set([
-                    { id: "s1", message: "First toast", duration: 60000 },
-                    { id: "s2", message: "Second toast", duration: 60000 },
-                  ])
-                }
+                    { id: 's1', message: 'First toast', duration: 60000 },
+                    { id: 's2', message: 'Second toast', duration: 60000 },
+                  ])}
               />
               <Button
                 variant="outlined"
@@ -743,8 +802,9 @@ export function FixtureApp() {
                 label="Queue short"
                 testID="fx-snackhost-queue-short"
                 onPress={() =>
-                  hostQueue.set([{ id: "short", message: "Short toast", duration: 1200 }])
-                }
+                  hostQueue.set([
+                    { id: 'short', message: 'Short toast', duration: 1200 },
+                  ])}
               />
               <Button
                 variant="outlined"
@@ -753,16 +813,20 @@ export function FixtureApp() {
                 testID="fx-snackhost-queue-action"
                 onPress={() =>
                   hostQueue.set([
-                    { id: "act", message: "Uploaded", actionLabel: "Undo", duration: 60000 },
-                  ])
-                }
+                    {
+                      id: 'act',
+                      message: 'Uploaded',
+                      actionLabel: 'Undo',
+                      duration: 60000,
+                    },
+                  ])}
               />
               <Button
                 variant="outlined"
                 size="sm"
                 label="Pop front"
                 testID="fx-snackhost-pop"
-                onPress={() => hostQueue.update((q) => q.slice(1))}
+                onPress={() => hostQueue.update(q => q.slice(1))}
               />
               <Button
                 variant="outlined"
@@ -776,12 +840,14 @@ export function FixtureApp() {
                 size="sm"
                 label="Toggle host"
                 testID="fx-snackhost-toggle"
-                onPress={() => hostMounted.update((s) => !s)}
+                onPress={() => hostMounted.update(s => !s)}
               />
             </View>
             <Text testID="fx-snackhost-caption">
-              Host: {hostMounted() ? "on" : "off"} · A:{hostActions()} D:{hostDismissals()} ·
-              Last: {hostLastDismiss() ?? "none"}
+              Host: {hostMounted()
+                ? 'on'
+                : 'off'} · A:{hostActions()} D:{hostDismissals()} ·
+              Last: {hostLastDismiss() ?? 'none'}
             </Text>
           </View>
         </View>
@@ -850,7 +916,7 @@ export function FixtureApp() {
           variant="outlined"
           label="Bad value"
           testID="fx-datedialog-invalid"
-          onPress={() => committedD.set("2023-02-29")}
+          onPress={() => committedD.set('2023-02-29')}
         />
         {/* Rich tooltip: a LONG-PRESS trigger with a persistent action (the
             actionable official tooltip never auto-hides). The wrapper is a
@@ -862,7 +928,10 @@ export function FixtureApp() {
             convenience for the no-action variant). */}
         <RichTooltip
           text="Photo archived. Changed your mind?"
-          action={{ label: "Undo", onPress: () => rtActions.update((n) => n + 1) }}
+          action={{
+            label: 'Undo',
+            onPress: () => rtActions.update(n => n + 1),
+          }}
           testID="fx-richtooltip"
           class="h-12 w-12 items-center justify-center"
         >
@@ -900,9 +969,11 @@ export function FixtureApp() {
         <Button
           variant="outlined"
           size="sm"
-          label={rtDynHasAction() ? "Take action" : "Give action"}
+          label={rtDynHasAction()
+            ? 'Take action'
+            : 'Give action'}
           testID="fx-rt-dynamic-give-action"
-          onPress={() => rtDynHasAction.update((v) => !v)}
+          onPress={() => rtDynHasAction.update(v => !v)}
         />
         <Button
           variant="outlined"
@@ -925,16 +996,16 @@ export function FixtureApp() {
               label="Choice A"
               testID="fx-menu-a"
               onPress={() => {
-                choice.set("A");
-                menuOpen.set(false);
+                choice.set('A')
+                menuOpen.set(false)
               }}
             />
             <MenuItem
               label="Choice B"
               testID="fx-menu-b"
               onPress={() => {
-                choice.set("B");
-                menuOpen.set(false);
+                choice.set('B')
+                menuOpen.set(false)
               }}
             />
           </Menu>
@@ -945,17 +1016,26 @@ export function FixtureApp() {
           Confirmed: {confirmed()} · Dismissed: {dismissed()}
         </Text>
         <Text testID="fx-sheet-caption">Sheet: {sheetPick()}</Text>
-        <Text testID="fx-snackbar-caption">Snack: {snackOpen() ? "open" : "closed"}</Text>
+        <Text testID="fx-snackbar-caption">Snack: {snackOpen()
+          ? 'open'
+          : 'closed'}
+        </Text>
         <Text testID="fx-menu-caption">Choice: {choice()}</Text>
         <Text testID="fx-drawer-caption">Drawer: {drawerValue()}</Text>
         <Text testID="fx-searchview-caption">
-          Search: {svOpen() ? "open" : "closed"} · Query: {svQuery() || "—"} · Submitted: {svSubmitted() || "none"}
+          Search: {svOpen()
+            ? 'open'
+            : 'closed'} · Query: {svQuery() || '—'} · Submitted: {svSubmitted() || 'none'}
         </Text>
         <Text testID="fx-formdialog-caption">
-          Saved: {formSaved() || "—"} · Form dismissed: {formDismissed()}
+          Saved: {formSaved() || '—'} · Form dismissed: {formDismissed()}
         </Text>
         <Text testID="fx-nested-caption">
-          Nested: {nestedOpen() ? "outer open" : "outer closed"} · {nestedInnerOpen() ? "inner open" : "inner closed"} · Dismissed: {nestedOuterDismissed()}/{nestedInnerDismissed()}
+          Nested: {nestedOpen()
+            ? 'outer open'
+            : 'outer closed'} · {nestedInnerOpen()
+            ? 'inner open'
+            : 'inner closed'} · Dismissed: {nestedOuterDismissed()}/{nestedInnerDismissed()}
         </Text>
         <Text testID="fx-richtooltip-caption">RT actions: {rtActions()}</Text>
         <Text testID="fx-rt-dynamic-caption">RT dyn actions: {rtDynActions()}</Text>
@@ -969,21 +1049,21 @@ export function FixtureApp() {
         open={dialogOpen()}
         headline="Remove playlist?"
         onDismiss={() => {
-          dismissed.update((n) => n + 1);
-          dialogOpen.set(false);
+          dismissed.update(n => n + 1)
+          dialogOpen.set(false)
         }}
         confirm={{
-          label: "Remove",
+          label: 'Remove',
           onPress: () => {
-            confirmed.update((n) => n + 1);
-            dialogOpen.set(false);
+            confirmed.update(n => n + 1)
+            dialogOpen.set(false)
           },
         }}
         dismiss={{
-          label: "Keep",
+          label: 'Keep',
           onPress: () => {
-            dismissed.update((n) => n + 1);
-            dialogOpen.set(false);
+            dismissed.update(n => n + 1)
+            dialogOpen.set(false)
           },
         }}
         testID="fx-dialog"
@@ -1002,27 +1082,27 @@ export function FixtureApp() {
         open={formOpen()}
         headline="Rename playlist"
         onDismiss={() => {
-          formDismissed.update((n) => n + 1);
-          formOpen.set(false);
+          formDismissed.update(n => n + 1)
+          formOpen.set(false)
         }}
         confirm={{
-          label: "Save",
+          label: 'Save',
           onPress: () => {
-            formSaved.set(formName());
-            formName.set("");
-            formOpen.set(false);
+            formSaved.set(formName())
+            formName.set('')
+            formOpen.set(false)
           },
         }}
-        form={
+        form={(
           <TextField
             variant="outlined"
             label="Name"
             value={formName()}
-            onChange={(next) => formName.set(next)}
+            onChange={next => formName.set(next)}
             autoFocus
             testID="fx-formdialog-field"
           />
-        }
+        )}
         testID="fx-formdialog"
       >
         Choose a new name for the playlist.
@@ -1038,11 +1118,11 @@ export function FixtureApp() {
         open={nestedOpen()}
         headline="Outer dialog"
         onDismiss={() => {
-          nestedOuterDismissed.update((n) => n + 1);
-          nestedOpen.set(false);
+          nestedOuterDismissed.update(n => n + 1)
+          nestedOpen.set(false)
         }}
         confirm={{
-          label: "Open inner",
+          label: 'Open inner',
           onPress: () => nestedInnerOpen.set(true),
         }}
         testID="fx-nested-outer"
@@ -1053,11 +1133,11 @@ export function FixtureApp() {
         open={nestedInnerOpen()}
         headline="Inner dialog"
         onDismiss={() => {
-          nestedInnerDismissed.update((n) => n + 1);
-          nestedInnerOpen.set(false);
+          nestedInnerDismissed.update(n => n + 1)
+          nestedInnerOpen.set(false)
         }}
         confirm={{
-          label: "Done",
+          label: 'Done',
           onPress: () => nestedInnerOpen.set(false),
         }}
         testID="fx-nested-inner"
@@ -1069,7 +1149,10 @@ export function FixtureApp() {
       <BottomSheet open={sheetOpen()} onDismiss={() => sheetOpen.set(false)} testID="fx-sheet">
         <Text
           class="pb-2"
-          style={{ ...typeStyleFrom(md, "titleMedium"), color: md.sys.color.onSurface() }}
+          style={{
+            ...typeStyleFrom(md, 'titleMedium'),
+            color: md.sys.color.onSurface(),
+          }}
         >
           Actions
         </Text>
@@ -1078,8 +1161,8 @@ export function FixtureApp() {
           label="Share it"
           testID="fx-sheet-share"
           onPress={() => {
-            sheetPick.set("shared");
-            sheetOpen.set(false);
+            sheetPick.set('shared')
+            sheetOpen.set(false)
           }}
         />
         <Button
@@ -1087,8 +1170,8 @@ export function FixtureApp() {
           label="Edit it"
           testID="fx-sheet-edit"
           onPress={() => {
-            sheetPick.set("edited");
-            sheetOpen.set(false);
+            sheetPick.set('edited')
+            sheetOpen.set(false)
           }}
         />
       </BottomSheet>
@@ -1109,12 +1192,12 @@ export function FixtureApp() {
         open={drawerOpen()}
         onDismiss={() => drawerOpen.set(false)}
         items={[
-          { id: "mail", label: "Mail", icon: "mail" },
-          { id: "star", label: "Starred", icon: "star" },
-          { id: "settings", label: "Settings", icon: "settings" },
+          { id: 'mail', label: 'Mail', icon: 'mail' },
+          { id: 'star', label: 'Starred', icon: 'star' },
+          { id: 'settings', label: 'Settings', icon: 'settings' },
         ]}
         value={drawerValue()}
-        onChange={(id) => drawerValue.set(id)}
+        onChange={id => drawerValue.set(id)}
         testID="fx-drawer"
       />
 
@@ -1124,21 +1207,21 @@ export function FixtureApp() {
           wants — here it does not, so the tests can see it stay open). */}
       <SearchView
         open={svOpen()}
-        onOpenChange={(o) => svOpen.set(o)}
+        onOpenChange={o => svOpen.set(o)}
         query={svQuery()}
-        onChange={(next) => svQuery.set(next)}
+        onChange={next => svQuery.set(next)}
         placeholder="Search planets"
-        onSubmit={(q) => svSubmitted.set(q)}
-        results={
+        onSubmit={q => svSubmitted.set(q)}
+        results={(
           <List class="p-2">
             <ListItem
               headline="Mars"
               supporting="The red planet"
-              onPress={() => svQuery.set("Mars")}
+              onPress={() => svQuery.set('Mars')}
               testID="fx-searchview-item"
             />
           </List>
-        }
+        )}
         testID="fx-searchview"
       />
 
@@ -1148,11 +1231,11 @@ export function FixtureApp() {
         open={dialogOpenD()}
         onDismiss={() => dialogOpenD.set(false)}
         value={committedD()}
-        onChange={(iso) => committedD.set(iso)}
+        onChange={iso => committedD.set(iso)}
         min={minD()}
         headline="Select date"
         confirm={{
-          label: "OK",
+          label: 'OK',
           onPress: () => dialogOpenD.set(false),
         }}
         testID="fx-datedialog"
@@ -1165,11 +1248,11 @@ export function FixtureApp() {
         open={tdialogOpen()}
         onDismiss={() => tdialogOpen.set(false)}
         value={committedT()}
-        onChange={(t) => committedT.set(t)}
+        onChange={t => committedT.set(t)}
         variant={tdialogVariant()}
         headline="Select time"
         confirm={{
-          label: "OK",
+          label: 'OK',
           onPress: () => tdialogOpen.set(false),
         }}
         testID="fx-timedialog"
@@ -1205,7 +1288,7 @@ export function FixtureApp() {
           size="sm"
           label="Tighten"
           testID="fx-datedialog-tighten"
-          onPress={() => minD.set("2025-08-01")}
+          onPress={() => minD.set('2025-08-01')}
         />
       </View>
       {/* The time dialog's while-open caption and knobs (z above the scrim,
@@ -1216,14 +1299,16 @@ export function FixtureApp() {
           focusable prop, and these must stay out of Tab's stop cycle (the
           keyboard tests calibrate on the stops behind them). */}
       <View class="absolute left-2 top-12 z-[60]">
-        <Text testID="fx-timedialog-caption">Time committed: {committedT() ?? "none"}</Text>
+        <Text testID="fx-timedialog-caption">Time committed: {committedT() ?? 'none'}</Text>
       </View>
       <View class="absolute right-2 top-12 z-[60] flex-col items-end gap-2">
         <View
           role="button"
           focusable={false}
           testID="fx-timedialog-variant"
-          onPress={() => tdialogVariant.update((v) => (v === 12 ? 24 : 12))}
+          onPress={() => tdialogVariant.update(v => (v === 12
+            ? 24
+            : 12))}
           class="border px-3 py-2"
           style={{
             borderRadius: md.sys.shape.corner.medium(),
@@ -1231,15 +1316,21 @@ export function FixtureApp() {
             backgroundColor: md.sys.color.surface(),
           }}
         >
-          <Text style={{ ...typeStyleFrom(md, "labelMedium"), color: md.sys.color.onSurface() }}>
-            {tdialogVariant() === 12 ? "Dialog 24h" : "Dialog 12h"}
+          <Text style={{
+            ...typeStyleFrom(md, 'labelMedium'),
+            color: md.sys.color.onSurface(),
+          }}
+          >
+            {tdialogVariant() === 12
+              ? 'Dialog 24h'
+              : 'Dialog 12h'}
           </Text>
         </View>
         <View
           role="button"
           focusable={false}
           testID="fx-timedialog-seed"
-          onPress={() => committedT.set("09:05")}
+          onPress={() => committedT.set('09:05')}
           class="border px-3 py-2"
           style={{
             borderRadius: md.sys.shape.corner.medium(),
@@ -1247,7 +1338,11 @@ export function FixtureApp() {
             backgroundColor: md.sys.color.surface(),
           }}
         >
-          <Text style={{ ...typeStyleFrom(md, "labelMedium"), color: md.sys.color.onSurface() }}>
+          <Text style={{
+            ...typeStyleFrom(md, 'labelMedium'),
+            color: md.sys.color.onSurface(),
+          }}
+          >
             Seed 09:05
           </Text>
         </View>
@@ -1262,30 +1357,30 @@ export function FixtureApp() {
       <View class="flex-col gap-2 p-2">
         <Tabs
           items={[
-            { id: "albums", label: "Albums" },
-            { id: "tracks", label: "Tracks", icon: "play" },
-            { id: "artists", label: "Artists" },
+            { id: 'albums', label: 'Albums' },
+            { id: 'tracks', label: 'Tracks', icon: 'play' },
+            { id: 'artists', label: 'Artists' },
           ]}
           value={tab()}
-          onChange={(id) => tab.set(id)}
+          onChange={id => tab.set(id)}
           testID="fx-tabs"
         />
         <Text testID="fx-tabs-caption">Tab: {tab()}</Text>
         <Tabs
           variant="secondary"
           items={[
-            { id: "overview", label: "Overview" },
-            { id: "reviews", label: "Reviews" },
-            { id: "photos", label: "Photos", icon: "image" },
+            { id: 'overview', label: 'Overview' },
+            { id: 'reviews', label: 'Reviews' },
+            { id: 'photos', label: 'Photos', icon: 'image' },
           ]}
           value={secTab()}
-          onChange={(id) => secTab.set(id)}
+          onChange={id => secTab.set(id)}
           testID="fx-tabs-sec"
         />
         <Text testID="fx-tabs-sec-caption">Section: {secTab()}</Text>
       </View>
     </View>
-  );
+  )
 }
 
-mount(FixtureApp);
+mount(FixtureApp)

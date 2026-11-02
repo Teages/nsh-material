@@ -119,114 +119,128 @@
  * leaf the naming guard rejects.
  */
 
-import { colorRef } from "../../foundation/component-refs";
-import { derive } from "../../foundation/component-tokens";
-import type { ComponentDefaults, StaticColor } from "../../foundation/component-tokens";
-import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
-import type { CornerToken } from "../../foundation/theme";
-import { withAlpha } from "../../foundation/theme";
+import type { ComponentDefaults, StaticColor } from '../../foundation/component-tokens'
+import type { BaseTheme, TokenNode } from '../../foundation/material-theme'
+import type { CornerToken } from '../../foundation/theme'
+import { colorRef } from '../../foundation/component-refs'
+import { derive } from '../../foundation/component-tokens'
+import { withAlpha } from '../../foundation/theme'
 
-/** The hub's namespace `md.comp.button-group`, camelCased. The registration
- * key IS the override address: `md.comp.buttonGroup.*`. */
-export const BUTTON_GROUP_TOKEN_NAME = "buttonGroup";
+/**
+ * The hub's namespace `md.comp.button-group`, camelCased. The registration
+ * key IS the override address: `md.comp.buttonGroup.*`.
+ */
+export const BUTTON_GROUP_TOKEN_NAME = 'buttonGroup'
 
 /** The public `size` prop → the hub's size-set segment. */
 export const BUTTON_GROUP_SIZE_TOKENS = {
-  sm: "small",
-  md: "medium",
-} as const;
+  sm: 'small',
+  md: 'medium',
+} as const
 
-export type ButtonGroupSizeToken =
-  (typeof BUTTON_GROUP_SIZE_TOKENS)[keyof typeof BUTTON_GROUP_SIZE_TOKENS];
+export type ButtonGroupSizeToken
+  = (typeof BUTTON_GROUP_SIZE_TOKENS)[keyof typeof BUTTON_GROUP_SIZE_TOKENS]
 
-/** One corner row of a connected set (`*.corner-size`). The value is the
+/**
+ * One corner row of a connected set (`*.corner-size`). The value is the
  * resolved radius in pt (a live `md.sys.shape.corner.*` reference or the
- * container-relative `height / 2`). */
+ * container-relative `height / 2`).
+ */
 export interface ButtonGroupCornerTokenContract {
-  readonly cornerSize: number;
+  readonly cornerSize: number
 }
 
 /** One connected size set's PUBLIC contract (the hub's six rows). */
 export interface ButtonGroupConnectedSizeTokenContract {
   readonly container: {
-    readonly height: number;
+    readonly height: number
     /** `container.shape = md.sys.shape.corner.full` → half the height. */
-    readonly shape: number;
-  };
+    readonly shape: number
+  }
   /** `between-space = 2dp` in every connected set. */
-  readonly betweenSpace: number;
+  readonly betweenSpace: number
   /** `inner-corner.corner-size` at rest. */
-  readonly innerCorner: ButtonGroupCornerTokenContract;
+  readonly innerCorner: ButtonGroupCornerTokenContract
   /** `pressed.inner-corner.corner-size`. */
-  readonly pressed: { readonly innerCorner: ButtonGroupCornerTokenContract };
+  readonly pressed: { readonly innerCorner: ButtonGroupCornerTokenContract }
   /** `selected.inner-corner.corner-size` ("50 percent"). */
-  readonly selected: { readonly innerCorner: ButtonGroupCornerTokenContract };
+  readonly selected: { readonly innerCorner: ButtonGroupCornerTokenContract }
 }
 
-/** One standard size set's PUBLIC contract: the pressed width rows applied by
- * `expandOnPress`. */
+/**
+ * One standard size set's PUBLIC contract: the pressed width rows applied by
+ * `expandOnPress`.
+ */
 export interface ButtonGroupStandardSizeTokenContract {
   readonly pressed: {
     readonly item: {
       readonly width: {
         /** The spec's `15 percent`, stored as the expansion RATIO (0.15). */
-        readonly multiplier: number;
+        readonly multiplier: number
         readonly motion: {
           readonly spring: {
             /** `md.sys.motion.spring.standard.fast.spatial.stiffness`. */
-            readonly stiffness: number;
+            readonly stiffness: number
             /** `md.sys.motion.spring.standard.fast.spatial.damping` (fraction). */
-            readonly damping: number;
-          };
-        };
-      };
-    };
-  };
+            readonly damping: number
+          }
+        }
+      }
+    }
+  }
 }
 
-/** The projected color rows of one selection state. The label and icon keep
+/**
+ * The projected color rows of one selection state. The label and icon keep
  * separate leaves (the replaced segmented set's `labelText.color` /
- * `icon.color` rows), even where they currently resolve to the same role. */
+ * `icon.color` rows), even where they currently resolve to the same role.
+ */
 export interface ButtonGroupStateTokenContract {
-  container: StaticColor | null;
-  labelText: { color: StaticColor };
-  icon: { color: StaticColor };
-  stateLayer: StaticColor;
+  container: StaticColor | null
+  labelText: { color: StaticColor }
+  icon: { color: StaticColor }
+  stateLayer: StaticColor
   disabled: {
-    container: StaticColor | null;
-    labelText: { color: StaticColor };
-    icon: { color: StaticColor };
-    contentOpacity: number;
-  };
+    container: StaticColor | null
+    labelText: { color: StaticColor }
+    icon: { color: StaticColor }
+    contentOpacity: number
+  }
 }
 
-/** `md.comp.buttonGroup.*` — the Connected Button Group's PUBLIC value
- * contract, declared BEFORE the defaults. */
+/**
+ * `md.comp.buttonGroup.*` — the Connected Button Group's PUBLIC value
+ * contract, declared BEFORE the defaults.
+ */
 export interface ButtonGroupTokenContract {
   readonly connected: {
-    readonly small: ButtonGroupConnectedSizeTokenContract;
-    readonly medium: ButtonGroupConnectedSizeTokenContract;
-  };
+    readonly small: ButtonGroupConnectedSizeTokenContract
+    readonly medium: ButtonGroupConnectedSizeTokenContract
+  }
   readonly standard: {
-    readonly small: ButtonGroupStandardSizeTokenContract;
-    readonly medium: ButtonGroupStandardSizeTokenContract;
-  };
-  readonly selected: ButtonGroupStateTokenContract;
-  readonly unselected: ButtonGroupStateTokenContract;
+    readonly small: ButtonGroupStandardSizeTokenContract
+    readonly medium: ButtonGroupStandardSizeTokenContract
+  }
+  readonly selected: ButtonGroupStateTokenContract
+  readonly unselected: ButtonGroupStateTokenContract
 }
 
-/** The hub's `disabled.label-text.opacity` / `disabled.with-icon.icon.opacity`
+/**
+ * The hub's `disabled.label-text.opacity` / `disabled.with-icon.icon.opacity`
  * row (0.38) — the value the derived content color bakes in, and the value a
- * caller-owned icon element or `content` node fades at. */
-const DISABLED_CONTENT_OPACITY = 0.38;
+ * caller-owned icon element or `content` node fades at.
+ */
+const DISABLED_CONTENT_OPACITY = 0.38
 
 /** A `md.sys.shape.corner.*` reference in a resolved-radius slot. */
 function cornerRef(corner: CornerToken): (md: BaseTheme) => TokenNode<number> {
-  return (md) => md.sys.shape.corner[corner];
+  return md => md.sys.shape.corner[corner]
 }
 
-/** One connected size set (`md.comp.button-group.connected.<size>`). `full`
- * corners are container-relative, so they resolve to `height / 2`. */
+/**
+ * One connected size set (`md.comp.button-group.connected.<size>`). `full`
+ * corners are container-relative, so they resolve to `height / 2`.
+ */
 function connectedSize(
   height: number,
   innerCorner: CornerToken,
@@ -235,15 +249,25 @@ function connectedSize(
   return {
     container: { height, shape: height / 2 },
     betweenSpace: 2,
-    innerCorner: { cornerSize: cornerRef(innerCorner) },
-    pressed: { innerCorner: { cornerSize: cornerRef(pressedInnerCorner) } },
-    selected: { innerCorner: { cornerSize: height / 2 } },
-  };
+    innerCorner: {
+      cornerSize: cornerRef(innerCorner),
+    },
+    pressed: {
+      innerCorner: {
+        cornerSize: cornerRef(pressedInnerCorner),
+      },
+    },
+    selected: {
+      innerCorner: { cornerSize: height / 2 },
+    },
+  }
 }
 
-/** One standard size set's press-width rows
+/**
+ * One standard size set's press-width rows
  * (`md.comp.button-group.standard.<size>.pressed.item.width.*`), referencing
- * the sys fast-spatial (standard scheme) spring row. */
+ * the sys fast-spatial (standard scheme) spring row.
+ */
 function standardSize(): ComponentDefaults<ButtonGroupStandardSizeTokenContract> {
   return {
     pressed: {
@@ -254,24 +278,26 @@ function standardSize(): ComponentDefaults<ButtonGroupStandardSizeTokenContract>
           multiplier: 0.15,
           motion: {
             spring: {
-              stiffness: (md) => md.sys.motion.spring.standard.fast.spatial.stiffness,
-              damping: (md) => md.sys.motion.spring.standard.fast.spatial.damping,
+              stiffness: md => md.sys.motion.spring.standard.fast.spatial.stiffness,
+              damping: md => md.sys.motion.spring.standard.fast.spatial.damping,
             },
           },
         },
       },
     },
-  };
+  }
 }
 
-/** `md.comp.buttonGroup.*` — the Connected Button Group's token definitions,
- * checked against the contract above. */
+/**
+ * `md.comp.buttonGroup.*` — the Connected Button Group's token definitions,
+ * checked against the contract above.
+ */
 export const BUTTON_GROUP_TOKENS: ComponentDefaults<ButtonGroupTokenContract> = {
   connected: {
     // md.comp.button-group.connected.small.*
-    small: connectedSize(40, "small", "extraSmall"),
+    small: connectedSize(40, 'small', 'extraSmall'),
     // md.comp.button-group.connected.medium.*
-    medium: connectedSize(56, "small", "extraSmall"),
+    medium: connectedSize(56, 'small', 'extraSmall'),
   },
   // The standard sets' pressed width interaction, opted into by expandOnPress.
   standard: {
@@ -281,19 +307,23 @@ export const BUTTON_GROUP_TOKENS: ComponentDefaults<ButtonGroupTokenContract> = 
   // PROJECTION of the replaced segmented-button set (the hub's Color section
   // publishes no button-group color rows — see the header).
   selected: {
-    container: colorRef("secondaryContainer"),
-    labelText: { color: colorRef("onSecondaryContainer") },
-    icon: { color: colorRef("onSecondaryContainer") },
+    container: colorRef('secondaryContainer'),
+    labelText: {
+      color: colorRef('onSecondaryContainer'),
+    },
+    icon: {
+      color: colorRef('onSecondaryContainer'),
+    },
     // The layer rides the content color (every per-state row equals it).
-    stateLayer: colorRef("onSecondaryContainer"),
+    stateLayer: colorRef('onSecondaryContainer'),
     disabled: {
       // androidx: a selected segment keeps its fill at full opacity.
-      container: derive((md) => withAlpha(md.sys.color.secondaryContainer(), 1)),
+      container: derive(md => withAlpha(md.sys.color.secondaryContainer(), 1)),
       labelText: {
-        color: derive((md) => withAlpha(md.sys.color.onSurface(), DISABLED_CONTENT_OPACITY)),
+        color: derive(md => withAlpha(md.sys.color.onSurface(), DISABLED_CONTENT_OPACITY)),
       },
       icon: {
-        color: derive((md) => withAlpha(md.sys.color.onSurface(), DISABLED_CONTENT_OPACITY)),
+        color: derive(md => withAlpha(md.sys.color.onSurface(), DISABLED_CONTENT_OPACITY)),
       },
       contentOpacity: DISABLED_CONTENT_OPACITY,
     },
@@ -301,18 +331,22 @@ export const BUTTON_GROUP_TOKENS: ComponentDefaults<ButtonGroupTokenContract> = 
   unselected: {
     // No unselected container token — androidx draws Color.Transparent.
     container: null,
-    labelText: { color: colorRef("onSurface") },
-    icon: { color: colorRef("onSurface") },
-    stateLayer: colorRef("onSurface"),
+    labelText: {
+      color: colorRef('onSurface'),
+    },
+    icon: {
+      color: colorRef('onSurface'),
+    },
+    stateLayer: colorRef('onSurface'),
     disabled: {
       container: null,
       labelText: {
-        color: derive((md) => withAlpha(md.sys.color.onSurface(), DISABLED_CONTENT_OPACITY)),
+        color: derive(md => withAlpha(md.sys.color.onSurface(), DISABLED_CONTENT_OPACITY)),
       },
       icon: {
-        color: derive((md) => withAlpha(md.sys.color.onSurface(), DISABLED_CONTENT_OPACITY)),
+        color: derive(md => withAlpha(md.sys.color.onSurface(), DISABLED_CONTENT_OPACITY)),
       },
       contentOpacity: DISABLED_CONTENT_OPACITY,
     },
   },
-};
+}

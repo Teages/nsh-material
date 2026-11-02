@@ -21,10 +21,10 @@
  * limitations under the License.
  */
 
-import * as utils from '../utils/color_utils';
-import * as math from '../utils/math_utils';
+import * as utils from '../utils/color_utils'
+import * as math from '../utils/math_utils'
 
-import {ViewingConditions} from './viewing_conditions';
+import { ViewingConditions } from './viewing_conditions'
 
 /**
  * CAM16, a color appearance model. Colors are not just defined by their hex
@@ -65,9 +65,16 @@ export class Cam16 {
    * @param bstar CAM16-UCS b coordinate
    */
   constructor(
-      readonly hue: number, readonly chroma: number, readonly j: number,
-      readonly q: number, readonly m: number, readonly s: number,
-      readonly jstar: number, readonly astar: number, readonly bstar: number) {}
+    readonly hue: number,
+    readonly chroma: number,
+    readonly j: number,
+    readonly q: number,
+    readonly m: number,
+    readonly s: number,
+    readonly jstar: number,
+    readonly astar: number,
+    readonly bstar: number,
+  ) {}
 
   /**
    * CAM16 instances also have coordinates in the CAM16-UCS space, called J*,
@@ -75,12 +82,12 @@ export class Cam16 {
    * specification, and is used to measure distances between colors.
    */
   distance(other: Cam16): number {
-    const dJ = this.jstar - other.jstar;
-    const dA = this.astar - other.astar;
-    const dB = this.bstar - other.bstar;
-    const dEPrime = Math.sqrt(dJ * dJ + dA * dA + dB * dB);
-    const dE = 1.41 * Math.pow(dEPrime, 0.63);
-    return dE;
+    const dJ = this.jstar - other.jstar
+    const dA = this.astar - other.astar
+    const dB = this.bstar - other.bstar
+    const dEPrime = Math.sqrt(dJ * dJ + dA * dA + dB * dB)
+    const dE = 1.41 * dEPrime ** 0.63
+    return dE
   }
 
   /**
@@ -89,7 +96,7 @@ export class Cam16 {
    *     conditions.
    */
   static fromInt(argb: number): Cam16 {
-    return Cam16.fromIntInViewingConditions(argb, ViewingConditions.DEFAULT);
+    return Cam16.fromIntInViewingConditions(argb, ViewingConditions.DEFAULT)
   }
 
   /**
@@ -99,66 +106,68 @@ export class Cam16 {
    * @return CAM16 color.
    */
   static fromIntInViewingConditions(
-      argb: number, viewingConditions: ViewingConditions): Cam16 {
-    const red = (argb & 0x00ff0000) >> 16;
-    const green = (argb & 0x0000ff00) >> 8;
-    const blue = (argb & 0x000000ff);
-    const redL = utils.linearized(red);
-    const greenL = utils.linearized(green);
-    const blueL = utils.linearized(blue);
-    const x = 0.41233895 * redL + 0.35762064 * greenL + 0.18051042 * blueL;
-    const y = 0.2126 * redL + 0.7152 * greenL + 0.0722 * blueL;
-    const z = 0.01932141 * redL + 0.11916382 * greenL + 0.95034478 * blueL;
+    argb: number,
+    viewingConditions: ViewingConditions,
+  ): Cam16 {
+    const red = (argb & 0x00FF0000) >> 16
+    const green = (argb & 0x0000FF00) >> 8
+    const blue = (argb & 0x000000FF)
+    const redL = utils.linearized(red)
+    const greenL = utils.linearized(green)
+    const blueL = utils.linearized(blue)
+    const x = 0.41233895 * redL + 0.35762064 * greenL + 0.18051042 * blueL
+    const y = 0.2126 * redL + 0.7152 * greenL + 0.0722 * blueL
+    const z = 0.01932141 * redL + 0.11916382 * greenL + 0.95034478 * blueL
 
-    const rC = 0.401288 * x + 0.650173 * y - 0.051461 * z;
-    const gC = -0.250268 * x + 1.204414 * y + 0.045854 * z;
-    const bC = -0.002079 * x + 0.048952 * y + 0.953127 * z;
+    const rC = 0.401288 * x + 0.650173 * y - 0.051461 * z
+    const gC = -0.250268 * x + 1.204414 * y + 0.045854 * z
+    const bC = -0.002079 * x + 0.048952 * y + 0.953127 * z
 
-    const rD = viewingConditions.rgbD[0] * rC;
-    const gD = viewingConditions.rgbD[1] * gC;
-    const bD = viewingConditions.rgbD[2] * bC;
+    const rD = viewingConditions.rgbD[0] * rC
+    const gD = viewingConditions.rgbD[1] * gC
+    const bD = viewingConditions.rgbD[2] * bC
 
-    const rAF = Math.pow((viewingConditions.fl * Math.abs(rD)) / 100.0, 0.42);
-    const gAF = Math.pow((viewingConditions.fl * Math.abs(gD)) / 100.0, 0.42);
-    const bAF = Math.pow((viewingConditions.fl * Math.abs(bD)) / 100.0, 0.42);
+    const rAF = ((viewingConditions.fl * Math.abs(rD)) / 100.0) ** 0.42
+    const gAF = ((viewingConditions.fl * Math.abs(gD)) / 100.0) ** 0.42
+    const bAF = ((viewingConditions.fl * Math.abs(bD)) / 100.0) ** 0.42
 
-    const rA = (math.signum(rD) * 400.0 * rAF) / (rAF + 27.13);
-    const gA = (math.signum(gD) * 400.0 * gAF) / (gAF + 27.13);
-    const bA = (math.signum(bD) * 400.0 * bAF) / (bAF + 27.13);
+    const rA = (math.signum(rD) * 400.0 * rAF) / (rAF + 27.13)
+    const gA = (math.signum(gD) * 400.0 * gAF) / (gAF + 27.13)
+    const bA = (math.signum(bD) * 400.0 * bAF) / (bAF + 27.13)
 
-    const a = (11.0 * rA + -12.0 * gA + bA) / 11.0;
-    const b = (rA + gA - 2.0 * bA) / 9.0;
-    const u = (20.0 * rA + 20.0 * gA + 21.0 * bA) / 20.0;
-    const p2 = (40.0 * rA + 20.0 * gA + bA) / 20.0;
-    const atan2 = Math.atan2(b, a);
-    const atanDegrees = (atan2 * 180.0) / Math.PI;
-    const hue = math.sanitizeDegreesDouble(atanDegrees);
-    const hueRadians = (hue * Math.PI) / 180.0;
+    const a = (11.0 * rA + -12.0 * gA + bA) / 11.0
+    const b = (rA + gA - 2.0 * bA) / 9.0
+    const u = (20.0 * rA + 20.0 * gA + 21.0 * bA) / 20.0
+    const p2 = (40.0 * rA + 20.0 * gA + bA) / 20.0
+    const atan2 = Math.atan2(b, a)
+    const atanDegrees = (atan2 * 180.0) / Math.PI
+    const hue = math.sanitizeDegreesDouble(atanDegrees)
+    const hueRadians = (hue * Math.PI) / 180.0
 
-    const ac = p2 * viewingConditions.nbb;
-    const j = 100.0 *
-        Math.pow(
-            ac / viewingConditions.aw,
-            viewingConditions.c * viewingConditions.z);
-    const q = (4.0 / viewingConditions.c) * Math.sqrt(j / 100.0) *
-        (viewingConditions.aw + 4.0) * viewingConditions.fLRoot;
-    const huePrime = hue < 20.14 ? hue + 360 : hue;
-    const eHue = 0.25 * (Math.cos((huePrime * Math.PI) / 180.0 + 2.0) + 3.8);
-    const p1 =
-        (50000.0 / 13.0) * eHue * viewingConditions.nc * viewingConditions.ncb;
-    const t = (p1 * Math.sqrt(a * a + b * b)) / (u + 0.305);
-    const alpha = Math.pow(t, 0.9) *
-        Math.pow(1.64 - Math.pow(0.29, viewingConditions.n), 0.73);
-    const c = alpha * Math.sqrt(j / 100.0);
-    const m = c * viewingConditions.fLRoot;
-    const s = 50.0 *
-        Math.sqrt((alpha * viewingConditions.c) / (viewingConditions.aw + 4.0));
-    const jstar = ((1.0 + 100.0 * 0.007) * j) / (1.0 + 0.007 * j);
-    const mstar = (1.0 / 0.0228) * Math.log(1.0 + 0.0228 * m);
-    const astar = mstar * Math.cos(hueRadians);
-    const bstar = mstar * Math.sin(hueRadians);
+    const ac = p2 * viewingConditions.nbb
+    const j = 100.0
+      * (ac / viewingConditions.aw) ** (viewingConditions.c * viewingConditions.z)
+    const q = (4.0 / viewingConditions.c) * Math.sqrt(j / 100.0)
+      * (viewingConditions.aw + 4.0) * viewingConditions.fLRoot
+    const huePrime = hue < 20.14
+      ? hue + 360
+      : hue
+    const eHue = 0.25 * (Math.cos((huePrime * Math.PI) / 180.0 + 2.0) + 3.8)
+    const p1
+      = (50000.0 / 13.0) * eHue * viewingConditions.nc * viewingConditions.ncb
+    const t = (p1 * Math.sqrt(a * a + b * b)) / (u + 0.305)
+    const alpha = t ** 0.9
+      * (1.64 - 0.29 ** viewingConditions.n) ** 0.73
+    const c = alpha * Math.sqrt(j / 100.0)
+    const m = c * viewingConditions.fLRoot
+    const s = 50.0
+      * Math.sqrt((alpha * viewingConditions.c) / (viewingConditions.aw + 4.0))
+    const jstar = ((1.0 + 100.0 * 0.007) * j) / (1.0 + 0.007 * j)
+    const mstar = (1.0 / 0.0228) * Math.log(1.0 + 0.0228 * m)
+    const astar = mstar * Math.cos(hueRadians)
+    const bstar = mstar * Math.sin(hueRadians)
 
-    return new Cam16(hue, c, j, q, m, s, jstar, astar, bstar);
+    return new Cam16(hue, c, j, q, m, s, jstar, astar, bstar)
   }
 
   /**
@@ -167,7 +176,7 @@ export class Cam16 {
    * @param h CAM16 hue
    */
   static fromJch(j: number, c: number, h: number): Cam16 {
-    return Cam16.fromJchInViewingConditions(j, c, h, ViewingConditions.DEFAULT);
+    return Cam16.fromJchInViewingConditions(j, c, h, ViewingConditions.DEFAULT)
   }
 
   /**
@@ -178,20 +187,23 @@ export class Cam16 {
    *     was observed.
    */
   static fromJchInViewingConditions(
-      j: number, c: number, h: number,
-      viewingConditions: ViewingConditions): Cam16 {
-    const q = (4.0 / viewingConditions.c) * Math.sqrt(j / 100.0) *
-        (viewingConditions.aw + 4.0) * viewingConditions.fLRoot;
-    const m = c * viewingConditions.fLRoot;
-    const alpha = c / Math.sqrt(j / 100.0);
-    const s = 50.0 *
-        Math.sqrt((alpha * viewingConditions.c) / (viewingConditions.aw + 4.0));
-    const hueRadians = (h * Math.PI) / 180.0;
-    const jstar = ((1.0 + 100.0 * 0.007) * j) / (1.0 + 0.007 * j);
-    const mstar = (1.0 / 0.0228) * Math.log(1.0 + 0.0228 * m);
-    const astar = mstar * Math.cos(hueRadians);
-    const bstar = mstar * Math.sin(hueRadians);
-    return new Cam16(h, c, j, q, m, s, jstar, astar, bstar);
+    j: number,
+    c: number,
+    h: number,
+    viewingConditions: ViewingConditions,
+  ): Cam16 {
+    const q = (4.0 / viewingConditions.c) * Math.sqrt(j / 100.0)
+      * (viewingConditions.aw + 4.0) * viewingConditions.fLRoot
+    const m = c * viewingConditions.fLRoot
+    const alpha = c / Math.sqrt(j / 100.0)
+    const s = 50.0
+      * Math.sqrt((alpha * viewingConditions.c) / (viewingConditions.aw + 4.0))
+    const hueRadians = (h * Math.PI) / 180.0
+    const jstar = ((1.0 + 100.0 * 0.007) * j) / (1.0 + 0.007 * j)
+    const mstar = (1.0 / 0.0228) * Math.log(1.0 + 0.0228 * m)
+    const astar = mstar * Math.cos(hueRadians)
+    const bstar = mstar * Math.sin(hueRadians)
+    return new Cam16(h, c, j, q, m, s, jstar, astar, bstar)
   }
 
   /**
@@ -203,7 +215,11 @@ export class Cam16 {
    */
   static fromUcs(jstar: number, astar: number, bstar: number): Cam16 {
     return Cam16.fromUcsInViewingConditions(
-        jstar, astar, bstar, ViewingConditions.DEFAULT);
+      jstar,
+      astar,
+      bstar,
+      ViewingConditions.DEFAULT,
+    )
   }
 
   /**
@@ -216,19 +232,22 @@ export class Cam16 {
    *     was observed.
    */
   static fromUcsInViewingConditions(
-      jstar: number, astar: number, bstar: number,
-      viewingConditions: ViewingConditions): Cam16 {
-    const a = astar;
-    const b = bstar;
-    const m = Math.sqrt(a * a + b * b);
-    const M = (Math.exp(m * 0.0228) - 1.0) / 0.0228;
-    const c = M / viewingConditions.fLRoot;
-    let h = Math.atan2(b, a) * (180.0 / Math.PI);
+    jstar: number,
+    astar: number,
+    bstar: number,
+    viewingConditions: ViewingConditions,
+  ): Cam16 {
+    const a = astar
+    const b = bstar
+    const m = Math.sqrt(a * a + b * b)
+    const M = (Math.exp(m * 0.0228) - 1.0) / 0.0228
+    const c = M / viewingConditions.fLRoot
+    let h = Math.atan2(b, a) * (180.0 / Math.PI)
     if (h < 0.0) {
-      h += 360.0;
+      h += 360.0
     }
-    const j = jstar / (1 - (jstar - 100) * 0.007);
-    return Cam16.fromJchInViewingConditions(j, c, h, viewingConditions);
+    const j = jstar / (1 - (jstar - 100) * 0.007)
+    return Cam16.fromJchInViewingConditions(j, c, h, viewingConditions)
   }
 
   /**
@@ -237,7 +256,7 @@ export class Cam16 {
    *     viewing conditions for sRGB.
    */
   toInt(): number {
-    return this.viewed(ViewingConditions.DEFAULT);
+    return this.viewed(ViewingConditions.DEFAULT)
   }
 
   /**
@@ -246,177 +265,176 @@ export class Cam16 {
    * @return ARGB representation of color
    */
   viewed(viewingConditions: ViewingConditions): number {
-    const alpha = this.chroma === 0.0 || this.j === 0.0 ?
-        0.0 :
-        this.chroma / Math.sqrt(this.j / 100.0);
+    const alpha = this.chroma === 0.0 || this.j === 0.0
+      ? 0.0
+      : this.chroma / Math.sqrt(this.j / 100.0)
 
-    const t = Math.pow(
-        alpha / Math.pow(1.64 - Math.pow(0.29, viewingConditions.n), 0.73),
-        1.0 / 0.9);
-    const hRad = (this.hue * Math.PI) / 180.0;
+    const t = (alpha / (1.64 - 0.29 ** viewingConditions.n) ** 0.73) ** (1.0 / 0.9)
+    const hRad = (this.hue * Math.PI) / 180.0
 
-    const eHue = 0.25 * (Math.cos(hRad + 2.0) + 3.8);
-    const ac = viewingConditions.aw *
-        Math.pow(
-            this.j / 100.0, 1.0 / viewingConditions.c / viewingConditions.z);
-    const p1 =
-        eHue * (50000.0 / 13.0) * viewingConditions.nc * viewingConditions.ncb;
-    const p2 = ac / viewingConditions.nbb;
+    const eHue = 0.25 * (Math.cos(hRad + 2.0) + 3.8)
+    const ac = viewingConditions.aw
+      * (this.j / 100.0) ** (1.0 / viewingConditions.c / viewingConditions.z)
+    const p1
+      = eHue * (50000.0 / 13.0) * viewingConditions.nc * viewingConditions.ncb
+    const p2 = ac / viewingConditions.nbb
 
-    const hSin = Math.sin(hRad);
-    const hCos = Math.cos(hRad);
+    const hSin = Math.sin(hRad)
+    const hCos = Math.cos(hRad)
 
-    const gamma = (23.0 * (p2 + 0.305) * t) /
-        (23.0 * p1 + 11.0 * t * hCos + 108.0 * t * hSin);
-    const a = gamma * hCos;
-    const b = gamma * hSin;
-    const rA = (460.0 * p2 + 451.0 * a + 288.0 * b) / 1403.0;
-    const gA = (460.0 * p2 - 891.0 * a - 261.0 * b) / 1403.0;
-    const bA = (460.0 * p2 - 220.0 * a - 6300.0 * b) / 1403.0;
+    const gamma = (23.0 * (p2 + 0.305) * t)
+      / (23.0 * p1 + 11.0 * t * hCos + 108.0 * t * hSin)
+    const a = gamma * hCos
+    const b = gamma * hSin
+    const rA = (460.0 * p2 + 451.0 * a + 288.0 * b) / 1403.0
+    const gA = (460.0 * p2 - 891.0 * a - 261.0 * b) / 1403.0
+    const bA = (460.0 * p2 - 220.0 * a - 6300.0 * b) / 1403.0
 
-    const rCBase = Math.max(0, (27.13 * Math.abs(rA)) / (400.0 - Math.abs(rA)));
-    const rC = math.signum(rA) * (100.0 / viewingConditions.fl) *
-        Math.pow(rCBase, 1.0 / 0.42);
-    const gCBase = Math.max(0, (27.13 * Math.abs(gA)) / (400.0 - Math.abs(gA)));
-    const gC = math.signum(gA) * (100.0 / viewingConditions.fl) *
-        Math.pow(gCBase, 1.0 / 0.42);
-    const bCBase = Math.max(0, (27.13 * Math.abs(bA)) / (400.0 - Math.abs(bA)));
-    const bC = math.signum(bA) * (100.0 / viewingConditions.fl) *
-        Math.pow(bCBase, 1.0 / 0.42);
-    const rF = rC / viewingConditions.rgbD[0];
-    const gF = gC / viewingConditions.rgbD[1];
-    const bF = bC / viewingConditions.rgbD[2];
+    const rCBase = Math.max(0, (27.13 * Math.abs(rA)) / (400.0 - Math.abs(rA)))
+    const rC = math.signum(rA) * (100.0 / viewingConditions.fl)
+      * rCBase ** (1.0 / 0.42)
+    const gCBase = Math.max(0, (27.13 * Math.abs(gA)) / (400.0 - Math.abs(gA)))
+    const gC = math.signum(gA) * (100.0 / viewingConditions.fl)
+      * gCBase ** (1.0 / 0.42)
+    const bCBase = Math.max(0, (27.13 * Math.abs(bA)) / (400.0 - Math.abs(bA)))
+    const bC = math.signum(bA) * (100.0 / viewingConditions.fl)
+      * bCBase ** (1.0 / 0.42)
+    const rF = rC / viewingConditions.rgbD[0]
+    const gF = gC / viewingConditions.rgbD[1]
+    const bF = bC / viewingConditions.rgbD[2]
 
-    const x = 1.86206786 * rF - 1.01125463 * gF + 0.14918677 * bF;
-    const y = 0.38752654 * rF + 0.62144744 * gF - 0.00897398 * bF;
-    const z = -0.01584150 * rF - 0.03412294 * gF + 1.04996444 * bF;
+    const x = 1.86206786 * rF - 1.01125463 * gF + 0.14918677 * bF
+    const y = 0.38752654 * rF + 0.62144744 * gF - 0.00897398 * bF
+    const z = -0.01584150 * rF - 0.03412294 * gF + 1.04996444 * bF
 
-    const argb = utils.argbFromXyz(x, y, z);
-    return argb;
+    const argb = utils.argbFromXyz(x, y, z)
+    return argb
   }
 
   /// Given color expressed in XYZ and viewed in [viewingConditions], convert to
   /// CAM16.
   static fromXyzInViewingConditions(
-      x: number, y: number, z: number,
-      viewingConditions: ViewingConditions): Cam16 {
+    x: number,
+    y: number,
+    z: number,
+    viewingConditions: ViewingConditions,
+  ): Cam16 {
     // Transform XYZ to 'cone'/'rgb' responses
 
-    const rC = 0.401288 * x + 0.650173 * y - 0.051461 * z;
-    const gC = -0.250268 * x + 1.204414 * y + 0.045854 * z;
-    const bC = -0.002079 * x + 0.048952 * y + 0.953127 * z;
+    const rC = 0.401288 * x + 0.650173 * y - 0.051461 * z
+    const gC = -0.250268 * x + 1.204414 * y + 0.045854 * z
+    const bC = -0.002079 * x + 0.048952 * y + 0.953127 * z
 
     // Discount illuminant
-    const rD = viewingConditions.rgbD[0] * rC;
-    const gD = viewingConditions.rgbD[1] * gC;
-    const bD = viewingConditions.rgbD[2] * bC;
+    const rD = viewingConditions.rgbD[0] * rC
+    const gD = viewingConditions.rgbD[1] * gC
+    const bD = viewingConditions.rgbD[2] * bC
 
     // chromatic adaptation
-    const rAF = Math.pow(viewingConditions.fl * Math.abs(rD) / 100.0, 0.42);
-    const gAF = Math.pow(viewingConditions.fl * Math.abs(gD) / 100.0, 0.42);
-    const bAF = Math.pow(viewingConditions.fl * Math.abs(bD) / 100.0, 0.42);
-    const rA = math.signum(rD) * 400.0 * rAF / (rAF + 27.13);
-    const gA = math.signum(gD) * 400.0 * gAF / (gAF + 27.13);
-    const bA = math.signum(bD) * 400.0 * bAF / (bAF + 27.13);
+    const rAF = (viewingConditions.fl * Math.abs(rD) / 100.0) ** 0.42
+    const gAF = (viewingConditions.fl * Math.abs(gD) / 100.0) ** 0.42
+    const bAF = (viewingConditions.fl * Math.abs(bD) / 100.0) ** 0.42
+    const rA = math.signum(rD) * 400.0 * rAF / (rAF + 27.13)
+    const gA = math.signum(gD) * 400.0 * gAF / (gAF + 27.13)
+    const bA = math.signum(bD) * 400.0 * bAF / (bAF + 27.13)
 
     // redness-greenness
-    const a = (11.0 * rA + -12.0 * gA + bA) / 11.0;
+    const a = (11.0 * rA + -12.0 * gA + bA) / 11.0
     // yellowness-blueness
-    const b = (rA + gA - 2.0 * bA) / 9.0;
+    const b = (rA + gA - 2.0 * bA) / 9.0
 
     // auxiliary components
-    const u = (20.0 * rA + 20.0 * gA + 21.0 * bA) / 20.0;
-    const p2 = (40.0 * rA + 20.0 * gA + bA) / 20.0;
+    const u = (20.0 * rA + 20.0 * gA + 21.0 * bA) / 20.0
+    const p2 = (40.0 * rA + 20.0 * gA + bA) / 20.0
 
     // hue
-    const atan2 = Math.atan2(b, a);
-    const atanDegrees = atan2 * 180.0 / Math.PI;
-    const hue = atanDegrees < 0 ? atanDegrees + 360.0 :
-        atanDegrees >= 360      ? atanDegrees - 360 :
-                                  atanDegrees;
-    const hueRadians = hue * Math.PI / 180.0;
+    const atan2 = Math.atan2(b, a)
+    const atanDegrees = atan2 * 180.0 / Math.PI
+    const hue = atanDegrees < 0
+      ? atanDegrees + 360.0
+      : atanDegrees >= 360
+        ? atanDegrees - 360
+        : atanDegrees
+    const hueRadians = hue * Math.PI / 180.0
 
     // achromatic response to color
-    const ac = p2 * viewingConditions.nbb;
+    const ac = p2 * viewingConditions.nbb
 
     // CAM16 lightness and brightness
-    const J = 100.0 *
-        Math.pow(
-            ac / viewingConditions.aw,
-            viewingConditions.c * viewingConditions.z);
-    const Q = (4.0 / viewingConditions.c) * Math.sqrt(J / 100.0) *
-        (viewingConditions.aw + 4.0) * (viewingConditions.fLRoot);
+    const J = 100.0
+      * (ac / viewingConditions.aw) ** (viewingConditions.c * viewingConditions.z)
+    const Q = (4.0 / viewingConditions.c) * Math.sqrt(J / 100.0)
+      * (viewingConditions.aw + 4.0) * (viewingConditions.fLRoot)
 
-    const huePrime = (hue < 20.14) ? hue + 360 : hue;
-    const eHue =
-        (1.0 / 4.0) * (Math.cos(huePrime * Math.PI / 180.0 + 2.0) + 3.8);
-    const p1 =
-        50000.0 / 13.0 * eHue * viewingConditions.nc * viewingConditions.ncb;
-    const t = p1 * Math.sqrt(a * a + b * b) / (u + 0.305);
-    const alpha = Math.pow(t, 0.9) *
-        Math.pow(1.64 - Math.pow(0.29, viewingConditions.n), 0.73);
+    const huePrime = (hue < 20.14)
+      ? hue + 360
+      : hue
+    const eHue
+      = (1.0 / 4.0) * (Math.cos(huePrime * Math.PI / 180.0 + 2.0) + 3.8)
+    const p1
+      = 50000.0 / 13.0 * eHue * viewingConditions.nc * viewingConditions.ncb
+    const t = p1 * Math.sqrt(a * a + b * b) / (u + 0.305)
+    const alpha = t ** 0.9
+      * (1.64 - 0.29 ** viewingConditions.n) ** 0.73
     // CAM16 chroma, colorfulness, chroma
-    const C = alpha * Math.sqrt(J / 100.0);
-    const M = C * viewingConditions.fLRoot;
-    const s = 50.0 *
-        Math.sqrt((alpha * viewingConditions.c) / (viewingConditions.aw + 4.0));
+    const C = alpha * Math.sqrt(J / 100.0)
+    const M = C * viewingConditions.fLRoot
+    const s = 50.0
+      * Math.sqrt((alpha * viewingConditions.c) / (viewingConditions.aw + 4.0))
 
     // CAM16-UCS components
-    const jstar = (1.0 + 100.0 * 0.007) * J / (1.0 + 0.007 * J);
-    const mstar = Math.log(1.0 + 0.0228 * M) / 0.0228;
-    const astar = mstar * Math.cos(hueRadians);
-    const bstar = mstar * Math.sin(hueRadians);
-    return new Cam16(hue, C, J, Q, M, s, jstar, astar, bstar);
+    const jstar = (1.0 + 100.0 * 0.007) * J / (1.0 + 0.007 * J)
+    const mstar = Math.log(1.0 + 0.0228 * M) / 0.0228
+    const astar = mstar * Math.cos(hueRadians)
+    const bstar = mstar * Math.sin(hueRadians)
+    return new Cam16(hue, C, J, Q, M, s, jstar, astar, bstar)
   }
 
   /// XYZ representation of CAM16 seen in [viewingConditions].
   xyzInViewingConditions(viewingConditions: ViewingConditions): number[] {
-    const alpha = (this.chroma === 0.0 || this.j === 0.0) ?
-        0.0 :
-        this.chroma / Math.sqrt(this.j / 100.0);
+    const alpha = (this.chroma === 0.0 || this.j === 0.0)
+      ? 0.0
+      : this.chroma / Math.sqrt(this.j / 100.0)
 
-    const t = Math.pow(
-        alpha / Math.pow(1.64 - Math.pow(0.29, viewingConditions.n), 0.73),
-        1.0 / 0.9);
-    const hRad = this.hue * Math.PI / 180.0;
+    const t = (alpha / (1.64 - 0.29 ** viewingConditions.n) ** 0.73) ** (1.0 / 0.9)
+    const hRad = this.hue * Math.PI / 180.0
 
-    const eHue = 0.25 * (Math.cos(hRad + 2.0) + 3.8);
-    const ac = viewingConditions.aw *
-        Math.pow(
-            this.j / 100.0, 1.0 / viewingConditions.c / viewingConditions.z);
-    const p1 =
-        eHue * (50000.0 / 13.0) * viewingConditions.nc * viewingConditions.ncb;
+    const eHue = 0.25 * (Math.cos(hRad + 2.0) + 3.8)
+    const ac = viewingConditions.aw
+      * (this.j / 100.0) ** (1.0 / viewingConditions.c / viewingConditions.z)
+    const p1
+      = eHue * (50000.0 / 13.0) * viewingConditions.nc * viewingConditions.ncb
 
-    const p2 = (ac / viewingConditions.nbb);
+    const p2 = (ac / viewingConditions.nbb)
 
-    const hSin = Math.sin(hRad);
-    const hCos = Math.cos(hRad);
+    const hSin = Math.sin(hRad)
+    const hCos = Math.cos(hRad)
 
-    const gamma = 23.0 * (p2 + 0.305) * t /
-        (23.0 * p1 + 11 * t * hCos + 108.0 * t * hSin);
-    const a = gamma * hCos;
-    const b = gamma * hSin;
-    const rA = (460.0 * p2 + 451.0 * a + 288.0 * b) / 1403.0;
-    const gA = (460.0 * p2 - 891.0 * a - 261.0 * b) / 1403.0;
-    const bA = (460.0 * p2 - 220.0 * a - 6300.0 * b) / 1403.0;
+    const gamma = 23.0 * (p2 + 0.305) * t
+      / (23.0 * p1 + 11 * t * hCos + 108.0 * t * hSin)
+    const a = gamma * hCos
+    const b = gamma * hSin
+    const rA = (460.0 * p2 + 451.0 * a + 288.0 * b) / 1403.0
+    const gA = (460.0 * p2 - 891.0 * a - 261.0 * b) / 1403.0
+    const bA = (460.0 * p2 - 220.0 * a - 6300.0 * b) / 1403.0
 
-    const rCBase = Math.max(0, (27.13 * Math.abs(rA)) / (400.0 - Math.abs(rA)));
-    const rC = math.signum(rA) * (100.0 / viewingConditions.fl) *
-        Math.pow(rCBase, 1.0 / 0.42);
-    const gCBase = Math.max(0, (27.13 * Math.abs(gA)) / (400.0 - Math.abs(gA)));
-    const gC = math.signum(gA) * (100.0 / viewingConditions.fl) *
-        Math.pow(gCBase, 1.0 / 0.42);
-    const bCBase = Math.max(0, (27.13 * Math.abs(bA)) / (400.0 - Math.abs(bA)));
-    const bC = math.signum(bA) * (100.0 / viewingConditions.fl) *
-        Math.pow(bCBase, 1.0 / 0.42);
-    const rF = rC / viewingConditions.rgbD[0];
-    const gF = gC / viewingConditions.rgbD[1];
-    const bF = bC / viewingConditions.rgbD[2];
+    const rCBase = Math.max(0, (27.13 * Math.abs(rA)) / (400.0 - Math.abs(rA)))
+    const rC = math.signum(rA) * (100.0 / viewingConditions.fl)
+      * rCBase ** (1.0 / 0.42)
+    const gCBase = Math.max(0, (27.13 * Math.abs(gA)) / (400.0 - Math.abs(gA)))
+    const gC = math.signum(gA) * (100.0 / viewingConditions.fl)
+      * gCBase ** (1.0 / 0.42)
+    const bCBase = Math.max(0, (27.13 * Math.abs(bA)) / (400.0 - Math.abs(bA)))
+    const bC = math.signum(bA) * (100.0 / viewingConditions.fl)
+      * bCBase ** (1.0 / 0.42)
+    const rF = rC / viewingConditions.rgbD[0]
+    const gF = gC / viewingConditions.rgbD[1]
+    const bF = bC / viewingConditions.rgbD[2]
 
-    const x = 1.86206786 * rF - 1.01125463 * gF + 0.14918677 * bF;
-    const y = 0.38752654 * rF + 0.62144744 * gF - 0.00897398 * bF;
-    const z = -0.01584150 * rF - 0.03412294 * gF + 1.04996444 * bF;
+    const x = 1.86206786 * rF - 1.01125463 * gF + 0.14918677 * bF
+    const y = 0.38752654 * rF + 0.62144744 * gF - 0.00897398 * bF
+    const z = -0.01584150 * rF - 0.03412294 * gF + 1.04996444 * bF
 
-    return [x, y, z];
+    return [x, y, z]
   }
 }

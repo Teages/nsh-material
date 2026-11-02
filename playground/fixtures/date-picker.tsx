@@ -20,40 +20,34 @@
  * this fixture adds the surface/state values spanStyle cannot reach.
  */
 
-import { Scroll, mount, Text, View } from "nsh";
+import type { AnimatedColor, DatePickerTokenContract, DividerTokenContract } from '../../src'
 
-import {
-  useCompTokens,
-  datePickerDayColors,
-  type DatePickerTokenContract,
-  type DividerTokenContract,
-  DATE_PICKER_TOKENS,
-  DATE_PICKER_TOKEN_NAME,
-  DIVIDER_TOKENS,
-} from "../../src";
-import type { AnimatedColor } from "../../src";
+import { mount, Scroll, Text, View } from 'nsh'
+import { DATE_PICKER_TOKEN_NAME, DATE_PICKER_TOKENS, datePickerDayColors, DIVIDER_TOKENS, useCompTokens } from '../../src'
 
-/** A text probe for one resolved color (spanStyle reads it via
+/**
+ * A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR. The slot is
  * the probe Text's animatable `color`, so an AnimatedNode override flows
- * through the probe the same way it flows through the real labels. */
-function Probe(props: { id: string; color: AnimatedColor }) {
+ * through the probe the same way it flows through the real labels.
+ */
+function Probe(props: { id: string, color: AnimatedColor }) {
   return (
     <View testID={props.id}>
       <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>{props.id}</Text>
     </View>
-  );
+  )
 }
 
 function DatePickerTokensApp() {
-  const tokens = useCompTokens<DatePickerTokenContract>(DATE_PICKER_TOKEN_NAME, DATE_PICKER_TOKENS);
+  const tokens = useCompTokens<DatePickerTokenContract>(DATE_PICKER_TOKEN_NAME, DATE_PICKER_TOKENS)
   // The docked set's DATE group — the same group the real docked grid binds.
-  const dockedDate = tokens.docked.date;
-  const divider = useCompTokens<DividerTokenContract>("divider", DIVIDER_TOKENS);
+  const dockedDate = tokens.docked.date
+  const divider = useCompTokens<DividerTokenContract>('divider', DIVIDER_TOKENS)
 
   return (
-    <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
-      <View style={{ flexDirection: "column", rowGap: 12, padding: 16 }}>
+    <Scroll style={{ flex: 1, backgroundColor: '#ffffff' }}>
+      <View style={{ flexDirection: 'column', rowGap: 12, padding: 16 }}>
         {/* Surface rows: card fill, scrim (already alpha-applied),
             weekday/month-label/header text and the standalone divider. */}
         <Probe id="probe-container" color={tokens.docked.container.color()} />
@@ -75,7 +69,7 @@ function DatePickerTokensApp() {
         <Probe id="probe-day-today" color={datePickerDayColors({ today: true }, dockedDate).content} />
         <Probe
           id="probe-day-today-outline"
-          color={datePickerDayColors({ today: true }, dockedDate).outline ?? "transparent"}
+          color={datePickerDayColors({ today: true }, dockedDate).outline ?? 'transparent'}
         />
         <Probe
           id="probe-day-today-layer"
@@ -83,7 +77,7 @@ function DatePickerTokensApp() {
         />
         <Probe
           id="probe-day-selected-fill"
-          color={datePickerDayColors({ selected: true }, dockedDate).container ?? "transparent"}
+          color={datePickerDayColors({ selected: true }, dockedDate).container ?? 'transparent'}
         />
         <Probe
           id="probe-day-selected"
@@ -107,7 +101,7 @@ function DatePickerTokensApp() {
         />
       </View>
     </Scroll>
-  );
+  )
 }
 
-mount(DatePickerTokensApp);
+mount(DatePickerTokensApp)

@@ -18,71 +18,71 @@
  * ```
  */
 
-// Foundation (L2/L3: design-data resolution, theming, motion, shape, icon)
-export * from "./foundation/theme"; // withAlpha/blend/cornerRadius + the *From(md) node helpers and the static baseline exports (elevationStyle/typeStyle/spring/springConfig/bezier/duration/STATE_LAYER_OPACITY)
-export * from "./foundation/icon"; // Icon, IconProps, IconName
-export * from "./foundation/motion"; // SPRING_*/EASING_*/DURATION presets, PageTransition, directional/enter-exit/container/skeleton motion data
-export * from "./foundation/transition"; // createPageTransition/createPresence/ContainerTransform/Skeleton controllers + primitives
-export * from "./foundation/shape"; // Shape/Vertex, MATERIAL_SHAPES(/NAMES/BLOCKERS), LOADING_INDICATOR_SHAPES, buildShape/buildShapeCubics/buildShapeOutline, morphPolygonPoints/morphKeyframes
-export * from "./foundation/component-tokens"; // useCompTokens<Contract>(name, defaults) + derive + TokenDefault/TokenTree/ComponentDefaults types
-export * from "./foundation/color-scheme"; // createColorScheme/sourceColorFromPixels/schemeRole/ColorSchemeScope + ColorScheme(ColorSchemeOptions/SourceColorOptions/ColorSchemeVariant/Ref*) types
-export * from "./foundation/material-theme"; // useMaterialTheme/MaterialThemeProvider + BaseTheme/MaterialTheme/TokenNode/tokenPath/TOKEN_META (md.ref + md.sys nodes)
-export * from "./foundation/define-theme"; // defineMaterialTheme + AppTheme/ComponentTheme/AppThemeOverrides (md.comp.* for REGISTERED defaults only)
-export * from "./foundation/spacing"; // SPACING_TOKENS (+ SpacingToken/SpacingTokenEntry), spacing() static + spacingFrom(md) — the md.sys.measurement.space* scale
-
+export * from './components/badge' // Badge, BADGE_TOKENS
+export * from './components/bottom-sheet' // BottomSheet, BOTTOM_SHEET_TOKENS
 // Buttons & FABs
-export * from "./components/button"; // Button, IconButton + their props/variant/size types, BUTTON_TOKENS, ICON_BUTTON_TOKENS
-export * from "./components/segmented-button"; // SegmentedButton + option/props types, SEGMENTED_BUTTON_TOKENS
-export * from "./components/button-group"; // ConnectedButtonGroup + option/props/size types, BUTTON_GROUP_TOKENS
-export * from "./components/split-button"; // SplitButton + item/props/variant/size types, SPLIT_BUTTON_TOKENS
-export * from "./components/fab"; // Fab, AnimatedFab + FabProps/FabVariant/FabSize/AnimatedFabShape/ANIMATED_FAB_SHAPES, FAB_SPEC_TOKENS/EXTENDED_FAB_TOKENS
-export * from "./components/fab-menu"; // FabMenu + FabMenuItem/FabMenuProps, FAB_MENU_TOKENS
-
-// Selection
-export * from "./components/checkbox"; // Checkbox, CHECKBOX_TOKENS
-export * from "./components/radio"; // Radio, RadioGroup, RADIO_TOKENS
-export * from "./components/switch"; // Switch, SWITCH_TOKENS
-export * from "./components/slider"; // Slider, SLIDER_TOKENS
-
+export * from './components/button' // Button, IconButton + their props/variant/size types, BUTTON_TOKENS, ICON_BUTTON_TOKENS
+export * from './components/button-group' // ConnectedButtonGroup + option/props/size types, BUTTON_GROUP_TOKENS
 // Containers
-export * from "./components/card"; // Card, CARD_TOKENS
-export * from "./components/chip"; // Chip, CHIP_TOKENS
-export * from "./components/progress"; // LinearProgress, CircularProgress, WavyLinearProgress, CircularWavyProgress, PROGRESS_TOKENS
-export * from "./components/loading-indicator"; // LoadingIndicator, ContainedLoadingIndicator + props types, LOADING_INDICATOR_TOKENS
-export * from "./components/badge"; // Badge, BADGE_TOKENS
-export * from "./components/divider"; // Divider, DIVIDER_TOKENS
-
-// Inputs
-export * from "./components/text-field"; // TextField, FILLED/OUTLINED_TEXT_FIELD_TOKENS
-export * from "./components/search-bar"; // SearchBar, SEARCH_BAR_TOKENS
-export * from "./components/search-view"; // SearchView, SEARCH_VIEW_TOKENS
-export * from "./components/date-picker"; // DatePicker, DatePickerDialog, DatePickerInputDialog + props/date-math types, DATE_PICKER_TOKENS
-export * from "./components/date-range-picker"; // DateRangePicker + props type, DATE_RANGE_PICKER_TOKENS
-export * from "./components/time-picker"; // TimePicker (dial), TimeInput, SwitchableTimePicker, TimeScroll, TimePickerDialog + dial geometry/metrics/props/time-math, TIME_PICKER_TOKENS
-
-// Navigation & lists
-export * from "./components/top-app-bar"; // TopAppBar, TOP_APP_BAR_TOKENS
-export * from "./components/floating-toolbar"; // FloatingToolbar + FloatingToolbarItem/FloatingToolbarProps
-export * from "./components/docked-toolbar"; // DockedToolbar + DockedToolbarProps, TOOLBAR_TOKENS
-export * from "./components/navigation-bar"; // NavigationBar, NAVIGATION_BAR_TOKENS
-export * from "./components/navigation-rail"; // NavigationRail, NAVIGATION_RAIL_TOKENS
-export * from "./components/navigation-drawer"; // NavigationDrawer + variant/props types, NAVIGATION_DRAWER_TOKENS
-export * from "./components/tabs"; // Tabs, TABS_TOKENS
-export * from "./components/list"; // List, ListItem, LIST_TOKENS
-export * from "./components/navigation-suite"; // NavigationSuite + destination/layout types
-export * from "./components/side-sheet"; // SideSheet + variant/action/props types, SIDE_SHEET_TOKENS
+export * from './components/card' // Card, CARD_TOKENS
+export * from './components/carousel' // Carousel + the ported keyline/geometry helpers, CAROUSEL_TOKENS
+// Selection
+export * from './components/checkbox' // Checkbox, CHECKBOX_TOKENS
+export * from './components/chip' // Chip, CHIP_TOKENS
+export * from './components/date-picker' // DatePicker, DatePickerDialog, DatePickerInputDialog + props/date-math types, DATE_PICKER_TOKENS
+export * from './components/date-range-picker' // DateRangePicker + props type, DATE_RANGE_PICKER_TOKENS
 
 // Overlays
-export * from "./components/dialog"; // Dialog, FullScreenDialog, DIALOG_TOKENS
-export * from "./components/bottom-sheet"; // BottomSheet, BOTTOM_SHEET_TOKENS
-export * from "./components/snackbar"; // Snackbar, SNACKBAR_TOKENS
-export * from "./components/snackbar-host"; // SnackbarHost + SnackbarEntry/SnackbarHostProps
-export * from "./components/menu"; // Menu, MenuItem, MENU_TOKENS
-export * from "./components/tooltip"; // Tooltip, TOOLTIP_TOKENS
-export * from "./components/rich-tooltip"; // RichTooltip + RichTooltipAction/RichTooltipProps, RICH_TOOLTIP_TOKENS
+export * from './components/dialog' // Dialog, FullScreenDialog, DIALOG_TOKENS
+export * from './components/divider' // Divider, DIVIDER_TOKENS
+export * from './components/docked-toolbar' // DockedToolbar + DockedToolbarProps, TOOLBAR_TOKENS
+export * from './components/fab' // Fab, AnimatedFab + FabProps/FabVariant/FabSize/AnimatedFabShape/ANIMATED_FAB_SHAPES, FAB_SPEC_TOKENS/EXTENDED_FAB_TOKENS
+export * from './components/fab-menu' // FabMenu + FabMenuItem/FabMenuProps, FAB_MENU_TOKENS
+export * from './components/floating-toolbar' // FloatingToolbar + FloatingToolbarItem/FloatingToolbarProps
 
+export * from './components/list' // List, ListItem, LIST_TOKENS
+export * from './components/loading-indicator' // LoadingIndicator, ContainedLoadingIndicator + props types, LOADING_INDICATOR_TOKENS
+export * from './components/menu' // Menu, MenuItem, MENU_TOKENS
+export * from './components/navigation-bar' // NavigationBar, NAVIGATION_BAR_TOKENS
+
+export * from './components/navigation-drawer' // NavigationDrawer + variant/props types, NAVIGATION_DRAWER_TOKENS
+export * from './components/navigation-rail' // NavigationRail, NAVIGATION_RAIL_TOKENS
+export * from './components/navigation-suite' // NavigationSuite + destination/layout types
+export * from './components/progress' // LinearProgress, CircularProgress, WavyLinearProgress, CircularWavyProgress, PROGRESS_TOKENS
+export * from './components/pull-to-refresh' // PullToRefresh + pull progress/scale helpers
+export * from './components/radio' // Radio, RadioGroup, RADIO_TOKENS
+
+export * from './components/rich-tooltip' // RichTooltip + RichTooltipAction/RichTooltipProps, RICH_TOOLTIP_TOKENS
 // Scroll & motion services
-export * from "./components/scroll-field"; // ScrollField (generic wrapping wheel) + geometry/colors helpers, SCROLL_FIELD_TOKENS
-export * from "./components/scrollbar"; // Scrollbar (presentational) + ScrollArea (real Scroll + fade) + geometry helper, SCROLLBAR_TOKENS
-export * from "./components/pull-to-refresh"; // PullToRefresh + pull progress/scale helpers
-export * from "./components/carousel"; // Carousel + the ported keyline/geometry helpers, CAROUSEL_TOKENS
+export * from './components/scroll-field' // ScrollField (generic wrapping wheel) + geometry/colors helpers, SCROLL_FIELD_TOKENS
+export * from './components/scrollbar' // Scrollbar (presentational) + ScrollArea (real Scroll + fade) + geometry helper, SCROLLBAR_TOKENS
+export * from './components/search-bar' // SearchBar, SEARCH_BAR_TOKENS
+export * from './components/search-view' // SearchView, SEARCH_VIEW_TOKENS
+export * from './components/segmented-button' // SegmentedButton + option/props types, SEGMENTED_BUTTON_TOKENS
+
+export * from './components/side-sheet' // SideSheet + variant/action/props types, SIDE_SHEET_TOKENS
+export * from './components/slider' // Slider, SLIDER_TOKENS
+export * from './components/snackbar' // Snackbar, SNACKBAR_TOKENS
+export * from './components/snackbar-host' // SnackbarHost + SnackbarEntry/SnackbarHostProps
+export * from './components/split-button' // SplitButton + item/props/variant/size types, SPLIT_BUTTON_TOKENS
+export * from './components/switch' // Switch, SWITCH_TOKENS
+export * from './components/tabs' // Tabs, TABS_TOKENS
+// Inputs
+export * from './components/text-field' // TextField, FILLED/OUTLINED_TEXT_FIELD_TOKENS
+export * from './components/time-picker' // TimePicker (dial), TimeInput, SwitchableTimePicker, TimeScroll, TimePickerDialog + dial geometry/metrics/props/time-math, TIME_PICKER_TOKENS
+export * from './components/tooltip' // Tooltip, TOOLTIP_TOKENS
+
+// Navigation & lists
+export * from './components/top-app-bar' // TopAppBar, TOP_APP_BAR_TOKENS
+export * from './foundation/color-scheme' // createColorScheme/sourceColorFromPixels/schemeRole/ColorSchemeScope + ColorScheme(ColorSchemeOptions/SourceColorOptions/ColorSchemeVariant/Ref*) types
+export * from './foundation/component-tokens' // useCompTokens<Contract>(name, defaults) + derive + TokenDefault/TokenTree/ComponentDefaults types
+export * from './foundation/define-theme' // defineMaterialTheme + AppTheme/ComponentTheme/AppThemeOverrides (md.comp.* for REGISTERED defaults only)
+export * from './foundation/icon' // Icon, IconProps, IconName
+export * from './foundation/material-theme' // useMaterialTheme/MaterialThemeProvider + BaseTheme/MaterialTheme/TokenNode/tokenPath/TOKEN_META (md.ref + md.sys nodes)
+export * from './foundation/motion' // SPRING_*/EASING_*/DURATION presets, PageTransition, directional/enter-exit/container/skeleton motion data
+
+export * from './foundation/shape' // Shape/Vertex, MATERIAL_SHAPES(/NAMES/BLOCKERS), LOADING_INDICATOR_SHAPES, buildShape/buildShapeCubics/buildShapeOutline, morphPolygonPoints/morphKeyframes
+export * from './foundation/spacing' // SPACING_TOKENS (+ SpacingToken/SpacingTokenEntry), spacing() static + spacingFrom(md) — the md.sys.measurement.space* scale
+// Foundation (L2/L3: design-data resolution, theming, motion, shape, icon)
+export * from './foundation/theme' // withAlpha/blend/cornerRadius + the *From(md) node helpers and the static baseline exports (elevationStyle/typeStyle/spring/springConfig/bezier/duration/STATE_LAYER_OPACITY)
+export * from './foundation/transition' // createPageTransition/createPresence/ContainerTransform/Skeleton controllers + primitives

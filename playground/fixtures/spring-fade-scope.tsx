@@ -11,29 +11,29 @@
  * 400 at critical damping).
  */
 
-import { mount, signal, Text, View } from "nsh";
+import { mount, signal, Text, View } from 'nsh'
 
-import { createSpringFade, MaterialThemeProvider, useMaterialTheme } from "../../src";
+import { createSpringFade, MaterialThemeProvider, useMaterialTheme } from '../../src'
 
 function FadeProbe() {
-  const md = useMaterialTheme();
+  const md = useMaterialTheme()
   // Created ONCE for this mount: the instance the tests re-use across the
   // theme change.
-  const fade = createSpringFade("defaultEffects", md);
-  const filled = signal(false);
-  const baselineMs = signal(-1);
-  const overriddenMs = signal(-1);
+  const fade = createSpringFade('defaultEffects', md)
+  const filled = signal(false)
+  const baselineMs = signal(-1)
+  const overriddenMs = signal(-1)
 
   const fill = () => {
-    fade.fadeIn();
-    filled.set(true);
-  };
+    fade.fadeIn()
+    filled.set(true)
+  }
   const measure = async (record: (ms: number) => void) => {
-    const start = Date.now();
-    await fade.fadeOut();
-    record(Date.now() - start);
-    filled.set(false);
-  };
+    const start = Date.now()
+    await fade.fadeOut()
+    record(Date.now() - start)
+    filled.set(false)
+  }
 
   return (
     <View class="flex-col gap-1">
@@ -44,7 +44,7 @@ function FadeProbe() {
         testID="fx-fade-baseline"
         role="button"
         onPress={() => {
-          void measure((ms) => baselineMs.set(ms));
+          void measure(ms => baselineMs.set(ms))
         }}
       >
         fade baseline
@@ -53,7 +53,7 @@ function FadeProbe() {
         testID="fx-fade-overridden"
         role="button"
         onPress={() => {
-          void measure((ms) => overriddenMs.set(ms));
+          void measure(ms => overriddenMs.set(ms))
         }}
       >
         fade overridden
@@ -62,18 +62,28 @@ function FadeProbe() {
       <Text testID="fx-fade-baseline-ms">{`baseline ${baselineMs()}`}</Text>
       <Text testID="fx-fade-overridden-ms">{`overridden ${overriddenMs()}`}</Text>
     </View>
-  );
+  )
 }
 
 function App() {
-  const overridden = signal(false);
+  const overridden = signal(false)
   // A shorter spring: stiffness 1600 → 400, dampingFraction 1.0 in both rows,
   // so the settle time roughly doubles (the tokens' own ζ conversion stays
   // the code under test).
   const overrides = () =>
     overridden()
-      ? { sys: { motion: { spring: { default: { effects: { stiffness: 400, damping: 1 } } } } } }
-      : undefined;
+      ? {
+          sys: {
+            motion: {
+              spring: {
+                default: {
+                  effects: { stiffness: 400, damping: 1 },
+                },
+              },
+            },
+          },
+        }
+      : undefined
 
   return (
     <View class="flex-col gap-2">
@@ -87,9 +97,12 @@ function App() {
       >
         toggle spring
       </Text>
-      <Text testID="fx-fade-state">{`override ${overridden() ? "on" : "off"}`}</Text>
+      <Text testID="fx-fade-state">{`override ${overridden()
+        ? 'on'
+        : 'off'}`}
+      </Text>
     </View>
-  );
+  )
 }
 
-mount(App);
+mount(App)

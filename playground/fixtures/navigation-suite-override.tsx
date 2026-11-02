@@ -11,24 +11,27 @@
  * copy.
  */
 
-import { mount, Text, View } from "nsh";
+import type { NavigationSuiteItem } from '../../src'
 
+import { mount, Text, View } from 'nsh'
 import {
+  defineMaterialTheme,
   NAVIGATION_BAR_TOKENS,
   NavigationSuite,
-  defineMaterialTheme,
-  type NavigationSuiteItem,
-} from "../../src";
 
-const app = defineMaterialTheme({ comp: { navBar: NAVIGATION_BAR_TOKENS } });
+} from '../../src'
+
+const app = defineMaterialTheme({
+  comp: { navBar: NAVIGATION_BAR_TOKENS },
+})
 
 const DESTINATIONS: NavigationSuiteItem[] = [
-  { id: "home", label: "Home", icon: "home" },
-  { id: "search", label: "Search", icon: "search" },
-];
+  { id: 'home', label: 'Home', icon: 'home' },
+  { id: 'search', label: 'Search', icon: 'search' },
+]
 
-const OVERRIDDEN_ACTIVE = "#00aa00";
-const OVERRIDDEN_INACTIVE = "#0000aa";
+const OVERRIDDEN_ACTIVE = '#00aa00'
+const OVERRIDDEN_INACTIVE = '#0000aa'
 
 function Suite(props: { testID: string }) {
   return (
@@ -41,20 +44,24 @@ function Suite(props: { testID: string }) {
     >
       <Text>{`${props.testID} content`}</Text>
     </NavigationSuite>
-  );
+  )
 }
 
 function Demo() {
   return (
-    <View style={{ flexDirection: "column", rowGap: 8, height: 800 }}>
+    <View style={{ flexDirection: 'column', rowGap: 8, height: 800 }}>
       <Suite testID="nso-default" />
       <app.Provider
         overrides={{
           comp: {
             navBar: {
               item: {
-                active: { labelText: { color: OVERRIDDEN_ACTIVE } },
-                inactive: { labelText: { color: OVERRIDDEN_INACTIVE } },
+                active: {
+                  labelText: { color: OVERRIDDEN_ACTIVE },
+                },
+                inactive: {
+                  labelText: { color: OVERRIDDEN_INACTIVE },
+                },
               },
             },
           },
@@ -63,7 +70,7 @@ function Demo() {
         <Suite testID="nso-override" />
       </app.Provider>
     </View>
-  );
+  )
 }
 
-mount(Demo);
+mount(Demo)

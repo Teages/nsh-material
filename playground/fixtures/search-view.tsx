@@ -30,88 +30,106 @@
  *.
  */
 
-import {
-  Button,
-  useCompTokens,
-  Icon,
-  SearchBar,
-  List,
-  ListItem,
-  SearchView,
-  type SearchViewTokenContract,
-  SEARCH_VIEW_TOKENS,
-  withAlpha,
-} from "../../src";
-import type { JSX } from "nsh";
-import type { AnimatedColor } from "../../src";
-import { Scroll, Text, View, mount, signal } from "nsh";
+import type { AnimatedColor, SearchViewTokenContract } from '../../src'
+import { mount, Scroll, signal, Text, View } from 'nsh'
+import { Button, Icon, List, ListItem, SEARCH_VIEW_TOKENS, SearchBar, SearchView, useCompTokens, withAlpha } from '../../src'
 
-/** A text probe for one resolved color (spanStyle reads it via
+/**
+ * A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the
  * header — span backgroundColor is a dead mechanism headlessly). The probe
  * Text's `color` is an animatable slot, so an AnimatedNode override flows
- * through the probe exactly as through the real views. */
-function Probe(props: { id: string; color: AnimatedColor }) {
+ * through the probe exactly as through the real views.
+ */
+function Probe(props: { id: string, color: AnimatedColor }) {
   return (
     <View testID={props.id}>
       <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>{props.id}</Text>
     </View>
-  );
+  )
 }
 
 /** A caption line (exact-match friendly: no trailing spaces). */
-function Caption(props: { id: string; text: string }) {
+function Caption(props: { id: string, text: string }) {
   return (
-    <Text testID={props.id} style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+    <Text testID={props.id} style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
       {props.text}
     </Text>
-  );
+  )
 }
 
-/** State shared between a row's in-flow controls (captions + trigger) and
+/**
+ * State shared between a row's in-flow controls (captions + trigger) and
  * its root-hosted surface — one record per mount, created in the app
- * body (the body runs once; the JSX expressions re-read the signals). */
+ * body (the body runs once; the JSX expressions re-read the signals).
+ */
 function fullScreenState() {
   return {
     open: signal(false),
-    q: signal(""),
-    submitted: signal(""),
+    q: signal(''),
+    submitted: signal(''),
     focused: signal(false),
-    picked: signal("none"),
-  };
+    picked: signal('none'),
+  }
 }
-type FullScreenState = ReturnType<typeof fullScreenState>;
+type FullScreenState = ReturnType<typeof fullScreenState>
 
 function dockedState() {
-  return { open: signal(false), q: signal(""), picked: signal("none") };
+  return {
+    open: signal(false),
+    q: signal(''),
+    picked: signal('none'),
+  }
 }
-type DockedState = ReturnType<typeof dockedState>;
+type DockedState = ReturnType<typeof dockedState>
 
 function dividedState() {
-  return { open: signal(false), q: signal("") };
+  return {
+    open: signal(false),
+    q: signal(''),
+  }
 }
-type DividedState = ReturnType<typeof dividedState>;
+type DividedState = ReturnType<typeof dividedState>
 
 function pairingState() {
-  return { open: signal(false), barFocused: signal(false), q: signal("Ceres") };
+  return {
+    open: signal(false),
+    barFocused: signal(false),
+    q: signal('Ceres'),
+  }
 }
-type PairingState = ReturnType<typeof pairingState>;
+type PairingState = ReturnType<typeof pairingState>
 
 function trailingState() {
-  return { open: signal(false), actions: signal(0) };
+  return {
+    open: signal(false),
+    actions: signal(0),
+  }
 }
-type TrailingState = ReturnType<typeof trailingState>;
+type TrailingState = ReturnType<typeof trailingState>
 
-/** The default full-screen view: open via the button, type to filter, the
- * results' items press, close via the back affordance or Escape. */
+/**
+ * The default full-screen view: open via the button, type to filter, the
+ * results' items press, close via the back affordance or Escape.
+ */
 function FullScreenControls(props: { s: FullScreenState }) {
-  const s = props.s;
+  const s = props.s
   return (
-    <View style={{ flexDirection: "column", rowGap: 6 }}>
-      <Caption id="caption-fs-open" text={`fs open:${s.open() ? "yes": "no"}`} />
+    <View style={{ flexDirection: 'column', rowGap: 6 }}>
+      <Caption
+        id="caption-fs-open"
+        text={`fs open:${s.open()
+          ? 'yes'
+          : 'no'}`}
+      />
       <Caption id="caption-fs-query" text={`fs query:${s.q()}`} />
       <Caption id="caption-fs-submitted" text={`fs submitted:${s.submitted()}`} />
-      <Caption id="caption-fs-focused" text={`fs focused:${s.focused() ? "yes": "no"}`} />
+      <Caption
+        id="caption-fs-focused"
+        text={`fs focused:${s.focused()
+          ? 'yes'
+          : 'no'}`}
+      />
       <Caption id="caption-fs-picked" text={`fs picked:${s.picked()}`} />
       <Button
         variant="tonal"
@@ -120,23 +138,23 @@ function FullScreenControls(props: { s: FullScreenState }) {
         testID="fs-open"
       />
     </View>
-  );
+  )
 }
 
 /** The full-screen surface (root-hosted; see the header). */
 function FullScreenSurface(props: { s: FullScreenState }) {
-  const s = props.s;
+  const s = props.s
   return (
     <SearchView
       testID="fs"
       open={s.open()}
-      onOpenChange={(o) => s.open.set(o)}
+      onOpenChange={o => s.open.set(o)}
       query={s.q()}
-      onChange={(next) => s.q.set(next)}
+      onChange={next => s.q.set(next)}
       placeholder="Search planets"
-      onSubmit={(query) => s.submitted.set(query)}
-      onFocusChange={(f) => s.focused.set(f)}
-      results={
+      onSubmit={query => s.submitted.set(query)}
+      onFocusChange={f => s.focused.set(f)}
+      results={(
         /* Static rows (fixture reduction): each-keyed row mounts
            inside the press-batch were implicated in the headless 2s
            budget aborts; presence + pressability is what the tests
@@ -144,27 +162,34 @@ function FullScreenSurface(props: { s: FullScreenState }) {
         <List>
           <ListItem
             headline="Mars"
-            onPress={() => s.picked.set("Mars")}
+            onPress={() => s.picked.set('Mars')}
             testID="fs-item-mars"
           />
           <ListItem
             headline="Mercury"
-            onPress={() => s.picked.set("Mercury")}
+            onPress={() => s.picked.set('Mercury')}
             testID="fs-item-mercury"
           />
         </List>
-      }
+      )}
     />
-  );
+  )
 }
 
-/** The docked layout's in-flow controls: the popup column over the scrim;
- * scrim presses and the back affordance both close. */
+/**
+ * The docked layout's in-flow controls: the popup column over the scrim;
+ * scrim presses and the back affordance both close.
+ */
 function DockedControls(props: { s: DockedState }) {
-  const s = props.s;
+  const s = props.s
   return (
-    <View style={{ flexDirection: "column", rowGap: 6 }}>
-      <Caption id="caption-dk-open" text={`dk open:${s.open() ? "yes": "no"}`} />
+    <View style={{ flexDirection: 'column', rowGap: 6 }}>
+      <Caption
+        id="caption-dk-open"
+        text={`dk open:${s.open()
+          ? 'yes'
+          : 'no'}`}
+      />
       <Caption id="caption-dk-query" text={`dk query:${s.q()}`} />
       <Caption id="caption-dk-picked" text={`dk picked:${s.picked()}`} />
       <Button
@@ -174,41 +199,48 @@ function DockedControls(props: { s: DockedState }) {
         testID="dk-open"
       />
     </View>
-  );
+  )
 }
 
 /** The docked surface (root-hosted; see the header). */
 function DockedSurface(props: { s: DockedState }) {
-  const s = props.s;
+  const s = props.s
   return (
     <SearchView
       testID="dk"
       layout="docked"
       open={s.open()}
-      onOpenChange={(o) => s.open.set(o)}
+      onOpenChange={o => s.open.set(o)}
       query={s.q()}
-      onChange={(next) => s.q.set(next)}
+      onChange={next => s.q.set(next)}
       placeholder="Docked planets"
-      results={
+      results={(
         <List>
           <ListItem
             headline="Venus"
-            onPress={() => s.picked.set("Venus")}
+            onPress={() => s.picked.set('Venus')}
             testID="dk-item-venus"
           />
         </List>
-      }
+      )}
     />
-  );
+  )
 }
 
-/** The divided (baseline) style's in-flow controls: flat 72dp header
- * region + divider, live input rows otherwise identical. */
+/**
+ * The divided (baseline) style's in-flow controls: flat 72dp header
+ * region + divider, live input rows otherwise identical.
+ */
 function DividedControls(props: { s: DividedState }) {
-  const s = props.s;
+  const s = props.s
   return (
-    <View style={{ flexDirection: "column", rowGap: 6 }}>
-      <Caption id="caption-dv-open" text={`dv open:${s.open() ? "yes": "no"}`} />
+    <View style={{ flexDirection: 'column', rowGap: 6 }}>
+      <Caption
+        id="caption-dv-open"
+        text={`dv open:${s.open()
+          ? 'yes'
+          : 'no'}`}
+      />
       <Caption id="caption-dv-query" text={`dv query:${s.q()}`} />
       <Button
         variant="tonal"
@@ -217,37 +249,46 @@ function DividedControls(props: { s: DividedState }) {
         testID="dv-open"
       />
     </View>
-  );
+  )
 }
 
 /** The divided surface (root-hosted; see the header). */
 function DividedSurface(props: { s: DividedState }) {
-  const s = props.s;
+  const s = props.s
   return (
     <SearchView
       testID="dv"
       variant="divided"
       open={s.open()}
-      onOpenChange={(o) => s.open.set(o)}
+      onOpenChange={o => s.open.set(o)}
       query={s.q()}
-      onChange={(next) => s.q.set(next)}
+      onChange={next => s.q.set(next)}
       placeholder="Divided planets"
     />
-  );
+  )
 }
 
-/** The hub's focused-search flow, in-flow part: an entry SearchBar whose
+/**
+ * The hub's focused-search flow, in-flow part: an entry SearchBar whose
  * focus opens the view ("selecting the entry point opens focused
  * search"); the view's back affordance closes it ("releases focus…
- * returns the search bar to its original state"). */
+ * returns the search bar to its original state").
+ */
 function PairingControls(props: { s: PairingState }) {
-  const s = props.s;
+  const s = props.s
   return (
-    <View style={{ flexDirection: "column", rowGap: 6 }}>
-      <Caption id="caption-pair-open" text={`pair open:${s.open() ? "yes": "no"}`} />
+    <View style={{ flexDirection: 'column', rowGap: 6 }}>
+      <Caption
+        id="caption-pair-open"
+        text={`pair open:${s.open()
+          ? 'yes'
+          : 'no'}`}
+      />
       <Caption
         id="caption-pair-focused"
-        text={`pair bar focused:${s.barFocused() ? "yes": "no"}`}
+        text={`pair bar focused:${s.barFocused()
+          ? 'yes'
+          : 'no'}`}
       />
       <View style={{ padding: 8 }}>
         <SearchBar
@@ -255,37 +296,45 @@ function PairingControls(props: { s: PairingState }) {
           value={s.q()}
           placeholder="Entry point"
           onFocusChange={(f) => {
-            s.barFocused.set(f);
-            if (f) s.open.set(true);
+            s.barFocused.set(f)
+            if (f)
+              s.open.set(true)
           }}
         />
       </View>
     </View>
-  );
+  )
 }
 
 /** The paired surface (root-hosted; see the header). */
 function PairingSurface(props: { s: PairingState }) {
-  const s = props.s;
+  const s = props.s
   return (
     <SearchView
       testID="pair"
       open={s.open()}
-      onOpenChange={(o) => s.open.set(o)}
+      onOpenChange={o => s.open.set(o)}
       query={s.q()}
-      onChange={(next) => s.q.set(next)}
+      onChange={next => s.q.set(next)}
       placeholder="Paired search"
     />
-  );
+  )
 }
 
-/** The explicit trailing element's in-flow controls: replaces the default
- * clear affordance (no clear button ever mounts) and owns its own press. */
+/**
+ * The explicit trailing element's in-flow controls: replaces the default
+ * clear affordance (no clear button ever mounts) and owns its own press.
+ */
 function TrailingControls(props: { s: TrailingState }) {
-  const s = props.s;
+  const s = props.s
   return (
-    <View style={{ flexDirection: "column", rowGap: 6 }}>
-      <Caption id="caption-tx-open" text={`tx open:${s.open() ? "yes": "no"}`} />
+    <View style={{ flexDirection: 'column', rowGap: 6 }}>
+      <Caption
+        id="caption-tx-open"
+        text={`tx open:${s.open()
+          ? 'yes'
+          : 'no'}`}
+      />
       <Caption id="caption-tx-actions" text={`tx actions:${s.actions()}`} />
       <Button
         variant="tonal"
@@ -294,47 +343,52 @@ function TrailingControls(props: { s: TrailingState }) {
         testID="tx-open"
       />
     </View>
-  );
+  )
 }
 
 /** The trailing surface (root-hosted; see the header). */
 function TrailingSurface(props: { s: TrailingState }) {
-  const s = props.s;
+  const s = props.s
   return (
     <SearchView
       testID="tx"
       open={s.open()}
-      onOpenChange={(o) => s.open.set(o)}
+      onOpenChange={o => s.open.set(o)}
       query=""
       placeholder="Voice search"
-      trailing={
+      trailing={(
         <View
           role="button"
           accessibilityLabel="Filter results"
           onPress={() => s.actions.set(s.actions() + 1)}
           testID="tx-mic"
-          style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}
+          style={{
+            width: 32,
+            height: 32,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
         >
           <Icon name="star" size={22} color="#49454f" />
         </View>
-      }
+      )}
     />
-  );
+  )
 }
 
 function SearchViewDemoApp() {
-  const tokens = useCompTokens<SearchViewTokenContract>("search-view", SEARCH_VIEW_TOKENS);
+  const tokens = useCompTokens<SearchViewTokenContract>('search-view', SEARCH_VIEW_TOKENS)
   // Per-row state: the in-flow controls and the root-hosted surfaces share
   // one record per mount (see the header's root-host ruling).
-  const fs = fullScreenState();
-  const dk = dockedState();
-  const dv = dividedState();
-  const pair = pairingState();
-  const tx = trailingState();
+  const fs = fullScreenState()
+  const dk = dockedState()
+  const dv = dividedState()
+  const pair = pairingState()
+  const tx = trailingState()
   return (
-    <View style={{ flex: 1, backgroundColor: "#ffffff" }}>
+    <View style={{ flex: 1, backgroundColor: '#ffffff' }}>
       <Scroll style={{ flex: 1 }}>
-        <View style={{ flexDirection: "column", rowGap: 18, padding: 16 }}>
+        <View style={{ flexDirection: 'column', rowGap: 18, padding: 16 }}>
           {/* Headless screen engine: scroll content ABOVE the content
               origin is clipped (nsh-testing screen.rs shown()) — the
               first row's controls must sit below the scroll origin
@@ -372,7 +426,7 @@ function SearchViewDemoApp() {
       <PairingSurface s={pair} />
       <TrailingSurface s={tx} />
     </View>
-  );
+  )
 }
 
-mount(SearchViewDemoApp);
+mount(SearchViewDemoApp)

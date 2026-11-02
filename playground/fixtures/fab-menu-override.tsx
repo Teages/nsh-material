@@ -26,53 +26,54 @@
  * cosmetic, so the test runs the clock instead of settling in real time).
  */
 
-import { Scroll, mount, signal, Text, View } from "nsh";
+import type { ExtendedFabTokenContract, FabMenuItem, FabMenuTokenContract, FabSpecTokenContract } from '../../src'
 
+import { mount, Scroll, signal, Text, View } from 'nsh'
 import {
   defineMaterialTheme,
   EXTENDED_FAB_TOKEN_NAME,
   EXTENDED_FAB_TOKENS,
+
   FAB_MENU_TOKEN_NAME,
   FAB_MENU_TOKENS,
   FAB_SPEC_TOKEN_NAME,
   FAB_SPEC_TOKENS,
   FabMenu,
   fabMenuAnchorColors,
+
   useCompTokens,
-  type ExtendedFabTokenContract,
-  type FabMenuItem,
-  type FabMenuTokenContract,
-  type FabSpecTokenContract,
-} from "../../src";
+} from '../../src'
 
 const app = defineMaterialTheme<{ fabMenu: FabMenuTokenContract }>({
   comp: { fabMenu: FAB_MENU_TOKENS },
-});
+})
 
 /** Distinctive values so no assertion can coincide with the spec defaults. */
-const OVERRIDDEN_SIZE = 80;
-const OVERRIDDEN_LABEL_SIZE = 13;
-const OVERRIDDEN_LABEL_COLOR = "#004400";
-const OVERRIDDEN_DISABLED_CONTENT = "#0000ff";
-const OVERRIDDEN_CLOSE_CONTAINER = "#005500";
+const OVERRIDDEN_SIZE = 80
+const OVERRIDDEN_LABEL_SIZE = 13
+const OVERRIDDEN_LABEL_COLOR = '#004400'
+const OVERRIDDEN_DISABLED_CONTENT = '#0000ff'
+const OVERRIDDEN_CLOSE_CONTAINER = '#005500'
 
 const ITEMS: FabMenuItem[] = [
-  { id: "post", label: "New post", icon: "edit" },
-  { id: "story", label: "New story", icon: "camera" },
-  { id: "live", label: "Go live", icon: "play" },
-];
+  { id: 'post', label: 'New post', icon: 'edit' },
+  { id: 'story', label: 'New story', icon: 'camera' },
+  { id: 'live', label: 'Go live', icon: 'play' },
+]
 
-/** The probes read the tree in the OVERRIDING scope (a child of Provider), so
+/**
+ * The probes read the tree in the OVERRIDING scope (a child of Provider), so
  * they bind exactly the paths the component binds; the anchor probe goes
- * through the component's own `fabMenuAnchorColors` resolver. */
+ * through the component's own `fabMenuAnchorColors` resolver.
+ */
 function Probes() {
-  const tokens = useCompTokens<FabMenuTokenContract>(FAB_MENU_TOKEN_NAME, FAB_MENU_TOKENS);
-  const fabTokens = useCompTokens<FabSpecTokenContract>(FAB_SPEC_TOKEN_NAME, FAB_SPEC_TOKENS);
+  const tokens = useCompTokens<FabMenuTokenContract>(FAB_MENU_TOKEN_NAME, FAB_MENU_TOKENS)
+  const fabTokens = useCompTokens<FabSpecTokenContract>(FAB_SPEC_TOKEN_NAME, FAB_SPEC_TOKENS)
   const extendedFabTokens = useCompTokens<ExtendedFabTokenContract>(
     EXTENDED_FAB_TOKEN_NAME,
     EXTENDED_FAB_TOKENS,
-  );
-  const anchor = fabMenuAnchorColors({ open: true, variant: "primary" }, tokens, fabTokens, extendedFabTokens);
+  )
+  const anchor = fabMenuAnchorColors({ open: true, variant: 'primary' }, tokens, fabTokens, extendedFabTokens)
   return (
     <View>
       {/* The close-button container row the OPEN anchor's fill draws. */}
@@ -83,33 +84,38 @@ function Probes() {
       {/* The md.sys.state disabled derivation (a derive leaf). */}
       <Text testID="ov-disabled-container">{tokens.disabled.containerColor()}</Text>
     </View>
-  );
+  )
 }
 
 function Demo() {
-  const defaultOpen = signal(true);
-  const overrideOpen = signal(true);
-  const defaultFrame = signal("0x0");
-  const overrideFrame = signal("0x0");
+  const defaultOpen = signal(true)
+  const overrideOpen = signal(true)
+  const defaultFrame = signal('0x0')
+  const overrideFrame = signal('0x0')
   return (
-    <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
-      <View style={{ flexDirection: "column", rowGap: 8, padding: 16, alignItems: "flex-start" }}>
+    <Scroll style={{ flex: 1, backgroundColor: '#ffffff' }}>
+      <View style={{
+        flexDirection: 'column',
+        rowGap: 8,
+        padding: 16,
+        alignItems: 'flex-start',
+      }}
+      >
         {/* Headless clip clearance: the menu hangs ~184dp above its anchor and
             scroll content above the content origin is clipped (nsh-testing
             screen.rs shown()) — the playground/fixtures/fab-menu.tsx rule. */}
         <View style={{ height: 240 }} />
         <View
           testID="fmo-default-wrap"
-          style={{ alignSelf: "flex-start" }}
-          onLayout={(e) =>
-            defaultFrame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)
-          }
+          style={{ alignSelf: 'flex-start' }}
+          onLayout={e =>
+            defaultFrame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)}
         >
           <FabMenu
             items={ITEMS}
             open={defaultOpen()}
-            onChange={(next) => defaultOpen.set(next)}
-            itemDisabled={(id) => id === "live"}
+            onChange={next => defaultOpen.set(next)}
+            itemDisabled={id => id === 'live'}
             testID="fmo-default"
           />
         </View>
@@ -126,9 +132,19 @@ function Demo() {
                   },
                 },
                 // One typography COLUMN (the derived `type` must follow).
-                menuItem: { labelText: { size: OVERRIDDEN_LABEL_SIZE } },
-                primary: { closeButton: { container: { color: OVERRIDDEN_CLOSE_CONTAINER } } },
-                primaryContainer: { listItem: { labelText: { color: OVERRIDDEN_LABEL_COLOR } } },
+                menuItem: {
+                  labelText: { size: OVERRIDDEN_LABEL_SIZE },
+                },
+                primary: {
+                  closeButton: {
+                    container: { color: OVERRIDDEN_CLOSE_CONTAINER },
+                  },
+                },
+                primaryContainer: {
+                  listItem: {
+                    labelText: { color: OVERRIDDEN_LABEL_COLOR },
+                  },
+                },
                 disabled: { contentColor: OVERRIDDEN_DISABLED_CONTENT },
               },
             },
@@ -136,16 +152,15 @@ function Demo() {
         >
           <View
             testID="fmo-override-wrap"
-            style={{ alignSelf: "flex-start" }}
-            onLayout={(e) =>
-              overrideFrame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)
-            }
+            style={{ alignSelf: 'flex-start' }}
+            onLayout={e =>
+              overrideFrame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)}
           >
             <FabMenu
               items={ITEMS}
               open={overrideOpen()}
-              onChange={(next) => overrideOpen.set(next)}
-              itemDisabled={(id) => id === "live"}
+              onChange={next => overrideOpen.set(next)}
+              itemDisabled={id => id === 'live'}
               testID="fmo-override"
             />
           </View>
@@ -154,7 +169,7 @@ function Demo() {
         </app.Provider>
       </View>
     </Scroll>
-  );
+  )
 }
 
-mount(Demo);
+mount(Demo)

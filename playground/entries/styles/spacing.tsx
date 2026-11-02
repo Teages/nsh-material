@@ -19,74 +19,105 @@
  *    example uses for component spacing.
  */
 
-import type { Bounds } from "nsh";
-import { signal, Text, View } from "nsh";
+import type { Bounds } from 'nsh'
+import type { RoleName, SpacingToken } from '../../../src'
 
+import type { Entry } from '../../model'
+import { signal, Text, View } from 'nsh'
 import {
-  typeStyleFrom,
+
   spacing,
   SPACING_TOKENS,
+
+  typeStyleFrom,
   useMaterialTheme,
-  type RoleName,
-  type SpacingToken,
-} from "../../../src";
-import type { Entry } from "../../model";
+} from '../../../src'
 
 /** The tokens whose laid-out width the demo echoes back (part 2). */
-const MEASURED: SpacingToken[] = ["space400", "space600"];
+const MEASURED: SpacingToken[] = ['space400', 'space600']
 
 /** One row of a "card" in the applied example. */
-function Row(props: { avatar: RoleName; title: string; supporting: string }) {
-  const md = useMaterialTheme();
+function Row(props: { avatar: RoleName, title: string, supporting: string }) {
+  const md = useMaterialTheme()
   return (
-    <View class="flex-row items-center" style={{ gap: spacing("space100") }}>
+    <View
+      class="flex-row items-center"
+      style={{
+        gap: spacing('space100'),
+      }}
+    >
       <View
         class="rounded-full"
         style={{
-          height: spacing("space200"),
-          width: spacing("space200"),
+          height: spacing('space200'),
+          width: spacing('space200'),
           backgroundColor: md.sys.color[props.avatar](),
         }}
       />
-      <View class="flex-col" style={{ gap: spacing("space50") }}>
-        <Text style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurface() }}>
+      <View
+        class="flex-col"
+        style={{
+          gap: spacing('space50'),
+        }}
+      >
+        <Text style={{
+          ...typeStyleFrom(md, 'bodyMedium'),
+          color: md.sys.color.onSurface(),
+        }}
+        >
           {props.title}
         </Text>
-        <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
+        <Text style={{
+          ...typeStyleFrom(md, 'bodySmall'),
+          color: md.sys.color.onSurfaceVariant(),
+        }}
+        >
           {props.supporting}
         </Text>
       </View>
     </View>
-  );
+  )
 }
 
 function SpacingDemo() {
-  const md = useMaterialTheme();
+  const md = useMaterialTheme()
   // The measured frames (onLayout → caption). One record keeps the demo to a
   // single signal; each row writes only its own entry.
-  const widths = signal<Record<string, number>>({});
+  const widths = signal<Record<string, number>>({})
   const measure = (name: string) => (bounds: Bounds) =>
-    widths.update((seen) => ({ ...seen, [name]: Math.round(bounds.size.width) }));
+    widths.update(seen => ({
+      ...seen,
+      [name]: Math.round(bounds.size.width),
+    }))
 
   return (
     <View
       class="w-full flex-col"
-      style={{ gap: spacing("space300") }}
+      style={{
+        gap: spacing('space300'),
+      }}
       testID="demo-spacing-tokens"
     >
       {/* 1 — the official scale, one bar per token (width = the token). */}
-      <View class="flex-col" style={{ gap: spacing("space100") }}>
-        <Each of={SPACING_TOKENS} key={(row) => row.name}>
-          {(row) => (
+      <View
+        class="flex-col"
+        style={{
+          gap: spacing('space100'),
+        }}
+      >
+        <Each of={SPACING_TOKENS} key={row => row.name}>
+          {row => (
             <View
               testID={`demo-spacing-token-${row().name}`}
               class="flex-row items-center"
-              style={{ gap: spacing("space100") }}
+              style={{
+                gap: spacing('space100'),
+              }}
             >
               <Text
                 style={{
-                  width: spacing("space800"),
-                  ...typeStyleFrom(md, "labelMedium"),
+                  width: spacing('space800'),
+                  ...typeStyleFrom(md, 'labelMedium'),
                   color: md.sys.color.onSurfaceVariant(),
                 }}
               >
@@ -94,14 +125,18 @@ function SpacingDemo() {
               </Text>
               <View
                 style={{
-                  height: spacing("space100"),
+                  height: spacing('space100'),
                   width: spacing(row().name),
                   borderRadius: md.sys.shape.corner.extraSmall(),
                   backgroundColor: md.sys.color.primary(),
                 }}
                 onLayout={measure(row().name)}
               />
-              <Text style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}>
+              <Text style={{
+                ...typeStyleFrom(md, 'labelSmall'),
+                color: md.sys.color.onSurfaceVariant(),
+              }}
+              >
                 {`${spacing(row().name)} pt`}
               </Text>
             </View>
@@ -112,14 +147,19 @@ function SpacingDemo() {
       {/* 2 — the measured echo: the frames the engine laid out above. */}
       <View
         class="flex-row flex-wrap"
-        style={{ gap: spacing("space100") }}
+        style={{
+          gap: spacing('space100'),
+        }}
         testID="demo-spacing-measured"
       >
-        <Each of={MEASURED} key={(name) => name}>
-          {(name) => (
+        <Each of={MEASURED} key={name => name}>
+          {name => (
             <Text
               testID={`demo-spacing-measured-${name()}`}
-              style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}
+              style={{
+                ...typeStyleFrom(md, 'labelSmall'),
+                color: md.sys.color.onSurfaceVariant(),
+              }}
             >
               {`${name()} ${widths()[name()] ?? 0} pt`}
             </Text>
@@ -132,25 +172,48 @@ function SpacingDemo() {
         testID="demo-spacing-applied"
         class="w-full flex-col"
         style={{
-          gap: spacing("space100"),
-          padding: spacing("space200"),
+          gap: spacing('space100'),
+          padding: spacing('space200'),
           borderRadius: md.sys.shape.corner.medium(),
           backgroundColor: md.sys.color.surfaceContainerHigh(),
         }}
       >
-        <View class="flex-col" style={{ gap: spacing("space50") }}>
-          <Text style={{ ...typeStyleFrom(md, "titleMedium"), color: md.sys.color.onSurface() }}>
+        <View
+          class="flex-col"
+          style={{
+            gap: spacing('space50'),
+          }}
+        >
+          <Text style={{
+            ...typeStyleFrom(md, 'titleMedium'),
+            color: md.sys.color.onSurface(),
+          }}
+          >
             Today
           </Text>
-          <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
+          <Text style={{
+            ...typeStyleFrom(md, 'bodySmall'),
+            color: md.sys.color.onSurfaceVariant(),
+          }}
+          >
             space200 padding · space100 gap
           </Text>
         </View>
 
         {/* The two groups are space600 apart; the rows inside each group use
             the card's space100 gap. */}
-        <View class="flex-col" style={{ gap: spacing("space600") }}>
-          <View class="flex-col" style={{ gap: spacing("space100") }}>
+        <View
+          class="flex-col"
+          style={{
+            gap: spacing('space600'),
+          }}
+        >
+          <View
+            class="flex-col"
+            style={{
+              gap: spacing('space100'),
+            }}
+          >
             <Row
               avatar="primaryContainer"
               title="Design review"
@@ -162,7 +225,12 @@ function SpacingDemo() {
               supporting="14:00 · 45 min"
             />
           </View>
-          <View class="flex-col" style={{ gap: spacing("space100") }}>
+          <View
+            class="flex-col"
+            style={{
+              gap: spacing('space100'),
+            }}
+          >
             <Row
               avatar="tertiaryContainer"
               title="Retro"
@@ -171,30 +239,34 @@ function SpacingDemo() {
           </View>
         </View>
 
-        <Text style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}>
+        <Text style={{
+          ...typeStyleFrom(md, 'labelSmall'),
+          color: md.sys.color.onSurfaceVariant(),
+        }}
+        >
           space600 between the groups
         </Text>
       </View>
     </View>
-  );
+  )
 }
 
 export const entry: Entry = {
-  id: "spacing",
-  section: "styles",
-  group: "Spacing",
-  title: "Spacing",
+  id: 'spacing',
+  section: 'styles',
+  group: 'Spacing',
+  title: 'Spacing',
   description:
-    "Spacing is the distance around and between elements, measured on a scale built from an 8dp base unit.",
-  spec: "styles/spacing/overview",
+    'Spacing is the distance around and between elements, measured on a scale built from an 8dp base unit.',
+  spec: 'styles/spacing/overview',
   examples: [
     {
-      id: "tokens",
-      title: "Spacing tokens",
+      id: 'tokens',
+      title: 'Spacing tokens',
       description:
-        "The system spacing scale: the 8dp base (space100) with its 1x–9x multiples and the nested 0.25x, 0.5x, 0.75x and 1.25x units, applied as padding, gaps and sections.",
-      source: "spec",
+        'The system spacing scale: the 8dp base (space100) with its 1x–9x multiples and the nested 0.25x, 0.5x, 0.75x and 1.25x units, applied as padding, gaps and sections.',
+      source: 'spec',
       Demo: SpacingDemo,
     },
   ],
-};
+}

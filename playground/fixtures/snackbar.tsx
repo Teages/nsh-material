@@ -26,113 +26,109 @@
  * fab-menu precedent).
  */
 
-import { computed, mount, signal, Scroll, Text, View } from "nsh";
+import type { AnimatedColor, SnackbarEntry, SnackbarTokenContract } from '../../src'
 
-import {
-  Button,
-  defineMaterialTheme,
-  useCompTokens,
-  Snackbar,
-  snackbarColors,
-  SnackbarHost,
-  type SnackbarEntry,
-  SNACKBAR_TOKENS,
-  type SnackbarTokenContract,
-} from "../../src";
-import type { AnimatedColor } from "../../src";
+import { computed, mount, Scroll, signal, Text, View } from 'nsh'
+import { Button, defineMaterialTheme, Snackbar, SNACKBAR_TOKENS, snackbarColors, SnackbarHost, useCompTokens } from '../../src'
 
-/** A text probe for one resolved color (spanStyle reads it via
+/**
+ * A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
  * span backgroundColor is a dead mechanism headlessly). The probe Text's
  * `color` is an animatable slot, so an AnimatedNode override flows through
- * the probe exactly as through the real snackbar. */
-function Probe(props: { id: string; color: AnimatedColor }) {
+ * the probe exactly as through the real snackbar.
+ */
+function Probe(props: { id: string, color: AnimatedColor }) {
   return (
     <View testID={props.id}>
       <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>{props.id}</Text>
     </View>
-  );
+  )
 }
 
-/** The provider-registered snackbar namespace for the per-state content
- * override below. */
+/**
+ * The provider-registered snackbar namespace for the per-state content
+ * override below.
+ */
 const snackbarApp = defineMaterialTheme<{ snackbar: SnackbarTokenContract }>({
   comp: { snackbar: SNACKBAR_TOKENS },
-});
+})
 
-const ACTION_HOVER_COLOR = "#ff0000ff";
-const ACTION_FOCUS_COLOR = "#00ff00ff";
-const ACTION_PRESSED_COLOR = "#0000ffff";
-const ICON_FOCUS_COLOR = "#00ffffff";
+const ACTION_HOVER_COLOR = '#ff0000ff'
+const ACTION_FOCUS_COLOR = '#00ff00ff'
+const ACTION_PRESSED_COLOR = '#0000ffff'
+const ICON_FOCUS_COLOR = '#00ffffff'
 
-/** Resolver probes bound INSIDE the overriding provider: the same tree the
- * real pill binds, read for each interaction row. */
+/**
+ * Resolver probes bound INSIDE the overriding provider: the same tree the
+ * real pill binds, read for each interaction row.
+ */
 function OverrideProbes() {
-  const tokens = useCompTokens<SnackbarTokenContract>("snackbar", SNACKBAR_TOKENS);
+  const tokens = useCompTokens<SnackbarTokenContract>('snackbar', SNACKBAR_TOKENS)
   return (
-    <View style={{ flexDirection: "row", columnGap: 8 }}>
-      <Probe id="p-ov-action-hover" color={snackbarColors(tokens, "hover").action} />
-      <Probe id="p-ov-action-focus" color={snackbarColors(tokens, "focus").action} />
-      <Probe id="p-ov-action-pressed" color={snackbarColors(tokens, "pressed").action} />
-      <Probe id="p-ov-icon-focus" color={snackbarColors(tokens, "focus").icon} />
+    <View style={{ flexDirection: 'row', columnGap: 8 }}>
+      <Probe id="p-ov-action-hover" color={snackbarColors(tokens, 'hover').action} />
+      <Probe id="p-ov-action-focus" color={snackbarColors(tokens, 'focus').action} />
+      <Probe id="p-ov-action-pressed" color={snackbarColors(tokens, 'pressed').action} />
+      <Probe id="p-ov-icon-focus" color={snackbarColors(tokens, 'focus').icon} />
     </View>
-  );
+  )
 }
 
 /** A labelled trigger button (its own testID + a stable label). */
-function Trigger(props: { id: string; label: string; onPress: () => void }) {
+function Trigger(props: { id: string, label: string, onPress: () => void }) {
   return (
     <Button variant="outlined" size="sm" label={props.label} testID={props.id} onPress={props.onPress} />
-  );
+  )
 }
 
 function SnackbarDemoApp() {
   // ── Standalone: shared event counters (the pills only REPORT — the
   //    caller owns `open`, the snackbar contract).
-  const actionCount = signal(0);
-  const dismissCount = signal(0);
-  const basicOpen = signal(false);
-  const timedOpen = signal(false);
-  const indefOpen = signal(false);
-  const dismissOpen = signal(false);
-  const escOpen = signal(false);
-  const overrideOpen = signal(false);
+  const actionCount = signal(0)
+  const dismissCount = signal(0)
+  const basicOpen = signal(false)
+  const timedOpen = signal(false)
+  const indefOpen = signal(false)
+  const dismissOpen = signal(false)
+  const escOpen = signal(false)
+  const overrideOpen = signal(false)
 
   // ── Host: the parent owns the queue (the host only reports); onDismiss
   //    removes, onAction counts. Mirrors library.tsx's fx-snackhost block.
-  const queue = signal<SnackbarEntry[]>([]);
-  const hostActions = signal(0);
-  const hostDismissals = signal(0);
-  const hostLast = signal("none");
+  const queue = signal<SnackbarEntry[]>([])
+  const hostActions = signal(0)
+  const hostDismissals = signal(0)
+  const hostLast = signal('none')
   const hostDismiss = (id: string) => {
-    hostDismissals.update((n) => n + 1);
-    hostLast.set(id);
-    queue.update((q) => q.filter((e) => e.id !== id));
-  };
+    hostDismissals.update(n => n + 1)
+    hostLast.set(id)
+    queue.update(q => q.filter(e => e.id !== id))
+  }
   const hostAction = (id: string) => {
-    hostActions.update((n) => n + 1);
-    hostLast.set(id);
-  };
+    hostActions.update(n => n + 1)
+    hostLast.set(id)
+  }
 
   // The pill's component token tree (md.comp.snackbar.*) bound once in the
   // body, then the resolver accessor for the probes (body runs once — the
   // computed keeps the reads reactive for the theme-switch test).
-  const tokens = useCompTokens<SnackbarTokenContract>("snackbar", SNACKBAR_TOKENS);
-  const pc = computed(() => snackbarColors(tokens));
+  const tokens = useCompTokens<SnackbarTokenContract>('snackbar', SNACKBAR_TOKENS)
+  const pc = computed(() => snackbarColors(tokens))
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#ffffff" }}>
+    <View style={{ flex: 1, backgroundColor: '#ffffff' }}>
       <Scroll style={{ flex: 1 }}>
-        <View style={{ flexDirection: "column", rowGap: 20, padding: 16 }}>
+        <View style={{ flexDirection: 'column', rowGap: 20, padding: 16 }}>
           {/* Headless clip clearance (SCROLL-CLIP ruling; fab-menu precedent). */}
           <View style={{ height: 200 }} />
 
           {/* ── Standalone snackbars ── */}
-          <View style={{ flexDirection: "column", rowGap: 8 }}>
-            <Text testID="sb-caption" style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+          <View style={{ flexDirection: 'column', rowGap: 8 }}>
+            <Text testID="sb-caption" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
               {`action:${actionCount()} dismiss:${dismissCount()}`}
             </Text>
-            <View style={{ flexDirection: "row", columnGap: 8, flexWrap: "wrap" }}>
+            <View style={{ flexDirection: 'row', columnGap: 8, flexWrap: 'wrap' }}>
               <Trigger
                 id="sb-open-basic"
                 label="Action snackbar"
@@ -167,20 +163,24 @@ function SnackbarDemoApp() {
           </View>
 
           {/* ── SnackbarHost (the queue lives HERE — the parent owns it) ── */}
-          <View style={{ flexDirection: "column", rowGap: 8 }}>
-            <Text testID="sh-caption" style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+          <View style={{ flexDirection: 'column', rowGap: 8 }}>
+            <Text testID="sh-caption" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
               {`A:${hostActions()} D:${hostDismissals()} last:${hostLast()}`}
             </Text>
-            <View style={{ flexDirection: "row", columnGap: 8, flexWrap: "wrap" }}>
+            <View style={{ flexDirection: 'row', columnGap: 8, flexWrap: 'wrap' }}>
               <Trigger
                 id="sh-two"
                 label="Queue A+B"
                 onPress={() =>
                   queue.set([
-                    { id: "a", message: "First host toast", actionLabel: "OK", duration: 60000 },
-                    { id: "b", message: "Second host toast", duration: "long" },
-                  ])
-                }
+                    {
+                      id: 'a',
+                      message: 'First host toast',
+                      actionLabel: 'OK',
+                      duration: 60000,
+                    },
+                    { id: 'b', message: 'Second host toast', duration: 'long' },
+                  ])}
               />
               <Trigger
                 id="sh-action"
@@ -188,21 +188,21 @@ function SnackbarDemoApp() {
                 onPress={() =>
                   queue.set([
                     {
-                      id: "act",
-                      message: "Host uploaded",
-                      actionLabel: "Undo",
+                      id: 'act',
+                      message: 'Host uploaded',
+                      actionLabel: 'Undo',
                       withDismissAction: true,
                       duration: 60000,
                     },
-                  ])
-                }
+                  ])}
               />
               <Trigger
                 id="sh-clearable"
                 label="Queue clearable (1.2s)"
                 onPress={() =>
-                  queue.set([{ id: "clr", message: "Clearable toast", duration: 1200 }])
-                }
+                  queue.set([
+                    { id: 'clr', message: 'Clearable toast', duration: 1200 },
+                  ])}
               />
               <Trigger id="sh-clear" label="Clear queue" onPress={() => queue.set([])} />
             </View>
@@ -211,7 +211,7 @@ function SnackbarDemoApp() {
           {/* ── Resolver probes (evidence boundary — see the header): the
               container/message/action/icon rows and the action/icon
               state-layer colors at full alpha. */}
-          <View style={{ flexDirection: "column", rowGap: 4 }}>
+          <View style={{ flexDirection: 'column', rowGap: 4 }}>
             <Probe id="p-container" color={pc().container} />
             <Probe id="p-message" color={pc().message} />
             <Probe id="p-action" color={pc().action} />
@@ -237,10 +237,10 @@ function SnackbarDemoApp() {
         message="Photo archived"
         actionLabel="Undo"
         duration="short"
-        onAction={() => actionCount.update((n) => n + 1)}
+        onAction={() => actionCount.update(n => n + 1)}
         onDismiss={() => {
-          dismissCount.update((n) => n + 1);
-          basicOpen.set(false);
+          dismissCount.update(n => n + 1)
+          basicOpen.set(false)
         }}
         testID="sb-basic"
       />
@@ -249,8 +249,8 @@ function SnackbarDemoApp() {
         message="Saved in Vacation album"
         duration={300}
         onDismiss={() => {
-          dismissCount.update((n) => n + 1);
-          timedOpen.set(false);
+          dismissCount.update(n => n + 1)
+          timedOpen.set(false)
         }}
         testID="sb-timed"
       />
@@ -259,7 +259,7 @@ function SnackbarDemoApp() {
         message="Draft saved"
         actionLabel="Keep"
         duration="indefinite"
-        onAction={() => actionCount.update((n) => n + 1)}
+        onAction={() => actionCount.update(n => n + 1)}
         onDismiss={() => indefOpen.set(false)}
         testID="sb-indef"
       />
@@ -269,8 +269,8 @@ function SnackbarDemoApp() {
         withDismissAction
         duration="indefinite"
         onDismiss={() => {
-          dismissCount.update((n) => n + 1);
-          dismissOpen.set(false);
+          dismissCount.update(n => n + 1)
+          dismissOpen.set(false)
         }}
         testID="sb-dismiss"
       />
@@ -279,8 +279,8 @@ function SnackbarDemoApp() {
         message="Press Escape"
         duration="indefinite"
         onDismiss={() => {
-          dismissCount.update((n) => n + 1);
-          escOpen.set(false);
+          dismissCount.update(n => n + 1)
+          escOpen.set(false)
         }}
         testID="sb-esc"
       />
@@ -290,11 +290,21 @@ function SnackbarDemoApp() {
           comp: {
             snackbar: {
               action: {
-                hover: { labelText: { color: ACTION_HOVER_COLOR } },
-                focus: { labelText: { color: ACTION_FOCUS_COLOR } },
-                pressed: { labelText: { color: ACTION_PRESSED_COLOR } },
+                hover: {
+                  labelText: { color: ACTION_HOVER_COLOR },
+                },
+                focus: {
+                  labelText: { color: ACTION_FOCUS_COLOR },
+                },
+                pressed: {
+                  labelText: { color: ACTION_PRESSED_COLOR },
+                },
               },
-              icon: { focus: { icon: { color: ICON_FOCUS_COLOR } } },
+              icon: {
+                focus: {
+                  icon: { color: ICON_FOCUS_COLOR },
+                },
+              },
             },
           },
         }}
@@ -305,7 +315,7 @@ function SnackbarDemoApp() {
           actionLabel="Override"
           withDismissAction
           duration="indefinite"
-          onAction={() => actionCount.update((n) => n + 1)}
+          onAction={() => actionCount.update(n => n + 1)}
           onDismiss={() => overrideOpen.set(false)}
           testID="sb-override"
         />
@@ -319,7 +329,7 @@ function SnackbarDemoApp() {
         testID="sh-host"
       />
     </View>
-  );
+  )
 }
 
-mount(SnackbarDemoApp);
+mount(SnackbarDemoApp)

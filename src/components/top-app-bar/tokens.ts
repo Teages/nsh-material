@@ -107,156 +107,187 @@
  * `ElevationRow`s (`dp` + the nsh `boxShadow` channel).
  */
 
-import { colorRef, typescaleColumns } from "../../foundation/component-refs";
-import { derive, textStyleFromColumns } from "../../foundation/component-tokens";
+import type { TextStyle } from 'nsh'
 import type {
   AnimatedColor,
   ComponentDefaults,
   ComponentTokenNode,
   StaticColor,
   TypeColumnNodes,
-} from "../../foundation/component-tokens";
+} from '../../foundation/component-tokens'
 import type {
   ElevationRow,
   TokenNode,
-} from "../../foundation/material-theme";
-import type { CornerToken } from "../../foundation/theme";
-import type { TextStyle } from "nsh";
+} from '../../foundation/material-theme'
+import type { CornerToken } from '../../foundation/theme'
+import { colorRef, typescaleColumns } from '../../foundation/component-refs'
+import { derive } from '../../foundation/component-tokens'
 
-/** The hub's namespace `md.comp.app-bar`, camelCased. The registration key IS
- * the override address: `md.comp.appBar.*`. */
-export const TOP_APP_BAR_TOKEN_NAME = "appBar";
+/**
+ * The hub's namespace `md.comp.app-bar`, camelCased. The registration key IS
+ * the override address: `md.comp.appBar.*`.
+ */
+export const TOP_APP_BAR_TOKEN_NAME = 'appBar'
 
-/** One hub TYPOGRAPHY row: its five columns plus the `type` aggregate the
- * renderer hands the Text. */
+/**
+ * One hub TYPOGRAPHY row: its five columns plus the `type` aggregate the
+ * renderer hands the Text.
+ */
 export interface AppBarTypeTokenContract {
   /** `null` = no published family (host default face). */
-  readonly font: string | null;
-  readonly size: number;
-  readonly lineHeight: number;
-  readonly tracking: number;
-  readonly weight: NonNullable<TextStyle["fontWeight"]>;
+  readonly font: string | null
+  readonly size: number
+  readonly lineHeight: number
+  readonly tracking: number
+  readonly weight: NonNullable<TextStyle['fontWeight']>
   /** DERIVED from exactly the five columns above. */
-  readonly type: TextStyle;
+  readonly type: TextStyle
 }
 
-/** `md.comp.app-bar.small` — the expressive small app bar (no with-subtitle
- * container-height row exists in this set). */
+/**
+ * `md.comp.app-bar.small` — the expressive small app bar (no with-subtitle
+ * container-height row exists in this set).
+ */
 export interface AppBarSmallTokenContract {
   readonly container: {
-    readonly height: number;
-  };
-  readonly title: AppBarTypeTokenContract;
-  readonly subtitle: AppBarTypeTokenContract;
-  /** The set's repeated icon row; its default derives from the common
-   * `icon.size` row (see the header). */
+    readonly height: number
+  }
+  readonly title: AppBarTypeTokenContract
+  readonly subtitle: AppBarTypeTokenContract
+  /**
+   * The set's repeated icon row; its default derives from the common
+   * `icon.size` row (see the header).
+   */
   readonly icon: {
-    readonly size: number;
-  };
+    readonly size: number
+  }
 }
 
-/** A flexible size set: medium-flexible or large-flexible (the two share the
- * with-subtitle row shape). */
+/**
+ * A flexible size set: medium-flexible or large-flexible (the two share the
+ * with-subtitle row shape).
+ */
 export interface AppBarFlexibleTokenContract {
   readonly container: {
-    readonly height: number;
-  };
+    readonly height: number
+  }
   readonly withSubtitle: {
     readonly container: {
-      readonly height: number;
-    };
-  };
-  readonly title: AppBarTypeTokenContract;
-  readonly subtitle: AppBarTypeTokenContract;
+      readonly height: number
+    }
+  }
+  readonly title: AppBarTypeTokenContract
+  readonly subtitle: AppBarTypeTokenContract
 }
 
 /** `md.comp.appBar.*` — the app bar's PUBLIC value contract. */
 export interface TopAppBarTokenContract {
   readonly container: {
     /** Static: also the first end of the scroll-linked interpolate pair. */
-    readonly color: StaticColor;
-    readonly elevation: ElevationRow;
-    readonly shape: CornerToken;
-  };
+    readonly color: StaticColor
+    readonly elevation: ElevationRow
+    readonly shape: CornerToken
+  }
   readonly onScroll: {
     readonly container: {
       /** Static: the second end of the scroll-linked interpolate pair. */
-      readonly color: StaticColor;
-      readonly elevation: ElevationRow;
-    };
-  };
+      readonly color: StaticColor
+      readonly elevation: ElevationRow
+    }
+  }
   readonly title: {
-    readonly color: AnimatedColor;
-  };
+    readonly color: AnimatedColor
+  }
   readonly subtitle: {
-    readonly color: AnimatedColor;
-  };
+    readonly color: AnimatedColor
+  }
   readonly leadingIcon: {
-    readonly color: StaticColor;
-  };
+    readonly color: StaticColor
+  }
   readonly trailingIcon: {
-    readonly color: StaticColor;
-  };
-  readonly leadingSpace: number;
-  readonly trailingSpace: number;
-  readonly iconButtonSpace: number;
+    readonly color: StaticColor
+  }
+  readonly leadingSpace: number
+  readonly trailingSpace: number
+  readonly iconButtonSpace: number
   readonly icon: {
-    readonly size: number;
-  };
-  readonly small: AppBarSmallTokenContract;
-  readonly mediumFlexible: AppBarFlexibleTokenContract;
-  readonly largeFlexible: AppBarFlexibleTokenContract;
+    readonly size: number
+  }
+  readonly small: AppBarSmallTokenContract
+  readonly mediumFlexible: AppBarFlexibleTokenContract
+  readonly largeFlexible: AppBarFlexibleTokenContract
 }
 
-/** The column-node picks: each addresses the row in the component's own
- * resolved tree, so a column override reaches the aggregate. */
-const SMALL_TITLE_COLUMNS = (comp: ComponentTokenNode) =>
-  (comp as unknown as { small: { title: TypeColumnNodes } }).small.title;
-const SMALL_SUBTITLE_COLUMNS = (comp: ComponentTokenNode) =>
-  (comp as unknown as { small: { subtitle: TypeColumnNodes } }).small.subtitle;
-const MEDIUM_TITLE_COLUMNS = (comp: ComponentTokenNode) =>
-  (comp as unknown as { mediumFlexible: { title: TypeColumnNodes } }).mediumFlexible.title;
-const MEDIUM_SUBTITLE_COLUMNS = (comp: ComponentTokenNode) =>
-  (comp as unknown as { mediumFlexible: { subtitle: TypeColumnNodes } }).mediumFlexible.subtitle;
-const LARGE_TITLE_COLUMNS = (comp: ComponentTokenNode) =>
-  (comp as unknown as { largeFlexible: { title: TypeColumnNodes } }).largeFlexible.title;
-const LARGE_SUBTITLE_COLUMNS = (comp: ComponentTokenNode) =>
-  (comp as unknown as { largeFlexible: { subtitle: TypeColumnNodes } }).largeFlexible.subtitle;
+/**
+ * The column-node picks: each addresses the row in the component's own
+ * resolved tree, so a column override reaches the aggregate.
+ */
+function SMALL_TITLE_COLUMNS(comp: ComponentTokenNode) {
+  return (comp as unknown as { small: { title: TypeColumnNodes } }).small.title
+}
+function SMALL_SUBTITLE_COLUMNS(comp: ComponentTokenNode) {
+  return (comp as unknown as { small: { subtitle: TypeColumnNodes } }).small.subtitle
+}
+function MEDIUM_TITLE_COLUMNS(comp: ComponentTokenNode) {
+  return (comp as unknown as { mediumFlexible: { title: TypeColumnNodes } }).mediumFlexible.title
+}
+function MEDIUM_SUBTITLE_COLUMNS(comp: ComponentTokenNode) {
+  return (comp as unknown as { mediumFlexible: { subtitle: TypeColumnNodes } }).mediumFlexible.subtitle
+}
+function LARGE_TITLE_COLUMNS(comp: ComponentTokenNode) {
+  return (comp as unknown as { largeFlexible: { title: TypeColumnNodes } }).largeFlexible.title
+}
+function LARGE_SUBTITLE_COLUMNS(comp: ComponentTokenNode) {
+  return (comp as unknown as { largeFlexible: { subtitle: TypeColumnNodes } }).largeFlexible.subtitle
+}
 
-/** The common `icon.size` row, read from the component's own tree so the
- * small set's repeated row stays a live derivation over it. */
-const commonIconSize = (comp: ComponentTokenNode) =>
-  (comp as unknown as { icon: { size: TokenNode<number> } }).icon.size();
+/**
+ * The common `icon.size` row, read from the component's own tree so the
+ * small set's repeated row stays a live derivation over it.
+ */
+function commonIconSize(comp: ComponentTokenNode) {
+  return (comp as unknown as { icon: { size: TokenNode<number> } }).icon.size()
+}
 
-/** `md.comp.appBar.*` — the app bar's token definitions, checked against the
- * contract above. */
+/**
+ * `md.comp.appBar.*` — the app bar's token definitions, checked against the
+ * contract above.
+ */
 export const TOP_APP_BAR_TOKENS: ComponentDefaults<TopAppBarTokenContract> = {
   // md.comp.app-bar.container.{color,elevation,shape}
   container: {
     // STATIC: also the first end of the scroll-linked interpolate pair.
-    color: colorRef("surface"),
+    color: colorRef('surface'),
     // md.sys.elevation.level0 — no shadow at rest (the tonal fill carries
     // the scrolled separation).
-    elevation: (md) => md.sys.elevation.level0,
-    shape: "none",
+    elevation: md => md.sys.elevation.level0,
+    shape: 'none',
   },
   // md.comp.app-bar.on-scroll.container.{color,elevation} — the scrolled
   // tonal fill and its level-2 elevation.
   onScroll: {
     container: {
-      color: colorRef("surfaceContainer"),
-      elevation: (md) => md.sys.elevation.level2,
+      color: colorRef('surfaceContainer'),
+      elevation: md => md.sys.elevation.level2,
     },
   },
   // md.comp.app-bar.title.color — ANIMATED: the Text `color` slot.
-  title: { color: colorRef("onSurface") },
+  title: {
+    color: colorRef('onSurface'),
+  },
   // md.comp.app-bar.subtitle.color — ANIMATED: the Text `color` slot.
-  subtitle: { color: colorRef("onSurfaceVariant") },
+  subtitle: {
+    color: colorRef('onSurfaceVariant'),
+  },
   // The name-rendered slot icons (elements own their own colors): leading
   // navigation icon on-surface, decorative trailing actions
   // on-surface-variant. STATIC: both paint through the Icon's Canvas color.
-  leadingIcon: { color: colorRef("onSurface") },
-  trailingIcon: { color: colorRef("onSurfaceVariant") },
+  leadingIcon: {
+    color: colorRef('onSurface'),
+  },
+  trailingIcon: {
+    color: colorRef('onSurfaceVariant'),
+  },
   // md.comp.app-bar.leading-space / trailing-space / icon-button-space
   leadingSpace: 4,
   trailingSpace: 4,
@@ -267,32 +298,38 @@ export const TOP_APP_BAR_TOKENS: ComponentDefaults<TopAppBarTokenContract> = {
   small: {
     container: { height: 64 },
     // md.comp.app-bar.small.title.font = title-large.
-    title: typescaleColumns("titleLarge", SMALL_TITLE_COLUMNS),
+    title: typescaleColumns('titleLarge', SMALL_TITLE_COLUMNS),
     // md.comp.app-bar.small.subtitle.font = label-medium.
-    subtitle: typescaleColumns("labelMedium", SMALL_SUBTITLE_COLUMNS),
+    subtitle: typescaleColumns('labelMedium', SMALL_SUBTITLE_COLUMNS),
     // md.comp.app-bar.small.icon.size — the hub repeats the common 24dp row
     // ("Please use icon size token in the common app bar set"); the chrome
     // row reads THIS leaf, its default derives from the common row.
-    icon: { size: derive((md, comp) => commonIconSize(comp)) },
+    icon: {
+      size: derive((md, comp) => commonIconSize(comp)),
+    },
   },
   // md.comp.app-bar.medium-flexible.*
   mediumFlexible: {
     container: { height: 112 },
     // md.comp.app-bar.medium-flexible.with-subtitle.container.height.
-    withSubtitle: { container: { height: 136 } },
+    withSubtitle: {
+      container: { height: 136 },
+    },
     // md.comp.app-bar.medium-flexible.title.font = headline-medium.
-    title: typescaleColumns("headlineMedium", MEDIUM_TITLE_COLUMNS),
+    title: typescaleColumns('headlineMedium', MEDIUM_TITLE_COLUMNS),
     // md.comp.app-bar.medium-flexible.subtitle.font = label-large.
-    subtitle: typescaleColumns("labelLarge", MEDIUM_SUBTITLE_COLUMNS),
+    subtitle: typescaleColumns('labelLarge', MEDIUM_SUBTITLE_COLUMNS),
   },
   // md.comp.app-bar.large-flexible.*
   largeFlexible: {
     container: { height: 120 },
     // md.comp.app-bar.large-flexible.with-subtitle.container.height.
-    withSubtitle: { container: { height: 152 } },
+    withSubtitle: {
+      container: { height: 152 },
+    },
     // md.comp.app-bar.large-flexible.title.font = display-small.
-    title: typescaleColumns("displaySmall", LARGE_TITLE_COLUMNS),
+    title: typescaleColumns('displaySmall', LARGE_TITLE_COLUMNS),
     // md.comp.app-bar.large-flexible.subtitle.font = title-medium.
-    subtitle: typescaleColumns("titleMedium", LARGE_SUBTITLE_COLUMNS),
+    subtitle: typescaleColumns('titleMedium', LARGE_SUBTITLE_COLUMNS),
   },
-};
+}

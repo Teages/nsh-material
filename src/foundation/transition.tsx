@@ -22,6 +22,9 @@
  *   nsh channel.
  */
 
+import type { Accessor, Bounds, JSX, Motion, MotionSpec, ViewStyle } from 'nsh'
+import type { PageTransition, TransitionDirection } from './motion'
+
 import {
   cleanup,
   createMotion,
@@ -29,9 +32,8 @@ import {
   reduceMotion,
   signal,
   View,
-} from "nsh";
-import type { Accessor, Bounds, JSX, Motion, MotionSpec, ViewStyle } from "nsh";
-
+} from 'nsh'
+import { useMaterialTheme } from './material-theme'
 import {
   DURATION,
   EASING_EMPHASIZED_ACCELERATE,
@@ -41,13 +43,11 @@ import {
   TRANSITION_ENTER,
   TRANSITION_EXIT,
   withDirection,
-} from "./motion";
-import type { PageTransition, TransitionDirection } from "./motion";
-import { useMaterialTheme } from "./material-theme";
-import motionTokens from "./tokens/motion.json";
+} from './motion'
+import motionTokens from './tokens/motion.json'
 
 /** The observable phase of a page/presence transition. */
-export type TransitionPhase = "idle" | "exiting" | "entering";
+export type TransitionPhase = 'idle' | 'exiting' | 'entering'
 
 /**
  * A page-transition controller: one motion bound to the pane, plus the
@@ -62,63 +62,69 @@ export type TransitionPhase = "idle" | "exiting" | "entering";
  */
 export interface PageTransitionController {
   /** Current phase, observable for a status line or a test. */
-  readonly phase: Accessor<TransitionPhase>;
+  readonly phase: Accessor<TransitionPhase>
   /** Direction the current/last transition ran. */
-  readonly direction: Accessor<TransitionDirection>;
+  readonly direction: Accessor<TransitionDirection>
   /** Bind this to the pane: `style={controller.style}`. */
-  readonly style: Motion["style"];
-  /** Run `preset` in `direction`, calling `swap` between exit and enter.
-   * Resolves true when this generation completed. */
-  go(
+  readonly style: Motion['style']
+  /**
+   * Run `preset` in `direction`, calling `swap` between exit and enter.
+   * Resolves true when this generation completed.
+   */
+  go: (
     preset: PageTransition,
     direction: TransitionDirection,
     swap: () => void,
-  ): Promise<boolean>;
+  ) => Promise<boolean>
   /** Stop the in-flight motion (unmount/cleanup). */
-  stop(): void;
+  stop: () => void
 }
 
-/** Create a page-transition controller. Call it in the component that owns
- * the pane (its cleanup stops the motion on unmount). */
+/**
+ * Create a page-transition controller. Call it in the component that owns
+ * the pane (its cleanup stops the motion on unmount).
+ */
 export function createPageTransition(): PageTransitionController {
-  const pane = createMotion();
-  const phase = signal<TransitionPhase>("idle");
-  const direction = signal<TransitionDirection>("forward");
-  let generation = 0;
-  let disposed = false;
+  const pane = createMotion()
+  const phase = signal<TransitionPhase>('idle')
+  const direction = signal<TransitionDirection>('forward')
+  let generation = 0
+  let disposed = false
   cleanup(() => {
-    disposed = true;
-    pane.stop();
-  });
+    disposed = true
+    pane.stop()
+  })
 
   const go = async (
     preset: PageTransition,
     dir: TransitionDirection,
     swap: () => void,
   ): Promise<boolean> => {
-    const mine = ++generation;
-    direction.set(dir);
-    const run = withDirection(preset, dir);
-    phase.set("exiting");
+    const mine = ++generation
+    direction.set(dir)
+    const run = withDirection(preset, dir)
+    phase.set('exiting')
     // play() resolves `false` when stopped or replaced (animation.md
     // §Animated values; Rust AnimationEnd: "false when it was stopped or
     // replaced"). A cancelled exit must NOT swap or enter, even if stop()
     // raced the generation bump.
-    const exited = await pane.play({ ...run.exit });
+    const exited = await pane.play({ ...run.exit })
     if (!exited || disposed || mine !== generation) {
-      if (mine === generation) phase.set("idle");
-      return false;
+      if (mine === generation)
+        phase.set('idle')
+      return false
     }
-    swap();
-    phase.set("entering");
-    const entered = await pane.play({ ...run.enter });
+    swap()
+    phase.set('entering')
+    const entered = await pane.play({ ...run.enter })
     if (!entered || disposed || mine !== generation) {
-      if (mine === generation) phase.set("idle");
-      return false;
+      if (mine === generation)
+        phase.set('idle')
+      return false
     }
-    phase.set("idle");
-    return true;
-  };
+    phase.set('idle')
+    return true
+  }
 
   return {
     phase,
@@ -130,15 +136,15 @@ export function createPageTransition(): PageTransitionController {
       // play() then resolves false, and even if a stale generation somehow
       // wins the microtask race it cannot swap/enter. Resetting the phase
       // makes the public state safe (no "exiting"/"entering" left stuck).
-      generation += 1;
-      pane.stop();
-      phase.set("idle");
+      generation += 1
+      pane.stop()
+      phase.set('idle')
     },
-  };
+  }
 }
 
 /** The observable lifecycle of an enter/exit element. */
-export type PresencePhase = "hidden" | "entering" | "shown" | "exiting";
+export type PresencePhase = 'hidden' | 'entering' | 'shown' | 'exiting'
 
 /**
  * An enter/exit controller for an element that appears and leaves on its own
@@ -150,58 +156,63 @@ export type PresencePhase = "hidden" | "entering" | "shown" | "exiting";
  * Exit: TRANSITION_EXIT (Emphasized Accelerate, short4, scale 1 → 0.8).
  */
 export interface Presence {
-  readonly phase: Accessor<PresencePhase>;
+  readonly phase: Accessor<PresencePhase>
   /** Whether the element should render at all (true during the exit). */
-  readonly present: Accessor<boolean>;
+  readonly present: Accessor<boolean>
   /** Bind this to the element: `style={presence.style}`. */
-  readonly style: Motion["style"];
+  readonly style: Motion['style']
   /** Play the entrance. A no-op when already present/entering. */
-  enter(): Promise<boolean>;
+  enter: () => Promise<boolean>
   /** Play the exit; `present()` turns false when it completes. */
-  exit(): Promise<boolean>;
+  exit: () => Promise<boolean>
   /** Enter when hidden, exit when present. */
-  toggle(): Promise<boolean>;
-  stop(): void;
+  toggle: () => Promise<boolean>
+  stop: () => void
 }
 
 /** Create an enter/exit controller. Starts hidden (opacity 0, scale 0.8). */
 export function createPresence(): Presence {
   const element = createMotion({
     initial: { opacity: 0, scale: motionTokens.enterExit.scale },
-  });
-  const phase = signal<PresencePhase>("hidden");
-  const present = signal(false);
-  let generation = 0;
-  let disposed = false;
+  })
+  const phase = signal<PresencePhase>('hidden')
+  const present = signal(false)
+  let generation = 0
+  let disposed = false
   cleanup(() => {
-    disposed = true;
-    element.stop();
-  });
+    disposed = true
+    element.stop()
+  })
 
   const enter = async (): Promise<boolean> => {
-    if (present() && phase() !== "exiting") return false;
-    const mine = ++generation;
-    present.set(true);
+    if (present() && phase() !== 'exiting')
+      return false
+    const mine = ++generation
+    present.set(true)
     // A re-enter during an exit resumes from the current frame (no reset snap).
-    phase.set("entering");
-    const finished = await element.play({ ...TRANSITION_ENTER });
-    if (disposed || mine !== generation) return false;
-    if (finished) phase.set("shown");
-    return finished;
-  };
+    phase.set('entering')
+    const finished = await element.play({ ...TRANSITION_ENTER })
+    if (disposed || mine !== generation)
+      return false
+    if (finished)
+      phase.set('shown')
+    return finished
+  }
 
   const exit = async (): Promise<boolean> => {
-    if (!present() || phase() === "exiting") return false;
-    const mine = ++generation;
-    phase.set("exiting");
-    const finished = await element.play({ ...TRANSITION_EXIT });
-    if (disposed || mine !== generation) return false;
+    if (!present() || phase() === 'exiting')
+      return false
+    const mine = ++generation
+    phase.set('exiting')
+    const finished = await element.play({ ...TRANSITION_EXIT })
+    if (disposed || mine !== generation)
+      return false
     if (finished) {
-      phase.set("hidden");
-      present.set(false);
+      phase.set('hidden')
+      present.set(false)
     }
-    return finished;
-  };
+    return finished
+  }
 
   return {
     phase,
@@ -209,13 +220,15 @@ export function createPresence(): Presence {
     style: element.style,
     enter,
     exit,
-    toggle: () => (present() && phase() !== "exiting" ? exit() : enter()),
+    toggle: () => (present() && phase() !== 'exiting'
+      ? exit()
+      : enter()),
     stop: () => element.stop(),
-  };
+  }
 }
 
 /** A frame in parent-relative points, or null before the first layout. */
-export type TransitionBounds = Bounds | null;
+export type TransitionBounds = Bounds | null
 
 /**
  * The affine mapping that draws a target rect on a source rect: translate the
@@ -226,27 +239,31 @@ export type TransitionBounds = Bounds | null;
 export function containerTransformValues(
   source: Bounds,
   target: Bounds,
-): { translateX: number; translateY: number; scaleX: number; scaleY: number } {
-  const targetWidth = target.size.width;
-  const targetHeight = target.size.height;
-  const sourceCenterX = source.origin.x + source.size.width / 2;
-  const sourceCenterY = source.origin.y + source.size.height / 2;
-  const targetCenterX = target.origin.x + targetWidth / 2;
-  const targetCenterY = target.origin.y + targetHeight / 2;
+): { translateX: number, translateY: number, scaleX: number, scaleY: number } {
+  const targetWidth = target.size.width
+  const targetHeight = target.size.height
+  const sourceCenterX = source.origin.x + source.size.width / 2
+  const sourceCenterY = source.origin.y + source.size.height / 2
+  const targetCenterX = target.origin.x + targetWidth / 2
+  const targetCenterY = target.origin.y + targetHeight / 2
   return {
     translateX: sourceCenterX - targetCenterX,
     translateY: sourceCenterY - targetCenterY,
-    scaleX: targetWidth > 0 ? source.size.width / targetWidth : 1,
-    scaleY: targetHeight > 0 ? source.size.height / targetHeight : 1,
-  };
+    scaleX: targetWidth > 0
+      ? source.size.width / targetWidth
+      : 1,
+    scaleY: targetHeight > 0
+      ? source.size.height / targetHeight
+      : 1,
+  }
 }
 
 /** A container-transform keyframe spec from one measured frame to another. */
 function containerMorph(from: {
-  translateX: number;
-  translateY: number;
-  scaleX: number;
-  scaleY: number;
+  translateX: number
+  translateY: number
+  scaleX: number
+  scaleY: number
 }): MotionSpec {
   return {
     duration: TRANSITION_CONTAINER.duration,
@@ -257,35 +274,43 @@ function containerMorph(from: {
       scaleX: [from.scaleX, 1],
       scaleY: [from.scaleY, 1],
     },
-  };
+  }
 }
 
 export interface ContainerTransformProps {
-  /** Reactive open state: when true the destination surface expands out of
-   * the source card; false collapses it back. */
-  expanded: Accessor<boolean>;
+  /**
+   * Reactive open state: when true the destination surface expands out of
+   * the source card; false collapses it back.
+   */
+  expanded: Accessor<boolean>
   /** The collapsed content (a card/list row). */
-  source: () => JSX.Element;
-  /** The expanded content (a detail surface). Rendered once, always mounted
-   * (opacity 0 while collapsed) so its frame can be measured before opening. */
-  destination: () => JSX.Element;
+  source: () => JSX.Element
+  /**
+   * The expanded content (a detail surface). Rendered once, always mounted
+   * (opacity 0 while collapsed) so its frame can be measured before opening.
+   */
+  destination: () => JSX.Element
   /** Called whenever both frames are known (real layout evidence). */
-  onFrames?: (source: Bounds, target: Bounds) => void;
-  /** Called on every phase change: expanding → expanded → collapsing →
-   * collapsed. */
-  onPhase?: (phase: ContainerTransformPhase) => void;
-  testID?: string;
-  /** The stage's own style (give it the target height so the absolute
-   * destination does not extend past the stage while collapsed). */
-  style?: ViewStyle;
-  class?: string;
+  onFrames?: (source: Bounds, target: Bounds) => void
+  /**
+   * Called on every phase change: expanding → expanded → collapsing →
+   * collapsed.
+   */
+  onPhase?: (phase: ContainerTransformPhase) => void
+  testID?: string
+  /**
+   * The stage's own style (give it the target height so the absolute
+   * destination does not extend past the stage while collapsed).
+   */
+  style?: ViewStyle
+  class?: string
 }
 
-export type ContainerTransformPhase =
-  | "collapsed"
-  | "expanding"
-  | "expanded"
-  | "collapsing";
+export type ContainerTransformPhase
+  = | 'collapsed'
+    | 'expanding'
+    | 'expanded'
+    | 'collapsing'
 
 /**
  * Container transform (hub transition-patterns.md:67-105): a card becomes a
@@ -301,59 +326,66 @@ export type ContainerTransformPhase =
  * shared-element morph.
  */
 export function ContainerTransform(props: ContainerTransformProps) {
-  const morph = createMotion({ initial: { opacity: 0 } });
-  const content = createMotion({ initial: { opacity: 0 } });
-  const sourceFrame = signal<TransitionBounds>(null);
-  const targetFrame = signal<TransitionBounds>(null);
-  const phase = signal<ContainerTransformPhase>("collapsed");
-  let generation = 0;
-  let lastExpanded: boolean | undefined;
-  let disposed = false;
+  const morph = createMotion({
+    initial: { opacity: 0 },
+  })
+  const content = createMotion({
+    initial: { opacity: 0 },
+  })
+  const sourceFrame = signal<TransitionBounds>(null)
+  const targetFrame = signal<TransitionBounds>(null)
+  const phase = signal<ContainerTransformPhase>('collapsed')
+  let generation = 0
+  let lastExpanded: boolean | undefined
+  let disposed = false
 
   cleanup(() => {
-    disposed = true;
-    morph.stop();
-    content.stop();
-  });
+    disposed = true
+    morph.stop()
+    content.stop()
+  })
 
   const setPhase = (next: ContainerTransformPhase) => {
-    phase.set(next);
-    props.onPhase?.(next);
-  };
+    phase.set(next)
+    props.onPhase?.(next)
+  }
 
   const apply = (from: {
-    translateX: number;
-    translateY: number;
-    scaleX: number;
-    scaleY: number;
+    translateX: number
+    translateY: number
+    scaleX: number
+    scaleY: number
   }) => {
-    morph.translateX.set(from.translateX);
-    morph.translateY.set(from.translateY);
-    morph.scaleX.set(from.scaleX);
-    morph.scaleY.set(from.scaleY);
-  };
+    morph.translateX.set(from.translateX)
+    morph.translateY.set(from.translateY)
+    morph.scaleX.set(from.scaleX)
+    morph.scaleY.set(from.scaleY)
+  }
 
   const publishFrames = (source: Bounds, target: Bounds) => {
-    props.onFrames?.(source, target);
-  };
+    props.onFrames?.(source, target)
+  }
 
   const animate = async (
     open: boolean,
     source: Bounds,
     target: Bounds,
   ): Promise<void> => {
-    const mine = ++generation;
+    const mine = ++generation
     // The rest pose is the target frame; the source mapping is the start/end
     // of the morph (both transforms are relative to the target rect).
-    const mapped = containerTransformValues(source, target);
+    const mapped = containerTransformValues(source, target)
     if (!open) {
-      setPhase("collapsing");
+      setPhase('collapsing')
       await content.play({
         duration: DURATION.short4,
         easing: EASING_EMPHASIZED_ACCELERATE,
-        keyframes: { opacity: [1, 0] },
-      });
-      if (disposed || mine !== generation) return;
+        keyframes: {
+          opacity: [1, 0],
+        },
+      })
+      if (disposed || mine !== generation)
+        return
       await morph.play({
         duration: TRANSITION_CONTAINER.duration,
         easing: TRANSITION_CONTAINER.easing,
@@ -363,79 +395,99 @@ export function ContainerTransform(props: ContainerTransformProps) {
           scaleX: [1, mapped.scaleX],
           scaleY: [1, mapped.scaleY],
         },
-      });
-      if (disposed || mine !== generation) return;
-      morph.opacity.set(0);
-      setPhase("collapsed");
-      return;
+      })
+      if (disposed || mine !== generation)
+        return
+      morph.opacity.set(0)
+      setPhase('collapsed')
+      return
     }
 
     // Open: park the container exactly on the source frame, make it visible,
     // then expand to its own frame; content fades in once it has arrived.
-    apply(mapped);
-    morph.opacity.set(1);
-    content.opacity.set(0);
-    setPhase("expanding");
-    await morph.play(containerMorph(mapped));
-    if (disposed || mine !== generation) return;
-    setPhase("expanded");
+    apply(mapped)
+    morph.opacity.set(1)
+    content.opacity.set(0)
+    setPhase('expanding')
+    await morph.play(containerMorph(mapped))
+    if (disposed || mine !== generation)
+      return
+    setPhase('expanded')
     await content.play({
       duration: DURATION.short4,
       easing: EASING_EMPHASIZED_DECELERATE,
-      keyframes: { opacity: [0, 1] },
-    });
-  };
+      keyframes: {
+        opacity: [0, 1],
+      },
+    })
+  }
 
   effect(() => {
-    const open = props.expanded();
-    const source = sourceFrame();
-    const target = targetFrame();
-    if (source === null || target === null) return;
-    publishFrames(source, target);
+    const open = props.expanded()
+    const source = sourceFrame()
+    const target = targetFrame()
+    if (source === null || target === null)
+      return
+    publishFrames(source, target)
     if (lastExpanded === undefined && !open) {
       // Mounted collapsed: never play a close; just park the invisible
       // target on the source frame.
-      lastExpanded = false;
-      apply(containerTransformValues(source, target));
-      morph.opacity.set(0);
-      return;
+      lastExpanded = false
+      apply(containerTransformValues(source, target))
+      morph.opacity.set(0)
+      return
     }
     if (open === lastExpanded) {
       // First layout while collapsed: park the invisible target on the
       // source frame so the first open starts from the card, not from a
       // full-size flash.
       if (!open) {
-        apply(containerTransformValues(source, target));
-        morph.opacity.set(0);
+        apply(containerTransformValues(source, target))
+        morph.opacity.set(0)
       }
-      return;
+      return
     }
-    lastExpanded = open;
-    void animate(open, source, target);
-  });
+    lastExpanded = open
+    void animate(open, source, target)
+  })
 
   return (
-    <View class={props.class} style={[{ position: "relative" }, props.style]}>
-      <View testID={props.testID ? `${props.testID}-source` : undefined}>
+    <View
+      class={props.class}
+      style={[
+        { position: 'relative' },
+        props.style,
+      ]}
+    >
+      <View testID={props.testID
+        ? `${props.testID}-source`
+        : undefined}
+      >
         <View
-          onLayout={(bounds) => sourceFrame.set(bounds)}
-          testID={props.testID ? `${props.testID}-source-frame` : undefined}
+          onLayout={bounds => sourceFrame.set(bounds)}
+          testID={props.testID
+            ? `${props.testID}-source-frame`
+            : undefined}
         >
           {props.source()}
         </View>
       </View>
       <View
-        testID={props.testID ? `${props.testID}-target` : undefined}
-        pointerEvents={props.expanded() ? "auto" : "none"}
-        onLayout={(bounds) => targetFrame.set(bounds)}
+        testID={props.testID
+          ? `${props.testID}-target`
+          : undefined}
+        pointerEvents={props.expanded()
+          ? 'auto'
+          : 'none'}
+        onLayout={bounds => targetFrame.set(bounds)}
         style={[
           {
-            position: "absolute",
+            position: 'absolute',
             left: 0,
             top: 0,
             right: 0,
             bottom: 0,
-            overflow: "hidden",
+            overflow: 'hidden',
           },
           morph.style,
         ]}
@@ -443,22 +495,24 @@ export function ContainerTransform(props: ContainerTransformProps) {
         <View style={content.style}>{props.destination()}</View>
       </View>
     </View>
-  );
+  )
 }
 
 export interface SkeletonProps {
   /** Width in points or a CSS-like dimension (`"70%"`). */
-  width?: ViewStyle["width"];
+  width?: ViewStyle['width']
   /** Height in points. */
-  height?: number;
+  height?: number
   /** Corner radius in points (defaults to the skeleton pill, radius 8). */
-  radius?: number;
-  /** Pulse delay in ms. The hub's pulse starts top-left and sweeps
-   * down-right, so a stack of rows passes index × 60. */
-  delay?: number;
-  testID?: string;
-  class?: string;
-  style?: ViewStyle;
+  radius?: number
+  /**
+   * Pulse delay in ms. The hub's pulse starts top-left and sweeps
+   * down-right, so a stack of rows passes index × 60.
+   */
+  delay?: number
+  testID?: string
+  class?: string
+  style?: ViewStyle
 }
 
 /**
@@ -469,25 +523,25 @@ export interface SkeletonProps {
  * reduced motion it stays static and fully visible instead of breathing.
  */
 export function Skeleton(props: SkeletonProps) {
-  const md = useMaterialTheme();
-  const pulse = createMotion();
-  cleanup(() => pulse.stop());
+  const md = useMaterialTheme()
+  const pulse = createMotion()
+  cleanup(() => pulse.stop())
   effect(() => {
     if (reduceMotion()) {
-      pulse.stop();
-      pulse.opacity.set(1);
-      return;
+      pulse.stop()
+      pulse.opacity.set(1)
+      return
     }
     // Restart whenever the reduced-motion preference flips back.
-    void pulse.play({ ...SKELETON_PULSE, delay: props.delay ?? 0 });
-  });
+    void pulse.play({ ...SKELETON_PULSE, delay: props.delay ?? 0 })
+  })
   return (
     <View
       testID={props.testID}
       class={props.class}
       style={[
         {
-          width: props.width ?? "100%",
+          width: props.width ?? '100%',
           height: props.height ?? 16,
           borderRadius: props.radius ?? 8,
           backgroundColor: md.sys.color.surfaceContainerHighest(),
@@ -496,15 +550,19 @@ export function Skeleton(props: SkeletonProps) {
         props.style,
       ]}
     />
-  );
+  )
 }
 
-/** The standard loaded-content fade used after a skeleton: short4 (200 ms) of
+/**
+ * The standard loaded-content fade used after a skeleton: short4 (200 ms) of
  * Emphasized Decelerate. Exported so a demo can play the same row the library
  * documents (hub transition-patterns.md:263 "Once content is loaded, it quickly
- * fades in"). */
+ * fades in").
+ */
 export const SKELETON_CONTENT_ENTER: MotionSpec = {
   duration: DURATION.short4,
   easing: EASING_EMPHASIZED_DECELERATE,
-  keyframes: { opacity: [0, 1] },
-};
+  keyframes: {
+    opacity: [0, 1],
+  },
+}

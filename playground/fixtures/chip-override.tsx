@@ -16,34 +16,35 @@
  * every assertion proves an override re-resolves rather than a baked value.
  */
 
-import { mount, Text, View } from "nsh";
+import type { AssistChipTokenContract, FilterChipTokenContract, InputChipTokenContract, SuggestionChipTokenContract } from '../../src'
 
+import { mount, Text, View } from 'nsh'
 import {
   ASSIST_CHIP_TOKEN_NAME,
   ASSIST_CHIP_TOKENS,
+
   Chip,
-  FILTER_CHIP_TOKEN_NAME,
-  FILTER_CHIP_TOKENS,
-  INPUT_CHIP_TOKEN_NAME,
-  INPUT_CHIP_TOKENS,
-  SUGGESTION_CHIP_TOKEN_NAME,
-  SUGGESTION_CHIP_TOKENS,
   chipColors,
   chipContainer,
   defineMaterialTheme,
+  FILTER_CHIP_TOKEN_NAME,
+  FILTER_CHIP_TOKENS,
+
+  INPUT_CHIP_TOKEN_NAME,
+  INPUT_CHIP_TOKENS,
+
+  SUGGESTION_CHIP_TOKEN_NAME,
+  SUGGESTION_CHIP_TOKENS,
+
   useCompTokens,
   withAlpha,
-  type AssistChipTokenContract,
-  type FilterChipTokenContract,
-  type InputChipTokenContract,
-  type SuggestionChipTokenContract,
-} from "../../src";
+} from '../../src'
 
 const app = defineMaterialTheme<{
-  assistChip: AssistChipTokenContract;
-  filterChip: FilterChipTokenContract;
-  inputChip: InputChipTokenContract;
-  suggestionChip: SuggestionChipTokenContract;
+  assistChip: AssistChipTokenContract
+  filterChip: FilterChipTokenContract
+  inputChip: InputChipTokenContract
+  suggestionChip: SuggestionChipTokenContract
 }>({
   comp: {
     assistChip: ASSIST_CHIP_TOKENS,
@@ -51,14 +52,14 @@ const app = defineMaterialTheme<{
     inputChip: INPUT_CHIP_TOKENS,
     suggestionChip: SUGGESTION_CHIP_TOKENS,
   },
-});
+})
 
 /** A distinctive size so the assertion cannot coincide with the 14pt default. */
-const OVERRIDDEN_SIZE = 15;
+const OVERRIDDEN_SIZE = 15
 /** A distinctive height so the container row is visibly live. */
-const OVERRIDDEN_HEIGHT = 40;
+const OVERRIDDEN_HEIGHT = 40
 /** A distinctive hover alpha (0.2 → 0x33; the sys row is 0.08 → 0x14). */
-const OVERRIDDEN_HOVER_OPACITY = 0.2;
+const OVERRIDDEN_HOVER_OPACITY = 0.2
 
 /** The probes read the trees in the OVERRIDING scope (a child of Provider). */
 function Probes() {
@@ -70,21 +71,21 @@ function Probes() {
       SUGGESTION_CHIP_TOKEN_NAME,
       SUGGESTION_CHIP_TOKENS,
     ),
-  };
-  const assistLabel = trees.assist.labelText.type();
-  const hover = chipColors({ variant: "filter", interaction: "hover" }, trees);
+  }
+  const assistLabel = trees.assist.labelText.type()
+  const hover = chipColors({ variant: 'filter', interaction: 'hover' }, trees)
   return (
     <View>
       {/* The derived aggregate sees the overridden column. */}
       <Text testID="chip-override-size">{`${assistLabel.fontSize}`}</Text>
       {/* The container GEOMETRY row through the component's own resolver. */}
-      <Text testID="chip-override-height">{`${chipContainer(trees, "assist").height}`}</Text>
+      <Text testID="chip-override-height">{`${chipContainer(trees, 'assist').height}`}</Text>
       {/* The hover state-layer row composed at its own opacity. */}
       <Text testID="chip-override-hover">
         {withAlpha(hover.stateLayer, hover.stateLayerOpacity)}
       </Text>
     </View>
-  );
+  )
 }
 
 function Demo() {
@@ -97,7 +98,11 @@ function Demo() {
             labelText: { size: OVERRIDDEN_SIZE },
           },
           filterChip: {
-            unselected: { hover: { stateLayer: { opacity: OVERRIDDEN_HOVER_OPACITY } } },
+            unselected: {
+              hover: {
+                stateLayer: { opacity: OVERRIDDEN_HOVER_OPACITY },
+              },
+            },
           },
         },
       }}
@@ -108,7 +113,7 @@ function Demo() {
         <Chip variant="filter" label="Filter" testID="chf" />
       </View>
     </app.Provider>
-  );
+  )
 }
 
-mount(Demo);
+mount(Demo)

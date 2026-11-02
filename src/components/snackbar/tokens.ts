@@ -57,162 +57,178 @@
  * (dp + boxShadow) so `elevationStyle` reads the themed level.
  */
 
+import type { TextStyle } from 'nsh'
 import type {
   AnimatedColor,
   ComponentDefaults,
   StaticColor,
   TypeColumnNodes,
-} from "../../foundation/component-tokens";
-import { derive, textStyleFromColumns } from "../../foundation/component-tokens";
-import type { BaseTheme, ElevationRow } from "../../foundation/material-theme";
-import { typeStyleFrom } from "../../foundation/theme";
-import type { CornerToken, TypeRole } from "../../foundation/theme";
-import type { TextStyle } from "nsh";
-import data from "./tokens.json";
+} from '../../foundation/component-tokens'
+import type { BaseTheme, ElevationRow } from '../../foundation/material-theme'
+import type { CornerToken, TypeRole } from '../../foundation/theme'
+import { derive, textStyleFromColumns } from '../../foundation/component-tokens'
+import { typeStyleFrom } from '../../foundation/theme'
+import data from './tokens.json'
 
 /** The non-color data in ./tokens.json (the single numeric source). */
 interface SnackbarData {
   container: {
-    shape: CornerToken;
-    height: { singleLine: number; twoLines: number };
-  };
-  icon: { size: number };
+    shape: CornerToken
+    height: { singleLine: number, twoLines: number }
+  }
+  icon: { size: number }
 }
 
-const DATA = data as unknown as SnackbarData;
+const DATA = data as unknown as SnackbarData
 
 /** One interaction row of the action (label color + state layer). */
 export interface SnackbarActionStateTokenContract {
-  labelText: { color: AnimatedColor };
-  stateLayer: { color: StaticColor; opacity: number };
+  labelText: { color: AnimatedColor }
+  stateLayer: { color: StaticColor, opacity: number }
 }
 
 /** One interaction row of the close icon. */
 export interface SnackbarIconStateTokenContract {
   /** The icon's own per-state color (all rows inverse-on-surface today). */
-  icon: { color: StaticColor };
-  stateLayer: { color: StaticColor; opacity: number };
+  icon: { color: StaticColor }
+  stateLayer: { color: StaticColor, opacity: number }
 }
 
 /** The hub's `label-text.*` / `supporting-text.*` type rows. */
 export interface SnackbarTextTokenContract {
-  color: AnimatedColor;
+  color: AnimatedColor
   /** null: no published family column (the base carries the ref slot). */
-  font: string | null;
-  lineHeight: number;
-  size: number;
-  tracking: number;
-  weight: NonNullable<TextStyle["fontWeight"]>;
-  type: TextStyle;
+  font: string | null
+  lineHeight: number
+  size: number
+  tracking: number
+  weight: NonNullable<TextStyle['fontWeight']>
+  type: TextStyle
 }
 
 /** `md.comp.snackbar.*` — the Snackbar's PUBLIC value contract. */
 export interface SnackbarTokenContract {
   container: {
-    color: StaticColor;
-    shadowColor: StaticColor;
-    elevation: ElevationRow;
-    shape: CornerToken;
-  };
-  withSingleLine: { container: { height: number } };
-  withTwoLines: { container: { height: number } };
+    color: StaticColor
+    shadowColor: StaticColor
+    elevation: ElevationRow
+    shape: CornerToken
+  }
+  withSingleLine: { container: { height: number } }
+  withTwoLines: { container: { height: number } }
   action: {
-    labelText: SnackbarTextTokenContract;
-    hover: SnackbarActionStateTokenContract;
-    focus: SnackbarActionStateTokenContract;
-    pressed: SnackbarActionStateTokenContract;
-  };
+    labelText: SnackbarTextTokenContract
+    hover: SnackbarActionStateTokenContract
+    focus: SnackbarActionStateTokenContract
+    pressed: SnackbarActionStateTokenContract
+  }
   icon: {
-    color: StaticColor;
-    size: number;
-    hover: SnackbarIconStateTokenContract;
-    focus: SnackbarIconStateTokenContract;
-    pressed: SnackbarIconStateTokenContract;
-  };
-  supportingText: SnackbarTextTokenContract;
+    color: StaticColor
+    size: number
+    hover: SnackbarIconStateTokenContract
+    focus: SnackbarIconStateTokenContract
+    pressed: SnackbarIconStateTokenContract
+  }
+  supportingText: SnackbarTextTokenContract
 }
 
-/** The seven `*.label-text.*` / `*.supporting-text.*` rows for one type
+/**
+ * The seven `*.label-text.*` / `*.supporting-text.*` rows for one type
  * role. `columns` selects this row from the component's own resolved tree, so
  * the `type` aggregate is built from the SAME nodes the renderer can override
- * one at a time. */
+ * one at a time.
+ */
 function textRow(
   role: TypeRole,
-  color: "inversePrimary" | "inverseOnSurface",
+  color: 'inversePrimary' | 'inverseOnSurface',
   columns: (comp: unknown) => TypeColumnNodes,
 ): ComponentDefaults<SnackbarTextTokenContract> {
   return {
-    color: (md) => md.sys.color[color],
+    color: md => md.sys.color[color],
     font: null,
-    lineHeight: derive((md) => md.sys.typescale[role].lineHeight()),
-    size: derive((md) => md.sys.typescale[role].size()),
-    tracking: derive((md) => md.sys.typescale[role].tracking()),
-    weight: derive((md) => md.sys.typescale[role].weight()),
+    lineHeight: derive(md => md.sys.typescale[role].lineHeight()),
+    size: derive(md => md.sys.typescale[role].size()),
+    tracking: derive(md => md.sys.typescale[role].tracking()),
+    weight: derive(md => md.sys.typescale[role].weight()),
     type: derive((md, comp) =>
       textStyleFromColumns(typeStyleFrom(md, role), columns(comp)),
     ),
-  };
+  }
 }
 
 /** The action row's columns inside `comp.snackbar.*`. */
-const actionColumns = (comp: unknown) =>
-  (comp as { action: { labelText: TypeColumnNodes } }).action.labelText;
+function actionColumns(comp: unknown) {
+  return (comp as { action: { labelText: TypeColumnNodes } }).action.labelText
+}
 /** The supporting-text row's columns inside `comp.snackbar.*`. */
-const supportingColumns = (comp: unknown) =>
-  (comp as { supportingText: TypeColumnNodes }).supportingText;
+function supportingColumns(comp: unknown) {
+  return (comp as { supportingText: TypeColumnNodes }).supportingText
+}
 
-const STATE_KEY = { hover: "hover", focus: "focus", pressed: "pressed" } as const;
+const STATE_KEY = { hover: 'hover', focus: 'focus', pressed: 'pressed' } as const
 
-/** One action interaction row (the label stays inverse-primary; the layer
- * carries the sys opacity row). */
+/**
+ * One action interaction row (the label stays inverse-primary; the layer
+ * carries the sys opacity row).
+ */
 function actionState(state: keyof typeof STATE_KEY): ComponentDefaults<SnackbarActionStateTokenContract> {
   return {
-    labelText: { color: (md) => md.sys.color.inversePrimary },
-    stateLayer: {
-      color: (md) => md.sys.color.inversePrimary,
-      opacity: (md) => md.sys.state[STATE_KEY[state]].stateLayerOpacity,
+    labelText: {
+      color: md => md.sys.color.inversePrimary,
     },
-  };
+    stateLayer: {
+      color: md => md.sys.color.inversePrimary,
+      opacity: md => md.sys.state[STATE_KEY[state]].stateLayerOpacity,
+    },
+  }
 }
 
 /** One icon interaction row. */
 function iconState(state: keyof typeof STATE_KEY): ComponentDefaults<SnackbarIconStateTokenContract> {
   return {
-    icon: { color: (md) => md.sys.color.inverseOnSurface },
-    stateLayer: {
-      color: (md) => md.sys.color.inverseOnSurface,
-      opacity: (md) => md.sys.state[STATE_KEY[state]].stateLayerOpacity,
+    icon: {
+      color: md => md.sys.color.inverseOnSurface,
     },
-  };
+    stateLayer: {
+      color: md => md.sys.color.inverseOnSurface,
+      opacity: md => md.sys.state[STATE_KEY[state]].stateLayerOpacity,
+    },
+  }
 }
 
-/** `md.comp.snackbar.*` — the Snackbar's token definitions, CHECKED against
- * the contract above. */
+/**
+ * `md.comp.snackbar.*` — the Snackbar's token definitions, CHECKED against
+ * the contract above.
+ */
 export const SNACKBAR_TOKENS: ComponentDefaults<SnackbarTokenContract> = {
   container: {
     // STATIC: the hover/focus composites blend the state layers INTO this
     // fill (stateLayerBackground), so it cannot animate.
-    color: (md) => md.sys.color.inverseSurface,
+    color: md => md.sys.color.inverseSurface,
     // md.sys.color.shadow (neutral tone 0, #000000 — the rgb the elevation
     // strings bake in).
-    shadowColor: (md) => md.sys.color.shadow,
+    shadowColor: md => md.sys.color.shadow,
     elevation: (md: BaseTheme) => md.sys.elevation.level3,
     shape: DATA.container.shape,
   },
-  withSingleLine: { container: { height: DATA.container.height.singleLine } },
-  withTwoLines: { container: { height: DATA.container.height.twoLines } },
+  withSingleLine: {
+    container: { height: DATA.container.height.singleLine },
+  },
+  withTwoLines: {
+    container: { height: DATA.container.height.twoLines },
+  },
   action: {
-    labelText: textRow("labelLarge", "inversePrimary", actionColumns),
-    hover: actionState("hover"),
-    focus: actionState("focus"),
-    pressed: actionState("pressed"),
+    labelText: textRow('labelLarge', 'inversePrimary', actionColumns),
+    hover: actionState('hover'),
+    focus: actionState('focus'),
+    pressed: actionState('pressed'),
   },
   icon: {
-    color: (md) => md.sys.color.inverseOnSurface,
+    color: md => md.sys.color.inverseOnSurface,
     size: DATA.icon.size,
-    hover: iconState("hover"),
-    focus: iconState("focus"),
-    pressed: iconState("pressed"),
+    hover: iconState('hover'),
+    focus: iconState('focus'),
+    pressed: iconState('pressed'),
   },
-  supportingText: textRow("bodyMedium", "inverseOnSurface", supportingColumns),
-};
+  supportingText: textRow('bodyMedium', 'inverseOnSurface', supportingColumns),
+}

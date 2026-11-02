@@ -12,31 +12,40 @@
  * assignment, and a leaf-level replacement that leaves siblings inheriting.
  */
 
-import { computed, mount, signal, Text, View } from "nsh";
+import { computed, mount, signal, Text, View } from 'nsh'
 
-import { createColorScheme, MaterialThemeProvider, useMaterialTheme } from "../../src";
-import { tokenPath } from "../../src";
+import { createColorScheme, MaterialThemeProvider, tokenPath, useMaterialTheme } from '../../src'
 
-const OUTER_SOURCE = "#6750a4";
-const INNER_SOURCE = "#ff0000";
-const OVERRIDE_PRIMARY = "#b00020";
+const OUTER_SOURCE = '#6750a4'
+const INNER_SOURCE = '#ff0000'
+const OVERRIDE_PRIMARY = '#b00020'
 
-const INNER = createColorScheme(INNER_SOURCE);
+const INNER = createColorScheme(INNER_SOURCE)
 
 function Probe(props: { prefix: string }) {
-  const md = useMaterialTheme();
+  const md = useMaterialTheme()
   return (
-    <Text testID={`fx-${props.prefix}`} style={{ color: md.sys.color.primary() }}>
+    <Text
+      testID={`fx-${props.prefix}`}
+      style={{
+        color: md.sys.color.primary(),
+      }}
+    >
       {`${props.prefix} ${md.sys.color.primary()}`}
     </Text>
-  );
+  )
 }
 
 function RefProbe(props: { prefix: string }) {
-  const md = useMaterialTheme();
+  const md = useMaterialTheme()
   return (
     <View class="flex-col">
-      <Text testID={`fx-${props.prefix}-ref`} style={{ color: md.ref.palette.primary40() }}>
+      <Text
+        testID={`fx-${props.prefix}-ref`}
+        style={{
+          color: md.ref.palette.primary40(),
+        }}
+      >
         {`${props.prefix} ref ${md.ref.palette.primary40()}`}
       </Text>
       <Text testID={`fx-${props.prefix}-corners`}>
@@ -46,12 +55,12 @@ function RefProbe(props: { prefix: string }) {
         {`${props.prefix} path ${tokenPath(md.sys.color.primary)}`}
       </Text>
     </View>
-  );
+  )
 }
 
 function App() {
-  const source = signal(OUTER_SOURCE);
-  const outer = computed(() => createColorScheme(source()));
+  const source = signal(OUTER_SOURCE)
+  const outer = computed(() => createColorScheme(source()))
 
   return (
     <View class="flex-col gap-2">
@@ -61,7 +70,12 @@ function App() {
       <MaterialThemeProvider scheme={outer()}>
         <Probe prefix="scheme" />
 
-        <MaterialThemeProvider overrides={{ sys: { color: { primary: OVERRIDE_PRIMARY } } }}>
+        <MaterialThemeProvider overrides={{
+          sys: {
+            color: { primary: OVERRIDE_PRIMARY },
+          },
+        }}
+        >
           <Probe prefix="ov" />
           {/* No scheme: the assignment above is inherited. */}
           <MaterialThemeProvider>
@@ -73,12 +87,19 @@ function App() {
           </MaterialThemeProvider>
         </MaterialThemeProvider>
 
-        <MaterialThemeProvider overrides={{ sys: { shape: { corner: { large: 3 } } } }}>
+        <MaterialThemeProvider overrides={{
+          sys: {
+            shape: {
+              corner: { large: 3 },
+            },
+          },
+        }}
+        >
           <RefProbe prefix="deep" />
         </MaterialThemeProvider>
       </MaterialThemeProvider>
     </View>
-  );
+  )
 }
 
-mount(App);
+mount(App)

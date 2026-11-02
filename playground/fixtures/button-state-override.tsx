@@ -13,39 +13,40 @@
  * resolved color is probed through the same `buttonColors` resolver.
  */
 
-import { mount, Text, View } from "nsh";
+import type { ButtonTokenContract } from '../../src'
 
+import { mount, Text, View } from 'nsh'
 import {
   Button,
   BUTTON_TOKENS,
   buttonColors,
+
   defineMaterialTheme,
   useCompTokens,
-  type ButtonTokenContract,
-} from "../../src";
+} from '../../src'
 
 const app = defineMaterialTheme<{ button: ButtonTokenContract }>({
   comp: { button: BUTTON_TOKENS },
-});
+})
 
-/** Distinctive per-state values (the hub's own rows all equal the resting
- * content color, so only the override can prove a row is read). */
-const HOVER_LABEL = "#ff0000ff";
-const FOCUS_LABEL = "#00ff00ff";
-const PRESSED_LABEL = "#0000ffff";
+/**
+ * Distinctive per-state values (the hub's own rows all equal the resting
+ * content color, so only the override can prove a row is read).
+ */
+const HOVER_LABEL = '#ff0000ff'
+const FOCUS_LABEL = '#00ff00ff'
+const PRESSED_LABEL = '#0000ffff'
 
 function PressedProbe() {
-  const tokens = useCompTokens<ButtonTokenContract>("button", BUTTON_TOKENS);
+  const tokens = useCompTokens<ButtonTokenContract>('button', BUTTON_TOKENS)
   return (
     <View testID="b-state-pressed">
       <Text style={{ fontSize: 12, lineHeight: 16 }}>
-        {buttonColors("filled", { interaction: "pressed" }, tokens).labelText}
+        {buttonColors('filled', { interaction: 'pressed' }, tokens).labelText}
       </Text>
     </View>
-  );
+  )
 }
-
-
 
 function Demo() {
   return (
@@ -85,7 +86,7 @@ function Demo() {
         <PressedProbe />
       </View>
     </app.Provider>
-  );
+  )
 }
 
-mount(Demo);
+mount(Demo)

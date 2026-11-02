@@ -21,20 +21,20 @@
  * limitations under the License.
  */
 
-import {DynamicColor} from './dynamic_color';
+import type { DynamicColor } from './dynamic_color'
 
 /**
  * Describes the different in tone between colors.
  *
  * nearer and farther are deprecated. Use DeltaConstraint instead.
  */
-export type TonePolarity =
-    'darker'|'lighter'|'nearer'|'farther'|'relative_darker'|'relative_lighter';
+export type TonePolarity
+  = 'darker' | 'lighter' | 'nearer' | 'farther' | 'relative_darker' | 'relative_lighter'
 
 /**
  * Describes how to fulfill a tone delta pair constraint.
  */
-export type DeltaConstraint = 'exact'|'nearer'|'farther';
+export type DeltaConstraint = 'exact' | 'nearer' | 'farther'
 
 /**
  * Documents a constraint between two DynamicColors, in which their tones must
@@ -65,19 +65,19 @@ export class ToneDeltaPair {
    * values have undefined behavior.
    * @param polarity The relative relation between tones of roleA and roleB,
    * as described above.
-   * @param constraint How to fulfill the tone delta pair constraint.
    * @param stayTogether Whether these two roles should stay on the same side
    * of the "awkward zone" (T50-59). This is necessary for certain cases where
    * one role has two backgrounds.
+   * @param constraint How to fulfill the tone delta pair constraint.
    */
   constructor(
-      readonly roleA: DynamicColor,
-      readonly roleB: DynamicColor,
-      readonly delta: number,
-      readonly polarity: TonePolarity,
-      readonly stayTogether: boolean,
-      readonly constraint?: DeltaConstraint,
+    readonly roleA: DynamicColor,
+    readonly roleB: DynamicColor,
+    readonly delta: number,
+    readonly polarity: TonePolarity,
+    readonly stayTogether: boolean,
+    readonly constraint?: DeltaConstraint,
   ) {
-    this.constraint = constraint ?? 'exact';
+    this.constraint = constraint ?? 'exact'
   }
 }

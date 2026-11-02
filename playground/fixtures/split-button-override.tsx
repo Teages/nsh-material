@@ -22,62 +22,68 @@
  * this fixture.
  */
 
-import { mount, signal, Text, View } from "nsh";
+import type { ButtonTokenContract, SplitButtonTokenContract } from '../../src'
 
+import { mount, signal, Text, View } from 'nsh'
 import {
   BUTTON_TOKENS,
+
   defineMaterialTheme,
-  SplitButton,
   SPLIT_BUTTON_TOKEN_NAME,
   SPLIT_BUTTON_TOKENS,
+  SplitButton,
+
   useCompTokens,
-  type ButtonTokenContract,
-  type SplitButtonTokenContract,
-} from "../../src";
+} from '../../src'
 
 const app = defineMaterialTheme<{
-  splitButton: SplitButtonTokenContract;
-  button: ButtonTokenContract;
+  splitButton: SplitButtonTokenContract
+  button: ButtonTokenContract
 }>({
   comp: { splitButton: SPLIT_BUTTON_TOKENS, button: BUTTON_TOKENS },
-});
+})
 
 /** Distinctive values so no assertion can coincide with the spec defaults. */
-const OVERRIDDEN_HEIGHT = 72;
-const OVERRIDDEN_LABEL_COLOR = "#00ff00ff";
+const OVERRIDDEN_HEIGHT = 72
+const OVERRIDDEN_LABEL_COLOR = '#00ff00ff'
 
 const ITEMS = [
-  { id: "draft", label: "Save as draft", icon: "edit" as const },
-  { id: "offline", label: "Save offline", icon: "download" as const },
-];
+  { id: 'draft', label: 'Save as draft', icon: 'edit' as const },
+  { id: 'offline', label: 'Save offline', icon: 'download' as const },
+]
 
 /** The probes read the trees in the OVERRIDING scope (a child of Provider). */
 function Probes() {
   const split = useCompTokens<SplitButtonTokenContract>(
     SPLIT_BUTTON_TOKEN_NAME,
     SPLIT_BUTTON_TOKENS,
-  );
-  const button = useCompTokens<ButtonTokenContract>("button", BUTTON_TOKENS);
+  )
+  const button = useCompTokens<ButtonTokenContract>('button', BUTTON_TOKENS)
   return (
     <View>
       <Text testID="override-height">{`${split.medium.container.height()}`}</Text>
       <Text testID="override-label-color">{button.filled.labelText.color()}</Text>
     </View>
-  );
+  )
 }
 
 function Demo() {
-  const defaultFrame = signal("0x0");
-  const overrideFrame = signal("0x0");
-  const zeroGapFrame = signal("0x0");
-  const wideGapFrame = signal("0x0");
+  const defaultFrame = signal('0x0')
+  const overrideFrame = signal('0x0')
+  const zeroGapFrame = signal('0x0')
+  const wideGapFrame = signal('0x0')
   return (
-    <View style={{ flexDirection: "column", rowGap: 8, alignItems: "flex-start", padding: 16 }}>
+    <View style={{
+      flexDirection: 'column',
+      rowGap: 8,
+      alignItems: 'flex-start',
+      padding: 16,
+    }}
+    >
       <View
-        style={{ alignSelf: "flex-start" }}
-        onLayout={(e) =>
-          defaultFrame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)
-        }
+        style={{ alignSelf: 'flex-start' }}
+        onLayout={e =>
+          defaultFrame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)}
       >
         <SplitButton label="Save" variant="filled" items={ITEMS} testID="sbo-default" />
       </View>
@@ -86,19 +92,22 @@ function Demo() {
         overrides={{
           comp: {
             splitButton: {
-              medium: { container: { height: OVERRIDDEN_HEIGHT } },
+              medium: {
+                container: { height: OVERRIDDEN_HEIGHT },
+              },
             },
             button: {
-              filled: { labelText: { color: OVERRIDDEN_LABEL_COLOR } },
+              filled: {
+                labelText: { color: OVERRIDDEN_LABEL_COLOR },
+              },
             },
           },
         }}
       >
         <View
-          style={{ alignSelf: "flex-start" }}
-          onLayout={(e) =>
-            overrideFrame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)
-          }
+          style={{ alignSelf: 'flex-start' }}
+          onLayout={e =>
+            overrideFrame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)}
         >
           <SplitButton label="Save" variant="filled" items={ITEMS} testID="sbo-override" />
         </View>
@@ -106,33 +115,43 @@ function Demo() {
         <Probes />
       </app.Provider>
       <app.Provider
-        overrides={{ comp: { splitButton: { medium: { betweenSpace: 0 } } } }}
+        overrides={{
+          comp: {
+            splitButton: {
+              medium: { betweenSpace: 0 },
+            },
+          },
+        }}
       >
         <View
-          style={{ alignSelf: "flex-start" }}
-          onLayout={(e) =>
-            zeroGapFrame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)
-          }
+          style={{ alignSelf: 'flex-start' }}
+          onLayout={e =>
+            zeroGapFrame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)}
         >
           <SplitButton label="Save" variant="filled" items={ITEMS} testID="sbo-gap-zero" />
         </View>
         <Text testID="gap-zero-frame">{`zero ${zeroGapFrame()}`}</Text>
       </app.Provider>
       <app.Provider
-        overrides={{ comp: { splitButton: { medium: { betweenSpace: 12 } } } }}
+        overrides={{
+          comp: {
+            splitButton: {
+              medium: { betweenSpace: 12 },
+            },
+          },
+        }}
       >
         <View
-          style={{ alignSelf: "flex-start" }}
-          onLayout={(e) =>
-            wideGapFrame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)
-          }
+          style={{ alignSelf: 'flex-start' }}
+          onLayout={e =>
+            wideGapFrame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)}
         >
           <SplitButton label="Save" variant="filled" items={ITEMS} testID="sbo-gap-wide" />
         </View>
         <Text testID="gap-wide-frame">{`wide ${wideGapFrame()}`}</Text>
       </app.Provider>
     </View>
-  );
+  )
 }
 
-mount(Demo);
+mount(Demo)

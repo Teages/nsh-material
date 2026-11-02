@@ -114,247 +114,294 @@
  * control that already has one).
  */
 
-import type { Bounds, DimensionValue, JSX, ViewStyle } from "nsh";
-import { cleanup, effect, signal, Text, View } from "nsh";
-import { useMaterialTheme } from "../../foundation/material-theme";
-import { createSpringFade } from "../../foundation/motion";
-import { useCompTokens } from "../../foundation/component-tokens";
-import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
-import { TOOLTIP_TOKENS } from "./tokens";
-import { cornerRadius } from "../../foundation/theme";
-import data from "./tokens.json";
+import type { Bounds, DimensionValue, JSX, ViewStyle } from 'nsh'
+import type { AnimatedColor, ComponentTokenTree } from '../../foundation/component-tokens'
+import type { TooltipTokenContract } from './tokens'
+import { cleanup, effect, signal, Text, View } from 'nsh'
+import { useCompTokens } from '../../foundation/component-tokens'
+import { useMaterialTheme } from '../../foundation/material-theme'
+import { createSpringFade } from '../../foundation/motion'
+import { cornerRadius } from '../../foundation/theme'
+import { TOOLTIP_TOKENS } from './tokens'
 
-import type { TooltipTokenContract } from "./tokens";
+import data from './tokens.json'
 
-export * from "./tokens";
+export * from './tokens'
 
-/** How long a transient tooltip stays up (and how long it lingers after
+/**
+ * How long a transient tooltip stays up (and how long it lingers after
  * the pointer leaves): androidx TooltipDuration 1500ms + the hub's
  * "disappear 1.5 seconds after navigating away" (JSON
- * behavior.transient.durationMs). */
-export const TOOLTIP_TRANSIENT_MS = data.behavior.transient.durationMs as number;
+ * behavior.transient.durationMs).
+ */
+export const TOOLTIP_TRANSIENT_MS = data.behavior.transient.durationMs as number
 
 /* ─── CARET GEOMETRY (pure, exported for the tests — androidx surface) ─── */
 
-/** The caret triangle's dimensions: androidx TooltipDefaults.caretSize =
+/**
+ * The caret triangle's dimensions: androidx TooltipDefaults.caretSize =
  * DpSize(16.dp, 8.dp) — the base across the pill edge and the protrusion
- * pointing at the anchor (JSON behavior.caret.size). */
-export const TOOLTIP_CARET_WIDTH = 16;
-export const TOOLTIP_CARET_HEIGHT = 8;
+ * pointing at the anchor (JSON behavior.caret.size).
+ */
+export const TOOLTIP_CARET_WIDTH = 16
+export const TOOLTIP_CARET_HEIGHT = 8
 
-/** The square that RENDERS the caret (the nsh construction — no
+/**
+ * The square that RENDERS the caret (the nsh construction — no
  * Canvas/Path): rotated 45° about its center, its protruding half is the
  * 16×8 triangle. The diagonal = base → side = 16/√2; the half-diagonal =
- * 8 = the protrusion, exactly. */
-export const TOOLTIP_CARET_SQUARE = TOOLTIP_CARET_WIDTH / Math.SQRT2;
+ * 8 = the protrusion, exactly.
+ */
+export const TOOLTIP_CARET_SQUARE = TOOLTIP_CARET_WIDTH / Math.SQRT2
 
-/** Where the tooltip (and its caret) sits relative to the anchor — the
+/**
+ * Where the tooltip (and its caret) sits relative to the anchor — the
  * androidx TooltipAnchorPosition values the caret samples use. Start/end
  * map to LTR left/right (no layout-direction channel in nsh — JSON
- * behavior.caret.platformNotes). */
-export type TooltipCaretPlacement = "above" | "below" | "start" | "end";
+ * behavior.caret.platformNotes).
+ */
+export type TooltipCaretPlacement = 'above' | 'below' | 'start' | 'end'
 
-/** One placement's resolved caret: the pill edge it rides, the triangle's
+/**
+ * One placement's resolved caret: the pill edge it rides, the triangle's
  * dimensions, and the rotated-square View's frame — pure, so tests pin
- * the geometry without a renderer. */
+ * the geometry without a renderer.
+ */
 export interface TooltipCaretGeometry {
-  /** The anchor-facing pill edge: bottom/top for above/below; trailing
+  /**
+   * The anchor-facing pill edge: bottom/top for above/below; trailing
    * (right in LTR) for start — the pill sits LEFT of the anchor — and
-   * leading for end. */
-  edge: "bottom" | "top" | "trailing" | "leading";
-  /** The triangle: 16 across the edge, 8 pointing at the anchor
-   * (androidx caretSize width × height). */
-  base: number;
-  protrusion: number;
-  /** The rotated square's side and angle (the rendering construction —
-   * the visible half is the triangle above). */
-  squareSide: number;
-  rotationDeg: number;
-  /** The caret View's insets within the pill: the negative edge inset
+   * leading for end.
+   */
+  edge: 'bottom' | 'top' | 'trailing' | 'leading'
+  /**
+   * The triangle: 16 across the edge, 8 pointing at the anchor
+   * (androidx caretSize width × height).
+   */
+  base: number
+  protrusion: number
+  /**
+   * The rotated square's side and angle (the rendering construction —
+   * the visible half is the triangle above).
+   */
+  squareSide: number
+  rotationDeg: number
+  /**
+   * The caret View's insets within the pill: the negative edge inset
    * puts the square's center ON the edge line (half protruding); the
    * along-edge axis is the "50%" percentage unless an absolute offset is
-   * known (the leading-aligned rich pill passes the anchor's mid). */
+   * known (the leading-aligned rich pill passes the anchor's mid).
+   */
   inset: {
-    left?: DimensionValue;
-    right?: DimensionValue;
-    top?: DimensionValue;
-    bottom?: DimensionValue;
-  };
-  /** Numeric translate corrections (points, before the rotation) that
+    left?: DimensionValue
+    right?: DimensionValue
+    top?: DimensionValue
+    bottom?: DimensionValue
+  }
+  /**
+   * Numeric translate corrections (points, before the rotation) that
    * center the square when its along-edge inset is the "50%" percentage
-   * (a percentage inset places the box's EDGE, not its center). */
-  translate: { x: number; y: number };
+   * (a percentage inset places the box's EDGE, not its center).
+   */
+  translate: { x: number, y: number }
 }
 
-/** Resolves one placement's caret geometry. `alongEdge` (points) is the
+/**
+ * Resolves one placement's caret geometry. `alongEdge` (points) is the
  * caret center's absolute offset along the edge — the rich tooltip's
  * leading-aligned pill passes the anchor's mid there (androidx caretX
  * centers the caret on the ANCHOR, not the pill); omitted = the edge's
- * midpoint (the plain pill is anchor-centered itself). */
+ * midpoint (the plain pill is anchor-centered itself).
+ */
 export function tooltipCaretGeometry(
   placement: TooltipCaretPlacement,
   alongEdge?: number,
 ): TooltipCaretGeometry {
-  const half = TOOLTIP_CARET_SQUARE / 2;
+  const half = TOOLTIP_CARET_SQUARE / 2
   // The shared along-edge pair: a "50%" percentage inset plus the −half
   // translate that re-centers the box — or, with an absolute offset, the
   // box's left/top inset shifted back by half so its CENTER lands there.
   const along = (): {
-    inset: DimensionValue;
-    translate: number;
-  } => (alongEdge == null ? { inset: "50%", translate: -half } : { inset: alongEdge - half, translate: 0 });
+    inset: DimensionValue
+    translate: number
+  } => (alongEdge == null
+    ? { inset: '50%', translate: -half }
+    : { inset: alongEdge - half, translate: 0 })
   switch (placement) {
-    case "below":
+    case 'below':
       // Tooltip below the anchor: caret on the top edge, apex up — the
       // rotated square's protruding top half (androidx flips the same
       // triangle with rotateX 180 when the pill lands below).
       return {
-        edge: "top",
+        edge: 'top',
         base: TOOLTIP_CARET_WIDTH,
         protrusion: TOOLTIP_CARET_HEIGHT,
         squareSide: TOOLTIP_CARET_SQUARE,
         rotationDeg: 45,
         inset: { left: along().inset, top: -half },
         translate: { x: along().translate, y: 0 },
-      };
-    case "start":
+      }
+    case 'start':
       // Pill at the anchor's start side (LTR: left): caret on its
       // trailing (right) edge, vertically centered (androidx layoutCaret:
       // caretY = tooltipHeight/2, caretX = tooltipWidth, rotateZ ±90 —
       // the same union shape).
       return {
-        edge: "trailing",
+        edge: 'trailing',
         base: TOOLTIP_CARET_WIDTH,
         protrusion: TOOLTIP_CARET_HEIGHT,
         squareSide: TOOLTIP_CARET_SQUARE,
         rotationDeg: 45,
         inset: { top: along().inset, right: -half },
         translate: { x: 0, y: along().translate },
-      };
-    case "end":
+      }
+    case 'end':
       // Pill at the anchor's end side (LTR: right): caret on its leading
       // (left) edge, vertically centered.
       return {
-        edge: "leading",
+        edge: 'leading',
         base: TOOLTIP_CARET_WIDTH,
         protrusion: TOOLTIP_CARET_HEIGHT,
         squareSide: TOOLTIP_CARET_SQUARE,
         rotationDeg: 45,
         inset: { top: along().inset, left: -half },
         translate: { x: 0, y: along().translate },
-      };
+      }
     default:
       // "above" (and the default): pill above the anchor, caret on its
       // bottom edge, apex down — the default union orientation.
       return {
-        edge: "bottom",
+        edge: 'bottom',
         base: TOOLTIP_CARET_WIDTH,
         protrusion: TOOLTIP_CARET_HEIGHT,
         squareSide: TOOLTIP_CARET_SQUARE,
         rotationDeg: 45,
         inset: { left: along().inset, bottom: -half },
         translate: { x: along().translate, y: 0 },
-      };
+      }
   }
 }
 
-/** Where the pill sits for one caret placement: the absolute-anchor class
+/**
+ * Where the pill sits for one caret placement: the absolute-anchor class
  * (inset edge + cross-axis alignment) and the style (the 4dp anchor gap
  * on the facing side — androidx SpacingBetweenTooltipAndAnchor applies to
  * EVERY placement — plus the side placements' vertical centering). The
  * pill must know its own half height for that centering (a percentage
  * translate does not exist): the plain pill passes its fixed 24dp-half,
- * the rich pill passes its measured half. */
+ * the rich pill passes its measured half.
+ */
 export function tooltipPillPlacement(
   placement: TooltipCaretPlacement | undefined,
-  opts?: { align?: "center" | "leading"; halfHeight?: number },
-): { class: string; style: ViewStyle } {
-  const gap = data.behavior.positioning.anchorGap as number;
-  const center = { top: "50%" as const, transform: [{ translateY: -(opts?.halfHeight ?? 0) }] };
+  opts?: { align?: 'center' | 'leading', halfHeight?: number },
+): { class: string, style: ViewStyle } {
+  const gap = data.behavior.positioning.anchorGap as number
+  const center = {
+    top: '50%' as const,
+    transform: [
+      { translateY: -(opts?.halfHeight ?? 0) },
+    ],
+  }
   switch (placement) {
-    case "below":
+    case 'below':
       return {
-        class: `absolute top-full z-50 ${opts?.align === "leading" ? "left-0" : "self-center"}`,
+        class: `absolute top-full z-50 ${opts?.align === 'leading'
+          ? 'left-0'
+          : 'self-center'}`,
         style: { marginTop: gap },
-      };
-    case "start":
+      }
+    case 'start':
       return {
-        class: "absolute right-full z-50",
+        class: 'absolute right-full z-50',
         style: { ...center, marginRight: gap },
-      };
-    case "end":
+      }
+    case 'end':
       return {
-        class: "absolute left-full z-50",
+        class: 'absolute left-full z-50',
         style: { ...center, marginLeft: gap },
-      };
+      }
     default:
       // "above" and the caret-less default: the pre-caret placement.
       return {
-        class: `absolute bottom-full z-50 ${opts?.align === "leading" ? "left-0" : "self-center"}`,
+        class: `absolute bottom-full z-50 ${opts?.align === 'leading'
+          ? 'left-0'
+          : 'self-center'}`,
         style: { marginBottom: gap },
-      };
+      }
   }
 }
 
 export interface TooltipProps {
   /** The tooltip's text. */
-  label: string;
+  label: string
   /** The content the tooltip describes and attaches to. */
-  children?: JSX.Element;
-  /** Opt-in caret triangle pointing at the anchor (androidx surface —
+  children?: JSX.Element
+  /**
+   * Opt-in caret triangle pointing at the anchor (androidx surface —
    * see the header §CARET; default: none, as in androidx). The placement
-   * also positions the pill (above/below the anchor or beside it). */
-  caret?: TooltipCaretPlacement;
-  /** `"longpress"` (default) reveals on long press (and on desktop hover)
+   * also positions the pill (above/below the anchor or beside it).
+   */
+  caret?: TooltipCaretPlacement
+  /**
+   * `"longpress"` (default) reveals on long press (and on desktop hover)
    * with the transient timer; `"controlled"` shows while `open` is true
-   * and runs no gestures or timers (the rich tooltip's controlled mode). */
-  trigger?: "longpress" | "controlled";
-  /** Controlled visibility (read only when `trigger` is `"controlled"`).
+   * and runs no gestures or timers (the rich tooltip's controlled mode).
+   */
+  trigger?: 'longpress' | 'controlled'
+  /**
+   * Controlled visibility (read only when `trigger` is `"controlled"`).
    * No `onDismiss` exists here — the plain tooltip has no internal hide
-   * events to report (header §CONTROLLED). */
-  open?: boolean;
-  /** Observes the caret's REAL rendered frame within the pill (the
+   * events to report (header §CONTROLLED).
+   */
+  open?: boolean
+  /**
+   * Observes the caret's REAL rendered frame within the pill (the
    * headless-evidence channel — no frame reads exist in the test API, so
    * the reactivity probes bind this, the icon-button hugging-wrapper
-   * precedent). Omitted = the caret reports nothing. */
-  caretOnLayout?: (bounds: Bounds) => void;
-  testID?: string;
+   * precedent). Omitted = the caret reports nothing.
+   */
+  caretOnLayout?: (bounds: Bounds) => void
+  testID?: string
   /** Extra classes for the wrapper, merged after the component's own. */
-  class?: string;
+  class?: string
   /** Style passthrough for the wrapper. */
-  style?: any;
+  style?: any
 }
 
 export function Tooltip(props: TooltipProps) {
-  const visible = signal(false);
+  const visible = signal(false)
   // Whether the pointer is over the wrapper (desktop): while it is, the
   // transient timer suspends — the tooltip stays while hovering (hub
   // desktop placement note; androidx Enter-show runs untimed).
-  const hovering = signal(false);
+  const hovering = signal(false)
   // Whether the KEYBOARD focus is what put the tooltip up (androidx's
   // `receivedKeyboardFocus`): only a blur that follows a focus reveal
   // dismisses — a blur while the pointer hover keeps it up must not.
-  const focusRevealed = signal(false);
+  const focusRevealed = signal(false)
   // Controlled mode takes its visibility from the caller's `open`; the
   // internal signal only drives long-press mode (the rich tooltip's
   // split — rich-tooltip.tsx).
-  const shown = () => (props.trigger === "controlled" ? props.open === true : visible());
+  const shown = () => (props.trigger === 'controlled'
+    ? props.open === true
+    : visible())
   // The pill mounts when shown and STAYS mounted until its fade-out
   // finishes (TooltipPill reports back via `onExited`).
-  const mounted = signal(false);
+  const mounted = signal(false)
   effect(() => {
-    if (shown()) mounted.set(true);
-  });
+    if (shown())
+      mounted.set(true)
+  })
   // Transient auto-hide (header): 1.5 s while shown and not hovered —
   // touch hides after the reveal, a resting pointer suspends, hover-out
   // restarts the linger. `cleanup` clears the timer when the effect
   // re-runs (hide, hover flip) or the component goes away. Controlled
   // mode runs no timers (the caller owns visibility).
   effect(() => {
-    if (props.trigger === "controlled" || !visible() || hovering()) return;
-    const id = setTimeout(() => visible.set(false), TOOLTIP_TRANSIENT_MS);
-    cleanup(() => clearTimeout(id));
-  });
+    if (props.trigger === 'controlled' || !visible() || hovering())
+      return
+    const id = setTimeout(() => visible.set(false), TOOLTIP_TRANSIENT_MS)
+    cleanup(() => clearTimeout(id))
+  })
   // Whether a caret rides the pill (read in the JSX — the body runs
   // once; reactivity.md): `{...props}` carries it into the pill.
   // The pill's per-placement frame (class + gap/centering style); the
@@ -362,57 +409,64 @@ export function Tooltip(props: TooltipProps) {
   // line's content height), so its centering half is static.
   const placement = () =>
     tooltipPillPlacement(props.caret, {
-      align: "center",
+      align: 'center',
       halfHeight: (data.plain.container.minHeight as number) / 2,
-    });
+    })
 
   return (
     <View
       testID={props.testID}
-      class={`relative ${props.class ?? ""}`}
+      class={`relative ${props.class ?? ''}`}
       style={props.style}
       onLongPress={
-        props.trigger === "controlled" ? undefined : () => visible.set(true)
+        props.trigger === 'controlled'
+          ? undefined
+          : () => visible.set(true)
       }
       onHoverIn={
-        props.trigger === "controlled"
+        props.trigger === 'controlled'
           ? undefined
           : () => {
-              hovering.set(true);
+              hovering.set(true)
               // Hub §Behavior: hover shows the tooltip on desktop (androidx
               // mouse Enter→show). Only the ENTER edge reveals — the OUT edge
               // is the linger's, handled by the timer effect above.
-              visible.set(true);
+              visible.set(true)
             }
       }
-      onHoverOut={props.trigger === "controlled" ? undefined : () => hovering.set(false)}
+      onHoverOut={props.trigger === 'controlled'
+        ? undefined
+        : () => hovering.set(false)}
       // Keyboard focus (header §REVEAL): the wrapper is a Tab stop because
       // it takes presses, so its own focus events are the reveal channel
       // androidx's keyboardBehavior listens on.
       onFocus={
-        props.trigger === "controlled"
+        props.trigger === 'controlled'
           ? undefined
           : () => {
-              focusRevealed.set(true);
-              visible.set(true);
+              focusRevealed.set(true)
+              visible.set(true)
             }
       }
       onBlur={
-        props.trigger === "controlled"
+        props.trigger === 'controlled'
           ? undefined
           : () => {
               // Leave the tooltip alone unless THIS focus put it up
               // (androidx: `receivedKeyboardFocus && isVisible && !focused`).
-              if (!focusRevealed()) return;
-              focusRevealed.set(false);
-              if (visible()) visible.set(false);
+              if (!focusRevealed())
+                return
+              focusRevealed.set(false)
+              if (visible())
+                visible.set(false)
             }
       }
       onPress={
-        props.trigger === "controlled"
+        props.trigger === 'controlled'
           ? undefined
           : () => {
-              if (visible()) visible.set(false);
+              if (visible())
+                visible.set(false)
             }
       }
     >
@@ -421,20 +475,23 @@ export function Tooltip(props: TooltipProps) {
         <TooltipPill {...props} shown={shown()} placement={placement()} onExited={() => mounted.set(false)} />
       </If>
     </View>
-  );
+  )
 }
 
-/** Props of the mounted tooltip pill: the tooltip's own plus the shown
+/**
+ * Props of the mounted tooltip pill: the tooltip's own plus the shown
  * state (a getter — `shown={visible()}` stays reactive), the resolved
- * per-placement frame, the caret placement, and the unmount report. */
+ * per-placement frame, the caret placement, and the unmount report.
+ */
 type TooltipPillProps = TooltipProps & {
-  shown: boolean;
-  placement: { class: string; style: ViewStyle };
-  caret?: TooltipCaretPlacement;
-  onExited: () => void;
-};
+  shown: boolean
+  placement: { class: string, style: ViewStyle }
+  caret?: TooltipCaretPlacement
+  onExited: () => void
+}
 
-/** The pill's frame minus its background and anchor gap (the gap rides the
+/**
+ * The pill's frame minus its background and anchor gap (the gap rides the
  * per-placement style — tooltipPillPlacement). Height math: 4 + 16 (body-sm
  * line) + 4 = the hub's 24dp.
  *
@@ -443,9 +500,10 @@ type TooltipPillProps = TooltipProps & {
  * `md.comp.plain-tooltip.container.shape` — a component TOKEN
  * (`comp.plainTooltip.container.shape`, ./tokens.ts), so it is read off the
  * tree (per render, `cornerRadius` clamps against the 24dp frame) instead of
- * being baked into a module static. */
+ * being baked into a module static.
+ */
 function pillFrame(tokens: ComponentTokenTree<TooltipTokenContract>): ViewStyle {
-  const minHeight = data.plain.container.minHeight as number;
+  const minHeight = data.plain.container.minHeight as number
   return {
     minHeight,
     minWidth: data.plain.container.minWidth as number,
@@ -454,10 +512,11 @@ function pillFrame(tokens: ComponentTokenTree<TooltipTokenContract>): ViewStyle 
     paddingTop: data.plain.container.paddingV as number,
     paddingBottom: data.plain.container.paddingV as number,
     borderRadius: cornerRadius(tokens.container.shape(), minHeight),
-  };
+  }
 }
 
-/** The caret View: the rotated square whose protruding half is the
+/**
+ * The caret View: the rotated square whose protruding half is the
  * triangle (header §CARET). Same container color as the pill (androidx
  * unions the caret into the container outline); takes no touches and
  * carries no semantics of its own. The geometry comes from the pure
@@ -473,27 +532,32 @@ function pillFrame(tokens: ComponentTokenTree<TooltipTokenContract>): ViewStyle 
  * caret self-corrects when the measurement lands. `onLayout` observes the
  * REAL rendered frame (the headless-evidence channel — the fixture's
  * caret-follows probes bind it, the icon-button hugging-wrapper
- * precedent). */
+ * precedent).
+ */
 export function TooltipCaret(props: {
-  placement: TooltipCaretPlacement;
-  /** Painted into the square View's `backgroundColor` — animatable
+  placement: TooltipCaretPlacement
+  /**
+   * Painted into the square View's `backgroundColor` — animatable
    * (`AnimatedColor`); the plain and rich pills hand their resolved
-   * container color straight through. */
-  color: AnimatedColor;
-  /** The absolute along-edge center offset (the anchor's mid for the
-   * leading-aligned rich pill; undefined = the edge's midpoint). */
-  alongEdge?: number;
-  onLayout?: (bounds: Bounds) => void;
-  testID?: string;
+   * container color straight through.
+   */
+  color: AnimatedColor
+  /**
+   * The absolute along-edge center offset (the anchor's mid for the
+   * leading-aligned rich pill; undefined = the edge's midpoint).
+   */
+  alongEdge?: number
+  onLayout?: (bounds: Bounds) => void
+  testID?: string
 }) {
-  const g = () => tooltipCaretGeometry(props.placement, props.alongEdge);
+  const g = () => tooltipCaretGeometry(props.placement, props.alongEdge)
   return (
     <View
       pointerEvents="none"
       testID={props.testID}
       onLayout={props.onLayout}
       style={{
-        position: "absolute",
+        position: 'absolute',
         width: g().squareSide,
         height: g().squareSide,
         backgroundColor: props.color,
@@ -505,23 +569,27 @@ export function TooltipCaret(props: {
         ],
       }}
     />
-  );
+  )
 }
 
-/** The tooltip pill. Mounted fresh per show (Tooltip's `<If>` re-creates
+/**
+ * The tooltip pill. Mounted fresh per show (Tooltip's `<If>` re-creates
  * it); the fade spring starts from 0 and the shown-effect below fades it
- * in, so every appearance animates. */
+ * in, so every appearance animates.
+ */
 function TooltipPill(props: TooltipPillProps) {
   // The alpha axis of androidx's tooltip pair (their FastEffects — see
   // createSpringFade; their FastSpatial scale stays notApplied — the
   // JSON's notApplied row).
-  const md = useMaterialTheme();
-  const pill = createSpringFade("fastEffects", md);
-  /** The plain Tooltip's own component tokens (`md.comp.plain-tooltip.*` —
+  const md = useMaterialTheme()
+  const pill = createSpringFade('fastEffects', md)
+  /**
+   * The plain Tooltip's own component tokens (`md.comp.plain-tooltip.*` —
    * the `comp.plainTooltip` namespace), bound to the nearest theme. The pill
    * reads the nodes where it paints them, so the definition is the one source
-   * of truth (no mirror resolver). */
-  const tokens = useCompTokens<TooltipTokenContract>("plainTooltip", TOOLTIP_TOKENS);
+   * of truth (no mirror resolver).
+   */
+  const tokens = useCompTokens<TooltipTokenContract>('plainTooltip', TOOLTIP_TOKENS)
   // The plain pill is anchor-centered (self-center), so the caret rides
   // the edge's midpoint — androidx caretX centers on the anchor and the
   // pill's mid IS the anchor's mid; no along-edge offset is passed.
@@ -529,26 +597,29 @@ function TooltipPill(props: TooltipPillProps) {
   // Exit bookkeeping (dialog.tsx's): `seq` invalidates stale fades —
   // only the LATEST may report the unmount. A re-show during a fade-out
   // just re-targets the one spring (no replay machinery).
-  const seq = { n: 0 };
+  const seq = { n: 0 }
   effect(() => {
     if (props.shown) {
-      seq.n++;
-      pill.fadeIn();
-      return;
+      seq.n++
+      pill.fadeIn()
+      return
     }
-    const s = seq.n;
+    const s = seq.n
     void (async () => {
-      await pill.fadeOut();
+      await pill.fadeOut()
       // Only the latest fade unmounts, and only while still hidden.
-      if (s === seq.n && !props.shown) props.onExited();
-    })();
-  });
+      if (s === seq.n && !props.shown)
+        props.onExited()
+    })()
+  })
 
   return (
     <View
       pointerEvents="none"
       accessibilityLabel={props.label}
-      testID={props.testID ? `${props.testID}-tooltip` : undefined}
+      testID={props.testID
+        ? `${props.testID}-tooltip`
+        : undefined}
       // `whitespace-nowrap` (inherited by the label Text) keeps the
       // single-line label on one line AND makes the pill's intrinsic
       // width resolve to the full label width — see the header note.
@@ -561,23 +632,35 @@ function TooltipPill(props: TooltipPillProps) {
         pill.style,
         props.placement.style,
         pillFrame(tokens),
-        { backgroundColor: tokens.container.color() },
+        {
+          backgroundColor: tokens.container.color(),
+        },
       ]}
     >
-      {props.caret != null ? (
-        <TooltipCaret
-          placement={props.caret}
-          color={tokens.container.color()}
-          onLayout={props.caretOnLayout}
-          testID={props.testID ? `${props.testID}-caret` : undefined}
-        />
-      ) : null}
+      {props.caret != null
+        ? (
+            <TooltipCaret
+              placement={props.caret}
+              color={tokens.container.color()}
+              onLayout={props.caretOnLayout}
+              testID={props.testID
+                ? `${props.testID}-caret`
+                : undefined}
+            />
+          )
+        : null}
       {/* The label's TextStyle is the hub's `supporting-text.type` row — the
        * aggregate of the five column tokens (so a column override reaches
        * this Text); the color is `supporting-text.color`. */}
-      <Text style={[tokens.supportingText.type(), { color: tokens.supportingText.color() }]}>
+      <Text style={[
+        tokens.supportingText.type(),
+        {
+          color: tokens.supportingText.color(),
+        },
+      ]}
+      >
         {props.label}
       </Text>
     </View>
-  );
+  )
 }

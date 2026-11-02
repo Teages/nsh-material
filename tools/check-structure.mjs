@@ -80,7 +80,7 @@ function exportedNames(file, { seen = new Set(), within = null } = {}) {
   const names = new Set()
   const declared = /^export\s+(?:declare\s+)?(?:const|function|class|enum|type|interface)\s+([A-Za-z_$][\w$]*)/gm
   for (const m of text.matchAll(declared)) names.add(m[1])
-  const reexport = /^export\s+(?:type\s+)?\{([^}]*)\}(?:\s+from\s+"([^"]+)")?/gm
+  const reexport = /^export\s+(?:type\s+)?\{([^}]*)\}(?:\s+from\s+["']([^"']+)["'])?/gm
   for (const m of text.matchAll(reexport)) {
     const target = m[2]
     if (target && !target.startsWith('.'))
@@ -93,7 +93,7 @@ function exportedNames(file, { seen = new Set(), within = null } = {}) {
         names.add(name)
     }
   }
-  for (const m of text.matchAll(/^export\s+\*\s+from\s+"(\.[^"]+)"/gm)) {
+  for (const m of text.matchAll(/^export\s+\*\s+from\s+["'](\.[^"']+)["']/gm)) {
     let resolved = null
     for (const ext of [
       '.tsx',
@@ -138,7 +138,7 @@ for (const fam of list(COMPONENTS)) {
       fail(join(testDir, t), `test name should start with "${fam}." or "${fam}-"`)
     }
   }
-  if (isFile(join(dir, 'tokens.ts')) && !/^export\s+\*\s+from\s+"\.\/tokens"/m.test(read(famEntry(fam)))) {
+  if (isFile(join(dir, 'tokens.ts')) && !/^export\s+\*\s+from\s+["']\.\/tokens["']/m.test(read(famEntry(fam)))) {
     fail(famEntry(fam), 'has tokens.ts but does not `export * from "./tokens"`')
   }
   // A suite reads only its own design data. Component code may read a sibling
@@ -146,7 +146,7 @@ for (const fam of list(COMPONENTS)) {
   // them in the owner's suite instead, or the dependency hides in the wrong
   // place. (e.g. badge rows were pinned from chip.test.tsx until 2026-10.)
   for (const t of tests) {
-    for (const m of read(join(testDir, t)).matchAll(/from\s+"[^"]*src\/components\/([a-z0-9-]+)\/tokens\.json"/g)) {
+    for (const m of read(join(testDir, t)).matchAll(/from\s+["'][^"']*src\/components\/([a-z0-9-]+)\/tokens\.json["']/g)) {
       if (m[1] !== fam) {
         fail(join(testDir, t), `reads ${m[1]}'s tokens.json — pin those rows in ${m[1]}'s own suite`)
       }
@@ -159,7 +159,7 @@ for (const fam of list(COMPONENTS)) {
 const BARREL = join(SRC, 'index.ts')
 const barrel = read(BARREL)
 const barrelFamilies = new Map()
-for (const m of barrel.matchAll(/^export\s+\*\s+from\s+"\.\/components\/([^"]+)"/gm)) {
+for (const m of barrel.matchAll(/^export\s+\*\s+from\s+["']\.\/components\/([^"']+)["']/gm)) {
   barrelFamilies.set(m[1], (barrelFamilies.get(m[1]) ?? 0) + 1)
 }
 for (const fam of list(COMPONENTS)) {
@@ -200,7 +200,7 @@ const INTERNAL_FOUNDATION = new Set([
   'token-node',
 ])
 const barrelFoundation = new Map()
-for (const m of barrel.matchAll(/^export\s+\*\s+from\s+"\.\/foundation\/([^"]+)"/gm)) {
+for (const m of barrel.matchAll(/^export\s+\*\s+from\s+["']\.\/foundation\/([^"']+)["']/gm)) {
   barrelFoundation.set(m[1], (barrelFoundation.get(m[1]) ?? 0) + 1)
 }
 for (const path of foundationModules) {
@@ -281,12 +281,12 @@ function walk(dir) {
 
 for (const path of walk(join(ROOT, 'playground'))) {
   const text = read(path)
-  for (const m of text.matchAll(/from\s+"((?:\.\.\/)+src\/[^"]+)"/g)) {
+  for (const m of text.matchAll(/from\s+["']((?:\.\.\/)+src\/[^"']+)["']/g)) {
     fail(path, `deep import of the library (${m[1]}) — import from the barrel`)
   }
 }
 for (const path of ['App.tsx'].map(p => join(ROOT, p)).filter(isFile)) {
-  for (const m of read(path).matchAll(/from\s+"((?:\.\.\/)*src\/[^"]+)"/g)) {
+  for (const m of read(path).matchAll(/from\s+["']((?:\.\.\/)*src\/[^"']+)["']/g)) {
     fail(path, `deep import of the library (${m[1]}) — import from the barrel`)
   }
 }

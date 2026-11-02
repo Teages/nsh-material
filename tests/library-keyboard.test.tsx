@@ -4,7 +4,7 @@
  * keyboard walk lives with the slider suite.
  */
 
-import { expect, open, test } from "nsh/test";
+import { expect, open, test } from 'nsh/test'
 
 // --- Keyboard ---------------------------------------------------------------
 //
@@ -38,9 +38,9 @@ import { expect, open, test } from "nsh/test";
 //    stop). A held key's auto-repeat (slider repeat: true) is not
 //    synthesizable headlessly — a press fires once — so repeat behavior
 //    is documented, not tested.
-test("tabs keyboard: arrows move the selection while the tablist has focus", async () => {
-  const app = await open("../playground/fixtures/library.tsx", { platform: "macos" });
-  expect(app.texts()).toContain("Tab: albums");
+test('tabs keyboard: arrows move the selection while the tablist has focus', async () => {
+  const app = await open('../playground/fixtures/library.tsx', { platform: 'macos' })
+  expect(app.texts()).toContain('Tab: albums')
   // Tab first (no-focus Shift+Tab is a no-op), landing on the fixture's
   // first stop (fx-slider — probe-verified). Shift+Tab then walks the
   // cycle BACKWARD; measured stops before the tablists (one inert stop,
@@ -48,34 +48,33 @@ test("tabs keyboard: arrows move the selection while the tablist has focus", asy
   // SECONDARY tablist, three the PRIMARY one. The tabs themselves are
   // focusable={false}, so each Tabs row contributes exactly one stop;
   // the counts are tied to this fixture's stop order.
-  await app.keyboard.press("tab");
-  await app.keyboard.press("shift+tab");
-  await app.keyboard.press("shift+tab");
-  await app.keyboard.press("shift+tab");
-  await app.keyboard.press("right");
-  expect(app.texts()).toContain("Tab: tracks");
-  await app.keyboard.press("right");
-  await app.keyboard.press("right");
+  await app.keyboard.press('tab')
+  await app.keyboard.press('shift+tab')
+  await app.keyboard.press('shift+tab')
+  await app.keyboard.press('shift+tab')
+  await app.keyboard.press('right')
+  expect(app.texts()).toContain('Tab: tracks')
+  await app.keyboard.press('right')
+  await app.keyboard.press('right')
   // `right` at the last tab clamps — no wraparound.
-  expect(app.texts()).toContain("Tab: artists");
-  await app.keyboard.press("home");
-  expect(app.texts()).toContain("Tab: albums");
-  await app.keyboard.press("left");
+  expect(app.texts()).toContain('Tab: artists')
+  await app.keyboard.press('home')
+  expect(app.texts()).toContain('Tab: albums')
+  await app.keyboard.press('left')
   // `left` at the first tab clamps.
-  expect(app.texts()).toContain("Tab: albums");
-  await app.keyboard.press("end");
-  expect(app.texts()).toContain("Tab: artists");
-});
+  expect(app.texts()).toContain('Tab: albums')
+  await app.keyboard.press('end')
+  expect(app.texts()).toContain('Tab: artists')
+})
 
-test("secondary tabs keyboard: arrows move the selection too", async () => {
-  const app = await open("../playground/fixtures/library.tsx", { platform: "macos" });
-  expect(app.texts()).toContain("Section: overview");
-  await app.keyboard.press("tab");
-  await app.keyboard.press("shift+tab");
-  await app.keyboard.press("shift+tab");
-  await app.keyboard.press("end");
-  expect(app.texts()).toContain("Section: photos");
-  await app.keyboard.press("home");
-  expect(app.texts()).toContain("Section: overview");
-});
-
+test('secondary tabs keyboard: arrows move the selection too', async () => {
+  const app = await open('../playground/fixtures/library.tsx', { platform: 'macos' })
+  expect(app.texts()).toContain('Section: overview')
+  await app.keyboard.press('tab')
+  await app.keyboard.press('shift+tab')
+  await app.keyboard.press('shift+tab')
+  await app.keyboard.press('end')
+  expect(app.texts()).toContain('Section: photos')
+  await app.keyboard.press('home')
+  expect(app.texts()).toContain('Section: overview')
+})

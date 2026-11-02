@@ -10,27 +10,28 @@
  * same tokens with the silhouette/hitSlop/expand axes transposed).
  */
 
-import { computed, signal, Text, View } from "nsh";
+import type { ButtonGroupOption } from '../../../src'
 
+import type { Entry } from '../../model'
+import { computed, signal, Text, View } from 'nsh'
 import {
-  typeStyleFrom,
   Button,
+
   ConnectedButtonGroup,
-  type ButtonGroupOption,
   Icon,
+  typeStyleFrom,
   useMaterialTheme,
-} from "../../../src";
-import type { Entry } from "../../model";
+} from '../../../src'
 
 const LIBRARY_ACTIONS: ButtonGroupOption[] = [
-  { id: "All", label: "All", icon: "image" },
-  { id: "Starred", label: "Starred", icon: "star" },
-  { id: "Shared", label: "Shared", icon: "share" },
-];
+  { id: 'All', label: 'All', icon: 'image' },
+  { id: 'Starred', label: 'Starred', icon: 'star' },
+  { id: 'Shared', label: 'Shared', icon: 'share' },
+]
 
 function StandardGroupDemo() {
-  const md = useMaterialTheme();
-  const pressed = signal(0);
+  const md = useMaterialTheme()
+  const pressed = signal(0)
   return (
     <View class="flex-col gap-3">
       <View class="flex-row flex-wrap items-center gap-2">
@@ -38,150 +39,201 @@ function StandardGroupDemo() {
           variant="filled"
           label="Save"
           testID="demo-buttongroup-standard-save"
-          onPress={() => pressed.update((n) => n + 1)}
+          onPress={() => pressed.update(n => n + 1)}
         />
         <Button
           variant="tonal"
           label="Share"
           testID="demo-buttongroup-standard-share"
-          onPress={() => pressed.update((n) => n + 1)}
+          onPress={() => pressed.update(n => n + 1)}
         />
         <Button
           variant="outlined"
           label="Cancel"
           testID="demo-buttongroup-standard-cancel"
-          onPress={() => pressed.update((n) => n + 1)}
+          onPress={() => pressed.update(n => n + 1)}
         />
       </View>
-      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>Pressed: {pressed()}</Text>
+      <Text style={{
+        ...typeStyleFrom(md, 'bodySmall'),
+        color: md.sys.color.onSurfaceVariant(),
+      }}
+      >Pressed: {pressed()}
+      </Text>
     </View>
-  );
+  )
 }
 
 function SingleSelectDemo() {
-  const md = useMaterialTheme();
-  const value = signal<string[]>(["All"]);
-  const selected = computed(() => value()[0] ?? "none");
+  const md = useMaterialTheme()
+  const value = signal<string[]>(['All'])
+  const selected = computed(() => value()[0] ?? 'none')
   return (
     <View class="flex-col gap-3">
       <ConnectedButtonGroup
         options={LIBRARY_ACTIONS}
         value={value()}
-        onChange={(next) => value.set(next)}
+        onChange={next => value.set(next)}
         testID="demo-buttongroup-single"
       />
-      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>Selected: {selected()}</Text>
+      <Text style={{
+        ...typeStyleFrom(md, 'bodySmall'),
+        color: md.sys.color.onSurfaceVariant(),
+      }}
+      >Selected: {selected()}
+      </Text>
     </View>
-  );
+  )
 }
 
 function MultiSelectDemo() {
-  const md = useMaterialTheme();
-  const value = signal<string[]>(["Starred"]);
-  const selected = computed(() => (value().length > 0 ? value().join(" + ") : "none"));
+  const md = useMaterialTheme()
+  const value = signal<string[]>(['Starred'])
+  const selected = computed(() => (value().length > 0
+    ? value().join(' + ')
+    : 'none'))
   return (
     <View class="flex-col gap-3">
       <ConnectedButtonGroup
         options={LIBRARY_ACTIONS}
         value={value()}
         multiple
-        onChange={(next) => value.set(next)}
+        onChange={next => value.set(next)}
         testID="demo-buttongroup-multi"
       />
-      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>Toggled: {selected()}</Text>
+      <Text style={{
+        ...typeStyleFrom(md, 'bodySmall'),
+        color: md.sys.color.onSurfaceVariant(),
+      }}
+      >Toggled: {selected()}
+      </Text>
     </View>
-  );
+  )
 }
 
-/** The hub's mixed common layout: a labeled segment, an icon-only segment
+/**
+ * The hub's mixed common layout: a labeled segment, an icon-only segment
  * and a custom item — the custom element (icon + count) replaces the
  * icon/label slots while the group keeps the press host, silhouette,
- * selection fill and expansion around it (caller owns its content color). */
+ * selection fill and expansion around it (caller owns its content color).
+ */
 function CustomItemDemo() {
-  const md = useMaterialTheme();
-  const value = signal<string[]>(["All"]);
-  const selected = computed(() => value()[0] ?? "none");
+  const md = useMaterialTheme()
+  const value = signal<string[]>(['All'])
+  const selected = computed(() => value()[0] ?? 'none')
   return (
     <View class="flex-col gap-3">
       <ConnectedButtonGroup
         options={[
-          { id: "All", label: "All", icon: "image" },
-          { id: "Starred", icon: "star" },
+          { id: 'All', label: 'All', icon: 'image' },
+          { id: 'Starred', icon: 'star' },
           {
-            id: "Shared",
+            id: 'Shared',
             content: (
               <View class="flex-row items-center gap-1">
                 <Icon name="share" size={20} />
-                <Text style={{ ...typeStyleFrom(md, "labelLarge"), color: md.sys.color.onSurface() }}>3</Text>
+                <Text style={{
+                  ...typeStyleFrom(md, 'labelLarge'),
+                  color: md.sys.color.onSurface(),
+                }}
+                >3
+                </Text>
               </View>
             ),
           },
         ]}
         value={value()}
-        onChange={(next) => value.set(next)}
+        onChange={next => value.set(next)}
         testID="demo-buttongroup-custom"
       />
-      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>Selected: {selected()}</Text>
+      <Text style={{
+        ...typeStyleFrom(md, 'bodySmall'),
+        color: md.sys.color.onSurfaceVariant(),
+      }}
+      >Selected: {selected()}
+      </Text>
     </View>
-  );
+  )
 }
 
-/** Vertical connected groups: the resting stack (hugs its content) and the
+/**
+ * Vertical connected groups: the resting stack (hugs its content) and the
  * expand variant, which shares a DEFINITE caller height (3 × 56dp segments
  * + 2 × 2dp gaps = 172) — the pressed segment grows 15% of its resting
  * share, funded proportionally by the neighbors, exactly like the
- * horizontal width pool. */
+ * horizontal width pool.
+ */
 function VerticalGroupDemo() {
-  const md = useMaterialTheme();
-  const value = signal<string[]>(["All"]);
-  const selected = computed(() => value()[0] ?? "none");
+  const md = useMaterialTheme()
+  const value = signal<string[]>(['All'])
+  const selected = computed(() => value()[0] ?? 'none')
   return (
     <View class="flex-col gap-3">
       <View class="flex-row items-start gap-6">
         <ConnectedButtonGroup
           options={LIBRARY_ACTIONS}
           value={value()}
-          onChange={(next) => value.set(next)}
+          onChange={next => value.set(next)}
           orientation="vertical"
           testID="demo-buttongroup-vertical"
         />
         <ConnectedButtonGroup
           options={LIBRARY_ACTIONS}
           value={value()}
-          onChange={(next) => value.set(next)}
+          onChange={next => value.set(next)}
           orientation="vertical"
           expandOnPress
           style={{ height: 172 }}
           testID="demo-buttongroup-vertical-expand"
         />
       </View>
-      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>Selected: {selected()}</Text>
+      <Text style={{
+        ...typeStyleFrom(md, 'bodySmall'),
+        color: md.sys.color.onSurfaceVariant(),
+      }}
+      >Selected: {selected()}
+      </Text>
     </View>
-  );
+  )
 }
 
 export const entry: Entry = {
-  id: "button-groups",
-  section: "components",
-  group: "Actions",
-  title: "Button groups",
-  description: "Button groups organize buttons and add interactions between them.",
-  spec: "components/button-groups",
+  id: 'button-groups',
+  section: 'components',
+  group: 'Actions',
+  title: 'Button groups',
+  description: 'Button groups organize buttons and add interactions between them.',
+  spec: 'components/button-groups',
   examples: [
-    { id: "standard-group", title: "Standard group", source: "catalog", Demo: StandardGroupDemo },
-    { id: "custom-item", title: "Custom item", source: "catalog", Demo: CustomItemDemo },
     {
-      id: "connected-single-select",
-      title: "Connected single-select",
-      source: "catalog",
+      id: 'standard-group',
+      title: 'Standard group',
+      source: 'catalog',
+      Demo: StandardGroupDemo,
+    },
+    {
+      id: 'custom-item',
+      title: 'Custom item',
+      source: 'catalog',
+      Demo: CustomItemDemo,
+    },
+    {
+      id: 'connected-single-select',
+      title: 'Connected single-select',
+      source: 'catalog',
       Demo: SingleSelectDemo,
     },
     {
-      id: "connected-multi-select",
-      title: "Connected multi-select",
-      source: "catalog",
+      id: 'connected-multi-select',
+      title: 'Connected multi-select',
+      source: 'catalog',
       Demo: MultiSelectDemo,
     },
-    { id: "vertical-group", title: "Vertical group", source: "spec", Demo: VerticalGroupDemo },
+    {
+      id: 'vertical-group',
+      title: 'Vertical group',
+      source: 'spec',
+      Demo: VerticalGroupDemo,
+    },
   ],
-};
+}

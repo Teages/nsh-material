@@ -54,80 +54,89 @@
  * the renderer passes to the Text style.
  */
 
+import type { TextStyle } from 'nsh'
 import type {
   AnimatedColor,
   ComponentDefaults,
   TypeColumnNodes,
-} from "../../foundation/component-tokens";
-import { derive, textStyleFromColumns } from "../../foundation/component-tokens";
-import { typeStyleFrom } from "../../foundation/theme";
-import type { CornerToken, TypeRole } from "../../foundation/theme";
-import type { TextStyle } from "nsh";
-import data from "./tokens.json";
+} from '../../foundation/component-tokens'
+import type { CornerToken, TypeRole } from '../../foundation/theme'
+import { derive, textStyleFromColumns } from '../../foundation/component-tokens'
+import { typeStyleFrom } from '../../foundation/theme'
+import data from './tokens.json'
 
 /** The badge rows of the shared JSON (geometry + the legacy notes). */
 interface BadgeData {
-  type: { role: TypeRole };
+  type: { role: TypeRole }
   geometry: {
-    dot: { size: number; shape: CornerToken };
-    large: { size: number; shape: CornerToken };
-  };
+    dot: { size: number, shape: CornerToken }
+    large: { size: number, shape: CornerToken }
+  }
 }
 
-const BADGE = (data as unknown as { badge: BadgeData }).badge;
+const BADGE = (data as unknown as { badge: BadgeData }).badge
 
-/** The hub's `large.label-text.*` rows, each addressable on its own plus the
- * composite `type` the renderer consumes. */
+/**
+ * The hub's `large.label-text.*` rows, each addressable on its own plus the
+ * composite `type` the renderer consumes.
+ */
 export interface BadgeLabelTextTokenContract {
-  color: AnimatedColor;
+  color: AnimatedColor
   /** null: no published family column. */
-  font: string | null;
-  lineHeight: number;
-  size: number;
-  tracking: number;
-  weight: NonNullable<TextStyle["fontWeight"]>;
-  type: TextStyle;
+  font: string | null
+  lineHeight: number
+  size: number
+  tracking: number
+  weight: NonNullable<TextStyle['fontWeight']>
+  type: TextStyle
 }
 
 /** `md.comp.badge.*` — the Badge's PUBLIC value contract. */
 export interface BadgeTokenContract {
-  color: AnimatedColor;
-  shape: CornerToken;
-  size: number;
+  color: AnimatedColor
+  shape: CornerToken
+  size: number
   large: {
-    color: AnimatedColor;
-    shape: CornerToken;
-    size: number;
-    labelText: BadgeLabelTextTokenContract;
-  };
+    color: AnimatedColor
+    shape: CornerToken
+    size: number
+    labelText: BadgeLabelTextTokenContract
+  }
 }
 
-/** One field of the canonical `md.sys.typescale.labelSmall` row, read in the
+/**
+ * One field of the canonical `md.sys.typescale.labelSmall` row, read in the
  * scope that consumes the badge (so a themed typescale override reaches the
  * leaf). Each is written separately so the derivation's value type stays the
- * leaf's declared type. */
-const labelLineHeight = () => derive((md) => md.sys.typescale.labelSmall.lineHeight());
-const labelSize = () => derive((md) => md.sys.typescale.labelSmall.size());
-const labelTracking = () => derive((md) => md.sys.typescale.labelSmall.tracking());
-const labelWeight = () => derive((md) => md.sys.typescale.labelSmall.weight());
+ * leaf's declared type.
+ */
+const labelLineHeight = () => derive(md => md.sys.typescale.labelSmall.lineHeight())
+const labelSize = () => derive(md => md.sys.typescale.labelSmall.size())
+const labelTracking = () => derive(md => md.sys.typescale.labelSmall.tracking())
+const labelWeight = () => derive(md => md.sys.typescale.labelSmall.weight())
 
-/** The five hub columns, read from THIS badge's own resolved tree so the
- * `type` aggregate follows a column override in the same scope. */
-const labelColumns = (comp: unknown) =>
-  (comp as { large: { labelText: TypeColumnNodes } }).large.labelText;
+/**
+ * The five hub columns, read from THIS badge's own resolved tree so the
+ * `type` aggregate follows a column override in the same scope.
+ */
+function labelColumns(comp: unknown) {
+  return (comp as { large: { labelText: TypeColumnNodes } }).large.labelText
+}
 
-/** `md.comp.badge.*` — the Badge's token definitions, CHECKED against the
- * contract above. */
+/**
+ * `md.comp.badge.*` — the Badge's token definitions, CHECKED against the
+ * contract above.
+ */
 export const BADGE_TOKENS: ComponentDefaults<BadgeTokenContract> = {
-  color: (md) => md.sys.color.error,
+  color: md => md.sys.color.error,
   shape: BADGE.geometry.dot.shape,
   size: BADGE.geometry.dot.size,
   large: {
-    color: (md) => md.sys.color.error,
+    color: md => md.sys.color.error,
     shape: BADGE.geometry.large.shape,
     size: BADGE.geometry.large.size,
     labelText: {
-      color: (md) => md.sys.color.onError,
+      color: md => md.sys.color.onError,
       // No published family column; the aggregate's base carries the ref slot.
       font: null,
       lineHeight: labelLineHeight(),
@@ -135,8 +144,8 @@ export const BADGE_TOKENS: ComponentDefaults<BadgeTokenContract> = {
       tracking: labelTracking(),
       weight: labelWeight(),
       type: derive((md, comp) =>
-        textStyleFromColumns(typeStyleFrom(md, "labelSmall"), labelColumns(comp)),
+        textStyleFromColumns(typeStyleFrom(md, 'labelSmall'), labelColumns(comp)),
       ),
     },
   },
-};
+}

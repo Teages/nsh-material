@@ -55,31 +55,37 @@
  * already import `Button` from here, so this adds no dependency edge.
  */
 
-import type { TextStyle } from "nsh";
+import type { TextStyle } from 'nsh'
 
-import type { StaticColor } from "../../foundation/component-tokens";
-import type { ThemeOverrides } from "../../foundation/theme-scope";
-import type { ButtonSize } from "./index";
-import { BUTTON_SIZE_TOKENS } from "./tokens";
+import type { StaticColor } from '../../foundation/component-tokens'
+import type { ThemeOverrides } from '../../foundation/theme-scope'
+import type { ButtonSize } from './index'
+import { BUTTON_SIZE_TOKENS } from './tokens'
 
-/** One host action interaction row, as its token tree resolves it:
- * `md.comp.<family>.action.<state>.{label-text.color, state-layer.*}`. */
+/**
+ * One host action interaction row, as its token tree resolves it:
+ * `md.comp.<family>.action.<state>.{label-text.color, state-layer.*}`.
+ */
 export interface TextActionStateRow {
-  readonly labelText: { readonly color: StaticColor };
-  readonly stateLayer: { readonly color: StaticColor; readonly opacity: number };
+  readonly labelText: { readonly color: StaticColor }
+  readonly stateLayer: { readonly color: StaticColor, readonly opacity: number }
 }
 
-/** What a host hands the projection: its three interaction rows plus, for the
+/**
+ * What a host hands the projection: its three interaction rows plus, for the
  * families that publish one, the REST label row (color + the typography
- * aggregate). */
+ * aggregate).
+ */
 export interface TextActionTheme {
-  readonly hover: TextActionStateRow;
-  readonly focus: TextActionStateRow;
-  readonly pressed: TextActionStateRow;
-  /** The rest label row (`action.labelText.color` + `.type`). The side sheet's
+  readonly hover: TextActionStateRow
+  readonly focus: TextActionStateRow
+  readonly pressed: TextActionStateRow
+  /**
+   * The rest label row (`action.labelText.color` + `.type`). The side sheet's
    * docked set publishes no rest color — omit it and the Button's own text
-   * variant color stays. */
-  readonly label?: { readonly color: StaticColor; readonly type: TextStyle };
+   * variant color stays.
+   */
+  readonly label?: { readonly color: StaticColor, readonly type: TextStyle }
 }
 
 /** One interaction row as the Button's `comp.button.text.<state>` row. */
@@ -87,7 +93,7 @@ function stateRow(row: TextActionStateRow): Record<string, unknown> {
   return {
     labelText: { color: row.labelText.color },
     stateLayer: { color: row.stateLayer.color, opacity: row.stateLayer.opacity },
-  };
+  }
 }
 
 /**
@@ -105,11 +111,17 @@ export function textActionThemeOverrides(
       hovered: stateRow(rows.hover),
       focused: stateRow(rows.focus),
       pressed: stateRow(rows.pressed),
-      ...(rows.label === undefined ? {} : { labelText: { color: rows.label.color } }),
+      ...(rows.label === undefined
+        ? {}
+        : {
+            labelText: { color: rows.label.color },
+          }),
     },
-  };
-  if (rows.label !== undefined) {
-    variant[BUTTON_SIZE_TOKENS[options.size ?? "sm"]] = { labelText: rows.label.type };
   }
-  return { comp: { button: variant } };
+  if (rows.label !== undefined) {
+    variant[BUTTON_SIZE_TOKENS[options.size ?? 'sm']] = { labelText: rows.label.type }
+  }
+  return {
+    comp: { button: variant },
+  }
 }

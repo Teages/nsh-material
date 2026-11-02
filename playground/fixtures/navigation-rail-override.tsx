@@ -16,33 +16,34 @@
  * runs). A dead aggregate/literal would keep 12pt / 80dp / the 0.08 rate here.
  */
 
-import { mount, signal, Text, View } from "nsh";
+import type { NavigationRailTokenContract } from '../../src'
 
+import { mount, signal, Text, View } from 'nsh'
 import {
   defineMaterialTheme,
-  NavigationRail,
   NAVIGATION_RAIL_TOKEN_NAME,
   NAVIGATION_RAIL_TOKENS,
+  NavigationRail,
+
   useCompTokens,
   withAlpha,
-  type NavigationRailTokenContract,
-} from "../../src";
+} from '../../src'
 
 const app = defineMaterialTheme<{ navRail: NavigationRailTokenContract }>({
   comp: { navRail: NAVIGATION_RAIL_TOKENS },
-});
+})
 
 /** Distinctive values so no assertion can coincide with the spec defaults. */
-const OVERRIDDEN_LABEL_SIZE = 17;
-const OVERRIDDEN_RAIL_WIDTH = 120;
-const OVERRIDDEN_HOVER_OPACITY = 0.2;
+const OVERRIDDEN_LABEL_SIZE = 17
+const OVERRIDDEN_RAIL_WIDTH = 120
+const OVERRIDDEN_HOVER_OPACITY = 0.2
 
 /** The probes read the tree in the OVERRIDING scope (a child of Provider). */
 function Probes() {
   const tokens = useCompTokens<NavigationRailTokenContract>(
     NAVIGATION_RAIL_TOKEN_NAME,
     NAVIGATION_RAIL_TOKENS,
-  );
+  )
   return (
     <View>
       {/* The typography aggregate derived from the overridden size column. */}
@@ -57,44 +58,53 @@ function Probes() {
         )}
       </Text>
     </View>
-  );
+  )
 }
 
 function Demo() {
-  const frame = signal("0x0");
+  const frame = signal('0x0')
   return (
     <app.Provider
       overrides={{
         comp: {
           navRail: {
-            collapsed: { narrow: { container: { width: OVERRIDDEN_RAIL_WIDTH } } },
+            collapsed: {
+              narrow: {
+                container: { width: OVERRIDDEN_RAIL_WIDTH },
+              },
+            },
             item: {
-              vertical: { labelText: { size: OVERRIDDEN_LABEL_SIZE } },
-              active: { hovered: { stateLayer: { opacity: OVERRIDDEN_HOVER_OPACITY } } },
+              vertical: {
+                labelText: { size: OVERRIDDEN_LABEL_SIZE },
+              },
+              active: {
+                hovered: {
+                  stateLayer: { opacity: OVERRIDDEN_HOVER_OPACITY },
+                },
+              },
             },
           },
         },
       }}
     >
-      <View style={{ flexDirection: "row", height: 320, columnGap: 16 }}>
+      <View style={{ flexDirection: 'row', height: 320, columnGap: 16 }}>
         <NavigationRail
           testID="nro"
           items={[
-            { id: "home", label: "Home", icon: "home" },
-            { id: "search", label: "Search", icon: "search" },
+            { id: 'home', label: 'Home', icon: 'home' },
+            { id: 'search', label: 'Search', icon: 'search' },
           ]}
           value="home"
-          onLayout={(e) =>
-            frame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)
-          }
+          onLayout={e =>
+            frame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)}
         />
-        <View style={{ flexDirection: "column", rowGap: 8 }}>
+        <View style={{ flexDirection: 'column', rowGap: 8 }}>
           <Probes />
           <Text testID="override-frame">{`rail ${frame()}`}</Text>
         </View>
       </View>
     </app.Provider>
-  );
+  )
 }
 
-mount(Demo);
+mount(Demo)

@@ -21,59 +21,60 @@
  * spans above are the real component's spans, not resolver probes.
  */
 
-import { mount, Text, View } from "nsh";
+import type { FilledTextFieldTokenContract, OutlinedTextFieldTokenContract } from '../../src'
 
+import { mount, Text, View } from 'nsh'
 import {
   defineMaterialTheme,
-  FILLED_TEXT_FIELD_TOKENS,
   FILLED_TEXT_FIELD_TOKEN_NAME,
-  OUTLINED_TEXT_FIELD_TOKENS,
+  FILLED_TEXT_FIELD_TOKENS,
+
   OUTLINED_TEXT_FIELD_TOKEN_NAME,
+  OUTLINED_TEXT_FIELD_TOKENS,
+
   TextField,
   useCompTokens,
-  type FilledTextFieldTokenContract,
-  type OutlinedTextFieldTokenContract,
-} from "../../src";
+} from '../../src'
 
 const app = defineMaterialTheme<{
-  filledTextField: FilledTextFieldTokenContract;
-  outlinedTextField: OutlinedTextFieldTokenContract;
+  filledTextField: FilledTextFieldTokenContract
+  outlinedTextField: OutlinedTextFieldTokenContract
 }>({
   comp: {
     filledTextField: FILLED_TEXT_FIELD_TOKENS,
     outlinedTextField: OUTLINED_TEXT_FIELD_TOKENS,
   },
-});
+})
 
 /** Distinctive values so no assertion can coincide with the spec defaults. */
-const FILLED_LABEL_SIZE = 19;
-const FILLED_LABEL_COLOR = "#00ff00ff";
-const FILLED_SUPPORT_SIZE = 13;
-const FILLED_SUPPORT_COLOR = "#0000ffff";
-const OUTLINED_LABEL_SIZE = 21;
-const OUTLINED_LABEL_COLOR = "#ff00ffff";
+const FILLED_LABEL_SIZE = 19
+const FILLED_LABEL_COLOR = '#00ff00ff'
+const FILLED_SUPPORT_SIZE = 13
+const FILLED_SUPPORT_COLOR = '#0000ffff'
+const OUTLINED_LABEL_SIZE = 21
+const OUTLINED_LABEL_COLOR = '#ff00ffff'
 
 /** The probes read BOTH trees in the OVERRIDING scope (a child of Provider). */
 function Probes() {
   const filled = useCompTokens<FilledTextFieldTokenContract>(
     FILLED_TEXT_FIELD_TOKEN_NAME,
     FILLED_TEXT_FIELD_TOKENS,
-  );
+  )
   const outlined = useCompTokens<OutlinedTextFieldTokenContract>(
     OUTLINED_TEXT_FIELD_TOKEN_NAME,
     OUTLINED_TEXT_FIELD_TOKENS,
-  );
+  )
   return (
     <View>
       <Text testID="override-filled-label">{`${filled.labelText.populated.size()}`}</Text>
       <Text testID="override-outlined-label">{`${outlined.labelText.populated.size()}`}</Text>
     </View>
-  );
+  )
 }
 
 function Demo() {
   return (
-    <View style={{ flexDirection: "column", rowGap: 16, padding: 16 }}>
+    <View style={{ flexDirection: 'column', rowGap: 16, padding: 16 }}>
       <app.Provider
         overrides={{
           comp: {
@@ -107,7 +108,7 @@ function Demo() {
         <Probes />
       </app.Provider>
     </View>
-  );
+  )
 }
 
-mount(Demo);
+mount(Demo)

@@ -10,19 +10,19 @@
  *
  */
 
-import type { JSX } from "nsh";
-import { signal, Text, View } from "nsh";
+import type { JSX } from 'nsh'
+import type { Entry } from '../../model'
 
-import { typeStyleFrom, ConnectedTextFields, Icon, SecureTextField, TextField, useMaterialTheme } from "../../../src";
-import type { Entry } from "../../model";
+import { signal, Text, View } from 'nsh'
+import { ConnectedTextFields, Icon, SecureTextField, TextField, typeStyleFrom, useMaterialTheme } from '../../../src'
 
 function FieldColumn(props: { children?: JSX.Element }) {
-  return <View class="w-full flex-col gap-4">{props.children}</View>;
+  return <View class="w-full flex-col gap-4">{props.children}</View>
 }
 
 function FilledDemo() {
-  const md = useMaterialTheme();
-  const name = signal("");
+  const md = useMaterialTheme()
+  const name = signal('')
   return (
     <FieldColumn>
       <TextField
@@ -30,20 +30,24 @@ function FilledDemo() {
         label="Name"
         accessibilityLabel="Name"
         value={name()}
-        onChange={(next) => name.set(next)}
+        onChange={next => name.set(next)}
         supportingText="A filled field with a floating label"
         testID="demo-textfield-filled"
       />
-      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>
-        {`Typed: ${name() || "—"}`}
+      <Text style={{
+        ...typeStyleFrom(md, 'bodySmall'),
+        color: md.sys.color.onSurfaceVariant(),
+      }}
+      >
+        {`Typed: ${name() || '—'}`}
       </Text>
     </FieldColumn>
-  );
+  )
 }
 
 function OutlinedDemo() {
-  const md = useMaterialTheme();
-  const name = signal("");
+  const md = useMaterialTheme()
+  const name = signal('')
   return (
     <FieldColumn>
       <TextField
@@ -51,21 +55,25 @@ function OutlinedDemo() {
         label="Name"
         accessibilityLabel="Name"
         value={name()}
-        onChange={(next) => name.set(next)}
+        onChange={next => name.set(next)}
         supportingText="An outlined field with a floating label"
         testID="demo-textfield-outlined"
       />
-      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>
-        {`Typed: ${name() || "—"}`}
+      <Text style={{
+        ...typeStyleFrom(md, 'bodySmall'),
+        color: md.sys.color.onSurfaceVariant(),
+      }}
+      >
+        {`Typed: ${name() || '—'}`}
       </Text>
     </FieldColumn>
-  );
+  )
 }
 
 function IconsDemo() {
-  const md = useMaterialTheme();
-  const email = signal("");
-  const ready = () => email().includes("@");
+  const md = useMaterialTheme()
+  const email = signal('')
+  const ready = () => email().includes('@')
   return (
     <FieldColumn>
       <TextField
@@ -73,16 +81,22 @@ function IconsDemo() {
         label="Email"
         accessibilityLabel="Email"
         value={email()}
-        onChange={(next) => email.set(next)}
+        onChange={next => email.set(next)}
         leadingIcon={<Icon name="mail" size={24} color={md.sys.color.onSurfaceVariant()} />}
-        trailingIcon={
+        trailingIcon={(
           <Icon
-            name={ready() ? "check-circle" : "mail"}
+            name={ready()
+              ? 'check-circle'
+              : 'mail'}
             size={24}
-            color={ready() ? md.sys.color.primary() : md.sys.color.onSurfaceVariant()}
+            color={ready()
+              ? md.sys.color.primary()
+              : md.sys.color.onSurfaceVariant()}
           />
-        }
-        supportingText={ready() ? "Looks like a valid address" : "Include an @ sign"}
+        )}
+        supportingText={ready()
+          ? 'Looks like a valid address'
+          : 'Include an @ sign'}
         testID="demo-textfield-icons-outlined"
       />
       <TextField
@@ -95,7 +109,7 @@ function IconsDemo() {
         testID="demo-textfield-icons-filled"
       />
     </FieldColumn>
-  );
+  )
 }
 
 function PlaceholderDemo() {
@@ -118,12 +132,12 @@ function PlaceholderDemo() {
         testID="demo-textfield-placeholder-filled"
       />
     </FieldColumn>
-  );
+  )
 }
 
 function PrefixAndSuffixDemo() {
-  const rent = signal("");
-  const domain = signal("");
+  const rent = signal('')
+  const domain = signal('')
   return (
     <FieldColumn>
       <TextField
@@ -131,7 +145,7 @@ function PrefixAndSuffixDemo() {
         label="Rent"
         accessibilityLabel="Rent"
         value={rent()}
-        onChange={(next) => rent.set(next)}
+        onChange={next => rent.set(next)}
         prefix="$"
         suffix=" USD"
         supportingText="Prefix and suffix ride the input-text color rows"
@@ -142,13 +156,13 @@ function PrefixAndSuffixDemo() {
         label="Username"
         accessibilityLabel="Username"
         value={domain()}
-        onChange={(next) => domain.set(next)}
+        onChange={next => domain.set(next)}
         suffix="@example.com"
         supportingText="A static suffix"
         testID="demo-textfield-suffix"
       />
     </FieldColumn>
-  );
+  )
 }
 
 function SupportingTextDemo() {
@@ -171,13 +185,13 @@ function SupportingTextDemo() {
         testID="demo-textfield-supporting-filled"
       />
     </FieldColumn>
-  );
+  )
 }
 
 function ErrorDemo() {
-  const md = useMaterialTheme();
-  const email = signal("");
-  const invalid = () => email().length > 0 && !email().includes("@");
+  const md = useMaterialTheme()
+  const email = signal('')
+  const invalid = () => email().length > 0 && !email().includes('@')
   return (
     <FieldColumn>
       <TextField
@@ -185,9 +199,11 @@ function ErrorDemo() {
         label="Email"
         accessibilityLabel="Email"
         value={email()}
-        onChange={(next) => email.set(next)}
+        onChange={next => email.set(next)}
         error={invalid()}
-        supportingText={invalid() ? "Enter a valid email address" : "We only use this for receipts"}
+        supportingText={invalid()
+          ? 'Enter a valid email address'
+          : 'We only use this for receipts'}
         testID="demo-textfield-error-outlined"
       />
       <TextField
@@ -195,22 +211,32 @@ function ErrorDemo() {
         label="Email"
         accessibilityLabel="Email"
         value={email()}
-        onChange={(next) => email.set(next)}
+        onChange={next => email.set(next)}
         error={invalid()}
-        supportingText={invalid() ? "Enter a valid email address" : "We only use this for receipts"}
+        supportingText={invalid()
+          ? 'Enter a valid email address'
+          : 'We only use this for receipts'}
         testID="demo-textfield-error-filled"
       />
-      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}} testID="demo-textfield-error-caption">
-        {invalid() ? "Error state active" : "No error"}
+      <Text
+        style={{
+          ...typeStyleFrom(md, 'bodySmall'),
+          color: md.sys.color.onSurfaceVariant(),
+        }}
+        testID="demo-textfield-error-caption"
+      >
+        {invalid()
+          ? 'Error state active'
+          : 'No error'}
       </Text>
     </FieldColumn>
-  );
+  )
 }
 
 function PasswordDemo() {
-  const md = useMaterialTheme();
-  const password = signal("");
-  const revealed = signal(false);
+  const md = useMaterialTheme()
+  const password = signal('')
+  const revealed = signal(false)
   return (
     <FieldColumn>
       <SecureTextField
@@ -218,23 +244,29 @@ function PasswordDemo() {
         label="Password"
         accessibilityLabel="Password"
         value={password()}
-        onChange={(next) => password.set(next)}
+        onChange={next => password.set(next)}
         visible={revealed()}
-        onVisibleChange={(next) => revealed.set(next)}
+        onVisibleChange={next => revealed.set(next)}
         supportingText="The entry stays masked until the toggle reveals it"
         testID="demo-textfield-password"
       />
-      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}
+      <Text
+        style={{
+          ...typeStyleFrom(md, 'bodySmall'),
+          color: md.sys.color.onSurfaceVariant(),
+        }}
         testID="demo-textfield-password-caption"
       >
-        {revealed() ? "Visible" : "Masked"} · {password().length} characters
+        {revealed()
+          ? 'Visible'
+          : 'Masked'} · {password().length} characters
       </Text>
     </FieldColumn>
-  );
+  )
 }
 
 function MultiLineDemo() {
-  const note = signal("");
+  const note = signal('')
   return (
     <FieldColumn>
       <TextField
@@ -242,7 +274,7 @@ function MultiLineDemo() {
         label="Note"
         accessibilityLabel="Note"
         value={note()}
-        onChange={(next) => note.set(next)}
+        onChange={next => note.set(next)}
         multiline
         supportingText="The container grows past its 56dp minimum"
         testID="demo-textfield-multiline-outlined"
@@ -252,17 +284,17 @@ function MultiLineDemo() {
         label="Note"
         accessibilityLabel="Note"
         value={note()}
-        onChange={(next) => note.set(next)}
+        onChange={next => note.set(next)}
         multiline
         supportingText="A filled multi-line field"
         testID="demo-textfield-multiline-filled"
       />
     </FieldColumn>
-  );
+  )
 }
 
 function CharacterCounterDemo() {
-  const caption = signal("");
+  const caption = signal('')
   return (
     <FieldColumn>
       <TextField
@@ -270,7 +302,7 @@ function CharacterCounterDemo() {
         label="Caption"
         accessibilityLabel="Caption"
         value={caption()}
-        onChange={(next) => caption.set(next)}
+        onChange={next => caption.set(next)}
         maxChars={40}
         supportingText="A character counter sits after the supporting text"
         testID="demo-textfield-counter-outlined"
@@ -280,68 +312,127 @@ function CharacterCounterDemo() {
         label="Caption"
         accessibilityLabel="Caption"
         value={caption()}
-        onChange={(next) => caption.set(next)}
+        onChange={next => caption.set(next)}
         maxChars={40}
         testID="demo-textfield-counter-filled"
       />
     </FieldColumn>
-  );
+  )
 }
 
 function ConnectedFieldsDemo() {
-  const md = useMaterialTheme();
-  const amount = signal("");
-  const code = signal("");
+  const md = useMaterialTheme()
+  const amount = signal('')
+  const code = signal('')
   return (
     <FieldColumn>
       <ConnectedTextFields
         testID="demo-textfield-connected"
         fields={[
           {
-            label: "Amount",
-            accessibilityLabel: "Amount",
+            label: 'Amount',
+            accessibilityLabel: 'Amount',
             value: amount(),
-            onChange: (next) => amount.set(next),
-            prefix: "$",
-            testID: "demo-textfield-connected-amount",
+            onChange: next => amount.set(next),
+            prefix: '$',
+            testID: 'demo-textfield-connected-amount',
           },
           {
-            label: "Currency",
-            accessibilityLabel: "Currency",
+            label: 'Currency',
+            accessibilityLabel: 'Currency',
             value: code(),
-            onChange: (next) => code.set(next),
-            suffix: " USD",
-            testID: "demo-textfield-connected-currency",
+            onChange: next => code.set(next),
+            suffix: ' USD',
+            testID: 'demo-textfield-connected-currency',
           },
         ]}
       />
-      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}
+      <Text
+        style={{
+          ...typeStyleFrom(md, 'bodySmall'),
+          color: md.sys.color.onSurfaceVariant(),
+        }}
         testID="demo-textfield-connected-caption"
       >
-        {`One outline · ${amount() || "0"} ${code() || "USD"}`}
+        {`One outline · ${amount() || '0'} ${code() || 'USD'}`}
       </Text>
     </FieldColumn>
-  );
+  )
 }
 
 export const entry: Entry = {
-  id: "text-fields",
-  section: "components",
-  group: "Text inputs",
-  title: "Text fields",
-  description: "Text fields let people enter text into a UI.",
-  spec: "components/text-fields",
+  id: 'text-fields',
+  section: 'components',
+  group: 'Text inputs',
+  title: 'Text fields',
+  description: 'Text fields let people enter text into a UI.',
+  spec: 'components/text-fields',
   examples: [
-    { id: "filled", title: "Filled", source: "catalog", Demo: FilledDemo },
-    { id: "outlined", title: "Outlined", source: "catalog", Demo: OutlinedDemo },
-    { id: "icons", title: "Icons", source: "catalog", Demo: IconsDemo },
-    { id: "placeholder", title: "Placeholder", source: "catalog", Demo: PlaceholderDemo },
-    { id: "prefix-and-suffix", title: "Prefix and suffix", source: "catalog", Demo: PrefixAndSuffixDemo },
-    { id: "supporting-text", title: "Supporting text", source: "catalog", Demo: SupportingTextDemo },
-    { id: "error", title: "Error", source: "catalog", Demo: ErrorDemo },
-    { id: "password", title: "Password", source: "catalog", Demo: PasswordDemo },
-    { id: "multi-line", title: "Multi-line (text area)", source: "catalog", Demo: MultiLineDemo },
-    { id: "character-counter", title: "Character counter", source: "catalog", Demo: CharacterCounterDemo },
-    { id: "connected-fields", title: "Connected fields", source: "spec", Demo: ConnectedFieldsDemo },
+    {
+      id: 'filled',
+      title: 'Filled',
+      source: 'catalog',
+      Demo: FilledDemo,
+    },
+    {
+      id: 'outlined',
+      title: 'Outlined',
+      source: 'catalog',
+      Demo: OutlinedDemo,
+    },
+    {
+      id: 'icons',
+      title: 'Icons',
+      source: 'catalog',
+      Demo: IconsDemo,
+    },
+    {
+      id: 'placeholder',
+      title: 'Placeholder',
+      source: 'catalog',
+      Demo: PlaceholderDemo,
+    },
+    {
+      id: 'prefix-and-suffix',
+      title: 'Prefix and suffix',
+      source: 'catalog',
+      Demo: PrefixAndSuffixDemo,
+    },
+    {
+      id: 'supporting-text',
+      title: 'Supporting text',
+      source: 'catalog',
+      Demo: SupportingTextDemo,
+    },
+    {
+      id: 'error',
+      title: 'Error',
+      source: 'catalog',
+      Demo: ErrorDemo,
+    },
+    {
+      id: 'password',
+      title: 'Password',
+      source: 'catalog',
+      Demo: PasswordDemo,
+    },
+    {
+      id: 'multi-line',
+      title: 'Multi-line (text area)',
+      source: 'catalog',
+      Demo: MultiLineDemo,
+    },
+    {
+      id: 'character-counter',
+      title: 'Character counter',
+      source: 'catalog',
+      Demo: CharacterCounterDemo,
+    },
+    {
+      id: 'connected-fields',
+      title: 'Connected fields',
+      source: 'spec',
+      Demo: ConnectedFieldsDemo,
+    },
   ],
-};
+}

@@ -20,7 +20,7 @@ nsh has no package manager. To use the library in your own nsh app:
 Then import everything from the barrel:
 
 ```tsx
-import { Button, Card, Icon, SPRING_FAST_SPATIAL } from "./src";
+import { Button, Card, Icon, SPRING_FAST_SPATIAL } from './src'
 ```
 
 ## Quick start
@@ -28,47 +28,57 @@ import { Button, Card, Icon, SPRING_FAST_SPATIAL } from "./src";
 A complete, runnable app: a card with a text field, a switch, and a button that reacts to the state. All components are controlled — they take the value and report the next one through `onChange`.
 
 ```tsx
-import { mount, signal, Text, View } from "nsh";
-import { Button, Card, Switch, TextField, useMaterialTheme } from "./src";
+import { mount, signal, Text, View } from 'nsh'
+import { Button, Card, Switch, TextField, useMaterialTheme } from './src'
 
 function App() {
-  const md = useMaterialTheme();
-  const name = signal("");
-  const subscribed = signal(false);
+  const md = useMaterialTheme()
+  const name = signal('')
+  const subscribed = signal(false)
 
   return (
     <View
       class="flex-1 justify-center gap-4 p-6 pt-[env(safe-area-inset-top)]"
-      style={{ backgroundColor: md.sys.color.surface() }}
+      style={{
+        backgroundColor: md.sys.color.surface()
+      }}
     >
       <Card variant="outlined" class="flex-col gap-4">
         <TextField
           label="Name"
           value={name()}
-          onChange={(next) => name.set(next)}
-          supportingText={name() === "" ? "Your display name" : `Hello, ${name()}!`}
+          onChange={next => name.set(next)}
+          supportingText={name() === ''
+            ? 'Your display name'
+            : `Hello, ${name()}!`}
         />
         <View class="flex-row items-center justify-between">
-          <Text style={{ ...md.sys.type.bodyLarge(), color: md.sys.color.onSurface() }}>
+          <Text style={{
+            ...md.sys.type.bodyLarge(),
+            color: md.sys.color.onSurface()
+          }}
+          >
             Notifications
           </Text>
-          <Switch checked={subscribed()} onChange={(next) => subscribed.set(next)} />
+          <Switch checked={subscribed()} onChange={next => subscribed.set(next)} />
         </View>
         <Button
           variant="filled"
           size="md"
           fullWidth
-          label={subscribed() ? `Subscribe as ${name() || "…"}` : "Save"}
+          label={subscribed()
+            ? `Subscribe as ${name() || '…'}`
+            : 'Save'}
           onPress={() => {
             // your action
           }}
         />
       </Card>
     </View>
-  );
+  )
 }
 
-mount(App);
+mount(App)
 ```
 
 Run it with `nsh dev` (see [Commands](#commands)).
@@ -90,10 +100,18 @@ The library is self-contained: values live in `src/foundation/tokens/` as JSON d
 
 Style with `style` objects built from those nodes — a token is a value, not a class name:
 
+<!-- eslint-skip -->
+
 ```tsx
-const md = useMaterialTheme();
-<View style={{ backgroundColor: md.sys.color.surface(), borderRadius: md.sys.shape.corner.large() }}>
-  <Text style={{ ...md.sys.type.bodyLarge(), color: md.sys.color.onSurface() }}>Hello</Text>
+const md = useMaterialTheme()
+<View style={{
+backgroundColor: md.sys.color.surface(),
+borderRadius: md.sys.shape.corner.large()
+}}>
+  <Text style={{
+...md.sys.type.bodyLarge(),
+color: md.sys.color.onSurface()
+}}>Hello</Text>
 </View>
 ```
 
@@ -117,6 +135,8 @@ The shipped values are the **baseline M3 scheme seeded from purple** (`#6750a4`)
 
 Components read their colors from a token tree instead of hardcoded roles. Every leaf is an **accessor**, so it can be stored, passed around and read where it reacts (nsh re-evaluates JSX expressions, not component bodies):
 
+<!-- eslint-skip -->
+
 ```tsx
 const md = useMaterialTheme();
 <Text style={{ color: md.sys.color.onSurface() }}>…</Text>
@@ -128,7 +148,12 @@ const md = useMaterialTheme();
 **Overrides are per token path.** A scope assigns tokens by their final long path and inherits everything it leaves out, so a theme restyles one leaf without restating its siblings:
 
 ```tsx
-<MaterialThemeProvider overrides={{ sys: { color: { primary: "#B00020" } } }}>
+<MaterialThemeProvider overrides={{
+  sys: {
+    color: { primary: '#B00020' }
+  }
+}}
+>
   <Button label="Delete" />
 </MaterialThemeProvider>
 ```
@@ -137,19 +162,21 @@ const md = useMaterialTheme();
 
 ```tsx
 // component side — binds its own defaults to the nearest theme
-const tokens = useCompTokens("button", BUTTON_TOKENS);
-tokens.filled.container(); // the value the Button paints
+const tokens = useCompTokens('button', BUTTON_TOKENS)
+tokens.filled.container() // the value the Button paints
 
 // app side — the registration key must match the useCompTokens name
-const app = defineMaterialTheme({ comp: { button: BUTTON_TOKENS } });
+const app = defineMaterialTheme({
+  comp: { button: BUTTON_TOKENS }
+})
 
 function Toolbar() {
-  const md = app.useTheme();
-  md.comp.button.filled.container(); // typed; the value the Button paints
+  const md = app.useTheme()
+  md.comp.button.filled.container() // typed; the value the Button paints
   // md.comp.card                    // type error: not registered
 }
 
-<app.Provider scheme={createColorScheme("#6750a4")}>
+<app.Provider scheme={createColorScheme('#6750a4')}>
   <Toolbar />
 </app.Provider>
 ```
@@ -308,25 +335,28 @@ All timing lives in `src/foundation/motion.ts` — presets are plain config obje
 Usage with `createMotion` (this is exactly how `Fab` scales on press):
 
 ```tsx
-import { Animated, createMotion, View } from "nsh";
-import { SPRING_FAST_SPATIAL } from "./src";
+import { Animated, createMotion, View } from 'nsh'
+import { SPRING_FAST_SPATIAL } from './src'
 
 function Pressable() {
-  const md = useMaterialTheme();
-  const press = createMotion(); // exposes .scale and a ready-made .style
+  const md = useMaterialTheme()
+  const press = createMotion() // exposes .scale and a ready-made .style
 
   return (
     <View
       class="h-14 w-14 items-center justify-center rounded-full"
-      style={[press.style, { backgroundColor: md.sys.color.primaryContainer() }]}
+      style={[
+        press.style,
+        {
+          backgroundColor: md.sys.color.primaryContainer()
+        }
+      ]}
       onPressDown={() =>
-        Animated.spring(press.scale, { toValue: 0.97, ...SPRING_FAST_SPATIAL }).start()
-      }
+        Animated.spring(press.scale, { toValue: 0.97, ...SPRING_FAST_SPATIAL }).start()}
       onPressUp={() =>
-        Animated.spring(press.scale, { toValue: 1, ...SPRING_FAST_SPATIAL }).start()
-      }
+        Animated.spring(press.scale, { toValue: 1, ...SPRING_FAST_SPATIAL }).start()}
     />
-  );
+  )
 }
 ```
 
@@ -342,6 +372,8 @@ For a bare value: `const x = createAnimatedValue(0); x.spring(1, SPRING_FAST_SPA
 
 1. Add the name to the `IconName` union in `src/foundation/icon.tsx`.
 2. Add a drawing function to the `ICONS` record. The context arrives pre-configured (color, lineWidth 2, round caps/joins, transform already scaled to 24×24 grid coordinates):
+
+<!-- eslint-skip -->
 
 ```ts
 "my-icon": (cx) => {

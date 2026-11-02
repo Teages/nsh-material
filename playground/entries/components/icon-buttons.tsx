@@ -10,22 +10,21 @@
  * per variant.
  */
 
-import { signal, Text, View } from "nsh";
+import type { IconButtonSize, IconButtonVariant, IconButtonWidth } from '../../../src'
 
+import type { Entry } from '../../model'
+import { signal, Text, View } from 'nsh'
 import {
-  typeStyleFrom,
   IconButton,
-  type IconButtonSize,
-  type IconButtonVariant,
-  type IconButtonWidth,
+
+  typeStyleFrom,
   useMaterialTheme,
-} from "../../../src";
-import type { Entry } from "../../model";
+} from '../../../src'
 
 /** Rest, selected and disabled states of one variant. */
 function variantDemo(variant: IconButtonVariant, label: string, testID: string) {
   return function IconButtonDemo() {
-    const md = useMaterialTheme();
+    const md = useMaterialTheme()
     return (
       <View class="flex-col gap-3">
         <View class="flex-row flex-wrap items-center gap-3">
@@ -39,25 +38,31 @@ function variantDemo(variant: IconButtonVariant, label: string, testID: string) 
           />
           <IconButton variant={variant} disabled icon="favorite" accessibilityLabel={`${label} disabled`} />
         </View>
-        <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
+        <Text style={{
+          ...typeStyleFrom(md, 'bodySmall'),
+          color: md.sys.color.onSurfaceVariant(),
+        }}
+        >
           {label}: unselected, selected, disabled.
         </Text>
       </View>
-    );
-  };
+    )
+  }
 }
 
-const StandardDemo = variantDemo("standard", "Standard", "demo-iconbutton-standard");
-const FilledDemo = variantDemo("filled", "Filled", "demo-iconbutton-filled");
-const TonalDemo = variantDemo("tonal", "Tonal", "demo-iconbutton-tonal");
-const OutlinedDemo = variantDemo("outlined", "Outlined", "demo-iconbutton-outlined");
-const TintedDemo = variantDemo("tinted", "Tinted", "demo-iconbutton-tinted");
+const StandardDemo = variantDemo('standard', 'Standard', 'demo-iconbutton-standard')
+const FilledDemo = variantDemo('filled', 'Filled', 'demo-iconbutton-filled')
+const TonalDemo = variantDemo('tonal', 'Tonal', 'demo-iconbutton-tonal')
+const OutlinedDemo = variantDemo('outlined', 'Outlined', 'demo-iconbutton-outlined')
+const TintedDemo = variantDemo('tinted', 'Tinted', 'demo-iconbutton-tinted')
 
-/** One width configuration across the three readable sizes (filled, so
- * the container — and with it the width — is visible). */
+/**
+ * One width configuration across the three readable sizes (filled, so
+ * the container — and with it the width — is visible).
+ */
 function widthDemo(width: IconButtonWidth, caption: string, testID: string) {
   return function IconButtonWidthDemo() {
-    const md = useMaterialTheme();
+    const md = useMaterialTheme()
     return (
       <View class="flex-col gap-3">
         <View class="flex-row flex-wrap items-center gap-3">
@@ -65,54 +70,66 @@ function widthDemo(width: IconButtonWidth, caption: string, testID: string) {
           <IconButton variant="filled" size="md" width={width} icon="favorite" accessibilityLabel={`${caption} medium`} />
           <IconButton variant="filled" size="lg" width={width} icon="favorite" accessibilityLabel={`${caption} large`} />
         </View>
-        <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>{caption}</Text>
+        <Text style={{
+          ...typeStyleFrom(md, 'bodySmall'),
+          color: md.sys.color.onSurfaceVariant(),
+        }}
+        >{caption}
+        </Text>
       </View>
-    );
-  };
+    )
+  }
 }
 
 const WidthNarrowDemo = widthDemo(
-  "narrow",
-  "Narrow width (filled, sizes S/M/L): 32, 48 and 64dp containers.",
-  "demo-iconbutton-width-narrow",
-);
+  'narrow',
+  'Narrow width (filled, sizes S/M/L): 32, 48 and 64dp containers.',
+  'demo-iconbutton-width-narrow',
+)
 const WidthUniformDemo = widthDemo(
-  "default",
-  "Uniform width (the hub's default; filled, sizes S/M/L): 40, 56 and 96dp containers.",
-  "demo-iconbutton-width-uniform",
-);
+  'default',
+  'Uniform width (the hub\'s default; filled, sizes S/M/L): 40, 56 and 96dp containers.',
+  'demo-iconbutton-width-uniform',
+)
 const WidthWideDemo = widthDemo(
-  "wide",
-  "Wide width (filled, sizes S/M/L): 52, 72 and 128dp containers.",
-  "demo-iconbutton-width-wide",
-);
+  'wide',
+  'Wide width (filled, sizes S/M/L): 52, 72 and 128dp containers.',
+  'demo-iconbutton-width-wide',
+)
 
-/** One hub size set: unselected and selected (the rest shape inverts at
- * every size), with the container height called out. */
+/**
+ * One hub size set: unselected and selected (the rest shape inverts at
+ * every size), with the container height called out.
+ */
 function sizeDemo(size: IconButtonSize, caption: string, testID: string) {
   return function IconButtonSizeDemo() {
-    const md = useMaterialTheme();
+    const md = useMaterialTheme()
     return (
       <View class="flex-col gap-3">
         <View class="flex-row flex-wrap items-center gap-3">
           <IconButton variant="filled" size={size} icon="favorite" accessibilityLabel={`${caption} unselected`} testID={testID} />
           <IconButton variant="filled" size={size} selected icon="favorite" accessibilityLabel={`${caption} selected`} testID={`${testID}-selected`} />
         </View>
-        <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>{caption}</Text>
+        <Text style={{
+          ...typeStyleFrom(md, 'bodySmall'),
+          color: md.sys.color.onSurfaceVariant(),
+        }}
+        >{caption}
+        </Text>
       </View>
-    );
-  };
+    )
+  }
 }
 
-const SizeXSDemo = sizeDemo("xs", "The 32dp extra-small container (XS); the 48dp target is lifted by hit-slop.", "demo-iconbutton-size-xs");
-const SizeMDemo = sizeDemo("md", "The 56dp medium container (M).", "demo-iconbutton-size-m");
-const SizeLDemo = sizeDemo("lg", "The 96dp large container (L).", "demo-iconbutton-size-l");
-const SizeXLDemo = sizeDemo("xl", "The 136dp extra-large container (XL).", "demo-iconbutton-size-xl");
+const SizeXSDemo = sizeDemo('xs', 'The 32dp extra-small container (XS); the 48dp target is lifted by hit-slop.', 'demo-iconbutton-size-xs')
+const SizeMDemo = sizeDemo('md', 'The 56dp medium container (M).', 'demo-iconbutton-size-m')
+const SizeLDemo = sizeDemo('lg', 'The 96dp large container (L).', 'demo-iconbutton-size-l')
+const SizeXLDemo = sizeDemo('xl', 'The 136dp extra-large container (XL).', 'demo-iconbutton-size-xl')
 
 function ToggleVersionsDemo() {
-  const md = useMaterialTheme();
-  const selected = signal(false);
-  const flip = () => selected.update((v) => !v);
+  const md = useMaterialTheme()
+  const selected = signal(false)
+  const flip = () => selected.update(v => !v)
   return (
     <View class="flex-col gap-3">
       <View class="flex-row flex-wrap items-center gap-3">
@@ -149,30 +166,40 @@ function ToggleVersionsDemo() {
           testID="demo-iconbutton-toggle-outlined"
         />
       </View>
-      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
-        Shared state: {selected() ? "selected" : "not selected"} — one toggle per style.
+      <Text style={{
+        ...typeStyleFrom(md, 'bodySmall'),
+        color: md.sys.color.onSurfaceVariant(),
+      }}
+      >
+        Shared state: {selected()
+          ? 'selected'
+          : 'not selected'} — one toggle per style.
       </Text>
     </View>
-  );
+  )
 }
 
 function SizeSDemo() {
-  const md = useMaterialTheme();
+  const md = useMaterialTheme()
   return (
     <View class="flex-col gap-3">
       <View class="flex-row flex-wrap items-center gap-3">
         <IconButton variant="filled" icon="add" accessibilityLabel="Add" testID="demo-iconbutton-size-s" />
       </View>
-      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{
+        ...typeStyleFrom(md, 'bodySmall'),
+        color: md.sys.color.onSurfaceVariant(),
+      }}
+      >
         The 40dp small container (S) — the default size.
       </Text>
     </View>
-  );
+  )
 }
 
 function AnimatedShapeDemo() {
-  const md = useMaterialTheme();
-  const selected = signal(false);
+  const md = useMaterialTheme()
+  const selected = signal(false)
   return (
     <View class="flex-col gap-3">
       <View class="flex-row flex-wrap items-center gap-3">
@@ -181,45 +208,119 @@ function AnimatedShapeDemo() {
           selected={selected()}
           icon="star"
           accessibilityLabel="Toggle shape"
-          onPress={() => selected.update((v) => !v)}
+          onPress={() => selected.update(v => !v)}
           testID="demo-iconbutton-animated-shape"
         />
       </View>
-      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{
+        ...typeStyleFrom(md, 'bodySmall'),
+        color: md.sys.color.onSurfaceVariant(),
+      }}
+      >
         Select to morph the rest shape; pressing morphs it too.
       </Text>
     </View>
-  );
+  )
 }
 
 export const entry: Entry = {
-  id: "icon-buttons",
-  section: "components",
-  group: "Actions",
-  title: "Icon buttons",
-  description: "Icon buttons help people take minor actions with one tap.",
-  spec: "components/icon-buttons",
+  id: 'icon-buttons',
+  section: 'components',
+  group: 'Actions',
+  title: 'Icon buttons',
+  description: 'Icon buttons help people take minor actions with one tap.',
+  spec: 'components/icon-buttons',
   examples: [
-    { id: "standard", title: "Standard", source: "catalog", Demo: StandardDemo },
-    { id: "filled", title: "Filled", source: "catalog", Demo: FilledDemo },
-    { id: "tonal", title: "Tonal", source: "catalog", Demo: TonalDemo },
-    { id: "outlined", title: "Outlined", source: "catalog", Demo: OutlinedDemo },
     {
-      id: "toggle-versions",
-      title: "Toggle versions",
-      description: "One toggle per style: standard, filled, tonal and outlined.",
-      source: "catalog",
+      id: 'standard',
+      title: 'Standard',
+      source: 'catalog',
+      Demo: StandardDemo,
+    },
+    {
+      id: 'filled',
+      title: 'Filled',
+      source: 'catalog',
+      Demo: FilledDemo,
+    },
+    {
+      id: 'tonal',
+      title: 'Tonal',
+      source: 'catalog',
+      Demo: TonalDemo,
+    },
+    {
+      id: 'outlined',
+      title: 'Outlined',
+      source: 'catalog',
+      Demo: OutlinedDemo,
+    },
+    {
+      id: 'toggle-versions',
+      title: 'Toggle versions',
+      description: 'One toggle per style: standard, filled, tonal and outlined.',
+      source: 'catalog',
       Demo: ToggleVersionsDemo,
     },
-    { id: "tinted", title: "Tinted", source: "catalog", Demo: TintedDemo },
-    { id: "width-narrow", title: "Width: narrow", source: "catalog", Demo: WidthNarrowDemo },
-    { id: "width-uniform", title: "Width: uniform", source: "catalog", Demo: WidthUniformDemo },
-    { id: "width-wide", title: "Width: wide", source: "catalog", Demo: WidthWideDemo },
-    { id: "size-xs", title: "Size XS", source: "catalog", Demo: SizeXSDemo },
-    { id: "size-s", title: "Size S", source: "catalog", Demo: SizeSDemo },
-    { id: "size-m", title: "Size M", source: "catalog", Demo: SizeMDemo },
-    { id: "size-l", title: "Size L", source: "catalog", Demo: SizeLDemo },
-    { id: "size-xl", title: "Size XL", source: "catalog", Demo: SizeXLDemo },
-    { id: "animated-shape", title: "Animated shape", source: "catalog", Demo: AnimatedShapeDemo },
+    {
+      id: 'tinted',
+      title: 'Tinted',
+      source: 'catalog',
+      Demo: TintedDemo,
+    },
+    {
+      id: 'width-narrow',
+      title: 'Width: narrow',
+      source: 'catalog',
+      Demo: WidthNarrowDemo,
+    },
+    {
+      id: 'width-uniform',
+      title: 'Width: uniform',
+      source: 'catalog',
+      Demo: WidthUniformDemo,
+    },
+    {
+      id: 'width-wide',
+      title: 'Width: wide',
+      source: 'catalog',
+      Demo: WidthWideDemo,
+    },
+    {
+      id: 'size-xs',
+      title: 'Size XS',
+      source: 'catalog',
+      Demo: SizeXSDemo,
+    },
+    {
+      id: 'size-s',
+      title: 'Size S',
+      source: 'catalog',
+      Demo: SizeSDemo,
+    },
+    {
+      id: 'size-m',
+      title: 'Size M',
+      source: 'catalog',
+      Demo: SizeMDemo,
+    },
+    {
+      id: 'size-l',
+      title: 'Size L',
+      source: 'catalog',
+      Demo: SizeLDemo,
+    },
+    {
+      id: 'size-xl',
+      title: 'Size XL',
+      source: 'catalog',
+      Demo: SizeXLDemo,
+    },
+    {
+      id: 'animated-shape',
+      title: 'Animated shape',
+      source: 'catalog',
+      Demo: AnimatedShapeDemo,
+    },
   ],
-};
+}

@@ -82,210 +82,233 @@
  * vs the Measurements table's 52dp) are recorded in ./tokens.json.
  */
 
-import { typescaleRowFrom } from "../../foundation/component-refs";
-import { derive, textStyleFromColumns } from "../../foundation/component-tokens";
+import type { TextStyle } from 'nsh'
 import type {
   AnimatedColor,
   ComponentDefaults,
   ComponentTokenNode,
   StaticColor,
   TypeColumnNodes,
-} from "../../foundation/component-tokens";
-import type { BaseTheme } from "../../foundation/material-theme";
-import { typeStyleFrom } from "../../foundation/theme";
-import type { CornerToken } from "../../foundation/theme";
-import type { TextStyle } from "nsh";
+} from '../../foundation/component-tokens'
+import type { BaseTheme } from '../../foundation/material-theme'
+import type { CornerToken } from '../../foundation/theme'
+import { typescaleRowFrom } from '../../foundation/component-refs'
+import { derive, textStyleFromColumns } from '../../foundation/component-tokens'
+import { typeStyleFrom } from '../../foundation/theme'
 
-/** The hub's namespace `md.comp.slider`; the registration key IS the
- * override address (`md.comp.slider.*`). */
-export const SLIDER_TOKEN_NAME = "slider";
+/**
+ * The hub's namespace `md.comp.slider`; the registration key IS the
+ * override address (`md.comp.slider.*`).
+ */
+export const SLIDER_TOKEN_NAME = 'slider'
 
-const valueLabelColumns = (comp: ComponentTokenNode): TypeColumnNodes =>
-  (comp as unknown as { valueIndicator: { label: { labelText: TypeColumnNodes } } })
-    .valueIndicator.label.labelText;
+function valueLabelColumns(comp: ComponentTokenNode): TypeColumnNodes {
+  return (comp as unknown as { valueIndicator: { label: { labelText: TypeColumnNodes } } })
+    .valueIndicator
+    .label
+    .labelText
+}
 
-/** One hub typography row (the five columns plus the derived `type`). The
+/**
+ * One hub typography row (the five columns plus the derived `type`). The
  * hub mixes scales VERBATIM: size/line-height/font from label-large,
- * weight/tracking from body-large. */
+ * weight/tracking from body-large.
+ */
 function valueIndicatorTypography() {
   return {
-    font: (md: BaseTheme) => typescaleRowFrom(md, "labelLarge").font,
-    size: (md: BaseTheme) => typescaleRowFrom(md, "labelLarge").size,
-    lineHeight: (md: BaseTheme) => typescaleRowFrom(md, "labelLarge").lineHeight,
-    tracking: (md: BaseTheme) => typescaleRowFrom(md, "bodyLarge").tracking,
-    weight: (md: BaseTheme) => typescaleRowFrom(md, "bodyLarge").weight,
+    font: (md: BaseTheme) => typescaleRowFrom(md, 'labelLarge').font,
+    size: (md: BaseTheme) => typescaleRowFrom(md, 'labelLarge').size,
+    lineHeight: (md: BaseTheme) => typescaleRowFrom(md, 'labelLarge').lineHeight,
+    tracking: (md: BaseTheme) => typescaleRowFrom(md, 'bodyLarge').tracking,
+    weight: (md: BaseTheme) => typescaleRowFrom(md, 'bodyLarge').weight,
     // The aggregate is composed from EXACTLY the columns above, so a column
     // override and the composed style can never disagree; a direct `type`
     // assignment still wins (it replaces the derived leaf).
     type: derive((md, comp) =>
-      textStyleFromColumns(typeStyleFrom(md, "labelLarge"), valueLabelColumns(comp)),
+      textStyleFromColumns(typeStyleFrom(md, 'labelLarge'), valueLabelColumns(comp)),
     ),
-  };
+  }
 }
 
-/** One hub TYPOGRAPHY row: its five columns plus the `type` aggregate the
- * renderer hands the Text. */
+/**
+ * One hub TYPOGRAPHY row: its five columns plus the `type` aggregate the
+ * renderer hands the Text.
+ */
 export interface SliderLabelTextTokenContract {
   /** `null` = no published family (host default face). */
-  readonly font: string | null;
-  readonly size: number;
-  readonly lineHeight: number;
-  readonly tracking: number;
-  readonly weight: NonNullable<TextStyle["fontWeight"]>;
+  readonly font: string | null
+  readonly size: number
+  readonly lineHeight: number
+  readonly tracking: number
+  readonly weight: NonNullable<TextStyle['fontWeight']>
   /** DERIVED from exactly the five columns above. */
-  readonly type: TextStyle;
+  readonly type: TextStyle
 }
 
-/** The enabled/disabled stop-indicator rows (`stop-indicator.*`, the
- * `.container.*` per-side rows). */
+/**
+ * The enabled/disabled stop-indicator rows (`stop-indicator.*`, the
+ * `.container.*` per-side rows).
+ */
 export interface SliderStopIndicatorTokenContract {
-  readonly size: number;
+  readonly size: number
   /** `corner.full` is container-relative (`cornerRadius`). */
-  readonly shape: CornerToken | "full";
-  readonly trailingSpace: number;
+  readonly shape: CornerToken | 'full'
+  readonly trailingSpace: number
   /** The inactive/mixed side + the end stops. */
-  readonly color: AnimatedColor;
+  readonly color: AnimatedColor
   /** The active side. */
-  readonly colorSelected: AnimatedColor;
+  readonly colorSelected: AnimatedColor
 }
 
 /** `.stop-indicator.container.*` — the per-side color and its opacity row. */
 export interface SliderStopContainerTokenContract {
   /** Static: composed with its opacity row through `withAlpha`. */
-  readonly color: StaticColor;
-  readonly opacity: number;
+  readonly color: StaticColor
+  readonly opacity: number
 }
 
 /** One track segment's row group. */
 export interface SliderTrackTokenContract {
-  readonly height: number;
-  readonly shape: CornerToken | "full";
-  readonly color: AnimatedColor;
+  readonly height: number
+  readonly shape: CornerToken | 'full'
+  readonly color: AnimatedColor
 }
 
-/** The enabled track rows (`active.track.*` / `inactive.track.*`); the
- * active side adds the two corner-size rows. */
+/**
+ * The enabled track rows (`active.track.*` / `inactive.track.*`); the
+ * active side adds the two corner-size rows.
+ */
 export interface SliderActiveTrackTokenContract extends SliderTrackTokenContract {
-  readonly outerCorner: { readonly cornerSize: CornerToken | "full" };
-  /** The hub's literal "rounded corners 0" (a SHAPE row with a numeric
-   * value): the edge facing the handle is square. */
-  readonly innerCorner: { readonly cornerSize: number };
+  readonly outerCorner: { readonly cornerSize: CornerToken | 'full' }
+  /**
+   * The hub's literal "rounded corners 0" (a SHAPE row with a numeric
+   * value): the edge facing the handle is square.
+   */
+  readonly innerCorner: { readonly cornerSize: number }
 }
 
 /** One handle row group. */
 export interface SliderHandleTokenContract {
-  readonly height: number;
-  readonly width: number;
-  readonly shape: CornerToken | "full";
-  readonly color: AnimatedColor;
+  readonly height: number
+  readonly width: number
+  readonly shape: CornerToken | 'full'
+  readonly color: AnimatedColor
 }
 
 /** The enabled handle + the hub's active-handle geometry rows. */
 export interface SliderActiveHandleTokenContract extends SliderHandleTokenContract {
-  readonly leadingSpace: number;
-  readonly trailingSpace: number;
-  readonly padding: number;
+  readonly leadingSpace: number
+  readonly trailingSpace: number
+  readonly padding: number
 }
 
-/** A disabled row group: the color is the hub's own role, the opacity its
+/**
+ * A disabled row group: the color is the hub's own role, the opacity its
  * own row — the renderer composes them (`withAlpha`, which takes the color
- * as a static string). */
+ * as a static string).
+ */
 export interface SliderDisabledTrackTokenContract {
-  readonly color: StaticColor;
-  readonly opacity: number;
+  readonly color: StaticColor
+  readonly opacity: number
 }
 
 /** `disabled.*`. */
 export interface SliderDisabledTokenContract {
   readonly active: {
-    readonly track: SliderDisabledTrackTokenContract;
-    readonly stopIndicator: { readonly container: { readonly color: StaticColor } };
-  };
+    readonly track: SliderDisabledTrackTokenContract
+    readonly stopIndicator: { readonly container: { readonly color: StaticColor } }
+  }
   readonly inactive: {
-    readonly track: SliderDisabledTrackTokenContract;
-    readonly stopIndicator: { readonly container: { readonly color: StaticColor } };
-  };
+    readonly track: SliderDisabledTrackTokenContract
+    readonly stopIndicator: { readonly container: { readonly color: StaticColor } }
+  }
   readonly handle: {
-    readonly color: StaticColor;
-    readonly opacity: number;
+    readonly color: StaticColor
+    readonly opacity: number
     /** The disabled handle rests at its FULL width. */
-    readonly width: number;
-  };
+    readonly width: number
+  }
 }
 
-/** The CURRENT hover rows — only the width (hover.handle.color is
- * [Deprecate per NTC update], transcribed in ./tokens.json). */
+/**
+ * The CURRENT hover rows — only the width (hover.handle.color is
+ * [Deprecate per NTC update], transcribed in ./tokens.json).
+ */
 export interface SliderHoverTokenContract {
-  readonly handle: { readonly width: number };
+  readonly handle: { readonly width: number }
 }
 
 /** The CURRENT focus rows (focus.handle.color is [Deprecating]). */
 export interface SliderFocusTokenContract {
-  readonly active: { readonly track: { readonly color: AnimatedColor } };
-  readonly inactive: { readonly track: { readonly color: AnimatedColor } };
-  readonly handle: { readonly width: number };
+  readonly active: { readonly track: { readonly color: AnimatedColor } }
+  readonly inactive: { readonly track: { readonly color: AnimatedColor } }
+  readonly handle: { readonly width: number }
 }
 
 /** The CURRENT pressed rows. */
 export interface SliderPressedTokenContract {
-  readonly handle: { readonly color: AnimatedColor; readonly width: number };
-  readonly active: { readonly track: { readonly color: AnimatedColor } };
-  readonly inactive: { readonly track: { readonly color: AnimatedColor } };
+  readonly handle: { readonly color: AnimatedColor, readonly width: number }
+  readonly active: { readonly track: { readonly color: AnimatedColor } }
+  readonly inactive: { readonly track: { readonly color: AnimatedColor } }
 }
 
 /** One Expressive size set (`md.comp.slider.<size>`). */
 export interface SliderSizeTokenContract {
   readonly active: {
     readonly track: {
-      readonly height: number;
-      readonly shape: { readonly leading: number };
-    };
-    readonly handle: { readonly height: number };
-  };
+      readonly height: number
+      readonly shape: { readonly leading: number }
+    }
+    readonly handle: { readonly height: number }
+  }
   readonly inactive: {
     readonly track: {
-      readonly height: number;
-      readonly shape: { readonly trailing: number };
-    };
-  };
+      readonly height: number
+      readonly shape: { readonly trailing: number }
+    }
+  }
   /** Only medium/large/xlarge publish icon rows (xs/s: absent). */
-  readonly icon?: { readonly padding: number; readonly size: number };
+  readonly icon?: { readonly padding: number, readonly size: number }
 }
 
-/** `md.comp.slider.*` — the Slider's PUBLIC value contract, declared BEFORE
- * the defaults. */
+/**
+ * `md.comp.slider.*` — the Slider's PUBLIC value contract, declared BEFORE
+ * the defaults.
+ */
 export interface SliderTokenContract {
-  readonly stopIndicator: SliderStopIndicatorTokenContract;
+  readonly stopIndicator: SliderStopIndicatorTokenContract
   readonly active: {
-    readonly track: SliderActiveTrackTokenContract;
-    readonly handle: SliderActiveHandleTokenContract;
-    readonly stopIndicator: { readonly container: SliderStopContainerTokenContract };
-  };
+    readonly track: SliderActiveTrackTokenContract
+    readonly handle: SliderActiveHandleTokenContract
+    readonly stopIndicator: { readonly container: SliderStopContainerTokenContract }
+  }
   readonly inactive: {
-    readonly track: SliderTrackTokenContract;
-    readonly stopIndicator: { readonly container: SliderStopContainerTokenContract };
-  };
-  readonly handle: SliderHandleTokenContract;
-  readonly disabled: SliderDisabledTokenContract;
-  readonly hover: SliderHoverTokenContract;
-  readonly focus: SliderFocusTokenContract;
-  readonly pressed: SliderPressedTokenContract;
+    readonly track: SliderTrackTokenContract
+    readonly stopIndicator: { readonly container: SliderStopContainerTokenContract }
+  }
+  readonly handle: SliderHandleTokenContract
+  readonly disabled: SliderDisabledTokenContract
+  readonly hover: SliderHoverTokenContract
+  readonly focus: SliderFocusTokenContract
+  readonly pressed: SliderPressedTokenContract
   readonly valueIndicator: {
-    readonly container: { readonly color: AnimatedColor };
+    readonly container: { readonly color: AnimatedColor }
     readonly label: {
-      readonly labelText: SliderLabelTextTokenContract & { readonly color: AnimatedColor };
-    };
-    readonly active: { readonly bottomSpace: number };
-  };
-  readonly xsmall: SliderSizeTokenContract;
-  readonly small: SliderSizeTokenContract;
-  readonly medium: SliderSizeTokenContract;
-  readonly large: SliderSizeTokenContract;
-  readonly xlarge: SliderSizeTokenContract;
+      readonly labelText: SliderLabelTextTokenContract & { readonly color: AnimatedColor }
+    }
+    readonly active: { readonly bottomSpace: number }
+  }
+  readonly xsmall: SliderSizeTokenContract
+  readonly small: SliderSizeTokenContract
+  readonly medium: SliderSizeTokenContract
+  readonly large: SliderSizeTokenContract
+  readonly xlarge: SliderSizeTokenContract
 }
 
-/** Values that are the hub's own literals (LENGTH/OPACITY rows), collected
- * here so the defaults below read as the spec's table. */
+/**
+ * Values that are the hub's own literals (LENGTH/OPACITY rows), collected
+ * here so the defaults below read as the spec's table.
+ */
 const LENGTH = {
   stopIndicatorSize: 4,
   stopIndicatorTrailingSpace: 4,
@@ -303,49 +326,51 @@ const LENGTH = {
   hoverHandleWidth: 4,
   valueIndicatorBottomSpace: 12,
   innerCorner: 0,
-} as const;
+} as const
 
-/** `md.comp.slider.*` — the Slider's token definitions, checked against the
- * contract above. */
+/**
+ * `md.comp.slider.*` — the Slider's token definitions, checked against the
+ * contract above.
+ */
 export const SLIDER_TOKENS: ComponentDefaults<SliderTokenContract> = {
   stopIndicator: {
     size: LENGTH.stopIndicatorSize,
-    shape: "full",
+    shape: 'full',
     trailingSpace: LENGTH.stopIndicatorTrailingSpace,
     // stop-indicator.color = on-secondary-container
-    color: (md) => md.sys.color.onSecondaryContainer,
+    color: md => md.sys.color.onSecondaryContainer,
     // stop-indicator.color-selected = on-primary
-    colorSelected: (md) => md.sys.color.onPrimary,
+    colorSelected: md => md.sys.color.onPrimary,
   },
   active: {
     track: {
       height: LENGTH.trackHeight,
       // active.track.shape = md.sys.shape.corner.full
-      shape: "full",
+      shape: 'full',
       // active.track.outer-corner.corner-size = corner.full
-      outerCorner: { cornerSize: "full" },
+      outerCorner: { cornerSize: 'full' },
       // active.track.inner-corner.corner-size = rounded corners 0
       innerCorner: { cornerSize: LENGTH.innerCorner },
       // active.track.color = primary
-      color: (md) => md.sys.color.primary,
+      color: md => md.sys.color.primary,
     },
     handle: {
       height: LENGTH.handleHeight,
       width: LENGTH.handleWidth,
       // active.handle.shape = corner.full
-      shape: "full",
+      shape: 'full',
       // active.handle.leading-space / trailing-space / padding = 6dp
       leadingSpace: LENGTH.handleSpace,
       trailingSpace: LENGTH.handleSpace,
       padding: LENGTH.handlePadding,
       // active handle color: the hub's `handle.color` row (primary) — the
       // active side has no separate current color row.
-      color: (md) => md.sys.color.primary,
+      color: md => md.sys.color.primary,
     },
     stopIndicator: {
       container: {
         // active.stop-indicator.container.color = on-primary
-        color: (md) => md.sys.color.onPrimary,
+        color: md => md.sys.color.onPrimary,
         // active.stop-indicator.container.opacity = 1
         opacity: LENGTH.activeStopOpacity,
       },
@@ -355,14 +380,14 @@ export const SLIDER_TOKENS: ComponentDefaults<SliderTokenContract> = {
     track: {
       height: LENGTH.trackHeight,
       // inactive.track.shape = corner.full
-      shape: "full",
+      shape: 'full',
       // inactive.track.color = secondary-container
-      color: (md) => md.sys.color.secondaryContainer,
+      color: md => md.sys.color.secondaryContainer,
     },
     stopIndicator: {
       container: {
         // inactive.stop-indicator.container.color = on-secondary-container
-        color: (md) => md.sys.color.onSecondaryContainer,
+        color: md => md.sys.color.onSecondaryContainer,
         // inactive.stop-indicator.container.opacity = 1
         opacity: LENGTH.activeStopOpacity,
       },
@@ -372,40 +397,40 @@ export const SLIDER_TOKENS: ComponentDefaults<SliderTokenContract> = {
     height: LENGTH.handleHeight,
     width: LENGTH.handleWidth,
     // handle.shape = corner.full
-    shape: "full",
+    shape: 'full',
     // handle.color = primary
-    color: (md) => md.sys.color.primary,
+    color: md => md.sys.color.primary,
   },
   disabled: {
     active: {
       track: {
         // disabled.active.track.color = on-surface @ disabled.active.track.opacity
-        color: (md) => md.sys.color.onSurface,
+        color: md => md.sys.color.onSurface,
         opacity: LENGTH.disabledActiveTrackOpacity,
       },
       stopIndicator: {
         container: {
           // disabled.active.stop-indicator.container.color = inverse-on-surface
-          color: (md) => md.sys.color.inverseOnSurface,
+          color: md => md.sys.color.inverseOnSurface,
         },
       },
     },
     inactive: {
       track: {
         // disabled.inactive.track.color = on-surface @ disabled.inactive.track.opacity
-        color: (md) => md.sys.color.onSurface,
+        color: md => md.sys.color.onSurface,
         opacity: LENGTH.disabledInactiveTrackOpacity,
       },
       stopIndicator: {
         container: {
           // disabled.inactive.stop-indicator.container.color = on-surface
-          color: (md) => md.sys.color.onSurface,
+          color: md => md.sys.color.onSurface,
         },
       },
     },
     handle: {
       // disabled.handle.color / opacity = on-surface @ 0.38
-      color: (md) => md.sys.color.onSurface,
+      color: md => md.sys.color.onSurface,
       opacity: LENGTH.disabledHandleOpacity,
       // disabled.handle.width = 4dp (the narrowing is an interaction cue)
       width: LENGTH.disabledHandleWidth,
@@ -418,26 +443,45 @@ export const SLIDER_TOKENS: ComponentDefaults<SliderTokenContract> = {
   },
   // The CURRENT focus rows (focus.handle.color is [Deprecating]).
   focus: {
-    active: { track: { color: (md) => md.sys.color.primary } },
-    inactive: { track: { color: (md) => md.sys.color.secondaryContainer } },
+    active: {
+      track: {
+        color: md => md.sys.color.primary,
+      },
+    },
+    inactive: {
+      track: {
+        color: md => md.sys.color.secondaryContainer,
+      },
+    },
     handle: { width: LENGTH.interactedHandleWidth },
   },
   // The CURRENT pressed rows.
   pressed: {
-    handle: { color: (md) => md.sys.color.primary, width: LENGTH.interactedHandleWidth },
-    active: { track: { color: (md) => md.sys.color.primary } },
-    inactive: { track: { color: (md) => md.sys.color.secondaryContainer } },
+    handle: {
+      color: md => md.sys.color.primary,
+      width: LENGTH.interactedHandleWidth,
+    },
+    active: {
+      track: {
+        color: md => md.sys.color.primary,
+      },
+    },
+    inactive: {
+      track: {
+        color: md => md.sys.color.secondaryContainer,
+      },
+    },
   },
   valueIndicator: {
     container: {
       // value-indicator.container.color = inverse-surface
-      color: (md) => md.sys.color.inverseSurface,
+      color: md => md.sys.color.inverseSurface,
     },
     label: {
       labelText: {
         ...valueIndicatorTypography(),
         // value-indicator.label.label-text.color = inverse-on-surface
-        color: (md) => md.sys.color.inverseOnSurface,
+        color: md => md.sys.color.inverseOnSurface,
       },
     },
     active: {
@@ -447,27 +491,81 @@ export const SLIDER_TOKENS: ComponentDefaults<SliderTokenContract> = {
   },
   // The five Expressive size sets — the hub's LENGTH rows verbatim.
   xsmall: {
-    active: { track: { height: 16, shape: { leading: 8 } }, handle: { height: 44 } },
-    inactive: { track: { height: 16, shape: { trailing: 8 } } },
+    active: {
+      track: {
+        height: 16,
+        shape: { leading: 8 },
+      },
+      handle: { height: 44 },
+    },
+    inactive: {
+      track: {
+        height: 16,
+        shape: { trailing: 8 },
+      },
+    },
   },
   small: {
-    active: { track: { height: 24, shape: { leading: 8 } }, handle: { height: 44 } },
-    inactive: { track: { height: 24, shape: { trailing: 8 } } },
+    active: {
+      track: {
+        height: 24,
+        shape: { leading: 8 },
+      },
+      handle: { height: 44 },
+    },
+    inactive: {
+      track: {
+        height: 24,
+        shape: { trailing: 8 },
+      },
+    },
   },
   medium: {
-    active: { track: { height: 40, shape: { leading: 12 } }, handle: { height: 44 } },
-    inactive: { track: { height: 40, shape: { trailing: 12 } } },
+    active: {
+      track: {
+        height: 40,
+        shape: { leading: 12 },
+      },
+      handle: { height: 44 },
+    },
+    inactive: {
+      track: {
+        height: 40,
+        shape: { trailing: 12 },
+      },
+    },
     icon: { padding: 6, size: 24 },
   },
   large: {
-    active: { track: { height: 56, shape: { leading: 16 } }, handle: { height: 68 } },
-    inactive: { track: { height: 56, shape: { trailing: 16 } } },
+    active: {
+      track: {
+        height: 56,
+        shape: { leading: 16 },
+      },
+      handle: { height: 68 },
+    },
+    inactive: {
+      track: {
+        height: 56,
+        shape: { trailing: 16 },
+      },
+    },
     icon: { padding: 6, size: 24 },
   },
   xlarge: {
-    active: { track: { height: 96, shape: { leading: 28 } }, handle: { height: 108 } },
-    inactive: { track: { height: 96, shape: { trailing: 28 } } },
+    active: {
+      track: {
+        height: 96,
+        shape: { leading: 28 },
+      },
+      handle: { height: 108 },
+    },
+    inactive: {
+      track: {
+        height: 96,
+        shape: { trailing: 28 },
+      },
+    },
     icon: { padding: 8, size: 32 },
   },
-};
-
+}

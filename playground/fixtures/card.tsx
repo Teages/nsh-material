@@ -19,72 +19,67 @@
  * in-flow (no upward-opening overlays — no scroll-clip risk).
  */
 
-import { Scroll, Text, View, mount, signal } from "nsh";
-import type { TextStyle } from "nsh";
-
-import {
-  Card,
-  type CardVariant,
-  CARD_TOKENS,
-  CARD_TOKEN_NAMES,
-  useCompTokens,
-  Divider,
-  DIVIDER_TOKENS,
-  blend,
-  withAlpha,
-} from "../../src";
+import type { TextStyle } from 'nsh'
 import type {
+  CardVariant,
   CardVariantTokenContract,
   ComponentDefaults,
   DividerTokenContract,
-} from "../../src";
+} from '../../src'
 
-/** A text probe for one resolved color (spanStyle reads it via
+import { mount, Scroll, signal, Text, View } from 'nsh'
+import { blend, Card, CARD_TOKEN_NAMES, CARD_TOKENS, Divider, DIVIDER_TOKENS, useCompTokens, withAlpha } from '../../src'
+
+/**
+ * A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
  * span backgroundColor is a dead mechanism headlessly). A null color renders
- * without one, so the span's color reads undefined. */
-function Probe(props: { id: string; color: TextStyle["color"] | null }) {
+ * without one, so the span's color reads undefined.
+ */
+function Probe(props: { id: string, color: TextStyle['color'] | null }) {
   return (
     <View testID={props.id}>
       <Text style={{ fontSize: 12, lineHeight: 16, color: props.color ?? undefined }}>
         {props.id}
       </Text>
     </View>
-  );
+  )
 }
 
-/** A pressable card with a press COUNTER — the enabled-reports-first
- * evidence (the counter must move on every real press). */
-function PressCard(props: { id: string; variant: CardVariant; disabled?: boolean }) {
-  const presses = signal(0);
+/**
+ * A pressable card with a press COUNTER — the enabled-reports-first
+ * evidence (the counter must move on every real press).
+ */
+function PressCard(props: { id: string, variant: CardVariant, disabled?: boolean }) {
+  const presses = signal(0)
   return (
-    <View style={{ flexDirection: "column", rowGap: 4 }}>
+    <View style={{ flexDirection: 'column', rowGap: 4 }}>
       <Card
         variant={props.variant}
         disabled={props.disabled}
-        onPress={() => presses.update((n) => n + 1)}
+        onPress={() => presses.update(n => n + 1)}
         testID={`card-${props.id}`}
       >
-        <Text style={{ fontSize: 14, lineHeight: 20, color: "#1d1b20" }}>
+        <Text style={{ fontSize: 14, lineHeight: 20, color: '#1d1b20' }}>
           {`${props.id} card`}
         </Text>
       </Card>
-      <Text testID={`presses-${props.id}`} style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+      <Text testID={`presses-${props.id}`} style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
         {`${props.id} presses: ${presses()}`}
       </Text>
     </View>
-  );
+  )
 }
 
 /** A static (non-actionable) card — no onPress, no role, no ripple. */
-function StaticCard(props: { id: string; variant: CardVariant }) {
+function StaticCard(props: { id: string, variant: CardVariant }) {
   return (
     <Card variant={props.variant} testID={`card-static-${props.variant}`}>
-      <Text style={{ fontSize: 14, lineHeight: 20, color: "#1d1b20" }}>
+      <Text style={{ fontSize: 14, lineHeight: 20, color: '#1d1b20' }}>
         {`static ${props.id}`}
       </Text>
     </Card>
-  );
+  )
 }
 
 function CardDemoApp() {
@@ -94,23 +89,27 @@ function CardDemoApp() {
     elevated: useCompTokens<CardVariantTokenContract>(CARD_TOKEN_NAMES.elevated, CARD_TOKENS.elevated as ComponentDefaults<CardVariantTokenContract>),
     filled: useCompTokens<CardVariantTokenContract>(CARD_TOKEN_NAMES.filled, CARD_TOKENS.filled as ComponentDefaults<CardVariantTokenContract>),
     outlined: useCompTokens<CardVariantTokenContract>(CARD_TOKEN_NAMES.outlined, CARD_TOKENS.outlined as ComponentDefaults<CardVariantTokenContract>),
-  };
-  const dividerTokens = useCompTokens<DividerTokenContract>("divider", DIVIDER_TOKENS);
-  const layer = (variant: CardVariant, kind: "hover" | "focus") => {
-    const t = cardTokens[variant][kind];
-    return blend(cardTokens[variant].container.color(), t.stateLayer.color(), t.stateLayer.opacity());
-  };
+  }
+  const dividerTokens = useCompTokens<DividerTokenContract>('divider', DIVIDER_TOKENS)
+  const layer = (variant: CardVariant, kind: 'hover' | 'focus') => {
+    const t = cardTokens[variant][kind]
+    return blend(cardTokens[variant].container.color(), t.stateLayer.color(), t.stateLayer.opacity())
+  }
   const disabledContainer = (t: typeof cardTokens.filled) => {
-    const row = t.disabled.container;
-    return row.color() === null ? t.container.color() : withAlpha(row.color() as string, row.opacity());
-  };
+    const row = t.disabled.container
+    return row.color() === null
+      ? t.container.color()
+      : withAlpha(row.color() as string, row.opacity())
+  }
   const disabledOutline = (t: typeof cardTokens.filled) => {
-    const row = t.disabled.outline;
-    return row.color() === null ? undefined : withAlpha(row.color() as string, row.opacity());
-  };
+    const row = t.disabled.outline
+    return row.color() === null
+      ? undefined
+      : withAlpha(row.color() as string, row.opacity())
+  }
   return (
-    <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
-      <View style={{ flexDirection: "column", rowGap: 14, padding: 16 }}>
+    <Scroll style={{ flex: 1, backgroundColor: '#ffffff' }}>
+      <View style={{ flexDirection: 'column', rowGap: 14, padding: 16 }}>
         {/* Pressable cards: every variant wired to its own counter
             (enabled-reports-first), then a disabled one whose counter
             must stay at zero. */}
@@ -132,9 +131,9 @@ function CardDemoApp() {
         <Probe id="probe-outlined-container" color={cardTokens.outlined.container.color()} />
         <Probe id="probe-outlined-outline" color={cardTokens.outlined.outline.color() ?? undefined} />
         <Probe id="probe-outlined-focus-outline" color={cardTokens.outlined.focus.outline.color() ?? undefined} />
-        <Probe id="probe-filled-hover-layer" color={layer("filled", "hover")} />
-        <Probe id="probe-filled-focus-layer" color={layer("filled", "focus")} />
-        <Probe id="probe-elevated-hover-layer" color={layer("elevated", "hover")} />
+        <Probe id="probe-filled-hover-layer" color={layer('filled', 'hover')} />
+        <Probe id="probe-filled-focus-layer" color={layer('filled', 'focus')} />
+        <Probe id="probe-elevated-hover-layer" color={layer('elevated', 'hover')} />
         <Probe id="probe-pressed-base" color={cardTokens.filled.pressed.stateLayer.color()} />
         <Probe id="probe-pressed-ripple" color={withAlpha(cardTokens.filled.pressed.stateLayer.color(), cardTokens.filled.pressed.stateLayer.opacity())} />
         <Probe id="probe-disabled-elevated-container" color={disabledContainer(cardTokens.elevated)} />
@@ -155,7 +154,7 @@ function CardDemoApp() {
         <Divider inset="both" testID="divider-both" />
       </View>
     </Scroll>
-  );
+  )
 }
 
-mount(CardDemoApp);
+mount(CardDemoApp)

@@ -16,81 +16,99 @@
  * expanded layout shows both columns).
  */
 
-import { Scroll, Text, View } from "nsh";
+import type { CatalogGroup, Entry, SectionId } from '../model'
 
+import { Scroll, Text, View } from 'nsh'
+import { List, ListItem, typeStyleFrom, useMaterialTheme } from '../../src'
 import {
+
   computeStatus,
   coverageLabel,
+
   incompleteEntries,
   sectionCoverageLabel,
-  type CatalogGroup,
-  type Entry,
-  type SectionId,
-} from "../model";
-import { entriesOf, groupsOf, sectionById } from "../registry";
-import { typeStyleFrom, List, ListItem, useMaterialTheme } from "../../src";
-import { StatusChip } from "./status-chip";
+
+} from '../model'
+import { entriesOf, groupsOf, sectionById } from '../registry'
+import { StatusChip } from './status-chip'
 
 /** The groups of a section that hold entries (P1: only Actions does). */
-const filledGroups = (section: SectionId): CatalogGroup[] =>
-  groupsOf(section).filter((group) => group.entries.length > 0);
+function filledGroups(section: SectionId): CatalogGroup[] {
+  return groupsOf(section).filter(group => group.entries.length > 0)
+}
 
 function EntryRow(props: {
-  entry: Entry;
-  testID: string;
-  selected?: () => string | null;
-  onSelect: (id: string) => void;
+  entry: Entry
+  testID: string
+  selected?: () => string | null
+  onSelect: (id: string) => void
 }) {
-  const md = useMaterialTheme();
+  const md = useMaterialTheme()
   return (
     <ListItem
       headline={props.entry.title}
       supporting={props.entry.description}
-      trailing={
+      trailing={(
         <View class="items-end gap-0.5">
           <Text
-            style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}
+            style={{
+              ...typeStyleFrom(md, 'labelSmall'),
+              color: md.sys.color.onSurfaceVariant(),
+            }}
             numberOfLines={1}
           >
             {coverageLabel(props.entry)}
           </Text>
           <StatusChip status={computeStatus(props.entry)} catalogOnly={props.entry.catalogOnly} />
         </View>
-      }
-      selected={props.selected ? props.selected() === props.entry.id : false}
+      )}
+      selected={props.selected
+        ? props.selected() === props.entry.id
+        : false}
       onPress={() => props.onSelect(props.entry.id)}
       testID={props.testID}
     />
-  );
+  )
 }
 
 export function IndexPage(props: {
-  section: SectionId;
+  section: SectionId
   /** The entry the shell has open (expanded: the highlighted row). */
-  selected?: () => string | null;
-  onSelect: (id: string) => void;
+  selected?: () => string | null
+  onSelect: (id: string) => void
 }) {
-  const md = useMaterialTheme();
+  const md = useMaterialTheme()
   return (
     <Scroll class="flex-1" contentClass="p-4 gap-5" testID="index-page">
       <View class="flex-col gap-1">
-        <Text style={{ ...typeStyleFrom(md, "headlineSmall"), color: md.sys.color.onSurface() }}>
+        <Text style={{
+          ...typeStyleFrom(md, 'headlineSmall'),
+          color: md.sys.color.onSurface(),
+        }}
+        >
           {sectionById(props.section).title}
         </Text>
         <Text
-          style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}
+          style={{
+            ...typeStyleFrom(md, 'bodySmall'),
+            color: md.sys.color.onSurfaceVariant(),
+          }}
           testID="section-coverage"
         >
           {sectionCoverageLabel(entriesOf(props.section))}
         </Text>
       </View>
-      {filledGroups(props.section).map((group) => (
+      {filledGroups(props.section).map(group => (
         <View class="flex-col gap-1" testID={`group-${group.id}`}>
-          <Text style={{ ...typeStyleFrom(md, "titleSmall"), color: md.sys.color.onSurface() }}>
+          <Text style={{
+            ...typeStyleFrom(md, 'titleSmall'),
+            color: md.sys.color.onSurface(),
+          }}
+          >
             {group.title}
           </Text>
           <List>
-            {group.entries.map((entry) => (
+            {group.entries.map(entry => (
               <EntryRow
                 entry={entry}
                 testID={`entry-${entry.id}`}
@@ -102,37 +120,48 @@ export function IndexPage(props: {
         </View>
       ))}
     </Scroll>
-  );
+  )
 }
 
 /** The expanded layout's detail column while no entry is selected. */
-export function SectionOverview(props: { section: SectionId; onSelect: (id: string) => void }) {
-  const md = useMaterialTheme();
-  const entries = entriesOf(props.section);
-  const missing = incompleteEntries(entries);
+export function SectionOverview(props: { section: SectionId, onSelect: (id: string) => void }) {
+  const md = useMaterialTheme()
+  const entries = entriesOf(props.section)
+  const missing = incompleteEntries(entries)
   return (
     <Scroll class="flex-1" contentClass="p-6 gap-4" testID="section-overview">
       <View class="flex-col gap-1">
-        <Text style={{ ...typeStyleFrom(md, "headlineMedium"), color: md.sys.color.onSurface() }}>
+        <Text style={{
+          ...typeStyleFrom(md, 'headlineMedium'),
+          color: md.sys.color.onSurface(),
+        }}
+        >
           {sectionById(props.section).title}
         </Text>
         <Text
-          style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}
+          style={{
+            ...typeStyleFrom(md, 'bodyMedium'),
+            color: md.sys.color.onSurfaceVariant(),
+          }}
           testID="overview-coverage"
         >
           {sectionCoverageLabel(entries)}
         </Text>
       </View>
-      <Text style={{ ...typeStyleFrom(md, "titleSmall"), color: md.sys.color.onSurface() }}>
+      <Text style={{
+        ...typeStyleFrom(md, 'titleSmall'),
+        color: md.sys.color.onSurface(),
+      }}
+      >
         Incomplete entries
       </Text>
       <If when={missing.length > 0}>
         <List>
-          {missing.map((entry) => (
+          {missing.map(entry => (
             <EntryRow entry={entry} testID={`overview-entry-${entry.id}`} onSelect={props.onSelect} />
           ))}
         </List>
       </If>
     </Scroll>
-  );
+  )
 }

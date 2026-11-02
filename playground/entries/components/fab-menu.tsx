@@ -6,31 +6,38 @@
  * it. "Go live" is disabled and takes no presses.
  */
 
-import { signal, Text, View } from "nsh";
+import type { FabMenuItem } from '../../../src'
 
-import { typeStyleFrom, Button, FabMenu, type FabMenuItem, useMaterialTheme } from "../../../src";
-import type { Entry } from "../../model";
+import type { Entry } from '../../model'
+import { signal, Text, View } from 'nsh'
+import { Button, FabMenu, typeStyleFrom, useMaterialTheme } from '../../../src'
 
 const FAB_MENU_ITEMS: FabMenuItem[] = [
-  { id: "post", label: "New post", icon: "edit" },
-  { id: "story", label: "New story", icon: "camera" },
-  { id: "live", label: "Go live", icon: "play" },
-];
+  { id: 'post', label: 'New post', icon: 'edit' },
+  { id: 'story', label: 'New story', icon: 'camera' },
+  { id: 'live', label: 'Go live', icon: 'play' },
+]
 
 function BasicDemo() {
-  const md = useMaterialTheme();
-  const open = signal(false);
-  const pick = signal("none");
+  const md = useMaterialTheme()
+  const open = signal(false)
+  const pick = signal('none')
   return (
     <View class="flex-col gap-3">
       <View class="flex-row flex-wrap items-center gap-3">
         <Button
           variant="tonal"
-          label={open() ? "Close menu" : "Open menu"}
+          label={open()
+            ? 'Close menu'
+            : 'Open menu'}
           testID="demo-fabmenu-toggle"
-          onPress={() => open.update((v) => !v)}
+          onPress={() => open.update(v => !v)}
         />
-        <Text style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}>
+        <Text style={{
+          ...typeStyleFrom(md, 'bodyMedium'),
+          color: md.sys.color.onSurfaceVariant(),
+        }}
+        >
           Last action: {pick()}
         </Text>
       </View>
@@ -45,23 +52,30 @@ function BasicDemo() {
           <FabMenu
             items={FAB_MENU_ITEMS}
             open={open()}
-            onChange={(next) => open.set(next)}
-            onAction={(id) => pick.set(id)}
-            itemDisabled={(id) => id === "live"}
+            onChange={next => open.set(next)}
+            onAction={id => pick.set(id)}
+            itemDisabled={id => id === 'live'}
             testID="demo-fabmenu"
           />
         </View>
       </View>
     </View>
-  );
+  )
 }
 
 export const entry: Entry = {
-  id: "fab-menu",
-  section: "components",
-  group: "Actions",
-  title: "FAB menu",
-  description: "The FAB menu opens from a FAB to show related actions.",
-  spec: "components/fab-menu",
-  examples: [{ id: "basic", title: "Basic", source: "catalog", Demo: BasicDemo }],
-};
+  id: 'fab-menu',
+  section: 'components',
+  group: 'Actions',
+  title: 'FAB menu',
+  description: 'The FAB menu opens from a FAB to show related actions.',
+  spec: 'components/fab-menu',
+  examples: [
+    {
+      id: 'basic',
+      title: 'Basic',
+      source: 'catalog',
+      Demo: BasicDemo,
+    },
+  ],
+}

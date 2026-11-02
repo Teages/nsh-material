@@ -4,17 +4,17 @@
  * parallelizes per section.
  */
 
-import { expect, open, test } from "nsh/test";
+import { expect, open, test } from 'nsh/test'
 
-import { entriesOf } from "./registry";
+import { entriesOf } from './registry'
 
-test("every Components entry in the second half opens from its index", async () => {
-  const app = await open("./App.tsx", { width: 1200, height: 900 });
-  await app.press("id:rail-components");
-  await app.waitFor("id:index-page");
-  for (const entry of entriesOf("components").slice(Math.ceil(entriesOf("components").length / 2))) {
-    await app.press(`id:entry-${entry.id}`);
-    await app.waitFor("id:detail-page");
-    expect(app.texts()).toContain(entry.title);
+test('every Components entry in the second half opens from its index', async () => {
+  const app = await open('./App.tsx', { width: 1200, height: 900 })
+  await app.press('id:rail-components')
+  await app.waitFor('id:index-page')
+  for (const entry of entriesOf('components').slice(Math.ceil(entriesOf('components').length / 2))) {
+    await app.press(`id:entry-${entry.id}`)
+    await app.waitFor('id:detail-page')
+    expect(app.texts()).toContain(entry.title)
   }
-});
+})

@@ -112,165 +112,203 @@
  * container-relative), and both elevations are the nsh `ElevationRow`.
  */
 
-import { colorRef, typescaleColumns } from "../../foundation/component-refs";
+import type { TextStyle, ViewStyle } from 'nsh'
 import type {
   AnimatedColor,
   ComponentDefaults,
   ComponentTokenNode,
   StaticColor,
   TypeColumnNodes,
-} from "../../foundation/component-tokens";
+} from '../../foundation/component-tokens'
 import type {
   BaseTheme,
   ElevationRow,
-} from "../../foundation/material-theme";
-import type { CornerToken, TypeRole } from "../../foundation/theme";
-import type { TextStyle, ViewStyle } from "nsh";
+} from '../../foundation/material-theme'
+import type { CornerToken, TypeRole } from '../../foundation/theme'
+import { colorRef, typescaleColumns } from '../../foundation/component-refs'
 
-/** The hub's namespace `md.comp.navigation-drawer`, camelCased. The
+/**
+ * The hub's namespace `md.comp.navigation-drawer`, camelCased. The
  * registration key IS the override address:
- * `md.comp.navigationDrawer.*`. */
-export const NAVIGATION_DRAWER_TOKEN_NAME = "navigationDrawer";
+ * `md.comp.navigationDrawer.*`.
+ */
+export const NAVIGATION_DRAWER_TOKEN_NAME = 'navigationDrawer'
 
-/** One hub TYPOGRAPHY row: its five columns plus the `type` aggregate the
- * renderer hands the Text. */
+/**
+ * One hub TYPOGRAPHY row: its five columns plus the `type` aggregate the
+ * renderer hands the Text.
+ */
 export interface NavigationDrawerLabelTextTokenContract {
   /** `null` = no published family (host default face). */
-  readonly font: string | null;
-  readonly size: number;
-  readonly lineHeight: number;
-  readonly tracking: number;
-  readonly weight: NonNullable<TextStyle["fontWeight"]>;
+  readonly font: string | null
+  readonly size: number
+  readonly lineHeight: number
+  readonly tracking: number
+  readonly weight: NonNullable<TextStyle['fontWeight']>
   /** DERIVED from exactly the five columns above. */
-  readonly type: TextStyle;
+  readonly type: TextStyle
 }
 
-/** The hub's set-root interaction-state opacity row
- * (`<state>.state-layer.opacity`): printed ONCE for both selection states. */
+/**
+ * The hub's set-root interaction-state opacity row
+ * (`<state>.state-layer.opacity`): printed ONCE for both selection states.
+ */
 export interface NavigationDrawerStateLayerTokenContract {
   readonly stateLayer: {
     /** The sys `state.<state>.stateLayerOpacity` row. */
-    readonly opacity: number;
-  };
+    readonly opacity: number
+  }
 }
 
-/** One interaction row's state-layer color (`<selection>.<state>
+/**
+ * One interaction row's state-layer color (`<selection>.<state>
  * .state-layer.color`). Static: the hover/focus `blend`/`withAlpha` inputs
- * and the pressed ripple ink. */
+ * and the pressed ripple ink.
+ */
 export interface NavigationDrawerStateLayerColorTokenContract {
-  readonly stateLayer: { readonly color: StaticColor };
+  readonly stateLayer: { readonly color: StaticColor }
 }
 
-/** One interaction row of one selection state: its state layer PLUS the
+/**
+ * One interaction row of one selection state: its state layer PLUS the
  * hub's content-darkening rows (`<state>.{icon,label-text}.color`). The
  * content rows are live leaves the item consumes by tracking its own
  * hover/focus/press state (the RichTooltip action precedent), not deprecated
- * baseline rows. */
+ * baseline rows.
+ */
 export interface NavigationDrawerInteractionRowTokenContract
   extends NavigationDrawerStateLayerColorTokenContract {
   /** Static: the Icon paint for this interaction state. */
-  readonly icon: { readonly color: StaticColor };
+  readonly icon: { readonly color: StaticColor }
   /** Animatable: the Text `color` for this interaction state. */
-  readonly labelText: { readonly color: AnimatedColor };
+  readonly labelText: { readonly color: AnimatedColor }
 }
 
-/** The three interaction rows of one selection state (colors — the
- * opacities live at the set-root rows above). */
+/**
+ * The three interaction rows of one selection state (colors — the
+ * opacities live at the set-root rows above).
+ */
 export interface NavigationDrawerInteractionTokenContract {
-  readonly hover: NavigationDrawerInteractionRowTokenContract;
-  readonly focus: NavigationDrawerInteractionRowTokenContract;
-  readonly pressed: NavigationDrawerInteractionRowTokenContract;
+  readonly hover: NavigationDrawerInteractionRowTokenContract
+  readonly focus: NavigationDrawerInteractionRowTokenContract
+  readonly pressed: NavigationDrawerInteractionRowTokenContract
 }
 
 /** One sheet surface: its fill row and its published elevation row. */
 export interface NavigationDrawerContainerSetTokenContract {
-  readonly color: AnimatedColor;
-  readonly elevation: ElevationRow;
+  readonly color: AnimatedColor
+  readonly elevation: ElevationRow
 }
 
-/** The hub's `focus.indicator.*` ring. `null` thickness/offset = the
- * unpublished sys rows (no ring drawn); a theme assignment is consumed. */
+/**
+ * The hub's `focus.indicator.*` ring. `null` thickness/offset = the
+ * unpublished sys rows (no ring drawn); a theme assignment is consumed.
+ */
 export interface NavigationDrawerFocusIndicatorTokenContract {
-  readonly color: StaticColor;
-  readonly thickness: number | null;
-  readonly offset: number | null;
+  readonly color: StaticColor
+  readonly thickness: number | null
+  readonly offset: number | null
 }
 
-/** `md.comp.navigationDrawer.*` — the navigation drawer's PUBLIC value
- * contract, declared BEFORE the defaults. */
+/**
+ * `md.comp.navigationDrawer.*` — the navigation drawer's PUBLIC value
+ * contract, declared BEFORE the defaults.
+ */
 export interface NavigationDrawerTokenContract {
   readonly container: {
-    readonly width: number;
+    readonly width: number
     /** The hub's `container.height` LENGTH row ("100 percent"). */
-    readonly height: string;
-    /** The hub's `container.shape` = `md.sys.shape.corner.large.end`: the sys
-     * `large` corner (16) applied to the END corners. */
-    readonly shape: CornerToken;
-  };
-  readonly standard: { readonly container: NavigationDrawerContainerSetTokenContract };
-  readonly modal: { readonly container: NavigationDrawerContainerSetTokenContract };
-  readonly icon: { readonly size: number };
+    readonly height: string
+    /**
+     * The hub's `container.shape` = `md.sys.shape.corner.large.end`: the sys
+     * `large` corner (16) applied to the END corners.
+     */
+    readonly shape: CornerToken
+  }
+  readonly standard: { readonly container: NavigationDrawerContainerSetTokenContract }
+  readonly modal: { readonly container: NavigationDrawerContainerSetTokenContract }
+  readonly icon: { readonly size: number }
   readonly activeIndicator: {
-    /** Static: the selected pill's `backgroundColor` and the unselected
-     * state's `withAlpha(…, 0)` composite. */
-    readonly color: StaticColor;
-    readonly height: number;
-    readonly width: number;
-    /** `corner.full` is container-relative, so the pill's shape row is the
-     * `CornerToken | "full"` union `cornerRadius` resolves. */
-    readonly shape: CornerToken | "full";
-  };
+    /**
+     * Static: the selected pill's `backgroundColor` and the unselected
+     * state's `withAlpha(…, 0)` composite.
+     */
+    readonly color: StaticColor
+    readonly height: number
+    readonly width: number
+    /**
+     * `corner.full` is container-relative, so the pill's shape row is the
+     * `CornerToken | "full"` union `cornerRadius` resolves.
+     */
+    readonly shape: CornerToken | 'full'
+  }
   /** The hub's `label-text.*` TYPOGRAPHY row (label-large). */
-  readonly labelText: NavigationDrawerLabelTextTokenContract;
+  readonly labelText: NavigationDrawerLabelTextTokenContract
   readonly active: {
     readonly labelText: {
-      readonly color: AnimatedColor;
-      /** The hub's `active.label-text.weight` = `label-large.weight
-       * .prominent`. */
-      readonly weight: NonNullable<TextStyle["fontWeight"]>;
-    };
+      readonly color: AnimatedColor
+      /**
+       * The hub's `active.label-text.weight` = `label-large.weight
+       * .prominent`.
+       */
+      readonly weight: NonNullable<TextStyle['fontWeight']>
+    }
     /** Static: the Icon paint. */
-    readonly icon: { readonly color: StaticColor };
-  } & NavigationDrawerInteractionTokenContract;
+    readonly icon: { readonly color: StaticColor }
+  } & NavigationDrawerInteractionTokenContract
   readonly inactive: {
-    readonly labelText: { readonly color: AnimatedColor };
-    readonly icon: { readonly color: StaticColor };
-  } & NavigationDrawerInteractionTokenContract;
-  /** The set-root opacity rows (one per interaction state, both selections
-   * read them). */
-  readonly hover: NavigationDrawerStateLayerTokenContract;
+    readonly labelText: { readonly color: AnimatedColor }
+    readonly icon: { readonly color: StaticColor }
+  } & NavigationDrawerInteractionTokenContract
+  /**
+   * The set-root opacity rows (one per interaction state, both selections
+   * read them).
+   */
+  readonly hover: NavigationDrawerStateLayerTokenContract
   readonly focus: NavigationDrawerStateLayerTokenContract & {
-    readonly indicator: NavigationDrawerFocusIndicatorTokenContract;
-  };
-  readonly pressed: NavigationDrawerStateLayerTokenContract;
-  /** The hub's `headline.*` rows: the title-small TYPOGRAPHY row plus its
-   * color. */
+    readonly indicator: NavigationDrawerFocusIndicatorTokenContract
+  }
+  readonly pressed: NavigationDrawerStateLayerTokenContract
+  /**
+   * The hub's `headline.*` rows: the title-small TYPOGRAPHY row plus its
+   * color.
+   */
   readonly headline: NavigationDrawerLabelTextTokenContract & {
-    readonly color: AnimatedColor;
-  };
-  /** ANDROIDX EXTENSION: the hub's scrim rows are deprecated (see the
-   * header); androidx `ScrimDefaults` — `md.sys.color.scrim` @ 0.32. */
-  readonly scrim: { readonly color: StaticColor; readonly opacity: number };
+    readonly color: AnimatedColor
+  }
+  /**
+   * ANDROIDX EXTENSION: the hub's scrim rows are deprecated (see the
+   * header); androidx `ScrimDefaults` — `md.sys.color.scrim` @ 0.32.
+   */
+  readonly scrim: { readonly color: StaticColor, readonly opacity: number }
 }
 
-/** The hub's state-row name for a sys interaction row
- * (`hover`→`hover`, `focus`→`focus`, `pressed`→`pressed`). */
-const STATE_KEY = { hover: "hover", focus: "focus", pressed: "pressed" } as const;
+/**
+ * The hub's state-row name for a sys interaction row
+ * (`hover`→`hover`, `focus`→`focus`, `pressed`→`pressed`).
+ */
+const STATE_KEY = { hover: 'hover', focus: 'focus', pressed: 'pressed' } as const
 
 /** One set-root opacity row (`<state>.state-layer.opacity`). */
 function stateOpacity(state: keyof typeof STATE_KEY) {
-  return { stateLayer: { opacity: (md: BaseTheme) => md.sys.state[STATE_KEY[state]].stateLayerOpacity } };
+  return {
+    stateLayer: {
+      opacity: (md: BaseTheme) => md.sys.state[STATE_KEY[state]].stateLayerOpacity,
+    },
+  }
 }
 
-const LABEL_COLUMNS = (comp: ComponentTokenNode) =>
-  (comp as unknown as { labelText: TypeColumnNodes }).labelText;
-const HEADLINE_COLUMNS = (comp: ComponentTokenNode) =>
-  (comp as unknown as { headline: TypeColumnNodes }).headline;
+function LABEL_COLUMNS(comp: ComponentTokenNode) {
+  return (comp as unknown as { labelText: TypeColumnNodes }).labelText
+}
+function HEADLINE_COLUMNS(comp: ComponentTokenNode) {
+  return (comp as unknown as { headline: TypeColumnNodes }).headline
+}
 
 /** `md.comp.navigation-drawer.label-text.font = label-large`. */
-const LABEL_ROLE: TypeRole = "labelLarge";
+const LABEL_ROLE: TypeRole = 'labelLarge'
 /** `md.comp.navigation-drawer.headline.font = title-small`. */
-const HEADLINE_ROLE: TypeRole = "titleSmall";
+const HEADLINE_ROLE: TypeRole = 'titleSmall'
 
 /**
  * `md.comp.navigation-drawer.active.label-text.weight` =
@@ -280,35 +318,37 @@ const HEADLINE_ROLE: TypeRole = "titleSmall";
  * columns only (500), so the published emphasis value is transcribed here and
  * recorded in ./tokens.json provenance.
  */
-const ACTIVE_LABEL_WEIGHT = 700 as NonNullable<TextStyle["fontWeight"]>;
+const ACTIVE_LABEL_WEIGHT = 700 as NonNullable<TextStyle['fontWeight']>
 
-/** `md.comp.navigationDrawer.*` — the navigation drawer's token definitions,
- * checked against the contract above. */
+/**
+ * `md.comp.navigationDrawer.*` — the navigation drawer's token definitions,
+ * checked against the contract above.
+ */
 export const NAVIGATION_DRAWER_TOKENS: ComponentDefaults<NavigationDrawerTokenContract> = {
   // md.comp.navigation-drawer.container.* — the measurements table: container
   // 360dp wide, 100% high, "0,16,16,0dp" corner radii (the END corners only).
   container: {
     width: 360,
-    height: "100%",
-    shape: "large",
+    height: '100%',
+    shape: 'large',
   },
   // md.comp.navigation-drawer.standard.container.*
   standard: {
     container: {
       // md.sys.color.surface (androidx StandardContainerColor agrees).
-      color: colorRef("surface"),
+      color: colorRef('surface'),
       // md.sys.elevation.level0.
-      elevation: (md) => md.sys.elevation.level0,
+      elevation: md => md.sys.elevation.level0,
     },
   },
   // md.comp.navigation-drawer.modal.container.*
   modal: {
     container: {
       // md.sys.color.surface-container-low (androidx ModalContainerColor).
-      color: colorRef("surfaceContainerLow"),
+      color: colorRef('surfaceContainerLow'),
       // md.sys.elevation.level1 (androidx's ModalDrawerElevation is Level0 —
       // hub applied, delta in ./tokens.json).
-      elevation: (md) => md.sys.elevation.level1,
+      elevation: md => md.sys.elevation.level1,
     },
   },
   // md.comp.navigation-drawer.icon.size = 24dp (androidx IconSize agrees).
@@ -317,14 +357,14 @@ export const NAVIGATION_DRAWER_TOKENS: ComponentDefaults<NavigationDrawerTokenCo
   activeIndicator: {
     // STATIC: the row's own backgroundColor, and the unselected state's
     // `withAlpha(…, 0)` composite (one pill row, its fill carries selection).
-    color: colorRef("secondaryContainer"),
+    color: colorRef('secondaryContainer'),
     // 56dp = the item row's minHeight (androidx ActiveIndicatorHeight).
     height: 56,
     // 336dp = 360 − 2×12 inset; the renderer DERIVES the 12dp item inset from
     // this row and the container width, so an override stays live.
     width: 336,
     // md.sys.shape.corner.full → 28 at the 56dp pill.
-    shape: "full",
+    shape: 'full',
   },
   // md.comp.navigation-drawer.label-text.* = md.sys.typescale.label-large.
   labelText: typescaleColumns(LABEL_ROLE, LABEL_COLUMNS),
@@ -332,106 +372,151 @@ export const NAVIGATION_DRAWER_TOKENS: ComponentDefaults<NavigationDrawerTokenCo
   active: {
     labelText: {
       // md.sys.color.on-secondary-container (androidx ActiveLabelTextColor).
-      color: colorRef("onSecondaryContainer"),
+      color: colorRef('onSecondaryContainer'),
       // md.comp.navigation-drawer.active.label-text.weight =
       // label-large.weight.prominent.
       weight: ACTIVE_LABEL_WEIGHT,
     },
     // STATIC: the Icon paint (androidx ActiveIconColor).
-    icon: { color: colorRef("onSecondaryContainer") },
+    icon: {
+      color: colorRef('onSecondaryContainer'),
+    },
     // md.comp.navigation-drawer.active.<state>.* — both selection states
     // layer on-secondary-container, and the active content rows keep the
     // active content color (no darkening).
     hover: {
-      stateLayer: { color: colorRef("onSecondaryContainer") },
-      icon: { color: colorRef("onSecondaryContainer") },
-      labelText: { color: colorRef("onSecondaryContainer") },
+      stateLayer: {
+        color: colorRef('onSecondaryContainer'),
+      },
+      icon: {
+        color: colorRef('onSecondaryContainer'),
+      },
+      labelText: {
+        color: colorRef('onSecondaryContainer'),
+      },
     },
     focus: {
-      stateLayer: { color: colorRef("onSecondaryContainer") },
-      icon: { color: colorRef("onSecondaryContainer") },
-      labelText: { color: colorRef("onSecondaryContainer") },
+      stateLayer: {
+        color: colorRef('onSecondaryContainer'),
+      },
+      icon: {
+        color: colorRef('onSecondaryContainer'),
+      },
+      labelText: {
+        color: colorRef('onSecondaryContainer'),
+      },
     },
     pressed: {
-      stateLayer: { color: colorRef("onSecondaryContainer") },
-      icon: { color: colorRef("onSecondaryContainer") },
-      labelText: { color: colorRef("onSecondaryContainer") },
+      stateLayer: {
+        color: colorRef('onSecondaryContainer'),
+      },
+      icon: {
+        color: colorRef('onSecondaryContainer'),
+      },
+      labelText: {
+        color: colorRef('onSecondaryContainer'),
+      },
     },
   },
   // md.comp.navigation-drawer.inactive.*
   inactive: {
     // md.sys.color.on-surface-variant (androidx Inactive*Color).
-    labelText: { color: colorRef("onSurfaceVariant") },
-    icon: { color: colorRef("onSurfaceVariant") },
+    labelText: {
+      color: colorRef('onSurfaceVariant'),
+    },
+    icon: {
+      color: colorRef('onSurfaceVariant'),
+    },
     // The drawer's OWN rows darken the layer to on-surface, and the
     // inactive content rows darken the icon/label to on-surface too.
     hover: {
-      stateLayer: { color: colorRef("onSurface") },
-      icon: { color: colorRef("onSurface") },
-      labelText: { color: colorRef("onSurface") },
+      stateLayer: {
+        color: colorRef('onSurface'),
+      },
+      icon: {
+        color: colorRef('onSurface'),
+      },
+      labelText: {
+        color: colorRef('onSurface'),
+      },
     },
     focus: {
-      stateLayer: { color: colorRef("onSurface") },
-      icon: { color: colorRef("onSurface") },
-      labelText: { color: colorRef("onSurface") },
+      stateLayer: {
+        color: colorRef('onSurface'),
+      },
+      icon: {
+        color: colorRef('onSurface'),
+      },
+      labelText: {
+        color: colorRef('onSurface'),
+      },
     },
     // …while the ruled PRESSED state layer is on-secondary-container (the
     // hub table as written — ./tokens.json drawerRulings.inactivePressedLayer);
     // its CONTENT rows stay on-surface (the same table's pressed content rows).
     pressed: {
-      stateLayer: { color: colorRef("onSecondaryContainer") },
-      icon: { color: colorRef("onSurface") },
-      labelText: { color: colorRef("onSurface") },
+      stateLayer: {
+        color: colorRef('onSecondaryContainer'),
+      },
+      icon: {
+        color: colorRef('onSurface'),
+      },
+      labelText: {
+        color: colorRef('onSurface'),
+      },
     },
   },
   // md.comp.navigation-drawer.<state>.state-layer.opacity — printed ONCE per
   // interaction state, read by BOTH selection states.
-  hover: stateOpacity("hover"),
+  hover: stateOpacity('hover'),
   focus: {
-    ...stateOpacity("focus"),
+    ...stateOpacity('focus'),
     // md.comp.navigation-drawer.focus.indicator.* — `secondary`, plus the
     // hub's thickness/offset rows referencing the unpublished sys
     // focus-indicator values (null → no ring by default).
     indicator: {
-      color: colorRef("secondary"),
+      color: colorRef('secondary'),
       thickness: null,
       offset: null,
     },
   },
-  pressed: stateOpacity("pressed"),
+  pressed: stateOpacity('pressed'),
   // md.comp.navigation-drawer.headline.* — title-small, on-surface-variant.
   headline: {
-    color: colorRef("onSurfaceVariant"),
+    color: colorRef('onSurfaceVariant'),
     ...typescaleColumns(HEADLINE_ROLE, HEADLINE_COLUMNS),
   },
   // ANDROIDX EXTENSION (the hub's own scrim rows are deprecated): androidx
   // ScrimDefaults — Scrim.kt ScrimTokens.ContainerColor / ContainerOpacity.
   scrim: {
-    color: colorRef("scrim"),
+    color: colorRef('scrim'),
     opacity: 0.32,
   },
-};
+}
 
-/** The hub's `focus.indicator.*` ring as an nsh OUTLINE. The thickness/offset
+/**
+ * The hub's `focus.indicator.*` ring as an nsh OUTLINE. The thickness/offset
  * defaults are the unpublished sys gap (`null` → no ring, so the default
  * rendering is unchanged); a theme assignment at either row is consumed
- * through this helper. */
+ * through this helper.
+ */
 export function drawerFocusIndicator(tokens: {
   focus: {
     indicator: {
-      thickness: () => number | null;
-      offset: () => number | null;
-      color: () => StaticColor;
-    };
-  };
+      thickness: () => number | null
+      offset: () => number | null
+      color: () => StaticColor
+    }
+  }
 }): ViewStyle {
-  const thickness = tokens.focus.indicator.thickness();
-  const offset = tokens.focus.indicator.offset();
-  if (thickness === null || offset === null) return {};
+  const thickness = tokens.focus.indicator.thickness()
+  const offset = tokens.focus.indicator.offset()
+  if (thickness === null || offset === null)
+    return {}
   return {
     outlineWidth: thickness,
     outlineColor: tokens.focus.indicator.color(),
     outlineOffset: offset,
-    outlineStyle: "solid",
-  };
+    outlineStyle: 'solid',
+  }
 }

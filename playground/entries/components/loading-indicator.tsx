@@ -16,27 +16,31 @@
  * progress-indicators entry.
  */
 
-import { signal, Text, View } from "nsh";
+import type { Entry } from '../../model'
 
+import { signal, Text, View } from 'nsh'
 import {
-  typeStyleFrom,
   Button,
   ContainedLoadingIndicator,
   LoadingIndicator,
+  typeStyleFrom,
   useMaterialTheme,
-} from "../../../src";
-import type { Entry } from "../../model";
+} from '../../../src'
 
-/** The shared determinate step: +0.2 per press, wrapping 1.0 → 0.1 (the
+/**
+ * The shared determinate step: +0.2 per press, wrapping 1.0 → 0.1 (the
  * progress-indicators entry's Advance logic — the 0.95 threshold keeps
- * the round() arithmetic inside 0..1). */
-function advance(value: { update(fn: (v: number) => number): void }) {
-  value.update((v) => (v >= 0.95 ? 0.1 : Math.round((v + 0.2) * 100) / 100));
+ * the round() arithmetic inside 0..1).
+ */
+function advance(value: { update: (fn: (v: number) => number) => void }) {
+  value.update(v => (v >= 0.95
+    ? 0.1
+    : Math.round((v + 0.2) * 100) / 100))
 }
 
 function IndeterminateDemo() {
-  const md = useMaterialTheme();
-  const shown = signal(true);
+  const md = useMaterialTheme()
+  const shown = signal(true)
   return (
     <View class="flex-col items-start gap-3">
       <View class="h-20 w-full flex-row items-center justify-center gap-4">
@@ -47,22 +51,28 @@ function IndeterminateDemo() {
           </View>
         </If>
         <If when={!shown()}>
-          <Text style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}>Indicator hidden</Text>
+          <Text style={{
+            ...typeStyleFrom(md, 'bodyMedium'),
+            color: md.sys.color.onSurfaceVariant(),
+          }}
+          >Indicator hidden
+          </Text>
         </If>
       </View>
       <Button
         variant="outlined"
-        label={shown() ? "Hide indicator" : "Show indicator"}
-        onPress={() => shown.update((v) => !v)}
+        label={shown()
+          ? 'Hide indicator'
+          : 'Show indicator'}
+        onPress={() => shown.update(v => !v)}
         testID="demo-loading-toggle"
       />
     </View>
-  );
+  )
 }
 
 function ContainedDemo() {
-  const md = useMaterialTheme();
-  const shown = signal(true);
+  const shown = signal(true)
   return (
     <View class="flex-col items-start gap-3">
       <View class="h-20 w-full flex-row items-center justify-center gap-4">
@@ -75,24 +85,30 @@ function ContainedDemo() {
       </View>
       <Button
         variant="outlined"
-        label={shown() ? "Hide indicator" : "Show indicator"}
-        onPress={() => shown.update((v) => !v)}
+        label={shown()
+          ? 'Hide indicator'
+          : 'Show indicator'}
+        onPress={() => shown.update(v => !v)}
         testID="demo-loading-contained-toggle"
       />
     </View>
-  );
+  )
 }
 
 function DeterminateDemo() {
-  const md = useMaterialTheme();
-  const value = signal(0.4);
+  const md = useMaterialTheme()
+  const value = signal(0.4)
   return (
     <View class="flex-col items-start gap-3">
       <View class="h-20 w-full flex-row items-center justify-center gap-4">
         <LoadingIndicator progress={value()} testID="demo-loading-determinate" />
         <LoadingIndicator size={32} progress={value()} testID="demo-loading-determinate-small" />
       </View>
-      <Text style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{
+        ...typeStyleFrom(md, 'bodyMedium'),
+        color: md.sys.color.onSurfaceVariant(),
+      }}
+      >
         {`Determinate · ${Math.round(value() * 100)}%`}
       </Text>
       <Button
@@ -102,12 +118,12 @@ function DeterminateDemo() {
         testID="demo-loading-determinate-advance"
       />
     </View>
-  );
+  )
 }
 
 function DeterminateContainedDemo() {
-  const md = useMaterialTheme();
-  const value = signal(0.4);
+  const md = useMaterialTheme()
+  const value = signal(0.4)
   return (
     <View class="flex-col items-start gap-3">
       <View class="h-20 w-full flex-row items-center justify-center gap-4">
@@ -118,7 +134,11 @@ function DeterminateContainedDemo() {
           testID="demo-loading-determinate-contained-small"
         />
       </View>
-      <Text style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{
+        ...typeStyleFrom(md, 'bodyMedium'),
+        color: md.sys.color.onSurfaceVariant(),
+      }}
+      >
         {`Determinate · ${Math.round(value() * 100)}%`}
       </Text>
       <Button
@@ -128,25 +148,40 @@ function DeterminateContainedDemo() {
         testID="demo-loading-determinate-contained-advance"
       />
     </View>
-  );
+  )
 }
 
 export const entry: Entry = {
-  id: "loading-indicator",
-  section: "components",
-  group: "Communication",
-  title: "Loading indicator",
-  description: "Loading indicators show the progress of a short wait.",
-  spec: "components/loading-indicator",
+  id: 'loading-indicator',
+  section: 'components',
+  group: 'Communication',
+  title: 'Loading indicator',
+  description: 'Loading indicators show the progress of a short wait.',
+  spec: 'components/loading-indicator',
   examples: [
-    { id: "indeterminate", title: "Indeterminate", source: "catalog", Demo: IndeterminateDemo },
-    { id: "contained", title: "Contained", source: "catalog", Demo: ContainedDemo },
-    { id: "determinate", title: "Determinate", source: "catalog", Demo: DeterminateDemo },
     {
-      id: "determinate-contained",
-      title: "Determinate contained",
-      source: "catalog",
+      id: 'indeterminate',
+      title: 'Indeterminate',
+      source: 'catalog',
+      Demo: IndeterminateDemo,
+    },
+    {
+      id: 'contained',
+      title: 'Contained',
+      source: 'catalog',
+      Demo: ContainedDemo,
+    },
+    {
+      id: 'determinate',
+      title: 'Determinate',
+      source: 'catalog',
+      Demo: DeterminateDemo,
+    },
+    {
+      id: 'determinate-contained',
+      title: 'Determinate contained',
+      source: 'catalog',
       Demo: DeterminateContainedDemo,
     },
   ],
-};
+}

@@ -27,131 +27,136 @@
  * pure-data case (no fixture needed).
  */
 
-import { Scroll, Text, View, mount, signal } from "nsh";
+import type { SegmentedButtonInteraction, SegmentedButtonOption, SegmentedButtonTokenContract } from '../../src'
 
+import { mount, Scroll, signal, Text, View } from 'nsh'
 import {
   defineMaterialTheme,
-  useCompTokens,
+  SEGMENTED_BUTTON_TOKENS,
   SegmentedButton,
   segmentedButtonColors,
-  type SegmentedButtonInteraction,
-  type SegmentedButtonOption,
-  SEGMENTED_BUTTON_TOKENS,
-  type SegmentedButtonTokenContract,
-} from "../../src";
+
+  useCompTokens,
+} from '../../src'
 
 const segApp = defineMaterialTheme<{ outlinedSegmentedButton: SegmentedButtonTokenContract }>({
   comp: { outlinedSegmentedButton: SEGMENTED_BUTTON_TOKENS },
-});
+})
 
-const HOVER_LABEL = "#ff0000ff";
-const FOCUS_LABEL = "#00ff00ff";
-const PRESSED_LABEL = "#0000ffff";
+const HOVER_LABEL = '#ff0000ff'
+const FOCUS_LABEL = '#00ff00ff'
+const PRESSED_LABEL = '#0000ffff'
 
 /** Resolver probes bound INSIDE the overriding provider. */
 function OverrideProbes() {
   const tokens = useCompTokens<SegmentedButtonTokenContract>(
-    "outlinedSegmentedButton",
+    'outlinedSegmentedButton',
     SEGMENTED_BUTTON_TOKENS,
-  );
+  )
   return (
-    <View style={{ flexDirection: "row", columnGap: 8 }}>
+    <View style={{ flexDirection: 'row', columnGap: 8 }}>
       <Probe
         id="probe-ov-hover-label"
-        color={segmentedButtonColors({ selected: true, interaction: "hover" }, tokens).labelText}
+        color={segmentedButtonColors({ selected: true, interaction: 'hover' }, tokens).labelText}
       />
       <Probe
         id="probe-ov-focus-label"
-        color={segmentedButtonColors({ selected: true, interaction: "focus" }, tokens).labelText}
+        color={segmentedButtonColors({ selected: true, interaction: 'focus' }, tokens).labelText}
       />
       <Probe
         id="probe-ov-pressed-label"
-        color={segmentedButtonColors({ selected: true, interaction: "pressed" }, tokens).labelText}
+        color={segmentedButtonColors({ selected: true, interaction: 'pressed' }, tokens).labelText}
       />
     </View>
-  );
+  )
 }
 
-/** A text probe carrying one resolved color as its Text color
+/**
+ * A text probe carrying one resolved color as its Text color
  * (spanStyle reads it via `id:<id> >> text:<id>`; color-encoding — see the
- * header). */
-function Probe(props: { id: string; color: string }) {
+ * header).
+ */
+function Probe(props: { id: string, color: string }) {
   return (
     <View testID={props.id}>
       <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>
         {props.id}
       </Text>
     </View>
-  );
+  )
 }
 
 function SegmentedButtonDemoApp() {
   // The component token tree the probes resolve through (the component binds
   // the same tree in its own body — md.comp.outlinedSegmentedButton.*).
   const tokens = useCompTokens<SegmentedButtonTokenContract>(
-    "outlinedSegmentedButton",
+    'outlinedSegmentedButton',
     SEGMENTED_BUTTON_TOKENS,
-  );
-  const c = (state: { selected?: boolean; disabled?: boolean; interaction?: SegmentedButtonInteraction }) =>
-    segmentedButtonColors(state, tokens);
+  )
+  const c = (state: { selected?: boolean, disabled?: boolean, interaction?: SegmentedButtonInteraction }) =>
+    segmentedButtonColors(state, tokens)
 
   // Single-select: exactly one id at a time.
-  const plan = signal("days");
+  const plan = signal('days')
   // Multi-select: ids toggle in and out.
-  const filters = signal<string[]>([]);
+  const filters = signal<string[]>([])
   // Single-select with the 40dp sizing path covered.
-  const scale = signal("days");
+  const scale = signal('days')
   // Single-select with named leading icons.
-  const view = signal("day");
+  const view = signal('day')
   // Disabled gating: the first segment is selected AND disabled.
-  const pick = signal("days");
-  const taps = signal(0);
-  const overrideValue = signal<string[]>(["ov"]);
+  const pick = signal('days')
+  const taps = signal(0)
+  const overrideValue = signal<string[]>(['ov'])
 
   const planOptions: SegmentedButtonOption[] = [
-    { id: "days", label: "Days" },
-    { id: "weeks", label: "Weeks" },
-    { id: "months", label: "Months" },
-  ];
+    { id: 'days', label: 'Days' },
+    { id: 'weeks', label: 'Weeks' },
+    { id: 'months', label: 'Months' },
+  ]
 
   return (
-    <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
-      <View style={{ flexDirection: "column", rowGap: 12, padding: 16 }}>
+    <Scroll style={{ flex: 1, backgroundColor: '#ffffff' }}>
+      <View style={{ flexDirection: 'column', rowGap: 12, padding: 16 }}>
         {/* Single-select with a caption echo. */}
         <SegmentedButton
           options={planOptions}
-          value={[plan()]}
+          value={[
+            plan(),
+          ]}
           testID="seg-single"
-          onChange={(next) => plan.set(next[0] ?? "")}
+          onChange={next => plan.set(next[0] ?? '')}
         />
-        <Text testID="c-plan" style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+        <Text testID="c-plan" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
           {`Plan: ${plan()}`}
         </Text>
 
         {/* Multi-select: toggles ids in and out. */}
         <SegmentedButton
           options={[
-            { id: "low", label: "Low" },
-            { id: "mid", label: "Mid" },
-            { id: "high", label: "High" },
+            { id: 'low', label: 'Low' },
+            { id: 'mid', label: 'Mid' },
+            { id: 'high', label: 'High' },
           ]}
           value={filters()}
           multiple
           testID="seg-multi"
-          onChange={(next) => filters.set(next)}
+          onChange={next => filters.set(next)}
         />
-        <Text testID="c-filters" style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+        <Text testID="c-filters" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
           {`Filters: ${filters().length}`}
         </Text>
 
         {/* The hub's one 40dp size. */}
         <SegmentedButton
           options={planOptions}
-          value={[scale()]}
+          value={[
+            scale(),
+          ]}
           testID="seg-sm"
-          onChange={(next) => scale.set(next[0] ?? "")}
+          onChange={next => scale.set(next[0] ?? '')}
         />
-        <Text testID="c-scale" style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+        <Text testID="c-scale" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
           {`Scale: ${scale()}`}
         </Text>
 
@@ -159,14 +164,16 @@ function SegmentedButtonDemoApp() {
             check replaces the icon while selected). */}
         <SegmentedButton
           options={[
-            { id: "day", label: "Day", icon: "light-mode" },
-            { id: "night", label: "Night", icon: "dark-mode" },
+            { id: 'day', label: 'Day', icon: 'light-mode' },
+            { id: 'night', label: 'Night', icon: 'dark-mode' },
           ]}
-          value={[view()]}
+          value={[
+            view(),
+          ]}
           testID="seg-icon"
-          onChange={(next) => view.set(next[0] ?? "")}
+          onChange={next => view.set(next[0] ?? '')}
         />
-        <Text testID="c-view" style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+        <Text testID="c-view" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
           {`View: ${view()}`}
         </Text>
 
@@ -175,21 +182,23 @@ function SegmentedButtonDemoApp() {
             other segments still report. */}
         <SegmentedButton
           options={[
-            { id: "days", label: "Days", disabled: true },
-            { id: "weeks", label: "Weeks" },
-            { id: "months", label: "Months" },
+            { id: 'days', label: 'Days', disabled: true },
+            { id: 'weeks', label: 'Weeks' },
+            { id: 'months', label: 'Months' },
           ]}
-          value={[pick()]}
+          value={[
+            pick(),
+          ]}
           testID="seg-disabled"
           onChange={(next) => {
-            taps.update((t) => t + 1);
-            pick.set(next[0] ?? "");
+            taps.update(t => t + 1)
+            pick.set(next[0] ?? '')
           }}
         />
-        <Text testID="c-disabled-taps" style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+        <Text testID="c-disabled-taps" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
           {`Taps: ${taps()}`}
         </Text>
-        <Text testID="c-pick" style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+        <Text testID="c-pick" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
           {`Pick: ${pick()}`}
         </Text>
 
@@ -203,34 +212,42 @@ function SegmentedButtonDemoApp() {
             comp: {
               outlinedSegmentedButton: {
                 selected: {
-                  hover: { labelText: { color: HOVER_LABEL } },
-                  focus: { labelText: { color: FOCUS_LABEL } },
-                  pressed: { labelText: { color: PRESSED_LABEL } },
+                  hover: {
+                    labelText: { color: HOVER_LABEL },
+                  },
+                  focus: {
+                    labelText: { color: FOCUS_LABEL },
+                  },
+                  pressed: {
+                    labelText: { color: PRESSED_LABEL },
+                  },
                 },
               },
             },
           }}
         >
           <SegmentedButton
-            options={[{ id: "ov", label: "Overridden" }]}
+            options={[
+              { id: 'ov', label: 'Overridden' },
+            ]}
             value={overrideValue()}
-            onChange={(next) => overrideValue.set(next)}
+            onChange={next => overrideValue.set(next)}
             testID="seg-override"
           />
           <OverrideProbes />
         </segApp.Provider>
 
-        <View style={{ flexDirection: "row", columnGap: 8 }}>
+        <View style={{ flexDirection: 'row', columnGap: 8 }}>
           <Probe id="probe-sel-label" color={c({ selected: true }).labelText} />
           <Probe
             id="probe-sel-container"
-            color={c({ selected: true }).container ?? ""}
+            color={c({ selected: true }).container ?? ''}
           />
           <Probe id="probe-unsel-label" color={c({}).labelText} />
           <Probe id="probe-outline" color={c({}).outline} />
           <Probe id="probe-sel-icon" color={c({ selected: true }).icon} />
         </View>
-        <View style={{ flexDirection: "row", columnGap: 8 }}>
+        <View style={{ flexDirection: 'row', columnGap: 8 }}>
           <Probe
             id="probe-sel-disabled-label"
             color={c({ selected: true, disabled: true }).labelText}
@@ -241,7 +258,7 @@ function SegmentedButtonDemoApp() {
           />
           <Probe
             id="probe-sel-disabled-container"
-            color={c({ selected: true, disabled: true }).container ?? ""}
+            color={c({ selected: true, disabled: true }).container ?? ''}
           />
           <Probe
             id="probe-unsel-disabled-label"
@@ -250,7 +267,7 @@ function SegmentedButtonDemoApp() {
         </View>
       </View>
     </Scroll>
-  );
+  )
 }
 
-mount(SegmentedButtonDemoApp);
+mount(SegmentedButtonDemoApp)

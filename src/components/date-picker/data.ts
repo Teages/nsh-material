@@ -9,12 +9,12 @@
  * modal header insets, the 56dp modal nav row, the divider height).
  */
 
-import { platform } from "nsh";
+import type { AnimatedColor, ComponentTokenTree, StaticColor } from '../../foundation/component-tokens'
 
-import type { AnimatedColor, ComponentTokenTree, StaticColor } from "../../foundation/component-tokens";
-import type { CornerToken } from "../../foundation/theme";
-import data from "./tokens.json";
-import type { DatePickerDateTokenContract } from "./tokens";
+import type { CornerToken } from '../../foundation/theme'
+import type { DatePickerDateTokenContract } from './tokens'
+import { platform } from 'nsh'
+import data from './tokens.json'
 
 // ---------------------------------------------------------------------------
 // Token data (typed view — JSON values arrive widened to string; the cast
@@ -22,29 +22,32 @@ import type { DatePickerDateTokenContract } from "./tokens";
 // ---------------------------------------------------------------------------
 
 interface DatePickerData {
-  container: { horizontalPadding: number };
+  container: { horizontalPadding: number }
   docked: {
     menuButton: {
-      containerHeight: number;
-      containerShape: CornerToken;
-    };
-  };
+      containerHeight: number
+      containerShape: CornerToken
+    }
+  }
   modal: {
     header: {
-      titlePadding: { start: number; end: number; top: number };
-      headlinePadding: { start: number; end: number; bottom: number };
-      navRowHeight: number;
-    };
-  };
+      titlePadding: { start: number, end: number, top: number }
+      headlinePadding: { start: number, end: number, bottom: number }
+      navRowHeight: number
+    }
+  }
 }
 
-export const D = data as unknown as DatePickerData;
+export const D = data as unknown as DatePickerData
 
-/** Android gets its pressed feedback from the native ripple (see the
- * header); other platforms render the ported ink. */
-export const IS_ANDROID = platform.os === "android";
+/**
+ * Android gets its pressed feedback from the native ripple (see the
+ * header); other platforms render the ported ink.
+ */
+export const IS_ANDROID = platform.os === 'android'
 
-/** The colors of a day cell for a selection/today/disabled state, resolved
+/**
+ * The colors of a day cell for a selection/today/disabled state, resolved
  * through the date token group of the surface's OWN hub set
  * (`comp.datePicker.<docked|modal>.date.*`; `container`/`outline` null =
  * transparent/none). Exported because the headless tests can only read TEXT
@@ -57,26 +60,33 @@ export const IS_ANDROID = platform.os === "android";
  * passes the group it bound in its body, so the docked grid resolves
  * `docked.date.*` and the modal grid `modal.date.*` — the paths a theme's
  * `useTheme().comp.datePicker.<set>.date.*` override reads. Pure data
- * resolution: call it inside JSX/computed when it must be reactive. */
+ * resolution: call it inside JSX/computed when it must be reactive.
+ */
 export function datePickerDayColors(
   state: {
-    selected?: boolean;
-    today?: boolean;
-    disabled?: boolean;
+    selected?: boolean
+    today?: boolean
+    disabled?: boolean
   },
   date: ComponentTokenTree<DatePickerDateTokenContract>,
 ): {
-  /** The cell fill (only the selected circle fills; null = transparent).
-   * STATIC: it is also pre-blended into the hover/focus composite. */
-  container: StaticColor | null;
+  /**
+   * The cell fill (only the selected circle fills; null = transparent).
+   * STATIC: it is also pre-blended into the hover/focus composite.
+   */
+  container: StaticColor | null
   /** The day label's Text color (animatable). */
-  content: AnimatedColor;
-  /** The per-state state-layer/ink colors — consumed through `withAlpha`,
-   * `ripple.ink` and the `blend` composite (static). */
-  stateLayer: { hover: StaticColor; focus: StaticColor; pressed: StaticColor };
-  /** The today ring's `borderColor` (animatable), or null when no ring
-   * draws. */
-  outline: AnimatedColor | null;
+  content: AnimatedColor
+  /**
+   * The per-state state-layer/ink colors — consumed through `withAlpha`,
+   * `ripple.ink` and the `blend` composite (static).
+   */
+  stateLayer: { hover: StaticColor, focus: StaticColor, pressed: StaticColor }
+  /**
+   * The today ring's `borderColor` (animatable), or null when no ring
+   * draws.
+   */
+  outline: AnimatedColor | null
 } {
   if (state.selected) {
     return {
@@ -88,7 +98,7 @@ export function datePickerDayColors(
         pressed: date.selected.pressed.stateLayer.color(),
       },
       outline: null,
-    };
+    }
   }
   if (state.disabled) {
     return {
@@ -102,7 +112,7 @@ export function datePickerDayColors(
         pressed: date.unselected.pressed.stateLayer.color(),
       },
       outline: null,
-    };
+    }
   }
   if (state.today) {
     return {
@@ -114,7 +124,7 @@ export function datePickerDayColors(
         pressed: date.today.pressed.stateLayer.color(),
       },
       outline: date.today.container.outline.color(),
-    };
+    }
   }
   return {
     container: null,
@@ -125,5 +135,5 @@ export function datePickerDayColors(
       pressed: date.unselected.pressed.stateLayer.color(),
     },
     outline: null,
-  };
+  }
 }

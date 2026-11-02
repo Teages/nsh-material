@@ -27,44 +27,48 @@
  * the tests blur with Tab.)
  */
 
-import type { JSX } from "nsh";
-import { mount, signal, Text, View } from "nsh";
-import { Input } from "nsh/base";
-import { RichTooltip, Tooltip } from "../../src";
+import type { JSX } from 'nsh'
+import { mount, signal, Text, View } from 'nsh'
+import { Input } from 'nsh/base'
+import { RichTooltip, Tooltip } from '../../src'
 
-const typed = signal("");
-const pinActions = signal(0);
+const typed = signal('')
+const pinActions = signal(0)
 
-/** A 96×48 anchor tile: big enough to be an obvious Tab target and plain
- * (no press of its own) so the WRAPPER is the focus stop. */
-function Anchor(props: { label: string; children?: JSX.Element }) {
+/**
+ * A 96×48 anchor tile: big enough to be an obvious Tab target and plain
+ * (no press of its own) so the WRAPPER is the focus stop.
+ */
+function Anchor(props: { label: string, children?: JSX.Element }) {
   return (
     <View
       class="h-12 w-24 items-center justify-center"
-      style={{ borderRadius: 8, backgroundColor: "#e8e0e8" }}
+      style={{ borderRadius: 8, backgroundColor: '#e8e0e8' }}
     >
-      <Text style={{ fontSize: 12, lineHeight: 16, color: "#000000" }}>{props.label}</Text>
+      <Text style={{ fontSize: 12, lineHeight: 16, color: '#000000' }}>{props.label}</Text>
     </View>
-  );
+  )
 }
 
-/** One focus-role Input: a stop of its own, right after its wrapper, so the
- * Tab after the wrapper's reveal both blurs it and moves somewhere real. */
-function FocusSink(props: { id: string; placeholder: string }) {
+/**
+ * One focus-role Input: a stop of its own, right after its wrapper, so the
+ * Tab after the wrapper's reveal both blurs it and moves somewhere real.
+ */
+function FocusSink(props: { id: string, placeholder: string }) {
   return (
     <Input
       testID={props.id}
       value={typed()}
-      onChange={(text) => typed.set(text)}
+      onChange={text => typed.set(text)}
       placeholder={props.placeholder}
       style={{ height: 40, fontSize: 12, lineHeight: 16 }}
     />
-  );
+  )
 }
 
 function TooltipKeyboardScreen() {
   return (
-    <View style={{ padding: 24, rowGap: 12, backgroundColor: "#fffbfe" }}>
+    <View style={{ padding: 24, rowGap: 12, backgroundColor: '#fffbfe' }}>
       <Tooltip label="Copy settings" testID="kb-plain">
         <Anchor label="plain" />
       </Tooltip>
@@ -77,7 +81,10 @@ function TooltipKeyboardScreen() {
 
       <RichTooltip
         text="Keyboard persistent rich"
-        action={{ label: "Undo", onPress: () => pinActions.update((n) => n + 1) }}
+        action={{
+          label: 'Undo',
+          onPress: () => pinActions.update(n => n + 1),
+        }}
         testID="kb-rich-pin"
       >
         <Anchor label="persistent" />
@@ -85,7 +92,7 @@ function TooltipKeyboardScreen() {
       <FocusSink id="kb-input-3" placeholder="after persistent" />
       <Text testID="kb-pin-actions">{`actions:${pinActions()}`}</Text>
     </View>
-  );
+  )
 }
 
-mount(TooltipKeyboardScreen);
+mount(TooltipKeyboardScreen)

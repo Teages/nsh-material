@@ -6,32 +6,39 @@
  * close (X) icon on the start and a Save text action on the end.
  */
 
-import { signal, Text, View } from "nsh";
+import type { Entry } from '../../model'
 
+import { signal, Text, View } from 'nsh'
 import {
-  typeStyleFrom,
   Button,
   Dialog,
   FullScreenDialog,
   TextField,
+  typeStyleFrom,
   useMaterialTheme,
-} from "../../../src";
-import type { Entry } from "../../model";
+} from '../../../src'
 
 function BasicDialogDemo() {
-  const md = useMaterialTheme();
-  const open = signal(false);
-  const result = signal("Nothing deleted yet");
+  const md = useMaterialTheme()
+  const open = signal(false)
+  const result = signal('Nothing deleted yet')
 
   return (
     <View
       class="relative h-80 w-full overflow-hidden border"
-      style={{ borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant() }}
+      style={{
+        borderRadius: md.sys.shape.corner.medium(),
+        borderColor: md.sys.color.outlineVariant(),
+      }}
     >
       <View class="flex-1 items-center justify-center gap-3 px-4">
         <Text
-          style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}
-          testID="demo-dialog-basic-result">
+          style={{
+            ...typeStyleFrom(md, 'bodyMedium'),
+            color: md.sys.color.onSurfaceVariant(),
+          }}
+          testID="demo-dialog-basic-result"
+        >
           {result()}
         </Text>
         <Button
@@ -47,17 +54,17 @@ function BasicDialogDemo() {
         headline="Delete item?"
         divider
         confirm={{
-          label: "Delete",
+          label: 'Delete',
           onPress: () => {
-            result.set("Item deleted");
-            open.set(false);
+            result.set('Item deleted')
+            open.set(false)
           },
         }}
         dismiss={{
-          label: "Cancel",
+          label: 'Cancel',
           onPress: () => {
-            result.set("Cancelled — item kept");
-            open.set(false);
+            result.set('Cancelled — item kept')
+            open.set(false)
           },
         }}
         testID="demo-dialog-basic"
@@ -65,23 +72,30 @@ function BasicDialogDemo() {
         This permanently removes the item from your library. This cannot be undone.
       </Dialog>
     </View>
-  );
+  )
 }
 
 function IconDialogDemo() {
-  const md = useMaterialTheme();
-  const open = signal(false);
-  const result = signal("Nothing shared yet");
+  const md = useMaterialTheme()
+  const open = signal(false)
+  const result = signal('Nothing shared yet')
 
   return (
     <View
       class="relative h-80 w-full overflow-hidden border"
-      style={{ borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant() }}
+      style={{
+        borderRadius: md.sys.shape.corner.medium(),
+        borderColor: md.sys.color.outlineVariant(),
+      }}
     >
       <View class="flex-1 items-center justify-center gap-3 px-4">
         <Text
-          style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}
-          testID="demo-dialog-icon-result">
+          style={{
+            ...typeStyleFrom(md, 'bodyMedium'),
+            color: md.sys.color.onSurfaceVariant(),
+          }}
+          testID="demo-dialog-icon-result"
+        >
           {result()}
         </Text>
         <Button
@@ -97,36 +111,46 @@ function IconDialogDemo() {
         icon="share"
         headline="Share this item?"
         confirm={{
-          label: "Share",
+          label: 'Share',
           onPress: () => {
-            result.set("Shared");
-            open.set(false);
+            result.set('Shared')
+            open.set(false)
           },
         }}
-        dismiss={{ label: "Cancel", onPress: () => open.set(false) }}
+        dismiss={{
+          label: 'Cancel',
+          onPress: () => open.set(false),
+        }}
         testID="demo-dialog-icon"
       >
         Anyone with the link will be able to view this item.
       </Dialog>
     </View>
-  );
+  )
 }
 
 function CustomContentDialogDemo() {
-  const md = useMaterialTheme();
-  const open = signal(false);
-  const name = signal("");
-  const saved = signal("No name saved");
+  const md = useMaterialTheme()
+  const open = signal(false)
+  const name = signal('')
+  const saved = signal('No name saved')
 
   return (
     <View
       class="relative h-96 w-full overflow-hidden border"
-      style={{ borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant() }}
+      style={{
+        borderRadius: md.sys.shape.corner.medium(),
+        borderColor: md.sys.color.outlineVariant(),
+      }}
     >
       <View class="flex-1 items-center justify-center gap-3 px-4">
         <Text
-          style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}
-          testID="demo-dialog-custom-result">
+          style={{
+            ...typeStyleFrom(md, 'bodyMedium'),
+            color: md.sys.color.onSurfaceVariant(),
+          }}
+          testID="demo-dialog-custom-result"
+        >
           {saved()}
         </Text>
         <Button
@@ -140,46 +164,58 @@ function CustomContentDialogDemo() {
         open={open()}
         onDismiss={() => open.set(false)}
         headline="Edit profile"
-        form={
+        form={(
           <TextField
             variant="outlined"
             label="Display name"
             value={name()}
-            onChange={(next) => name.set(next)}
+            onChange={next => name.set(next)}
             testID="demo-dialog-custom-field"
           />
-        }
+        )}
         confirm={{
-          label: "Save",
+          label: 'Save',
           onPress: () => {
-            saved.set(name().length > 0 ? `Saved “${name()}”` : "Name is empty");
-            open.set(false);
+            saved.set(name().length > 0
+              ? `Saved “${name()}”`
+              : 'Name is empty')
+            open.set(false)
           },
         }}
-        dismiss={{ label: "Cancel", onPress: () => open.set(false) }}
+        dismiss={{
+          label: 'Cancel',
+          onPress: () => open.set(false),
+        }}
         testID="demo-dialog-custom"
       >
         Block content goes in the dialog's form slot, above the actions.
       </Dialog>
     </View>
-  );
+  )
 }
 
 function FullScreenDialogDemo() {
-  const md = useMaterialTheme();
-  const open = signal(false);
-  const name = signal("");
-  const saved = signal("No profile saved");
+  const md = useMaterialTheme()
+  const open = signal(false)
+  const name = signal('')
+  const saved = signal('No profile saved')
 
   return (
     <View
       class="relative h-96 w-full overflow-hidden border"
-      style={{ borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant() }}
+      style={{
+        borderRadius: md.sys.shape.corner.medium(),
+        borderColor: md.sys.color.outlineVariant(),
+      }}
     >
       <View class="flex-1 items-center justify-center gap-3 px-4">
         <Text
-          style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}
-          testID="demo-dialog-fullscreen-result">
+          style={{
+            ...typeStyleFrom(md, 'bodyMedium'),
+            color: md.sys.color.onSurfaceVariant(),
+          }}
+          testID="demo-dialog-fullscreen-result"
+        >
           {saved()}
         </Text>
         <Button
@@ -195,10 +231,12 @@ function FullScreenDialogDemo() {
         headline="Edit profile"
         divider
         confirm={{
-          label: "Save",
+          label: 'Save',
           onPress: () => {
-            saved.set(name().length > 0 ? `Saved “${name()}”` : "Name is empty");
-            open.set(false);
+            saved.set(name().length > 0
+              ? `Saved “${name()}”`
+              : 'Name is empty')
+            open.set(false)
           },
         }}
         testID="demo-dialog-fullscreen"
@@ -208,29 +246,53 @@ function FullScreenDialogDemo() {
             variant="outlined"
             label="Display name"
             value={name()}
-            onChange={(next) => name.set(next)}
+            onChange={next => name.set(next)}
             testID="demo-dialog-fullscreen-field"
           />
-          <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
+          <Text style={{
+            ...typeStyleFrom(md, 'bodySmall'),
+            color: md.sys.color.onSurfaceVariant(),
+          }}
+          >
             Full-screen dialogs host multi-step tasks — the close icon and Save live in the header.
           </Text>
         </View>
       </FullScreenDialog>
     </View>
-  );
+  )
 }
 
 export const entry: Entry = {
-  id: "dialogs",
-  section: "components",
-  group: "Containment",
-  title: "Dialogs",
-  description: "Dialogs provide important prompts in a user flow.",
-  spec: "components/dialogs",
+  id: 'dialogs',
+  section: 'components',
+  group: 'Containment',
+  title: 'Dialogs',
+  description: 'Dialogs provide important prompts in a user flow.',
+  spec: 'components/dialogs',
   examples: [
-    { id: "basic", title: "Basic", source: "catalog", Demo: BasicDialogDemo },
-    { id: "with-icon", title: "With icon", source: "catalog", Demo: IconDialogDemo },
-    { id: "custom-content", title: "Custom content", source: "catalog", Demo: CustomContentDialogDemo },
-    { id: "full-screen", title: "Full-screen", source: "spec", Demo: FullScreenDialogDemo },
+    {
+      id: 'basic',
+      title: 'Basic',
+      source: 'catalog',
+      Demo: BasicDialogDemo,
+    },
+    {
+      id: 'with-icon',
+      title: 'With icon',
+      source: 'catalog',
+      Demo: IconDialogDemo,
+    },
+    {
+      id: 'custom-content',
+      title: 'Custom content',
+      source: 'catalog',
+      Demo: CustomContentDialogDemo,
+    },
+    {
+      id: 'full-screen',
+      title: 'Full-screen',
+      source: 'spec',
+      Demo: FullScreenDialogDemo,
+    },
   ],
-};
+}

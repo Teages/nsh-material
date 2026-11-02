@@ -8,11 +8,11 @@
  * field-triggered forms on the same menu.
  */
 
-import type { JSX } from "nsh";
-import { signal, Text, View } from "nsh";
+import type { JSX } from 'nsh'
+import type { Entry } from '../../model'
 
+import { signal, Text, View } from 'nsh'
 import {
-  typeStyleFrom,
   AutocompleteField,
   Button,
   ExposedDropdown,
@@ -20,25 +20,29 @@ import {
   MenuDivider,
   MenuItem,
   MultiAutocompleteField,
+  typeStyleFrom,
   useMaterialTheme,
-} from "../../../src";
-import type { Entry } from "../../model";
+} from '../../../src'
 
-function Caption(props: { testID?: string; children?: JSX.Element }) {
-  const md = useMaterialTheme();
+function Caption(props: { testID?: string, children?: JSX.Element }) {
+  const md = useMaterialTheme()
   return (
     <View testID={props.testID}>
-      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{
+        ...typeStyleFrom(md, 'bodySmall'),
+        color: md.sys.color.onSurfaceVariant(),
+      }}
+      >
         {props.children}
       </Text>
     </View>
-  );
+  )
 }
 
 function BasicMenuDemo() {
-  const md = useMaterialTheme();
-  const open = signal(false);
-  const pick = signal("List view");
+  const md = useMaterialTheme()
+  const open = signal(false)
+  const pick = signal('List view')
   return (
     <View
       class="relative h-96 self-stretch overflow-hidden border"
@@ -48,7 +52,12 @@ function BasicMenuDemo() {
       }}
     >
       <View class="flex-col items-start gap-3 p-4">
-        <Text style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}>Sort by: {pick()}</Text>
+        <Text style={{
+          ...typeStyleFrom(md, 'bodyMedium'),
+          color: md.sys.color.onSurfaceVariant(),
+        }}
+        >Sort by: {pick()}
+        </Text>
         <View class="relative">
           <Button
             variant="outlined"
@@ -59,28 +68,28 @@ function BasicMenuDemo() {
           <Menu open={open()} onDismiss={() => open.set(false)} testID="demo-menu">
             <MenuItem
               label="List view"
-              selected={pick() === "List view"}
+              selected={pick() === 'List view'}
               onPress={() => {
-                pick.set("List view");
-                open.set(false);
+                pick.set('List view')
+                open.set(false)
               }}
               testID="demo-menu-list"
             />
             <MenuItem
               label="Grid view"
-              selected={pick() === "Grid view"}
+              selected={pick() === 'Grid view'}
               onPress={() => {
-                pick.set("Grid view");
-                open.set(false);
+                pick.set('Grid view')
+                open.set(false)
               }}
               testID="demo-menu-grid"
             />
             <MenuItem
               label="Compact view"
-              selected={pick() === "Compact view"}
+              selected={pick() === 'Compact view'}
               onPress={() => {
-                pick.set("Compact view");
-                open.set(false);
+                pick.set('Compact view')
+                open.set(false)
               }}
               testID="demo-menu-compact"
             />
@@ -89,13 +98,13 @@ function BasicMenuDemo() {
         <Caption testID="demo-menu-caption">Selected: {pick()}</Caption>
       </View>
     </View>
-  );
+  )
 }
 
 function GroupedMenuDemo() {
-  const md = useMaterialTheme();
-  const open = signal(false);
-  const pick = signal("Rename");
+  const md = useMaterialTheme()
+  const open = signal(false)
+  const pick = signal('Rename')
   return (
     <View
       class="relative h-96 self-stretch overflow-hidden border"
@@ -105,7 +114,12 @@ function GroupedMenuDemo() {
       }}
     >
       <View class="flex-col items-start gap-3 p-4">
-        <Text style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}>Last action: {pick()}</Text>
+        <Text style={{
+          ...typeStyleFrom(md, 'bodyMedium'),
+          color: md.sys.color.onSurfaceVariant(),
+        }}
+        >Last action: {pick()}
+        </Text>
         <View class="relative">
           <Button
             variant="tonal"
@@ -118,8 +132,8 @@ function GroupedMenuDemo() {
               label="Cut"
               trailingText="⌘X"
               onPress={() => {
-                pick.set("Cut");
-                open.set(false);
+                pick.set('Cut')
+                open.set(false)
               }}
               testID="demo-menu-grouped-cut"
             />
@@ -127,8 +141,8 @@ function GroupedMenuDemo() {
               label="Copy"
               trailingText="⌘C"
               onPress={() => {
-                pick.set("Copy");
-                open.set(false);
+                pick.set('Copy')
+                open.set(false)
               }}
               testID="demo-menu-grouped-copy"
             />
@@ -136,8 +150,8 @@ function GroupedMenuDemo() {
               label="Paste"
               trailingText="⌘V"
               onPress={() => {
-                pick.set("Paste");
-                open.set(false);
+                pick.set('Paste')
+                open.set(false)
               }}
               testID="demo-menu-grouped-paste"
             />
@@ -146,8 +160,8 @@ function GroupedMenuDemo() {
               label="Rename"
               trailingText="F2"
               onPress={() => {
-                pick.set("Rename");
-                open.set(false);
+                pick.set('Rename')
+                open.set(false)
               }}
               testID="demo-menu-grouped-rename"
             />
@@ -155,8 +169,8 @@ function GroupedMenuDemo() {
               label="Delete"
               trailingText="⌫"
               onPress={() => {
-                pick.set("Delete");
-                open.set(false);
+                pick.set('Delete')
+                open.set(false)
               }}
               testID="demo-menu-grouped-delete"
             />
@@ -165,13 +179,13 @@ function GroupedMenuDemo() {
         <Caption>A divider groups the editing and file commands.</Caption>
       </View>
     </View>
-  );
+  )
 }
 
 function CascadingMenuDemo() {
-  const md = useMaterialTheme();
-  const open = signal(false);
-  const pick = signal("1.2");
+  const md = useMaterialTheme()
+  const open = signal(false)
+  const pick = signal('1.2')
   return (
     <View
       class="relative h-96 self-stretch overflow-visible border"
@@ -181,7 +195,12 @@ function CascadingMenuDemo() {
       }}
     >
       <View class="flex-col items-start gap-3 p-4">
-        <Text style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}>Line spacing: {pick()}</Text>
+        <Text style={{
+          ...typeStyleFrom(md, 'bodyMedium'),
+          color: md.sys.color.onSurfaceVariant(),
+        }}
+        >Line spacing: {pick()}
+        </Text>
         <View class="relative">
           <Button
             variant="outlined"
@@ -194,37 +213,37 @@ function CascadingMenuDemo() {
               label="Line spacing"
               testID="demo-menu-cascade-spacing"
               submenuTestID="demo-menu-cascade-sub"
-              submenu={
+              submenu={(
                 <>
                   <MenuItem
                     label="1.0"
-                    selected={pick() === "1.0"}
+                    selected={pick() === '1.0'}
                     testID="demo-menu-cascade-10"
                     onPress={() => {
-                      pick.set("1.0");
-                      open.set(false);
+                      pick.set('1.0')
+                      open.set(false)
                     }}
                   />
                   <MenuItem
                     label="1.2"
-                    selected={pick() === "1.2"}
+                    selected={pick() === '1.2'}
                     testID="demo-menu-cascade-12"
                     onPress={() => {
-                      pick.set("1.2");
-                      open.set(false);
+                      pick.set('1.2')
+                      open.set(false)
                     }}
                   />
                   <MenuItem
                     label="2.0"
-                    selected={pick() === "2.0"}
+                    selected={pick() === '2.0'}
                     testID="demo-menu-cascade-20"
                     onPress={() => {
-                      pick.set("2.0");
-                      open.set(false);
+                      pick.set('2.0')
+                      open.set(false)
                     }}
                   />
                 </>
-              }
+              )}
             />
             <MenuItem label="Copy" onPress={() => open.set(false)} testID="demo-menu-cascade-copy" />
           </Menu>
@@ -232,17 +251,16 @@ function CascadingMenuDemo() {
         <Caption>The submenu opens beside the row, never over it.</Caption>
       </View>
     </View>
-  );
+  )
 }
 
 const SCROLL_CHOICES = Array.from({ length: 14 }, (_, i) =>
-  `Typeface ${String(i + 1).padStart(2, "0")}`,
-);
+  `Typeface ${String(i + 1).padStart(2, '0')}`)
 
 function ScrollableMenuDemo() {
-  const md = useMaterialTheme();
-  const open = signal(false);
-  const pick = signal("Typeface 01");
+  const md = useMaterialTheme()
+  const open = signal(false)
+  const pick = signal('Typeface 01')
   return (
     <View
       class="relative h-96 self-stretch overflow-visible border"
@@ -252,7 +270,12 @@ function ScrollableMenuDemo() {
       }}
     >
       <View class="flex-col items-start gap-3 p-4">
-        <Text style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}>Font: {pick()}</Text>
+        <Text style={{
+          ...typeStyleFrom(md, 'bodyMedium'),
+          color: md.sys.color.onSurfaceVariant(),
+        }}
+        >Font: {pick()}
+        </Text>
         <View class="relative">
           <Button
             variant="tonal"
@@ -272,8 +295,8 @@ function ScrollableMenuDemo() {
                 selected={pick() === choice}
                 testID={`demo-menu-scroll-${index}`}
                 onPress={() => {
-                  pick.set(choice);
-                  open.set(false);
+                  pick.set(choice)
+                  open.set(false)
                 }}
               />
             ))}
@@ -285,14 +308,20 @@ function ScrollableMenuDemo() {
         </Caption>
       </View>
     </View>
-  );
+  )
 }
 
-const FRUIT_CHOICES = ["Apple", "Apricot", "Banana", "Blueberry", "Cherry"];
+const FRUIT_CHOICES = [
+  'Apple',
+  'Apricot',
+  'Banana',
+  'Blueberry',
+  'Cherry',
+]
 
 function ExposedDropdownDemo() {
-  const md = useMaterialTheme();
-  const value = signal("Apple");
+  const md = useMaterialTheme()
+  const value = signal('Apple')
   return (
     <View
       class="self-stretch p-4 border"
@@ -306,19 +335,19 @@ function ExposedDropdownDemo() {
           label="Fruit"
           value={value()}
           options={FRUIT_CHOICES}
-          onChange={(next) => value.set(next)}
+          onChange={next => value.set(next)}
           testID="demo-menu-exposed"
         />
         <Caption testID="demo-menu-exposed-caption">Selected: {value()}</Caption>
       </View>
     </View>
-  );
+  )
 }
 
 function EditableExposedDropdownDemo() {
-  const md = useMaterialTheme();
-  const query = signal("");
-  const selected = signal("none");
+  const md = useMaterialTheme()
+  const query = signal('')
+  const selected = signal('none')
   return (
     <View
       class="self-stretch p-4 border"
@@ -333,10 +362,10 @@ function EditableExposedDropdownDemo() {
           placeholder="Type to filter"
           value={query()}
           options={FRUIT_CHOICES}
-          onChange={(next) => query.set(next)}
+          onChange={next => query.set(next)}
           onSelect={(next) => {
-            query.set(next);
-            selected.set(next);
+            query.set(next)
+            selected.set(next)
           }}
           testID="demo-menu-editable"
         />
@@ -345,14 +374,21 @@ function EditableExposedDropdownDemo() {
         </Caption>
       </View>
     </View>
-  );
+  )
 }
 
-const PLACE_CHOICES = ["Berlin", "Lisbon", "London", "Madrid", "Paris", "Rome"];
+const PLACE_CHOICES = [
+  'Berlin',
+  'Lisbon',
+  'London',
+  'Madrid',
+  'Paris',
+  'Rome',
+]
 
 function MultiAutocompleteDemo() {
-  const md = useMaterialTheme();
-  const values = signal<string[]>(["Berlin"]);
+  const md = useMaterialTheme()
+  const values = signal<string[]>(['Berlin'])
   return (
     <View
       class="self-stretch p-4 border"
@@ -366,55 +402,70 @@ function MultiAutocompleteDemo() {
           label="Places"
           values={values()}
           options={PLACE_CHOICES}
-          onChange={(next) => values.set(next)}
+          onChange={next => values.set(next)}
           testID="demo-menu-multi"
         />
         <Caption testID="demo-menu-multi-caption">
-          Cities: {values().join(", ") || "none"}
+          Cities: {values().join(', ') || 'none'}
         </Caption>
       </View>
     </View>
-  );
+  )
 }
 
 export const entry: Entry = {
-  id: "menus",
-  section: "components",
-  group: "Selection",
-  title: "Menus",
-  description: "Menus display a list of choices on a temporary surface.",
-  spec: "components/menus",
+  id: 'menus',
+  section: 'components',
+  group: 'Selection',
+  title: 'Menus',
+  description: 'Menus display a list of choices on a temporary surface.',
+  spec: 'components/menus',
   examples: [
-    { id: "basic", title: "Basic", source: "catalog", Demo: BasicMenuDemo },
-    { id: "grouped", title: "Grouped", source: "catalog", Demo: GroupedMenuDemo },
     {
-      id: "cascading",
-      title: "Cascading",
-      description: "A menu item that opens a submenu.",
-      source: "spec",
+      id: 'basic',
+      title: 'Basic',
+      source: 'catalog',
+      Demo: BasicMenuDemo,
+    },
+    {
+      id: 'grouped',
+      title: 'Grouped',
+      source: 'catalog',
+      Demo: GroupedMenuDemo,
+    },
+    {
+      id: 'cascading',
+      title: 'Cascading',
+      description: 'A menu item that opens a submenu.',
+      source: 'spec',
       Demo: CascadingMenuDemo,
     },
-    { id: "scrollable", title: "Scrollable", source: "catalog", Demo: ScrollableMenuDemo },
     {
-      id: "exposed-dropdown",
-      title: "Exposed dropdown",
-      description: "A text field that opens a menu of choices in place of typing.",
-      source: "spec",
+      id: 'scrollable',
+      title: 'Scrollable',
+      source: 'catalog',
+      Demo: ScrollableMenuDemo,
+    },
+    {
+      id: 'exposed-dropdown',
+      title: 'Exposed dropdown',
+      description: 'A text field that opens a menu of choices in place of typing.',
+      source: 'spec',
       Demo: ExposedDropdownDemo,
     },
     {
-      id: "editable-exposed-dropdown",
-      title: "Editable exposed dropdown",
-      description: "A text field that accepts typing and also opens a menu of choices.",
-      source: "spec",
+      id: 'editable-exposed-dropdown',
+      title: 'Editable exposed dropdown',
+      description: 'A text field that accepts typing and also opens a menu of choices.',
+      source: 'spec',
       Demo: EditableExposedDropdownDemo,
     },
     {
-      id: "multi-autocomplete",
-      title: "Multi-autocomplete",
-      description: "A field that suggests matches and collects several of them as chips.",
-      source: "spec",
+      id: 'multi-autocomplete',
+      title: 'Multi-autocomplete',
+      description: 'A field that suggests matches and collects several of them as chips.',
+      source: 'spec',
       Demo: MultiAutocompleteDemo,
     },
   ],
-};
+}

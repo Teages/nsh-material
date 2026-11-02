@@ -155,182 +155,216 @@
  * composed through `withAlpha`, the transcribed action rows) are `StaticColor`.
  */
 
-import type { TextStyle } from "nsh";
+import type { TextStyle } from 'nsh'
 
-import { colorRef, typescaleColumns } from "../../foundation/component-refs";
-import { textStyleFromColumns } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
   ComponentTokenNode,
   StaticColor,
   TypeColumnNodes,
-} from "../../foundation/component-tokens";
+} from '../../foundation/component-tokens'
 import type {
   ElevationRow,
-} from "../../foundation/material-theme";
-import type { CornerToken } from "../../foundation/theme";
+} from '../../foundation/material-theme'
+import type { CornerToken } from '../../foundation/theme'
+import { colorRef, typescaleColumns } from '../../foundation/component-refs'
 
-/** The basic set's registration name / override address: `comp.dialog.*`
- * (`md.comp.dialog`). */
-export const DIALOG_TOKEN_NAME = "dialog";
+/**
+ * The basic set's registration name / override address: `comp.dialog.*`
+ * (`md.comp.dialog`).
+ */
+export const DIALOG_TOKEN_NAME = 'dialog'
 
-/** The full-screen set's registration name / override address:
+/**
+ * The full-screen set's registration name / override address:
  * `comp.fullScreenDialog.*` (`md.comp.full-screen-dialog`; the hub's
  * hyphenated multi-word namespace camelCased, the `outlinedSegmentedButton`
- * precedent). */
-export const FULL_SCREEN_DIALOG_TOKEN_NAME = "fullScreenDialog";
+ * precedent).
+ */
+export const FULL_SCREEN_DIALOG_TOKEN_NAME = 'fullScreenDialog'
 
-/** The scrim's androidx opacity (`ScrimTokens.ContainerOpacity` = 0.32f) —
- * published as a leaf so a theme can retune it (no hub row exists). */
-const SCRIM_OPACITY = 0.32;
+/**
+ * The scrim's androidx opacity (`ScrimTokens.ContainerOpacity` = 0.32f) —
+ * published as a leaf so a theme can retune it (no hub row exists).
+ */
+const SCRIM_OPACITY = 0.32
 
 /** The hub's five TYPOGRAPHY columns plus the aggregate they define. */
 export interface DialogTypeRowTokenContract {
   /** `null` = no published family (host default face). */
-  readonly font: string | null;
-  readonly size: number;
-  readonly lineHeight: number;
-  readonly tracking: number;
-  readonly weight: NonNullable<TextStyle["fontWeight"]>;
+  readonly font: string | null
+  readonly size: number
+  readonly lineHeight: number
+  readonly tracking: number
+  readonly weight: NonNullable<TextStyle['fontWeight']>
   /** DERIVED from exactly the five columns above. */
-  readonly type: TextStyle;
+  readonly type: TextStyle
 }
 
-/** One action interaction row: the hub's `label-text.color` plus the two
+/**
+ * One action interaction row: the hub's `label-text.color` plus the two
  * `state-layer.*` leaves. CONSUMED through the action-row projection
  * (../button/action-theme.ts): the hosted text Button selects the state, these
- * rows supply its values. */
+ * rows supply its values.
+ */
 export interface DialogActionStateTokenContract {
-  readonly labelText: { readonly color: StaticColor };
-  readonly stateLayer: { readonly color: StaticColor; readonly opacity: number };
+  readonly labelText: { readonly color: StaticColor }
+  readonly stateLayer: { readonly color: StaticColor, readonly opacity: number }
 }
 
-/** One action row: the label typography/color plus the three interaction
- * states (all transcribed-not-applied; see the header). */
+/**
+ * One action row: the label typography/color plus the three interaction
+ * states (all transcribed-not-applied; see the header).
+ */
 export interface DialogActionTokenContract {
-  readonly labelText: DialogTypeRowTokenContract & { readonly color: StaticColor };
-  readonly hover: DialogActionStateTokenContract;
-  readonly focus: DialogActionStateTokenContract;
-  readonly pressed: DialogActionStateTokenContract;
+  readonly labelText: DialogTypeRowTokenContract & { readonly color: StaticColor }
+  readonly hover: DialogActionStateTokenContract
+  readonly focus: DialogActionStateTokenContract
+  readonly pressed: DialogActionStateTokenContract
 }
 
 /** `container.{color,elevation,shape}` — the card's / surface's View slot. */
 export interface DialogContainerTokenContract {
   /** The View's `backgroundColor` (animated). */
-  readonly color: AnimatedColor;
+  readonly color: AnimatedColor
   /** `md.sys.elevation.level*` — consumed through `boxShadow`. */
-  readonly elevation: ElevationRow;
+  readonly elevation: ElevationRow
   /** `md.sys.shape.corner.*` — resolved by `cornerRadius`. */
-  readonly shape: CornerToken;
+  readonly shape: CornerToken
 }
 
-/** `md.comp.dialog.*` — the Basic dialog's PUBLIC value contract, declared
- * BEFORE the defaults. */
+/**
+ * `md.comp.dialog.*` — the Basic dialog's PUBLIC value contract, declared
+ * BEFORE the defaults.
+ */
 export interface DialogTokenContract {
-  readonly container: DialogContainerTokenContract;
+  readonly container: DialogContainerTokenContract
   readonly withIcon: {
     readonly icon: {
-      readonly size: number;
+      readonly size: number
       /** The named Icon's Canvas paint. */
-      readonly color: StaticColor;
-    };
-  };
-  readonly headline: DialogTypeRowTokenContract & { readonly color: AnimatedColor };
-  readonly supportingText: DialogTypeRowTokenContract & { readonly color: AnimatedColor };
-  readonly action: DialogActionTokenContract;
+      readonly color: StaticColor
+    }
+  }
+  readonly headline: DialogTypeRowTokenContract & { readonly color: AnimatedColor }
+  readonly supportingText: DialogTypeRowTokenContract & { readonly color: AnimatedColor }
+  readonly action: DialogActionTokenContract
   /** ANDROIDX EXTENSION: no hub scrim rows exist (see the header). */
   readonly scrim: {
-    /** The scrim role, composed with `opacity` through `withAlpha` at read
-     * time — a static string channel. */
-    readonly color: StaticColor;
-    readonly opacity: number;
-  };
+    /**
+     * The scrim role, composed with `opacity` through `withAlpha` at read
+     * time — a static string channel.
+     */
+    readonly color: StaticColor
+    readonly opacity: number
+  }
 }
 
-/** `md.comp.full-screen-dialog.*` — the Full-screen dialog's PUBLIC value
- * contract. */
+/**
+ * `md.comp.full-screen-dialog.*` — the Full-screen dialog's PUBLIC value
+ * contract.
+ */
 export interface FullScreenDialogTokenContract {
-  readonly container: DialogContainerTokenContract;
+  readonly container: DialogContainerTokenContract
   readonly header: {
     readonly container: {
-      readonly height: number;
+      readonly height: number
       /** The header bar's View `backgroundColor` (animated). */
-      readonly color: AnimatedColor;
+      readonly color: AnimatedColor
       /** `md.sys.elevation.level0` — read through `boxShadow` (no shadow). */
-      readonly elevation: ElevationRow;
-    };
-    /** The scrolled variant of the header. No channel: the API has no scroll
-     * signal, so these two rows are transcribed-not-applied. */
+      readonly elevation: ElevationRow
+    }
+    /**
+     * The scrolled variant of the header. No channel: the API has no scroll
+     * signal, so these two rows are transcribed-not-applied.
+     */
     readonly onScroll: {
       readonly container: {
-        readonly color: AnimatedColor;
-        readonly elevation: ElevationRow;
-      };
-    };
+        readonly color: AnimatedColor
+        readonly elevation: ElevationRow
+      }
+    }
     readonly icon: {
       /** The close Icon's Canvas paint. */
-      readonly color: StaticColor;
-      readonly size: number;
-    };
-    readonly headline: DialogTypeRowTokenContract & { readonly color: AnimatedColor };
-    readonly action: DialogActionTokenContract;
-  };
+      readonly color: StaticColor
+      readonly size: number
+    }
+    readonly headline: DialogTypeRowTokenContract & { readonly color: AnimatedColor }
+    readonly action: DialogActionTokenContract
+  }
 }
 
-/** The column pickers: one per hub typography row, addressing the row inside
- * the component tree the aggregate is derived in. */
-const HEADLINE_COLUMNS = (comp: ComponentTokenNode) =>
-  (comp as unknown as { headline: TypeColumnNodes }).headline;
-const SUPPORTING_TEXT_COLUMNS = (comp: ComponentTokenNode) =>
-  (comp as unknown as { supportingText: TypeColumnNodes }).supportingText;
-const ACTION_LABEL_COLUMNS = (comp: ComponentTokenNode) =>
-  (comp as unknown as { action: { labelText: TypeColumnNodes } }).action.labelText;
-const FULL_SCREEN_HEADLINE_COLUMNS = (comp: ComponentTokenNode) =>
-  (comp as unknown as { header: { headline: TypeColumnNodes } }).header.headline;
-const FULL_SCREEN_ACTION_LABEL_COLUMNS = (comp: ComponentTokenNode) =>
-  (comp as unknown as { header: { action: { labelText: TypeColumnNodes } } }).header.action
-    .labelText;
+/**
+ * The column pickers: one per hub typography row, addressing the row inside
+ * the component tree the aggregate is derived in.
+ */
+function HEADLINE_COLUMNS(comp: ComponentTokenNode) {
+  return (comp as unknown as { headline: TypeColumnNodes }).headline
+}
+function SUPPORTING_TEXT_COLUMNS(comp: ComponentTokenNode) {
+  return (comp as unknown as { supportingText: TypeColumnNodes }).supportingText
+}
+function ACTION_LABEL_COLUMNS(comp: ComponentTokenNode) {
+  return (comp as unknown as { action: { labelText: TypeColumnNodes } }).action.labelText
+}
+function FULL_SCREEN_HEADLINE_COLUMNS(comp: ComponentTokenNode) {
+  return (comp as unknown as { header: { headline: TypeColumnNodes } }).header.headline
+}
+function FULL_SCREEN_ACTION_LABEL_COLUMNS(comp: ComponentTokenNode) {
+  return (comp as unknown as { header: { action: { labelText: TypeColumnNodes } } }).header.action.labelText
+}
 
-/** One action interaction row (`action.<state>.*`): primary label + primary
+/**
+ * One action interaction row (`action.<state>.*`): primary label + primary
  * state layer at the sys state opacity — the values the action-row projection
- * feeds the hosted text Button. */
+ * feeds the hosted text Button.
+ */
 function actionState(
-  kind: "hover" | "focus" | "pressed",
+  kind: 'hover' | 'focus' | 'pressed',
 ): ComponentDefaults<DialogActionStateTokenContract> {
   return {
-    labelText: { color: colorRef("primary") },
-    stateLayer: {
-      color: colorRef("primary"),
-      opacity: (md) => md.sys.state[kind].stateLayerOpacity,
+    labelText: {
+      color: colorRef('primary'),
     },
-  };
+    stateLayer: {
+      color: colorRef('primary'),
+      opacity: md => md.sys.state[kind].stateLayerOpacity,
+    },
+  }
 }
 
-/** One action group: the label-large TYPOGRAPHY row + its color, then the
- * three interaction rows. */
+/**
+ * One action group: the label-large TYPOGRAPHY row + its color, then the
+ * three interaction rows.
+ */
 function actionTokens(
   pick: (comp: ComponentTokenNode) => TypeColumnNodes,
 ): ComponentDefaults<DialogActionTokenContract> {
   return {
     // action.label-text.color = primary.
-    labelText: { color: colorRef("primary"), ...typescaleColumns("labelLarge", pick) },
-    hover: actionState("hover"),
-    focus: actionState("focus"),
-    pressed: actionState("pressed"),
-  };
+    labelText: {
+      color: colorRef('primary'),
+      ...typescaleColumns('labelLarge', pick),
+    },
+    hover: actionState('hover'),
+    focus: actionState('focus'),
+    pressed: actionState('pressed'),
+  }
 }
 
-/** `md.comp.dialog.*` — the Basic dialog's token definitions, CHECKED against
- * the contract above. */
+/**
+ * `md.comp.dialog.*` — the Basic dialog's token definitions, CHECKED against
+ * the contract above.
+ */
 export const DIALOG_TOKENS: ComponentDefaults<DialogTokenContract> = {
   container: {
     // md.comp.dialog.container.color = surface-container-high.
-    color: colorRef("surfaceContainerHigh"),
+    color: colorRef('surfaceContainerHigh'),
     // md.comp.dialog.container.elevation = md.sys.elevation.level3.
-    elevation: (md) => md.sys.elevation.level3,
+    elevation: md => md.sys.elevation.level3,
     // md.comp.dialog.container.shape = md.sys.shape.corner.extra-large.
-    shape: "extraLarge",
+    shape: 'extraLarge',
   },
   withIcon: {
     icon: {
@@ -338,20 +372,20 @@ export const DIALOG_TOKENS: ComponentDefaults<DialogTokenContract> = {
       // size | 24dp' row agrees).
       size: 24,
       // md.comp.dialog.with-icon.icon.color = secondary.
-      color: colorRef("secondary"),
+      color: colorRef('secondary'),
     },
   },
   headline: {
     // md.comp.dialog.headline.color = on-surface.
-    color: colorRef("onSurface"),
+    color: colorRef('onSurface'),
     // md.comp.dialog.headline.* = md.sys.typescale.headline-small.
-    ...typescaleColumns("headlineSmall", HEADLINE_COLUMNS),
+    ...typescaleColumns('headlineSmall', HEADLINE_COLUMNS),
   },
   supportingText: {
     // md.comp.dialog.supporting-text.color = on-surface-variant.
-    color: colorRef("onSurfaceVariant"),
+    color: colorRef('onSurfaceVariant'),
     // md.comp.dialog.supporting-text.* = md.sys.typescale.body-medium.
-    ...typescaleColumns("bodyMedium", SUPPORTING_TEXT_COLUMNS),
+    ...typescaleColumns('bodyMedium', SUPPORTING_TEXT_COLUMNS),
   },
   // md.comp.dialog.action.* — label-large primary + the three interaction
   // rows (primary label, primary layer at the sys opacities).
@@ -359,58 +393,60 @@ export const DIALOG_TOKENS: ComponentDefaults<DialogTokenContract> = {
   // The dialog sets publish no scrim rows; androidx ScrimTokens pins
   // md.sys.color.scrim at ContainerOpacity 0.32 (the navigation-drawer rule).
   scrim: {
-    color: colorRef("scrim"),
+    color: colorRef('scrim'),
     opacity: SCRIM_OPACITY,
   },
-};
+}
 
-/** `md.comp.full-screen-dialog.*` — the Full-screen dialog's token
- * definitions, CHECKED against the contract above. */
+/**
+ * `md.comp.full-screen-dialog.*` — the Full-screen dialog's token
+ * definitions, CHECKED against the contract above.
+ */
 export const FULL_SCREEN_DIALOG_TOKENS: ComponentDefaults<FullScreenDialogTokenContract> = {
   container: {
     // md.comp.full-screen-dialog.container.color = surface.
-    color: colorRef("surface"),
+    color: colorRef('surface'),
     // md.comp.full-screen-dialog.container.elevation = md.sys.elevation.level0.
-    elevation: (md) => md.sys.elevation.level0,
+    elevation: md => md.sys.elevation.level0,
     // md.comp.full-screen-dialog.container.shape = md.sys.shape.corner.none
     // (the measurements' 'Container shape | 0dp corner radius').
-    shape: "none",
+    shape: 'none',
   },
   header: {
     container: {
       // md.comp.full-screen-dialog.header.container.height = 56dp.
       height: 56,
       // md.comp.full-screen-dialog.header.container.color = surface.
-      color: colorRef("surface"),
+      color: colorRef('surface'),
       // md.comp.full-screen-dialog.header.container.elevation =
       // md.sys.elevation.level0.
-      elevation: (md) => md.sys.elevation.level0,
+      elevation: md => md.sys.elevation.level0,
     },
     onScroll: {
       container: {
         // md.comp.full-screen-dialog.header.on-scroll.container.color =
         // surface-container. No scroll signal in the API → transcribed.
-        color: colorRef("surfaceContainer"),
+        color: colorRef('surfaceContainer'),
         // md.comp.full-screen-dialog.header.on-scroll.container.elevation =
         // md.sys.elevation.level2. Same gap → transcribed.
-        elevation: (md) => md.sys.elevation.level2,
+        elevation: md => md.sys.elevation.level2,
       },
     },
     icon: {
       // md.comp.full-screen-dialog.header.icon.color = on-surface.
-      color: colorRef("onSurface"),
+      color: colorRef('onSurface'),
       // md.comp.full-screen-dialog.header.icon.size = 24dp.
       size: 24,
     },
     headline: {
       // md.comp.full-screen-dialog.header.headline.color = on-surface.
-      color: colorRef("onSurface"),
+      color: colorRef('onSurface'),
       // md.comp.full-screen-dialog.header.headline.* =
       // md.sys.typescale.title-large.
-      ...typescaleColumns("titleLarge", FULL_SCREEN_HEADLINE_COLUMNS),
+      ...typescaleColumns('titleLarge', FULL_SCREEN_HEADLINE_COLUMNS),
     },
     // md.comp.full-screen-dialog.header.action.* — label-large primary + the
     // three interaction rows (unconsumed: the header Button owns them).
     action: actionTokens(FULL_SCREEN_ACTION_LABEL_COLUMNS),
   },
-};
+}

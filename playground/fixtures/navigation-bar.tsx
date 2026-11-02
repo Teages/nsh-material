@@ -21,30 +21,31 @@
  * opens upward, so the scroll-clip fixture rule does not apply.
  */
 
-import { mount, signal, Text, View } from "nsh";
+import type { AnimatedColor, NavigationBarTokenContract } from '../../src'
 
+import { mount, signal, Text, View } from 'nsh'
 import {
   Badge,
-  useCompTokens,
-  NavigationBar,
-  navigationBarItemColors,
   NAVIGATION_BAR_TOKEN_NAME,
   NAVIGATION_BAR_TOKENS,
-} from "../../src";
-import type { NavigationBarTokenContract } from "../../src";
-import type { AnimatedColor } from "../../src";
+  NavigationBar,
+  navigationBarItemColors,
+  useCompTokens,
+} from '../../src'
 
-/** A text probe for one resolved color (spanStyle reads it via
+/**
+ * A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
  * span backgroundColor is a dead mechanism headlessly). The probe Text's
  * `color` is an animatable slot, so an AnimatedNode override flows through
- * the probe exactly as through the real items. */
-function Probe(props: { id: string; color: AnimatedColor }) {
+ * the probe exactly as through the real items.
+ */
+function Probe(props: { id: string, color: AnimatedColor }) {
   return (
     <View testID={props.id}>
       <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>{props.id}</Text>
     </View>
-  );
+  )
 }
 
 function DemoApp() {
@@ -53,24 +54,30 @@ function DemoApp() {
   const tokens = useCompTokens<NavigationBarTokenContract>(
     NAVIGATION_BAR_TOKEN_NAME,
     NAVIGATION_BAR_TOKENS,
-  );
+  )
   const itemColors = (state: Parameters<typeof navigationBarItemColors>[0]) =>
-    navigationBarItemColors(state, tokens);
-  const value = signal("home");
-  const five = signal("one");
-  const horizontal = signal("inbox");
+    navigationBarItemColors(state, tokens)
+  const value = signal('home')
+  const five = signal('one')
+  const horizontal = signal('inbox')
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#ffffff" }}>
-      <View style={{ flex: 1, justifyContent: "center", padding: 16, rowGap: 8 }}>
+    <View style={{ flex: 1, backgroundColor: '#ffffff' }}>
+      <View style={{
+        flex: 1,
+        justifyContent: 'center',
+        padding: 16,
+        rowGap: 8,
+      }}
+      >
         {/* Behavior captions (press an item → the caption tracks it) */}
-        <Text testID="status-main" style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+        <Text testID="status-main" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
           {`main: ${value()}`}
         </Text>
-        <Text testID="status-five" style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+        <Text testID="status-five" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
           {`five: ${five()}`}
         </Text>
-        <Text testID="status-horizontal" style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+        <Text testID="status-horizontal" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
           {`horizontal: ${horizontal()}`}
         </Text>
 
@@ -123,13 +130,18 @@ function DemoApp() {
           "Favorites", real selection */}
       <NavigationBar
         items={[
-          { id: "home", label: "Home", icon: "home" },
-          { id: "search", label: "Search", icon: "search" },
-          { id: "favorites", label: "Favorites", icon: "favorite", activeIcon: "star" },
-          { id: "alerts", label: "Alerts", icon: "bell" },
+          { id: 'home', label: 'Home', icon: 'home' },
+          { id: 'search', label: 'Search', icon: 'search' },
+          {
+            id: 'favorites',
+            label: 'Favorites',
+            icon: 'favorite',
+            activeIcon: 'star',
+          },
+          { id: 'alerts', label: 'Alerts', icon: 'bell' },
         ]}
         value={value()}
-        onChange={(id) => value.set(id)}
+        onChange={id => value.set(id)}
         testID="nb"
       />
 
@@ -137,14 +149,29 @@ function DemoApp() {
           alwaysShowLabel=false item and a disabled item. */}
       <NavigationBar
         items={[
-          { id: "one", label: "One", icon: "home" },
-          { id: "two", label: "Two", icon: "search" },
-          { id: "three", label: "Three", icon: "mail", badge: <Badge count={3} /> },
-          { id: "four", label: "Four", icon: "star", alwaysShowLabel: false },
-          { id: "five", label: "Five", icon: "settings", disabled: true },
+          { id: 'one', label: 'One', icon: 'home' },
+          { id: 'two', label: 'Two', icon: 'search' },
+          {
+            id: 'three',
+            label: 'Three',
+            icon: 'mail',
+            badge: <Badge count={3} />,
+          },
+          {
+            id: 'four',
+            label: 'Four',
+            icon: 'star',
+            alwaysShowLabel: false,
+          },
+          {
+            id: 'five',
+            label: 'Five',
+            icon: 'settings',
+            disabled: true,
+          },
         ]}
         value={five()}
-        onChange={(id) => five.set(id)}
+        onChange={id => five.set(id)}
         testID="nb5"
       />
 
@@ -154,24 +181,39 @@ function DemoApp() {
           "Saved"; start items always show labels (the default). */}
       <NavigationBar
         items={[
-          { id: "inbox", label: "Inbox", icon: "mail", iconPosition: "start" },
           {
-            id: "saved",
-            label: "Saved",
-            icon: "favorite",
-            iconPosition: "start",
-            activeIcon: "star",
+            id: 'inbox',
+            label: 'Inbox',
+            icon: 'mail',
+            iconPosition: 'start',
           },
-          { id: "trips", label: "Trips", icon: "event", iconPosition: "start" },
-          { id: "profile", label: "Profile", icon: "person", iconPosition: "start" },
+          {
+            id: 'saved',
+            label: 'Saved',
+            icon: 'favorite',
+            iconPosition: 'start',
+            activeIcon: 'star',
+          },
+          {
+            id: 'trips',
+            label: 'Trips',
+            icon: 'event',
+            iconPosition: 'start',
+          },
+          {
+            id: 'profile',
+            label: 'Profile',
+            icon: 'person',
+            iconPosition: 'start',
+          },
         ]}
         arrangement="centered"
         value={horizontal()}
-        onChange={(id) => horizontal.set(id)}
+        onChange={id => horizontal.set(id)}
         testID="nbh"
       />
     </View>
-  );
+  )
 }
 
-mount(DemoApp);
+mount(DemoApp)

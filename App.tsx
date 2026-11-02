@@ -8,8 +8,8 @@
  * the real entry there.
  */
 
-import { mount } from "nsh";
+import { mount } from 'nsh'
 
-import { App } from "./playground/shell";
+import { App } from './playground/shell'
 
-mount(App);
+mount(App)

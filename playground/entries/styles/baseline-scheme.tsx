@@ -8,31 +8,32 @@
  * reaches around the token system for a raw hex value.
  */
 
-import { signal, Text, View } from "nsh";
+import type { RoleName } from '../../../src'
 
-import { typeStyleFrom, ROLE_NAMES, useMaterialTheme, type RoleName } from "../../../src";
-import type { Entry } from "../../model";
+import type { Entry } from '../../model'
+import { signal, Text, View } from 'nsh'
+import { ROLE_NAMES, typeStyleFrom, useMaterialTheme } from '../../../src'
 
-type Swatch = { role: RoleName; token: string };
+interface Swatch { role: RoleName, token: string }
 
 /** A swatch row for one role (`onPrimaryContainer` → `md.sys.color.onPrimaryContainer`). */
-const swatch = (role: RoleName): Swatch => ({ role, token: `md.sys.color.${role}` });
+const swatch = (role: RoleName): Swatch => ({ role, token: `md.sys.color.${role}` })
 
 /**
  * The baseline palette: every color role the baseline scheme defines, in the
  * data's own order — a role added to src/foundation/tokens/color.json shows up
  * here without touching this file.
  */
-const PALETTE: Swatch[] = ROLE_NAMES.map((role) => swatch(role));
+const PALETTE: Swatch[] = ROLE_NAMES.map(role => swatch(role))
 
 function PaletteDemo() {
-  const md = useMaterialTheme();
-  const selected = signal<Swatch | null>(null);
+  const md = useMaterialTheme()
+  const selected = signal<Swatch | null>(null)
   return (
     <View class="w-full flex-col gap-4">
       <View class="flex-row flex-wrap gap-2">
-        <Each of={PALETTE} key={(entry) => entry.role}>
-          {(entry) => (
+        <Each of={PALETTE} key={entry => entry.role}>
+          {entry => (
             <View
               role="button"
               testID={`demo-palette-${entry().role}`}
@@ -49,7 +50,10 @@ function PaletteDemo() {
                 }}
               />
               <Text
-                style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}
+                style={{
+                  ...typeStyleFrom(md, 'labelSmall'),
+                  color: md.sys.color.onSurfaceVariant(),
+                }}
                 numberOfLines={1}
               >
                 {entry().role}
@@ -58,36 +62,44 @@ function PaletteDemo() {
           )}
         </Each>
       </View>
-      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{
+        ...typeStyleFrom(md, 'bodySmall'),
+        color: md.sys.color.onSurfaceVariant(),
+      }}
+      >
         {selected() === null
           ? `${PALETTE.length} baseline color roles. Press one to read its live hex value.`
           : `Selected: ${selected()!.token}`}
       </Text>
       <If when={selected() !== null}>
-        <Text style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}>
+        <Text style={{
+          ...typeStyleFrom(md, 'labelSmall'),
+          color: md.sys.color.onSurfaceVariant(),
+        }}
+        >
           {`Live value: ${md.sys.color[selected()!.role]()}`}
         </Text>
       </If>
     </View>
-  );
+  )
 }
 
 export const entry: Entry = {
-  id: "baseline-scheme",
-  section: "styles",
-  group: "Color",
-  title: "Baseline scheme",
+  id: 'baseline-scheme',
+  section: 'styles',
+  group: 'Color',
+  title: 'Baseline scheme',
   description:
-    "The baseline scheme is the default static palette Material uses when a product supplies no colors of its own.",
-  spec: "styles/color/static/baseline",
+    'The baseline scheme is the default static palette Material uses when a product supplies no colors of its own.',
+  spec: 'styles/color/static/baseline',
   examples: [
     {
-      id: "palette",
-      title: "Palette",
+      id: 'palette',
+      title: 'Palette',
       description:
-        "Every baseline color role token in the active appearance, rendered as live swatches; Color roles shows the light and dark values side by side.",
-      source: "spec",
+        'Every baseline color role token in the active appearance, rendered as live swatches; Color roles shows the light and dark values side by side.',
+      source: 'spec',
       Demo: PaletteDemo,
     },
   ],
-};
+}

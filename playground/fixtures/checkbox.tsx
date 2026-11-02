@@ -16,60 +16,68 @@
  * Behavior (toggle cycles, gating) runs on the REAL components below.
  */
 
-import { Scroll, mount, signal, Text, View } from "nsh";
+import type { AnimatedColor, CheckboxColorState, CheckboxTokenContract } from '../../src'
 
+import { mount, Scroll, signal, Text, View } from 'nsh'
 import {
+
   Checkbox,
-  checkboxColors,
-  type CheckboxColorState,
-  useCompTokens,
   CHECKBOX_TOKENS,
-  type CheckboxTokenContract,
-  type AnimatedColor,
+  checkboxColors,
+
   createColorScheme,
   defineMaterialTheme,
-} from "../../src";
+  useCompTokens,
+} from '../../src'
 
-/** The app theme registering the component under the hub's namespace, so the
- * fixture can prove a SCOPED override of a state row reaches the resolver. */
+/**
+ * The app theme registering the component under the hub's namespace, so the
+ * fixture can prove a SCOPED override of a state row reaches the resolver.
+ */
 const checkboxApp = defineMaterialTheme<{ checkbox: CheckboxTokenContract }>({
   comp: { checkbox: CHECKBOX_TOKENS },
-});
+})
 
-/** A resolver probe bound in ITS OWN theme scope (so a provider override is
- * visible to the `useCompTokens` read). */
+/**
+ * A resolver probe bound in ITS OWN theme scope (so a provider override is
+ * visible to the `useCompTokens` read).
+ */
 function ScopedPressedProbe(props: { id: string }) {
-  const tokens = useCompTokens<CheckboxTokenContract>("checkbox", CHECKBOX_TOKENS);
-  return <Probe id={props.id} color={checkboxColors({ interaction: "pressed" }, tokens).pressedLayer} />;
+  const tokens = useCompTokens<CheckboxTokenContract>('checkbox', CHECKBOX_TOKENS)
+  return <Probe id={props.id} color={checkboxColors({ interaction: 'pressed' }, tokens).pressedLayer} />
 }
 
-/** A text probe for one resolved color (spanStyle reads it via
+/**
+ * A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
  * span backgroundColor is a dead mechanism headlessly). AnimatedColor leaves
- * (box/outline) ride the same slot — a Text `color` accepts an AnimatedNode. */
-function Probe(props: { id: string; color: AnimatedColor | string | null }) {
+ * (box/outline) ride the same slot — a Text `color` accepts an AnimatedNode.
+ */
+function Probe(props: { id: string, color: AnimatedColor | string | null }) {
   return (
     <View testID={props.id}>
       <Text style={{ fontSize: 12, lineHeight: 16, color: props.color ?? undefined }}>{props.id}</Text>
     </View>
-  );
+  )
 }
 
-/** One interactive checkbox with its own state and a caption (prefixed
- * with the id so assertions cannot cross rows). */
+/**
+ * One interactive checkbox with its own state and a caption (prefixed
+ * with the id so assertions cannot cross rows).
+ */
 function StateRow(props: {
-  id: string;
-  label: string;
-  initial?: boolean | "mixed";
-  error?: boolean;
-  disabled?: boolean;
+  id: string
+  label: string
+  initial?: boolean | 'mixed'
+  error?: boolean
+  disabled?: boolean
 }) {
-  const checked = signal<boolean | "mixed">(props.initial ?? false);
+  const checked = signal<boolean | 'mixed'>(props.initial ?? false)
   return (
-    <View style={{ flexDirection: "row", columnGap: 10, alignItems: "center" }}>
+    <View style={{ flexDirection: 'row', columnGap: 10, alignItems: 'center' }}>
       <Checkbox
         checked={checked()}
-        onChange={(next) => checked.set(next)}
+        onChange={next => checked.set(next)}
         error={props.error}
         disabled={props.disabled}
         accessibilityLabel={props.label}
@@ -77,24 +85,24 @@ function StateRow(props: {
       />
       <Text
         testID={`caption-${props.id}`}
-        style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}
+        style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}
       >
         {`${props.label}: ${checked()}`}
       </Text>
     </View>
-  );
+  )
 }
 
 function CheckboxDemoApp() {
-  const tokens = useCompTokens<CheckboxTokenContract>("checkbox", CHECKBOX_TOKENS);
-  const c = (state: CheckboxColorState) => checkboxColors(state, tokens);
+  const tokens = useCompTokens<CheckboxTokenContract>('checkbox', CHECKBOX_TOKENS)
+  const c = (state: CheckboxColorState) => checkboxColors(state, tokens)
   /** Resolver convenience: the unselected outline across interactions. */
-  const outlineFor = (interaction: CheckboxColorState["interaction"]): AnimatedColor =>
-    c({ checked: false, interaction }).outline ?? "transparent";
+  const outlineFor = (interaction: CheckboxColorState['interaction']): AnimatedColor =>
+    c({ checked: false, interaction }).outline ?? 'transparent'
 
   return (
-    <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
-      <View style={{ flexDirection: "column", rowGap: 12, padding: 16 }}>
+    <Scroll style={{ flex: 1, backgroundColor: '#ffffff' }}>
+      <View style={{ flexDirection: 'column', rowGap: 12, padding: 16 }}>
         {/* Tri-state behavior on REAL components (captions track state) */}
         <StateRow id="basic" label="sync" />
         <StateRow id="parent" label="parent" initial="mixed" />
@@ -112,28 +120,28 @@ function CheckboxDemoApp() {
             boundary): the rest outline is on-surface-variant and swaps to
             on-surface in hover/focus/pressed; the PRESSED ripple row is
             primary (the hub's swapped pressed data). */}
-        <Probe id="probe-unselected-outline-rest" color={outlineFor("rest")} />
-        <Probe id="probe-unselected-outline-hover" color={outlineFor("hover")} />
-        <Probe id="probe-unselected-outline-focus" color={outlineFor("focus")} />
-        <Probe id="probe-unselected-outline-pressed" color={outlineFor("pressed")} />
+        <Probe id="probe-unselected-outline-rest" color={outlineFor('rest')} />
+        <Probe id="probe-unselected-outline-hover" color={outlineFor('hover')} />
+        <Probe id="probe-unselected-outline-focus" color={outlineFor('focus')} />
+        <Probe id="probe-unselected-outline-pressed" color={outlineFor('pressed')} />
         <Probe id="probe-unselected-mark" color={c({ checked: false }).mark} />
         <Probe id="probe-unselected-state-layer" color={c({ checked: false }).stateLayer} />
         <Probe id="probe-unselected-pressed-layer" color={c({ checked: false }).pressedLayer} />
 
         {/* Resolver probes — the selected + mixed sets (mixed resolves
             through the selected rows: androidx evidence) */}
-        <Probe id="probe-selected-box" color={c({ checked: true }).box ?? "transparent"} />
+        <Probe id="probe-selected-box" color={c({ checked: true }).box ?? 'transparent'} />
         <Probe id="probe-selected-mark" color={c({ checked: true }).mark} />
         <Probe id="probe-selected-state-layer" color={c({ checked: true }).stateLayer} />
         <Probe id="probe-selected-pressed-layer" color={c({ checked: true }).pressedLayer} />
-        <Probe id="probe-mixed-box" color={c({ checked: "mixed" }).box ?? "transparent"} />
-        <Probe id="probe-mixed-mark" color={c({ checked: "mixed" }).mark} />
+        <Probe id="probe-mixed-box" color={c({ checked: 'mixed' }).box ?? 'transparent'} />
+        <Probe id="probe-mixed-mark" color={c({ checked: 'mixed' }).mark} />
 
         {/* Resolver probes — the error sets (unchecked outline + layers,
             checked container + on-error mark) */}
         <Probe
           id="probe-error-unselected-outline"
-          color={c({ checked: false, error: true }).outline ?? "transparent"}
+          color={c({ checked: false, error: true }).outline ?? 'transparent'}
         />
         <Probe
           id="probe-error-unselected-state-layer"
@@ -145,7 +153,7 @@ function CheckboxDemoApp() {
         />
         <Probe
           id="probe-error-selected-box"
-          color={c({ checked: true, error: true }).box ?? "transparent"}
+          color={c({ checked: true, error: true }).box ?? 'transparent'}
         />
         <Probe
           id="probe-error-selected-mark"
@@ -156,11 +164,11 @@ function CheckboxDemoApp() {
             box, SURFACE checked mark, pressed layer for completeness) */}
         <Probe
           id="probe-disabled-unchecked-outline"
-          color={c({ checked: false, disabled: true }).outline ?? "transparent"}
+          color={c({ checked: false, disabled: true }).outline ?? 'transparent'}
         />
         <Probe
           id="probe-disabled-checked-box"
-          color={c({ checked: true, disabled: true }).box ?? "transparent"}
+          color={c({ checked: true, disabled: true }).box ?? 'transparent'}
         />
         <Probe id="probe-disabled-checked-mark" color={c({ checked: true, disabled: true }).mark} />
         <Probe
@@ -172,10 +180,18 @@ function CheckboxDemoApp() {
             a nested provider each bind their own `useCompTokens`, so the
             resolver read differs only by the scope. */}
         <ScopedPressedProbe id="probe-base-pressed-layer" />
-        <checkboxApp.Provider scheme={createColorScheme("#6750a4")}>
+        <checkboxApp.Provider scheme={createColorScheme('#6750a4')}>
           <checkboxApp.Provider
             overrides={{
-              comp: { checkbox: { unselected: { pressed: { stateLayer: { color: "#00ff00" } } } } },
+              comp: {
+                checkbox: {
+                  unselected: {
+                    pressed: {
+                      stateLayer: { color: '#00ff00' },
+                    },
+                  },
+                },
+              },
             }}
           >
             <ScopedPressedProbe id="probe-ov-pressed-layer" />
@@ -183,7 +199,7 @@ function CheckboxDemoApp() {
         </checkboxApp.Provider>
       </View>
     </Scroll>
-  );
+  )
 }
 
-mount(CheckboxDemoApp);
+mount(CheckboxDemoApp)

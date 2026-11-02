@@ -22,68 +22,71 @@
  * the 16pt body-large label; a dead opacity would keep 0.08.
  */
 
-import type { JSX } from "nsh";
-import { mount, Text, View } from "nsh";
+import type { JSX } from 'nsh'
+import type { ListTokenContract, MenuTokenContract } from '../../src'
 
+import { mount, Text, View } from 'nsh'
 import {
+  defineMaterialTheme,
   LIST_TOKENS,
+
   Menu,
-  MenuDivider,
-  MenuItem,
   MENU_TOKEN_NAME,
   MENU_TOKENS,
-  defineMaterialTheme,
+  MenuDivider,
   menuFocusIndicator,
+  MenuItem,
   menuItemColors,
-  useCompTokens,
-  type ListTokenContract,
-  type MenuTokenContract,
-} from "../../src";
 
-const app = defineMaterialTheme<{ list: ListTokenContract; menu: MenuTokenContract }>({
+  useCompTokens,
+} from '../../src'
+
+const app = defineMaterialTheme<{ list: ListTokenContract, menu: MenuTokenContract }>({
   comp: { list: LIST_TOKENS, menu: MENU_TOKENS },
-});
+})
 
 /** Distinctive values so no assertion can coincide with a default. */
-const OVERRIDDEN_LABEL_SIZE = 15;
-const OVERRIDDEN_TRAILING_SIZE = 18;
-const OVERRIDDEN_HOVER_OPACITY = 0.2;
-const OVERRIDDEN_LEADING_ICON = "#00ff00ff";
-const OVERRIDDEN_SELECTED_TRAILING_ICON = "#ff00ffff";
-const OVERRIDDEN_TRAILING_TEXT = "#0000ffff";
+const OVERRIDDEN_LABEL_SIZE = 15
+const OVERRIDDEN_TRAILING_SIZE = 18
+const OVERRIDDEN_HOVER_OPACITY = 0.2
+const OVERRIDDEN_LEADING_ICON = '#00ff00ff'
+const OVERRIDDEN_SELECTED_TRAILING_ICON = '#ff00ffff'
+const OVERRIDDEN_TRAILING_TEXT = '#0000ffff'
 
-/** The probes read both trees in the OVERRIDING scope and go through the
- * component's OWN consumers (`menuItemColors` / `menuFocusIndicator`). */
+/**
+ * The probes read both trees in the OVERRIDING scope and go through the
+ * component's OWN consumers (`menuItemColors` / `menuFocusIndicator`).
+ */
 function Probes() {
-  const list = useCompTokens<ListTokenContract>("list", LIST_TOKENS);
-  const menu = useCompTokens<MenuTokenContract>(MENU_TOKEN_NAME, MENU_TOKENS);
-  const plain = menuItemColors({}, list, menu);
-  const hover = menuItemColors({ interaction: "hover" }, list, menu);
-  const selected = menuItemColors({ selected: true }, list, menu);
-  const ring = menuFocusIndicator(menu);
+  const list = useCompTokens<ListTokenContract>('list', LIST_TOKENS)
+  const menu = useCompTokens<MenuTokenContract>(MENU_TOKEN_NAME, MENU_TOKENS)
+  const plain = menuItemColors({}, list, menu)
+  const hover = menuItemColors({ interaction: 'hover' }, list, menu)
+  const selected = menuItemColors({ selected: true }, list, menu)
+  const ring = menuFocusIndicator(menu)
   const line = (testID: string, value: string): JSX.Element => (
     <View testID={testID}>
-      <Text style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>{value}</Text>
+      <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>{value}</Text>
     </View>
-  );
+  )
   return (
-    <View style={{ flexDirection: "column", rowGap: 4 }}>
+    <View style={{ flexDirection: 'column', rowGap: 4 }}>
       {/* The real List-family rows through the Menu resolver. */}
-      {line("mo-label-size", `${list.listItem.labelText.type().fontSize}`)}
-      {line("mo-trailing-size", `${menu.trailingText.type().fontSize}`)}
-      {line("mo-hover-bg", hover.hoverBackground)}
-      {line("mo-leading-icon", plain.leadingIcon)}
-      {line("mo-trailing-icon", selected.trailingIcon)}
+      {line('mo-label-size', `${list.listItem.labelText.type().fontSize}`)}
+      {line('mo-trailing-size', `${menu.trailingText.type().fontSize}`)}
+      {line('mo-hover-bg', hover.hoverBackground)}
+      {line('mo-leading-icon', plain.leadingIcon)}
+      {line('mo-trailing-icon', selected.trailingIcon)}
       <View testID="mo-trailing-text">
         <Text style={{ fontSize: 14, lineHeight: 20, color: plain.trailingText }}>trailing</Text>
       </View>
       {/* The focus ring's OWN consumer (a null default would read "none"). */}
       {line(
-        "mo-focus-ring",
-        `${ring.outlineWidth ?? "none"}/${ring.outlineOffset ?? "none"}`,
+        'mo-focus-ring',
+        `${ring.outlineWidth ?? 'none'}/${ring.outlineOffset ?? 'none'}`,
       )}
     </View>
-  );
+  )
 }
 
 function Demo() {
@@ -94,7 +97,9 @@ function Demo() {
           list: {
             listItem: {
               labelText: { size: OVERRIDDEN_LABEL_SIZE },
-              hover: { stateLayer: { opacity: OVERRIDDEN_HOVER_OPACITY } },
+              hover: {
+                stateLayer: { opacity: OVERRIDDEN_HOVER_OPACITY },
+              },
               leadingIcon: { color: OVERRIDDEN_LEADING_ICON },
               selected: {
                 trailingIcon: { color: OVERRIDDEN_SELECTED_TRAILING_ICON },
@@ -116,7 +121,7 @@ function Demo() {
         },
       }}
     >
-      <View style={{ flexDirection: "column", rowGap: 12, paddingTop: 64 }}>
+      <View style={{ flexDirection: 'column', rowGap: 12, paddingTop: 64 }}>
         <Probes />
         {/* The REAL row: the label/trailing spans carry the overridden
             typography; the selected row draws the check in the overridden
@@ -136,7 +141,7 @@ function Demo() {
         </View>
       </View>
     </app.Provider>
-  );
+  )
 }
 
-mount(Demo);
+mount(Demo)

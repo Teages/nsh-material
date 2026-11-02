@@ -11,27 +11,28 @@
  * dead aggregate (a literal copied from sys) would keep 12 here.
  */
 
-import { mount, Text, View } from "nsh";
+import type { NavigationBarTokenContract } from '../../src'
 
+import { mount, Text, View } from 'nsh'
 import {
-  NavigationBar,
-  NAVIGATION_BAR_TOKENS,
   defineMaterialTheme,
+  NAVIGATION_BAR_TOKENS,
+  NavigationBar,
+
   useCompTokens,
   withAlpha,
-  type NavigationBarTokenContract,
-} from "../../src";
+} from '../../src'
 
 const app = defineMaterialTheme<{ navBar: NavigationBarTokenContract }>({
   comp: { navBar: NAVIGATION_BAR_TOKENS },
-});
+})
 
 /** A distinctive size so the assertion cannot coincide with the 12pt default. */
-const OVERRIDDEN_SIZE = 15;
+const OVERRIDDEN_SIZE = 15
 
 /** The probes read the tree in the OVERRIDING scope (a child of Provider). */
 function Probes() {
-  const tokens = useCompTokens<NavigationBarTokenContract>("navBar", NAVIGATION_BAR_TOKENS);
+  const tokens = useCompTokens<NavigationBarTokenContract>('navBar', NAVIGATION_BAR_TOKENS)
   return (
     <View>
       {/* The derived aggregate + the overridden interaction row. */}
@@ -46,7 +47,7 @@ function Probes() {
         )}
       </Text>
     </View>
-  );
+  )
 }
 
 function Demo() {
@@ -56,8 +57,14 @@ function Demo() {
         comp: {
           navBar: {
             item: {
-              vertical: { labelText: { size: OVERRIDDEN_SIZE } },
-              active: { hovered: { stateLayer: { opacity: 0.2 } } },
+              vertical: {
+                labelText: { size: OVERRIDDEN_SIZE },
+              },
+              active: {
+                hovered: {
+                  stateLayer: { opacity: 0.2 },
+                },
+              },
             },
           },
         },
@@ -67,12 +74,14 @@ function Demo() {
         <Probes />
         <NavigationBar
           testID="nbo"
-          items={[{ id: "home", label: "Home", icon: "home" }]}
+          items={[
+            { id: 'home', label: 'Home', icon: 'home' },
+          ]}
           value="home"
         />
       </View>
     </app.Provider>
-  );
+  )
 }
 
-mount(Demo);
+mount(Demo)

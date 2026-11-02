@@ -16,49 +16,62 @@
  * exceed the headless node budget and truncate silently).
  */
 
-import { mount, signal, Text, View } from "nsh";
+import { mount, signal, Text, View } from 'nsh'
 
-import { MaterialThemeProvider, typeStyleFrom, useMaterialTheme } from "../../src";
+import { MaterialThemeProvider, typeStyleFrom, useMaterialTheme } from '../../src'
 
-const HOST = "host";
+const HOST = 'host'
 
 function family(font: string | null | undefined): string {
-  return font ?? HOST;
+  return font ?? HOST
 }
 
 function Probe(props: { prefix: string }) {
-  const md = useMaterialTheme();
+  const md = useMaterialTheme()
   return (
     <View class="flex-col">
       <Text testID={`fx-tf-${props.prefix}-display`}>
-        {`${props.prefix} display ${family(typeStyleFrom(md, "displayLarge").fontFamily)}`}
+        {`${props.prefix} display ${family(typeStyleFrom(md, 'displayLarge').fontFamily)}`}
       </Text>
       <Text testID={`fx-tf-${props.prefix}-title`}>
-        {`${props.prefix} title ${family(typeStyleFrom(md, "titleLarge").fontFamily)}/${family(typeStyleFrom(md, "titleMedium").fontFamily)}`}
+        {`${props.prefix} title ${family(typeStyleFrom(md, 'titleLarge').fontFamily)}/${family(typeStyleFrom(md, 'titleMedium').fontFamily)}`}
       </Text>
       <Text testID={`fx-tf-${props.prefix}-body`}>
-        {`${props.prefix} body ${family(typeStyleFrom(md, "bodyLarge").fontFamily)}`}
+        {`${props.prefix} body ${family(typeStyleFrom(md, 'bodyLarge').fontFamily)}`}
       </Text>
       <Text testID={`fx-tf-${props.prefix}-emph`}>
-        {`${props.prefix} emph ${family(typeStyleFrom(md, "displayLarge", "emphasized").fontFamily)}/${family(typeStyleFrom(md, "bodyLarge", "emphasized").fontFamily)}`}
+        {`${props.prefix} emph ${family(typeStyleFrom(md, 'displayLarge', 'emphasized').fontFamily)}/${family(typeStyleFrom(md, 'bodyLarge', 'emphasized').fontFamily)}`}
       </Text>
     </View>
-  );
+  )
 }
 
 function App() {
-  const brand = signal<string | null>(null);
-  const plain = signal<string | null>(null);
+  const brand = signal<string | null>(null)
+  const plain = signal<string | null>(null)
 
   return (
     <View class="flex-col gap-2">
       {/* Above every provider: both slots are the host face. */}
       <Probe prefix="base" />
 
-      <MaterialThemeProvider overrides={{ ref: { typeface: { brand: brand(), plain: plain() } } }}>
+      <MaterialThemeProvider overrides={{
+        ref: {
+          typeface: {
+            brand: brand(),
+            plain: plain(),
+          },
+        },
+      }}
+      >
         <Probe prefix="ov" />
         {/* A nearer scope assigns only the brand slot: plain keeps inheriting. */}
-        <MaterialThemeProvider overrides={{ ref: { typeface: { brand: "Inner Brand" } } }}>
+        <MaterialThemeProvider overrides={{
+          ref: {
+            typeface: { brand: 'Inner Brand' },
+          },
+        }}
+        >
           <Probe prefix="inner" />
         </MaterialThemeProvider>
       </MaterialThemeProvider>
@@ -66,14 +79,14 @@ function App() {
       <Text
         testID="fx-tf-set-brand"
         role="button"
-        onPress={() => brand.set("Brand Sans")}
+        onPress={() => brand.set('Brand Sans')}
       >
         set brand
       </Text>
       <Text
         testID="fx-tf-set-plain"
         role="button"
-        onPress={() => plain.set("Plain Sans")}
+        onPress={() => plain.set('Plain Sans')}
       >
         set plain
       </Text>
@@ -81,8 +94,8 @@ function App() {
         testID="fx-tf-set-both"
         role="button"
         onPress={() => {
-          brand.set("Brand Sans");
-          plain.set("Plain Sans");
+          brand.set('Brand Sans')
+          plain.set('Plain Sans')
         }}
       >
         set both
@@ -91,14 +104,14 @@ function App() {
         testID="fx-tf-clear"
         role="button"
         onPress={() => {
-          brand.set(null);
-          plain.set(null);
+          brand.set(null)
+          plain.set(null)
         }}
       >
         clear
       </Text>
     </View>
-  );
+  )
 }
 
-mount(App);
+mount(App)

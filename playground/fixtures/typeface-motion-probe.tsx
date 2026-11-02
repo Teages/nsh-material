@@ -15,49 +15,71 @@
  * computed transition-duration before and after, then toggles back.
  */
 
-import { mount, signal, Text, View } from "nsh";
+import { mount, signal, Text, View } from 'nsh'
 
-import { typeStyleFrom, FloatingToolbar, MaterialThemeProvider, useMaterialTheme } from "../../src";
+import { FloatingToolbar, MaterialThemeProvider, typeStyleFrom, useMaterialTheme } from '../../src'
 
 /** Installed on macOS/Windows and resolved by Chrome on Linux. */
-const BRAND_FAMILY = "Times New Roman";
-const PLAIN_FAMILY = "Courier New";
+const BRAND_FAMILY = 'Times New Roman'
+const PLAIN_FAMILY = 'Courier New'
 
 function TypeProbe() {
-  const md = useMaterialTheme();
+  const md = useMaterialTheme()
   return (
     <View class="flex-col gap-3">
       <Text
         testID="probe-display"
-        style={{ ...typeStyleFrom(md, "displayLarge"), fontSize: 20, lineHeight: 24, letterSpacing: 0 }}
+        style={{
+          ...typeStyleFrom(md, 'displayLarge'),
+          fontSize: 20,
+          lineHeight: 24,
+          letterSpacing: 0,
+        }}
       >
         Typeface evidence
       </Text>
       <Text
         testID="probe-body"
-        style={{ ...typeStyleFrom(md, "bodyLarge"), fontSize: 20, lineHeight: 24, letterSpacing: 0 }}
+        style={{
+          ...typeStyleFrom(md, 'bodyLarge'),
+          fontSize: 20,
+          lineHeight: 24,
+          letterSpacing: 0,
+        }}
       >
         Typeface evidence
       </Text>
       <FloatingToolbar
         testID="probe-toolbar"
-        items={[{ id: "fav", label: "Favorite", icon: "star" }]}
+        items={[
+          { id: 'fav', label: 'Favorite', icon: 'star' },
+        ]}
         expanded={false}
         value="fav"
       />
     </View>
-  );
+  )
 }
 
 function App() {
-  const themed = signal(false);
+  const themed = signal(false)
   const overrides = () =>
     themed()
       ? {
-          ref: { typeface: { brand: BRAND_FAMILY, plain: PLAIN_FAMILY } },
-          sys: { motion: { spring: { fast: { spatial: { stiffness: 400, damping: 1 } } } } },
+          ref: {
+            typeface: { brand: BRAND_FAMILY, plain: PLAIN_FAMILY },
+          },
+          sys: {
+            motion: {
+              spring: {
+                fast: {
+                  spatial: { stiffness: 400, damping: 1 },
+                },
+              },
+            },
+          },
         }
-      : undefined;
+      : undefined
 
   return (
     <View class="flex-col gap-4 p-4">
@@ -67,9 +89,12 @@ function App() {
       <Text testID="probe-toggle" role="button" onPress={() => themed.set(!themed())}>
         toggle theme
       </Text>
-      <Text testID="probe-state">{`override ${themed() ? "on" : "off"}`}</Text>
+      <Text testID="probe-state">{`override ${themed()
+        ? 'on'
+        : 'off'}`}
+      </Text>
     </View>
-  );
+  )
 }
 
-mount(App);
+mount(App)

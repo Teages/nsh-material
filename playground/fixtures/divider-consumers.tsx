@@ -11,36 +11,36 @@
  * `md.comp.divider.color/thickness` rather than a deleted nested row.
  */
 
-import type { JSX } from "nsh";
-import { mount, signal, Text, View } from "nsh";
+import type { DialogTokenContract, DividerTokenContract, FullScreenDialogTokenContract, MenuTokenContract, NavigationDrawerTokenContract } from '../../src'
 
+import { mount, signal, Text, View } from 'nsh'
 import {
   Button,
-  DIALOG_TOKENS,
-  DIVIDER_TOKENS,
+  defineMaterialTheme,
   Dialog,
-  FullScreenDialog,
+  DIALOG_TOKENS,
+
+  DIVIDER_TOKENS,
+
   FULL_SCREEN_DIALOG_TOKENS,
+  FullScreenDialog,
+
   Menu,
+  MENU_TOKENS,
   MenuDivider,
   MenuItem,
-  MENU_TOKENS,
-  NavigationDrawer,
+
   NAVIGATION_DRAWER_TOKENS,
-  defineMaterialTheme,
-  type DialogTokenContract,
-  type DividerTokenContract,
-  type FullScreenDialogTokenContract,
-  type MenuTokenContract,
-  type NavigationDrawerTokenContract,
-} from "../../src";
+  NavigationDrawer,
+
+} from '../../src'
 
 const app = defineMaterialTheme<{
-  divider: DividerTokenContract;
-  dialog: DialogTokenContract;
-  fullScreenDialog: FullScreenDialogTokenContract;
-  menu: MenuTokenContract;
-  navigationDrawer: NavigationDrawerTokenContract;
+  divider: DividerTokenContract
+  dialog: DialogTokenContract
+  fullScreenDialog: FullScreenDialogTokenContract
+  menu: MenuTokenContract
+  navigationDrawer: NavigationDrawerTokenContract
 }>({
   comp: {
     divider: DIVIDER_TOKENS,
@@ -49,31 +49,38 @@ const app = defineMaterialTheme<{
     menu: MENU_TOKENS,
     navigationDrawer: NAVIGATION_DRAWER_TOKENS,
   },
-});
+})
 
-export const DIVIDER_COLOR = "#ff0000ff";
-export const DIVIDER_THICKNESS = 5;
+export const DIVIDER_COLOR = '#ff0000ff'
+export const DIVIDER_THICKNESS = 5
 
 function Demo() {
-  const menuHeight = signal(0);
-  const drawerHeight = signal(0);
-  const dialogHeight = signal(0);
-  const fullHeight = signal(0);
-  const dialogOpen = signal(false);
-  const fullOpen = signal(false);
-  const variant = signal(0);
-  const thickness = () => (variant() === 0 ? DIVIDER_THICKNESS : 2);
-  const color = () => (variant() === 0 ? DIVIDER_COLOR : "#0000ffff");
-  const toggle = () => variant.update((v) => 1 - v);
+  const menuHeight = signal(0)
+  const drawerHeight = signal(0)
+  const dialogHeight = signal(0)
+  const fullHeight = signal(0)
+  const dialogOpen = signal(false)
+  const fullOpen = signal(false)
+  const variant = signal(0)
+  const thickness = () => (variant() === 0
+    ? DIVIDER_THICKNESS
+    : 2)
+  const color = () => (variant() === 0
+    ? DIVIDER_COLOR
+    : '#0000ffff')
+  const toggle = () => variant.update(v => 1 - v)
   return (
     <app.Provider
       overrides={{
         comp: {
-          divider: { color: color(), thickness: thickness() },
+          divider: {
+            color: color(),
+            thickness: thickness(),
+          },
         },
       }}
     >
-      <View style={{ flex: 1, backgroundColor: "#ffffffff" }}>
+      <View style={{ flex: 1, backgroundColor: '#ffffffff' }}>
         <Text testID="d-menu-height">{`menu-${menuHeight()}`}</Text>
         <Text testID="d-drawer-height">{`drawer-${drawerHeight()}`}</Text>
         {/* The menu is anchored (non-modal); the drawer is the inline
@@ -83,7 +90,7 @@ function Demo() {
             <MenuItem label="One" testID="d-item" />
             <MenuDivider
               testID="d-menu-divider"
-              onLayout={(bounds) => menuHeight.set(bounds.size.height)}
+              onLayout={bounds => menuHeight.set(bounds.size.height)}
             />
           </Menu>
         </View>
@@ -94,13 +101,13 @@ function Demo() {
             value="a"
             testID="d-drawer"
             items={[
-              { id: "a", label: "A" },
+              { id: 'a', label: 'A' },
               {
-                kind: "divider",
-                testID: "d-drawer-divider",
-                onLayout: (bounds) => drawerHeight.set(bounds.size.height),
+                kind: 'divider',
+                testID: 'd-drawer-divider',
+                onLayout: bounds => drawerHeight.set(bounds.size.height),
               },
-              { id: "b", label: "B" },
+              { id: 'b', label: 'B' },
             ]}
           />
         </View>
@@ -112,9 +119,12 @@ function Demo() {
           onDismiss={() => dialogOpen.set(false)}
           divider
           form={<Button label="Toggle divider" testID="d-toggle-dialog" onPress={toggle} />}
-          confirm={{ label: "OK", onPress: () => dialogOpen.set(false) }}
+          confirm={{
+            label: 'OK',
+            onPress: () => dialogOpen.set(false),
+          }}
           testID="d-dialog"
-          onDividerLayout={(bounds) => dialogHeight.set(bounds.size.height)}
+          onDividerLayout={bounds => dialogHeight.set(bounds.size.height)}
         >
           <Text testID="d-dialog-height">{`dialog-${dialogHeight()}`}</Text>
         </Dialog>
@@ -123,14 +133,14 @@ function Demo() {
           onDismiss={() => fullOpen.set(false)}
           divider
           testID="d-full"
-          onDividerLayout={(bounds) => fullHeight.set(bounds.size.height)}
+          onDividerLayout={bounds => fullHeight.set(bounds.size.height)}
         >
           <Text testID="d-full-height">{`full-${fullHeight()}`}</Text>
           <Button label="Toggle divider" testID="d-toggle-full" onPress={toggle} />
         </FullScreenDialog>
       </View>
     </app.Provider>
-  );
+  )
 }
 
-mount(Demo);
+mount(Demo)

@@ -7,14 +7,17 @@
  * dependency runs component → foundation, never the other way.
  */
 
-import { MATERIAL_SHAPES, buildShape, type Shape } from "../../foundation/shape";
-import data from "./tokens.json";
+import type { Shape } from '../../foundation/shape'
+import { buildShape, MATERIAL_SHAPES } from '../../foundation/shape'
+import data from './tokens.json'
 
-/** The official indeterminate sequence as radius tables, in cycle order:
+/**
+ * The official indeterminate sequence as radius tables, in cycle order:
  * SoftBurst → Cookie9Sided → Pentagon → Pill → Sunny → Cookie4Sided →
  * Oval (wrapping back to SoftBurst). Constructions:
  * `foundation/tokens/material-shapes.json` (verbatim MaterialShapes.kt);
- * sequence: `./tokens.json` shapes.officialSequence. */
+ * sequence: `./tokens.json` shapes.officialSequence.
+ */
 export const LOADING_INDICATOR_SHAPES: readonly Shape[] = (
   data as unknown as { shapes: { officialSequence: readonly string[] } }
-).shapes.officialSequence.map((name) => buildShape(MATERIAL_SHAPES[name]));
+).shapes.officialSequence.map(name => buildShape(MATERIAL_SHAPES[name]))

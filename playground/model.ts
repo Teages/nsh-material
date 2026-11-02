@@ -10,104 +10,118 @@
  * ready, some → partial, none → missing).
  */
 
-import type { Component } from "nsh";
+import type { Component } from 'nsh'
 
-import { type IconName } from "../src";
+import type { IconName } from '../src'
 
 /** The three top-level destinations, in the shell's display order. */
-export type SectionId = "foundations" | "styles" | "components";
+export type SectionId = 'foundations' | 'styles' | 'components'
 
 /** Where a checklist row comes from: this catalog or the m3 mirror. */
-export type ExampleSource = "catalog" | "spec";
+export type ExampleSource = 'catalog' | 'spec'
 
 /** How much of an entry actually renders. */
-export type Status = "ready" | "partial" | "missing";
+export type Status = 'ready' | 'partial' | 'missing'
 
 /** One section of a detail page: one demo, or one "Not implemented" slot. */
-export type CatalogExample = {
+export interface CatalogExample {
   /** kebab-case, unique inside its entry. */
-  id: string;
-  title: string;
-  description?: string;
-  source: ExampleSource;
+  id: string
+  title: string
+  description?: string
+  source: ExampleSource
   /** The demo; without it the example renders its placeholder. */
-  Demo?: Component;
-};
+  Demo?: Component
+}
 
 /** One documentation page of the catalog. */
-export type Entry = {
+export interface Entry {
   /** Globally unique, kebab-case (`buttons`, `motion-transitions`). */
-  id: string;
-  section: SectionId;
+  id: string
+  section: SectionId
   /** The display title of the group this entry belongs to. */
-  group: string;
-  title: string;
-  description: string;
+  group: string
+  title: string
+  description: string
   /** The m3.material.io page path (`components/buttons`). */
-  spec: string;
+  spec: string
   /** The m3 site has no page of its own for this entry. */
-  catalogOnly?: boolean;
+  catalogOnly?: boolean
   /** A page-level remark, e.g. the Segmented buttons deprecation. */
-  note?: string;
+  note?: string
   /** The COMPLETE checklist, in spec order, even when nothing renders. */
-  examples: CatalogExample[];
-};
+  examples: CatalogExample[]
+}
 
 /** One index-page group (an m3 left-nav item). */
-export type CatalogGroup = {
-  id: string;
-  section: SectionId;
-  title: string;
-  entries: Entry[];
-};
+export interface CatalogGroup {
+  id: string
+  section: SectionId
+  title: string
+  entries: Entry[]
+}
 
 /** One top-level destination. */
-export type CatalogSection = {
-  id: SectionId;
-  title: string;
-  icon: IconName;
-};
+export interface CatalogSection {
+  id: SectionId
+  title: string
+  icon: IconName
+}
 
 /** How many of an entry's examples render a demo. */
-export const demoCount = (entry: Entry): number => {
-  let count = 0;
-  for (const example of entry.examples) if (example.Demo) count += 1;
-  return count;
-};
+export function demoCount(entry: Entry): number {
+  let count = 0
+  for (const example of entry.examples) {
+    if (example.Demo)
+      count += 1
+  }
+  return count
+}
 
 /** The entry's status, derived from its examples (never written by hand). */
-export const computeStatus = (entry: Entry): Status => {
-  const demos = demoCount(entry);
-  if (demos === 0) return "missing";
-  return demos === entry.examples.length ? "ready" : "partial";
-};
+export function computeStatus(entry: Entry): Status {
+  const demos = demoCount(entry)
+  if (demos === 0)
+    return 'missing'
+  return demos === entry.examples.length
+    ? 'ready'
+    : 'partial'
+}
 
 /** The trailing chip's label; "ready" shows no chip at all. */
-export const statusLabel = (status: Status): string => {
-  if (status === "partial") return "Partial";
-  if (status === "missing") return "Not implemented";
-  return "";
-};
+export function statusLabel(status: Status): string {
+  if (status === 'partial')
+    return 'Partial'
+  if (status === 'missing')
+    return 'Not implemented'
+  return ''
+}
 
 /** "5 of 12 examples". */
-export const coverageLabel = (entry: Entry): string =>
-  `${demoCount(entry)} of ${entry.examples.length} examples`;
+export function coverageLabel(entry: Entry): string {
+  return `${demoCount(entry)} of ${entry.examples.length} examples`
+}
 
 /** The entries of a section that still miss at least one demo. */
-export const incompleteEntries = (entries: Entry[]): Entry[] => {
-  const out: Entry[] = [];
-  for (const entry of entries) if (computeStatus(entry) !== "ready") out.push(entry);
-  return out;
-};
+export function incompleteEntries(entries: Entry[]): Entry[] {
+  const out: Entry[] = []
+  for (const entry of entries) {
+    if (computeStatus(entry) !== 'ready')
+      out.push(entry)
+  }
+  return out
+}
 
 /** How much of a section renders: derived from the entries it holds. */
-export const sectionCoverage = (entries: Entry[]): { implemented: number; total: number } => ({
-  implemented: entries.length - incompleteEntries(entries).length,
-  total: entries.length,
-});
+export function sectionCoverage(entries: Entry[]): { implemented: number, total: number } {
+  return {
+    implemented: entries.length - incompleteEntries(entries).length,
+    total: entries.length,
+  }
+}
 
 /** "31 of 38 entries implemented". */
-export const sectionCoverageLabel = (entries: Entry[]): string => {
-  const coverage = sectionCoverage(entries);
-  return `${coverage.implemented} of ${coverage.total} entries implemented`;
-};
+export function sectionCoverageLabel(entries: Entry[]): string {
+  const coverage = sectionCoverage(entries)
+  return `${coverage.implemented} of ${coverage.total} entries implemented`
+}

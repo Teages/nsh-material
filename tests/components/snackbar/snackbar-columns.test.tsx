@@ -12,59 +12,67 @@
  * pill and the host row call).
  */
 
-import { expect, open, test } from "nsh/test";
+import type { SnackbarColors } from '../../../src/components/snackbar/index'
 
-import type { ComponentTokenTree } from "../../../src/foundation/component-tokens";
+import type { SnackbarTokenContract } from '../../../src/components/snackbar/tokens'
+import type { ComponentTokenTree } from '../../../src/foundation/component-tokens'
+import { expect, open, test } from 'nsh/test'
 import {
   snackbarContainerStyle,
-} from "../../../src/components/snackbar/index";
-import type { SnackbarColors } from "../../../src/components/snackbar/index";
-import type { SnackbarTokenContract } from "../../../src/components/snackbar/tokens";
+} from '../../../src/components/snackbar/index'
 
-test("typography columns: label-text / supporting-text overrides reach the rendered spans and the type aggregates", async () => {
-  const app = await open("../../../playground/fixtures/token-columns.tsx", { clock: {} });
+test('typography columns: label-text / supporting-text overrides reach the rendered spans and the type aggregates', async () => {
+  const app = await open('../../../playground/fixtures/token-columns.tsx', { clock: {} })
   // Baseline: action label-large 14/20/w500/0.1, supporting body-medium
   // 14/20/w400/0.2 — the real spans inside the pill.
-  const baseMessage = app.spanStyle("id:tc-snack-base >> text:hello");
-  expect(baseMessage.fontSize).toBe(14);
-  expect(baseMessage.fontWeight).toBe(400);
-  expect(app.texts()).toContain("action 14/20/500/0.1");
-  expect(app.texts()).toContain("supporting 14/20/400/0.2");
+  const baseMessage = app.spanStyle('id:tc-snack-base >> text:hello')
+  expect(baseMessage.fontSize).toBe(14)
+  expect(baseMessage.fontWeight).toBe(400)
+  expect(app.texts()).toContain('action 14/20/500/0.1')
+  expect(app.texts()).toContain('supporting 14/20/400/0.2')
   // Column overrides: both the sizes/weights on the spans and the full
   // aggregates (line-height/tracking) follow.
-  const ovMessage = app.spanStyle("id:tc-snack-ov >> text:hello");
-  expect(ovMessage.fontSize).toBe(17);
-  expect(ovMessage.fontWeight).toBe(600);
-  expect(app.texts()).toContain("action 18/26/700/0.5");
-  expect(app.texts()).toContain("supporting 17/25/600/0.25");
-});
+  const ovMessage = app.spanStyle('id:tc-snack-ov >> text:hello')
+  expect(ovMessage.fontSize).toBe(17)
+  expect(ovMessage.fontWeight).toBe(600)
+  expect(app.texts()).toContain('action 18/26/700/0.5')
+  expect(app.texts()).toContain('supporting 17/25/600/0.25')
+})
 
 /** A minimal token tree for the container builder: only the rows it reads. */
 function stubTokens(shadowColor: string): ComponentTokenTree<SnackbarTokenContract> {
   return {
-    withSingleLine: { container: { height: () => 48 } },
-    withTwoLines: { container: { height: () => 68 } },
+    withSingleLine: {
+      container: {
+        height: () => 48,
+      },
+    },
+    withTwoLines: {
+      container: {
+        height: () => 68,
+      },
+    },
     container: {
-      shape: () => "extraSmall",
-      elevation: () => ({ dp: 6, boxShadow: "0 4px 8px 3px rgba(0,0,0,0.15)" }),
+      shape: () => 'extraSmall',
+      elevation: () => ({ dp: 6, boxShadow: '0 4px 8px 3px rgba(0,0,0,0.15)' }),
       shadowColor: () => shadowColor,
     },
-  } as unknown as ComponentTokenTree<SnackbarTokenContract>;
+  } as unknown as ComponentTokenTree<SnackbarTokenContract>
 }
 
-const COLORS = (() => ({ container: "#322f35" })) as unknown as () => SnackbarColors;
+const COLORS = (() => ({ container: '#322f35' })) as unknown as () => SnackbarColors
 
-test("container rows: the two-line height row is selected by the measured line count", () => {
-  const one = snackbarContainerStyle(stubTokens("#000000"), COLORS, false);
-  const two = snackbarContainerStyle(stubTokens("#000000"), COLORS, true);
-  expect(one.minHeight).toBe(48);
-  expect(two.minHeight).toBe(68);
-});
+test('container rows: the two-line height row is selected by the measured line count', () => {
+  const one = snackbarContainerStyle(stubTokens('#000000'), COLORS, false)
+  const two = snackbarContainerStyle(stubTokens('#000000'), COLORS, true)
+  expect(one.minHeight).toBe(48)
+  expect(two.minHeight).toBe(68)
+})
 
-test("container rows: container.shadow-color re-tints the elevation's baked shadow", () => {
-  const red = snackbarContainerStyle(stubTokens("#ff0000"), COLORS, false);
+test('container rows: container.shadow-color re-tints the elevation\'s baked shadow', () => {
+  const red = snackbarContainerStyle(stubTokens('#ff0000'), COLORS, false)
   // The elevation row's geometry/alpha survive; only the rgb channels move.
-  expect(red.boxShadow).toBe("0 4px 8px 3px rgba(255, 0, 0, 0.1500)");
-  const scrim = snackbarContainerStyle(stubTokens("#000000"), COLORS, false);
-  expect(scrim.boxShadow).toBe("0 4px 8px 3px rgba(0, 0, 0, 0.1500)");
-});
+  expect(red.boxShadow).toBe('0 4px 8px 3px rgba(255, 0, 0, 0.1500)')
+  const scrim = snackbarContainerStyle(stubTokens('#000000'), COLORS, false)
+  expect(scrim.boxShadow).toBe('0 4px 8px 3px rgba(0, 0, 0, 0.1500)')
+})

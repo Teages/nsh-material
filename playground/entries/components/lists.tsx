@@ -9,56 +9,92 @@
  * `SwipeToDismiss`).
  */
 
-import { signal, Text, View } from "nsh";
+import type { Entry } from '../../model'
 
+import { signal, Text, View } from 'nsh'
 import {
-  typeStyleFrom,
+  Icon,
   IconButton,
   List,
   ListExpandGroup,
   ListItem,
   SwipeToDismiss,
-  Icon,
+  typeStyleFrom,
   useMaterialTheme,
-} from "../../../src";
-import type { Entry } from "../../model";
+} from '../../../src'
 
 const MAIL = [
-  { id: "alice", icon: "person", headline: "Alice Johnson", supporting: "Product designer" },
-  { id: "mail", icon: "mail", headline: "Welcome aboard", supporting: "Re: design review notes" },
-  { id: "phone", icon: "phone", headline: "Mom", supporting: "Mobile · (555) 010-1234" },
-] as const;
+  {
+    id: 'alice',
+    icon: 'person',
+    headline: 'Alice Johnson',
+    supporting: 'Product designer',
+  },
+  {
+    id: 'mail',
+    icon: 'mail',
+    headline: 'Welcome aboard',
+    supporting: 'Re: design review notes',
+  },
+  {
+    id: 'phone',
+    icon: 'phone',
+    headline: 'Mom',
+    supporting: 'Mobile · (555) 010-1234',
+  },
+] as const
 
 const SETTINGS = [
-  { id: "inbox", icon: "mail", headline: "Inbox", supporting: "Unread messages" },
-  { id: "starred", icon: "star", headline: "Starred", supporting: "Pinned conversations" },
-  { id: "archive", icon: "download", headline: "Archive", supporting: "Everything saved" },
-] as const;
+  {
+    id: 'inbox',
+    icon: 'mail',
+    headline: 'Inbox',
+    supporting: 'Unread messages',
+  },
+  {
+    id: 'starred',
+    icon: 'star',
+    headline: 'Starred',
+    supporting: 'Pinned conversations',
+  },
+  {
+    id: 'archive',
+    icon: 'download',
+    headline: 'Archive',
+    supporting: 'Everything saved',
+  },
+] as const
 
 function OneLineListDemo() {
-  const md = useMaterialTheme();
+  const md = useMaterialTheme()
   return (
     <View class="w-full">
       <List
         class="overflow-hidden border"
-        style={{ borderColor: md.sys.color.outlineVariant() }}>
+        style={{
+          borderColor: md.sys.color.outlineVariant(),
+        }}
+      >
         <ListItem headline="Inbox" leading="mail" testID="demo-list-oneline-inbox" />
         <ListItem headline="Starred" leading="star" testID="demo-list-oneline-starred" />
         <ListItem headline="Archive" leading="download" testID="demo-list-oneline-archive" />
       </List>
     </View>
-  );
+  )
 }
 
 function TwoLineListDemo() {
-  const md = useMaterialTheme();
+  const md = useMaterialTheme()
   return (
     <View class="w-full">
       <List
         class="overflow-hidden border"
-        style={{ borderColor: md.sys.color.outlineVariant() }}>
-        <Each of={MAIL} key={(item) => item.id}>
-          {(item) => (
+        style={{
+          borderColor: md.sys.color.outlineVariant(),
+        }}
+      >
+        <Each of={MAIL} key={item => item.id}>
+          {item => (
             <ListItem
               headline={item().headline}
               supporting={item().supporting}
@@ -69,16 +105,19 @@ function TwoLineListDemo() {
         </Each>
       </List>
     </View>
-  );
+  )
 }
 
 function ThreeLineListDemo() {
-  const md = useMaterialTheme();
+  const md = useMaterialTheme()
   return (
     <View class="w-full">
       <List
         class="overflow-hidden border"
-        style={{ borderColor: md.sys.color.outlineVariant() }}>
+        style={{
+          borderColor: md.sys.color.outlineVariant(),
+        }}
+      >
         <ListItem
           overline="Overline"
           headline="Three-line row"
@@ -97,20 +136,23 @@ function ThreeLineListDemo() {
         />
       </List>
     </View>
-  );
+  )
 }
 
 function ClickableListDemo() {
-  const md = useMaterialTheme();
-  const pressed = signal("nothing yet");
+  const md = useMaterialTheme()
+  const pressed = signal('nothing yet')
 
   return (
     <View class="w-full flex-col gap-3">
       <List
         class="overflow-hidden border"
-        style={{ borderColor: md.sys.color.outlineVariant() }}>
-        <Each of={MAIL} key={(item) => item.id}>
-          {(item) => (
+        style={{
+          borderColor: md.sys.color.outlineVariant(),
+        }}
+      >
+        <Each of={MAIL} key={item => item.id}>
+          {item => (
             <ListItem
               headline={item().headline}
               supporting={item().supporting}
@@ -122,66 +164,84 @@ function ClickableListDemo() {
         </Each>
       </List>
       <Text
-        style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}
-        testID="demo-list-clickable-status">
+        style={{
+          ...typeStyleFrom(md, 'bodySmall'),
+          color: md.sys.color.onSurfaceVariant(),
+        }}
+        testID="demo-list-clickable-status"
+      >
         Last pressed: {pressed()}
       </Text>
     </View>
-  );
+  )
 }
 
 function ChildActionListDemo() {
-  const md = useMaterialTheme();
-  const rowPresses = signal(0);
-  const actionPresses = signal(0);
+  const md = useMaterialTheme()
+  const rowPresses = signal(0)
+  const actionPresses = signal(0)
 
   return (
     <View class="w-full flex-col gap-3">
       <List
         class="overflow-hidden border"
-        style={{ borderColor: md.sys.color.outlineVariant() }}>
+        style={{
+          borderColor: md.sys.color.outlineVariant(),
+        }}
+      >
         <ListItem
           headline="Download report"
           supporting="Press the row or the trailing action"
           leading="download"
-          trailing={
+          trailing={(
             <IconButton
               variant="standard"
               icon="star"
               accessibilityLabel="Star report"
-              onPress={() => actionPresses.update((n) => n + 1)}
+              onPress={() => actionPresses.update(n => n + 1)}
               testID="demo-list-child-action"
             />
-          }
-          onPress={() => rowPresses.update((n) => n + 1)}
+          )}
+          onPress={() => rowPresses.update(n => n + 1)}
           testID="demo-list-child-row"
         />
       </List>
       <Text
-        style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}
-        testID="demo-list-child-row-presses">
+        style={{
+          ...typeStyleFrom(md, 'bodySmall'),
+          color: md.sys.color.onSurfaceVariant(),
+        }}
+        testID="demo-list-child-row-presses"
+      >
         Row pressed {rowPresses()} times
       </Text>
       <Text
-        style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}
-        testID="demo-list-child-action-presses">
+        style={{
+          ...typeStyleFrom(md, 'bodySmall'),
+          color: md.sys.color.onSurfaceVariant(),
+        }}
+        testID="demo-list-child-action-presses"
+      >
         Action pressed {actionPresses()} times
       </Text>
     </View>
-  );
+  )
 }
 
 function SingleSelectionListDemo() {
-  const md = useMaterialTheme();
-  const selected = signal("inbox");
+  const md = useMaterialTheme()
+  const selected = signal('inbox')
 
   return (
     <View class="w-full flex-col gap-3">
       <List
         class="overflow-hidden border"
-        style={{ borderColor: md.sys.color.outlineVariant() }}>
-        <Each of={SETTINGS} key={(item) => item.id}>
-          {(item) => (
+        style={{
+          borderColor: md.sys.color.outlineVariant(),
+        }}
+      >
+        <Each of={SETTINGS} key={item => item.id}>
+          {item => (
             <ListItem
               headline={item().headline}
               supporting={item().supporting}
@@ -194,31 +254,40 @@ function SingleSelectionListDemo() {
         </Each>
       </List>
       <Text
-        style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}
-        testID="demo-list-single-status">
+        style={{
+          ...typeStyleFrom(md, 'bodySmall'),
+          color: md.sys.color.onSurfaceVariant(),
+        }}
+        testID="demo-list-single-status"
+      >
         Selected: {selected()}
       </Text>
     </View>
-  );
+  )
 }
 
 function MultiSelectionListDemo() {
-  const md = useMaterialTheme();
-  const chosen = signal<string[]>(["inbox"]);
+  const md = useMaterialTheme()
+  const chosen = signal<string[]>(['inbox'])
 
   const toggle = (id: string) => {
-    chosen.update((list) =>
-      list.includes(id) ? list.filter((entry) => entry !== id) : [...list, id],
-    );
-  };
+    chosen.update(list =>
+      list.includes(id)
+        ? list.filter(entry => entry !== id)
+        : [...list, id],
+    )
+  }
 
   return (
     <View class="w-full flex-col gap-3">
       <List
         class="overflow-hidden border"
-        style={{ borderColor: md.sys.color.outlineVariant() }}>
-        <Each of={SETTINGS} key={(item) => item.id}>
-          {(item) => (
+        style={{
+          borderColor: md.sys.color.outlineVariant(),
+        }}
+      >
+        <Each of={SETTINGS} key={item => item.id}>
+          {item => (
             <ListItem
               headline={item().headline}
               supporting={item().supporting}
@@ -231,44 +300,54 @@ function MultiSelectionListDemo() {
         </Each>
       </List>
       <Text
-        style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}
-        testID="demo-list-multi-status">
-        {chosen().length} selected: {chosen().join(", ")}
+        style={{
+          ...typeStyleFrom(md, 'bodySmall'),
+          color: md.sys.color.onSurfaceVariant(),
+        }}
+        testID="demo-list-multi-status"
+      >
+        {chosen().length} selected: {chosen().join(', ')}
       </Text>
     </View>
-  );
+  )
 }
 
 function SegmentedListDemo() {
-  const md = useMaterialTheme();
+  const md = useMaterialTheme()
   return (
     <View class="w-full">
       <List
         variant="segmented"
         class="overflow-hidden border"
-        style={{ borderColor: md.sys.color.outlineVariant() }}
+        style={{
+          borderColor: md.sys.color.outlineVariant(),
+        }}
         testID="demo-list-segmented"
       >
         <ListItem headline="Segment A" testID="demo-list-segmented-a" />
         <ListItem headline="Segment B" trailingText="ALT" testID="demo-list-segmented-b" />
       </List>
     </View>
-  );
+  )
 }
 
-/** The expand interaction (md.comp.list.expand): a segmented list whose
- * folder-like group reveals its children. */
+/**
+ * The expand interaction (md.comp.list.expand): a segmented list whose
+ * folder-like group reveals its children.
+ */
 function SegmentedExpansionListDemo() {
-  const md = useMaterialTheme();
-  const open = signal(false);
-  const picked = signal("none");
+  const md = useMaterialTheme()
+  const open = signal(false)
+  const picked = signal('none')
 
   return (
     <View class="w-full flex-col gap-3">
       <List
         variant="segmented"
         class="overflow-hidden border"
-        style={{ borderColor: md.sys.color.outlineVariant() }}
+        style={{
+          borderColor: md.sys.color.outlineVariant(),
+        }}
         testID="demo-list-expand-list"
       >
         <ListItem headline="Pictures" leading="image" testID="demo-list-expand-pictures" />
@@ -282,59 +361,78 @@ function SegmentedExpansionListDemo() {
         >
           <ListItem
             headline="Documents"
-            onPress={() => picked.set("Documents")}
+            onPress={() => picked.set('Documents')}
             testID="demo-list-expand-documents"
           />
           <ListItem
             headline="Movies"
-            onPress={() => picked.set("Movies")}
+            onPress={() => picked.set('Movies')}
             testID="demo-list-expand-movies"
           />
         </ListExpandGroup>
       </List>
       <Text
-        style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}
-        testID="demo-list-expand-status">
-        Folder {open() ? "open" : "closed"}
-        {open() ? ` · last: ${picked()}` : ""}
+        style={{
+          ...typeStyleFrom(md, 'bodySmall'),
+          color: md.sys.color.onSurfaceVariant(),
+        }}
+        testID="demo-list-expand-status"
+      >
+        Folder {open()
+          ? 'open'
+          : 'closed'}
+        {open()
+          ? ` · last: ${picked()}`
+          : ''}
       </Text>
     </View>
-  );
+  )
 }
 
-/** The long-press selection mode (hub docs/foundations/interaction/
+/**
+ * The long-press selection mode (hub docs/foundations/interaction/
  * selection.md): a long press selects the row and enters the mode; taps
  * toggle rows; the mode exits through the toolbar action or by
- * unselecting everything. */
+ * unselecting everything.
+ */
 function LongPressModeListDemo() {
-  const md = useMaterialTheme();
-  const mode = signal(false);
-  const chosen = signal<string[]>([]);
-  const tapped = signal("none");
+  const md = useMaterialTheme()
+  const mode = signal(false)
+  const chosen = signal<string[]>([])
+  const tapped = signal('none')
 
   const enterMode = (id: string) => {
-    mode.set(true);
-    chosen.update((all) => (all.includes(id) ? all : [...all, id]));
-  };
+    mode.set(true)
+    chosen.update(all => (all.includes(id)
+      ? all
+      : [...all, id]))
+  }
   const toggleInMode = (id: string) => {
-    chosen.update((all) =>
-      all.includes(id) ? all.filter((other) => other !== id) : [...all, id],
-    );
+    chosen.update(all =>
+      all.includes(id)
+        ? all.filter(other => other !== id)
+        : [...all, id],
+    )
     // "To exit a selection mode, tap each selected item until they're
     // unselected."
-    if (chosen().length === 0) mode.set(false);
-  };
+    if (chosen().length === 0)
+      mode.set(false)
+  }
   const exitMode = () => {
     // "…or tap an action on the toolbar."
-    mode.set(false);
-    chosen.set([]);
-  };
+    mode.set(false)
+    chosen.set([])
+  }
 
   return (
     <View class="w-full flex-col gap-3">
       <If when={mode()}>
         <View class="flex-row items-center justify-between" testID="demo-list-mode-bar">
-          <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
+          <Text style={{
+            ...typeStyleFrom(md, 'bodySmall'),
+            color: md.sys.color.onSurfaceVariant(),
+          }}
+          >
             {chosen().length} selected
           </Text>
           <IconButton
@@ -348,18 +446,25 @@ function LongPressModeListDemo() {
       </If>
       <List
         class="overflow-hidden border"
-        style={{ borderColor: md.sys.color.outlineVariant() }} testID="demo-list-mode-list">
-        <Each of={MAIL} key={(item) => item.id}>
-          {(item) => (
+        style={{
+          borderColor: md.sys.color.outlineVariant(),
+        }}
+        testID="demo-list-mode-list"
+      >
+        <Each of={MAIL} key={item => item.id}>
+          {item => (
             <ListItem
               headline={item().headline}
               supporting={item().supporting}
               leading={item().icon}
               selected={mode() && chosen().includes(item().id)}
-              trailing={mode() && chosen().includes(item().id) ? "check-circle" : undefined}
+              trailing={mode() && chosen().includes(item().id)
+                ? 'check-circle'
+                : undefined}
               onPress={() =>
-                mode() ? toggleInMode(item().id) : tapped.set(item().headline)
-              }
+                mode()
+                  ? toggleInMode(item().id)
+                  : tapped.set(item().headline)}
               onLongPress={() => enterMode(item().id)}
               testID={`demo-list-mode-${item().id}`}
             />
@@ -367,43 +472,60 @@ function LongPressModeListDemo() {
         </Each>
       </List>
       <Text
-        style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}
-        testID="demo-list-mode-status">
-        Mode {mode() ? "on" : "off"} · picked: {chosen().join(", ") || "none"} · last tapped:{" "}
+        style={{
+          ...typeStyleFrom(md, 'bodySmall'),
+          color: md.sys.color.onSurfaceVariant(),
+        }}
+        testID="demo-list-mode-status"
+      >
+        Mode {mode()
+          ? 'on'
+          : 'off'} · picked: {chosen().join(', ') || 'none'} · last tapped:{' '}
         {tapped()}
       </Text>
     </View>
-  );
+  )
 }
 
-/** Swipe-to-dismiss (androidx SwipeToDismissBox): the delete background is
+/**
+ * Swipe-to-dismiss (androidx SwipeToDismissBox): the delete background is
  * the caller slot; a horizontal fling slides the row off and removes it
- * from the list. */
+ * from the list.
+ */
 function SwipeDismissListDemo() {
-  const md = useMaterialTheme();
-  const rows = signal(MAIL.map((mail) => mail.id));
-  const dismissed = signal("none");
+  const md = useMaterialTheme()
+  const rows = signal(MAIL.map(mail => mail.id))
+  const dismissed = signal('none')
 
-  const meta = (id: string) => MAIL.find((mail) => mail.id === id)!;
+  const meta = (id: string) => MAIL.find(mail => mail.id === id)!
 
   return (
     <View class="w-full flex-col gap-3">
       <List
         class="overflow-hidden border"
-        style={{ borderColor: md.sys.color.outlineVariant() }} testID="demo-list-swipe-list">
-        <Each of={rows()} key={(id) => id}>
-          {(id) => (
+        style={{
+          borderColor: md.sys.color.outlineVariant(),
+        }}
+        testID="demo-list-swipe-list"
+      >
+        <Each of={rows()} key={id => id}>
+          {id => (
             <SwipeToDismiss
               testID={`demo-list-swipe-${id()}`}
-              background={
+              background={(
                 <View class="flex-row items-center" style={{ gap: 8 }}>
                   <Icon name="delete" size={20} color={md.sys.color.onSurfaceVariant()} />
-                  <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>Dismiss</Text>
+                  <Text style={{
+                    ...typeStyleFrom(md, 'bodySmall'),
+                    color: md.sys.color.onSurfaceVariant(),
+                  }}
+                  >Dismiss
+                  </Text>
                 </View>
-              }
+              )}
               onDismiss={(direction) => {
-                dismissed.set(`${meta(id()).headline} · ${direction}`);
-                rows.update((all) => all.filter((other) => other !== id()));
+                dismissed.set(`${meta(id()).headline} · ${direction}`)
+                rows.update(all => all.filter(other => other !== id()))
               }}
             >
               <ListItem
@@ -417,52 +539,91 @@ function SwipeDismissListDemo() {
         </Each>
       </List>
       <Text
-        style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}
-        testID="demo-list-swipe-status">
+        style={{
+          ...typeStyleFrom(md, 'bodySmall'),
+          color: md.sys.color.onSurfaceVariant(),
+        }}
+        testID="demo-list-swipe-status"
+      >
         {rows().length} left · last dismissed: {dismissed()}
       </Text>
     </View>
-  );
+  )
 }
 
 export const entry: Entry = {
-  id: "lists",
-  section: "components",
-  group: "Containment",
-  title: "Lists",
-  description: "Lists are continuous, vertical indexes of text or images.",
-  spec: "components/lists",
+  id: 'lists',
+  section: 'components',
+  group: 'Containment',
+  title: 'Lists',
+  description: 'Lists are continuous, vertical indexes of text or images.',
+  spec: 'components/lists',
   examples: [
-    { id: "one-line", title: "One-line", source: "catalog", Demo: OneLineListDemo },
-    { id: "two-line", title: "Two-line", source: "catalog", Demo: TwoLineListDemo },
-    { id: "three-line", title: "Three-line", source: "catalog", Demo: ThreeLineListDemo },
-    { id: "clickable", title: "Clickable", source: "catalog", Demo: ClickableListDemo },
     {
-      id: "clickable-with-child-action",
-      title: "Clickable with child action",
-      source: "catalog",
+      id: 'one-line',
+      title: 'One-line',
+      source: 'catalog',
+      Demo: OneLineListDemo,
+    },
+    {
+      id: 'two-line',
+      title: 'Two-line',
+      source: 'catalog',
+      Demo: TwoLineListDemo,
+    },
+    {
+      id: 'three-line',
+      title: 'Three-line',
+      source: 'catalog',
+      Demo: ThreeLineListDemo,
+    },
+    {
+      id: 'clickable',
+      title: 'Clickable',
+      source: 'catalog',
+      Demo: ClickableListDemo,
+    },
+    {
+      id: 'clickable-with-child-action',
+      title: 'Clickable with child action',
+      source: 'catalog',
       Demo: ChildActionListDemo,
     },
-    { id: "single-selection", title: "Single selection", source: "catalog", Demo: SingleSelectionListDemo },
-    { id: "multi-selection", title: "Multi selection", source: "catalog", Demo: MultiSelectionListDemo },
-    { id: "segmented", title: "Segmented", source: "spec", Demo: SegmentedListDemo },
     {
-      id: "segmented-with-expansion",
-      title: "Segmented with expansion",
-      source: "spec",
+      id: 'single-selection',
+      title: 'Single selection',
+      source: 'catalog',
+      Demo: SingleSelectionListDemo,
+    },
+    {
+      id: 'multi-selection',
+      title: 'Multi selection',
+      source: 'catalog',
+      Demo: MultiSelectionListDemo,
+    },
+    {
+      id: 'segmented',
+      title: 'Segmented',
+      source: 'spec',
+      Demo: SegmentedListDemo,
+    },
+    {
+      id: 'segmented-with-expansion',
+      title: 'Segmented with expansion',
+      source: 'spec',
       Demo: SegmentedExpansionListDemo,
     },
     {
-      id: "long-press-mode-change",
-      title: "Long-press mode change",
-      source: "spec",
+      id: 'long-press-mode-change',
+      title: 'Long-press mode change',
+      source: 'spec',
       Demo: LongPressModeListDemo,
     },
     {
-      id: "swipe-to-dismiss",
-      title: "Swipe to dismiss",
-      source: "spec",
+      id: 'swipe-to-dismiss',
+      title: 'Swipe to dismiss',
+      source: 'spec',
       Demo: SwipeDismissListDemo,
     },
   ],
-};
+}

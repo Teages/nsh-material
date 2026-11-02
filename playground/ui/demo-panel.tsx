@@ -9,16 +9,18 @@
  * (`example-<entry>-<example>`).
  */
 
-import type { Component, JSX } from "nsh";
-import { Text, View } from "nsh";
+import type { Component, JSX } from 'nsh'
+import { Text, View } from 'nsh'
 
-import { typeStyleFrom, useMaterialTheme } from "../../src";
-import { ExamplePlaceholder } from "./placeholder";
+import { typeStyleFrom, useMaterialTheme } from '../../src'
+import { ExamplePlaceholder } from './placeholder'
 
-/** Calls the example's demo. A component is a plain function, so one demo
- * type covers every example and each mounts (and disposes) with its panel. */
+/**
+ * Calls the example's demo. A component is a plain function, so one demo
+ * type covers every example and each mounts (and disposes) with its panel.
+ */
 function DemoSurface(props: { demo: Component }) {
-  const md = useMaterialTheme();
+  const md = useMaterialTheme()
   return (
     <View
       class="w-full flex-col gap-4 p-4"
@@ -29,34 +31,42 @@ function DemoSurface(props: { demo: Component }) {
     >
       {props.demo({})}
     </View>
-  );
+  )
 }
 
 export function DemoPanel(props: {
-  title: string;
-  description?: string;
+  title: string
+  description?: string
   /** The example's test id (`example-<entry>-<example>`). */
-  testID: string;
+  testID: string
   /** The demo; without it the panel is the example-level placeholder. */
-  demo?: Component;
+  demo?: Component
   /** The placeholder's test id (`not-implemented-<entry>-<example>`). */
-  placeholderID?: string;
-  children?: JSX.Element;
+  placeholderID?: string
+  children?: JSX.Element
 }) {
-  const md = useMaterialTheme();
+  const md = useMaterialTheme()
   return (
     <View class="flex-col gap-3" testID={props.testID}>
-      <Text style={{ ...typeStyleFrom(md, "titleMedium"), color: md.sys.color.onSurface() }}>
+      <Text style={{
+        ...typeStyleFrom(md, 'titleMedium'),
+        color: md.sys.color.onSurface(),
+      }}
+      >
         {props.title}
       </Text>
       <If when={props.description}>
-        <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
+        <Text style={{
+          ...typeStyleFrom(md, 'bodySmall'),
+          color: md.sys.color.onSurfaceVariant(),
+        }}
+        >
           {props.description}
         </Text>
       </If>
-      <If when={props.demo} else={<ExamplePlaceholder testID={props.placeholderID ?? ""} />}>
-        {(demo) => <DemoSurface demo={demo()} />}
+      <If when={props.demo} else={<ExamplePlaceholder testID={props.placeholderID ?? ''} />}>
+        {demo => <DemoSurface demo={demo()} />}
       </If>
     </View>
-  );
+  )
 }

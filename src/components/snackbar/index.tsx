@@ -96,7 +96,10 @@
  * system natively.
  */
 
-import type { JSX, ViewStyle } from "nsh";
+import type { JSX, ViewStyle } from 'nsh'
+import type { AnimatedColor, ComponentTokenTree, StaticColor } from '../../foundation/component-tokens'
+import type { BaseTheme } from '../../foundation/material-theme'
+import type { SnackbarTokenContract } from './tokens'
 import {
   Animated,
   cleanup,
@@ -109,15 +112,11 @@ import {
   signal,
   Text,
   View,
-} from "nsh";
-import { useCompTokens } from "../../foundation/component-tokens";
-import type { BaseTheme } from "../../foundation/material-theme";
-import { useMaterialTheme } from "../../foundation/material-theme";
-import type { AnimatedColor, ComponentTokenTree, StaticColor } from "../../foundation/component-tokens";
-import { Icon } from "../../foundation/icon";
-import { createRipple } from "../../foundation/ripple";
-import { SNACKBAR_TOKENS } from "./tokens";
-import type { SnackbarTokenContract } from "./tokens";
+} from 'nsh'
+import { useCompTokens } from '../../foundation/component-tokens'
+import { Icon } from '../../foundation/icon'
+import { useMaterialTheme } from '../../foundation/material-theme'
+import { createRipple } from '../../foundation/ripple'
 import {
   cornerRadius,
   hitSlopForTarget,
@@ -126,24 +125,27 @@ import {
   springConfigFrom,
   stateLayerBackground,
   withAlpha,
-} from "../../foundation/theme";
-import data from "./tokens.json";
+} from '../../foundation/theme'
+import { SNACKBAR_TOKENS } from './tokens'
+import data from './tokens.json'
 
-export * from "./tokens";
+export * from './tokens'
 
-
-const IS_ANDROID = platform.os === "android";
+const IS_ANDROID = platform.os === 'android'
 
 /* ═══════════════ L1→L2: transcribed data, resolved once per pill ═══════════════ */
 
-/** The snackbar's rise/fall travel (pt) — the pre-rebuild build's
+/**
+ * The snackbar's rise/fall travel (pt) — the pre-rebuild build's
  * engineering displacement (Nonetokens.json behavior.motion; the
  * hub publishes no number), kept over androidx's 0.8→1 scale: a scale
  * needs a transform origin an absolutely-positioned pill can't share
- * across platforms. */
-const SLIDE = 64;
+ * across platforms.
+ */
+const SLIDE = 64
 
-/** The snackbar's motion: TWO springs, re-targeted per phase — the alpha
+/**
+ * The snackbar's motion: TWO springs, re-targeted per phase — the alpha
  * on the fast-effects token (androidx SnackbarHost.kt's animatedOpacity
  * with MotionSchemeKeyTokens.FastEffects) and the rise/fall on the
  * expressive fast-spatial spring (their animatedScale's FastSpatial —
@@ -154,43 +156,65 @@ const SLIDE = 64;
  * `atRest` (the host's DEPARTING snapshots): born on screen — initial
  * opacity 1 / translateY 0 — and only ever exits. Live rows start hidden
  * below and enter() from their open-effect. Shared by ./snackbar's
- * standalone pill and ./snackbar-host's rows. */
+ * standalone pill and ./snackbar-host's rows.
+ */
 export function createSnackbarMotion(
-  opts: { atRest?: boolean; md?: BaseTheme } = {},
+  opts: { atRest?: boolean, md?: BaseTheme } = {},
 ) {
-  const spec = (name: "fastEffects" | "fastSpatial") =>
-    opts.md === undefined ? springConfig(name) : springConfigFrom(opts.md, name);
+  const spec = (name: 'fastEffects' | 'fastSpatial') =>
+    opts.md === undefined
+      ? springConfig(name)
+      : springConfigFrom(opts.md, name)
   const pill = createMotion({
-    initial: { opacity: opts.atRest ? 1 : 0, translateY: opts.atRest ? 0 : SLIDE },
-  });
+    initial: {
+      opacity: opts.atRest ? 1 : 0,
+      translateY: opts.atRest ? 0 : SLIDE,
+    },
+  })
   return {
-    /** Style fragment binding both animated channels — spread it on the
-     * pill View after its static styles. */
+    /**
+     * Style fragment binding both animated channels — spread it on the
+     * pill View after its static styles.
+     */
     style: pill.style,
     /** Rise + fade in. */
     enter(): void {
-      Animated.spring(pill.opacity, { toValue: 1, ...spec("fastEffects") }).start();
-      Animated.spring(pill.translateY, { toValue: 0, ...spec("fastSpatial") }).start();
+      Animated.spring(pill.opacity, {
+        toValue: 1,
+        ...spec('fastEffects'),
+      }).start()
+      Animated.spring(pill.translateY, {
+        toValue: 0,
+        ...spec('fastSpatial'),
+      }).start()
     },
-    /** Drop + fade out; resolves when BOTH springs settle (await it
-     * before unmounting) or `false` if something stopped them. */
+    /**
+     * Drop + fade out; resolves when BOTH springs settle (await it
+     * before unmounting) or `false` if something stopped them.
+     */
     exit(): Promise<boolean> {
       return Animated.parallel([
-        Animated.spring(pill.opacity, { toValue: 0, ...spec("fastEffects") }),
-        Animated.spring(pill.translateY, { toValue: SLIDE, ...spec("fastSpatial") }),
-      ]).start();
+        Animated.spring(pill.opacity, {
+          toValue: 0,
+          ...spec('fastEffects'),
+        }),
+        Animated.spring(pill.translateY, {
+          toValue: SLIDE,
+          ...spec('fastSpatial'),
+        }),
+      ]).start()
     },
-  };
+  }
 }
 
 /** The androidx SnackbarDuration presets, as prop values. */
-export type SnackbarDurationName = "short" | "long" | "indefinite";
+export type SnackbarDurationName = 'short' | 'long' | 'indefinite'
 
 const DURATIONS = data.behavior.duration as {
-  short: number;
-  long: number;
-  indefinite: null;
-};
+  short: number
+  long: number
+  indefinite: null
+}
 
 /**
  * The auto-dismiss delay in ms, or null for indefinite (no timer).
@@ -202,50 +226,69 @@ export function snackbarDurationMs(
   duration: number | SnackbarDurationName | undefined,
   hasAction: boolean,
 ): number | null {
-  if (typeof duration === "number") return duration;
-  const name = duration ?? (hasAction ? "indefinite" : "short");
-  if (name === "indefinite") return null;
-  return name === "long" ? DURATIONS.long : DURATIONS.short;
+  if (typeof duration === 'number')
+    return duration
+  const name = duration ?? (hasAction ? 'indefinite' : 'short')
+  if (name === 'indefinite')
+    return null
+  return name === 'long'
+    ? DURATIONS.long
+    : DURATIONS.short
 }
 
 /** Resolved colors of one pill. */
 export interface SnackbarColors {
-  /** md.comp.snackbar.container.color — the pill background. STATIC: the
-   * hover/focus composites blend the state layers INTO it. */
-  container: StaticColor;
+  /**
+   * md.comp.snackbar.container.color — the pill background. STATIC: the
+   * hover/focus composites blend the state layers INTO it.
+   */
+  container: StaticColor
   /** supporting-text.color — the message (a Text color, animatable). */
-  message: AnimatedColor;
-  /** action.label-text.color for the interaction passed to `snackbarColors`
+  message: AnimatedColor
+  /**
+   * action.label-text.color for the interaction passed to `snackbarColors`
    * (default rows agree — inverse-primary) — the action Text's color
-   * (animatable). */
-  action: AnimatedColor;
-  /** action.(hover|focus|pressed).state-layer.color, full alpha — the
-   * ink base (static). */
-  actionLayer: StaticColor;
-  /** The native ripple / ported ink color: actionLayer at the pressed
-   * state-layer alpha. */
-  actionRipple: string;
-  /** Pre-blended hover/focus state layers over the container (the
-   * hoverStyle/focusStyle backgrounds). */
-  actionHover: string;
-  actionFocus: string;
-  /** icon.color for the interaction passed to `snackbarColors` (default rows
-   * agree — inverse-on-surface; the static `Icon` paint). */
-  icon: StaticColor;
+   * (animatable).
+   */
+  action: AnimatedColor
+  /**
+   * action.(hover|focus|pressed).state-layer.color, full alpha — the
+   * ink base (static).
+   */
+  actionLayer: StaticColor
+  /**
+   * The native ripple / ported ink color: actionLayer at the pressed
+   * state-layer alpha.
+   */
+  actionRipple: string
+  /**
+   * Pre-blended hover/focus state layers over the container (the
+   * hoverStyle/focusStyle backgrounds).
+   */
+  actionHover: string
+  actionFocus: string
+  /**
+   * icon.color for the interaction passed to `snackbarColors` (default rows
+   * agree — inverse-on-surface; the static `Icon` paint).
+   */
+  icon: StaticColor
   /** icon.(hover|focus|pressed).state-layer.color, full alpha. */
-  iconLayer: StaticColor;
-  iconRipple: string;
-  iconHover: string;
-  iconFocus: string;
+  iconLayer: StaticColor
+  iconRipple: string
+  iconHover: string
+  iconFocus: string
 }
 
-/** The live interaction whose action/icon CONTENT rows paint. The hub prints
+/**
+ * The live interaction whose action/icon CONTENT rows paint. The hub prints
  * `action.<state>.label-text.color` and `icon.<state>.icon.color` (all equal
  * the resting row today), so only a theme override proves the live row is
- * read. */
-export type SnackbarInteraction = "rest" | "hover" | "focus" | "pressed";
+ * read.
+ */
+export type SnackbarInteraction = 'rest' | 'hover' | 'focus' | 'pressed'
 
-/** The per-state color resolution of the hub rows, read from the component
+/**
+ * The per-state color resolution of the hub rows, read from the component
  * token tree (md.comp.snackbar.*) — call inside JSX or a `computed` (each
  * token read is tracked, so the theme read stays reactive). `interaction`
  * selects the action label / icon content row (default `rest`).
@@ -253,20 +296,27 @@ export type SnackbarInteraction = "rest" | "hover" | "focus" | "pressed";
  * `tokens` is the tree the caller bound in its body (./component-tokens'
  * `useCompTokens("snackbar", SNACKBAR_TOKENS)`); it is REQUIRED — the resolver never
  * binds a tree itself, so the value a caller reads is the value the
- * component painted. */
+ * component painted.
+ */
 export function snackbarColors(
   tokens: ComponentTokenTree<SnackbarTokenContract>,
-  interaction: SnackbarInteraction = "rest",
+  interaction: SnackbarInteraction = 'rest',
 ): SnackbarColors {
-  const container = tokens.container.color();
-  const actionLayer = tokens.action.pressed.stateLayer.color();
-  const iconLayer = tokens.icon.pressed.stateLayer.color();
-  const actionRow = interaction === "rest" ? null : tokens.action[interaction];
-  const iconRow = interaction === "rest" ? null : tokens.icon[interaction];
+  const container = tokens.container.color()
+  const actionLayer = tokens.action.pressed.stateLayer.color()
+  const iconLayer = tokens.icon.pressed.stateLayer.color()
+  const actionRow = interaction === 'rest'
+    ? null
+    : tokens.action[interaction]
+  const iconRow = interaction === 'rest'
+    ? null
+    : tokens.icon[interaction]
   return {
     container,
     message: tokens.supportingText.color(),
-    action: actionRow ? actionRow.labelText.color() : tokens.action.labelText.color(),
+    action: actionRow
+      ? actionRow.labelText.color()
+      : tokens.action.labelText.color(),
     actionLayer,
     // The per-state opacity rows are token leaves referencing the sys
     // opacities, so a themed override reaches the composite.
@@ -281,7 +331,9 @@ export function snackbarColors(
       tokens.action.focus.stateLayer.color(),
       tokens.action.focus.stateLayer.opacity(),
     ),
-    icon: iconRow ? iconRow.icon.color() : tokens.icon.color(),
+    icon: iconRow
+      ? iconRow.icon.color()
+      : tokens.icon.color(),
     iconLayer,
     iconRipple: withAlpha(iconLayer, tokens.icon.pressed.stateLayer.opacity()),
     iconHover: stateLayerBackground(
@@ -294,22 +346,24 @@ export function snackbarColors(
       tokens.icon.focus.stateLayer.color(),
       tokens.icon.focus.stateLayer.opacity(),
     ),
-  };
+  }
 }
 
-/** The pill's container frame minus its background, read from the token
+/**
+ * The pill's container frame minus its background, read from the token
  * tree (shape / both height rows / elevation / shadow color are spec rows).
  * `twoLines` selects `withTwoLines.container.height`; the caller measures the
- * laid-out message (androidx Snackbar.kt's `isOneLine` rule). */
+ * laid-out message (androidx Snackbar.kt's `isOneLine` rule).
+ */
 function pillFrame(
   tokens: ComponentTokenTree<SnackbarTokenContract>,
   twoLines: boolean,
 ): ViewStyle {
   const minHeight = twoLines
     ? tokens.withTwoLines.container.height()
-    : tokens.withSingleLine.container.height();
-  const elevation = tokens.container.elevation();
-  const boxShadow = shadowWithColor(elevation.boxShadow, tokens.container.shadowColor());
+    : tokens.withSingleLine.container.height()
+  const elevation = tokens.container.elevation()
+  const boxShadow = shadowWithColor(elevation.boxShadow, tokens.container.shadowColor())
   return {
     minHeight,
     paddingLeft: data.container.padding.horizontal,
@@ -317,51 +371,70 @@ function pillFrame(
     paddingTop: data.container.padding.vertical,
     paddingBottom: data.container.padding.vertical,
     borderRadius: cornerRadius(tokens.container.shape(), minHeight),
-    ...(boxShadow === null ? {} : { boxShadow }),
-    flexDirection: "row",
-    alignItems: "center",
+    ...(boxShadow === null
+      ? {}
+      : { boxShadow }),
+    flexDirection: 'row',
+    alignItems: 'center',
     columnGap: data.container.contentGap,
-  };
+  }
 }
 
-/** The full pill container style: the static frame + the reactive
+/**
+ * The full pill container style: the static frame + the reactive
  * background. Call inside JSX with a live colors accessor. Shared with
- * ./snackbar-host's rows (which drop the anchor keys). */
+ * ./snackbar-host's rows (which drop the anchor keys).
+ */
 export function snackbarContainerStyle(
   tokens: ComponentTokenTree<SnackbarTokenContract>,
   colors: () => SnackbarColors,
   twoLines = false,
 ): ViewStyle {
-  return { ...pillFrame(tokens, twoLines), backgroundColor: colors().container };
+  return {
+    ...pillFrame(tokens, twoLines),
+    backgroundColor: colors().container,
+  }
 }
 
 /* ═══════════════ Shared pill content (./snackbar-host reuses it) ═══════════════ */
 
-/** The action's symmetric hitSlop (pre-rebuild contract; the label-sized
- * host is below the 48dp target — legacy carried, JSON action note). */
-const ACTION_HIT_SLOP = 8;
+/**
+ * The action's symmetric hitSlop (pre-rebuild contract; the label-sized
+ * host is below the 48dp target — legacy carried, JSON action note).
+ */
+const ACTION_HIT_SLOP = 8
 
-/** The action text button: ripple + own-frame state layers (see the
+/**
+ * The action text button: ripple + own-frame state layers (see the
  * header's STATE LAYERS section). `colors` is the pill's accessor — one
- * computed per pill. */
+ * computed per pill.
+ */
 export function SnackbarAction(props: {
-  label: string;
-  onPress: () => void;
-  colors: () => SnackbarColors;
-  tokens: ComponentTokenTree<SnackbarTokenContract>;
-  testID?: string;
+  label: string
+  onPress: () => void
+  colors: () => SnackbarColors
+  tokens: ComponentTokenTree<SnackbarTokenContract>
+  testID?: string
 }) {
-  const ripple = createRipple();
-  /** The live interaction for the hub's per-state action label row. The
+  const ripple = createRipple()
+  /**
+   * The live interaction for the hub's per-state action label row. The
    * engine has no press-cancel callback, but `onPressUp` is the end of the
    * press (release/move-away/cancel) and `onHoverOut`/`onBlur` end the other
-   * two, so no signal sticks past its state. */
-  const hovered = signal(false);
-  const focused = signal(false);
-  const pressed = signal(false);
+   * two, so no signal sticks past its state.
+   */
+  const hovered = signal(false)
+  const focused = signal(false)
+  const pressed = signal(false)
   const interaction = (): SnackbarInteraction =>
-    pressed() ? "pressed" : focused() ? "focus" : hovered() ? "hover" : "rest";
-  const content = computed(() => snackbarColors(props.tokens, interaction()));
+    pressed()
+      ? 'pressed'
+      : focused()
+        ? 'focus'
+        : hovered()
+          ? 'hover'
+          : 'rest'
+  const content = computed(() => snackbarColors(props.tokens, interaction()))
   return (
     <View
       role="button"
@@ -373,23 +446,25 @@ export function SnackbarAction(props: {
       onHoverMove={ripple.touchProps.onHoverMove}
       onHoverIn={() => hovered.set(true)}
       onHoverOut={() => {
-        hovered.set(false);
-        ripple.touchProps.onHoverOut();
+        hovered.set(false)
+        ripple.touchProps.onHoverOut()
       }}
       onFocus={() => focused.set(true)}
       onBlur={() => focused.set(false)}
       onPressDown={() => {
-        pressed.set(true);
-        ripple.touchProps.onPressDown();
+        pressed.set(true)
+        ripple.touchProps.onPressDown()
       }}
       onPressUp={() => {
-        pressed.set(false);
-        ripple.touchProps.onPressUp();
+        pressed.set(false)
+        ripple.touchProps.onPressUp()
       }}
       onLayout={ripple.touchProps.onLayout}
-      android={{ ripple: { color: props.colors().actionRipple, foreground: true } }}
+      android={{
+        ripple: { color: props.colors().actionRipple, foreground: true },
+      }}
       style={{
-        overflow: "hidden",
+        overflow: 'hidden',
         // The engineering ink-clip radius: the family shape over the
         // label's 20dp line box (the hub publishes no action shape row).
         borderRadius: cornerRadius(props.tokens.container.shape(), 20),
@@ -399,33 +474,47 @@ export function SnackbarAction(props: {
     >
       {/* The pressed ink (non-Android): clipped by this view's own frame
        * (overflow:hidden above); color = the action state-layer color. */}
-      {IS_ANDROID ? null : ripple.ink(props.colors().actionLayer)}
+      {IS_ANDROID
+        ? null
+        : ripple.ink(props.colors().actionLayer)}
       {/* Action label: md.comp.snackbar.action.label-text.type = label-large
        * (tokens/snackbar/tokens.json, androidx SnackbarTokens.ActionLabelTextFont). */}
-      <Text style={[props.tokens.action.labelText.type(), { color: content().action }]}>
+      <Text style={[
+        props.tokens.action.labelText.type(),
+        { color: content().action },
+      ]}
+      >
         {props.label}
       </Text>
     </View>
-  );
+  )
 }
 
-/** The close affordance (hub icon rows / androidx withDismissAction): a
+/**
+ * The close affordance (hub icon rows / androidx withDismissAction): a
  * 24dp close icon button pressing to the dismiss path, with its own
- * inverse-on-surface state layers + ripple. */
+ * inverse-on-surface state layers + ripple.
+ */
 export function SnackbarDismissAction(props: {
-  onPress: () => void;
-  colors: () => SnackbarColors;
-  tokens: ComponentTokenTree<SnackbarTokenContract>;
-  testID?: string;
+  onPress: () => void
+  colors: () => SnackbarColors
+  tokens: ComponentTokenTree<SnackbarTokenContract>
+  testID?: string
 }) {
-  const ripple = createRipple();
-  const size = props.tokens.icon.size();
-  const hovered = signal(false);
-  const focused = signal(false);
-  const pressed = signal(false);
+  const ripple = createRipple()
+  const size = props.tokens.icon.size()
+  const hovered = signal(false)
+  const focused = signal(false)
+  const pressed = signal(false)
   const interaction = (): SnackbarInteraction =>
-    pressed() ? "pressed" : focused() ? "focus" : hovered() ? "hover" : "rest";
-  const content = computed(() => snackbarColors(props.tokens, interaction()));
+    pressed()
+      ? 'pressed'
+      : focused()
+        ? 'focus'
+        : hovered()
+          ? 'hover'
+          : 'rest'
+  const content = computed(() => snackbarColors(props.tokens, interaction()))
   return (
     <View
       role="button"
@@ -437,60 +526,68 @@ export function SnackbarDismissAction(props: {
       onHoverMove={ripple.touchProps.onHoverMove}
       onHoverIn={() => hovered.set(true)}
       onHoverOut={() => {
-        hovered.set(false);
-        ripple.touchProps.onHoverOut();
+        hovered.set(false)
+        ripple.touchProps.onHoverOut()
       }}
       onFocus={() => focused.set(true)}
       onBlur={() => focused.set(false)}
       onPressDown={() => {
-        pressed.set(true);
-        ripple.touchProps.onPressDown();
+        pressed.set(true)
+        ripple.touchProps.onPressDown()
       }}
       onPressUp={() => {
-        pressed.set(false);
-        ripple.touchProps.onPressUp();
+        pressed.set(false)
+        ripple.touchProps.onPressUp()
       }}
       onLayout={ripple.touchProps.onLayout}
-      android={{ ripple: { color: props.colors().iconRipple, foreground: true } }}
+      android={{
+        ripple: { color: props.colors().iconRipple, foreground: true },
+      }}
       style={{
         width: size,
         height: size,
-        alignItems: "center",
-        justifyContent: "center",
-        overflow: "hidden",
+        alignItems: 'center',
+        justifyContent: 'center',
+        overflow: 'hidden',
         borderRadius: size / 2,
       }}
       hoverStyle={{ backgroundColor: props.colors().iconHover }}
       focusStyle={{ backgroundColor: props.colors().iconFocus }}
     >
-      {IS_ANDROID ? null : ripple.ink(props.colors().iconLayer)}
+      {IS_ANDROID
+        ? null
+        : ripple.ink(props.colors().iconLayer)}
       <Icon name="close" size={size} color={content().icon} />
     </View>
-  );
+  )
 }
 
-/** The pill's content: the supporting text (flex-grown) + the optional
+/**
+ * The pill's content: the supporting text (flex-grown) + the optional
  * action + the optional close affordance (androidx order: text, action,
- * dismiss). One `computed` per pill resolves the colors. */
+ * dismiss). One `computed` per pill resolves the colors.
+ */
 export function SnackbarPillBody(props: {
-  message: string;
-  actionLabel?: string;
-  onActionPress?: () => void;
-  withDismissAction?: boolean;
-  onDismissPress?: () => void;
-  colors: () => SnackbarColors;
-  tokens: ComponentTokenTree<SnackbarTokenContract>;
-  /** Reports the laid-out line count so the pill can swap to
-   * `withTwoLines.container.height` (androidx measures the same way). */
-  onLines?: (lines: number) => void;
-  testID?: string;
+  message: string
+  actionLabel?: string
+  onActionPress?: () => void
+  withDismissAction?: boolean
+  onDismissPress?: () => void
+  colors: () => SnackbarColors
+  tokens: ComponentTokenTree<SnackbarTokenContract>
+  /**
+   * Reports the laid-out line count so the pill can swap to
+   * `withTwoLines.container.height` (androidx measures the same way).
+   */
+  onLines?: (lines: number) => void
+  testID?: string
 }) {
   return (
     <>
       {/* Supporting text: md.comp.snackbar.supporting-text.type = body-medium
        * (tokens/snackbar/tokens.json, androidx SnackbarTokens.SupportingTextFont). */}
       <Text
-        onTextLayout={(e) => props.onLines?.(e.lines.length)}
+        onTextLayout={e => props.onLines?.(e.lines.length)}
         style={[
           props.tokens.supportingText.type(),
           { color: props.colors().message, flexGrow: 1, flexBasis: 0 },
@@ -498,140 +595,169 @@ export function SnackbarPillBody(props: {
       >
         {props.message}
       </Text>
-      {props.actionLabel != null ? (
-        <SnackbarAction
-          label={props.actionLabel}
-          onPress={() => props.onActionPress?.()}
-          colors={props.colors}
-          tokens={props.tokens}
-          testID={props.testID ? `${props.testID}-action` : undefined}
-        />
-      ) : null}
-      {props.withDismissAction ? (
-        <SnackbarDismissAction
-          onPress={() => props.onDismissPress?.()}
-          colors={props.colors}
-          tokens={props.tokens}
-          testID={props.testID ? `${props.testID}-dismiss` : undefined}
-        />
-      ) : null}
+      {props.actionLabel != null
+        ? (
+            <SnackbarAction
+              label={props.actionLabel}
+              onPress={() => props.onActionPress?.()}
+              colors={props.colors}
+              tokens={props.tokens}
+              testID={props.testID
+                ? `${props.testID}-action`
+                : undefined}
+            />
+          )
+        : null}
+      {props.withDismissAction
+        ? (
+            <SnackbarDismissAction
+              onPress={() => props.onDismissPress?.()}
+              colors={props.colors}
+              tokens={props.tokens}
+              testID={props.testID
+                ? `${props.testID}-dismiss`
+                : undefined}
+            />
+          )
+        : null}
     </>
-  );
+  )
 }
 
 /* ═══════════════════════════ The standalone snackbar ═══════════════════════════ */
 
 export interface SnackbarProps {
   /** Whether the snackbar shows. */
-  open: boolean;
-  /** The message (the hub anatomy's supporting text). REQUIRED for the
+  open: boolean
+  /**
+   * The message (the hub anatomy's supporting text). REQUIRED for the
    * default anatomy; optional when `children` replaces the body (then it
-   * is only the pill's accessibility label). */
-  message?: string;
-  /** Custom content replacing the default text/action/dismiss row
+   * is only the pill's accessibility label).
+   */
+  message?: string
+  /**
+   * Custom content replacing the default text/action/dismiss row
    * inside the spec surface (androidx's custom snackbar slot — see the
    * header's CUSTOM CONTENT). The pill keeps its container rows, motion
-   * and dismissal paths; the content owns its affordances. */
-  children?: JSX.Element;
+   * and dismissal paths; the content owns its affordances.
+   */
+  children?: JSX.Element
   /** Label of the optional action button. */
-  actionLabel?: string;
-  /** Called when the action is pressed (NOT a dismissal — the caller
-   * decides; the HOST auto-completes instead). */
-  onAction?: () => void;
+  actionLabel?: string
+  /**
+   * Called when the action is pressed (NOT a dismissal — the caller
+   * decides; the HOST auto-completes instead).
+   */
+  onAction?: () => void
   /** Called on auto-dismiss, Escape, or the close affordance. */
-  onDismiss?: () => void;
-  /** Milliseconds before auto-dismiss, or a preset name
+  onDismiss?: () => void
+  /**
+   * Milliseconds before auto-dismiss, or a preset name
    * ("short" | "long" | "indefinite"). DEFAULT: androidx's rule — 4000ms
-   * without an action, indefinite with one (see the header's DURATION). */
-  duration?: number | SnackbarDurationName;
-  /** The close affordance (hub icon rows; androidx withDismissAction):
-   * a trailing 24dp close button whose press reports onDismiss. */
-  withDismissAction?: boolean;
-  testID?: string;
+   * without an action, indefinite with one (see the header's DURATION).
+   */
+  duration?: number | SnackbarDurationName
+  /**
+   * The close affordance (hub icon rows; androidx withDismissAction):
+   * a trailing 24dp close button whose press reports onDismiss.
+   */
+  withDismissAction?: boolean
+  testID?: string
   /** Extra classes, merged after the component's own. */
-  class?: string;
+  class?: string
   /** Style passthrough. */
-  style?: any;
+  style?: any
 }
 
 export function Snackbar(props: SnackbarProps) {
   // The snackbar mounts when opened and STAYS mounted until its pill's
   // exit animation finishes (SnackbarPill reports back via `onExited`).
-  const mounted = signal(false);
+  const mounted = signal(false)
   effect(() => {
-    if (props.open) mounted.set(true);
-  });
+    if (props.open)
+      mounted.set(true)
+  })
 
   // Auto-dismiss (header DURATION): one timer per open period, cleared
   // on close/unmount via effect cleanup. Indefinite pills run none.
   effect(() => {
-    if (!props.open) return;
-    const ms = snackbarDurationMs(props.duration, props.actionLabel != null);
-    if (ms == null) return;
-    const id = setTimeout(() => props.onDismiss?.(), ms);
-    cleanup(() => clearTimeout(id));
-  });
+    if (!props.open)
+      return
+    const ms = snackbarDurationMs(props.duration, props.actionLabel != null)
+    if (ms == null)
+      return
+    const id = setTimeout(() => props.onDismiss?.(), ms)
+    cleanup(() => clearTimeout(id))
+  })
 
   // Escape dismisses while open (hub accessibility keyboard table; the
   // drawer's keymap precedent — when:"always" so a focused input cannot
   // swallow it). The same path as the timer → one onDismiss; the binding
   // unbinds on close, so it cannot double-fire with the exit.
   effect(() => {
-    if (!props.open) return;
+    if (!props.open)
+      return
     const unbind = keymap.bind(
-      "escape",
+      'escape',
       () => {
-        Keyboard.dismiss();
-        props.onDismiss?.();
+        Keyboard.dismiss()
+        props.onDismiss?.()
       },
-      { when: "always" },
-    );
-    cleanup(unbind);
-  });
+      { when: 'always' },
+    )
+    cleanup(unbind)
+  })
 
   return (
     <If when={mounted()}>
       <SnackbarPill {...props} onExited={() => mounted.set(false)} />
     </If>
-  );
+  )
 }
 
-/** Props of the mounted snackbar pill: the snackbar's own plus the
- * unmount report. `{...props}` keeps every prop a getter. */
-type SnackbarPillProps = SnackbarProps & { onExited: () => void };
+/**
+ * Props of the mounted snackbar pill: the snackbar's own plus the
+ * unmount report. `{...props}` keeps every prop a getter.
+ */
+type SnackbarPillProps = SnackbarProps & { onExited: () => void }
 
-/** The snackbar pill. Mounted fresh per open (Snackbar's `<If>`
+/**
+ * The snackbar pill. Mounted fresh per open (Snackbar's `<If>`
  * re-creates it); the springs start hidden below and the open-effect
- * below enters, so every appearance animates. */
+ * below enters, so every appearance animates.
+ */
 function SnackbarPill(props: SnackbarPillProps) {
-  const md = useMaterialTheme();
-  const pill = createSnackbarMotion({ md });
-  /** The Snackbar's own component tokens (md.comp.snackbar.*), bound to the
-   * nearest theme — an unregistered snackbar still renders its defaults. */
-  const tokens = useCompTokens<SnackbarTokenContract>("snackbar", SNACKBAR_TOKENS);
-  const colors = computed(() => snackbarColors(tokens));
+  const md = useMaterialTheme()
+  const pill = createSnackbarMotion({ md })
+  /**
+   * The Snackbar's own component tokens (md.comp.snackbar.*), bound to the
+   * nearest theme — an unregistered snackbar still renders its defaults.
+   */
+  const tokens = useCompTokens<SnackbarTokenContract>('snackbar', SNACKBAR_TOKENS)
+  const colors = computed(() => snackbarColors(tokens))
   // The measured message line count: >1 selects `withTwoLines.container.height`
   // (androidx Snackbar.kt measures the same way; custom `children` keep the
   // single-line frame — the caller owns its content).
-  const twoLines = signal(false);
+  const twoLines = signal(false)
 
   // Exit bookkeeping (dialog.tsx's): `seq` invalidates stale exits —
   // only the LATEST exit may report the unmount. A re-open mid-exit
   // re-targets the two springs (no replay machinery).
-  const seq = { n: 0 };
+  const seq = { n: 0 }
   effect(() => {
     if (props.open) {
-      seq.n++;
-      pill.enter();
-      return;
+      seq.n++
+      pill.enter()
+      return
     }
-    const s = seq.n;
+    const s = seq.n
     void (async () => {
-      await pill.exit();
+      await pill.exit()
       // Only the latest exit unmounts, and only while still closed.
-      if (s === seq.n && !props.open) props.onExited();
-    })();
-  });
+      if (s === seq.n && !props.open)
+        props.onExited()
+    })()
+  })
 
   return (
     <View
@@ -642,7 +768,7 @@ function SnackbarPill(props: SnackbarPillProps) {
       style={[
         pill.style,
         {
-          position: "absolute",
+          position: 'absolute',
           bottom: 16,
           left: 16,
           right: 16,
@@ -652,23 +778,19 @@ function SnackbarPill(props: SnackbarPillProps) {
         props.style,
       ]}
     >
-      {props.children != null ? (
-        // Custom content rides INSTEAD of the default row (androidx's
-        // snackbar slot) — the pill frame around it is unchanged.
-        props.children
-      ) : (
+      {props.children ?? (
         <SnackbarPillBody
-          message={props.message ?? ""}
+          message={props.message ?? ''}
           actionLabel={props.actionLabel}
           onActionPress={() => props.onAction?.()}
           withDismissAction={props.withDismissAction}
           onDismissPress={() => props.onDismiss?.()}
           colors={colors}
           tokens={tokens}
-          onLines={(lines) => twoLines.set(lines > 1)}
+          onLines={lines => twoLines.set(lines > 1)}
           testID={props.testID}
         />
       )}
     </View>
-  );
+  )
 }

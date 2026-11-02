@@ -21,7 +21,7 @@
  * limitations under the License.
  */
 
-import * as utils from '../utils/color_utils';
+import * as utils from '../utils/color_utils'
 
 /**
  * Quantizes an image into a map, with keys of ARGB colors, and values of the
@@ -39,15 +39,15 @@ export class QuantizerMap {
    *     the color appears in the image.
    */
   static quantize(pixels: number[]): Map<number, number> {
-    const countByColor = new Map<number, number>();
+    const countByColor = new Map<number, number>()
     for (let i = 0; i < pixels.length; i++) {
-      const pixel = pixels[i];
-      const alpha = utils.alphaFromArgb(pixel);
+      const pixel = pixels[i]
+      const alpha = utils.alphaFromArgb(pixel)
       if (alpha < 255) {
-        continue;
+        continue
       }
-      countByColor.set(pixel, (countByColor.get(pixel) ?? 0) + 1);
+      countByColor.set(pixel, (countByColor.get(pixel) ?? 0) + 1)
     }
-    return countByColor;
+    return countByColor
   }
 }

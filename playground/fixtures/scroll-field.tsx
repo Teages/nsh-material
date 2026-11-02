@@ -6,63 +6,63 @@
  * index through its real onValueChange.
  */
 
-import { Scroll, Text, View, mount, signal } from "nsh";
+import type { ScrollFieldTokenContract } from '../../src'
 
+import { mount, Scroll, signal, Text, View } from 'nsh'
 import {
   Button,
+  defineMaterialTheme,
   SCROLL_FIELD_TOKEN_NAME,
   SCROLL_FIELD_TOKENS,
   ScrollField,
-  defineMaterialTheme,
   scrollFieldColors,
   useCompTokens,
-} from "../../src";
-import type { ScrollFieldTokenContract } from "../../src";
+} from '../../src'
 
 const app = defineMaterialTheme<{ scrollField: ScrollFieldTokenContract }>({
   comp: { scrollField: SCROLL_FIELD_TOKENS },
-});
+})
 
 /** Distinctive override values (never equal to the androidx defaults). */
-const OVERRIDDEN_HEIGHT = 160;
-const OVERRIDDEN_CONTENT = "#445566";
-const OVERRIDDEN_DISABLED_ALPHA = 0.5;
+const OVERRIDDEN_HEIGHT = 160
+const OVERRIDDEN_CONTENT = '#445566'
+const OVERRIDDEN_DISABLED_ALPHA = 0.5
 
 function OverrideProbe() {
   const tokens = useCompTokens<ScrollFieldTokenContract>(
     SCROLL_FIELD_TOKEN_NAME,
     SCROLL_FIELD_TOKENS,
-  );
+  )
   return (
     <Caption testID="sf-override-probe">
       height:{tokens.container.height()} alpha:{tokens.disabled.alpha()}
     </Caption>
-  );
+  )
 }
 
-function Caption(props: { testID: string; children?: unknown }) {
+function Caption(props: { testID: string, children?: unknown }) {
   return (
     <View testID={props.testID}>
       <Text>{props.children as never}</Text>
     </View>
-  );
+  )
 }
 
 function WheelApp() {
   const tokens = useCompTokens<ScrollFieldTokenContract>(
     SCROLL_FIELD_TOKEN_NAME,
     SCROLL_FIELD_TOKENS,
-  );
-  const fieldColors = () => scrollFieldColors(tokens);
-  const basic = signal(3);
-  const wrap = signal(4);
-  const hour = signal(9);
-  const minute = signal(30);
-  const value = signal(5);
-  const unit = signal(1);
-  const locked = signal(7);
-  const dynamic = signal(2);
-  const UNITS = ["mg", "g", "kg"] as const;
+  )
+  const fieldColors = () => scrollFieldColors(tokens)
+  const basic = signal(3)
+  const wrap = signal(4)
+  const hour = signal(9)
+  const minute = signal(30)
+  const value = signal(5)
+  const unit = signal(1)
+  const locked = signal(7)
+  const dynamic = signal(2)
+  const UNITS = ['mg', 'g', 'kg'] as const
 
   return (
     <Scroll class="flex-1">
@@ -72,7 +72,7 @@ function WheelApp() {
             testID="sf-basic"
             count={10}
             value={basic()}
-            onValueChange={(next) => basic.set(next)}
+            onValueChange={next => basic.set(next)}
             width={120}
             accessibilityLabel="Basic value 0 to 9"
           />
@@ -84,7 +84,7 @@ function WheelApp() {
             testID="sf-wrap"
             count={5}
             value={wrap()}
-            onValueChange={(next) => wrap.set(next)}
+            onValueChange={next => wrap.set(next)}
             width={120}
             accessibilityLabel="Wrapping value 0 to 4"
           />
@@ -96,8 +96,8 @@ function WheelApp() {
             testID="sf-hour"
             count={24}
             value={hour()}
-            onValueChange={(next) => hour.set(next)}
-            formatItem={(index) => String(index).padStart(2, "0")}
+            onValueChange={next => hour.set(next)}
+            formatItem={index => String(index).padStart(2, '0')}
             width={88}
             accessibilityLabel="Hour 0 to 23"
           />
@@ -108,14 +108,14 @@ function WheelApp() {
             testID="sf-minute"
             count={60}
             value={minute()}
-            onValueChange={(next) => minute.set(next)}
-            formatItem={(index) => String(index).padStart(2, "0")}
+            onValueChange={next => minute.set(next)}
+            formatItem={index => String(index).padStart(2, '0')}
             width={88}
             accessibilityLabel="Minute 0 to 59"
           />
         </View>
         <Caption testID="sf-time-caption">
-          {String(hour()).padStart(2, "0")}:{String(minute()).padStart(2, "0")}
+          {String(hour()).padStart(2, '0')}:{String(minute()).padStart(2, '0')}
         </Caption>
 
         <View class="flex-row items-start gap-3">
@@ -123,7 +123,7 @@ function WheelApp() {
             testID="sf-value"
             count={10}
             value={value()}
-            onValueChange={(next) => value.set(next)}
+            onValueChange={next => value.set(next)}
             width={88}
             accessibilityLabel="Amount 0 to 9"
           />
@@ -131,20 +131,20 @@ function WheelApp() {
             testID="sf-unit"
             values={UNITS}
             value={unit()}
-            onValueChange={(next) => unit.set(next)}
+            onValueChange={next => unit.set(next)}
             width={88}
             accessibilityLabel="Unit"
           />
         </View>
         <Caption testID="sf-unit-caption">
-          {value()} {UNITS[unit()] ?? "?"}
+          {value()} {UNITS[unit()] ?? '?'}
         </Caption>
 
         <ScrollField
           testID="sf-disabled"
           count={10}
           value={locked()}
-          onValueChange={(next) => locked.set(next)}
+          onValueChange={next => locked.set(next)}
           disabled
           width={120}
           accessibilityLabel="Disabled value"
@@ -155,7 +155,7 @@ function WheelApp() {
           testID="sf-dynamic"
           count={10}
           value={dynamic()}
-          onValueChange={(next) => dynamic.set(next)}
+          onValueChange={next => dynamic.set(next)}
           width={120}
           accessibilityLabel="Dynamic value"
         />
@@ -195,7 +195,7 @@ function WheelApp() {
         </app.Provider>
       </View>
     </Scroll>
-  );
+  )
 }
 
-mount(WheelApp);
+mount(WheelApp)

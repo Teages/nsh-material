@@ -19,40 +19,59 @@
  * next run resolves the new leaf.
  */
 
-import { createAnimatedValue, mount, signal, Text, View } from "nsh";
+import type { MaterialThemeProviderProps } from '../../src'
 
-import { MaterialThemeProvider, bezierFrom, easingFrom, useMaterialTheme } from "../../src";
-import type { MaterialThemeProviderProps } from "../../src";
+import { createAnimatedValue, mount, signal, Text, View } from 'nsh'
+import { bezierFrom, easingFrom, MaterialThemeProvider, useMaterialTheme } from '../../src'
 
-type Overrides = NonNullable<MaterialThemeProviderProps["overrides"]>;
+type Overrides = NonNullable<MaterialThemeProviderProps['overrides']>
 
 /** The native value the transition moves. */
-const source = createAnimatedValue(0);
+const source = createAnimatedValue(0)
 /** The value sampled mid-transition (the manual clock controls the frame). */
-const sample = signal("pending");
+const sample = signal('pending')
 
 const FAST: Overrides = {
-  sys: { motion: { easing: { standard: { decelerate: [0, 0, 0, 1] } } } },
-};
+  sys: {
+    motion: {
+      easing: {
+        standard: {
+          decelerate: [0, 0, 0, 1],
+        },
+      },
+    },
+  },
+}
 const SLOW: Overrides = {
-  sys: { motion: { easing: { standard: { decelerate: [0.3, 0, 1, 1] } } } },
-};
+  sys: {
+    motion: {
+      easing: {
+        standard: {
+          decelerate: [0.3, 0, 1, 1],
+        },
+      },
+    },
+  },
+}
 
-const overrides = signal<Overrides>(FAST);
+const overrides = signal<Overrides>(FAST)
 
 function Runner() {
-  const md = useMaterialTheme();
+  const md = useMaterialTheme()
 
   const run = () => {
-    source.set(0);
-    sample.set("running");
+    source.set(0)
+    sample.set('running')
     // The same read the real transition makes: at animation setup, not in the
     // component body (a body read would freeze this curve at mount).
-    void source.timing(1, { duration: 1000, easing: easingFrom(md, "standard.decelerate") });
+    void source.timing(1, {
+      duration: 1000,
+      easing: easingFrom(md, 'standard.decelerate'),
+    })
     setTimeout(() => {
-      void source.getValue().then((value) => sample.set(value.toFixed(3)));
-    }, 250);
-  };
+      void source.getValue().then(value => sample.set(value.toFixed(3)))
+    }, 250)
+  }
 
   return (
     <View class="flex-col">
@@ -67,9 +86,9 @@ function Runner() {
       </View>
       <Text testID="fx-ease-value">{`sample ${sample()}`}</Text>
       {/* The exact CSS projection the real top-app-bar reads in its JSX. */}
-      <Text testID="fx-ease-bezier">{`bezier ${bezierFrom(md, "standard.decelerate")}`}</Text>
+      <Text testID="fx-ease-bezier">{`bezier ${bezierFrom(md, 'standard.decelerate')}`}</Text>
     </View>
-  );
+  )
 }
 
 function App() {
@@ -77,7 +96,7 @@ function App() {
     <MaterialThemeProvider overrides={overrides()}>
       <Runner />
     </MaterialThemeProvider>
-  );
+  )
 }
 
-mount(App);
+mount(App)

@@ -31,20 +31,22 @@
  * never re-entered while refreshing/disabled) stays in ./tokens.json.
  */
 
-import type { ComponentDefaults } from "../../foundation/component-tokens";
+import type { ComponentDefaults } from '../../foundation/component-tokens'
 
 /** The registration key / override address (`comp.pullToRefresh.*`). */
-export const PULL_TO_REFRESH_TOKEN_NAME = "pullToRefresh";
+export const PULL_TO_REFRESH_TOKEN_NAME = 'pullToRefresh'
 
 /** The wrapper's PUBLIC value contract, declared BEFORE the defaults. */
 export interface PullToRefreshTokenContract {
-  /** The pull distance that triggers a refresh (and the overlay height
-   * while refreshing). */
-  readonly threshold: number;
+  /**
+   * The pull distance that triggers a refresh (and the overlay height
+   * while refreshing).
+   */
+  readonly threshold: number
 }
 
 /** `comp.pullToRefresh.*` — the wrapper's token definitions. */
 export const PULL_TO_REFRESH_TOKENS: ComponentDefaults<PullToRefreshTokenContract> = {
   // PullToRefreshDefaults.PositionalThreshold = 80.dp.
   threshold: 80,
-};
+}

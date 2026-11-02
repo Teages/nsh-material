@@ -30,71 +30,69 @@
  * asserts a window (51..60) that holds for any plausible fixture width ≥ 300pt.
  */
 
-import { Scroll, Text, View, effect, mount, signal } from "nsh";
-import type { TextStyle, YNode } from "nsh";
+import type { TextStyle, YNode } from 'nsh'
+import type { SliderOrientation, SliderSize, SliderTokenContract } from '../../src'
 
-import {
-  useCompTokens,
-  Slider,
-  SliderThumb,
-  sliderColors,
-  type SliderOrientation,
-  type SliderSize,
-  SLIDER_TOKENS,
-} from "../../src";
-import type { SliderTokenContract } from "../../src";
+import { effect, mount, Scroll, signal, Text, View } from 'nsh'
+import { Slider, SLIDER_TOKENS, sliderColors, SliderThumb, useCompTokens } from '../../src'
 
-/** A text probe for one resolved color (spanStyle reads it via
+/**
+ * A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
- * span backgroundColor is a dead mechanism headlessly). */
-function Probe(props: { id: string; color: TextStyle["color"] }) {
+ * span backgroundColor is a dead mechanism headlessly).
+ */
+function Probe(props: { id: string, color: TextStyle['color'] }) {
   return (
     <View testID={props.id}>
       <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>{props.id}</Text>
     </View>
-  );
+  )
 }
 
-/** One caption line (plain black — the value under test is the STRING,
- * never the style). */
-function Caption(props: { id: string; text: string }) {
+/**
+ * One caption line (plain black — the value under test is the STRING,
+ * never the style).
+ */
+function Caption(props: { id: string, text: string }) {
   return (
-    <Text testID={props.id} style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+    <Text testID={props.id} style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
       {props.text}
     </Text>
-  );
+  )
 }
 
-/** A single-value slider with a caption + a change COUNTER (the counter
+/**
+ * A single-value slider with a caption + a change COUNTER (the counter
  * pins the continuous reporting: a multi-frame drag must report many
- * times, a single seek tap exactly once). */
+ * times, a single seek tap exactly once).
+ */
 function ValueRow(props: {
-  id: string;
-  min?: number;
-  max?: number;
-  step?: number;
-  initial: number;
-  labeled?: boolean;
-  stops?: boolean;
-  size?: SliderSize;
-  insetIcon?: Parameters<typeof Slider>[0]["insetIcon"];
-  centered?: boolean;
-  thumb?: Parameters<typeof Slider>[0]["thumb"];
-  track?: Parameters<typeof Slider>[0]["track"];
-  disabled?: boolean;
+  id: string
+  min?: number
+  max?: number
+  step?: number
+  initial: number
+  labeled?: boolean
+  stops?: boolean
+  size?: SliderSize
+  insetIcon?: Parameters<typeof Slider>[0]['insetIcon']
+  centered?: boolean
+  thumb?: Parameters<typeof Slider>[0]['thumb']
+  track?: Parameters<typeof Slider>[0]['track']
+  disabled?: boolean
 }) {
-  const value = signal(props.initial);
-  const picks = signal(0);
+  const value = signal(props.initial)
+  const picks = signal(0)
   return (
-    <View style={{ flexDirection: "column", rowGap: 4 }}>
+    <View style={{ flexDirection: 'column', rowGap: 4 }}>
       <Slider
         value={value()}
         min={props.min}
         max={props.max}
         step={props.step}
         onChange={(next) => {
-          value.set(next);
-          picks.update((n) => n + 1);
+          value.set(next)
+          picks.update(n => n + 1)
         }}
         labeled={props.labeled}
         stops={props.stops}
@@ -110,10 +108,11 @@ function ValueRow(props: {
       <Caption id={`value-${props.id}`} text={`${props.id} value: ${value()}`} />
       <Caption id={`picks-${props.id}`} text={`${props.id} picks: ${picks()}`} />
     </View>
-  );
+  )
 }
 
-/** The inset-icon observable (the GAP-2 evidence channel): the library's
+/**
+ * The inset-icon observable (the GAP-2 evidence channel): the library's
  * name path renders a `<Icon>` Canvas, which exposes no frame, so a caller
  * ELEMENT inset icon replaces it here — the slot returns the element as-is
  * and the library's absolute host positions it inside the track, so this
@@ -123,42 +122,49 @@ function ValueRow(props: {
  * inside it prove the element is composited in the rendered track. The
  * element owns its size (24); the library's 24/32dp NAME-icon size and the
  * 6/8dp leading padding remain data-pinned (no headless channel for the
- * Canvas or the host origin). */
+ * Canvas or the host origin).
+ */
 function InsetIconProbe(props: { id: string }) {
-  const frame = signal("");
+  const frame = signal('')
   return (
     <View
-      onLayout={(e) =>
+      onLayout={e =>
         frame.set(
           `${Math.round(e.size.width)}x${Math.round(e.size.height)}@${Math.round(e.origin.x)},${Math.round(e.origin.y)}`,
-        )
-      }
-      style={{ width: 24, height: 24, alignItems: "center", justifyContent: "center" }}
+        )}
+      style={{
+        width: 24,
+        height: 24,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
     >
-      <Text testID={`${props.id}-label`} style={{ fontSize: 8, lineHeight: 10, color: "#000000" }}>
+      <Text testID={`${props.id}-label`} style={{ fontSize: 8, lineHeight: 10, color: '#000000' }}>
         {props.id}
       </Text>
-      <Text testID={`${props.id}-frame`} style={{ fontSize: 8, lineHeight: 10, color: "#000000" }}>
+      <Text testID={`${props.id}-frame`} style={{ fontSize: 8, lineHeight: 10, color: '#000000' }}>
         {frame()}
       </Text>
     </View>
-  );
+  )
 }
 
-/** A VERTICAL slider row (outside the Scroll — see the header): the
- * component's vertical root fills this fixed-height cell. */
+/**
+ * A VERTICAL slider row (outside the Scroll — see the header): the
+ * component's vertical root fills this fixed-height cell.
+ */
 function VerticalRow(props: {
-  id: string;
-  initial: number;
-  min?: number;
-  max?: number;
-  centered?: boolean;
-  topToBottom?: boolean;
+  id: string
+  initial: number
+  min?: number
+  max?: number
+  centered?: boolean
+  topToBottom?: boolean
 }) {
-  const value = signal(props.initial);
-  const picks = signal(0);
+  const value = signal(props.initial)
+  const picks = signal(0)
   return (
-    <View style={{ flexDirection: "column", height: 260, width: 88 }}>
+    <View style={{ flexDirection: 'column', height: 260, width: 88 }}>
       <View style={{ flex: 1 }}>
         <Slider
           value={value()}
@@ -168,8 +174,8 @@ function VerticalRow(props: {
           orientation="vertical"
           topToBottom={props.topToBottom}
           onChange={(next) => {
-            value.set(next);
-            picks.update((n) => n + 1);
+            value.set(next)
+            picks.update(n => n + 1)
           }}
           accessibilityLabel={`row ${props.id}`}
           testID={`slider-${props.id}`}
@@ -178,61 +184,70 @@ function VerticalRow(props: {
       <Caption id={`value-${props.id}`} text={`${props.id} value: ${value()}`} />
       <Caption id={`picks-${props.id}`} text={`${props.id} picks: ${picks()}`} />
     </View>
-  );
+  )
 }
 
-/** The runtime-flip probe: ONE mounted slider whose orientation flips
+/**
+ * The runtime-flip probe: ONE mounted slider whose orientation flips
  * horizontal ↔ vertical at runtime. Its thumb slot mounts the DEFAULT bar
  * (SliderThumb) itself and reads TWO real layout observations: the bar's
  * own laid-out frame (onLayout → `flip frame: WxH` — 4×44 horizontal,
  * 44×4 vertical: the mounted instance's structure swap) and the wrapping
  * anchor's PAGE position (measure() → `flip pos: X,Y` — the y rides the
  * value along the vertical axis). The effect re-measures whenever the
- * orientation or the value moves (it reads both signals). */
+ * orientation or the value moves (it reads both signals).
+ */
 function FlipRow() {
-  const orientation = signal<SliderOrientation>("horizontal");
-  const value = signal(50);
-  const frame = signal("measuring");
-  const pos = signal("measuring");
-  let anchor: YNode | undefined;
-  const seq = { n: 0 };
+  const orientation = signal<SliderOrientation>('horizontal')
+  const value = signal(50)
+  const frame = signal('measuring')
+  const pos = signal('measuring')
+  let anchor: YNode | undefined
+  const seq = { n: 0 }
   effect(() => {
-    orientation();
-    value();
-    const s = ++seq.n;
+    orientation()
+    value()
+    const s = ++seq.n
     void anchor?.measure().then((m) => {
       // Only the LATEST measure may write (a slower stale resolution must
       // not overwrite the newest frame — the ValueIndicator's seq guard).
-      if (!m || s !== seq.n) return;
+      if (!m || s !== seq.n)
+        return
       pos.set(
         `${Math.round(m.pagePosition.x)},${Math.round(m.pagePosition.y)}`,
-      );
-    });
-  });
+      )
+    })
+  })
   return (
-    <View style={{ flexDirection: "column", rowGap: 4, width: 220, height: 240 }}>
+    <View style={{
+      flexDirection: 'column',
+      rowGap: 4,
+      width: 220,
+      height: 240,
+    }}
+    >
       <View style={{ flex: 1 }}>
         <Slider
           value={value()}
           orientation={orientation()}
           testID="slider-flip"
-          thumb={(s) => (
+          thumb={s => (
             <View
-              ref={(node) => (anchor = node)}
+              ref={node => (anchor = node)}
               style={{
-                width: "100%",
-                height: "100%",
-                alignItems: "center",
-                justifyContent: "center",
+                width: '100%',
+                height: '100%',
+                alignItems: 'center',
+                justifyContent: 'center',
               }}
             >
               <SliderThumb
                 state={s}
-                onLayout={(b) => frame.set(`${Math.round(b.size.width)}x${Math.round(b.size.height)}`)}
+                onLayout={b => frame.set(`${Math.round(b.size.width)}x${Math.round(b.size.height)}`)}
               />
             </View>
           )}
-          onChange={(next) => value.set(next)}
+          onChange={next => value.set(next)}
           accessibilityLabel="flip row"
         />
       </View>
@@ -243,32 +258,33 @@ function FlipRow() {
         role="button"
         testID="flip-toggle"
         onPress={() =>
-          orientation.set(orientation() === "horizontal" ? "vertical" : "horizontal")
-        }
+          orientation.set(orientation() === 'horizontal'
+            ? 'vertical'
+            : 'horizontal')}
         style={{ paddingVertical: 8 }}
       >
-        <Text style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+        <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
           Flip orientation
         </Text>
       </View>
     </View>
-  );
+  )
 }
 
 /** A range slider (value + value2) reporting through onChangeRange. */
-function RangeRow(props: { id: string; initial: [number, number] }) {
-  const range = signal(props.initial);
-  const picks = signal(0);
+function RangeRow(props: { id: string, initial: [number, number] }) {
+  const range = signal(props.initial)
+  const picks = signal(0)
   return (
-    <View style={{ flexDirection: "column", rowGap: 4 }}>
+    <View style={{ flexDirection: 'column', rowGap: 4 }}>
       <Slider
         value={range()[0]}
         value2={range()[1]}
         min={0}
         max={100}
         onChangeRange={(next) => {
-          range.set(next);
-          picks.update((n) => n + 1);
+          range.set(next)
+          picks.update(n => n + 1)
         }}
         accessibilityLabel={`row ${props.id}`}
         testID={`slider-${props.id}`}
@@ -276,7 +292,7 @@ function RangeRow(props: { id: string; initial: [number, number] }) {
       <Caption id={`value-${props.id}`} text={`${props.id} range: ${range()[0]}..${range()[1]}`} />
       <Caption id={`picks-${props.id}`} text={`${props.id} picks: ${picks()}`} />
     </View>
-  );
+  )
 }
 
 function SliderDemoApp() {
@@ -284,13 +300,13 @@ function SliderDemoApp() {
   // body-level resolved VALUE would freeze at mount — reactivity.md: bodies
   // run once); the theme-switch test relies on it. The token tree is bound
   // here, in the body, and passed to every resolver read.
-  const tokens = useCompTokens<SliderTokenContract>("slider", SLIDER_TOKENS);
+  const tokens = useCompTokens<SliderTokenContract>('slider', SLIDER_TOKENS)
   const sc = (state: Parameters<typeof sliderColors>[0] = {}) =>
-    sliderColors(state, tokens);
+    sliderColors(state, tokens)
   return (
-    <View style={{ flex: 1, backgroundColor: "#ffffff" }}>
+    <View style={{ flex: 1, backgroundColor: '#ffffff' }}>
       <Scroll style={{ flex: 1 }}>
-        <View style={{ flexDirection: "column", rowGap: 14, padding: 16 }}>
+        <View style={{ flexDirection: 'column', rowGap: 14, padding: 16 }}>
           {/* Drag/seek cycles: clamp-drags land exact values; the counter
               pins continuous reporting. Initial 10 → center tap seeks 50. */}
           <ValueRow id="main" initial={10} />
@@ -350,9 +366,9 @@ function SliderDemoApp() {
           <ValueRow
             id="slot-thumb"
             initial={10}
-            thumb={(s) => (
-              <View style={{ width: 56, alignItems: "center" }}>
-                <Text style={{ fontSize: 12, lineHeight: 16, color: "#000000" }}>
+            thumb={s => (
+              <View style={{ width: 56, alignItems: 'center' }}>
+                <Text style={{ fontSize: 12, lineHeight: 16, color: '#000000' }}>
                   thumb:{Math.round(s.fraction * 100)}
                 </Text>
               </View>
@@ -364,8 +380,8 @@ function SliderDemoApp() {
           <ValueRow
             id="slot-track"
             initial={10}
-            track={(s) => (
-              <Text style={{ fontSize: 12, lineHeight: 16, color: "#000000" }}>
+            track={s => (
+              <Text style={{ fontSize: 12, lineHeight: 16, color: '#000000' }}>
                 track:{Math.round(s.fraction * 100)}
               </Text>
             )}
@@ -379,8 +395,8 @@ function SliderDemoApp() {
           <ValueRow
             id="slot-both"
             initial={10}
-            track={(s) => (
-              <View style={{ flex: 1, justifyContent: "center" }}>
+            track={s => (
+              <View style={{ flex: 1, justifyContent: 'center' }}>
                 <View style={{ height: 8, borderRadius: 4, backgroundColor: sc().inactiveTrack }}>
                   <View
                     style={{
@@ -393,16 +409,16 @@ function SliderDemoApp() {
                 </View>
               </View>
             )}
-            thumb={(s) => (
+            thumb={s => (
               <View
                 style={{
                   width: 56,
                   height: 60,
-                  alignItems: "center",
-                  justifyContent: "flex-end",
+                  alignItems: 'center',
+                  justifyContent: 'flex-end',
                 }}
               >
-                <Text style={{ fontSize: 12, lineHeight: 16, color: "#000000" }}>
+                <Text style={{ fontSize: 12, lineHeight: 16, color: '#000000' }}>
                   both:{Math.round(s.fraction * 100)}
                 </Text>
                 <SliderThumb state={s} />
@@ -434,14 +450,20 @@ function SliderDemoApp() {
           row is the vertical centered variant. The FlipRow is here too:
           its runtime orientation flips must survive outside a Scroll in
           BOTH phases. */}
-      <View style={{ flexDirection: "row", columnGap: 24, paddingHorizontal: 16, paddingVertical: 8 }}>
+      <View style={{
+        flexDirection: 'row',
+        columnGap: 24,
+        paddingHorizontal: 16,
+        paddingVertical: 8,
+      }}
+      >
         <VerticalRow id="vertical" initial={30} />
         <VerticalRow id="vertical-ttb" initial={30} topToBottom />
         <VerticalRow id="vertical-centered" initial={0} min={-50} max={50} centered />
         <FlipRow />
       </View>
     </View>
-  );
+  )
 }
 
-mount(SliderDemoApp);
+mount(SliderDemoApp)

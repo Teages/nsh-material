@@ -22,36 +22,39 @@
  * the same token tree the component binds, not through pixels.
  */
 
-import { mount, signal, Text, View } from "nsh";
+import type { DateRangePickerTokenContract } from '../../src'
 
+import { mount, signal, Text, View } from 'nsh'
 import {
   DATE_RANGE_PICKER_TOKEN_NAME,
   DATE_RANGE_PICKER_TOKENS,
   DateRangePicker,
+
   defineMaterialTheme,
   useCompTokens,
-  type DateRangePickerTokenContract,
-} from "../../src";
+} from '../../src'
 
 const app = defineMaterialTheme<{ dateRangePicker: DateRangePickerTokenContract }>({
   comp: { dateRangePicker: DATE_RANGE_PICKER_TOKENS },
-});
+})
 
 /** Distinctive values so no assertion can coincide with the spec defaults. */
-const OVERRIDDEN_CELL = 48;
-const OVERRIDDEN_LABEL_SIZE = 13;
-const OVERRIDDEN_LABEL_COLOR = "#004400";
-const OVERRIDDEN_WEEKDAY_COLOR = "#005500";
-const OVERRIDDEN_SUBHEAD_COLOR = "#006600";
-const OVERRIDDEN_TODAY_OUTLINE_WIDTH = 3;
+const OVERRIDDEN_CELL = 48
+const OVERRIDDEN_LABEL_SIZE = 13
+const OVERRIDDEN_LABEL_COLOR = '#004400'
+const OVERRIDDEN_WEEKDAY_COLOR = '#005500'
+const OVERRIDDEN_SUBHEAD_COLOR = '#006600'
+const OVERRIDDEN_TODAY_OUTLINE_WIDTH = 3
 
-/** The probes read the tree in the OVERRIDING scope (a child of Provider),
- * so they bind exactly the paths the component binds. */
+/**
+ * The probes read the tree in the OVERRIDING scope (a child of Provider),
+ * so they bind exactly the paths the component binds.
+ */
 function Probes() {
   const tokens = useCompTokens<DateRangePickerTokenContract>(
     DATE_RANGE_PICKER_TOKEN_NAME,
     DATE_RANGE_PICKER_TOKENS,
-  );
+  )
   return (
     <View>
       <Text testID="override-cell">{`${tokens.date.container.width()}x${tokens.date.container.height()}`}</Text>
@@ -62,19 +65,24 @@ function Probes() {
         {`${tokens.date.labelText.type().fontSize}px`}
       </Text>
     </View>
-  );
+  )
 }
 
 function Demo() {
-  const defaultFrame = signal("0x0");
-  const overrideFrame = signal("0x0");
+  const defaultFrame = signal('0x0')
+  const overrideFrame = signal('0x0')
   return (
-    <View style={{ flexDirection: "column", rowGap: 8, padding: 16, alignItems: "flex-start" }}>
+    <View style={{
+      flexDirection: 'column',
+      rowGap: 8,
+      padding: 16,
+      alignItems: 'flex-start',
+    }}
+    >
       <View
         testID="drp-default-wrap"
-        onLayout={(e) =>
-          defaultFrame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)
-        }
+        onLayout={e =>
+          defaultFrame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)}
       >
         <DateRangePicker
           start="2025-06-10"
@@ -91,10 +99,12 @@ function Demo() {
                 container: {
                   width: OVERRIDDEN_CELL,
                   height: OVERRIDDEN_CELL,
-                  shape: "medium",
+                  shape: 'medium',
                 },
                 labelText: { size: OVERRIDDEN_LABEL_SIZE },
-                unselected: { labelText: { color: OVERRIDDEN_LABEL_COLOR } },
+                unselected: {
+                  labelText: { color: OVERRIDDEN_LABEL_COLOR },
+                },
                 today: {
                   container: {
                     outline: { width: OVERRIDDEN_TODAY_OUTLINE_WIDTH },
@@ -102,18 +112,21 @@ function Demo() {
                 },
               },
               rangeSelection: {
-                month: { subhead: { color: OVERRIDDEN_SUBHEAD_COLOR } },
+                month: {
+                  subhead: { color: OVERRIDDEN_SUBHEAD_COLOR },
+                },
               },
-              weekdays: { labelText: { color: OVERRIDDEN_WEEKDAY_COLOR } },
+              weekdays: {
+                labelText: { color: OVERRIDDEN_WEEKDAY_COLOR },
+              },
             },
           },
         }}
       >
         <View
           testID="drp-override-wrap"
-          onLayout={(e) =>
-            overrideFrame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)
-          }
+          onLayout={e =>
+            overrideFrame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)}
         >
           <DateRangePicker
             start="2025-06-10"
@@ -125,7 +138,7 @@ function Demo() {
         <Probes />
       </app.Provider>
     </View>
-  );
+  )
 }
 
-mount(Demo);
+mount(Demo)

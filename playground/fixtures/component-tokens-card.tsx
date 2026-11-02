@@ -10,32 +10,34 @@
  * component's leaf staying inside that component.
  */
 
-import { createAnimatedValue, mount, Text, View } from "nsh";
+import type { ButtonTokenContract, CardVariantTokenContract, ComponentDefaults } from '../../src'
 
+import { createAnimatedValue, mount, Text, View } from 'nsh'
 import {
   Button,
   BUTTON_TOKENS,
+
   Card,
-  CARD_TOKENS,
   CARD_TOKEN_NAMES,
+  CARD_TOKENS,
+
   createColorScheme,
   defineMaterialTheme,
   useCompTokens,
   withAlpha,
-  type ButtonTokenContract,
-  type CardVariantTokenContract,
-  type ComponentDefaults,
-} from "../../src";
+} from '../../src'
 
-/** The Card pilot registers with its EXPLICIT contract, so the app's
+/**
+ * The Card pilot registers with its EXPLICIT contract, so the app's
  * `md.comp.<variant>Card.*` and `overrides.comp.<variant>Card.*` keep the
  * declared value types
- * (not the narrow types of the defaults' expressions). */
+ * (not the narrow types of the defaults' expressions).
+ */
 const app = defineMaterialTheme<{
-  button: ButtonTokenContract;
-  filledCard: CardVariantTokenContract;
-  elevatedCard: CardVariantTokenContract;
-  outlinedCard: CardVariantTokenContract;
+  button: ButtonTokenContract
+  filledCard: CardVariantTokenContract
+  elevatedCard: CardVariantTokenContract
+  outlinedCard: CardVariantTokenContract
 }>({
   comp: {
     button: BUTTON_TOKENS,
@@ -43,34 +45,42 @@ const app = defineMaterialTheme<{
     elevatedCard: CARD_TOKENS.elevated as ComponentDefaults<CardVariantTokenContract>,
     outlinedCard: CARD_TOKENS.outlined as ComponentDefaults<CardVariantTokenContract>,
   },
-});
+})
 
-const GREEN = "#00ff00";
-/** A distinctive focus elevation row: the card's state style reads
+const GREEN = '#00ff00'
+/**
+ * A distinctive focus elevation row: the card's state style reads
  * `focus.container.elevation`, so an override here must resolve through the
- * provider scope (the fixture prints the resolved boxShadow). */
-const FOCUS_ROW = { dp: 12, boxShadow: "override-focus-shadow" };
-/** A real native graph node used as a Card disabled background/border
- * override; the token layer must hand it back by identity. */
+ * provider scope (the fixture prints the resolved boxShadow).
+ */
+const FOCUS_ROW = { dp: 12, boxShadow: 'override-focus-shadow' }
+/**
+ * A real native graph node used as a Card disabled background/border
+ * override; the token layer must hand it back by identity.
+ */
 const NATIVE = createAnimatedValue(0).interpolate({
   inputRange: [0, 1],
-  outputRange: ["#ff0000", "#00ff00"],
-});
+  outputRange: ['#ff0000', '#00ff00'],
+})
 
 function CardProbe(props: { prefix: string }) {
-  const md = app.useTheme();
+  const md = app.useTheme()
   const tokens = useCompTokens<CardVariantTokenContract>(
     CARD_TOKEN_NAMES.filled,
     CARD_TOKENS.filled as ComponentDefaults<CardVariantTokenContract>,
-  );
+  )
   const outlined = useCompTokens<CardVariantTokenContract>(
     CARD_TOKEN_NAMES.outlined,
     CARD_TOKENS.outlined as ComponentDefaults<CardVariantTokenContract>,
-  );
+  )
   return (
     <View class="flex-col">
       <Card testID={`fx-${props.prefix}-card`} variant="filled">
-        <Text style={{ color: withAlpha(tokens.pressed.stateLayer.color(), tokens.pressed.stateLayer.opacity()) }}>{`${props.prefix} card`}</Text>
+        <Text style={{
+          color: withAlpha(tokens.pressed.stateLayer.color(), tokens.pressed.stateLayer.opacity()),
+        }}
+        >{`${props.prefix} card`}
+        </Text>
       </Card>
       <Text testID={`fx-${props.prefix}-container`}>{`${props.prefix} container ${tokens.container.color()}`}</Text>
       <Text testID={`fx-${props.prefix}-token`}>
@@ -85,24 +95,28 @@ function CardProbe(props: { prefix: string }) {
         }`}
       </Text>
     </View>
-  );
+  )
 }
 
 function App() {
   return (
     <View class="flex-col gap-2">
-      <app.Provider scheme={createColorScheme("#6750a4")}>
+      <app.Provider scheme={createColorScheme('#6750a4')}>
         <CardProbe prefix="base" />
         <app.Provider
           overrides={{
             comp: {
               filledCard: {
                 container: { color: GREEN },
-                focus: { container: { elevation: FOCUS_ROW } },
+                focus: {
+                  container: { elevation: FOCUS_ROW },
+                },
               },
               // The ENABLED outline is the animated leaf: a native node
               // override must come back by identity.
-              outlinedCard: { outline: { color: NATIVE } },
+              outlinedCard: {
+                outline: { color: NATIVE },
+              },
             },
           }}
         >
@@ -112,7 +126,7 @@ function App() {
         </app.Provider>
       </app.Provider>
     </View>
-  );
+  )
 }
 
-mount(App);
+mount(App)

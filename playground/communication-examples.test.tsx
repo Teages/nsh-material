@@ -8,18 +8,16 @@
  * exercises one real control per entry that ships demos.
  */
 
-import { expect, open, test } from "nsh/test";
+import { expect, open, test } from 'nsh/test'
 
-import { computeStatus } from "./model";
-
-import { entry as badges } from "./entries/components/badges";
-import { entry as loadingIndicator } from "./entries/components/loading-indicator";
-import { entry as progressIndicators } from "./entries/components/progress-indicators";
-import { entry as pullToRefresh } from "./entries/components/pull-to-refresh";
-import { entry as snackbar } from "./entries/components/snackbar";
-import { entry as tooltips } from "./entries/components/tooltips";
-import { entry as search } from "./entries/components/search";
-import { entry as textFields } from "./entries/components/text-fields";
+import { entry as badges } from './entries/components/badges'
+import { entry as loadingIndicator } from './entries/components/loading-indicator'
+import { entry as progressIndicators } from './entries/components/progress-indicators'
+import { entry as pullToRefresh } from './entries/components/pull-to-refresh'
+import { entry as search } from './entries/components/search'
+import { entry as snackbar } from './entries/components/snackbar'
+import { entry as textFields } from './entries/components/text-fields'
+import { entry as tooltips } from './entries/components/tooltips'
 
 const ENTRIES = [
   badges,
@@ -30,26 +28,27 @@ const ENTRIES = [
   tooltips,
   search,
   textFields,
-];
+]
 
-test("every example matches its demo/placeholder reality", async () => {
-  const app = await open("./App.tsx");
+test('every example matches its demo/placeholder reality', async () => {
+  const app = await open('./App.tsx')
   for (const entry of ENTRIES) {
-    await app.press(`id:entry-${entry.id}`);
-    await app.waitFor("id:detail-page");
-    expect(app.shows(`id:detail-page`)).toBe(true);
+    await app.press(`id:entry-${entry.id}`)
+    await app.waitFor('id:detail-page')
+    expect(app.shows(`id:detail-page`)).toBe(true)
 
     for (const example of entry.examples) {
-      expect(app.shows(`id:example-${entry.id}-${example.id}`)).toBe(true);
-      const placeholder = `id:not-implemented-${entry.id}-${example.id}`;
+      expect(app.shows(`id:example-${entry.id}-${example.id}`)).toBe(true)
+      const placeholder = `id:not-implemented-${entry.id}-${example.id}`
       if (example.Demo) {
-        expect(app.shows(placeholder)).toBe(false);
-      } else {
-        expect(app.shows(placeholder)).toBe(true);
+        expect(app.shows(placeholder)).toBe(false)
+      }
+      else {
+        expect(app.shows(placeholder)).toBe(true)
       }
     }
 
-    await app.press("id:back");
-    await app.waitFor("id:index-page");
+    await app.press('id:back')
+    await app.waitFor('id:index-page')
   }
-});
+})

@@ -88,88 +88,98 @@
  * animated values persist with it).
  */
 
-import type { JSX } from "nsh";
-import type { ViewStyle } from "nsh";
-import { createAnimatedValue, effect, signal } from "nsh";
-import { Text, View, platform } from "nsh";
+import type { JSX, ViewStyle } from 'nsh'
+import type { AnimatedColor, ComponentTokenTree } from '../../foundation/component-tokens'
 
-import { useCompTokens } from "../../foundation/component-tokens";
-import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
-import { Icon, type IconName } from "../../foundation/icon";
-import { useMaterialTheme } from "../../foundation/material-theme";
-import { EXIT_OVERLAY, springPresetFrom } from "../../foundation/motion";
-import { createRipple } from "../../foundation/ripple";
-import {
-  SEGMENTED_BUTTON_TOKENS,
-  type SegmentedButtonTokenContract,
-} from "./tokens";
+import type { IconName } from '../../foundation/icon'
+import type { SegmentedButtonTokenContract } from './tokens'
+import { createAnimatedValue, effect, platform, signal, Text, View } from 'nsh'
+import { useCompTokens } from '../../foundation/component-tokens'
+import { Icon } from '../../foundation/icon'
+import { useMaterialTheme } from '../../foundation/material-theme'
+import { EXIT_OVERLAY, springPresetFrom } from '../../foundation/motion'
+import { createRipple } from '../../foundation/ripple'
 import {
   hitSlopForTarget,
-  spring,
   springFrom,
   springTransition,
   stateLayerBackground,
   withAlpha,
-} from "../../foundation/theme";
-import data from "./tokens.json";
+} from '../../foundation/theme'
+import {
+  SEGMENTED_BUTTON_TOKENS,
 
-export * from "./tokens";
+} from './tokens'
+import data from './tokens.json'
 
-/** An icon slot: a name from ./icon (sized + colored by the component)
- * or a caller-built element (caller owns size and color). */
-export type SegmentedButtonIcon = IconName | JSX.Element;
+export * from './tokens'
+
+/**
+ * An icon slot: a name from ./icon (sized + colored by the component)
+ * or a caller-built element (caller owns size and color).
+ */
+export type SegmentedButtonIcon = IconName | JSX.Element
 
 export interface SegmentedButtonOption {
-  id: string;
-  label?: string;
-  /** Leading icon: a name (recommended — colored per the selection and
+  id: string
+  label?: string
+  /**
+   * Leading icon: a name (recommended — colored per the selection and
    * disabled states) or an element (caller owns its color). Replaced by
-   * the selection check while selected. */
-  icon?: SegmentedButtonIcon;
+   * the selection check while selected.
+   */
+  icon?: SegmentedButtonIcon
   /** This segment ignores presses and shows the disabled tokens. */
-  disabled?: boolean;
+  disabled?: boolean
 }
 
 export interface SegmentedButtonProps {
   /** The segments, in order. */
-  options: SegmentedButtonOption[];
+  options: SegmentedButtonOption[]
   /** Selected ids (one of them for single-select, any set with `multiple`). */
-  value: string[];
+  value: string[]
   /** Allow several selected segments at once (default: pick exactly one). */
-  multiple?: boolean;
+  multiple?: boolean
   /** Called with the next selection after a press. */
-  onChange?: (next: string[]) => void;
+  onChange?: (next: string[]) => void
   /** Extra classes, merged after the component's own (can override). */
-  class?: string;
+  class?: string
   /** Extra style, merged over the component's own. */
-  style?: any;
+  style?: any
   /** Test id of the group; each segment gets `<testID>-<id>`. */
-  testID?: string;
+  testID?: string
 }
 
-/** Typed view over the JSON data (JSON values arrive widened to string; the
+/**
+ * Typed view over the JSON data (JSON values arrive widened to string; the
  * cast documents the schema, which is ours and reviewed by tests). The COLOR
  * tables are component tokens (./segmented-button/tokens.ts) — the JSON
- * carries only sizes, shapes, behavior and motion. */
+ * carries only sizes, shapes, behavior and motion.
+ */
 interface SizeData {
-  leadingSpace: number;
-  trailingSpace: number;
-  iconLabelSpace: number;
+  leadingSpace: number
+  trailingSpace: number
+  iconLabelSpace: number
 }
-const SIZE = data.container as unknown as SizeData;
+const SIZE = data.container as unknown as SizeData
 
-/** Android gets its pressed feedback from the native ripple (see the
- * header); other platforms render the ink. */
-const IS_ANDROID = platform.os === "android";
+/**
+ * Android gets its pressed feedback from the native ripple (see the
+ * header); other platforms render the ink.
+ */
+const IS_ANDROID = platform.os === 'android'
 
-/** One interaction row as the renderer consumes it: the state layer's color
- * plus the opacity the hub keeps on the sys row. */
+/**
+ * One interaction row as the renderer consumes it: the state layer's color
+ * plus the opacity the hub keeps on the sys row.
+ */
 export interface SegmentedButtonLayer {
-  color: string;
-  opacity: number;
+  color: string
+  opacity: number
 }
 
-/** The resolved colors of one segment for a selection/disabled state, read
+/**
+ * The resolved colors of one segment for a selection/disabled state, read
  * from the component token tree (`md.comp.outlinedSegmentedButton.*`) — null
  * container = transparent.
  *
@@ -191,45 +201,61 @@ export interface SegmentedButtonLayer {
  *
  * Exported because the headless tests can only read TEXT spans (spanStyle):
  * the fixture binds probe Texts to this same resolver — the CDP probe is the
- * visual cross-check. */
-/** The live interaction whose label/icon rows paint (hub names
- * `hovered`/`focused`/`pressed`). */
-export type SegmentedButtonInteraction = "rest" | "hover" | "focus" | "pressed";
+ * visual cross-check.
+ */
+/**
+ * The live interaction whose label/icon rows paint (hub names
+ * `hovered`/`focused`/`pressed`).
+ */
+export type SegmentedButtonInteraction = 'rest' | 'hover' | 'focus' | 'pressed'
 
 export function segmentedButtonColors(
   state: {
-    selected?: boolean;
-    disabled?: boolean;
-    interaction?: SegmentedButtonInteraction;
+    selected?: boolean
+    disabled?: boolean
+    interaction?: SegmentedButtonInteraction
   },
   tokens: ComponentTokenTree<SegmentedButtonTokenContract>,
 ): {
-  container: string | null;
-  labelText: string;
-  icon: string;
-  /** The per-segment `borderLeftColor` is a STATIC style channel, so the
+  container: string | null
+  labelText: string
+  icon: string
+  /**
+   * The per-segment `borderLeftColor` is a STATIC style channel, so the
    * resolver reports the outline's static color; the group border reads the
-   * animated node directly (`groupOutlineColor`). */
-  outline: string;
-  labelOpacity: number;
-  iconOpacity: number;
-  hover: SegmentedButtonLayer;
-  focus: SegmentedButtonLayer;
-  pressed: SegmentedButtonLayer;
+   * animated node directly (`groupOutlineColor`).
+   */
+  outline: string
+  labelOpacity: number
+  iconOpacity: number
+  hover: SegmentedButtonLayer
+  focus: SegmentedButtonLayer
+  pressed: SegmentedButtonLayer
 } {
-  const enabled = state.selected ? tokens.selected : tokens.unselected;
+  const enabled = state.selected ? tokens.selected : tokens.unselected
   const layers = (row: typeof enabled) => ({
-    hover: { color: row.hover.stateLayer.color(), opacity: tokens.hover.stateLayer.opacity() },
-    focus: { color: row.focus.stateLayer.color(), opacity: tokens.focus.stateLayer.opacity() },
-    pressed: { color: row.pressed.stateLayer.color(), opacity: tokens.pressed.stateLayer.opacity() },
-  });
+    hover: {
+      color: row.hover.stateLayer.color(),
+      opacity: tokens.hover.stateLayer.opacity(),
+    },
+    focus: {
+      color: row.focus.stateLayer.color(),
+      opacity: tokens.focus.stateLayer.opacity(),
+    },
+    pressed: {
+      color: row.pressed.stateLayer.color(),
+      opacity: tokens.pressed.stateLayer.opacity(),
+    },
+  })
   const disabledOutline = () =>
-    withAlpha(tokens.disabled.outline.color(), tokens.disabled.outline.opacity());
+    withAlpha(tokens.disabled.outline.color(), tokens.disabled.outline.opacity())
   if (state.disabled) {
     return {
       // androidx DisabledActiveContainerColor: selected keeps its fill,
       // unselected stays transparent (the hub has no disabled container row).
-      container: state.selected ? tokens.disabled.container.color() : null,
+      container: state.selected
+        ? tokens.disabled.container.color()
+        : null,
       labelText: withAlpha(tokens.disabled.labelText.color(), tokens.disabled.labelText.opacity()),
       icon: withAlpha(tokens.disabled.icon.color(), tokens.disabled.icon.opacity()),
       outline: disabledOutline(),
@@ -238,10 +264,12 @@ export function segmentedButtonColors(
       // Unused while disabled (the engine skips hover/focus/active); reported
       // for completeness.
       ...layers(enabled),
-    };
+    }
   }
-  const interaction = state.interaction ?? "rest";
-  const contentRow = interaction === "rest" ? enabled : enabled[interaction];
+  const interaction = state.interaction ?? 'rest'
+  const contentRow = interaction === 'rest'
+    ? enabled
+    : enabled[interaction]
   return {
     container: enabled.container.color(),
     labelText: contentRow.labelText.color(),
@@ -250,51 +278,62 @@ export function segmentedButtonColors(
     labelOpacity: 1,
     iconOpacity: 1,
     ...layers(enabled),
-  };
+  }
 }
 
-/** Renders an icon slot per the icon contract (name → sized + colored Icon;
- * element → untouched). */
+/**
+ * Renders an icon slot per the icon contract (name → sized + colored Icon;
+ * element → untouched).
+ */
 function renderIconSlot(
   spec: SegmentedButtonIcon | undefined,
   size: number,
   color: string,
 ): JSX.Element | null {
-  if (spec === undefined) return null;
-  return typeof spec === "string" ? <Icon name={spec as IconName} size={size} color={color} /> : spec;
+  if (spec === undefined)
+    return null
+  return typeof spec === 'string'
+    ? <Icon name={spec as IconName} size={size} color={color} />
+    : spec
 }
 
-/** The group outline: the outline row while any segment is enabled; the
+/**
+ * The group outline: the outline row while any segment is enabled; the
  * disabled row (on-surface @0.12) when ALL are — the shared border projects
- * the per-segment token (see ./segmented-button/tokens.ts's projection note). */
+ * the per-segment token (see ./segmented-button/tokens.ts's projection note).
+ */
 function groupOutlineColor(
   allDisabled: boolean,
   tokens: ComponentTokenTree<SegmentedButtonTokenContract>,
 ): AnimatedColor {
   return allDisabled
     ? withAlpha(tokens.disabled.outline.color(), tokens.disabled.outline.opacity())
-    : tokens.outline.color();
+    : tokens.outline.color()
 }
 
-/** The hub's `focus.indicator.*` ring as an nsh OUTLINE (the native channel for
+/**
+ * The hub's `focus.indicator.*` ring as an nsh OUTLINE (the native channel for
  * a line outside the border — the Switch precedent). The pinned snapshots
  * publish no numeric thickness/offset, so the sys rows read null and no ring
- * is drawn; a theme that assigns them gets a real ring here. */
+ * is drawn; a theme that assigns them gets a real ring here.
+ */
 export function segmentedButtonFocusIndicator(
   tokens: ComponentTokenTree<SegmentedButtonTokenContract>,
 ): ViewStyle {
-  const thickness = tokens.focus.indicator.thickness();
-  const offset = tokens.focus.indicator.outline.offset();
-  if (thickness === null || offset === null) return {};
+  const thickness = tokens.focus.indicator.thickness()
+  const offset = tokens.focus.indicator.outline.offset()
+  if (thickness === null || offset === null)
+    return {}
   return {
     outlineWidth: thickness,
     outlineColor: tokens.focus.indicator.color(),
     outlineOffset: offset,
-    outlineStyle: "solid",
-  };
+    outlineStyle: 'solid',
+  }
 }
 
-/** A segment's leading slot: the selection check is resident (radio.tsx
+/**
+ * A segment's leading slot: the selection check is resident (radio.tsx
  * dot precedent) — scale + opacity spring in when the segment selects
  * (SPRING_FAST_EFFECTS — ./motion "selection pops") and fade out over
  * EXIT_OVERLAY when it deselects (§338 exit pairing). Rendered once per
@@ -309,93 +348,113 @@ export function segmentedButtonFocusIndicator(
  * (its entrance still plays there — the layer mounts reading the 0
  * value, then the effect springs it). A disabled element icon fades at
  * the content opacity (it owns its color); named icons arrive
- * pre-colored. */
+ * pre-colored.
+ */
 function SegmentLead(props: {
-  selected: boolean;
-  iconSize: number;
-  icon?: JSX.Element | null;
-  checkColor: string;
-  disabled: boolean;
-  disabledOpacity: number;
+  selected: boolean
+  iconSize: number
+  icon?: JSX.Element | null
+  checkColor: string
+  disabled: boolean
+  disabledOpacity: number
 }) {
-  const md = useMaterialTheme();
-  const checkScale = createAnimatedValue(props.selected ? 1 : 0);
-  const checkOpacity = createAnimatedValue(props.selected ? 1 : 0);
+  const md = useMaterialTheme()
+  const checkScale = createAnimatedValue(props.selected ? 1 : 0)
+  const checkOpacity = createAnimatedValue(props.selected ? 1 : 0)
   effect(() => {
     if (props.selected) {
-      checkScale.spring(1, springPresetFrom(md, "fastEffects"));
-      checkOpacity.spring(1, springPresetFrom(md, "fastEffects"));
-    } else {
-      checkScale.timing(0, EXIT_OVERLAY);
-      checkOpacity.timing(0, EXIT_OVERLAY);
+      checkScale.spring(1, springPresetFrom(md, 'fastEffects'))
+      checkOpacity.spring(1, springPresetFrom(md, 'fastEffects'))
     }
-  });
-  return props.icon ? (
-    <View
-      style={{
-        position: "relative",
-        minWidth: props.iconSize,
-        minHeight: props.iconSize,
-        flexShrink: 0,
-        alignItems: "center",
-        justifyContent: "center",
-      }}
-    >
-      <If when={!props.selected}>
-        {props.disabled ? (
-          <View style={{ opacity: props.disabledOpacity }}>{props.icon}</View>
-        ) : (
-          props.icon
-        )}
-      </If>
-      <View
-        style={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          alignItems: "center",
-          justifyContent: "center",
-          opacity: checkOpacity,
-          transform: [{ scale: checkScale }],
-        }}
-      >
-        <Icon name="check" size={props.iconSize} color={props.checkColor} />
-      </View>
-    </View>
-  ) : (
-    <If when={props.selected}>
-      <View style={{ opacity: checkOpacity, transform: [{ scale: checkScale }] }}>
-        <Icon name="check" size={props.iconSize} color={props.checkColor} />
-      </View>
-    </If>
-  );
+    else {
+      checkScale.timing(0, EXIT_OVERLAY)
+      checkOpacity.timing(0, EXIT_OVERLAY)
+    }
+  })
+  return props.icon
+    ? (
+        <View
+          style={{
+            position: 'relative',
+            minWidth: props.iconSize,
+            minHeight: props.iconSize,
+            flexShrink: 0,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <If when={!props.selected}>
+            {props.disabled
+              ? (
+                  <View style={{ opacity: props.disabledOpacity }}>{props.icon}</View>
+                )
+              : (
+                  props.icon
+                )}
+          </If>
+          <View
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              alignItems: 'center',
+              justifyContent: 'center',
+              opacity: checkOpacity,
+              transform: [
+                { scale: checkScale },
+              ],
+            }}
+          >
+            <Icon name="check" size={props.iconSize} color={props.checkColor} />
+          </View>
+        </View>
+      )
+    : (
+        <If when={props.selected}>
+          <View style={{
+            opacity: checkOpacity,
+            transform: [
+              { scale: checkScale },
+            ],
+          }}
+          >
+            <Icon name="check" size={props.iconSize} color={props.checkColor} />
+          </View>
+        </If>
+      )
 }
 
 /** A connected group of selectable segments (single- or multi-select). */
 export function SegmentedButton(props: SegmentedButtonProps) {
-  /** The Segmented Button's own component tokens
+  /**
+   * The Segmented Button's own component tokens
    * (md.comp.outlinedSegmentedButton.*), bound to the nearest theme. Bound
    * here, in the body, because a context lookup happens once; this is also why
    * an UNREGISTERED segmented button still renders: the defaults live in the
-   * component's definition, not in the app's theme. */
+   * component's definition, not in the app's theme.
+   */
   const tokens = useCompTokens<SegmentedButtonTokenContract>(
-    "outlinedSegmentedButton",
+    'outlinedSegmentedButton',
     SEGMENTED_BUTTON_TOKENS,
-  );
-  const md = useMaterialTheme();
+  )
+  const md = useMaterialTheme()
 
   // The hub publishes ONE container geometry (40dp) at the ROOT row; the JSON
   // keeps only the Measurements-table spaces.
 
-  /** The symmetric hitSlop would push a segment's touch target into its
+  /**
+   * The symmetric hitSlop would push a segment's touch target into its
    * neighbors (the group is connected), so the 48dp target is lifted
-   * VERTICALLY only (the 40dp container gains 4pt top/bottom). */
-  const verticalSlop = (height: number): { top: number; bottom: number } | undefined => {
-    const v = hitSlopForTarget(height, height);
-    return v === undefined ? undefined : { top: v, bottom: v };
-  };
+   * VERTICALLY only (the 40dp container gains 4pt top/bottom).
+   */
+  const verticalSlop = (height: number): { top: number, bottom: number } | undefined => {
+    const v = hitSlopForTarget(height, height)
+    return v === undefined
+      ? undefined
+      : { top: v, bottom: v }
+  }
 
   return (
     <View
@@ -403,15 +462,15 @@ export function SegmentedButton(props: SegmentedButtonProps) {
       class={props.class}
       style={[
         {
-          flexDirection: "row",
-          alignItems: "stretch",
-          alignSelf: "flex-start",
+          flexDirection: 'row',
+          alignItems: 'stretch',
+          alignSelf: 'flex-start',
           // Clips the end segments' ink at the pill's rounded corners.
-          overflow: "hidden",
+          overflow: 'hidden',
           borderRadius: tokens.container.shape(),
           borderWidth: tokens.outline.width(),
           borderColor: groupOutlineColor(
-            props.options.every((o) => o.disabled === true),
+            props.options.every(o => o.disabled === true),
             tokens,
           ),
           // No group fill: unselected containers are transparent per the
@@ -420,84 +479,100 @@ export function SegmentedButton(props: SegmentedButtonProps) {
         props.style,
       ]}
     >
-      <Each of={props.options} key={(o) => o.id}>
+      <Each of={props.options} key={o => o.id}>
         {(o, index) => {
           // Per-row state — runs once per row; rows persist across
           // selection changes, so the ripple instance and the segment's
           // accessor closures live for the row's lifetime.
-          const ripple = createRipple();
-          const segDisabled = () => o().disabled === true;
-          const segSelected = () => props.value.includes(o().id);
+          const ripple = createRipple()
+          const segDisabled = () => o().disabled === true
+          const segSelected = () => props.value.includes(o().id)
           /** The live interaction for the per-state label/icon rows. */
-          const hovered = signal(false);
-          const focused = signal(false);
-          const pressed = signal(false);
+          const hovered = signal(false)
+          const focused = signal(false)
+          const pressed = signal(false)
           const interaction = (): SegmentedButtonInteraction =>
             segDisabled()
-              ? "rest"
+              ? 'rest'
               : pressed()
-                ? "pressed"
+                ? 'pressed'
                 : focused()
-                  ? "focus"
+                  ? 'focus'
                   : hovered()
-                    ? "hover"
-                    : "rest";
+                    ? 'hover'
+                    : 'rest'
           const colors = () =>
             segmentedButtonColors(
-              { selected: segSelected(), disabled: segDisabled(), interaction: interaction() },
+              {
+                selected: segSelected(),
+                disabled: segDisabled(),
+                interaction: interaction(),
+              },
               tokens,
-            );
-          /** The flat state-layer composite for one interaction row
+            )
+          /**
+           * The flat state-layer composite for one interaction row
            * (theme helper: the selected segment's opaque container gets a
            * pre-blended background, the transparent unselected one a
-           * semi-transparent layer color over the parent). */
+           * semi-transparent layer color over the parent).
+           */
           const layered = (layer: SegmentedButtonLayer): string =>
-            stateLayerBackground(colors().container, layer.color, layer.opacity);
+            stateLayerBackground(colors().container, layer.color, layer.opacity)
 
           return (
             <View
               role="button"
               disabled={segDisabled()}
-              accessibilityState={{ selected: segSelected() }}
-              testID={props.testID ? `${props.testID}-${o().id}` : o().id}
+              accessibilityState={{
+                selected: segSelected(),
+              }}
+              testID={props.testID
+                ? `${props.testID}-${o().id}`
+                : o().id}
               hitSlop={verticalSlop(tokens.container.height())}
               onPress={() => {
-                if (segDisabled()) return;
-                const id = o().id;
+                if (segDisabled())
+                  return
+                const id = o().id
                 if (props.multiple) {
-                  const current = props.value;
+                  const current = props.value
                   props.onChange?.(
                     current.includes(id)
-                      ? current.filter((v) => v !== id)
+                      ? current.filter(v => v !== id)
                       : [...current, id],
-                  );
-                } else {
-                  props.onChange?.([id]);
+                  )
+                }
+                else {
+                  props.onChange?.([id])
                 }
               }}
               onTouchStart={(e) => {
-                if (!segDisabled()) ripple.touchProps.onTouchStart(e);
+                if (!segDisabled())
+                  ripple.touchProps.onTouchStart(e)
               }}
               onHoverMove={ripple.touchProps.onHoverMove}
               onHoverIn={() => {
-                if (!segDisabled()) hovered.set(true);
+                if (!segDisabled())
+                  hovered.set(true)
               }}
               onHoverOut={() => {
-                hovered.set(false);
-                ripple.touchProps.onHoverOut();
+                hovered.set(false)
+                ripple.touchProps.onHoverOut()
               }}
               onFocus={() => {
-                if (!segDisabled()) focused.set(true);
+                if (!segDisabled())
+                  focused.set(true)
               }}
               onBlur={() => focused.set(false)}
               onPressDown={() => {
-                if (segDisabled()) return;
-                pressed.set(true);
-                ripple.touchProps.onPressDown();
+                if (segDisabled())
+                  return
+                pressed.set(true)
+                ripple.touchProps.onPressDown()
               }}
               onPressUp={() => {
-                pressed.set(false);
-                ripple.touchProps.onPressUp();
+                pressed.set(false)
+                ripple.touchProps.onPressUp()
               }}
               onLayout={ripple.touchProps.onLayout}
               android={{
@@ -513,24 +588,28 @@ export function SegmentedButton(props: SegmentedButtonProps) {
                   paddingRight: SIZE.trailingSpace,
                   columnGap: SIZE.iconLabelSpace,
                   minWidth: data.behavior.minSegmentWidth,
-                  flexDirection: "row",
-                  alignItems: "center",
-                  justifyContent: "center",
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
                   // The 1dp inter-segment border (the left segment's own
                   // border piece; none on the first). androidx draws each
                   // segment's own outline border and overlaps them; the hub has
                   // no divider row.
-                  borderLeftWidth: index() > 0 ? tokens.outline.width() : 0,
+                  borderLeftWidth: index() > 0
+                    ? tokens.outline.width()
+                    : 0,
                   borderLeftColor: colors().outline,
                   backgroundColor: colors().container ?? undefined,
-                  transitionProperty: "backgroundColor",
-                  ...springTransition(springFrom(md, "fastEffects")),
+                  transitionProperty: 'backgroundColor',
+                  ...springTransition(springFrom(md, 'fastEffects')),
                   // Clips this segment's ink to its own (rectangular)
                   // frame; the group's corners clip the ends.
-                  overflow: "hidden",
+                  overflow: 'hidden',
                 },
               ]}
-              hoverStyle={{ backgroundColor: layered(colors().hover) }}
+              hoverStyle={{
+                backgroundColor: layered(colors().hover),
+              }}
               focusStyle={{
                 backgroundColor: layered(colors().focus),
                 ...segmentedButtonFocusIndicator(tokens),
@@ -539,7 +618,9 @@ export function SegmentedButton(props: SegmentedButtonProps) {
               {/* The pressed ink (non-Android): clipped by this segment's
                   own frame; color = the segment's state-layer color,
                   selection-aware. */}
-              {IS_ANDROID ? null : ripple.ink(colors().pressed.color)}
+              {IS_ANDROID
+                ? null
+                : ripple.ink(colors().pressed.color)}
               <SegmentLead
                 selected={segSelected()}
                 iconSize={tokens.withIcon.icon.size()}
@@ -552,15 +633,21 @@ export function SegmentedButton(props: SegmentedButtonProps) {
                 disabled={segDisabled()}
                 disabledOpacity={colors().iconOpacity}
               />
-              {o().label != null ? (
-                <Text style={[tokens.labelText.type(), { color: colors().labelText }]}>
-                  {o().label}
-                </Text>
-              ) : null}
+              {o().label != null
+                ? (
+                    <Text style={[
+                      tokens.labelText.type(),
+                      { color: colors().labelText },
+                    ]}
+                    >
+                      {o().label}
+                    </Text>
+                  )
+                : null}
             </View>
-          );
+          )
         }}
       </Each>
     </View>
-  );
+  )
 }

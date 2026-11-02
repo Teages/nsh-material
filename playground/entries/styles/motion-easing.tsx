@@ -9,11 +9,11 @@
  * implied.
  */
 
-import { Animated, cleanup, createAnimatedValue, signal, Text, View } from "nsh";
-import type { CompositeAnimation, Easing } from "nsh";
+import type { CompositeAnimation, Easing } from 'nsh'
+import type { Entry } from '../../model'
 
+import { Animated, cleanup, createAnimatedValue, signal, Text, View } from 'nsh'
 import {
-  typeStyleFrom,
   DURATION,
   EASING_EMPHASIZED,
   EASING_EMPHASIZED_ACCELERATE,
@@ -21,51 +21,58 @@ import {
   EASING_STANDARD,
   EASING_STANDARD_ACCELERATE,
   EASING_STANDARD_DECELERATE,
+  typeStyleFrom,
   useMaterialTheme,
   withAlpha,
-} from "../../../src";
-import type { Entry } from "../../model";
+} from '../../../src'
 
 /** How far an eased row travels, in points. */
-const TRAVEL = 160;
+const TRAVEL = 160
 
 /** One easing playground row: the box slides with the row's curve. */
 function EasingRow(props: {
-  label: string;
-  detail: string;
-  duration: number;
-  easing: Easing;
-  testID: string;
-  onRun?: () => void;
+  label: string
+  detail: string
+  duration: number
+  easing: Easing
+  testID: string
+  onRun?: () => void
 }) {
-  const md = useMaterialTheme();
-  const x = createAnimatedValue(0);
-  const runs = signal(0);
-  let anim: CompositeAnimation | undefined;
-  let forward = false;
-  cleanup(() => anim?.stop());
+  const md = useMaterialTheme()
+  const x = createAnimatedValue(0)
+  const runs = signal(0)
+  let anim: CompositeAnimation | undefined
+  let forward = false
+  cleanup(() => anim?.stop())
   const run = () => {
-    forward = !forward;
-    runs.update((n) => n + 1);
-    props.onRun?.();
-    anim?.stop();
+    forward = !forward
+    runs.update(n => n + 1)
+    props.onRun?.()
+    anim?.stop()
     anim = Animated.timing(x, {
       toValue: forward ? TRAVEL : 0,
       duration: props.duration,
       easing: props.easing,
-    });
-    void anim.start();
-  };
+    })
+    void anim.start()
+  }
   return (
     <View class="w-full flex-col gap-1">
       <View class="w-full flex-row items-center gap-3">
         <View class="w-32 flex-col">
-          <Text style={{ ...typeStyleFrom(md, "labelLarge"), color: md.sys.color.onSurface() }}>
+          <Text style={{
+            ...typeStyleFrom(md, 'labelLarge'),
+            color: md.sys.color.onSurface(),
+          }}
+          >
             {props.label}
           </Text>
           <Text
             class="opacity-60"
-            style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}
+            style={{
+              ...typeStyleFrom(md, 'labelSmall'),
+              color: md.sys.color.onSurfaceVariant(),
+            }}
           >
             {props.detail}
           </Text>
@@ -75,7 +82,9 @@ function EasingRow(props: {
           testID={props.testID}
           onPress={run}
           class="h-14 flex-1 flex-row items-center rounded-full p-1"
-          style={{ backgroundColor: md.sys.color.surfaceContainerHighest() }}
+          style={{
+            backgroundColor: md.sys.color.surfaceContainerHighest(),
+          }}
           activeStyle={{
             backgroundColor: withAlpha(md.sys.color.surfaceContainerHighest(), 0.8),
           }}
@@ -85,18 +94,24 @@ function EasingRow(props: {
             style={{
               borderRadius: md.sys.shape.corner.medium(),
               backgroundColor: md.sys.color.secondaryContainer(),
-              transform: [{ translateX: x }],
+              transform: [
+                { translateX: x },
+              ],
             }}
           />
         </View>
         <View class="w-24">
-          <Text style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}>
+          <Text style={{
+            ...typeStyleFrom(md, 'labelSmall'),
+            color: md.sys.color.onSurfaceVariant(),
+          }}
+          >
             {`${props.label} runs: ${runs()}`}
           </Text>
         </View>
       </View>
     </View>
-  );
+  )
 }
 
 function EmphasizedSetDemo() {
@@ -124,7 +139,7 @@ function EmphasizedSetDemo() {
         testID="demo-easing-accelerate"
       />
     </View>
-  );
+  )
 }
 
 function StandardSetDemo() {
@@ -152,7 +167,7 @@ function StandardSetDemo() {
         testID="demo-standard-accelerate"
       />
     </View>
-  );
+  )
 }
 
 function SuggestedPairsDemo() {
@@ -180,21 +195,21 @@ function SuggestedPairsDemo() {
         testID="demo-pair-onscreen"
       />
     </View>
-  );
+  )
 }
 
 /** The duration tokens, in scale order, each runnable on its own track. */
 const DURATIONS = (
   Object.keys(DURATION) as (keyof typeof DURATION)[]
-).map((name) => ({ name, ms: DURATION[name] }));
+).map(name => ({ name, ms: DURATION[name] }))
 
 function DurationTokensDemo() {
-  const md = useMaterialTheme();
-  const last = signal<keyof typeof DURATION>("medium4");
+  const md = useMaterialTheme()
+  const last = signal<keyof typeof DURATION>('medium4')
   return (
     <View class="w-full flex-col gap-2">
-      <Each of={DURATIONS} key={(row) => row.name}>
-        {(row) => (
+      <Each of={DURATIONS} key={row => row.name}>
+        {row => (
           <EasingRow
             label={row().name}
             detail={`${row().ms} ms`}
@@ -205,49 +220,53 @@ function DurationTokensDemo() {
           />
         )}
       </Each>
-      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{
+        ...typeStyleFrom(md, 'bodySmall'),
+        color: md.sys.color.onSurfaceVariant(),
+      }}
+      >
         {`Last run: ${last()} · ${DURATION[last()]} ms`}
       </Text>
     </View>
-  );
+  )
 }
 
 export const entry: Entry = {
-  id: "motion-easing",
-  section: "styles",
-  group: "Motion",
-  title: "Easing and duration",
+  id: 'motion-easing',
+  section: 'styles',
+  group: 'Motion',
+  title: 'Easing and duration',
   description:
-    "Easing curves and duration tokens time a transition, and the legacy system still drives transitions in Material 3.",
-  spec: "styles/motion/easing-and-duration/tokens-specs",
+    'Easing curves and duration tokens time a transition, and the legacy system still drives transitions in Material 3.',
+  spec: 'styles/motion/easing-and-duration/tokens-specs',
   examples: [
     {
-      id: "emphasized-set",
-      title: "Emphasized set",
-      description: "The curve set that captures the expressive style of Material 3.",
-      source: "spec",
+      id: 'emphasized-set',
+      title: 'Emphasized set',
+      description: 'The curve set that captures the expressive style of Material 3.',
+      source: 'spec',
       Demo: EmphasizedSetDemo,
     },
     {
-      id: "standard-set",
-      title: "Standard set",
-      description: "The curve set for small, utility movements inside a screen.",
-      source: "spec",
+      id: 'standard-set',
+      title: 'Standard set',
+      description: 'The curve set for small, utility movements inside a screen.',
+      source: 'spec',
       Demo: StandardSetDemo,
     },
     {
-      id: "suggested-pairs",
-      title: "Suggested pairs",
-      description: "Recommended easing and duration combinations for common changes.",
-      source: "spec",
+      id: 'suggested-pairs',
+      title: 'Suggested pairs',
+      description: 'Recommended easing and duration combinations for common changes.',
+      source: 'spec',
       Demo: SuggestedPairsDemo,
     },
     {
-      id: "duration-tokens",
-      title: "Duration tokens",
-      description: "Short, medium, long and extra long durations, and their effect variants.",
-      source: "spec",
+      id: 'duration-tokens',
+      title: 'Duration tokens',
+      description: 'Short, medium, long and extra long durations, and their effect variants.',
+      source: 'spec',
       Demo: DurationTokensDemo,
     },
   ],
-};
+}

@@ -10,6 +10,10 @@
  * demo starts no animation.
  */
 
+import type { CompositeAnimation } from 'nsh'
+import type { SpringPreset } from '../../../src'
+
+import type { Entry } from '../../model'
 import {
   Animated,
   cleanup,
@@ -17,11 +21,8 @@ import {
   signal,
   Text,
   View,
-} from "nsh";
-import type { CompositeAnimation } from "nsh";
-
+} from 'nsh'
 import {
-  typeStyleFrom,
   createMotionScheme,
   Icon,
   SPRING_DEFAULT_EFFECTS,
@@ -30,35 +31,42 @@ import {
   SPRING_FAST_SPATIAL,
   SPRING_SLOW_EFFECTS,
   SPRING_SLOW_SPATIAL,
+
+  typeStyleFrom,
   useMaterialTheme,
   withAlpha,
-  type SpringPreset,
-} from "../../../src";
-import type { Entry } from "../../model";
+} from '../../../src'
 
 /** How far a spring row travels, in points. */
-const TRAVEL = 160;
+const TRAVEL = 160
 
 /** One spatial-spring track: the box springs between both ends on press. */
-function SpringRow(props: { label: string; detail: string; preset: SpringPreset; testID: string }) {
-  const md = useMaterialTheme();
-  const x = createAnimatedValue(0);
-  const runs = signal(0);
-  let forward = false;
+function SpringRow(props: { label: string, detail: string, preset: SpringPreset, testID: string }) {
+  const md = useMaterialTheme()
+  const x = createAnimatedValue(0)
+  const runs = signal(0)
+  let forward = false
   const run = () => {
-    forward = !forward;
-    runs.update((n) => n + 1);
-    x.spring(forward ? TRAVEL : 0, props.preset);
-  };
+    forward = !forward
+    runs.update(n => n + 1)
+    x.spring(forward ? TRAVEL : 0, props.preset)
+  }
   return (
     <View class="w-full flex-row items-center gap-3">
       <View class="w-32 flex-col">
-        <Text style={{ ...typeStyleFrom(md, "labelLarge"), color: md.sys.color.onSurface() }}>
+        <Text style={{
+          ...typeStyleFrom(md, 'labelLarge'),
+          color: md.sys.color.onSurface(),
+        }}
+        >
           {props.label}
         </Text>
         <Text
           class="opacity-60"
-          style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}
+          style={{
+            ...typeStyleFrom(md, 'labelSmall'),
+            color: md.sys.color.onSurfaceVariant(),
+          }}
         >
           {props.detail}
         </Text>
@@ -68,52 +76,69 @@ function SpringRow(props: { label: string; detail: string; preset: SpringPreset;
         testID={props.testID}
         onPress={run}
         class="h-14 flex-1 flex-row items-center rounded-full p-1"
-        style={{ backgroundColor: md.sys.color.surfaceContainerHighest() }}
-        activeStyle={{ backgroundColor: withAlpha(md.sys.color.surfaceContainerHighest(), 0.8) }}
+        style={{
+          backgroundColor: md.sys.color.surfaceContainerHighest(),
+        }}
+        activeStyle={{
+          backgroundColor: withAlpha(md.sys.color.surfaceContainerHighest(), 0.8),
+        }}
       >
         <View
           class="h-12 w-12"
           style={{
             borderRadius: md.sys.shape.corner.medium(),
             backgroundColor: md.sys.color.primaryContainer(),
-            transform: [{ translateX: x }],
+            transform: [
+              { translateX: x },
+            ],
           }}
         />
       </View>
       <View class="w-24">
-        <Text style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}>
+        <Text style={{
+          ...typeStyleFrom(md, 'labelSmall'),
+          color: md.sys.color.onSurfaceVariant(),
+        }}
+        >
           {`${props.label}: ${runs()} runs`}
         </Text>
       </View>
     </View>
-  );
+  )
 }
 
 /** One effects-spring tile: the icon pops 1 → 1.35 → 1 per press. */
-function EffectRow(props: { label: string; detail: string; preset: SpringPreset; testID: string }) {
-  const md = useMaterialTheme();
-  const scale = createAnimatedValue(1);
-  const runs = signal(0);
-  let anim: CompositeAnimation | undefined;
-  cleanup(() => anim?.stop());
+function EffectRow(props: { label: string, detail: string, preset: SpringPreset, testID: string }) {
+  const md = useMaterialTheme()
+  const scale = createAnimatedValue(1)
+  const runs = signal(0)
+  let anim: CompositeAnimation | undefined
+  cleanup(() => anim?.stop())
   const run = () => {
-    runs.update((n) => n + 1);
-    anim?.stop();
+    runs.update(n => n + 1)
+    anim?.stop()
     anim = Animated.sequence([
       Animated.spring(scale, { toValue: 1.35, ...props.preset }),
       Animated.spring(scale, { toValue: 1, ...props.preset }),
-    ]);
-    void anim.start();
-  };
+    ])
+    void anim.start()
+  }
   return (
     <View class="w-full flex-row items-center gap-3">
       <View class="w-32 flex-col">
-        <Text style={{ ...typeStyleFrom(md, "labelLarge"), color: md.sys.color.onSurface() }}>
+        <Text style={{
+          ...typeStyleFrom(md, 'labelLarge'),
+          color: md.sys.color.onSurface(),
+        }}
+        >
           {props.label}
         </Text>
         <Text
           class="opacity-60"
-          style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}
+          style={{
+            ...typeStyleFrom(md, 'labelSmall'),
+            color: md.sys.color.onSurfaceVariant(),
+          }}
         >
           {props.detail}
         </Text>
@@ -123,27 +148,37 @@ function EffectRow(props: { label: string; detail: string; preset: SpringPreset;
         testID={props.testID}
         onPress={run}
         class="h-14 flex-1 flex-row items-center justify-center rounded-full"
-        style={{ backgroundColor: md.sys.color.surfaceContainerHighest() }}
-        activeStyle={{ backgroundColor: withAlpha(md.sys.color.surfaceContainerHighest(), 0.8) }}
+        style={{
+          backgroundColor: md.sys.color.surfaceContainerHighest(),
+        }}
+        activeStyle={{
+          backgroundColor: withAlpha(md.sys.color.surfaceContainerHighest(), 0.8),
+        }}
       >
         <View
           class="h-10 w-10 items-center justify-center"
           style={{
             borderRadius: md.sys.shape.corner.medium(),
             backgroundColor: md.sys.color.tertiaryContainer(),
-            transform: [{ scale }],
+            transform: [
+              { scale },
+            ],
           }}
         >
           <Icon name="favorite" size={20} color={md.sys.color.onTertiaryContainer()} />
         </View>
       </View>
       <View class="w-24">
-        <Text style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}>
+        <Text style={{
+          ...typeStyleFrom(md, 'labelSmall'),
+          color: md.sys.color.onSurfaceVariant(),
+        }}
+        >
           {`${props.label}: ${runs()} runs`}
         </Text>
       </View>
     </View>
-  );
+  )
 }
 
 function SpatialSpringsDemo() {
@@ -168,7 +203,7 @@ function SpatialSpringsDemo() {
         testID="demo-spring-slow"
       />
     </View>
-  );
+  )
 }
 
 function EffectsSpringsDemo() {
@@ -193,73 +228,95 @@ function EffectsSpringsDemo() {
         testID="demo-effects-slow"
       />
     </View>
-  );
+  )
 }
 
 /** The standard and expressive schemes' fast spatial springs, same press. */
 function SchemeComparisonDemo() {
-  const md = useMaterialTheme();
-  const expressive = createAnimatedValue(0);
-  const standard = createAnimatedValue(0);
-  const expressiveScheme = createMotionScheme("expressive");
-  const standardScheme = createMotionScheme("standard");
-  const runs = signal(0);
-  let forward = false;
+  const md = useMaterialTheme()
+  const expressive = createAnimatedValue(0)
+  const standard = createAnimatedValue(0)
+  const expressiveScheme = createMotionScheme('expressive')
+  const standardScheme = createMotionScheme('standard')
+  const runs = signal(0)
+  let forward = false
   const run = () => {
-    forward = !forward;
-    runs.update((n) => n + 1);
-    const to = forward ? TRAVEL : 0;
-    expressive.spring(to, expressiveScheme.spatial.fast);
-    standard.spring(to, standardScheme.spatial.fast);
-  };
+    forward = !forward
+    runs.update(n => n + 1)
+    const to = forward ? TRAVEL : 0
+    expressive.spring(to, expressiveScheme.spatial.fast)
+    standard.spring(to, standardScheme.spatial.fast)
+  }
   return (
     <View class="w-full flex-col gap-4">
       <View class="w-full flex-row items-center gap-3">
         <View class="w-32">
-          <Text style={{ ...typeStyleFrom(md, "labelLarge"), color: md.sys.color.onSurface() }}>
+          <Text style={{
+            ...typeStyleFrom(md, 'labelLarge'),
+            color: md.sys.color.onSurface(),
+          }}
+          >
             Expressive
           </Text>
           <Text
             class="opacity-60"
-            style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}
+            style={{
+              ...typeStyleFrom(md, 'labelSmall'),
+              color: md.sys.color.onSurfaceVariant(),
+            }}
           >
             overshoots
           </Text>
         </View>
         <View
           class="h-12 flex-1 flex-row items-center rounded-full p-1"
-          style={{ backgroundColor: md.sys.color.surfaceContainerHighest() }}
+          style={{
+            backgroundColor: md.sys.color.surfaceContainerHighest(),
+          }}
         >
           <View
             class="h-10 w-10 rounded-full"
             style={{
               backgroundColor: md.sys.color.primary(),
-              transform: [{ translateX: expressive }],
+              transform: [
+                { translateX: expressive },
+              ],
             }}
           />
         </View>
       </View>
       <View class="w-full flex-row items-center gap-3">
         <View class="w-32">
-          <Text style={{ ...typeStyleFrom(md, "labelLarge"), color: md.sys.color.onSurface() }}>
+          <Text style={{
+            ...typeStyleFrom(md, 'labelLarge'),
+            color: md.sys.color.onSurface(),
+          }}
+          >
             Standard
           </Text>
           <Text
             class="opacity-60"
-            style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}
+            style={{
+              ...typeStyleFrom(md, 'labelSmall'),
+              color: md.sys.color.onSurfaceVariant(),
+            }}
           >
             utilitarian
           </Text>
         </View>
         <View
           class="h-12 flex-1 flex-row items-center rounded-full p-1"
-          style={{ backgroundColor: md.sys.color.surfaceContainerHighest() }}
+          style={{
+            backgroundColor: md.sys.color.surfaceContainerHighest(),
+          }}
         >
           <View
             class="h-10 w-10 rounded-full"
             style={{
               backgroundColor: md.sys.color.secondary(),
-              transform: [{ translateX: standard }],
+              transform: [
+                { translateX: standard },
+              ],
             }}
           />
         </View>
@@ -270,49 +327,59 @@ function SchemeComparisonDemo() {
           testID="demo-motion-scheme"
           onPress={run}
           class="rounded-full px-5 py-2 active:opacity-90"
-          style={{ backgroundColor: md.sys.color.primary() }}
+          style={{
+            backgroundColor: md.sys.color.primary(),
+          }}
         >
-          <Text style={{ ...typeStyleFrom(md, "labelLarge"), color: md.sys.color.onPrimary() }}>
+          <Text style={{
+            ...typeStyleFrom(md, 'labelLarge'),
+            color: md.sys.color.onPrimary(),
+          }}
+          >
             Play both
           </Text>
         </View>
-        <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
+        <Text style={{
+          ...typeStyleFrom(md, 'bodySmall'),
+          color: md.sys.color.onSurfaceVariant(),
+        }}
+        >
           {`Scheme runs: ${runs()}`}
         </Text>
       </View>
     </View>
-  );
+  )
 }
 
 export const entry: Entry = {
-  id: "motion-overview",
-  section: "styles",
-  group: "Motion",
-  title: "Overview",
+  id: 'motion-overview',
+  section: 'styles',
+  group: 'Motion',
+  title: 'Overview',
   description:
-    "The motion physics system replaces easing curves with springs, so movement stays fluid and can be interrupted at any moment.",
-  spec: "styles/motion/overview/how-it-works",
+    'The motion physics system replaces easing curves with springs, so movement stays fluid and can be interrupted at any moment.',
+  spec: 'styles/motion/overview/how-it-works',
   examples: [
     {
-      id: "spatial-springs",
-      title: "Spatial springs",
-      description: "Fast, default and slow springs for elements that move across the screen.",
-      source: "spec",
+      id: 'spatial-springs',
+      title: 'Spatial springs',
+      description: 'Fast, default and slow springs for elements that move across the screen.',
+      source: 'spec',
       Demo: SpatialSpringsDemo,
     },
     {
-      id: "effects-springs",
-      title: "Effects springs",
-      description: "Fast, default and slow springs for properties that change in place, like color.",
-      source: "spec",
+      id: 'effects-springs',
+      title: 'Effects springs',
+      description: 'Fast, default and slow springs for properties that change in place, like color.',
+      source: 'spec',
       Demo: EffectsSpringsDemo,
     },
     {
-      id: "scheme-comparison",
-      title: "Standard vs expressive scheme",
-      description: "The standard and expressive spring schemes applied to the same motion.",
-      source: "spec",
+      id: 'scheme-comparison',
+      title: 'Standard vs expressive scheme',
+      description: 'The standard and expressive spring schemes applied to the same motion.',
+      source: 'spec',
       Demo: SchemeComparisonDemo,
     },
   ],
-};
+}

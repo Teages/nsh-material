@@ -93,14 +93,14 @@
  * compile-time schema escape into the runtime.
  */
 
-import type { BaseTheme, TokenNode } from "./material-theme";
-import { baseThemeFor } from "./material-theme";
-import { themeScope } from "./theme-scope";
-import type { ThemeScopeNode } from "./theme-scope";
-import type { TokenDefaults, TokenNamespace } from "./token-node";
-import { tokenNodeAt } from "./token-node";
-import { AnimatedNode } from "nsh";
-import type { TextStyle, ViewStyle } from "nsh";
+import type { TextStyle, ViewStyle } from 'nsh'
+import type { BaseTheme, TokenNode } from './material-theme'
+import type { ThemeScopeNode } from './theme-scope'
+import type { TokenDefaults, TokenNamespace } from './token-node'
+import { AnimatedNode } from 'nsh'
+import { baseThemeFor } from './material-theme'
+import { themeScope } from './theme-scope'
+import { tokenNodeAt } from './token-node'
 
 /**
  * A color slot nsh can animate: the VALUE type of `ViewStyle`'s animatable
@@ -109,7 +109,7 @@ import type { TextStyle, ViewStyle } from "nsh";
  * (`NonNullable<ViewStyle["backgroundColor"]>`); this alias is the same type
  * and keeps a component-token file's leaf signatures short.
  */
-export type AnimatedColor = NonNullable<ViewStyle["backgroundColor"]>;
+export type AnimatedColor = NonNullable<ViewStyle['backgroundColor']>
 
 /**
  * A color slot nsh CANNOT animate (`borderStartColor`, a ripple color, a
@@ -117,14 +117,14 @@ export type AnimatedColor = NonNullable<ViewStyle["backgroundColor"]>;
  * `withAlpha`/`blend`). Using it in a contract is a deliberate exception, not
  * a default: it says the token is consumed as a static string by every consumer.
  */
-export type StaticColor = NonNullable<ViewStyle["borderStartColor"]>;
+export type StaticColor = NonNullable<ViewStyle['borderStartColor']>
 
 /** The component's own token tree, as handed to a `derive(...)` default. */
-export type ComponentTokenNode = TokenNode<Record<string, unknown>>;
+export type ComponentTokenNode = TokenNode<Record<string, unknown>>
 
 /** A value derived from the theme at READ time (the explicit "compute" form). */
 export interface Derive<T> {
-  readonly derive: (md: BaseTheme, comp: ComponentTokenNode) => T;
+  readonly derive: (md: BaseTheme, comp: ComponentTokenNode) => T
 }
 
 /**
@@ -140,7 +140,7 @@ export interface Derive<T> {
  * aggregate path still wins (an assignment replaces the derived leaf).
  */
 export function derive<T>(fn: (md: BaseTheme, comp: ComponentTokenNode) => T): Derive<T> {
-  return { derive: fn };
+  return { derive: fn }
 }
 
 /**
@@ -148,52 +148,62 @@ export function derive<T>(fn: (md: BaseTheme, comp: ComponentTokenNode) => T): D
  * a function returning a token NODE. The reference form is deliberately not
  * `T`: returning the resolved value is a type error.
  */
-export type TokenDefault<T> = T | Derive<T> | ((md: BaseTheme) => TokenNode<T>);
+export type TokenDefault<T> = T | Derive<T> | ((md: BaseTheme) => TokenNode<T>)
 
-/** The column nodes of one hub typography row: `*.label-text.*` /
+/**
+ * The column nodes of one hub typography row: `*.label-text.*` /
  * `*.supporting-text.*`. The row's `type` aggregate is composed from exactly
- * these reads, so a column override and the aggregate can never disagree. */
+ * these reads, so a column override and the aggregate can never disagree.
+ */
 export interface TypeColumnNodes {
-  font: TokenNode<string | null>;
-  lineHeight: TokenNode<number>;
-  size: TokenNode<number>;
-  tracking: TokenNode<number>;
-  weight: TokenNode<NonNullable<TextStyle["fontWeight"]>>;
+  font: TokenNode<string | null>
+  lineHeight: TokenNode<number>
+  size: TokenNode<number>
+  tracking: TokenNode<number>
+  weight: TokenNode<NonNullable<TextStyle['fontWeight']>>
 }
 
-/** Composes the hub's `type` TYPOGRAPHY row from its five column rows. The
+/**
+ * Composes the hub's `type` TYPOGRAPHY row from its five column rows. The
  * base style supplies any field the columns do not carry (this repo's
- * `sys.typescale` rows publish no family column), so the aggregate is never partial. */
+ * `sys.typescale` rows publish no family column), so the aggregate is never partial.
+ */
 export function textStyleFromColumns(base: TextStyle, columns: TypeColumnNodes): TextStyle {
-  const font = columns.font();
+  const font = columns.font()
   return {
     ...base,
-    ...(font === null ? {} : { fontFamily: font }),
+    ...(font === null
+      ? {}
+      : { fontFamily: font }),
     fontSize: columns.size(),
     lineHeight: columns.lineHeight(),
     fontWeight: columns.weight(),
     letterSpacing: columns.tracking(),
-  };
+  }
 }
 
-/** The diagnostic a wrong default produces. A reference must return the NODE;
+/**
+ * The diagnostic a wrong default produces. A reference must return the NODE;
  * returning the value means the token was CALLED at definition time, which
- * bakes a value instead of a live reference. */
-type NotAReference<R> = {
-  readonly "a component token default must be a literal, derive(...), or a REFERENCE returning a TokenNode — this one returns a value: do not call the token": R;
-};
+ * bakes a value instead of a live reference.
+ */
+interface NotAReference<R> {
+  readonly 'a component token default must be a literal, derive(...), or a REFERENCE returning a TokenNode — this one returns a value: do not call the token': R
+}
 
 /** Checks one leaf: a function leaf must return a token node. */
 type CheckLeaf<V> = V extends (...args: never[]) => infer R
   ? R extends TokenNode<unknown>
     ? unknown
     : NotAReference<R>
-  : unknown;
+  : unknown
 
-/** Walks a definition and flags every function leaf whose return is not a
+/**
+ * Walks a definition and flags every function leaf whose return is not a
  * `TokenNode` — the compile-time half of the reference rule. A native
  * animation node is a LEAF: its fields are nsh's graph, never token defaults,
- * so the walk stops there. */
+ * so the walk stops there.
+ */
 type CheckDef<D> = {
   readonly [K in keyof D]: D[K] extends AnimatedNode
     ? unknown
@@ -204,7 +214,7 @@ type CheckDef<D> = {
         : D[K] extends object
           ? CheckDef<D[K]>
           : unknown;
-};
+}
 
 /**
  * The defaults a CONTRACT `C` accepts: the platform value itself (and, for an
@@ -223,7 +233,7 @@ export type ComponentDefaults<C> = {
       : C[K] extends object
         ? ComponentDefaults<C[K]> | TokenDefault<C[K]>
         : TokenDefault<C[K]>;
-};
+}
 
 /** The value a default form resolves to (references and derivations unwrap). */
 export type ResolvedDefault<V> = V extends Derive<infer T>
@@ -236,67 +246,76 @@ export type ResolvedDefault<V> = V extends Derive<infer T>
         ? V
         : V extends object
           ? { readonly [K in keyof V]: ResolvedDefault<V[K]> }
-          : V;
+          : V
 
-/** A definition turned into read-time nodes (`md.comp.<name>.<path>`). Every
+/**
+ * A definition turned into read-time nodes (`md.comp.<name>.<path>`). Every
  * node is callable, so a group can also be read as one object.
  *
  * The HANDLES are required even for an optional token: a declared token always
  * has a node, and only its READ carries `undefined` (`-?` + `TokenNode<… |
- * undefined>`'s `Uncertain` propagation). */
+ * undefined>`'s `Uncertain` propagation).
+ */
 export type TokenTree<D> = {
   readonly [K in keyof D]-?: TokenNode<ResolvedDefault<D[K]>>;
-};
+}
 
 /** The accessor type a component's own token tree has (for prop plumbing). */
-export type ComponentTokenTree<D> = TokenTree<D>;
+export type ComponentTokenTree<D> = TokenTree<D>
 
 /** A plain object (not an array, not `null`). */
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 /** A `derive(…)` wrapper (the one object form that is a LEAF, not a group). */
 function isDerive(value: unknown): value is Derive<unknown> {
-  return isRecord(value) && typeof value.derive === "function";
+  return isRecord(value) && typeof value.derive === 'function'
 }
 
-/** A definition node is a group when it is a plain object that is not a
+/**
+ * A definition node is a group when it is a plain object that is not a
  * `derive(…)` wrapper and not a native animation node. A plain object is BOTH
  * a group and a value — the reader decides which by property access or by
  * calling the node. An AnimatedNode is a LEAF: its fields are the native
- * graph, never token defaults or override paths. */
+ * graph, never token defaults or override paths.
+ */
 function isGroup(value: unknown): value is Record<string, unknown> {
-  return isRecord(value) && !isDerive(value) && !(value instanceof AnimatedNode);
+  return isRecord(value) && !isDerive(value) && !(value instanceof AnimatedNode)
 }
 
-/** A definition node that can nest: a group OR an array literal (an array is
+/**
+ * A definition node that can nest: a group OR an array literal (an array is
  * ONE value, but its declared indexes are readable tokens). A `derive(...)`
- * wrapper is a leaf, so the walk stops there. */
+ * wrapper is a leaf, so the walk stops there.
+ */
 function isNestable(value: unknown): value is Record<string, unknown> | unknown[] {
-  return isGroup(value) || Array.isArray(value);
+  return isGroup(value) || Array.isArray(value)
 }
 
 /** Walks a definition to the node at `path` (undefined when absent). */
 function defAt(def: unknown, path: readonly string[]): unknown {
-  let node = def;
+  let node = def
   for (const segment of path) {
-    if (Array.isArray(node)) node = node[Number(segment)];
-    else if (isNestable(node)) node = (node as Record<string, unknown>)[segment];
-    else return undefined;
+    if (Array.isArray(node))
+      node = node[Number(segment)]
+    else if (isNestable(node))
+      node = (node as Record<string, unknown>)[segment]
+    else return undefined
   }
-  return node;
+  return node
 }
 
 /** A definition's defaults, published to the resolver (./token-node). */
 function defaultsFor(defaults: object, node: ThemeScopeNode | null, name: string): TokenDefaults {
   return {
     at(path) {
-      const def = defAt(defaults, path);
-      if (def === undefined) return undefined;
+      const def = defAt(defaults, path)
+      if (def === undefined)
+        return undefined
       if (isDerive(def)) {
         return {
-          kind: "derive",
+          kind: 'derive',
           // The second argument is this component's own tree, so an aggregate
           // default can read its column siblings (see derive's doc).
           run: () =>
@@ -304,26 +323,32 @@ function defaultsFor(defaults: object, node: ThemeScopeNode | null, name: string
               baseThemeFor(node),
               treeFor(defaults, node, name) as unknown as ComponentTokenNode,
             ),
-        };
+        }
       }
-      if (typeof def === "function") {
-        if (path.length === 0) return undefined;
+      if (typeof def === 'function') {
+        if (path.length === 0)
+          return undefined
         return {
-          kind: "reference",
+          kind: 'reference',
           node: () => (def as (md: BaseTheme) => TokenNode<unknown>)(baseThemeFor(node)),
-        };
+        }
       }
-      return { kind: "value", value: def };
+      return { kind: 'value', value: def }
     },
-  };
+  }
 }
 
-/** The definition's namespace segments: the REQUIRED component name is the
+/**
+ * The definition's namespace segments: the REQUIRED component name is the
  * override address (`comp.<name>`), never a synthetic placeholder. A dotted
  * name follows the hub's own nested namespaces (`"sheet.bottom"` →
- * `comp.sheet.bottom.*`); existing names contain no dot and keep one segment. */
+ * `comp.sheet.bottom.*`); existing names contain no dot and keep one segment.
+ */
 function namespaceSegments(name: string): readonly string[] {
-  return ["comp", ...name.split(".")];
+  return [
+    'comp',
+    ...name.split('.'),
+  ]
 }
 
 function namespaceFor(
@@ -338,7 +363,7 @@ function namespaceFor(
     // A component definition is an open, contract-first namespace: an omitted
     // optional token is ABSENT, not an illegal path (see ./token-node).
     unknownIsAbsent: true,
-  };
+  }
 }
 
 /**
@@ -358,17 +383,18 @@ function namespaceFor(
  * identity (a WeakMap key, never a leak) and can never alias another
  * component's tokens.
  */
-const TREES = new WeakMap<ThemeScopeNode, WeakMap<object, Map<string, unknown>>>();
-const ROOT_TREES = new WeakMap<object, Map<string, unknown>>();
+const TREES = new WeakMap<ThemeScopeNode, WeakMap<object, Map<string, unknown>>>()
+const ROOT_TREES = new WeakMap<object, Map<string, unknown>>()
 
 function cacheFor(node: ThemeScopeNode | null): WeakMap<object, Map<string, unknown>> {
-  if (node === null) return ROOT_TREES;
-  let byDefaults = TREES.get(node);
+  if (node === null)
+    return ROOT_TREES
+  let byDefaults = TREES.get(node)
   if (byDefaults === undefined) {
-    byDefaults = new WeakMap();
-    TREES.set(node, byDefaults);
+    byDefaults = new WeakMap()
+    TREES.set(node, byDefaults)
   }
-  return byDefaults;
+  return byDefaults
 }
 
 function treeFor<D extends object>(
@@ -376,18 +402,18 @@ function treeFor<D extends object>(
   node: ThemeScopeNode | null,
   name: string,
 ): TokenTree<D> {
-  const byDefaults = cacheFor(node);
-  let byName = byDefaults.get(defaults);
+  const byDefaults = cacheFor(node)
+  let byName = byDefaults.get(defaults)
   if (byName === undefined) {
-    byName = new Map();
-    byDefaults.set(defaults, byName);
+    byName = new Map()
+    byDefaults.set(defaults, byName)
   }
-  let tree = byName.get(name);
+  let tree = byName.get(name)
   if (tree === undefined) {
-    tree = tokenNodeAt(namespaceFor(defaults, node, name));
-    byName.set(name, tree);
+    tree = tokenNodeAt(namespaceFor(defaults, node, name))
+    byName.set(name, tree)
   }
-  return tree as TokenTree<D>;
+  return tree as TokenTree<D>
 }
 
 export function componentTokenTree<D extends object>(
@@ -395,7 +421,7 @@ export function componentTokenTree<D extends object>(
   node: ThemeScopeNode | null,
   name: string,
 ): TokenTree<D> {
-  return treeFor(defaults, node, name);
+  return treeFor(defaults, node, name)
 }
 
 /**
@@ -413,7 +439,7 @@ export function componentTokenTree<D extends object>(
 export function useCompTokens<C extends object>(
   name: string,
   defaults: ComponentDefaults<C> & CheckDef<ComponentDefaults<C>>,
-): TokenTree<C>;
+): TokenTree<C>
 export function useCompTokens(name: string, defaults: object): TokenTree<never> {
-  return treeFor(defaults, themeScope(), name) as TokenTree<never>;
+  return treeFor(defaults, themeScope(), name) as TokenTree<never>
 }

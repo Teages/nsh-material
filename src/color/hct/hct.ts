@@ -37,12 +37,11 @@
  * and a difference of 50 guarantees a contrast ratio >= 4.5.
  */
 
-import * as utils from '../utils/color_utils';
+import * as utils from '../utils/color_utils'
 
-import {Cam16} from './cam16';
-import {HctSolver} from './hct_solver';
-import {ViewingConditions} from './viewing_conditions';
-
+import { Cam16 } from './cam16'
+import { HctSolver } from './hct_solver'
+import { ViewingConditions } from './viewing_conditions'
 
 /**
  * HCT, hue, chroma, and tone. A color system that provides a perceptually
@@ -59,12 +58,12 @@ export class Hct {
    * @return HCT representation of a color in default viewing conditions.
    */
 
-  internalHue: number;
-  internalChroma: number;
-  internalTone: number;
+  internalHue: number
+  internalChroma: number
+  internalTone: number
 
   static from(hue: number, chroma: number, tone: number) {
-    return new Hct(HctSolver.solveToInt(hue, chroma, tone));
+    return new Hct(HctSolver.solveToInt(hue, chroma, tone))
   }
 
   /**
@@ -72,11 +71,11 @@ export class Hct {
    * @return HCT representation of a color in default viewing conditions
    */
   static fromInt(argb: number) {
-    return new Hct(argb);
+    return new Hct(argb)
   }
 
   toInt(): number {
-    return this.argb;
+    return this.argb
   }
 
   /**
@@ -84,7 +83,7 @@ export class Hct {
    * Ranges from 0 <= hue < 360.
    */
   get hue(): number {
-    return this.internalHue;
+    return this.internalHue
   }
 
   /**
@@ -94,16 +93,16 @@ export class Hct {
    */
   set hue(newHue: number) {
     this.setInternalState(
-        HctSolver.solveToInt(
-            newHue,
-            this.internalChroma,
-            this.internalTone,
-            ),
-    );
+      HctSolver.solveToInt(
+        newHue,
+        this.internalChroma,
+        this.internalTone,
+      ),
+    )
   }
 
   get chroma(): number {
-    return this.internalChroma;
+    return this.internalChroma
   }
 
   /**
@@ -113,17 +112,17 @@ export class Hct {
    */
   set chroma(newChroma: number) {
     this.setInternalState(
-        HctSolver.solveToInt(
-            this.internalHue,
-            newChroma,
-            this.internalTone,
-            ),
-    );
+      HctSolver.solveToInt(
+        this.internalHue,
+        newChroma,
+        this.internalTone,
+      ),
+    )
   }
 
   /** Lightness. Ranges from 0 to 100. */
   get tone(): number {
-    return this.internalTone;
+    return this.internalTone
   }
 
   /**
@@ -133,50 +132,50 @@ export class Hct {
    */
   set tone(newTone: number) {
     this.setInternalState(
-        HctSolver.solveToInt(
-            this.internalHue,
-            this.internalChroma,
-            newTone,
-            ),
-    );
+      HctSolver.solveToInt(
+        this.internalHue,
+        this.internalChroma,
+        newTone,
+      ),
+    )
   }
 
   /** Sets a property of the Hct object. */
   setValue(propertyName: string, value: number) {
-    (this as any)[propertyName] = value;
+    (this as any)[propertyName] = value
   }
 
   toString(): string {
     return `HCT(${this.hue.toFixed(0)}, ${this.chroma.toFixed(0)}, ${
-        this.tone.toFixed(0)})`;
+      this.tone.toFixed(0)})`
   }
 
   static isBlue(hue: number): boolean {
-    return hue >= 250 && hue < 270;
+    return hue >= 250 && hue < 270
   }
 
   static isYellow(hue: number): boolean {
-    return hue >= 105 && hue < 125;
+    return hue >= 105 && hue < 125
   }
 
   static isCyan(hue: number): boolean {
-    return hue >= 170 && hue < 207;
+    return hue >= 170 && hue < 207
   }
 
   private constructor(private argb: number) {
-    const cam = Cam16.fromInt(argb);
-    this.internalHue = cam.hue;
-    this.internalChroma = cam.chroma;
-    this.internalTone = utils.lstarFromArgb(argb);
-    this.argb = argb;
+    const cam = Cam16.fromInt(argb)
+    this.internalHue = cam.hue
+    this.internalChroma = cam.chroma
+    this.internalTone = utils.lstarFromArgb(argb)
+    this.argb = argb
   }
 
   private setInternalState(argb: number) {
-    const cam = Cam16.fromInt(argb);
-    this.internalHue = cam.hue;
-    this.internalChroma = cam.chroma;
-    this.internalTone = utils.lstarFromArgb(argb);
-    this.argb = argb;
+    const cam = Cam16.fromInt(argb)
+    this.internalHue = cam.hue
+    this.internalChroma = cam.chroma
+    this.internalTone = utils.lstarFromArgb(argb)
+    this.argb = argb
   }
 
   /**
@@ -195,25 +194,25 @@ export class Hct {
    */
   inViewingConditions(vc: ViewingConditions): Hct {
     // 1. Use CAM16 to find XYZ coordinates of color in specified VC.
-    const cam = Cam16.fromInt(this.toInt());
-    const viewedInVc = cam.xyzInViewingConditions(vc);
+    const cam = Cam16.fromInt(this.toInt())
+    const viewedInVc = cam.xyzInViewingConditions(vc)
 
     // 2. Create CAM16 of those XYZ coordinates in default VC.
     const recastInVc = Cam16.fromXyzInViewingConditions(
-        viewedInVc[0],
-        viewedInVc[1],
-        viewedInVc[2],
-        ViewingConditions.make(),
-    );
+      viewedInVc[0],
+      viewedInVc[1],
+      viewedInVc[2],
+      ViewingConditions.make(),
+    )
 
     // 3. Create HCT from:
     // - CAM16 using default VC with XYZ coordinates in specified VC.
     // - L* converted from Y in XYZ coordinates in specified VC.
     const recastHct = Hct.from(
-        recastInVc.hue,
-        recastInVc.chroma,
-        utils.lstarFromY(viewedInVc[1]),
-    );
-    return recastHct;
+      recastInVc.hue,
+      recastInVc.chroma,
+      utils.lstarFromY(viewedInVc[1]),
+    )
+    return recastHct
   }
 }

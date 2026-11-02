@@ -1,15 +1,11 @@
 import antfu from '@antfu/eslint-config'
 
 export default antfu({
-  // nsh generates `.nsh/` (types, build artifacts); the rest is vendored or
-  // machine output. `.gitignore` is respected on top of this.
   ignores: [
-    '.nsh/**',
-    'artifacts/**',
-    'target/**',
-    // nsh framework source, vendored as a git submodule: its own repo/lint.
-    '.agents/skills/nsh-development/source-code/**',
+    '.agents/skills/**/*',
   ],
+  gitignore: { recursive: true },
+  typescript: true,
 }, {
   // Node CLI tooling: process/console/top-level await are the point.
   files: ['tools/**/*.mjs'],
@@ -19,6 +15,12 @@ export default antfu({
     'node/prefer-global/buffer': 'off',
     'node/prefer-global/process': 'off',
     'style/max-statements-per-line': 'off',
+  },
+}, {
+  // Keep JSX text and its interpolations on one line: splitting them drops
+  // the literal space between them ("Level: {n}" would render "Level:n").
+  rules: {
+    'style/jsx-one-expression-per-line': 'off',
   },
 }, {
   // Design-token data is hand-aligned for review, not linted as source.

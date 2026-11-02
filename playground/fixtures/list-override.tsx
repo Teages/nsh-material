@@ -17,36 +17,39 @@
  * size here; a dead geometry row would keep 56; a dead opacity would keep 0.08.
  */
 
-import { mount, Text, View } from "nsh";
+import type { ListTokenContract } from '../../src'
 
+import { mount, Text, View } from 'nsh'
 import {
+  defineMaterialTheme,
   LIST_TOKENS,
   ListItem,
-  defineMaterialTheme,
   listItemColors,
   listItemHeight,
+
   useCompTokens,
   withAlpha,
-  type ListTokenContract,
-} from "../../src";
+} from '../../src'
 
 const app = defineMaterialTheme<{ list: ListTokenContract }>({
   comp: { list: LIST_TOKENS },
-});
+})
 
 /** Distinctive values so no assertion can coincide with a default. */
-const OVERRIDDEN_SIZE = 15;
-const OVERRIDDEN_HEIGHT = 64;
-const OVERRIDDEN_OPACITY = 0.2;
-const OVERRIDDEN_ICON = "#00ff00ff";
+const OVERRIDDEN_SIZE = 15
+const OVERRIDDEN_HEIGHT = 64
+const OVERRIDDEN_OPACITY = 0.2
+const OVERRIDDEN_ICON = '#00ff00ff'
 
-/** The probes read the tree in the OVERRIDING scope (a child of Provider) and
+/**
+ * The probes read the tree in the OVERRIDING scope (a child of Provider) and
  * go through the component's OWN consumers (`listItemColors`/`listItemHeight`),
- * not raw token reads alone. */
+ * not raw token reads alone.
+ */
 function Probes() {
-  const tokens = useCompTokens<ListTokenContract>("list", LIST_TOKENS);
-  const hover = listItemColors({ selected: false, interaction: "hover" }, tokens);
-  const selectedHover = listItemColors({ selected: true, interaction: "hover" }, tokens);
+  const tokens = useCompTokens<ListTokenContract>('list', LIST_TOKENS)
+  const hover = listItemColors({ selected: false, interaction: 'hover' }, tokens)
+  const selectedHover = listItemColors({ selected: true, interaction: 'hover' }, tokens)
   return (
     <View>
       {/* The derived typography aggregate. */}
@@ -65,7 +68,7 @@ function Probes() {
       {/* A real resolver composite (the value the row's hover background takes). */}
       <Text testID="override-hover-bg">{hover.hoverBackground}</Text>
     </View>
-  );
+  )
 }
 
 function Demo() {
@@ -76,9 +79,17 @@ function Demo() {
           list: {
             listItem: {
               labelText: { size: OVERRIDDEN_SIZE },
-              oneLine: { container: { height: OVERRIDDEN_HEIGHT } },
-              hover: { stateLayer: { opacity: OVERRIDDEN_OPACITY } },
-              selected: { hover: { leadingIcon: { color: OVERRIDDEN_ICON } } },
+              oneLine: {
+                container: { height: OVERRIDDEN_HEIGHT },
+              },
+              hover: {
+                stateLayer: { opacity: OVERRIDDEN_OPACITY },
+              },
+              selected: {
+                hover: {
+                  leadingIcon: { color: OVERRIDDEN_ICON },
+                },
+              },
             },
           },
         },
@@ -89,7 +100,7 @@ function Demo() {
         <ListItem headline="Override row" leading="star" onPress={() => {}} testID="lo-row" />
       </View>
     </app.Provider>
-  );
+  )
 }
 
-mount(Demo);
+mount(Demo)

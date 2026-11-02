@@ -25,10 +25,11 @@
  * The fixture is playground/fixtures/spacing.tsx (a real library mount).
  */
 
-import { describe, expect, open, test } from "nsh/test";
+import type { SpacingToken } from '../../src/foundation/spacing'
 
-import { SPACING_TOKENS, type SpacingToken } from "../../src/foundation/spacing";
-import data from "../../src/foundation/tokens/spacing.json";
+import { describe, expect, open, test } from 'nsh/test'
+import { SPACING_TOKENS } from '../../src/foundation/spacing'
+import data from '../../src/foundation/tokens/spacing.json'
 
 /**
  * The official scale, transcribed from the pinned hub page: `space0` (0dp),
@@ -39,149 +40,152 @@ import data from "../../src/foundation/tokens/spacing.json";
  * extension and are deliberately absent.
  */
 const OFFICIAL = [
-  ["space0", 0],
-  ["space25", 2],
-  ["space50", 4],
-  ["space75", 6],
-  ["space100", 8],
-  ["space125", 10],
-  ["space200", 16],
-  ["space300", 24],
-  ["space400", 32],
-  ["space500", 40],
-  ["space600", 48],
-  ["space700", 56],
-  ["space800", 64],
-  ["space900", 72],
-] as const satisfies readonly (readonly [SpacingToken, number])[];
+  ['space0', 0],
+  ['space25', 2],
+  ['space50', 4],
+  ['space75', 6],
+  ['space100', 8],
+  ['space125', 10],
+  ['space200', 16],
+  ['space300', 24],
+  ['space400', 32],
+  ['space500', 40],
+  ['space600', 48],
+  ['space700', 56],
+  ['space800', 64],
+  ['space900', 72],
+] as const satisfies readonly (readonly [SpacingToken, number])[]
 
-/** The union and the pinned table agree in BOTH directions: a name added to
- * `SpacingToken` without an official row fails to compile here. */
-type UnpinnedToken = Exclude<SpacingToken, (typeof OFFICIAL)[number][0]>;
-const ALL_TOKENS_PINNED: [UnpinnedToken] extends [never] ? true : false = true;
+/**
+ * The union and the pinned table agree in BOTH directions: a name added to
+ * `SpacingToken` without an official row fails to compile here.
+ */
+type UnpinnedToken = Exclude<SpacingToken, (typeof OFFICIAL)[number][0]>
+const ALL_TOKENS_PINNED: [UnpinnedToken] extends [never] ? true : false = true
 
-const FIXTURE = "../../playground/fixtures/spacing.tsx";
+const FIXTURE = '../../playground/fixtures/spacing.tsx'
 
-describe("spacing token data", () => {
-  test("the token table is the official scale, value for value and in order", () => {
-    expect(ALL_TOKENS_PINNED).toBe(true);
-    expect(OFFICIAL.length).toBe(14);
+describe('spacing token data', () => {
+  test('the token table is the official scale, value for value and in order', () => {
+    expect(ALL_TOKENS_PINNED).toBe(true)
+    expect(OFFICIAL.length).toBe(14)
 
-    const rows = data.tokens.map((row) => [row.name, row.dp] as const);
-    expect(rows).toEqual(OFFICIAL.map(([name, dp]) => [name, dp]));
+    const rows = data.tokens.map(row => [row.name, row.dp] as const)
+    expect(rows).toEqual(OFFICIAL.map(([name, dp]) => [name, dp]))
 
     for (const row of data.tokens) {
       // The short name is the system token id minus its prefix: `space100`
       // is `md.sys.measurement.space100`, spelled as the hub prints it.
-      const suffix = row.name.replace("space", "");
-      expect(row.systemToken).toBe(`md.sys.measurement.space${suffix}`);
+      const suffix = row.name.replace('space', '')
+      expect(row.systemToken).toBe(`md.sys.measurement.space${suffix}`)
       // The scale is linear from the 8dp base; space100 is 1x.
-      expect(row.dp).toBe(8 * row.multiplier);
-      if (suffix !== "0") expect(row.multiplier).toBe(Number(suffix) / 100);
+      expect(row.dp).toBe(8 * row.multiplier)
+      if (suffix !== '0')
+        expect(row.multiplier).toBe(Number(suffix) / 100)
     }
     // `space100` is the base the hub names explicitly.
-    expect(data.base).toContain("space100");
-    expect(data.tokens.find((row) => row.name === "space100")?.dp).toBe(8);
-  });
+    expect(data.base).toContain('space100')
+    expect(data.tokens.find(row => row.name === 'space100')?.dp).toBe(8)
+  })
 
-  test("SPACING_TOKENS mirrors the JSON, in the hub's order, with distinct steps", () => {
-    expect(SPACING_TOKENS.map((row) => row.name)).toEqual(data.tokens.map((row) => row.name));
-    expect(SPACING_TOKENS.map((row) => row.dp)).toEqual(OFFICIAL.map(([, dp]) => dp));
-    expect(SPACING_TOKENS.map((row) => row.systemToken)).toEqual(
-      data.tokens.map((row) => row.systemToken),
-    );
-    expect(SPACING_TOKENS.map((row) => row.multiplier)).toEqual(
-      data.tokens.map((row) => row.multiplier),
-    );
+  test('SPACING_TOKENS mirrors the JSON, in the hub\'s order, with distinct steps', () => {
+    expect(SPACING_TOKENS.map(row => row.name)).toEqual(data.tokens.map(row => row.name))
+    expect(SPACING_TOKENS.map(row => row.dp)).toEqual(OFFICIAL.map(([, dp]) => dp))
+    expect(SPACING_TOKENS.map(row => row.systemToken)).toEqual(
+      data.tokens.map(row => row.systemToken),
+    )
+    expect(SPACING_TOKENS.map(row => row.multiplier)).toEqual(
+      data.tokens.map(row => row.multiplier),
+    )
     // Ascending, so a scale consumer (bar widths, gap ladders) stays sane.
     for (let i = 1; i < SPACING_TOKENS.length; i += 1) {
-      expect(SPACING_TOKENS[i].dp).toBeGreaterThan(SPACING_TOKENS[i - 1].dp);
+      expect(SPACING_TOKENS[i].dp).toBeGreaterThan(SPACING_TOKENS[i - 1].dp)
     }
-  });
-});
+  })
+})
 
-describe("spacing token pipeline (real layout)", () => {
-  test("a token width really lays out: space400 measures 32 pt", async () => {
-    const app = await open(FIXTURE, { clock: {} });
+describe('spacing token pipeline (real layout)', () => {
+  test('a token width really lays out: space400 measures 32 pt', async () => {
+    const app = await open(FIXTURE, { clock: {} })
     // onLayout → caption: the real frame of the token-sized view.
-    await app.waitFor("text:sp-bar-400 32");
+    await app.waitFor('text:sp-bar-400 32')
     // Negative control: a different token, a different width.
-    await app.waitFor("text:sp-bar-200 16");
-    expect(app.shows("text:sp-bar-400 16")).toBe(false);
-    expect(app.shows("text:sp-bar-200 32")).toBe(false);
-  });
+    await app.waitFor('text:sp-bar-200 16')
+    expect(app.shows('text:sp-bar-400 16')).toBe(false)
+    expect(app.shows('text:sp-bar-200 32')).toBe(false)
+  })
 
-  test("a token padding adds exactly 2 x space100 around the same content", async () => {
-    const app = await open(FIXTURE, { clock: {} });
+  test('a token padding adds exactly 2 x space100 around the same content', async () => {
+    const app = await open(FIXTURE, { clock: {} })
     // padding: space100 = 8 pt on both sides, measured against an unpadded
     // view holding the same text.
-    await app.waitFor("text:sp-pad-diff 16");
-    expect(app.shows("text:sp-pad-diff 8")).toBe(false);
-    expect(app.shows("text:sp-pad-diff 32")).toBe(false);
-  });
+    await app.waitFor('text:sp-pad-diff 16')
+    expect(app.shows('text:sp-pad-diff 8')).toBe(false)
+    expect(app.shows('text:sp-pad-diff 32')).toBe(false)
+  })
 
-  test("spacing() resolves every official token and drives a laid-out width", async () => {
-    const app = await open(FIXTURE, { clock: {} });
+  test('spacing() resolves every official token and drives a laid-out width', async () => {
+    const app = await open(FIXTURE, { clock: {} })
     // spacing(name) in a mounted app: one caption per official token.
     for (const [name, dp] of OFFICIAL) {
-      await app.waitFor(`text:sp-helper-${name} ${dp}`);
+      await app.waitFor(`text:sp-helper-${name} ${dp}`)
     }
     // And through a style object into a real frame: space600 = 48 pt.
-    await app.waitFor("text:sp-style-600 48");
-    expect(app.shows("text:sp-style-600 56")).toBe(false);
-  });
+    await app.waitFor('text:sp-style-600 48')
+    expect(app.shows('text:sp-style-600 56')).toBe(false)
+  })
 
-  test("a scoped md.sys.measurement override reaches a real laid-out width", async () => {
-    const app = await open(FIXTURE, { clock: {} });
+  test('a scoped md.sys.measurement override reaches a real laid-out width', async () => {
+    const app = await open(FIXTURE, { clock: {} })
     // The fixture nests a MaterialThemeProvider overriding space400 to 20;
     // the same token default lays out 32 in the base scope (asserted above),
     // so the 20 proves the override reached the style the engine laid out.
-    await app.waitFor("text:sp-scoped-400 20");
-    expect(app.shows("text:sp-scoped-400 32")).toBe(false);
-  });
+    await app.waitFor('text:sp-scoped-400 20')
+    expect(app.shows('text:sp-scoped-400 32')).toBe(false)
+  })
 
-  test("a token name switched after mount re-lays the same view out", async () => {
-    const app = await open(FIXTURE, { clock: {} });
+  test('a token name switched after mount re-lays the same view out', async () => {
+    const app = await open(FIXTURE, { clock: {} })
     // space200 = 16 pt: the first frame.
-    await app.waitFor("text:sp-toggle 16");
-    await app.press("id:sp-toggle");
+    await app.waitFor('text:sp-toggle 16')
+    await app.press('id:sp-toggle')
     // space700 = 56 pt: the same view, the other token.
-    await app.waitFor("text:sp-toggle 56");
-    await app.press("id:sp-toggle");
-    await app.waitFor("text:sp-toggle 16");
-  });
-});
+    await app.waitFor('text:sp-toggle 56')
+    await app.press('id:sp-toggle')
+    await app.waitFor('text:sp-toggle 16')
+  })
+})
 
-describe("spacing tokens in both appearances", () => {
-  test("light and dark resolve identical lengths, and a runtime switch keeps them", async () => {
-    const light = await open(FIXTURE, { clock: {} });
-    await light.waitFor("text:sp-helper 16");
-    await light.waitFor("text:sp-style-600 48");
+describe('spacing tokens in both appearances', () => {
+  test('light and dark resolve identical lengths, and a runtime switch keeps them', async () => {
+    const light = await open(FIXTURE, { clock: {} })
+    await light.waitFor('text:sp-helper 16')
+    await light.waitFor('text:sp-style-600 48')
     for (const [name, dp] of OFFICIAL) {
       expect(`${name} light: ${light.shows(`text:sp-helper-${name} ${dp}`)}`).toBe(
         `${name} light: true`,
-      );
+      )
     }
 
-    const dark = await open(FIXTURE, { clock: {}, colorScheme: "dark" });
-    await dark.waitFor("text:sp-helper 16");
-    await dark.waitFor("text:sp-style-600 48");
+    const dark = await open(FIXTURE, { clock: {}, colorScheme: 'dark' })
+    await dark.waitFor('text:sp-helper 16')
+    await dark.waitFor('text:sp-style-600 48')
     for (const [name, dp] of OFFICIAL) {
       expect(`${name} dark: ${dark.shows(`text:sp-helper-${name} ${dp}`)}`).toBe(
         `${name} dark: true`,
-      );
+      )
     }
     // The lengths do not drift with the appearance: they are constant
     // design data with no light/dark pair to choose between.
-    expect(dark.shows("text:sp-helper 32")).toBe(false);
-    expect(dark.shows("text:sp-style-600 64")).toBe(false);
+    expect(dark.shows('text:sp-helper 32')).toBe(false)
+    expect(dark.shows('text:sp-style-600 64')).toBe(false)
 
     // Switching the appearance at runtime keeps every length.
-    await light.setColorScheme("dark");
-    expect(light.shows("text:sp-helper 16")).toBe(true);
-    expect(light.shows("text:sp-style-600 48")).toBe(true);
-    await light.setColorScheme("light");
-    expect(light.shows("text:sp-helper 16")).toBe(true);
-    expect(light.shows("text:sp-toggle 16")).toBe(true);
-  });
-});
+    await light.setColorScheme('dark')
+    expect(light.shows('text:sp-helper 16')).toBe(true)
+    expect(light.shows('text:sp-style-600 48')).toBe(true)
+    await light.setColorScheme('light')
+    expect(light.shows('text:sp-helper 16')).toBe(true)
+    expect(light.shows('text:sp-toggle 16')).toBe(true)
+  })
+})

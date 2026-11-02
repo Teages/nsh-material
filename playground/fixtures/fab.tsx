@@ -5,134 +5,137 @@
  * expand/collapse and the AnimatedFab shape morph). Lives in playground/.
  */
 
-import { Scroll, Text, View, mount, signal } from "nsh";
+import type { ExtendedFabTokenContract, FabIcon, FabSize, FabSpecTokenContract, FabVariant } from '../../src'
 
-import {
-  useCompTokens,
-  AnimatedFab,
-  Fab,
-  type FabIcon,
-  type FabSize,
-  type FabVariant,
-  EXTENDED_FAB_TOKEN_NAME,
-  EXTENDED_FAB_TOKENS,
-  FAB_SPEC_TOKEN_NAME,
-  FAB_SPEC_TOKENS,
-} from "../../src";
-import type { ExtendedFabTokenContract, FabSpecTokenContract } from "../../src";
+import { mount, Scroll, signal, Text, View } from 'nsh'
+import { AnimatedFab, EXTENDED_FAB_TOKEN_NAME, EXTENDED_FAB_TOKENS, Fab, FAB_SPEC_TOKEN_NAME, FAB_SPEC_TOKENS, useCompTokens } from '../../src'
 
-/** A text probe for one resolved color (spanStyle reads it via
+/**
+ * A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (the headless
  * engine does not populate span backgroundColor). Container/disabled colors of
  * an icon-only FAB are not carried by any span of the real nodes — these probes
- * bind the component's own token tree instead (fab-menu/checkbox precedent). */
-function Probe(props: { id: string; color: string }) {
+ * bind the component's own token tree instead (fab-menu/checkbox precedent).
+ */
+function Probe(props: { id: string, color: string }) {
   return (
     <View testID={props.id}>
       <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>{props.id}</Text>
     </View>
-  );
+  )
 }
 
-/** A numeric/structured token read the headless engine can assert as TEXT (the
+/**
+ * A numeric/structured token read the headless engine can assert as TEXT (the
  * color probes above carry their value in the span COLOR; geometry, elevation
- * and typography rows are not colors). */
-function ValueProbe(props: { id: string; value: string }) {
+ * and typography rows are not colors).
+ */
+function ValueProbe(props: { id: string, value: string }) {
   return (
-    <Text testID={props.id} style={{ fontSize: 12, lineHeight: 16, color: "#000000" }}>
+    <Text testID={props.id} style={{ fontSize: 12, lineHeight: 16, color: '#000000' }}>
       {props.value}
     </Text>
-  );
+  )
 }
 
 function Counter(props: {
-  id: string;
-  colorway?: FabVariant;
-  size?: FabSize;
-  label?: string;
-  disabled?: boolean;
-  icon?: FabIcon;
+  id: string
+  colorway?: FabVariant
+  size?: FabSize
+  label?: string
+  disabled?: boolean
+  icon?: FabIcon
   /** Renders NO icon slot (the text-only extended form). */
-  noIcon?: boolean;
+  noIcon?: boolean
 }) {
-  const count = signal(0);
+  const count = signal(0)
   return (
-    <View style={{ flexDirection: "row", columnGap: 8, alignItems: "center" }}>
+    <View style={{ flexDirection: 'row', columnGap: 8, alignItems: 'center' }}>
       <Fab
         variant={props.colorway}
         size={props.size}
         label={props.label}
         disabled={props.disabled}
-        icon={props.noIcon ? undefined : (props.icon ?? "add")}
+        icon={props.noIcon
+          ? undefined
+          : (props.icon ?? 'add')}
         accessibilityLabel={props.label ?? props.id}
         testID={`f-${props.id}`}
-        onPress={() => count.update((c) => c + 1)}
+        onPress={() => count.update(c => c + 1)}
       />
-      <Text testID={`c-${props.id}`} style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+      <Text testID={`c-${props.id}`} style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
         {count()}
       </Text>
     </View>
-  );
+  )
 }
 
-/** The controlled expand/collapse: the FAB's own press flips `expanded`
- * (the androidx sample's behavior) and the side text reports the state. */
+/**
+ * The controlled expand/collapse: the FAB's own press flips `expanded`
+ * (the androidx sample's behavior) and the side text reports the state.
+ */
 function ExpandCollapseRow() {
-  const expanded = signal(true);
+  const expanded = signal(true)
   return (
-    <View style={{ flexDirection: "row", columnGap: 8, alignItems: "center" }}>
+    <View style={{ flexDirection: 'row', columnGap: 8, alignItems: 'center' }}>
       <Fab
         size="medium"
         icon="add"
         label="Send"
         expanded={expanded()}
         testID="f-expand-collapse"
-        onPress={() => expanded.update((v) => !v)}
+        onPress={() => expanded.update(v => !v)}
       />
-      <Text testID="c-expand-collapse" style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
-        {expanded() ? "expanded" : "collapsed"}
+      <Text testID="c-expand-collapse" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+        {expanded()
+          ? 'expanded'
+          : 'collapsed'}
       </Text>
     </View>
-  );
+  )
 }
 
-/** The AnimatedFab: each press toggles the circle ↔ cookie silhouette and
- * counts (the count is the only headlessly readable effect). */
+/**
+ * The AnimatedFab: each press toggles the circle ↔ cookie silhouette and
+ * counts (the count is the only headlessly readable effect).
+ */
 function AnimatedRow() {
-  const pressed = signal(0);
-  const cookie = signal(false);
+  const pressed = signal(0)
+  const cookie = signal(false)
   return (
-    <View style={{ flexDirection: "row", columnGap: 8, alignItems: "center" }}>
+    <View style={{ flexDirection: 'row', columnGap: 8, alignItems: 'center' }}>
       <AnimatedFab
         variant="primary"
-        shape={cookie() ? "cookie" : "circle"}
+        shape={cookie()
+          ? 'cookie'
+          : 'circle'}
         icon="add"
         accessibilityLabel="Animated FAB"
         testID="f-animated"
         onPress={() => {
-          pressed.update((c) => c + 1);
-          cookie.update((v) => !v);
+          pressed.update(c => c + 1)
+          cookie.update(v => !v)
         }}
       />
-      <Text testID="c-animated" style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+      <Text testID="c-animated" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
         {pressed()}
       </Text>
     </View>
-  );
+  )
 }
 
 function FabDemoApp() {
   // The component token tree (md.comp.fab.*) the probes below read — the
   // leaves are read inside the JSX expressions, so a theme switch re-resolves
   // them (bodies run once).
-  const tokens = useCompTokens<FabSpecTokenContract>(FAB_SPEC_TOKEN_NAME, FAB_SPEC_TOKENS);
+  const tokens = useCompTokens<FabSpecTokenContract>(FAB_SPEC_TOKEN_NAME, FAB_SPEC_TOKENS)
   const extended = useCompTokens<ExtendedFabTokenContract>(
     EXTENDED_FAB_TOKEN_NAME,
     EXTENDED_FAB_TOKENS,
-  );
+  )
   return (
-    <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
-      <View style={{ flexDirection: "column", rowGap: 12, padding: 16 }}>
+    <Scroll style={{ flex: 1, backgroundColor: '#ffffff' }}>
+      <View style={{ flexDirection: 'column', rowGap: 12, padding: 16 }}>
         {/* Colorways, extended so the content color is a probeable Text span
             (icon-only FABs draw no text; label color = icon color per set) */}
         <Counter id="primary" colorway="primary" label="Create" />
@@ -200,7 +203,7 @@ function FabDemoApp() {
         <ValueProbe id="probe-extended-spaces" value={`${extended.small.leadingSpace()}/${extended.small.iconLabelSpace()}/${extended.small.trailingSpace()}`} />
       </View>
     </Scroll>
-  );
+  )
 }
 
-mount(FabDemoApp);
+mount(FabDemoApp)

@@ -105,159 +105,198 @@
  * channel as the focus indicator, which is `StaticColor` too).
  */
 
-import { colorRef } from "../../foundation/component-refs";
 import type {
   ComponentDefaults,
   StaticColor,
-} from "../../foundation/component-tokens";
+} from '../../foundation/component-tokens'
 import type {
   ElevationRow,
-} from "../../foundation/material-theme";
-import type { CornerToken } from "../../foundation/theme";
+} from '../../foundation/material-theme'
+import type { CornerToken } from '../../foundation/theme'
+import { colorRef } from '../../foundation/component-refs'
 
-/** The hub's namespace `md.comp.carousel-item`, camelCased. The registration
- * key IS the override address: `md.comp.carouselItem.*`. */
-export const CAROUSEL_TOKEN_NAME = "carouselItem";
+/**
+ * The hub's namespace `md.comp.carousel-item`, camelCased. The registration
+ * key IS the override address: `md.comp.carouselItem.*`.
+ */
+export const CAROUSEL_TOKEN_NAME = 'carouselItem'
 
 /** `container.{color,elevation,shape}` — the item frame's View slot. */
 export interface CarouselContainerTokenContract {
   /** Static: also the base of the hover/focus `blend(...)` composites. */
-  readonly color: StaticColor;
-  readonly elevation: ElevationRow;
+  readonly color: StaticColor
+  readonly elevation: ElevationRow
   /** `md.sys.shape.corner.*` — resolved by `cornerRadius`. */
-  readonly shape: CornerToken;
+  readonly shape: CornerToken
 }
 
 /** One interaction row's state layer (`<state>.state-layer.*`). */
 export interface CarouselStateLayerTokenContract {
   /** Static: the hover/focus blends and the pressed ripple input. */
-  readonly color: StaticColor;
+  readonly color: StaticColor
   /** The sys `state.<state>.state-layer-opacity` row. */
-  readonly opacity: number;
+  readonly opacity: number
 }
 
-/** One interaction row (`hover` / `pressed`): its container elevation and
- * state layer. */
+/**
+ * One interaction row (`hover` / `pressed`): its container elevation and
+ * state layer.
+ */
 export interface CarouselInteractionTokenContract {
-  readonly container: { readonly elevation: ElevationRow };
-  readonly stateLayer: CarouselStateLayerTokenContract;
+  readonly container: { readonly elevation: ElevationRow }
+  readonly stateLayer: CarouselStateLayerTokenContract
 }
 
-/** The hub's `focus.indicator.*` rows. `null` thickness/offset = the pinned
- * sys rows publish no value → no ring is drawn. */
+/**
+ * The hub's `focus.indicator.*` rows. `null` thickness/offset = the pinned
+ * sys rows publish no value → no ring is drawn.
+ */
 export interface CarouselFocusIndicatorTokenContract {
-  readonly color: StaticColor;
-  readonly thickness: number | null;
-  readonly outline: { readonly offset: number | null };
+  readonly color: StaticColor
+  readonly thickness: number | null
+  readonly outline: { readonly offset: number | null }
 }
 
-/** The optional with-outline variant's rows (the hub nests them under
+/**
+ * The optional with-outline variant's rows (the hub nests them under
  * `with-outline.<state>.outline.*`). Every color feeds the native static
  * `outlineColor` slot, so all of them are `StaticColor` — the outline channel
  * cannot take an animated node (a theme override therefore takes a color
- * string, exactly like the focus indicator's). */
+ * string, exactly like the focus indicator's).
+ */
 export interface CarouselWithOutlineTokenContract {
-  readonly outline: { readonly color: StaticColor; readonly width: number };
-  readonly hover: { readonly outline: { readonly color: StaticColor } };
-  readonly focus: { readonly outline: { readonly color: StaticColor } };
-  readonly pressed: { readonly outline: { readonly color: StaticColor } };
+  readonly outline: { readonly color: StaticColor, readonly width: number }
+  readonly hover: { readonly outline: { readonly color: StaticColor } }
+  readonly focus: { readonly outline: { readonly color: StaticColor } }
+  readonly pressed: { readonly outline: { readonly color: StaticColor } }
   readonly disabled: {
     /** Composed through `withAlpha` (`outline` @0.12) when painted. */
-    readonly outline: { readonly color: StaticColor; readonly opacity: number };
-  };
+    readonly outline: { readonly color: StaticColor, readonly opacity: number }
+  }
 }
 
-/** The disabled set (painted per item through the optional `disabledItems`
- * prop; the hub has no carousel-level disabled row). */
+/**
+ * The disabled set (painted per item through the optional `disabledItems`
+ * prop; the hub has no carousel-level disabled row).
+ */
 export interface CarouselDisabledTokenContract {
   /** Static: composed with `container.opacity` (transcribed projection). */
   readonly container: {
-    readonly color: StaticColor;
-    readonly elevation: ElevationRow;
-    readonly opacity: number;
-  };
+    readonly color: StaticColor
+    readonly elevation: ElevationRow
+    readonly opacity: number
+  }
 }
 
-/** `md.comp.carouselItem.*` — the Carousel item's PUBLIC value contract, the
+/**
+ * `md.comp.carouselItem.*` — the Carousel item's PUBLIC value contract, the
  * single source for the component read, the resolver tree, the app's
  * `md.comp.carouselItem.*` and its overrides. Never derived from
- * `typeof CAROUSEL_TOKENS`. */
+ * `typeof CAROUSEL_TOKENS`.
+ */
 export interface CarouselTokenContract {
-  readonly container: CarouselContainerTokenContract;
-  readonly withOutline: CarouselWithOutlineTokenContract;
-  readonly hover: CarouselInteractionTokenContract;
+  readonly container: CarouselContainerTokenContract
+  readonly withOutline: CarouselWithOutlineTokenContract
+  readonly hover: CarouselInteractionTokenContract
   readonly focus: CarouselInteractionTokenContract & {
-    readonly indicator: CarouselFocusIndicatorTokenContract;
-  };
-  readonly pressed: CarouselInteractionTokenContract;
-  readonly disabled: CarouselDisabledTokenContract;
+    readonly indicator: CarouselFocusIndicatorTokenContract
+  }
+  readonly pressed: CarouselInteractionTokenContract
+  readonly disabled: CarouselDisabledTokenContract
 }
 
-/** The hub's disabled container opacity (0.38) and the with-outline disabled
- * opacity (0.12), kept as literals in exactly one place. */
-const DISABLED_CONTAINER_OPACITY = 0.38;
-const DISABLED_OUTLINE_OPACITY = 0.12;
+/**
+ * The hub's disabled container opacity (0.38) and the with-outline disabled
+ * opacity (0.12), kept as literals in exactly one place.
+ */
+const DISABLED_CONTAINER_OPACITY = 0.38
+const DISABLED_OUTLINE_OPACITY = 0.12
 
-/** `md.comp.carouselItem.*` — the Carousel item's token definitions, CHECKED
- * against the contract above. */
+/**
+ * `md.comp.carouselItem.*` — the Carousel item's token definitions, CHECKED
+ * against the contract above.
+ */
 export const CAROUSEL_TOKENS: ComponentDefaults<CarouselTokenContract> = {
   // md.comp.carousel-item.container.{color,elevation,shape} = surface /
   // level0 / corner.extra-large (28dp).
   container: {
-    color: colorRef("surface"),
-    elevation: (md) => md.sys.elevation.level0,
-    shape: "extraLarge",
+    color: colorRef('surface'),
+    elevation: md => md.sys.elevation.level0,
+    shape: 'extraLarge',
   },
   // md.comp.carousel-item.with-outline.* — the optional outlined variant.
   withOutline: {
     outline: {
-      color: colorRef("outline"),
+      color: colorRef('outline'),
       width: 1,
     },
-    hover: { outline: { color: colorRef("outline") } },
-    focus: { outline: { color: colorRef("onSurface") } },
-    pressed: { outline: { color: colorRef("outline") } },
+    hover: {
+      outline: {
+        color: colorRef('outline'),
+      },
+    },
+    focus: {
+      outline: {
+        color: colorRef('onSurface'),
+      },
+    },
+    pressed: {
+      outline: {
+        color: colorRef('outline'),
+      },
+    },
     disabled: {
-      outline: { color: colorRef("outline"), opacity: DISABLED_OUTLINE_OPACITY },
+      outline: {
+        color: colorRef('outline'),
+        opacity: DISABLED_OUTLINE_OPACITY,
+      },
     },
   },
   // (hover|focus|pressed).state-layer.color = on-surface; each opacity is the
   // matching sys row (pressed uses the PRESSED row, see the header).
   hover: {
-    container: { elevation: (md) => md.sys.elevation.level1 },
+    container: {
+      elevation: md => md.sys.elevation.level1,
+    },
     stateLayer: {
-      color: colorRef("onSurface"),
-      opacity: (md) => md.sys.state.hover.stateLayerOpacity,
+      color: colorRef('onSurface'),
+      opacity: md => md.sys.state.hover.stateLayerOpacity,
     },
   },
   focus: {
-    container: { elevation: (md) => md.sys.elevation.level0 },
+    container: {
+      elevation: md => md.sys.elevation.level0,
+    },
     stateLayer: {
-      color: colorRef("onSurface"),
-      opacity: (md) => md.sys.state.focus.stateLayerOpacity,
+      color: colorRef('onSurface'),
+      opacity: md => md.sys.state.focus.stateLayerOpacity,
     },
     indicator: {
-      color: colorRef("secondary"),
+      color: colorRef('secondary'),
       // The pinned snapshots publish no numeric thickness/offset: the sys rows
       // are addressable null defaults (a theme may assign them).
-      thickness: (md) => md.sys.state.focusIndicator.thickness,
-      outline: { offset: (md) => md.sys.state.focusIndicator.outerOffset },
+      thickness: md => md.sys.state.focusIndicator.thickness,
+      outline: {
+        offset: md => md.sys.state.focusIndicator.outerOffset,
+      },
     },
   },
   pressed: {
-    container: { elevation: (md) => md.sys.elevation.level0 },
+    container: {
+      elevation: md => md.sys.elevation.level0,
+    },
     stateLayer: {
-      color: colorRef("onSurface"),
-      opacity: (md) => md.sys.state.pressed.stateLayerOpacity,
+      color: colorRef('onSurface'),
+      opacity: md => md.sys.state.pressed.stateLayerOpacity,
     },
   },
   // disabled.container = surface @0.38 @ level0 — no disabled prop exists yet;
   // transcribed, not painted.
   disabled: {
     container: {
-      color: colorRef("surface"),
-      elevation: (md) => md.sys.elevation.level0,
+      color: colorRef('surface'),
+      elevation: md => md.sys.elevation.level0,
       opacity: DISABLED_CONTAINER_OPACITY,
     },
   },
-};
+}

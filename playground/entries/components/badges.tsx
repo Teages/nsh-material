@@ -5,13 +5,13 @@
  * pressable control so the count can be cleared and restored.
  */
 
-import { signal, Text, View } from "nsh";
+import type { Entry } from '../../model'
 
-import { typeStyleFrom, Badge, Button, Icon, IconButton, useMaterialTheme } from "../../../src";
-import type { Entry } from "../../model";
+import { signal, Text, View } from 'nsh'
+import { Badge, Button, Icon, IconButton, typeStyleFrom, useMaterialTheme } from '../../../src'
 
 function SmallDotDemo() {
-  const md = useMaterialTheme();
+  const md = useMaterialTheme()
   return (
     <View class="flex-row flex-wrap items-center gap-6">
       <View class="items-center gap-2">
@@ -22,19 +22,29 @@ function SmallDotDemo() {
             testID="demo-badge-dot-icon"
           />
         </Badge>
-        <Text style={{ ...typeStyleFrom(md, "labelMedium"), color: md.sys.color.onSurfaceVariant() }}>On an icon</Text>
+        <Text style={{
+          ...typeStyleFrom(md, 'labelMedium'),
+          color: md.sys.color.onSurfaceVariant(),
+        }}
+        >On an icon
+        </Text>
       </View>
       <View class="items-center gap-2">
         <Badge dot testID="demo-badge-dot-standalone" />
-        <Text style={{ ...typeStyleFrom(md, "labelMedium"), color: md.sys.color.onSurfaceVariant() }}>Standalone</Text>
+        <Text style={{
+          ...typeStyleFrom(md, 'labelMedium'),
+          color: md.sys.color.onSurfaceVariant(),
+        }}
+        >Standalone
+        </Text>
       </View>
     </View>
-  );
+  )
 }
 
 function LargeWithCountDemo() {
-  const md = useMaterialTheme();
-  const count = signal(3);
+  const md = useMaterialTheme()
+  const count = signal(3)
   return (
     <View class="flex-col items-start gap-3">
       <View class="flex-row flex-wrap items-center gap-4">
@@ -44,22 +54,32 @@ function LargeWithCountDemo() {
             icon={<Icon name="bell" size={24} color={md.sys.color.onSurfaceVariant()} />}
           />
         </Badge>
-        <Text style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}>
-          {count() > 0 ? `${count()} unread` : "No unread items"}
+        <Text style={{
+          ...typeStyleFrom(md, 'bodyMedium'),
+          color: md.sys.color.onSurfaceVariant(),
+        }}
+        >
+          {count() > 0
+            ? `${count()} unread`
+            : 'No unread items'}
         </Text>
       </View>
       <Button
         variant="outlined"
-        label={count() > 0 ? "Clear badge" : "Restore badge"}
-        onPress={() => count.update((n) => (n > 0 ? 0 : 3))}
+        label={count() > 0
+          ? 'Clear badge'
+          : 'Restore badge'}
+        onPress={() => count.update(n => (n > 0
+          ? 0
+          : 3))}
         testID="demo-badge-toggle"
       />
     </View>
-  );
+  )
 }
 
 function MaxCountOverflowDemo() {
-  const md = useMaterialTheme();
+  const md = useMaterialTheme()
   return (
     <View class="flex-row flex-wrap items-center gap-4">
       <Badge count={120} testID="demo-badge-overflow">
@@ -68,14 +88,19 @@ function MaxCountOverflowDemo() {
           icon={<Icon name="person" size={24} color={md.sys.color.onSurfaceVariant()} />}
         />
       </Badge>
-      <Text style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}>120 notifications render as 99+</Text>
+      <Text style={{
+        ...typeStyleFrom(md, 'bodyMedium'),
+        color: md.sys.color.onSurfaceVariant(),
+      }}
+      >120 notifications render as 99+
+      </Text>
     </View>
-  );
+  )
 }
 
 function OnNavigationItemDemo() {
-  const md = useMaterialTheme();
-  const inbox = signal(7);
+  const md = useMaterialTheme()
+  const inbox = signal(7)
   return (
     <View class="flex-col items-start gap-3">
       <View
@@ -88,42 +113,78 @@ function OnNavigationItemDemo() {
         <View class="w-20 flex-col items-center gap-1">
           <Badge count={inbox()} testID="demo-badge-nav">
             <View
-            class="h-8 w-16 items-center justify-center rounded-full"
-            style={{ backgroundColor: md.sys.color.secondaryContainer() }}
-          >
+              class="h-8 w-16 items-center justify-center rounded-full"
+              style={{
+                backgroundColor: md.sys.color.secondaryContainer(),
+              }}
+            >
               <Icon name="mail" size={24} color={md.sys.color.onSecondaryContainer()} />
             </View>
           </Badge>
-          <Text style={{ ...typeStyleFrom(md, "labelMedium"), color: md.sys.color.onSurface() }}>Inbox</Text>
+          <Text style={{
+            ...typeStyleFrom(md, 'labelMedium'),
+            color: md.sys.color.onSurface(),
+          }}
+          >Inbox
+          </Text>
         </View>
         <View class="w-20 flex-col items-center gap-1">
           <View class="h-8 w-16 items-center justify-center rounded-full">
             <Icon name="person" size={24} color={md.sys.color.onSurfaceVariant()} />
           </View>
-          <Text style={{ ...typeStyleFrom(md, "labelMedium"), color: md.sys.color.onSurfaceVariant() }}>Profile</Text>
+          <Text style={{
+            ...typeStyleFrom(md, 'labelMedium'),
+            color: md.sys.color.onSurfaceVariant(),
+          }}
+          >Profile
+          </Text>
         </View>
       </View>
       <Button
         variant="text"
-        label={inbox() > 0 ? "Mark inbox read" : "New message"}
-        onPress={() => inbox.update((n) => (n > 0 ? 0 : 7))}
+        label={inbox() > 0
+          ? 'Mark inbox read'
+          : 'New message'}
+        onPress={() => inbox.update(n => (n > 0
+          ? 0
+          : 7))}
         testID="demo-badge-nav-toggle"
       />
     </View>
-  );
+  )
 }
 
 export const entry: Entry = {
-  id: "badges",
-  section: "components",
-  group: "Communication",
-  title: "Badges",
-  description: "Badges show notifications, counts, or status information on navigation items and icons.",
-  spec: "components/badges",
+  id: 'badges',
+  section: 'components',
+  group: 'Communication',
+  title: 'Badges',
+  description: 'Badges show notifications, counts, or status information on navigation items and icons.',
+  spec: 'components/badges',
   examples: [
-    { id: "small-dot", title: "Small dot", source: "catalog", Demo: SmallDotDemo },
-    { id: "large-with-count", title: "Large with count", source: "catalog", Demo: LargeWithCountDemo },
-    { id: "max-count-overflow", title: "Max count overflow", source: "catalog", Demo: MaxCountOverflowDemo },
-    { id: "on-navigation-item", title: "On navigation item", source: "catalog", Demo: OnNavigationItemDemo },
+    {
+      id: 'small-dot',
+      title: 'Small dot',
+      source: 'catalog',
+      Demo: SmallDotDemo,
+    },
+    {
+      id: 'large-with-count',
+      title: 'Large with count',
+      source: 'catalog',
+      Demo: LargeWithCountDemo,
+    },
+    {
+      id: 'max-count-overflow',
+      title: 'Max count overflow',
+      source: 'catalog',
+      Demo: MaxCountOverflowDemo,
+    },
+    {
+      id: 'on-navigation-item',
+      title: 'On navigation item',
+      source: 'catalog',
+      Demo: OnNavigationItemDemo,
+    },
   ],
-};
+}

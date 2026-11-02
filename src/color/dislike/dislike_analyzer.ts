@@ -21,7 +21,7 @@
  * limitations under the License.
  */
 
-import {Hct} from '../hct/hct';
+import { Hct } from '../hct/hct'
 
 // material_color_utilities is designed to have a consistent API across
 // platforms and modular components that can be moved around easily. Using a
@@ -48,12 +48,12 @@ export class DislikeAnalyzer {
    * Disliked is defined as a dark yellow-green that is not neutral.
    */
   static isDisliked(hct: Hct): boolean {
-    const huePasses =
-        Math.round(hct.hue) >= 90.0 && Math.round(hct.hue) <= 111.0;
-    const chromaPasses = Math.round(hct.chroma) > 16.0;
-    const tonePasses = Math.round(hct.tone) < 65.0;
+    const huePasses
+      = Math.round(hct.hue) >= 90.0 && Math.round(hct.hue) <= 111.0
+    const chromaPasses = Math.round(hct.chroma) > 16.0
+    const tonePasses = Math.round(hct.tone) < 65.0
 
-    return huePasses && chromaPasses && tonePasses;
+    return huePasses && chromaPasses && tonePasses
   }
 
   /**
@@ -66,12 +66,12 @@ export class DislikeAnalyzer {
   static fixIfDisliked(hct: Hct): Hct {
     if (DislikeAnalyzer.isDisliked(hct)) {
       return Hct.from(
-          hct.hue,
-          hct.chroma,
-          70.0,
-      );
+        hct.hue,
+        hct.chroma,
+        70.0,
+      )
     }
 
-    return hct;
+    return hct
   }
 }

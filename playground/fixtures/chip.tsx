@@ -18,57 +18,60 @@
  * on the REAL components below.
  */
 
-import { Scroll, Text, View, mount, signal } from "nsh";
-import type { TextStyle } from "nsh";
+import type { TextStyle } from 'nsh'
+import type { AssistChipTokenContract, BadgeTokenContract, ChipTokenTrees, FilterChipTokenContract, InputChipTokenContract, SuggestionChipTokenContract } from '../../src'
 
+import { mount, Scroll, signal, Text, View } from 'nsh'
 import {
-  Badge,
   ASSIST_CHIP_TOKEN_NAME,
   ASSIST_CHIP_TOKENS,
+
+  Badge,
   BADGE_TOKENS,
-  CHIP_SHAPES,
-  Chip,
-  FILTER_CHIP_TOKEN_NAME,
-  FILTER_CHIP_TOKENS,
-  INPUT_CHIP_TOKEN_NAME,
-  INPUT_CHIP_TOKENS,
-  STATE_LAYER_OPACITY,
-  SUGGESTION_CHIP_TOKEN_NAME,
-  SUGGESTION_CHIP_TOKENS,
+
   blend,
+  Chip,
+  CHIP_SHAPES,
   chipColors,
   chipContainer,
   chipIconSize,
   chipShape,
-  useCompTokens,
-  type AssistChipTokenContract,
-  type BadgeTokenContract,
-  type ChipTokenTrees,
-  type FilterChipTokenContract,
-  type InputChipTokenContract,
-  type SuggestionChipTokenContract,
-} from "../../src";
 
-/** A text probe for one resolved color (spanStyle reads it via
+  FILTER_CHIP_TOKEN_NAME,
+  FILTER_CHIP_TOKENS,
+
+  INPUT_CHIP_TOKEN_NAME,
+  INPUT_CHIP_TOKENS,
+
+  STATE_LAYER_OPACITY,
+  SUGGESTION_CHIP_TOKEN_NAME,
+  SUGGESTION_CHIP_TOKENS,
+
+  useCompTokens,
+} from '../../src'
+
+/**
+ * A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
  * span backgroundColor is a dead mechanism headlessly). Typed as the
  * consuming `TextStyle["color"]` — the resolvers may hand through an
- * `AnimatedNode` theme override. */
-function Probe(props: { id: string; color: TextStyle["color"] }) {
+ * `AnimatedNode` theme override.
+ */
+function Probe(props: { id: string, color: TextStyle['color'] }) {
   return (
     <View testID={props.id}>
       <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>{props.id}</Text>
     </View>
-  );
+  )
 }
 
 /** A caption prefixed with its row id so assertions cannot cross rows. */
-function Caption(props: { id: string; text: string }) {
+function Caption(props: { id: string, text: string }) {
   return (
-    <Text testID={`caption-${props.id}`} style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+    <Text testID={`caption-${props.id}`} style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
       {`${props.id}: ${props.text}`}
     </Text>
-  );
+  )
 }
 
 function ChipDemoApp() {
@@ -82,36 +85,42 @@ function ChipDemoApp() {
       SUGGESTION_CHIP_TOKEN_NAME,
       SUGGESTION_CHIP_TOKENS,
     ),
-  };
-  const badgeTokens = useCompTokens<BadgeTokenContract>("badge", BADGE_TOKENS);
-  const c = (state: Parameters<typeof chipColors>[0]) => chipColors(state, trees);
-  const filterContainer = chipContainer(trees, "filter");
-  const inputContainer = chipContainer(trees, "input");
+  }
+  const badgeTokens = useCompTokens<BadgeTokenContract>('badge', BADGE_TOKENS)
+  const c = (state: Parameters<typeof chipColors>[0]) => chipColors(state, trees)
+  const filterContainer = chipContainer(trees, 'filter')
+  const inputContainer = chipContainer(trees, 'input')
   // The 18dp icon rows the captions/geometry read (assist + input families).
-  const assistIcon = chipIconSize(trees, "assist");
-  const inputIcon = chipIconSize(trees, "input");
+  const assistIcon = chipIconSize(trees, 'assist')
+  const inputIcon = chipIconSize(trees, 'input')
   // Behavior signals (REAL components drive these).
-  const assistTaps = signal(0);
-  const suggestionTaps = signal(0);
-  const filterSel = signal(false);
-  const filterIconSel = signal(false);
-  const morphFilterSel = signal(false);
-  const morphInputSel = signal(false);
-  const inputTaps = signal(0);
-  const removed = signal(0);
-  const elementTaps = signal(0);
+  const assistTaps = signal(0)
+  const suggestionTaps = signal(0)
+  const filterSel = signal(false)
+  const filterIconSel = signal(false)
+  const morphFilterSel = signal(false)
+  const morphInputSel = signal(false)
+  const inputTaps = signal(0)
+  const removed = signal(0)
+  const elementTaps = signal(0)
   // Badge visibility demo: the anchor press clears/restores the count.
-  const bellCount = signal(3);
+  const bellCount = signal(3)
 
   return (
-    <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
-      <View style={{ flexDirection: "column", rowGap: 12, padding: 16, alignItems: "flex-start" }}>
+    <Scroll style={{ flex: 1, backgroundColor: '#ffffff' }}>
+      <View style={{
+        flexDirection: 'column',
+        rowGap: 12,
+        padding: 16,
+        alignItems: 'flex-start',
+      }}
+      >
         {/* ── Behavior on REAL components (captions track state) ─────── */}
         <Chip
           variant="assist"
           label="Assist"
           testID="chip-assist"
-          onPress={() => assistTaps.update((n) => n + 1)}
+          onPress={() => assistTaps.update(n => n + 1)}
         />
         <Caption id="assist" text={`taps ${assistTaps()}`} />
 
@@ -119,7 +128,7 @@ function ChipDemoApp() {
           variant="suggestion"
           label="Suggestion"
           testID="chip-suggestion"
-          onPress={() => suggestionTaps.update((n) => n + 1)}
+          onPress={() => suggestionTaps.update(n => n + 1)}
         />
         <Caption id="suggestion" text={`taps ${suggestionTaps()}`} />
 
@@ -155,7 +164,13 @@ function ChipDemoApp() {
         />
         <Caption
           id="morph-filter"
-          text={`${morphFilterSel() ? "selected" : "unselected"} radius ${chipShape({ variant: "filter", selected: morphFilterSel(), shapes: CHIP_SHAPES }, filterContainer).radius}`}
+          text={`${morphFilterSel()
+            ? 'selected'
+            : 'unselected'} radius ${chipShape({
+            variant: 'filter',
+            selected: morphFilterSel(),
+            shapes: CHIP_SHAPES,
+          }, filterContainer).radius}`}
         />
         <Chip
           variant="input"
@@ -167,7 +182,13 @@ function ChipDemoApp() {
         />
         <Caption
           id="morph-input"
-          text={`${morphInputSel() ? "selected" : "unselected"} radius ${chipShape({ variant: "input", selected: morphInputSel(), shapes: CHIP_SHAPES }, inputContainer).radius}`}
+          text={`${morphInputSel()
+            ? 'selected'
+            : 'unselected'} radius ${chipShape({
+            variant: 'input',
+            selected: morphInputSel(),
+            shapes: CHIP_SHAPES,
+          }, inputContainer).radius}`}
         />
 
         {/* Input chip with both handlers: the ✕ removes without pressing
@@ -176,8 +197,8 @@ function ChipDemoApp() {
           variant="input"
           label="ada@example.com"
           testID="chip-input"
-          onPress={() => inputTaps.update((n) => n + 1)}
-          onDelete={() => removed.update((n) => n + 1)}
+          onPress={() => inputTaps.update(n => n + 1)}
+          onDelete={() => removed.update(n => n + 1)}
         />
         <Caption id="input" text={`taps ${inputTaps()} · removed ${removed()}`} />
 
@@ -185,9 +206,17 @@ function ChipDemoApp() {
         <Chip
           variant="assist"
           label="Element"
-          icon={<View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: "#000000" }} />}
+          icon={(
+            <View style={{
+              width: 8,
+              height: 8,
+              borderRadius: 4,
+              backgroundColor: '#000000',
+            }}
+            />
+          )}
           testID="chip-element"
-          onPress={() => elementTaps.update((n) => n + 1)}
+          onPress={() => elementTaps.update(n => n + 1)}
         />
         <Caption id="element" text={`taps ${elementTaps()}`} />
 
@@ -209,131 +238,131 @@ function ChipDemoApp() {
           label="off@example.com"
           disabled
           testID="chip-off-input"
-          onDelete={() => removed.update((n) => n + 1000)}
+          onDelete={() => removed.update(n => n + 1000)}
         />
 
         {/* ── Resolver probes — the assist/suggestion sets ───────────── */}
-        <Probe id="probe-assist-container" color={c({ variant: "assist" }).container ?? "transparent"} />
-        <Probe id="probe-assist-outline-rest" color={c({ variant: "assist" }).outline ?? "transparent"} />
+        <Probe id="probe-assist-container" color={c({ variant: 'assist' }).container ?? 'transparent'} />
+        <Probe id="probe-assist-outline-rest" color={c({ variant: 'assist' }).outline ?? 'transparent'} />
         <Probe
           id="probe-assist-outline-focus"
-          color={c({ variant: "assist", interaction: "focus" }).outline ?? "transparent"}
+          color={c({ variant: 'assist', interaction: 'focus' }).outline ?? 'transparent'}
         />
-        <Probe id="probe-assist-state-layer" color={c({ variant: "assist" }).stateLayer} />
-        <Probe id="probe-assist-pressed-layer" color={c({ variant: "assist" }).pressedLayer} />
+        <Probe id="probe-assist-state-layer" color={c({ variant: 'assist' }).stateLayer} />
+        <Probe id="probe-assist-pressed-layer" color={c({ variant: 'assist' }).pressedLayer} />
         <Probe
           id="probe-assist-elevated-container"
-          color={c({ variant: "assist", elevated: true }).container ?? "transparent"}
+          color={c({ variant: 'assist', elevated: true }).container ?? 'transparent'}
         />
-        <Probe id="probe-assist-lead-icon" color={c({ variant: "assist" }).leadingIcon} />
-        <Probe id="probe-assist-trailing" color={c({ variant: "assist" }).trailingIcon} />
+        <Probe id="probe-assist-lead-icon" color={c({ variant: 'assist' }).leadingIcon} />
+        <Probe id="probe-assist-trailing" color={c({ variant: 'assist' }).trailingIcon} />
         {/* The recorded borrow: a selected assist chip resolves the FILTER
             selected rows (secondary-container / on-secondary-container). */}
         <Probe
           id="probe-assist-selected-container"
-          color={c({ variant: "assist", selected: true }).container ?? "transparent"}
+          color={c({ variant: 'assist', selected: true }).container ?? 'transparent'}
         />
         <Probe
           id="probe-assist-selected-lead-icon"
-          color={c({ variant: "assist", selected: true }).leadingIcon}
+          color={c({ variant: 'assist', selected: true }).leadingIcon}
         />
-        <Probe id="probe-suggestion-state-layer" color={c({ variant: "suggestion" }).stateLayer} />
-        <Probe id="probe-suggestion-pressed-layer" color={c({ variant: "suggestion" }).pressedLayer} />
-        <Probe id="probe-suggestion-trailing" color={c({ variant: "suggestion" }).trailingIcon} />
+        <Probe id="probe-suggestion-state-layer" color={c({ variant: 'suggestion' }).stateLayer} />
+        <Probe id="probe-suggestion-pressed-layer" color={c({ variant: 'suggestion' }).pressedLayer} />
+        <Probe id="probe-suggestion-trailing" color={c({ variant: 'suggestion' }).trailingIcon} />
 
         {/* ── Resolver probes — the filter set (incl. the swapped
             pressed rows) ────────────────────────────────────────────── */}
-        <Probe id="probe-filter-container" color={c({ variant: "filter" }).container ?? "transparent"} />
-        <Probe id="probe-filter-outline-rest" color={c({ variant: "filter" }).outline ?? "transparent"} />
-        <Probe id="probe-filter-state-layer" color={c({ variant: "filter" }).stateLayer} />
-        <Probe id="probe-filter-pressed-layer" color={c({ variant: "filter" }).pressedLayer} />
-        <Probe id="probe-filter-lead-icon" color={c({ variant: "filter" }).leadingIcon} />
-        <Probe id="probe-filter-trailing" color={c({ variant: "filter" }).trailingIcon} />
+        <Probe id="probe-filter-container" color={c({ variant: 'filter' }).container ?? 'transparent'} />
+        <Probe id="probe-filter-outline-rest" color={c({ variant: 'filter' }).outline ?? 'transparent'} />
+        <Probe id="probe-filter-state-layer" color={c({ variant: 'filter' }).stateLayer} />
+        <Probe id="probe-filter-pressed-layer" color={c({ variant: 'filter' }).pressedLayer} />
+        <Probe id="probe-filter-lead-icon" color={c({ variant: 'filter' }).leadingIcon} />
+        <Probe id="probe-filter-trailing" color={c({ variant: 'filter' }).trailingIcon} />
         <Probe
           id="probe-filter-selected-container"
-          color={c({ variant: "filter", selected: true }).container ?? "transparent"}
+          color={c({ variant: 'filter', selected: true }).container ?? 'transparent'}
         />
         <Probe
           id="probe-filter-selected-state-layer"
-          color={c({ variant: "filter", selected: true }).stateLayer}
+          color={c({ variant: 'filter', selected: true }).stateLayer}
         />
         <Probe
           id="probe-filter-selected-pressed-layer"
-          color={c({ variant: "filter", selected: true }).pressedLayer}
+          color={c({ variant: 'filter', selected: true }).pressedLayer}
         />
         <Probe
           id="probe-filter-selected-lead-icon"
-          color={c({ variant: "filter", selected: true }).leadingIcon}
+          color={c({ variant: 'filter', selected: true }).leadingIcon}
         />
         <Probe
           id="probe-filter-selected-trailing"
-          color={c({ variant: "filter", selected: true }).trailingIcon}
+          color={c({ variant: 'filter', selected: true }).trailingIcon}
         />
         {/* The selected chip's flat HOVER composite (state layer over the
             secondary-container fill — what the host's hoverStyle paints). */}
         <Probe
           id="probe-filter-selected-hover-bg"
           color={blend(
-            c({ variant: "filter", selected: true }).container ?? "#000000",
-            c({ variant: "filter", selected: true }).stateLayer,
+            c({ variant: 'filter', selected: true }).container ?? '#000000',
+            c({ variant: 'filter', selected: true }).stateLayer,
             STATE_LAYER_OPACITY.hover,
           )}
         />
 
         {/* ── Resolver probes — the input set (its own selected rows) ── */}
-        <Probe id="probe-input-outline-rest" color={c({ variant: "input" }).outline ?? "transparent"} />
-        <Probe id="probe-input-state-layer" color={c({ variant: "input" }).stateLayer} />
+        <Probe id="probe-input-outline-rest" color={c({ variant: 'input' }).outline ?? 'transparent'} />
+        <Probe id="probe-input-state-layer" color={c({ variant: 'input' }).stateLayer} />
         <Probe
           id="probe-input-selected-container"
-          color={c({ variant: "input", selected: true }).container ?? "transparent"}
+          color={c({ variant: 'input', selected: true }).container ?? 'transparent'}
         />
         <Probe
           id="probe-input-selected-lead-icon"
-          color={c({ variant: "input", selected: true }).leadingIcon}
+          color={c({ variant: 'input', selected: true }).leadingIcon}
         />
         <Probe
           id="probe-input-selected-trailing"
-          color={c({ variant: "input", selected: true }).trailingIcon}
+          color={c({ variant: 'input', selected: true }).trailingIcon}
         />
 
         {/* ── Resolver probes — the disabled rows ────────────────────── */}
-        <Probe id="probe-disabled-label" color={c({ variant: "assist", disabled: true }).label} />
+        <Probe id="probe-disabled-label" color={c({ variant: 'assist', disabled: true }).label} />
         <Probe
           id="probe-disabled-outline"
-          color={c({ variant: "assist", disabled: true }).outline ?? "transparent"}
+          color={c({ variant: 'assist', disabled: true }).outline ?? 'transparent'}
         />
         <Probe
           id="probe-disabled-lead-icon"
-          color={c({ variant: "assist", disabled: true }).leadingIcon}
+          color={c({ variant: 'assist', disabled: true }).leadingIcon}
         />
         <Probe
           id="probe-disabled-filter-selected-container"
-          color={c({ variant: "filter", selected: true, disabled: true }).container ?? "transparent"}
+          color={c({ variant: 'filter', selected: true, disabled: true }).container ?? 'transparent'}
         />
         <Probe
           id="probe-disabled-elevated-container"
-          color={c({ variant: "assist", elevated: true, disabled: true }).container ?? "transparent"}
+          color={c({ variant: 'assist', elevated: true, disabled: true }).container ?? 'transparent'}
         />
         <Probe
           id="probe-disabled-input-trailing"
-          color={c({ variant: "input", disabled: true }).trailingIcon}
+          color={c({ variant: 'input', disabled: true }).trailingIcon}
         />
         <Probe
           id="probe-disabled-filter-trailing"
-          color={c({ variant: "filter", disabled: true }).trailingIcon}
+          color={c({ variant: 'filter', disabled: true }).trailingIcon}
         />
 
         {/* ── Badge probes + rows ────────────────────────────────────── */}
         {/* Token geometry read through the same trees the component binds:
             the 32dp container, the 18dp icon rows. */}
-        <Caption id="geometry" text={`h ${chipContainer(trees, "assist").height} · assist icon ${assistIcon} · input icon ${inputIcon}`} />
+        <Caption id="geometry" text={`h ${chipContainer(trees, 'assist').height} · assist icon ${assistIcon} · input icon ${inputIcon}`} />
 
         <Probe id="probe-badge-container" color={badgeTokens.color()} />
         <Probe id="probe-badge-pill-container" color={badgeTokens.large.color()} />
         <Probe id="probe-badge-content" color={badgeTokens.large.labelText.color()} />
         <Probe id="probe-badge-label-color" color={badgeTokens.large.labelText.color()} />
 
-        <View style={{ flexDirection: "row", columnGap: 16, alignItems: "center" }}>
+        <View style={{ flexDirection: 'row', columnGap: 16, alignItems: 'center' }}>
           {/* Standalone: dot (no count), pill, 0 hidden, showZero, cap. */}
           <Badge testID="badge-dot" />
           <Badge count={7} testID="badge-pill" />
@@ -346,15 +375,22 @@ function ChipDemoApp() {
             <View
               role="button"
               testID="badge-anchor"
-              onPress={() => bellCount.set(bellCount() === 0 ? 3: 0)}
-              style={{ width: 24, height: 24, borderRadius: 8, backgroundColor: "#cccccc" }}
+              onPress={() => bellCount.set(bellCount() === 0
+                ? 3
+                : 0)}
+              style={{
+                width: 24,
+                height: 24,
+                borderRadius: 8,
+                backgroundColor: '#cccccc',
+              }}
             />
           </Badge>
         </View>
         <Caption id="bell" text={`count ${bellCount()}`} />
       </View>
     </Scroll>
-  );
+  )
 }
 
-mount(ChipDemoApp);
+mount(ChipDemoApp)

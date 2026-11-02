@@ -33,14 +33,20 @@
  * approximation anywhere.
  */
 
-import { effect, signal } from "nsh";
-import type { JSX } from "nsh";
+import type { JSX } from 'nsh'
+import type { DynamicColor, DynamicScheme } from '../color'
 
+import type { RefKey } from '../color/ref'
+import type { RoleName } from './theme'
+import type { ThemeScopeNode } from './theme-scope'
+import { effect, signal } from 'nsh'
 import {
+  argbFromHex,
+  argbFromRgb,
   Hct,
+  hexFromArgb,
   MaterialDynamicColors,
   QuantizerCelebi,
-  Score,
   SchemeContent,
   SchemeExpressive,
   SchemeFidelity,
@@ -50,48 +56,43 @@ import {
   SchemeRainbow,
   SchemeTonalSpot,
   SchemeVibrant,
-  argbFromHex,
-  argbFromRgb,
-  hexFromArgb,
-} from "../color";
-import type { DynamicColor, DynamicScheme } from "../color";
-import { refLadder } from "../color/ref";
-import type { RefKey } from "../color/ref";
-import { NO_OVERRIDES, themeScope } from "./theme-scope";
-import type { ThemeScopeNode } from "./theme-scope";
-import { ROLE_NAMES, type RoleName } from "./theme";
+  Score,
+} from '../color'
+import { refLadder } from '../color/ref'
+import { ROLE_NAMES } from './theme'
+import { NO_OVERRIDES, themeScope } from './theme-scope'
 
 /** The official Material variants exposed by this API. */
-export type ColorSchemeVariant =
-  | "tonalSpot"
-  | "content"
-  | "expressive"
-  | "fidelity"
-  | "vibrant"
-  | "neutral"
-  | "monochrome"
-  | "rainbow"
-  | "fruitSalad";
+export type ColorSchemeVariant
+  = | 'tonalSpot'
+    | 'content'
+    | 'expressive'
+    | 'fidelity'
+    | 'vibrant'
+    | 'neutral'
+    | 'monochrome'
+    | 'rainbow'
+    | 'fruitSalad'
 
 /** Options accepted by [[createColorScheme]]. */
 export interface ColorSchemeOptions {
   /** The Material variant (default `"tonalSpot"`, the Material You default). */
-  variant?: ColorSchemeVariant;
+  variant?: ColorSchemeVariant
   /** Official contrast level, -1 (minimum) .. 1 (maximum); default 0. */
-  contrast?: number;
+  contrast?: number
 }
 
-export { REF_TONES } from "../color/ref";
-export type { RefKey, RefPalette, RefTone } from "../color/ref";
+export { REF_TONES } from '../color/ref'
+export type { RefKey, RefPalette, RefTone } from '../color/ref'
 
 /** All 35 system roles, for both appearances, as `#rrggbb`. */
 export interface ColorScheme {
   /** The normalized source color (`#rrggbb`). */
-  readonly source: string;
-  readonly variant: ColorSchemeVariant;
-  readonly contrast: number;
-  readonly light: Readonly<Record<RoleName, string>>;
-  readonly dark: Readonly<Record<RoleName, string>>;
+  readonly source: string
+  readonly variant: ColorSchemeVariant
+  readonly contrast: number
+  readonly light: Readonly<Record<RoleName, string>>
+  readonly dark: Readonly<Record<RoleName, string>>
   /**
    * The FULL tonal ladders the roles were resolved from — md.ref.palette.*,
    * flat-keyed like the tokens (`ref.primary40`). Built eagerly with the
@@ -102,11 +103,11 @@ export interface ColorScheme {
    * The palettes are shared by both appearances (the official scheme keeps
    * one palette set and picks tones per appearance).
    */
-  readonly ref: Readonly<Record<RefKey, string>>;
+  readonly ref: Readonly<Record<RefKey, string>>
 }
 
 /** The constructor surface shared by every official Scheme* variant. */
-type SchemeCtor = new (source: Hct, isDark: boolean, contrast: number) => DynamicScheme;
+type SchemeCtor = new (source: Hct, isDark: boolean, contrast: number) => DynamicScheme
 
 const VARIANTS: Record<ColorSchemeVariant, SchemeCtor> = {
   tonalSpot: SchemeTonalSpot,
@@ -118,21 +119,23 @@ const VARIANTS: Record<ColorSchemeVariant, SchemeCtor> = {
   monochrome: SchemeMonochrome,
   rainbow: SchemeRainbow,
   fruitSalad: SchemeFruitSalad,
-};
+}
 
-/** A role name is also the MaterialDynamicColors method name (verified by
- * the exhaustive `ROLE_NAMES` list from ./theme). */
-type RoleColors = Record<RoleName, () => DynamicColor>;
+/**
+ * A role name is also the MaterialDynamicColors method name (verified by
+ * the exhaustive `ROLE_NAMES` list from ./theme).
+ */
+type RoleColors = Record<RoleName, () => DynamicColor>
 
-const ROLE_COLORS = new MaterialDynamicColors() as unknown as RoleColors;
+const ROLE_COLORS = new MaterialDynamicColors() as unknown as RoleColors
 
 /** Resolves every role of one DynamicScheme to `#rrggbb`. */
 function rolesOf(dynamic: DynamicScheme): Readonly<Record<RoleName, string>> {
-  const out = {} as Record<RoleName, string>;
+  const out = {} as Record<RoleName, string>
   for (const name of ROLE_NAMES) {
-    out[name] = hexFromArgb(ROLE_COLORS[name]().getArgb(dynamic));
+    out[name] = hexFromArgb(ROLE_COLORS[name]().getArgb(dynamic))
   }
-  return out;
+  return out
 }
 
 /** The scheme's own palette for each reference-palette name. */
@@ -144,12 +147,12 @@ function palettesOf(dynamic: DynamicScheme): Parameters<typeof refLadder>[0] {
     neutral: dynamic.neutralPalette,
     neutralVariant: dynamic.neutralVariantPalette,
     error: dynamic.errorPalette,
-  };
+  }
 }
 
 /** Every published reference tone of one DynamicScheme, flat-keyed. */
 function refOf(dynamic: DynamicScheme): Readonly<Record<RefKey, string>> {
-  return refLadder(palettesOf(dynamic));
+  return refLadder(palettesOf(dynamic))
 }
 
 /**
@@ -160,7 +163,7 @@ function refOf(dynamic: DynamicScheme): Readonly<Record<RefKey, string>> {
  * here also makes the identity stable, which is what keeps a scope's
  * signal from re-notifying consumers with an equal scheme.
  */
-const SCHEME_CACHE = new Map<string, ColorScheme>();
+const SCHEME_CACHE = new Map<string, ColorScheme>()
 
 /**
  * Builds a light + dark [[ColorScheme]] from a source color.
@@ -171,17 +174,19 @@ export function createColorScheme(
   source: string,
   options: ColorSchemeOptions = {},
 ): ColorScheme {
-  const variant = options.variant ?? "tonalSpot";
-  const Ctor = VARIANTS[variant];
-  if (!Ctor) throw new Error(`unknown color scheme variant: ${variant}`);
-  const rawContrast = options.contrast ?? 0;
-  const contrast = Math.max(-1, Math.min(1, rawContrast));
-  const argb = argbFromHex(source);
-  const key = `${argb}|${variant}|${contrast}`;
-  const cached = SCHEME_CACHE.get(key);
-  if (cached !== undefined) return cached;
-  const hct = Hct.fromInt(argb);
-  const lightScheme = new Ctor(hct, false, contrast);
+  const variant = options.variant ?? 'tonalSpot'
+  const Ctor = VARIANTS[variant]
+  if (!Ctor)
+    throw new Error(`unknown color scheme variant: ${variant}`)
+  const rawContrast = options.contrast ?? 0
+  const contrast = Math.max(-1, Math.min(1, rawContrast))
+  const argb = argbFromHex(source)
+  const key = `${argb}|${variant}|${contrast}`
+  const cached = SCHEME_CACHE.get(key)
+  if (cached !== undefined)
+    return cached
+  const hct = Hct.fromInt(argb)
+  const lightScheme = new Ctor(hct, false, contrast)
   const out: ColorScheme = {
     source: hexFromArgb(argb),
     variant,
@@ -189,14 +194,14 @@ export function createColorScheme(
     light: rolesOf(lightScheme),
     dark: rolesOf(new Ctor(hct, true, contrast)),
     ref: refOf(lightScheme),
-  };
-  SCHEME_CACHE.set(key, out);
-  return out;
+  }
+  SCHEME_CACHE.set(key, out)
+  return out
 }
 
 /** One role of a scheme for the requested appearance. */
 export function schemeRole(scheme: ColorScheme, name: RoleName, dark: boolean): string {
-  return scheme[dark ? "dark" : "light"][name];
+  return scheme[dark ? 'dark' : 'light'][name]
 }
 
 /** Options accepted by [[sourceColorFromPixels]]. */
@@ -208,13 +213,13 @@ export interface SourceColorOptions {
    * 4, pixels with alpha < 255 skipped. `"rgb"`: 3 channels per pixel,
    * length divisible by 3, every pixel opaque.
    */
-  format?: "rgba" | "rgb";
+  format?: 'rgba' | 'rgb'
   /** Celebi's color-count cap (default 128, as upstream image_utils). */
-  maxColors?: number;
+  maxColors?: number
   /** Score's desired color count (default 4, upstream default). */
-  desired?: number;
+  desired?: number
   /** Score's chroma/usage filter (default true, upstream default). */
-  filter?: boolean;
+  filter?: boolean
 }
 
 /**
@@ -239,34 +244,41 @@ export function sourceColorFromPixels(
   pixels: ArrayLike<number>,
   options: SourceColorOptions = {},
 ): string | undefined {
-  const count = pixels.length;
-  const format = options.format ?? "rgba";
-  const channels = format === "rgba" ? 4 : 3;
+  const count = pixels.length
+  const format = options.format ?? 'rgba'
+  const channels = format === 'rgba'
+    ? 4
+    : 3
   if (count % channels !== 0) {
     throw new Error(
-      format === "rgba"
+      format === 'rgba'
         ? `sourceColorFromPixels: RGBA buffer length ${count} must be divisible by 4`
         : `sourceColorFromPixels: RGB buffer length ${count} must be divisible by 3`,
-    );
+    )
   }
-  const arGB: number[] = [];
-  if (format === "rgba") {
+  const arGB: number[] = []
+  if (format === 'rgba') {
     for (let i = 0; i < count; i += 4) {
-      if (pixels[i + 3] < 255) continue;
-      arGB.push(argbFromRgb(pixels[i], pixels[i + 1], pixels[i + 2]));
-    }
-  } else {
-    for (let i = 0; i < count; i += 3) {
-      arGB.push(argbFromRgb(pixels[i], pixels[i + 1], pixels[i + 2]));
+      if (pixels[i + 3] < 255)
+        continue
+      arGB.push(argbFromRgb(pixels[i], pixels[i + 1], pixels[i + 2]))
     }
   }
-  if (arGB.length === 0) return undefined;
-  const quantized = QuantizerCelebi.quantize(arGB, options.maxColors ?? 128);
+  else {
+    for (let i = 0; i < count; i += 3) {
+      arGB.push(argbFromRgb(pixels[i], pixels[i + 1], pixels[i + 2]))
+    }
+  }
+  if (arGB.length === 0)
+    return undefined
+  const quantized = QuantizerCelebi.quantize(arGB, options.maxColors ?? 128)
   const ranked = Score.score(quantized, {
     desired: options.desired ?? 4,
     filter: options.filter ?? true,
-  });
-  return ranked.length > 0 ? hexFromArgb(ranked[0]) : undefined;
+  })
+  return ranked.length > 0
+    ? hexFromArgb(ranked[0])
+    : undefined
 }
 
 /**
@@ -284,12 +296,12 @@ export function sourceColorFromPixels(
  * a plain captured value would freeze).
  */
 export function ColorSchemeScope(props: {
-  scheme: ColorScheme | null;
-  children?: JSX.Element;
+  scheme: ColorScheme | null
+  children?: JSX.Element
 }) {
-  const current = signal<ColorScheme | null>(props.scheme);
-  const reset = signal(props.scheme === null);
-  const parent = themeScope();
+  const current = signal<ColorScheme | null>(props.scheme)
+  const reset = signal(props.scheme === null)
+  const parent = themeScope()
   const node: ThemeScopeNode = {
     scheme: current,
     overrides: NO_OVERRIDES,
@@ -298,10 +310,10 @@ export function ColorSchemeScope(props: {
     // a signal (see material-theme): never read props after the render.
     reset,
     parent,
-  };
+  }
   effect(() => {
-    current.set(props.scheme);
-    reset.set(props.scheme === null);
-  });
-  return <themeScope.Provider value={node}>{props.children}</themeScope.Provider>;
+    current.set(props.scheme)
+    reset.set(props.scheme === null)
+  })
+  return <themeScope.Provider value={node}>{props.children}</themeScope.Provider>
 }

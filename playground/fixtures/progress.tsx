@@ -21,35 +21,39 @@
  * overlays, so the scroll-clip rule needs no spacer.
  */
 
-import { Scroll, Text, View, mount, signal } from "nsh";
-import type { JSX, TextStyle } from "nsh";
+import type { JSX, TextStyle } from 'nsh'
+import type { ProgressTokenContract } from '../../src'
 
+import { mount, Scroll, signal, Text, View } from 'nsh'
 import {
-  useCompTokens,
-  CircularWavyProgress,
   CircularProgress,
+  CircularWavyProgress,
   LinearProgress,
-  WavyLinearProgress,
   PROGRESS_TOKENS,
-} from "../../src";
-import type { ProgressTokenContract } from "../../src";
+  useCompTokens,
+  WavyLinearProgress,
+} from '../../src'
 
-/** A text probe for one resolved color (spanStyle reads it via
+/**
+ * A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
  * span backgroundColor is a dead mechanism headlessly). The prop is the
  * consuming `TextStyle["color"]` slot, so a resolved token that carries an
- * AnimatedNode binds unchanged. */
-function Probe(props: { id: string; color: TextStyle["color"] }) {
+ * AnimatedNode binds unchanged.
+ */
+function Probe(props: { id: string, color: TextStyle['color'] }) {
   return (
     <View testID={props.id}>
       <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>{props.id}</Text>
     </View>
-  );
+  )
 }
 
-/** A press host: a plain button-shaped View that flips its signal (the
- * indicators themselves take no presses). */
-function Toggle(props: { id: string; label: string; onPress: () => void }) {
+/**
+ * A press host: a plain button-shaped View that flips its signal (the
+ * indicators themselves take no presses).
+ */
+function Toggle(props: { id: string, label: string, onPress: () => void }) {
   return (
     <View
       testID={props.id}
@@ -59,68 +63,76 @@ function Toggle(props: { id: string; label: string; onPress: () => void }) {
         paddingHorizontal: 12,
         paddingVertical: 8,
         borderRadius: 9999,
-        backgroundColor: "#e8def8",
+        backgroundColor: '#e8def8',
       }}
     >
-      <Text style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>{props.label}</Text>
+      <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>{props.label}</Text>
     </View>
-  );
+  )
 }
 
-/** Determinate linear row: a press cycles the value 25 → 60 → 90 → 100 →
+/**
+ * Determinate linear row: a press cycles the value 25 → 60 → 90 → 100 →
  * 0 %, captioning each step (the flip through 1 also proves the
- * value<1-only stop dot/track guards). */
+ * value<1-only stop dot/track guards).
+ */
 function LinearDetRow() {
-  const values = [0.25, 0.6, 0.9, 1, 0];
-  const i = signal(0);
-  const pct = () => Math.round(values[i()] * 100);
+  const values = [0.25, 0.6, 0.9, 1, 0]
+  const i = signal(0)
+  const pct = () => Math.round(values[i()] * 100)
   return (
-    <View style={{ flexDirection: "column", rowGap: 6 }}>
+    <View style={{ flexDirection: 'column', rowGap: 6 }}>
       <Toggle
         id="cycle-linear-det"
         label="cycle"
         onPress={() => i.set((i() + 1) % values.length)}
       />
       <LinearProgress value={values[i()]} testID="linear-det" />
-      <Text testID="caption-linear-det" style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+      <Text testID="caption-linear-det" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
         {`linear-det: ${pct()}%`}
       </Text>
     </View>
-  );
+  )
 }
 
-/** Indeterminate↔determinate mode row (any form): the flip remounts the
- * internals (value defined ↔ undefined) live. */
+/**
+ * Indeterminate↔determinate mode row (any form): the flip remounts the
+ * internals (value defined ↔ undefined) live.
+ */
 function ModeRow(props: {
-  id: string;
-  on: () => JSX.Element;
-  off: () => JSX.Element;
-  onLabel: string;
-  offLabel: string;
+  id: string
+  on: () => JSX.Element
+  off: () => JSX.Element
+  onLabel: string
+  offLabel: string
 }) {
-  const on = signal(false);
+  const on = signal(false)
   return (
-    <View style={{ flexDirection: "column", rowGap: 6 }}>
+    <View style={{ flexDirection: 'column', rowGap: 6 }}>
       <Toggle
         id={`toggle-${props.id}`}
         label="toggle"
         onPress={() => on.set(!on())}
       />
-      {on() ? props.on(): props.off()}
-      <Text testID={`caption-${props.id}`} style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
-        {`${props.id}: ${on() ? props.onLabel: props.offLabel}`}
+      {on()
+        ? props.on()
+        : props.off()}
+      <Text testID={`caption-${props.id}`} style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+        {`${props.id}: ${on()
+          ? props.onLabel
+          : props.offLabel}`}
       </Text>
     </View>
-  );
+  )
 }
 
 function ProgressDemoApp() {
   // The indicators' own token tree, bound in this fixture body exactly as the
   // components bind it (the probes then read the same resolved values).
-  const tokens = useCompTokens<ProgressTokenContract>("progressIndicator", PROGRESS_TOKENS);
+  const tokens = useCompTokens<ProgressTokenContract>('progressIndicator', PROGRESS_TOKENS)
   return (
-    <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
-      <View style={{ flexDirection: "column", rowGap: 18, padding: 16 }}>
+    <Scroll style={{ flex: 1, backgroundColor: '#ffffff' }}>
+      <View style={{ flexDirection: 'column', rowGap: 18, padding: 16 }}>
         {/* Interactive rows (real press hosts flipping signals) */}
         <LinearDetRow />
         <ModeRow
@@ -166,7 +178,7 @@ function ProgressDemoApp() {
         <Probe id="probe-stop" color={tokens.stopIndicator.color()} />
       </View>
     </Scroll>
-  );
+  )
 }
 
-mount(ProgressDemoApp);
+mount(ProgressDemoApp)

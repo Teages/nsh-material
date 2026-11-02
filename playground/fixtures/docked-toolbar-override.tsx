@@ -17,38 +17,43 @@
  * literal would keep 12 / 64 / 0.08 and the resting color here.
  */
 
-import { mount, Text, View, signal } from "nsh";
+import type { ToolbarTokenContract } from '../../src'
 
+import { mount, signal, Text, View } from 'nsh'
 import {
+  defineMaterialTheme,
   DockedToolbar,
   FloatingToolbar,
-  TOOLBAR_TOKENS,
-  defineMaterialTheme,
   resolveToolbarItemColors,
+  TOOLBAR_TOKENS,
+
   useCompTokens,
   withAlpha,
-  type ToolbarTokenContract,
-} from "../../src";
+} from '../../src'
 
 const app = defineMaterialTheme<{ toolbar: ToolbarTokenContract }>({
   comp: { toolbar: TOOLBAR_TOKENS },
-});
+})
 
-/** Distinctive values so no assertion can coincide with the defaults
- * (12pt / 64dp / 0.08). */
-const OVERRIDDEN_LABEL_SIZE = 15;
-const OVERRIDDEN_DOCKED_HEIGHT = 72;
-const OVERRIDDEN_HOVER_OPACITY = 0.2;
-/** The per-interaction CONTENT rows. In the hub table they equal the resting
+/**
+ * Distinctive values so no assertion can coincide with the defaults
+ * (12pt / 64dp / 0.08).
+ */
+const OVERRIDDEN_LABEL_SIZE = 15
+const OVERRIDDEN_DOCKED_HEIGHT = 72
+const OVERRIDDEN_HOVER_OPACITY = 0.2
+/**
+ * The per-interaction CONTENT rows. In the hub table they equal the resting
  * content role, so only a distinctive override can prove the live row is
- * read; the real expanded label's span carries each while its state is on. */
-const OVERRIDDEN_HOVER_LABEL = "#ff0000ff";
-const OVERRIDDEN_FOCUS_LABEL = "#00ff00ff";
-const OVERRIDDEN_PRESSED_LABEL = "#0000ffff";
+ * read; the real expanded label's span carries each while its state is on.
+ */
+const OVERRIDDEN_HOVER_LABEL = '#ff0000ff'
+const OVERRIDDEN_FOCUS_LABEL = '#00ff00ff'
+const OVERRIDDEN_PRESSED_LABEL = '#0000ffff'
 
 /** The probes read the tree in the OVERRIDING scope (a child of Provider). */
 function Probes() {
-  const tokens = useCompTokens<ToolbarTokenContract>("toolbar", TOOLBAR_TOKENS);
+  const tokens = useCompTokens<ToolbarTokenContract>('toolbar', TOOLBAR_TOKENS)
   return (
     <View>
       {/* The derived aggregate. */}
@@ -71,35 +76,49 @@ function Probes() {
       <Text testID="override-pressed-label">
         {resolveToolbarItemColors(tokens.standard, {
           selected: true,
-          interaction: "pressed",
+          interaction: 'pressed',
         }).label}
       </Text>
     </View>
-  );
+  )
 }
 
 function Demo() {
-  const frame = signal("");
+  const frame = signal('')
   return (
     <app.Provider
       overrides={{
         comp: {
           toolbar: {
-            item: { labelText: { size: OVERRIDDEN_LABEL_SIZE } },
-            docked: { container: { height: OVERRIDDEN_DOCKED_HEIGHT } },
+            item: {
+              labelText: { size: OVERRIDDEN_LABEL_SIZE },
+            },
+            docked: {
+              container: { height: OVERRIDDEN_DOCKED_HEIGHT },
+            },
             standard: {
               hovered: {
                 stateLayer: { opacity: OVERRIDDEN_HOVER_OPACITY },
                 labelText: { color: OVERRIDDEN_HOVER_LABEL },
               },
-              focused: { labelText: { color: OVERRIDDEN_FOCUS_LABEL } },
-              pressed: { labelText: { color: OVERRIDDEN_PRESSED_LABEL } },
+              focused: {
+                labelText: { color: OVERRIDDEN_FOCUS_LABEL },
+              },
+              pressed: {
+                labelText: { color: OVERRIDDEN_PRESSED_LABEL },
+              },
               // The same overrides on the SELECTED group (the demo's value
               // selects "home"; the hub prints both groups' rows).
               selected: {
-                hovered: { labelText: { color: OVERRIDDEN_HOVER_LABEL } },
-                focused: { labelText: { color: OVERRIDDEN_FOCUS_LABEL } },
-                pressed: { labelText: { color: OVERRIDDEN_PRESSED_LABEL } },
+                hovered: {
+                  labelText: { color: OVERRIDDEN_HOVER_LABEL },
+                },
+                focused: {
+                  labelText: { color: OVERRIDDEN_FOCUS_LABEL },
+                },
+                pressed: {
+                  labelText: { color: OVERRIDDEN_PRESSED_LABEL },
+                },
               },
             },
           },
@@ -111,9 +130,11 @@ function Demo() {
         <View style={{ width: 320 }} testID="dto-host">
           <DockedToolbar
             testID="dto"
-            items={[{ id: "home", label: "Home", icon: "home" }]}
+            items={[
+              { id: 'home', label: 'Home', icon: 'home' },
+            ]}
             value="home"
-            onLayout={(bounds) => frame.set(`${bounds.size.width}x${bounds.size.height}`)}
+            onLayout={bounds => frame.set(`${bounds.size.width}x${bounds.size.height}`)}
           />
         </View>
         <Text testID="dto-frame">{frame()}</Text>
@@ -122,12 +143,14 @@ function Demo() {
         <FloatingToolbar
           testID="fto"
           expanded
-          items={[{ id: "home", label: "Home", icon: "home" }]}
+          items={[
+            { id: 'home', label: 'Home', icon: 'home' },
+          ]}
           value="home"
         />
       </View>
     </app.Provider>
-  );
+  )
 }
 
-mount(Demo);
+mount(Demo)

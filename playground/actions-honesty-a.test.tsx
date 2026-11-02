@@ -8,17 +8,17 @@
  * against its demo.
  */
 
-import { describe, expect, open, test } from "nsh/test";
+import type { Entry } from './model'
 
-import { entry as buttonGroups } from "./entries/components/button-groups";
-import { entry as buttons } from "./entries/components/buttons";
-import { entry as extendedFab } from "./entries/components/extended-fab";
-import { entry as fab } from "./entries/components/fab";
-import { entry as fabMenu } from "./entries/components/fab-menu";
-import { entry as iconButtons } from "./entries/components/icon-buttons";
-import { entry as segmentedButtons } from "./entries/components/segmented-buttons";
-import { entry as splitButton } from "./entries/components/split-button";
-import type { Entry } from "./model";
+import { expect, open, test } from 'nsh/test'
+import { entry as buttonGroups } from './entries/components/button-groups'
+import { entry as buttons } from './entries/components/buttons'
+import { entry as extendedFab } from './entries/components/extended-fab'
+import { entry as fab } from './entries/components/fab'
+import { entry as fabMenu } from './entries/components/fab-menu'
+import { entry as iconButtons } from './entries/components/icon-buttons'
+import { entry as segmentedButtons } from './entries/components/segmented-buttons'
+import { entry as splitButton } from './entries/components/split-button'
 
 const ENTRIES: Entry[] = [
   buttons,
@@ -29,25 +29,25 @@ const ENTRIES: Entry[] = [
   iconButtons,
   segmentedButtons,
   splitButton,
-];
+]
 
 /** Opens an Actions entry's detail page in the compact shell. */
 async function openEntry(id: string) {
-  const app = await open("./App.tsx");
-  await app.press(`id:entry-${id}`);
-  await app.waitFor("id:detail-page");
-  return app;
+  const app = await open('./App.tsx')
+  await app.press(`id:entry-${id}`)
+  await app.waitFor('id:detail-page')
+  return app
 }
 
-  for (const entry of ENTRIES.slice(0, 4)) {
-    test(`${entry.id}: every example panel matches its Demo honestly`, async () => {
-      const app = await openEntry(entry.id);
-      // Every Actions entry has at least one demo, so no page placeholder.
-      expect(app.shows("id:not-implemented-page")).toBe(false);
-      for (const example of entry.examples) {
-        expect(app.shows(`id:example-${entry.id}-${example.id}`)).toBe(true);
-        const placeholder = app.shows(`id:not-implemented-${entry.id}-${example.id}`);
-        expect(placeholder).toBe(example.Demo === undefined);
-      }
-    });
-  }
+for (const entry of ENTRIES.slice(0, 4)) {
+  test(`${entry.id}: every example panel matches its Demo honestly`, async () => {
+    const app = await openEntry(entry.id)
+    // Every Actions entry has at least one demo, so no page placeholder.
+    expect(app.shows('id:not-implemented-page')).toBe(false)
+    for (const example of entry.examples) {
+      expect(app.shows(`id:example-${entry.id}-${example.id}`)).toBe(true)
+      const placeholder = app.shows(`id:not-implemented-${entry.id}-${example.id}`)
+      expect(placeholder).toBe(example.Demo === undefined)
+    }
+  })
+}

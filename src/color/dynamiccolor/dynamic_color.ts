@@ -21,15 +21,15 @@
  * limitations under the License.
  */
 
-import {Contrast} from '../contrast/contrast';
-import {Hct} from '../hct/hct';
-import {TonalPalette} from '../palettes/tonal_palette';
-import * as math from '../utils/math_utils';
+import type { SpecVersion } from './color_spec'
+import type { ContrastCurve } from './contrast_curve'
+import type { DynamicScheme } from './dynamic_scheme'
+import type { ToneDeltaPair } from './tone_delta_pair'
 
-import type {SpecVersion} from './color_spec';
-import {ContrastCurve} from './contrast_curve';
-import {DynamicScheme} from './dynamic_scheme';
-import {ToneDeltaPair} from './tone_delta_pair';
+import { Contrast } from '../contrast/contrast'
+import { Hct } from '../hct/hct'
+import { TonalPalette } from '../palettes/tonal_palette'
+import * as math from '../utils/math_utils'
 
 /**
  * @param name The name of the dynamic color. Defaults to empty.
@@ -58,15 +58,15 @@ import {ToneDeltaPair} from './tone_delta_pair';
  *     calculated based on other constraints.
  */
 interface FromPaletteOptions {
-  name?: string;
-  palette: (scheme: DynamicScheme) => TonalPalette;
-  tone?: (scheme: DynamicScheme) => number;
-  chromaMultiplier?: (scheme: DynamicScheme) => number;
-  isBackground?: boolean;
-  background?: (scheme: DynamicScheme) => DynamicColor | undefined;
-  secondBackground?: (scheme: DynamicScheme) => DynamicColor | undefined;
-  contrastCurve?: (scheme: DynamicScheme) => ContrastCurve | undefined;
-  toneDeltaPair?: (scheme: DynamicScheme) => ToneDeltaPair | undefined;
+  name?: string
+  palette: (scheme: DynamicScheme) => TonalPalette
+  tone?: (scheme: DynamicScheme) => number
+  chromaMultiplier?: (scheme: DynamicScheme) => number
+  isBackground?: boolean
+  background?: (scheme: DynamicScheme) => DynamicColor | undefined
+  secondBackground?: (scheme: DynamicScheme) => DynamicColor | undefined
+  contrastCurve?: (scheme: DynamicScheme) => ContrastCurve | undefined
+  toneDeltaPair?: (scheme: DynamicScheme) => ToneDeltaPair | undefined
 }
 
 /**
@@ -76,27 +76,30 @@ interface FromPaletteOptions {
  * logic for different spec versions.
  */
 interface ColorCalculationDelegate {
-  getHct(scheme: DynamicScheme, color: DynamicColor): Hct;
-  getTone(scheme: DynamicScheme, color: DynamicColor): number;
+  getHct: (scheme: DynamicScheme, color: DynamicColor) => Hct
+  getTone: (scheme: DynamicScheme, color: DynamicColor) => number
 }
 
 function validateExtendedColor(
-    originalColor: DynamicColor, specVersion: SpecVersion,
-    extendedColor: DynamicColor) {
+  originalColor: DynamicColor,
+  specVersion: SpecVersion,
+  extendedColor: DynamicColor,
+) {
   if (originalColor.name !== extendedColor.name) {
     throw new Error(
-        `Attempting to extend color ${originalColor.name} with color ${
-            extendedColor.name} of different name for spec version ${
-            specVersion}.`);
+      `Attempting to extend color ${originalColor.name} with color ${
+        extendedColor.name} of different name for spec version ${
+        specVersion}.`,
+    )
   }
   if (originalColor.isBackground !== extendedColor.isBackground) {
     throw new Error(`Attempting to extend color ${originalColor.name} as a ${
-        (originalColor.isBackground ?
-             'background' :
-             'foreground')} with color ${extendedColor.name} as a ${
-        (extendedColor.isBackground ?
-             'background' :
-             'foreground')} for spec version ${specVersion}.`);
+      (originalColor.isBackground
+        ? 'background'
+        : 'foreground')} with color ${extendedColor.name} as a ${
+      (extendedColor.isBackground
+        ? 'background'
+        : 'foreground')} for spec version ${specVersion}.`)
   }
 }
 /**
@@ -108,48 +111,62 @@ function validateExtendedColor(
  * @param extendedColor The color with the values to extend.
  */
 export function extendSpecVersion(
-    originlColor: DynamicColor, specVersion: SpecVersion,
-    extendedColor: DynamicColor): DynamicColor {
-  validateExtendedColor(originlColor, specVersion, extendedColor);
+  originlColor: DynamicColor,
+  specVersion: SpecVersion,
+  extendedColor: DynamicColor,
+): DynamicColor {
+  validateExtendedColor(originlColor, specVersion, extendedColor)
 
   return DynamicColor.fromPalette({
     name: originlColor.name,
-    palette: (s) => s.specVersion >= specVersion ? extendedColor.palette(s) :
-                                                   originlColor.palette(s),
-    tone: (s) => s.specVersion >= specVersion ? extendedColor.tone(s) :
-                                                originlColor.tone(s),
+    palette: s => s.specVersion >= specVersion
+      ? extendedColor.palette(s)
+      : originlColor.palette(s),
+    tone: s => s.specVersion >= specVersion
+      ? extendedColor.tone(s)
+      : originlColor.tone(s),
     isBackground: originlColor.isBackground,
     chromaMultiplier: (s) => {
-      const chromaMultiplier = s.specVersion >= specVersion ?
-          extendedColor.chromaMultiplier :
-          originlColor.chromaMultiplier;
-      return chromaMultiplier !== undefined ? chromaMultiplier(s) : 1;
+      const chromaMultiplier = s.specVersion >= specVersion
+        ? extendedColor.chromaMultiplier
+        : originlColor.chromaMultiplier
+      return chromaMultiplier !== undefined
+        ? chromaMultiplier(s)
+        : 1
     },
     background: (s) => {
-      const background = s.specVersion >= specVersion ?
-          extendedColor.background :
-          originlColor.background;
-      return background !== undefined ? background(s) : undefined
+      const background = s.specVersion >= specVersion
+        ? extendedColor.background
+        : originlColor.background
+      return background !== undefined
+        ? background(s)
+        : undefined
     },
     secondBackground: (s) => {
-      const secondBackground = s.specVersion >= specVersion ?
-          extendedColor.secondBackground :
-          originlColor.secondBackground;
-      return secondBackground !== undefined ? secondBackground(s) : undefined;
+      const secondBackground = s.specVersion >= specVersion
+        ? extendedColor.secondBackground
+        : originlColor.secondBackground
+      return secondBackground !== undefined
+        ? secondBackground(s)
+        : undefined
     },
     contrastCurve: (s) => {
-      const contrastCurve = s.specVersion >= specVersion ?
-          extendedColor.contrastCurve :
-          originlColor.contrastCurve;
-      return contrastCurve !== undefined ? contrastCurve(s) : undefined;
+      const contrastCurve = s.specVersion >= specVersion
+        ? extendedColor.contrastCurve
+        : originlColor.contrastCurve
+      return contrastCurve !== undefined
+        ? contrastCurve(s)
+        : undefined
     },
     toneDeltaPair: (s) => {
-      const toneDeltaPair = s.specVersion >= specVersion ?
-          extendedColor.toneDeltaPair :
-          originlColor.toneDeltaPair;
-      return toneDeltaPair !== undefined ? toneDeltaPair(s) : undefined;
+      const toneDeltaPair = s.specVersion >= specVersion
+        ? extendedColor.toneDeltaPair
+        : originlColor.toneDeltaPair
+      return toneDeltaPair !== undefined
+        ? toneDeltaPair(s)
+        : undefined
     },
-  });
+  })
 }
 
 /**
@@ -164,7 +181,7 @@ export function extendSpecVersion(
  * DynamicColor.
  */
 export class DynamicColor {
-  private readonly hctCache = new Map<DynamicScheme, Hct>();
+  private readonly hctCache = new Map<DynamicScheme, Hct>()
 
   /**
    * Create a DynamicColor defined by a TonalPalette and HCT tone.
@@ -174,25 +191,28 @@ export class DynamicColor {
    */
   static fromPalette(args: FromPaletteOptions): DynamicColor {
     return new DynamicColor(
-        args.name ?? '',
-        args.palette,
-        args.tone ?? DynamicColor.getInitialToneFromBackground(args.background),
-        args.isBackground ?? false,
-        args.chromaMultiplier,
-        args.background,
-        args.secondBackground,
-        args.contrastCurve,
-        args.toneDeltaPair,
-    );
+      args.name ?? '',
+      args.palette,
+      args.tone ?? DynamicColor.getInitialToneFromBackground(args.background),
+      args.isBackground ?? false,
+      args.chromaMultiplier,
+      args.background,
+      args.secondBackground,
+      args.contrastCurve,
+      args.toneDeltaPair,
+    )
   }
 
   static getInitialToneFromBackground(
-      background?: (scheme: DynamicScheme) => DynamicColor |
-          undefined): (scheme: DynamicScheme) => number {
+    background?: (scheme: DynamicScheme) => DynamicColor
+      | undefined,
+  ): (scheme: DynamicScheme) => number {
     if (background === undefined) {
-      return (s) => 50;
+      return _s => 50
     }
-    return (s) => background(s) ? background(s)!.getTone(s) : 50;
+    return s => background(s)
+      ? background(s)!.getTone(s)
+      : 50
   }
 
   /**
@@ -229,33 +249,36 @@ export class DynamicColor {
    *     constructed.
    */
   constructor(
-      readonly name: string,
-      readonly palette: (scheme: DynamicScheme) => TonalPalette,
-      readonly tone: (scheme: DynamicScheme) => number,
-      readonly isBackground: boolean,
-      readonly chromaMultiplier?: (scheme: DynamicScheme) => number,
-      readonly background?: (scheme: DynamicScheme) => DynamicColor | undefined,
-      readonly secondBackground?: (scheme: DynamicScheme) => DynamicColor |
-          undefined,
-      readonly contrastCurve?: (scheme: DynamicScheme) => ContrastCurve |
-          undefined,
-      readonly toneDeltaPair?: (scheme: DynamicScheme) => ToneDeltaPair |
-          undefined,
+    readonly name: string,
+    readonly palette: (scheme: DynamicScheme) => TonalPalette,
+    readonly tone: (scheme: DynamicScheme) => number,
+    readonly isBackground: boolean,
+    readonly chromaMultiplier?: (scheme: DynamicScheme) => number,
+    readonly background?: (scheme: DynamicScheme) => DynamicColor | undefined,
+    readonly secondBackground?: (scheme: DynamicScheme) => DynamicColor
+      | undefined,
+    readonly contrastCurve?: (scheme: DynamicScheme) => ContrastCurve
+      | undefined,
+    readonly toneDeltaPair?: (scheme: DynamicScheme) => ToneDeltaPair
+      | undefined,
   ) {
     if ((!background) && secondBackground) {
       throw new Error(
-          `Color ${name} has secondBackground` +
-          `defined, but background is not defined.`);
+        `Color ${name} has secondBackground`
+        + `defined, but background is not defined.`,
+      )
     }
     if ((!background) && contrastCurve) {
       throw new Error(
-          `Color ${name} has contrastCurve` +
-          `defined, but background is not defined.`);
+        `Color ${name} has contrastCurve`
+        + `defined, but background is not defined.`,
+      )
     }
     if (background && !contrastCurve) {
       throw new Error(
-          `Color ${name} has background` +
-          `defined, but contrastCurve is not defined.`);
+        `Color ${name} has background`
+        + `defined, but contrastCurve is not defined.`,
+      )
     }
   }
 
@@ -273,7 +296,7 @@ export class DynamicColor {
       secondBackground: this.secondBackground,
       contrastCurve: this.contrastCurve,
       toneDeltaPair: this.toneDeltaPair,
-    });
+    })
   }
 
   /**
@@ -281,7 +304,7 @@ export class DynamicColor {
    * purposes.
    */
   clearCache() {
-    this.hctCache.clear();
+    this.hctCache.clear()
   }
 
   /**
@@ -292,7 +315,7 @@ export class DynamicColor {
    *     contrast level is.
    */
   getArgb(scheme: DynamicScheme): number {
-    return this.getHct(scheme).toInt();
+    return this.getHct(scheme).toInt()
   }
 
   /**
@@ -304,16 +327,16 @@ export class DynamicColor {
    *     contrast level is.
    */
   getHct(scheme: DynamicScheme): Hct {
-    const cachedAnswer = this.hctCache.get(scheme);
+    const cachedAnswer = this.hctCache.get(scheme)
     if (cachedAnswer != null) {
-      return cachedAnswer;
+      return cachedAnswer
     }
-    const answer = getSpec(scheme.specVersion).getHct(scheme, this);
+    const answer = getSpec(scheme.specVersion).getHct(scheme, this)
     if (this.hctCache.size > 4) {
-      this.hctCache.clear();
+      this.hctCache.clear()
     }
-    this.hctCache.set(scheme, answer);
-    return answer;
+    this.hctCache.set(scheme, answer)
+    return answer
   }
 
   /**
@@ -325,7 +348,7 @@ export class DynamicColor {
    *     contrast level is.
    */
   getTone(scheme: DynamicScheme): number {
-    return getSpec(scheme.specVersion).getTone(scheme, this);
+    return getSpec(scheme.specVersion).getTone(scheme, this)
   }
 
   /**
@@ -338,11 +361,11 @@ export class DynamicColor {
    *     value.
    */
   static foregroundTone(bgTone: number, ratio: number): number {
-    const lighterTone = Contrast.lighterUnsafe(bgTone, ratio);
-    const darkerTone = Contrast.darkerUnsafe(bgTone, ratio);
-    const lighterRatio = Contrast.ratioOfTones(lighterTone, bgTone);
-    const darkerRatio = Contrast.ratioOfTones(darkerTone, bgTone);
-    const preferLighter = DynamicColor.tonePrefersLightForeground(bgTone);
+    const lighterTone = Contrast.lighterUnsafe(bgTone, ratio)
+    const darkerTone = Contrast.darkerUnsafe(bgTone, ratio)
+    const lighterRatio = Contrast.ratioOfTones(lighterTone, bgTone)
+    const darkerRatio = Contrast.ratioOfTones(darkerTone, bgTone)
+    const preferLighter = DynamicColor.tonePrefersLightForeground(bgTone)
 
     if (preferLighter) {
       // This handles an edge case where the initial contrast ratio is high
@@ -354,15 +377,17 @@ export class DynamicColor {
       // black momentarily between high and max contrast in light mode. PC's
       // standard tone was T90, OPC's was T10, it was light mode, and the
       // contrast value was 0.6568521221032331.
-      const negligibleDifference = Math.abs(lighterRatio - darkerRatio) < 0.1 &&
-          lighterRatio < ratio && darkerRatio < ratio;
-      return lighterRatio >= ratio || lighterRatio >= darkerRatio ||
-              negligibleDifference ?
-          lighterTone :
-          darkerTone;
-    } else {
-      return darkerRatio >= ratio || darkerRatio >= lighterRatio ? darkerTone :
-                                                                   lighterTone;
+      const negligibleDifference = Math.abs(lighterRatio - darkerRatio) < 0.1
+        && lighterRatio < ratio && darkerRatio < ratio
+      return lighterRatio >= ratio || lighterRatio >= darkerRatio
+        || negligibleDifference
+        ? lighterTone
+        : darkerTone
+    }
+    else {
+      return darkerRatio >= ratio || darkerRatio >= lighterRatio
+        ? darkerTone
+        : lighterTone
     }
   }
 
@@ -378,7 +403,7 @@ export class DynamicColor {
    * 60, it should not be adjusted. Therefore, 60 is excluded here.
    */
   static tonePrefersLightForeground(tone: number): boolean {
-    return Math.round(tone) < 60.0;
+    return Math.round(tone) < 60.0
   }
 
   /**
@@ -386,7 +411,7 @@ export class DynamicColor {
    * color.
    */
   static toneAllowsLightForeground(tone: number): boolean {
-    return Math.round(tone) <= 49.0;
+    return Math.round(tone) <= 49.0
   }
 
   /**
@@ -394,11 +419,11 @@ export class DynamicColor {
    * reasonably close to supporting it.
    */
   static enableLightForeground(tone: number): number {
-    if (DynamicColor.tonePrefersLightForeground(tone) &&
-        !DynamicColor.toneAllowsLightForeground(tone)) {
-      return 49.0;
+    if (DynamicColor.tonePrefersLightForeground(tone)
+      && !DynamicColor.toneAllowsLightForeground(tone)) {
+      return 49.0
     }
-    return tone;
+    return tone
   }
 }
 
@@ -407,59 +432,63 @@ export class DynamicColor {
  */
 class ColorCalculationDelegateImpl2021 implements ColorCalculationDelegate {
   getHct(scheme: DynamicScheme, color: DynamicColor): Hct {
-    const tone = color.getTone(scheme);
-    const palette = color.palette(scheme);
-    return palette.getHct(tone);
+    const tone = color.getTone(scheme)
+    const palette = color.palette(scheme)
+    return palette.getHct(tone)
   }
 
   getTone(scheme: DynamicScheme, color: DynamicColor): number {
-    const decreasingContrast = scheme.contrastLevel < 0;
-    const toneDeltaPair =
-        color.toneDeltaPair ? color.toneDeltaPair(scheme) : undefined;
+    const decreasingContrast = scheme.contrastLevel < 0
+    const toneDeltaPair
+      = color.toneDeltaPair
+        ? color.toneDeltaPair(scheme)
+        : undefined
 
     // Case 1: dual foreground, pair of colors with delta constraint.
     if (toneDeltaPair) {
-      const roleA = toneDeltaPair.roleA;
-      const roleB = toneDeltaPair.roleB;
-      const delta = toneDeltaPair.delta;
-      const polarity = toneDeltaPair.polarity;
-      const stayTogether = toneDeltaPair.stayTogether;
+      const roleA = toneDeltaPair.roleA
+      const roleB = toneDeltaPair.roleB
+      const delta = toneDeltaPair.delta
+      const polarity = toneDeltaPair.polarity
+      const stayTogether = toneDeltaPair.stayTogether
 
-      const aIsNearer =
-          (polarity === 'nearer' ||
-           (polarity === 'lighter' && !scheme.isDark) ||
-           (polarity === 'darker' && scheme.isDark));
-      const nearer = aIsNearer ? roleA : roleB;
-      const farther = aIsNearer ? roleB : roleA;
-      const amNearer = color.name === nearer.name;
-      const expansionDir = scheme.isDark ? 1 : -1;
-      let nTone = nearer.tone(scheme);
-      let fTone = farther.tone(scheme);
+      const aIsNearer
+        = (polarity === 'nearer'
+          || (polarity === 'lighter' && !scheme.isDark)
+          || (polarity === 'darker' && scheme.isDark))
+      const nearer = aIsNearer ? roleA : roleB
+      const farther = aIsNearer ? roleB : roleA
+      const amNearer = color.name === nearer.name
+      const expansionDir = scheme.isDark
+        ? 1
+        : -1
+      let nTone = nearer.tone(scheme)
+      let fTone = farther.tone(scheme)
 
       // 1st round: solve to min for each, if background and contrast curve
       // are defined.
       if (color.background && nearer.contrastCurve && farther.contrastCurve) {
-        const bg = color.background(scheme);
-        const nContrastCurve = nearer.contrastCurve(scheme);
-        const fContrastCurve = farther.contrastCurve(scheme);
+        const bg = color.background(scheme)
+        const nContrastCurve = nearer.contrastCurve(scheme)
+        const fContrastCurve = farther.contrastCurve(scheme)
         if (bg && nContrastCurve && fContrastCurve) {
-          const bgTone = bg.getTone(scheme);
-          const nContrast = nContrastCurve.get(scheme.contrastLevel);
-          const fContrast = fContrastCurve.get(scheme.contrastLevel);
+          const bgTone = bg.getTone(scheme)
+          const nContrast = nContrastCurve.get(scheme.contrastLevel)
+          const fContrast = fContrastCurve.get(scheme.contrastLevel)
           // If a color is good enough, it is not adjusted.
           // Initial and adjusted tones for `nearer`
           if (Contrast.ratioOfTones(bgTone, nTone) < nContrast) {
-            nTone = DynamicColor.foregroundTone(bgTone, nContrast);
+            nTone = DynamicColor.foregroundTone(bgTone, nContrast)
           }
           // Initial and adjusted tones for `farther`
           if (Contrast.ratioOfTones(bgTone, fTone) < fContrast) {
-            fTone = DynamicColor.foregroundTone(bgTone, fContrast);
+            fTone = DynamicColor.foregroundTone(bgTone, fContrast)
           }
           if (decreasingContrast) {
             // If decreasing contrast, adjust color to the "bare minimum"
             // that satisfies contrast.
-            nTone = DynamicColor.foregroundTone(bgTone, nContrast);
-            fTone = DynamicColor.foregroundTone(bgTone, fContrast);
+            nTone = DynamicColor.foregroundTone(bgTone, nContrast)
+            fTone = DynamicColor.foregroundTone(bgTone, fContrast)
           }
         }
       }
@@ -467,123 +496,144 @@ class ColorCalculationDelegateImpl2021 implements ColorCalculationDelegate {
       if ((fTone - nTone) * expansionDir < delta) {
         // 2nd round: expand farther to match delta, if contrast is not
         // satisfied.
-        fTone = math.clampDouble(0, 100, nTone + delta * expansionDir);
+        fTone = math.clampDouble(0, 100, nTone + delta * expansionDir)
         if ((fTone - nTone) * expansionDir >= delta) {
           // Good! Tones now satisfy the constraint; no change needed.
-        } else {
+        }
+        else {
           // 3rd round: contract nearer to match delta.
-          nTone = math.clampDouble(0, 100, fTone - delta * expansionDir);
+          nTone = math.clampDouble(0, 100, fTone - delta * expansionDir)
         }
       }
 
       // Avoids the 50-59 awkward zone.
-      if (50 <= nTone && nTone < 60) {
+      if (nTone >= 50 && nTone < 60) {
         // If `nearer` is in the awkward zone, move it away, together with
         // `farther`.
         if (expansionDir > 0) {
-          nTone = 60;
-          fTone = Math.max(fTone, nTone + delta * expansionDir);
-        } else {
-          nTone = 49;
-          fTone = Math.min(fTone, nTone + delta * expansionDir);
+          nTone = 60
+          fTone = Math.max(fTone, nTone + delta * expansionDir)
         }
-      } else if (50 <= fTone && fTone < 60) {
+        else {
+          nTone = 49
+          fTone = Math.min(fTone, nTone + delta * expansionDir)
+        }
+      }
+      else if (fTone >= 50 && fTone < 60) {
         if (stayTogether) {
           // Fixes both, to avoid two colors on opposite sides of the "awkward
           // zone".
           if (expansionDir > 0) {
-            nTone = 60;
-            fTone = Math.max(fTone, nTone + delta * expansionDir);
-          } else {
-            nTone = 49;
-            fTone = Math.min(fTone, nTone + delta * expansionDir);
+            nTone = 60
+            fTone = Math.max(fTone, nTone + delta * expansionDir)
           }
-        } else {
+          else {
+            nTone = 49
+            fTone = Math.min(fTone, nTone + delta * expansionDir)
+          }
+        }
+        else {
           // Not required to stay together; fixes just one.
           if (expansionDir > 0) {
-            fTone = 60;
-          } else {
-            fTone = 49;
+            fTone = 60
+          }
+          else {
+            fTone = 49
           }
         }
       }
 
       // Returns `nTone` if this color is `nearer`, otherwise `fTone`.
-      return amNearer ? nTone : fTone;
-    } else {
+      return amNearer ? nTone : fTone
+    }
+    else {
       // Case 2: No contrast pair; just solve for itself.
-      let answer = color.tone(scheme);
+      let answer = color.tone(scheme)
 
-      if (color.background == undefined ||
-          color.background(scheme) === undefined ||
-          color.contrastCurve == undefined ||
-          color.contrastCurve(scheme) === undefined) {
-        return answer;  // No adjustment for colors with no background.
+      if (color.background === undefined
+        || color.background(scheme) === undefined
+        || color.contrastCurve === undefined
+        || color.contrastCurve(scheme) === undefined) {
+        return answer // No adjustment for colors with no background.
       }
 
-      const bgTone = color.background(scheme)!.getTone(scheme);
-      const desiredRatio =
-          color.contrastCurve(scheme)!.get(scheme.contrastLevel);
+      const bgTone = color.background(scheme)!.getTone(scheme)
+      const desiredRatio
+        = color.contrastCurve(scheme)!.get(scheme.contrastLevel)
 
       if (Contrast.ratioOfTones(bgTone, answer) >= desiredRatio) {
         // Don't "improve" what's good enough.
-      } else {
+      }
+      else {
         // Rough improvement.
-        answer = DynamicColor.foregroundTone(bgTone, desiredRatio);
+        answer = DynamicColor.foregroundTone(bgTone, desiredRatio)
       }
 
       if (decreasingContrast) {
-        answer = DynamicColor.foregroundTone(bgTone, desiredRatio);
+        answer = DynamicColor.foregroundTone(bgTone, desiredRatio)
       }
 
-      if (color.isBackground && 50 <= answer && answer < 60) {
+      if (color.isBackground && answer >= 50 && answer < 60) {
         // Must adjust
         if (Contrast.ratioOfTones(49, bgTone) >= desiredRatio) {
-          answer = 49;
-        } else {
-          answer = 60;
+          answer = 49
+        }
+        else {
+          answer = 60
         }
       }
 
-      if (color.secondBackground == undefined ||
-          color.secondBackground(scheme) === undefined) {
-        return answer;
+      if (color.secondBackground === undefined
+        || color.secondBackground(scheme) === undefined) {
+        return answer
       }
 
       // Case 3: Adjust for dual backgrounds.
-      const [bg1, bg2] = [color.background, color.secondBackground];
-      const [bgTone1, bgTone2] =
-          [bg1(scheme)!.getTone(scheme), bg2(scheme)!.getTone(scheme)];
-      const [upper, lower] =
-          [Math.max(bgTone1, bgTone2), Math.min(bgTone1, bgTone2)];
+      const [bg1, bg2] = [color.background, color.secondBackground]
+      const [bgTone1, bgTone2]
+        = [
+          bg1(scheme)!.getTone(scheme),
+          bg2(scheme)!.getTone(scheme),
+        ]
+      const [upper, lower]
+        = [
+          Math.max(bgTone1, bgTone2),
+          Math.min(bgTone1, bgTone2),
+        ]
 
-      if (Contrast.ratioOfTones(upper, answer) >= desiredRatio &&
-          Contrast.ratioOfTones(lower, answer) >= desiredRatio) {
-        return answer;
+      if (Contrast.ratioOfTones(upper, answer) >= desiredRatio
+        && Contrast.ratioOfTones(lower, answer) >= desiredRatio) {
+        return answer
       }
 
       // The darkest light tone that satisfies the desired ratio,
       // or -1 if such ratio cannot be reached.
-      const lightOption = Contrast.lighter(upper, desiredRatio);
+      const lightOption = Contrast.lighter(upper, desiredRatio)
 
       // The lightest dark tone that satisfies the desired ratio,
       // or -1 if such ratio cannot be reached.
-      const darkOption = Contrast.darker(lower, desiredRatio);
+      const darkOption = Contrast.darker(lower, desiredRatio)
 
       // Tones suitable for the foreground.
-      const availables = [];
-      if (lightOption !== -1) availables.push(lightOption);
-      if (darkOption !== -1) availables.push(darkOption);
+      const availables = []
+      if (lightOption !== -1)
+        availables.push(lightOption)
+      if (darkOption !== -1)
+        availables.push(darkOption)
 
-      const prefersLight = DynamicColor.tonePrefersLightForeground(bgTone1) ||
-          DynamicColor.tonePrefersLightForeground(bgTone2);
+      const prefersLight = DynamicColor.tonePrefersLightForeground(bgTone1)
+        || DynamicColor.tonePrefersLightForeground(bgTone2)
       if (prefersLight) {
-        return (lightOption < 0) ? 100 : lightOption;
+        return (lightOption < 0)
+          ? 100
+          : lightOption
       }
       if (availables.length === 1) {
-        return availables[0];
+        return availables[0]
       }
-      return (darkOption < 0) ? 0 : darkOption;
+      return (darkOption < 0)
+        ? 0
+        : darkOption
     }
   }
 }
@@ -593,182 +643,216 @@ class ColorCalculationDelegateImpl2021 implements ColorCalculationDelegate {
  */
 class ColorCalculationDelegateImpl2025 implements ColorCalculationDelegate {
   getHct(scheme: DynamicScheme, color: DynamicColor): Hct {
-    const palette = color.palette(scheme);
-    const tone = color.getTone(scheme);
-    const multiplier =
-        color.chromaMultiplier ? color.chromaMultiplier(scheme) : 1;
+    const palette = color.palette(scheme)
+    const tone = color.getTone(scheme)
+    const multiplier
+      = color.chromaMultiplier
+        ? color.chromaMultiplier(scheme)
+        : 1
     if (multiplier === 1) {
-      return palette.getHct(tone);
+      return palette.getHct(tone)
     }
 
-    const chroma = palette.chroma * multiplier;
+    const chroma = palette.chroma * multiplier
     if (tone === 99 && Hct.isYellow(palette.hue)) {
-      return TonalPalette.fromHueAndChroma(palette.hue, chroma).getHct(tone);
+      return TonalPalette.fromHueAndChroma(palette.hue, chroma).getHct(tone)
     }
-    return Hct.from(palette.hue, chroma, tone);
+    return Hct.from(palette.hue, chroma, tone)
   }
 
   getTone(scheme: DynamicScheme, color: DynamicColor): number {
-    const toneDeltaPair =
-        color.toneDeltaPair ? color.toneDeltaPair(scheme) : undefined;
+    const toneDeltaPair
+      = color.toneDeltaPair
+        ? color.toneDeltaPair(scheme)
+        : undefined
 
     // Case 0: tone delta constraint.
     if (toneDeltaPair) {
-      const roleA = toneDeltaPair.roleA;
-      const roleB = toneDeltaPair.roleB;
-      const polarity = toneDeltaPair.polarity;
-      const constraint = toneDeltaPair.constraint;
-      const absoluteDelta = polarity === 'darker' ||
-              (polarity === 'relative_lighter' && scheme.isDark) ||
-              (polarity === 'relative_darker' && !scheme.isDark) ?
-          -toneDeltaPair.delta :
-          toneDeltaPair.delta;
+      const roleA = toneDeltaPair.roleA
+      const roleB = toneDeltaPair.roleB
+      const polarity = toneDeltaPair.polarity
+      const constraint = toneDeltaPair.constraint
+      const absoluteDelta = polarity === 'darker'
+        || (polarity === 'relative_lighter' && scheme.isDark)
+        || (polarity === 'relative_darker' && !scheme.isDark)
+        ? -toneDeltaPair.delta
+        : toneDeltaPair.delta
 
-      const amRoleA = color.name === roleA.name;
-      const selfRole = amRoleA ? roleA : roleB;
-      const refRole = amRoleA ? roleB : roleA;
-      let selfTone = selfRole.tone(scheme);
-      let refTone = refRole.getTone(scheme);
-      const relativeDelta = absoluteDelta * (amRoleA ? 1 : -1);
+      const amRoleA = color.name === roleA.name
+      const selfRole = amRoleA ? roleA : roleB
+      const refRole = amRoleA ? roleB : roleA
+      let selfTone = selfRole.tone(scheme)
+      const refTone = refRole.getTone(scheme)
+      const relativeDelta = absoluteDelta * (amRoleA
+        ? 1
+        : -1)
 
       if (constraint === 'exact') {
-        selfTone = math.clampDouble(0, 100, refTone + relativeDelta);
-      } else if (constraint === 'nearer') {
+        selfTone = math.clampDouble(0, 100, refTone + relativeDelta)
+      }
+      else if (constraint === 'nearer') {
         if (relativeDelta > 0) {
           selfTone = math.clampDouble(
-              0, 100,
-              math.clampDouble(refTone, refTone + relativeDelta, selfTone));
-        } else {
-          selfTone = math.clampDouble(
-              0, 100,
-              math.clampDouble(refTone + relativeDelta, refTone, selfTone));
+            0,
+            100,
+            math.clampDouble(refTone, refTone + relativeDelta, selfTone),
+          )
         }
-      } else if (constraint === 'farther') {
+        else {
+          selfTone = math.clampDouble(
+            0,
+            100,
+            math.clampDouble(refTone + relativeDelta, refTone, selfTone),
+          )
+        }
+      }
+      else if (constraint === 'farther') {
         if (relativeDelta > 0) {
-          selfTone = math.clampDouble(refTone + relativeDelta, 100, selfTone);
-        } else {
-          selfTone = math.clampDouble(0, refTone + relativeDelta, selfTone);
+          selfTone = math.clampDouble(refTone + relativeDelta, 100, selfTone)
+        }
+        else {
+          selfTone = math.clampDouble(0, refTone + relativeDelta, selfTone)
         }
       }
 
       if (color.background && color.contrastCurve) {
-        const background = color.background(scheme);
-        const contrastCurve = color.contrastCurve(scheme);
+        const background = color.background(scheme)
+        const contrastCurve = color.contrastCurve(scheme)
         if (background && contrastCurve) {
           // Adjust the tones for contrast, if background and contrast curve
           // are defined.
-          const bgTone = background.getTone(scheme);
-          const selfContrast = contrastCurve.get(scheme.contrastLevel);
-          selfTone = Contrast.ratioOfTones(bgTone, selfTone) >= selfContrast &&
-                  scheme.contrastLevel >= 0 ?
-              selfTone :
-              DynamicColor.foregroundTone(bgTone, selfContrast);
+          const bgTone = background.getTone(scheme)
+          const selfContrast = contrastCurve.get(scheme.contrastLevel)
+          selfTone = Contrast.ratioOfTones(bgTone, selfTone) >= selfContrast
+            && scheme.contrastLevel >= 0
+            ? selfTone
+            : DynamicColor.foregroundTone(bgTone, selfContrast)
         }
       }
 
       // This can avoid the awkward tones for background colors including the
       // access fixed colors. Accent fixed dim colors should not be adjusted.
-      if (scheme.platform === 'phone' && color.isBackground &&
-          !color.name.endsWith('_fixed_dim')) {
+      if (scheme.platform === 'phone' && color.isBackground
+        && !color.name.endsWith('_fixed_dim')) {
         if (selfTone >= 57) {
-          selfTone = math.clampDouble(65, 100, selfTone);
-        } else {
-          selfTone = math.clampDouble(0, 49, selfTone);
+          selfTone = math.clampDouble(65, 100, selfTone)
+        }
+        else {
+          selfTone = math.clampDouble(0, 49, selfTone)
         }
       }
 
-      return selfTone;
-    } else {
+      return selfTone
+    }
+    else {
       // Case 1: No tone delta pair; just solve for itself.
-      let answer = color.tone(scheme);
+      let answer = color.tone(scheme)
 
-      if (color.background == undefined ||
-          color.background(scheme) === undefined ||
-          color.contrastCurve == undefined ||
-          color.contrastCurve(scheme) === undefined) {
-        return answer;  // No adjustment for colors with no background.
+      if (color.background === undefined
+        || color.background(scheme) === undefined
+        || color.contrastCurve === undefined
+        || color.contrastCurve(scheme) === undefined) {
+        return answer // No adjustment for colors with no background.
       }
 
-      const bgTone = color.background(scheme)!.getTone(scheme);
-      const desiredRatio =
-          color.contrastCurve(scheme)!.get(scheme.contrastLevel);
+      const bgTone = color.background(scheme)!.getTone(scheme)
+      const desiredRatio
+        = color.contrastCurve(scheme)!.get(scheme.contrastLevel)
 
       // Recalculate the tone from desired contrast ratio if the current
       // contrast ratio is not enough or desired contrast level is decreasing
       // (<0).
-      answer = Contrast.ratioOfTones(bgTone, answer) >= desiredRatio &&
-              scheme.contrastLevel >= 0 ?
-          answer :
-          DynamicColor.foregroundTone(bgTone, desiredRatio);
+      answer = Contrast.ratioOfTones(bgTone, answer) >= desiredRatio
+        && scheme.contrastLevel >= 0
+        ? answer
+        : DynamicColor.foregroundTone(bgTone, desiredRatio)
 
       // This can avoid the awkward tones for background colors including the
       // access fixed colors. Accent fixed dim colors should not be adjusted.
-      if (scheme.platform === 'phone' && color.isBackground &&
-          !color.name.endsWith('_fixed_dim')) {
+      if (scheme.platform === 'phone' && color.isBackground
+        && !color.name.endsWith('_fixed_dim')) {
         if (answer >= 57) {
-          answer = math.clampDouble(65, 100, answer);
-        } else {
-          answer = math.clampDouble(0, 49, answer);
+          answer = math.clampDouble(65, 100, answer)
         }
-      } else if (
-          scheme.platform === 'watch' && color.isBackground && 50 <= answer &&
-          answer < 60) {
+        else {
+          answer = math.clampDouble(0, 49, answer)
+        }
+      }
+      else if (
+        scheme.platform === 'watch' && color.isBackground && answer >= 50
+        && answer < 60
+      ) {
         if (Contrast.ratioOfTones(49, bgTone) >= desiredRatio) {
-          answer = 49;
-        } else {
-          answer = 60;
+          answer = 49
+        }
+        else {
+          answer = 60
         }
       }
 
-      if (color.secondBackground == undefined ||
-          color.secondBackground(scheme) === undefined) {
-        return answer;
+      if (color.secondBackground === undefined
+        || color.secondBackground(scheme) === undefined) {
+        return answer
       }
 
       // Case 2: Adjust for dual backgrounds.
-      const [bg1, bg2] = [color.background, color.secondBackground];
-      const [bgTone1, bgTone2] =
-          [bg1(scheme)!.getTone(scheme), bg2(scheme)!.getTone(scheme)];
-      const [upper, lower] =
-          [Math.max(bgTone1, bgTone2), Math.min(bgTone1, bgTone2)];
+      const [bg1, bg2] = [color.background, color.secondBackground]
+      const [bgTone1, bgTone2]
+        = [
+          bg1(scheme)!.getTone(scheme),
+          bg2(scheme)!.getTone(scheme),
+        ]
+      const [upper, lower]
+        = [
+          Math.max(bgTone1, bgTone2),
+          Math.min(bgTone1, bgTone2),
+        ]
 
-      if (Contrast.ratioOfTones(upper, answer) >= desiredRatio &&
-          Contrast.ratioOfTones(lower, answer) >= desiredRatio) {
-        return answer;
+      if (Contrast.ratioOfTones(upper, answer) >= desiredRatio
+        && Contrast.ratioOfTones(lower, answer) >= desiredRatio) {
+        return answer
       }
 
       // The darkest light tone that satisfies the desired ratio,
       // or -1 if such ratio cannot be reached.
-      const lightOption = Contrast.lighter(upper, desiredRatio);
+      const lightOption = Contrast.lighter(upper, desiredRatio)
 
       // The lightest dark tone that satisfies the desired ratio,
       // or -1 if such ratio cannot be reached.
-      const darkOption = Contrast.darker(lower, desiredRatio);
+      const darkOption = Contrast.darker(lower, desiredRatio)
 
       // Tones suitable for the foreground.
-      const availables = [];
-      if (lightOption !== -1) availables.push(lightOption);
-      if (darkOption !== -1) availables.push(darkOption);
+      const availables = []
+      if (lightOption !== -1)
+        availables.push(lightOption)
+      if (darkOption !== -1)
+        availables.push(darkOption)
 
-      const prefersLight = DynamicColor.tonePrefersLightForeground(bgTone1) ||
-          DynamicColor.tonePrefersLightForeground(bgTone2);
+      const prefersLight = DynamicColor.tonePrefersLightForeground(bgTone1)
+        || DynamicColor.tonePrefersLightForeground(bgTone2)
       if (prefersLight) {
-        return (lightOption < 0) ? 100 : lightOption;
+        return (lightOption < 0)
+          ? 100
+          : lightOption
       }
       if (availables.length === 1) {
-        return availables[0];
+        return availables[0]
       }
-      return (darkOption < 0) ? 0 : darkOption;
+      return (darkOption < 0)
+        ? 0
+        : darkOption
     }
   }
 }
 
-const spec2021 = new ColorCalculationDelegateImpl2021();
-const spec2025 = new ColorCalculationDelegateImpl2025();
+const spec2021 = new ColorCalculationDelegateImpl2021()
+const spec2025 = new ColorCalculationDelegateImpl2025()
 
 /**
  * Returns the ColorCalculationDelegate for the given spec version.
  */
 function getSpec(specVersion: SpecVersion): ColorCalculationDelegate {
-  return specVersion === '2021' ? spec2021 : spec2025;
+  return specVersion === '2021'
+    ? spec2021
+    : spec2025
 }

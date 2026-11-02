@@ -89,123 +89,155 @@
  * theme/appearance/prop switches re-resolve.
  */
 
-import type { JSX, ViewStyle } from "nsh";
-import { Animated, createMotion, effect, platform, signal, Text, View } from "nsh";
+import type { JSX, ViewStyle } from 'nsh'
+import type { AnimatedColor, ComponentTokenTree } from '../../foundation/component-tokens'
 
-import { useCompTokens } from "../../foundation/component-tokens";
-import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
-import { useMaterialTheme } from "../../foundation/material-theme";
-import { Icon, type IconName } from "../../foundation/icon";
-import type { MenuAlign } from "../menu";
-import { Menu, MenuItem } from "../menu";
-import { createRipple } from "../../foundation/ripple";
-import { BUTTON_TOKENS, type ButtonTokenContract } from "../button/tokens";
+import type { IconName } from '../../foundation/icon'
+import type { SpringToken } from '../../foundation/theme'
+import type { ButtonTokenContract } from '../button/tokens'
+import type { MenuAlign } from '../menu'
+import type { SplitButtonTokenContract } from './tokens'
+import { Animated, createMotion, effect, platform, signal, Text, View } from 'nsh'
+import { useCompTokens } from '../../foundation/component-tokens'
+import { Icon } from '../../foundation/icon'
+import { useMaterialTheme } from '../../foundation/material-theme'
+import { createRipple } from '../../foundation/ripple'
+import {
+  cornerRadius,
+  hitSlopForTarget,
+  springConfigFrom,
+  springFrom,
+
+  springTransition,
+  stateLayerBackground,
+  stateLayerOpacityFrom,
+  withAlpha,
+} from '../../foundation/theme'
+import { BUTTON_TOKENS } from '../button/tokens'
+import { Menu, MenuItem } from '../menu'
 import {
   SPLIT_BUTTON_SIZE_TOKENS,
   SPLIT_BUTTON_TOKEN_NAME,
   SPLIT_BUTTON_TOKENS,
-  type SplitButtonTokenContract,
-} from "./tokens";
-import {
-  stateLayerOpacityFrom,
-  type SpringToken,
-  cornerRadius,
-  hitSlopForTarget,
-  springFrom,
-  springConfigFrom,
-  springTransition,
-  stateLayerBackground,
-  withAlpha,
-} from "../../foundation/theme";
-import splitButtonData from "./tokens.json";
 
-export * from "./tokens";
+} from './tokens'
+import splitButtonData from './tokens.json'
 
-export type SplitButtonVariant = "filled" | "tonal" | "elevated" | "outlined";
-export type SplitButtonSize = "xs" | "sm" | "md" | "lg" | "xl";
-/** An icon slot: a name from ./icon (component sizes + colors it) or a
- * caller-built element (caller owns size and color). */
-export type SplitButtonIcon = IconName | JSX.Element;
+export * from './tokens'
+
+export type SplitButtonVariant = 'filled' | 'tonal' | 'elevated' | 'outlined'
+export type SplitButtonSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl'
+/**
+ * An icon slot: a name from ./icon (component sizes + colors it) or a
+ * caller-built element (caller owns size and color).
+ */
+export type SplitButtonIcon = IconName | JSX.Element
 
 export interface SplitButtonItem {
-  id: string;
-  label: string;
+  id: string
+  label: string
   /** Optional leading icon of the menu row (`IconName`). */
-  icon?: IconName;
+  icon?: IconName
 }
 
 export interface SplitButtonProps {
-  /** The leading action's label. OPTIONAL: omit it (keeping `icon`) for
+  /**
+   * The leading action's label. OPTIONAL: omit it (keeping `icon`) for
    * the hub anatomy's icon-only leading button — the segment then
    * centers the icon at a 48dp min width (androidx LeadingButton).
-   * Supply `actionAccessibilityLabel` so the action keeps a name. */
-  label?: string;
-  /** Optional leading icon of the action: a name (recommended — sized +
-   * colored per the variant) or an element (caller owns size and color). */
-  icon?: SplitButtonIcon;
-  /** Accessible name of the leading action, overriding the label text
+   * Supply `actionAccessibilityLabel` so the action keeps a name.
+   */
+  label?: string
+  /**
+   * Optional leading icon of the action: a name (recommended — sized +
+   * colored per the variant) or an element (caller owns size and color).
+   */
+  icon?: SplitButtonIcon
+  /**
+   * Accessible name of the leading action, overriding the label text
    * (Button's accessibilityLabel precedent). The only name an icon-only
-   * action has — pass it whenever `label` is omitted. */
-  actionAccessibilityLabel?: string;
+   * action has — pass it whenever `label` is omitted.
+   */
+  actionAccessibilityLabel?: string
   /** The attached menu's entries, in order. */
-  items: SplitButtonItem[];
+  items: SplitButtonItem[]
   /** Called when the leading action is pressed. */
-  onAction?: () => void;
+  onAction?: () => void
   /** Called with a menu item's id when it is selected (the menu closes). */
-  onChange?: (id: string) => void;
-  /** "filled" (default), "tonal", "elevated" or "outlined" — the hub's
-   * four color configurations (md.comp.button.* sets). */
-  variant?: SplitButtonVariant;
-  /** "xs" (32), "sm" (40), "md" (56, default), "lg" (96), "xl" (136) high
-   * — the hub's five size sets. */
-  size?: SplitButtonSize;
+  onChange?: (id: string) => void
+  /**
+   * "filled" (default), "tonal", "elevated" or "outlined" — the hub's
+   * four color configurations (md.comp.button.* sets).
+   */
+  variant?: SplitButtonVariant
+  /**
+   * "xs" (32), "sm" (40), "md" (56, default), "lg" (96), "xl" (136) high
+   * — the hub's five size sets.
+   */
+  size?: SplitButtonSize
   /** Disables both segments (the menu can no longer be opened). */
-  disabled?: boolean;
-  /** Which edge of the button the attached menu hangs from: "bottom"
+  disabled?: boolean
+  /**
+   * Which edge of the button the attached menu hangs from: "bottom"
    * (default, below) or "top" (above) — Menu's `align`, exposed because the
    * button often sits inside scrollable content where a downward panel
-   * could clip at the scroll viewport. */
-  menuAlign?: MenuAlign;
-  /** Layout-only classes for the caller (visual overrides go through
-   * `style`, which merges after the component's own styles). */
-  class?: string;
+   * could clip at the scroll viewport.
+   */
+  menuAlign?: MenuAlign
+  /**
+   * Layout-only classes for the caller (visual overrides go through
+   * `style`, which merges after the component's own styles).
+   */
+  class?: string
   /** Extra style, merged over the component's own (wins). */
-  style?: any;
-  /** Test id: the leading segment gets `<testID>-action`, the trailing
+  style?: any
+  /**
+   * Test id: the leading segment gets `<testID>-action`, the trailing
    * toggle `<testID>-menu`, the panel `<testID>-panel` and each menu item
-   * `<testID>-item-<id>`. */
-  testID?: string;
+   * `<testID>-item-<id>`.
+   */
+  testID?: string
 }
 
-/** Typed view over the JSON's one non-token measurement (hub Measurements;
- * the JSON values arrive widened, so the cast documents the schema). */
+/**
+ * Typed view over the JSON's one non-token measurement (hub Measurements;
+ * the JSON values arrive widened, so the cast documents the schema).
+ */
 interface MeasurementsData {
-  menuIconOffset: Record<SplitButtonSize, number>;
+  menuIconOffset: Record<SplitButtonSize, number>
 }
-/** Typed view over the JSON's androidx-sourced motion rows (no hub split-button
- * motion tokens — see the JSON's sourceNote). */
+/**
+ * Typed view over the JSON's androidx-sourced motion rows (no hub split-button
+ * motion tokens — see the JSON's sourceNote).
+ */
 interface MotionData {
-  pressMorph: { spring: SpringToken };
-  chevronRotation: { scheme: string; token: string };
+  pressMorph: { spring: SpringToken }
+  chevronRotation: { scheme: string, token: string }
 }
 
-const MEASUREMENTS = splitButtonData.measurements as unknown as MeasurementsData;
-const MOTION = splitButtonData.motion as unknown as MotionData;
+const MEASUREMENTS = splitButtonData.measurements as unknown as MeasurementsData
+const MOTION = splitButtonData.motion as unknown as MotionData
 
-/** Android gets its pressed feedback from the native ripple (see the
- * header); other platforms render the ink. */
-const IS_ANDROID = platform.os === "android";
+/**
+ * Android gets its pressed feedback from the native ripple (see the
+ * header); other platforms render the ink.
+ */
+const IS_ANDROID = platform.os === 'android'
 
-/** The icon-only leading segment's min width (androidx
+/**
+ * The icon-only leading segment's min width (androidx
  * LeadingButtonMinWidth = 48.dp; the hub publishes no icon-only width
- * row). */
-const ICON_ONLY_MIN_WIDTH = 48;
+ * row).
+ */
+const ICON_ONLY_MIN_WIDTH = 48
 
-/** The four-corner radii of one segment: the outer (pill) side at the
+/**
+ * The four-corner radii of one segment: the outer (pill) side at the
  * full radius, the inner (segment-facing) side at `inner` — the hub's
- * inner-corner tokens, one per segment. */
-function segmentRadii(side: "leading" | "trailing", outer: number, inner: number): ViewStyle {
-  return side === "leading"
+ * inner-corner tokens, one per segment.
+ */
+function segmentRadii(side: 'leading' | 'trailing', outer: number, inner: number): ViewStyle {
+  return side === 'leading'
     ? {
         borderTopLeftRadius: outer,
         borderBottomLeftRadius: outer,
@@ -217,17 +249,23 @@ function segmentRadii(side: "leading" | "trailing", outer: number, inner: number
         borderBottomRightRadius: outer,
         borderTopLeftRadius: inner,
         borderBottomLeftRadius: inner,
-      };
+      }
 }
 
-/** Renders a leading-icon slot per the icon contract (name → sized +
- * colored Icon; element → untouched). */
+/**
+ * Renders a leading-icon slot per the icon contract (name → sized +
+ * colored Icon; element → untouched).
+ */
 function renderIconSlot(spec: SplitButtonIcon | undefined, size: number, color: string): JSX.Element | null {
-  if (spec === undefined) return null;
-  return typeof spec === "string" ? <Icon name={spec as IconName} size={size} color={color} /> : spec;
+  if (spec === undefined)
+    return null
+  return typeof spec === 'string'
+    ? <Icon name={spec as IconName} size={size} color={color} />
+    : spec
 }
 
-/** The resolved colors of a SplitButton for a variant + disabled state, read
+/**
+ * The resolved colors of a SplitButton for a variant + disabled state, read
  * ONE-WAY from the Button family's token tree (md.comp.button.<variant>.*) —
  * the hub's split-button Color section reuses those sets verbatim and defines
  * no split-button color row. `null` = transparent / no border.
@@ -242,15 +280,16 @@ function renderIconSlot(spec: SplitButtonIcon | undefined, size: number, color: 
  * (spanStyle) — the fixture binds probe Texts to this same resolver (the
  * iconButtonColors precedent; see split-button.test.tsx's evidence boundary).
  * Pure data: call it inside JSX/computed when it must be reactive (each token
- * read is tracked). */
+ * read is tracked).
+ */
 export function splitButtonColors(
   variant: SplitButtonVariant,
   state: { disabled?: boolean } = {},
   tokens: ComponentTokenTree<ButtonTokenContract>,
-): { container: string | null; content: string; stateLayer: string; outline: AnimatedColor | null } {
-  const row = tokens[variant];
+): { container: string | null, content: string, stateLayer: string, outline: AnimatedColor | null } {
+  const row = tokens[variant]
   if (state.disabled) {
-    const container = row.disabled.container.color();
+    const container = row.disabled.container.color()
     return {
       container:
         container === null
@@ -261,33 +300,39 @@ export function splitButtonColors(
       // reported for completeness.
       stateLayer: row.hovered.stateLayer.color(),
       outline: row.disabled.outline.color(),
-    };
+    }
   }
-  const outline = row.outline.color();
+  const outline = row.outline.color()
   return {
     container: row.container.color(),
     content: row.labelText.color(),
     stateLayer: row.hovered.stateLayer.color(),
     outline,
-  };
+  }
 }
 
-/** An action + menu-toggle split button (see the header for the official
- * counterpart, the token sources and the recorded deviations). */
+/**
+ * An action + menu-toggle split button (see the header for the official
+ * counterpart, the token sources and the recorded deviations).
+ */
 export function SplitButton(props: SplitButtonProps) {
-  const open = signal(false);
-  const actionRipple = createRipple();
-  const menuRipple = createRipple();
-  /** The Split Button's own component tokens (md.comp.split-button.*), bound
+  const open = signal(false)
+  const actionRipple = createRipple()
+  const menuRipple = createRipple()
+  /**
+   * The Split Button's own component tokens (md.comp.split-button.*), bound
    * to the nearest theme. Bound here, in the body, because a context lookup
    * happens once; this is also why an UNREGISTERED split button still renders:
-   * the defaults live in the component's definition, not in the app's theme. */
+   * the defaults live in the component's definition, not in the app's theme.
+   */
   /** The hub size-set geometry (comp.splitButton.<size>.*). */
-  const tokens = useCompTokens<SplitButtonTokenContract>(SPLIT_BUTTON_TOKEN_NAME, SPLIT_BUTTON_TOKENS);
-  /** The Button family's tokens — the hub's split-button color/state/elevation
-   * rows reuse md.comp.button.<variant>.* verbatim; read one-way (no cycle). */
-  const buttonTokens = useCompTokens<ButtonTokenContract>("button", BUTTON_TOKENS);
-  const md = useMaterialTheme();
+  const tokens = useCompTokens<SplitButtonTokenContract>(SPLIT_BUTTON_TOKEN_NAME, SPLIT_BUTTON_TOKENS)
+  /**
+   * The Button family's tokens — the hub's split-button color/state/elevation
+   * rows reuse md.comp.button.<variant>.* verbatim; read one-way (no cycle).
+   */
+  const buttonTokens = useCompTokens<ButtonTokenContract>('button', BUTTON_TOKENS)
+  const md = useMaterialTheme()
 
   // The chevron: rotates 180° when the menu opens, and the icon's optical
   // offset (-menuIconOffset while collapsed, 0 when open — hub
@@ -296,60 +341,77 @@ export function SplitButton(props: SplitButtonProps) {
   // androidx fraction, nsh's Animated takes the coefficient); the initial
   // translateX starts collapsed so mounting never plays the offset slide.
   const chevron = createMotion({
-    initial: { translateX: -MEASUREMENTS.menuIconOffset[props.size ?? "md"] },
-  });
+    initial: { translateX: -MEASUREMENTS.menuIconOffset[props.size ?? 'md'] },
+  })
   effect(() => {
-    const spec = springConfigFrom(md, "fastSpatial", "standard");
-    const opened = open();
-    Animated.spring(chevron.rotate, { toValue: opened ? 180 : 0, ...spec }).start();
-    Animated.spring(chevron.translateX, {
-      toValue: opened ? 0 : -MEASUREMENTS.menuIconOffset[props.size ?? "md"],
+    const spec = springConfigFrom(md, 'fastSpatial', 'standard')
+    const opened = open()
+    Animated.spring(chevron.rotate, {
+      toValue: opened ? 180 : 0,
       ...spec,
-    }).start();
-  });
+    }).start()
+    Animated.spring(chevron.translateX, {
+      toValue: opened
+        ? 0
+        : -MEASUREMENTS.menuIconOffset[props.size ?? 'md'],
+      ...spec,
+    }).start()
+  })
 
   // Reactive closures, called inside JSX expressions only (a component
   // body runs once — a resolved value captured here would freeze).
-  const variant = () => props.variant ?? "filled";
-  const size = () => props.size ?? "md";
-  const s = () => tokens[SPLIT_BUTTON_SIZE_TOKENS[size()]];
-  /** The cross-referenced Button size row (icon size, label type, icon-label
-   * gap, outlined stroke width). */
-  const b = () => buttonTokens[SPLIT_BUTTON_SIZE_TOKENS[size()]];
+  const variant = () => props.variant ?? 'filled'
+  const size = () => props.size ?? 'md'
+  const s = () => tokens[SPLIT_BUTTON_SIZE_TOKENS[size()]]
+  /**
+   * The cross-referenced Button size row (icon size, label type, icon-label
+   * gap, outlined stroke width).
+   */
+  const b = () => buttonTokens[SPLIT_BUTTON_SIZE_TOKENS[size()]]
   const colors = () =>
-    splitButtonColors(variant(), { disabled: props.disabled === true }, buttonTokens);
-  const contentColor = () => colors().content;
+    splitButtonColors(variant(), { disabled: props.disabled === true }, buttonTokens)
+  const contentColor = () => colors().content
   /** The container height of the active size row. */
-  const height = () => s().container.height();
-  /** The pill radius: the hub's container.shape (corner.full → height/2), or
-   * the xsmall set's explicit outer-corner.corner-size row when published. */
+  const height = () => s().container.height()
+  /**
+   * The pill radius: the hub's container.shape (corner.full → height/2), or
+   * the xsmall set's explicit outer-corner.corner-size row when published.
+   */
   const outerRadius = () =>
-    s().outerCorner.cornerSize() ?? cornerRadius(s().container.shape(), height());
+    s().outerCorner.cornerSize() ?? cornerRadius(s().container.shape(), height())
   /** The trailing toggle's content width (leading space + icon + trailing). */
   const trailingWidth = () =>
-    s().trailingButton.leadingSpace() +
-    s().trailingButton.icon.size() +
-    s().trailingButton.trailingSpace();
-  /** The elevation row for the current variant/state, from the shared Button
-   * token set (split button adds no elevation row of its own). */
+    s().trailingButton.leadingSpace()
+    + s().trailingButton.icon.size()
+    + s().trailingButton.trailingSpace()
+  /**
+   * The elevation row for the current variant/state, from the shared Button
+   * token set (split button adds no elevation row of its own).
+   */
   const elevation = () =>
     props.disabled
       ? buttonTokens[variant()].disabled.container.elevation()
-      : buttonTokens[variant()].container.elevation();
-  /** The flat state-layer composite for hover/focus (theme helper: a null
+      : buttonTokens[variant()].container.elevation()
+  /**
+   * The flat state-layer composite for hover/focus (theme helper: a null
    * container gets the layer color at alpha, an opaque one a pre-blended
-   * background). */
-  const layerBg = (alpha: number) => stateLayerBackground(colors().container, colors().stateLayer, alpha);
-  /** Shared transition spec of the corner morph (androidx DefaultEffects —
-   * the hub's split-button sets publish no motion row; ./tokens.json). */
-  const morph = () => springTransition(springFrom(md, MOTION.pressMorph.spring));
-  /** The disabled container color, or undefined for the transparent rows
-   * (the outlined variant's null disabled container). */
+   * background).
+   */
+  const layerBg = (alpha: number) => stateLayerBackground(colors().container, colors().stateLayer, alpha)
+  /**
+   * Shared transition spec of the corner morph (androidx DefaultEffects —
+   * the hub's split-button sets publish no motion row; ./tokens.json).
+   */
+  const morph = () => springTransition(springFrom(md, MOTION.pressMorph.spring))
+  /**
+   * The disabled container color, or undefined for the transparent rows
+   * (the outlined variant's null disabled container).
+   */
   const disabledContainerBg = (): string | undefined =>
-    colors().container ?? undefined;
+    colors().container ?? undefined
 
   return (
-    <View class={`relative self-start ${props.class ?? ""}`} style={props.style}>
+    <View class={`relative self-start ${props.class ?? ''}`} style={props.style}>
       {/* The hub's SplitButtonLayout: two independent buttons separated by
           md.comp.split-button.<size>.between-space (2dp), each carrying its
           own outer pill corners, inner-corner state morph, border (outlined)
@@ -360,9 +422,9 @@ export function SplitButton(props: SplitButtonProps) {
       <View
         style={[
           {
-            alignSelf: "flex-start",
-            flexDirection: "row",
-            alignItems: "stretch",
+            alignSelf: 'flex-start',
+            flexDirection: 'row',
+            alignItems: 'stretch',
             columnGap: s().betweenSpace(),
           },
         ]}
@@ -375,20 +437,24 @@ export function SplitButton(props: SplitButtonProps) {
           accessibilityLabel={props.actionAccessibilityLabel}
           onPress={props.disabled ? undefined : props.onAction}
           hitSlop={hitSlopForTarget(height(), height())}
-          testID={props.testID ? `${props.testID}-action` : undefined}
+          testID={props.testID
+            ? `${props.testID}-action`
+            : undefined}
           onTouchStart={(e) => {
-            if (!props.disabled) actionRipple.touchProps.onTouchStart(e);
+            if (!props.disabled)
+              actionRipple.touchProps.onTouchStart(e)
           }}
           onHoverMove={actionRipple.touchProps.onHoverMove}
           onHoverOut={actionRipple.touchProps.onHoverOut}
           onPressDown={() => {
-            if (!props.disabled) actionRipple.touchProps.onPressDown();
+            if (!props.disabled)
+              actionRipple.touchProps.onPressDown()
           }}
           onPressUp={actionRipple.touchProps.onPressUp}
           onLayout={actionRipple.touchProps.onLayout}
           android={{
             ripple: {
-              color: withAlpha(colors().stateLayer, stateLayerOpacityFrom(md, "pressed")),
+              color: withAlpha(colors().stateLayer, stateLayerOpacityFrom(md, 'pressed')),
               foreground: true,
             },
           }}
@@ -398,59 +464,78 @@ export function SplitButton(props: SplitButtonProps) {
               paddingLeft: s().leadingButton.leadingSpace(),
               paddingRight: s().leadingButton.trailingSpace(),
               columnGap: b().iconLabelSpace(),
-              flexDirection: "row",
-              alignItems: "center",
-              overflow: "hidden",
+              flexDirection: 'row',
+              alignItems: 'center',
+              overflow: 'hidden',
               backgroundColor: colors().container ?? undefined,
-              borderWidth: colors().outline ? b().outlined.outline.width() : 0,
+              borderWidth: colors().outline
+                ? b().outlined.outline.width()
+                : 0,
               borderColor: colors().outline ?? undefined,
               boxShadow: elevation().boxShadow ?? undefined,
-              transitionProperty: "backgroundColor, borderColor, borderRadius",
+              transitionProperty: 'backgroundColor, borderColor, borderRadius',
               ...morph(),
               // Icon-only (hub anatomy "Icon"): the symmetrical segment
               // centers its content at the androidx leading min width
               // (hub Measurements: symmetrical buttons "centered
               // normally").
               ...(props.label == null
-                ? { justifyContent: "center", minWidth: ICON_ONLY_MIN_WIDTH }
+                ? { justifyContent: 'center', minWidth: ICON_ONLY_MIN_WIDTH }
                 : {}),
             },
             segmentRadii(
-              "leading",
+              'leading',
               outerRadius(),
               cornerRadius(s().innerCorner.cornerSize(), height()),
             ),
           ]}
           hoverStyle={[
             segmentRadii(
-              "leading",
+              'leading',
               outerRadius(),
               cornerRadius(s().innerCorner.hovered.cornerSize(), height()),
             ),
-            { backgroundColor: layerBg(stateLayerOpacityFrom(md, "hover")) },
+            {
+              backgroundColor: layerBg(stateLayerOpacityFrom(md, 'hover')),
+            },
           ]}
           focusStyle={[
             segmentRadii(
-              "leading",
+              'leading',
               outerRadius(),
               cornerRadius(s().innerCorner.hovered.cornerSize(), height()),
             ),
-            { backgroundColor: layerBg(stateLayerOpacityFrom(md, "focus")) },
+            {
+              backgroundColor: layerBg(stateLayerOpacityFrom(md, 'focus')),
+            },
           ]}
           activeStyle={segmentRadii(
-            "leading",
+            'leading',
             outerRadius(),
             cornerRadius(s().innerCorner.pressed.cornerSize(), height()),
           )}
-          disabledStyle={{ backgroundColor: disabledContainerBg() }}
+          disabledStyle={{
+            backgroundColor: disabledContainerBg(),
+          }}
         >
           {/* The pressed ink (non-Android); the native ripple carries
               Android's (see the header). */}
-          {IS_ANDROID ? null : actionRipple.ink(colors().stateLayer)}
+          {IS_ANDROID
+            ? null
+            : actionRipple.ink(colors().stateLayer)}
           {renderIconSlot(props.icon, b().icon.size(), contentColor())}
-          {props.label != null ? (
-            <Text style={[b().labelText(), { color: contentColor() }]}>{props.label}</Text>
-          ) : null}
+          {props.label != null
+            ? (
+                <Text style={[
+                  b().labelText(),
+                  {
+                    color: contentColor(),
+                  },
+                ]}
+                >{props.label}
+                </Text>
+              )
+            : null}
         </View>
 
         {/* Trailing menu toggle — its own press host; while the menu is
@@ -461,23 +546,33 @@ export function SplitButton(props: SplitButtonProps) {
           role="button"
           disabled={props.disabled}
           accessibilityLabel="More options"
-          accessibilityState={{ checked: open(), expanded: open(), disabled: props.disabled }}
-          testID={props.testID ? `${props.testID}-menu` : undefined}
-          onPress={props.disabled ? undefined : () => open.update((o) => !o)}
+          accessibilityState={{
+            checked: open(),
+            expanded: open(),
+            disabled: props.disabled,
+          }}
+          testID={props.testID
+            ? `${props.testID}-menu`
+            : undefined}
+          onPress={props.disabled
+            ? undefined
+            : () => open.update(o => !o)}
           hitSlop={hitSlopForTarget(trailingWidth(), height())}
           onTouchStart={(e) => {
-            if (!props.disabled) menuRipple.touchProps.onTouchStart(e);
+            if (!props.disabled)
+              menuRipple.touchProps.onTouchStart(e)
           }}
           onHoverMove={menuRipple.touchProps.onHoverMove}
           onHoverOut={menuRipple.touchProps.onHoverOut}
           onPressDown={() => {
-            if (!props.disabled) menuRipple.touchProps.onPressDown();
+            if (!props.disabled)
+              menuRipple.touchProps.onPressDown()
           }}
           onPressUp={menuRipple.touchProps.onPressUp}
           onLayout={menuRipple.touchProps.onLayout}
           android={{
             ripple: {
-              color: withAlpha(colors().stateLayer, stateLayerOpacityFrom(md, "pressed")),
+              color: withAlpha(colors().stateLayer, stateLayerOpacityFrom(md, 'pressed')),
               foreground: true,
             },
           }}
@@ -485,51 +580,61 @@ export function SplitButton(props: SplitButtonProps) {
             {
               height: height(),
               width: trailingWidth(),
-              alignItems: "center",
-              justifyContent: "center",
-              overflow: "hidden",
+              alignItems: 'center',
+              justifyContent: 'center',
+              overflow: 'hidden',
               backgroundColor: colors().container ?? undefined,
-              borderWidth: colors().outline ? b().outlined.outline.width() : 0,
+              borderWidth: colors().outline
+                ? b().outlined.outline.width()
+                : 0,
               borderColor: colors().outline ?? undefined,
               boxShadow: elevation().boxShadow ?? undefined,
-              transitionProperty: "backgroundColor, borderColor, borderRadius",
+              transitionProperty: 'backgroundColor, borderColor, borderRadius',
               ...morph(),
             },
             segmentRadii(
-              "trailing",
+              'trailing',
               outerRadius(),
               cornerRadius(s().innerCorner.cornerSize(), height()),
             ),
           ]}
           hoverStyle={[
             segmentRadii(
-              "trailing",
+              'trailing',
               outerRadius(),
               cornerRadius(s().innerCorner.hovered.cornerSize(), height()),
             ),
-            { backgroundColor: layerBg(stateLayerOpacityFrom(md, "hover")) },
+            {
+              backgroundColor: layerBg(stateLayerOpacityFrom(md, 'hover')),
+            },
           ]}
           focusStyle={[
             segmentRadii(
-              "trailing",
+              'trailing',
               outerRadius(),
               cornerRadius(s().innerCorner.hovered.cornerSize(), height()),
             ),
-            { backgroundColor: layerBg(stateLayerOpacityFrom(md, "focus")) },
+            {
+              backgroundColor: layerBg(stateLayerOpacityFrom(md, 'focus')),
+            },
           ]}
           activeStyle={segmentRadii(
-            "trailing",
+            'trailing',
             outerRadius(),
             cornerRadius(s().innerCorner.pressed.cornerSize(), height()),
           )}
           checkedStyle={segmentRadii(
-            "trailing",
+            'trailing',
             outerRadius(),
             s().trailingButton.innerCorner.selected.cornerSize(),
           )}
-          disabledStyle={{ backgroundColor: disabledContainerBg() }}
+          disabledStyle={{
+            backgroundColor: disabledContainerBg(),
+          }}
         >
-          {IS_ANDROID ? null : menuRipple.ink(colors().stateLayer)}
+          {IS_ANDROID
+            ? null
+            : menuRipple.ink(colors().stateLayer)}
           <View style={chevron.style}>
             <Icon name="expand-more" size={s().trailingButton.icon.size()} color={contentColor()} />
           </View>
@@ -542,22 +647,26 @@ export function SplitButton(props: SplitButtonProps) {
         open={open()}
         onDismiss={() => open.set(false)}
         align={props.menuAlign}
-        testID={props.testID ? `${props.testID}-panel` : undefined}
+        testID={props.testID
+          ? `${props.testID}-panel`
+          : undefined}
       >
-        <Each of={props.items} key={(item) => item.id}>
-          {(item) => (
+        <Each of={props.items} key={item => item.id}>
+          {item => (
             <MenuItem
               label={item().label}
               icon={item().icon}
-              testID={props.testID ? `${props.testID}-item-${item().id}` : undefined}
+              testID={props.testID
+                ? `${props.testID}-item-${item().id}`
+                : undefined}
               onPress={() => {
-                open.set(false);
-                props.onChange?.(item().id);
+                open.set(false)
+                props.onChange?.(item().id)
               }}
             />
           )}
         </Each>
       </Menu>
     </View>
-  );
+  )
 }

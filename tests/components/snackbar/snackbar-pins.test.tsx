@@ -27,218 +27,222 @@
  * ./playground/fixtures/snackbar.tsx (surfaces are root-hosted).
  */
 
-import { expect, open, test } from "nsh/test";
+import { expect, open, test } from 'nsh/test'
 
-import { tokenPath } from "../../../src/foundation/material-theme";
+import { SNACKBAR_TOKENS } from '../../../src/components/snackbar/tokens'
+import data from '../../../src/components/snackbar/tokens.json'
+import { componentTokenTree } from '../../../src/foundation/component-tokens'
+import { tokenPath } from '../../../src/foundation/material-theme'
 
-import { componentTokenTree } from "../../../src/foundation/component-tokens";
-import { snackbarDurationMs } from "../../../src/components/snackbar/index";
-import { SNACKBAR_TOKENS } from "../../../src/components/snackbar/tokens";
-import data from "../../../src/components/snackbar/tokens.json";
-
-/** baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
+/**
+ * baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
- * normalizes): the snackbar renders the INVERSE family exclusively. */
+ * normalizes): the snackbar renders the INVERSE family exclusively.
+ */
 const LIGHT = {
-  inverseSurface: "#322f35ff",
-  inverseOnSurface: "#f5eff7ff",
-  inversePrimary: "#d0bcffff",
-};
+  inverseSurface: '#322f35ff',
+  inverseOnSurface: '#f5eff7ff',
+  inversePrimary: '#d0bcffff',
+}
 const DARK = {
-  inverseSurface: "#e6e0e9ff",
-  inverseOnSurface: "#322f35ff",
-  inversePrimary: "#6750a4ff",
-};
+  inverseSurface: '#e6e0e9ff',
+  inverseOnSurface: '#322f35ff',
+  inversePrimary: '#6750a4ff',
+}
 
-/** Independent flat source-over composite (the resolver's state-layer
+/**
+ * Independent flat source-over composite (the resolver's state-layer
  * blend semantics: layer at `a` over the opaque container) — written out
- * here so the probes verify the VALUES, not the implementation. */
-const mix = (container: string, layer: string, a: number) => {
-  const px = (h: string, i: number) => parseInt(h.slice(i, i + 2), 16);
+ * here so the probes verify the VALUES, not the implementation.
+ */
+function mix(container: string, layer: string, a: number) {
+  const px = (h: string, i: number) => Number.parseInt(h.slice(i, i + 2), 16)
   const ch = (i: number) =>
     Math.round(px(layer, i) * a + px(container, i) * (1 - a))
       .toString(16)
-      .padStart(2, "0");
-  return `#${ch(1)}${ch(3)}${ch(5)}ff`;
-};
+      .padStart(2, '0')
+  return `#${ch(1)}${ch(3)}${ch(5)}ff`
+}
 
 /** Layer color at the pressed state-layer alpha (0.1 → `1a` on ff). */
-const pressed = (layer: string) => `${layer.slice(0, 7)}1a`;
+const pressed = (layer: string) => `${layer.slice(0, 7)}1a`
 
-const probe = (app: { spanStyle(id: string): { color?: string } }, id: string) =>
-  app.spanStyle(`id:${id} >> text:${id}`).color;
+function probe(app: { spanStyle: (id: string) => { color?: string } }, id: string) {
+  return app.spanStyle(`id:${id} >> text:${id}`).color
+}
 
 /** Every leaf path of a component-token definition (the override keys). */
-const tokenPaths = (def: Record<string, unknown>, prefix: string[]): string[] => {
-  const paths: string[] = [];
+function tokenPaths(def: Record<string, unknown>, prefix: string[]): string[] {
+  const paths: string[] = []
   for (const key of Object.keys(def)) {
-    const value = def[key];
-    if (value !== null && typeof value === "object" && !("derive" in value)) {
-      paths.push(...tokenPaths(value as Record<string, unknown>, [...prefix, key]));
-    } else {
-      paths.push([...prefix, key].join("."));
+    const value = def[key]
+    if (value !== null && typeof value === 'object' && !('derive' in value)) {
+      paths.push(...tokenPaths(value as Record<string, unknown>, [...prefix, key]))
+    }
+    else {
+      paths.push([...prefix, key].join('.'))
     }
   }
-  return paths;
-};
+  return paths
+}
 
 /* ─── positive controls FIRST (the checkbox unwired-onPress precedent) ─── */
 
-test("resolver probes: the inverse-family rows light — container, message, action, icon and the ink colors", async () => {
-  const app = await open("../../../playground/fixtures/snackbar.tsx");
+test('resolver probes: the inverse-family rows light — container, message, action, icon and the ink colors', async () => {
+  const app = await open('../../../playground/fixtures/snackbar.tsx')
   // md.comp.snackbar.container.color = md.sys.color.inverse-surface.
-  expect(probe(app, "p-container")).toBe(LIGHT.inverseSurface);
+  expect(probe(app, 'p-container')).toBe(LIGHT.inverseSurface)
   // supporting-text.color = md.sys.color.inverse-on-surface.
-  expect(probe(app, "p-message")).toBe(LIGHT.inverseOnSurface);
+  expect(probe(app, 'p-message')).toBe(LIGHT.inverseOnSurface)
   // action.label-text.color = md.sys.color.inverse-primary (all states).
-  expect(probe(app, "p-action")).toBe(LIGHT.inversePrimary);
+  expect(probe(app, 'p-action')).toBe(LIGHT.inversePrimary)
   // action.state-layer.color is ALSO inverse-primary — the hub's row the
   // pre-rebuild build got wrong (it layered inverse-on-surface).
-  expect(probe(app, "p-action-layer")).toBe(LIGHT.inversePrimary);
+  expect(probe(app, 'p-action-layer')).toBe(LIGHT.inversePrimary)
   // icon.color and icon.state-layer.color = inverse-on-surface.
-  expect(probe(app, "p-icon")).toBe(LIGHT.inverseOnSurface);
-  expect(probe(app, "p-icon-layer")).toBe(LIGHT.inverseOnSurface);
+  expect(probe(app, 'p-icon')).toBe(LIGHT.inverseOnSurface)
+  expect(probe(app, 'p-icon-layer')).toBe(LIGHT.inverseOnSurface)
   // The ink/ripple colors: the layers at the pressed alpha (0.1 → 1a).
-  expect(probe(app, "p-action-ripple")).toBe(pressed(LIGHT.inversePrimary));
-  expect(probe(app, "p-icon-ripple")).toBe(pressed(LIGHT.inverseOnSurface));
-});
+  expect(probe(app, 'p-action-ripple')).toBe(pressed(LIGHT.inversePrimary))
+  expect(probe(app, 'p-icon-ripple')).toBe(pressed(LIGHT.inverseOnSurface))
+})
 
-test("resolver probes: the hover/focus state-layer blends over the inverse-surface pill", async () => {
-  const app = await open("../../../playground/fixtures/snackbar.tsx");
+test('resolver probes: the hover/focus state-layer blends over the inverse-surface pill', async () => {
+  const app = await open('../../../playground/fixtures/snackbar.tsx')
   // action.hover @0.08 / action.focus @0.10 (sys.state opacities).
-  expect(probe(app, "p-action-hover")).toBe(
+  expect(probe(app, 'p-action-hover')).toBe(
     mix(LIGHT.inverseSurface, LIGHT.inversePrimary, 0.08),
-  );
-  expect(probe(app, "p-action-focus")).toBe(
+  )
+  expect(probe(app, 'p-action-focus')).toBe(
     mix(LIGHT.inverseSurface, LIGHT.inversePrimary, 0.1),
-  );
+  )
   // icon.hover/focus blend inverse-on-surface over the same container.
-  expect(probe(app, "p-icon-hover")).toBe(
+  expect(probe(app, 'p-icon-hover')).toBe(
     mix(LIGHT.inverseSurface, LIGHT.inverseOnSurface, 0.08),
-  );
-  expect(probe(app, "p-icon-focus")).toBe(
+  )
+  expect(probe(app, 'p-icon-focus')).toBe(
     mix(LIGHT.inverseSurface, LIGHT.inverseOnSurface, 0.1),
-  );
-});
+  )
+})
 
-test("theme switching: the resolver (and its probes) follow the system appearance", async () => {
-  const app = await open("../../../playground/fixtures/snackbar.tsx");
-  expect(probe(app, "p-container")).toBe(LIGHT.inverseSurface);
-  expect(probe(app, "p-action")).toBe(LIGHT.inversePrimary);
-  await app.setColorScheme("dark");
-  await app.waitUntil(() => probe(app, "p-container") === DARK.inverseSurface);
-  await app.waitUntil(() => probe(app, "p-message") === DARK.inverseOnSurface);
-  await app.waitUntil(() => probe(app, "p-action") === DARK.inversePrimary);
-  await app.waitUntil(() => probe(app, "p-action-layer") === DARK.inversePrimary);
-  await app.setColorScheme("light");
-});
+test('theme switching: the resolver (and its probes) follow the system appearance', async () => {
+  const app = await open('../../../playground/fixtures/snackbar.tsx')
+  expect(probe(app, 'p-container')).toBe(LIGHT.inverseSurface)
+  expect(probe(app, 'p-action')).toBe(LIGHT.inversePrimary)
+  await app.setColorScheme('dark')
+  await app.waitUntil(() => probe(app, 'p-container') === DARK.inverseSurface)
+  await app.waitUntil(() => probe(app, 'p-message') === DARK.inverseOnSurface)
+  await app.waitUntil(() => probe(app, 'p-action') === DARK.inversePrimary)
+  await app.waitUntil(() => probe(app, 'p-action-layer') === DARK.inversePrimary)
+  await app.setColorScheme('light')
+})
 
 /* ─── data pins (pure JSON, no theme read — field-wise toBe) ─── */
 
-test("data pins: the container rows (elevation, shape, heights, padding) are transcribed field-wise", () => {
+test('data pins: the container rows (elevation, shape, heights, padding) are transcribed field-wise', () => {
   const container = data.container as unknown as {
-    color?: unknown;
-    elevation: string;
-    shape: string;
-    height: { singleLine: number; twoLine: number };
-    padding: { horizontal: number; vertical: number };
-    contentGap: number;
-  };
+    color?: unknown
+    elevation: string
+    shape: string
+    height: { singleLine: number, twoLine: number }
+    padding: { horizontal: number, vertical: number }
+    contentGap: number
+  }
   // The color column moved to ./snackbar-tokens (md.comp.snackbar.container
   // .color) — the JSON no longer carries it.
-  expect(container.color).toBe(undefined);
-  expect(container.elevation).toBe("level3");
-  expect(container.shape).toBe("extraSmall");
+  expect(container.color).toBe(undefined)
+  expect(container.elevation).toBe('level3')
+  expect(container.shape).toBe('extraSmall')
   // md.comp.snackbar.with-(single|two)-lines.container.height = 48/68dp.
-  expect(container.height.singleLine).toBe(48);
-  expect(container.height.twoLine).toBe(68);
+  expect(container.height.singleLine).toBe(48)
+  expect(container.height.twoLine).toBe(68)
   // The height-row padding derivation (48 − 20 = 28 → 14; 68 − 40 = 28).
-  expect(container.padding.horizontal).toBe(16);
-  expect(container.padding.vertical).toBe(14);
-  expect(container.contentGap).toBe(8);
-});
+  expect(container.padding.horizontal).toBe(16)
+  expect(container.padding.vertical).toBe(14)
+  expect(container.contentGap).toBe(8)
+})
 
-test("data pins: the content rows (action, icon, message) and durations are transcribed field-wise", () => {
+test('data pins: the content rows (action, icon, message) and durations are transcribed field-wise', () => {
   const action = data.action as unknown as {
-    color?: unknown;
-    type: string;
-    stateLayer: { color?: unknown };
-  };
+    color?: unknown
+    type: string
+    stateLayer: { color?: unknown }
+  }
   const icon = data.icon as unknown as {
-    color?: unknown;
-    size: number;
-    stateLayer: { color?: unknown };
-  };
-  const message = data.message as unknown as { color?: unknown; type: string };
+    color?: unknown
+    size: number
+    stateLayer: { color?: unknown }
+  }
+  const message = data.message as unknown as { color?: unknown, type: string }
   const duration = data.behavior.duration as unknown as {
-    short: number | null;
-    long: number | null;
-    indefinite: number | null;
-  };
+    short: number | null
+    long: number | null
+    indefinite: number | null
+  }
   // The action set: label-large type (the color columns — label + layers —
   // moved to ./snackbar-tokens as md.comp.snackbar.action.* definitions).
-  expect(action.color).toBe(undefined);
-  expect(action.type).toBe("labelLarge");
-  expect(action.stateLayer.color).toBe(undefined);
+  expect(action.color).toBe(undefined)
+  expect(action.type).toBe('labelLarge')
+  expect(action.stateLayer.color).toBe(undefined)
   // The icon (close-affordance) set: 24dp (its color rows moved too).
-  expect(icon.color).toBe(undefined);
-  expect(icon.size).toBe(24);
-  expect(icon.stateLayer.color).toBe(undefined);
+  expect(icon.color).toBe(undefined)
+  expect(icon.size).toBe(24)
+  expect(icon.stateLayer.color).toBe(undefined)
   // The message (supporting text) set: body-medium type.
-  expect(message.color).toBe(undefined);
-  expect(message.type).toBe("bodyMedium");
+  expect(message.color).toBe(undefined)
+  expect(message.type).toBe('bodyMedium')
   // androidx toMillis: Short 4000 / Long 10000 / Indefinite (no timer).
-  expect(duration.short).toBe(4000);
-  expect(duration.long).toBe(10000);
-  expect(duration.indefinite).toBe(null);
-});
+  expect(duration.short).toBe(4000)
+  expect(duration.long).toBe(10000)
+  expect(duration.indefinite).toBe(null)
+})
 
-test("token pins: the snackbar color rows are md.comp.snackbar.* references; the JSON keeps the non-color columns", () => {
-  const def = SNACKBAR_TOKENS as unknown as Record<string, any>;
+test('token pins: the snackbar color rows are md.comp.snackbar.* references; the JSON keeps the non-color columns', () => {
+  const def = SNACKBAR_TOKENS as unknown as Record<string, any>
   // Every row the resolver reads is a token, under the hub's own paths.
-  const paths = tokenPaths(def, ["comp", "snackbar"]);
+  const paths = tokenPaths(def, ['comp', 'snackbar'])
   expect(paths.sort()).toEqual([
-    "comp.snackbar.action.focus.labelText.color",
-    "comp.snackbar.action.focus.stateLayer.color",
-    "comp.snackbar.action.focus.stateLayer.opacity",
-    "comp.snackbar.action.hover.labelText.color",
-    "comp.snackbar.action.hover.stateLayer.color",
-    "comp.snackbar.action.hover.stateLayer.opacity",
-    "comp.snackbar.action.labelText.color",
-    "comp.snackbar.action.labelText.font",
-    "comp.snackbar.action.labelText.lineHeight",
-    "comp.snackbar.action.labelText.size",
-    "comp.snackbar.action.labelText.tracking",
-    "comp.snackbar.action.labelText.type",
-    "comp.snackbar.action.labelText.weight",
-    "comp.snackbar.action.pressed.labelText.color",
-    "comp.snackbar.action.pressed.stateLayer.color",
-    "comp.snackbar.action.pressed.stateLayer.opacity",
-    "comp.snackbar.container.color",
-    "comp.snackbar.container.elevation",
-    "comp.snackbar.container.shadowColor",
-    "comp.snackbar.container.shape",
-    "comp.snackbar.icon.color",
-    "comp.snackbar.icon.focus.icon.color",
-    "comp.snackbar.icon.focus.stateLayer.color",
-    "comp.snackbar.icon.focus.stateLayer.opacity",
-    "comp.snackbar.icon.hover.icon.color",
-    "comp.snackbar.icon.hover.stateLayer.color",
-    "comp.snackbar.icon.hover.stateLayer.opacity",
-    "comp.snackbar.icon.pressed.icon.color",
-    "comp.snackbar.icon.pressed.stateLayer.color",
-    "comp.snackbar.icon.pressed.stateLayer.opacity",
-    "comp.snackbar.icon.size",
-    "comp.snackbar.supportingText.color",
-    "comp.snackbar.supportingText.font",
-    "comp.snackbar.supportingText.lineHeight",
-    "comp.snackbar.supportingText.size",
-    "comp.snackbar.supportingText.tracking",
-    "comp.snackbar.supportingText.type",
-    "comp.snackbar.supportingText.weight",
-    "comp.snackbar.withSingleLine.container.height",
-    "comp.snackbar.withTwoLines.container.height",
-  ]);
+    'comp.snackbar.action.focus.labelText.color',
+    'comp.snackbar.action.focus.stateLayer.color',
+    'comp.snackbar.action.focus.stateLayer.opacity',
+    'comp.snackbar.action.hover.labelText.color',
+    'comp.snackbar.action.hover.stateLayer.color',
+    'comp.snackbar.action.hover.stateLayer.opacity',
+    'comp.snackbar.action.labelText.color',
+    'comp.snackbar.action.labelText.font',
+    'comp.snackbar.action.labelText.lineHeight',
+    'comp.snackbar.action.labelText.size',
+    'comp.snackbar.action.labelText.tracking',
+    'comp.snackbar.action.labelText.type',
+    'comp.snackbar.action.labelText.weight',
+    'comp.snackbar.action.pressed.labelText.color',
+    'comp.snackbar.action.pressed.stateLayer.color',
+    'comp.snackbar.action.pressed.stateLayer.opacity',
+    'comp.snackbar.container.color',
+    'comp.snackbar.container.elevation',
+    'comp.snackbar.container.shadowColor',
+    'comp.snackbar.container.shape',
+    'comp.snackbar.icon.color',
+    'comp.snackbar.icon.focus.icon.color',
+    'comp.snackbar.icon.focus.stateLayer.color',
+    'comp.snackbar.icon.focus.stateLayer.opacity',
+    'comp.snackbar.icon.hover.icon.color',
+    'comp.snackbar.icon.hover.stateLayer.color',
+    'comp.snackbar.icon.hover.stateLayer.opacity',
+    'comp.snackbar.icon.pressed.icon.color',
+    'comp.snackbar.icon.pressed.stateLayer.color',
+    'comp.snackbar.icon.pressed.stateLayer.opacity',
+    'comp.snackbar.icon.size',
+    'comp.snackbar.supportingText.color',
+    'comp.snackbar.supportingText.font',
+    'comp.snackbar.supportingText.lineHeight',
+    'comp.snackbar.supportingText.size',
+    'comp.snackbar.supportingText.tracking',
+    'comp.snackbar.supportingText.type',
+    'comp.snackbar.supportingText.weight',
+    'comp.snackbar.withSingleLine.container.height',
+    'comp.snackbar.withTwoLines.container.height',
+  ])
   // Each leaf is a REFERENCE — a function returning the token NODE (a live
   // reference resolved in the reading scope), never a baked value. The VALUES
   // are asserted through the fixture probes above (a token has no value at
@@ -254,32 +258,32 @@ test("token pins: the snackbar color rows are md.comp.snackbar.* references; the
     def.icon.hover.stateLayer.color,
     def.icon.focus.stateLayer.color,
     def.icon.pressed.stateLayer.color,
-  ];
-  for (const leaf of leaves) expect(typeof leaf).toBe("function");
+  ]
+  for (const leaf of leaves) expect(typeof leaf).toBe('function')
   // The token tree exposes the same paths the component reads.
-  const tree = componentTokenTree(SNACKBAR_TOKENS, null, "snackbar");
-  expect(tokenPath(tree.container.color)).toBe("comp.snackbar.container.color");
+  const tree = componentTokenTree(SNACKBAR_TOKENS, null, 'snackbar')
+  expect(tokenPath(tree.container.color)).toBe('comp.snackbar.container.color')
   expect(tokenPath(tree.action.pressed.stateLayer.color)).toBe(
-    "comp.snackbar.action.pressed.stateLayer.color",
-  );
-  expect(tokenPath(tree.icon.color)).toBe("comp.snackbar.icon.color");
-});
+    'comp.snackbar.action.pressed.stateLayer.color',
+  )
+  expect(tokenPath(tree.icon.color)).toBe('comp.snackbar.icon.color')
+})
 
 /* ─── platform branches (checkbox precedent) ─── */
 
-test("platform branches: android (native ripple) and web (ink) open, act and dismiss without error", async () => {
-  const android = await open("../../../playground/fixtures/snackbar.tsx", { platform: "android" });
-  await android.press("id:sb-open-basic");
-  await android.waitFor("id:sb-basic");
-  await android.press("id:sb-basic-action");
-  await android.waitFor("text:action:1 dismiss:0");
+test('platform branches: android (native ripple) and web (ink) open, act and dismiss without error', async () => {
+  const android = await open('../../../playground/fixtures/snackbar.tsx', { platform: 'android' })
+  await android.press('id:sb-open-basic')
+  await android.waitFor('id:sb-basic')
+  await android.press('id:sb-basic-action')
+  await android.waitFor('text:action:1 dismiss:0')
 
-  const web = await open("../../../playground/fixtures/snackbar.tsx", { platform: "web" });
-  await web.press("id:sb-open-dismiss");
-  await web.waitFor("id:sb-dismiss");
+  const web = await open('../../../playground/fixtures/snackbar.tsx', { platform: 'web' })
+  await web.press('id:sb-open-dismiss')
+  await web.waitFor('id:sb-dismiss')
   // The hover path (state layers + ink origin tracking) must not throw.
-  await web.hover("id:sb-dismiss-dismiss");
-  await web.press("id:sb-dismiss-dismiss");
-  await web.waitFor("id:sb-dismiss", { state: "gone" });
-  await web.waitFor("text:action:0 dismiss:1");
-});
+  await web.hover('id:sb-dismiss-dismiss')
+  await web.press('id:sb-dismiss-dismiss')
+  await web.waitFor('id:sb-dismiss', { state: 'gone' })
+  await web.waitFor('text:action:0 dismiss:1')
+})

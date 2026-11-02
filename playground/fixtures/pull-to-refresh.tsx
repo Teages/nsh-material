@@ -7,26 +7,26 @@
  * echo the refresh state.
  */
 
-import type { AnimatedValue } from "nsh";
-import { Scroll, Text, View, cleanup, mount, signal } from "nsh";
+import type { AnimatedValue } from 'nsh'
+import { cleanup, mount, Scroll, signal, Text, View } from 'nsh'
 
 import {
   Button,
   ContainedLoadingIndicator,
   PullToRefresh,
   useMaterialTheme,
-} from "../../src";
+} from '../../src'
 
-function Caption(props: { testID: string; children?: unknown }) {
+function Caption(props: { testID: string, children?: unknown }) {
   return (
     <View testID={props.testID}>
       <Text>{props.children as never}</Text>
     </View>
-  );
+  )
 }
 
 function List(props: { id: string }) {
-  const md = useMaterialTheme();
+  const md = useMaterialTheme()
   return (
     <View testID={props.id} class="flex-col gap-2 p-4">
       {Array.from({ length: 12 }, (_, i) => (
@@ -41,50 +41,54 @@ function List(props: { id: string }) {
         </View>
       ))}
     </View>
-  );
+  )
 }
 
-/** A caption fed with a sampled pull value (see the Read pull buttons:
+/**
+ * A caption fed with a sampled pull value (see the Read pull buttons:
  * the fixture samples the AnimatedValue with its public getValue() API on
- * demand, because a real indicator would bind styles to it instead). */
-function PullValue(props: { testID: string; value: number }) {
+ * demand, because a real indicator would bind styles to it instead).
+ */
+function PullValue(props: { testID: string, value: number }) {
   return (
     <View testID={props.testID}>
       <Text>{`pull:${Math.round(props.value)}`}</Text>
     </View>
-  );
+  )
 }
 
 function PullApp() {
-  const basic = signal(0);
-  const basicRefreshing = signal(false);
-  const custom = signal(0);
-  const customRefreshing = signal(false);
-  const scaling = signal(0);
-  const scalingRefreshing = signal(false);
-  const busyRefreshing = signal(true);
-  const busyCalls = signal(0);
-  const disabledCalls = signal(0);
-  const customPull = signal(0);
-  const scalingPull = signal(0);
-  let customPullRef: AnimatedValue | undefined;
-  let scalingPullRef: AnimatedValue | undefined;
+  const basic = signal(0)
+  const basicRefreshing = signal(false)
+  const custom = signal(0)
+  const customRefreshing = signal(false)
+  const scaling = signal(0)
+  const scalingRefreshing = signal(false)
+  const busyRefreshing = signal(true)
+  const busyCalls = signal(0)
+  const disabledCalls = signal(0)
+  const customPull = signal(0)
+  const scalingPull = signal(0)
+  let customPullRef: AnimatedValue | undefined
+  let scalingPullRef: AnimatedValue | undefined
   // Sample the native pullValue peaks: a real indicator would bind styles
   // to the AnimatedValue directly (zero JS per frame); this fixture keeps
   // the headless observable by sampling the public getValue() API.
   const timer = setInterval(() => {
     if (customPullRef !== undefined) {
       void customPullRef.getValue().then((v) => {
-        if (v > customPull()) customPull.set(v);
-      });
+        if (v > customPull())
+          customPull.set(v)
+      })
     }
     if (scalingPullRef !== undefined) {
       void scalingPullRef.getValue().then((v) => {
-        if (v > scalingPull()) scalingPull.set(v);
-      });
+        if (v > scalingPull())
+          scalingPull.set(v)
+      })
     }
-  }, 16);
-  cleanup(() => clearInterval(timer));
+  }, 16)
+  cleanup(() => clearInterval(timer))
   // The demo's refresh work is manual so the tests can hold `refreshing`
   // true across a drag.
 
@@ -96,15 +100,17 @@ function PullApp() {
             testID="pull-basic"
             refreshing={basicRefreshing()}
             onRefresh={() => {
-              basic.update((n) => n + 1);
-              basicRefreshing.set(true);
+              basic.update(n => n + 1)
+              basicRefreshing.set(true)
             }}
           >
             <List id="pull-basic-list" />
           </PullToRefresh>
         </View>
         <Caption testID="pull-basic-caption">
-          basic:{basic()} refreshing:{basicRefreshing() ? "yes" : "no"}
+          basic:{basic()} refreshing:{basicRefreshing()
+            ? 'yes'
+            : 'no'}
         </Caption>
         <Button
           label="Finish basic"
@@ -118,27 +124,35 @@ function PullApp() {
             testID="pull-custom"
             refreshing={customRefreshing()}
             onRefresh={() => {
-              custom.update((n) => n + 1);
-              customRefreshing.set(true);
+              custom.update(n => n + 1)
+              customRefreshing.set(true)
             }}
             indicator={(pull) => {
-              customPullRef = pull;
+              customPullRef = pull
               return (
                 <View
                   testID="pull-custom-indicator"
-                  style={{ width: 180, height: 60, alignItems: "center", justifyContent: "center", gap: 4 }}
+                  style={{
+                    width: 180,
+                    height: 60,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 4,
+                  }}
                 >
                   <Text>Pull to refresh</Text>
                   <PullValue testID="pull-custom-value" value={customPull()} />
                 </View>
-              );
+              )
             }}
           >
             <List id="pull-custom-list" />
           </PullToRefresh>
         </View>
         <Caption testID="pull-custom-caption">
-          custom:{custom()} refreshing:{customRefreshing() ? "yes" : "no"}
+          custom:{custom()} refreshing:{customRefreshing()
+            ? 'yes'
+            : 'no'}
         </Caption>
         <Button
           label="Finish custom"
@@ -150,7 +164,7 @@ function PullApp() {
           label="Read custom pull"
           variant="outlined"
           onPress={() => {
-            void customPullRef?.getValue().then((v) => customPull.set(v));
+            void customPullRef?.getValue().then(v => customPull.set(v))
           }}
           testID="pull-custom-read"
         />
@@ -160,34 +174,43 @@ function PullApp() {
             testID="pull-scale"
             refreshing={scalingRefreshing()}
             onRefresh={() => {
-              scaling.update((n) => n + 1);
-              scalingRefreshing.set(true);
+              scaling.update(n => n + 1)
+              scalingRefreshing.set(true)
             }}
             indicator={(pull) => {
-              scalingPullRef = pull;
+              scalingPullRef = pull
               return (
                 <View
                   testID="pull-scale-indicator"
                   style={{
                     width: 180,
                     height: 60,
-                    alignItems: "center",
-                    justifyContent: "center",
+                    alignItems: 'center',
+                    justifyContent: 'center',
                     gap: 4,
-                    transform: [{ scale: pull.interpolate({ inputRange: [0, 80], outputRange: [0.6, 1] }) }],
+                    transform: [
+                      {
+                        scale: pull.interpolate({
+                          inputRange: [0, 80],
+                          outputRange: [0.6, 1],
+                        }),
+                      },
+                    ],
                   }}
                 >
                   <Text>Release to refresh</Text>
                   <PullValue testID="pull-scale-value" value={scalingPull()} />
                 </View>
-              );
+              )
             }}
           >
             <List id="pull-scale-list" />
           </PullToRefresh>
         </View>
         <Caption testID="pull-scale-caption">
-          scaling:{scaling()} refreshing:{scalingRefreshing() ? "yes" : "no"}
+          scaling:{scaling()} refreshing:{scalingRefreshing()
+            ? 'yes'
+            : 'no'}
         </Caption>
         <Button
           label="Finish scaling"
@@ -199,7 +222,7 @@ function PullApp() {
           label="Read scale pull"
           variant="outlined"
           onPress={() => {
-            void scalingPullRef?.getValue().then((v) => scalingPull.set(v));
+            void scalingPullRef?.getValue().then(v => scalingPull.set(v))
           }}
           testID="pull-scale-read"
         />
@@ -208,7 +231,7 @@ function PullApp() {
           <PullToRefresh
             testID="pull-busy"
             refreshing={busyRefreshing()}
-            onRefresh={() => busyCalls.update((n) => n + 1)}
+            onRefresh={() => busyCalls.update(n => n + 1)}
           >
             <List id="pull-busy-list" />
           </PullToRefresh>
@@ -226,7 +249,7 @@ function PullApp() {
             testID="pull-disabled"
             disabled
             refreshing={false}
-            onRefresh={() => disabledCalls.update((n) => n + 1)}
+            onRefresh={() => disabledCalls.update(n => n + 1)}
           >
             <List id="pull-disabled-list" />
           </PullToRefresh>
@@ -236,7 +259,7 @@ function PullApp() {
         <ContainedLoadingIndicator size={24} testID="pull-probe-loading" />
       </View>
     </Scroll>
-  );
+  )
 }
 
-mount(PullApp);
+mount(PullApp)

@@ -15,32 +15,33 @@
  * the hover layer is composed.
  */
 
-import { mount, Text, View } from "nsh";
+import type { NavigationDrawerTokenContract } from '../../src'
 
+import { mount, Text, View } from 'nsh'
 import {
-  NavigationDrawer,
-  NAVIGATION_DRAWER_TOKENS,
   defineMaterialTheme,
+  NAVIGATION_DRAWER_TOKENS,
+  NavigationDrawer,
+
   useCompTokens,
   withAlpha,
-  type NavigationDrawerTokenContract,
-} from "../../src";
+} from '../../src'
 
 const app = defineMaterialTheme<{ navigationDrawer: NavigationDrawerTokenContract }>({
   comp: { navigationDrawer: NAVIGATION_DRAWER_TOKENS },
-});
+})
 
 /** A distinctive size so the assertion cannot coincide with the 14pt default. */
-const OVERRIDDEN_SIZE = 17;
+const OVERRIDDEN_SIZE = 17
 /** A distinctive pill width so the derived 12dp inset becomes 20. */
-const OVERRIDDEN_PILL_WIDTH = 320;
+const OVERRIDDEN_PILL_WIDTH = 320
 
 /** The probes read the tree in the OVERRIDING scope (a child of Provider). */
 function Probes() {
   const tokens = useCompTokens<NavigationDrawerTokenContract>(
-    "navigationDrawer",
+    'navigationDrawer',
     NAVIGATION_DRAWER_TOKENS,
-  );
+  )
   return (
     <View>
       {/* The derived aggregate: the overridden column reaches `type`. */}
@@ -60,7 +61,7 @@ function Probes() {
         )}
       </Text>
     </View>
-  );
+  )
 }
 
 function Demo() {
@@ -71,25 +72,27 @@ function Demo() {
           navigationDrawer: {
             labelText: { size: OVERRIDDEN_SIZE },
             activeIndicator: { width: OVERRIDDEN_PILL_WIDTH },
-            hover: { stateLayer: { opacity: 0.2 } },
+            hover: {
+              stateLayer: { opacity: 0.2 },
+            },
           },
         },
       }}
     >
-      <View style={{ flexDirection: "row", height: 420 }}>
+      <View style={{ flexDirection: 'row', height: 420 }}>
         <Probes />
         <NavigationDrawer
           variant="standard"
           items={[
-            { id: "inbox", label: "Inbox", icon: "mail" },
-            { id: "settings", label: "Settings", icon: "settings" },
+            { id: 'inbox', label: 'Inbox', icon: 'mail' },
+            { id: 'settings', label: 'Settings', icon: 'settings' },
           ]}
           value="inbox"
           testID="ndo"
         />
       </View>
     </app.Provider>
-  );
+  )
 }
 
-mount(Demo);
+mount(Demo)

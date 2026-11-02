@@ -4,22 +4,22 @@
  * Driven by the real entry modules, so the checklist is the registry data.
  */
 
-import { expect, open, test } from "nsh/test";
+import { expect, open, test } from 'nsh/test'
 
-import { backToIndex, ENTRIES, openEntry } from "./containment-helpers";
+import { backToIndex, ENTRIES, openEntry } from './containment-helpers'
 
-test("every containment example renders a demo exactly when it has one", async () => {
-  const app = await open("./App.tsx");
+test('every containment example renders a demo exactly when it has one', async () => {
+  const app = await open('./App.tsx')
 
   for (const entry of ENTRIES) {
-    await openEntry(app, entry.id);
+    await openEntry(app, entry.id)
 
     for (const example of entry.examples) {
-      expect(app.shows(`id:example-${entry.id}-${example.id}`)).toBe(true);
-      const placeholder = app.shows(`id:not-implemented-${entry.id}-${example.id}`);
-      expect(placeholder).toBe(example.Demo === undefined);
+      expect(app.shows(`id:example-${entry.id}-${example.id}`)).toBe(true)
+      const placeholder = app.shows(`id:not-implemented-${entry.id}-${example.id}`)
+      expect(placeholder).toBe(example.Demo === undefined)
     }
 
-    await backToIndex(app);
+    await backToIndex(app)
   }
-});
+})

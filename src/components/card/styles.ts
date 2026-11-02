@@ -24,26 +24,35 @@
  * row (filled and elevated cards, the outlined card's kept container).
  */
 
-import type { ViewStyle } from "nsh";
+import type { ViewStyle } from 'nsh'
 
-import type { AnimatedColor } from "../../foundation/component-tokens";
-import type { ElevationRow } from "../../foundation/material-theme";
+import type { AnimatedColor } from '../../foundation/component-tokens'
+import type { ElevationRow } from '../../foundation/material-theme'
 
-/** The nsh shadow channel of one elevation row; level 0 draws no shadow and
- * must also CANCEL an inherited one. */
+/**
+ * The nsh shadow channel of one elevation row; level 0 draws no shadow and
+ * must also CANCEL an inherited one.
+ */
 function shadow(row: ElevationRow): { boxShadow: string } {
-  return { boxShadow: row.boxShadow ?? "none" };
+  return { boxShadow: row.boxShadow ?? 'none' }
 }
 
-/** Hover: the flat state-layer blend on the element + the hover elevation
- * row (`md.comp.*-card.hover.container.elevation`; the one state that lifts). */
+/**
+ * Hover: the flat state-layer blend on the element + the hover elevation
+ * row (`md.comp.*-card.hover.container.elevation`; the one state that lifts).
+ */
 export function cardHoverStyle(stateLayer: string, elevation: ElevationRow): ViewStyle {
-  return { backgroundColor: stateLayer, ...shadow(elevation) };
+  return {
+    backgroundColor: stateLayer,
+    ...shadow(elevation),
+  }
 }
 
-/** Focus: the flat focus blend, the focus elevation row
+/**
+ * Focus: the flat focus blend, the focus elevation row
  * (`md.comp.*-card.focus.container.elevation`, equal to rest in every set) and
- * — outlined only — the focus border row. */
+ * — outlined only — the focus border row.
+ */
 export function cardFocusStyle(
   stateLayer: string,
   elevation: ElevationRow,
@@ -52,30 +61,42 @@ export function cardFocusStyle(
   return {
     backgroundColor: stateLayer,
     ...shadow(elevation),
-    ...(outline === undefined ? {} : { borderColor: outline }),
-  };
+    ...(outline === undefined
+      ? {}
+      : { borderColor: outline }),
+  }
 }
 
-/** Pressed: the pressed elevation row (equal to rest in every set; wins over
- * hover/focus so the lift is cancelled) and the pressed border row. */
+/**
+ * Pressed: the pressed elevation row (equal to rest in every set; wins over
+ * hover/focus so the lift is cancelled) and the pressed border row.
+ */
 export function cardActiveStyle(elevation: ElevationRow, outline: AnimatedColor | undefined): ViewStyle {
   return {
     ...shadow(elevation),
-    ...(outline === undefined ? {} : { borderColor: outline }),
-  };
+    ...(outline === undefined
+      ? {}
+      : { borderColor: outline }),
+  }
 }
 
-/** Disabled: the disabled container (when the set has one), the disabled
+/**
+ * Disabled: the disabled container (when the set has one), the disabled
  * border (when it has one) and the disabled elevation row
- * (`md.comp.*-card.disabled.container.elevation`). */
+ * (`md.comp.*-card.disabled.container.elevation`).
+ */
 export function cardDisabledStyle(
   container: string | undefined,
   border: string | undefined,
   elevation: ElevationRow,
 ): ViewStyle {
   return {
-    ...(container === undefined ? {} : { backgroundColor: container }),
-    ...(border === undefined ? {} : { borderColor: border }),
+    ...(container === undefined
+      ? {}
+      : { backgroundColor: container }),
+    ...(border === undefined
+      ? {}
+      : { borderColor: border }),
     ...shadow(elevation),
-  };
+  }
 }

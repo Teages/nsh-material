@@ -26,53 +26,56 @@
  * size here; a dead geometry row would keep 96; a dead opacity would keep 0.08.
  */
 
-import { mount, Text, View } from "nsh";
+import type { ExtendedFabTokenContract, FabSpecTokenContract } from '../../src'
 
+import { mount, Text, View } from 'nsh'
 import {
+  defineMaterialTheme,
   EXTENDED_FAB_TOKEN_NAME,
   EXTENDED_FAB_TOKENS,
+
+  Fab,
   FAB_SPEC_TOKEN_NAME,
   FAB_SPEC_TOKENS,
-  Fab,
-  defineMaterialTheme,
   fabFocusIndicator,
+
   shadowWithColor,
   useCompTokens,
   withAlpha,
-  type ExtendedFabTokenContract,
-  type FabSpecTokenContract,
-} from "../../src";
+} from '../../src'
 
 const app = defineMaterialTheme<{
-  fab: FabSpecTokenContract;
-  extendedFab: ExtendedFabTokenContract;
+  fab: FabSpecTokenContract
+  extendedFab: ExtendedFabTokenContract
 }>({
   comp: { fab: FAB_SPEC_TOKENS, extendedFab: EXTENDED_FAB_TOKENS },
-});
+})
 
 /** Distinctive values so no assertion can coincide with a default. */
-const OVERRIDDEN_LABEL_SIZE = 15;
-const OVERRIDDEN_LARGE_WIDTH = 112;
-const OVERRIDDEN_HOVER_OPACITY = 0.2;
-const OVERRIDDEN_PRESSED_COLOR = "#00ff00";
-const OVERRIDDEN_HOVER_ICON = "#0000ff";
-const OVERRIDDEN_SHADOW_COLOR = "#ff0000";
-const OVERRIDDEN_EXT_LABEL = "#123456";
-const OVERRIDDEN_RING_THICKNESS = 2;
-const OVERRIDDEN_RING_OFFSET = 3;
+const OVERRIDDEN_LABEL_SIZE = 15
+const OVERRIDDEN_LARGE_WIDTH = 112
+const OVERRIDDEN_HOVER_OPACITY = 0.2
+const OVERRIDDEN_PRESSED_COLOR = '#00ff00'
+const OVERRIDDEN_HOVER_ICON = '#0000ff'
+const OVERRIDDEN_SHADOW_COLOR = '#ff0000'
+const OVERRIDDEN_EXT_LABEL = '#123456'
+const OVERRIDDEN_RING_THICKNESS = 2
+const OVERRIDDEN_RING_OFFSET = 3
 
-/** The probes read the trees in the OVERRIDING scope (a child of Provider) and
+/**
+ * The probes read the trees in the OVERRIDING scope (a child of Provider) and
  * go through the component's OWN resolvers (`fabFocusIndicator`, the
- * `shadowWithColor` channel), not raw token reads alone. */
+ * `shadowWithColor` channel), not raw token reads alone.
+ */
 function Probes() {
-  const fab = useCompTokens<FabSpecTokenContract>(FAB_SPEC_TOKEN_NAME, FAB_SPEC_TOKENS);
+  const fab = useCompTokens<FabSpecTokenContract>(FAB_SPEC_TOKEN_NAME, FAB_SPEC_TOKENS)
   const extended = useCompTokens<ExtendedFabTokenContract>(
     EXTENDED_FAB_TOKEN_NAME,
     EXTENDED_FAB_TOKENS,
-  );
-  const ring = fabFocusIndicator(fab.surface.focus.indicator);
-  const hovered = fab.primaryContainer.hovered;
-  const set = fab.primaryContainer;
+  )
+  const ring = fabFocusIndicator(fab.surface.focus.indicator)
+  const hovered = fab.primaryContainer.hovered
+  const set = fab.primaryContainer
   return (
     <View>
       {/* The derived typography aggregate. */}
@@ -96,7 +99,7 @@ function Probes() {
       {/* The focus indicator rows (sys null by default). */}
       <Text testID="ov-focus-ring">{`${ring.outlineWidth} / ${ring.outlineOffset}`}</Text>
     </View>
-  );
+  )
 }
 
 function Demo() {
@@ -105,14 +108,18 @@ function Demo() {
       overrides={{
         comp: {
           fab: {
-            large: { container: { width: OVERRIDDEN_LARGE_WIDTH } },
+            large: {
+              container: { width: OVERRIDDEN_LARGE_WIDTH },
+            },
             primaryContainer: {
               container: { shadowColor: OVERRIDDEN_SHADOW_COLOR },
               hovered: {
                 stateLayer: { opacity: OVERRIDDEN_HOVER_OPACITY },
                 icon: { color: OVERRIDDEN_HOVER_ICON },
               },
-              pressed: { stateLayer: { color: OVERRIDDEN_PRESSED_COLOR } },
+              pressed: {
+                stateLayer: { color: OVERRIDDEN_PRESSED_COLOR },
+              },
             },
             surface: {
               focus: {
@@ -124,8 +131,12 @@ function Demo() {
             },
           },
           extendedFab: {
-            small: { labelText: { size: OVERRIDDEN_LABEL_SIZE } },
-            primaryContainer: { labelText: { color: OVERRIDDEN_EXT_LABEL } },
+            small: {
+              labelText: { size: OVERRIDDEN_LABEL_SIZE },
+            },
+            primaryContainer: {
+              labelText: { color: OVERRIDDEN_EXT_LABEL },
+            },
           },
         },
       }}
@@ -136,7 +147,7 @@ function Demo() {
         <Fab variant="surface" size="extended" label="Surface label" testID="ov-surface" />
       </View>
     </app.Provider>
-  );
+  )
 }
 
-mount(Demo);
+mount(Demo)

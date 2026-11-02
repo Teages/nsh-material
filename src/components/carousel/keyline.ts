@@ -7,7 +7,7 @@
  * theme layer.
  */
 
-import data from "./tokens.json";
+import data from './tokens.json'
 
 // ---------------------------------------------------------------------------
 // Token data (typed view over ./tokens.json — the schema is ours
@@ -15,28 +15,28 @@ import data from "./tokens.json";
 // ---------------------------------------------------------------------------
 
 interface CarouselTokenGeometry {
-  itemSpacing: { dp: number };
-  fullScreenItemSpacing: { dp: number };
-  leadingPadding: { dp: number };
-  trailingPaddingContained: { dp: number };
-  trailingPaddingUncontained: { dp: number };
-  verticalPadding: { dp: number };
-  minSmallItemWidth: { dp: number };
-  maxSmallItemWidth: { dp: number };
-  anchorSize: { dp: number };
-  mediumLargeItemDiffThreshold: { value: number };
-  preferredLargeRatio: { value: number };
-  uncontainedItemRatio: { value: number };
-  defaultItemHeight: { dp: number };
-  multiAspect: { minAspect: number; maxAspect: number };
-  showAllPadding: { dp: number };
+  itemSpacing: { dp: number }
+  fullScreenItemSpacing: { dp: number }
+  leadingPadding: { dp: number }
+  trailingPaddingContained: { dp: number }
+  trailingPaddingUncontained: { dp: number }
+  verticalPadding: { dp: number }
+  minSmallItemWidth: { dp: number }
+  maxSmallItemWidth: { dp: number }
+  anchorSize: { dp: number }
+  mediumLargeItemDiffThreshold: { value: number }
+  preferredLargeRatio: { value: number }
+  uncontainedItemRatio: { value: number }
+  defaultItemHeight: { dp: number }
+  multiAspect: { minAspect: number, maxAspect: number }
+  showAllPadding: { dp: number }
 }
 interface CarouselTokenData {
-  geometry: CarouselTokenGeometry;
+  geometry: CarouselTokenGeometry
 }
 
-const DATA = data as unknown as CarouselTokenData;
-export const GEO = DATA.geometry;
+const DATA = data as unknown as CarouselTokenData
+export const GEO = DATA.geometry
 
 /** The provider defaults (also the defaults of the exported pure helpers). */
 export const CAROUSEL_DEFAULTS = {
@@ -67,64 +67,69 @@ export const CAROUSEL_DEFAULTS = {
   maxAspectRatio: GEO.multiAspect.maxAspect,
   /** accessibility.md: the Show all button's 4dp padding. */
   showAllPadding: GEO.showAllPadding.dp,
-} as const;
+} as const
 
 // ---------------------------------------------------------------------------
 // Keyline types + pure geometry (the AndroidX port)
 // ---------------------------------------------------------------------------
 
-/** One keyline: a fixed position along the scroll axis and the state an item
- * has when its center sits there (KeylineList.kt's `Keyline`). */
+/**
+ * One keyline: a fixed position along the scroll axis and the state an item
+ * has when its center sits there (KeylineList.kt's `Keyline`).
+ */
 export interface CarouselKeyline {
   /** The item's size in the main axis at this keyline. */
-  size: number;
+  size: number
   /** Where the item's center is when it is at this keyline. */
-  offset: number;
+  offset: number
   /** The keyline's position in the end-to-end layout model. */
-  unadjustedOffset: number;
+  unadjustedOffset: number
   /** The item here is focal / fully unmasked. */
-  isFocal: boolean;
+  isFocal: boolean
   /** The keyline cannot be shifted (the off-screen fillers). */
-  isAnchor: boolean;
+  isAnchor: boolean
   /** The keyline all offsets were calculated from. */
-  isPivot: boolean;
+  isPivot: boolean
   /** How much the item bleeds past the container (0 when fully in or out). */
-  cutoff: number;
+  cutoff: number
 }
 
 /** A resolved large/medium/small arrangement (Arrangement.kt). */
 export interface CarouselArrangement {
-  priority: number;
-  smallSize: number;
-  smallCount: number;
-  mediumSize: number;
-  mediumCount: number;
-  largeSize: number;
-  largeCount: number;
+  priority: number
+  smallSize: number
+  smallCount: number
+  mediumSize: number
+  mediumCount: number
+  largeSize: number
+  largeCount: number
 }
 
 export interface CarouselArrangementSearch {
-  availableSpace: number;
-  itemSpacing: number;
-  targetSmallSize: number;
-  minSmallSize: number;
-  maxSmallSize: number;
-  smallCounts: readonly number[];
-  targetMediumSize: number;
-  mediumCounts: readonly number[];
-  targetLargeSize: number;
-  largeCounts: readonly number[];
+  availableSpace: number
+  itemSpacing: number
+  targetSmallSize: number
+  minSmallSize: number
+  maxSmallSize: number
+  smallCounts: readonly number[]
+  targetMediumSize: number
+  mediumCounts: readonly number[]
+  targetLargeSize: number
+  largeCounts: readonly number[]
 }
 
-export const clamp = (value: number, min: number, max: number): number =>
-  Math.min(Math.max(value, min), max);
+export function clamp(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), max)
+}
 
 /** Kotlin's `%` for positive moduli (always non-negative). */
-export const modulo = (value: number, modulus: number): number =>
-  ((value % modulus) + modulus) % modulus;
+export function modulo(value: number, modulus: number): number {
+  return ((value % modulus) + modulus) % modulus
+}
 
-export const lerp = (from: number, to: number, fraction: number): number =>
-  from + (to - from) * fraction;
+export function lerp(from: number, to: number, fraction: number): number {
+  return from + (to - from) * fraction
+}
 
 /**
  * Arrangement.kt `fit`: sizes the arrangement into the available space,
@@ -139,51 +144,54 @@ function fitArrangement(
   mediumCount: number,
   largeCount: number,
 ): CarouselArrangement {
-  const totalItemCount = largeCount + mediumCount + smallCount;
-  const availableSpaceWithoutSpacing =
-    search.availableSpace - Math.max(0, totalItemCount - 1) * search.itemSpacing;
-  let arrangedSmallSize = clamp(search.targetSmallSize, search.minSmallSize, search.maxSmallSize);
-  let arrangedMediumSize = search.targetMediumSize;
-  let arrangedLargeSize = search.targetLargeSize;
+  const totalItemCount = largeCount + mediumCount + smallCount
+  const availableSpaceWithoutSpacing
+    = search.availableSpace - Math.max(0, totalItemCount - 1) * search.itemSpacing
+  let arrangedSmallSize = clamp(search.targetSmallSize, search.minSmallSize, search.maxSmallSize)
+  let arrangedMediumSize = search.targetMediumSize
+  let arrangedLargeSize = search.targetLargeSize
 
-  const totalSpaceTaken =
-    arrangedLargeSize * largeCount +
-    arrangedMediumSize * mediumCount +
-    arrangedSmallSize * smallCount;
-  const delta = availableSpaceWithoutSpacing - totalSpaceTaken;
+  const totalSpaceTaken
+    = arrangedLargeSize * largeCount
+      + arrangedMediumSize * mediumCount
+      + arrangedSmallSize * smallCount
+  const delta = availableSpaceWithoutSpacing - totalSpaceTaken
 
   if (smallCount > 0 && delta > 0) {
     arrangedSmallSize += Math.min(
       delta / smallCount,
       search.maxSmallSize - arrangedSmallSize,
-    );
-  } else if (smallCount > 0 && delta < 0) {
+    )
+  }
+  else if (smallCount > 0 && delta < 0) {
     arrangedSmallSize += Math.max(
       delta / smallCount,
       search.minSmallSize - arrangedSmallSize,
-    );
+    )
   }
-  if (smallCount === 0) arrangedSmallSize = 0;
+  if (smallCount === 0)
+    arrangedSmallSize = 0
 
   // Solve availableSpace = large*largeCount + ((large+small)/2)*mediumCount
   // + small*smallCount for large.
-  arrangedLargeSize =
-    (availableSpaceWithoutSpacing -
-      (smallCount + mediumCount / 2) * arrangedSmallSize) /
-    (largeCount + mediumCount / 2);
-  arrangedMediumSize = (arrangedLargeSize + arrangedSmallSize) / 2;
+  arrangedLargeSize
+    = (availableSpaceWithoutSpacing
+      - (smallCount + mediumCount / 2) * arrangedSmallSize)
+    / (largeCount + mediumCount / 2)
+  arrangedMediumSize = (arrangedLargeSize + arrangedSmallSize) / 2
 
   // Counter a large-size adjustment with the medium item's ±10% flex.
   if (mediumCount > 0 && arrangedLargeSize !== search.targetLargeSize) {
-    const targetAdjustment = (search.targetLargeSize - arrangedLargeSize) * largeCount;
-    const availableMediumFlex = arrangedMediumSize * 0.1 * mediumCount;
-    const distribute = Math.min(Math.abs(targetAdjustment), availableMediumFlex);
+    const targetAdjustment = (search.targetLargeSize - arrangedLargeSize) * largeCount
+    const availableMediumFlex = arrangedMediumSize * 0.1 * mediumCount
+    const distribute = Math.min(Math.abs(targetAdjustment), availableMediumFlex)
     if (targetAdjustment > 0) {
-      arrangedMediumSize -= distribute / mediumCount;
-      arrangedLargeSize += distribute / largeCount;
-    } else {
-      arrangedMediumSize += distribute / mediumCount;
-      arrangedLargeSize -= distribute / largeCount;
+      arrangedMediumSize -= distribute / mediumCount
+      arrangedLargeSize += distribute / largeCount
+    }
+    else {
+      arrangedMediumSize += distribute / mediumCount
+      arrangedLargeSize -= distribute / largeCount
     }
   }
 
@@ -195,24 +203,25 @@ function fitArrangement(
     mediumCount,
     largeSize: arrangedLargeSize,
     largeCount,
-  };
+  }
 }
 
 function arrangementCost(
   arrangement: CarouselArrangement,
   targetLargeSize: number,
 ): number {
-  const valid =
-    arrangement.largeCount > 0 &&
-    arrangement.smallCount > 0 &&
-    arrangement.mediumCount > 0
-      ? arrangement.largeSize > arrangement.mediumSize &&
-        arrangement.mediumSize > arrangement.smallSize
+  const valid
+    = arrangement.largeCount > 0
+      && arrangement.smallCount > 0
+      && arrangement.mediumCount > 0
+      ? arrangement.largeSize > arrangement.mediumSize
+      && arrangement.mediumSize > arrangement.smallSize
       : arrangement.largeCount > 0 && arrangement.smallCount > 0
         ? arrangement.largeSize > arrangement.smallSize
-        : true;
-  if (!valid) return Number.MAX_VALUE;
-  return Math.abs(targetLargeSize - arrangement.largeSize) * arrangement.priority;
+        : true
+  if (!valid)
+    return Number.MAX_VALUE
+  return Math.abs(targetLargeSize - arrangement.largeSize) * arrangement.priority
 }
 
 /**
@@ -223,40 +232,41 @@ function arrangementCost(
 export function findLowestCostArrangement(
   search: CarouselArrangementSearch,
 ): CarouselArrangement | null {
-  let lowest: CarouselArrangement | null = null;
-  let priority = 1;
+  let lowest: CarouselArrangement | null = null
+  let priority = 1
   for (const largeCount of search.largeCounts) {
     for (const mediumCount of search.mediumCounts) {
       for (const smallCount of search.smallCounts) {
-        const arrangement = fitArrangement(priority, search, smallCount, mediumCount, largeCount);
+        const arrangement = fitArrangement(priority, search, smallCount, mediumCount, largeCount)
         if (
-          lowest === null ||
-          arrangementCost(arrangement, search.targetLargeSize) <
-            arrangementCost(lowest, search.targetLargeSize)
+          lowest === null
+          || arrangementCost(arrangement, search.targetLargeSize)
+          < arrangementCost(lowest, search.targetLargeSize)
         ) {
-          lowest = arrangement;
-          if (arrangementCost(arrangement, search.targetLargeSize) === 0) return lowest;
+          lowest = arrangement
+          if (arrangementCost(arrangement, search.targetLargeSize) === 0)
+            return lowest
         }
-        priority++;
+        priority++
       }
     }
   }
-  return lowest;
+  return lowest
 }
 
 interface KeylineInput {
-  size: number;
-  isAnchor: boolean;
+  size: number
+  isAnchor: boolean
 }
 
 /** Returns whether an item straddles the leading edge of the container. */
 function isCutoffLeft(size: number, offset: number): boolean {
-  return offset - size / 2 < 0 && offset + size / 2 > 0;
+  return offset - size / 2 < 0 && offset + size / 2 > 0
 }
 
 /** Returns whether an item straddles the trailing edge of the container. */
 function isCutoffRight(size: number, offset: number, mainAxisSize: number): boolean {
-  return offset - size / 2 < mainAxisSize && offset + size / 2 > mainAxisSize;
+  return offset - size / 2 < mainAxisSize && offset + size / 2 > mainAxisSize
 }
 
 /**
@@ -268,52 +278,57 @@ function keylineListOf(
   inputs: readonly KeylineInput[],
   carouselMainAxisSize: number,
   itemSpacing: number,
-  alignment: "start" | "center" | "end",
+  alignment: 'start' | 'center' | 'end',
 ): CarouselKeyline[] {
-  let firstFocalIndex = -1;
-  let focalItemSize = 0;
+  let firstFocalIndex = -1
+  let focalItemSize = 0
   inputs.forEach((input, index) => {
     if (!input.isAnchor && input.size > focalItemSize) {
-      firstFocalIndex = index;
-      focalItemSize = input.size;
+      firstFocalIndex = index
+      focalItemSize = input.size
     }
-  });
-  if (firstFocalIndex < 0 || focalItemSize <= 0) return [];
+  })
+  if (firstFocalIndex < 0 || focalItemSize <= 0)
+    return []
 
-  let lastFocalIndex = firstFocalIndex;
+  let lastFocalIndex = firstFocalIndex
   while (
-    lastFocalIndex < inputs.length - 1 &&
-    inputs[lastFocalIndex + 1].size === focalItemSize
+    lastFocalIndex < inputs.length - 1
+    && inputs[lastFocalIndex + 1].size === focalItemSize
   ) {
-    lastFocalIndex++;
+    lastFocalIndex++
   }
-  const focalItemCount = lastFocalIndex - firstFocalIndex;
+  const focalItemCount = lastFocalIndex - firstFocalIndex
 
-  let pivotOffset: number;
-  if (alignment === "center") {
-    const itemSpacingSplit =
-      itemSpacing === 0 || focalItemCount % 2 === 0 ? 0 : itemSpacing / 2;
-    const itemSpaceCounts = Math.trunc(focalItemCount / 2) * itemSpacing;
-    pivotOffset =
-      carouselMainAxisSize / 2 -
-      (focalItemSize / 2) * focalItemCount -
-      itemSpacingSplit -
-      itemSpaceCounts;
-  } else if (alignment === "end") {
-    pivotOffset = carouselMainAxisSize - focalItemSize / 2;
-  } else {
-    pivotOffset = focalItemSize / 2;
+  let pivotOffset: number
+  if (alignment === 'center') {
+    const itemSpacingSplit
+      = itemSpacing === 0 || focalItemCount % 2 === 0
+        ? 0
+        : itemSpacing / 2
+    const itemSpaceCounts = Math.trunc(focalItemCount / 2) * itemSpacing
+    pivotOffset
+      = carouselMainAxisSize / 2
+        - (focalItemSize / 2) * focalItemCount
+        - itemSpacingSplit
+        - itemSpaceCounts
+  }
+  else if (alignment === 'end') {
+    pivotOffset = carouselMainAxisSize - focalItemSize / 2
+  }
+  else {
+    pivotOffset = focalItemSize / 2
   }
 
-  const isFocal = (index: number) => index >= firstFocalIndex && index <= lastFocalIndex;
-  const pivot = inputs[firstFocalIndex];
-  const keylines: CarouselKeyline[] = [];
+  const isFocal = (index: number) => index >= firstFocalIndex && index <= lastFocalIndex
+  const pivot = inputs[firstFocalIndex]
+  const keylines: CarouselKeyline[] = []
 
   const pivotCutoff = isCutoffLeft(pivot.size, pivotOffset)
     ? pivotOffset - pivot.size / 2
     : isCutoffRight(pivot.size, pivotOffset, carouselMainAxisSize)
       ? pivotOffset + pivot.size / 2 - carouselMainAxisSize
-      : 0;
+      : 0
   keylines.push({
     size: pivot.size,
     offset: pivotOffset,
@@ -322,18 +337,18 @@ function keylineListOf(
     isAnchor: pivot.isAnchor,
     isPivot: true,
     cutoff: pivotCutoff,
-  });
+  })
 
   // Keylines before the pivot, prepended in their original order.
-  let offset = pivotOffset - focalItemSize / 2 - itemSpacing;
-  let unadjustedOffset = offset;
+  let offset = pivotOffset - focalItemSize / 2 - itemSpacing
+  let unadjustedOffset = offset
   for (let index = firstFocalIndex - 1; index >= 0; index--) {
-    const input = inputs[index];
-    const itemOffset = offset - input.size / 2;
-    const itemUnadjustedOffset = unadjustedOffset - focalItemSize / 2;
+    const input = inputs[index]
+    const itemOffset = offset - input.size / 2
+    const itemUnadjustedOffset = unadjustedOffset - focalItemSize / 2
     const cutoff = isCutoffLeft(input.size, itemOffset)
       ? Math.abs(itemOffset - input.size / 2)
-      : 0;
+      : 0
     keylines.unshift({
       size: input.size,
       offset: itemOffset,
@@ -342,21 +357,21 @@ function keylineListOf(
       isAnchor: input.isAnchor,
       isPivot: false,
       cutoff,
-    });
-    offset -= input.size + itemSpacing;
-    unadjustedOffset -= focalItemSize + itemSpacing;
+    })
+    offset -= input.size + itemSpacing
+    unadjustedOffset -= focalItemSize + itemSpacing
   }
 
   // Keylines after the pivot, appended in their original order.
-  offset = pivotOffset + focalItemSize / 2 + itemSpacing;
-  unadjustedOffset = offset;
+  offset = pivotOffset + focalItemSize / 2 + itemSpacing
+  unadjustedOffset = offset
   for (let index = firstFocalIndex + 1; index < inputs.length; index++) {
-    const input = inputs[index];
-    const itemOffset = offset + input.size / 2;
-    const itemUnadjustedOffset = unadjustedOffset + focalItemSize / 2;
+    const input = inputs[index]
+    const itemOffset = offset + input.size / 2
+    const itemUnadjustedOffset = unadjustedOffset + focalItemSize / 2
     const cutoff = isCutoffRight(input.size, itemOffset, carouselMainAxisSize)
       ? itemOffset + input.size / 2 - carouselMainAxisSize
-      : 0;
+      : 0
     keylines.push({
       size: input.size,
       offset: itemOffset,
@@ -365,72 +380,76 @@ function keylineListOf(
       isAnchor: input.isAnchor,
       isPivot: false,
       cutoff,
-    });
-    offset += input.size + itemSpacing;
-    unadjustedOffset += focalItemSize + itemSpacing;
+    })
+    offset += input.size + itemSpacing
+    unadjustedOffset += focalItemSize + itemSpacing
   }
 
-  return keylines;
+  return keylines
 }
 
 /** Keylines.kt `createLeftAlignedKeylineList`. */
 export function createLeftAlignedKeylineList(options: {
-  carouselMainAxisSize: number;
-  itemSpacing: number;
-  leftAnchorSize: number;
-  rightAnchorSize: number;
-  arrangement: CarouselArrangement;
+  carouselMainAxisSize: number
+  itemSpacing: number
+  leftAnchorSize: number
+  rightAnchorSize: number
+  arrangement: CarouselArrangement
 }): CarouselKeyline[] {
-  const inputs: KeylineInput[] = [{ size: options.leftAnchorSize, isAnchor: true }];
+  const inputs: KeylineInput[] = [
+    { size: options.leftAnchorSize, isAnchor: true },
+  ]
   for (let i = 0; i < options.arrangement.largeCount; i++) {
-    inputs.push({ size: options.arrangement.largeSize, isAnchor: false });
+    inputs.push({ size: options.arrangement.largeSize, isAnchor: false })
   }
   for (let i = 0; i < options.arrangement.mediumCount; i++) {
-    inputs.push({ size: options.arrangement.mediumSize, isAnchor: false });
+    inputs.push({ size: options.arrangement.mediumSize, isAnchor: false })
   }
   for (let i = 0; i < options.arrangement.smallCount; i++) {
-    inputs.push({ size: options.arrangement.smallSize, isAnchor: false });
+    inputs.push({ size: options.arrangement.smallSize, isAnchor: false })
   }
-  inputs.push({ size: options.rightAnchorSize, isAnchor: true });
-  return keylineListOf(inputs, options.carouselMainAxisSize, options.itemSpacing, "start");
+  inputs.push({ size: options.rightAnchorSize, isAnchor: true })
+  return keylineListOf(inputs, options.carouselMainAxisSize, options.itemSpacing, 'start')
 }
 
 /** Keylines.kt `createCenterAlignedKeylineList`. */
 export function createCenterAlignedKeylineList(options: {
-  carouselMainAxisSize: number;
-  itemSpacing: number;
-  leftAnchorSize: number;
-  rightAnchorSize: number;
-  arrangement: CarouselArrangement;
+  carouselMainAxisSize: number
+  itemSpacing: number
+  leftAnchorSize: number
+  rightAnchorSize: number
+  arrangement: CarouselArrangement
 }): CarouselKeyline[] {
-  const { arrangement } = options;
-  const inputs: KeylineInput[] = [{ size: options.leftAnchorSize, isAnchor: true }];
+  const { arrangement } = options
+  const inputs: KeylineInput[] = [
+    { size: options.leftAnchorSize, isAnchor: true },
+  ]
   for (let i = 0; i < Math.trunc(arrangement.smallCount / 2); i++) {
-    inputs.push({ size: arrangement.smallSize, isAnchor: false });
+    inputs.push({ size: arrangement.smallSize, isAnchor: false })
   }
   for (let i = 0; i < Math.trunc(arrangement.mediumCount / 2); i++) {
-    inputs.push({ size: arrangement.mediumSize, isAnchor: false });
+    inputs.push({ size: arrangement.mediumSize, isAnchor: false })
   }
   for (let i = 0; i < arrangement.largeCount; i++) {
-    inputs.push({ size: arrangement.largeSize, isAnchor: false });
+    inputs.push({ size: arrangement.largeSize, isAnchor: false })
   }
   for (let i = 0; i < Math.trunc(arrangement.mediumCount / 2); i++) {
-    inputs.push({ size: arrangement.mediumSize, isAnchor: false });
+    inputs.push({ size: arrangement.mediumSize, isAnchor: false })
   }
   for (let i = 0; i < Math.trunc(arrangement.smallCount / 2); i++) {
-    inputs.push({ size: arrangement.smallSize, isAnchor: false });
+    inputs.push({ size: arrangement.smallSize, isAnchor: false })
   }
-  inputs.push({ size: options.rightAnchorSize, isAnchor: true });
-  return keylineListOf(inputs, options.carouselMainAxisSize, options.itemSpacing, "center");
+  inputs.push({ size: options.rightAnchorSize, isAnchor: true })
+  return keylineListOf(inputs, options.carouselMainAxisSize, options.itemSpacing, 'center')
 }
 
 export interface MultiBrowseKeylineOptions {
-  carouselMainAxisSize: number;
-  preferredItemSize: number;
-  itemSpacing: number;
-  itemCount: number;
-  minSmallItemSize?: number;
-  maxSmallItemSize?: number;
+  carouselMainAxisSize: number
+  preferredItemSize: number
+  itemSpacing: number
+  itemCount: number
+  minSmallItemSize?: number
+  maxSmallItemSize?: number
 }
 
 /**
@@ -441,31 +460,34 @@ export interface MultiBrowseKeylineOptions {
 export function multiBrowseKeylineList(
   options: MultiBrowseKeylineOptions,
 ): CarouselKeyline[] {
-  const size = options.carouselMainAxisSize;
-  const preferred = options.preferredItemSize;
-  if (size === 0 || preferred === 0) return [];
-  const minSmall = options.minSmallItemSize ?? CAROUSEL_DEFAULTS.minSmallItemWidth;
-  const maxSmall = options.maxSmallItemSize ?? CAROUSEL_DEFAULTS.maxSmallItemWidth;
-  const itemSpacing = options.itemSpacing;
-  const anchorSize = CAROUSEL_DEFAULTS.anchorSize;
+  const size = options.carouselMainAxisSize
+  const preferred = options.preferredItemSize
+  if (size === 0 || preferred === 0)
+    return []
+  const minSmall = options.minSmallItemSize ?? CAROUSEL_DEFAULTS.minSmallItemWidth
+  const maxSmall = options.maxSmallItemSize ?? CAROUSEL_DEFAULTS.maxSmallItemWidth
+  const itemSpacing = options.itemSpacing
+  const anchorSize = CAROUSEL_DEFAULTS.anchorSize
 
-  let smallCounts: number[] = [1];
-  const mediumCounts = [1, 0];
+  let smallCounts: number[] = [1]
+  const mediumCounts = [1, 0]
 
-  const targetLargeSize = Math.min(preferred, size);
+  const targetLargeSize = Math.min(preferred, size)
   // A small item aims at 1/3 the large size, clamped into 40–56dp.
-  const targetSmallSize = clamp(targetLargeSize / 3, minSmall, maxSmall);
-  const targetMediumSize = (targetLargeSize + targetSmallSize) / 2;
+  const targetSmallSize = clamp(targetLargeSize / 3, minSmall, maxSmall)
+  const targetMediumSize = (targetLargeSize + targetSmallSize) / 2
 
-  if (size < minSmall * 2) smallCounts = [0];
+  if (size < minSmall * 2)
+    smallCounts = [0]
 
-  const minAvailableLargeSpace =
-    size - targetMediumSize * Math.max(...mediumCounts) - maxSmall * Math.max(...smallCounts);
-  const minLargeCount = Math.max(1, Math.floor(minAvailableLargeSpace / targetLargeSize));
-  const maxLargeCount = Math.ceil(size / targetLargeSize);
-  const largeCounts: number[] = [];
-  for (let count = maxLargeCount; count >= minLargeCount; count--) largeCounts.push(count);
-  if (largeCounts.length === 0) largeCounts.push(1);
+  const minAvailableLargeSpace
+    = size - targetMediumSize * Math.max(...mediumCounts) - maxSmall * Math.max(...smallCounts)
+  const minLargeCount = Math.max(1, Math.floor(minAvailableLargeSpace / targetLargeSize))
+  const maxLargeCount = Math.ceil(size / targetLargeSize)
+  const largeCounts: number[] = []
+  for (let count = maxLargeCount; count >= minLargeCount; count--) largeCounts.push(count)
+  if (largeCounts.length === 0)
+    largeCounts.push(1)
 
   const search = (small: readonly number[], medium: readonly number[]) =>
     findLowestCostArrangement({
@@ -479,36 +501,39 @@ export function multiBrowseKeylineList(
       mediumCounts: medium,
       targetLargeSize,
       largeCounts,
-    });
+    })
 
-  let arrangement = search(smallCounts, mediumCounts);
+  let arrangement = search(smallCounts, mediumCounts)
 
   // More keylines than items: drop smalls first, then mediums (keeping at
   // least one medium), and re-find the arrangement.
   if (arrangement !== null && arrangementItemCount(arrangement) > options.itemCount) {
-    let surplus = arrangementItemCount(arrangement) - options.itemCount;
-    let smallCount = arrangement.smallCount;
-    let mediumCount = arrangement.mediumCount;
+    let surplus = arrangementItemCount(arrangement) - options.itemCount
+    let smallCount = arrangement.smallCount
+    let mediumCount = arrangement.mediumCount
     while (surplus > 0) {
-      if (smallCount > 0) smallCount -= 1;
-      else if (mediumCount > 1) mediumCount -= 1;
-      surplus -= 1;
+      if (smallCount > 0)
+        smallCount -= 1
+      else if (mediumCount > 1)
+        mediumCount -= 1
+      surplus -= 1
     }
-    arrangement = search([smallCount], [mediumCount]);
+    arrangement = search([smallCount], [mediumCount])
   }
 
-  if (arrangement === null) return [];
+  if (arrangement === null)
+    return []
   return createLeftAlignedKeylineList({
     carouselMainAxisSize: size,
     itemSpacing,
     leftAnchorSize: anchorSize,
     rightAnchorSize: anchorSize,
     arrangement,
-  });
+  })
 }
 
 function arrangementItemCount(arrangement: CarouselArrangement): number {
-  return arrangement.largeCount + arrangement.mediumCount + arrangement.smallCount;
+  return arrangement.largeCount + arrangement.mediumCount + arrangement.smallCount
 }
 
 /** Keylines.kt `calculateMediumChildSize`. */
@@ -517,25 +542,25 @@ function calculateMediumChildSize(
   largeItemSize: number,
   remainingSpace: number,
 ): number {
-  let mediumItemSize = Math.max(remainingSpace * 1.5, minimumMediumSize);
+  let mediumItemSize = Math.max(remainingSpace * 1.5, minimumMediumSize)
   // A medium item too similar to the large one creates no motion between
   // them: cap it, keeping at most a 20% cut-off.
-  const largeItemThreshold =
-    largeItemSize * CAROUSEL_DEFAULTS.mediumLargeItemDiffThreshold;
+  const largeItemThreshold
+    = largeItemSize * CAROUSEL_DEFAULTS.mediumLargeItemDiffThreshold
   if (mediumItemSize > largeItemThreshold) {
-    const sizeWithFifthCutOff = remainingSpace * 1.2;
+    const sizeWithFifthCutOff = remainingSpace * 1.2
     mediumItemSize = Math.min(
       Math.max(largeItemThreshold, sizeWithFifthCutOff),
       largeItemSize,
-    );
+    )
   }
-  return mediumItemSize;
+  return mediumItemSize
 }
 
 export interface UncontainedKeylineOptions {
-  carouselMainAxisSize: number;
-  itemSize: number;
-  itemSpacing: number;
+  carouselMainAxisSize: number
+  itemSize: number
+  itemSpacing: number
 }
 
 /**
@@ -545,14 +570,17 @@ export interface UncontainedKeylineOptions {
 export function uncontainedKeylineList(
   options: UncontainedKeylineOptions,
 ): CarouselKeyline[] {
-  const size = options.carouselMainAxisSize;
-  if (size === 0 || options.itemSize === 0) return [];
-  const anchorSize = CAROUSEL_DEFAULTS.anchorSize;
-  const largeItemSize = Math.min(options.itemSize + options.itemSpacing, size);
-  const largeCount = Math.max(1, Math.floor(size / largeItemSize));
-  const remainingSpace = size - largeCount * largeItemSize;
-  const mediumCount = remainingSpace > 0 ? 1 : 0;
-  const mediumItemSize = calculateMediumChildSize(anchorSize, largeItemSize, remainingSpace);
+  const size = options.carouselMainAxisSize
+  if (size === 0 || options.itemSize === 0)
+    return []
+  const anchorSize = CAROUSEL_DEFAULTS.anchorSize
+  const largeItemSize = Math.min(options.itemSize + options.itemSpacing, size)
+  const largeCount = Math.max(1, Math.floor(size / largeItemSize))
+  const remainingSpace = size - largeCount * largeItemSize
+  const mediumCount = remainingSpace > 0
+    ? 1
+    : 0
+  const mediumItemSize = calculateMediumChildSize(anchorSize, largeItemSize, remainingSpace)
   const arrangement: CarouselArrangement = {
     priority: 0,
     smallSize: 0,
@@ -561,27 +589,27 @@ export function uncontainedKeylineList(
     mediumCount,
     largeSize: largeItemSize,
     largeCount,
-  };
-  const xSmallSize = Math.min(anchorSize, options.itemSize);
-  const leftAnchorSize = Math.max(xSmallSize, mediumItemSize * 0.5);
+  }
+  const xSmallSize = Math.min(anchorSize, options.itemSize)
+  const leftAnchorSize = Math.max(xSmallSize, mediumItemSize * 0.5)
   return createLeftAlignedKeylineList({
     carouselMainAxisSize: size,
     itemSpacing: options.itemSpacing,
     leftAnchorSize,
     rightAnchorSize: anchorSize,
     arrangement,
-  });
+  })
 }
 
 export interface HeroKeylineOptions {
-  carouselMainAxisSize: number;
+  carouselMainAxisSize: number
   /** The large size to aim for; undefined targets the whole viewport. */
-  preferredItemSize?: number;
-  itemSpacing: number;
-  itemCount: number;
-  isCentered?: boolean;
-  minSmallItemSize?: number;
-  maxSmallItemSize?: number;
+  preferredItemSize?: number
+  itemSpacing: number
+  itemCount: number
+  isCentered?: boolean
+  minSmallItemSize?: number
+  maxSmallItemSize?: number
 }
 
 /**
@@ -591,32 +619,39 @@ export interface HeroKeylineOptions {
  * back to the start-aligned arrangement).
  */
 export function heroKeylineList(options: HeroKeylineOptions): CarouselKeyline[] {
-  const size = options.carouselMainAxisSize;
-  if (size === 0) return [];
-  const minSmall = options.minSmallItemSize ?? CAROUSEL_DEFAULTS.minSmallItemWidth;
-  const maxSmall = options.maxSmallItemSize ?? CAROUSEL_DEFAULTS.maxSmallItemWidth;
-  const anchorSize = CAROUSEL_DEFAULTS.anchorSize;
-  const shouldCenter = options.isCentered === true && options.itemCount >= 3;
+  const size = options.carouselMainAxisSize
+  if (size === 0)
+    return []
+  const minSmall = options.minSmallItemSize ?? CAROUSEL_DEFAULTS.minSmallItemWidth
+  const maxSmall = options.maxSmallItemSize ?? CAROUSEL_DEFAULTS.maxSmallItemWidth
+  const anchorSize = CAROUSEL_DEFAULTS.anchorSize
+  const shouldCenter = options.isCentered === true && options.itemCount >= 3
 
-  let smallCounts =
-    options.itemCount <= 1 ? [0] : shouldCenter ? [2] : [1];
+  let smallCounts
+    = options.itemCount <= 1
+      ? [0]
+      : shouldCenter
+        ? [2]
+        : [1]
 
-  const targetLargeSize = Math.min(options.preferredItemSize ?? size, size);
-  const targetSmallSize = clamp(targetLargeSize / 3, minSmall, maxSmall);
+  const targetLargeSize = Math.min(options.preferredItemSize ?? size, size)
+  const targetSmallSize = clamp(targetLargeSize / 3, minSmall, maxSmall)
 
   // Enough room for the small items plus a large item 25% bigger than them.
-  const fullscreenThreshold = minSmall * Math.max(...smallCounts) + minSmall * 1.25;
-  if (size < fullscreenThreshold) smallCounts = [0];
+  const fullscreenThreshold = minSmall * Math.max(...smallCounts) + minSmall * 1.25
+  if (size < fullscreenThreshold)
+    smallCounts = [0]
 
-  const minAvailableLargeSpace = size - minSmall * Math.max(...smallCounts);
+  const minAvailableLargeSpace = size - minSmall * Math.max(...smallCounts)
   const minLargeCount = Math.max(
     1,
     Math.floor(minAvailableLargeSpace / targetLargeSize),
-  );
-  const maxLargeCount = Math.ceil(size / targetLargeSize);
-  const largeCounts: number[] = [];
-  for (let count = maxLargeCount; count >= minLargeCount; count--) largeCounts.push(count);
-  if (largeCounts.length === 0) largeCounts.push(1);
+  )
+  const maxLargeCount = Math.ceil(size / targetLargeSize)
+  const largeCounts: number[] = []
+  for (let count = maxLargeCount; count >= minLargeCount; count--) largeCounts.push(count)
+  if (largeCounts.length === 0)
+    largeCounts.push(1)
 
   const arrangement = findLowestCostArrangement({
     availableSpace: size,
@@ -629,8 +664,9 @@ export function heroKeylineList(options: HeroKeylineOptions): CarouselKeyline[] 
     mediumCounts: [0],
     targetLargeSize,
     largeCounts,
-  });
-  if (arrangement === null) return [];
+  })
+  if (arrangement === null)
+    return []
 
   if (shouldCenter && options.itemCount >= arrangementItemCount(arrangement)) {
     return createCenterAlignedKeylineList({
@@ -639,7 +675,7 @@ export function heroKeylineList(options: HeroKeylineOptions): CarouselKeyline[] 
       leftAnchorSize: anchorSize,
       rightAnchorSize: anchorSize,
       arrangement,
-    });
+    })
   }
   return createLeftAlignedKeylineList({
     carouselMainAxisSize: size,
@@ -647,7 +683,7 @@ export function heroKeylineList(options: HeroKeylineOptions): CarouselKeyline[] 
     leftAnchorSize: anchorSize,
     rightAnchorSize: anchorSize,
     arrangement,
-  });
+  })
 }
 
 /**
@@ -657,12 +693,13 @@ export function heroKeylineList(options: HeroKeylineOptions): CarouselKeyline[] 
  * is the measurement table expressed through the same pivot math.
  */
 export function fullScreenKeylineList(options: {
-  carouselMainAxisSize: number;
-  itemSpacing: number;
+  carouselMainAxisSize: number
+  itemSpacing: number
 }): CarouselKeyline[] {
-  const size = options.carouselMainAxisSize;
-  if (size === 0) return [];
-  const anchorSize = CAROUSEL_DEFAULTS.anchorSize;
+  const size = options.carouselMainAxisSize
+  if (size === 0)
+    return []
+  const anchorSize = CAROUSEL_DEFAULTS.anchorSize
   return keylineListOf(
     [
       { size: anchorSize, isAnchor: true },
@@ -671,7 +708,6 @@ export function fullScreenKeylineList(options: {
     ],
     size,
     options.itemSpacing,
-    "start",
-  );
+    'start',
+  )
 }
-
