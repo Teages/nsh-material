@@ -98,7 +98,7 @@ The paths in this document are relative to the **package** root,
 2. **Playground app** — at the repository root: `playground/App.tsx` (entry; the root `App.tsx` is a stub) with `playground/shell.tsx` + `playground/entries/` renders every component, adaptive (navigation rail on wide windows / bottom navigation bar on phones), follows system light/dark. It imports the package by name, so it is a consumer of exactly what npm users get.
 3. **Tests** — `App.test.tsx` + component tests driven headlessly via `nsh/test`; they live under `tests/` (mirroring `src/`), never beside the source.
 
-Validation commands: `nsh check` (type check), `tools/test-par.sh` / `pnpm test` (headless tests, parallel; the script runs `tools/check-structure.mjs` first). **Only the coordinator and explicitly authorized workers run nsh CLI commands** (parallel `nsh` runs corrupt the `.nsh/` build dir).
+Validation commands: `nsh check` (type check), `tools/test-par.sh` / `pnpm test` (headless tests, parallel). **Only the coordinator and explicitly authorized workers run nsh CLI commands** (parallel `nsh` runs corrupt the `.nsh/` build dir).
 
 ## Authoritative references (read before writing code)
 
@@ -238,8 +238,8 @@ and reads at the point of use through `token/read` (`cornerRadiusFrom`,
 (`springPresetFrom`, `enterOverlayFrom`, `exitOverlayFrom`,
 `enterTransientFrom`, `createSpringFade(token, md)`). `springTransition(s,
 settle)` takes the theme's settle curve (`bezierFrom(md, 'standard')`) for
-critically damped springs. `tools/check-structure.mjs` fails a component that
-imports the baseline data or a static motion preset.
+critically damped springs. A component never imports the baseline data or a
+static motion preset — that is what keeps it following the provided theme.
 
 **Typescale rows are the canonical typography contract.**
 `md.sys.typescale.<role>.<field>` (camelCased role, fields `font`, `size`,
@@ -357,7 +357,7 @@ tests/                mirrors src/; no test file lives under src/
     `define-theme.tsx`, `keys.ts` (the vocabulary: role, corner, typescale,
     spacing, motion names) and `read.ts` (readers over a provided theme). It
     imports nothing outside itself — no JSON, no `color/`, no other foundation
-    module (`tools/check-structure.mjs` enforces it).
+    module.
   - `theme/` — tools that build themes: `baseline.ts` (`materialRef`,
     `lightSys`, `darkSys` and their medium/high contrast twins, laid out from `theme/tokens/*.json` and checked
     against `token/keys`), `extend.ts`, `color-scheme.tsx` (the scheme
@@ -367,7 +367,7 @@ tests/                mirrors src/; no test file lives under src/
     `shape.ts`, `icon.tsx`, `ripple.tsx`, `calendar.ts`, `time.ts`.
   `calendar`, `ripple`, `time`, `token/token-definition`, `token/token-node`
   and `token/component-refs` are **internal** (mechanism, not API) and
-  deliberately not in the barrel — `tools/check-structure.mjs` holds that list.
+  deliberately not in the barrel.
   `token/component-refs.ts` is the shared reference layer UNDER the component
   token tables (`colorRef`, `elevationRef`, `typescaleRowFrom`,
   `typescaleColumns`): one definition of "a reference to a sys color role /
@@ -453,19 +453,21 @@ a deep import fail for real installs) — except the suites under `tests/`, whic
 pin internals by relative path. Inside `src/`, modules still import each other
 by relative path — that is what makes the internal layout movable.
 
-`node tools/check-structure.mjs` (run by `tools/test-par.sh` before any test)
-guards the layout: family folders have an `index.tsx`, family-named suites live
-in the `tests/` mirror (one or several is the family's call), `src/` holds no
-test file, a family has neither a `tokens.json` nor a `token-data.ts` (values
-live in `./tokens.ts`), `tokens.ts` is re-exported, the barrel
-exports every family and every public foundation module exactly once, no
-exported name is claimed by two families, no consumer deep-imports the library,
-`package.json` keeps the publishing contract (`name`, `exports["."]` →
-`src/index.ts`, `files: ["src"]`, `sideEffects` listed for the test files only),
-`foundation/token/` imports nothing outside itself,
-`foundation/` never imports a component or the barrel, the
-vendored `color/` stays leaf-level, and component families may depend on each
-other one way only (no cycles).
+The layout is a convention (no script enforces it, so review it):
+
+- family folders have an `index.tsx`, and family-named suites live in the
+  `tests/` mirror (one or several is the family's call); `src/` holds no test
+  file;
+- a family has neither a `tokens.json` nor a `token-data.ts` (values live in
+  `./tokens.ts`), and `tokens.ts` is re-exported;
+- the barrel exports every family and every public foundation module exactly
+  once, and no exported name is claimed by two families;
+- no consumer deep-imports the library, and `package.json` keeps the publishing
+  contract (`name`, `exports["."]` → `src/index.ts`, `files: ["src"]`,
+  `sideEffects` listed for the test files only);
+- `foundation/token/` imports nothing outside itself, `foundation/` never
+  imports a component or the barrel, the vendored `color/` stays leaf-level,
+  and component families may depend on each other one way only (no cycles).
 
 ## Report format for every worker
 

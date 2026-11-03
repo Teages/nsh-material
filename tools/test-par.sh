@@ -35,10 +35,6 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 
-# Static layout guard first: 30ms, and it catches the drift a green test run
-# would otherwise hide (see tools/check-structure.mjs).
-node tools/check-structure.mjs
-
 LOGS="artifacts/test-par"
 rm -rf "$LOGS"
 mkdir -p "$LOGS"

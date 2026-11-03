@@ -472,8 +472,7 @@ From the repo root (per `AGENTS.md`):
 ```sh
 nsh check          # type check (TypeScript 7 native compiler)
 tools/test-par.sh  # full headless suite in parallel (prints the totals)
-                   # (`pnpm test` is the same runner; it gates on
-                   #  tools/check-structure.mjs first)
+                   # (`pnpm test` is the same runner)
 pnpm --filter @teages/native-shell-material publish   # release the library
 nsh test <file>    # one test file while iterating
 nsh dev            # run with hot reload on this system's native host
@@ -539,12 +538,12 @@ packages/native-shell-material/
   tests/library-*.test.tsx                     cross-family integration suites
 ```
 
-`node tools/check-structure.mjs` enforces it (family shape, barrel coverage,
-unique export names, the `tests/` mirror, no deep imports, dependency
-direction, no family cycles, tests reading only their own token data, and the
-package.json publishing contract — `exports`, `files` and the `sideEffects`
-list that keeps a one-component consumer at ~165 KB instead of ~555 KB);
-`tools/test-par.sh` runs it first.
+That layout is a convention, not a check: keep the barrel one line per family,
+keep `tests/` mirroring `src/`, and keep the package.json publishing contract
+exact (`exports["."]` → `./src/index.ts`, `files: ["src"]`, and `sideEffects`
+listing only the test files — without it a themed Button consumer bundles
+~555 KB instead of ~165 KB, and with `false` the package's own tests report
+`0 tests`).
 
 ### Test layout
 

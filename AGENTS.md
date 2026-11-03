@@ -7,16 +7,15 @@ Guidance for coding agents working in this repository.
 This is a **pnpm workspace** with one published library and one nsh **app** that consumes it. `nsh` code is written in TypeScript/TSX, built and run by the `nsh` CLI. It compiles to QuickJS bytecode and runs on native hosts (AppKit on macOS, GTK on Linux, Win32 on Windows).
 
 - **Workspace:** `packages/*` (`pnpm-workspace.yaml`). The root `package.json` is the private app/tooling root and depends on the workspace package.
-- **Library:** `packages/native-shell-material` — published as **`@teages/native-shell-material`**, TSX source with **no build step** (nsh compiles it; `exports` and `sideEffects` in its `package.json` are the distribution contract — `tools/check-structure.mjs` guards them).
+- **Library:** `packages/native-shell-material` — published as **`@teages/native-shell-material`**, TSX source with **no build step** (nsh compiles it; `exports`, `files` and the `sideEffects` list in its `package.json` are the distribution contract — keep them exact).
 - **Consumer app (catalog):** the app lives in `playground/` — its entry `playground/App.tsx` calls `mount(App)` and imports the library by its package name. The root `App.tsx` is only a forwarding stub (the nsh toolchain resolves the entry next to the root `nsh.json`, so it must stay).
 - **Manifest:** `nsh.json` — app name, id (`com.example.nshmd3e`), version, build number. The library itself has no `nsh.json`: it is a module tree, not an app.
 - **Tests:** `*.test.tsx` / `*.test.ts` files importing from `nsh/test`, all under
   `packages/native-shell-material/tests/`, which mirrors that package's `src/`
   (`tests/components/<family>/` with suites named `<family>.test.tsx` or
   `<family>-*.test.tsx`, `tests/foundation/<module>.test.tsx`, and the
-  cross-family `tests/library-*.test.tsx` suites). `src/` holds no tests;
-  `node tools/check-structure.mjs` enforces the mirror. The catalog app's own
-  tests live beside it in `playground/`.
+  cross-family `tests/library-*.test.tsx` suites). `src/` holds no tests. The
+  catalog app's own tests live beside it in `playground/`.
 - **Library layout:** `packages/native-shell-material/src/index.ts` is the only
   public entry — the catalog app imports the package specifier, never a
   component file (tests are the one exception: they pin internals by relative
@@ -53,18 +52,18 @@ nsh run             # run in a development host (use --target for mobile/desktop
 ```
 
 Always run `nsh check` and `tools/test-par.sh` after changes and ensure both pass
-before committing. `tools/test-par.sh` runs `node tools/check-structure.mjs`
-first: that static guard enforces the directory layout, the barrel's one-line-
-per-family coverage, unique export names, the no-deep-import firewall, the
-dependency direction (foundation never imports a component; `color/` stays
-leaf-level), the `tests/` mirror (`src/` holds no test file), the absence of
-family-to-family cycles, and the `as unknown as` firewall (an interop-boundary
-assertion is allowlisted per file with a reason; a token tree is addressed with
-`componentNode()`/`columnsAt()`, never a cast), the package's publishing
-contract (`name`, `exports["."]` → `src/index.ts`, `files: ["src"]`, and the
-`sideEffects` list that keeps the smallest real consumer (a themed Button) at
-~165 KB instead of ~555 KB, while the package's own tests still run), so a layout, type-escape
-or packaging mistake fails in ~30ms even when the tests would pass. Use `nsh test` directly only for a single file or `--filter`
+before committing. The layout rules the suite assumes are conventions, not
+checks: the barrel exports every family and public foundation module exactly
+once with unique names, component families depend on each other one way only,
+`foundation/token/` imports nothing outside itself, `foundation/` never imports
+a component or the barrel, the vendored `color/` stays leaf-level, `tests/`
+mirrors `src/`, and `as unknown as` stays an interop-boundary assertion (a token
+tree is addressed with `componentNode()`/`columnsAt()`, never a cast). Keep the
+package's publishing contract exact too: `name`, `exports[".""]` →
+`./src/index.ts`, `files: ["src"]`, and `sideEffects` listing only the test
+files (without it the smallest real consumer — a themed Button — bundles
+~555 KB instead of ~165 KB; with it set to `false` the package's own tests
+report `0 tests`). Use `nsh test` directly only for a single file or `--filter`
 iteration: bare `nsh test` runs every file serially and is much slower. Tests
 opening animation-heavy demos (infinite loops, ripples, timers) use the manual
 clock (`open(..., { clock: {} })` + `app.clock.runFor`) so steps don't burn the
@@ -84,7 +83,7 @@ opens them relative to its folder (`packages/native-shell-material/tests/compone
 ## Git
 
 - Commits: short imperative subject line, no trailing period.
-- `.nsh/`, `target/`, `.zcode/` and `artifacts/` stay out of version control. `artifacts/` is on-demand visual evidence (`node tools/catalog-visual.mjs`); the conformance baseline is the pinned Google spec (`.agents/skills/material-3/`) plus the headless suite, not committed screenshots. `tools/` holds the current gates (`check-structure.mjs`, `test-par.sh`) and the on-demand checks (`catalog-visual.mjs`, `probe-buttons-a11y.mjs`, `typeface-motion-probe.mjs`); retired per-milestone probes survive only in git history, and their durable CDP lessons are summarised in `tools/README.md`.
+- `.nsh/`, `target/`, `.zcode/` and `artifacts/` stay out of version control. `artifacts/` is on-demand visual evidence (`node tools/catalog-visual.mjs`); the conformance baseline is the pinned Google spec (`.agents/skills/material-3/`) plus the headless suite, not committed screenshots. `tools/` holds the gate (`test-par.sh`) and the on-demand checks (`catalog-visual.mjs`, `probe-buttons-a11y.mjs`, `typeface-motion-probe.mjs`); retired per-milestone probes survive only in git history, and their durable CDP lessons are summarised in `tools/README.md`.
 - Releasing the library: bump `version` in `packages/native-shell-material/package.json`, then `pnpm --filter @teages/native-shell-material publish`. The root `nsh.json` version/build is the catalog app's own and is bumped only when asked.
 - Bump `version` / `build` in `nsh.json` only when asked (the catalog app's manifest; the library's version lives in its own `package.json`).
 - Commit at each verified refactor milestone (user directive 2026-10-31):

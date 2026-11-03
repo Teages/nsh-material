@@ -28,8 +28,7 @@
  * compile-time limit.
  *
  * INTERNAL: this is the reference layer under the component tables, not app
- * API — `tools/check-structure.mjs` holds it in INTERNAL_FOUNDATION and the
- * barrel does not export it (src/CONVENTIONS.md, "Repo layout").
+ * API — the barrel does not export it (src/CONVENTIONS.md, "Repo layout").
  */
 
 import type { ComponentTokenNode, TypeColumnNodes } from './component-tokens'
