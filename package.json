@@ -19,9 +19,6 @@
     "lint:fix": "eslint . --fix",
     "test": "tools/test-par.sh"
   },
-  "dependencies": {
-    "@teages/native-shell-material": "workspace:*"
-  },
   "devDependencies": {
     "@antfu/eslint-config": "^10.0.0",
     "eslint": "^10.14.0"
