@@ -24,7 +24,7 @@
  */
 
 import type { Bounds, JSX, ViewStyle } from 'nsh'
-import type { IconName } from '../../foundation/icon'
+import type { IconSource } from '../../foundation/icon'
 import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
 
 import type { TokenNode } from '../../foundation/token/material-theme'
@@ -42,7 +42,7 @@ import {
   Text,
   View,
 } from 'nsh'
-import { Icon } from '../../foundation/icon'
+import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { springPresetFrom } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { blend, withAlpha } from '../../foundation/style'
@@ -65,7 +65,7 @@ export type TabsVariant = 'primary' | 'secondary'
  * An icon slot: a name from ./icon (sized + colored by the tab) or a
  * caller-built element (caller owns size and color).
  */
-export type TabIcon = IconName | JSX.Element
+export type TabIcon = IconSource | JSX.Element
 
 /**
  * Where a tab's icon sits: stacked above the label (default — the hub
@@ -453,9 +453,9 @@ function renderIconSlot(
 ): JSX.Element | null {
   if (spec === undefined)
     return null
-  return typeof spec === 'string'
+  return isIconSource(spec)
     ? (
-        <Icon name={spec as IconName} size={size} color={color} />
+        <Icon name={iconName(spec)} icon={iconData(spec)} size={size} color={color} />
       )
     : (
         spec

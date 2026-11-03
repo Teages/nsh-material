@@ -9,14 +9,14 @@
  */
 
 import type { JSX, ViewStyle } from 'nsh'
-import type { IconName } from '../../foundation/icon'
+import type { IconSource } from '../../foundation/icon'
 
 import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { ButtonTokenContract } from '../button/tokens'
 import type { MenuAlign } from '../menu'
 import type { SplitButtonTokenContract } from './tokens'
 import { Animated, createMotion, effect, platform, signal, Text, View } from 'nsh'
-import { Icon } from '../../foundation/icon'
+import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { createRipple } from '../../foundation/ripple'
 import { hitSlopForTarget, springTransition, stateLayerBackground, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -39,13 +39,13 @@ export type SplitButtonSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl'
  * An icon slot: a name from ./icon (component sizes + colors it) or a
  * caller-built element (caller owns size and color).
  */
-export type SplitButtonIcon = IconName | JSX.Element
+export type SplitButtonIcon = IconSource | JSX.Element
 
 export interface SplitButtonItem {
   id: string
   label: string
-  /** Optional leading icon of the menu row (`IconName`). */
-  icon?: IconName
+  /** Optional leading icon of the menu row (`IconSource`). */
+  icon?: IconSource
 }
 
 export interface SplitButtonProps {
@@ -146,8 +146,8 @@ function segmentRadii(side: 'leading' | 'trailing', outer: number, inner: number
 function renderIconSlot(spec: SplitButtonIcon | undefined, size: number, color: string): JSX.Element | null {
   if (spec === undefined)
     return null
-  return typeof spec === 'string'
-    ? <Icon name={spec as IconName} size={size} color={color} />
+  return isIconSource(spec)
+    ? <Icon name={iconName(spec)} icon={iconData(spec)} size={size} color={color} />
     : spec
 }
 

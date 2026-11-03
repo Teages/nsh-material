@@ -9,12 +9,12 @@
  */
 
 import type { JSX } from 'nsh'
-import type { IconName } from '../../foundation/icon'
+import type { IconSource } from '../../foundation/icon'
 import type { AnimatedColor, ComponentTokenTree, StaticColor } from '../../foundation/token/component-tokens'
 
 import type { NavigationBarTokenContract } from './tokens'
 import { computed, createAnimatedValue, effect, platform, Text, View } from 'nsh'
-import { Icon } from '../../foundation/icon'
+import { Icon, iconData, iconName } from '../../foundation/icon'
 import { springPresetFrom } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { blend, withAlpha } from '../../foundation/style'
@@ -39,12 +39,12 @@ export interface NavigationBarItem {
    * ./navigation-drawer renders `item.icon` straight into `<Icon name>`;
    * widening is a one-line follow-up there, recorded in the wave notes.)
    */
-  icon: IconName
+  icon: IconSource
   /**
    * Icon name for the SELECTED destination — the filled/outline active
    * pair (hub guidelines; falls back to `icon`).
    */
-  activeIcon?: IconName
+  activeIcon?: IconSource
   /**
    * Element (typically `<Badge …/>`) pinned to the icon's top-trailing
    * corner.
@@ -280,11 +280,13 @@ function NavigationBarItemCell(props: {
    * the indicator slot; the badge pins to its top-trailing corner.
    */
   const iconBox = () => {
+    const source = () => active()
+      ? (item().activeIcon ?? item().icon)
+      : item().icon
     const icon = (
       <Icon
-        name={active()
-          ? (item().activeIcon ?? item().icon)
-          : item().icon}
+        name={iconName(source())}
+        icon={iconData(source())}
         size={iconSize()}
         color={colors().icon}
       />

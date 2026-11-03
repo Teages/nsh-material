@@ -16,13 +16,13 @@
  */
 
 import type { JSX, YNode } from 'nsh'
-import type { IconName } from '../../foundation/icon'
+import type { IconSource } from '../../foundation/icon'
 import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { SearchBarTokenContract } from './tokens'
 
 import { effect, LayoutAnimation, platform, signal, View } from 'nsh'
 import { Input } from 'nsh/base'
-import { Icon } from '../../foundation/icon'
+import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { createRipple } from '../../foundation/ripple'
 import { blend, springTransition, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -44,7 +44,7 @@ export type SearchBarVariant = 'contained' | 'divided'
  * a caller-built element (caller owns size, color and handlers). `null`
  * removes the slot (leading: no icon; trailing: no actions at all).
  */
-export type SearchBarIcon = IconName | JSX.Element | null
+export type SearchBarIcon = IconSource | JSX.Element | null
 
 export interface SearchBarProps {
   /** The controlled query text. */
@@ -154,8 +154,8 @@ function renderIconSlot(
 ): JSX.Element | null {
   if (spec === null || spec === undefined)
     return null
-  return typeof spec === 'string'
-    ? <Icon name={spec as IconName} size={size} color={color} />
+  return isIconSource(spec)
+    ? <Icon name={iconName(spec)} icon={iconData(spec)} size={size} color={color} />
     : spec
 }
 
@@ -488,7 +488,7 @@ export function SearchBar(props: SearchBarProps) {
           // Named icons get a generic label — callers needing a specific
           // one pass the element escape hatch (it owns its label).
           accessibilityLabel="Search action"
-          onPress={typeof props.trailingIcon === 'string'
+          onPress={isIconSource(props.trailingIcon)
             ? props.onTrailingIconPress
             : undefined}
           testID={props.testID != null

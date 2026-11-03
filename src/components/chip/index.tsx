@@ -24,14 +24,14 @@
  */
 
 import type { JSX, PressEvent, ViewStyle } from 'nsh'
-import type { IconName } from '../../foundation/icon'
+import type { IconSource } from '../../foundation/icon'
 
 import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { CornerToken } from '../../foundation/token/keys'
 import type { BaseTheme, ElevationRow } from '../../foundation/token/material-theme'
 import type { AssistChipTokenContract, ChipContainerTokenContract, FilterChipTokenContract, InputChipTokenContract, SuggestionChipTokenContract } from './tokens'
 import { computed, createAnimatedValue, effect, platform, reduceMotion, signal, Text, View } from 'nsh'
-import { Icon } from '../../foundation/icon'
+import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { exitOverlayFrom, springPresetFrom } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { blend, hitSlopForTarget, springTransition, withAlpha } from '../../foundation/style'
@@ -60,7 +60,7 @@ export type ChipVariant = 'assist' | 'filter' | 'input' | 'suggestion'
  * An icon slot: a name from ./icon (sized + colored per the variant's
  * rows) or a caller-built element (caller owns size and color).
  */
-export type ChipIcon = IconName | JSX.Element
+export type ChipIcon = IconSource | JSX.Element
 
 export interface ChipProps {
   /** Which token set renders (default `"assist"`). */
@@ -1067,10 +1067,11 @@ export function Chip(props: ChipProps) {
    * when `onDelete` is absent — the ✕ button owns the slot then.
    */
   const trailElement = () =>
-    typeof props.trailingIcon === 'string'
+    isIconSource(props.trailingIcon)
       ? (
           <Icon
-            name={props.trailingIcon as IconName}
+            name={iconName(props.trailingIcon)}
+            icon={iconData(props.trailingIcon)}
             size={iconSize()}
             color={colors().trailingIcon}
           />
@@ -1084,9 +1085,9 @@ export function Chip(props: ChipProps) {
    * colored Icon per the variant rows; element → untouched).
    */
   const leadElement = () =>
-    typeof props.icon === 'string'
+    isIconSource(props.icon)
       ? (
-          <Icon name={props.icon as IconName} size={iconSize()} color={colors().leadingIcon} />
+          <Icon name={iconName(props.icon)} icon={iconData(props.icon)} size={iconSize()} color={colors().leadingIcon} />
         )
       : (
           props.icon

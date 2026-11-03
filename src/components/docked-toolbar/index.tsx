@@ -8,13 +8,12 @@
  */
 
 import type { Bounds, JSX } from 'nsh'
-import type { IconName } from '../../foundation/icon'
 
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { FloatingToolbarItem, FloatingToolbarOverflowState } from './shared'
 import type { ToolbarItemInteraction, ToolbarResolvedItemColors, ToolbarTokenContract } from './tokens'
 import { effect, platform, signal, View } from 'nsh'
-import { Icon } from '../../foundation/icon'
+import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { createRipple } from '../../foundation/ripple'
 import { springTransition } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -227,9 +226,8 @@ function DockedItem(props: {
   const a11yLabel = () =>
     props.item().accessibilityLabel
     ?? props.item().label
-    ?? (typeof props.item().icon === 'string'
-      ? (props.item().icon as string).replace(/-/g, ' ')
-      : 'action')
+    ?? iconName(props.item().icon)?.replace(/-/g, ' ')
+    ?? 'action'
 
   return (
     <View
@@ -303,10 +301,11 @@ function DockedItem(props: {
       {IS_ANDROID
         ? null
         : ripple.ink(colors().stateLayer)}
-      {typeof props.item().icon === 'string'
+      {isIconSource(props.item().icon)
         ? (
             <Icon
-              name={props.item().icon as IconName}
+              name={iconName(props.item().icon)}
+              icon={iconData(props.item().icon)}
               size={ITEM_ICON_SIZE}
               color={colors().content}
             />

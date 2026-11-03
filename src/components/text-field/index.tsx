@@ -12,7 +12,7 @@
  */
 
 import type { CanvasRenderingContext2D, JSX, TextStyle, YNode } from 'nsh'
-import type { IconName } from '../../foundation/icon'
+import type { IconSource } from '../../foundation/icon'
 import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
 
 import type { CornerToken } from '../../foundation/token/keys'
@@ -20,7 +20,7 @@ import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { FilledTextFieldTokenContract, OutlinedTextFieldTokenContract } from './tokens'
 import { Canvas, computed, createAnimatedValue, effect, signal, Text, View } from 'nsh'
 import { Input } from 'nsh/base'
-import { Icon } from '../../foundation/icon'
+import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { springPresetFrom } from '../../foundation/motion'
 import { hitSlopForTarget, springTransition, stateLayerBackground, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -100,7 +100,7 @@ export function connectedCornerRadii(connected: ConnectedEdge | undefined, r: nu
  * An icon slot: a name from ./icon (sized + colored per state by the
  * component) or a caller-built element (caller owns size and color).
  */
-export type FieldIcon = IconName | JSX.Element
+export type FieldIcon = IconSource | JSX.Element
 
 export interface TextFieldProps {
   /**
@@ -627,9 +627,9 @@ function renderIconSlot(
         flexShrink: 0,
       }}
     >
-      {typeof spec === 'string'
+      {isIconSource(spec)
         ? (
-            <Icon name={spec as IconName} size={size} color={color} />
+            <Icon name={iconName(spec)} icon={iconData(spec)} size={size} color={color} />
           )
         : (
             spec

@@ -18,7 +18,7 @@
  */
 
 import type { JSX } from 'nsh'
-import type { IconName } from '../../foundation/icon'
+import type { IconSource } from '../../foundation/icon'
 import type { TimingPairing } from '../../foundation/motion'
 
 import type { SearchBarTokenContract, SearchBarVariant } from '../search-bar'
@@ -36,7 +36,7 @@ import {
   View,
 } from 'nsh'
 import { Input } from 'nsh/base'
-import { Icon } from '../../foundation/icon'
+import { Icon, iconData, iconName } from '../../foundation/icon'
 import { enterOverlayFrom, exitOverlayFrom } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { withAlpha } from '../../foundation/style'
@@ -199,7 +199,7 @@ function surfaceExit(timing: TimingPairing): import('nsh').MotionSpec {
  * the content color (the bar's action machinery, consumed).
  */
 function ActionTarget(props: {
-  icon: IconName
+  icon: IconSource
   /** md.comp.search-bar.icon.size (consumed; the view set has none). */
   iconSize: number
   color: string
@@ -248,7 +248,7 @@ function ActionTarget(props: {
       {IS_ANDROID
         ? null
         : ripple.ink(props.color)}
-      <Icon name={props.icon} size={props.iconSize} color={props.color} />
+      <Icon name={iconName(props.icon)} icon={iconData(props.icon)} size={props.iconSize} color={props.color} />
     </View>
   )
 }

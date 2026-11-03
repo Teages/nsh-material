@@ -15,13 +15,13 @@
  */
 
 import type { JSX } from 'nsh'
-import type { IconName } from '../../foundation/icon'
+import type { IconSource } from '../../foundation/icon'
 
 /**
  * An icon slot: a name from ./icon (sized + colored by the component) or a
  * caller-built element (caller owns size and color).
  */
-export type FloatingToolbarIcon = IconName | JSX.Element
+export type FloatingToolbarIcon = IconSource | JSX.Element
 
 /** One action in a toolbar. */
 export interface FloatingToolbarItem {

@@ -11,11 +11,11 @@
  */
 
 import type { Bounds, JSX } from 'nsh'
-import type { IconName } from '../../foundation/icon'
+import type { IconSource } from '../../foundation/icon'
 
 import type { TopAppBarTokenContract } from './tokens'
 import { cleanup, effect, LayoutAnimation, signal, Text, View } from 'nsh'
-import { Icon } from '../../foundation/icon'
+import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom, cornerRadiusFrom, durationFrom } from '../../foundation/token/read'
@@ -49,7 +49,7 @@ export type TopAppBarScrollBehavior = 'none' | 'pinned' | 'enterAlways'
  * the slot's color) or a caller-built element (caller owns size, color
  * and interaction — typically an IconButton).
  */
-export type TopAppBarIcon = IconName | JSX.Element
+export type TopAppBarIcon = IconSource | JSX.Element
 
 export interface TopAppBarProps {
   /** The page title. */
@@ -193,9 +193,9 @@ function renderSlot(
 ): JSX.Element | null {
   if (spec === undefined)
     return null
-  return typeof spec === 'string'
+  return isIconSource(spec)
     ? (
-        <Icon name={spec as IconName} size={iconSize} color={color} />
+        <Icon name={iconName(spec)} icon={iconData(spec)} size={iconSize} color={color} />
       )
     : (
         spec
@@ -545,9 +545,8 @@ export function TopAppBar(props: TopAppBarProps) {
 
   const actionLabel = (action: TopAppBarIcon, index: number) =>
     props.actionLabels?.[index]
-    ?? (typeof action === 'string'
-      ? action.replace(/-/g, ' ')
-      : `Action ${index + 1}`)
+    ?? iconName(action)?.replace(/-/g, ' ')
+    ?? `Action ${index + 1}`
 
   const actionsRow = () => {
     const list = actionList()
@@ -564,10 +563,11 @@ export function TopAppBar(props: TopAppBarProps) {
       >
         {list.slice(0, count).map((action, index) => {
           const slot
-            = typeof action === 'string'
+            = isIconSource(action)
               ? (
                   <Icon
-                    name={action as IconName}
+                    name={iconName(action)}
+                    icon={iconData(action)}
                     size={chromeIconSize()}
                     color={tokens.trailingIcon.color()}
                   />
@@ -614,7 +614,7 @@ export function TopAppBar(props: TopAppBarProps) {
                     return (
                       <MenuItem
                         label={actionLabel(action, index)}
-                        icon={action as IconName | JSX.Element}
+                        icon={action as IconSource | JSX.Element}
                         onPress={() => {
                           overflowOpen.set(false)
                           props.onActionPress?.(index)

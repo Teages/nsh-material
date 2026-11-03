@@ -13,12 +13,12 @@
  */
 
 import type { JSX, ViewStyle } from 'nsh'
-import type { IconName } from '../../foundation/icon'
+import type { IconSource } from '../../foundation/icon'
 
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { ButtonGroupTokenContract } from './tokens'
 import { computed, LayoutAnimation, platform, signal, Text, View } from 'nsh'
-import { Icon } from '../../foundation/icon'
+import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { createRipple } from '../../foundation/ripple'
 import { hitSlopForTarget, springTransition, stateLayerBackground, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -37,7 +37,7 @@ export type ButtonGroupSize = 'sm' | 'md'
  * An icon slot: a name from ./icon (sized + colored by the component)
  * or a caller-built element (caller owns size and color).
  */
-export type ButtonGroupIcon = IconName | JSX.Element
+export type ButtonGroupIcon = IconSource | JSX.Element
 
 export interface ButtonGroupOption {
   id: string
@@ -282,8 +282,8 @@ function renderIconSlot(
   if (spec === undefined)
     return null
   const icon
-    = typeof spec === 'string'
-      ? <Icon name={spec as IconName} size={size} color={color} />
+    = isIconSource(spec)
+      ? <Icon name={iconName(spec)} icon={iconData(spec)} size={size} color={color} />
       : spec
   return disabled
     ? <View style={{ opacity: disabledOpacity }}>{icon}</View>

@@ -11,14 +11,14 @@
  */
 
 import type { JSX, LayoutAnimationConfig, PressEvent, ViewStyle } from 'nsh'
-import type { IconName } from '../../foundation/icon'
+import type { IconSource } from '../../foundation/icon'
 import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
 
 import type { SpringToken } from '../../foundation/token/keys'
 import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { ListTokenContract } from './tokens'
 import { computed, createAnimatedValue, effect, LayoutAnimation, PanResponder, platform, signal, Text, View } from 'nsh'
-import { Icon } from '../../foundation/icon'
+import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { createRipple } from '../../foundation/ripple'
 import { blend, springTransition, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -34,7 +34,7 @@ export * from './tokens'
  * element (caller owns size and color: avatars, checkboxes, radios,
  * switches compose here per the hub's slot guidance).
  */
-export type ListItemSlot = IconName | JSX.Element
+export type ListItemSlot = IconSource | JSX.Element
 
 export interface ListProps {
   /** The rows (usually `ListItem`s, dividers between them). */
@@ -417,9 +417,9 @@ function renderSlot(
 ): JSX.Element | null {
   if (spec === undefined)
     return null
-  return typeof spec === 'string'
+  return isIconSource(spec)
     ? (
-        <Icon name={spec as IconName} size={size} color={color} />
+        <Icon name={iconName(spec)} icon={iconData(spec)} size={size} color={color} />
       )
     : (
         spec

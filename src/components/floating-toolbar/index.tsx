@@ -10,7 +10,6 @@
  */
 
 import type { Bounds, JSX } from 'nsh'
-import type { IconName } from '../../foundation/icon'
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { BaseTheme } from '../../foundation/token/material-theme'
 
@@ -21,7 +20,7 @@ import type {
 } from '../docked-toolbar/shared'
 import type { ToolbarItemInteraction, ToolbarResolvedItemColors, ToolbarTokenContract } from './tokens'
 import { effect, LayoutAnimation, platform, Scroll, signal, Text, View } from 'nsh'
-import { Icon } from '../../foundation/icon'
+import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { createRipple } from '../../foundation/ripple'
 import { springLayout, springTransition } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -196,8 +195,8 @@ function renderIconSlot(
   disabledOpacity: number,
 ): JSX.Element {
   const icon
-    = typeof spec === 'string'
-      ? <Icon name={spec as IconName} size={size} color={color} />
+    = isIconSource(spec)
+      ? <Icon name={iconName(spec)} icon={iconData(spec)} size={size} color={color} />
       : spec
   return disabled
     ? <View style={{ opacity: disabledOpacity }}>{icon}</View>
@@ -242,9 +241,8 @@ function FloatingToolbarRow(props: {
   const a11yLabel = () =>
     props.item().accessibilityLabel
     ?? props.item().label
-    ?? (typeof props.item().icon === 'string'
-      ? (props.item().icon as string).replace(/-/g, ' ')
-      : 'action')
+    ?? iconName(props.item().icon)?.replace(/-/g, ' ')
+    ?? 'action'
   const colors = () =>
     floatingToolbarColors(
       {

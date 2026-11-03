@@ -11,7 +11,7 @@
  */
 
 import type { JSX } from 'nsh'
-import type { IconName } from '../../foundation/icon'
+import type { IconSource } from '../../foundation/icon'
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 
 import type { ElevationRow } from '../../foundation/token/material-theme'
@@ -19,7 +19,7 @@ import type { FabVariant } from '../fab'
 import type { ExtendedFabTokenContract, FabSpecTokenContract } from '../fab/tokens'
 import type { FabMenuTokenContract } from './tokens'
 import { Animated, cleanup, computed, createMotion, effect, Keyboard, keymap, platform, Text, View } from 'nsh'
-import { Icon } from '../../foundation/icon'
+import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { springPresetFrom } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { blend, hitSlopForTarget, shadowWithColor, springTransition, withAlpha } from '../../foundation/style'
@@ -47,7 +47,7 @@ export * from './tokens'
  * An item icon slot: a name from ./icon (sized + colored by the
  * component) or a caller-built element (caller owns size and color).
  */
-export type FabMenuItemIcon = IconName | JSX.Element
+export type FabMenuItemIcon = IconSource | JSX.Element
 
 /** One FAB menu entry. */
 export interface FabMenuItem {
@@ -301,9 +301,9 @@ function renderItemIcon(
   if (spec === undefined)
     return null
   const icon
-    = typeof spec === 'string'
+    = isIconSource(spec)
       ? (
-          <Icon name={spec as IconName} size={size} color={color} />
+          <Icon name={iconName(spec)} icon={iconData(spec)} size={size} color={color} />
         )
       : (
           spec

@@ -21,7 +21,7 @@
  */
 
 import type { Bounds, JSX, ViewStyle } from 'nsh'
-import type { IconName } from '../../foundation/icon'
+import type { IconName, IconSource } from '../../foundation/icon'
 import type { TimingPairing } from '../../foundation/motion'
 import type {
   AnimatedColor,
@@ -47,7 +47,7 @@ import {
   windowSize,
 } from 'nsh'
 import { Input } from 'nsh/base'
-import { Icon } from '../../foundation/icon'
+import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { enterOverlayFrom, exitOverlayFrom } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { blend, shadowWithColor, springTransition, withAlpha } from '../../foundation/style'
@@ -75,7 +75,7 @@ export type MenuAlign = 'top' | 'bottom'
  * the spec-true path) or a caller-built element (escape hatch, owns its
  * size and color).
  */
-export type MenuIcon = IconName | JSX.Element
+export type MenuIcon = IconSource | JSX.Element
 
 export interface MenuProps {
   /** Whether the menu shows. */
@@ -442,8 +442,8 @@ export function menuFocusIndicator(
 function renderIconSlot(spec: MenuIcon | undefined, size: number, color: string): JSX.Element | null {
   if (spec === undefined)
     return null
-  return typeof spec === 'string'
-    ? <Icon name={spec as IconName} size={size} color={color} />
+  return isIconSource(spec)
+    ? <Icon name={iconName(spec)} icon={iconData(spec)} size={size} color={color} />
     : spec
 }
 

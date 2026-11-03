@@ -9,12 +9,12 @@
  */
 
 import type { JSX, ViewStyle } from 'nsh'
-import type { IconName } from '../../foundation/icon'
+import type { IconSource } from '../../foundation/icon'
 
 import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { SegmentedButtonTokenContract } from './tokens'
 import { createAnimatedValue, effect, platform, signal, Text, View } from 'nsh'
-import { Icon } from '../../foundation/icon'
+import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { exitOverlayFrom, springPresetFrom } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { hitSlopForTarget, springTransition, stateLayerBackground, withAlpha } from '../../foundation/style'
@@ -32,7 +32,7 @@ export * from './tokens'
  * An icon slot: a name from ./icon (sized + colored by the component)
  * or a caller-built element (caller owns size and color).
  */
-export type SegmentedButtonIcon = IconName | JSX.Element
+export type SegmentedButtonIcon = IconSource | JSX.Element
 
 export interface SegmentedButtonOption {
   id: string
@@ -180,8 +180,8 @@ function renderIconSlot(
 ): JSX.Element | null {
   if (spec === undefined)
     return null
-  return typeof spec === 'string'
-    ? <Icon name={spec as IconName} size={size} color={color} />
+  return isIconSource(spec)
+    ? <Icon name={iconName(spec)} icon={iconData(spec)} size={size} color={color} />
     : spec
 }
 

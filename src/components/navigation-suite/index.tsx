@@ -68,7 +68,7 @@
  */
 
 import type { JSX } from 'nsh'
-import type { IconName } from '../../foundation/icon'
+import type { IconSource } from '../../foundation/icon'
 import { computed, View, windowSize } from 'nsh'
 
 import { NavigationBar } from '../navigation-bar'
@@ -88,9 +88,9 @@ export interface NavigationSuiteItem {
   id: string
   label: string
   /** The destination icon (name — sized + colored by the active chrome). */
-  icon: IconName
+  icon: IconSource
   /** The selected-state icon (filled/outline pair; falls back to icon). */
-  activeIcon?: IconName
+  activeIcon?: IconSource
   /** Optional badge element (the Badge component's own tokens). */
   badge?: JSX.Element
 }

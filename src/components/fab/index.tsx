@@ -23,7 +23,7 @@
  */
 
 import type { JSX } from 'nsh'
-import type { IconName } from '../../foundation/icon'
+import type { IconSource } from '../../foundation/icon'
 
 import type { SpringPreset } from '../../foundation/motion'
 import type { Shape, Vertex } from '../../foundation/shape'
@@ -35,7 +35,7 @@ import type {
   FabVariantToken,
 } from './tokens'
 import { Animated, Canvas, computed, createAnimatedValue, createMotion, effect, LayoutAnimation, platform, signal, Text, View } from 'nsh'
-import { Icon } from '../../foundation/icon'
+import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { springPresetFrom } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { toVertices, VERTEX_COUNT } from '../../foundation/shape'
@@ -63,7 +63,7 @@ export type FabSize = FabSizeToken
  * An icon slot: a name from ./icon (component sizes + colors it) or a
  * caller-built element (caller owns size and color).
  */
-export type FabIcon = IconName | JSX.Element
+export type FabIcon = IconSource | JSX.Element
 
 export interface FabProps {
   /**
@@ -190,9 +190,9 @@ function layerBackground(container: string, stateLayer: string, alpha: number): 
 function renderIconSlot(spec: FabIcon | undefined, size: number, color: string): JSX.Element | null {
   if (spec === undefined)
     return null
-  return typeof spec === 'string'
+  return isIconSource(spec)
     ? (
-        <Icon name={spec as IconName} size={size} color={color} />
+        <Icon name={iconName(spec)} icon={iconData(spec)} size={size} color={color} />
       )
     : (
         spec

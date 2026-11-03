@@ -22,14 +22,14 @@
  */
 
 import type { Bounds, JSX, YNode } from 'nsh'
-import type { IconName } from '../../foundation/icon'
+import type { IconSource } from '../../foundation/icon'
 import type { AnimatedColor } from '../../foundation/token/component-tokens'
 
 import type { CornerToken } from '../../foundation/token/keys'
 import type { SliderInteraction, SliderSize } from './data'
 import type { SliderTokenContract } from './tokens'
 import { cleanup, createMotion, effect, keymap, PanResponder, signal, Text, View } from 'nsh'
-import { Icon } from '../../foundation/icon'
+import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { enterTransientFrom, exitOverlayFrom } from '../../foundation/motion'
 import { hitSlopForTarget } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -60,7 +60,7 @@ export * from './tokens'
  * An inset icon slot: a name from ./icon (sized + colored by the
  * slider) or a caller-built element (caller owns size and color).
  */
-export type SliderIcon = IconName | JSX.Element
+export type SliderIcon = IconSource | JSX.Element
 
 /**
  * The layout axis (hub configuration "Orientation"; androidx
@@ -698,11 +698,11 @@ export function Slider(props: SliderProps) {
     if (spec === undefined)
       return null
     const size = sizeRow().insetIconSize ?? 24
-    return typeof spec === 'string'
+    return isIconSource(spec)
       ? (
     // No hub row colors the inset icon; it sits on the active track, so
     // the hub color section's on-primary role is applied.
-          <Icon name={spec as IconName} size={size} color={md.sys.color.onPrimary()} />
+          <Icon name={iconName(spec)} icon={iconData(spec)} size={size} color={md.sys.color.onPrimary()} />
         )
       : (
           spec

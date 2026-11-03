@@ -29,10 +29,25 @@
  * Usage: `<Icon name="check" size={24} />` — color defaults to the reactive
  * `md.sys.color.onSurface` token of the nearest MaterialThemeProvider (or the
  * app's static theme above every provider).
+ *
+ * ## Iconify icons
+ *
+ * `icon` takes the icon's content instead of a built-in name, in either form
+ * Iconify delivers: a complete SVG document (the API's `/<prefix>/<name>.svg`,
+ * `@iconify/utils`' `iconToHTML`, a copied icon) or an Iconify JSON icon
+ * object (`{ body, width, height }`, e.g. from `@iconify/utils`'
+ * `getIconData`): `<Icon icon={home} />`. It is drawn by `Image` from a
+ * `data:` URI, so the native SVG renderer handles any Iconify set, not only
+ * path-only ones. Content painting with `currentColor` (every monotone
+ * Iconify set) is tinted with `color` like the built-in icons; content
+ * without it keeps its own colors.
+ *
+ * Component icon slots take an `IconSource` (a name or either content form)
+ * and route it with `iconName()` / `iconData()`.
  */
 
 import type { CanvasRenderingContext2D } from 'nsh'
-import { Canvas } from 'nsh'
+import { Canvas, computed, Image } from 'nsh'
 
 import { useMaterialTheme } from './token/material-theme'
 
@@ -77,8 +92,121 @@ export type IconName
     | 'palette'
     | 'animation'
 
+/** A complete SVG document, e.g. an Iconify icon's `<svg …>…</svg>`. */
+export type IconSvg = `<svg${string}`
+
+/**
+ * One icon of an Iconify JSON set: SVG content plus its box. Missing fields
+ * take Iconify's icon defaults (a 16×16 box at 0,0, no rotation or flip), not
+ * the set's — resolve a set entry with `@iconify/utils`' `getIconData`, or
+ * copy the set's `width` / `height` onto it.
+ */
+export interface IconifyIcon {
+  body: string
+  left?: number
+  top?: number
+  width?: number
+  height?: number
+  /** Quarter turns clockwise. */
+  rotate?: number
+  hFlip?: boolean
+  vFlip?: boolean
+}
+
+/** Icon content, drawn as given: an SVG document or an Iconify icon object. */
+export type IconData = IconSvg | IconifyIcon
+
+/** What an icon slot takes: a built-in name or icon content. */
+export type IconSource = IconName | IconData
+
+/** Narrows a string (a fetched or generated Iconify SVG) to `IconSvg`. */
+export function isIconSvg(value: string): value is IconSvg {
+  return value.trimStart().startsWith('<svg')
+}
+
+/** Whether a value is an Iconify JSON icon object (has a string `body`). */
+export function isIconifyIcon(value: unknown): value is IconifyIcon {
+  return typeof value === 'object' && value !== null
+    && typeof (value as { body?: unknown }).body === 'string'
+}
+
+/**
+ * Whether a slot value is drawn by `Icon` (a name, an SVG or an Iconify icon)
+ * rather than mounted as the caller's element.
+ */
+export function isIconSource(value: unknown): value is IconSource {
+  return typeof value === 'string' || isIconifyIcon(value)
+}
+
+/** The built-in name a slot value carries, if it is one. */
+export function iconName(source: unknown): IconName | undefined {
+  return typeof source === 'string' && !isIconSvg(source)
+    ? source as IconName
+    : undefined
+}
+
+/** The icon content a slot value carries, if it is content. */
+export function iconData(source: unknown): IconData | undefined {
+  if (typeof source === 'string') {
+    return isIconSvg(source)
+      ? source
+      : undefined
+  }
+  return isIconifyIcon(source)
+    ? source
+    : undefined
+}
+
+/**
+ * The SVG document of an Iconify icon object: its box as the viewBox, and its
+ * rotation and flips as a transform group (as `@iconify/utils`' `iconToSVG`
+ * builds them).
+ */
+export function iconifySvg(icon: IconifyIcon): IconSvg {
+  let left = icon.left ?? 0
+  let top = icon.top ?? 0
+  let width = icon.width ?? 16
+  let height = icon.height ?? 16
+  const transforms: string[] = []
+  let rotation = icon.rotate ?? 0
+  if (icon.hFlip && icon.vFlip) {
+    rotation += 2
+  }
+  else if (icon.hFlip) {
+    transforms.push(`translate(${width + left} ${-top})`, 'scale(-1 1)')
+    left = top = 0
+  }
+  else if (icon.vFlip) {
+    transforms.push(`translate(${-left} ${height + top})`, 'scale(1 -1)')
+    left = top = 0
+  }
+  rotation = ((rotation % 4) + 4) % 4
+  if (rotation === 1) {
+    const c = height / 2 + top
+    transforms.unshift(`rotate(90 ${c} ${c})`)
+  }
+  else if (rotation === 2) {
+    transforms.unshift(`rotate(180 ${width / 2 + left} ${height / 2 + top})`)
+  }
+  else if (rotation === 3) {
+    const c = width / 2 + left
+    transforms.unshift(`rotate(-90 ${c} ${c})`)
+  }
+  if (rotation % 2 === 1) {
+    [left, top] = [top, left];
+    [width, height] = [height, width]
+  }
+  const body = transforms.length > 0
+    ? `<g transform="${transforms.join(' ')}">${icon.body}</g>`
+    : icon.body
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${left} ${top} ${width} ${height}">${body}</svg>`
+}
+
 export interface IconProps {
-  name: IconName
+  /** A built-in icon. */
+  name?: IconName
+  /** Icon content (an SVG document or an Iconify icon object); wins over `name`. */
+  icon?: IconData
   /** Rendered square edge in points (default 24; the drawing grid is 24×24). */
   size?: number
   /** Stroke/fill color; defaults to the scoped `md.sys.color.onSurface`. */
@@ -539,24 +667,58 @@ const ICONS: Record<IconName, IconDrawer> = {
 
 export function Icon(props: IconProps) {
   const md = useMaterialTheme()
+  const svg = computed(() => {
+    const icon = props.icon
+    if (icon === undefined)
+      return null
+    const document = typeof icon === 'string'
+      ? icon.trimStart()
+      : iconifySvg(icon)
+    return {
+      uri: `data:image/svg+xml,${encodeURIComponent(document)}`,
+      tinted: /currentcolor/i.test(document),
+    }
+  })
   return (
-    <Canvas
-      testID={props.testID}
-      class={`shrink-0 ${props.class ?? ''}`}
-      style={{ width: props.size ?? 24, height: props.size ?? 24 }}
-      draw={(cx) => {
-        const scale = (props.size ?? 24) / 24
-        cx.scale(scale, scale)
-        // Read the node in the draw callback (the reactive boundary): a
-        // theme/appearance change re-resolves the default color.
-        const color = props.color ?? md.sys.color.onSurface()
-        cx.strokeStyle = color
-        cx.fillStyle = color
-        cx.lineWidth = 2
-        cx.lineCap = 'round'
-        cx.lineJoin = 'round'
-        ICONS[props.name](cx)
-      }}
-    />
+    <If
+      when={svg()}
+      else={(
+        <Canvas
+          testID={props.testID}
+          class={`shrink-0 ${props.class ?? ''}`}
+          style={{ width: props.size ?? 24, height: props.size ?? 24 }}
+          draw={(cx) => {
+            const scale = (props.size ?? 24) / 24
+            cx.scale(scale, scale)
+            // Read the node in the draw callback (the reactive boundary): a
+            // theme/appearance change re-resolves the default color.
+            const color = props.color ?? md.sys.color.onSurface()
+            cx.strokeStyle = color
+            cx.fillStyle = color
+            cx.lineWidth = 2
+            cx.lineCap = 'round'
+            cx.lineJoin = 'round'
+            if (props.name !== undefined)
+              ICONS[props.name](cx)
+          }}
+        />
+      )}
+    >
+      {source => (
+        <Image
+          testID={props.testID}
+          class={`shrink-0 ${props.class ?? ''}`}
+          src={source().uri}
+          resizeMode="contain"
+          style={{
+            width: props.size ?? 24,
+            height: props.size ?? 24,
+            tintColor: source().tinted
+              ? props.color ?? md.sys.color.onSurface()
+              : undefined,
+          }}
+        />
+      )}
+    </If>
   )
 }

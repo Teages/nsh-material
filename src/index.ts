@@ -76,7 +76,7 @@ export * from './components/tooltip' // Tooltip, TOOLTIP_TOKENS
 export * from './components/top-app-bar' // TopAppBar, TOP_APP_BAR_TOKENS
 
 // Foundation — style, motion, shape, icon, transitions
-export * from './foundation/icon' // Icon, IconProps, IconName
+export * from './foundation/icon' // Icon, IconProps, IconName, IconSvg, IconSource, isIconSvg
 export * from './foundation/motion' // SPRING_*/EASING_*/DURATION presets, PageTransition, directional/enter-exit/container/skeleton motion data
 export * from './foundation/shape' // Shape/Vertex, MATERIAL_SHAPES(/NAMES/BLOCKERS), LOADING_INDICATOR_SHAPES, buildShape/buildShapeCubics/buildShapeOutline, morphPolygonPoints/morphKeyframes
 export * from './foundation/style' // withAlpha/blend/shadowWithColor/elevationShadow/stateLayerBackground/springTransition/hitSlopForTarget — style math over token values

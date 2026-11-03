@@ -11,12 +11,12 @@
  */
 
 import type { Bounds, JSX } from 'nsh'
-import type { IconName } from '../../foundation/icon'
+import type { IconSource } from '../../foundation/icon'
 
 import type { TimingPairing } from '../../foundation/motion'
 import type { DialogTokenContract, FullScreenDialogTokenContract } from './tokens'
 import { cleanup, createMotion, effect, Keyboard, keymap, signal, Text, View } from 'nsh'
-import { Icon } from '../../foundation/icon'
+import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { createSpringFade, enterOverlayFrom, exitOverlayFrom } from '../../foundation/motion'
 import { withAlpha } from '../../foundation/style'
 import { extendComponents } from '../../foundation/theme/extend'
@@ -42,7 +42,7 @@ export * from './tokens'
  * spec-true path) or a caller-built element (caller owns its size and
  * color).
  */
-export type DialogIcon = IconName | JSX.Element
+export type DialogIcon = IconSource | JSX.Element
 
 /** A dialog action button, rendered as a text button. */
 export interface DialogAction {
@@ -132,9 +132,9 @@ function toAlign(a: 'center' | 'start'): 'center' | 'flex-start' {
  * and color; element → untouched).
  */
 function renderIconSlot(spec: DialogIcon, color: string, size: number): JSX.Element {
-  return typeof spec === 'string'
+  return isIconSource(spec)
     ? (
-        <Icon name={spec as IconName} size={size} color={color} />
+        <Icon name={iconName(spec)} icon={iconData(spec)} size={size} color={color} />
       )
     : (
         spec

@@ -9,14 +9,14 @@
  */
 
 import type { Bounds, JSX } from 'nsh'
-import type { IconName } from '../../foundation/icon'
+import type { IconSource } from '../../foundation/icon'
 
 import type { TimingPairing } from '../../foundation/motion'
 import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { NavigationDrawerTokenContract } from './tokens'
 import { cleanup, createMotion, effect, Keyboard, keymap, platform, Scroll, signal, Text, View } from 'nsh'
-import { Icon } from '../../foundation/icon'
+import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import {
   createSpringFade,
   enterOverlayFrom,
@@ -45,7 +45,7 @@ export type NavigationDrawerVariant = 'modal' | 'standard' | 'dismissible'
  * An icon slot: a name from ./icon (sized + colored by the item) or a
  * caller-built element (escape hatch, owns its size and color).
  */
-export type NavigationDrawerIcon = IconName | JSX.Element
+export type NavigationDrawerIcon = IconSource | JSX.Element
 
 /**
  * A destination row (the hub item anatomy; icons optional per the hub,
@@ -200,8 +200,8 @@ export function navigationDrawerItemColors(
  * element → untouched).
  */
 function renderIconSlot(spec: NavigationDrawerIcon, size: number, color: string): JSX.Element {
-  return typeof spec === 'string'
-    ? <Icon name={spec as IconName} size={size} color={color} />
+  return isIconSource(spec)
+    ? <Icon name={iconName(spec)} icon={iconData(spec)} size={size} color={color} />
     : spec
 }
 

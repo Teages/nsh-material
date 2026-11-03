@@ -12,14 +12,14 @@
  */
 
 import type { JSX } from 'nsh'
-import type { IconName } from '../../foundation/icon'
+import type { IconSource } from '../../foundation/icon'
 
 import type { TimingPairing } from '../../foundation/motion'
 import type { CornerToken } from '../../foundation/token/keys'
 import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { SideSheetTokenContract } from './tokens'
 import { cleanup, createMotion, effect, Keyboard, keymap, Scroll, signal, Text, View } from 'nsh'
-import { Icon } from '../../foundation/icon'
+import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { createSpringFade, enterOverlayFrom, exitOverlayFrom } from '../../foundation/motion'
 import { withAlpha } from '../../foundation/style'
 import { extendComponents } from '../../foundation/theme/extend'
@@ -35,7 +35,7 @@ export * from './tokens'
  * An icon slot: a name from ./icon (sized + colored by the sheet) or a
  * caller-built element (escape hatch, owns its size and color).
  */
-export type SideSheetIcon = IconName | JSX.Element
+export type SideSheetIcon = IconSource | JSX.Element
 
 /** A bottom action button, rendered as a text button. */
 export interface SideSheetAction {
@@ -139,8 +139,8 @@ export function sideSheetWidth(
  * Icon; element → untouched).
  */
 function renderIconSlot(spec: SideSheetIcon, size: number, color: string): JSX.Element {
-  return typeof spec === 'string'
-    ? <Icon name={spec as IconName} size={size} color={color} />
+  return isIconSource(spec)
+    ? <Icon name={iconName(spec)} icon={iconData(spec)} size={size} color={color} />
     : spec
 }
 
