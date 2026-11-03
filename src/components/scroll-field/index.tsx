@@ -12,7 +12,7 @@
 import type { JSX } from 'nsh'
 import type { AnimatedColor, ComponentTokenTree } from '../../foundation/component-tokens'
 
-import type { CornerToken, TypeRole } from '../../foundation/theme'
+import type { CornerToken, TypeRole, TypeSet } from '../../foundation/theme'
 import type { ScrollFieldTokenContract } from './tokens'
 import { cleanup, effect, keymap, signal, Text, View } from 'nsh'
 import { useCompTokens } from '../../foundation/component-tokens'
@@ -41,6 +41,11 @@ const DEFAULT_ITEM_HEIGHT = 52
 /** The default row type roles: displayMedium, displayLarge when selected. */
 const ITEM_TYPE_ROLE: TypeRole = 'displayMedium'
 const SELECTED_TYPE_ROLE: TypeRole = 'displayLarge'
+/**
+ * androidx lerps to `displayLargeEmphasized` for the selected row; the
+ * emphasized set is its own typescale branch, not a separate role.
+ */
+const SELECTED_TYPE_SET: TypeSet = 'emphasized'
 
 /**
  * The resolved colors of the generic scroll field, read from the component
@@ -181,6 +186,12 @@ export interface ScrollFieldProps {
   /** Type role for unselected / selected default rows. */
   itemTypeRole?: TypeRole
   selectedTypeRole?: TypeRole
+  /**
+   * Typescale set for the selected row (default "emphasized", androidx's
+   * `displayLargeEmphasized`). Pass "baseline" where the reference keeps the
+   * plain selected row (the time picker's selectors).
+   */
+  selectedTypeSet?: TypeSet
   disabled?: boolean
   /**
    * Announced to assistive technologies; name the range when it is not
@@ -388,9 +399,15 @@ export function ScrollField(props: ScrollFieldProps) {
               : (
                   <Text
                     style={[
-                      typeStyleFrom(md, selected()
-                        ? (props.selectedTypeRole ?? SELECTED_TYPE_ROLE)
-                        : (props.itemTypeRole ?? ITEM_TYPE_ROLE)),
+                      typeStyleFrom(
+                        md,
+                        selected()
+                          ? (props.selectedTypeRole ?? SELECTED_TYPE_ROLE)
+                          : (props.itemTypeRole ?? ITEM_TYPE_ROLE),
+                        selected()
+                          ? (props.selectedTypeSet ?? SELECTED_TYPE_SET)
+                          : 'baseline',
+                      ),
                       {
                         color: rowColor(selected()),
                       },

@@ -2099,6 +2099,7 @@ export function TimeScroll(props: TimeScrollProps) {
           selectedContentColor={c().scrollSelectedContent}
           itemTypeRole={SCROLL_LABEL_TYPE_ROLE}
           selectedTypeRole={SCROLL_LABEL_TYPE_ROLE}
+          selectedTypeSet="baseline"
           disabled={props.disabled}
           disabledContainerColor={c().scrollContainer}
           disabledContentColor={withAlpha(c().scrollContent, DISABLED_CONTENT_OPACITY)}
@@ -2132,6 +2133,7 @@ export function TimeScroll(props: TimeScrollProps) {
           selectedContentColor={c().scrollSelectedContent}
           itemTypeRole={SCROLL_LABEL_TYPE_ROLE}
           selectedTypeRole={SCROLL_LABEL_TYPE_ROLE}
+          selectedTypeSet="baseline"
           disabled={props.disabled}
           disabledContainerColor={c().scrollContainer}
           disabledContentColor={withAlpha(c().scrollContent, DISABLED_CONTENT_OPACITY)}

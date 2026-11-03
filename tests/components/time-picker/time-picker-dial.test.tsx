@@ -354,3 +354,13 @@ test('uncontained: the picker renders without the container rows', async () => {
   expect(app.shows('id:tpu-dial-hour-11')).toBe(false)
   expect(app.shows('id:tpu-dial-minute-10')).toBe(true)
 })
+
+test('scroll picker: the wheel keeps the baseline displayLarge (TimeSelectorLabelTextFont)', async () => {
+  const app = await open('../../../playground/fixtures/time-picker.tsx')
+  await app.waitFor('id:tpscroll-hour')
+  // androidx TimePicker's TimeSelector uses DisplayLarge for both states —
+  // no emphasized branch — so the wheel opts out of ScrollField's default.
+  const selected = app.spanStyle('id:tpscroll-hour >> text:8')
+  expect(selected.fontSize).toBe(57)
+  expect(selected.fontWeight).toBe(400)
+})

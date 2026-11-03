@@ -204,3 +204,15 @@ test('theme override: the app-registered scrollField rows reach the REAL field',
   // on the wheel wrapper, so it is pinned through the probe.
   expect(app.texts()).toContain('height:160 alpha:0.5')
 })
+
+test('typography: the selected row reads the emphasized displayLarge, unselected stays displayMedium', async () => {
+  const app = await open('../../../playground/fixtures/scroll-field.tsx')
+  await app.waitFor('id:sf-basic')
+  // androidx ScrollFieldDefaults.Item lerps displayMedium → displayLargeEmphasized.
+  const selected = app.spanStyle('id:sf-basic >> text:3')
+  expect(selected.fontSize).toBe(57)
+  expect(selected.fontWeight).toBe(500)
+  const unselected = app.spanStyle('id:sf-basic >> text:4')
+  expect(unselected.fontSize).toBe(45)
+  expect(unselected.fontWeight).toBe(400)
+})

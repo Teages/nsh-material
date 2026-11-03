@@ -244,7 +244,8 @@ export const SEGMENTED_BUTTON_TOKENS: ComponentDefaults<SegmentedButtonTokenCont
   },
   pressed: {
     stateLayer: {
-      opacity: md => md.sys.state.pressed.stateLayerOpacity,
+      // The hub's pressed row references the FOCUS opacity row (equal value).
+      opacity: md => md.sys.state.focus.stateLayerOpacity,
     },
   },
   selected: stateRow({
