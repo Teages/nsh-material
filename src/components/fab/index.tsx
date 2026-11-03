@@ -39,7 +39,7 @@ import { Icon } from '../../foundation/icon'
 import { springPresetFrom } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { toVertices, VERTEX_COUNT } from '../../foundation/shape'
-import { blend, hitSlopForTarget, shadowWithColor, springTransition, withAlpha } from '../../foundation/style'
+import { blend, hitSlopForTarget, shadowWithColor, springLayout, springTransition, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token/read'
@@ -147,16 +147,30 @@ function rowShadow(row: ElevationRow, shadowColor: string): { boxShadow?: string
 /**
  * The animated expand/collapse morph (header §animated forms): ONE
  * LayoutAnimation config for both directions — the frames spring carries
- * the width/padding collapse (androidx: FastSpatial), the create/delete
- * opacity phases fade the label (androidx: FastEffects). AnimatedValue
- * cannot bind width; this is the floating-toolbar expandMorph mapping
- * (the fastSpatial projection: damping 0.9 / 250 ms).
+ * the width/padding collapse on the theme's FastSpatial, the create/delete
+ * opacity phases fade the label on its FastEffects (androidx
+ * ExtendedFloatingActionButton: sizeAnimationSpec / opacityAnimationSpec).
+ * AnimatedValue cannot bind width.
  */
-const EXPAND_LAYOUT_SPRING: import('nsh').LayoutAnimationConfig = {
-  duration: 250,
-  update: { type: 'spring', springDamping: 0.9 },
-  create: { type: 'spring', springDamping: 0.9, property: 'opacity' },
-  delete: { type: 'spring', springDamping: 0.9, property: 'opacity' },
+function expandLayoutSpring(md: BaseTheme): import('nsh').LayoutAnimationConfig {
+  const size = springLayout(springFrom(md, 'fastSpatial'))
+  const fade = springLayout(springFrom(md, 'fastEffects'))
+  return {
+    duration: size.duration,
+    update: { type: 'spring', springDamping: size.springDamping },
+    create: {
+      type: 'spring',
+      springDamping: fade.springDamping,
+      duration: fade.duration,
+      property: 'opacity',
+    },
+    delete: {
+      type: 'spring',
+      springDamping: fade.springDamping,
+      duration: fade.duration,
+      property: 'opacity',
+    },
+  }
 }
 
 /**
@@ -239,7 +253,7 @@ export function Fab(props: FabProps) {
     if (expanded === undefined || expanded === prevExpanded)
       return
     prevExpanded = expanded
-    LayoutAnimation.configureNext(EXPAND_LAYOUT_SPRING)
+    LayoutAnimation.configureNext(expandLayoutSpring(md))
   })
 
   // Reactive resolution: fab-menu switches size (and label) dynamically,

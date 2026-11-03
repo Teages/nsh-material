@@ -4,7 +4,7 @@
  *
  * References (under .agents/skills/material-3/references/):
  * - md3-reference-hub/docs/components/toolbars/{specs,guidelines,accessibility}.md
- * - androidx-material3/DockedToolbar.kt
+ * - androidx-material3/AppBar.kt (FlexibleBottomAppBar, BottomAppBarDefaults)
  */
 
 import type { Bounds, JSX } from 'nsh'
@@ -16,9 +16,10 @@ import type { ToolbarItemInteraction, ToolbarResolvedItemColors, ToolbarTokenCon
 import { effect, platform, signal, View } from 'nsh'
 import { Icon } from '../../foundation/icon'
 import { createRipple } from '../../foundation/ripple'
+import { springTransition } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
-import { cornerRadiusFrom } from '../../foundation/token/read'
+import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token/read'
 import { Menu, MenuItem } from '../menu'
 import {
   resolveToolbarItemColors,
@@ -97,9 +98,12 @@ export interface DockedToolbarProps {
 
 const ITEM_ICON_SIZE = 24
 const ITEM_CELL = 48
-/** House projection (no docked motion tokens): 64dp travel over 200ms. */
+/**
+ * The exit-always hide travel. androidx moves the bar with the scroll and
+ * snaps it on BottomAppBarDefaults.snapAnimationSpec (FastSpatial); nsh hides
+ * it on a scroll-direction change instead, by this distance on that spring.
+ */
 const EXIT_HIDE_DISTANCE = 64
-const EXIT_DURATION_MS = 200
 
 /**
  * The flexbox main-axis resolver behind `arrangement` (exported for the
@@ -579,8 +583,7 @@ export function DockedToolbar(props: DockedToolbarProps) {
             },
           ],
           transitionProperty: 'transform',
-          transitionDuration: EXIT_DURATION_MS,
-          transitionTimingFunction: 'ease-out',
+          ...springTransition(springFrom(md, 'fastSpatial'), bezierFrom(md, 'standard')),
         },
         props.style,
       ]}

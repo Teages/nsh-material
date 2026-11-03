@@ -44,7 +44,7 @@ import {
   withDirection,
 } from '../../src'
 import { EASING_EMPHASIZED } from '../../src/foundation/motion'
-import { springTransition } from '../../src/foundation/style'
+import { springLayout, springTransition } from '../../src/foundation/style'
 import { bezier, spring } from '../../src/foundation/theme/static'
 import { bezierFrom, springFrom } from '../../src/foundation/token/read'
 
@@ -444,4 +444,28 @@ describe('scoped spring fades', () => {
     await app.press('id:fx-fade-baseline')
     expect(measured(app, 'baseline ')).toBeLessThan(overridden - 100)
   })
+})
+
+test('springLayout: the theme spring as a LayoutAnimation phase, in step with springTransition', () => {
+  const base = themeOf(createThemeSource({ reference: materialRef, system: lightSys }))
+  const fast = springFrom(base, 'fastSpatial')
+  // Expressive FastSpatial (k 800, ζ 0.6) settles into ±2% in ≈244 ms.
+  expect(springLayout(fast)).toEqual({ duration: 240, springDamping: 0.6 })
+  expect(springLayout(fast).duration).toBe(springTransition(fast, bezier('standard')).transitionDuration)
+  // Critically damped effects springs keep ζ 1 (no overshoot).
+  expect(springLayout(springFrom(base, 'fastEffects')).springDamping).toBe(1)
+
+  const stiffer = themeOf(createThemeSource({
+    reference: materialRef,
+    system: extendSys(lightSys, {
+      motion: {
+        spring: {
+          fast: {
+            spatial: { stiffness: 1400, damping: 0.9 },
+          },
+        },
+      },
+    }),
+  }))
+  expect(springLayout(springFrom(stiffer, 'fastSpatial'))).toEqual({ duration: 140, springDamping: 0.9 })
 })

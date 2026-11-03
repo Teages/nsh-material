@@ -132,13 +132,25 @@ export function elevationShadow(boxShadow: string | null, color: string): string
 type TimingFunction = NonNullable<ViewStyle['transitionTimingFunction']>
 
 /**
+ * The time for a spring's envelope to enter the ±2% band, in ms rounded to
+ * 10: underdamped t = −ln(0.02·√(1−ζ²)) / (ζ·ω), else 5.8/ω (ζ ≥ 1);
+ * ω = √stiffness, ζ = damping.
+ */
+function springSettleMs(s: SpringSpec): number {
+  const omega = Math.sqrt(s.stiffness)
+  const zeta = s.damping
+  const ms = zeta < 1
+    ? (-Math.log(0.02 * Math.sqrt(1 - zeta * zeta)) / (zeta * omega)) * 1000
+    : (5.8 / omega) * 1000
+  return Math.round(ms / 10) * 10
+}
+
+/**
  * Approximates a spring with a CSS transition, for properties nsh
  * transitions can animate but AnimatedValue cannot bind (borderRadius,
  * backgrounds). The token data keeps the TRUE spring; this projection is
  * a documented deviation, NOT the spring itself:
- * - duration = time for the envelope to enter the ±2% band:
- *   underdamped t = −ln(0.02·√(1−ζ²)) / (ζ·ω), else 5.8/ω (ζ ≥ 1);
- *   ω = √stiffness, ζ = damping.
+ * - duration = the settle time ([[springSettleMs]]);
  * - overshoot m = e^(−ζπ/√(1−ζ²)) is folded into the first control
  *   point's y (easeOutBack-style: y1 = 1 + m·5.6, ≈1.56 at m = 0.10);
  *   ζ ≥ 1 has no overshoot and eases on `settle` — the hub's own fallback,
@@ -148,20 +160,30 @@ export function springTransition(s: SpringSpec, settle: TimingFunction): Pick<
   Required<ViewStyle>,
   'transitionDuration' | 'transitionTimingFunction'
 > {
-  const omega = Math.sqrt(s.stiffness)
   const zeta = s.damping
-  let ms: number
-  let curve: TimingFunction
+  let curve = settle
   if (zeta < 1) {
-    ms = (-Math.log(0.02 * Math.sqrt(1 - zeta * zeta)) / (zeta * omega)) * 1000
     const overshoot = Math.exp((-zeta * Math.PI) / Math.sqrt(1 - zeta * zeta))
     curve = `cubic-bezier(0.3, ${(1 + overshoot * 5.6).toFixed(2)}, 0.6, 1)` as TimingFunction
   }
-  else {
-    ms = (5.8 / omega) * 1000
-    curve = settle
+  return {
+    transitionDuration: springSettleMs(s),
+    transitionTimingFunction: curve,
   }
-  return { transitionDuration: Math.round(ms / 10) * 10, transitionTimingFunction: curve }
+}
+
+/**
+ * A spring as the two numbers a LayoutAnimation spring phase takes (frames
+ * that AnimatedValue cannot bind: width, height, padding). nsh's layout
+ * spring is a damping fraction plus a duration: the fraction is the token's
+ * own ζ, the duration the spring's settle time ([[springSettleMs]]), so a
+ * layout morph and a [[springTransition]] of the same token run together.
+ */
+export function springLayout(s: SpringSpec): { duration: number, springDamping: number } {
+  return {
+    duration: springSettleMs(s),
+    springDamping: s.damping,
+  }
 }
 
 /**

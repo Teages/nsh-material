@@ -12,6 +12,7 @@
 import type { Bounds, JSX } from 'nsh'
 import type { IconName } from '../../foundation/icon'
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
+import type { BaseTheme } from '../../foundation/token/material-theme'
 
 import type {
   FloatingToolbarIcon,
@@ -22,7 +23,7 @@ import type { ToolbarItemInteraction, ToolbarResolvedItemColors, ToolbarTokenCon
 import { effect, LayoutAnimation, platform, Scroll, signal, Text, View } from 'nsh'
 import { Icon } from '../../foundation/icon'
 import { createRipple } from '../../foundation/ripple'
-import { springTransition } from '../../foundation/style'
+import { springLayout, springTransition } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token/read'
@@ -141,25 +142,22 @@ const EXPANDED_ICON_LABEL_SPACE = 8
 /** Vertical expanded: the label sits under the icon at the container's gap. */
 const EXPANDED_STACK_SPACE = 4
 
-/**
- * The expand morph (androidx FloatingToolbarDefaults.animationSpec() =
- * FastSpatial) projected onto ONE LayoutAnimation config: AnimatedValue cannot
- * bind width/height and LayoutAnimation expresses a spring as a damping
- * fraction + duration.
- */
-const MORPH_SPRING_DAMPING = 0.9
-const MORPH_SPRING_DURATION = 250
+/** The expand morph's spring: androidx FloatingToolbarDefaults.animationSpec() = FastSpatial. */
 const MORPH_SPRING_TOKEN = 'fastSpatial'
 
 /**
- * The one config for both directions of the collapsed↔expanded morph: frames
- * spring (update), entering/leaving labels fade (create/delete).
+ * The one LayoutAnimation config for both directions of the collapsed↔expanded
+ * morph (AnimatedValue cannot bind width/height): frames spring (update),
+ * entering/leaving labels fade (create/delete), all on the theme's morph spring.
  */
-const EXPAND_LAYOUT_SPRING: import('nsh').LayoutAnimationConfig = {
-  duration: MORPH_SPRING_DURATION,
-  update: { type: 'spring', springDamping: MORPH_SPRING_DAMPING },
-  create: { type: 'spring', springDamping: MORPH_SPRING_DAMPING, property: 'opacity' },
-  delete: { type: 'spring', springDamping: MORPH_SPRING_DAMPING, property: 'opacity' },
+function expandLayoutSpring(md: BaseTheme): import('nsh').LayoutAnimationConfig {
+  const { duration, springDamping } = springLayout(springFrom(md, MORPH_SPRING_TOKEN))
+  return {
+    duration,
+    update: { type: 'spring', springDamping },
+    create: { type: 'spring', springDamping, property: 'opacity' },
+    delete: { type: 'spring', springDamping, property: 'opacity' },
+  }
 }
 
 /** Android draws the native ripple; other platforms render the ink. */
@@ -477,7 +475,7 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
   const mode = () => props.overflow ?? 'none'
   /** The toolbar's own component tokens (md.comp.toolbar.*). */
   const tokens = useCompTokens<ToolbarTokenContract>(TOOLBAR_TOKEN_NAME, TOOLBAR_TOKENS)
-  // The reading scope for the container's color morph (sys.motion overrides).
+  // The theme for the color morph and the expand layout spring.
   const md = useMaterialTheme()
   // The measured main-axis run is the overflow input when the host does
   // not already pin `maxSize` (onLayout reports the real frame; the
@@ -497,7 +495,7 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
     if (expanded === prevExpanded)
       return
     prevExpanded = expanded
-    LayoutAnimation.configureNext(EXPAND_LAYOUT_SPRING)
+    LayoutAnimation.configureNext(expandLayoutSpring(md))
   })
 
   const capacity = () =>
