@@ -15,10 +15,10 @@
  */
 
 import type { CanvasRenderingContext2D } from 'nsh'
-import type { AnimatedColor, ComponentTokenTree } from '../../foundation/component-tokens'
-
-import type { BaseTheme } from '../../foundation/material-theme'
 import type { SpringPreset } from '../../foundation/motion'
+
+import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
+import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { CheckboxTokenContract } from './tokens'
 import {
   Canvas,
@@ -30,9 +30,7 @@ import {
   signal,
   View,
 } from 'nsh'
-import { useCompTokens } from '../../foundation/component-tokens'
 import { Icon } from '../../foundation/icon'
-import { useMaterialTheme } from '../../foundation/material-theme'
 import {
   DURATION,
   EASING_STANDARD,
@@ -41,12 +39,10 @@ import {
   springPresetFrom,
 } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
-import {
-  hitSlopForTarget,
-  springFrom,
-  springTransition,
-  withAlpha,
-} from '../../foundation/theme'
+import { hitSlopForTarget, springTransition, withAlpha } from '../../foundation/style'
+import { useCompTokens } from '../../foundation/token/component-tokens'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { springFrom } from '../../foundation/token/read'
 import { CHECKBOX_TOKENS } from './tokens'
 
 export * from './tokens'

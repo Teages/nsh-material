@@ -17,22 +17,17 @@
  */
 
 import type { JSX } from 'nsh'
-import type { AnimatedColor, ComponentTokenTree } from '../../foundation/component-tokens'
 import type { IconName } from '../../foundation/icon'
+import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
 
-import type { ElevationRow } from '../../foundation/material-theme'
+import type { ElevationRow } from '../../foundation/token/material-theme'
 import type { IconButtonInteractionContract, IconButtonTokenContract } from './icon-button-tokens'
 import type { ButtonDisabledContract, ButtonSizeTokenContract, ButtonStateSetContract, ButtonToggleStateContract, ButtonTokenContract } from './tokens'
 import { computed, platform, signal, Text, View } from 'nsh'
-import { useCompTokens } from '../../foundation/component-tokens'
 import { Icon } from '../../foundation/icon'
 import { createRipple } from '../../foundation/ripple'
-import {
-  blend,
-  hitSlopForTarget,
-  springTransition,
-  withAlpha,
-} from '../../foundation/theme'
+import { blend, hitSlopForTarget, springTransition, withAlpha } from '../../foundation/style'
+import { useCompTokens } from '../../foundation/token/component-tokens'
 import { CircularProgress } from '../progress'
 import {
   ICON_BUTTON_SIZE_TOKENS,

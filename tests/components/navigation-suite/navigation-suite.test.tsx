@@ -7,7 +7,7 @@
  * The suite composes the existing NavigationBar / NavigationRail /
  * NavigationDrawer, so the selection-color pins are those components'
  * own hub rows: bar/rail active label = secondary, drawer active label =
- * on-secondary-container (baseline data (src/foundation/tokens/color.json) values).
+ * on-secondary-container (baseline data (src/foundation/theme/tokens/color.json) values).
  */
 
 import { expect, open, test } from 'nsh/test'

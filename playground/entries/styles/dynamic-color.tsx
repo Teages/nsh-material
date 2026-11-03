@@ -1,7 +1,7 @@
 /**
  * Dynamic color — catalog entry.
  *
- * Both examples run the REAL library algorithm (src/foundation/color-scheme.tsx +
+ * Both examples run the REAL library algorithm (src/foundation/theme/color-scheme.tsx +
  * the vendored material-color-utilities under src/color/):
  *
  * - Content-based: a small deterministic pixel-art cover is BOTH rendered

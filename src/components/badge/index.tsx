@@ -13,8 +13,8 @@ import type { JSX } from 'nsh'
 
 import type { BadgeTokenContract } from './tokens'
 import { Text, View } from 'nsh'
-import { useCompTokens } from '../../foundation/component-tokens'
-import { cornerRadius } from '../../foundation/theme'
+import { cornerRadius } from '../../foundation/theme/static'
+import { useCompTokens } from '../../foundation/token/component-tokens'
 
 import { BADGE_TOKENS } from './tokens'
 

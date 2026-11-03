@@ -48,15 +48,15 @@ import type {
   ComponentDefaults,
   ComponentTokenTree,
   StaticColor,
-} from '../../foundation/component-tokens'
+} from '../../foundation/token/component-tokens'
+import type { CornerToken, ElevationLevel, RoleName, TypeRole } from '../../foundation/token/keys'
 import type {
   BaseTheme,
   ElevationRow,
-} from '../../foundation/material-theme'
-import type { CornerToken, ElevationLevel, RoleName, TypeRole } from '../../foundation/theme'
-import { colorRef, columnsAt, elevationRef, typescaleColumns } from '../../foundation/component-refs'
-import { derive } from '../../foundation/component-tokens'
-import { withAlpha } from '../../foundation/theme'
+} from '../../foundation/token/material-theme'
+import { withAlpha } from '../../foundation/style'
+import { colorRef, columnsAt, elevationRef, typescaleColumns } from '../../foundation/token/component-refs'
+import { derive } from '../../foundation/token/component-tokens'
 
 /**
  * The hub namespace `md.comp.fab` — the registration key / override address

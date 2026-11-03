@@ -23,7 +23,7 @@
  * measurement defaults are asserted.
  */
 
-import type { CarouselArrangement, CarouselGeometry, CarouselKeyline } from '../../../src/components/carousel/index'
+import type { CarouselArrangement, CarouselGeometry, CarouselKeyline } from '../../../src/components/carousel'
 
 import { expect, open, test } from 'nsh/test'
 import {
@@ -45,12 +45,12 @@ import {
   multiBrowseKeylineList,
   resolveCarouselGeometry,
   uncontainedKeylineList,
-} from '../../../src/components/carousel/index'
+} from '../../../src/components/carousel'
 import {
   CAROUSEL_TOKEN_NAME,
   CAROUSEL_TOKENS,
 } from '../../../src/components/carousel/tokens'
-import { blend, withAlpha } from '../../../src/foundation/theme'
+import { blend, withAlpha } from '../../../src/foundation/style'
 
 /** The light/dark role values the theme probes pin to (the baseline color data). */
 const LIGHT = { surface: '#fef7ffff', onSurface: '#1d1b20ff', outline: '#79747eff' }

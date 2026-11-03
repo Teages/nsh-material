@@ -28,7 +28,7 @@ import {
   DATE_RANGE_PICKER_TOKEN_NAME,
   DATE_RANGE_PICKER_TOKENS,
 } from '../../../src/components/date-range-picker/tokens'
-import { blend, hitSlopForTarget, withAlpha } from '../../../src/foundation/theme'
+import { blend, hitSlopForTarget, withAlpha } from '../../../src/foundation/style'
 
 /**
  * The root suite's pinned clock: local noon on June 15 2025 (todayISO()
@@ -37,7 +37,7 @@ import { blend, hitSlopForTarget, withAlpha } from '../../../src/foundation/them
 const JUNE_15_2025 = new Date(2025, 5, 15, 12)
 
 /**
- * baseline data (src/foundation/tokens/color.json) values the assertions below pin to (spanStyle reports
+ * baseline data (src/foundation/theme/tokens/color.json) values the assertions below pin to (spanStyle reports
  * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes).
  */
 const LIGHT = {
@@ -177,7 +177,7 @@ test('token values: the leaves resolve to baseline roles inside a mounted app (p
   await app.setColorScheme('light')
 })
 
-test('pure math: the state-layer composites pin withAlpha/blend on baseline data (src/foundation/tokens/color.json) values', () => {
+test('pure math: the state-layer composites pin withAlpha/blend on baseline data (src/foundation/theme/tokens/color.json) values', () => {
   // Band cell hover/focus: on-primary-container @8/10% over the opaque
   // secondary-container band (light scheme).
   expect(blend('#e8def8', '#1d192b', 0.08)).toBe('#d8cee8')

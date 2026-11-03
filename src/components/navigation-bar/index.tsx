@@ -9,17 +9,18 @@
  */
 
 import type { JSX } from 'nsh'
-import type { AnimatedColor, ComponentTokenTree, StaticColor } from '../../foundation/component-tokens'
 import type { IconName } from '../../foundation/icon'
+import type { AnimatedColor, ComponentTokenTree, StaticColor } from '../../foundation/token/component-tokens'
 
 import type { NavigationBarTokenContract } from './tokens'
 import { computed, createAnimatedValue, effect, platform, Text, View } from 'nsh'
-import { useCompTokens } from '../../foundation/component-tokens'
 import { Icon } from '../../foundation/icon'
-import { useMaterialTheme } from '../../foundation/material-theme'
 import { springPresetFrom } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
-import { blend, cornerRadius, withAlpha } from '../../foundation/theme'
+import { blend, withAlpha } from '../../foundation/style'
+import { cornerRadius } from '../../foundation/theme/static'
+import { useCompTokens } from '../../foundation/token/component-tokens'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
 import {
   NAVIGATION_BAR_TOKEN_NAME,
   NAVIGATION_BAR_TOKENS,

@@ -26,9 +26,9 @@
 import type { AnimatedNode } from 'nsh'
 import type { CardVariantTokenContract } from '../../../src/components/card/tokens'
 
-import type { ComponentDefaults } from '../../../src/foundation/component-tokens'
+import type { ComponentDefaults } from '../../../src/foundation/token/component-tokens'
 
-import type { ComponentOverrides } from '../../../src/foundation/define-theme'
+import type { ComponentOverrides } from '../../../src/foundation/token/define-theme'
 import { expect, open, test } from 'nsh/test'
 import { createThemeSource, lightSys, materialRef } from '../../../src'
 import {
@@ -38,9 +38,10 @@ import {
   cardHoverStyle,
 } from '../../../src/components/card/styles'
 import { CARD_TOKEN_NAMES, CARD_TOKENS } from '../../../src/components/card/tokens'
-import { componentTokenTree } from '../../../src/foundation/component-tokens'
-import { tokenPath } from '../../../src/foundation/material-theme'
-import { blend, elevationStyle, withAlpha } from '../../../src/foundation/theme'
+import { blend, withAlpha } from '../../../src/foundation/style'
+import { elevationStyle } from '../../../src/foundation/theme/static'
+import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
+import { tokenPath } from '../../../src/foundation/token/material-theme'
 
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
@@ -152,7 +153,7 @@ function cardDefaultsTypeOnly() {
 }
 
 /**
- * baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
+ * baseline data (src/foundation/theme/tokens/color.json) light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
  * normalizes).
  */
@@ -176,7 +177,7 @@ const DARK = {
 }
 
 /**
- * The state-layer composites (the same math theme.ts applies: blend for
+ * The state-layer composites (the same math style.ts applies: blend for
  * opaque containers, withAlpha for the ripple color). blend returns a
  * 6-digit hex; spanStyle reports `#rrggbbaa`, so the opaque alpha rides
  * on.

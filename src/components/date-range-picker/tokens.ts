@@ -35,12 +35,12 @@ import type {
   AnimatedColor,
   ComponentDefaults,
   StaticColor,
-} from '../../foundation/component-tokens'
-import type { BaseTheme } from '../../foundation/material-theme'
-import type { CornerToken, TypeRole } from '../../foundation/theme'
-import { columnsAt, typescaleColumns } from '../../foundation/component-refs'
-import { derive } from '../../foundation/component-tokens'
-import { withAlpha } from '../../foundation/theme'
+} from '../../foundation/token/component-tokens'
+import type { CornerToken, TypeRole } from '../../foundation/token/keys'
+import type { BaseTheme } from '../../foundation/token/material-theme'
+import { withAlpha } from '../../foundation/style'
+import { columnsAt, typescaleColumns } from '../../foundation/token/component-refs'
+import { derive } from '../../foundation/token/component-tokens'
 
 /** The registration key / override address (`md.comp.dateRangePicker.*`). */
 export const DATE_RANGE_PICKER_TOKEN_NAME = 'dateRangePicker'

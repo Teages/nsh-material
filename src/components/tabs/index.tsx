@@ -24,10 +24,10 @@
  */
 
 import type { Bounds, JSX, ViewStyle } from 'nsh'
-import type { AnimatedColor, ComponentTokenTree } from '../../foundation/component-tokens'
 import type { IconName } from '../../foundation/icon'
+import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
 
-import type { TokenNode } from '../../foundation/material-theme'
+import type { TokenNode } from '../../foundation/token/material-theme'
 import type { PrimaryNavigationTabTokenContract, SecondaryNavigationTabTokenContract } from './tokens'
 import {
   cleanup,
@@ -42,12 +42,12 @@ import {
   Text,
   View,
 } from 'nsh'
-import { useCompTokens } from '../../foundation/component-tokens'
 import { Icon } from '../../foundation/icon'
-import { useMaterialTheme } from '../../foundation/material-theme'
 import { springPresetFrom } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
-import { blend, withAlpha } from '../../foundation/theme'
+import { blend, withAlpha } from '../../foundation/style'
+import { useCompTokens } from '../../foundation/token/component-tokens'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { Divider } from '../divider'
 import {
   PRIMARY_NAVIGATION_TAB_TOKENS,

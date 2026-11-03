@@ -5,20 +5,24 @@ Coordinator plan + shared contract for all worker agents. Read this file fully b
 > **Architecture: a token stack.** `Card` (card.tsx) is the reference
 > implementation:
 >
-> 1. **L1 — values**: `src/foundation/tokens/*.json` (sys foundations) and
+> 1. **L1 — values**: `src/foundation/theme/tokens/*.json` (the baseline
+>    theme's design data), `src/foundation/tokens/*.json` (motion patterns,
+>    shape geometry) and
 >    each family's `tokens.ts` (its `md.comp.*` values). A value is written
 >    where it is read — a token leaf in `tokens.ts`, a renderer-only length
 >    as a named constant in the file that uses it. The source of truth is the
 >    pinned Material reference (`.agents/skills/material-3/references/`):
 >    each file header lists the paths it follows, and a value is checked
 >    against them on demand. Color VALUES live in
->    `src/foundation/tokens/color.json` (the light+dark baseline scheme,
+>    `src/foundation/theme/tokens/color.json` (the light+dark baseline scheme,
 >    laid out as `lightSys.color` / `darkSys.color` by
 >    `src/foundation/theme/baseline.ts`).
-> 2. **L2 — resolution**: `src/foundation/theme.ts` turns data into structured
->    ViewStyle/TextStyle fragments (`withAlpha`, `blend`,
->    `typeStyle`, `elevationStyle`, `springTransition`, …). Components never
->    read hex values or token names directly.
+> 2. **L2 — resolution**: `src/foundation/token/` is the token core — the
+>    provider, the `md.*` read chain and the readers that turn a provided
+>    theme's nodes into nsh values (`typeStyleFrom`, `cornerRadiusFrom`,
+>    `springConfigFrom`, …); `src/foundation/style.ts` is the style math over
+>    those values (`withAlpha`, `blend`, `springTransition`, …). Components
+>    never read hex values, token names or the baseline data directly.
 > 3. **L3 — behavior**: nsh's native press machinery (`role="button"`,
 >    `disabled`, StateStyleProps) owns interaction semantics. Pressed
 >    feedback is the Material INK RIPPLE on every platform — Android's
@@ -134,13 +138,13 @@ provenance prose is not repeated in code.
 
 | File | Holds |
 |---|---|
-| `tokens/color.json` | the 35 system color roles, light + dark (the baseline M3 scheme, purple seed `#6750a4`) — the ONLY source of color values |
-| `tokens/sys.json` | role inventory, non-color role data, shape corners, elevation, typescale, state opacities, a11y, motion |
-| `tokens/spacing.json` | the 14-row `md.sys.measurement.space*` scale |
+| `theme/tokens/color.json` | the 35 system color roles, light + dark (the baseline M3 scheme, purple seed `#6750a4`) — the ONLY source of color values |
+| `theme/tokens/sys.json` | role inventory, non-color role data, shape corners, elevation, typescale, state opacities, a11y, motion |
+| `theme/tokens/spacing.json` | the 14-row `md.sys.measurement.space*` scale |
 | `tokens/motion.json`, `tokens/material-shapes.json` | transition patterns, shape geometry |
 
-**Color roles** (`md.sys.color.<role>`, camelCase — `ROLE_NAMES` is the data's
-key list): `primary, onPrimary, primaryContainer, onPrimaryContainer,
+**Color roles** (`md.sys.color.<role>`, camelCase — `ROLE_NAMES` in
+`token/keys.ts` is the vocabulary the data is checked against): `primary, onPrimary, primaryContainer, onPrimaryContainer,
 secondary, onSecondary, secondaryContainer, onSecondaryContainer, tertiary,
 onTertiary, tertiaryContainer, onTertiaryContainer, error, onError,
 errorContainer, onErrorContainer, surface, onSurface, onSurfaceVariant,
@@ -309,7 +313,7 @@ duplicated, never in a second spelling, never a hex literal in a renderer.
 - Components are plain functions taking a single `props` object. **Never destructure props in the parameter list** (breaks reactivity — see jsx-and-components.md). Read `props.x` where used; defaults as `props.variant ?? "filled"` evaluated in JSX.
 - Standard prop names: `variant`, `size`, `disabled`, `selected`, `checked`, `value`, `onPress`, `onChange`, `icon?: JSX.Element` (any element; typically `<Icon name="…"/>`), `testID?: string`, plus `class?: string` and `style?: any` passthrough that the component merges AFTER its own classes (`class={\`own classes ${props.class ?? ""}\`}`) so callers can override.
 - Interactive roots: `role="button"` on the pressable `View`; `disabled` gates `onPress`; pressed/hover/focus feedback is the ink ripple or an element-level state style (`hoverStyle`/`focusStyle` + `stateLayerBackground`), never a separate overlay child — follow each component's states in `references/md3-reference-hub/docs/components/`.
-- Visual values come from `md.*` tokens and the `theme.ts` helpers only. Never hardcode hex outside `src/foundation/tokens/color.json` and Icon geometry. Text only inside `<Text>`; text styles via `typeStyleFrom(md, role)` (or the static `typeStyle(role)` outside a scope).
+- Visual values come from `md.*` tokens, the `token/read.ts` readers and the `style.ts` math only. Never hardcode hex outside `src/foundation/theme/tokens/color.json` and Icon geometry. Text only inside `<Text>`; text styles via `typeStyleFrom(md, role)` (or the static `typeStyle(role)` outside a scope).
 - Springs/motion via `createMotion` / `Animated` from `nsh`; shared presets live in `src/foundation/motion.ts` — import from there, never redefine spring constants.
 - Icons: only via `src/foundation/icon.tsx` (`<Icon name="…" size={24}/>`), which draws procedural stroke icons on `Canvas` (see its header docs). Never bundle fonts, never fetch network assets.
 - Tests use `import { expect, open, test } from "nsh/test"` and drive UI with `app.press("text:…")` / `app.texts()` / `app.waitFor(...)` (see testing-and-trace.md).
@@ -320,12 +324,15 @@ duplicated, never in a second spelling, never a hex literal in a renderer.
 ```
 src/
   index.ts            the ONE public entry (barrel) — one `export *` per family
-  foundation/         L2/L3: theme resolution, theming, motion, shape, icon
+  foundation/
+    token/            the token core: provider, md.* read chain, vocabulary, readers
+    theme/            building themes: the shipped baseline (+ its JSON data), extend, schemes
+    *.ts(x)           style math, motion, shape, icon, transitions, ripple, calendar/time
   components/<family>/  one folder per component family (43)
     index.tsx         the family entry (impl, or `export *` of its modules)
     tokens.ts         the family's md.comp.* tree and its values
     data.ts|geometry.ts|…  split-out modules (flat, never `index`)
-  foundation/tokens/  L1 foundations (sys, motion, spacing, material-shapes)
+  foundation/tokens/  motion patterns and shape geometry (non-theme data)
   color/              the vendored material-color-utilities port
 
 tests/                mirrors src/; no test file lives under src/
@@ -334,22 +341,31 @@ tests/                mirrors src/; no test file lives under src/
   library-*.test.tsx                     cross-family integration suites
 ```
 
-- `src/foundation/` — the layer beneath the components (L1–L3): `theme.ts`
-  (L2 resolution), `theme-resolve.ts`, `token-node.ts`, `token-definition.ts`,
-  `component-tokens.ts`, `material-theme.tsx`, `define-theme.tsx`,
-  `theme/baseline.ts`, `theme/extend.ts`,
-  `color-scheme.tsx`, `motion.ts`,
-  `transition.tsx`, `shape.ts`, `spacing.ts`, `calendar.ts`,
-  `time.ts`, `icon.tsx`, `ripple.tsx`, plus their own colocated suites.
-  `calendar`, `ripple`, `theme-resolve`, `time`, `token-definition`, `token-node` and
-  `component-refs` are **internal** (mechanism, not API) and deliberately not
-  in the barrel — `tools/check-structure.mjs` holds that list.
-  `component-refs.ts` is the shared reference layer UNDER the component token
-  tables (`colorRef`, `elevationRef`, `typescaleRowFrom`, `typescaleColumns`):
-  one definition of "a reference to a sys color role / elevation row /
-  typescale row", so the families' five typescale COLUMNS and the `type`
-  aggregate derived from them cannot drift. A family that pins its own
-  narrower role or elevation set keeps that restriction in a one-line local
+- `src/foundation/` — the layer beneath the components, in two independent
+  systems plus shared modules:
+  - `token/` — the Material token core and the ONLY thing a theme needs to be
+    read: `material-theme.tsx` (provider, facade), `token-node.ts`,
+    `token-definition.ts`, `component-tokens.ts`, `component-refs.ts`,
+    `define-theme.tsx`, `keys.ts` (the vocabulary: role, corner, typescale,
+    spacing, motion names) and `read.ts` (readers over a provided theme). It
+    imports nothing outside itself — no JSON, no `color/`, no other foundation
+    module (`tools/check-structure.mjs` enforces it).
+  - `theme/` — tools that build themes: `baseline.ts` (`materialRef`,
+    `lightSys`, `darkSys`, laid out from `theme/tokens/*.json` and checked
+    against `token/keys`), `extend.ts`, `color-scheme.tsx` (the scheme
+    generator over `src/color/`) and `static.ts` (the baseline data read
+    without a theme — for data built outside the tree, docs and tests).
+  - shared: `style.ts` (style math over values), `motion.ts`, `transition.tsx`,
+    `shape.ts`, `icon.tsx`, `ripple.tsx`, `calendar.ts`, `time.ts`.
+  `calendar`, `ripple`, `time`, `token/token-definition`, `token/token-node`
+  and `token/component-refs` are **internal** (mechanism, not API) and
+  deliberately not in the barrel — `tools/check-structure.mjs` holds that list.
+  `token/component-refs.ts` is the shared reference layer UNDER the component
+  token tables (`colorRef`, `elevationRef`, `typescaleRowFrom`,
+  `typescaleColumns`): one definition of "a reference to a sys color role /
+  elevation row / typescale row", so the families' five typescale COLUMNS and
+  the `type` aggregate derived from them cannot drift. A family that pins its
+  own narrower role or elevation set keeps that restriction in a one-line local
   wrapper.
 - `LOADING_INDICATOR_SHAPES` is the reverse case: the 7-shape cycle is
   *component* data, so it lives in `components/loading-indicator/shapes.ts` and
@@ -360,34 +376,34 @@ tests/                mirrors src/; no test file lives under src/
   parts out flat beside `index.tsx` (`time-picker/geometry.ts`,
   `carousel/keyline.ts`, `progress/animated.ts`, `date-picker/data.ts`) — the
   data views are private, only the previously-public helpers are re-exported.
-- `src/foundation/tokens/*.json` + `src/components/<family>/tokens.ts` —
-  L1 values (sys foundations as JSON; each family's own comp set in its token
+- `src/foundation/theme/tokens/*.json` + `src/components/<family>/tokens.ts` —
+  L1 values (the baseline theme as JSON; each family's own comp set in its token
   module, referenced by path in the file header). Cross-family reads are
   one-way (`fab-menu` → `fab/tokens.ts`, `search-view` →
   `search-bar/tokens.ts`, `time-picker` → `dialog/tokens.ts`,
   `rich-tooltip` → `tooltip/tokens.ts`), never copies.
   `src/color/` — the vendored material-color-utilities port, imported by the
   theme layer only.
-- `src/foundation/token-definition.ts` — the one definition format every
+- `src/foundation/token/token-definition.ts` — the one definition format every
   layer is written in (`ref`, `sys`, each family's `comp` defaults): a leaf is
   a literal, a reference or a `derive(...)`, evaluated against the theme being
   read. `extendDefinition` is the merge rule behind `extendRef` / `extendSys`
   / `extendComponents` (`theme/extend.ts`): groups merge field by field,
   anything else replaces whole. Providers never merge; a subtree that changes
   part of a theme reads `useMaterialThemeSource()`, extends, and provides.
-- `src/foundation/token-node.ts` — the node machinery every `md.*` layer shares
+- `src/foundation/token/token-node.ts` — the node machinery every `md.*` layer shares
   (internal; its public names are re-exported by `material-theme.tsx`): property
   access extends a path, calling reads it, objects are both groups and values,
   and the path metadata lives under a symbol (`tokenPath(node)`, not `.path`).
   A native `AnimatedNode` is a LEAF, not a group: it is returned by identity,
   never evaluated, aggregated, or exposed as overridable sub-fields (recognised
   by `instanceof AnimatedNode`, the class nsh exports).
-- `src/foundation/material-theme.tsx` — the token facade: `md.ref` + `md.sys`,
+- `src/foundation/token/material-theme.tsx` — the token facade: `md.ref` + `md.sys`,
   every token a node (`md.sys.color.primary()` reads, `md.sys.color.primary` is
   the reference); `MaterialThemeProvider` hands down complete `reference` /
   `system` layers plus `components` overrides, and `useMaterialTheme()` throws
   outside every provider.
-- `src/foundation/component-tokens.ts` — `useCompTokens<Contract>(name,
+- `src/foundation/token/component-tokens.ts` — `useCompTokens<Contract>(name,
   defaults)` / `derive`: the ONE component-token API — the plain defaults
   object IS the definition (no wrapper, no registration step). The name is
   REQUIRED and FIRST: it is the `comp.<name>` override address, and there is no
@@ -404,7 +420,7 @@ tests/                mirrors src/; no test file lives under src/
   every consumer takes an `AnimatedNode`, `StaticColor` (`borderStartColor`,
   `withAlpha`/`blend`, a ripple, an Icon paint) where it does not — never a
   blanket widening or a cast.
-- `src/foundation/define-theme.tsx` — `defineMaterialTheme({ comp })`: the app's
+- `src/foundation/token/define-theme.tsx` — `defineMaterialTheme({ comp })`: the app's
   typed theme, where `md.comp.<name>` exists only for the components it
   registers (the registration key must match the name the component passes to
   `useCompTokens`). Registration is a type/override concern: a component always
@@ -421,7 +437,7 @@ tests/                mirrors src/; no test file lives under src/
   for the catalog contract.
 
 The barrel file (`src/index.ts`) re-exports every public module — components,
-their token trees, and the L2 resolution helpers (`blend`, `typeStyle`, …). Color and type values are read through `useMaterialTheme().sys.color` / `.sys.typescale` / `.sys.shape` nodes (the `TextStyle` aggregate is `typeStyleFrom`).
+their token trees, the token core's readers (`typeStyleFrom`, …) and the style math (`blend`, …). Color and type values are read through `useMaterialTheme().sys.color` / `.sys.typescale` / `.sys.shape` nodes (the `TextStyle` aggregate is `typeStyleFrom`).
 **Everything outside `src/` imports from the barrel only** (the playground catalog
 and its fixtures were decoupled in the 2026-10 layout pass) — except the suites
 under `tests/`, which pin internals by relative path. Inside `src/`, modules
@@ -435,7 +451,8 @@ test file, a family has neither a `tokens.json` nor a `token-data.ts` (values
 live in `./tokens.ts`), `tokens.ts` is re-exported, the barrel
 exports every family and every public foundation module exactly once, no
 exported name is claimed by two families, nothing outside `src/` deep-imports
-the library, `foundation/` never imports a component or the barrel, the
+the library, `foundation/token/` imports nothing outside itself,
+`foundation/` never imports a component or the barrel, the
 vendored `color/` stays leaf-level, and component families may depend on each
 other one way only (no cycles).
 

@@ -11,7 +11,7 @@
  * expand/collapse, the AnimatedFab's morph geometry and the override fixture
  * (a column override reaching the REAL label span, plus the
  * geometry/state/elevation/focus-indicator rows). Theme values asserted here
- * come from src/foundation/tokens/color.json — the test fails if either the
+ * come from src/foundation/theme/tokens/color.json — the test fails if either the
  * data pipeline or the baseline color data drifts.
  *
  * EVIDENCE BOUNDARY: container colors are not carried by any span of the
@@ -24,7 +24,7 @@
 import { expect, open, test } from 'nsh/test'
 
 import { createThemeSource, lightSys, materialRef } from '../../../src'
-import { ANIMATED_FAB_SHAPES, animatedFabPoints } from '../../../src/components/fab/index'
+import { ANIMATED_FAB_SHAPES, animatedFabPoints } from '../../../src/components/fab'
 import {
   EXTENDED_FAB_TOKEN_NAME,
   EXTENDED_FAB_TOKENS,
@@ -35,21 +35,17 @@ import {
   fabFocusIndicator,
 } from '../../../src/components/fab/tokens'
 import { LOADING_INDICATOR_SHAPES } from '../../../src/components/loading-indicator'
-import { componentTokenTree } from '../../../src/foundation/component-tokens'
-import { tokenPath } from '../../../src/foundation/material-theme'
 import { VERTEX_COUNT } from '../../../src/foundation/shape'
-import {
-  cornerRadius,
-  elevationStyle,
-  shadowWithColor,
-  typeStyle,
-} from '../../../src/foundation/theme'
+import { shadowWithColor } from '../../../src/foundation/style'
+import { cornerRadius, elevationStyle, typeStyle } from '../../../src/foundation/theme/static'
+import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
+import { tokenPath } from '../../../src/foundation/token/material-theme'
 
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 /**
- * baseline data (src/foundation/tokens/color.json) light values the assertions below pin to (spanStyle reports
+ * baseline data (src/foundation/theme/tokens/color.json) light values the assertions below pin to (spanStyle reports
  * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes).
  */
 const LIGHT = {

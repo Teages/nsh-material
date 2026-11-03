@@ -11,9 +11,9 @@
 
 import type { TextStyle } from 'nsh'
 
-import type { AnimatedColor, ComponentTokenTree } from '../../foundation/component-tokens'
+import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { SliderTokenContract } from './tokens'
-import { withAlpha } from '../../foundation/theme'
+import { withAlpha } from '../../foundation/style'
 
 export type SliderSize = 'xs' | 's' | 'm' | 'l' | 'xl'
 

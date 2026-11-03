@@ -33,7 +33,6 @@ import {
   signal,
   View,
 } from 'nsh'
-import { useMaterialTheme } from './material-theme'
 import {
   DURATION,
   EASING_EMPHASIZED_ACCELERATE,
@@ -44,6 +43,7 @@ import {
   TRANSITION_EXIT,
   withDirection,
 } from './motion'
+import { useMaterialTheme } from './token/material-theme'
 import motionTokens from './tokens/motion.json'
 
 /** The observable phase of a page/presence transition. */

@@ -12,11 +12,11 @@
  * spanStyle cannot read those), light/dark re-resolution, the swapped pressed
  * pair, the disabled projection and the component-token definitions
  * (./tokens.ts). Theme values asserted here come from
- * src/foundation/tokens/color.json — the test fails if either the data
+ * src/foundation/theme/tokens/color.json — the test fails if either the data
  * pipeline or the baseline color data drifts.
  */
 
-import type { TabsTokenTrees } from '../../../src/components/tabs/index'
+import type { TabsTokenTrees } from '../../../src/components/tabs'
 
 import { expect, open, test } from 'nsh/test'
 import { createThemeSource, lightSys, materialRef } from '../../../src'
@@ -25,20 +25,20 @@ import {
   tabRowHeight,
   tabsFocusIndicator,
 
-} from '../../../src/components/tabs/index'
+} from '../../../src/components/tabs'
 import {
   PRIMARY_NAVIGATION_TAB_TOKENS,
   SECONDARY_NAVIGATION_TAB_TOKENS,
   TABS_TOKEN_NAMES,
 } from '../../../src/components/tabs/tokens'
-import { componentTokenTree } from '../../../src/foundation/component-tokens'
-import { typeStyle } from '../../../src/foundation/theme'
+import { typeStyle } from '../../../src/foundation/theme/static'
+import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
 
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 /**
- * baseline data (src/foundation/tokens/color.json) values the assertions below pin to (spanStyle reports
+ * baseline data (src/foundation/theme/tokens/color.json) values the assertions below pin to (spanStyle reports
  * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes).
  */
 const LIGHT = {

@@ -29,9 +29,9 @@
  * reference).
  */
 
-import type { ComponentOverrideTree, RefDefinition, RefTokens, SysDefinition, SysTokens } from '../material-theme'
-import type { DefinitionPatch } from '../token-definition'
-import { extendDefinition } from '../token-definition'
+import type { ComponentOverrideTree, RefDefinition, RefTokens, SysDefinition, SysTokens } from '../token/material-theme'
+import type { DefinitionPatch } from '../token/token-definition'
+import { extendDefinition } from '../token/token-definition'
 
 /** `base` with `patch` laid over it (the reference layer). */
 export function extendRef(base: RefDefinition, patch: DefinitionPatch<RefTokens>): RefDefinition {

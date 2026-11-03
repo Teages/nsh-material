@@ -22,15 +22,15 @@ import { createThemeSource, lightSys, materialRef } from '../../../src'
 import {
   dockedToolbarJustifyContent,
   dockedToolbarOverflowCapacity,
-} from '../../../src/components/docked-toolbar/index'
+} from '../../../src/components/docked-toolbar'
 import {
   TOOLBAR_DISABLED_OPACITY,
   TOOLBAR_TOKEN_NAME,
   TOOLBAR_TOKENS,
 } from '../../../src/components/docked-toolbar/tokens'
-import { componentTokenTree } from '../../../src/foundation/component-tokens'
-import { tokenPath } from '../../../src/foundation/material-theme'
-import { cornerRadius } from '../../../src/foundation/theme'
+import { cornerRadius } from '../../../src/foundation/theme/static'
+import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
+import { tokenPath } from '../../../src/foundation/token/material-theme'
 
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })

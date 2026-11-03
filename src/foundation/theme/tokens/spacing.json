@@ -1,5 +1,5 @@
 {
-  "$comment": "MD3 system spacing tokens (md.sys.measurement.space*) — design data, independent of TS, and the ONE source of the scale's values. This file carries the scale (name, system token id, dp value); `spacing(\"space100\")` in src/foundation/spacing.ts answers from it and callers put that number into a `style` (padding/gap/width). The names and the numbers are the scale; a renderer reads them through `spacing()` and nothing else.",
+  "$comment": "MD3 system spacing tokens (md.sys.measurement.space*) — design data, independent of TS, and the ONE source of the scale's values. This file carries the scale (name, system token id, dp value); `spacing(\"space100\")` in src/foundation/theme/static.ts answers from it and callers put that number into a `style` (padding/gap/width). The names and the numbers are the scale; a renderer reads them through `spacing()` and nothing else.",
   "version": 1,
   "source": {
     "page": "https://m3.material.io/styles/spacing/tokens",

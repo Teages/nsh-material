@@ -2,7 +2,7 @@
  * Custom brand color — catalog entry.
  *
  * A product's brand color replaces the baseline source color: each brand
- * runs the REAL scheme generator (src/foundation/color-scheme.tsx, official
+ * runs the REAL scheme generator (src/foundation/theme/color-scheme.tsx, official
  * material-color-utilities) and the preview subtree is a real
  * `MaterialThemeProvider`. Switching brands changes every `md.sys.color` node
  * inside the scope, which the live role swatches and real library Buttons

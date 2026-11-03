@@ -12,7 +12,7 @@
  */
 
 import type { Signal } from 'nsh'
-import type { ComponentTokenTree } from '../../foundation/component-tokens'
+import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 
 import type { DateInputTokenContract, DatePickerDateTokenContract, DatePickerTokenContract } from './tokens'
 import {
@@ -42,19 +42,14 @@ import {
   WEEKDAY_LETTERS,
   WEEKDAY_NAMES,
 } from '../../foundation/calendar'
-import { useCompTokens } from '../../foundation/component-tokens'
-import { useMaterialTheme } from '../../foundation/material-theme'
-
 import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
-import {
-  blend,
-  cornerRadius,
-  hitSlopForTarget,
-  springFrom,
-  springTransition,
-  withAlpha,
-} from '../../foundation/theme'
+
+import { blend, hitSlopForTarget, springTransition, withAlpha } from '../../foundation/style'
+import { cornerRadius } from '../../foundation/theme/static'
+import { useCompTokens } from '../../foundation/token/component-tokens'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { springFrom } from '../../foundation/token/read'
 import { Button, IconButton } from '../button'
 import { Divider } from '../divider'
 import { TextField } from '../text-field'

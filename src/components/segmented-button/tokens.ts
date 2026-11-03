@@ -42,12 +42,12 @@ import type {
   AnimatedColor,
   ComponentDefaults,
   StaticColor,
-} from '../../foundation/component-tokens'
-import type { BaseTheme, TokenNode } from '../../foundation/material-theme'
-import type { RoleName, TypeRole } from '../../foundation/theme'
-import { colorRef, columnsAt, componentNode, typescaleRowFrom } from '../../foundation/component-refs'
-import { derive, textStyleFromColumns } from '../../foundation/component-tokens'
-import { typeStyleFrom } from '../../foundation/theme'
+} from '../../foundation/token/component-tokens'
+import type { RoleName, TypeRole } from '../../foundation/token/keys'
+import type { BaseTheme, TokenNode } from '../../foundation/token/material-theme'
+import { colorRef, columnsAt, componentNode, typescaleRowFrom } from '../../foundation/token/component-refs'
+import { derive, textStyleFromColumns } from '../../foundation/token/component-tokens'
+import { typeStyleFrom } from '../../foundation/token/read'
 
 /**
  * The disabled content opacity of the hub's label-text / icon rows (0.38).

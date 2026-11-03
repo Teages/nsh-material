@@ -18,16 +18,10 @@ import type {
   ComponentOverrides,
   TokenNode,
   TokenTree,
-} from '../../src/index'
+} from '../../src'
 
 import { describe, expect, open, test } from 'nsh/test'
-import { createThemeSource, lightSys, materialRef } from '../../src'
-import {
-  componentTokenTree,
-  createColorScheme,
-  defineMaterialTheme,
-  tokenPath,
-} from '../../src/index'
+import { componentTokenTree, createColorScheme, createThemeSource, defineMaterialTheme, lightSys, materialRef, tokenPath } from '../../src'
 
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })

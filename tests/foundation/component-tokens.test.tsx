@@ -13,7 +13,7 @@
  *
  * NOTE: the token values are only resolvable inside a mounted app (no scope
  * answers at module scope), so every value assertion goes through the fixture,
- * and the expected values come from src/foundation/tokens/color.json.
+ * and the expected values come from src/foundation/theme/tokens/color.json.
  */
 
 import type { TextStyle } from 'nsh'
@@ -21,15 +21,15 @@ import type {
   ButtonTokenContract,
   CardVariantTokenContract,
   ComponentDefaults,
-} from '../../src/index'
+} from '../../src'
 
 import { describe, expect, open, test } from 'nsh/test'
 
-import { createThemeSource, lightSys, materialRef } from '../../src'
-import { componentTokenTree, textStyleFromColumns } from '../../src/foundation/component-tokens'
-import { tokenPath } from '../../src/foundation/material-theme'
-import { BASELINE_COLOR, withAlpha } from '../../src/foundation/theme'
-import { BUTTON_TOKENS, CARD_TOKENS, createColorScheme, defineMaterialTheme } from '../../src/index'
+import { BUTTON_TOKENS, CARD_TOKENS, createColorScheme, createThemeSource, defineMaterialTheme, lightSys, materialRef } from '../../src'
+import { withAlpha } from '../../src/foundation/style'
+import { BASELINE_COLOR } from '../../src/foundation/theme/baseline'
+import { componentTokenTree, textStyleFromColumns } from '../../src/foundation/token/component-tokens'
+import { tokenPath } from '../../src/foundation/token/material-theme'
 
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })

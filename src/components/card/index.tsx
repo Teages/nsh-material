@@ -8,14 +8,15 @@
  */
 
 import type { GestureResponderEvent, JSX, PressEvent } from 'nsh'
-import type { ComponentDefaults } from '../../foundation/component-tokens'
+import type { ComponentDefaults } from '../../foundation/token/component-tokens'
 import type { CardTokenContract, CardVariantTokenContract } from './tokens'
 
 import { computed, platform, View } from 'nsh'
-import { useCompTokens } from '../../foundation/component-tokens'
-import { useMaterialTheme } from '../../foundation/material-theme'
 import { createRipple } from '../../foundation/ripple'
-import { blend, springFrom, springTransition, withAlpha } from '../../foundation/theme'
+import { blend, springTransition, withAlpha } from '../../foundation/style'
+import { useCompTokens } from '../../foundation/token/component-tokens'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { springFrom } from '../../foundation/token/read'
 import { cardActiveStyle, cardDisabledStyle, cardFocusStyle, cardHoverStyle } from './styles'
 import {
   CARD_TOKEN_NAMES,

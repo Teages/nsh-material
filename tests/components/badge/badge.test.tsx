@@ -13,10 +13,10 @@
 import { expect, open, test } from 'nsh/test'
 
 import { BADGE_TOKENS } from '../../../src/components/badge/tokens'
-import { typeStyle } from '../../../src/foundation/theme'
+import { typeStyle } from '../../../src/foundation/theme/static'
 
 /**
- * baseline data (src/foundation/tokens/color.json) values the assertions below pin to (spanStyle reports
+ * baseline data (src/foundation/theme/tokens/color.json) values the assertions below pin to (spanStyle reports
  * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes).
  */
 const LIGHT = {

@@ -13,8 +13,8 @@
  */
 
 import type { JSX, ViewStyle } from 'nsh'
-import type { ComponentTokenTree } from '../../foundation/component-tokens'
-import type { ElevationRow } from '../../foundation/material-theme'
+import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
+import type { ElevationRow } from '../../foundation/token/material-theme'
 import type { SheetBottomTokenContract } from './tokens'
 import {
   cleanup,
@@ -25,8 +25,6 @@ import {
   signal,
   View,
 } from 'nsh'
-import { useCompTokens } from '../../foundation/component-tokens'
-import { useMaterialTheme } from '../../foundation/material-theme'
 import {
   createSpringFade,
   EXIT_OVERLAY,
@@ -34,7 +32,10 @@ import {
   SWIPE_DISMISS_DISTANCE,
   SWIPE_DISMISS_VELOCITY,
 } from '../../foundation/motion'
-import { cornerRadius, hitSlopForTarget, withAlpha } from '../../foundation/theme'
+import { hitSlopForTarget, withAlpha } from '../../foundation/style'
+import { cornerRadius } from '../../foundation/theme/static'
+import { useCompTokens } from '../../foundation/token/component-tokens'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
 import {
   BOTTOM_SHEET_TOKENS,
 

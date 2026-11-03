@@ -23,12 +23,12 @@
  */
 
 import type { AnimatedNode } from 'nsh'
-import type { AnimatedColor, ComponentTokenTree } from '../../foundation/component-tokens'
+import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
 
 import type { ProgressTokenContract } from './tokens'
 import { Canvas } from 'nsh'
 
-import { useCompTokens } from '../../foundation/component-tokens'
+import { useCompTokens } from '../../foundation/token/component-tokens'
 import {
   amplitudeEnvelope,
   collapseAfter,

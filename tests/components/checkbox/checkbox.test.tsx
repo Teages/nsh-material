@@ -27,17 +27,18 @@ import {
   CHECKBOX_ROUNDED_STROKES,
   checkboxColors,
   checkmarkPath,
-} from '../../../src/components/checkbox/index'
+} from '../../../src/components/checkbox'
 import { CHECKBOX_TOKENS } from '../../../src/components/checkbox/tokens'
-import { componentTokenTree } from '../../../src/foundation/component-tokens'
-import { tokenPath } from '../../../src/foundation/material-theme'
-import { hitSlopForTarget, STATE_LAYER_OPACITY } from '../../../src/foundation/theme'
+import { hitSlopForTarget } from '../../../src/foundation/style'
+import { STATE_LAYER_OPACITY } from '../../../src/foundation/theme/static'
+import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
+import { tokenPath } from '../../../src/foundation/token/material-theme'
 
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 /**
- * baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
+ * baseline data (src/foundation/theme/tokens/color.json) light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
  * normalizes).
  */

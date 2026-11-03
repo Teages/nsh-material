@@ -36,15 +36,15 @@
  * `md.sys.motion.spring.fast.spatial` reference.
  */
 
+import type { IconButtonSize, IconButtonVariant } from '.'
 import type {
   AnimatedColor,
   ComponentDefaults,
   StaticColor,
-} from '../../foundation/component-tokens'
-import type { BaseTheme, TokenNode } from '../../foundation/material-theme'
-import type { CornerToken, RoleName, SpringToken } from '../../foundation/theme'
-import type { IconButtonSize, IconButtonVariant } from './index'
-import { colorRef } from '../../foundation/component-refs'
+} from '../../foundation/token/component-tokens'
+import type { CornerToken, RoleName, SpringToken } from '../../foundation/token/keys'
+import type { BaseTheme, TokenNode } from '../../foundation/token/material-theme'
+import { colorRef } from '../../foundation/token/component-refs'
 
 /** One variant's enabled row (`container` / `icon` / `outline`). */
 export interface IconButtonColorRowContract {

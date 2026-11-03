@@ -11,12 +11,13 @@ import {
   scrollFieldIndexAfterDrag,
   scrollFieldRowTop,
   scrollFieldVisibleOffsets,
-} from '../../../src/components/scroll-field/index'
+} from '../../../src/components/scroll-field'
 import {
   SCROLL_FIELD_TOKEN_NAME,
   SCROLL_FIELD_TOKENS,
 } from '../../../src/components/scroll-field/tokens'
-import { BASELINE_COLOR, withAlpha } from '../../../src/foundation/theme'
+import { withAlpha } from '../../../src/foundation/style'
+import { BASELINE_COLOR } from '../../../src/foundation/theme/baseline'
 
 const round3 = (n: number): number => Math.round(n * 1000) / 1000
 

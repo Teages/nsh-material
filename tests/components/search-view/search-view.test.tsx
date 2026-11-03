@@ -31,10 +31,11 @@ import { expect, open, test } from 'nsh/test'
 
 import { SEARCH_VIEW_TOKENS } from '../../../src/components/search-view/tokens'
 import { DURATION, ENTER_OVERLAY, EXIT_OVERLAY } from '../../../src/foundation/motion'
-import { cornerRadius, typeStyle, withAlpha } from '../../../src/foundation/theme'
+import { withAlpha } from '../../../src/foundation/style'
+import { cornerRadius, typeStyle } from '../../../src/foundation/theme/static'
 
 /**
- * baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
+ * baseline data (src/foundation/theme/tokens/color.json) light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
  * normalizes).
  */

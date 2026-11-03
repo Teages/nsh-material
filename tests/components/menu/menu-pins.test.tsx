@@ -25,16 +25,16 @@
 import { expect, open, test } from 'nsh/test'
 
 import { createThemeSource, lightSys, materialRef } from '../../../src'
-import { filterMenuOptions, menuMaxHeight } from '../../../src/components/menu/index'
+import { filterMenuOptions, menuMaxHeight } from '../../../src/components/menu'
 import { MENU_TOKEN_NAME, MENU_TOKENS } from '../../../src/components/menu/tokens'
-import { componentTokenTree } from '../../../src/foundation/component-tokens'
-import { tokenPath } from '../../../src/foundation/material-theme'
+import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
+import { tokenPath } from '../../../src/foundation/token/material-theme'
 
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 /**
- * baseline data (src/foundation/tokens/color.json) values the assertions below pin to (spanStyle reports
+ * baseline data (src/foundation/theme/tokens/color.json) values the assertions below pin to (spanStyle reports
  * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes; the
  * disabled alpha byte = round(0.38 × 255) = 97 = 0x61).
  */

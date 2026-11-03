@@ -8,7 +8,7 @@
  * toggle closes), disabled gating, theme-switch reactivity, the
  * leading-icon contract, the icon-only leading action (label omitted) and
  * the platform press-feedback branches. Theme values asserted here come
- * from src/foundation/tokens/color.json — the test fails if either the data pipeline or
+ * from src/foundation/theme/tokens/color.json — the test fails if either the data pipeline or
  * the baseline color data drifts.
  *
  * EVIDENCE BOUNDARY: the headless API reads TEXT
@@ -30,15 +30,16 @@
  * through the token-definition assertions + inspection, stated per test.
  */
 
-import type { CornerToken } from '../../../src/foundation/theme'
+import type { CornerToken } from '../../../src/foundation/token/keys'
 
 import { expect, open, test } from 'nsh/test'
 import { BUTTON_TOKENS } from '../../../src/components/button/tokens'
 import { SPLIT_BUTTON_TOKENS } from '../../../src/components/split-button/tokens'
-import { cornerRadius, hitSlopForTarget, spring, springTransition } from '../../../src/foundation/theme'
+import { hitSlopForTarget, springTransition } from '../../../src/foundation/style'
+import { cornerRadius, spring } from '../../../src/foundation/theme/static'
 
 /**
- * baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
+ * baseline data (src/foundation/theme/tokens/color.json) light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
  * normalizes).
  */

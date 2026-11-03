@@ -3,7 +3,7 @@
  * file and the `spacing()` helper.
  *
  * What is proven here:
- * 1. DATA — the scale in src/foundation/tokens/spacing.json is the official one, value
+ * 1. DATA — the scale in src/foundation/theme/tokens/spacing.json is the official one, value
  *    for value and in order, with the system token id each row transcribes
  *    (m3.material.io/styles/spacing/tokens, pinned mirror quoted in the
  *    JSON header: the 0x base + the 1x..9x multiples of 8dp + the nested
@@ -25,11 +25,11 @@
  * The fixture is playground/fixtures/spacing.tsx (a real library mount).
  */
 
-import type { SpacingToken } from '../../src/foundation/spacing'
+import type { SpacingToken } from '../../src/foundation/token/keys'
 
 import { describe, expect, open, test } from 'nsh/test'
-import { SPACING_TOKENS } from '../../src/foundation/spacing'
-import data from '../../src/foundation/tokens/spacing.json'
+import { SPACING_TOKENS } from '../../src/foundation/theme/static'
+import data from '../../src/foundation/theme/tokens/spacing.json'
 
 /**
  * The official scale, transcribed from the pinned hub page: `space0` (0dp),

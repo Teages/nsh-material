@@ -32,7 +32,7 @@
  * read the rendered component; container pixels and the LAYOUT frames
  * (between-space, corner radii, the animated 15% expansion) remain
  * pending the CDP runtime verification wave. Theme
- * values asserted here come from src/foundation/tokens/color.json — the test fails if either
+ * values asserted here come from src/foundation/theme/tokens/color.json — the test fails if either
  * the data pipeline or the baseline color data drifts.
  *
  * EXPANSION BOUNDARY: the press-expand machinery animates LAYOUT frames
@@ -51,20 +51,21 @@
 import { expect, open, test } from 'nsh/test'
 
 import { createThemeSource, lightSys, materialRef } from '../../../src'
-import { buttonGroupColors, segmentGrow } from '../../../src/components/button-group/index'
+import { buttonGroupColors, segmentGrow } from '../../../src/components/button-group'
 import {
   BUTTON_GROUP_SIZE_TOKENS,
   BUTTON_GROUP_TOKEN_NAME,
   BUTTON_GROUP_TOKENS,
 } from '../../../src/components/button-group/tokens'
-import { componentTokenTree } from '../../../src/foundation/component-tokens'
-import { hitSlopForTarget, typeStyle } from '../../../src/foundation/theme'
+import { hitSlopForTarget } from '../../../src/foundation/style'
+import { typeStyle } from '../../../src/foundation/theme/static'
+import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
 
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 /**
- * baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
+ * baseline data (src/foundation/theme/tokens/color.json) light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
  * normalizes).
  */

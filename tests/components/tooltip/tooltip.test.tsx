@@ -20,7 +20,7 @@
  * as the probe's color.
  */
 
-import type { BaseTheme, TokenNode } from '../../../src/foundation/material-theme'
+import type { BaseTheme, TokenNode } from '../../../src/foundation/token/material-theme'
 
 import { expect, open, test } from 'nsh/test'
 import {
@@ -30,9 +30,9 @@ import {
   TOOLTIP_TRANSIENT_MS,
   tooltipCaretGeometry,
   tooltipPillPlacement,
-} from '../../../src/components/tooltip/index'
+} from '../../../src/components/tooltip'
 import { TOOLTIP_TOKENS } from '../../../src/components/tooltip/tokens'
-import { TOKEN_META, tokenPath } from '../../../src/foundation/material-theme'
+import { TOKEN_META, tokenPath } from '../../../src/foundation/token/material-theme'
 
 /**
  * The role PATH a REFERENCE-form token default resolves to, without a mounted
@@ -83,7 +83,7 @@ interface PlainDefaultsRead {
 const PLAIN = TOOLTIP_TOKENS as PlainDefaultsRead
 
 /**
- * baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
+ * baseline data (src/foundation/theme/tokens/color.json) light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
  * normalizes).
  */

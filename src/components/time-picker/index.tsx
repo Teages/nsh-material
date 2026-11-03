@@ -195,29 +195,24 @@
  */
 
 import type { CanvasRenderingContext2D, TextStyle, YNode } from 'nsh'
-import type { StaticColor } from '../../foundation/component-tokens'
-import type { CornerToken } from '../../foundation/theme'
-
 import type { AmPm } from '../../foundation/time'
+import type { StaticColor } from '../../foundation/token/component-tokens'
+
+import type { CornerToken } from '../../foundation/token/keys'
 import type { DialogTokenContract } from '../dialog/tokens'
 import type { DialLabel, TimePickerPhase, TimePickerVariant } from './geometry'
 import type { TimeInputTokenContract, TimePickerTokenContract } from './tokens'
 import { Canvas, cleanup, createMotion, effect, Keyboard, keymap, platform, signal, Text, View } from 'nsh'
 import { Input } from 'nsh/base'
-import { useCompTokens } from '../../foundation/component-tokens'
 import { Icon } from '../../foundation/icon'
-import { useMaterialTheme } from '../../foundation/material-theme'
 import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
-import {
-  blend,
-  cornerRadius,
-
-  hitSlopForTarget,
-  stateLayerOpacityFrom,
-  withAlpha,
-} from '../../foundation/theme'
+import { blend, hitSlopForTarget, withAlpha } from '../../foundation/style'
+import { cornerRadius } from '../../foundation/theme/static'
 import { clampStepMinutes, format12h, formatTime, from12h, normalizeTime, nowTime, parseTime, stepTime, to12h } from '../../foundation/time'
+import { useCompTokens } from '../../foundation/token/component-tokens'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { stateLayerOpacityFrom } from '../../foundation/token/read'
 import { Button, IconButton } from '../button'
 import { Chip } from '../chip'
 import { DIALOG_TOKEN_NAME, DIALOG_TOKENS } from '../dialog/tokens'

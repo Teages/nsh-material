@@ -10,14 +10,14 @@
  */
 
 import type { KeyframeValue } from 'nsh'
-import type { AnimatedColor } from '../../foundation/component-tokens'
-
 import type { Shape } from '../../foundation/shape'
+
+import type { AnimatedColor } from '../../foundation/token/component-tokens'
 import type { LoadingIndicatorTokenContract } from './tokens'
 import { Canvas, cleanup, createAnimatedValue, View } from 'nsh'
-import { useCompTokens } from '../../foundation/component-tokens'
 import { buildShape, morphKeyframes, morphPolygonPoints, VERTEX_COUNT } from '../../foundation/shape'
-import { cornerRadius } from '../../foundation/theme'
+import { cornerRadius } from '../../foundation/theme/static'
+import { useCompTokens } from '../../foundation/token/component-tokens'
 import { clamp01 } from '../progress'
 import { LOADING_INDICATOR_SHAPES } from './shapes'
 

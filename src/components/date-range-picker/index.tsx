@@ -8,7 +8,7 @@
  * - androidx-material3/tokens/DateRangePickerTokens.kt
  */
 
-import type { AnimatedColor, ComponentTokenTree, StaticColor } from '../../foundation/component-tokens'
+import type { AnimatedColor, ComponentTokenTree, StaticColor } from '../../foundation/token/component-tokens'
 
 import type { DateRangePickerTokenContract } from './tokens'
 import { effect, platform, signal, Text, untracked, View } from 'nsh'
@@ -27,18 +27,13 @@ import {
   WEEKDAY_LETTERS,
   WEEKDAY_NAMES,
 } from '../../foundation/calendar'
-import { useCompTokens } from '../../foundation/component-tokens'
 import { Icon } from '../../foundation/icon'
-import { useMaterialTheme } from '../../foundation/material-theme'
 import { createRipple } from '../../foundation/ripple'
-import {
-  cornerRadius,
-  hitSlopForTarget,
-  springFrom,
-  springTransition,
-  stateLayerBackground,
-  withAlpha,
-} from '../../foundation/theme'
+import { hitSlopForTarget, springTransition, stateLayerBackground, withAlpha } from '../../foundation/style'
+import { cornerRadius } from '../../foundation/theme/static'
+import { useCompTokens } from '../../foundation/token/component-tokens'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { springFrom } from '../../foundation/token/read'
 import { IconButton } from '../button'
 import {
   DATE_RANGE_PICKER_TOKEN_NAME,

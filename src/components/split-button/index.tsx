@@ -9,28 +9,20 @@
  */
 
 import type { JSX, ViewStyle } from 'nsh'
-import type { AnimatedColor, ComponentTokenTree } from '../../foundation/component-tokens'
-
 import type { IconName } from '../../foundation/icon'
+
+import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { ButtonTokenContract } from '../button/tokens'
 import type { MenuAlign } from '../menu'
 import type { SplitButtonTokenContract } from './tokens'
 import { Animated, createMotion, effect, platform, signal, Text, View } from 'nsh'
-import { useCompTokens } from '../../foundation/component-tokens'
 import { Icon } from '../../foundation/icon'
-import { useMaterialTheme } from '../../foundation/material-theme'
 import { createRipple } from '../../foundation/ripple'
-import {
-  cornerRadius,
-  hitSlopForTarget,
-  springConfigFrom,
-  springFrom,
-
-  springTransition,
-  stateLayerBackground,
-  stateLayerOpacityFrom,
-  withAlpha,
-} from '../../foundation/theme'
+import { hitSlopForTarget, springTransition, stateLayerBackground, withAlpha } from '../../foundation/style'
+import { cornerRadius } from '../../foundation/theme/static'
+import { useCompTokens } from '../../foundation/token/component-tokens'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { springConfigFrom, springFrom, stateLayerOpacityFrom } from '../../foundation/token/read'
 import { BUTTON_TOKENS } from '../button/tokens'
 import { Menu, MenuItem } from '../menu'
 import {

@@ -32,12 +32,13 @@
 import { describe, expect, open, test } from 'nsh/test'
 
 import { Hct, QuantizerCelebi, TonalPalette } from '../../src/color'
+import { BASELINE_COLOR } from '../../src/foundation/theme/baseline'
 import {
   createColorScheme,
   schemeRole,
   sourceColorFromPixels,
-} from '../../src/foundation/color-scheme'
-import { BASELINE_COLOR, ROLE_NAMES } from '../../src/foundation/theme'
+} from '../../src/foundation/theme/color-scheme'
+import { ROLE_NAMES } from '../../src/foundation/token/keys'
 
 /** Absolute tolerance check (nsh/test has no toBeCloseTo). */
 function close(actual: number, expected: number, tolerance: number) {

@@ -37,12 +37,12 @@
 import type {
   ComponentDefaults,
   StaticColor,
-} from '../../foundation/component-tokens'
+} from '../../foundation/token/component-tokens'
+import type { CornerToken } from '../../foundation/token/keys'
 import type {
   ElevationRow,
-} from '../../foundation/material-theme'
-import type { CornerToken } from '../../foundation/theme'
-import { colorRef } from '../../foundation/component-refs'
+} from '../../foundation/token/material-theme'
+import { colorRef } from '../../foundation/token/component-refs'
 
 /**
  * The hub's namespace `md.comp.carousel-item`, camelCased. The registration

@@ -101,12 +101,12 @@ import type {
   ComponentTokenNode,
   StaticColor,
   TypeColumnNodes,
-} from '../../foundation/component-tokens'
-import type { ElevationRow } from '../../foundation/material-theme'
-import type { CornerToken, RoleName } from '../../foundation/theme'
-import { colorRef, columnsAt, typescaleColumns } from '../../foundation/component-refs'
-import { derive } from '../../foundation/component-tokens'
-import { withAlpha } from '../../foundation/theme'
+} from '../../foundation/token/component-tokens'
+import type { CornerToken, RoleName } from '../../foundation/token/keys'
+import type { ElevationRow } from '../../foundation/token/material-theme'
+import { withAlpha } from '../../foundation/style'
+import { colorRef, columnsAt, typescaleColumns } from '../../foundation/token/component-refs'
+import { derive } from '../../foundation/token/component-tokens'
 
 /**
  * The calendar picker's registration key / override address: the hub's

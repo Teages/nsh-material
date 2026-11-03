@@ -5,7 +5,7 @@
  * engine ruling 3).
  *
  * `spacing()` answers from the library's own design data
- * (src/foundation/tokens/spacing.json): the numbers are CONSTANTS, so a length
+ * (src/foundation/theme/tokens/spacing.json): the numbers are CONSTANTS, so a length
  * cannot change with an appearance or a scope. What still needs proving is
  * that the number reaches the engine's layout, which is why every bar below is
  * measured back into a caption.

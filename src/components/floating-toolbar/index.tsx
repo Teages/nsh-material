@@ -10,8 +10,8 @@
  */
 
 import type { Bounds, JSX } from 'nsh'
-import type { ComponentTokenTree } from '../../foundation/component-tokens'
 import type { IconName } from '../../foundation/icon'
+import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 
 import type {
   FloatingToolbarIcon,
@@ -20,16 +20,13 @@ import type {
 } from '../docked-toolbar/shared'
 import type { ToolbarItemInteraction, ToolbarResolvedItemColors, ToolbarTokenContract } from './tokens'
 import { effect, LayoutAnimation, platform, Scroll, signal, Text, View } from 'nsh'
-import { useCompTokens } from '../../foundation/component-tokens'
 import { Icon } from '../../foundation/icon'
-import { useMaterialTheme } from '../../foundation/material-theme'
 import { createRipple } from '../../foundation/ripple'
-import {
-  cornerRadius,
-  springFrom,
-
-  springTransition,
-} from '../../foundation/theme'
+import { springTransition } from '../../foundation/style'
+import { cornerRadius } from '../../foundation/theme/static'
+import { useCompTokens } from '../../foundation/token/component-tokens'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { springFrom } from '../../foundation/token/read'
 import { Menu, MenuItem } from '../menu'
 import {
   resolveToolbarItemColors,

@@ -16,8 +16,6 @@
  */
 
 import { describe, expect, open, test } from 'nsh/test'
-import { EASING_EMPHASIZED } from '../../src/foundation/motion'
-import { spring, springFrom, springTransition } from '../../src/foundation/theme'
 import {
   checkboxMotion,
   containerTransformValues,
@@ -44,7 +42,11 @@ import {
   TRANSITION_EXIT,
   TRANSITION_SHARED_AXIS_X,
   withDirection,
-} from '../../src/index'
+} from '../../src'
+import { EASING_EMPHASIZED } from '../../src/foundation/motion'
+import { springTransition } from '../../src/foundation/style'
+import { spring } from '../../src/foundation/theme/static'
+import { springFrom } from '../../src/foundation/token/read'
 
 /** The baseline layers, light appearance (the shipped static theme). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })

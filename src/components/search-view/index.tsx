@@ -35,12 +35,14 @@ import {
   View,
 } from 'nsh'
 import { Input } from 'nsh/base'
-import { useCompTokens } from '../../foundation/component-tokens'
 import { Icon } from '../../foundation/icon'
-import { useMaterialTheme } from '../../foundation/material-theme'
 import { ENTER_OVERLAY, EXIT_OVERLAY } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
-import { cornerRadius, stateLayerOpacityFrom, withAlpha } from '../../foundation/theme'
+import { withAlpha } from '../../foundation/style'
+import { cornerRadius } from '../../foundation/theme/static'
+import { useCompTokens } from '../../foundation/token/component-tokens'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { stateLayerOpacityFrom } from '../../foundation/token/read'
 import {
   SEARCH_BAR_TOKEN_NAME,
   SEARCH_BAR_TOKENS,

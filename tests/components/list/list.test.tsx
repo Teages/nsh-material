@@ -10,26 +10,26 @@
  * additive capabilities (overline, trailing text, icon-name slots, segmented
  * variant, the md.comp.list.expand group, the long-press selection mode,
  * swipe-to-dismiss with its disabled contract). Theme values asserted here
- * come from src/foundation/tokens/color.json — the test fails if either the data pipeline or
+ * come from src/foundation/theme/tokens/color.json — the test fails if either the data pipeline or
  * the baseline color data drifts.
  */
 
 import type { ListTokenContract } from '../../../src/components/list/tokens'
 
-import type { ComponentTokenTree } from '../../../src/foundation/component-tokens'
+import type { ComponentTokenTree } from '../../../src/foundation/token/component-tokens'
 import { expect, open, test } from 'nsh/test'
 import { createThemeSource, lightSys, materialRef } from '../../../src'
-import { listFocusIndicator, listItemHeight, listItemLines } from '../../../src/components/list/index'
+import { listFocusIndicator, listItemHeight, listItemLines } from '../../../src/components/list'
 import { LIST_TOKEN_NAME, LIST_TOKENS } from '../../../src/components/list/tokens'
-import { componentTokenTree } from '../../../src/foundation/component-tokens'
-import { tokenPath } from '../../../src/foundation/material-theme'
-import { cornerRadius, STATE_LAYER_OPACITY, typeStyle } from '../../../src/foundation/theme'
+import { cornerRadius, STATE_LAYER_OPACITY, typeStyle } from '../../../src/foundation/theme/static'
+import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
+import { tokenPath } from '../../../src/foundation/token/material-theme'
 
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 /**
- * baseline data (src/foundation/tokens/color.json) values the assertions below pin to (spanStyle reports
+ * baseline data (src/foundation/theme/tokens/color.json) values the assertions below pin to (spanStyle reports
  * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes).
  */
 const LIGHT = {

@@ -21,8 +21,8 @@
  *   md.comp.splitButton.<size>.trailingButton.innerCorner.selected.cornerSize
  */
 
-import type { ComponentDefaults } from '../../foundation/component-tokens'
-import type { CornerToken } from '../../foundation/theme'
+import type { ComponentDefaults } from '../../foundation/token/component-tokens'
+import type { CornerToken } from '../../foundation/token/keys'
 
 /** The registration key, i.e. the override address `md.comp.splitButton.*`. */
 export const SPLIT_BUTTON_TOKEN_NAME = 'splitButton'

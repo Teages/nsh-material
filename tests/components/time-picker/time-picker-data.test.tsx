@@ -3,7 +3,7 @@ import { expect, test } from 'nsh/test'
 import { createThemeSource, lightSys, materialRef, themeOf } from '../../../src'
 import {
   timePickerMetrics,
-} from '../../../src/components/time-picker/index'
+} from '../../../src/components/time-picker'
 import {
   TIME_INPUT_TOKEN_NAME,
   TIME_INPUT_TOKENS,

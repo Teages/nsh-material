@@ -15,7 +15,7 @@
  *   comp.pullToRefresh.threshold
  */
 
-import type { ComponentDefaults } from '../../foundation/component-tokens'
+import type { ComponentDefaults } from '../../foundation/token/component-tokens'
 
 /** The registration key / override address (`comp.pullToRefresh.*`). */
 export const PULL_TO_REFRESH_TOKEN_NAME = 'pullToRefresh'

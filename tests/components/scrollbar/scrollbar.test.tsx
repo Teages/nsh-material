@@ -8,12 +8,13 @@
 
 import { expect, open, test } from 'nsh/test'
 
-import { scrollbarThumbGeometry } from '../../../src/components/scrollbar/index'
+import { scrollbarThumbGeometry } from '../../../src/components/scrollbar'
 import {
   SCROLLBAR_TOKEN_NAME,
   SCROLLBAR_TOKENS,
 } from '../../../src/components/scrollbar/tokens'
-import { BASELINE_COLOR, withAlpha } from '../../../src/foundation/theme'
+import { withAlpha } from '../../../src/foundation/style'
+import { BASELINE_COLOR } from '../../../src/foundation/theme/baseline'
 
 /** A "x,y wxh" frame caption (a real onLayout frame, not a resolver value). */
 function parseFrame(text: string | undefined, prefix: string) {

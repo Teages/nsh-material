@@ -30,17 +30,17 @@ import {
   connectedCornerRadii,
   notchGeometry,
   textFieldColors,
-} from '../../../src/components/text-field/index'
+} from '../../../src/components/text-field'
 import {
   FILLED_TEXT_FIELD_TOKEN_NAME,
   FILLED_TEXT_FIELD_TOKENS,
   OUTLINED_TEXT_FIELD_TOKEN_NAME,
   OUTLINED_TEXT_FIELD_TOKENS,
 } from '../../../src/components/text-field/tokens'
-import { componentTokenTree } from '../../../src/foundation/component-tokens'
+import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
 
 /**
- * baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
+ * baseline data (src/foundation/theme/tokens/color.json) light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
  * normalizes).
  */

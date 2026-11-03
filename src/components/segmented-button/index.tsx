@@ -9,23 +9,18 @@
  */
 
 import type { JSX, ViewStyle } from 'nsh'
-import type { AnimatedColor, ComponentTokenTree } from '../../foundation/component-tokens'
-
 import type { IconName } from '../../foundation/icon'
+
+import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { SegmentedButtonTokenContract } from './tokens'
 import { createAnimatedValue, effect, platform, signal, Text, View } from 'nsh'
-import { useCompTokens } from '../../foundation/component-tokens'
 import { Icon } from '../../foundation/icon'
-import { useMaterialTheme } from '../../foundation/material-theme'
 import { EXIT_OVERLAY, springPresetFrom } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
-import {
-  hitSlopForTarget,
-  springFrom,
-  springTransition,
-  stateLayerBackground,
-  withAlpha,
-} from '../../foundation/theme'
+import { hitSlopForTarget, springTransition, stateLayerBackground, withAlpha } from '../../foundation/style'
+import { useCompTokens } from '../../foundation/token/component-tokens'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { springFrom } from '../../foundation/token/read'
 import {
   SEGMENTED_BUTTON_TOKENS,
 

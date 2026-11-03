@@ -10,13 +10,13 @@
  */
 
 import type { AnimatedNode, Bounds, ScrollEvent, ScrollProps } from 'nsh'
-import type { AnimatedColor } from '../../foundation/component-tokens'
+import type { AnimatedColor } from '../../foundation/token/component-tokens'
 
 import type { ScrollbarTokenContract } from './tokens'
 import { cleanup, createAnimatedValue, effect, Scroll, signal, View } from 'nsh'
-import { useCompTokens } from '../../foundation/component-tokens'
 import { EASING_STANDARD } from '../../foundation/motion'
-import { withAlpha } from '../../foundation/theme'
+import { withAlpha } from '../../foundation/style'
+import { useCompTokens } from '../../foundation/token/component-tokens'
 
 import { SCROLLBAR_TOKEN_NAME, SCROLLBAR_TOKENS } from './tokens'
 

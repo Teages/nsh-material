@@ -10,19 +10,16 @@
  */
 
 import type { JSX } from 'nsh'
-import type { AnimatedColor, ComponentTokenTree } from '../../foundation/component-tokens'
+import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
 
-import type { CornerToken, TypeRole, TypeSet } from '../../foundation/theme'
+import type { CornerToken, TypeRole, TypeSet } from '../../foundation/token/keys'
 import type { ScrollFieldTokenContract } from './tokens'
 import { cleanup, effect, keymap, signal, Text, View } from 'nsh'
-import { useCompTokens } from '../../foundation/component-tokens'
-import { useMaterialTheme } from '../../foundation/material-theme'
-import {
-  cornerRadius,
-
-  typeStyleFrom,
-  withAlpha,
-} from '../../foundation/theme'
+import { withAlpha } from '../../foundation/style'
+import { cornerRadius } from '../../foundation/theme/static'
+import { useCompTokens } from '../../foundation/token/component-tokens'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { typeStyleFrom } from '../../foundation/token/read'
 import {
   SCROLL_FIELD_TOKEN_NAME,
   SCROLL_FIELD_TOKENS,

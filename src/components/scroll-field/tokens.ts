@@ -26,8 +26,8 @@ import type {
   AnimatedColor,
   ComponentDefaults,
   StaticColor,
-} from '../../foundation/component-tokens'
-import type { CornerToken } from '../../foundation/theme'
+} from '../../foundation/token/component-tokens'
+import type { CornerToken } from '../../foundation/token/keys'
 
 /** The registration key / override address (`comp.scrollField.*`). */
 export const SCROLL_FIELD_TOKEN_NAME = 'scrollField'

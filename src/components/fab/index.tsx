@@ -25,9 +25,9 @@
 import type { JSX } from 'nsh'
 import type { IconName } from '../../foundation/icon'
 
-import type { BaseTheme, ElevationRow } from '../../foundation/material-theme'
 import type { SpringPreset } from '../../foundation/motion'
 import type { Shape, Vertex } from '../../foundation/shape'
+import type { BaseTheme, ElevationRow } from '../../foundation/token/material-theme'
 import type {
   ExtendedFabTokenContract,
   FabSizeToken,
@@ -35,21 +35,15 @@ import type {
   FabVariantToken,
 } from './tokens'
 import { Animated, Canvas, computed, createAnimatedValue, createMotion, effect, LayoutAnimation, platform, signal, Text, View } from 'nsh'
-import { useCompTokens } from '../../foundation/component-tokens'
 import { Icon } from '../../foundation/icon'
-import { useMaterialTheme } from '../../foundation/material-theme'
 import { springPresetFrom } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { toVertices, VERTEX_COUNT } from '../../foundation/shape'
-import {
-  blend,
-  cornerRadius,
-  hitSlopForTarget,
-  shadowWithColor,
-  springFrom,
-  springTransition,
-  withAlpha,
-} from '../../foundation/theme'
+import { blend, hitSlopForTarget, shadowWithColor, springTransition, withAlpha } from '../../foundation/style'
+import { cornerRadius } from '../../foundation/theme/static'
+import { useCompTokens } from '../../foundation/token/component-tokens'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { springFrom } from '../../foundation/token/read'
 import { LOADING_INDICATOR_SHAPES } from '../loading-indicator'
 
 import {

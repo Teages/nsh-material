@@ -23,25 +23,10 @@
  * content color); View fills are covered by the per-family suites.
  */
 
-import type { ComponentOverrideTree, SysDefinition, ThemeSource } from '../../src/index'
+import type { ComponentOverrideTree, SysDefinition, ThemeSource } from '../../src'
 
 import { computed, signal } from 'nsh'
 import { describe, expect, open, test } from 'nsh/test'
-import { BASELINE_REF } from '../../src/color/baseline'
-import { componentTokenTree } from '../../src/foundation/component-tokens'
-import { tokenPath } from '../../src/foundation/material-theme'
-import { spacingFrom } from '../../src/foundation/spacing'
-import {
-  BASELINE_COLOR,
-  bezierFrom,
-  durationFrom,
-  shadowWithColor,
-  springConfigFrom,
-  springFrom,
-  stateLayerOpacityFrom,
-  typeStyleFrom,
-  withAlpha,
-} from '../../src/foundation/theme'
 import {
   BUTTON_TOKENS,
   createColorScheme,
@@ -60,7 +45,13 @@ import {
   useCompTokens,
   useMaterialTheme,
   useMaterialThemeSource,
-} from '../../src/index'
+} from '../../src'
+import { BASELINE_REF } from '../../src/color/baseline'
+import { shadowWithColor, withAlpha } from '../../src/foundation/style'
+import { BASELINE_COLOR } from '../../src/foundation/theme/baseline'
+import { componentTokenTree } from '../../src/foundation/token/component-tokens'
+import { tokenPath } from '../../src/foundation/token/material-theme'
+import { bezierFrom, durationFrom, spacingFrom, springConfigFrom, springFrom, stateLayerOpacityFrom, typeStyleFrom } from '../../src/foundation/token/read'
 
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })

@@ -16,7 +16,7 @@
 import type {
   ComponentDefaults,
   StaticColor,
-} from '../../foundation/component-tokens'
+} from '../../foundation/token/component-tokens'
 
 /** The registration key / override address (`comp.scrollbar.*`). */
 export const SCROLLBAR_TOKEN_NAME = 'scrollbar'

@@ -13,7 +13,7 @@ import type { AnimatedValue, ScrollEvent, ScrollProps } from 'nsh'
 import type { PullToRefreshTokenContract } from './tokens'
 
 import { createAnimatedValue, Scroll, View } from 'nsh'
-import { useCompTokens } from '../../foundation/component-tokens'
+import { useCompTokens } from '../../foundation/token/component-tokens'
 import {
   PULL_TO_REFRESH_TOKEN_NAME,
   PULL_TO_REFRESH_TOKENS,

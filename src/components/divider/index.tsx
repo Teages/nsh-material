@@ -12,7 +12,7 @@ import type { Bounds, ViewStyle } from 'nsh'
 import type { DividerTokenContract } from './tokens'
 
 import { View } from 'nsh'
-import { useCompTokens } from '../../foundation/component-tokens'
+import { useCompTokens } from '../../foundation/token/component-tokens'
 
 import { DIVIDER_TOKENS } from './tokens'
 

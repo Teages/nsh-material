@@ -20,28 +20,28 @@
  * assertions below DO read the rendered component; container pixels and
  * the LAYOUT frames (64dp container, 48dp items, 4dp between-space, the
  * animated morph) remain pending the CDP runtime verification wave
- *. Theme values asserted here come from src/foundation/tokens/color.json —
+ *. Theme values asserted here come from src/foundation/theme/tokens/color.json —
  * the test fails if either the data pipeline or the baseline color data drifts.
  */
 
 import { expect, open, test } from 'nsh/test'
 
 import { createThemeSource, lightSys, materialRef } from '../../../src'
-import { floatingToolbarOverflowCapacity } from '../../../src/components/floating-toolbar/index'
+import { floatingToolbarOverflowCapacity } from '../../../src/components/floating-toolbar'
 import {
   TOOLBAR_DISABLED_OPACITY,
   TOOLBAR_TOKEN_NAME,
   TOOLBAR_TOKENS,
 } from '../../../src/components/floating-toolbar/tokens'
-import { componentTokenTree } from '../../../src/foundation/component-tokens'
-import { tokenPath } from '../../../src/foundation/material-theme'
-import { cornerRadius, typeStyle } from '../../../src/foundation/theme'
+import { cornerRadius, typeStyle } from '../../../src/foundation/theme/static'
+import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
+import { tokenPath } from '../../../src/foundation/token/material-theme'
 
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 /**
- * baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
+ * baseline data (src/foundation/theme/tokens/color.json) light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
  * normalizes).
  */

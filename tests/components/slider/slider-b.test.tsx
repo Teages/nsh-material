@@ -38,10 +38,10 @@
  * so asserted values are exact regardless of the headless screen width.
  */
 
-import type { SliderSize } from '../../../src/components/slider/index'
+import type { SliderSize } from '../../../src/components/slider'
 
 import type { SliderTokenContract } from '../../../src/components/slider/tokens'
-import type { ComponentTokenTree } from '../../../src/foundation/component-tokens'
+import type { ComponentTokenTree } from '../../../src/foundation/token/component-tokens'
 import { expect, open, test } from 'nsh/test'
 import { createThemeSource, lightSys, materialRef } from '../../../src'
 import {
@@ -49,22 +49,17 @@ import {
   sliderSize,
 
   sliderValueTextStyle,
-} from '../../../src/components/slider/index'
+} from '../../../src/components/slider'
 import { SLIDER_TOKENS } from '../../../src/components/slider/tokens'
-import { componentTokenTree } from '../../../src/foundation/component-tokens'
-import {
-  cornerRadius,
-  hitSlopForTarget,
-  spring,
-  springTransition,
-  typeStyle,
-} from '../../../src/foundation/theme'
+import { hitSlopForTarget, springTransition } from '../../../src/foundation/style'
+import { cornerRadius, spring, typeStyle } from '../../../src/foundation/theme/static'
+import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
 
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 /**
- * baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
+ * baseline data (src/foundation/theme/tokens/color.json) light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
  * normalizes).
  */

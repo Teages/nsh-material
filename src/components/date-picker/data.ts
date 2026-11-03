@@ -9,8 +9,8 @@
  * - androidx-material3/tokens/{DatePickerModal,DateInputModal}Tokens.kt
  */
 
-import type { AnimatedColor, ComponentTokenTree, StaticColor } from '../../foundation/component-tokens'
-import type { CornerToken } from '../../foundation/theme'
+import type { AnimatedColor, ComponentTokenTree, StaticColor } from '../../foundation/token/component-tokens'
+import type { CornerToken } from '../../foundation/token/keys'
 
 import type { DatePickerDateTokenContract } from './tokens'
 import { platform } from 'nsh'

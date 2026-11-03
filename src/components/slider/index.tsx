@@ -22,19 +22,20 @@
  */
 
 import type { Bounds, JSX, YNode } from 'nsh'
-import type { AnimatedColor } from '../../foundation/component-tokens'
 import type { IconName } from '../../foundation/icon'
+import type { AnimatedColor } from '../../foundation/token/component-tokens'
 
-import type { CornerToken } from '../../foundation/theme'
+import type { CornerToken } from '../../foundation/token/keys'
 import type { SliderInteraction, SliderSize } from './data'
 import type { SliderTokenContract } from './tokens'
 import { cleanup, createMotion, effect, keymap, PanResponder, signal, Text, View } from 'nsh'
-import { useCompTokens } from '../../foundation/component-tokens'
 import { Icon } from '../../foundation/icon'
-import { useMaterialTheme } from '../../foundation/material-theme'
 import { ENTER_TRANSIENT, EXIT_OVERLAY } from '../../foundation/motion'
+import { hitSlopForTarget } from '../../foundation/style'
+import { cornerRadius } from '../../foundation/theme/static'
 
-import { cornerRadius, hitSlopForTarget } from '../../foundation/theme'
+import { useCompTokens } from '../../foundation/token/component-tokens'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
 // Size-set geometry and the pure colour/metric resolvers live in ./data.
 import {
   sliderColors,

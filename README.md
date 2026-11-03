@@ -3,7 +3,7 @@
 A Material Design 3 **Expressive** component library and theme for [nsh](https://github.com/nsh) TSX apps — native, no React, no npm. It ships:
 
 - **`src/`** — 43 component families (buttons, selection, containers, inputs, navigation, lists, overlays), one folder each under `src/components/` with its token tree and tests, plus the shared `src/foundation/` layer (procedural stroke icons, runtime color-scheme generation, MD3 Expressive motion presets). Import everything from the barrel `src/index.ts`.
-- **`src/foundation/tokens/`** — the library's own design data: the baseline M3 color scheme (purple seed, 34 roles × light/dark), the system shape/type/elevation/motion tables and the spacing scale.
+- **`src/foundation/theme/tokens/`** — the library's own design data: the baseline M3 color scheme (purple seed, 34 roles × light/dark), the system shape/type/elevation/motion tables and the spacing scale.
 - **A catalog app** (`App.tsx` + `playground/`) that mirrors the m3.material.io information architecture: three destinations (Foundations / Styles / Components), an adaptive shell, and an entry for every item in the fixed 58-entry catalog inventory — with missing examples marked honestly.
 
 The library owns its tokens: every color, corner, text style and spacing length is design data inside `src/` and is read through the reactive `md.*` token tree, which follows the nearest `MaterialThemeProvider` — the app provides the theme (the shipped `materialRef` + `lightSys`/`darkSys`, or its own layers) and chooses the appearance, and no value can drift between an app, its fixtures and the library.
@@ -15,7 +15,7 @@ The library owns its tokens: every color, corner, text style and spacing length 
 nsh has no package manager. To use the library in your own nsh app:
 
 1. Copy the **`src/`** folder into your app.
-2. That is the whole install: the folder brings its own design data (`src/foundation/tokens/`), so there is nothing to configure in `nsh.json`.
+2. That is the whole install: the folder brings its own design data (`src/foundation/theme/tokens/`), so there is nothing to configure in `nsh.json`.
 
 Then import everything from the barrel:
 
@@ -87,7 +87,7 @@ Run it with `nsh dev` (see [Commands](#commands)).
 
 ## Theming
 
-The library is self-contained: values live in `src/foundation/tokens/` (system data, JSON) and in each family's `tokens.ts`, and reach your app through the `md.*` token tree, which is reactive to the system appearance and to the nearest provider.
+The library is self-contained: values live in `src/foundation/theme/tokens/` (system data, JSON) and in each family's `tokens.ts`, and reach your app through the `md.*` token tree, which is reactive to the system appearance and to the nearest provider.
 
 | Data | File | Reached as |
 |---|---|---|
@@ -153,7 +153,7 @@ const md = useMaterialTheme();
 <Text style={{ ...md.sys.type.bodyLarge(), color: md.ref.palette.primary40() }}>…</Text>
 ```
 
-`md.sys.color.*` reads the nearest provider's `system` layer (`lightSys` / `darkSys` are byte-identical to `src/foundation/tokens/color.json`). `md.ref.palette.*` reads its `reference` layer. `md.sys.type.*` / `md.sys.shape.corner.*` come from `src/foundation/tokens/sys.json`. Every node is callable, groups included: `md.sys.color()` and `md.ref.palette()` return the whole group as one object (the second line above already spreads a group read, `md.sys.type.bodyLarge()`).
+`md.sys.color.*` reads the nearest provider's `system` layer (`lightSys` / `darkSys` are byte-identical to `src/foundation/theme/tokens/color.json`). `md.ref.palette.*` reads its `reference` layer. `md.sys.type.*` / `md.sys.shape.corner.*` come from `src/foundation/theme/tokens/sys.json`. Every node is callable, groups included: `md.sys.color()` and `md.ref.palette()` return the whole group as one object (the second line above already spreads a group read, `md.sys.type.bodyLarge()`).
 
 **A provider never merges.** It hands down complete layers; to restyle part of an enclosing theme, read its layers and extend them — groups merge field by field, so one leaf changes without restating its siblings:
 
@@ -221,8 +221,8 @@ The official `md.sys.measurement.space*` scale (8dp base) ships as 14 lengths �
 
 ### Re-seeding the scheme
 
-- **Static tokens:** edit `src/foundation/tokens/color.json` (update **both the `light` and `dark` sets** so dark mode stays consistent), or leave the baseline and generate a scheme at runtime with `createColorScheme` + `MaterialThemeProvider` — all 34 roles are produced together, so the appearances stay in step.
-- **Shape, type, spacing:** edit `src/foundation/tokens/sys.json` / `spacing.json`. Components read these tokens, so one edit re-shapes or re-types every component.
+- **Static tokens:** edit `src/foundation/theme/tokens/color.json` (update **both the `light` and `dark` sets** so dark mode stays consistent), or leave the baseline and generate a scheme at runtime with `createColorScheme` + `MaterialThemeProvider` — all 34 roles are produced together, so the appearances stay in step.
+- **Shape, type, spacing:** edit `src/foundation/theme/tokens/sys.json` / `spacing.json`. Components read these tokens, so one edit re-shapes or re-types every component.
 - **One value, one place.** A value lives in the foundation JSON or in its family's `tokens.ts`, and every other reader goes through the `md.*` tree. The pinned Material references (`.agents/skills/material-3/references/`) are its source; each file lists the reference paths it follows.
 
 ## Components
@@ -509,8 +509,10 @@ pages, coverage counts and placeholders.
 
 ```
 src/index.ts                     the one public entry — import from here
-src/foundation/                  theme resolution, theming, motion, shape, icon
-src/foundation/tokens/           foundation design data (sys, motion, spacing, shapes)
+src/foundation/token/            the token core: provider, md.* read chain, vocabulary, readers
+src/foundation/theme/            the shipped baseline (+ tokens/*.json), extend tools, scheme generator
+src/foundation/                  style math, motion, shape, icon, transitions
+src/foundation/tokens/           motion patterns and shape geometry
 src/components/<family>/         index.tsx (entry, re-exports ./tokens)
                                  tokens.ts    the md.comp.* token tree and its values
 src/color/                       vendored material-color-utilities

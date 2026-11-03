@@ -10,24 +10,19 @@
 
 import type { ViewStyle } from 'nsh'
 
-import type { AnimatedColor, ComponentTokenTree } from '../../foundation/component-tokens'
-import type { BaseTheme } from '../../foundation/material-theme'
 import type { SpringPreset } from '../../foundation/motion'
+import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
+import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { SwitchTokenContract } from './tokens'
 import { computed, createAnimatedValue, effect, platform, signal, View } from 'nsh'
-import { useCompTokens } from '../../foundation/component-tokens'
 import { Icon } from '../../foundation/icon'
-import { useMaterialTheme } from '../../foundation/material-theme'
 import { springPresetFrom } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
-import {
-  blend,
-  cornerRadius,
-  hitSlopForTarget,
-  springFrom,
-  springTransition,
-  withAlpha,
-} from '../../foundation/theme'
+import { blend, hitSlopForTarget, springTransition, withAlpha } from '../../foundation/style'
+import { cornerRadius } from '../../foundation/theme/static'
+import { useCompTokens } from '../../foundation/token/component-tokens'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { springFrom } from '../../foundation/token/read'
 import { SWITCH_TOKENS } from './tokens'
 
 export * from './tokens'

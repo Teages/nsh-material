@@ -20,13 +20,13 @@
  */
 
 import type { Bounds, DimensionValue, JSX, ViewStyle } from 'nsh'
-import type { AnimatedColor, ComponentTokenTree } from '../../foundation/component-tokens'
+import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { TooltipTokenContract } from './tokens'
 import { cleanup, effect, signal, Text, View } from 'nsh'
-import { useCompTokens } from '../../foundation/component-tokens'
-import { useMaterialTheme } from '../../foundation/material-theme'
 import { createSpringFade } from '../../foundation/motion'
-import { cornerRadius } from '../../foundation/theme'
+import { cornerRadius } from '../../foundation/theme/static'
+import { useCompTokens } from '../../foundation/token/component-tokens'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
 
 import { TOOLTIP_TOKENS } from './tokens'
 

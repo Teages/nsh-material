@@ -10,7 +10,7 @@
  *    and nothing else. There are three manifests because the bundler reads the
  *    one NEXT TO the opened entry, so a key added to one of them would apply
  *    to some entries and not others — a drift the test turns into a red suite;
- * 2. the baseline scheme data (src/foundation/tokens/color.json) carries the
+ * 2. the baseline scheme data (src/foundation/theme/tokens/color.json) carries the
  *    same roles in both appearances, in the same order, all as hex — the
  *    invariant `RoleName`/`ROLE_NAMES` and the resolver both rely on;
  * 3. that data and `ROLE_NAMES` agree, so the node tree's role inventory is

@@ -12,14 +12,14 @@
  * pill and the host row call).
  */
 
-import type { SnackbarColors } from '../../../src/components/snackbar/index'
+import type { SnackbarColors } from '../../../src/components/snackbar'
 
 import type { SnackbarTokenContract } from '../../../src/components/snackbar/tokens'
-import type { ComponentTokenTree } from '../../../src/foundation/component-tokens'
+import type { ComponentTokenTree } from '../../../src/foundation/token/component-tokens'
 import { expect, open, test } from 'nsh/test'
 import {
   snackbarContainerStyle,
-} from '../../../src/components/snackbar/index'
+} from '../../../src/components/snackbar'
 
 test('typography columns: label-text / supporting-text overrides reach the rendered spans and the type aggregates', async () => {
   const app = await open('../../../playground/fixtures/token-columns.tsx', { clock: {} })

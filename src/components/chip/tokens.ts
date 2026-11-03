@@ -146,12 +146,12 @@ import type {
   AnimatedColor,
   ComponentDefaults,
   StaticColor,
-} from '../../foundation/component-tokens'
-import type { BaseTheme, ElevationRow } from '../../foundation/material-theme'
-import type { CornerToken, TypeRole } from '../../foundation/theme'
-import { colorRef, columnsAt, elevationRef as sharedElevationRef, typescaleRowFrom } from '../../foundation/component-refs'
-import { derive, textStyleFromColumns } from '../../foundation/component-tokens'
-import { typeStyleFrom } from '../../foundation/theme'
+} from '../../foundation/token/component-tokens'
+import type { CornerToken, TypeRole } from '../../foundation/token/keys'
+import type { BaseTheme, ElevationRow } from '../../foundation/token/material-theme'
+import { colorRef, columnsAt, elevationRef as sharedElevationRef, typescaleRowFrom } from '../../foundation/token/component-refs'
+import { derive, textStyleFromColumns } from '../../foundation/token/component-tokens'
+import { typeStyleFrom } from '../../foundation/token/read'
 
 /**
  * The hub's `md.comp.assist-chip`, camelCased. The registration key IS the

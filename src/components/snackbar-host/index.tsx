@@ -152,14 +152,14 @@ import {
   untracked,
   View,
 } from 'nsh'
-import { useCompTokens } from '../../foundation/component-tokens'
-import { useMaterialTheme } from '../../foundation/material-theme'
 import {
   EXIT_OVERLAY,
   springPresetFrom,
   SWIPE_DISMISS_DISTANCE,
   SWIPE_DISMISS_VELOCITY,
 } from '../../foundation/motion'
+import { useCompTokens } from '../../foundation/token/component-tokens'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
 import {
   createSnackbarMotion,
   snackbarColors,

@@ -1,0 +1,200 @@
+/**
+ * Style math over token VALUES: alpha, state-layer compositing, shadow
+ * re-tinting, the spring-to-CSS-transition projection and the touch-target
+ * hit slop. Nothing here reads a theme — callers pass the values they read
+ * from the provided theme (../token/read, `md.sys.*`).
+ */
+
+import type { ViewStyle } from 'nsh'
+import type { SpringSpec } from './token/keys'
+import { bezier } from './theme/static'
+import sys from './theme/tokens/sys.json'
+
+/** Parses `#rgb`, `#rrggbb` or `#rrggbbaa` to [r, g, b, a]; null if not hex. */
+function parseHex(color: string): [number, number, number, number] | null {
+  const m = /^#([0-9a-f]{3,8})$/i.exec(color.trim())
+  if (!m)
+    return null
+  let h = m[1]
+  if (h.length === 3 || h.length === 4) {
+    h = h
+      .split('')
+      .map(c => c + c)
+      .join('')
+  }
+  if (h.length !== 6 && h.length !== 8)
+    return null
+  const r = Number.parseInt(h.slice(0, 2), 16)
+  const g = Number.parseInt(h.slice(2, 4), 16)
+  const b = Number.parseInt(h.slice(4, 6), 16)
+  const a = h.length === 8
+    ? Number.parseInt(h.slice(6, 8), 16) / 255
+    : 1
+  return [r, g, b, a]
+}
+
+function hex2(n: number) {
+  return Math.max(0, Math.min(255, Math.round(n)))
+    .toString(16)
+    .padStart(2, '0')
+}
+
+/**
+ * `color` at `opacity` (0..1), as an 8-digit hex string (the engine and the
+ * test spanStyle both speak `#rrggbbaa`). The result's alpha is the
+ * color's own alpha MULTIPLIED by `opacity` (md.sys opacity semantics:
+ * a component token's opacity scales its color) — never a source-over
+ * composite of the same color, which would force full opacity. Non-hex
+ * colors (already-rgba strings from elsewhere) pass through unchanged.
+ */
+export function withAlpha(color: string, opacity: number): string {
+  const p = parseHex(color)
+  if (!p)
+    return color
+  const a = Math.max(0, Math.min(1, opacity))
+  return `#${hex2(p[0])}${hex2(p[1])}${hex2(p[2])}${hex2(p[3] * a * 255)}`
+}
+
+/**
+ * Flat source-over composite of `overlay` at `overlayAlpha` over an
+ * OPAQUE `container`, as `#rrggbb`. For opaque containers this equals the
+ * spec's "state layer sandwich" (container → on-* layer → content)
+ * pixel-for-pixel under standard alpha compositing; semi-transparent
+ * containers must use the overlay approach instead (see
+ * stateLayerBackground). Runtime pixel-equality remains a verification TODO,
+ * not an established fact.
+ */
+export function blend(container: string, overlay: string, overlayAlpha: number): string {
+  const c = parseHex(container)
+  const o = parseHex(overlay)
+  if (!c || !o)
+    return container
+  const a = o[3] * Math.max(0, Math.min(1, overlayAlpha))
+  return `#${hex2(o[0] * a + c[0] * (1 - a))}${hex2(o[1] * a + c[1] * (1 - a))}${hex2(
+    o[2] * a + c[2] * (1 - a),
+  )}`
+}
+
+/**
+ * Re-tints an elevation row's baked shadow with the component's
+ * `container.shadow-color` row.
+ *
+ * The `sys.elevation` CSS strings carry the spec's shadow COLOR baked in
+ * (`rgba(0, 0, 0, α)` — md.sys.color.shadow is black, and this repo's baseline
+ * scheme has no `shadow` role, so the strings are the recorded substitute).
+ * A component that publishes `shadow-color` (md.comp.snackbar, …) must still
+ * CONSUME it: this keeps every layer's offset/blur/spread and alpha and only
+ * substitutes the rgb channels (times the token color's own alpha), so a themed
+ * shadow color changes the painted shadow instead of being a dead node.
+ *
+ * Non-hex token colors pass through unchanged (the CSS string is returned).
+ */
+export function shadowWithColor(boxShadow: string | null, color: string): string | null {
+  if (boxShadow === null)
+    return null
+  const p = parseHex(color)
+  if (!p)
+    return boxShadow
+  return boxShadow.replace(/rgba?\([^)]*\)|#[0-9a-f]{3,8}/gi, (token) => {
+    const hex = parseHex(token)
+    let alpha = hex ? hex[3] : 1
+    if (!hex) {
+      const m = /^rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)\s*\)$/i.exec(token)
+      if (m)
+        alpha = Number(m[1])
+    }
+    return `rgba(${p[0]}, ${p[1]}, ${p[2]}, ${(p[3] * alpha).toFixed(4)})`
+  })
+}
+
+/**
+ * An elevation row's `boxShadow` with its baked shadow color replaced by the
+ * reading scope's `md.sys.color.shadow`.
+ *
+ * The sys data's CSS strings bake `rgba(0,0,0,α)` (the spec's Shadow role). The
+ * default color is that same black, and it returns the string UNCHANGED so the
+ * published elevation rows keep their exact bytes; any other theme color
+ * re-tints every layer through [[shadowWithColor]] (geometry and per-layer
+ * alpha preserved). This is the single point that makes a `sys.color.shadow`
+ * override reach every elevation draw (the `md.sys.elevation` rows are
+ * derived in the reading scope), without every component re-tinting itself.
+ */
+export function elevationShadow(boxShadow: string | null, color: string): string | null {
+  if (boxShadow === null)
+    return null
+  const p = parseHex(color)
+  // Black at full alpha is the value the strings already bake in.
+  if (p !== null && p[0] === 0 && p[1] === 0 && p[2] === 0 && p[3] === 1)
+    return boxShadow
+  return shadowWithColor(boxShadow, color)
+}
+
+/** The style-engine type of a CSS timing function. */
+type TimingFunction = NonNullable<ViewStyle['transitionTimingFunction']>
+
+/**
+ * Approximates a spring with a CSS transition, for properties nsh
+ * transitions can animate but AnimatedValue cannot bind (borderRadius,
+ * backgrounds). The token data keeps the TRUE spring; this projection is
+ * a documented deviation, NOT the spring itself:
+ * - duration = time for the envelope to enter the ±2% band:
+ *   underdamped t = −ln(0.02·√(1−ζ²)) / (ζ·ω), else 5.8/ω (ζ ≥ 1);
+ *   ω = √stiffness, ζ = damping.
+ * - overshoot m = e^(−ζπ/√(1−ζ²)) is folded into the first control
+ *   point's y (easeOutBack-style: y1 = 1 + m·5.6, ≈1.56 at m = 0.10);
+ *   ζ ≥ 1 has no overshoot and uses the hub's own fallback (standard).
+ */
+export function springTransition(s: SpringSpec): Pick<
+  Required<ViewStyle>,
+  'transitionDuration' | 'transitionTimingFunction'
+> {
+  const omega = Math.sqrt(s.stiffness)
+  const zeta = s.damping
+  let ms: number
+  let curve: TimingFunction
+  if (zeta < 1) {
+    ms = (-Math.log(0.02 * Math.sqrt(1 - zeta * zeta)) / (zeta * omega)) * 1000
+    const overshoot = Math.exp((-zeta * Math.PI) / Math.sqrt(1 - zeta * zeta))
+    curve = `cubic-bezier(0.3, ${(1 + overshoot * 5.6).toFixed(2)}, 0.6, 1)` as TimingFunction
+  }
+  else {
+    ms = (5.8 / omega) * 1000
+    curve = bezier('standard')
+  }
+  return { transitionDuration: Math.round(ms / 10) * 10, transitionTimingFunction: curve }
+}
+
+/**
+ * The pressed/hovered/focused layer color for a container: with a filled
+ * (opaque) container the layer is pre-composited into the background
+ * (flat blend — equals the spec sandwich for opaque containers); with a
+ * transparent container (text/outlined) the layer color itself is
+ * returned semi-transparent and composites over whatever the parent
+ * draws, which is exactly the spec's rendering for those variants.
+ */
+export function stateLayerBackground(
+  container: string | null,
+  layerColor: string,
+  alpha: number,
+): string {
+  return container === null
+    ? withAlpha(layerColor, alpha)
+    : blend(container, layerColor, alpha)
+}
+
+/**
+ * The symmetric hitSlop that lifts a view's touch target to at least
+ * minTouchTarget (sys.json a11y.minTouchTarget) — returns undefined when
+ * the view already meets it. Exported for unit tests; components should
+ * pass the result straight to `hitSlop`.
+ */
+export function hitSlopForTarget(
+  width: number,
+  height: number,
+  minTarget: number = sys.a11y.minTouchTarget,
+): number | undefined {
+  const m = Math.min(width, height)
+  return m >= minTarget
+    ? undefined
+    : Math.ceil((minTarget - m) / 2)
+}

@@ -9,14 +9,12 @@
  */
 
 import type { Bounds, JSX } from 'nsh'
-import type { AnimatedColor, ComponentTokenTree } from '../../foundation/component-tokens'
-
 import type { IconName } from '../../foundation/icon'
+
+import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { NavigationDrawerTokenContract } from './tokens'
 import { cleanup, createMotion, effect, Keyboard, keymap, platform, Scroll, signal, Text, View } from 'nsh'
-import { useCompTokens } from '../../foundation/component-tokens'
 import { Icon } from '../../foundation/icon'
-import { useMaterialTheme } from '../../foundation/material-theme'
 import {
   createSpringFade,
   ENTER_OVERLAY,
@@ -26,7 +24,11 @@ import {
   SWIPE_DISMISS_VELOCITY,
 } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
-import { blend, cornerRadius, springFrom, springTransition, withAlpha } from '../../foundation/theme'
+import { blend, springTransition, withAlpha } from '../../foundation/style'
+import { cornerRadius } from '../../foundation/theme/static'
+import { useCompTokens } from '../../foundation/token/component-tokens'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { springFrom } from '../../foundation/token/read'
 import { Divider } from '../divider'
 import {
   drawerFocusIndicator,

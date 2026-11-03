@@ -8,16 +8,16 @@
  */
 
 import type { Bounds, JSX } from 'nsh'
-import type { ComponentTokenTree } from '../../foundation/component-tokens'
-
 import type { IconName } from '../../foundation/icon'
+
+import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { FloatingToolbarItem, FloatingToolbarOverflowState } from './shared'
 import type { ToolbarItemInteraction, ToolbarResolvedItemColors, ToolbarTokenContract } from './tokens'
 import { effect, platform, signal, View } from 'nsh'
-import { useCompTokens } from '../../foundation/component-tokens'
 import { Icon } from '../../foundation/icon'
 import { createRipple } from '../../foundation/ripple'
-import { cornerRadius } from '../../foundation/theme'
+import { cornerRadius } from '../../foundation/theme/static'
+import { useCompTokens } from '../../foundation/token/component-tokens'
 import { Menu, MenuItem } from '../menu'
 import {
   resolveToolbarItemColors,

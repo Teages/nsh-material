@@ -27,8 +27,8 @@ import type {
   AnimatedColor,
   ComponentDefaults,
   StaticColor,
-} from '../../foundation/component-tokens'
-import { colorRef as sharedColorRef } from '../../foundation/component-refs'
+} from '../../foundation/token/component-tokens'
+import { colorRef as sharedColorRef } from '../../foundation/token/component-refs'
 
 /**
  * One interaction row: the hub prints an icon color AND a state layer with

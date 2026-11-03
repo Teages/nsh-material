@@ -34,7 +34,7 @@
 import { expect, open, test } from 'nsh/test'
 
 /**
- * baseline color data (src/foundation/tokens/color.json) light values — the
+ * baseline color data (src/foundation/theme/tokens/color.json) light values — the
  * spans report `#rrggbbaa`.
  */
 const LIGHT = {

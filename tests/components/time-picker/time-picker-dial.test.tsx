@@ -17,7 +17,7 @@ import {
 const round3 = (n: number): number => Math.round(n * 1000) / 1000
 
 /**
- * baseline data (src/foundation/tokens/color.json) values the dial assertions pin to (spanStyle reports
+ * baseline data (src/foundation/theme/tokens/color.json) values the dial assertions pin to (spanStyle reports
  * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes).
  */
 const DIAL_LIGHT = {

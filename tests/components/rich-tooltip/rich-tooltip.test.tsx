@@ -9,11 +9,11 @@
  * in `../tooltip/tooltip.test.tsx`.
  */
 
-import type { BaseTheme, TokenNode } from '../../../src/foundation/material-theme'
+import type { BaseTheme, TokenNode } from '../../../src/foundation/token/material-theme'
 
 import { expect, open, test } from 'nsh/test'
 import { RICH_TOOLTIP_TOKENS } from '../../../src/components/rich-tooltip/tokens'
-import { TOKEN_META, tokenPath } from '../../../src/foundation/material-theme'
+import { TOKEN_META, tokenPath } from '../../../src/foundation/token/material-theme'
 
 /**
  * The role PATH a REFERENCE-form token default resolves to, without a mounted
@@ -76,7 +76,7 @@ interface RichDefaultsRead {
 const RICH = RICH_TOOLTIP_TOKENS as RichDefaultsRead
 
 /**
- * baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
+ * baseline data (src/foundation/theme/tokens/color.json) light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes).
  */
 const LIGHT = {

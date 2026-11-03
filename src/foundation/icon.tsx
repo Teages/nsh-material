@@ -34,7 +34,7 @@
 import type { CanvasRenderingContext2D } from 'nsh'
 import { Canvas } from 'nsh'
 
-import { useMaterialTheme } from './material-theme'
+import { useMaterialTheme } from './token/material-theme'
 
 export type IconName
   = | 'check'

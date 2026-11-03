@@ -1,5 +1,5 @@
 /**
- * The shared component-token REFERENCES (`src/foundation/component-refs`) —
+ * The shared component-token REFERENCES (`src/foundation/token/component-refs`) —
  * the layer the families' `tokens.ts` tables build their defaults from.
  *
  * Two properties are pinned, because they are what a re-implementation could
@@ -21,7 +21,6 @@
  */
 
 import { expect, test } from 'nsh/test'
-import { colorRef, elevationRef, typescaleRowFrom } from '../../src/foundation/component-refs'
 import {
   componentTokenTree,
   createThemeSource,
@@ -33,7 +32,8 @@ import {
   SEARCH_BAR_TOKENS,
   themeOf,
   tokenPath,
-} from '../../src/index'
+} from '../../src'
+import { colorRef, elevationRef, typescaleRowFrom } from '../../src/foundation/token/component-refs'
 
 /**
  * A fixed theme source with the requested layers laid over the baseline ones

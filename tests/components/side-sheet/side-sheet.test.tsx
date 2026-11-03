@@ -11,23 +11,23 @@
  * - the md.comp.sheet.side tree (namespace `comp.sheet.side`, registration
  *   name "sheet.side") exposes every hub row — dimensions included.
  *
- * Theme values asserted here come from src/foundation/tokens/color.json through
+ * Theme values asserted here come from src/foundation/theme/tokens/color.json through
  * the component token tree (src/components/side-sheet/tokens.ts) — the test
  * fails if either the data pipeline or the baseline color data drifts.
  */
 
 import { expect, open, test } from 'nsh/test'
 
-import { sideSheetWidth } from '../../../src/components/side-sheet/index'
+import { sideSheetWidth } from '../../../src/components/side-sheet'
 import {
   SIDE_SHEET_DEFAULT_WIDTH,
   SIDE_SHEET_TOKEN_NAME,
   SIDE_SHEET_TOKENS,
 } from '../../../src/components/side-sheet/tokens'
-import { cornerRadius, typeStyle } from '../../../src/foundation/theme'
+import { cornerRadius, typeStyle } from '../../../src/foundation/theme/static'
 
 /**
- * baseline data (src/foundation/tokens/color.json) values the assertions below
+ * baseline data (src/foundation/theme/tokens/color.json) values the assertions below
  * pin to (spanStyle reports `#rrggbbaa`; the baseline data stores 6-digit hex
  * the engine normalizes).
  */

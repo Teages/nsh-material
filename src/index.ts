@@ -74,17 +74,21 @@ export * from './components/tooltip' // Tooltip, TOOLTIP_TOKENS
 
 // Navigation & lists
 export * from './components/top-app-bar' // TopAppBar, TOP_APP_BAR_TOKENS
-export * from './foundation/color-scheme' // createColorScheme/sourceColorFromPixels/schemeRole/schemeTheme + ColorScheme(ColorSchemeOptions/SourceColorOptions/ColorSchemeVariant/Ref*) types
-export * from './foundation/component-tokens' // useCompTokens<Contract>(name, defaults) + derive + TokenDefault/TokenTree/ComponentDefaults types
-export * from './foundation/define-theme' // defineMaterialTheme + AppTheme/ComponentTheme/ComponentOverrides (md.comp.* for REGISTERED defaults only)
-export * from './foundation/icon' // Icon, IconProps, IconName
-export * from './foundation/material-theme' // MaterialThemeProvider/useMaterialTheme/useMaterialThemeSource/createThemeSource/themeOf + BaseTheme/RefDefinition/SysDefinition/TokenNode/tokenPath/TOKEN_META (md.ref + md.sys nodes)
-export * from './foundation/motion' // SPRING_*/EASING_*/DURATION presets, PageTransition, directional/enter-exit/container/skeleton motion data
 
+// Foundation — style, motion, shape, icon, transitions
+export * from './foundation/icon' // Icon, IconProps, IconName
+export * from './foundation/motion' // SPRING_*/EASING_*/DURATION presets, PageTransition, directional/enter-exit/container/skeleton motion data
 export * from './foundation/shape' // Shape/Vertex, MATERIAL_SHAPES(/NAMES/BLOCKERS), LOADING_INDICATOR_SHAPES, buildShape/buildShapeCubics/buildShapeOutline, morphPolygonPoints/morphKeyframes
-export * from './foundation/spacing' // SPACING_TOKENS (+ SpacingToken/SpacingTokenEntry), spacing() static + spacingFrom(md) — the md.sys.measurement.space* scale
-// Foundation (L2/L3: design-data resolution, theming, motion, shape, icon)
-export * from './foundation/theme' // withAlpha/blend/cornerRadius + the *From(md) node helpers and the static baseline exports (elevationStyle/typeStyle/spring/springConfig/bezier/duration/STATE_LAYER_OPACITY)
-export * from './foundation/theme/baseline' // materialRef, lightSys, darkSys — the shipped baseline layers
+export * from './foundation/style' // withAlpha/blend/shadowWithColor/elevationShadow/stateLayerBackground/springTransition/hitSlopForTarget — style math over token values
+// Foundation — theme: building themes (the shipped baseline, merge tools, scheme generation)
+export * from './foundation/theme/baseline' // materialRef, lightSys, darkSys, BASELINE_COLOR — the shipped baseline layers
+export * from './foundation/theme/color-scheme' // createColorScheme/sourceColorFromPixels/schemeRole/schemeTheme + ColorScheme(ColorSchemeOptions/SourceColorOptions/ColorSchemeVariant) types
 export * from './foundation/theme/extend' // extendRef/extendSys/extendComponents — partial-theme merge tools
+export * from './foundation/theme/static' // the baseline data read without a theme: typeStyle/elevationStyle/cornerRadius/spring/springConfig/bezier/duration/STATE_LAYER_OPACITY/SPACING_TOKENS/spacing
+// Foundation — token: the Material token core (provider + read chain, no data)
+export * from './foundation/token/component-tokens' // useCompTokens<Contract>(name, defaults) + derive + TokenDefault/TokenTree/ComponentDefaults types
+export * from './foundation/token/define-theme' // defineMaterialTheme + AppTheme/ComponentTheme/ComponentOverrides (md.comp.* for REGISTERED defaults only)
+export * from './foundation/token/keys' // RoleName/ROLE_NAMES, RefKey/REF_TONES, CornerToken, TypeRole, SpacingToken, SpringToken, … — the token vocabulary
+export * from './foundation/token/material-theme' // MaterialThemeProvider/useMaterialTheme/useMaterialThemeSource/createThemeSource/themeOf + BaseTheme/RefDefinition/SysDefinition/TokenNode/tokenPath/TOKEN_META (md.ref + md.sys nodes)
+export * from './foundation/token/read' // typeStyleFrom/cornerRadiusFrom/spacingFrom/springFrom/springConfigFrom/bezierFrom/easingFrom/durationFrom/stateLayerOpacityFrom — readers over a provided theme
 export * from './foundation/transition' // createPageTransition/createPresence/ContainerTransform/Skeleton controllers + primitives

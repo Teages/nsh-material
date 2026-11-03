@@ -20,8 +20,9 @@
  * >
  * ```
  *
- * The values are the library's design data (../tokens/*.json and the vendored
- * baseline ladder); this module only lays them out at their token paths. Two
+ * The values are the library's design data (./tokens/*.json and the vendored
+ * baseline ladder), checked here against the token vocabulary (../token/keys);
+ * this module only lays them out at their token paths. Two
  * leaves stay computed so a theme change reaches them: each typescale row's
  * `font` references its `md.ref.typeface` slot (androidx TypeScaleTokens.kt:
  * Display*, Headline* and TitleLarge read Brand, every other role Plain), and
@@ -29,15 +30,64 @@
  * `md.sys.color.shadow`.
  */
 
-import type { RefDefinition, SysDefinition, TypescaleRow } from '../material-theme'
-import type { SpacingToken } from '../spacing'
-import type { CornerToken, ElevationLevel, TypeRole } from '../theme'
-import type { ComponentDefaults } from '../token-definition'
+import type {
+  CornerToken,
+  DurationToken,
+  EasingSet,
+  EasingToken,
+  ElevationLevel,
+  RoleName,
+  SpacingToken,
+  SpringSpec,
+  SpringToken,
+  TypeRole,
+} from '../token/keys'
+import type { RefDefinition, SysDefinition, TypescaleRow } from '../token/material-theme'
+import type { ComponentDefaults } from '../token/token-definition'
 import { BASELINE_REF } from '../../color/baseline'
-import { BASELINE_COLOR, elevationShadow } from '../theme'
-import { derive } from '../token-definition'
-import spacing from '../tokens/spacing.json'
-import sys from '../tokens/sys.json'
+import { elevationShadow } from '../style'
+import { derive } from '../token/token-definition'
+import color from './tokens/color.json'
+import spacing from './tokens/spacing.json'
+import sys from './tokens/sys.json'
+
+/**
+ * The baseline scheme's 35 color roles, per appearance. The JSON is checked
+ * against the role vocabulary (../token/keys) here: a role it lacks is a type
+ * error.
+ */
+export const BASELINE_COLOR: {
+  readonly light: Readonly<Record<RoleName, string>>
+  readonly dark: Readonly<Record<RoleName, string>>
+} = color
+
+interface TypescaleData {
+  readonly fontRole: string
+  readonly size: number
+  readonly lineHeight: number
+  readonly tracking: number
+  readonly weight: number
+}
+
+/** The sys design data, checked against the token vocabulary. */
+const SYS: {
+  readonly type: Readonly<Record<'baseline' | 'emphasized', Readonly<Record<TypeRole, TypescaleData>>>>
+  readonly shape: { readonly corner: Readonly<Record<CornerToken, number>> }
+  readonly elevation: {
+    readonly levels: Readonly<Record<ElevationLevel, { readonly dp: number, readonly boxShadow: string | null }>>
+  }
+  readonly state: {
+    readonly stateLayerOpacity: Readonly<Record<'hover' | 'focus' | 'pressed' | 'dragged', number>>
+    readonly focusIndicator: { readonly thickness: number | null, readonly outerOffset: number | null }
+  }
+  readonly motion: {
+    readonly spring: Readonly<Record<'expressive' | 'standard', Readonly<Record<SpringToken, SpringSpec>>>>
+    readonly easing: Readonly<Record<EasingToken, EasingSet>>
+    readonly duration: Readonly<Record<DurationToken, number>>
+  }
+} = sys
+
+const SPACING: { readonly tokens: readonly { readonly name: string, readonly dp: number }[] } = spacing
 
 export const materialRef: RefDefinition = {
   palette: BASELINE_REF,
@@ -48,8 +98,8 @@ type TypescaleSet = Readonly<Record<TypeRole, ComponentDefaults<TypescaleRow>>>
 
 function typescaleSet(set: 'baseline' | 'emphasized'): TypescaleSet {
   const out = {} as Record<TypeRole, ComponentDefaults<TypescaleRow>>
-  for (const role of Object.keys(sys.type[set]) as TypeRole[]) {
-    const row = sys.type[set][role]
+  for (const role of Object.keys(SYS.type[set]) as TypeRole[]) {
+    const row = SYS.type[set][role]
     const slot = row.fontRole === 'brand'
       ? 'brand'
       : 'plain'
@@ -66,14 +116,14 @@ function typescaleSet(set: 'baseline' | 'emphasized'): TypescaleSet {
 
 function measurement(): Readonly<Record<SpacingToken, number>> {
   const out = {} as Record<SpacingToken, number>
-  for (const row of spacing.tokens) out[row.name as SpacingToken] = row.dp
+  for (const row of SPACING.tokens) out[row.name as SpacingToken] = row.dp
   return out
 }
 
 function elevation(): SysDefinition['elevation'] {
   const out = {} as Record<ElevationLevel, ComponentDefaults<{ dp: number, boxShadow: string | null }>>
-  for (const level of Object.keys(sys.elevation.levels) as ElevationLevel[]) {
-    const row = sys.elevation.levels[level]
+  for (const level of Object.keys(SYS.elevation.levels) as ElevationLevel[]) {
+    const row = SYS.elevation.levels[level]
     out[level] = {
       dp: row.dp,
       boxShadow: derive(md => elevationShadow(row.boxShadow, md.sys.color.shadow())),
@@ -82,7 +132,7 @@ function elevation(): SysDefinition['elevation'] {
   return out
 }
 
-const springs = sys.motion.spring
+const springs = SYS.motion.spring
 
 /** Everything in the system layer except `color`: one value set in the spec. */
 const shared: Omit<SysDefinition, 'color'> = {
@@ -91,16 +141,16 @@ const shared: Omit<SysDefinition, 'color'> = {
     emphasized: typescaleSet('emphasized'),
   },
   measurement: measurement(),
-  shape: { corner: sys.shape.corner as Readonly<Record<CornerToken, number>> },
+  shape: { corner: SYS.shape.corner },
   elevation: elevation(),
   state: {
-    hover: { stateLayerOpacity: sys.state.stateLayerOpacity.hover },
-    focus: { stateLayerOpacity: sys.state.stateLayerOpacity.focus },
-    pressed: { stateLayerOpacity: sys.state.stateLayerOpacity.pressed },
-    dragged: { stateLayerOpacity: sys.state.stateLayerOpacity.dragged },
+    hover: { stateLayerOpacity: SYS.state.stateLayerOpacity.hover },
+    focus: { stateLayerOpacity: SYS.state.stateLayerOpacity.focus },
+    pressed: { stateLayerOpacity: SYS.state.stateLayerOpacity.pressed },
+    dragged: { stateLayerOpacity: SYS.state.stateLayerOpacity.dragged },
     focusIndicator: {
-      thickness: sys.state.focusIndicator.thickness,
-      outerOffset: sys.state.focusIndicator.outerOffset,
+      thickness: SYS.state.focusIndicator.thickness,
+      outerOffset: SYS.state.focusIndicator.outerOffset,
     },
   },
   motion: {
@@ -114,8 +164,8 @@ const shared: Omit<SysDefinition, 'color'> = {
         slow: { spatial: springs.standard.slowSpatial, effects: springs.standard.slowEffects },
       },
     },
-    easing: sys.motion.easing,
-    duration: sys.motion.duration,
+    easing: SYS.motion.easing,
+    duration: SYS.motion.duration,
   },
 }
 

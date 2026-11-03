@@ -33,10 +33,10 @@
  */
 
 import type { ComponentTokenNode, TypeColumnNodes } from './component-tokens'
+import type { ElevationLevel, RoleName, TypeRole } from './keys'
 import type { BaseTheme, ElevationRow, TokenNode, TypescaleRow } from './material-theme'
-import type { ElevationLevel, RoleName, TypeRole } from './theme'
 import { derive, textStyleFromColumns } from './component-tokens'
-import { typeStyleFrom } from './theme'
+import { typeStyleFrom } from './read'
 
 /** A reference to one `md.sys.color.<role>` system role. */
 export function colorRef(role: RoleName): (md: BaseTheme) => TokenNode<string> {

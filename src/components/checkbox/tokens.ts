@@ -31,10 +31,10 @@ import type {
   AnimatedColor,
   ComponentDefaults,
   StaticColor,
-} from '../../foundation/component-tokens'
-import { colorRef as sharedColorRef } from '../../foundation/component-refs'
-import { derive } from '../../foundation/component-tokens'
-import { withAlpha } from '../../foundation/theme'
+} from '../../foundation/token/component-tokens'
+import { withAlpha } from '../../foundation/style'
+import { colorRef as sharedColorRef } from '../../foundation/token/component-refs'
+import { derive } from '../../foundation/token/component-tokens'
 /** One enabled row's shared slots (`container`, `outline`, `icon`). */
 export interface CheckboxRowTokenContract {
   container: { color: AnimatedColor | null }
@@ -244,7 +244,7 @@ function errorLayer(state: keyof typeof STATE_KEY) {
   return {
     stateLayer: {
       color: colorRef('error'),
-      opacity: (md: import('../../foundation/material-theme').BaseTheme) =>
+      opacity: (md: import('../../foundation/token/material-theme').BaseTheme) =>
         md.sys.state[STATE_KEY[state]].stateLayerOpacity,
     },
   }

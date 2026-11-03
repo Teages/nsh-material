@@ -21,17 +21,13 @@ import type { SearchBarTokenContract } from './tokens'
 
 import { effect, LayoutAnimation, platform, signal, View } from 'nsh'
 import { Input } from 'nsh/base'
-import { useCompTokens } from '../../foundation/component-tokens'
 import { Icon } from '../../foundation/icon'
-import { useMaterialTheme } from '../../foundation/material-theme'
 import { createRipple } from '../../foundation/ripple'
-import {
-  blend,
-  cornerRadius,
-  springTransition,
-  stateLayerOpacityFrom,
-  withAlpha,
-} from '../../foundation/theme'
+import { blend, springTransition, withAlpha } from '../../foundation/style'
+import { cornerRadius } from '../../foundation/theme/static'
+import { useCompTokens } from '../../foundation/token/component-tokens'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { stateLayerOpacityFrom } from '../../foundation/token/read'
 import {
   SEARCH_BAR_TOKEN_NAME,
   SEARCH_BAR_TOKENS,
@@ -136,7 +132,7 @@ const IS_ANDROID = platform.os === 'android'
  * both directions. Built per focus flip inside the effect, because the spring
  * row resolves in the reading theme.
  */
-function morphLayoutSpring(spec: import('../../foundation/theme').SpringSpec): import('nsh').LayoutAnimationConfig {
+function morphLayoutSpring(spec: import('../../foundation/token/keys').SpringSpec): import('nsh').LayoutAnimationConfig {
   const projected = springTransition(spec)
   return {
     duration: Number(projected.transitionDuration),

@@ -20,10 +20,11 @@
  * static SPRING_* presets are the baseline for code outside any scope.
  */
 
-import type { BaseTheme } from './material-theme'
+import type { BaseTheme } from './token/material-theme'
 
 import { Animated, createMotion } from 'nsh'
-import { springConfig, springConfigFrom } from './theme'
+import { springConfig } from './theme/static'
+import { springConfigFrom } from './token/read'
 import motionTokens from './tokens/motion.json'
 
 /** A spring without its target: spread it over a `toValue`. */
@@ -70,7 +71,7 @@ export const SPRING_SLOW_EFFECTS: SpringPreset = springConfig('slowEffects')
  */
 export function springPresetFrom(
   md: BaseTheme,
-  name: import('./theme').SpringToken,
+  name: import('./token/keys').SpringToken,
   scheme: 'expressive' | 'standard' = 'expressive',
 ): SpringPreset {
   return springConfigFrom(md, name, scheme)

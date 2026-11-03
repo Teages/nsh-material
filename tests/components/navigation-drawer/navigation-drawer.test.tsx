@@ -9,7 +9,7 @@
  * control FIRST), dismissal paths (scrim, escape, drag), the dark scheme,
  * and a theme-override fixture proving a column override reaches the REAL
  * label Text while the derived inset and a state-layer row stay live. Theme
- * values asserted here come from src/foundation/tokens/color.json — the test
+ * values asserted here come from src/foundation/theme/tokens/color.json — the test
  * fails if either the data pipeline or the baseline color data drifts.
  */
 
@@ -20,15 +20,15 @@ import {
   NAVIGATION_DRAWER_TOKEN_NAME,
   NAVIGATION_DRAWER_TOKENS,
 } from '../../../src/components/navigation-drawer/tokens'
-import { componentTokenTree } from '../../../src/foundation/component-tokens'
-import { tokenPath } from '../../../src/foundation/material-theme'
-import { cornerRadius } from '../../../src/foundation/theme'
+import { cornerRadius } from '../../../src/foundation/theme/static'
+import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
+import { tokenPath } from '../../../src/foundation/token/material-theme'
 
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 /**
- * baseline data (src/foundation/tokens/color.json) values the assertions below pin to (spanStyle reports
+ * baseline data (src/foundation/theme/tokens/color.json) values the assertions below pin to (spanStyle reports
  * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes).
  */
 const LIGHT = {

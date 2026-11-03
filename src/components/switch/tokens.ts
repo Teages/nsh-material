@@ -36,9 +36,9 @@ import type {
   AnimatedColor,
   ComponentDefaults,
   StaticColor,
-} from '../../foundation/component-tokens'
-import type { CornerToken } from '../../foundation/theme'
-import { colorRef as sharedColorRef } from '../../foundation/component-refs'
+} from '../../foundation/token/component-tokens'
+import type { CornerToken } from '../../foundation/token/keys'
+import { colorRef as sharedColorRef } from '../../foundation/token/component-refs'
 
 /** One interaction row (hover/focus/pressed). */
 export interface SwitchInteractionTokenContract {

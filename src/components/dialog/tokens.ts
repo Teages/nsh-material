@@ -48,12 +48,12 @@ import type {
   ComponentTokenNode,
   StaticColor,
   TypeColumnNodes,
-} from '../../foundation/component-tokens'
+} from '../../foundation/token/component-tokens'
+import type { CornerToken } from '../../foundation/token/keys'
 import type {
   ElevationRow,
-} from '../../foundation/material-theme'
-import type { CornerToken } from '../../foundation/theme'
-import { colorRef, columnsAt, typescaleColumns } from '../../foundation/component-refs'
+} from '../../foundation/token/material-theme'
+import { colorRef, columnsAt, typescaleColumns } from '../../foundation/token/component-refs'
 
 /**
  * The basic set's registration name / override address: `comp.dialog.*`

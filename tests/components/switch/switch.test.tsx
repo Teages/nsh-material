@@ -20,19 +20,19 @@
 
 import type { SwitchTokenContract } from '../../../src/components/switch/tokens'
 
-import type { ComponentTokenTree } from '../../../src/foundation/component-tokens'
+import type { ComponentTokenTree } from '../../../src/foundation/token/component-tokens'
 import { expect, open, test } from 'nsh/test'
 import { createThemeSource, lightSys, materialRef } from '../../../src'
-import { switchFocusIndicator, travel } from '../../../src/components/switch/index'
+import { switchFocusIndicator, travel } from '../../../src/components/switch'
 import { SWITCH_TOKENS } from '../../../src/components/switch/tokens'
-import { componentTokenTree } from '../../../src/foundation/component-tokens'
-import { withAlpha } from '../../../src/foundation/theme'
+import { withAlpha } from '../../../src/foundation/style'
+import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
 
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 /**
- * baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
+ * baseline data (src/foundation/theme/tokens/color.json) light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
  * normalizes).
  */

@@ -15,10 +15,10 @@
  *
  * ## The mechanism (no new Button prop, no global state)
  *
- * Every token read walks the SCOPE CHAIN (../../foundation/theme-scope), and a
- * component definition is resolved in the scope its consumer sits under. So a
- * host wraps its action row in one nested `MaterialThemeProvider` whose
- * `comp.button.*` assignments ARE the host's own resolved action rows: the
+ * A component reads its tokens from the nearest `MaterialThemeProvider`. So a
+ * host wraps its action row in one nested provider that re-provides the
+ * enclosing layers and extends the component overrides (`extendComponents`)
+ * with `comp.button.*` values that ARE the host's own resolved action rows: the
  * Button then paints exactly what the host's set publishes, through its normal
  * single renderer, and the host's rows become genuinely consumed — an app
  * override of either layer reaches the real Text (both the label color per
@@ -26,7 +26,7 @@
  *
  * The override values are RESOLVED reads of the host's token nodes. They are
  * passed from a JSX expression, which is the reactive site in nsh (a component
- * body runs once), so the provider's own mirrored `overrides` accessor follows
+ * body runs once), so the provider's mirrored `components` accessor follows
  * a theme switch, a scheme change or a host-token override.
  *
  * ## What is projected, and what deliberately is not
@@ -57,9 +57,9 @@
 
 import type { TextStyle } from 'nsh'
 
-import type { StaticColor } from '../../foundation/component-tokens'
-import type { ComponentOverrideTree } from '../../foundation/material-theme'
-import type { ButtonSize } from './index'
+import type { ButtonSize } from '.'
+import type { StaticColor } from '../../foundation/token/component-tokens'
+import type { ComponentOverrideTree } from '../../foundation/token/material-theme'
 import { BUTTON_SIZE_TOKENS } from './tokens'
 
 /**

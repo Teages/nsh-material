@@ -27,7 +27,7 @@
  * FIELD-WISE (no whole-object toEqual on annotated rows).
  */
 
-import type { ChipTokenTrees } from '../../../src/components/chip/index'
+import type { ChipTokenTrees } from '../../../src/components/chip'
 
 import { expect, open, test } from 'nsh/test'
 import { createThemeSource, lightSys, materialRef } from '../../../src'
@@ -40,7 +40,7 @@ import {
   chipShape,
   chipShapeMotion,
 
-} from '../../../src/components/chip/index'
+} from '../../../src/components/chip'
 import {
   ASSIST_CHIP_TOKEN_NAME,
   ASSIST_CHIP_TOKENS,
@@ -51,24 +51,16 @@ import {
   SUGGESTION_CHIP_TOKEN_NAME,
   SUGGESTION_CHIP_TOKENS,
 } from '../../../src/components/chip/tokens'
-import { componentTokenTree } from '../../../src/foundation/component-tokens'
-import { tokenPath } from '../../../src/foundation/material-theme'
-import {
-  blend,
-  cornerRadius,
-  hitSlopForTarget,
-  spring,
-  springTransition,
-  STATE_LAYER_OPACITY,
-  typeStyle,
-  withAlpha,
-} from '../../../src/foundation/theme'
+import { blend, hitSlopForTarget, springTransition, withAlpha } from '../../../src/foundation/style'
+import { cornerRadius, spring, STATE_LAYER_OPACITY, typeStyle } from '../../../src/foundation/theme/static'
+import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
+import { tokenPath } from '../../../src/foundation/token/material-theme'
 
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 /**
- * baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
+ * baseline data (src/foundation/theme/tokens/color.json) light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
  * normalizes).
  */

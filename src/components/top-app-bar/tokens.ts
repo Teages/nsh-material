@@ -65,14 +65,14 @@ import type {
   ComponentDefaults,
   ComponentTokenNode,
   StaticColor,
-} from '../../foundation/component-tokens'
+} from '../../foundation/token/component-tokens'
+import type { CornerToken } from '../../foundation/token/keys'
 import type {
   ElevationRow,
   TokenNode,
-} from '../../foundation/material-theme'
-import type { CornerToken } from '../../foundation/theme'
-import { colorRef, columnsAt, componentNode, typescaleColumns } from '../../foundation/component-refs'
-import { derive } from '../../foundation/component-tokens'
+} from '../../foundation/token/material-theme'
+import { colorRef, columnsAt, componentNode, typescaleColumns } from '../../foundation/token/component-refs'
+import { derive } from '../../foundation/token/component-tokens'
 
 /**
  * The hub's namespace `md.comp.app-bar`, camelCased. The registration key IS

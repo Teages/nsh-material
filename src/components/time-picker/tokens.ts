@@ -109,15 +109,15 @@ import type {
   AnimatedColor,
   ComponentDefaults,
   StaticColor,
-} from '../../foundation/component-tokens'
+} from '../../foundation/token/component-tokens'
+import type { CornerToken } from '../../foundation/token/keys'
 import type {
   BaseTheme,
   ElevationRow,
-} from '../../foundation/material-theme'
-import type { CornerToken } from '../../foundation/theme'
-import { colorRef, columnsAt, typescaleColumns } from '../../foundation/component-refs'
-import { derive } from '../../foundation/component-tokens'
-import { withAlpha } from '../../foundation/theme'
+} from '../../foundation/token/material-theme'
+import { withAlpha } from '../../foundation/style'
+import { colorRef, columnsAt, typescaleColumns } from '../../foundation/token/component-refs'
+import { derive } from '../../foundation/token/component-tokens'
 
 /** The dial set's registration key / override address (`md.comp.timePicker.*`). */
 export const TIME_PICKER_TOKEN_NAME = 'timePicker'

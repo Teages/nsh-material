@@ -7,7 +7,7 @@
     "androidx": ".agents/skills/material-3/references/androidx-material3/MaterialTheme.kt (lightColorScheme/darkColorScheme baseline values)",
     "seed": "#6750a4 — the official MD3 baseline purple; see src/color/baseline.ts for the reference ladders (md.ref.palette.*)",
     "shadow": "the hub roles page names Scrim and Shadow among the 45 roles (docs/styles/color/roles.md:66); Shadow's value is the vendored Material Color Utilities color_spec_2021.shadow() — neutral palette tone 0, the same #000000 the elevation boxShadow strings bake in (src/color/dynamiccolor/color_spec_2021.ts:318-324)",
-    "notTranscribed": "fixed roles (primaryFixed, onPrimaryFixed, primaryFixedDim, secondary/tertiary variants) are not part of the published baseline scheme — see src/foundation/tokens/sys.json color.notTranscribed"
+    "notTranscribed": "fixed roles (primaryFixed, onPrimaryFixed, primaryFixedDim, secondary/tertiary variants) are not part of the published baseline scheme — see src/foundation/theme/tokens/sys.json color.notTranscribed"
   },
   "light": {
     "primary": "#6750a4",

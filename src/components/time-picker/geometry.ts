@@ -10,14 +10,14 @@
  * - androidx-material3/tokens/{TimePicker,TimeInput}Tokens.kt
  */
 
+import type { AmPm } from '../../foundation/time'
 import type {
   AnimatedColor,
   ComponentTokenTree,
   StaticColor,
-} from '../../foundation/component-tokens'
-import type { BaseTheme, ElevationRow } from '../../foundation/material-theme'
-import type { CornerToken, TypeRole } from '../../foundation/theme'
-import type { AmPm } from '../../foundation/time'
+} from '../../foundation/token/component-tokens'
+import type { CornerToken, TypeRole } from '../../foundation/token/keys'
+import type { BaseTheme, ElevationRow } from '../../foundation/token/material-theme'
 import type { TimeInputTokenContract, TimePickerTokenContract } from './tokens'
 import { from12h } from '../../foundation/time'
 

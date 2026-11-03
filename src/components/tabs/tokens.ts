@@ -53,15 +53,15 @@ import type {
   ComponentDefaults,
   StaticColor,
   TypeColumnNodes,
-} from '../../foundation/component-tokens'
+} from '../../foundation/token/component-tokens'
+import type { RoleName, TypeRole } from '../../foundation/token/keys'
 import type {
   BaseTheme,
   ElevationRow,
-} from '../../foundation/material-theme'
-import type { RoleName, TypeRole } from '../../foundation/theme'
-import { colorRef, componentNode, typescaleRowFrom } from '../../foundation/component-refs'
-import { derive, textStyleFromColumns } from '../../foundation/component-tokens'
-import { typeStyleFrom } from '../../foundation/theme'
+} from '../../foundation/token/material-theme'
+import { colorRef, componentNode, typescaleRowFrom } from '../../foundation/token/component-refs'
+import { derive, textStyleFromColumns } from '../../foundation/token/component-tokens'
+import { typeStyleFrom } from '../../foundation/token/read'
 
 /**
  * The hub's two navigation-tab namespaces, camelCased the same way

@@ -24,29 +24,21 @@
  */
 
 import type { JSX, PressEvent, ViewStyle } from 'nsh'
-import type { AnimatedColor, ComponentTokenTree } from '../../foundation/component-tokens'
-
 import type { IconName } from '../../foundation/icon'
-import type { BaseTheme, ElevationRow } from '../../foundation/material-theme'
-import type { CornerToken } from '../../foundation/theme'
+
+import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
+import type { CornerToken } from '../../foundation/token/keys'
+import type { BaseTheme, ElevationRow } from '../../foundation/token/material-theme'
 import type { AssistChipTokenContract, ChipContainerTokenContract, FilterChipTokenContract, InputChipTokenContract, SuggestionChipTokenContract } from './tokens'
 import { computed, createAnimatedValue, effect, platform, reduceMotion, signal, Text, View } from 'nsh'
-import { useCompTokens } from '../../foundation/component-tokens'
 import { Icon } from '../../foundation/icon'
-import { useMaterialTheme } from '../../foundation/material-theme'
 import { EXIT_OVERLAY, springPresetFrom } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
-import {
-  blend,
-  cornerRadius,
-
-  hitSlopForTarget,
-  spring,
-  springFrom,
-  springTransition,
-  stateLayerOpacityFrom,
-  withAlpha,
-} from '../../foundation/theme'
+import { blend, hitSlopForTarget, springTransition, withAlpha } from '../../foundation/style'
+import { cornerRadius, spring } from '../../foundation/theme/static'
+import { useCompTokens } from '../../foundation/token/component-tokens'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { springFrom, stateLayerOpacityFrom } from '../../foundation/token/read'
 import {
   ASSIST_CHIP_TOKEN_NAME,
   ASSIST_CHIP_TOKENS,

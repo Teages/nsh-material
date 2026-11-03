@@ -19,9 +19,9 @@ import { expect, open, test } from 'nsh/test'
 
 import { createThemeSource, lightSys, materialRef } from '../../../src'
 
-import { DIVIDER_TOKENS, dividerInsetMargins, dividerOrientationStyle } from '../../../src/components/divider/index'
-import { componentTokenTree } from '../../../src/foundation/component-tokens'
-import { tokenPath } from '../../../src/foundation/material-theme'
+import { DIVIDER_TOKENS, dividerInsetMargins, dividerOrientationStyle } from '../../../src/components/divider'
+import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
+import { tokenPath } from '../../../src/foundation/token/material-theme'
 
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })

@@ -32,10 +32,10 @@
  * approximation anywhere.
  */
 
-import type { DynamicColor, DynamicScheme } from '../color'
-import type { RefKey } from '../color/ref'
-import type { RefDefinition, SysDefinition } from './material-theme'
-import type { RoleName } from './theme'
+import type { DynamicColor, DynamicScheme } from '../../color'
+import type { RefKey } from '../../color/ref'
+import type { RoleName } from '../token/keys'
+import type { RefDefinition, SysDefinition } from '../token/material-theme'
 import {
   argbFromHex,
   argbFromRgb,
@@ -53,11 +53,11 @@ import {
   SchemeTonalSpot,
   SchemeVibrant,
   Score,
-} from '../color'
-import { refLadder } from '../color/ref'
-import { ROLE_NAMES } from './theme'
-import { darkSys, lightSys, materialRef } from './theme/baseline'
-import { extendRef, extendSys } from './theme/extend'
+} from '../../color'
+import { refLadder } from '../../color/ref'
+import { ROLE_NAMES } from '../token/keys'
+import { darkSys, lightSys, materialRef } from './baseline'
+import { extendRef, extendSys } from './extend'
 
 /** The official Material variants exposed by this API. */
 export type ColorSchemeVariant
@@ -78,9 +78,6 @@ export interface ColorSchemeOptions {
   /** Official contrast level, -1 (minimum) .. 1 (maximum); default 0. */
   contrast?: number
 }
-
-export { REF_TONES } from '../color/ref'
-export type { RefKey, RefPalette, RefTone } from '../color/ref'
 
 /** All 35 system roles, for both appearances, as `#rrggbb`. */
 export interface ColorScheme {
@@ -120,7 +117,7 @@ const VARIANTS: Record<ColorSchemeVariant, SchemeCtor> = {
 
 /**
  * A role name is also the MaterialDynamicColors method name (verified by
- * the exhaustive `ROLE_NAMES` list from ./theme).
+ * the exhaustive `ROLE_NAMES` list from ../token/keys).
  */
 type RoleColors = Record<RoleName, () => DynamicColor>
 

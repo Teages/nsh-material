@@ -8,7 +8,7 @@
  * paths with counters, the anatomy dialog (icon NAME slot, divider, form
  * slot, a DISABLED confirming action), the color token definitions
  * (./tokens.ts) and the dark scheme. Theme values asserted here come
- * from src/foundation/tokens/color.json — the test fails if either the data pipeline or
+ * from src/foundation/theme/tokens/color.json — the test fails if either the data pipeline or
  * the baseline color data drifts. The enabled paths are exercised BEFORE
  * the disabled ones (checkbox false-pass precedent).
  */
@@ -16,7 +16,7 @@
 import { expect, open, test } from 'nsh/test'
 
 /**
- * baseline data (src/foundation/tokens/color.json) values the assertions below pin to (spanStyle reports
+ * baseline data (src/foundation/theme/tokens/color.json) values the assertions below pin to (spanStyle reports
  * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes).
  */
 test('full-screen: title-large header chrome, save commits through the header action', async () => {

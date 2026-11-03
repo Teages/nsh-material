@@ -32,7 +32,7 @@ import { expect, open, test } from 'nsh/test'
 import { snackbarDurationMs } from '../../../src/components/snackbar/index'
 
 /**
- * baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
+ * baseline data (src/foundation/theme/tokens/color.json) light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
  * normalizes): the snackbar renders the INVERSE family exclusively.
  */

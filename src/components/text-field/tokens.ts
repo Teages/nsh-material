@@ -114,10 +114,10 @@ import type {
   ComponentTokenNode,
   StaticColor,
   TypeColumnNodes,
-} from '../../foundation/component-tokens'
-import type { BaseTheme } from '../../foundation/material-theme'
-import type { CornerToken } from '../../foundation/theme'
-import { colorRef, columnsAt, typescaleColumns, typescaleRowFrom } from '../../foundation/component-refs'
+} from '../../foundation/token/component-tokens'
+import type { CornerToken } from '../../foundation/token/keys'
+import type { BaseTheme } from '../../foundation/token/material-theme'
+import { colorRef, columnsAt, typescaleColumns, typescaleRowFrom } from '../../foundation/token/component-refs'
 
 /**
  * The hub's `md.comp.filled-text-field` registration key / override address

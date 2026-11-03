@@ -9,8 +9,8 @@
  */
 
 import type { JSX, ViewStyle } from 'nsh'
-import type { AnimatedColor, ComponentTokenTree, StaticColor } from '../../foundation/component-tokens'
-import type { BaseTheme } from '../../foundation/material-theme'
+import type { AnimatedColor, ComponentTokenTree, StaticColor } from '../../foundation/token/component-tokens'
+import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { SnackbarTokenContract } from './tokens'
 import {
   Animated,
@@ -25,19 +25,13 @@ import {
   Text,
   View,
 } from 'nsh'
-import { useCompTokens } from '../../foundation/component-tokens'
 import { Icon } from '../../foundation/icon'
-import { useMaterialTheme } from '../../foundation/material-theme'
 import { createRipple } from '../../foundation/ripple'
-import {
-  cornerRadius,
-  hitSlopForTarget,
-  shadowWithColor,
-  springConfig,
-  springConfigFrom,
-  stateLayerBackground,
-  withAlpha,
-} from '../../foundation/theme'
+import { hitSlopForTarget, shadowWithColor, stateLayerBackground, withAlpha } from '../../foundation/style'
+import { cornerRadius, springConfig } from '../../foundation/theme/static'
+import { useCompTokens } from '../../foundation/token/component-tokens'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { springConfigFrom } from '../../foundation/token/read'
 import { SNACKBAR_TOKENS } from './tokens'
 
 export * from './tokens'

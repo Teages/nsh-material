@@ -13,23 +13,17 @@
  */
 
 import type { JSX, ViewStyle } from 'nsh'
-import type { ComponentTokenTree } from '../../foundation/component-tokens'
-
 import type { IconName } from '../../foundation/icon'
+
+import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { ButtonGroupTokenContract } from './tokens'
 import { computed, LayoutAnimation, platform, signal, Text, View } from 'nsh'
-import { useCompTokens } from '../../foundation/component-tokens'
 import { Icon } from '../../foundation/icon'
-import { useMaterialTheme } from '../../foundation/material-theme'
 import { createRipple } from '../../foundation/ripple'
-import {
-  hitSlopForTarget,
-  springTransition,
-  stateLayerBackground,
-  stateLayerOpacityFrom,
-  typeStyleFrom,
-  withAlpha,
-} from '../../foundation/theme'
+import { hitSlopForTarget, springTransition, stateLayerBackground, withAlpha } from '../../foundation/style'
+import { useCompTokens } from '../../foundation/token/component-tokens'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { stateLayerOpacityFrom, typeStyleFrom } from '../../foundation/token/read'
 import {
   BUTTON_GROUP_SIZE_TOKENS,
   BUTTON_GROUP_TOKEN_NAME,

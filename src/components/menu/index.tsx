@@ -21,12 +21,12 @@
  */
 
 import type { Bounds, JSX, ViewStyle } from 'nsh'
+import type { IconName } from '../../foundation/icon'
 import type {
   AnimatedColor,
   ComponentTokenTree,
   StaticColor,
-} from '../../foundation/component-tokens'
-import type { IconName } from '../../foundation/icon'
+} from '../../foundation/token/component-tokens'
 
 import type { ListTokenContract } from '../list/tokens'
 import type { OutlinedTextFieldTokenContract } from '../text-field'
@@ -46,20 +46,14 @@ import {
   windowSize,
 } from 'nsh'
 import { Input } from 'nsh/base'
-import { useCompTokens } from '../../foundation/component-tokens'
 import { Icon } from '../../foundation/icon'
-import { useMaterialTheme } from '../../foundation/material-theme'
 import { ENTER_OVERLAY, EXIT_OVERLAY } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
-import {
-  blend,
-  cornerRadius,
-  shadowWithColor,
-  springFrom,
-  springTransition,
-  typeStyleFrom,
-  withAlpha,
-} from '../../foundation/theme'
+import { blend, shadowWithColor, springTransition, withAlpha } from '../../foundation/style'
+import { cornerRadius } from '../../foundation/theme/static'
+import { useCompTokens } from '../../foundation/token/component-tokens'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { springFrom, typeStyleFrom } from '../../foundation/token/read'
 import { Chip } from '../chip'
 import { Divider } from '../divider'
 import { LIST_TOKENS } from '../list/tokens'

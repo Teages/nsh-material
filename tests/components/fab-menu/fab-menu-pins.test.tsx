@@ -16,7 +16,8 @@
 import { expect, test } from 'nsh/test'
 
 import { FAB_MENU_TOKEN_NAME, FAB_MENU_TOKENS } from '../../../src/components/fab-menu/tokens'
-import { cornerRadius, hitSlopForTarget } from '../../../src/foundation/theme'
+import { hitSlopForTarget } from '../../../src/foundation/style'
+import { cornerRadius } from '../../../src/foundation/theme/static'
 
 /**
  * One leaf's default form: a literal value, a sys REFERENCE (a function

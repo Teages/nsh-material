@@ -47,7 +47,7 @@
       "bodySmall": { "size": 12, "lineHeight": 16, "weight": 400, "tracking": 0.4, "fontRole": "plain" },
       "labelLarge": { "size": 14, "lineHeight": 20, "weight": 500, "tracking": 0.1, "fontRole": "plain" },
       "labelMedium": { "size": 12, "lineHeight": 16, "weight": 500, "tracking": 0.5, "fontRole": "plain" },
-      "labelSmall":    { "size": 11, "lineHeight": 16, "weight": 500, "tracking": 0.5, "fontRole": "plain" }
+      "labelSmall": { "size": 11, "lineHeight": 16, "weight": 500, "tracking": 0.5, "fontRole": "plain" }
     },
     "emphasized": {
       "displayLarge": { "size": 57, "lineHeight": 64, "weight": 500, "tracking": 0, "fontRole": "brand" },
@@ -64,17 +64,17 @@
       "bodySmall": { "size": 12, "lineHeight": 16, "weight": 500, "tracking": 0.4, "fontRole": "plain" },
       "labelLarge": { "size": 14, "lineHeight": 20, "weight": 700, "tracking": 0.1, "fontRole": "plain" },
       "labelMedium": { "size": 12, "lineHeight": 16, "weight": 700, "tracking": 0.5, "fontRole": "plain" },
-      "labelSmall":    { "size": 11, "lineHeight": 16, "weight": 700, "tracking": 0.5, "fontRole": "plain" }
+      "labelSmall": { "size": 11, "lineHeight": 16, "weight": 700, "tracking": 0.5, "fontRole": "plain" }
     }
   },
   "elevation": {
     "source": "dp levels: hub styles/elevation/tokens + androidx ElevationTokens (identical); boxShadow CSS: sources.shadowCss (exact official strings; hub snapshot carries dp only)",
     "levels": {
-      "level0": { "dp": 0,  "boxShadow": null },
-      "level1": { "dp": 1,  "boxShadow": "0 1px 2px rgba(0,0,0,0.30), 0 1px 3px 1px rgba(0,0,0,0.15)" },
-      "level2": { "dp": 3,  "boxShadow": "0 1px 2px rgba(0,0,0,0.30), 0 2px 6px 2px rgba(0,0,0,0.15)" },
-      "level3": { "dp": 6,  "boxShadow": "0 4px 8px 3px rgba(0,0,0,0.15), 0 1px 3px rgba(0,0,0,0.30)" },
-      "level4": { "dp": 8,  "boxShadow": "0 6px 10px 4px rgba(0,0,0,0.15), 0 2px 3px rgba(0,0,0,0.30)" },
+      "level0": { "dp": 0, "boxShadow": null },
+      "level1": { "dp": 1, "boxShadow": "0 1px 2px rgba(0,0,0,0.30), 0 1px 3px 1px rgba(0,0,0,0.15)" },
+      "level2": { "dp": 3, "boxShadow": "0 1px 2px rgba(0,0,0,0.30), 0 2px 6px 2px rgba(0,0,0,0.15)" },
+      "level3": { "dp": 6, "boxShadow": "0 4px 8px 3px rgba(0,0,0,0.15), 0 1px 3px rgba(0,0,0,0.30)" },
+      "level4": { "dp": 8, "boxShadow": "0 6px 10px 4px rgba(0,0,0,0.15), 0 2px 3px rgba(0,0,0,0.30)" },
       "level5": { "dp": 12, "boxShadow": "0 8px 12px 6px rgba(0,0,0,0.15), 0 4px 4px rgba(0,0,0,0.30)" }
     },
     "shadowColorRole": "shadow (#000000 — the hub names Shadow among the color roles; the vendored MCU resolves it as neutral tone 0, and it is the rgb the CSS strings bake in). Components that publish shadow-color consume it through md.sys.color.shadow."
@@ -83,32 +83,44 @@
     "source": "springs: androidx ExpressiveMotionTokens + StandardMotionTokens (expressive scheme is the GM3 default); easing+duration: hub styles/motion/easing-and-duration/tokens-specs. Hub note: the physics (spring) system supersedes easing/duration for component motion; easing/duration remain for transitions",
     "spring": {
       "expressive": {
-        "defaultSpatial": { "stiffness": 380,  "damping": 0.8 },
-        "fastSpatial":    { "stiffness": 800,  "damping": 0.6 },
-        "slowSpatial":    { "stiffness": 200,  "damping": 0.8 },
+        "defaultSpatial": { "stiffness": 380, "damping": 0.8 },
+        "fastSpatial": { "stiffness": 800, "damping": 0.6 },
+        "slowSpatial": { "stiffness": 200, "damping": 0.8 },
         "defaultEffects": { "stiffness": 1600, "damping": 1 },
-        "fastEffects":    { "stiffness": 3800, "damping": 1 },
-        "slowEffects":    { "stiffness": 800,  "damping": 1 }
+        "fastEffects": { "stiffness": 3800, "damping": 1 },
+        "slowEffects": { "stiffness": 800, "damping": 1 }
       },
       "standard": {
-        "defaultSpatial": { "stiffness": 700,  "damping": 0.9 },
-        "fastSpatial":    { "stiffness": 1400, "damping": 0.9 },
-        "slowSpatial":    { "stiffness": 300,  "damping": 0.9 },
+        "defaultSpatial": { "stiffness": 700, "damping": 0.9 },
+        "fastSpatial": { "stiffness": 1400, "damping": 0.9 },
+        "slowSpatial": { "stiffness": 300, "damping": 0.9 },
         "defaultEffects": { "stiffness": 1600, "damping": 1 },
-        "fastEffects":    { "stiffness": 3800, "damping": 1 },
-        "slowEffects":    { "stiffness": 800,  "damping": 1 }
+        "fastEffects": { "stiffness": 3800, "damping": 1 },
+        "slowEffects": { "stiffness": 800, "damping": 1 }
       }
     },
     "easing": {
-      "standard":   { "base": [0.2, 0, 0, 1], "decelerate": [0, 0, 0, 1], "accelerate": [0.3, 0, 1, 1] },
+      "standard": { "base": [0.2, 0, 0, 1], "decelerate": [0, 0, 0, 1], "accelerate": [0.3, 0, 1, 1] },
       "emphasized": { "base": [0.2, 0, 0, 1], "decelerate": [0.05, 0.7, 0.1, 1], "accelerate": [0.3, 0, 0.8, 0.15] }
     },
     "emphasizedEasing": "two-segment path (M0,0 C0.05,0,0.133,0.06,0.167,0.4 C0.208,0.82,0.25,1,1,1) — no single CSS bezier; hub directs to use standard as fallback",
     "duration": {
-      "short1": 50,  "short2": 100,  "short3": 150,  "short4": 200,
-      "medium1": 250, "medium2": 300, "medium3": 350, "medium4": 400,
-      "long1": 450,  "long2": 500,  "long3": 550,  "long4": 600,
-      "extraLong1": 700, "extraLong2": 800, "extraLong3": 900, "extraLong4": 1000
+      "short1": 50,
+      "short2": 100,
+      "short3": 150,
+      "short4": 200,
+      "medium1": 250,
+      "medium2": 300,
+      "medium3": 350,
+      "medium4": 400,
+      "long1": 450,
+      "long2": 500,
+      "long3": 550,
+      "long4": 600,
+      "extraLong1": 700,
+      "extraLong2": 800,
+      "extraLong3": 900,
+      "extraLong4": 1000
     }
   },
   "state": {

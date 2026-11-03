@@ -5,7 +5,7 @@
  * disabled/loading gating, the icon contract, touch-target math,
  * keyboard activation and the platform-specific press-feedback branches
  * (android ripple vs state layer). Theme values asserted here come from
- * src/foundation/tokens/color.json — the test fails if either the data pipeline or the baseline color data
+ * src/foundation/theme/tokens/color.json — the test fails if either the data pipeline or the baseline color data
  * drifts.
  *
  * The icon-button cases open playground/fixtures/icon-button.tsx. EVIDENCE
@@ -27,20 +27,21 @@ import type { ComponentOverrideTree, ThemeSource } from '../../../src'
 
 import type { IconButtonTokenContract } from '../../../src/components/button/icon-button-tokens'
 import type { ButtonTokenContract } from '../../../src/components/button/tokens'
-import type { ComponentTokenTree } from '../../../src/foundation/component-tokens'
+import type { ComponentTokenTree } from '../../../src/foundation/token/component-tokens'
 import { expect, open, test } from 'nsh/test'
 import { createThemeSource, extendRef, extendSys, lightSys, materialRef } from '../../../src'
+import { iconButtonColors, textActionThemeOverrides } from '../../../src/components/button'
 import { ICON_BUTTON_TOKENS } from '../../../src/components/button/icon-button-tokens'
-import { iconButtonColors, textActionThemeOverrides } from '../../../src/components/button/index'
 import {
   BUTTON_SIZE_TOKENS,
   BUTTON_SIZES,
   BUTTON_TOKENS,
   BUTTON_VARIANTS,
 } from '../../../src/components/button/tokens'
-import { componentTokenTree } from '../../../src/foundation/component-tokens'
-import { tokenPath } from '../../../src/foundation/material-theme'
-import { blend, cornerRadius, hitSlopForTarget, spring, springTransition, withAlpha } from '../../../src/foundation/theme'
+import { blend, hitSlopForTarget, springTransition, withAlpha } from '../../../src/foundation/style'
+import { cornerRadius, spring } from '../../../src/foundation/theme/static'
+import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
+import { tokenPath } from '../../../src/foundation/token/material-theme'
 
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
@@ -51,7 +52,7 @@ const BASE = createThemeSource({ reference: materialRef, system: lightSys })
  * rgb(118,98,173) — keep these three in sync.
  */
 
-/** baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to. */
+/** baseline data (src/foundation/theme/tokens/color.json) light/dark values the assertions below pin to. */
 const LIGHT = {
   onPrimary: '#ffffffff',
   onSecondary: '#ffffffff',

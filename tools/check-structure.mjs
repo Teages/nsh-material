@@ -17,7 +17,8 @@
 //   5. nothing outside `src/` imports a path under `src/` except the tests
 //      under `tests/` (they pin internals; `playground/` and the app entry
 //      still use the barrel only), and `src/` itself holds no test files;
-//   6. dependency direction: `foundation/` never imports a component or the
+//   6. dependency direction: `foundation/token/` imports only itself,
+//      `foundation/` never imports a component or the
 //      barrel, the vendored `color/` stays leaf-level, and component families
 //      may depend on each other one way only (no cycles).
 //
@@ -180,23 +181,23 @@ const foundationModules = modules(FOUNDATION).filter(p => /\.tsx?$/.test(p))
 // Foundation modules that stay internal (mechanism, not API): imported by the
 // library and its tests, never re-exported from the barrel.
 /**
- * Foundation modules that stay internal. `token-node` is the node machinery
- * behind `md.*`: its public surface (TokenNode, tokenPath, TOKEN_META) is
- * re-exported by ./foundation/material-theme, so listing it here keeps the
- * barrel from exporting the same names twice. `component-refs` is the shared
- * reference layer UNDER the component token tables (`colorRef`, `elevationRef`,
- * `typescaleRowFrom`/`typescaleColumns`): it is mechanism for `src/components/`,
- * not app-facing API, so it stays out of the barrel and the public surface
- * does not grow.
+ * Foundation modules that stay internal, by path under `src/foundation/`.
+ * `token/token-node` is the node machinery behind `md.*`: its public surface
+ * (TokenNode, tokenPath, TOKEN_META) is re-exported by token/material-theme,
+ * so listing it here keeps the barrel from exporting the same names twice.
+ * `token/token-definition` is the definition format both layers and the
+ * component defaults share (re-exported where it is API). `token/component-refs`
+ * is the shared reference layer UNDER the component token tables (`colorRef`,
+ * `elevationRef`, `typescaleColumns`): mechanism for `src/components/`, not
+ * app-facing API.
  */
 const INTERNAL_FOUNDATION = new Set([
   'calendar',
-  'component-refs',
   'ripple',
-  'theme-resolve',
   'time',
-  'token-definition',
-  'token-node',
+  'token/component-refs',
+  'token/token-definition',
+  'token/token-node',
 ])
 const barrelFoundation = new Map()
 for (const m of barrel.matchAll(/^export\s+\*\s+from\s+["']\.\/foundation\/([^"']+)["']/gm)) {
@@ -357,6 +358,21 @@ for (const to of edges.get('color') ?? []) {
   }
 }
 
+// The token core stands alone: `foundation/token/` (the provider and the read
+// chain) imports nothing but itself and nsh. Theme data, the scheme generator
+// (`color/`), style math and every other foundation module sit ABOVE it.
+const TOKEN = join(FOUNDATION, 'token')
+for (const path of walk(TOKEN)) {
+  for (const line of read(path).split('\n')) {
+    const m = /^\s*(?:import|export)\s[^;]*from\s+["'](\.[^"']+)["']/.exec(line)
+    if (!m)
+      continue
+    const target = join(path, '..', m[1])
+    if (!target.startsWith(TOKEN + sep))
+      fail(path, `the token core imports ${m[1]} — foundation/token/ depends on nothing outside itself`)
+  }
+}
+
 // Families may depend on each other one way; a cycle means the split is wrong.
 const families = [
   ...edges.keys(),
@@ -395,8 +411,7 @@ const crossFamily = families.reduce((n, fam) => n + [
  * `as unknown as` is the one assertion that erases BOTH sides of a type, so a
  * wrong cast compiles silently. It belongs at a real INTEROP boundary only:
  * the token Proxy (`token-node`), the vendored dynamic-color class, and the
- * widened JSON design data (`theme-resolve`, `shape`, `component-tokens`' own
- * tree erase). Those files are listed here; everything else must use the
+ * widened JSON design data (`shape`, `component-tokens`' own tree erase). Those files are listed here; everything else must use the
  * token layer's checked path helpers (`componentNode` / `columnsAt`).
  *
  * Two narrower shapes are banned EVERYWHERE, because they were the token
@@ -407,12 +422,11 @@ const crossFamily = families.reduce((n, fam) => n + [
  *     path, not a cast).
  */
 const TYPE_ESCAPE_FILES = new Set([
-  'foundation/component-refs.ts',
-  'foundation/component-tokens.ts',
-  'foundation/color-scheme.tsx',
   'foundation/shape.ts',
-  'foundation/theme-resolve.ts',
-  'foundation/token-node.ts',
+  'foundation/theme/color-scheme.tsx',
+  'foundation/token/component-refs.ts',
+  'foundation/token/component-tokens.ts',
+  'foundation/token/token-node.ts',
   // The one family-level escape: its definition publishes transcript rows the
   // contract deliberately omits (the hub's `periodSelector.<side>.<state>.*`
   // copies `stateColors()` spreads in), so a structural assertion cannot check
@@ -431,7 +445,7 @@ const NARROWING_ESCAPES = [
     re: /\bas\s+unknown\s+as\s+TokenNode</g,
     hint: 'a node address is a path — use componentNode()/columnsAt()',
     // The Proxy target is the ONE place a raw node is manufactured.
-    allow: new Set(['foundation/token-node.ts']),
+    allow: new Set(['foundation/token/token-node.ts']),
   },
   {
     re: /\bas\s+unknown\s+as\s+unknown\s+as\b/g,

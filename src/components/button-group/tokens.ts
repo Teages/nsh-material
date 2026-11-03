@@ -29,12 +29,12 @@
  *       {container,labelText.color,icon.color,contentOpacity}
  */
 
-import type { ComponentDefaults, StaticColor } from '../../foundation/component-tokens'
-import type { BaseTheme, TokenNode } from '../../foundation/material-theme'
-import type { CornerToken } from '../../foundation/theme'
-import { colorRef } from '../../foundation/component-refs'
-import { derive } from '../../foundation/component-tokens'
-import { withAlpha } from '../../foundation/theme'
+import type { ComponentDefaults, StaticColor } from '../../foundation/token/component-tokens'
+import type { CornerToken } from '../../foundation/token/keys'
+import type { BaseTheme, TokenNode } from '../../foundation/token/material-theme'
+import { withAlpha } from '../../foundation/style'
+import { colorRef } from '../../foundation/token/component-refs'
+import { derive } from '../../foundation/token/component-tokens'
 
 /**
  * The hub namespace `md.comp.button-group` camelCased; the registration key IS

@@ -2,13 +2,15 @@
  * Negative public-surface check: the internal theme MECHANISM must not leak
  * through the public barrel.
  *
- * Two internal foundation modules back the theme core:
- * - `./token-definition` — the definition format and its merge/evaluation
- *   helpers (`definitionDefaults`, `extendDefinition`, `CheckDef`,
- *   `TokenDefinition`, `DefinitionPatch`). The value forms it defines
- *   (`derive`, `TokenDefault`, …) are re-exported by `./component-tokens`;
- * - `./theme-resolve` — the static color baseline. Only its three values are
- *   public, through `./theme`: `RoleName`, `ROLE_NAMES`, `BASELINE_COLOR`.
+ * `token/token-definition` backs the theme core: the definition format and its
+ * merge/evaluation helpers (`definitionDefaults`, `extendDefinition`,
+ * `CheckDef`, `TokenDefinition`, `DefinitionPatch`) stay internal; the value
+ * forms it defines (`derive`, `TokenDefault`, …) are re-exported by
+ * `token/component-tokens`.
+ *
+ * The token vocabulary (`token/keys`) is public and is the contract the
+ * baseline data is checked against; the last test pins the color roles of the
+ * shipped data to it in both directions.
  *
  * The type aliases are the compile-time gate: each `@ts-expect-error` fails
  * (TS2578, unused directive) if the symbol becomes exported again. The test
@@ -37,7 +39,7 @@ type _ThemeOverrides = md3.ThemeOverrides
 // @ts-expect-error ColorSchemeScope was removed with the scope chain
 type _ColorSchemeScope = md3.ColorSchemeScope
 
-// The one type theme-resolve publishes IS public (through ./theme).
+// The vocabulary is public (token/keys).
 const role: md3.RoleName = 'primary'
 void role
 
@@ -61,9 +63,7 @@ test('internal theme mechanism is not a public barrel export', () => {
   ]) {
     expect(name in md3).toBe(false)
   }
-  // The public read path/inventory stays available — including the values
-  // theme-resolve holds (re-exported through ./theme, not through the
-  // internal module).
+  // The public read path, the vocabulary and the shipped baseline stay available.
   for (const name of [
     'useMaterialTheme',
     'useMaterialThemeSource',
@@ -83,4 +83,9 @@ test('internal theme mechanism is not a public barrel export', () => {
   ]) {
     expect(name in md3).toBe(true)
   }
+})
+
+test('the shipped color data carries exactly the role vocabulary', () => {
+  expect(Object.keys(md3.BASELINE_COLOR.light)).toEqual([...md3.ROLE_NAMES])
+  expect(Object.keys(md3.BASELINE_COLOR.dark)).toEqual([...md3.ROLE_NAMES])
 })

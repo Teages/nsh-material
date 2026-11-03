@@ -19,7 +19,7 @@
  */
 
 import type { Bounds, JSX, ViewStyle } from 'nsh'
-import type { ComponentTokenTree } from '../../foundation/component-tokens'
+import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { TooltipCaretPlacement } from '../tooltip'
 import type { RichTooltipTokenContract } from './tokens'
 import {
@@ -33,16 +33,12 @@ import {
   Text,
   View,
 } from 'nsh'
-import { useCompTokens } from '../../foundation/component-tokens'
-import { useMaterialTheme } from '../../foundation/material-theme'
 import { createSpringFade } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
-import {
-  cornerRadius,
-  shadowWithColor,
-  stateLayerBackground,
-  withAlpha,
-} from '../../foundation/theme'
+import { shadowWithColor, stateLayerBackground, withAlpha } from '../../foundation/style'
+import { cornerRadius } from '../../foundation/theme/static'
+import { useCompTokens } from '../../foundation/token/component-tokens'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { TOOLTIP_TRANSIENT_MS, TooltipCaret, tooltipPillPlacement } from '../tooltip'
 import { RICH_TOOLTIP_TOKENS } from './tokens'
 

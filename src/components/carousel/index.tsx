@@ -16,9 +16,9 @@
  */
 
 import type { AnimatedNode, Bounds, JSX, ViewStyle, YNode } from 'nsh'
-import type { ComponentTokenTree } from '../../foundation/component-tokens'
+import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 
-import type { ElevationRow } from '../../foundation/material-theme'
+import type { ElevationRow } from '../../foundation/token/material-theme'
 import type { CarouselKeyline } from './keyline'
 import type { CarouselTokenContract } from './tokens'
 import {
@@ -31,9 +31,10 @@ import {
   signal,
   View,
 } from 'nsh'
-import { useCompTokens } from '../../foundation/component-tokens'
 import { createRipple } from '../../foundation/ripple'
-import { blend, cornerRadius, withAlpha } from '../../foundation/theme'
+import { blend, withAlpha } from '../../foundation/style'
+import { cornerRadius } from '../../foundation/theme/static'
+import { useCompTokens } from '../../foundation/token/component-tokens'
 import { Button } from '../button'
 
 // Design-data view + the ported keyline geometry live in ./keyline (pure,

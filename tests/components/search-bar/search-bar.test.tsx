@@ -29,14 +29,15 @@ import {
   SEARCH_BAR_TOKENS,
   searchBarPlaceholderColor,
 } from '../../../src/components/search-bar/tokens'
-import { componentTokenTree } from '../../../src/foundation/component-tokens'
-import { cornerRadius, hitSlopForTarget, spring, springTransition, typeStyle } from '../../../src/foundation/theme'
+import { hitSlopForTarget, springTransition } from '../../../src/foundation/style'
+import { cornerRadius, spring, typeStyle } from '../../../src/foundation/theme/static'
+import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
 
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 /**
- * baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
+ * baseline data (src/foundation/theme/tokens/color.json) light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
  * normalizes).
  */
@@ -56,7 +57,7 @@ const DARK = {
 /**
  * The hovered container: the 8% on-surface hover layer pre-composited
  * into the surface-container-high fill (flat blend). Hand-derived from
- * the baseline data (src/foundation/tokens/color.json) values (onSurface 8% over containerHigh).
+ * the baseline data (src/foundation/theme/tokens/color.json) values (onSurface 8% over containerHigh).
  */
 const LIGHT_HOVER = '#dbd6dfff'
 const DARK_HOVER = '#3a383fff'

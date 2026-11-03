@@ -34,23 +34,17 @@
 
 import type { TextStyle } from 'nsh'
 
+import type { ButtonSize, ButtonVariant } from '.'
 import type {
   AnimatedColor,
   ComponentDefaults,
   StaticColor,
-} from '../../foundation/component-tokens'
-import type { BaseTheme, ElevationRow, TokenNode } from '../../foundation/material-theme'
-import type {
-  CornerToken,
-  ElevationLevel,
-  RoleName,
-  SpringToken,
-  TypeRole,
-} from '../../foundation/theme'
-import type { ButtonSize, ButtonVariant } from './index'
-import { colorRef, elevationRef } from '../../foundation/component-refs'
-import { derive } from '../../foundation/component-tokens'
-import { typeStyleFrom } from '../../foundation/theme'
+} from '../../foundation/token/component-tokens'
+import type { CornerToken, ElevationLevel, RoleName, SpringToken, TypeRole } from '../../foundation/token/keys'
+import type { BaseTheme, ElevationRow, TokenNode } from '../../foundation/token/material-theme'
+import { colorRef, elevationRef } from '../../foundation/token/component-refs'
+import { derive } from '../../foundation/token/component-tokens'
+import { typeStyleFrom } from '../../foundation/token/read'
 
 /** One variant's non-color rows: its elevation set and whether it has a toggle. */
 export interface VariantData {

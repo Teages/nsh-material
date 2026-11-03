@@ -53,14 +53,14 @@ import type {
   ComponentDefaults,
   StaticColor,
   TypeColumnNodes,
-} from '../../foundation/component-tokens'
+} from '../../foundation/token/component-tokens'
+import type { CornerToken, TypeRole } from '../../foundation/token/keys'
 import type {
   ElevationRow,
-} from '../../foundation/material-theme'
-import type { CornerToken, TypeRole } from '../../foundation/theme'
-import { colorRef, componentNode, typescaleRowFrom } from '../../foundation/component-refs'
-import { derive, textStyleFromColumns } from '../../foundation/component-tokens'
-import { typeStyleFrom } from '../../foundation/theme'
+} from '../../foundation/token/material-theme'
+import { colorRef, componentNode, typescaleRowFrom } from '../../foundation/token/component-refs'
+import { derive, textStyleFromColumns } from '../../foundation/token/component-tokens'
+import { typeStyleFrom } from '../../foundation/token/read'
 
 /**
  * The hub's nested namespace `md.comp.sheet.side` as the Registration key /

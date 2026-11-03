@@ -39,9 +39,9 @@ import type {
   AnimatedColor,
   ComponentDefaults,
   StaticColor,
-} from '../../foundation/component-tokens'
-import type { BaseTheme, ElevationRow } from '../../foundation/material-theme'
-import type { CornerToken } from '../../foundation/theme'
+} from '../../foundation/token/component-tokens'
+import type { CornerToken } from '../../foundation/token/keys'
+import type { BaseTheme, ElevationRow } from '../../foundation/token/material-theme'
 
 /**
  * The Bottom Sheet's PUBLIC value contract, declared BEFORE the defaults.

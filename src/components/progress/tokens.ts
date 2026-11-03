@@ -36,8 +36,8 @@
 import type {
   AnimatedColor,
   ComponentDefaults,
-} from '../../foundation/component-tokens'
-import type { CornerToken } from '../../foundation/theme'
+} from '../../foundation/token/component-tokens'
+import type { CornerToken } from '../../foundation/token/keys'
 
 /** A shape row: `md.sys.shape.corner.*`, including the `full` alias. */
 export type ProgressCorner = CornerToken | 'full'

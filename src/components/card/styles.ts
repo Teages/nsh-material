@@ -7,8 +7,8 @@
 
 import type { ViewStyle } from 'nsh'
 
-import type { AnimatedColor } from '../../foundation/component-tokens'
-import type { ElevationRow } from '../../foundation/material-theme'
+import type { AnimatedColor } from '../../foundation/token/component-tokens'
+import type { ElevationRow } from '../../foundation/token/material-theme'
 
 /**
  * The nsh shadow channel of one elevation row; level 0 draws no shadow and

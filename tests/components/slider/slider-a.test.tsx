@@ -40,12 +40,10 @@
 
 import { expect, open, test } from 'nsh/test'
 
-import {
-  withAlpha,
-} from '../../../src/foundation/theme'
+import { withAlpha } from '../../../src/foundation/style'
 
 /**
- * baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
+ * baseline data (src/foundation/theme/tokens/color.json) light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
  * normalizes).
  */

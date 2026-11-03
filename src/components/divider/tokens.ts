@@ -15,7 +15,7 @@
 import type {
   AnimatedColor,
   ComponentDefaults,
-} from '../../foundation/component-tokens'
+} from '../../foundation/token/component-tokens'
 
 /**
  * The Divider's public value contract. The rule lands in a View

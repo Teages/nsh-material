@@ -38,15 +38,16 @@ import type { TextStyle } from 'nsh'
 import type {
   ComponentDefaults,
   StaticColor,
-} from '../../foundation/component-tokens'
+} from '../../foundation/token/component-tokens'
+import type { CornerToken, ElevationLevel, RoleName, TypeRole } from '../../foundation/token/keys'
 import type {
   BaseTheme,
   ElevationRow,
-} from '../../foundation/material-theme'
-import type { CornerToken, ElevationLevel, RoleName, TypeRole } from '../../foundation/theme'
-import { colorRef, columnsAt, elevationRef, typescaleRowFrom } from '../../foundation/component-refs'
-import { derive, textStyleFromColumns } from '../../foundation/component-tokens'
-import { typeStyleFrom, withAlpha } from '../../foundation/theme'
+} from '../../foundation/token/material-theme'
+import { withAlpha } from '../../foundation/style'
+import { colorRef, columnsAt, elevationRef, typescaleRowFrom } from '../../foundation/token/component-refs'
+import { derive, textStyleFromColumns } from '../../foundation/token/component-tokens'
+import { typeStyleFrom } from '../../foundation/token/read'
 
 /**
  * The hub namespace `md.comp.fab-menu` → `comp.fabMenu.*`; the registration

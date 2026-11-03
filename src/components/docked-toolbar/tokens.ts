@@ -21,18 +21,14 @@ import type {
   ComponentDefaults,
   ComponentTokenTree,
   StaticColor,
-} from '../../foundation/component-tokens'
+} from '../../foundation/token/component-tokens'
+import type { CornerToken, RoleName, TypeRole } from '../../foundation/token/keys'
 import type {
   BaseTheme,
   ElevationRow,
-} from '../../foundation/material-theme'
-import type { CornerToken, RoleName, TypeRole } from '../../foundation/theme'
-import { colorRef, columnsAt, typescaleColumns } from '../../foundation/component-refs'
-import {
-
-  stateLayerBackground,
-  withAlpha,
-} from '../../foundation/theme'
+} from '../../foundation/token/material-theme'
+import { stateLayerBackground, withAlpha } from '../../foundation/style'
+import { colorRef, columnsAt, typescaleColumns } from '../../foundation/token/component-refs'
 
 /**
  * The hub's namespace `md.comp.toolbar`. The registration key IS the override

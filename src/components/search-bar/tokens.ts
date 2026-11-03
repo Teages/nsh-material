@@ -64,13 +64,13 @@ import type {
   AnimatedColor,
   ComponentDefaults,
   StaticColor,
-} from '../../foundation/component-tokens'
+} from '../../foundation/token/component-tokens'
+import type { CornerToken, SpringSpec, TypeRole } from '../../foundation/token/keys'
 import type {
   BaseTheme,
   ElevationRow,
-} from '../../foundation/material-theme'
-import type { CornerToken, SpringSpec, TypeRole } from '../../foundation/theme'
-import { colorRef, columnsAt, typescaleColumns } from '../../foundation/component-refs'
+} from '../../foundation/token/material-theme'
+import { colorRef, columnsAt, typescaleColumns } from '../../foundation/token/component-refs'
 
 /** The hub's registration key / override address (`md.comp.searchBar.*`). */
 export const SEARCH_BAR_TOKEN_NAME = 'searchBar'

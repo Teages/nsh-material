@@ -36,10 +36,10 @@ import type {
   AnimatedColor,
   ComponentDefaults,
   TypeColumnNodes,
-} from '../../foundation/component-tokens'
-import type { CornerToken } from '../../foundation/theme'
-import { derive, textStyleFromColumns } from '../../foundation/component-tokens'
-import { typeStyleFrom } from '../../foundation/theme'
+} from '../../foundation/token/component-tokens'
+import type { CornerToken } from '../../foundation/token/keys'
+import { derive, textStyleFromColumns } from '../../foundation/token/component-tokens'
+import { typeStyleFrom } from '../../foundation/token/read'
 
 /**
  * The hub's `large.label-text.*` rows, each addressable on its own plus the

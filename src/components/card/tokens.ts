@@ -17,10 +17,10 @@
  *   md.comp.<variant>Card.disabled.outline.{color,opacity}
  */
 
-import type { AnimatedColor, ComponentDefaults, StaticColor } from '../../foundation/component-tokens'
-import type { ElevationRow } from '../../foundation/material-theme'
-import type { RoleName } from '../../foundation/theme'
-import { colorRef, elevationRef } from '../../foundation/component-refs'
+import type { AnimatedColor, ComponentDefaults, StaticColor } from '../../foundation/token/component-tokens'
+import type { RoleName } from '../../foundation/token/keys'
+import type { ElevationRow } from '../../foundation/token/material-theme'
+import { colorRef, elevationRef } from '../../foundation/token/component-refs'
 
 /** One interaction row of a card set (`hover` / `focus` / `pressed`). */
 export interface CardStateTokenContract {

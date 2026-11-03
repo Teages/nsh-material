@@ -20,7 +20,7 @@ const DARK = {
 const ERROR_12H = 'Enter a valid time: hour 1–12, minute 0–59.'
 
 /**
- * baseline data (src/foundation/tokens/color.json) values the dial assertions pin to (spanStyle reports
+ * baseline data (src/foundation/theme/tokens/color.json) values the dial assertions pin to (spanStyle reports
  * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes).
  */
 test('spans (light): the separator, the selector halves, the draft line and the error hint carry the set\'s roles', async () => {

@@ -29,7 +29,7 @@ import {
 } from '../../../src/components/date-picker/tokens'
 
 /**
- * baseline data (src/foundation/tokens/color.json) values the assertions below pin to (spanStyle reports
+ * baseline data (src/foundation/theme/tokens/color.json) values the assertions below pin to (spanStyle reports
  * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes; the
  * 0.38 alpha byte = round(0.38 × 255) = 97 = 0x61).
  */

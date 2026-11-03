@@ -37,18 +37,18 @@
  */
 
 import type { Accessor, JSX } from 'nsh'
-import type { RefKey } from '../color/ref'
-import type { SpacingToken } from './spacing'
 import type {
   CornerToken,
   DurationToken,
   EasingSet,
   EasingToken,
   ElevationLevel,
+  RefKey,
   RoleName,
+  SpacingToken,
   SpringSpec,
   TypeRole,
-} from './theme'
+} from './keys'
 import type { TokenDefinition } from './token-definition'
 import type { TokenNamespace, TokenNode } from './token-node'
 import { context, effect, signal } from 'nsh'
@@ -90,7 +90,7 @@ export interface ElevationRow {
  * One easing set node: the LOCAL base value channel plus the hub's
  * decelerate/accelerate rows. The set is a GROUP so each curve is an
  * independently typed/overridable leaf; `base` maps the hub's base path (an
- * nsh adaptation, see [[EasingSet]] in ./theme).
+ * nsh adaptation, see [[EasingSet]] in ./keys).
  */
 export type EasingCurveNode = TokenNode<EasingSet>
 

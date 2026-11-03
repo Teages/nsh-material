@@ -9,24 +9,17 @@
  */
 
 import type { GestureResponderEvent } from 'nsh'
-import type { AnimatedColor, ComponentTokenTree } from '../../foundation/component-tokens'
+import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
 
 import type { RadioTokenContract } from './tokens'
 import { createAnimatedValue, effect, platform, signal, Text, View } from 'nsh'
-import { useCompTokens } from '../../foundation/component-tokens'
-import { useMaterialTheme } from '../../foundation/material-theme'
 import { EXIT_OVERLAY, springPresetFrom } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
-import {
-  cornerRadius,
-
-  hitSlopForTarget,
-  springFrom,
-  springTransition,
-
-  typeStyleFrom,
-  withAlpha,
-} from '../../foundation/theme'
+import { hitSlopForTarget, springTransition, withAlpha } from '../../foundation/style'
+import { cornerRadius } from '../../foundation/theme/static'
+import { useCompTokens } from '../../foundation/token/component-tokens'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { springFrom, typeStyleFrom } from '../../foundation/token/read'
 import { RADIO_TOKENS } from './tokens'
 
 export * from './tokens'
