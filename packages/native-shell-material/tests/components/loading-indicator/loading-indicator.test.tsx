@@ -13,7 +13,7 @@
  * EVIDENCE BOUNDARY: the headless API reads TEXT
  * spans only and the loading indicator renders none (its morph is a
  * Canvas) — every color assertion runs through fixture probes bound to
- * the component's own token nodes (playground/fixtures/loading-indicator.tsx); they
+ * the component's own token nodes (playground/tests/fixtures/loading-indicator.tsx); they
  * verify the bound leaves' values and
  * reactivity, NOT that the real nodes visually update. Probes
  * carry every resolved value as the probe text's COLOR — the headless
@@ -69,7 +69,7 @@ test('variant flip: a press swaps plain → contained and the indicator stays mo
   // never let the engine's quiet window (100 ms without animation, 2 s
   // cap) settle — every step would burn its 2 s SETTLE on the system
   // clock. Frozen time asserts the same texts/probes instantly.
-  const app = await open('../../../../../playground/fixtures/loading-indicator.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/loading-indicator.tsx', { clock: {} })
   expect(app.texts()).toContain('variant: plain')
   expect(app.shows('id:demo-indicator')).toBe(true)
   await app.press('id:variant-toggle')
@@ -80,7 +80,7 @@ test('variant flip: a press swaps plain → contained and the indicator stays mo
 })
 
 test('footprint cycle: a press re-renders a new requested size (dynamic-update smoke)', async () => {
-  const app = await open('../../../../../playground/fixtures/loading-indicator.tsx', { clock: {} }) // manual: infinite loops, see the variant-flip test
+  const app = await open('../../../../../playground/tests/fixtures/loading-indicator.tsx', { clock: {} }) // manual: infinite loops, see the variant-flip test
   expect(app.texts()).toContain('size: 48')
   // One dynamic step proves the size prop drives the render. The rest of
   // the demo's cycle only echoed the REQUESTED size (the 24–240 clamp is
@@ -90,7 +90,7 @@ test('footprint cycle: a press re-renders a new requested size (dynamic-update s
 })
 
 test('resolver probes: plain = primary indicator, no container; contained = on-primary-container on primary-container (evidence boundary: the bound token nodes)', async () => {
-  const app = await open('../../../../../playground/fixtures/loading-indicator.tsx', { clock: {} }) // manual: infinite loops, see the variant-flip test
+  const app = await open('../../../../../playground/tests/fixtures/loading-indicator.tsx', { clock: {} }) // manual: infinite loops, see the variant-flip test
   // Plain set: md.comp.loading-indicator.active-indicator.color = primary;
   // NO container row (the Default configuration draws none).
   expect(probeStyle(app, 'probe-indicator')).toBe(LIGHT.primary)
@@ -104,7 +104,7 @@ test('resolver probes: plain = primary indicator, no container; contained = on-p
 })
 
 test('theme switching: the resolver is reactive to the system appearance', async () => {
-  const app = await open('../../../../../playground/fixtures/loading-indicator.tsx', { clock: {} }) // manual: infinite loops, see the variant-flip test
+  const app = await open('../../../../../playground/tests/fixtures/loading-indicator.tsx', { clock: {} }) // manual: infinite loops, see the variant-flip test
   expect(probeStyle(app, 'probe-indicator')).toBe(LIGHT.primary)
   expect(probeStyle(app, 'probe-contained-container')).toBe(LIGHT.primaryContainer)
   await app.setColorScheme('dark')
@@ -123,7 +123,7 @@ test('platform branches: android and web mount the looping canvases without erro
   // Display-only component: no press machinery on either platform; the
   // infinite loops must mount, render probes and survive a variant flip.
   for (const platform of ['android', 'web'] as const) {
-    const app = await open('../../../../../playground/fixtures/loading-indicator.tsx', { platform, clock: {} }) // manual: infinite loops, see the variant-flip test
+    const app = await open('../../../../../playground/tests/fixtures/loading-indicator.tsx', { platform, clock: {} }) // manual: infinite loops, see the variant-flip test
     expect(app.shows('id:demo-indicator')).toBe(true)
     expect(probeStyle(app, 'probe-contained-container')).toBe(LIGHT.primaryContainer)
     await app.press('id:variant-toggle')
@@ -301,7 +301,7 @@ test('determinate mode: the static impl mounts (no timeline exists to settle), t
   // −180°·progress rotation are pinned by the pure tests above (the
   // headless API reads TEXT spans; canvases carry none — the
   // evidence-boundary pattern, stated per test).
-  const app = await open('../../../../../playground/fixtures/loading-indicator.tsx', { clock: {} }) // manual: infinite loops elsewhere
+  const app = await open('../../../../../playground/tests/fixtures/loading-indicator.tsx', { clock: {} }) // manual: infinite loops elsewhere
   expect(app.shows('id:demo-determinate')).toBe(true)
   expect(app.shows('id:demo-determinate-contained')).toBe(true)
   // One shared slot flips progress ↔ undefined: the JSX-expression

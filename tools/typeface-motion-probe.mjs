@@ -3,7 +3,7 @@
  * typeface-motion-probe.mjs — focused REAL-HOST evidence for two chains that
  * headless `nsh/test` cannot read:
  *
- * 1. TYPEFACE. `playground/fixtures/typeface-motion-probe.tsx` renders two
+ * 1. TYPEFACE. `playground/tests/fixtures/typeface-motion-probe.tsx` renders two
  *    Texts whose styles are `md.sys.type.displayLarge()` (brand slot) and
  *    `md.sys.type.bodyLarge()` (plain slot), both forced to the same size /
  *    line height / tracking, so the only variable is the family the token
@@ -48,7 +48,7 @@ import { dirname, extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const ENTRY = 'playground/fixtures/typeface-motion-probe.tsx'
+const ENTRY = 'playground/tests/fixtures/typeface-motion-probe.tsx'
 const OUT_DIR = join(REPO, '.nsh', 'out', 'nsh-md3e-fixtures')
 const ARTIFACTS = join(REPO, 'artifacts', 'w16')
 const SKIP_BUILD = process.env.SKIP_BUILD === '1'

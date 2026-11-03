@@ -12,7 +12,7 @@
  * only, so the component's resolved COLOR VALUES are asserted twice: on the
  * REAL spans of the root fixture (on-surface / on-primary / subhead) and on
  * the dedicated token-probe fixture's resolver probes
- * (playground/fixtures/date-range-picker.tsx — band fill, state layers,
+ * (playground/tests/fixtures/date-range-picker.tsx — band fill, state layers,
  * disabled @0.38 rows), which is the only place role/derive leaves resolve.
  * The pure composite formulas additionally pin withAlpha/blend on the baseline color data's
  * literal hex values (the button.test precedent). The RANGE STATE MACHINE
@@ -142,7 +142,7 @@ test('token values: the leaves resolve to baseline roles inside a mounted app (p
   // The real cell fills/band/outline draw on Views (unreadable headlessly),
   // so the fixture binds probes to the SAME resolver the component runs —
   // role and derive leaves only resolve inside a mounted, themed app.
-  const app = await open('../../../../../playground/fixtures/date-range-picker.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/date-range-picker.tsx')
   const probe = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color
   expect(probe('probe-weekdays')).toBe(LIGHT.onSurface)
   expect(probe('probe-subhead')).toBe(LIGHT.onSurfaceVariant)
@@ -203,7 +203,7 @@ test('pure math: the 48dp target lifts the 40dp cell vertically only', () => {
 test('a11y: day labels carry the full date, the range role hint and \', today\'; weekday headers are labeled', async () => {
   // The root fixture's fx-range mount, clock pinned to June 15 2025 so
   // todayISO() (the initial month + the today suffix) is deterministic.
-  const app = await open('../../../../../playground/fixtures/library.tsx', {
+  const app = await open('../../../../../playground/tests/fixtures/library.tsx', {
     clock: { time: JUNE_15_2025 },
   })
   expect(app.texts()).toContain('Range: none → none')
@@ -233,7 +233,7 @@ test('a11y: day labels carry the full date, the range role hint and \', today\';
 })
 
 test('typescale + colors: the spec-forced body-large day grid, the title-small subhead and the dark scheme on the real spans', async () => {
-  const app = await open('../../../../../playground/fixtures/library.tsx', {
+  const app = await open('../../../../../playground/tests/fixtures/library.tsx', {
     clock: { time: JUNE_15_2025 },
   })
   // Light scheme, real spans: the month subhead is TITLE-SMALL (14 — the
@@ -266,7 +266,7 @@ test('theme override reaches the REAL grid: cell geometry, day label, weekday an
   // (7 x date.container.width). The cell fill/outline still draw on Views
   // and remain UNVERIFIED by pixels — the outline width is read back through
   // the same tree the component binds.
-  const app = await open('../../../../../playground/fixtures/date-range-picker-override.tsx', {
+  const app = await open('../../../../../playground/tests/fixtures/date-range-picker-override.tsx', {
     clock: { time: JUNE_15_2025 },
   })
 

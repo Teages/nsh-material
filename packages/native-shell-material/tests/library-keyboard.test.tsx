@@ -39,7 +39,7 @@ import { expect, open, test } from 'nsh/test'
 //    synthesizable headlessly — a press fires once — so repeat behavior
 //    is documented, not tested.
 test('tabs keyboard: arrows move the selection while the tablist has focus', async () => {
-  const app = await open('../../../playground/fixtures/library.tsx', { platform: 'macos' })
+  const app = await open('../../../playground/tests/fixtures/library.tsx', { platform: 'macos' })
   expect(app.texts()).toContain('Tab: albums')
   // Tab first (no-focus Shift+Tab is a no-op), landing on the fixture's
   // first stop (fx-slider — probe-verified). Shift+Tab then walks the
@@ -68,7 +68,7 @@ test('tabs keyboard: arrows move the selection while the tablist has focus', asy
 })
 
 test('secondary tabs keyboard: arrows move the selection too', async () => {
-  const app = await open('../../../playground/fixtures/library.tsx', { platform: 'macos' })
+  const app = await open('../../../playground/tests/fixtures/library.tsx', { platform: 'macos' })
   expect(app.texts()).toContain('Section: overview')
   await app.keyboard.press('tab')
   await app.keyboard.press('shift+tab')

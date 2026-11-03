@@ -3,7 +3,7 @@
  * providers / arrangement search / parallax math (pure pins with
  * hand-computed official numbers), the resolved geometry (widths, starts,
  * snap offsets, content width) for every layout, and real drives of the
- * library component in playground/fixtures/carousel.tsx — presses, scrolls,
+ * library component in playground/tests/fixtures/carousel.tsx — presses, scrolls,
  * Show all, width/layout reactivity and theme probes.
  *
  * EVIDENCE BOUNDARY: headless tests
@@ -657,7 +657,7 @@ test('token definitions: the hub\'s 25 modelled rows are component tokens (paths
 // ---------------------------------------------------------------------------
 
 test('multi-browse: the rendered frames are the resolved official widths; a press selects the item and it becomes large', async () => {
-  const app = await open('../../../../../playground/fixtures/carousel.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/carousel.tsx')
   await app.waitFor('id:mb-scroll')
   // Real onLayout frames match the resolver exactly (199 / 103 / 40 …).
   expect(frame(app, 'mb', 0)).toBe('199x180')
@@ -677,7 +677,7 @@ test('multi-browse: the rendered frames are the resolved official widths; a pres
 })
 
 test('multi-browse: scrolling moves the selection to another item', async () => {
-  const app = await open('../../../../../playground/fixtures/carousel.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/carousel.tsx')
   await app.waitFor('id:mb-scroll')
   await app.scroll('id:mb-scroll', 240)
   await app.waitUntil(() => !caption(app, 'mb').includes('index 0'))
@@ -695,7 +695,7 @@ test('multi-browse: scrolling moves the selection to another item', async () => 
 })
 
 test('multi-browse: the accessibility label names the item and its position', async () => {
-  const app = await open('../../../../../playground/fixtures/carousel.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/carousel.tsx')
   await app.waitFor('id:mb-scroll')
   // The label "Item 3, 3 of 8" is a press target: the item frame carries it.
   await app.press('label:Item 3, 3 of 8')
@@ -703,7 +703,7 @@ test('multi-browse: the accessibility label names the item and its position', as
 })
 
 test('uncontained: every item keeps its single official width; scrolling changes the selection', async () => {
-  const app = await open('../../../../../playground/fixtures/carousel.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/carousel.tsx')
   await app.waitFor('id:unc-scroll')
   for (let index = 0; index < 6; index++) {
     expect(frame(app, 'unc', index)).toBe('280x180')
@@ -715,7 +715,7 @@ test('uncontained: every item keeps its single official width; scrolling changes
 })
 
 test('hero: start-aligned large + small preview; the centered variant starts on its large item', async () => {
-  const app = await open('../../../../../playground/fixtures/carousel.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/carousel.tsx')
   await app.waitFor('id:hero-start-scroll')
   expect(frame(app, 'hero-start', 0)).toBe('310x160')
   expect(frame(app, 'hero-start', 1)).toBe('40x160')
@@ -732,7 +732,7 @@ test('hero: start-aligned large + small preview; the centered variant starts on 
 })
 
 test('multi-aspect: items render at their configured aspect widths (measured)', async () => {
-  const app = await open('../../../../../playground/fixtures/carousel.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/carousel.tsx')
   await app.waitFor('id:aspect-scroll')
   // 16:9 / 9:16 / 1:1 / 3:4 of a 180dp item height, clamped to the band.
   expect(frame(app, 'aspect', 0)).toBe('320x180')
@@ -745,7 +745,7 @@ test('multi-aspect: items render at their configured aspect widths (measured)', 
 })
 
 test('fading: the extension reuses the multi-browse geometry and stays interactive', async () => {
-  const app = await open('../../../../../playground/fixtures/carousel.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/carousel.tsx')
   await app.waitFor('id:fade-scroll')
   expect(frame(app, 'fade', 0)).toBe('199x160')
   expect(frame(app, 'fade', 1)).toBe('103x160')
@@ -757,7 +757,7 @@ test('fading: the extension reuses the multi-browse geometry and stays interacti
 })
 
 test('Show all: the 4dp-padded button opens a dedicated page of all items, and Back returns', async () => {
-  const app = await open('../../../../../playground/fixtures/carousel.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/carousel.tsx')
   await app.waitFor('id:mb-scroll')
   expect(app.shows('id:mb-show-all')).toBe(true)
   await app.press('id:mb-show-all')
@@ -775,7 +775,7 @@ test('Show all: the 4dp-padded button opens a dedicated page of all items, and B
 })
 
 test('reactivity: the viewport width re-resolves the keyline widths after mount', async () => {
-  const app = await open('../../../../../playground/fixtures/carousel.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/carousel.tsx')
   await app.waitFor('id:mb-scroll')
   expect(frame(app, 'mb', 0)).toBe('199x180')
   await app.setViewport(320, 844)
@@ -787,7 +787,7 @@ test('reactivity: the viewport width re-resolves the keyline widths after mount'
 })
 
 test('reactivity: changing the layout and alignment props re-resolves the arrangement', async () => {
-  const app = await open('../../../../../playground/fixtures/carousel.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/carousel.tsx')
   await app.waitFor('id:dyn-scroll')
   expect(app.texts()).toContain('layout multi-browse align start')
   expect(frame(app, 'dyn', 0)).toBe('199x160')
@@ -809,7 +809,7 @@ test('reactivity: changing the layout and alignment props re-resolves the arrang
 })
 
 test('reduced motion: the rendered items are all the focal size (fixture, reducedMotion: true)', async () => {
-  const app = await open('../../../../../playground/fixtures/carousel.tsx', { reducedMotion: true })
+  const app = await open('../../../../../playground/tests/fixtures/carousel.tsx', { reducedMotion: true })
   await app.waitFor('id:mb-scroll')
   // Multi-browse flattens to the 199dp focal size; the centered hero to its
   // 262dp focal size (the small preview items become the same size too).
@@ -834,7 +834,7 @@ test('state elevation rows cancel the hover lift (level0 emits none, not undefin
   expect(lifted).toBe('0 1px 2px rgba(0,0,0,0.30)')
   // …then the fixture's resolved rows: hover is the lifting level1 row,
   // focus and pressed are level0 and MUST read "none".
-  const app = await open('../../../../../playground/fixtures/carousel.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/carousel.tsx')
   const shadows = app
     .texts()
     .find(entry => entry.split('|').length === 3 && entry.endsWith('|none|none'))
@@ -847,7 +847,7 @@ test('state elevation rows cancel the hover lift (level0 emits none, not undefin
 })
 
 test('theme: the item surface, content, state layers and ripple resolve through the roles (light and dark)', async () => {
-  const app = await open('../../../../../playground/fixtures/carousel.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/carousel.tsx')
   await app.waitFor('id:mb-scroll')
   expect(probe(app, 'probe-item')).toBe(LIGHT.surface)
   expect(probe(app, 'probe-content')).toBe(LIGHT.onSurface)
@@ -870,7 +870,7 @@ test('theme: the item surface, content, state layers and ripple resolve through 
 })
 
 test('with-outline variant + per-item disabled: the rows resolve, the variant is opt-in and a disabled item ignores a press', async () => {
-  const app = await open('../../../../../playground/fixtures/carousel.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/carousel.tsx')
   await app.waitFor('id:mb-scroll')
   // The variant's resolved rows (light): outline on rest/hover/pressed,
   // on-surface on focus, outline @0.12 disabled; the disabled fill is the

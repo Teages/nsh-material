@@ -42,7 +42,7 @@ const LIGHT = {
 }
 
 test('standard: the inline dock is gated by open and the close affordance dismisses it', async () => {
-  const app = await open('../../../../../playground/fixtures/side-sheet.tsx', { width: 900, height: 1400 })
+  const app = await open('../../../../../playground/tests/fixtures/side-sheet.tsx', { width: 900, height: 1400 })
   // Positive control FIRST: a real press on the enabled Apply action updates
   // the content echo, proving the dock is mounted and interactive.
   expect(app.shows('id:ss-std-body')).toBe(true)
@@ -66,7 +66,7 @@ test('standard: the inline dock is gated by open and the close affordance dismis
 })
 
 test('modal: opens above the scrim and dismisses via scrim, Escape and close', async () => {
-  const app = await open('../../../../../playground/fixtures/side-sheet.tsx', { width: 900, height: 1400 })
+  const app = await open('../../../../../playground/tests/fixtures/side-sheet.tsx', { width: 900, height: 1400 })
   await app.press('id:ss-modal-open')
   await app.waitFor('id:ss-modal-scrim')
   expect(app.shows('id:ss-modal-body')).toBe(true)
@@ -93,7 +93,7 @@ test('modal: opens above the scrim and dismisses via scrim, Escape and close', a
 })
 
 test('anatomy: headline, leading icon, close and bottom actions render; disabled actions are inert', async () => {
-  const app = await open('../../../../../playground/fixtures/side-sheet.tsx', { width: 900, height: 1400 })
+  const app = await open('../../../../../playground/tests/fixtures/side-sheet.tsx', { width: 900, height: 1400 })
   expect(app.shows('id:ss-std-headline')).toBe(true)
   expect(app.shows('id:ss-std-icon')).toBe(true)
   expect(app.shows('id:ss-std-close')).toBe(true)
@@ -125,7 +125,7 @@ test('anatomy: headline, leading icon, close and bottom actions render; disabled
 })
 
 test('headline typography: the REAL spans carry docked.headline.type (title-large) and its color', async () => {
-  const app = await open('../../../../../playground/fixtures/side-sheet.tsx', { width: 900, height: 1400 })
+  const app = await open('../../../../../playground/tests/fixtures/side-sheet.tsx', { width: 900, height: 1400 })
   const title = typeStyle('titleLarge')
   // The standard dock reads the token tree (docked.headline.color and the
   // derived docked.headline.type aggregate) on its real Text span.
@@ -156,7 +156,7 @@ test('headline typography: the REAL spans carry docked.headline.type (title-larg
 })
 
 test('reactive leadingIcon: one mounted sheet gains/loses the icon and re-resolves the 16/24 header start', async () => {
-  const app = await open('../../../../../playground/fixtures/side-sheet.tsx', { width: 900, height: 1400 })
+  const app = await open('../../../../../playground/tests/fixtures/side-sheet.tsx', { width: 900, height: 1400 })
   // Same mounted instance throughout: the runtime sheet is always open and
   // never remounted; only its leadingIcon prop signal changes.
   expect(app.shows('id:ss-rt-body')).toBe(true)
@@ -190,7 +190,7 @@ test('tokens: every md.comp.sheet.side row resolves (consumed and unconsumed), t
   // icon color) = on-surface-variant; the action rows and the divider keep
   // their override addresses even without a render channel; the modal scrim is
   // the androidx extension (scrim @ 32%).
-  const app = await open('../../../../../playground/fixtures/side-sheet.tsx', { width: 900, height: 1400 })
+  const app = await open('../../../../../playground/tests/fixtures/side-sheet.tsx', { width: 900, height: 1400 })
   const at = (id: string) => app.spanStyle(`id:p-${id} >> text:p-${id}`).color
   expect(at('std-container')).toBe(LIGHT.surface)
   expect(at('modal-container')).toBe(LIGHT.surfaceContainerLow)
@@ -323,7 +323,7 @@ test('token definitions: the hub namespace comp.sheet.side with every published 
  * fixture overrides those host rows: a missing projection keeps primary on
  * hover. */
 test('the docked action rows repaint the REAL text Button per state (rest stays the Button\'s)', async () => {
-  const app = await open('../../../../../playground/fixtures/action-theme.tsx', { platform: 'macos', clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/action-theme.tsx', { platform: 'macos', clock: {} })
   await app.press('id:at-sheet-open')
   await app.waitFor('id:at-sheet')
   const label = () => app.spanStyle('id:at-sheet-action-0 >> text:Reset')

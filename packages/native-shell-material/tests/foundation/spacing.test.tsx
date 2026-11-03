@@ -22,7 +22,7 @@
  *    dark resolve identical lengths and switching the appearance at runtime
  *    changes none of them.
  *
- * The fixture is playground/fixtures/spacing.tsx (a real library mount).
+ * The fixture is playground/tests/fixtures/spacing.tsx (a real library mount).
  */
 
 import type { SpacingToken } from '../../src/foundation/token/keys'
@@ -63,7 +63,7 @@ const OFFICIAL = [
 type UnpinnedToken = Exclude<SpacingToken, (typeof OFFICIAL)[number][0]>
 const ALL_TOKENS_PINNED: [UnpinnedToken] extends [never] ? true : false = true
 
-const FIXTURE = '../../../../playground/fixtures/spacing.tsx'
+const FIXTURE = '../../../../playground/tests/fixtures/spacing.tsx'
 
 describe('spacing token data', () => {
   test('the token table is the official scale, value for value and in order', () => {

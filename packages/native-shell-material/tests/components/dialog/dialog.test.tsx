@@ -350,7 +350,7 @@ test('typography: each type aggregate is composed of exactly its five columns', 
 })
 
 test('real spans: headline-small, body-medium, the full-screen title-large', async () => {
-  const app = await open('../../../../../playground/fixtures/dialog.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/dialog.tsx')
   await app.press('id:dx-open')
   await app.waitFor('id:mx')
   const headline = app.spanStyle('id:mx-headline >> text:Reset settings?')
@@ -375,7 +375,7 @@ test('real spans: headline-small, body-medium, the full-screen title-large', asy
 })
 
 test('colors: resolver probes (evidence boundary) and the real spans agree', async () => {
-  const app = await open('../../../../../playground/fixtures/dialog.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/dialog.tsx')
   // The basic card's rows via the bound token nodes — the card and scrim draw
   // on Views, unreadable by spanStyle.
   expect(app.spanStyle('id:p-container >> text:p-container').color).toBe(LIGHT.container)
@@ -408,7 +408,7 @@ test('colors: resolver probes (evidence boundary) and the real spans agree', asy
 })
 
 test('appearance: the dark scheme re-resolves both sets', async () => {
-  const app = await open('../../../../../playground/fixtures/dialog.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/dialog.tsx')
   await app.setColorScheme('dark')
   expect(app.spanStyle('id:p-container >> text:p-container').color).toBe(DARK.container)
   expect(app.spanStyle('id:p-scrim >> text:p-scrim').color).toBe(DARK.scrim)
@@ -441,7 +441,7 @@ test('the card shape resolves through the container token (extra-large = 28)', (
 })
 
 test('full-screen behavior: close icon, divider, save action and Escape', async () => {
-  const app = await open('../../../../../playground/fixtures/dialog.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/dialog.tsx')
   await app.press('id:dx-full-open')
   await app.waitFor('id:fx')
   // The header chrome exists (the close icon, the divider rule).
@@ -471,11 +471,11 @@ test('full-screen behavior: close icon, divider, save action and Escape', async 
  * the dialog's own `action.*` set now feeds it: the action row wraps the hosted
  * Buttons in ONE nested theme scope whose `comp.button.*` rows ARE the dialog's
  * resolved rows (src/components/button/action-theme.ts). The fixture
- * (`playground/fixtures/action-theme.tsx`) overrides those host rows with
+ * (`playground/tests/fixtures/action-theme.tsx`) overrides those host rows with
  * unmistakable values, so a missing projection shows the Button's own primary
  * instead. */
 test('the dialog\'s action rows repaint the REAL text Button (rest + typography + hover/focus)', async () => {
-  const app = await open('../../../../../playground/fixtures/action-theme.tsx', { platform: 'macos', clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/action-theme.tsx', { platform: 'macos', clock: {} })
   await app.press('id:at-open')
   await app.waitFor('id:at')
   const label = () => app.spanStyle('id:at-confirm >> text:Save')
@@ -508,7 +508,7 @@ test('the dialog\'s action rows repaint the REAL text Button (rest + typography 
 })
 
 test('the host action override is LIVE: a host-token flip reaches the mounted Button', async () => {
-  const app = await open('../../../../../playground/fixtures/action-theme.tsx', { platform: 'macos', clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/action-theme.tsx', { platform: 'macos', clock: {} })
   await app.press('id:at-open')
   await app.waitFor('id:at')
   const label = () => app.spanStyle('id:at-confirm >> text:Save')
@@ -525,7 +525,7 @@ test('the host action override is LIVE: a host-token flip reaches the mounted Bu
 })
 
 test('the full-screen header action projects its own header.action rows', async () => {
-  const app = await open('../../../../../playground/fixtures/action-theme.tsx', { platform: 'macos', clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/action-theme.tsx', { platform: 'macos', clock: {} })
   await app.press('id:at-full-open')
   await app.waitFor('id:at-full')
   const label = () => app.spanStyle('id:at-full-confirm >> text:Done')

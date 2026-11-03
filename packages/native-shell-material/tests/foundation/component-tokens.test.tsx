@@ -34,8 +34,8 @@ import { tokenPath } from '../../src/foundation/token/material-theme'
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
-const FIXTURE = '../../../../playground/fixtures/component-tokens.tsx'
-const CARD_FIXTURE = '../../../../playground/fixtures/component-tokens-card.tsx'
+const FIXTURE = '../../../../playground/tests/fixtures/component-tokens.tsx'
+const CARD_FIXTURE = '../../../../playground/tests/fixtures/component-tokens-card.tsx'
 
 /**
  * The same registration the card fixture uses, for the TYPE-level assertion

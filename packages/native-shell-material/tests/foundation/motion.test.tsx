@@ -61,7 +61,7 @@ function sysSource(patch: Parameters<typeof extendSys>[1]): ReturnType<typeof cr
 
 /** Opens the catalog's Motion → Transitions page on a manual clock. */
 async function openTransitions() {
-  const app = await open('../../../../playground/App.tsx', {
+  const app = await open('../../../../playground/src/App.tsx', {
     width: 700,
     height: 900,
     clock: {},
@@ -416,7 +416,7 @@ describe('scoped spring fades', () => {
   }
 
   test('a mounted fade resolves the spring at setup, not at mount', async () => {
-    const app = await open('../../../../playground/fixtures/spring-fade-scope.tsx', { clock: {} })
+    const app = await open('../../../../playground/tests/fixtures/spring-fade-scope.tsx', { clock: {} })
     expect(app.texts()).toContain('override off')
 
     // First fade on the baseline defaultEffects spring (1600, critical).

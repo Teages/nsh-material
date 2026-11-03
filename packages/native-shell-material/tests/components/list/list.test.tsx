@@ -48,7 +48,7 @@ const DARK = {
 }
 
 test('presses: an ENABLED row reports through onPress before anything else is asserted (false-pass guard)', async () => {
-  const app = await open('../../../../../playground/fixtures/list.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/list.tsx')
   await app.press('id:li-a')
   expect(app.texts()).toContain('picked: alpha')
   // the selection follows the press (li-b started selected)
@@ -59,7 +59,7 @@ test('presses: an ENABLED row reports through onPress before anything else is as
 })
 
 test('spans: the real text rows carry the hub color rows at the label typescales', async () => {
-  const app = await open('../../../../../playground/fixtures/list.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/list.tsx')
   // label-text.color = on-surface; body-large 16/400
   const headline = app.spanStyle('id:list >> text:Alpha')
   expect(headline.color).toBe(LIGHT.onSurface)
@@ -86,7 +86,7 @@ test('spans: the real text rows carry the hub color rows at the label typescales
 })
 
 test('selection: a press swaps the real span colors to the secondary-container pair', async () => {
-  const app = await open('../../../../../playground/fixtures/list.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/list.tsx')
   // Bravo starts selected (secondary-container content pair)
   expect(app.spanStyle('id:list >> text:Bravo').color).toBe(LIGHT.onSecondaryContainer)
   await app.press('id:li-a')
@@ -100,7 +100,7 @@ test('selection: a press swaps the real span colors to the secondary-container p
 })
 
 test('resolver probes: the enabled rows resolve through the theme (light)', async () => {
-  const app = await open('../../../../../playground/fixtures/list.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/list.tsx')
   const at = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color
   // container = surface; content = on-surface / on-surface-variant
   expect(at('probe-container')).toBe(LIGHT.surface)
@@ -121,7 +121,7 @@ test('resolver probes: the enabled rows resolve through the theme (light)', asyn
 })
 
 test('resolver probes: the selected rows swap to the secondary-container pair', async () => {
-  const app = await open('../../../../../playground/fixtures/list.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/list.tsx')
   const at = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color
   expect(at('probe-sel-container')).toBe(LIGHT.secondaryContainer)
   expect(at('probe-sel-headline')).toBe(LIGHT.onSecondaryContainer)
@@ -136,7 +136,7 @@ test('resolver probes: the selected rows swap to the secondary-container pair', 
 })
 
 test('appearance: the probes re-resolve under the dark scheme', async () => {
-  const app = await open('../../../../../playground/fixtures/list.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/list.tsx')
   await app.setColorScheme('dark')
   const at = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color
   expect(at('probe-container')).toBe(DARK.surface)
@@ -154,7 +154,7 @@ test('appearance: the probes re-resolve under the dark scheme', async () => {
 })
 
 test('disabled: the enabled control reports first, disabled rows reject presses', async () => {
-  const app = await open('../../../../../playground/fixtures/list.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/list.tsx')
   // positive control: an enabled row of the SAME list reports
   await app.press('id:li-live')
   expect(app.texts()).toContain('picked: live')
@@ -168,7 +168,7 @@ test('disabled: the enabled control reports first, disabled rows reject presses'
 })
 
 test('disabled: the hub treatment (content on-surface @0.38, the selected container goes translucent)', async () => {
-  const app = await open('../../../../../playground/fixtures/list.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/list.tsx')
   const at = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color
   // disabled content = on-surface @0.38 (no whole-row opacity)
   expect(at('probe-dis-headline')).toBe('#1d1b2061')
@@ -264,7 +264,7 @@ test('data pins: the expressive shape ladder names the hub tokens', () => {
 })
 
 test('additive slots: overline, trailing text and icon names render; segmented rows mount', async () => {
-  const app = await open('../../../../../playground/fixtures/list.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/list.tsx')
   // the three-line row renders all three text rows (overline + headline +
   // supporting); the trailing text and icon-name slots mount
   expect(app.texts()).toContain('Over')
@@ -280,7 +280,7 @@ test('additive slots: overline, trailing text and icon names render; segmented r
 const LIGHT_SURFACE_CONTAINER = '#f3edf7ff' // baseline surfaceContainer (light)
 
 test('expand: the group toggles the folder and the chip resolves through md.comp.list.expand', async () => {
-  const app = await open('../../../../../playground/fixtures/list.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/list.tsx')
   // closed at rest: no child rows, the caption tracks the state
   expect(app.texts()).toContain('expand: closed')
   expect(app.shows('id:lx-docs')).toBe(false)
@@ -306,7 +306,7 @@ test('expand: the group toggles the folder and the chip resolves through md.comp
 })
 
 test('long-press: enters the selection mode with the row selected; taps toggle; emptying or the toolbar action exits', async () => {
-  const app = await open('../../../../../playground/fixtures/list.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/list.tsx')
   const mode = () => app.texts().find(t => t.startsWith('mode: '))!
   // at rest the mode is off and a plain tap is NOT a selection
   expect(mode()).toBe('mode: off · picked: none · tapped: none')
@@ -335,13 +335,13 @@ test('long-press: enters the selection mode with the row selected; taps toggle; 
 })
 
 test('swipe probe: a non-pressable row dismisses (mechanism isolation)', async () => {
-  const app = await open('../../../../../playground/fixtures/list.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/list.tsx')
   await app.drag('id:sw-naked', { x: -300 })
   await app.waitUntil(() => app.texts().some(t => t.includes('dismissed: naked')))
 }, 15000)
 
 test('swipe: a leftward drag dismisses the row; the blocked direction springs back (the row stays pressable at rest)', async () => {
-  const app = await open('../../../../../playground/fixtures/list.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/list.tsx')
   // positive control: the row is alive and hit-testable before anything
   await app.press('id:sw-row-bravo')
   expect(app.texts()).toContain('taps(bravo): 1')
@@ -376,7 +376,7 @@ test('swipe disabled contract: a frozen row never claims a FULL swipe — the ro
   // threshold against a frozen row: the binding guard must have denied
   // the gesture entirely. The reader values come from the component's
   // own offsetRef diagnostic (the UI-thread animated value).
-  const app = await open('../../../../../playground/fixtures/list.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/list.tsx')
   // positive control for the reader channel itself: at rest every row
   // reports 0 through its offsetRef
   await app.press('id:sw-read')
@@ -563,7 +563,7 @@ test('token path pins: every hub row is addressable under comp.list.*', () => {
 })
 
 test('a column override reaches the label Text; geometry, state and interaction rows reach their consumers', async () => {
-  const app = await open('../../../../../playground/fixtures/list-override.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/list-override.tsx')
   // the derived aggregate sees the overridden size …
   expect(app.texts()).toContain('15')
   // … and the REAL label span carries it while the untouched columns stay at

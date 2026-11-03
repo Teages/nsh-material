@@ -6,16 +6,16 @@ Guidance for coding agents working in this repository.
 
 This is a **pnpm workspace** with one published library and one nsh **app** that consumes it. `nsh` code is written in TypeScript/TSX, built and run by the `nsh` CLI. It compiles to QuickJS bytecode and runs on native hosts (AppKit on macOS, GTK on Linux, Win32 on Windows).
 
-- **Workspace:** `packages/*` (`pnpm-workspace.yaml`). The root `package.json` is the private app/tooling root and depends on the workspace package.
+- **Workspace:** `packages/*` plus `playground` (`pnpm-workspace.yaml`). The root `package.json` is the private app/tooling root and depends on the workspace package.
 - **Library:** `packages/native-shell-material` — published as **`@teages/native-shell-material`**, TSX source with **no build step** (nsh compiles it; `exports`, `files` and the `sideEffects` list in its `package.json` are the distribution contract — keep them exact).
-- **Consumer app (catalog):** the app lives in `playground/` — its entry `playground/App.tsx` calls `mount(App)` and imports the library by its package name. The root `App.tsx` is only a forwarding stub (the nsh toolchain resolves the entry next to the root `nsh.json`, so it must stay).
+- **Consumer app (catalog):** the workspace package `@teages/nsh-md3e-playground` in `playground/` — app source under `playground/src/` (its entry `playground/src/App.tsx` calls `mount(App)` and imports the library by its package name; `playground/src/nsh.json` sits beside it because the bundler reads the manifest next to the opened entry) and its tests under `playground/tests/`. The root `App.tsx` is only a forwarding stub to `playground/src/App` (the nsh toolchain resolves the entry next to the root `nsh.json`, so it must stay).
 - **Manifest:** `nsh.json` — app name, id (`com.example.nshmd3e`), version, build number. The library itself has no `nsh.json`: it is a module tree, not an app.
 - **Tests:** `*.test.tsx` / `*.test.ts` files importing from `nsh/test`, all under
   `packages/native-shell-material/tests/`, which mirrors that package's `src/`
   (`tests/components/<family>/` with suites named `<family>.test.tsx` or
   `<family>-*.test.tsx`, `tests/foundation/<module>.test.tsx`, and the
   cross-family `tests/library-*.test.tsx` suites). `src/` holds no tests. The
-  catalog app's own tests live beside it in `playground/`.
+  catalog app's own tests live beside its source, under `playground/tests/`.
 - **Library layout:** `packages/native-shell-material/src/index.ts` is the only
   public entry — the catalog app imports the package specifier, never a
   component file (tests are the one exception: they pin internals by relative
@@ -75,10 +75,10 @@ engine's 2s settle-per-step; follow that pattern in new tests.
 - **Styling:** Tailwind-like utility classes via the `class` prop for layout/chrome (`flex-row`, `p-4`, `rounded-full`, `pt-[env(safe-area-inset-top)]`), and `style` objects for everything visual. Color/shape/type/spacing values come from the token data through `md.*` nodes and `spacing()` — `style={{ backgroundColor: md.sys.color.surface() }}`, `style={{ ...md.sys.type.bodyLarge() }}`.
 - **Components:** `View` (container/interactive, use `role="button"` + `onPress` for buttons) and `Text` (all text must be inside `Text`).
 - **Safe areas:** respect insets with `pt-[env(safe-area-inset-top)]` etc. at the root view.
-- **Tests:** use `open("./App.tsx")` from `nsh/test`, then `app.texts()`, `app.press(label)` to drive the UI headlessly. Component fixtures live in `playground/fixtures/<name>.tsx` (no `.demo` suffix); a family test
+- **Tests:** use `open("./App.tsx")` from `nsh/test`, then `app.texts()`, `app.press(label)` to drive the UI headlessly. Component fixtures live in `playground/tests/fixtures/<name>.tsx` (no `.demo` suffix); a family test
 opens them relative to its folder (`packages/native-shell-material/tests/components/<family>/` is 5 levels below the repo root, so
-`../../../../../playground/…`; `tests/foundation/` is 4 levels, so `../../../../playground/…`;
-`tests/library-*.test.tsx` is 3 levels, so `../../../playground/…`). The library-wide integration fixture is `playground/fixtures/library.tsx`, opened by the `tests/library-*.test.tsx` suites and the time-picker suite. The bundler reads the manifest next to the opened entry, so `playground/nsh.json` and `playground/fixtures/nsh.json` exist beside it; both manifests carry **identity only** (`name/id/version/build`, held by `playground/manifests.test.ts`), while the system design tokens live in `packages/native-shell-material/src/foundation/theme/tokens/*.json` and each family's component values live in its `tokens.ts`. Catalog app tests live beside the app (`playground/*.test.tsx`); the component library's tests mirror it under `packages/native-shell-material/tests/`.
+`../../../../../playground/tests/fixtures/…`; `tests/foundation/` is 4 levels, so `../../../../playground/tests/fixtures/…`;
+`tests/library-*.test.tsx` is 3 levels, so `../../../playground/tests/fixtures/…`). The library-wide integration fixture is `playground/tests/fixtures/library.tsx`, opened by the `tests/library-*.test.tsx` suites and the time-picker suite. The bundler reads the manifest next to the opened entry, so `playground/src/nsh.json` and `playground/tests/fixtures/nsh.json` exist beside them; both manifests carry **identity only** (`name/id/version/build`, held by `playground/tests/manifests.test.ts`), while the system design tokens live in `packages/native-shell-material/src/foundation/theme/tokens/*.json` and each family's component values live in its `tokens.ts`. Catalog app tests live under `playground/tests/`; the component library's tests mirror its source under `packages/native-shell-material/tests/`.
 
 ## Git
 

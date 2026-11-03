@@ -16,7 +16,7 @@ import { expect, open, test } from 'nsh/test'
 // expose.
 
 test('escape closes only the topmost of two stacked dialogs', async () => {
-  const app = await open('../../../playground/fixtures/library.tsx')
+  const app = await open('../../../playground/tests/fixtures/library.tsx')
   await app.press('id:fx-nested-open')
   await app.waitFor('id:fx-nested-outer')
   // The outer dialog's confirm opens a second dialog WITHOUT closing the

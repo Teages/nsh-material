@@ -92,10 +92,10 @@ Coordinator plan + shared contract for all worker agents. Read this file fully b
 ## What we are building
 
 The paths in this document are relative to the **package** root,
-`packages/native-shell-material/`; the repository root is the catalog app.
+`packages/native-shell-material/`; the catalog app is the `playground` workspace package.
 
 1. **`src/`** — the library itself: an M3 Expressive component library in TSX for the nsh framework (native, no React, no npm; imports resolve through the nsh toolchain: `import { View, Text, signal } from "nsh"`). It is published as `@teages/native-shell-material`, TSX source and no build step.
-2. **Playground app** — at the repository root: `playground/App.tsx` (entry; the root `App.tsx` is a stub) with `playground/shell.tsx` + `playground/entries/` renders every component, adaptive (navigation rail on wide windows / bottom navigation bar on phones), follows system light/dark. It imports the package by name, so it is a consumer of exactly what npm users get.
+2. **Playground app** — the `playground` workspace package (`@teages/nsh-md3e-playground`): `playground/src/App.tsx` (entry; the root `App.tsx` is a stub) with `playground/src/shell.tsx` + `playground/src/entries/` renders every component, adaptive (navigation rail on wide windows / bottom navigation bar on phones), follows system light/dark. Its tests and fixtures live in `playground/tests/`. It imports the package by name, so it is a consumer of exactly what npm users get.
 3. **Tests** — `App.test.tsx` + component tests driven headlessly via `nsh/test`; they live under `tests/` (mirroring `src/`), never beside the source.
 
 Validation commands: `nsh check` (type check), `tools/test-par.sh` / `pnpm test` (headless tests, parallel). **Only the coordinator and explicitly authorized workers run nsh CLI commands** (parallel `nsh` runs corrupt the `.nsh/` build dir).
@@ -121,7 +121,7 @@ spellings or drift between an app, its fixtures and the library.
   `darkSys`, a `*MediumContrastSys` / `*HighContrastSys` layer, or its own
   system layer for the appearance and contrast it wants.
 - **`nsh.json` carries identity only** (`name`, `id`, `version`, `build`):
-  a manifest describes an app, not its tokens. `playground/manifests.test.ts`
+  a manifest describes an app, not its tokens. `playground/tests/manifests.test.ts`
   holds that shape.
 - **`nsh/base`** is used for exactly ONE thing: the host `Input` element
   (`text-field`, `search-bar`, `search-view`, `menu`, `time-picker`). It is a
@@ -439,10 +439,11 @@ tests/                mirrors src/; no test file lives under src/
 - `tests/library-*.test.tsx` — the cross-family integration suites (picker
   boundaries, snackbar queue timing, overlay stacking, slider gestures);
   per-family suites mirror their components under `tests/components/`.
-- `playground/` — the catalog app (`App.tsx` → `shell.tsx`, `registry/`,
-  `entries/`, `ui/`) plus the headless test fixtures in `fixtures/*.tsx`
-  (including the library-wide `library.tsx`); see `playground/README.md`
-  for the catalog contract.
+- `playground/` — the catalog app workspace package: `src/` (`App.tsx` → `shell.tsx`,
+  `registry/`, `entries/`, `ui/`, and the `nsh.json` beside the entry) plus
+  `tests/` (the catalog's own suites and the headless test fixtures in
+  `tests/fixtures/*.tsx`, including the library-wide `library.tsx`); see
+  `playground/README.md` for the catalog contract.
 
 The barrel file (`src/index.ts`) re-exports every public module — components,
 their token trees, the token core's readers (`typeStyleFrom`, …) and the style math (`blend`, …). Color and type values are read through `useMaterialTheme().sys.color` / `.sys.typescale` / `.sys.shape` nodes (the `TextStyle` aggregate is `typeStyleFrom`).

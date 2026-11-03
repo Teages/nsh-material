@@ -79,7 +79,7 @@ const LIGHT = {
 const DARK = { onSurface: '#e6e0e9ff', onSecondaryContainer: '#e8def8ff' }
 
 test('actions: single-select reports the pressed id and re-fires on repeat presses', async () => {
-  const app = await open('../../../../../playground/fixtures/button-group.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/button-group.tsx')
   expect(app.texts()).toContain('Action: cut')
   await app.press('id:bg-single-copy')
   await app.waitFor('text:Action: copy')
@@ -93,7 +93,7 @@ test('actions: single-select reports the pressed id and re-fires on repeat press
 })
 
 test('multiple + expandOnPress: presses toggle ids through the expand machinery', async () => {
-  const app = await open('../../../../../playground/fixtures/button-group.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/button-group.tsx')
   expect(app.texts()).toContain('Multi: 0')
   await app.press('id:bg-multi-low')
   await app.waitFor('text:Multi: 1')
@@ -111,7 +111,7 @@ test('multiple + expandOnPress: presses toggle ids through the expand machinery'
 })
 
 test('real labels re-color on selection (single group)', async () => {
-  const app = await open('../../../../../playground/fixtures/button-group.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/button-group.tsx')
   // Initial selection: Cut carries the selected content color, the
   // others the unselected one (real spans of the real component).
   expect(app.spanStyle('id:bg-single-cut >> text:Cut').color).toBe(
@@ -127,7 +127,7 @@ test('real labels re-color on selection (single group)', async () => {
 })
 
 test('resolver probes: selected/unselected/disabled colors per md.comp.buttonGroup.*', async () => {
-  const app = await open('../../../../../playground/fixtures/button-group.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/button-group.tsx')
   // EVIDENCE BOUNDARY + DEAD MECHANISM: these probes read the component's
   // own `buttonGroupColors` resolver — the resolver + data, not the real
   // segment nodes (see the fixture header) — and every color (content AND
@@ -164,7 +164,7 @@ test('resolver probes: selected/unselected/disabled colors per md.comp.buttonGro
 })
 
 test('disabled: presses are swallowed and the disabled tokens show on the real label', async () => {
-  const app = await open('../../../../../playground/fixtures/button-group.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/button-group.tsx')
   expect(app.enabled('id:bg-disabled-days')).toBe(false)
   await expect(() => app.press('id:bg-disabled-days')).rejects.toThrow()
   expect(app.texts()).toContain('Pick: days')
@@ -180,7 +180,7 @@ test('disabled: presses are swallowed and the disabled tokens show on the real l
 })
 
 test('theme switching: the resolver is reactive to the system appearance', async () => {
-  const app = await open('../../../../../playground/fixtures/button-group.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/button-group.tsx')
   expect(app.spanStyle('id:probe-sel-content >> text:probe-sel-content').color).toBe(
     LIGHT.onSecondaryContainer,
   )
@@ -207,7 +207,7 @@ test('theme switching: the resolver is reactive to the system appearance', async
 })
 
 test('icon contract: named + element icons render (Canvas) and presses land', async () => {
-  const app = await open('../../../../../playground/fixtures/button-group.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/button-group.tsx')
   // Icon slots draw on Canvas (unreadable by spanStyle) — the contract
   // check is that they render (named AND the caller-built element) and
   // presses still land.
@@ -220,7 +220,7 @@ test('icon contract: named + element icons render (Canvas) and presses land', as
 })
 
 test('sm size: the 40dp group reports like the default', async () => {
-  const app = await open('../../../../../playground/fixtures/button-group.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/button-group.tsx')
   await app.press('id:bg-sm-weeks')
   await app.waitFor('text:Scale: weeks')
   await app.press('id:bg-sm-months')
@@ -228,7 +228,7 @@ test('sm size: the 40dp group reports like the default', async () => {
 })
 
 test('label typescale: md renders title-medium (16/500), sm renders label-large (14/500)', async () => {
-  const app = await open('../../../../../playground/fixtures/button-group.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/button-group.tsx')
   // md carries the button medium set's metrics (the button-group page
   // defers content metrics to the button specs).
   const md = app.spanStyle('id:bg-single-cut >> text:Cut')
@@ -322,11 +322,11 @@ test('touch targets: the 40dp sm size lifts to 48 vertically (connected group �
 })
 
 test('platforms: android (native ripple) and web (ink) both render and press', async () => {
-  const android = await open('../../../../../playground/fixtures/button-group.tsx', { platform: 'android' })
+  const android = await open('../../../../../playground/tests/fixtures/button-group.tsx', { platform: 'android' })
   await android.press('id:bg-single-copy')
   await android.waitFor('text:Action: copy')
 
-  const web = await open('../../../../../playground/fixtures/button-group.tsx', { platform: 'web' })
+  const web = await open('../../../../../playground/tests/fixtures/button-group.tsx', { platform: 'web' })
   await web.press('id:bg-single-paste')
   await web.waitFor('text:Action: paste')
   await web.hover('id:bg-single-cut') // hover state layer path must not throw
@@ -337,7 +337,7 @@ test('custom item: caller content rides the managed slot and reports like any se
   // drives the REAL component (mixed common layout per the hub specs:
   // labeled + icon-only + a caller element replacing the icon/label
   // slots; androidx ButtonGroupScope.customItem is the content model).
-  const app = await open('../../../../../playground/App.tsx')
+  const app = await open('../../../../../playground/src/App.tsx')
   await app.press('id:entry-button-groups')
   await app.waitFor('id:detail-page')
   // The demo renders, not the placeholder.
@@ -363,7 +363,7 @@ test('vertical group: stacked segments report and re-color through one selection
   // segment stays its own press host. Both variants here (the resting
   // hug stack and the definite-height expand pool) mount the real
   // component with orientation: "vertical".
-  const app = await open('../../../../../playground/App.tsx')
+  const app = await open('../../../../../playground/src/App.tsx')
   await app.press('id:entry-button-groups')
   await app.waitFor('id:detail-page')
   expect(app.shows('id:example-button-groups-vertical-group')).toBe(true)
@@ -388,7 +388,7 @@ test('vertical group: stacked segments report and re-color through one selection
 })
 
 test('platforms (new modes): android and web render + press the custom item and vertical group', async () => {
-  const android = await open('../../../../../playground/App.tsx', { platform: 'android' })
+  const android = await open('../../../../../playground/src/App.tsx', { platform: 'android' })
   await android.press('id:entry-button-groups')
   await android.waitFor('id:detail-page')
   await android.press('id:demo-buttongroup-custom-Shared')
@@ -396,7 +396,7 @@ test('platforms (new modes): android and web render + press the custom item and 
   await android.press('id:demo-buttongroup-vertical-expand-Starred')
   await android.waitFor('text:Selected: Starred')
 
-  const web = await open('../../../../../playground/App.tsx', { platform: 'web' })
+  const web = await open('../../../../../playground/src/App.tsx', { platform: 'web' })
   await web.press('id:entry-button-groups')
   await web.waitFor('id:detail-page')
   await web.press('id:demo-buttongroup-vertical-Shared')
@@ -419,7 +419,7 @@ test('resolver surface: exported colors shape matches the fixture probes', () =>
 })
 
 test('override: hub geometry/shape/state rows reach the real consumer and the resolver tree', async () => {
-  const app = await open('../../../../../playground/fixtures/button-group-override.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/button-group-override.tsx')
   // The container height token reaches the REAL group's layout: default 56,
   // overridden 64 (the wrappers' onLayout frames).
   const defaultFrame = app.texts().find(t => t.startsWith('default '))

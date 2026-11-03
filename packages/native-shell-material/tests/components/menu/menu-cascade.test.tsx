@@ -30,7 +30,7 @@ import { expect, open, test } from 'nsh/test'
  * disabled alpha byte = round(0.38 × 255) = 97 = 0x61).
  */
 test('cascading: the submenu opens at the row\'s side and selection reports through the parent menu', async () => {
-  const app = await open('../../../../../playground/fixtures/menu-gaps.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/menu-gaps.tsx')
   await app.press('id:dx-cascade-open')
   await app.waitFor('id:mx-cascade')
   expect(app.shows('id:mx-cascade-sub')).toBe(false)
@@ -63,7 +63,7 @@ test('cascading: the submenu opens at the row\'s side and selection reports thro
 })
 
 test('cascading: a nested chain navigates and reports the leaf selection', async () => {
-  const app = await open('../../../../../playground/fixtures/menu-gaps.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/menu-gaps.tsx')
   await app.press('id:dx-cascade-open')
   await app.waitFor('id:mx-cascade')
   await app.press('id:mx-cascade-spacing')
@@ -78,7 +78,7 @@ test('cascading: a nested chain navigates and reports the leaf selection', async
 })
 
 test('cascading: Escape closes the whole chain (submenu + parent)', async () => {
-  const app = await open('../../../../../playground/fixtures/menu-gaps.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/menu-gaps.tsx')
   await app.press('id:dx-cascade-open')
   await app.waitFor('id:mx-cascade')
   await app.press('id:mx-cascade-spacing')
@@ -91,7 +91,7 @@ test('cascading: Escape closes the whole chain (submenu + parent)', async () => 
 
 test('cascading: desktop hover opens the submenu and focus follows the next row', async () => {
   // Hover is a desktop/web input: the headless default is a phone.
-  const app = await open('../../../../../playground/fixtures/menu-gaps.tsx', { platform: 'macos' })
+  const app = await open('../../../../../playground/tests/fixtures/menu-gaps.tsx', { platform: 'macos' })
   await app.press('id:dx-cascade-open')
   await app.waitFor('id:mx-cascade')
   await app.hover('id:mx-cascade-spacing')
@@ -104,7 +104,7 @@ test('cascading: desktop hover opens the submenu and focus follows the next row'
 })
 
 test('scrollable: the height is capped and the last entry is reachable by scrolling', async () => {
-  const app = await open('../../../../../playground/fixtures/menu-gaps.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/menu-gaps.tsx')
   await app.press('id:dx-scroll-open')
   await app.waitFor('id:mx-scroll')
   // The panel's real frame honours the androidx-derived window cap

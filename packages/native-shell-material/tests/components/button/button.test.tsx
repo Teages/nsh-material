@@ -8,7 +8,7 @@
  * src/foundation/theme/tokens/color.json — the test fails if either the data pipeline or the baseline color data
  * drifts.
  *
- * The icon-button cases open playground/fixtures/icon-button.tsx. EVIDENCE
+ * The icon-button cases open playground/tests/fixtures/icon-button.tsx. EVIDENCE
  * BOUNDARY: the headless API reads TEXT spans only
  * and an IconButton's content is a Canvas icon, so the color assertions
  * run through fixture probes bound to the component's own
@@ -68,7 +68,7 @@ const LIGHT = {
 const DARK = { onPrimary: '#381e72ff', primary: '#d0bcffff', onSurfaceVariant: '#cac4d0ff' }
 
 test('variants: press works and label colors follow the color-role tokens', async () => {
-  const app = await open('../../../../../playground/fixtures/button.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/button.tsx', { clock: {} })
   const cases: Array<[id: string, label: string, color: string]> = [
     ['filled', 'filled', LIGHT.onPrimary],
     ['tonal', 'tonal', LIGHT.onSecondaryContainer],
@@ -84,7 +84,7 @@ test('variants: press works and label colors follow the color-role tokens', asyn
 })
 
 test('theme switching: scoped colors are reactive to the system appearance', async () => {
-  const app = await open('../../../../../playground/fixtures/button.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/button.tsx', { clock: {} })
   expect(app.spanStyle('id:b-filled >> text:filled').color).toBe(LIGHT.onPrimary)
   await app.setColorScheme('dark')
   await app.waitUntil(
@@ -97,7 +97,7 @@ test('theme switching: scoped colors are reactive to the system appearance', asy
 })
 
 test('sizes: label typescale follows the per-size type tokens', async () => {
-  const app = await open('../../../../../playground/fixtures/button.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/button.tsx', { clock: {} })
   // [label, expected fontSize, expected weight] per md.comp.button.(size)
   const rows: Array<[string, number, number]> = [
     ['SXS', 14, 500], // label-large
@@ -114,14 +114,14 @@ test('sizes: label typescale follows the per-size type tokens', async () => {
 })
 
 test('disabled: presses are rejected and the label shows the disabled token', async () => {
-  const app = await open('../../../../../playground/fixtures/button.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/button.tsx', { clock: {} })
   await expect(() => app.press('id:b-disabled')).rejects.toThrow()
   // on-surface (#1d1b20) at 0.38 alpha → #1d1b2061
   expect(app.spanStyle('id:b-disabled >> text:Disabled').color).toBe('#1d1b2061')
 })
 
 test('loading: not pressable while loading, released after it ends', async () => {
-  const app = await open('../../../../../playground/fixtures/button.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/button.tsx', { clock: {} })
   await expect(() => app.press('id:b-loading')).rejects.toThrow()
   await app.press('id:b-loading-off')
   await app.press('id:b-loading')
@@ -129,7 +129,7 @@ test('loading: not pressable while loading, released after it ends', async () =>
 })
 
 test('icon contract: name slots render and stay pressable', async () => {
-  const app = await open('../../../../../playground/fixtures/button.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/button.tsx', { clock: {} })
   await app.press('id:b-icon-name')
   expect(app.texts()).toContain('1')
 })
@@ -164,18 +164,18 @@ test('geometry: rest corner resolves to half the height; fast.spatial approx is 
 
 test('keyboard: tab focuses the first button and return activates it (macos)', async () => {
   // Keyboard focus traversal is a macOS/web behavior (testing-and-trace.md).
-  const app = await open('../../../../../playground/fixtures/button.tsx', { platform: 'macos', clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/button.tsx', { platform: 'macos', clock: {} })
   await app.keyboard.press('tab')
   await app.keyboard.press('enter')
   expect(app.texts()).toContain('1')
 })
 
 test('platform branches: android (ripple feedback) and web (state layer) both render and press', async () => {
-  const android = await open('../../../../../playground/fixtures/button.tsx', { platform: 'android', clock: {} })
+  const android = await open('../../../../../playground/tests/fixtures/button.tsx', { platform: 'android', clock: {} })
   await android.press('id:b-filled')
   expect(android.texts()).toContain('1')
 
-  const web = await open('../../../../../playground/fixtures/button.tsx', { platform: 'web', clock: {} })
+  const web = await open('../../../../../playground/tests/fixtures/button.tsx', { platform: 'web', clock: {} })
   await web.press('id:b-filled')
   expect(web.texts()).toContain('1')
   await web.hover('id:b-filled') // hover state layer path must not throw
@@ -184,7 +184,7 @@ test('platform branches: android (ripple feedback) and web (state layer) both re
 // ─── Button toggle rows (md.comp.button.*.toggle.*, catalog gap-closing)
 // The frozen root fixture has no toggle buttons, so the INTERACTIVE
 // toggle behavior (press flips selected and re-colors the label) is
-// driven against the real catalog entry in playground/actions-interactions-a.test.tsx
+// driven against the real catalog entry in playground/tests/actions-interactions-a.test.tsx
 // ("buttons: the filled toggle flips state and follows the toggle color rows");
 // the data and geometry are pinned here as pure token checks.
 
@@ -267,11 +267,11 @@ test('toggle role: engagement follows optional selected across undefined (dedica
   // fixture drives the OPTIONAL boundary (undefined → false → true →
   // undefined) where a role frozen at mount desyncs from the reactive
   // checked state (button+checked, or a checkbox without checked).
-  // fixture: ../playground/fixtures/button-role.tsx (a dedicated fixture, not
+  // fixture: ../playground/tests/fixtures/button-role.tsx (a dedicated fixture, not
   // a frozen legacy demo); the aria-checked pairing is verified in the
   // real web DOM by tools/probe-buttons-a11y.mjs — headless cannot read
   // the state.
-  const app = await open('../../../../../playground/fixtures/button-role.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/button-role.tsx', { clock: {} })
   // Plain at mount (selected undefined): button semantics, no checkbox.
   expect(app.shows('role:button[Mode target]')).toBe(true)
   expect(app.shows('role:checkbox[Mode target]')).toBe(false)
@@ -300,10 +300,10 @@ test('toggle role: engagement follows optional selected across undefined (dedica
 // ─── IconButton (token-stack rebuild) ─────────────────────────────
 // Colors resolve through the component's own `iconButtonColors` (fixture
 // probes) because the headless API reads TEXT spans only; behavior runs
-// against the real IconButtons in playground/fixtures/icon-button.tsx.
+// against the real IconButtons in playground/tests/fixtures/icon-button.tsx.
 
 test('icon buttons: content colors follow md.comp.icon-button.* (unselected + selected)', async () => {
-  const app = await open('../../../../../playground/fixtures/icon-button.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/icon-button.tsx', { clock: {} })
   const cases: Array<[id: string, color: string]> = [
     ['probe-standard-content', LIGHT.onSurfaceVariant],
     ['probe-filled-content', LIGHT.onPrimary],
@@ -320,7 +320,7 @@ test('icon buttons: content colors follow md.comp.icon-button.* (unselected + se
 })
 
 test('icon buttons: container colors per variant and toggle state (resolver values, color-encoded)', async () => {
-  const app = await open('../../../../../playground/fixtures/icon-button.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/icon-button.tsx', { clock: {} })
   // The probe spans ENCODE the resolved container color in their `color`
   // (this engine build does not surface span backgroundColors — see the
   // header): same mechanism as the content probes.
@@ -360,7 +360,7 @@ test('icon button resolver: transparent states carry no container or outline (pu
 })
 
 test('icon buttons: interaction rows carry the spec\'s per-state layer color (default + toggle)', async () => {
-  const app = await open('../../../../../playground/fixtures/icon-button.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/icon-button.tsx', { clock: {} })
   const cases: Array<[id: string, color: string]> = [
     // Nontoggle default rows: filled draws on its primary container, so its
     // state layer is on-primary (NOT the toggle-unselected row's
@@ -378,7 +378,7 @@ test('icon buttons: interaction rows carry the spec\'s per-state layer color (de
 })
 
 test('icon buttons: a scoped override of a state row reaches the resolver the button consumes', async () => {
-  const app = await open('../../../../../playground/fixtures/icon-button.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/icon-button.tsx', { clock: {} })
   // Base scope: filled+selected pressed layer = on-primary.
   expect(app.spanStyle('id:probe-base-pressed-layer >> text:probe-base-pressed-layer').color).toBe(
     LIGHT.onPrimary,
@@ -417,7 +417,7 @@ test('icon button resolver: state icon rows equal their set\'s rest icon (all va
 })
 
 test('icon button toggle: press flips selected, re-colors and reports', async () => {
-  const app = await open('../../../../../playground/fixtures/icon-button.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/icon-button.tsx', { clock: {} })
   expect(app.texts()).toContain('Selected: no')
   expect(app.spanStyle('id:probe-toggle-content >> text:probe-toggle-content').color).toBe(LIGHT.onSurfaceVariant)
   await app.press('id:ib-toggle')
@@ -432,7 +432,7 @@ test('icon button toggle: press flips selected, re-colors and reports', async ()
 })
 
 test('icon button disabled: presses are rejected and the disabled tokens show', async () => {
-  const app = await open('../../../../../playground/fixtures/icon-button.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/icon-button.tsx', { clock: {} })
   await expect(() => app.press('id:ib-disabled')).rejects.toThrow()
   await expect(() => app.press('id:ib-disabled-selected')).rejects.toThrow()
   expect(app.texts()).toContain('Taps: 0')
@@ -445,21 +445,21 @@ test('icon button disabled: presses are rejected and the disabled tokens show', 
 })
 
 test('icon button icon contract: named icons render and the button stays pressable', async () => {
-  const app = await open('../../../../../playground/fixtures/icon-button.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/icon-button.tsx', { clock: {} })
   await app.press('id:ib-filled')
   await app.press('id:ib-outlined-selected')
   expect(app.texts()).toContain('Taps: 2')
 })
 
 test('icon button accessibility: the accessibility label is surfaced and pressable', async () => {
-  const app = await open('../../../../../playground/fixtures/icon-button.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/icon-button.tsx', { clock: {} })
   expect(app.shows('label:Add to favorites')).toBe(true)
   await app.press('label:Add to favorites')
   await app.waitFor('text:Selected: yes')
 })
 
 test('icon buttons: scoped colors are reactive to the system appearance', async () => {
-  const app = await open('../../../../../playground/fixtures/icon-button.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/icon-button.tsx', { clock: {} })
   expect(app.spanStyle('id:probe-filled-sel-content >> text:probe-filled-sel-content').color).toBe(LIGHT.onPrimary)
   await app.setColorScheme('dark')
   await app.waitUntil(
@@ -475,11 +475,11 @@ test('icon buttons: scoped colors are reactive to the system appearance', async 
 })
 
 test('icon buttons: android (ripple) and web platforms render and press', async () => {
-  const android = await open('../../../../../playground/fixtures/icon-button.tsx', { platform: 'android', clock: {} })
+  const android = await open('../../../../../playground/tests/fixtures/icon-button.tsx', { platform: 'android', clock: {} })
   await android.press('id:ib-filled')
   expect(android.texts()).toContain('Taps: 1')
 
-  const web = await open('../../../../../playground/fixtures/icon-button.tsx', { platform: 'web', clock: {} })
+  const web = await open('../../../../../playground/tests/fixtures/icon-button.tsx', { platform: 'web', clock: {} })
   await web.press('id:ib-toggle')
   await web.waitFor('text:Selected: yes')
   await web.hover('id:ib-filled') // hover state layer path must not throw
@@ -491,7 +491,7 @@ test('icon buttons: android (ripple) and web platforms render and press', async 
 // token math (the headless API reads TEXT spans, not View frames).
 
 test('icon buttons tinted: content colors follow the component-owned role set', async () => {
-  const app = await open('../../../../../playground/fixtures/icon-button.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/icon-button.tsx', { clock: {} })
   // primaryContainer / onPrimaryContainer at rest; selected
   // promotes to primary/on-primary (the sets' container-promotion
   // pattern; see the JSON's variant.tinted.sourceNote).
@@ -505,7 +505,7 @@ test('icon buttons tinted: content colors follow the component-owned role set', 
 })
 
 test('icon buttons tinted: container colors (resolver values, color-encoded)', async () => {
-  const app = await open('../../../../../playground/fixtures/icon-button.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/icon-button.tsx', { clock: {} })
   const cases: Array<[id: string, color: string]> = [
     ['probe-tinted-container', '#eaddffff'],
     ['probe-tinted-sel-container', LIGHT.primary],
@@ -516,7 +516,7 @@ test('icon buttons tinted: container colors (resolver values, color-encoded)', a
 })
 
 test('icon buttons tinted: disabled tokens match the shared contained rows', async () => {
-  const app = await open('../../../../../playground/fixtures/icon-button.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/icon-button.tsx', { clock: {} })
   await expect(() => app.press('id:ib-tinted-disabled')).rejects.toThrow()
   // on-surface at the disabled alphas: container 0.10 → …1a, content 0.38 → …61
   expect(app.spanStyle('id:probe-tinted-disabled-container >> text:probe-tinted-disabled-container').color).toBe('#1d1b201a')
@@ -607,7 +607,7 @@ test('icon button widths: sub-48dp narrow targets are lifted by hit-slop on BOTH
 })
 
 test('icon button sizes and widths: non-default configurations render and stay pressable', async () => {
-  const app = await open('../../../../../playground/fixtures/icon-button.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/icon-button.tsx', { clock: {} })
   await app.press('id:ib-size-xs')
   await app.press('id:ib-size-lg')
   await app.press('id:ib-width-narrow')
@@ -616,7 +616,7 @@ test('icon button sizes and widths: non-default configurations render and stay p
 })
 
 test('icon button size/width: ONE instance re-resolves its frame when the props flip after mount', async () => {
-  const app = await open('../../../../../playground/fixtures/icon-button.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/icon-button.tsx', { clock: {} })
   // The fixture's hugging wrapper reads the button's REAL rendered frame
   // (onLayout → caption text): the only headless observable of a View's
   // geometry. xs/narrow → 28x32, lg/wide → 128x96, sm/default → 40x40;
@@ -713,7 +713,7 @@ test('size tokens: sys overrides reach the button through the references', () =>
 })
 
 test('theme override: the per-state content rows repaint the REAL Button label on hover/focus, and the pressed row resolves', async () => {
-  const app = await open('../../../../../playground/fixtures/button-state-override.tsx', {
+  const app = await open('../../../../../playground/tests/fixtures/button-state-override.tsx', {
     platform: 'macos',
   })
   const label = () => app.spanStyle('id:b-state >> text:State').color
@@ -737,7 +737,7 @@ test('theme override: the per-state content rows repaint the REAL Button label o
 })
 
 test('theme override: the icon-button per-state icon rows reach the resolver the renderer consumes', async () => {
-  const app = await open('../../../../../playground/fixtures/icon-button-state-override.tsx', {
+  const app = await open('../../../../../playground/tests/fixtures/icon-button-state-override.tsx', {
     platform: 'macos',
   })
   const probe = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color

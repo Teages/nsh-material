@@ -17,7 +17,7 @@
  * (+ the pure theme helpers) and ride the CDP runtime verification wave.
  * Color assertions run through
  * fixture probes bound to the component's own search-bar token nodes
- * and token tree (src/components/search-bar/tokens.ts; playground/fixtures/search-bar.tsx):
+ * and token tree (src/components/search-bar/tokens.ts; playground/tests/fixtures/search-bar.tsx):
  * they verify the bound leaves' values and reactivity, NOT the rendered
  * visuals. Probes are queried as `id:<probeID> >> text:<probeID>` (a bare
  * top-level Text testID registers no span range — only nested texts do).
@@ -63,7 +63,7 @@ const LIGHT_HOVER = '#dbd6dfff'
 const DARK_HOVER = '#3a383fff'
 
 test('controlled value FIRST: typing reports, the clear affordance appears, clears to "" and disappears', async () => {
-  const app = await open('../../../../../playground/fixtures/search-bar.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/search-bar.tsx')
   expect(app.texts()).toContain('query:')
   // Empty query: no clear affordance (the trailing icon default is the
   // legacy auto-clear, visible only while the query is non-empty).
@@ -82,7 +82,7 @@ test('controlled value FIRST: typing reports, the clear affordance appears, clea
 })
 
 test('the return key submits and releases focus; CLEAR keeps input focus (the ruling: blurred → clear → refocused)', async () => {
-  const app = await open('../../../../../playground/fixtures/search-bar.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/search-bar.tsx')
   // Typing takes the input focus (the fixture captions the report).
   await app.type('id:bar-input', 'hello')
   await app.waitFor('text:focused:yes')
@@ -104,7 +104,7 @@ test('the return key submits and releases focus; CLEAR keeps input focus (the ru
 })
 
 test('an explicit trailing icon replaces the auto-clear and reports presses', async () => {
-  const app = await open('../../../../../playground/fixtures/search-bar.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/search-bar.tsx')
   expect(app.shows('id:bar-trailing-clear')).toBe(false)
   await app.type('id:bar-trailing-input', 'q')
   await app.waitFor('text:trailing-query:q')
@@ -118,7 +118,7 @@ test('an explicit trailing icon replaces the auto-clear and reports presses', as
 })
 
 test('avatar and divided rows stay live; the avatar slot mounts its 48dp target', async () => {
-  const app = await open('../../../../../playground/fixtures/search-bar.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/search-bar.tsx')
   // The avatar wrapper (the 48dp target the component stages the 30dp
   // round element in) is present.
   expect(app.count('id:bar-avatar-avatar')).toBeGreaterThan(0)
@@ -131,7 +131,7 @@ test('avatar and divided rows stay live; the avatar slot mounts its 48dp target'
 })
 
 test('resolver probes: the md.comp.search-bar color rows (container / hover layer / icons / input / placeholder / focus indicator)', async () => {
-  const app = await open('../../../../../playground/fixtures/search-bar.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/search-bar.tsx')
   // container.color = surface-container-high; the hovered blend = the
   // on-surface hover state layer at 0.08 pre-composited into the fill.
   expect(app.spanStyle('id:probe-container >> text:probe-container').color).toBe(
@@ -162,7 +162,7 @@ test('resolver probes: the md.comp.search-bar color rows (container / hover laye
 })
 
 test('theme switching: the resolver follows the system appearance (probes flip dark and back)', async () => {
-  const app = await open('../../../../../playground/fixtures/search-bar.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/search-bar.tsx')
   expect(app.spanStyle('id:probe-container >> text:probe-container').color).toBe(
     LIGHT.surfaceContainerHigh,
   )
@@ -192,13 +192,13 @@ test('theme switching: the resolver follows the system appearance (probes flip d
 })
 
 test('platform branches: android and web type, clear and press without error (the bar renders no ripple of its own — the actions do)', async () => {
-  const android = await open('../../../../../playground/fixtures/search-bar.tsx', { platform: 'android' })
+  const android = await open('../../../../../playground/tests/fixtures/search-bar.tsx', { platform: 'android' })
   await android.type('id:bar-input', 'go')
   await android.waitFor('text:query:go')
   await android.press('id:bar-clear')
   await android.waitFor('text:query:')
 
-  const web = await open('../../../../../playground/fixtures/search-bar.tsx', { platform: 'web' })
+  const web = await open('../../../../../playground/tests/fixtures/search-bar.tsx', { platform: 'web' })
   await web.type('id:bar-input', 'go')
   await web.waitFor('text:query:go')
   // The hover state-layer path (bar + action) must not throw.
@@ -374,7 +374,7 @@ test('the resolution math agrees with the theme helpers (radius, typescale, spri
 })
 
 test('override: a container-height override reaches the REAL bar\'s layout under the exported namespace', async () => {
-  const app = await open('../../../../../playground/fixtures/search-bar-override.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/search-bar-override.tsx', { clock: {} })
   await app.clock.runFor(300)
   // The wrapper's onLayout frame around each REAL bar: the container row is
   // the bar View's height (56 default / 72 overridden).

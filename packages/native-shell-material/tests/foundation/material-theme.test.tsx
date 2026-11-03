@@ -971,11 +971,11 @@ test('withAlpha: the derived disabled layer form', () => {
  * re-evaluates.
  */
 
-const FACADE_FIXTURE = '../../../../playground/fixtures/material-theme.tsx'
-const OVERRIDES_FIXTURE = '../../../../playground/fixtures/material-theme-overrides.tsx'
-const TYPEFACE_FIXTURE = '../../../../playground/fixtures/material-theme-typeface.tsx'
-const TYPESCALE_FIXTURE = '../../../../playground/fixtures/typescale-consumer.tsx'
-const EASING_FIXTURE = '../../../../playground/fixtures/easing-override.tsx'
+const FACADE_FIXTURE = '../../../../playground/tests/fixtures/material-theme.tsx'
+const OVERRIDES_FIXTURE = '../../../../playground/tests/fixtures/material-theme-overrides.tsx'
+const TYPEFACE_FIXTURE = '../../../../playground/tests/fixtures/material-theme-typeface.tsx'
+const TYPESCALE_FIXTURE = '../../../../playground/tests/fixtures/typescale-consumer.tsx'
+const EASING_FIXTURE = '../../../../playground/tests/fixtures/easing-override.tsx'
 
 const OUTER = createColorScheme('#6750a4')
 const NEXT = createColorScheme('#00ff00')

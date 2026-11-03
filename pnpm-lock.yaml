@@ -182,6 +182,12 @@ importers:
 
   packages/native-shell-material: {}
 
+  playground:
+    dependencies:
+      '@teages/native-shell-material':
+        specifier: workspace:*
+        version: link:../packages/native-shell-material
+
 packages:
 
   '@antfu/eslint-config@10.0.0':

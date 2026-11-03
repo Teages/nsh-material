@@ -199,7 +199,7 @@ test('token values: the leaves resolve to baseline roles inside a mounted app (p
   // The real card/day fills draw on Views (unreadable headlessly), so the
   // fixture binds probes to the SAME resolvers the component runs — role
   // and derive leaves only resolve inside a mounted, themed app.
-  const app = await open('../../../../../playground/fixtures/date-picker.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/date-picker.tsx')
   const probe = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color
   // Surface rows: surface-container-high card, the @0.32 scrim, the
   // on-surface-variant month label / headline / supporting text, the
@@ -238,7 +238,7 @@ test('token values: the leaves resolve to baseline roles inside a mounted app (p
 })
 
 test('docked typescale: body-large days and weekdays, the menu-button month label', async () => {
-  const app = await open('../../../../../playground/fixtures/library.tsx', {
+  const app = await open('../../../../../playground/tests/fixtures/library.tsx', {
     clock: { time: JUNE_15_2025 },
   })
   // Day numbers: md.comp.date-picker.docked.date.label-text.type =
@@ -261,7 +261,7 @@ test('docked typescale: body-large days and weekdays, the menu-button month labe
 })
 
 test('docked day colors on the real spans: today, selected, plain (enabled control first)', async () => {
-  const app = await open('../../../../../playground/fixtures/library.tsx', {
+  const app = await open('../../../../../playground/tests/fixtures/library.tsx', {
     clock: { time: JUNE_15_2025 },
   })
   // Today, unselected: primary label (legacy on-surface) — read BEFORE the
@@ -283,7 +283,7 @@ test('docked day colors on the real spans: today, selected, plain (enabled contr
 })
 
 test('gating after the enabled proof: disabled days and outside-month labels are inert and dimmed', async () => {
-  const app = await open('../../../../../playground/fixtures/library.tsx', {
+  const app = await open('../../../../../playground/tests/fixtures/library.tsx', {
     clock: { time: JUNE_15_2025 },
   })
   // Enabled control first on THIS picker: the max day reports.
@@ -307,7 +307,7 @@ test('gating after the enabled proof: disabled days and outside-month labels are
 })
 
 test('modal anatomy: supporting text, headline-large draft, divider — and Escape dismisses', async () => {
-  const app = await open('../../../../../playground/fixtures/library.tsx', {
+  const app = await open('../../../../../playground/tests/fixtures/library.tsx', {
     clock: { time: JUNE_15_2025 },
   })
   await app.press('id:fx-datedialog-open')
@@ -339,7 +339,7 @@ test('modal anatomy: supporting text, headline-large draft, divider — and Esca
 })
 
 test('appearance: dark scheme re-resolves today and selected', async () => {
-  const app = await open('../../../../../playground/fixtures/library.tsx', {
+  const app = await open('../../../../../playground/tests/fixtures/library.tsx', {
     clock: { time: JUNE_15_2025 },
   })
   await app.setColorScheme('dark')
@@ -355,7 +355,7 @@ test('appearance: dark scheme re-resolves today and selected', async () => {
 
 // ---------------------------------------------------------------------------
 // CONSUMER OVERRIDES (the real components, not a probe tree) — the
-// playground/fixtures/date-picker-override.tsx app registers `datePicker` +
+// playground/tests/fixtures/date-picker-override.tsx app registers `datePicker` +
 // `dateInput` and overrides rows with distinctive values; every assertion
 // below reads a REAL DatePicker / DatePickerDialog / DatePickerInputDialog
 // span (or the picker's own measured frame), never a mock.
@@ -385,7 +385,7 @@ const OVERRIDE = {
 } as const
 
 test('override evidence (docked set): real spans + the measured card frame', async () => {
-  const app = await open('../../../../../playground/fixtures/date-picker-override.tsx', {
+  const app = await open('../../../../../playground/tests/fixtures/date-picker-override.tsx', {
     clock: { time: JUNE_15_2025 },
   })
   // GEOMETRY: the real DatePicker's measured frame follows the overridden
@@ -425,7 +425,7 @@ test('override evidence (docked set): real spans + the measured card frame', asy
 })
 
 test('override evidence (modal + date-input sets): independent namespaces', async () => {
-  const app = await open('../../../../../playground/fixtures/date-picker-override.tsx', {
+  const app = await open('../../../../../playground/tests/fixtures/date-picker-override.tsx', {
     clock: { time: JUNE_15_2025 },
   })
   // The REAL DatePickerDialog: the modal header slots.
@@ -459,7 +459,7 @@ test('override evidence (modal + date-input sets): independent namespaces', asyn
 const ERROR = '#b3261eff' // baseline error (light) — the supporting text in the error state
 
 async function openDateInput() {
-  const app = await open('../../../../../playground/App.tsx', {
+  const app = await open('../../../../../playground/src/App.tsx', {
     clock: { time: JUNE_15_2025 },
   })
   await app.press('id:entry-date-pickers')

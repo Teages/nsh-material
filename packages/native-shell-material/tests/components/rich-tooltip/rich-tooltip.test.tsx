@@ -2,7 +2,7 @@
  * RichTooltip — behavior matrix, resolver probes and token pins.
  *
  * Split out of the Tooltip suite (which keeps the plain variant): the two
- * variants share one catalog screen, `playground/fixtures/tooltip.tsx`, but
+ * variants share one catalog screen, `playground/tests/fixtures/tooltip.tsx`, but
  * they are separate components with separate token sets, so each family owns
  * its suite. This file drives that same fixture through the rich ids (`rt-*`)
  * and the rich probes (`p-rich-*`); the plain one (`tt-*`, `p-plain-*`) lives
@@ -123,7 +123,7 @@ function caretFrame(app: { texts: () => string[] }, id: string) {
 }
 
 test('positive control: the persistent rich tooltip\'s action fires exactly once and dismisses', async () => {
-  const app = await open('../../../../../playground/fixtures/tooltip.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/tooltip.tsx', { clock: {} })
   expect(app.texts()).toContain('persistent actions:0 dynamic actions:0')
   await app.longPress('id:rt-persistent')
   await app.waitFor('id:rt-persistent-action')
@@ -133,7 +133,7 @@ test('positive control: the persistent rich tooltip\'s action fires exactly once
 })
 
 test('a rich tooltip with an action stays open until dismissed (no timer, wrapper taps ignored)', async () => {
-  const app = await open('../../../../../playground/fixtures/tooltip.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/tooltip.tsx', { clock: {} })
   await app.longPress('id:rt-persistent')
   await app.waitFor('id:rt-persistent-action')
   // Persistence: ~1.7 s after the reveal — well past the 1500ms
@@ -152,7 +152,7 @@ test('a rich tooltip with an action stays open until dismissed (no timer, wrappe
 })
 
 test('escape hides the persistent rich tooltip; the binding unbinds on hide', async () => {
-  const app = await open('../../../../../playground/fixtures/tooltip.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/tooltip.tsx', { clock: {} })
   await app.longPress('id:rt-persistent')
   await app.waitFor('id:rt-persistent-action')
   // Escape takes the dialog.tsx close path (Keyboard.dismiss() + hide);
@@ -168,7 +168,7 @@ test('escape hides the persistent rich tooltip; the binding unbinds on hide', as
 })
 
 test('an explicitly timed rich tooltip hides on a wrapper tap and auto-hides', async () => {
-  const app = await open('../../../../../playground/fixtures/tooltip.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/tooltip.tsx', { clock: {} })
   // Transient variant with an explicit 600ms window: the reveal survives
   // its own long-press release…
   await app.longPress('id:rt-timed')
@@ -186,7 +186,7 @@ test('an explicitly timed rich tooltip hides on a wrapper tap and auto-hides', a
 })
 
 test('the transient rich tooltip reveals on hover and lingers (web)', async () => {
-  const app = await open('../../../../../playground/fixtures/tooltip.tsx', { platform: 'web', clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/tooltip.tsx', { platform: 'web', clock: {} })
   // Hover reveals a TRANSIENT rich tooltip (hub §Behavior)…
   await app.hover('id:rt-transient')
   await app.waitFor('id:rt-transient-tooltip')
@@ -198,7 +198,7 @@ test('the transient rich tooltip reveals on hover and lingers (web)', async () =
 })
 
 test('hover does NOT reveal a persistent actionable rich tooltip (hub ruling)', async () => {
-  const app = await open('../../../../../playground/fixtures/tooltip.tsx', { platform: 'web', clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/tooltip.tsx', { platform: 'web', clock: {} })
   // Hub §Persistent rich tooltips: "Hovering doesn't trigger the
   // tooltip" — only the long press (or the controlled open) reveals it.
   await app.hover('id:rt-persistent')
@@ -212,7 +212,7 @@ test('hover does NOT reveal a persistent actionable rich tooltip (hub ruling)', 
 })
 
 test('adding an action mid-show makes the rich tooltip persistent', async () => {
-  const app = await open('../../../../../playground/fixtures/tooltip.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/tooltip.tsx', { clock: {} })
   // Start transient (no action, the 1500 default)…
   await app.longPress('id:rt-dynamic')
   await app.waitFor('id:rt-dynamic-tooltip')
@@ -232,7 +232,7 @@ test('adding an action mid-show makes the rich tooltip persistent', async () => 
 })
 
 test('resolver probes: the rich action\'s hover/focus state-layer blends over the surface-container pill', async () => {
-  const app = await open('../../../../../playground/fixtures/tooltip.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/tooltip.tsx', { clock: {} })
   // action.hover @0.08 / action.focus @0.10 (sys.state opacities).
   expect(probe(app, 'p-rich-hover')).toBe(
     mix(LIGHT.surfaceContainer, LIGHT.primary, 0.08),
@@ -394,7 +394,7 @@ test('the rich set (palette, typography, action) resolves from the token definit
 })
 
 test('the pill\'s own Texts render the three type aggregates (subhead / supporting text / action label)', async () => {
-  const app = await open('../../../../../playground/fixtures/tooltip.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/tooltip.tsx', { clock: {} })
   await app.longPress('id:rt-persistent')
   await app.waitFor('id:rt-persistent-action')
   // The REAL consumers: the mounted pill's spans, not probes. title-small is
@@ -417,7 +417,7 @@ test('the pill\'s own Texts render the three type aggregates (subhead / supporti
 })
 
 test('themed COLUMN overrides reach all three rich type rows, and the aggregates follow', async () => {
-  const app = await open('../../../../../playground/fixtures/tooltip.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/tooltip.tsx', { clock: {} })
   // rt-cols renders under a provider overriding every type COLUMN leaf
   // (subhead 22/w600, body 18/w700, action label 17/w700).
   await app.longPress('id:rt-cols')
@@ -434,7 +434,7 @@ test('themed COLUMN overrides reach all three rich type rows, and the aggregates
 })
 
 test('the action label reads the per-STATE color rows, not just the enabled one', async () => {
-  const app = await open('../../../../../playground/fixtures/tooltip.tsx', {
+  const app = await open('../../../../../playground/tests/fixtures/tooltip.tsx', {
     platform: 'web',
     clock: {},
   })
@@ -454,7 +454,7 @@ test('the action label reads the per-STATE color rows, not just the enabled one'
 })
 
 test('the per-state action probes read their own leaves (all primary in the hub\'s values)', async () => {
-  const app = await open('../../../../../playground/fixtures/tooltip.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/tooltip.tsx', { clock: {} })
   // label rows
   expect(probe(app, 'p-rich-label-hover')).toBe(LIGHT.primary)
   expect(probe(app, 'p-rich-label-focus')).toBe(LIGHT.primary)
@@ -466,13 +466,13 @@ test('the per-state action probes read their own leaves (all primary in the hub\
 })
 
 test('platform branches: android (native ripple) and web (ink + hover) open, act and dismiss without error', async () => {
-  const android = await open('../../../../../playground/fixtures/tooltip.tsx', { platform: 'android', clock: {} })
+  const android = await open('../../../../../playground/tests/fixtures/tooltip.tsx', { platform: 'android', clock: {} })
   await android.longPress('id:rt-persistent')
   await android.waitFor('id:rt-persistent-action')
   await android.press('id:rt-persistent-action')
   await android.waitFor('text:persistent actions:1 dynamic actions:0')
 
-  const web = await open('../../../../../playground/fixtures/tooltip.tsx', { platform: 'web', clock: {} })
+  const web = await open('../../../../../playground/tests/fixtures/tooltip.tsx', { platform: 'web', clock: {} })
   // The hover reveal + the ink's hover-origin tracking must not throw.
   await web.hover('id:rt-timed')
   await web.waitFor('id:rt-timed-tooltip')
@@ -485,7 +485,7 @@ test('platform branches: android (native ripple) and web (ink + hover) open, act
 })
 
 test('the rich caret points at the anchor\'s center once measured, and follows a runtime anchor resize', async () => {
-  const app = await open('../../../../../playground/fixtures/tooltip.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/tooltip.tsx', { clock: {} })
   await app.longPress('id:rt-probe')
   await app.waitFor('id:rt-probe-caret')
   // The anchor (48dp tile) measured BEFORE the reveal: the caret's laid
@@ -502,7 +502,7 @@ test('the rich caret points at the anchor\'s center once measured, and follows a
 })
 
 test('the controlled rich tooltip shows from open alone, acts, and dismisses by request (Escape/action)', async () => {
-  const app = await open('../../../../../playground/fixtures/tooltip.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/tooltip.tsx', { clock: {} })
   // open=false → no pill at all (the pill mounts from `shown()`, which in
   // controlled mode IS the caller's `open`).
   expect(app.shows('id:rt-manual-tooltip')).toBe(false)
@@ -542,7 +542,7 @@ test('the controlled rich tooltip shows from open alone, acts, and dismisses by 
 })
 
 test('resolver probes: the rich surface-container family (light)', async () => {
-  const app = await open('../../../../../playground/fixtures/tooltip.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/tooltip.tsx', { clock: {} })
   // NO direct resolver calls here: the retired `role()` getter is gone; the scoped tree is unthemed in test scope even
   // with a fixture open (values ride probes only). The
   // themed probes below carry EVERY resolver field (the snackbar.test.tsx
@@ -563,7 +563,7 @@ test('resolver probes: the rich surface-container family (light)', async () => {
 })
 
 test('theme switching: the rich resolvers follow the system appearance', async () => {
-  const app = await open('../../../../../playground/fixtures/tooltip.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/tooltip.tsx', { clock: {} })
   expect(probe(app, 'p-rich-container')).toBe(LIGHT.surfaceContainer)
   expect(probe(app, 'p-rich-action')).toBe(LIGHT.primary)
   await app.setColorScheme('dark')
@@ -576,7 +576,7 @@ test('theme switching: the rich resolvers follow the system appearance', async (
 })
 
 test('the rich caret mounts per placement and clears on the next press', async () => {
-  const app = await open('../../../../../playground/fixtures/tooltip.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/tooltip.tsx', { clock: {} })
   // The catalog's rich-with-caret surface.
   await app.longPress('id:rt-caret')
   await app.waitFor('id:rt-caret-caret')
@@ -594,7 +594,7 @@ test('the rich caret mounts per placement and clears on the next press', async (
  * stays up until the blur. The dedicated fixture keeps the wrappers and
  * their following Inputs as the only stops (one Tab per row). */
 test('the keyboard focus reveals the transient rich tooltip and its 1500ms transient runs', async () => {
-  const app = await open('../../../../../playground/fixtures/tooltip-keyboard.tsx', { platform: 'macos', clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/tooltip-keyboard.tsx', { platform: 'macos', clock: {} })
   // Row order: plain wrapper → plain input → rich wrapper.
   await app.keyboard.press('tab')
   await app.keyboard.press('tab')
@@ -608,7 +608,7 @@ test('the keyboard focus reveals the transient rich tooltip and its 1500ms trans
 })
 
 test('focus-within: Tab moves from the persistent wrapper to its action, which activates; the next blur dismisses', async () => {
-  const app = await open('../../../../../playground/fixtures/tooltip-keyboard.tsx', { platform: 'macos', clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/tooltip-keyboard.tsx', { platform: 'macos', clock: {} })
   // plain wrapper → plain input → rich wrapper → rich input → persistent wrapper.
   for (let i = 0; i < 5; i++) await app.keyboard.press('tab')
   await app.waitFor('id:kb-rich-pin-tooltip')
@@ -623,7 +623,7 @@ test('focus-within: Tab moves from the persistent wrapper to its action, which a
 })
 
 test('the keyboard focus reveals a PERSISTENT rich tooltip, which outlives the timer and the blur dismisses', async () => {
-  const app = await open('../../../../../playground/fixtures/tooltip-keyboard.tsx', { platform: 'macos', clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/tooltip-keyboard.tsx', { platform: 'macos', clock: {} })
   // plain wrapper → plain input → rich wrapper → rich input → persistent wrapper.
   for (let i = 0; i < 5; i++) await app.keyboard.press('tab')
   await app.waitFor('id:kb-rich-pin-tooltip')

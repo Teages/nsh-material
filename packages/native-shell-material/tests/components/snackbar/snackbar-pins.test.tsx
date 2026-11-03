@@ -24,7 +24,7 @@
  * they are md.comp.snackbar.* definitions in ./tokens.ts, pinned by
  * shape (paths + default form) and resolved through the fixture's own
  * useCompTokens binding; behavior runs on the real components in
- * ./playground/fixtures/snackbar.tsx (surfaces are root-hosted).
+ * ./playground/tests/fixtures/snackbar.tsx (surfaces are root-hosted).
  */
 
 import { expect, open, test } from 'nsh/test'
@@ -92,7 +92,7 @@ function tokenPaths(def: Record<string, unknown>, prefix: string[]): string[] {
 /* ─── positive controls FIRST (the checkbox unwired-onPress precedent) ─── */
 
 test('resolver probes: the inverse-family rows light — container, message, action, icon and the ink colors', async () => {
-  const app = await open('../../../../../playground/fixtures/snackbar.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/snackbar.tsx')
   // md.comp.snackbar.container.color = md.sys.color.inverse-surface.
   expect(probe(app, 'p-container')).toBe(LIGHT.inverseSurface)
   // supporting-text.color = md.sys.color.inverse-on-surface.
@@ -111,7 +111,7 @@ test('resolver probes: the inverse-family rows light — container, message, act
 })
 
 test('resolver probes: the hover/focus state-layer blends over the inverse-surface pill', async () => {
-  const app = await open('../../../../../playground/fixtures/snackbar.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/snackbar.tsx')
   // action.hover @0.08 / action.focus @0.10 (sys.state opacities).
   expect(probe(app, 'p-action-hover')).toBe(
     mix(LIGHT.inverseSurface, LIGHT.inversePrimary, 0.08),
@@ -129,7 +129,7 @@ test('resolver probes: the hover/focus state-layer blends over the inverse-surfa
 })
 
 test('theme switching: the resolver (and its probes) follow the system appearance', async () => {
-  const app = await open('../../../../../playground/fixtures/snackbar.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/snackbar.tsx')
   expect(probe(app, 'p-container')).toBe(LIGHT.inverseSurface)
   expect(probe(app, 'p-action')).toBe(LIGHT.inversePrimary)
   await app.setColorScheme('dark')
@@ -220,13 +220,13 @@ test('token pins: the snackbar rows are md.comp.snackbar.* references', () => {
 /* ─── platform branches (checkbox precedent) ─── */
 
 test('platform branches: android (native ripple) and web (ink) open, act and dismiss without error', async () => {
-  const android = await open('../../../../../playground/fixtures/snackbar.tsx', { platform: 'android' })
+  const android = await open('../../../../../playground/tests/fixtures/snackbar.tsx', { platform: 'android' })
   await android.press('id:sb-open-basic')
   await android.waitFor('id:sb-basic')
   await android.press('id:sb-basic-action')
   await android.waitFor('text:action:1 dismiss:0')
 
-  const web = await open('../../../../../playground/fixtures/snackbar.tsx', { platform: 'web' })
+  const web = await open('../../../../../playground/tests/fixtures/snackbar.tsx', { platform: 'web' })
   await web.press('id:sb-open-dismiss')
   await web.waitFor('id:sb-dismiss')
   // The hover path (state layers + ink origin tracking) must not throw.

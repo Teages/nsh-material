@@ -4,7 +4,7 @@ A Material Design 3 **Expressive** component library and theme for [nsh](https:/
 
 - **`packages/native-shell-material`** — the library, published as **`@teages/native-shell-material`**: 43 component families (buttons, selection, containers, inputs, navigation, lists, overlays), one folder each under `src/components/` with its token tree and tests, plus the shared `src/foundation/` layer (procedural stroke icons, runtime color-scheme generation, MD3 Expressive motion presets). Import everything from the package specifier, which resolves to the barrel `src/index.ts`.
 - **`src/foundation/theme/tokens/`** — the library's own design data: the baseline M3 color scheme (purple seed, 34 roles × light/dark), the system shape/type/elevation/motion tables and the spacing scale.
-- **A catalog app** (`App.tsx` + `playground/`) that mirrors the m3.material.io information architecture: three destinations (Foundations / Styles / Components), an adaptive shell, and an entry for every item in the fixed 58-entry catalog inventory — with missing examples marked honestly.
+- **A catalog app** (`playground/` workspace package: `src/` + `tests/`) that mirrors the m3.material.io information architecture: three destinations (Foundations / Styles / Components), an adaptive shell, and an entry for every item in the fixed 58-entry catalog inventory — with missing examples marked honestly.
 
 The library owns its tokens: every color, corner, text style and spacing length is design data inside `src/` and is read through the reactive `md.*` token tree, which follows the nearest `MaterialThemeProvider` — the app provides the theme (the shipped `materialRef` + `lightSys`/`darkSys`, or its own layers) and chooses the appearance, and no value can drift between an app, its fixtures and the library.
 
@@ -483,7 +483,7 @@ nsh run      # run in a development host (--target for mobile/desktop/browser)
 ### Running the catalog app
 
 `nsh dev` launches `App.tsx`, a thin `mount(App)` entry pointing at
-`playground/shell.tsx`. The app is an m3.material.io-shaped catalog: the
+`playground/src/shell.tsx`. The app is an m3.material.io-shaped catalog: the
 registry is the single source of truth for navigation, index pages, detail
 pages, coverage counts and placeholders.
 
@@ -515,13 +515,21 @@ pages, coverage counts and placeholders.
 ### Layout
 
 A pnpm workspace: the published library is `packages/native-shell-material`,
-the repository root is the catalog app that consumes it.
+the catalog app that consumes it is the `playground` workspace package, and the
+repository root is the app shell (entry stub + `nsh.json`) plus the tooling.
 
 ```
 package.json                     private workspace/tooling root (depends on the package)
-pnpm-workspace.yaml              packages/*
+pnpm-workspace.yaml              packages/* and playground
 App.tsx, nsh.json                the catalog app's entry stub and manifest
-playground/                      the catalog app + the components' test fixtures
+playground/                      the catalog app workspace package (src/ + tests/)
+  package.json                   @teages/nsh-md3e-playground, private
+  src/App.tsx, src/nsh.json      the app entry and the manifest the bundler reads beside it
+  src/shell.tsx, src/registry/, src/entries/, src/ui/
+                                 the adaptive chrome, the catalog data, the demo pages, page scaffolding
+  tests/<suite>.test.tsx         the catalog's own suites
+  tests/fixtures/<name>.tsx      the screens the component library's suites open
+  tests/fixtures/nsh.json        the fixtures' manifest (beside the opened entries)
 
 packages/native-shell-material/
   package.json                   name, exports, files, sideEffects — the publishing contract
@@ -549,24 +557,24 @@ listing only the test files — without it a themed Button consumer bundles
 
 - `packages/native-shell-material/tests/components/<family>/` — per-family
   suites (foundation suites sit in `tests/foundation/`); each opens the matching
-  `playground/fixtures/<name>.tsx` screen (five levels up from the suite).
+  `playground/tests/fixtures/<name>.tsx` screen (five levels up from the suite).
 - `packages/native-shell-material/tests/library-*.test.tsx` — cross-family integration suites split by area
   (picker boundaries, snackbar queue timing, overlay stacking, slider gestures,
-  keyboard/Escape routing); each opens `playground/fixtures/library.tsx`, drives
+  keyboard/Escape routing); each opens `playground/tests/fixtures/library.tsx`, drives
   controls via `fx-*` test IDs (`app.press("id:fx-button")`, `app.type(...)`)
   and asserts the controlled state echoed into caption texts. Independent of
   the catalog.
-- `playground/app-*.test.tsx` — the catalog shell tests: launch on the
+- `playground/tests/app-*.test.tsx` — the catalog shell tests: launch on the
   Components index,
   group headings, page-level and example-level placeholder counts for
   missing/partial entries, push/back navigation, section switching (including
   Styles › Motion), and the adaptive chrome. Entries and statuses are picked
   from the registry, not hardcoded.
-- `playground/registry.test.ts` — pure registry/data invariants (unique ids,
+- `playground/tests/registry.test.ts` — pure registry/data invariants (unique ids,
   non-empty example checklists, derived status and coverage).
-- `playground/<section>-*.test.tsx` — per-section smoke tests that open every
+- `playground/tests/<section>-*.test.tsx` — per-section smoke tests that open every
   entry of the section and check its demos and placeholders.
 
 Run all of them with `tools/test-par.sh` (alias `pnpm test`; parallel — bare
 `nsh test` runs every file serially), or one file at a time with
-`nsh test playground/app-launch.test.tsx`.
+`nsh test playground/tests/app-launch.test.tsx`.

@@ -34,7 +34,7 @@ test('resolver: the hub breakpoints select bar / rail / drawer', () => {
 })
 
 test('compact (390): the bottom bar is the only chrome and presses select', async () => {
-  const app = await open('../../../../../playground/fixtures/navigation-suite.tsx', {
+  const app = await open('../../../../../playground/tests/fixtures/navigation-suite.tsx', {
     width: 390,
     height: 800,
   })
@@ -58,7 +58,7 @@ test('compact (390): the bottom bar is the only chrome and presses select', asyn
 })
 
 test('medium (700): the rail is the only chrome and presses select', async () => {
-  const app = await open('../../../../../playground/fixtures/navigation-suite.tsx', {
+  const app = await open('../../../../../playground/tests/fixtures/navigation-suite.tsx', {
     width: 700,
     height: 800,
   })
@@ -78,7 +78,7 @@ test('medium (700): the rail is the only chrome and presses select', async () =>
 })
 
 test('expanded (900): the permanent drawer is the only chrome and presses select', async () => {
-  const app = await open('../../../../../playground/fixtures/navigation-suite.tsx', {
+  const app = await open('../../../../../playground/tests/fixtures/navigation-suite.tsx', {
     width: 900,
     height: 900,
   })
@@ -98,7 +98,7 @@ test('expanded (900): the permanent drawer is the only chrome and presses select
 })
 
 test('explicit layout override pins the bar even at an expanded width', async () => {
-  const app = await open('../../../../../playground/fixtures/navigation-suite.tsx', {
+  const app = await open('../../../../../playground/tests/fixtures/navigation-suite.tsx', {
     width: 900,
     height: 900,
   })
@@ -118,7 +118,7 @@ test('explicit layout override pins the bar even at an expanded width', async ()
 })
 
 test('a real viewport resize swaps the presentation through all three breakpoints', async () => {
-  const app = await open('../../../../../playground/fixtures/navigation-suite.tsx', {
+  const app = await open('../../../../../playground/tests/fixtures/navigation-suite.tsx', {
     width: 390,
     height: 800,
   })
@@ -146,7 +146,7 @@ test('token boundary: the suite owns no set and consumes the registered navBar o
   // bar-forced suites, the second inside an app.Provider that registers
   // comp.navBar and moves the active/inactive label colors. The REAL bar
   // label spans must follow, proving the suite renders the registered set.
-  const app = await open('../../../../../playground/fixtures/navigation-suite-override.tsx', {
+  const app = await open('../../../../../playground/tests/fixtures/navigation-suite-override.tsx', {
     width: 390,
     height: 800,
   })

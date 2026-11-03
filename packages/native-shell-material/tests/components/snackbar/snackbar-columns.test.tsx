@@ -26,7 +26,7 @@ import {
 const BASELINE = themeOf(createThemeSource({ reference: materialRef, system: lightSys }))
 
 test('typography columns: label-text / supporting-text overrides reach the rendered spans and the type aggregates', async () => {
-  const app = await open('../../../../../playground/fixtures/token-columns.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/token-columns.tsx', { clock: {} })
   // Baseline: action label-large 14/20/w500/0.1, supporting body-medium
   // 14/20/w400/0.2 — the real spans inside the pill.
   const baseMessage = app.spanStyle('id:tc-snack-base >> text:hello')

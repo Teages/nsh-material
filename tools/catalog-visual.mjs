@@ -1516,7 +1516,7 @@ async function runPixelEvidence(url) {
   )
   const baselineLight = baseline.light
   // The Buttons catalog entry's literal comp-token override
-  // (playground/entries/components/buttons.tsx OVERRIDDEN_FILL, 8-digit there
+  // (playground/src/entries/components/buttons.tsx OVERRIDDEN_FILL, 8-digit there
   // and 6-digit here because a decoded pixel has no alpha channel).
   const overriddenCompFill = '#00696a'
 

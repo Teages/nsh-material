@@ -24,7 +24,7 @@ import { expect, open, test } from 'nsh/test'
 const JUNE_15_2025 = new Date(2025, 5, 15, 12) // local noon, pinned clock
 
 test('invalid value strings render as no selection without crashing', async () => {
-  const app = await open('../../../playground/fixtures/library.tsx', {
+  const app = await open('../../../playground/tests/fixtures/library.tsx', {
     clock: { time: JUNE_15_2025 },
   })
   expect(app.texts()).toContain('Date: none')
@@ -47,7 +47,7 @@ test('invalid value strings render as no selection without crashing', async () =
 })
 
 test('month navigation rolls over the year and preserves the selection', async () => {
-  const app = await open('../../../playground/fixtures/library.tsx', {
+  const app = await open('../../../playground/tests/fixtures/library.tsx', {
     clock: { time: JUNE_15_2025 },
   })
   // June 2025 → next ×6 → December 2025 → next → January 2026 (rollover).
@@ -71,7 +71,7 @@ test('month navigation rolls over the year and preserves the selection', async (
 })
 
 test('a tightened min clamps the shown month and gates its days', async () => {
-  const app = await open('../../../playground/fixtures/library.tsx', {
+  const app = await open('../../../playground/tests/fixtures/library.tsx', {
     clock: { time: JUNE_15_2025 },
   })
   await app.press('id:fx-datepicker-day-2025-06-15')
@@ -93,7 +93,7 @@ test('a tightened min clamps the shown month and gates its days', async () => {
 })
 
 test('min/max boundary days are inert; navigation clamps at both ends', async () => {
-  const app = await open('../../../playground/fixtures/library.tsx', {
+  const app = await open('../../../playground/tests/fixtures/library.tsx', {
     clock: { time: JUNE_15_2025 },
   })
   // Picker B (min 2024-12-15, max 2025-01-15) opens CLAMPED: today (June
@@ -128,7 +128,7 @@ test('min/max boundary days are inert; navigation clamps at both ends', async ()
 })
 
 test('dialog confirm commits the draft and reopening re-seeds it', async () => {
-  const app = await open('../../../playground/fixtures/library.tsx', {
+  const app = await open('../../../playground/tests/fixtures/library.tsx', {
     clock: { time: JUNE_15_2025 },
   })
   await app.press('id:fx-datedialog-open')
@@ -154,7 +154,7 @@ test('dialog confirm commits the draft and reopening re-seeds it', async () => {
 })
 
 test('dialog: garbage value seeds no draft; confirm then commits a clear', async () => {
-  const app = await open('../../../playground/fixtures/library.tsx', {
+  const app = await open('../../../playground/tests/fixtures/library.tsx', {
     clock: { time: JUNE_15_2025 },
   })
   // Feed the committed value garbage while the dialog is closed.
@@ -175,7 +175,7 @@ test('dialog: garbage value seeds no draft; confirm then commits a clear', async
 })
 
 test('dialog: a boundary update that invalidates the draft disables confirm', async () => {
-  const app = await open('../../../playground/fixtures/library.tsx', {
+  const app = await open('../../../playground/tests/fixtures/library.tsx', {
     clock: { time: JUNE_15_2025 },
   })
   await app.press('id:fx-datedialog-open')

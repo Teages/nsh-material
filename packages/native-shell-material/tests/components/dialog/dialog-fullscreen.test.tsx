@@ -20,7 +20,7 @@ import { expect, open, test } from 'nsh/test'
  * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes).
  */
 test('full-screen: title-large header chrome, save commits through the header action', async () => {
-  const app = await open('../../../../../playground/App.tsx')
+  const app = await open('../../../../../playground/src/App.tsx')
   await app.press('id:entry-dialogs')
   await app.waitFor('id:detail-page')
   await app.press('id:demo-dialog-fullscreen-open')
@@ -43,7 +43,7 @@ test('full-screen: title-large header chrome, save commits through the header ac
 })
 
 test('full-screen: the close icon and Escape both dismiss (no scrim to tap)', async () => {
-  const app = await open('../../../../../playground/App.tsx')
+  const app = await open('../../../../../playground/src/App.tsx')
   await app.press('id:entry-dialogs')
   await app.waitFor('id:detail-page')
   // Close icon path.

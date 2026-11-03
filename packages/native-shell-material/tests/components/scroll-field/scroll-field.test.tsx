@@ -118,7 +118,7 @@ test('token definitions: the color rows are component tokens (paths are the over
 })
 
 test('theme: the mounted field resolves container/content/selected and the 0.38 disabled rows', async () => {
-  const app = await open('../../../../../playground/fixtures/scroll-field.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/scroll-field.tsx')
   await app.waitFor('id:sf-colors')
   const light: Record<string, string> = BASELINE_COLOR.light
   /** The role's value as the component paints it (the baseline hex form). */
@@ -135,7 +135,7 @@ test('theme: the mounted field resolves container/content/selected and the 0.38 
 })
 
 test('scroll field interaction: drag moves by rows, tap selects, and the wheel wraps', async () => {
-  const app = await open('../../../../../playground/fixtures/scroll-field.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/scroll-field.tsx')
   await app.waitFor('id:sf-basic')
   expect(app.texts()).toContain('basic:3')
   await app.drag('id:sf-basic', { y: -60 })
@@ -152,7 +152,7 @@ test('scroll field interaction: drag moves by rows, tap selects, and the wheel w
 })
 
 test('scroll field interaction: hour/minute and value/unit fields report through onChange', async () => {
-  const app = await open('../../../../../playground/fixtures/scroll-field.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/scroll-field.tsx')
   await app.waitFor('id:sf-hour')
   expect(app.texts()).toContain('09:30')
   await app.drag('id:sf-hour', { y: -60 })
@@ -167,7 +167,7 @@ test('scroll field interaction: hour/minute and value/unit fields report through
 })
 
 test('scroll field interaction: disabled refuses, dynamic value re-renders', async () => {
-  const app = await open('../../../../../playground/fixtures/scroll-field.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/scroll-field.tsx')
   await app.waitFor('id:sf-disabled')
   expect(app.texts()).toContain('disabled:7')
   await app.drag('id:sf-disabled', { y: -60 })
@@ -184,7 +184,7 @@ test('scroll field keyboard: arrow stepping is implemented; the adjustable value
   // adjustable root, so the focus + key path is a real-platform check
   // (recorded in the report); the field still reports its adjustable
   // semantics/value, asserted here through the caption contract.
-  const app = await open('../../../../../playground/fixtures/scroll-field.tsx', { platform: 'macos' })
+  const app = await open('../../../../../playground/tests/fixtures/scroll-field.tsx', { platform: 'macos' })
   await app.waitFor('id:sf-basic')
   expect(app.texts()).toContain('basic:3')
 })
@@ -193,7 +193,7 @@ test('theme override: the app-registered scrollField rows reach the REAL field',
   // The fixture mounts a second REAL ScrollField inside an app.Provider that
   // registers `scrollField` and overrides the container height, the
   // unselected content color and the disabled alpha.
-  const app = await open('../../../../../playground/fixtures/scroll-field.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/scroll-field.tsx')
   await app.waitFor('id:sf-override')
   // The override reached the rendered row Texts — not just the tree.
   expect(app.spanStyle('id:sf-override >> text:4').color).toBe('#445566ff')
@@ -207,7 +207,7 @@ test('theme override: the app-registered scrollField rows reach the REAL field',
 })
 
 test('typography: the selected row reads the emphasized displayLarge, unselected stays displayMedium', async () => {
-  const app = await open('../../../../../playground/fixtures/scroll-field.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/scroll-field.tsx')
   await app.waitFor('id:sf-basic')
   // androidx ScrollFieldDefaults.Item lerps displayMedium → displayLargeEmphasized.
   const selected = app.spanStyle('id:sf-basic >> text:3')

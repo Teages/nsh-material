@@ -1,0 +1,10 @@
+{
+  "name": "@teages/nsh-md3e-playground",
+  "type": "module",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The MD3 Expressive catalog app and the component library's test fixtures.",
+  "dependencies": {
+    "@teages/native-shell-material": "workspace:*"
+  }
+}

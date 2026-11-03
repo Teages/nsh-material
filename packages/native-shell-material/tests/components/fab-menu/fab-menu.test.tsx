@@ -5,7 +5,7 @@
  * The other two suites pin the tree/rows (fab-menu-pins) and the interaction
  * behavior (fab-menu-interactions). This one answers "does a theme override of
  * the hub rows actually reach the rendered component?", using
- * playground/fixtures/fab-menu-override.tsx: the SAME real `FabMenu` mounted
+ * playground/tests/fixtures/fab-menu-override.tsx: the SAME real `FabMenu` mounted
  * twice, once under the spec defaults and once inside an `app.Provider` that
  * registers `fabMenu` and overrides four rows.
  *
@@ -47,7 +47,7 @@ const DISABLED = {
   content: `${LIGHT.onSurface}61`,
 }
 
-const FIXTURE = '../../../../../playground/fixtures/fab-menu-override.tsx'
+const FIXTURE = '../../../../../playground/tests/fixtures/fab-menu-override.tsx'
 
 test('override: the close-button size row reaches the REAL open anchor frame (56 → 80)', async () => {
   const app = await open(FIXTURE, { clock: {} })

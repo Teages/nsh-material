@@ -86,7 +86,7 @@ function bareTrees(): TabsTokenTrees {
 }
 
 test('selection: an ENABLED tab reports through onPress before any disabled test (false-pass guard)', async () => {
-  const app = await open('../../../../../playground/fixtures/tabs.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/tabs.tsx')
   expect(app.texts()).toContain('icon: home')
   await app.press('id:tb-favorites')
   expect(app.texts()).toContain('icon: favorites')
@@ -95,7 +95,7 @@ test('selection: an ENABLED tab reports through onPress before any disabled test
 })
 
 test('labels: the real spans carry the primary-set colors at the title-small typescale', async () => {
-  const app = await open('../../../../../playground/fixtures/tabs.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/tabs.tsx')
   // with-label-text.active.label-text.color = md.sys.color.primary
   const active = app.spanStyle('id:tb >> text:Home')
   expect(active.color).toBe(LIGHT.primary)
@@ -112,14 +112,14 @@ test('labels: the real spans carry the primary-set colors at the title-small typ
 })
 
 test('selection swaps the real label colors with the selection', async () => {
-  const app = await open('../../../../../playground/fixtures/tabs.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/tabs.tsx')
   await app.press('id:tb-profile')
   expect(app.spanStyle('id:tb >> text:Profile').color).toBe(LIGHT.primary)
   expect(app.spanStyle('id:tb >> text:Home').color).toBe(LIGHT.onSurfaceVariant)
 })
 
 test('secondary labels: on-surface active / on-surface-variant inactive (the spec-forced change)', async () => {
-  const app = await open('../../../../../playground/fixtures/tabs.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/tabs.tsx')
   // comp.secondaryNavigationTab.active.label-text.color = on-surface — the
   // legacy build rendered primary here
   expect(app.spanStyle('id:ts >> text:Overview').color).toBe(LIGHT.onSurface)
@@ -135,7 +135,7 @@ test('secondary labels: on-surface active / on-surface-variant inactive (the spe
 })
 
 test('resolver probes: the enabled rows resolve through the theme (light)', async () => {
-  const app = await open('../../../../../playground/fixtures/tabs.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/tabs.tsx')
   const at = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color
   // active-indicator.color = primary (both sets); the closing divider is the
   // standalone component (comp.divider), asserted in the divider suite.
@@ -172,7 +172,7 @@ test('resolver probes: the enabled rows resolve through the theme (light)', asyn
 })
 
 test('interaction rows: the inactive tab darkens under any interaction, the active stays primary', async () => {
-  const app = await open('../../../../../playground/fixtures/tabs.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/tabs.tsx')
   const at = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color
   // <inactive>.<hover|focus|pressed>.label-text.color = on-surface (androidx
   // Inactive{Hover,Focus,Pressed}LabelTextColor agrees on all three)
@@ -186,7 +186,7 @@ test('interaction rows: the inactive tab darkens under any interaction, the acti
 })
 
 test('appearance: the probes re-resolve under the dark scheme', async () => {
-  const app = await open('../../../../../playground/fixtures/tabs.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/tabs.tsx')
   await app.setColorScheme('dark')
   const at = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color
   expect(at('probe-p-indicator')).toBe(DARK.primary)
@@ -201,7 +201,7 @@ test('appearance: the probes re-resolve under the dark scheme', async () => {
 })
 
 test('disabled: the positive control reports first, the disabled tab rejects presses', async () => {
-  const app = await open('../../../../../playground/fixtures/tabs.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/tabs.tsx')
   // positive control: an enabled tab of the SAME row reports
   await app.press('id:tg-enabled-tab')
   expect(app.texts()).toContain('gate: enabled-tab')
@@ -212,7 +212,7 @@ test('disabled: the positive control reports first, the disabled tab rejects pre
 })
 
 test('disabled: the projection dims content to 0.38, the indicator stays undimmed', async () => {
-  const app = await open('../../../../../playground/fixtures/tabs.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/tabs.tsx')
   const at = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color
   // no hub rows exist — the projection applies the md.sys disabled content
   // opacity to the state's REST content colors (nav-bar disabled precedent)
@@ -224,7 +224,7 @@ test('disabled: the projection dims content to 0.38, the indicator stays undimme
 })
 
 test('scrollable: every tab renders and selection reports through the Scroll', async () => {
-  const app = await open('../../../../../playground/fixtures/tabs.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/tabs.tsx')
   expect(app.texts()).toContain('Chocolate')
   expect(app.texts()).toContain('Pistachio')
   expect(app.texts()).toContain('scroll: chocolate')
@@ -233,7 +233,7 @@ test('scrollable: every tab renders and selection reports through the Scroll', a
 })
 
 test('leading composition and badge slots render and stay pressable', async () => {
-  const app = await open('../../../../../playground/fixtures/tabs.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/tabs.tsx')
   // the LeadingIconTab rows press and report like stacked ones
   expect(app.texts()).toContain('leading: map')
   await app.press('id:tl-list')
@@ -458,11 +458,11 @@ test('focus indicator: the sys thickness/offset rows are null, so no ring is inv
 
 test('custom indicator: the slot replaces the default bar and follows the selection', async () => {
   // Driven through the catalog app (the fixtures sit outside this task's
-  // file budget; playground/navigation.test.tsx is the pattern). Headless
+  // file budget; playground/tests/navigation.test.tsx is the pattern). Headless
   // engines lay out (onLayout fires — the inline fallback never mounts
   // here), so the DEFAULT rows show the sliding bar while the slot's
   // measured branch is what runs.
-  const app = await open('../../../../../playground/App.tsx')
+  const app = await open('../../../../../playground/src/App.tsx')
   await app.press('id:entry-tabs')
   await app.waitFor('id:detail-page')
   // A default row mounts its sliding bar…

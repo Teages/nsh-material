@@ -3,7 +3,7 @@
 ## catalog-visual.mjs — current acceptance evidence
 
 `catalog-visual.mjs` produces reproducible visual evidence for the **current**
-catalog (`App.tsx` → `playground/shell.tsx`). It owns its processes end to
+catalog (`App.tsx` → `playground/src/shell.tsx`). It owns its processes end to
 end: packages the web target, serves `.nsh/out/nsh-md3e` on an ephemeral
 127.0.0.1 port, launches a fresh headless system Chrome with a temporary
 profile, and drives the app over CDP at fixed widths and color schemes.
@@ -88,7 +88,7 @@ user's regular browser.
 ## typeface-motion-probe.mjs — the typeface chain and a motion style, live
 
 `typeface-motion-probe.mjs` closes two evidence gaps the headless suite cannot
-read. It packages `playground/fixtures/typeface-motion-probe.tsx` for the web
+read. It packages `playground/tests/fixtures/typeface-motion-probe.tsx` for the web
 target, serves it, drives it over CDP, and reads the REAL DOM:
 
 - **Typeface.** Two Texts spread `md.sys.type.displayLarge()` (brand slot) and

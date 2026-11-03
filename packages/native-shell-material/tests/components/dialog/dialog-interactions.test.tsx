@@ -28,7 +28,7 @@ const LIGHT = {
   action: '#6750a4ff',
 }
 test('presses: the enabled actions report first (positive control), then close the dialog', async () => {
-  const app = await open('../../../../../playground/fixtures/dialog.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/dialog.tsx')
   await app.press('id:dx-open')
   await app.waitFor('id:mx')
   // Positive control first (checkbox false-pass precedent): the confirm
@@ -46,7 +46,7 @@ test('presses: the enabled actions report first (positive control), then close t
 })
 
 test('dismissal: the scrim tap and Escape walk onDismiss; the card swallows presses', async () => {
-  const app = await open('../../../../../playground/fixtures/dialog.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/dialog.tsx')
   // The card swallows presses (the no-op handler): nothing fires, the
   // dialog stays open.
   await app.press('id:dx-open')
@@ -68,7 +68,7 @@ test('dismissal: the scrim tap and Escape walk onDismiss; the card swallows pres
 })
 
 test('a11y: the overlay reports the alert role labeled with the headline; Escape fires while a form field holds the focus', async () => {
-  const app = await open('../../../../../playground/fixtures/dialog.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/dialog.tsx')
   expect(app.shows('label:Reset settings?')).toBe(false)
   await app.press('id:dx-open')
   await app.waitFor('id:mx')
@@ -90,7 +90,7 @@ test('a11y: the overlay reports the alert role labeled with the headline; Escape
 })
 
 test('anatomy: icon NAME slot, divider, form slot — and the DISABLED confirming action refuses presses', async () => {
-  const app = await open('../../../../../playground/fixtures/dialog.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/dialog.tsx')
   await app.press('id:dx-anatomy-open')
   await app.waitFor('id:ax')
   // The icon name renders in the slot (Canvas — presence only); the
@@ -113,7 +113,7 @@ test('anatomy: icon NAME slot, divider, form slot — and the DISABLED confirmin
 })
 
 test('cycle: close + reopen replays the entrance (the overlay remounts fresh per open)', async () => {
-  const app = await open('../../../../../playground/fixtures/dialog.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/dialog.tsx')
   for (let i = 0; i < 2; i++) {
     await app.press('id:dx-open')
     await app.waitFor('id:mx')

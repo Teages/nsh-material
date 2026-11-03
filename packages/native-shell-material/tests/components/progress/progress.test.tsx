@@ -10,7 +10,7 @@
  * EVIDENCE BOUNDARY: the headless API reads TEXT
  * spans only and the indicators render none (they draw on Canvas), so
  * every color assertion runs through fixture probes bound to the
- * component's own token nodes (playground/fixtures/progress.tsx) — they verify the
+ * component's own token nodes (playground/tests/fixtures/progress.tsx) — they verify the
  * bound leaves' values and reactivity, NOT that the real nodes
  * visually update. Probes carry every resolved value as the probe text's
  * COLOR — the headless engine does not populate span backgroundColor
@@ -68,7 +68,7 @@ function closeTo(actual: number, expected: number, eps = 1e-9): boolean {
 }
 
 test('value cycle: a press re-renders the determinate linear bar live (dynamic-update smoke)', async () => {
-  const app = await open('../../../../../playground/fixtures/progress.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/progress.tsx', { clock: {} })
   expect(app.texts()).toContain('linear-det: 25%')
   // One dynamic step proves the value prop drives the bar; the rest of
   // the demo's cycle (and its 100→0 wrap, demo-owned state) adds only
@@ -79,7 +79,7 @@ test('value cycle: a press re-renders the determinate linear bar live (dynamic-u
 })
 
 test('mode flips: value defined ↔ undefined remounts the internals live (one flip each, linear + circular)', async () => {
-  const app = await open('../../../../../playground/fixtures/progress.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/progress.tsx', { clock: {} })
   expect(app.texts()).toContain('linear-mode: determinate')
   await app.press('id:toggle-linear-mode')
   await app.waitFor('text:linear-mode: indeterminate')
@@ -89,7 +89,7 @@ test('mode flips: value defined ↔ undefined remounts the internals live (one f
 })
 
 test('wavy modes: the determinate wavy bar and ring flip like the flat forms (one flip each)', async () => {
-  const app = await open('../../../../../playground/fixtures/progress.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/progress.tsx', { clock: {} })
   expect(app.texts()).toContain('wavy-linear-mode: indeterminate')
   await app.press('id:toggle-wavy-linear-mode')
   await app.waitFor('text:wavy-linear-mode: 50%')
@@ -99,7 +99,7 @@ test('wavy modes: the determinate wavy bar and ring flip like the flat forms (on
 })
 
 test('resolver probes: the merged common set (active primary, track secondary-container, stop primary)', async () => {
-  const app = await open('../../../../../playground/fixtures/progress.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/progress.tsx', { clock: {} })
   // md.comp.progress-indicator.{active-indicator,track,stop-indicator}.color
   // = primary / secondary-container / primary (androidx v0_4_0 agrees) —
   // the deprecated linear set's surface-container-highest track is
@@ -110,7 +110,7 @@ test('resolver probes: the merged common set (active primary, track secondary-co
 })
 
 test('theme switching: the resolver is reactive to the system appearance', async () => {
-  const app = await open('../../../../../playground/fixtures/progress.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/progress.tsx', { clock: {} })
   expect(probeStyle(app, 'probe-active')).toBe(LIGHT.primary)
   expect(probeStyle(app, 'probe-track')).toBe(LIGHT.secondaryContainer)
   await app.setColorScheme('dark')
@@ -122,10 +122,10 @@ test('theme switching: the resolver is reactive to the system appearance', async
 })
 
 test('platform branches: android and web mount, press and flip without error', async () => {
-  const android = await open('../../../../../playground/fixtures/progress.tsx', { platform: 'android', clock: {} })
+  const android = await open('../../../../../playground/tests/fixtures/progress.tsx', { platform: 'android', clock: {} })
   await android.press('id:toggle-linear-mode')
   await android.waitFor('text:linear-mode: indeterminate')
-  const web = await open('../../../../../playground/fixtures/progress.tsx', { platform: 'web', clock: {} })
+  const web = await open('../../../../../playground/tests/fixtures/progress.tsx', { platform: 'web', clock: {} })
   await web.press('id:toggle-circular-mode')
   await web.waitFor('text:circular-mode: indeterminate')
   await web.press('id:cycle-linear-det')

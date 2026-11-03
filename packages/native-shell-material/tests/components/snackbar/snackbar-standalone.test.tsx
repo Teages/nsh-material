@@ -24,7 +24,7 @@
  * they are md.comp.snackbar.* definitions in ./tokens.ts, pinned by
  * shape (paths + default form) and resolved through the fixture's own
  * useCompTokens binding; behavior runs on the real components in
- * ./playground/fixtures/snackbar.tsx (surfaces are root-hosted).
+ * ./playground/tests/fixtures/snackbar.tsx (surfaces are root-hosted).
  */
 
 import { expect, open, test } from 'nsh/test'
@@ -44,7 +44,7 @@ import { expect, open, test } from 'nsh/test'
 /* ─── positive controls FIRST (the checkbox unwired-onPress precedent) ─── */
 
 test('positive control: the action press reports onAction and does NOT dismiss the standalone', async () => {
-  const app = await open('../../../../../playground/fixtures/snackbar.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/snackbar.tsx')
   expect(app.texts()).toContain('action:0 dismiss:0')
   await app.press('id:sb-open-basic')
   await app.waitFor('id:sb-basic')
@@ -62,7 +62,7 @@ test('positive control: the action press reports onAction and does NOT dismiss t
 })
 
 test('theme override: the snackbar per-state action label row paints the REAL action on hover', async () => {
-  const app = await open('../../../../../playground/fixtures/snackbar.tsx', { platform: 'macos' })
+  const app = await open('../../../../../playground/tests/fixtures/snackbar.tsx', { platform: 'macos' })
   await app.press('id:sb-open-override')
   await app.waitFor('id:sb-override')
   const actionColor = () => app.spanStyle('id:sb-override-action >> text:Override').color
@@ -84,7 +84,7 @@ test('theme override: the snackbar per-state action label row paints the REAL ac
 })
 
 test('a numeric duration auto-dismisses through onDismiss and reopens cleanly', async () => {
-  const app = await open('../../../../../playground/fixtures/snackbar.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/snackbar.tsx')
   await app.press('id:sb-open-timed')
   // The demo's 300 ms pill can complete its whole lifecycle (enter,
   // timer, exit) before the headless show-poll lands — wait for the
@@ -98,7 +98,7 @@ test('a numeric duration auto-dismisses through onDismiss and reopens cleanly', 
 })
 
 test('duration presets: an indefinite snackbar does not auto-dismiss while its action goes unpressed', async () => {
-  const app = await open('../../../../../playground/fixtures/snackbar.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/snackbar.tsx')
   await app.press('id:sb-open-indef')
   await app.waitFor('id:sb-indef')
   // A poll window that would expose any short-default regression mapped
@@ -114,7 +114,7 @@ test('duration presets: an indefinite snackbar does not auto-dismiss while its a
 })
 
 test('the close affordance (withDismissAction) dismisses once through onDismiss', async () => {
-  const app = await open('../../../../../playground/fixtures/snackbar.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/snackbar.tsx')
   await app.press('id:sb-open-dismiss')
   await app.waitFor('id:sb-dismiss')
   // The hub icon rows / androidx withDismissAction: the trailing close
@@ -125,7 +125,7 @@ test('the close affordance (withDismissAction) dismisses once through onDismiss'
 })
 
 test('Escape dismisses an open snackbar (hub keyboard table)', async () => {
-  const app = await open('../../../../../playground/fixtures/snackbar.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/snackbar.tsx')
   await app.press('id:sb-open-esc')
   await app.waitFor('id:sb-esc')
   await app.keyboard.press('escape')
@@ -139,7 +139,7 @@ test('custom content (children): caller content replaces the default body inside
   // The children slot has no fixture probe (fixtures are frozen for this
   // change) — the catalog's custom demo drives the REAL component: it
   // opens on mount (indefinite), so the branch executes headlessly.
-  const app = await open('../../../../../playground/App.tsx')
+  const app = await open('../../../../../playground/src/App.tsx')
   await app.press('id:entry-snackbar')
   await app.waitFor('id:detail-page')
   await app.waitFor('id:demo-snackbar-custom')

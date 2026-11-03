@@ -15,7 +15,7 @@ const JUNE_15_2025 = new Date(2025, 5, 15, 12) // local noon, pinned clock
 // no-selection anchor month) is deterministic.
 
 test('range selection completes across a month boundary', async () => {
-  const app = await open('../../../playground/fixtures/library.tsx', {
+  const app = await open('../../../playground/tests/fixtures/library.tsx', {
     clock: { time: JUNE_15_2025 },
   })
   expect(app.texts()).toContain('Range: none → none')
@@ -37,7 +37,7 @@ test('range selection completes across a month boundary', async () => {
 })
 
 test('range selection completes across the year boundary', async () => {
-  const app = await open('../../../playground/fixtures/library.tsx', {
+  const app = await open('../../../playground/tests/fixtures/library.tsx', {
     clock: { time: JUNE_15_2025 },
   })
   await app.press('id:fx-range-preset')
@@ -54,7 +54,7 @@ test('range selection completes across the year boundary', async () => {
 })
 
 test('same-day press clears; a completed range restarts fresh', async () => {
-  const app = await open('../../../playground/fixtures/library.tsx', {
+  const app = await open('../../../playground/tests/fixtures/library.tsx', {
     clock: { time: JUNE_15_2025 },
   })
   await app.press('id:fx-range-preset')
@@ -84,7 +84,7 @@ test('same-day press clears; a completed range restarts fresh', async () => {
 })
 
 test('range min/max block new endpoint presses but keep the committed start', async () => {
-  const app = await open('../../../playground/fixtures/library.tsx', {
+  const app = await open('../../../playground/tests/fixtures/library.tsx', {
     clock: { time: JUNE_15_2025 },
   })
   await app.press('id:fx-range-preset')
@@ -113,7 +113,7 @@ test('range min/max block new endpoint presses but keep the committed start', as
 })
 
 test('an externally controlled range update re-anchors the picker', async () => {
-  const app = await open('../../../playground/fixtures/library.tsx', {
+  const app = await open('../../../playground/tests/fixtures/library.tsx', {
     clock: { time: JUNE_15_2025 },
   })
   expect(app.texts()).toContain('Range: none → none')

@@ -20,7 +20,7 @@ import type { BaseTheme, ComponentDefaults, TokenNode, TokenTree } from '../../s
 import { describe, expect, open, test } from 'nsh/test'
 import { createColorScheme, useCompTokens } from '../../src/index'
 
-const FIXTURE = '../../../../playground/fixtures/comp-tokens-direct.tsx'
+const FIXTURE = '../../../../playground/tests/fixtures/comp-tokens-direct.tsx'
 const INNER = createColorScheme('#ff0000')
 const NEXT = createColorScheme('#00ff00')
 const OUTER = createColorScheme('#6750a4')

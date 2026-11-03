@@ -10,7 +10,7 @@
  * (md.comp.*Chip.*) the resolvers read.
  *
  * The BADGE has its own suite (`../badge/badge.test.tsx`): both components
- * share the chip catalog screen (`playground/fixtures/chip.tsx`) but not a
+ * share the chip catalog screen (`playground/tests/fixtures/chip.tsx`) but not a
  * token set, so each suite pins only its own rows.
  *
  * EVIDENCE BOUNDARY (same approach as checkbox.test.tsx):
@@ -129,7 +129,7 @@ function shapeOf(state: Omit<Parameters<typeof chipShape>[1], 'md'>) {
 }
 
 test('press cycle: assist and suggestion chips report every press (the controls report before any gating test)', async () => {
-  const app = await open('../../../../../playground/fixtures/chip.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/chip.tsx')
   expect(app.texts()).toContain('assist: taps 0')
   expect(app.texts()).toContain('suggestion: taps 0')
   await app.press('id:chip-assist')
@@ -141,7 +141,7 @@ test('press cycle: assist and suggestion chips report every press (the controls 
 })
 
 test('filter chip: presses toggle the selection (bare and name-icon rows)', async () => {
-  const app = await open('../../../../../playground/fixtures/chip.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/chip.tsx')
   expect(app.texts()).toContain('filter: selected false')
   await app.press('id:chip-filter')
   await app.waitFor('text:filter: selected true')
@@ -157,7 +157,7 @@ test('filter chip: presses toggle the selection (bare and name-icon rows)', asyn
 })
 
 test('input chip delete: the ✕ fires onDelete WITHOUT the chip\'s onPress (innermost pressable wins)', async () => {
-  const app = await open('../../../../../playground/fixtures/chip.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/chip.tsx')
   expect(app.texts()).toContain('input: taps 0 · removed 0')
   // The chip body reports its own press…
   await app.press('id:chip-input')
@@ -174,7 +174,7 @@ test('trailing icon slot: the catalog\'s filter-with-trailing-icon demo renders 
   // outside this change's file surface): the demo chip carries a static
   // trailing "close" while the compact-window ruling keeps the secondary
   // action on the whole-chip press.
-  const app = await open('../../../../../playground/App.tsx')
+  const app = await open('../../../../../playground/src/App.tsx')
   await app.press('id:entry-chips')
   await app.waitFor('id:detail-page')
   // The example panel renders the demo — no "Not implemented" slot.
@@ -197,7 +197,7 @@ test('trailing icon slot: the catalog\'s filter-with-trailing-icon demo renders 
 })
 
 test('disabled chips reject presses across the sets (including the disabled ✕)', async () => {
-  const app = await open('../../../../../playground/fixtures/chip.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/chip.tsx')
   for (const id of [
     'chip-off-assist',
     'chip-off-filter',
@@ -213,7 +213,7 @@ test('disabled chips reject presses across the sets (including the disabled ✕)
 })
 
 test('labels are real spans: per-variant/selection/disabled colors + label-large typescale', async () => {
-  const app = await open('../../../../../playground/fixtures/chip.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/chip.tsx')
   // Assist: on-surface (md.comp.assist-chip.label-text.color)…
   expect(app.spanStyle('id:chip-assist >> text:Assist').color).toBe(LIGHT.onSurface)
   // …suggestion: on-surface-VARIANT (its set's row)…
@@ -237,7 +237,7 @@ test('labels are real spans: per-variant/selection/disabled colors + label-large
 })
 
 test('resolver probes: the assist/suggestion sets — outline-variant rest outline swapping to the focus row, the layers, the elevated container and the recorded selected borrow', async () => {
-  const app = await open('../../../../../playground/fixtures/chip.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/chip.tsx')
   // Flat assist: transparent container + outline-VARIANT outline (the Aug
   // 2024 stroke update — NOT outline)…
   expect(probe(app, 'probe-assist-container')).toBe('#00000000')
@@ -260,7 +260,7 @@ test('resolver probes: the assist/suggestion sets — outline-variant rest outli
 })
 
 test('resolver probes: the filter set — selected fill, the SWAPPED pressed pair, the leading/trailing icon rows, the hover composite', async () => {
-  const app = await open('../../../../../playground/fixtures/chip.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/chip.tsx')
   // Unselected: transparent + outline-variant; hover/focus layer tints
   // on-surface-variant…
   expect(probe(app, 'probe-filter-container')).toBe('#00000000')
@@ -295,7 +295,7 @@ test('resolver probes: the filter set — selected fill, the SWAPPED pressed pai
 })
 
 test('resolver probes: the input set\'s own selected rows + the disabled rows', async () => {
-  const app = await open('../../../../../playground/fixtures/chip.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/chip.tsx')
   // Unselected input: outline-variant, on-surface-variant layer (no
   // pressed swap in this set)…
   expect(probe(app, 'probe-input-outline-rest')).toBe(LIGHT.outlineVariant)
@@ -318,7 +318,7 @@ test('resolver probes: the input set\'s own selected rows + the disabled rows', 
 })
 
 test('theme switching: the resolvers (and the real label spans) are reactive to the system appearance', async () => {
-  const app = await open('../../../../../playground/fixtures/chip.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/chip.tsx')
   expect(probe(app, 'probe-filter-selected-container')).toBe(LIGHT.secondaryContainer)
   expect(probe(app, 'probe-assist-outline-rest')).toBe(LIGHT.outlineVariant)
   expect(app.spanStyle('id:chip-suggestion >> text:Suggestion').color).toBe(LIGHT.onSurfaceVariant)
@@ -339,13 +339,13 @@ test('theme switching: the resolvers (and the real label spans) are reactive to 
 })
 
 test('platform branches: android (native ripple) and web (ink) press, delete and hover without error', async () => {
-  const android = await open('../../../../../playground/fixtures/chip.tsx', { platform: 'android' })
+  const android = await open('../../../../../playground/tests/fixtures/chip.tsx', { platform: 'android' })
   await android.press('id:chip-filter')
   await android.waitFor('text:filter: selected true')
   await android.press('id:chip-input-delete')
   await android.waitFor('text:input: taps 0 · removed 1')
 
-  const web = await open('../../../../../playground/fixtures/chip.tsx', { platform: 'web' })
+  const web = await open('../../../../../playground/tests/fixtures/chip.tsx', { platform: 'web' })
   await web.press('id:chip-assist')
   await web.waitFor('text:assist: taps 1')
   await web.press('id:chip-input-delete')
@@ -449,7 +449,7 @@ test('shape motion: borderRadius joins the SHAPE transition on fastSpatial; redu
 })
 
 test('corner morph fixture: real filter/input chips report the target ladder on presses', async () => {
-  const app = await open('../../../../../playground/fixtures/chip.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/chip.tsx', { clock: {} })
   expect(app.texts()).toContain('morph-filter: unselected radius 12')
   await app.press('id:chip-morph-filter')
   await app.waitFor('text:morph-filter: selected radius 16')
@@ -461,7 +461,7 @@ test('corner morph fixture: real filter/input chips report the target ladder on 
 })
 
 test('corner morph demo: the catalog chip toggles unselected -> selected -> unselected', async () => {
-  const app = await open('../../../../../playground/App.tsx', { clock: {} })
+  const app = await open('../../../../../playground/src/App.tsx', { clock: {} })
   await app.press('id:entry-chips')
   await app.waitFor('id:detail-page')
   expect(app.shows('id:example-chips-corner-morphing')).toBe(true)
@@ -645,7 +645,7 @@ test('token pins + probes: the trailing-icon rows the general slot renders (the 
     'comp.assistChip.withTrailingIcon.disabled.trailingIcon.opacity',
   )
 
-  const app = await open('../../../../../playground/fixtures/chip.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/chip.tsx')
   // Filter: unselected on-surface-variant, selected on-secondary-container.
   expect(probe(app, 'probe-filter-trailing')).toBe(LIGHT.onSurfaceVariant)
   expect(probe(app, 'probe-filter-selected-trailing')).toBe(LIGHT.onSecondaryContainer)
@@ -660,7 +660,7 @@ test('token pins + probes: the trailing-icon rows the general slot renders (the 
 })
 
 test('theme override: a typography column, a geometry row and a state-layer opacity reach the real consumers', async () => {
-  const app = await open('../../../../../playground/fixtures/chip-override.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/chip-override.tsx')
   // The DERIVED aggregate sees the overridden size, the container row the
   // overridden height, and the hover row composes at the overridden alpha
   // (on-surface-variant #49454f @0.2 = #49454f33; the sys row is 0.08).

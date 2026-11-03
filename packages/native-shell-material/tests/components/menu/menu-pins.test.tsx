@@ -56,7 +56,7 @@ const DARK = {
 }
 
 test('resolver probes: the surface, item and per-state rows (evidence boundary: the RESOLVER, not the nodes)', async () => {
-  const app = await open('../../../../../playground/fixtures/menu.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/menu.tsx')
   // The panel (bound token node).
   expect(app.spanStyle('id:p-container >> text:p-container').color).toBe(LIGHT.surfaceContainer)
   // A plain row: on-surface label, on-surface-variant icon slots and
@@ -99,7 +99,7 @@ test('resolver probes: the surface, item and per-state rows (evidence boundary: 
 })
 
 test('appearance: dark scheme re-resolves the reactive probes and real spans', async () => {
-  const app = await open('../../../../../playground/fixtures/menu.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/menu.tsx')
   await app.setColorScheme('dark')
   expect(app.spanStyle('id:p-container >> text:p-container').color).toBe(DARK.surfaceContainer)
   expect(app.spanStyle('id:p-label >> text:p-label').color).toBe(DARK.onSurface)
@@ -208,7 +208,7 @@ test('token tree: the nodes ARE the current override addresses (tokenPath)', () 
  * ═══════════════════════════════════════════════════════════════════════ */
 
 test('exposed dropdown: the read-only field opens the menu, selection reports, Escape closes', async () => {
-  const app = await open('../../../../../playground/fixtures/menu-gaps.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/menu-gaps.tsx')
   expect(app.texts()).toContain('Fruit: Apple')
   // Press the field trigger: the menu opens below it.
   await app.press('id:dx-exposed')
@@ -226,7 +226,7 @@ test('exposed dropdown: the read-only field opens the menu, selection reports, E
 })
 
 test('exposed dropdown: the trigger is genuinely read-only — typing and paste cannot drift the value', async () => {
-  const app = await open('../../../../../playground/fixtures/menu-gaps.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/menu-gaps.tsx')
   await app.press('id:dx-exposed')
   await app.waitFor('id:dx-exposed-menu')
   await app.press('id:dx-exposed-opt-2')
@@ -253,7 +253,7 @@ test('exposed dropdown: the trigger is genuinely read-only — typing and paste 
 })
 
 test('autocomplete: typing narrows the option list, choosing reports and closes', async () => {
-  const app = await open('../../../../../playground/fixtures/menu-gaps.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/menu-gaps.tsx')
   await app.press('id:dx-auto')
   await app.waitFor('id:dx-auto-menu')
   await app.waitFor('text:Banana')
@@ -269,7 +269,7 @@ test('autocomplete: typing narrows the option list, choosing reports and closes'
 })
 
 test('multi-autocomplete: options toggle several values, the menu stays open, chips remove', async () => {
-  const app = await open('../../../../../playground/fixtures/menu-gaps.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/menu-gaps.tsx')
   expect(app.texts()).toContain('Values: Apple')
   await app.press('id:dx-multi')
   await app.waitFor('id:dx-multi-menu')

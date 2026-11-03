@@ -1,7 +1,7 @@
 /**
  * Badge — visibility rules and the token set.
  *
- * Badges render on the Chip catalog screen (`playground/fixtures/chip.tsx`,
+ * Badges render on the Chip catalog screen (`playground/tests/fixtures/chip.tsx`,
  * the same fixture the chip suite drives) because that is where the catalog
  * shows them; this suite owns the component's own assertions.
  *
@@ -44,7 +44,7 @@ function tokenPaths(def: Record<string, unknown>, prefix: string[]): string[] {
 }
 
 test('badge: visibility rules (dot default, zero hides, showZero, forced dot, 99+ cap, wrapped toggle)', async () => {
-  const app = await open('../../../../../playground/fixtures/chip.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/chip.tsx')
   // Pill and cap render their counts as real text…
   expect(app.texts()).toContain('7')
   expect(app.texts()).toContain('99+')
@@ -63,7 +63,7 @@ test('badge: visibility rules (dot default, zero hides, showZero, forced dot, 99
 })
 
 test('badge colors + typescale: the pill\'s text is a real on-error label-small span; the dot color rides the token probes', async () => {
-  const app = await open('../../../../../playground/fixtures/chip.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/chip.tsx')
   const pill = app.spanStyle('id:badge-pill >> text:7')
   expect(pill.color).toBe(LIGHT.onError)
   // label-small: 11pt / weight 500 (sys.json type.baseline).
@@ -99,7 +99,7 @@ test('the badge set publishes the hub\'s 13 component tokens', () => {
 })
 
 test('typography columns: a column override reaches the rendered count span AND the type aggregate; an aggregate override wins', async () => {
-  const app = await open('../../../../../playground/fixtures/token-columns.tsx', { clock: {} })
+  const app = await open('../../../../../playground/tests/fixtures/token-columns.tsx', { clock: {} })
   // Baseline: label-small 11/16/w500/tracking 0.5 — the real Text span.
   const base = app.spanStyle('id:tc-badge-base >> text:7')
   expect(base.fontSize).toBe(11)

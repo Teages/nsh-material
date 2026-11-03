@@ -26,7 +26,7 @@ import { expect, open, test } from 'nsh/test'
 const DISABLED = { container: '#1d1b201f', content: '#1d1b2061' }
 
 test('menu cycle: the FAB opens, each item reports + closes, the FAB toggles shut', async () => {
-  const app = await open('../../../../../playground/fixtures/fab-menu.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/fab-menu.tsx')
   expect(app.shows('id:fm-primary-menu')).toBe(false)
   // The FAB press opens the menu (staggered rows all present).
   await app.press('id:fm-primary-fab')
@@ -50,7 +50,7 @@ test('menu cycle: the FAB opens, each item reports + closes, the FAB toggles shu
 })
 
 test('escape: closes the open menu (keyboard dismissed first — no crash)', async () => {
-  const app = await open('../../../../../playground/fixtures/fab-menu.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/fab-menu.tsx')
   await app.press('id:fm-secondary-fab')
   await app.waitFor('id:fm-secondary-menu')
   await app.keyboard.press('escape')
@@ -59,7 +59,7 @@ test('escape: closes the open menu (keyboard dismissed first — no crash)', asy
 })
 
 test('staggered items: every row is pressable and reports its own id (per open cycle)', async () => {
-  const app = await open('../../../../../playground/fixtures/fab-menu.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/fab-menu.tsx')
   for (const id of ['post', 'story', 'live']) {
     await app.press('id:fm-tertiary-fab')
     await app.waitFor('id:fm-tertiary-menu')
@@ -70,7 +70,7 @@ test('staggered items: every row is pressable and reports its own id (per open c
 })
 
 test('item gating: the disabled row rejects presses; its siblings still work', async () => {
-  const app = await open('../../../../../playground/fixtures/fab-menu.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/fab-menu.tsx')
   await app.press('id:fm-gated-fab')
   await app.waitFor('id:fm-gated-menu')
   await expect(() => app.press('id:fm-gated-item-live')).rejects.toThrow()
@@ -85,7 +85,7 @@ test('item gating: the disabled row rejects presses; its siblings still work', a
 })
 
 test('disabled FAB: presses rejected; a forced open state renders no menu', async () => {
-  const app = await open('../../../../../playground/fixtures/fab-menu.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/fab-menu.tsx')
   await expect(() => app.press('id:fm-disabled-fab')).rejects.toThrow()
   expect(app.enabled('id:fm-disabled-fab')).toBe(false)
   expect(app.shows('id:fm-disabled-menu')).toBe(false)
@@ -97,7 +97,7 @@ test('disabled FAB: presses rejected; a forced open state renders no menu', asyn
 })
 
 test('icon contract: a named item icon renders and the row stays pressable', async () => {
-  const app = await open('../../../../../playground/fixtures/fab-menu.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/fab-menu.tsx')
   await app.press('id:fm-icons-fab')
   await app.waitFor('id:fm-icons-menu')
   await app.press('id:fm-icons-item-post')

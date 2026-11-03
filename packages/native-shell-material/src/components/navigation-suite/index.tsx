@@ -13,7 +13,7 @@
  * and ./navigation-drawer; this file only chooses between them and owns
  * the content-pane layout. Breakpoints are the hub foundations values
  * (foundations/layout/breakpoints/overview.md: Compact under 600, Medium
- * 600–839, Expanded 840–1199) — the same cutoffs as playground/shell.tsx
+ * 600–839, Expanded 840–1199) — the same cutoffs as playground/src/shell.tsx
  * and the window-size-classes entry.
  *
  * ── Source note ──────────────────────────────────────────────────────────
@@ -127,7 +127,7 @@ export interface NavigationSuiteProps {
 
 /**
  * The suite's M3 breakpoints, from the hub foundations/layout/breakpoints
- * table (shared with playground/shell.tsx and window-size-classes).
+ * table (shared with playground/src/shell.tsx and window-size-classes).
  */
 export const NAVIGATION_SUITE_BREAKPOINTS = {
   medium: 600,

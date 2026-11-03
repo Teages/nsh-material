@@ -43,7 +43,7 @@ const DARK = {
 }
 
 test('presses: the enabled modal drawer reports every destination before anything else is asserted', async () => {
-  const app = await open('../../../../../playground/fixtures/navigation-drawer.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/navigation-drawer.tsx')
   await app.press('id:dx-open')
   await app.waitFor('id:mx-scrim')
   // Positive control first (checkbox false-pass precedent): an enabled
@@ -64,7 +64,7 @@ test('presses: the enabled modal drawer reports every destination before anythin
 })
 
 test('dismissal: the scrim tap and Escape both take the onDismiss path', async () => {
-  const app = await open('../../../../../playground/fixtures/navigation-drawer.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/navigation-drawer.tsx')
   // Scrim tap (the "outside press"):
   await app.press('id:dx-open')
   await app.waitFor('id:mx-scrim')
@@ -80,7 +80,7 @@ test('dismissal: the scrim tap and Escape both take the onDismiss path', async (
 })
 
 test('colors: the per-state rows — on-secondary-container active layers, on-surface inactive hover/focus, the inactive.pressed on-secondary-container RULING', async () => {
-  const app = await open('../../../../../playground/fixtures/navigation-drawer.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/navigation-drawer.tsx')
   // Resolver probes (icons/pills are Canvas/Views — span-unreadable).
   expect(app.spanStyle('id:p-s-icon >> text:p-s-icon').color).toBe(LIGHT.onSecondaryContainer)
   expect(app.spanStyle('id:p-s-label >> text:p-s-label').color).toBe(LIGHT.onSecondaryContainer)
@@ -111,7 +111,7 @@ test('colors: the per-state rows — on-secondary-container active layers, on-su
 })
 
 test('content darkening: hovering the real inactive item reads its per-state label row', async () => {
-  const app = await open('../../../../../playground/fixtures/navigation-drawer.tsx', { platform: 'web' })
+  const app = await open('../../../../../playground/tests/fixtures/navigation-drawer.tsx', { platform: 'web' })
   const label = 'id:dx-dock-item-settings >> text:Settings'
   expect(app.spanStyle(label).color).toBe(LIGHT.onSurfaceVariant)
   await app.hover('id:dx-dock-item-settings')
@@ -119,7 +119,7 @@ test('content darkening: hovering the real inactive item reads its per-state lab
 })
 
 test('typescale: label-large rows — the selected label on the prominent weight, inactive on the baseline', async () => {
-  const app = await open('../../../../../playground/fixtures/navigation-drawer.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/navigation-drawer.tsx')
   await app.press('id:dx-open')
   await app.waitFor('id:mx-scrim')
   const active = app.spanStyle('id:mx-item-inbox >> text:Inbox')
@@ -131,7 +131,7 @@ test('typescale: label-large rows — the selected label on the prominent weight
 })
 
 test('appearance: dark scheme re-resolves the reactive spans and probes', async () => {
-  const app = await open('../../../../../playground/fixtures/navigation-drawer.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/navigation-drawer.tsx')
   await app.setColorScheme('dark')
   expect(app.spanStyle('id:p-s-label >> text:p-s-label').color).toBe(DARK.onSecondaryContainer)
   expect(app.spanStyle('id:p-u-label >> text:p-u-label').color).toBe(DARK.onSurfaceVariant)
@@ -143,7 +143,7 @@ test('appearance: dark scheme re-resolves the reactive spans and probes', async 
 })
 
 test('variants: the dismissible dock gates on open; the standard dock ignores it', async () => {
-  const app = await open('../../../../../playground/fixtures/navigation-drawer.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/navigation-drawer.tsx')
   // Dismissible: open-gated (the hub's dismissible STANDARD drawer —
   // opened/closed by a menu icon; the prior-build delta records the
   // rename). Open by default, toggle hides it, toggle brings it back.
@@ -163,7 +163,7 @@ test('variants: the dismissible dock gates on open; the standard dock ignores it
 })
 
 test('anatomy: headline row, section label, divider, element icon, badge and icon-less items all render', async () => {
-  const app = await open('../../../../../playground/fixtures/navigation-drawer.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/navigation-drawer.tsx')
   // Headline: the hub headline rows (title-small, on-surface-variant).
   const headline = app.spanStyle('id:dx-rich >> text:Mail')
   expect(headline.fontSize).toBe(14)
@@ -184,7 +184,7 @@ test('anatomy: headline row, section label, divider, element icon, badge and ico
 })
 
 test('dismissal: a leftward drag past the threshold closes the modal (pan-to-dismiss)', async () => {
-  const app = await open('../../../../../playground/fixtures/navigation-drawer.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/navigation-drawer.tsx')
   await app.press('id:dx-open')
   await app.waitFor('id:mx-scrim')
   // Drag the sheet toward its anchoring (left) edge past
@@ -339,7 +339,7 @@ test('colors: the hub rows are component tokens under the hub\'s own names', () 
 })
 
 test('a column override reaches the label Text; the derived inset and a state row stay live', async () => {
-  const app = await open('../../../../../playground/fixtures/navigation-drawer-override.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/navigation-drawer-override.tsx')
   // The derived aggregate sees the overridden size …
   expect(app.texts()).toContain('17')
   // … and the REAL label spans carry it while the untouched columns stay at
