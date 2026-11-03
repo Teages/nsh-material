@@ -507,9 +507,11 @@ export function DockedToolbar(props: DockedToolbarProps) {
     props.onChange?.(id)
   }
 
+  // Only the FAB wrapper reports here, and it exists only while `props.fab`
+  // does: re-reading the JSX prop in a callback would build the element
+  // outside the render pass, where no theme is in reach.
   const handleFabLayout = (bounds: Bounds) => {
-    if (props.fab != null)
-      fabSlotWidth.set(bounds.size.width)
+    fabSlotWidth.set(bounds.size.width)
     props.onFabLayout?.(bounds)
   }
 

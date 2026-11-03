@@ -30,6 +30,7 @@
 import type { ChipTokenTrees } from '../../../src/components/chip/index'
 
 import { expect, open, test } from 'nsh/test'
+import { createThemeSource, lightSys, materialRef } from '../../../src'
 import {
   CHIP_SHAPES,
   chipContainer,
@@ -62,6 +63,9 @@ import {
   typeStyle,
   withAlpha,
 } from '../../../src/foundation/theme'
+
+/** The baseline layers the pure token reads resolve in (light appearance). */
+const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 /**
  * baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
@@ -110,10 +114,10 @@ function probe(app: { spanStyle: (id: string) => { color?: string } }, id: strin
  * mounting component so the token pins stay pure.
  */
 const TREE = {
-  assist: componentTokenTree(ASSIST_CHIP_TOKENS, null, ASSIST_CHIP_TOKEN_NAME),
-  filter: componentTokenTree(FILTER_CHIP_TOKENS, null, FILTER_CHIP_TOKEN_NAME),
-  input: componentTokenTree(INPUT_CHIP_TOKENS, null, INPUT_CHIP_TOKEN_NAME),
-  suggestion: componentTokenTree(SUGGESTION_CHIP_TOKENS, null, SUGGESTION_CHIP_TOKEN_NAME),
+  assist: componentTokenTree(ASSIST_CHIP_TOKENS, BASE, ASSIST_CHIP_TOKEN_NAME),
+  filter: componentTokenTree(FILTER_CHIP_TOKENS, BASE, FILTER_CHIP_TOKEN_NAME),
+  input: componentTokenTree(INPUT_CHIP_TOKENS, BASE, INPUT_CHIP_TOKEN_NAME),
+  suggestion: componentTokenTree(SUGGESTION_CHIP_TOKENS, BASE, SUGGESTION_CHIP_TOKEN_NAME),
 }
 
 /** The four `container.{shape,height}` rows (the shape resolver's input). */

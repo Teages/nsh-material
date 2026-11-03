@@ -26,16 +26,9 @@
 import type { AnimatedNode, ViewStyle } from 'nsh'
 import type { ComponentDefaults, DividerTokenContract } from '../../src'
 
-import { createAnimatedValue, mount, signal, Text, View } from 'nsh'
-import {
-  createColorScheme,
-  defineMaterialTheme,
-  derive,
-  Divider,
-  DIVIDER_TOKENS,
-  MaterialThemeProvider,
-  useCompTokens,
-} from '../../src'
+import { colorScheme, createAnimatedValue, mount, signal, Text, View } from 'nsh'
+import { createColorScheme, defineMaterialTheme, derive, Divider, DIVIDER_TOKENS, MaterialThemeProvider, schemeTheme, useCompTokens } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 const INNER = createColorScheme('#ff0000')
 
@@ -160,13 +153,25 @@ function Probe() {
 
 function App() {
   return (
-    <MaterialThemeProvider scheme={INNER} overrides={OVERRIDES}>
+    <MaterialThemeProvider
+      reference={schemeTheme(INNER, colorScheme() === 'dark'
+        ? 'dark'
+        : 'light').reference}
+      system={schemeTheme(INNER, colorScheme() === 'dark'
+        ? 'dark'
+        : 'light').system}
+      components={OVERRIDES.comp}
+    >
       <Probe />
     </MaterialThemeProvider>
   )
 }
 
-mount(App)
+mount(() => (
+  <BaselineTheme>
+    <App />
+  </BaselineTheme>
+))
 
 /** Kept referenced so the native composite is not collected mid-run. */
 void run

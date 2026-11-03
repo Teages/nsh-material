@@ -28,21 +28,9 @@
 
 import type { ExtendedFabTokenContract, FabMenuItem, FabMenuTokenContract, FabSpecTokenContract } from '../../src'
 
-import { mount, Scroll, signal, Text, View } from 'nsh'
-import {
-  defineMaterialTheme,
-  EXTENDED_FAB_TOKEN_NAME,
-  EXTENDED_FAB_TOKENS,
-
-  FAB_MENU_TOKEN_NAME,
-  FAB_MENU_TOKENS,
-  FAB_SPEC_TOKEN_NAME,
-  FAB_SPEC_TOKENS,
-  FabMenu,
-  fabMenuAnchorColors,
-
-  useCompTokens,
-} from '../../src'
+import { colorScheme, mount, Scroll, signal, Text, View } from 'nsh'
+import { darkSys, defineMaterialTheme, EXTENDED_FAB_TOKEN_NAME, EXTENDED_FAB_TOKENS, FAB_MENU_TOKEN_NAME, FAB_MENU_TOKENS, FAB_SPEC_TOKEN_NAME, FAB_SPEC_TOKENS, FabMenu, fabMenuAnchorColors, lightSys, materialRef, useCompTokens } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{ fabMenu: FabMenuTokenContract }>({
   comp: { fabMenu: FAB_MENU_TOKENS },
@@ -121,32 +109,34 @@ function Demo() {
         </View>
         <Text testID="default-frame">{`default ${defaultFrame()}`}</Text>
         <app.Provider
-          overrides={{
-            comp: {
-              fabMenu: {
-                // The OPEN anchor's frame (the close button).
-                closeButton: {
-                  container: {
-                    width: OVERRIDDEN_SIZE,
-                    height: OVERRIDDEN_SIZE,
-                  },
+          reference={materialRef}
+          system={colorScheme() === 'dark'
+            ? darkSys
+            : lightSys}
+          components={{
+            fabMenu: {
+              // The OPEN anchor's frame (the close button).
+              closeButton: {
+                container: {
+                  width: OVERRIDDEN_SIZE,
+                  height: OVERRIDDEN_SIZE,
                 },
-                // One typography COLUMN (the derived `type` must follow).
-                menuItem: {
-                  labelText: { size: OVERRIDDEN_LABEL_SIZE },
-                },
-                primary: {
-                  closeButton: {
-                    container: { color: OVERRIDDEN_CLOSE_CONTAINER },
-                  },
-                },
-                primaryContainer: {
-                  listItem: {
-                    labelText: { color: OVERRIDDEN_LABEL_COLOR },
-                  },
-                },
-                disabled: { contentColor: OVERRIDDEN_DISABLED_CONTENT },
               },
+              // One typography COLUMN (the derived `type` must follow).
+              menuItem: {
+                labelText: { size: OVERRIDDEN_LABEL_SIZE },
+              },
+              primary: {
+                closeButton: {
+                  container: { color: OVERRIDDEN_CLOSE_CONTAINER },
+                },
+              },
+              primaryContainer: {
+                listItem: {
+                  labelText: { color: OVERRIDDEN_LABEL_COLOR },
+                },
+              },
+              disabled: { contentColor: OVERRIDDEN_DISABLED_CONTENT },
             },
           }}
         >
@@ -172,4 +162,8 @@ function Demo() {
   )
 }
 
-mount(Demo)
+mount(() => (
+  <BaselineTheme>
+    <Demo />
+  </BaselineTheme>
+))

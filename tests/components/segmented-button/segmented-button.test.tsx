@@ -28,6 +28,7 @@ import type { SegmentedButtonTokenContract } from '../../../src/components/segme
 
 import type { ComponentTokenTree } from '../../../src/foundation/component-tokens'
 import { expect, open, test } from 'nsh/test'
+import { createThemeSource, lightSys, materialRef } from '../../../src'
 import { segmentedButtonColors } from '../../../src/components/segmented-button/index'
 import {
   SEGMENTED_BUTTON_TOKENS,
@@ -38,6 +39,9 @@ import {
   componentTokenTree,
 } from '../../../src/foundation/component-tokens'
 import { hitSlopForTarget, typeStyle } from '../../../src/foundation/theme'
+
+/** The baseline layers the pure token reads resolve in (light appearance). */
+const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 /**
  * baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
@@ -174,7 +178,7 @@ test('segmented button tokens: the unselected container color row is null (pure 
   // and below (including the opaque fills via the -container probes).
   const tokens: ComponentTokenTree<SegmentedButtonTokenContract> = componentTokenTree(
     SEGMENTED_BUTTON_TOKENS,
-    null,
+    BASE,
     'outlinedSegmentedButton',
   )
   expect(tokens.unselected.container.color()).toBeNull()
@@ -370,7 +374,7 @@ test('token definitions: the spec rows are the override keys', () => {
   // The shape is the corner-full resolution (half the 40dp container).
   const tokens: ComponentTokenTree<SegmentedButtonTokenContract> = componentTokenTree(
     SEGMENTED_BUTTON_TOKENS,
-    null,
+    BASE,
     'outlinedSegmentedButton',
   )
   expect(tokens.container.shape()).toBe(20)

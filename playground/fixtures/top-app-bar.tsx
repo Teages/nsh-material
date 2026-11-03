@@ -34,6 +34,7 @@ import {
   TopAppBar,
   useCompTokens,
 } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 /**
  * A wrapper that reports its laid-out frame as text (the headless frame
@@ -282,4 +283,8 @@ function TopAppBarDemoApp() {
   )
 }
 
-mount(TopAppBarDemoApp)
+mount(() => (
+  <BaselineTheme>
+    <TopAppBarDemoApp />
+  </BaselineTheme>
+))

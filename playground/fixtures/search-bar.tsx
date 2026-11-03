@@ -22,6 +22,7 @@
 import type { AnimatedColor, SearchBarTokenContract } from '../../src'
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { blend, Icon, SEARCH_BAR_TOKENS, SearchBar, useCompTokens } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 /**
  * A text probe for one resolved color (spanStyle reads it via
@@ -189,4 +190,8 @@ function SearchBarDemoApp() {
   )
 }
 
-mount(SearchBarDemoApp)
+mount(() => (
+  <BaselineTheme>
+    <SearchBarDemoApp />
+  </BaselineTheme>
+))

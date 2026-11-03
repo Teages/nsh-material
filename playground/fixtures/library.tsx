@@ -62,6 +62,7 @@ import {
   typeStyleFrom,
   useMaterialTheme,
 } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 export function FixtureApp() {
   const md = useMaterialTheme()
@@ -1383,4 +1384,8 @@ export function FixtureApp() {
   )
 }
 
-mount(FixtureApp)
+mount(() => (
+  <BaselineTheme>
+    <FixtureApp />
+  </BaselineTheme>
+))

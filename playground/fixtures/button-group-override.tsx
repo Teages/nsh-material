@@ -21,16 +21,9 @@
 
 import type { ButtonGroupTokenContract } from '../../src'
 
-import { mount, signal, Text, View } from 'nsh'
-import {
-  BUTTON_GROUP_TOKEN_NAME,
-  BUTTON_GROUP_TOKENS,
-
-  ConnectedButtonGroup,
-  defineMaterialTheme,
-  segmentGrow,
-  useCompTokens,
-} from '../../src'
+import { colorScheme, mount, signal, Text, View } from 'nsh'
+import { BUTTON_GROUP_TOKEN_NAME, BUTTON_GROUP_TOKENS, ConnectedButtonGroup, darkSys, defineMaterialTheme, lightSys, materialRef, segmentGrow, useCompTokens } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{ buttonGroup: ButtonGroupTokenContract }>({
   comp: { buttonGroup: BUTTON_GROUP_TOKENS },
@@ -101,33 +94,35 @@ function Demo() {
       </View>
       <Text testID="default-frame">{`default ${defaultFrame()}`}</Text>
       <app.Provider
-        overrides={{
-          comp: {
-            buttonGroup: {
-              connected: {
-                medium: {
-                  container: { height: OVERRIDDEN_HEIGHT },
-                  betweenSpace: OVERRIDDEN_BETWEEN_SPACE,
-                  innerCorner: { cornerSize: OVERRIDDEN_INNER_CORNER },
-                  pressed: {
-                    innerCorner: { cornerSize: OVERRIDDEN_PRESSED_INNER_CORNER },
-                  },
-                  selected: {
-                    innerCorner: { cornerSize: OVERRIDDEN_SELECTED_INNER_CORNER },
-                  },
+        reference={materialRef}
+        system={colorScheme() === 'dark'
+          ? darkSys
+          : lightSys}
+        components={{
+          buttonGroup: {
+            connected: {
+              medium: {
+                container: { height: OVERRIDDEN_HEIGHT },
+                betweenSpace: OVERRIDDEN_BETWEEN_SPACE,
+                innerCorner: { cornerSize: OVERRIDDEN_INNER_CORNER },
+                pressed: {
+                  innerCorner: { cornerSize: OVERRIDDEN_PRESSED_INNER_CORNER },
+                },
+                selected: {
+                  innerCorner: { cornerSize: OVERRIDDEN_SELECTED_INNER_CORNER },
                 },
               },
-              standard: {
-                medium: {
-                  pressed: {
-                    item: {
-                      width: {
-                        multiplier: OVERRIDDEN_MULTIPLIER,
-                        motion: {
-                          spring: {
-                            stiffness: OVERRIDDEN_STIFFNESS,
-                            damping: OVERRIDDEN_DAMPING,
-                          },
+            },
+            standard: {
+              medium: {
+                pressed: {
+                  item: {
+                    width: {
+                      multiplier: OVERRIDDEN_MULTIPLIER,
+                      motion: {
+                        spring: {
+                          stiffness: OVERRIDDEN_STIFFNESS,
+                          damping: OVERRIDDEN_DAMPING,
                         },
                       },
                     },
@@ -156,4 +151,8 @@ function Demo() {
   )
 }
 
-mount(Demo)
+mount(() => (
+  <BaselineTheme>
+    <Demo />
+  </BaselineTheme>
+))

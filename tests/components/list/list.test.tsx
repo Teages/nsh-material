@@ -18,11 +18,15 @@ import type { ListTokenContract } from '../../../src/components/list/tokens'
 
 import type { ComponentTokenTree } from '../../../src/foundation/component-tokens'
 import { expect, open, test } from 'nsh/test'
+import { createThemeSource, lightSys, materialRef } from '../../../src'
 import { listFocusIndicator, listItemHeight, listItemLines } from '../../../src/components/list/index'
 import { LIST_TOKEN_NAME, LIST_TOKENS } from '../../../src/components/list/tokens'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { tokenPath } from '../../../src/foundation/material-theme'
 import { cornerRadius, STATE_LAYER_OPACITY, typeStyle } from '../../../src/foundation/theme'
+
+/** The baseline layers the pure token reads resolve in (light appearance). */
+const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 /**
  * baseline data (src/foundation/tokens/color.json) values the assertions below pin to (spanStyle reports
@@ -184,15 +188,16 @@ test('lines: the one/two/three-line derivation and heights are the androidx List
   expect(listItemLines({ supporting: 's' })).toBe(2)
   expect(listItemLines({ overline: 'o' })).toBe(2)
   expect(listItemLines({ overline: 'o', supporting: 's' })).toBe(3)
-  expect(listItemHeight(1)).toBe(56)
-  expect(listItemHeight(2)).toBe(72)
-  expect(listItemHeight(3)).toBe(88)
+  const t = componentTokenTree(LIST_TOKENS, BASE, LIST_TOKEN_NAME)
+  expect(listItemHeight(1, t)).toBe(56)
+  expect(listItemHeight(2, t)).toBe(72)
+  expect(listItemHeight(3, t)).toBe(88)
 })
 
 test('the hub row tree is field-exact (md.comp.list.*)', () => {
   // Every geometry/type/shape row the hub publishes is a TOKEN under its own
   // name.
-  const t = componentTokenTree(LIST_TOKENS, null, LIST_TOKEN_NAME)
+  const t = componentTokenTree(LIST_TOKENS, BASE, LIST_TOKEN_NAME)
   expect(t.container.shape()).toBe('large')
   expect(t.segmented.gap()).toBe(2)
   expect(t.listItem.container.elevation().dp).toBe(0)
@@ -235,7 +240,7 @@ test('the hub row tree is field-exact (md.comp.list.*)', () => {
 })
 
 test('data pins: the expressive shape ladder names the hub tokens', () => {
-  const t = componentTokenTree(LIST_TOKENS, null, LIST_TOKEN_NAME)
+  const t = componentTokenTree(LIST_TOKENS, BASE, LIST_TOKEN_NAME)
   // rest extra-small → hover medium → focus/pressed/selected large
   expect(t.listItem.container.expressive.shape()).toBe('extraSmall')
   expect(t.listItem.hovered.container.expressive.shape()).toBe('medium')
@@ -406,7 +411,7 @@ test('token path pins: every hub row is addressable under comp.list.*', () => {
   // The accessor tree is the SAME tree the resolver and a theme override read
   // (component-tokens caches per (scope, name, defaults)), so these pins are
   // the actual override addresses, not a parallel spelling.
-  const t = componentTokenTree(LIST_TOKENS, null, LIST_TOKEN_NAME)
+  const t = componentTokenTree(LIST_TOKENS, BASE, LIST_TOKEN_NAME)
   expect(tokenPath(t.container.shape)).toBe('comp.list.container.shape')
   expect(tokenPath(t.segmented.gap)).toBe('comp.list.segmented.gap')
   expect(tokenPath(t.focus.indicator.color)).toBe('comp.list.focus.indicator.color')
@@ -579,7 +584,7 @@ test('focus indicator: the unpublished sys values draw no ring; assigned thickne
   // Defaults are the hub's sys references, whose numeric values are absent
   // from both pinned snapshots (sys.json focusIndicator note): the resolver
   // produces no outline and the focus state layer stays the cue.
-  expect(listFocusIndicator(componentTokenTree(LIST_TOKENS, null, LIST_TOKEN_NAME))).toEqual({})
+  expect(listFocusIndicator(componentTokenTree(LIST_TOKENS, BASE, LIST_TOKEN_NAME))).toEqual({})
 
   // A theme assignment at the published rows is CONSUMED: nsh's outline is the
   // native channel for a line OUTSIDE the row frame (a borderWidth would

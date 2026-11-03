@@ -19,15 +19,9 @@
 
 import type { SearchBarTokenContract } from '../../src'
 
-import { mount, signal, Text, View } from 'nsh'
-import {
-  defineMaterialTheme,
-  SEARCH_BAR_TOKEN_NAME,
-  SEARCH_BAR_TOKENS,
-  SearchBar,
-
-  useCompTokens,
-} from '../../src'
+import { colorScheme, mount, signal, Text, View } from 'nsh'
+import { darkSys, defineMaterialTheme, lightSys, materialRef, SEARCH_BAR_TOKEN_NAME, SEARCH_BAR_TOKENS, SearchBar, useCompTokens } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{ searchBar: SearchBarTokenContract }>({
   comp: { searchBar: SEARCH_BAR_TOKENS },
@@ -64,11 +58,13 @@ function Demo() {
       </View>
       <Text testID="default-frame">{`default ${defaultFrame()}`}</Text>
       <app.Provider
-        overrides={{
-          comp: {
-            searchBar: {
-              container: { height: OVERRIDDEN_HEIGHT },
-            },
+        reference={materialRef}
+        system={colorScheme() === 'dark'
+          ? darkSys
+          : lightSys}
+        components={{
+          searchBar: {
+            container: { height: OVERRIDDEN_HEIGHT },
           },
         }}
       >
@@ -86,4 +82,8 @@ function Demo() {
   )
 }
 
-mount(Demo)
+mount(() => (
+  <BaselineTheme>
+    <Demo />
+  </BaselineTheme>
+))

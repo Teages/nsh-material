@@ -23,12 +23,13 @@
  * registers no span range — only nested texts do).
  */
 
-import type { IconButtonTokenContract } from '../../../src/components/button/icon-button-tokens'
+import type { ComponentOverrideTree, ThemeSource } from '../../../src'
 
+import type { IconButtonTokenContract } from '../../../src/components/button/icon-button-tokens'
 import type { ButtonTokenContract } from '../../../src/components/button/tokens'
 import type { ComponentTokenTree } from '../../../src/foundation/component-tokens'
-import type { ThemeOverrides, ThemeScopeNode } from '../../../src/foundation/theme-scope'
 import { expect, open, test } from 'nsh/test'
+import { createThemeSource, extendRef, extendSys, lightSys, materialRef } from '../../../src'
 import { ICON_BUTTON_TOKENS } from '../../../src/components/button/icon-button-tokens'
 import { iconButtonColors, textActionThemeOverrides } from '../../../src/components/button/index'
 import {
@@ -40,6 +41,9 @@ import {
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { tokenPath } from '../../../src/foundation/material-theme'
 import { blend, cornerRadius, hitSlopForTarget, spring, springTransition, withAlpha } from '../../../src/foundation/theme'
+
+/** The baseline layers the pure token reads resolve in (light appearance). */
+const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 /**
  * blend() is cross-checked against the live-DOM values a now-retired CDP
@@ -206,7 +210,7 @@ test('toggle data: every variant has the spec\'s selected/unselected state sets'
   // own disabled row.
   const tokens: ComponentTokenTree<ButtonTokenContract> = componentTokenTree(
     BUTTON_TOKENS,
-    null,
+    BASE,
     'button',
   )
   for (const variant of [
@@ -337,7 +341,7 @@ test('icon button resolver: transparent states carry no container or outline (pu
   // rows are probed above/below.
   const tokens: ComponentTokenTree<IconButtonTokenContract> = componentTokenTree(
     ICON_BUTTON_TOKENS,
-    null,
+    BASE,
     'iconButton',
   )
   expect(tokens.standard.unselected.container.color()).toBeNull()
@@ -389,7 +393,7 @@ test('icon buttons: a scoped override of a state row reaches the resolver the bu
 test('icon button resolver: state icon rows equal their set\'s rest icon (all variants)', () => {
   const tokens: ComponentTokenTree<IconButtonTokenContract> = componentTokenTree(
     ICON_BUTTON_TOKENS,
-    null,
+    BASE,
     'iconButton',
   )
   const variants = [
@@ -520,7 +524,7 @@ test('icon buttons tinted: disabled tokens match the shared contained rows', asy
 test('icon button size tokens: spec addressees and the size rows', () => {
   const tokens: ComponentTokenTree<IconButtonTokenContract> = componentTokenTree(
     ICON_BUTTON_TOKENS,
-    null,
+    BASE,
     'iconButton',
   )
   // `comp.iconButton.<size>.*` is the hub's md.comp.icon-button.<size>.*.
@@ -553,7 +557,7 @@ test('icon button size tokens: spec addressees and the size rows', () => {
 })
 
 test('icon button sizes: the five hub size sets ride the Button scale names', () => {
-  const t = componentTokenTree(ICON_BUTTON_TOKENS, null, 'iconButton')
+  const t = componentTokenTree(ICON_BUTTON_TOKENS, BASE, 'iconButton')
   // md.comp.icon-button.(xsmall|small|medium|large|xlarge).container.height
   // = 32/40/56/96/136; icon.size = 20/24/24/32/40.
   expect(t.xsmall.container.height()).toBe(32)
@@ -569,7 +573,7 @@ test('icon button sizes: the five hub size sets ride the Button scale names', ()
 })
 
 test('icon button widths: container width = icon + the width config\'s per-side spaces', () => {
-  const t = componentTokenTree(ICON_BUTTON_TOKENS, null, 'iconButton')
+  const t = componentTokenTree(ICON_BUTTON_TOKENS, BASE, 'iconButton')
   // Hub Measurements: five sizes × three widths; small default = 24+8+8
   // = 40dp.
   expect(t.xsmall.icon.size() + t.xsmall.narrow.leadingSpace() + t.xsmall.narrow.trailingSpace()).toBe(28)
@@ -625,20 +629,24 @@ test('icon button size/width: ONE instance re-resolves its frame when the props 
 })
 
 /**
- * A scope node that only assigns `overrides` — enough for a component token
- * whose defaults reference `md.sys.*`.
+ * A fixed theme source with the requested layers laid over the baseline ones —
+ * enough for a component token whose defaults reference `md.sys.*` / `md.ref.*`
+ * and whose own leaves a `comp` patch overrides.
  */
-function overrideScope(overrides: ThemeOverrides): ThemeScopeNode {
-  return {
-    scheme: () => null,
-    overrides: () => overrides,
-    reset: () => false,
-    parent: null,
-  }
+function themeSource(patch: {
+  ref?: Parameters<typeof extendRef>[1]
+  sys?: Parameters<typeof extendSys>[1]
+  comp?: ComponentOverrideTree
+}): ThemeSource {
+  return createThemeSource({
+    reference: extendRef(materialRef, patch.ref ?? {}),
+    system: extendSys(lightSys, patch.sys ?? {}),
+    components: patch.comp ?? null,
+  })
 }
 
 test('size tokens: md.comp.button.<size>.* are spec-addressed and nsh-native', () => {
-  const tree = componentTokenTree(BUTTON_TOKENS, null, 'button')
+  const tree = componentTokenTree(BUTTON_TOKENS, BASE, 'button')
   // The override addresses follow the hub's size rows (xsmall…xlarge), while
   // the public `size` prop keeps its xs…xl spelling.
   expect(BUTTON_SIZE_TOKENS.md).toBe('medium')
@@ -673,7 +681,7 @@ test('size tokens: md.comp.button.<size>.* are spec-addressed and nsh-native', (
 test('size tokens: sys overrides reach the button through the references', () => {
   const tree = componentTokenTree(
     BUTTON_TOKENS,
-    overrideScope({
+    themeSource({
       sys: {
         shape: {
           corner: { large: 30 },
@@ -753,8 +761,8 @@ test('theme override: the icon-button per-state icon rows reach the resolver the
 
 /* The dialog / full-screen header / side-sheet sets publish their own action
  * rows while hosting the text Button. `textActionThemeOverrides` turns those
- * resolved rows into the nested scope's `comp.button.*` assignments; the host
- * suites prove the behavior on the REAL label spans, this pins the OBJECT
+ * resolved rows into the provider's `components` tree (`comp.button.*`); the
+ * host suites prove the behavior on the REAL label spans, this pins the OBJECT
  * (including the rows a headless run cannot freeze mid-press). */
 test('textActionThemeOverrides: the host rows land on the Button\'s text variant (all four state rows + the size row)', () => {
   const type = {
@@ -779,28 +787,26 @@ test('textActionThemeOverrides: the host rows land on the Button\'s text variant
     },
   }
   expect(textActionThemeOverrides(rows, { size: 'sm' })).toEqual({
-    comp: {
-      button: {
-        text: {
-          // The REST label row (only the families that publish one pass it).
-          labelText: { color: '#010203' },
-          hovered: {
-            labelText: { color: '#111111' },
-            stateLayer: { color: '#aaaaaa', opacity: 0.5 },
-          },
-          focused: {
-            labelText: { color: '#222222' },
-            stateLayer: { color: '#bbbbbb', opacity: 0.6 },
-          },
-          pressed: {
-            labelText: { color: '#333333' },
-            stateLayer: { color: '#cccccc', opacity: 0.7 },
-          },
+    button: {
+      text: {
+        // The REST label row (only the families that publish one pass it).
+        labelText: { color: '#010203' },
+        hovered: {
+          labelText: { color: '#111111' },
+          stateLayer: { color: '#aaaaaa', opacity: 0.5 },
         },
-        // The Button paints its label from its SIZE row, so the host's
-        // typography aggregate is projected there — "sm" → the spec's "small".
-        small: { labelText: type },
+        focused: {
+          labelText: { color: '#222222' },
+          stateLayer: { color: '#bbbbbb', opacity: 0.6 },
+        },
+        pressed: {
+          labelText: { color: '#333333' },
+          stateLayer: { color: '#cccccc', opacity: 0.7 },
+        },
       },
+      // The Button paints its label from its SIZE row, so the host's
+      // typography aggregate is projected there — "sm" → the spec's "small".
+      small: { labelText: type },
     },
   })
   // A set with no rest row (the side sheet's docked set): the Button's own
@@ -810,10 +816,10 @@ test('textActionThemeOverrides: the host rows land on the Button\'s text variant
     focus: rows.focus,
     pressed: rows.pressed,
   })
-  expect(Object.keys(noRest.comp!.button as object)).toEqual(['text'])
-  expect(Object.keys((noRest.comp!.button as { text: object }).text)).not.toContain('labelText')
+  expect(Object.keys(noRest.button as object)).toEqual(['text'])
+  expect(Object.keys((noRest.button as { text: object }).text)).not.toContain('labelText')
   // The size prop decides WHICH spec row the typography lands on.
   const medium = textActionThemeOverrides(rows, { size: 'md' })
-  expect(Object.keys(medium.comp!.button as object)).toContain('medium')
-  expect(Object.keys(medium.comp!.button as object)).not.toContain('small')
+  expect(Object.keys(medium.button as object)).toContain('medium')
+  expect(Object.keys(medium.button as object)).not.toContain('small')
 })

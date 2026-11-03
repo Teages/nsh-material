@@ -32,6 +32,7 @@ import {
   LoadingIndicator,
   useCompTokens,
 } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 /**
  * A text probe for one resolved color (spanStyle reads it via
@@ -204,4 +205,8 @@ function LoadingIndicatorDemoApp() {
   )
 }
 
-mount(LoadingIndicatorDemoApp)
+mount(() => (
+  <BaselineTheme>
+    <LoadingIndicatorDemoApp />
+  </BaselineTheme>
+))

@@ -16,15 +16,21 @@
  * the shape probe renders the resolved node value as text instead.
  */
 
-import { mount, signal, Text, View } from 'nsh'
+import type { ColorScheme } from '../../src'
+
+import { colorScheme, mount, signal, Text, View } from 'nsh'
 
 import {
   Button,
   createColorScheme,
+  extendSys,
   MaterialThemeProvider,
+  schemeTheme,
   typeStyleFrom,
   useMaterialTheme,
+  useMaterialThemeSource,
 } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 import { DemoPanel } from '../ui/demo-panel'
 import { StatusChip } from '../ui/status-chip'
 
@@ -111,16 +117,37 @@ const STATIC_OVERRIDES = {
   },
 } as const
 
+/** The scheme provider's subtree: the near scope reads its layers. */
+function SchemeBranch(props: { near: () => typeof NEAR | null }) {
+  const parent = useMaterialThemeSource()
+  return (
+    <>
+      <Probe prefix="outer" />
+
+      <MaterialThemeProvider
+        reference={parent.reference()}
+        system={extendSys(parent.system(), props.near()?.sys ?? {})}
+        components={parent.components()}
+      >
+        <Probe prefix="near" />
+      </MaterialThemeProvider>
+    </>
+  )
+}
+
 function App() {
   const near = signal<typeof NEAR | null>(null)
+  const theme = (scheme: ColorScheme) =>
+    schemeTheme(scheme, colorScheme() === 'dark'
+      ? 'dark'
+      : 'light')
   return (
     <View class="flex-col gap-3">
-      <MaterialThemeProvider scheme={OUTER}>
-        <Probe prefix="outer" />
-
-        <MaterialThemeProvider overrides={near() ?? undefined}>
-          <Probe prefix="near" />
-        </MaterialThemeProvider>
+      <MaterialThemeProvider
+        reference={theme(OUTER).reference}
+        system={theme(OUTER).system}
+      >
+        <SchemeBranch near={near} />
 
         <Button
           testID="fx-near-toggle"
@@ -130,7 +157,10 @@ function App() {
             : null))}
         />
 
-        <MaterialThemeProvider scheme={OUTER} overrides={STATIC_OVERRIDES}>
+        <MaterialThemeProvider
+          reference={theme(OUTER).reference}
+          system={extendSys(theme(OUTER).system, STATIC_OVERRIDES.sys)}
+        >
           <PublicUi />
         </MaterialThemeProvider>
       </MaterialThemeProvider>
@@ -138,4 +168,8 @@ function App() {
   )
 }
 
-mount(App)
+mount(() => (
+  <BaselineTheme>
+    <App />
+  </BaselineTheme>
+))

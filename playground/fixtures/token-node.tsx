@@ -16,16 +16,9 @@
 
 import type { BaseTheme, ComponentDefaults, TokenNode } from '../../src'
 
-import { computed, mount, signal, Text, View } from 'nsh'
-import {
-  Button,
-  createColorScheme,
-  defineMaterialTheme,
-  derive,
-  MaterialThemeProvider,
-  tokenPath,
-  useCompTokens,
-} from '../../src'
+import { colorScheme, computed, mount, signal, Text, View } from 'nsh'
+import { Button, createColorScheme, darkSys, defineMaterialTheme, derive, extendSys, lightSys, materialRef, MaterialThemeProvider, schemeTheme, tokenPath, useCompTokens, useMaterialThemeSource } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 const INNER = createColorScheme('#ff0000')
 const OUTER = createColorScheme('#6750a4')
@@ -176,18 +169,20 @@ function FreshRef(props: { label: string }) {
 
 function PassedHost() {
   const md = app.useTheme()
+  const parent = useMaterialThemeSource()
   return (
     <View class="flex-col">
       <PassedProbe label="passed outer" node={md.comp.node.ref} />
-      <app.Provider overrides={{
-        sys: {
+      <MaterialThemeProvider
+        reference={parent.reference()}
+        system={extendSys(parent.system(), {
           color: { primary: SYS_OVERRIDE },
-        },
-      }}
+        })}
+        components={parent.components()}
       >
         <PassedProbe label="passed nested" node={md.comp.node.ref} />
         <FreshRef label="fresh nested" />
-      </app.Provider>
+      </MaterialThemeProvider>
     </View>
   )
 }
@@ -236,24 +231,32 @@ function ToggleProbe() {
 }
 
 function ReactiveSection() {
+  const parent = useMaterialThemeSource()
   const source = signal(OUTER.light.primary)
   const overrideOn = signal(false)
   const scheme = computed(() => createColorScheme(source()))
   return (
     <View class="flex-col">
-      <app.Provider scheme={scheme()}>
+      <app.Provider
+        reference={schemeTheme(scheme(), colorScheme() === 'dark'
+          ? 'dark'
+          : 'light').reference}
+        system={schemeTheme(scheme(), colorScheme() === 'dark'
+          ? 'dark'
+          : 'light').system}
+      >
         <ReactiveProbe />
       </app.Provider>
       <app.Provider
-        overrides={overrideOn()
+        reference={parent.reference()}
+        system={parent.system()}
+        components={overrideOn()
           ? {
-              comp: {
-                node: {
-                  title: { fontWeight: 700 },
-                },
+              node: {
+                title: { fontWeight: 700 },
               },
             }
-          : undefined}
+          : null}
       >
         <ToggleProbe />
       </app.Provider>
@@ -311,52 +314,112 @@ function IllegalPanel() {
   )
 }
 
+/** A provider with nothing of its own: it re-provides the enclosing layers. */
+function InheritNode(props: { prefix: string }) {
+  const parent = useMaterialThemeSource()
+  return (
+    <MaterialThemeProvider
+      reference={parent.reference()}
+      system={parent.system()}
+      components={parent.components()}
+    >
+      <RegisteredProbe prefix={props.prefix} />
+    </MaterialThemeProvider>
+  )
+}
+
+/** The outer scheme's subtree: each nearer provider reads its layers. */
+function SchemeBranch() {
+  const parent = useMaterialThemeSource()
+  return (
+    <>
+      <RegisteredProbe prefix="base" />
+
+      <app.Provider
+        reference={parent.reference()}
+        system={parent.system()}
+        components={TITLE_OVERRIDES.comp}
+      >
+        <RegisteredProbe prefix="ov" />
+        <InheritNode prefix="inherit" />
+        <app.Provider
+          reference={materialRef}
+          system={colorScheme() === 'dark'
+            ? darkSys
+            : lightSys}
+        >
+          <RegisteredProbe prefix="reset" />
+        </app.Provider>
+      </app.Provider>
+
+      <MaterialThemeProvider
+        reference={parent.reference()}
+        system={extendSys(parent.system(), {
+          color: { primary: SYS_OVERRIDE },
+        })}
+        components={parent.components()}
+      >
+        <RegisteredProbe prefix="sysov" />
+      </MaterialThemeProvider>
+
+      <PassedHost />
+    </>
+  )
+}
+
 function App() {
   return (
     <View class="flex-col gap-2">
       {/* No registration: the defaults still render through useCompTokens. */}
-      <MaterialThemeProvider scheme={INNER}>
+      <MaterialThemeProvider
+        reference={schemeTheme(INNER, colorScheme() === 'dark'
+          ? 'dark'
+          : 'light').reference}
+        system={schemeTheme(INNER, colorScheme() === 'dark'
+          ? 'dark'
+          : 'light').system}
+      >
         <DefaultProbe />
       </MaterialThemeProvider>
 
-      <app.Provider scheme={OUTER}>
-        <RegisteredProbe prefix="base" />
-
-        <app.Provider overrides={TITLE_OVERRIDES}>
-          <RegisteredProbe prefix="ov" />
-          <app.Provider>
-            <RegisteredProbe prefix="inherit" />
-          </app.Provider>
-          <app.Provider scheme={null}>
-            <RegisteredProbe prefix="reset" />
-          </app.Provider>
-        </app.Provider>
-
-        <app.Provider overrides={{
-          sys: {
-            color: { primary: SYS_OVERRIDE },
-          },
-        }}
-        >
-          <RegisteredProbe prefix="sysov" />
-        </app.Provider>
-
-        <PassedHost />
+      <app.Provider
+        reference={schemeTheme(OUTER, colorScheme() === 'dark'
+          ? 'dark'
+          : 'light').reference}
+        system={schemeTheme(OUTER, colorScheme() === 'dark'
+          ? 'dark'
+          : 'light').system}
+      >
+        <SchemeBranch />
       </app.Provider>
 
-      <app.Provider overrides={ARRAY_OVERRIDES}>
+      <app.Provider
+        reference={materialRef}
+        system={colorScheme() === 'dark'
+          ? darkSys
+          : lightSys}
+        components={ARRAY_OVERRIDES.comp}
+      >
         <ArrayProbe />
       </app.Provider>
 
-      <hudApp.Provider>
+      <hudApp.Provider
+        reference={materialRef}
+        system={colorScheme() === 'dark'
+          ? darkSys
+          : lightSys}
+      >
         <HudProbe prefix="hud default" />
       </hudApp.Provider>
       {/* `null` is an ASSIGNED value: it blocks inheritance for the subtree. */}
-      <hudApp.Provider overrides={{
-        comp: {
+      <hudApp.Provider
+        reference={materialRef}
+        system={colorScheme() === 'dark'
+          ? darkSys
+          : lightSys}
+        components={{
           hud: { hud: null },
-        },
-      }}
+        }}
       >
         <HudProbe prefix="hud null" />
       </hudApp.Provider>
@@ -368,4 +431,8 @@ function App() {
   )
 }
 
-mount(App)
+mount(() => (
+  <BaselineTheme>
+    <App />
+  </BaselineTheme>
+))

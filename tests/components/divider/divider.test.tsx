@@ -17,17 +17,21 @@
 
 import { expect, open, test } from 'nsh/test'
 
-import { DIVIDER_TOKENS, dividerInsetMargins, dividerOrientationStyle } from '../../../src/components/divider/index'
+import { createThemeSource, lightSys, materialRef } from '../../../src'
 
+import { DIVIDER_TOKENS, dividerInsetMargins, dividerOrientationStyle } from '../../../src/components/divider/index'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { tokenPath } from '../../../src/foundation/material-theme'
+
+/** The baseline layers the pure token reads resolve in (light appearance). */
+const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 test('orientation layout: the component passes the thickness TOKEN into both orientations', () => {
   // androidx VerticalDivider: fillMaxHeight().width(thickness) on the
   // SAME DividerTokens (Divider.kt) — nsh maps fillMaxHeight to
   // alignSelf:"stretch" (a row parent's cross size; Compose's
   // fillMaxHeight needs bounded constraints the same way).
-  const tokens = componentTokenTree(DIVIDER_TOKENS, null, 'divider')
+  const tokens = componentTokenTree(DIVIDER_TOKENS, BASE, 'divider')
   const thickness = tokens.thickness()
   expect(thickness).toBe(1)
   expect(dividerOrientationStyle('vertical', thickness)).toEqual({ width: 1, alignSelf: 'stretch' })
@@ -80,7 +84,7 @@ test('divider: the rule color rides outline-variant (probe); the inset margins f
 })
 
 test('the divider set is the hub\'s two component tokens', () => {
-  const dividerTokens = componentTokenTree(DIVIDER_TOKENS, null, 'divider')
+  const dividerTokens = componentTokenTree(DIVIDER_TOKENS, BASE, 'divider')
   expect(tokenPath(dividerTokens.color)).toBe('comp.divider.color')
   expect(tokenPath(dividerTokens.thickness)).toBe('comp.divider.thickness')
   expect(typeof DIVIDER_TOKENS.color).toBe('function')

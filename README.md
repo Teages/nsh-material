@@ -6,7 +6,7 @@ A Material Design 3 **Expressive** component library and theme for [nsh](https:/
 - **`src/foundation/tokens/`** — the library's own design data: the baseline M3 color scheme (purple seed, 34 roles × light/dark), the system shape/type/elevation/motion tables and the spacing scale.
 - **A catalog app** (`App.tsx` + `playground/`) that mirrors the m3.material.io information architecture: three destinations (Foundations / Styles / Components), an adaptive shell, and an entry for every item in the fixed 58-entry catalog inventory — with missing examples marked honestly.
 
-The library owns its tokens: every color, corner, text style and spacing length is design data inside `src/` and is read through the reactive `md.*` token tree, which follows the system appearance and the nearest theme scope — there is nothing to toggle in your code, and no value can drift between an app, its fixtures and the library.
+The library owns its tokens: every color, corner, text style and spacing length is design data inside `src/` and is read through the reactive `md.*` token tree, which follows the nearest `MaterialThemeProvider` — the app provides the theme (the shipped `materialRef` + `lightSys`/`darkSys`, or its own layers) and chooses the appearance, and no value can drift between an app, its fixtures and the library.
 
 ---
 
@@ -129,7 +129,17 @@ color: md.sys.color.onSurface()
 | Inverse | `inverseSurface`, `inverseOnSurface`, `inversePrimary` |
 | Outline, scrim & tint | `outline`, `outlineVariant`, `scrim`, `surfaceTint` |
 
-The shipped values are the **baseline M3 scheme seeded from purple** (`#6750a4`); an app that does nothing renders those static tokens. A runtime scheme is also available: `createColorScheme(source, { variant, contrast })` generates the full 34-role light/dark map with the official HCT/CAM16 + tonal-palette algorithm (material-color-utilities, pinned), `sourceColorFromPixels(pixels, { format })` extracts a content color through Celebi quantize + Score ranking, and `MaterialThemeProvider` (`scheme`/`seed`/`overrides`) applies a scheme or per-token assignments to a subtree — `useMaterialTheme().sys.color` reads the nearest scope, nested scopes stay independent, and a `null` scheme restores the static tokens. System-wallpaper ingestion is deferred (nsh exposes no wallpaper API), so the user-generated path is a user-chosen source color; see [Limitations](#limitations).
+The shipped values are the **baseline M3 scheme seeded from purple** (`#6750a4`): `materialRef` (the reference layer) plus `lightSys` / `darkSys` (the system layer for each appearance). A theme is always **provided** — every component reads the nearest `MaterialThemeProvider` and throws outside one — and the app picks the appearance itself:
+
+<!-- eslint-skip -->
+
+```tsx
+<MaterialThemeProvider reference={materialRef} system={colorScheme() === 'dark' ? darkSys : lightSys}>
+  <App />
+</MaterialThemeProvider>
+```
+
+A runtime scheme is also available: `createColorScheme(source, { variant, contrast })` generates the full light/dark role map with the official HCT/CAM16 + tonal-palette algorithm (material-color-utilities, pinned), `sourceColorFromPixels(pixels, { format })` extracts a content color through Celebi quantize + Score ranking, and `schemeTheme(scheme, 'light' | 'dark')` turns a scheme into the provider's `reference` + `system` layers. System-wallpaper ingestion is deferred (nsh exposes no wallpaper API), so the user-generated path is a user-chosen source color; see [Limitations](#limitations).
 
 ### The token API (`md.ref` / `md.sys` / `md.comp`)
 
@@ -143,20 +153,24 @@ const md = useMaterialTheme();
 <Text style={{ ...md.sys.type.bodyLarge(), color: md.ref.palette.primary40() }}>…</Text>
 ```
 
-`md.sys.color.*` follows the nearest scope and the system appearance; outside a provider it is byte-identical to the static baseline data in `src/foundation/tokens/color.json`. `md.ref.palette.*` is the reference layer (the scope's scheme ladder, else the published baseline ladder). `md.sys.type.*` / `md.sys.shape.corner.*` come from `src/foundation/tokens/sys.json`. Every node is callable, groups included: `md.sys.color()` and `md.ref.palette()` return the whole group as one object (the second line above already spreads a group read, `md.sys.type.bodyLarge()`).
+`md.sys.color.*` reads the nearest provider's `system` layer (`lightSys` / `darkSys` are byte-identical to `src/foundation/tokens/color.json`). `md.ref.palette.*` reads its `reference` layer. `md.sys.type.*` / `md.sys.shape.corner.*` come from `src/foundation/tokens/sys.json`. Every node is callable, groups included: `md.sys.color()` and `md.ref.palette()` return the whole group as one object (the second line above already spreads a group read, `md.sys.type.bodyLarge()`).
 
-**Overrides are per token path.** A scope assigns tokens by their final long path and inherits everything it leaves out, so a theme restyles one leaf without restating its siblings:
+**A provider never merges.** It hands down complete layers; to restyle part of an enclosing theme, read its layers and extend them — groups merge field by field, so one leaf changes without restating its siblings:
+
+<!-- eslint-skip -->
 
 ```tsx
-<MaterialThemeProvider overrides={{
-  sys: {
-    color: { primary: '#B00020' }
-  }
-}}
+const parent = useMaterialThemeSource()
+<MaterialThemeProvider
+  reference={parent.reference()}
+  system={extendSys(parent.system(), { color: { primary: '#B00020' } })}
+  components={parent.components()}
 >
   <Button label="Delete" />
 </MaterialThemeProvider>
 ```
+
+Both layers are definitions in the same format as component defaults (a literal, a reference or a `derive(...)` per leaf), so the baseline typescale `font` column follows `md.ref.typeface.*` and each elevation row's shadow follows `md.sys.color.shadow`.
 
 **Component tokens** are owned by the component (the plain defaults object in `src/components/button/tokens.ts`), and that object IS the definition — there is no provider, schema or wrapper step before a component can read its own tokens: it calls `useCompTokens("button", BUTTON_TOKENS)` and renders with its defaults whether or not any app registers it. The name is required and comes first; it IS the component's `comp.<name>` namespace — the override ADDRESS: an app that wants to restyle the component registers the same defaults under the same name, which adds `md.comp.button.*` to that app's TYPE and lets the theme override those paths:
 
@@ -176,14 +190,22 @@ function Toolbar() {
   // md.comp.card                    // type error: not registered
 }
 
-<app.Provider scheme={createColorScheme('#6750a4')}>
+<app.Provider
+  reference={materialRef}
+  system={lightSys}
+  components={{
+    button: {
+      filled: { container: '#B00020' }
+    }
+  }}
+>
   <Toolbar />
 </app.Provider>
 ```
 
-A component renders unregistered: an unregistered name still resolves its defaults (and every `ref`/`sys` reference) in the nearest scope; the app just has no typed `md.comp.<name>` surface. There is no anonymous form and no old argument order. Trees are cached per (scope, name, defaults object), so a module-level defaults constant is built once per scope and shared by the component and the app, while two DIFFERENT defaults objects under the SAME name share the override address but stay separate definitions.
+A component renders unregistered: an unregistered name still resolves its defaults (and every `ref`/`sys` reference) in the nearest theme; the app just has no typed `md.comp.<name>` surface. The provider's `components` prop only overrides — a component token without an override reads the component's own default. There is no anonymous form and no old argument order. Trees are cached per (theme, name, defaults object), so a module-level defaults constant is built once per theme and shared by the component and the app, while two DIFFERENT defaults objects under the SAME name share the override address but stay separate definitions.
 
-A token default is a literal (`56`), a **reference** (`(md: BaseTheme) => md.sys.color.primary` — type-locked: returning the value instead of the token node does not compile), or an explicit `derive((md) => …)` for a value composed from several tokens (the disabled rows are `onSurface` at 38%). A component token may only reference `ref`/`sys`, which keeps the graph acyclic; `scheme={null}` remains the explicit reset that severs inheritance.
+A token default is a literal (`56`), a **reference** (`(md: BaseTheme) => md.sys.color.primary` — type-locked: returning the value instead of the token node does not compile), or an explicit `derive((md) => …)` for a value composed from several tokens (the disabled rows are `onSurface` at 38%). A component token may only reference `ref`/`sys`, which keeps the graph acyclic.
 
 ### Shape corners (`md.sys.shape.corner.*`)
 
@@ -424,7 +446,7 @@ Keyboard: overlay close paths (`Dialog`, `BottomSheet`, `Menu`, `FabMenu`, `Sear
 Honest list — things the library does not do:
 
 - **Text color alpha:** there is no text-color alpha modifier (the role tokens are plain style values). Express text alpha with `opacity` (`{ opacity: 0.38 }`) or `withAlpha(color, 0.38)`, the way the library's own disabled states do. Background/container colors take an alpha directly (`withAlpha(md.sys.color.scrim(), 0.5)`) or a Tailwind `/N` class on a stock color (`bg-black/50`).
-- **Dynamic color is app-driven, not wallpaper-driven:** `createColorScheme` / `sourceColorFromPixels` / `ColorSchemeScope` generate and apply a scheme from a content or user-chosen source at runtime, but nsh exposes no system-wallpaper API, so platform wallpaper ingestion is deferred. The default app still renders the static baseline purple tokens until a scope wraps it.
+- **Dynamic color is app-driven, not wallpaper-driven:** `createColorScheme` / `sourceColorFromPixels` / `schemeTheme` generate and apply a scheme from a content or user-chosen source at runtime, but nsh exposes no system-wallpaper API, so platform wallpaper ingestion is deferred. An app that provides `materialRef` + `lightSys`/`darkSys` renders the static baseline purple tokens.
 - **Carousel geometry, not per-frame morphing:** rest arrangements are the official AndroidX keylines and snap offsets, but nsh cannot animate width or clip per item, so item growth happens on the snap instead of continuously. Parallax/fade are real native bindings but visual-only headlessly.
 - **Side sheets assume LTR:** nsh exposes no direction signal; the modal docks right with 16dp leading corners. The navigation suite's expanded presentation is a permanent drawer by house contract (androidx uses a rail there).
 - **App-bar collapse is phased, not continuous:** `TopAppBar` medium/large do collapse to the 64-pt row (`collapseOnScroll`/`scrollValue`, and `enterAlways` yields only the expanded section), but the androidx `heightOffset` morph is a phase flip on the legacy animated path — there is no fling/snap settle (nsh exposes no scroll-velocity channel).

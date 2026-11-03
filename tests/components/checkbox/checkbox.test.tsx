@@ -22,6 +22,7 @@
 
 import { expect, open, test } from 'nsh/test'
 
+import { createThemeSource, lightSys, materialRef } from '../../../src'
 import {
   CHECKBOX_ROUNDED_STROKES,
   checkboxColors,
@@ -31,6 +32,9 @@ import { CHECKBOX_TOKENS } from '../../../src/components/checkbox/tokens'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { tokenPath } from '../../../src/foundation/material-theme'
 import { hitSlopForTarget, STATE_LAYER_OPACITY } from '../../../src/foundation/theme'
+
+/** The baseline layers the pure token reads resolve in (light appearance). */
+const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 /**
  * baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
@@ -187,7 +191,7 @@ test('geometry: the 18dp box, 18dp icon and 40dp corner-full layer are addressab
   // md.comp.checkbox.container.* — 18dp at corner 2dp (androidx ContainerSize/
   // Shape); md.comp.checkbox.icon.size = 18dp; the state layer is 40dp
   // corner-full (a 20pt radius).
-  const tokens = componentTokenTree(CHECKBOX_TOKENS, null, 'checkbox')
+  const tokens = componentTokenTree(CHECKBOX_TOKENS, BASE, 'checkbox')
   expect(tokenPath(tokens.container.size)).toBe('comp.checkbox.container.size')
   expect(tokenPath(tokens.container.shape)).toBe('comp.checkbox.container.shape')
   expect(tokenPath(tokens.icon.size)).toBe('comp.checkbox.icon.size')
@@ -351,7 +355,7 @@ test('token shapes: every set is structurally complete (pure data, no theme cont
 })
 
 test('resolver: the state-layer opacities are the sys tokens, not constants', () => {
-  const tokens = componentTokenTree(CHECKBOX_TOKENS, null, 'checkbox')
+  const tokens = componentTokenTree(CHECKBOX_TOKENS, BASE, 'checkbox')
   const hover = checkboxColors({ interaction: 'hover' }, tokens)
   const focus = checkboxColors({ interaction: 'focus' }, tokens)
   const pressed = checkboxColors({ interaction: 'pressed' }, tokens)

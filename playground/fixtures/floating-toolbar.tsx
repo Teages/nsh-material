@@ -39,6 +39,7 @@ import {
 
   useCompTokens,
 } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 /**
  * A text probe for one resolved color (spanStyle reads it via
@@ -709,4 +710,8 @@ function FloatingToolbarDemoApp() {
   )
 }
 
-mount(FloatingToolbarDemoApp)
+mount(() => (
+  <BaselineTheme>
+    <FloatingToolbarDemoApp />
+  </BaselineTheme>
+))

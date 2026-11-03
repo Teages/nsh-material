@@ -17,7 +17,8 @@
 
 import { mount, signal, Text, View } from 'nsh'
 
-import { FloatingToolbar, MaterialThemeProvider, typeStyleFrom, useMaterialTheme } from '../../src'
+import { extendRef, extendSys, FloatingToolbar, MaterialThemeProvider, typeStyleFrom, useMaterialTheme, useMaterialThemeSource } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 /** Installed on macOS/Windows and resolved by Chrome on Linux. */
 const BRAND_FAMILY = 'Times New Roman'
@@ -62,6 +63,7 @@ function TypeProbe() {
 }
 
 function App() {
+  const parent = useMaterialThemeSource()
   const themed = signal(false)
   const overrides = () =>
     themed()
@@ -83,7 +85,11 @@ function App() {
 
   return (
     <View class="flex-col gap-4 p-4">
-      <MaterialThemeProvider overrides={overrides()}>
+      <MaterialThemeProvider
+        reference={extendRef(parent.reference(), overrides()?.ref ?? {})}
+        system={extendSys(parent.system(), overrides()?.sys ?? {})}
+        components={parent.components()}
+      >
         <TypeProbe />
       </MaterialThemeProvider>
       <Text testID="probe-toggle" role="button" onPress={() => themed.set(!themed())}>
@@ -97,4 +103,8 @@ function App() {
   )
 }
 
-mount(App)
+mount(() => (
+  <BaselineTheme>
+    <App />
+  </BaselineTheme>
+))

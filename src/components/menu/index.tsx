@@ -735,10 +735,14 @@ export function MenuItem(props: MenuItemProps) {
    * every other row closes whatever submenu was open (desktop/web; touch
    * has no hover and opens by press).
    */
+  // Latched in the body: `submenu` is a JSX prop, and reading it from an
+  // event handler would build the submenu outside the render pass, where no
+  // theme is in reach.
+  const hasSubmenu = props.submenu != null
   const focusRow = () => {
     if (props.disabled)
       return
-    if (props.submenu != null)
+    if (hasSubmenu)
       menuCtx.openAt(token, parentToken)
     else menuCtx.closeAll()
   }
@@ -766,7 +770,7 @@ export function MenuItem(props: MenuItemProps) {
           ? undefined
           : () => {
               Keyboard.dismiss()
-              if (props.submenu != null) {
+              if (hasSubmenu) {
                 // A cascading row opens/ closes its submenu instead of
                 // activating an action (the indicator's contract).
                 if (submenuOpen())

@@ -25,21 +25,9 @@
 import type { JSX } from 'nsh'
 import type { ListTokenContract, MenuTokenContract } from '../../src'
 
-import { mount, Text, View } from 'nsh'
-import {
-  defineMaterialTheme,
-  LIST_TOKENS,
-
-  Menu,
-  MENU_TOKEN_NAME,
-  MENU_TOKENS,
-  MenuDivider,
-  menuFocusIndicator,
-  MenuItem,
-  menuItemColors,
-
-  useCompTokens,
-} from '../../src'
+import { colorScheme, mount, Text, View } from 'nsh'
+import { darkSys, defineMaterialTheme, lightSys, LIST_TOKENS, materialRef, Menu, MENU_TOKEN_NAME, MENU_TOKENS, MenuDivider, menuFocusIndicator, MenuItem, menuItemColors, useCompTokens } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{ list: ListTokenContract, menu: MenuTokenContract }>({
   comp: { list: LIST_TOKENS, menu: MENU_TOKENS },
@@ -92,30 +80,32 @@ function Probes() {
 function Demo() {
   return (
     <app.Provider
-      overrides={{
-        comp: {
-          list: {
-            listItem: {
-              labelText: { size: OVERRIDDEN_LABEL_SIZE },
-              hover: {
-                stateLayer: { opacity: OVERRIDDEN_HOVER_OPACITY },
-              },
-              leadingIcon: { color: OVERRIDDEN_LEADING_ICON },
-              selected: {
-                trailingIcon: { color: OVERRIDDEN_SELECTED_TRAILING_ICON },
-              },
+      reference={materialRef}
+      system={colorScheme() === 'dark'
+        ? darkSys
+        : lightSys}
+      components={{
+        list: {
+          listItem: {
+            labelText: { size: OVERRIDDEN_LABEL_SIZE },
+            hover: {
+              stateLayer: { opacity: OVERRIDDEN_HOVER_OPACITY },
+            },
+            leadingIcon: { color: OVERRIDDEN_LEADING_ICON },
+            selected: {
+              trailingIcon: { color: OVERRIDDEN_SELECTED_TRAILING_ICON },
             },
           },
-          menu: {
-            trailingText: {
-              color: OVERRIDDEN_TRAILING_TEXT,
-              type: { fontSize: OVERRIDDEN_TRAILING_SIZE },
-            },
-            focus: {
-              indicator: {
-                thickness: 3,
-                outline: { offset: 2 },
-              },
+        },
+        menu: {
+          trailingText: {
+            color: OVERRIDDEN_TRAILING_TEXT,
+            type: { fontSize: OVERRIDDEN_TRAILING_SIZE },
+          },
+          focus: {
+            indicator: {
+              thickness: 3,
+              outline: { offset: 2 },
             },
           },
         },
@@ -144,4 +134,8 @@ function Demo() {
   )
 }
 
-mount(Demo)
+mount(() => (
+  <BaselineTheme>
+    <Demo />
+  </BaselineTheme>
+))

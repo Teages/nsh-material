@@ -4,7 +4,7 @@
  *
  * EVIDENCE BOUNDARY: this suite pins the VALUES the direct API resolves
  * (literals, `sys` references, object fields, optional absence), the identity
- * rules (per-(scope,name,defaults) cache, same-name distinct defaults staying
+ * rules (per-(source,name,defaults) cache, same-name distinct defaults staying
  * distinct, app and component trees being the same nodes), the reactive
  * behavior (a nearer override added later re-resolves), the required name
  * (first argument, no anonymous form, no old order), and the whole-object reads
@@ -102,7 +102,7 @@ function typeOnly() {
 }
 
 describe('useCompTokens: the direct defaults API', () => {
-  test('a named defaults definition resolves literals and sys references in the nearest scope', async () => {
+  test('a named defaults definition resolves literals and sys references in the nearest provider\'s theme', async () => {
     const app = await open(FIXTURE, { clock: {} })
     // The same unregistered name renders under two providers; the literal
     // values stay, the reference follows each provider's scheme.
@@ -142,7 +142,7 @@ describe('useCompTokens: the direct defaults API', () => {
     expect(app.texts()).toContain('ov identity true path comp.card.title')
   })
 
-  test('a nearer override added later re-resolves the same nodes', async () => {
+  test('a nearer provider\'s components added later re-resolve the same nodes', async () => {
     const app = await open(FIXTURE, { clock: {} })
     expect(app.texts()).toContain(`toggle 500/${NEXT.light.primary}/500`)
     await app.press('id:fx-direct-toggle')

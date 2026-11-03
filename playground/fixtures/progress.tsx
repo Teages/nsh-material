@@ -33,6 +33,7 @@ import {
   useCompTokens,
   WavyLinearProgress,
 } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 /**
  * A text probe for one resolved color (spanStyle reads it via
@@ -181,4 +182,8 @@ function ProgressDemoApp() {
   )
 }
 
-mount(ProgressDemoApp)
+mount(() => (
+  <BaselineTheme>
+    <ProgressDemoApp />
+  </BaselineTheme>
+))

@@ -20,6 +20,7 @@ import type { CarouselItemContext, CarouselLayout, CarouselTokenContract, RoleNa
 
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { Carousel, CAROUSEL_TOKEN_NAME, CAROUSEL_TOKENS, carouselColors, useCompTokens, useMaterialTheme } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 type BlockId = string
 
@@ -433,4 +434,8 @@ function CarouselFixture() {
   )
 }
 
-mount(CarouselFixture)
+mount(() => (
+  <BaselineTheme>
+    <CarouselFixture />
+  </BaselineTheme>
+))

@@ -22,6 +22,7 @@ import type { DialogTokenContract, FullScreenDialogTokenContract } from '../../.
 
 import type { ComponentTokenTree } from '../../../src/foundation/component-tokens'
 import { expect, open, test } from 'nsh/test'
+import { createThemeSource, lightSys, materialRef } from '../../../src'
 import {
   DIALOG_TOKEN_NAME,
   DIALOG_TOKENS,
@@ -35,6 +36,9 @@ import {
   componentTokenTree,
 } from '../../../src/foundation/component-tokens'
 import { cornerRadius, typeStyle } from '../../../src/foundation/theme'
+
+/** The baseline layers the pure token reads resolve in (light appearance). */
+const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 /**
  * baseline data (src/foundation/tokens/color.json) values the assertions
@@ -282,7 +286,7 @@ test('token definitions: leaf kinds and the hub values (no invented numbers)', (
   // baseline data is the root scope).
   const basic: ComponentTokenTree<DialogTokenContract> = componentTokenTree(
     DIALOG_TOKENS,
-    null,
+    BASE,
     DIALOG_TOKEN_NAME,
   )
   expect(basic.container.shape()).toBe('extraLarge')
@@ -301,7 +305,7 @@ test('token definitions: leaf kinds and the hub values (no invented numbers)', (
 
   const full: ComponentTokenTree<FullScreenDialogTokenContract> = componentTokenTree(
     FULL_SCREEN_DIALOG_TOKENS,
-    null,
+    BASE,
     FULL_SCREEN_DIALOG_TOKEN_NAME,
   )
   expect(full.container.shape()).toBe('none')
@@ -318,7 +322,7 @@ test('token definitions: leaf kinds and the hub values (no invented numbers)', (
 test('typography: each type aggregate is composed of exactly its five columns', () => {
   const basic: ComponentTokenTree<DialogTokenContract> = componentTokenTree(
     DIALOG_TOKENS,
-    null,
+    BASE,
     DIALOG_TOKEN_NAME,
   )
   for (const [row, role] of [
@@ -338,7 +342,7 @@ test('typography: each type aggregate is composed of exactly its five columns', 
   }
   const full: ComponentTokenTree<FullScreenDialogTokenContract> = componentTokenTree(
     FULL_SCREEN_DIALOG_TOKENS,
-    null,
+    BASE,
     FULL_SCREEN_DIALOG_TOKEN_NAME,
   )
   expect(full.header.headline.type()).toEqual(typeStyle('titleLarge'))
@@ -430,7 +434,7 @@ test('appearance: the dark scheme re-resolves both sets', async () => {
 test('the card shape resolves through the container token (extra-large = 28)', () => {
   const basic: ComponentTokenTree<DialogTokenContract> = componentTokenTree(
     DIALOG_TOKENS,
-    null,
+    BASE,
     DIALOG_TOKEN_NAME,
   )
   expect(cornerRadius(basic.container.shape(), 280)).toBe(28)

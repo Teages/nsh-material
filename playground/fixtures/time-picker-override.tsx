@@ -27,18 +27,9 @@
 
 import type { TimeInputTokenContract, TimePickerTokenContract } from '../../src'
 
-import { mount, signal, Text, View } from 'nsh'
-import {
-  defineMaterialTheme,
-  TIME_INPUT_TOKEN_NAME,
-  TIME_INPUT_TOKENS,
-  TIME_PICKER_TOKEN_NAME,
-  TIME_PICKER_TOKENS,
-  TimeInput,
-  timeInputFocusIndicator,
-  timePickerMetrics,
-  useCompTokens,
-} from '../../src'
+import { colorScheme, mount, signal, Text, View } from 'nsh'
+import { darkSys, defineMaterialTheme, lightSys, materialRef, TIME_INPUT_TOKEN_NAME, TIME_INPUT_TOKENS, TIME_PICKER_TOKEN_NAME, TIME_PICKER_TOKENS, TimeInput, timeInputFocusIndicator, timePickerMetrics, useCompTokens } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{ timeInput: TimeInputTokenContract }>({
   comp: { timeInput: TIME_INPUT_TOKENS },
@@ -95,25 +86,27 @@ function Demo() {
       </View>
       <Text testID="tpo-geometry-default-frame">{`geometry default ${geometryDefault()}`}</Text>
       <app.Provider
-        overrides={{
-          comp: {
-            timeInput: {
-              headline: { color: HEADLINE_COLOR },
-              periodSelector: {
-                labelText: { size: SEGMENT_SIZE },
-                selected: {
-                  labelText: { color: SEGMENT_COLOR },
-                },
+        reference={materialRef}
+        system={colorScheme() === 'dark'
+          ? darkSys
+          : lightSys}
+        components={{
+          timeInput: {
+            headline: { color: HEADLINE_COLOR },
+            periodSelector: {
+              labelText: { size: SEGMENT_SIZE },
+              selected: {
+                labelText: { color: SEGMENT_COLOR },
               },
-              timeInputField: {
-                container: { height: FIELD_HEIGHT, width: FIELD_WIDTH },
-              },
-              focus: {
-                indicator: {
-                  color: FOCUS_RING_COLOR,
-                  thickness: FOCUS_RING_WIDTH,
-                  outline: { offset: FOCUS_RING_OFFSET },
-                },
+            },
+            timeInputField: {
+              container: { height: FIELD_HEIGHT, width: FIELD_WIDTH },
+            },
+            focus: {
+              indicator: {
+                color: FOCUS_RING_COLOR,
+                thickness: FOCUS_RING_WIDTH,
+                outline: { offset: FOCUS_RING_OFFSET },
               },
             },
           },
@@ -141,4 +134,8 @@ function Demo() {
   )
 }
 
-mount(Demo)
+mount(() => (
+  <BaselineTheme>
+    <Demo />
+  </BaselineTheme>
+))

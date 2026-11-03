@@ -23,16 +23,9 @@ import type {
   SwitchTokenContract,
 } from '../../src'
 
-import { mount, Text, View } from 'nsh'
-import {
-  Badge,
-  BADGE_TOKENS,
-  defineMaterialTheme,
-  Snackbar,
-  SNACKBAR_TOKENS,
-  SWITCH_TOKENS,
-  switchFocusIndicator,
-} from '../../src'
+import { colorScheme, mount, Text, View } from 'nsh'
+import { Badge, BADGE_TOKENS, darkSys, defineMaterialTheme, lightSys, materialRef, Snackbar, SNACKBAR_TOKENS, SWITCH_TOKENS, switchFocusIndicator } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{
   badge: BadgeTokenContract
@@ -107,38 +100,40 @@ function TokenColumnsApp() {
     >
       <Section id="base" />
       <app.Provider
-        overrides={{
-          comp: {
-            badge: {
-              large: {
-                labelText: {
-                  size: 19,
-                  lineHeight: 24,
-                  weight: 700,
-                  tracking: 1.5,
-                },
+        reference={materialRef}
+        system={colorScheme() === 'dark'
+          ? darkSys
+          : lightSys}
+        components={{
+          badge: {
+            large: {
+              labelText: {
+                size: 19,
+                lineHeight: 24,
+                weight: 700,
+                tracking: 1.5,
               },
             },
-            snackbar: {
-              action: {
-                labelText: {
-                  size: 18,
-                  lineHeight: 26,
-                  weight: 700,
-                  tracking: 0.5,
-                },
-              },
-              supportingText: {
-                size: 17,
-                lineHeight: 25,
-                weight: 600,
-                tracking: 0.25,
+          },
+          snackbar: {
+            action: {
+              labelText: {
+                size: 18,
+                lineHeight: 26,
+                weight: 700,
+                tracking: 0.5,
               },
             },
-            switch: {
-              focus: {
-                indicator: { thickness: 3, offset: 2 },
-              },
+            supportingText: {
+              size: 17,
+              lineHeight: 25,
+              weight: 600,
+              tracking: 0.25,
+            },
+          },
+          switch: {
+            focus: {
+              indicator: { thickness: 3, offset: 2 },
             },
           },
         }}
@@ -146,17 +141,19 @@ function TokenColumnsApp() {
         <Section id="ov" />
       </app.Provider>
       <app.Provider
-        overrides={{
-          comp: {
-            badge: {
-              large: {
-                labelText: {
-                  type: {
-                    fontSize: 13,
-                    lineHeight: 14,
-                    fontWeight: 300,
-                    letterSpacing: 0,
-                  },
+        reference={materialRef}
+        system={colorScheme() === 'dark'
+          ? darkSys
+          : lightSys}
+        components={{
+          badge: {
+            large: {
+              labelText: {
+                type: {
+                  fontSize: 13,
+                  lineHeight: 14,
+                  fontWeight: 300,
+                  letterSpacing: 0,
                 },
               },
             },
@@ -169,4 +166,8 @@ function TokenColumnsApp() {
   )
 }
 
-mount(TokenColumnsApp)
+mount(() => (
+  <BaselineTheme>
+    <TokenColumnsApp />
+  </BaselineTheme>
+))

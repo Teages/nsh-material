@@ -24,17 +24,9 @@
 
 import type { ButtonTokenContract, SplitButtonTokenContract } from '../../src'
 
-import { mount, signal, Text, View } from 'nsh'
-import {
-  BUTTON_TOKENS,
-
-  defineMaterialTheme,
-  SPLIT_BUTTON_TOKEN_NAME,
-  SPLIT_BUTTON_TOKENS,
-  SplitButton,
-
-  useCompTokens,
-} from '../../src'
+import { colorScheme, mount, signal, Text, View } from 'nsh'
+import { BUTTON_TOKENS, darkSys, defineMaterialTheme, lightSys, materialRef, SPLIT_BUTTON_TOKEN_NAME, SPLIT_BUTTON_TOKENS, SplitButton, useCompTokens } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{
   splitButton: SplitButtonTokenContract
@@ -89,17 +81,19 @@ function Demo() {
       </View>
       <Text testID="default-frame">{`default ${defaultFrame()}`}</Text>
       <app.Provider
-        overrides={{
-          comp: {
-            splitButton: {
-              medium: {
-                container: { height: OVERRIDDEN_HEIGHT },
-              },
+        reference={materialRef}
+        system={colorScheme() === 'dark'
+          ? darkSys
+          : lightSys}
+        components={{
+          splitButton: {
+            medium: {
+              container: { height: OVERRIDDEN_HEIGHT },
             },
-            button: {
-              filled: {
-                labelText: { color: OVERRIDDEN_LABEL_COLOR },
-              },
+          },
+          button: {
+            filled: {
+              labelText: { color: OVERRIDDEN_LABEL_COLOR },
             },
           },
         }}
@@ -115,11 +109,13 @@ function Demo() {
         <Probes />
       </app.Provider>
       <app.Provider
-        overrides={{
-          comp: {
-            splitButton: {
-              medium: { betweenSpace: 0 },
-            },
+        reference={materialRef}
+        system={colorScheme() === 'dark'
+          ? darkSys
+          : lightSys}
+        components={{
+          splitButton: {
+            medium: { betweenSpace: 0 },
           },
         }}
       >
@@ -133,11 +129,13 @@ function Demo() {
         <Text testID="gap-zero-frame">{`zero ${zeroGapFrame()}`}</Text>
       </app.Provider>
       <app.Provider
-        overrides={{
-          comp: {
-            splitButton: {
-              medium: { betweenSpace: 12 },
-            },
+        reference={materialRef}
+        system={colorScheme() === 'dark'
+          ? darkSys
+          : lightSys}
+        components={{
+          splitButton: {
+            medium: { betweenSpace: 12 },
           },
         }}
       >
@@ -154,4 +152,8 @@ function Demo() {
   )
 }
 
-mount(Demo)
+mount(() => (
+  <BaselineTheme>
+    <Demo />
+  </BaselineTheme>
+))

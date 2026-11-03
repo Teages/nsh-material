@@ -17,6 +17,7 @@ import type { AnimatedColor, SideSheetIcon, SideSheetTokenContract } from '../..
 
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { Button, SIDE_SHEET_TOKEN_NAME, SIDE_SHEET_TOKENS, SideSheet, useCompTokens, withAlpha } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 function Caption(props: { children: string }) {
   return <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>{props.children}</Text>
@@ -339,4 +340,8 @@ function SideSheetDemoApp() {
   )
 }
 
-mount(SideSheetDemoApp)
+mount(() => (
+  <BaselineTheme>
+    <SideSheetDemoApp />
+  </BaselineTheme>
+))

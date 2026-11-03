@@ -43,6 +43,7 @@ import type { SliderSize } from '../../../src/components/slider/index'
 import type { SliderTokenContract } from '../../../src/components/slider/tokens'
 import type { ComponentTokenTree } from '../../../src/foundation/component-tokens'
 import { expect, open, test } from 'nsh/test'
+import { createThemeSource, lightSys, materialRef } from '../../../src'
 import {
   sliderHandleWidth,
   sliderSize,
@@ -58,6 +59,9 @@ import {
   springTransition,
   typeStyle,
 } from '../../../src/foundation/theme'
+
+/** The baseline layers the pure token reads resolve in (light appearance). */
+const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 /**
  * baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
@@ -144,7 +148,7 @@ test('runtime orientation flip on ONE mounted instance: the thumb bar\'s laid-ou
 })
 
 test('the five Expressive size sets + common geometry are token leaves', () => {
-  const tokens = componentTokenTree(SLIDER_TOKENS, null, 'slider') as ComponentTokenTree<SliderTokenContract>
+  const tokens = componentTokenTree(SLIDER_TOKENS, BASE, 'slider') as ComponentTokenTree<SliderTokenContract>
   const size = (s: SliderSize) => sliderSize(s, tokens)
   // md.comp.slider.{xsmall,small,medium,large,xlarge}.* (hub = androidx
   // track rows; the M set's 44dp handle wins over the Measurements table's
@@ -423,7 +427,7 @@ test('thumb+track slots compose the exported default bar (SliderThumb): both slo
 })
 
 test('the value indicator: the mixed type row verbatim and the 12dp bottom space', () => {
-  const tokens = componentTokenTree(SLIDER_TOKENS, null, 'slider') as ComponentTokenTree<SliderTokenContract>
+  const tokens = componentTokenTree(SLIDER_TOKENS, BASE, 'slider') as ComponentTokenTree<SliderTokenContract>
   // The value-indicator rows: 12dp above the handle and the hub's VERBATIM
   // mixed type row (size/line-height/font from label-large, weight/tracking
   // from body-large), read through the five column tokens.

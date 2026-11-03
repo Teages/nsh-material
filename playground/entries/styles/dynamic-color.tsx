@@ -24,12 +24,13 @@
 import type { RoleName } from '../../../src'
 
 import type { Entry } from '../../model'
-import { computed, signal, Text, View } from 'nsh'
+import { colorScheme, computed, signal, Text, View } from 'nsh'
 import {
   Button,
   createColorScheme,
   MaterialThemeProvider,
 
+  schemeTheme,
   sourceColorFromPixels,
   typeStyleFrom,
   useMaterialTheme,
@@ -200,6 +201,11 @@ function ContentBasedDemo() {
   const cover = computed(() => COVERS[index()])
   const source = computed(() => sourceColorFromPixels(rgbaBuffer(cover())) ?? '#000000')
   const scheme = computed(() => createColorScheme(source(), { variant: 'content' }))
+  const theme = computed(() =>
+    schemeTheme(scheme(), colorScheme() === 'dark'
+      ? 'dark'
+      : 'light'),
+  )
 
   return (
     <View class="w-full flex-col gap-4">
@@ -259,7 +265,7 @@ function ContentBasedDemo() {
         </View>
       </View>
 
-      <MaterialThemeProvider scheme={scheme()}>
+      <MaterialThemeProvider reference={theme().reference} system={theme().system}>
         <ContentPreview />
       </MaterialThemeProvider>
     </View>
@@ -271,6 +277,11 @@ function UserGeneratedDemo() {
   const selected = signal<string>(USER_SOURCES[0].source)
   const source = computed(() => selected())
   const scheme = computed(() => createColorScheme(source(), { variant: 'tonalSpot' }))
+  const theme = computed(() =>
+    schemeTheme(scheme(), colorScheme() === 'dark'
+      ? 'dark'
+      : 'light'),
+  )
 
   return (
     <View class="w-full flex-col gap-4">
@@ -326,7 +337,7 @@ function UserGeneratedDemo() {
         {`Source ${source()}`}
       </Text>
 
-      <MaterialThemeProvider scheme={scheme()}>
+      <MaterialThemeProvider reference={theme().reference} system={theme().system}>
         <UserPreview />
       </MaterialThemeProvider>
     </View>

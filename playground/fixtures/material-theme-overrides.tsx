@@ -12,9 +12,20 @@
  * assignment, and a leaf-level replacement that leaves siblings inheriting.
  */
 
-import { computed, mount, signal, Text, View } from 'nsh'
+import type { JSX } from 'nsh'
 
-import { createColorScheme, MaterialThemeProvider, tokenPath, useMaterialTheme } from '../../src'
+import { colorScheme, computed, mount, signal, Text, View } from 'nsh'
+
+import {
+  createColorScheme,
+  extendSys,
+  MaterialThemeProvider,
+  schemeTheme,
+  tokenPath,
+  useMaterialTheme,
+  useMaterialThemeSource,
+} from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 const OUTER_SOURCE = '#6750a4'
 const INNER_SOURCE = '#ff0000'
@@ -58,48 +69,92 @@ function RefProbe(props: { prefix: string }) {
   )
 }
 
+/** A provider with nothing of its own: it re-provides the enclosing layers. */
+function InheritTheme(props: { children?: JSX.Element }) {
+  const parent = useMaterialThemeSource()
+  return (
+    <MaterialThemeProvider
+      reference={parent.reference()}
+      system={parent.system()}
+      components={parent.components()}
+    >
+      {props.children}
+    </MaterialThemeProvider>
+  )
+}
+
+/** The outer scheme's subtree: everything below reads the scheme provider. */
+function SchemeBranch() {
+  const parent = useMaterialThemeSource()
+  return (
+    <>
+      <Probe prefix="scheme" />
+
+      <MaterialThemeProvider
+        reference={parent.reference()}
+        system={extendSys(parent.system(), {
+          color: { primary: OVERRIDE_PRIMARY },
+        })}
+        components={parent.components()}
+      >
+        <Probe prefix="ov" />
+        {/* No scheme: the assignment above is inherited. */}
+        <InheritTheme>
+          <Probe prefix="ovinherit" />
+        </InheritTheme>
+        {/* A nearer scheme answers before the farther explicit assignment. */}
+        <MaterialThemeProvider
+          reference={schemeTheme(INNER, colorScheme() === 'dark'
+            ? 'dark'
+            : 'light').reference}
+          system={schemeTheme(INNER, colorScheme() === 'dark'
+            ? 'dark'
+            : 'light').system}
+        >
+          <Probe prefix="ovinner" />
+        </MaterialThemeProvider>
+      </MaterialThemeProvider>
+
+      <MaterialThemeProvider
+        reference={parent.reference()}
+        system={extendSys(parent.system(), {
+          shape: {
+            corner: { large: 3 },
+          },
+        })}
+        components={parent.components()}
+      >
+        <RefProbe prefix="deep" />
+      </MaterialThemeProvider>
+    </>
+  )
+}
+
 function App() {
   const source = signal(OUTER_SOURCE)
   const outer = computed(() => createColorScheme(source()))
 
   return (
     <View class="flex-col gap-2">
-      {/* Above every provider: the static tokens and the baseline ladder. */}
+      {/* Under the baseline provider: the static tokens and the baseline ladder. */}
       <RefProbe prefix="base" />
 
-      <MaterialThemeProvider scheme={outer()}>
-        <Probe prefix="scheme" />
-
-        <MaterialThemeProvider overrides={{
-          sys: {
-            color: { primary: OVERRIDE_PRIMARY },
-          },
-        }}
-        >
-          <Probe prefix="ov" />
-          {/* No scheme: the assignment above is inherited. */}
-          <MaterialThemeProvider>
-            <Probe prefix="ovinherit" />
-          </MaterialThemeProvider>
-          {/* A nearer scheme answers before the farther explicit assignment. */}
-          <MaterialThemeProvider scheme={INNER}>
-            <Probe prefix="ovinner" />
-          </MaterialThemeProvider>
-        </MaterialThemeProvider>
-
-        <MaterialThemeProvider overrides={{
-          sys: {
-            shape: {
-              corner: { large: 3 },
-            },
-          },
-        }}
-        >
-          <RefProbe prefix="deep" />
-        </MaterialThemeProvider>
+      <MaterialThemeProvider
+        reference={schemeTheme(outer(), colorScheme() === 'dark'
+          ? 'dark'
+          : 'light').reference}
+        system={schemeTheme(outer(), colorScheme() === 'dark'
+          ? 'dark'
+          : 'light').system}
+      >
+        <SchemeBranch />
       </MaterialThemeProvider>
     </View>
   )
 }
 
-mount(App)
+mount(() => (
+  <BaselineTheme>
+    <App />
+  </BaselineTheme>
+))

@@ -3,12 +3,12 @@
  *
  * §6 requires the roles in the light AND dark scheme side by side, so the
  * demo does not read the live appearance: each column is an explicit
- * `MaterialThemeProvider` whose `sys.color` assignments are the baseline
- * scheme's literal light / dark values. The library's own baseline data
- * (`BASELINE_COLOR`, from src/foundation/tokens/color.json) is the source of
- * those fixed values; every swatch, label and the selection readout is read
- * through `md.sys.color` from the column's own scope, so the two columns
- * cannot drift from the token system or from each other.
+ * `MaterialThemeProvider` given the library's shipped baseline system layer
+ * for that appearance (`lightSys` / `darkSys`, both over `materialRef`). Those
+ * are the same values the library's pinned baseline data holds; every swatch,
+ * label and the selection readout is read through `md.sys.color` from the
+ * column's own scope, so the two columns cannot drift from the token system or
+ * from each other.
  */
 
 import type { RoleName } from '../../../src'
@@ -16,9 +16,10 @@ import type { RoleName } from '../../../src'
 import type { Entry } from '../../model'
 import { signal, Text, View } from 'nsh'
 import {
-  BASELINE_COLOR,
+  darkSys,
+  lightSys,
+  materialRef,
   MaterialThemeProvider,
-  ROLE_NAMES,
 
   typeStyleFrom,
   useMaterialTheme,
@@ -88,23 +89,13 @@ const OUTLINE: Swatch[] = [
 ]
 
 /**
- * The fixed baseline assignment of one scheme: all 35 roles, from the
- * library's pinned baseline data (src/foundation/tokens/color.json). This is
- * the DATA the fixed comparison renders; consumers below read it only through
- * `md.sys.color`, never from the JSON.
+ * The fixed layers of one column: the library's shipped baseline reference
+ * layer plus the baseline system layer of that appearance, so the two columns
+ * stay fixed when the host appearance flips.
  */
-function baselineOverrides(scheme: Scheme) {
-  const color: Record<string, string> = {}
-  for (const role of ROLE_NAMES) color[role] = BASELINE_COLOR[scheme][role]
-  return {
-    sys: { color },
-  }
-}
-
-/** Stable override objects: a provider's effect sees the same identity. */
 const BASELINE = {
-  light: baselineOverrides('light'),
-  dark: baselineOverrides('dark'),
+  light: { reference: materialRef, system: lightSys },
+  dark: { reference: materialRef, system: darkSys },
 } as const
 
 interface Selected { scheme: Scheme, swatch: Swatch, value: string }
@@ -218,7 +209,10 @@ function RoleSwatches(props: { tokens: Swatch[], testID: string }) {
       <View class="flex-row items-start gap-4">
         <Each of={SCHEMES} key={scheme => scheme.id}>
           {scheme => (
-            <MaterialThemeProvider overrides={BASELINE[scheme().id]}>
+            <MaterialThemeProvider
+              reference={BASELINE[scheme().id].reference}
+              system={BASELINE[scheme().id].system}
+            >
               <SchemeColumnBody
                 testID={props.testID}
                 scheme={scheme()}

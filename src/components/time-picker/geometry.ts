@@ -15,11 +15,10 @@ import type {
   ComponentTokenTree,
   StaticColor,
 } from '../../foundation/component-tokens'
-import type { ElevationRow } from '../../foundation/material-theme'
+import type { BaseTheme, ElevationRow } from '../../foundation/material-theme'
 import type { CornerToken, TypeRole } from '../../foundation/theme'
 import type { AmPm } from '../../foundation/time'
 import type { TimeInputTokenContract, TimePickerTokenContract } from './tokens'
-import { baseThemeFor } from '../../foundation/material-theme'
 import { from12h } from '../../foundation/time'
 
 /** Clock face: 24-hour (default) or 12-hour with an AM/PM segment. */
@@ -362,10 +361,12 @@ export interface TimePickerTokenSource {
   readonly input: ComponentTokenTree<TimeInputTokenContract>
   /**
    * `false` when the caller passed the DEFAULTS (the data tests): a
-   * reference/derive default must then be evaluated against the base theme.
+   * reference/derive default must then be evaluated against `md`.
    * Resolved token trees (the renderer) read their accessor directly.
    */
   readonly resolved?: boolean
+  /** The theme unresolved defaults are evaluated against (`resolved: false`). */
+  readonly md?: BaseTheme
 }
 
 /**
@@ -375,15 +376,17 @@ export interface TimePickerTokenSource {
  * the next one reads its value; a resolved accessor ignores the argument and
  * returns its value in one step. Geometry literals pass through untouched.
  */
-function read<T>(node: unknown, resolved: boolean): T {
+function read<T>(node: unknown, resolved: boolean, md: BaseTheme | undefined): T {
   let current: unknown = node
   if (resolved) {
     return (typeof current === 'function'
       ? (current as () => unknown)()
       : current) as T
   }
+  if (md === undefined)
+    throw new Error('timePickerMetrics: unresolved defaults (resolved: false) need tokens.md')
   for (let i = 0; i < 4 && typeof current === 'function'; i++) {
-    current = (current as (md?: unknown) => unknown)(baseThemeFor(null))
+    current = (current as (md?: unknown) => unknown)(md)
   }
   return current as T
 }
@@ -403,7 +406,7 @@ export function timePickerMetrics(
   const is24 = opts.is24 === true
   const picker = tokens.picker
   const input = tokens.input
-  const readNode = <T>(node: unknown) => read<T>(node, tokens.resolved !== false)
+  const readNode = <T>(node: unknown) => read<T>(node, tokens.resolved !== false, tokens.md)
   const containerPad = contained ? CARD_PADDING : 0
   if (kind === 'dial') {
     return {

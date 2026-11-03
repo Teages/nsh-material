@@ -29,9 +29,13 @@
 
 import { expect, open, test } from 'nsh/test'
 
+import { createThemeSource, lightSys, materialRef } from '../../../src'
 import { SNACKBAR_TOKENS } from '../../../src/components/snackbar/tokens'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { tokenPath } from '../../../src/foundation/material-theme'
+
+/** The baseline layers the pure token reads resolve in (light appearance). */
+const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 /**
  * baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
@@ -202,7 +206,7 @@ test('token pins: the snackbar rows are md.comp.snackbar.* references', () => {
   ]
   for (const leaf of leaves) expect(typeof leaf).toBe('function')
   // The token tree exposes the same paths the component reads.
-  const tree = componentTokenTree(SNACKBAR_TOKENS, null, 'snackbar')
+  const tree = componentTokenTree(SNACKBAR_TOKENS, BASE, 'snackbar')
   expect(tokenPath(tree.container.color)).toBe('comp.snackbar.container.color')
   expect(tokenPath(tree.action.pressed.stateLayer.color)).toBe(
     'comp.snackbar.action.pressed.stateLayer.color',

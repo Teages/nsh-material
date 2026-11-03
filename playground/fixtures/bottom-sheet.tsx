@@ -19,6 +19,7 @@ import type { JSX, TextStyle } from 'nsh'
 import type { BottomSheetVariant, SheetBottomTokenContract } from '../../src'
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { BOTTOM_SHEET_TOKENS, BottomSheet, Button, useCompTokens, withAlpha } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 function Caption(props: { children: string }) {
   return <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>{props.children}</Text>
@@ -209,4 +210,8 @@ function BottomSheetDemoApp() {
   )
 }
 
-mount(BottomSheetDemoApp)
+mount(() => (
+  <BaselineTheme>
+    <BottomSheetDemoApp />
+  </BaselineTheme>
+))

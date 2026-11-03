@@ -18,16 +18,9 @@
 
 import type { NavigationRailTokenContract } from '../../src'
 
-import { mount, signal, Text, View } from 'nsh'
-import {
-  defineMaterialTheme,
-  NAVIGATION_RAIL_TOKEN_NAME,
-  NAVIGATION_RAIL_TOKENS,
-  NavigationRail,
-
-  useCompTokens,
-  withAlpha,
-} from '../../src'
+import { colorScheme, mount, signal, Text, View } from 'nsh'
+import { darkSys, defineMaterialTheme, lightSys, materialRef, NAVIGATION_RAIL_TOKEN_NAME, NAVIGATION_RAIL_TOKENS, NavigationRail, useCompTokens, withAlpha } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{ navRail: NavigationRailTokenContract }>({
   comp: { navRail: NAVIGATION_RAIL_TOKENS },
@@ -65,22 +58,24 @@ function Demo() {
   const frame = signal('0x0')
   return (
     <app.Provider
-      overrides={{
-        comp: {
-          navRail: {
-            collapsed: {
-              narrow: {
-                container: { width: OVERRIDDEN_RAIL_WIDTH },
-              },
+      reference={materialRef}
+      system={colorScheme() === 'dark'
+        ? darkSys
+        : lightSys}
+      components={{
+        navRail: {
+          collapsed: {
+            narrow: {
+              container: { width: OVERRIDDEN_RAIL_WIDTH },
             },
-            item: {
-              vertical: {
-                labelText: { size: OVERRIDDEN_LABEL_SIZE },
-              },
-              active: {
-                hovered: {
-                  stateLayer: { opacity: OVERRIDDEN_HOVER_OPACITY },
-                },
+          },
+          item: {
+            vertical: {
+              labelText: { size: OVERRIDDEN_LABEL_SIZE },
+            },
+            active: {
+              hovered: {
+                stateLayer: { opacity: OVERRIDDEN_HOVER_OPACITY },
               },
             },
           },
@@ -107,4 +102,8 @@ function Demo() {
   )
 }
 
-mount(Demo)
+mount(() => (
+  <BaselineTheme>
+    <Demo />
+  </BaselineTheme>
+))

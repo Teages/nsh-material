@@ -31,6 +31,7 @@ import type { JSX } from 'nsh'
 import { mount, signal, Text, View } from 'nsh'
 import { Input } from 'nsh/base'
 import { RichTooltip, Tooltip } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 const typed = signal('')
 const pinActions = signal(0)
@@ -95,4 +96,8 @@ function TooltipKeyboardScreen() {
   )
 }
 
-mount(TooltipKeyboardScreen)
+mount(() => (
+  <BaselineTheme>
+    <TooltipKeyboardScreen />
+  </BaselineTheme>
+))

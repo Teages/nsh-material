@@ -50,6 +50,7 @@
 
 import { expect, open, test } from 'nsh/test'
 
+import { createThemeSource, lightSys, materialRef } from '../../../src'
 import { buttonGroupColors, segmentGrow } from '../../../src/components/button-group/index'
 import {
   BUTTON_GROUP_SIZE_TOKENS,
@@ -58,6 +59,9 @@ import {
 } from '../../../src/components/button-group/tokens'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { hitSlopForTarget, typeStyle } from '../../../src/foundation/theme'
+
+/** The baseline layers the pure token reads resolve in (light appearance). */
+const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 /**
  * baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
@@ -281,7 +285,7 @@ test('expansion weights: pressed +15% of its resting share, neighbors fund propo
 
 test('tokens: the hub geometry/shape/state rows resolve from the component definitions', () => {
   // sm = connected.small (40dp), md = connected.medium (56dp, default).
-  const tokens = componentTokenTree(BUTTON_GROUP_TOKENS, null, BUTTON_GROUP_TOKEN_NAME)
+  const tokens = componentTokenTree(BUTTON_GROUP_TOKENS, BASE, BUTTON_GROUP_TOKEN_NAME)
   for (const key of ['sm', 'md'] as const) {
     const size = tokens.connected[BUTTON_GROUP_SIZE_TOKENS[key]]
     const height = size.container.height()
@@ -403,7 +407,7 @@ test('platforms (new modes): android and web render + press the custom item and 
 // surface check guards against the exported signature drifting away from
 // what the probes bind).
 test('resolver surface: exported colors shape matches the fixture probes', () => {
-  const tokens = componentTokenTree(BUTTON_GROUP_TOKENS, null, BUTTON_GROUP_TOKEN_NAME)
+  const tokens = componentTokenTree(BUTTON_GROUP_TOKENS, BASE, BUTTON_GROUP_TOKEN_NAME)
   const colors = buttonGroupColors({ selected: true }, tokens)
   expect(Object.keys(colors).sort()).toEqual([
     'container',

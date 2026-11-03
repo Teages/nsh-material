@@ -20,6 +20,7 @@ import type { JSX } from 'nsh'
 import type { AnimatedColor, ListTokenContract, MenuTokenContract } from '../../src'
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { Button, LIST_TOKENS, Menu, MENU_TOKEN_NAME, MENU_TOKENS, MenuDivider, MenuItem, menuItemColors, useCompTokens } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 function Caption(props: { children: string }) {
   return <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>{props.children}</Text>
@@ -213,4 +214,8 @@ function MenuDemoApp() {
   )
 }
 
-mount(MenuDemoApp)
+mount(() => (
+  <BaselineTheme>
+    <MenuDemoApp />
+  </BaselineTheme>
+))

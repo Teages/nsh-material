@@ -28,10 +28,14 @@
 
 import { expect, open, test } from 'nsh/test'
 
+import { createThemeSource, lightSys, materialRef } from '../../../src'
 import { TOP_APP_BAR_TOKENS } from '../../../src/components/top-app-bar/tokens'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { tokenPath } from '../../../src/foundation/material-theme'
 import { typeStyle } from '../../../src/foundation/theme'
+
+/** The baseline layers the pure token reads resolve in (light appearance). */
+const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 /**
  * baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
@@ -361,7 +365,7 @@ test('token pins: every app-bar hub row is addressable under comp.appBar.*', () 
     'comp.appBar.trailingSpace',
   ])
 
-  const t = componentTokenTree(TOP_APP_BAR_TOKENS, null, 'appBar')
+  const t = componentTokenTree(TOP_APP_BAR_TOKENS, BASE, 'appBar')
   // Representative paths (the resolver's override keys).
   expect(tokenPath(t.container.color)).toBe('comp.appBar.container.color')
   expect(tokenPath(t.container.elevation)).toBe('comp.appBar.container.elevation')

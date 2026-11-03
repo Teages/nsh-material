@@ -23,15 +23,17 @@
  * top-level Text testID registers no span range — only nested texts do).
  */
 
-import type { ThemeOverrides, ThemeScopeNode } from '../../../src/foundation/theme-scope'
-
 import { expect, open, test } from 'nsh/test'
+import { createThemeSource, lightSys, materialRef } from '../../../src'
 import {
   SEARCH_BAR_TOKENS,
   searchBarPlaceholderColor,
 } from '../../../src/components/search-bar/tokens'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { cornerRadius, hitSlopForTarget, spring, springTransition, typeStyle } from '../../../src/foundation/theme'
+
+/** The baseline layers the pure token reads resolve in (light appearance). */
+const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 /**
  * baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
@@ -401,16 +403,12 @@ test('override: a container-height override reaches the REAL bar\'s layout under
  * — is pinned as a pure read: the same function the renderer calls, over a
  * scope that overrides both rows to different colors. */
 test('the placeholder follows hover.supportingText.color while hovered, and supportingText.color at rest', () => {
-  const scope = (overrides: ThemeOverrides): ThemeScopeNode => ({
-    scheme: () => null,
-    overrides: () => overrides,
-    reset: () => false,
-    parent: null,
-  })
   const tree = componentTokenTree(
     SEARCH_BAR_TOKENS,
-    scope({
-      comp: {
+    createThemeSource({
+      reference: materialRef,
+      system: lightSys,
+      components: {
         searchBar: {
           supportingText: { color: '#654321' },
           hover: {
@@ -428,7 +426,7 @@ test('the placeholder follows hover.supportingText.color while hovered, and supp
   expect(searchBarPlaceholderColor(tree, true)).toBe('#123456')
   // The un-overridden baseline resolves both rows to the same role, so the
   // default render is unchanged by the wiring.
-  const baseline = componentTokenTree(SEARCH_BAR_TOKENS, null, 'searchBar')
+  const baseline = componentTokenTree(SEARCH_BAR_TOKENS, BASE, 'searchBar')
   expect(searchBarPlaceholderColor(baseline, true)).toBe(
     searchBarPlaceholderColor(baseline, false),
   )

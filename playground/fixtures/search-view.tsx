@@ -33,6 +33,7 @@
 import type { AnimatedColor, SearchViewTokenContract } from '../../src'
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { Button, Icon, List, ListItem, SEARCH_VIEW_TOKENS, SearchBar, SearchView, useCompTokens, withAlpha } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 /**
  * A text probe for one resolved color (spanStyle reads it via
@@ -429,4 +430,8 @@ function SearchViewDemoApp() {
   )
 }
 
-mount(SearchViewDemoApp)
+mount(() => (
+  <BaselineTheme>
+    <SearchViewDemoApp />
+  </BaselineTheme>
+))

@@ -15,7 +15,8 @@
 
 import { mount, Text, View } from 'nsh'
 
-import { Button, MaterialThemeProvider, typeStyleFrom, useMaterialTheme } from '../../src'
+import { Button, extendSys, MaterialThemeProvider, typeStyleFrom, useMaterialTheme, useMaterialThemeSource } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 function TypeProbe() {
   const md = useMaterialTheme()
@@ -27,17 +28,18 @@ function TypeProbe() {
 }
 
 function App() {
+  const parent = useMaterialThemeSource()
   return (
     <View class="flex-col gap-2">
       <Button testID="ts-base" size="sm" label="base" />
       <MaterialThemeProvider
-        overrides={{
-          sys: {
-            typescale: {
-              labelLarge: { size: 19, weight: 700 },
-            },
+        reference={parent.reference()}
+        system={extendSys(parent.system(), {
+          typescale: {
+            labelLarge: { size: 19, weight: 700 },
           },
-        }}
+        })}
+        components={parent.components()}
       >
         <Button testID="ts-ov" size="sm" label="override" />
         <TypeProbe />
@@ -46,4 +48,8 @@ function App() {
   )
 }
 
-mount(App)
+mount(() => (
+  <BaselineTheme>
+    <App />
+  </BaselineTheme>
+))

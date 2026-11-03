@@ -13,27 +13,9 @@
 
 import type { DialogTokenContract, DividerTokenContract, FullScreenDialogTokenContract, MenuTokenContract, NavigationDrawerTokenContract } from '../../src'
 
-import { mount, signal, Text, View } from 'nsh'
-import {
-  Button,
-  defineMaterialTheme,
-  Dialog,
-  DIALOG_TOKENS,
-
-  DIVIDER_TOKENS,
-
-  FULL_SCREEN_DIALOG_TOKENS,
-  FullScreenDialog,
-
-  Menu,
-  MENU_TOKENS,
-  MenuDivider,
-  MenuItem,
-
-  NAVIGATION_DRAWER_TOKENS,
-  NavigationDrawer,
-
-} from '../../src'
+import { colorScheme, mount, signal, Text, View } from 'nsh'
+import { Button, darkSys, defineMaterialTheme, Dialog, DIALOG_TOKENS, DIVIDER_TOKENS, FULL_SCREEN_DIALOG_TOKENS, FullScreenDialog, lightSys, materialRef, Menu, MENU_TOKENS, MenuDivider, MenuItem, NAVIGATION_DRAWER_TOKENS, NavigationDrawer } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{
   divider: DividerTokenContract
@@ -71,12 +53,14 @@ function Demo() {
   const toggle = () => variant.update(v => 1 - v)
   return (
     <app.Provider
-      overrides={{
-        comp: {
-          divider: {
-            color: color(),
-            thickness: thickness(),
-          },
+      reference={materialRef}
+      system={colorScheme() === 'dark'
+        ? darkSys
+        : lightSys}
+      components={{
+        divider: {
+          color: color(),
+          thickness: thickness(),
         },
       }}
     >
@@ -143,4 +127,8 @@ function Demo() {
   )
 }
 
-mount(Demo)
+mount(() => (
+  <BaselineTheme>
+    <Demo />
+  </BaselineTheme>
+))

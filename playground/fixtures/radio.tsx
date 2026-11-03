@@ -20,17 +20,9 @@
 import type { TextStyle } from 'nsh'
 import type { RadioGroupOption, RadioTokenContract } from '../../src'
 
-import { mount, Scroll, signal, Text, View } from 'nsh'
-import {
-  createColorScheme,
-  defineMaterialTheme,
-  Radio,
-  RADIO_TOKENS,
-  radioColors,
-  RadioGroup,
-
-  useCompTokens,
-} from '../../src'
+import { colorScheme, mount, Scroll, signal, Text, View } from 'nsh'
+import { createColorScheme, defineMaterialTheme, Radio, RADIO_TOKENS, radioColors, RadioGroup, schemeTheme, useCompTokens } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 /**
  * The app theme registering the radio under the hub's namespace, so the
@@ -173,26 +165,32 @@ function RadioDemoApp() {
             the base scope and a nested provider each bind their own
             `useCompTokens`, so the resolver read differs only by scope. */}
         <ScopedPressedProbe id="probe-base-pressed" />
-        <radioApp.Provider scheme={createColorScheme('#6750a4')}>
-          <radioApp.Provider
-            overrides={{
-              comp: {
-                radioButton: {
-                  unselected: {
-                    pressed: {
-                      stateLayer: { color: '#00ff00' },
-                    },
-                  },
+        <radioApp.Provider
+          reference={schemeTheme(createColorScheme('#6750a4'), colorScheme() === 'dark'
+            ? 'dark'
+            : 'light').reference}
+          system={schemeTheme(createColorScheme('#6750a4'), colorScheme() === 'dark'
+            ? 'dark'
+            : 'light').system}
+          components={{
+            radioButton: {
+              unselected: {
+                pressed: {
+                  stateLayer: { color: '#00ff00' },
                 },
               },
-            }}
-          >
-            <ScopedPressedProbe id="probe-ov-pressed" />
-          </radioApp.Provider>
+            },
+          }}
+        >
+          <ScopedPressedProbe id="probe-ov-pressed" />
         </radioApp.Provider>
       </View>
     </Scroll>
   )
 }
 
-mount(RadioDemoApp)
+mount(() => (
+  <BaselineTheme>
+    <RadioDemoApp />
+  </BaselineTheme>
+))

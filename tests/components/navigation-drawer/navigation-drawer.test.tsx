@@ -15,6 +15,7 @@
 
 import { expect, open, test } from 'nsh/test'
 
+import { createThemeSource, lightSys, materialRef } from '../../../src'
 import {
   NAVIGATION_DRAWER_TOKEN_NAME,
   NAVIGATION_DRAWER_TOKENS,
@@ -22,6 +23,9 @@ import {
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { tokenPath } from '../../../src/foundation/material-theme'
 import { cornerRadius } from '../../../src/foundation/theme'
+
+/** The baseline layers the pure token reads resolve in (light appearance). */
+const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 /**
  * baseline data (src/foundation/tokens/color.json) values the assertions below pin to (spanStyle reports
@@ -191,7 +195,7 @@ test('dismissal: a leftward drag past the threshold closes the modal (pan-to-dis
 })
 
 test('geometry: every hub row is a token; the JSON keeps the non-token measurements', () => {
-  const t = componentTokenTree(NAVIGATION_DRAWER_TOKENS, null, NAVIGATION_DRAWER_TOKEN_NAME)
+  const t = componentTokenTree(NAVIGATION_DRAWER_TOKENS, BASE, NAVIGATION_DRAWER_TOKEN_NAME)
   // md.comp.navigation-drawer.container.{width,height,shape}
   expect(t.container.width()).toBe(360)
   expect(t.container.height()).toBe('100%')
@@ -219,7 +223,7 @@ test('geometry: every hub row is a token; the JSON keeps the non-token measureme
 })
 
 test('typography: the label + headline TYPOGRAPHY rows derive their type from the columns', () => {
-  const t = componentTokenTree(NAVIGATION_DRAWER_TOKENS, null, NAVIGATION_DRAWER_TOKEN_NAME)
+  const t = componentTokenTree(NAVIGATION_DRAWER_TOKENS, BASE, NAVIGATION_DRAWER_TOKEN_NAME)
   // md.comp.navigation-drawer.label-text.* = md.sys.typescale.label-large.
   expect(t.labelText.size()).toBe(14)
   expect(t.labelText.lineHeight()).toBe(20)
@@ -245,7 +249,7 @@ test('colors: the hub rows are component tokens under the hub\'s own names', () 
   // The VALUES are asserted through the fixture probes above (the evidence
   // boundary: a token has no value at module scope); the definition's paths
   // and default forms are the data pinned here.
-  const tokens = componentTokenTree(NAVIGATION_DRAWER_TOKENS, null, NAVIGATION_DRAWER_TOKEN_NAME)
+  const tokens = componentTokenTree(NAVIGATION_DRAWER_TOKENS, BASE, NAVIGATION_DRAWER_TOKEN_NAME)
   expect(NAVIGATION_DRAWER_TOKEN_NAME).toBe('navigationDrawer')
   // The two sheet fills + their elevations.
   expect(tokenPath(tokens.standard.container.color)).toBe(

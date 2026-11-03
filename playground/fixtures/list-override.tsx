@@ -19,17 +19,9 @@
 
 import type { ListTokenContract } from '../../src'
 
-import { mount, Text, View } from 'nsh'
-import {
-  defineMaterialTheme,
-  LIST_TOKENS,
-  ListItem,
-  listItemColors,
-  listItemHeight,
-
-  useCompTokens,
-  withAlpha,
-} from '../../src'
+import { colorScheme, mount, Text, View } from 'nsh'
+import { darkSys, defineMaterialTheme, lightSys, LIST_TOKENS, ListItem, listItemColors, listItemHeight, materialRef, useCompTokens, withAlpha } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{ list: ListTokenContract }>({
   comp: { list: LIST_TOKENS },
@@ -74,21 +66,23 @@ function Probes() {
 function Demo() {
   return (
     <app.Provider
-      overrides={{
-        comp: {
-          list: {
-            listItem: {
-              labelText: { size: OVERRIDDEN_SIZE },
-              oneLine: {
-                container: { height: OVERRIDDEN_HEIGHT },
-              },
+      reference={materialRef}
+      system={colorScheme() === 'dark'
+        ? darkSys
+        : lightSys}
+      components={{
+        list: {
+          listItem: {
+            labelText: { size: OVERRIDDEN_SIZE },
+            oneLine: {
+              container: { height: OVERRIDDEN_HEIGHT },
+            },
+            hover: {
+              stateLayer: { opacity: OVERRIDDEN_OPACITY },
+            },
+            selected: {
               hover: {
-                stateLayer: { opacity: OVERRIDDEN_OPACITY },
-              },
-              selected: {
-                hover: {
-                  leadingIcon: { color: OVERRIDDEN_ICON },
-                },
+                leadingIcon: { color: OVERRIDDEN_ICON },
               },
             },
           },
@@ -103,4 +97,8 @@ function Demo() {
   )
 }
 
-mount(Demo)
+mount(() => (
+  <BaselineTheme>
+    <Demo />
+  </BaselineTheme>
+))

@@ -71,22 +71,25 @@ const SHORT_HORIZONTAL_ITEMS: NavigationBarItem[] = [
   },
 ]
 
-const BADGE_ITEMS: NavigationBarItem[] = [
-  { id: 'home', label: 'Home', icon: 'home' },
-  {
-    id: 'favorites',
-    label: 'Favorites',
-    icon: 'favorite',
-    badge: <Badge count={3} />,
-  },
-  {
-    id: 'inbox',
-    label: 'Inbox',
-    icon: 'mail',
-    badge: <Badge count={12} />,
-  },
-  { id: 'profile', label: 'Profile', icon: 'person' },
-]
+/** The badge column renders library Badges, so the elements are built in a body. */
+function badgeItems(): NavigationBarItem[] {
+  return [
+    { id: 'home', label: 'Home', icon: 'home' },
+    {
+      id: 'favorites',
+      label: 'Favorites',
+      icon: 'favorite',
+      badge: <Badge count={3} />,
+    },
+    {
+      id: 'inbox',
+      label: 'Inbox',
+      icon: 'mail',
+      badge: <Badge count={12} />,
+    },
+    { id: 'profile', label: 'Profile', icon: 'person' },
+  ]
+}
 
 function labelOf(items: NavigationBarItem[], id: string) {
   return items.find(item => item.id === id)?.label ?? 'Home'
@@ -198,6 +201,7 @@ function ShortWithHorizontalItemsDemo() {
 function WithBadgesDemo() {
   const md = useMaterialTheme()
   const value = signal('home')
+  const items = badgeItems()
   return (
     <View class="w-full flex-col gap-3">
       <View
@@ -209,7 +213,7 @@ function WithBadgesDemo() {
         class="w-full overflow-hidden border"
       >
         <NavigationBar
-          items={BADGE_ITEMS}
+          items={items}
           value={value()}
           onChange={id => value.set(id)}
           testID="demo-navbar-badges"
@@ -220,7 +224,7 @@ function WithBadgesDemo() {
         color: md.sys.color.onSurfaceVariant(),
       }}
       >
-        Selected: {labelOf(BADGE_ITEMS, value())} · the pill counts cap at 99+
+        Selected: {labelOf(items, value())} · the pill counts cap at 99+
       </Text>
     </View>
   )

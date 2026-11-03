@@ -13,18 +13,9 @@
 import type { ColorValue, LengthValue, TextStyle } from 'nsh'
 import type { ButtonTokenContract, ComponentDefaults, ComponentTokenTree } from '../../src'
 
-import { mount, Text, View } from 'nsh'
-import {
-  Button,
-  BUTTON_TOKENS,
-  createColorScheme,
-  defineMaterialTheme,
-  derive,
-  MaterialThemeProvider,
-  tokenPath,
-  useCompTokens,
-  withAlpha,
-} from '../../src'
+import { colorScheme, mount, Text, View } from 'nsh'
+import { Button, BUTTON_TOKENS, createColorScheme, defineMaterialTheme, derive, extendSys, MaterialThemeProvider, schemeTheme, tokenPath, useCompTokens, useMaterialThemeSource, withAlpha } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 /**
  * The app's theme: Button registered, so `md.comp.button` exists (and the
@@ -162,51 +153,92 @@ function DerivedProbes() {
   )
 }
 
+/** A provider with nothing of its own inherits the enclosing assignment. */
+function InheritedProbe(props: { prefix: string }) {
+  const parent = useMaterialThemeSource()
+  return (
+    <MaterialThemeProvider
+      reference={parent.reference()}
+      system={parent.system()}
+      components={parent.components()}
+    >
+      <Probe prefix={props.prefix} />
+    </MaterialThemeProvider>
+  )
+}
+
+/** The outer scheme's subtree: each nearer provider reads its layers. */
+function SchemeBranch() {
+  const parent = useMaterialThemeSource()
+  return (
+    <>
+      <Probe prefix="base" />
+
+      {/* Overrides ONE leaf of the registered component. */}
+      <app.Provider
+        reference={parent.reference()}
+        system={parent.system()}
+        components={{
+          button: {
+            filled: {
+              labelText: { color: GREEN },
+            },
+          },
+        }}
+      >
+        <Probe prefix="ov" />
+        <InheritedProbe prefix="inherit" />
+      </app.Provider>
+
+      {/* The component default is a REFERENCE: overriding the system role it
+          points at moves the component. */}
+      <MaterialThemeProvider
+        reference={parent.reference()}
+        system={extendSys(parent.system(), {
+          color: { onPrimary: GREEN },
+        })}
+        components={parent.components()}
+      >
+        <Probe prefix="sys" />
+      </MaterialThemeProvider>
+
+      <DerivedProbes />
+    </>
+  )
+}
+
 function App() {
   return (
     <View class="flex-col gap-2">
       <StatusProbe />
       {/* No registration — the component still renders its own defaults. */}
-      <MaterialThemeProvider scheme={INNER}>
+      <MaterialThemeProvider
+        reference={schemeTheme(INNER, colorScheme() === 'dark'
+          ? 'dark'
+          : 'light').reference}
+        system={schemeTheme(INNER, colorScheme() === 'dark'
+          ? 'dark'
+          : 'light').system}
+      >
         <Unregistered />
       </MaterialThemeProvider>
 
-      <app.Provider scheme={createColorScheme('#6750a4')}>
-        <Probe prefix="base" />
-
-        {/* Overrides ONE leaf of the registered component. */}
-        <app.Provider overrides={{
-          comp: {
-            button: {
-              filled: {
-                labelText: { color: GREEN },
-              },
-            },
-          },
-        }}
-        >
-          <Probe prefix="ov" />
-          {/* A provider with nothing of its own inherits the assignment. */}
-          <app.Provider>
-            <Probe prefix="inherit" />
-          </app.Provider>
-        </app.Provider>
-
-        {/* The component default is a REFERENCE: overriding the system role it
-            points at moves the component. */}
-        <app.Provider overrides={{
-          sys: {
-            color: { onPrimary: GREEN },
-          },
-        }}
-        >
-          <Probe prefix="sys" />
-        </app.Provider>
-
-        <DerivedProbes />
+      <app.Provider
+        reference={schemeTheme(createColorScheme('#6750a4'), colorScheme() === 'dark'
+          ? 'dark'
+          : 'light').reference}
+        system={schemeTheme(createColorScheme('#6750a4'), colorScheme() === 'dark'
+          ? 'dark'
+          : 'light').system}
+      >
+        <SchemeBranch />
       </app.Provider>
     </View>
   )
 }
 
-mount(App)
+mount(() => (
+  <BaselineTheme>
+    <App />
+  </BaselineTheme>
+))

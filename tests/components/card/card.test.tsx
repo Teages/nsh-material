@@ -30,6 +30,7 @@ import type { ComponentDefaults } from '../../../src/foundation/component-tokens
 
 import type { ComponentOverrides } from '../../../src/foundation/define-theme'
 import { expect, open, test } from 'nsh/test'
+import { createThemeSource, lightSys, materialRef } from '../../../src'
 import {
   cardActiveStyle,
   cardDisabledStyle,
@@ -40,6 +41,9 @@ import { CARD_TOKEN_NAMES, CARD_TOKENS } from '../../../src/components/card/toke
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { tokenPath } from '../../../src/foundation/material-theme'
 import { blend, elevationStyle, withAlpha } from '../../../src/foundation/theme'
+
+/** The baseline layers the pure token reads resolve in (light appearance). */
+const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 /**
  * Type-only: the REAL Card token table's app override surface, derived from
@@ -350,12 +354,12 @@ test('the REAL card tables feed the state styles from the right elevation rows',
   type VariantDefaults = ComponentDefaults<CardVariantTokenContract>
   const elevated = componentTokenTree(
     CARD_TOKENS.elevated as VariantDefaults,
-    null,
+    BASE,
     CARD_TOKEN_NAMES.elevated,
   )
   const filled = componentTokenTree(
     CARD_TOKENS.filled as VariantDefaults,
-    null,
+    BASE,
     CARD_TOKEN_NAMES.filled,
   )
   expect(cardHoverStyle('#000000', elevated.hover.container.elevation()).boxShadow).toBe(
@@ -390,17 +394,17 @@ test('the sets are spec-named component tokens (md.comp.<variant>Card.*)', () =>
   type VariantDefaults = ComponentDefaults<CardVariantTokenContract>
   const filled = componentTokenTree(
     CARD_TOKENS.filled as VariantDefaults,
-    null,
+    BASE,
     CARD_TOKEN_NAMES.filled,
   )
   const elevated = componentTokenTree(
     CARD_TOKENS.elevated as VariantDefaults,
-    null,
+    BASE,
     CARD_TOKEN_NAMES.elevated,
   )
   const outlined = componentTokenTree(
     CARD_TOKENS.outlined as VariantDefaults,
-    null,
+    BASE,
     CARD_TOKEN_NAMES.outlined,
   )
   expect(tokenPath(filled.container.color)).toBe('comp.filledCard.container.color')

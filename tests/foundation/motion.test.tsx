@@ -15,18 +15,19 @@
  * plays; pixel-level motion is left to a platform screenshot probe.
  */
 
-import type { ThemeOverrides, ThemeScopeNode } from '../../src/foundation/theme-scope'
-
 import { describe, expect, open, test } from 'nsh/test'
-import { baseThemeFor } from '../../src/foundation/material-theme'
 import { EASING_EMPHASIZED } from '../../src/foundation/motion'
 import { spring, springFrom, springTransition } from '../../src/foundation/theme'
 import {
   checkboxMotion,
   containerTransformValues,
   createMotionScheme,
+  createThemeSource,
+  extendSys,
   fabMotion,
   lateralX,
+  lightSys,
+  materialRef,
   SHARED_AXIS_SLIDE_FRACTION,
   sharedAxisX,
   SKELETON_PULSE,
@@ -37,6 +38,7 @@ import {
   SPRING_SLOW_EFFECTS,
   SPRING_SLOW_SPATIAL,
   switchMotion,
+  themeOf,
   TRANSITION_CONTAINER,
   TRANSITION_ENTER,
   TRANSITION_EXIT,
@@ -44,17 +46,15 @@ import {
   withDirection,
 } from '../../src/index'
 
-/**
- * A scope that only registers overrides (the provider's shape, without a
- * renderer) — the same helper the foundation suites use.
- */
-function overrideScope(overrides: ThemeOverrides): ThemeScopeNode {
-  return {
-    scheme: () => null,
-    overrides: () => overrides,
-    reset: () => false,
-    parent: null,
-  }
+/** The baseline layers, light appearance (the shipped static theme). */
+const BASE = createThemeSource({ reference: materialRef, system: lightSys })
+
+/** The baseline layers with the requested system patch laid over them. */
+function sysSource(patch: Parameters<typeof extendSys>[1]): ReturnType<typeof createThemeSource> {
+  return createThemeSource({
+    reference: materialRef,
+    system: extendSys(lightSys, patch),
+  })
 }
 
 /** Opens the catalog's Motion → Transitions page on a manual clock. */
@@ -315,7 +315,7 @@ describe('motion transitions', () => {
   })
 })
 
-describe('spring single source and reading scope', () => {
+describe('spring single source and the reading theme', () => {
   const coeff = (ratio: number, stiffness: number) => ratio * 2 * Math.sqrt(stiffness)
 
   test('static presets are the pinned androidx springs, not a second copy', () => {
@@ -359,17 +359,15 @@ describe('spring single source and reading scope', () => {
   })
 
   test('a registered sys.motion.spring override reaches real component animation setups', () => {
-    const scoped = baseThemeFor(
-      overrideScope({
-        sys: {
-          motion: {
-            spring: {
-              fast: {
-                spatial: { stiffness: 900, damping: 0.7 },
-              },
-              default: {
-                spatial: { stiffness: 1200 },
-              },
+    const scoped = themeOf(
+      sysSource({
+        motion: {
+          spring: {
+            fast: {
+              spatial: { stiffness: 900, damping: 0.7 },
+            },
+            default: {
+              spatial: { stiffness: 1200 },
             },
           },
         },
@@ -395,15 +393,15 @@ describe('spring single source and reading scope', () => {
     expect(checkboxMotion(scoped).check.stiffness).toBe(3800)
     expect(checkboxMotion(scoped).pop.stiffness).toBe(900)
 
-    // The CSS projection the renderers spread follows the SAME scoped row,
+    // The CSS projection the renderers spread follows the SAME extended row,
     // not the module's static data (the duration changes with stiffness).
     const projected = springTransition(springFrom(scoped, 'defaultSpatial'))
     const baseline = springTransition(spring('defaultSpatial'))
     expect(projected.transitionDuration).not.toBe(baseline.transitionDuration)
     expect(projected.transitionTimingFunction).toBe(baseline.transitionTimingFunction)
 
-    // Outside every scope the same functions answer the static baseline.
-    expect(switchMotion(baseThemeFor(null)).toggle).toEqual(SPRING_FAST_SPATIAL)
+    // The unpushed baseline source still answers the static data.
+    expect(switchMotion(themeOf(BASE)).toggle).toEqual(SPRING_FAST_SPATIAL)
   })
 })
 

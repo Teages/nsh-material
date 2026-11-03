@@ -2,10 +2,10 @@
  * Token nodes — the path-first value model behind every `md.*` layer.
  *
  * Two evidence surfaces:
- * - pure: `componentTokenTree(DEF, null, "name")` builds paths, metadata and literal
+ * - pure: `componentTokenTree(DEF, BASE, "name")` builds paths, metadata and literal
  *   defaults without an app (the default tree IS data);
  * - mounted: every VALUE assertion reads through the fixture, because a
- *   reference/derive resolves in a live scope only.
+ *   reference/derive resolves in a live theme only.
  *
  * Both shapes of a "missing token" are pinned: a tuple/array INDEX reads as a
  * node, and an undeclared COMPONENT path (a compile-time concern) reads
@@ -21,12 +21,16 @@ import type {
 } from '../../src/index'
 
 import { describe, expect, open, test } from 'nsh/test'
+import { createThemeSource, lightSys, materialRef } from '../../src'
 import {
   componentTokenTree,
   createColorScheme,
   defineMaterialTheme,
   tokenPath,
 } from '../../src/index'
+
+/** The baseline layers the pure token reads resolve in (light appearance). */
+const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 const FIXTURE = '../../playground/fixtures/token-node.tsx'
 const ANIMATED_FIXTURE = '../../playground/fixtures/token-animated.tsx'
@@ -47,7 +51,7 @@ const PURE_TOKENS = {
 }
 
 const PURE_DEF_SNAPSHOT = JSON.stringify(PURE_TOKENS)
-const pureTree = componentTokenTree(PURE_TOKENS, null, 'pure')
+const pureTree = componentTokenTree(PURE_TOKENS, BASE, 'pure')
 
 /**
  * A contract-first definition for the optional-field type assertions: an
@@ -61,7 +65,7 @@ const OPTIONAL_TOKENS: ComponentDefaults<OptionalContract> = {
   opt: { label: 'optional label' },
   maybe: { label: 'maybe label' },
 }
-const optionalTree = componentTokenTree(OPTIONAL_TOKENS, null, 'optional')
+const optionalTree = componentTokenTree(OPTIONAL_TOKENS, BASE, 'optional')
 
 /**
  * The consumption-typed shape a native animation node must satisfy: it is a
@@ -303,7 +307,8 @@ describe('token nodes: mounted values', () => {
     expect(app.texts()).toContain(
       `inherit 700/700/Fixture Sans/italic path comp.node.title/true ref ${OUTER.light.primary}/${OUTER.light.primary} stable true`,
     )
-    // `scheme={null}` resets the walk to the static baseline.
+    // A provider that re-provides the BASELINE layers reads them: nothing is
+    // inherited from the provider above it.
     const reset = app.texts().find(text => text.startsWith('reset '))
     expect(
       reset?.startsWith('reset 500/500/Fixture Sans/normal path comp.node.title/true ref '),
@@ -326,19 +331,19 @@ describe('token nodes: mounted values', () => {
     expect(app.texts()).toContain('array 99,98/99/undefined list solo')
   })
 
-  test('references and derives resolve in the reading scope, subpaths included', async () => {
+  test('references and derives resolve in the theme they are read in, subpaths included', async () => {
     const app = await open(FIXTURE, { clock: {} })
     expect(app.texts()).toContain(
       `sysov 500/500/Fixture Sans/normal path comp.node.title/true ref ${SYS_OVERRIDE}/${SYS_OVERRIDE} stable true`,
     )
   })
 
-  test('a node passed down keeps the scope it was bound to', async () => {
+  test('a node passed down keeps the theme source it was bound to', async () => {
     const app = await open(FIXTURE, { clock: {} })
     expect(app.texts()).toContain(`passed outer ${OUTER.light.primary}`)
-    // The child scope overrides primary; the passed node does not rebind.
+    // The child provider overrides primary; the passed node does not rebind.
     expect(app.texts()).toContain(`passed nested ${OUTER.light.primary}`)
-    // A fresh node under that child scope does see it.
+    // A fresh node under that child provider does see it.
     expect(app.texts()).toContain(`fresh nested ${SYS_OVERRIDE}`)
   })
 

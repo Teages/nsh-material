@@ -28,8 +28,9 @@
 
 import type { AnimatedColor, SnackbarEntry, SnackbarTokenContract } from '../../src'
 
-import { computed, mount, Scroll, signal, Text, View } from 'nsh'
-import { Button, defineMaterialTheme, Snackbar, SNACKBAR_TOKENS, snackbarColors, SnackbarHost, useCompTokens } from '../../src'
+import { colorScheme, computed, mount, Scroll, signal, Text, View } from 'nsh'
+import { Button, darkSys, defineMaterialTheme, lightSys, materialRef, Snackbar, SNACKBAR_TOKENS, snackbarColors, SnackbarHost, useCompTokens } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 /**
  * A text probe for one resolved color (spanStyle reads it via
@@ -286,24 +287,26 @@ function SnackbarDemoApp() {
       />
 
       <snackbarApp.Provider
-        overrides={{
-          comp: {
-            snackbar: {
-              action: {
-                hover: {
-                  labelText: { color: ACTION_HOVER_COLOR },
-                },
-                focus: {
-                  labelText: { color: ACTION_FOCUS_COLOR },
-                },
-                pressed: {
-                  labelText: { color: ACTION_PRESSED_COLOR },
-                },
+        reference={materialRef}
+        system={colorScheme() === 'dark'
+          ? darkSys
+          : lightSys}
+        components={{
+          snackbar: {
+            action: {
+              hover: {
+                labelText: { color: ACTION_HOVER_COLOR },
               },
-              icon: {
-                focus: {
-                  icon: { color: ICON_FOCUS_COLOR },
-                },
+              focus: {
+                labelText: { color: ACTION_FOCUS_COLOR },
+              },
+              pressed: {
+                labelText: { color: ACTION_PRESSED_COLOR },
+              },
+            },
+            icon: {
+              focus: {
+                icon: { color: ICON_FOCUS_COLOR },
               },
             },
           },
@@ -332,4 +335,8 @@ function SnackbarDemoApp() {
   )
 }
 
-mount(SnackbarDemoApp)
+mount(() => (
+  <BaselineTheme>
+    <SnackbarDemoApp />
+  </BaselineTheme>
+))

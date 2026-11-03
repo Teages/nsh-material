@@ -58,7 +58,7 @@
 import type { TextStyle } from 'nsh'
 
 import type { StaticColor } from '../../foundation/component-tokens'
-import type { ThemeOverrides } from '../../foundation/theme-scope'
+import type { ComponentOverrideTree } from '../../foundation/material-theme'
 import type { ButtonSize } from './index'
 import { BUTTON_SIZE_TOKENS } from './tokens'
 
@@ -97,15 +97,15 @@ function stateRow(row: TextActionStateRow): Record<string, unknown> {
 }
 
 /**
- * The nested-scope overrides a host passes to `MaterialThemeProvider` around
- * its action row (`<MaterialThemeProvider overrides={…}>`), derived from its
- * own action rows. `size` is the same `size` the host gives its action
+ * The component-token overrides a host lays over its enclosing theme around
+ * its action row (`components={extendComponents(parent.components(), …)}`),
+ * derived from its own action rows. `size` is the same `size` the host gives its action
  * Buttons — the typography row is the SIZE row's `labelText`.
  */
 export function textActionThemeOverrides(
   rows: TextActionTheme,
   options: { readonly size?: ButtonSize } = {},
-): ThemeOverrides {
+): ComponentOverrideTree {
   const variant: Record<string, unknown> = {
     text: {
       hovered: stateRow(rows.hover),
@@ -121,7 +121,5 @@ export function textActionThemeOverrides(
   if (rows.label !== undefined) {
     variant[BUTTON_SIZE_TOKENS[options.size ?? 'sm']] = { labelText: rows.label.type }
   }
-  return {
-    comp: { button: variant },
-  }
+  return { button: variant }
 }

@@ -18,7 +18,8 @@
 
 import { mount, signal, Text, View } from 'nsh'
 
-import { MaterialThemeProvider, typeStyleFrom, useMaterialTheme } from '../../src'
+import { extendRef, MaterialThemeProvider, typeStyleFrom, useMaterialTheme, useMaterialThemeSource } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 const HOST = 'host'
 
@@ -47,6 +48,7 @@ function Probe(props: { prefix: string }) {
 }
 
 function App() {
+  const parent = useMaterialThemeSource()
   const brand = signal<string | null>(null)
   const plain = signal<string | null>(null)
 
@@ -55,22 +57,24 @@ function App() {
       {/* Above every provider: both slots are the host face. */}
       <Probe prefix="base" />
 
-      <MaterialThemeProvider overrides={{
-        ref: {
+      <MaterialThemeProvider
+        reference={extendRef(parent.reference(), {
           typeface: {
             brand: brand(),
             plain: plain(),
           },
-        },
-      }}
+        })}
+        system={parent.system()}
+        components={parent.components()}
       >
         <Probe prefix="ov" />
         {/* A nearer scope assigns only the brand slot: plain keeps inheriting. */}
-        <MaterialThemeProvider overrides={{
-          ref: {
+        <MaterialThemeProvider
+          reference={extendRef(parent.reference(), {
             typeface: { brand: 'Inner Brand' },
-          },
-        }}
+          })}
+          system={parent.system()}
+          components={parent.components()}
         >
           <Probe prefix="inner" />
         </MaterialThemeProvider>
@@ -114,4 +118,8 @@ function App() {
   )
 }
 
-mount(App)
+mount(() => (
+  <BaselineTheme>
+    <App />
+  </BaselineTheme>
+))

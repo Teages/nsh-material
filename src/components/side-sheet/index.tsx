@@ -19,9 +19,10 @@ import type { SideSheetTokenContract } from './tokens'
 import { cleanup, createMotion, effect, Keyboard, keymap, Scroll, signal, Text, View } from 'nsh'
 import { useCompTokens } from '../../foundation/component-tokens'
 import { Icon } from '../../foundation/icon'
-import { MaterialThemeProvider, useMaterialTheme } from '../../foundation/material-theme'
+import { MaterialThemeProvider, useMaterialTheme, useMaterialThemeSource } from '../../foundation/material-theme'
 import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from '../../foundation/motion'
 import { cornerRadius, withAlpha } from '../../foundation/theme'
+import { extendComponents } from '../../foundation/theme/extend'
 import { Button, IconButton, textActionThemeOverrides } from '../button'
 import { SIDE_SHEET_DEFAULT_WIDTH, SIDE_SHEET_TOKEN_NAME, SIDE_SHEET_TOKENS } from './tokens'
 
@@ -210,6 +211,7 @@ function SideSheetDock(props: SideSheetProps & { modal: boolean, children?: JSX.
 /** The header + scrollable body + bottom actions shared by both variants. */
 function SideSheetContent(props: SideSheetProps) {
   const tokens = useCompTokens<SideSheetTokenContract>(SIDE_SHEET_TOKEN_NAME, SIDE_SHEET_TOKENS)
+  const themeSource = useMaterialThemeSource()
   return (
     <>
       {/* The header must read props.leadingIcon INSIDE JSX: a body-level
@@ -329,7 +331,9 @@ function SideSheetContent(props: SideSheetProps) {
       // variant color stays at rest and only the interaction rows are the
       // sheet's.
             <MaterialThemeProvider
-              overrides={textActionThemeOverrides({
+              reference={themeSource.reference()}
+              system={themeSource.system()}
+              components={extendComponents(themeSource.components(), textActionThemeOverrides({
                 hover: {
                   labelText: {
                     color: tokens.docked.action.hover.labelText.color(),
@@ -357,7 +361,7 @@ function SideSheetContent(props: SideSheetProps) {
                     opacity: tokens.docked.action.pressed.stateLayer.opacity(),
                   },
                 },
-              })}
+              }))}
             >
               <View
                 style={{

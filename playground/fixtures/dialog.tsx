@@ -48,6 +48,7 @@ import {
   useCompTokens,
   withAlpha,
 } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 function Caption(props: { children: string }) {
   return <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>{props.children}</Text>
@@ -296,4 +297,8 @@ function DialogDemoApp() {
   )
 }
 
-mount(DialogDemoApp)
+mount(() => (
+  <BaselineTheme>
+    <DialogDemoApp />
+  </BaselineTheme>
+))

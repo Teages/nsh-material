@@ -20,6 +20,7 @@ import {
   menuMaxHeight,
   MultiAutocompleteField,
 } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 function Caption(props: { testID?: string, children?: JSX.Element }) {
   return (
@@ -243,4 +244,8 @@ function App() {
   )
 }
 
-mount(App)
+mount(() => (
+  <BaselineTheme>
+    <App />
+  </BaselineTheme>
+))

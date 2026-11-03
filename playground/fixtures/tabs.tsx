@@ -44,6 +44,7 @@ import {
   useCompTokens,
   withAlpha,
 } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 /**
  * The two trees `Tabs` binds (md.comp.primaryNavigationTab.* /
@@ -349,4 +350,8 @@ function DemoApp() {
   )
 }
 
-mount(DemoApp)
+mount(() => (
+  <BaselineTheme>
+    <DemoApp />
+  </BaselineTheme>
+))

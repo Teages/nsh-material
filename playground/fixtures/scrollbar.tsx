@@ -19,6 +19,7 @@ import {
   useMaterialTheme,
   withAlpha,
 } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 /** a "x,y wxh" frame caption (origin is in the scroll viewport box). */
 function frameText(frame: Bounds): string {
@@ -196,4 +197,8 @@ function ScrollbarApp() {
   )
 }
 
-mount(ScrollbarApp)
+mount(() => (
+  <BaselineTheme>
+    <ScrollbarApp />
+  </BaselineTheme>
+))

@@ -19,19 +19,16 @@
  * next run resolves the new leaf.
  */
 
-import type { MaterialThemeProviderProps } from '../../src'
-
 import { createAnimatedValue, mount, signal, Text, View } from 'nsh'
-import { bezierFrom, easingFrom, MaterialThemeProvider, useMaterialTheme } from '../../src'
-
-type Overrides = NonNullable<MaterialThemeProviderProps['overrides']>
+import { bezierFrom, easingFrom, extendSys, MaterialThemeProvider, useMaterialTheme, useMaterialThemeSource } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 /** The native value the transition moves. */
 const source = createAnimatedValue(0)
 /** The value sampled mid-transition (the manual clock controls the frame). */
 const sample = signal('pending')
 
-const FAST: Overrides = {
+const FAST = {
   sys: {
     motion: {
       easing: {
@@ -42,7 +39,7 @@ const FAST: Overrides = {
     },
   },
 }
-const SLOW: Overrides = {
+const SLOW = {
   sys: {
     motion: {
       easing: {
@@ -54,7 +51,7 @@ const SLOW: Overrides = {
   },
 }
 
-const overrides = signal<Overrides>(FAST)
+const overrides = signal(FAST)
 
 function Runner() {
   const md = useMaterialTheme()
@@ -92,11 +89,20 @@ function Runner() {
 }
 
 function App() {
+  const parent = useMaterialThemeSource()
   return (
-    <MaterialThemeProvider overrides={overrides()}>
+    <MaterialThemeProvider
+      reference={parent.reference()}
+      system={extendSys(parent.system(), overrides().sys)}
+      components={parent.components()}
+    >
       <Runner />
     </MaterialThemeProvider>
   )
 }
 
-mount(App)
+mount(() => (
+  <BaselineTheme>
+    <App />
+  </BaselineTheme>
+))

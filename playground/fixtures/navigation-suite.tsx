@@ -17,6 +17,7 @@ import {
 
   navigationSuitePresentation,
 } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 const DESTINATIONS: NavigationSuiteItem[] = [
   { id: 'home', label: 'Home', icon: 'home' },
@@ -123,4 +124,8 @@ function NavigationSuiteDemoApp() {
   )
 }
 
-mount(NavigationSuiteDemoApp)
+mount(() => (
+  <BaselineTheme>
+    <NavigationSuiteDemoApp />
+  </BaselineTheme>
+))

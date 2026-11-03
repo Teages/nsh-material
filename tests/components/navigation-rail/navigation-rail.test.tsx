@@ -33,6 +33,7 @@ import type { Derive } from '../../../src/foundation/component-tokens'
 
 import type { ComponentOverrides } from '../../../src/foundation/define-theme'
 import { expect, open, test } from 'nsh/test'
+import { createThemeSource, lightSys, materialRef } from '../../../src'
 import { navigationRailJustifyContent } from '../../../src/components/navigation-rail/index'
 import {
   NAVIGATION_RAIL_TOKEN_NAME,
@@ -43,9 +44,12 @@ import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { tokenPath } from '../../../src/foundation/material-theme'
 import { cornerRadius, hitSlopForTarget } from '../../../src/foundation/theme'
 
+/** The baseline layers the pure token reads resolve in (light appearance). */
+const BASE = createThemeSource({ reference: materialRef, system: lightSys })
+
 /** The rail's own definition tree, addressed by the hub namespace. */
 function railTokens() {
-  return componentTokenTree(NAVIGATION_RAIL_TOKENS, null, NAVIGATION_RAIL_TOKEN_NAME)
+  return componentTokenTree(NAVIGATION_RAIL_TOKENS, BASE, NAVIGATION_RAIL_TOKEN_NAME)
 }
 
 /**

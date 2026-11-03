@@ -18,6 +18,7 @@ import type { JSX, TextStyle } from 'nsh'
 import type { NavigationDrawerEntry, NavigationDrawerTokenContract } from '../../src'
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { Badge, Button, NAVIGATION_DRAWER_TOKEN_NAME, NAVIGATION_DRAWER_TOKENS, NavigationDrawer, navigationDrawerItemColors, useCompTokens } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 /** Modal destinations: presses bump per-id counters (positive control). */
 const MODAL_ITEMS: NavigationDrawerEntry[] = [
@@ -226,4 +227,8 @@ function NavigationDrawerDemoApp() {
   )
 }
 
-mount(NavigationDrawerDemoApp)
+mount(() => (
+  <BaselineTheme>
+    <NavigationDrawerDemoApp />
+  </BaselineTheme>
+))

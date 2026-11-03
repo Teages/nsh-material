@@ -18,17 +18,9 @@
 
 import type { AnimatedColor, CheckboxColorState, CheckboxTokenContract } from '../../src'
 
-import { mount, Scroll, signal, Text, View } from 'nsh'
-import {
-
-  Checkbox,
-  CHECKBOX_TOKENS,
-  checkboxColors,
-
-  createColorScheme,
-  defineMaterialTheme,
-  useCompTokens,
-} from '../../src'
+import { colorScheme, mount, Scroll, signal, Text, View } from 'nsh'
+import { Checkbox, CHECKBOX_TOKENS, checkboxColors, createColorScheme, defineMaterialTheme, schemeTheme, useCompTokens } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 /**
  * The app theme registering the component under the hub's namespace, so the
@@ -180,26 +172,32 @@ function CheckboxDemoApp() {
             a nested provider each bind their own `useCompTokens`, so the
             resolver read differs only by the scope. */}
         <ScopedPressedProbe id="probe-base-pressed-layer" />
-        <checkboxApp.Provider scheme={createColorScheme('#6750a4')}>
-          <checkboxApp.Provider
-            overrides={{
-              comp: {
-                checkbox: {
-                  unselected: {
-                    pressed: {
-                      stateLayer: { color: '#00ff00' },
-                    },
-                  },
+        <checkboxApp.Provider
+          reference={schemeTheme(createColorScheme('#6750a4'), colorScheme() === 'dark'
+            ? 'dark'
+            : 'light').reference}
+          system={schemeTheme(createColorScheme('#6750a4'), colorScheme() === 'dark'
+            ? 'dark'
+            : 'light').system}
+          components={{
+            checkbox: {
+              unselected: {
+                pressed: {
+                  stateLayer: { color: '#00ff00' },
                 },
               },
-            }}
-          >
-            <ScopedPressedProbe id="probe-ov-pressed-layer" />
-          </checkboxApp.Provider>
+            },
+          }}
+        >
+          <ScopedPressedProbe id="probe-ov-pressed-layer" />
         </checkboxApp.Provider>
       </View>
     </Scroll>
   )
 }
 
-mount(CheckboxDemoApp)
+mount(() => (
+  <BaselineTheme>
+    <CheckboxDemoApp />
+  </BaselineTheme>
+))

@@ -27,6 +27,7 @@ import type { AnimatedColor, ButtonTokenContract, SplitButtonSize, SplitButtonVa
 
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { BUTTON_TOKENS, SplitButton, splitButtonColors, useCompTokens } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 /** The attached menu's entries (IconNames used by the legacy fixture). */
 const ITEMS = [
@@ -163,4 +164,8 @@ function SplitButtonDemoApp() {
   )
 }
 
-mount(SplitButtonDemoApp)
+mount(() => (
+  <BaselineTheme>
+    <SplitButtonDemoApp />
+  </BaselineTheme>
+))

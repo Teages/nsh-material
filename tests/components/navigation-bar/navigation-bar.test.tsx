@@ -17,11 +17,15 @@ import type { Derive } from '../../../src/foundation/component-tokens'
 
 import { expect, open, test } from 'nsh/test'
 
+import { createThemeSource, lightSys, materialRef } from '../../../src'
 import { navigationBarCenteredArrangement } from '../../../src/components/navigation-bar/index'
 import { NAVIGATION_BAR_TOKENS } from '../../../src/components/navigation-bar/tokens'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { tokenPath } from '../../../src/foundation/material-theme'
 import { cornerRadius, typeStyle } from '../../../src/foundation/theme'
+
+/** The baseline layers the pure token reads resolve in (light appearance). */
+const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 /**
  * baseline data (src/foundation/tokens/color.json) values the assertions below pin to (spanStyle reports
@@ -151,7 +155,7 @@ test('alwaysShowLabel=false: the unselected label unmounts and mounts on selecti
 
 test('the flexible container/item geometry is token-exact', () => {
   // Every geometry row the hub publishes is a TOKEN under its own name.
-  const t = componentTokenTree(NAVIGATION_BAR_TOKENS, null, 'navBar')
+  const t = componentTokenTree(NAVIGATION_BAR_TOKENS, BASE, 'navBar')
   expect(t.container.height()).toBe(64)
   expect(t.container.shape()).toBe('none')
   expect(t.container.elevation().dp).toBe(3)
@@ -178,7 +182,7 @@ test('data pins: the label-medium typescale matches the hub row; the rows are co
   // The hub's rows are component tokens (md.comp.navBar.*): the VALUES are
   // asserted through the fixture probes above; here the definition's paths
   // and default forms are data.
-  const tokens = componentTokenTree(NAVIGATION_BAR_TOKENS, null, 'navBar')
+  const tokens = componentTokenTree(NAVIGATION_BAR_TOKENS, BASE, 'navBar')
   expect(tokenPath(tokens.container.color)).toBe('comp.navBar.container.color')
   expect(tokenPath(tokens.item.active.icon.color)).toBe('comp.navBar.item.active.icon.color')
   expect(tokenPath(tokens.item.active.labelText.color)).toBe(
@@ -236,7 +240,7 @@ test('a column override reaches the label Text (the aggregate is derived, not a 
 })
 
 test('short bar: the horizontal item set is field-exact (md.comp.nav-bar.item.horizontal.*)', () => {
-  const tokens = componentTokenTree(NAVIGATION_BAR_TOKENS, null, 'navBar')
+  const tokens = componentTokenTree(NAVIGATION_BAR_TOKENS, BASE, 'navBar')
   const h = tokens.item.horizontal.activeIndicator
   // md.comp.nav-bar.item.icon.size is shared by both item layouts.
   expect(tokens.item.icon.size()).toBe(24)

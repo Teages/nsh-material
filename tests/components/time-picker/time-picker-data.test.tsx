@@ -1,5 +1,6 @@
 import type { TimePickerTokenSource } from '../../../src/components/time-picker/geometry'
 import { expect, test } from 'nsh/test'
+import { createThemeSource, lightSys, materialRef, themeOf } from '../../../src'
 import {
   timePickerMetrics,
 } from '../../../src/components/time-picker/index'
@@ -163,11 +164,16 @@ test('token definitions: TWO independent namespaces, hub row names verbatim', ()
 /**
  * The resolver trees the geometry/metrics helpers read (the defaults ARE
  * the definition; geometry leaves are literals, so the runtime read works).
+ * An UNRESOLVED default (a reference or a `derive`) needs the theme it is
+ * evaluated against — the baseline layers, as the renderer's provider would
+ * hand them.
  */
+const MD = themeOf(createThemeSource({ reference: materialRef, system: lightSys }))
 const TREES = {
   picker: TIME_PICKER_TOKENS,
   input: TIME_INPUT_TOKENS,
   resolved: false,
+  md: MD,
 } as unknown as TimePickerTokenSource
 
 test('metrics: standard / vibrant / uncontained / scroll geometry resolve from the token trees', () => {

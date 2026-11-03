@@ -13,7 +13,8 @@ Coordinator plan + shared contract for all worker agents. Read this file fully b
 >    each file header lists the paths it follows, and a value is checked
 >    against them on demand. Color VALUES live in
 >    `src/foundation/tokens/color.json` (the light+dark baseline scheme,
->    read reactively through `colorScheme()`).
+>    laid out as `lightSys.color` / `darkSys.color` by
+>    `src/foundation/theme/baseline.ts`).
 > 2. **L2 — resolution**: `src/foundation/theme.ts` turns data into structured
 >    ViewStyle/TextStyle fragments (`withAlpha`, `blend`,
 >    `typeStyle`, `elevationStyle`, `springTransition`, …). Components never
@@ -107,9 +108,10 @@ number, both of which land in a `style`. Nothing in the visual layer is a
 class name, a CSS variable or a hex literal, so a value cannot exist in two
 spellings or drift between an app, its fixtures and the library.
 
-- **Appearance** is `colorScheme()` (the environment accessor): the static
-  baseline stays reactive through a flip, and a scope's scheme overrides it
-  for a subtree.
+- **Appearance is the app's choice**: the library never reads `colorScheme()`.
+  A theme is always provided (`MaterialThemeProvider reference system
+  components`, which throws when absent) and the app passes `lightSys` or
+  `darkSys` (or its own system layer) for the appearance it wants.
 - **`nsh.json` carries identity only** (`name`, `id`, `version`, `build`):
   a manifest describes an app, not its tokens. `playground/manifests.test.ts`
   holds that shape.
@@ -333,12 +335,13 @@ tests/                mirrors src/; no test file lives under src/
 ```
 
 - `src/foundation/` — the layer beneath the components (L1–L3): `theme.ts`
-  (L2 resolution), `theme-resolve.ts`, `theme-scope.ts`, `token-node.ts`,
+  (L2 resolution), `theme-resolve.ts`, `token-node.ts`, `token-definition.ts`,
   `component-tokens.ts`, `material-theme.tsx`, `define-theme.tsx`,
+  `theme/baseline.ts`, `theme/extend.ts`,
   `color-scheme.tsx`, `motion.ts`,
   `transition.tsx`, `shape.ts`, `spacing.ts`, `calendar.ts`,
   `time.ts`, `icon.tsx`, `ripple.tsx`, plus their own colocated suites.
-  `calendar`, `ripple`, `theme-scope`, `time`, `token-node` and
+  `calendar`, `ripple`, `theme-resolve`, `time`, `token-definition`, `token-node` and
   `component-refs` are **internal** (mechanism, not API) and deliberately not
   in the barrel — `tools/check-structure.mjs` holds that list.
   `component-refs.ts` is the shared reference layer UNDER the component token
@@ -365,10 +368,13 @@ tests/                mirrors src/; no test file lives under src/
   `rich-tooltip` → `tooltip/tokens.ts`), never copies.
   `src/color/` — the vendored material-color-utilities port, imported by the
   theme layer only.
-- `src/foundation/theme-scope.ts` — the theme scope chain: scopes assign tokens by their
-  **final long path** (`sys.color.primary`, `ref.palette.primary40`,
-  `comp.button.filled.container`); resolution takes the nearest assignment and
-  otherwise keeps walking, so a leaf override never disturbs its siblings.
+- `src/foundation/token-definition.ts` — the one definition format every
+  layer is written in (`ref`, `sys`, each family's `comp` defaults): a leaf is
+  a literal, a reference or a `derive(...)`, evaluated against the theme being
+  read. `extendDefinition` is the merge rule behind `extendRef` / `extendSys`
+  / `extendComponents` (`theme/extend.ts`): groups merge field by field,
+  anything else replaces whole. Providers never merge; a subtree that changes
+  part of a theme reads `useMaterialThemeSource()`, extends, and provides.
 - `src/foundation/token-node.ts` — the node machinery every `md.*` layer shares
   (internal; its public names are re-exported by `material-theme.tsx`): property
   access extends a path, calling reads it, objects are both groups and values,
@@ -378,7 +384,9 @@ tests/                mirrors src/; no test file lives under src/
   by `instanceof AnimatedNode`, the class nsh exports).
 - `src/foundation/material-theme.tsx` — the token facade: `md.ref` + `md.sys`,
   every token a node (`md.sys.color.primary()` reads, `md.sys.color.primary` is
-  the reference); a scope's color scheme is a bulk assignment at that scope.
+  the reference); `MaterialThemeProvider` hands down complete `reference` /
+  `system` layers plus `components` overrides, and `useMaterialTheme()` throws
+  outside every provider.
 - `src/foundation/component-tokens.ts` — `useCompTokens<Contract>(name,
   defaults)` / `derive`: the ONE component-token API — the plain defaults
   object IS the definition (no wrapper, no registration step). The name is
@@ -390,7 +398,7 @@ tests/                mirrors src/; no test file lives under src/
   instead of the narrowed literals. The app registers the same defaults under
   the same key (`defineMaterialTheme({ comp: { card: CARD_DEFAULTS } })` —
   registration key = name) to expose and override `md.comp.<name>.*`. Trees are
-  cached per (scope, name, defaults); different defaults under the same name
+  cached per (theme source, name, defaults); different defaults under the same name
   share the override address but stay separate definitions. A color contract names
   its consuming nsh slot: `AnimatedColor` (`ViewStyle["backgroundColor"]`) where
   every consumer takes an `AnimatedNode`, `StaticColor` (`borderStartColor`,

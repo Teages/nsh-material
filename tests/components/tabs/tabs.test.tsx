@@ -19,6 +19,7 @@
 import type { TabsTokenTrees } from '../../../src/components/tabs/index'
 
 import { expect, open, test } from 'nsh/test'
+import { createThemeSource, lightSys, materialRef } from '../../../src'
 import {
   primaryIndicatorLength,
   tabRowHeight,
@@ -32,6 +33,9 @@ import {
 } from '../../../src/components/tabs/tokens'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { typeStyle } from '../../../src/foundation/theme'
+
+/** The baseline layers the pure token reads resolve in (light appearance). */
+const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 /**
  * baseline data (src/foundation/tokens/color.json) values the assertions below pin to (spanStyle reports
@@ -70,12 +74,12 @@ function bareTrees(): TabsTokenTrees {
   return {
     primary: componentTokenTree(
       PRIMARY_NAVIGATION_TAB_TOKENS,
-      null,
+      BASE,
       TABS_TOKEN_NAMES.primary,
     ) as TabsTokenTrees['primary'],
     secondary: componentTokenTree(
       SECONDARY_NAVIGATION_TAB_TOKENS,
-      null,
+      BASE,
       TABS_TOKEN_NAMES.secondary,
     ) as TabsTokenTrees['secondary'],
   }

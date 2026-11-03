@@ -32,6 +32,7 @@ import {
   navigationBarItemColors,
   useCompTokens,
 } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 /**
  * A text probe for one resolved color (spanStyle reads it via
@@ -216,4 +217,8 @@ function DemoApp() {
   )
 }
 
-mount(DemoApp)
+mount(() => (
+  <BaselineTheme>
+    <DemoApp />
+  </BaselineTheme>
+))

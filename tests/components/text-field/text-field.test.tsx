@@ -23,9 +23,9 @@
  * ambient color-getter reads in test code.
  */
 
-import type { ThemeOverrides, ThemeScopeNode } from '../../../src/foundation/theme-scope'
-
+import type { ComponentOverrideTree, ThemeSource } from '../../../src'
 import { expect, open, test } from 'nsh/test'
+import { createThemeSource, extendSys, lightSys, materialRef } from '../../../src'
 import {
   connectedCornerRadii,
   notchGeometry,
@@ -528,29 +528,31 @@ test('override: label and supporting typography/color rows reach the REAL Text s
  * mistaken for "the override path is dead": an explicit theme assignment wins,
  * because the renderer reads the row and only falls back when it is null. */
 test('the focused indicator thickness: an explicit theme assignment wins over the 2dp height row', () => {
-  const scope = (overrides: ThemeOverrides): ThemeScopeNode => ({
-    scheme: () => null,
-    overrides: () => overrides,
-    reset: () => false,
-    parent: null,
+  /** The baseline layers with the requested system / component patch laid over. */
+  const source = (patch: {
+    sys?: Parameters<typeof extendSys>[1]
+    comp?: ComponentOverrideTree
+  }): ThemeSource => createThemeSource({
+    reference: materialRef,
+    system: extendSys(lightSys, patch.sys ?? {}),
+    components: patch.comp ?? null,
   })
-  const tokens = (overrides: ThemeOverrides | null) => ({
+  const tokens = (patch: {
+    sys?: Parameters<typeof extendSys>[1]
+    comp?: ComponentOverrideTree
+  }) => ({
     filled: componentTokenTree(
       FILLED_TEXT_FIELD_TOKENS,
-      overrides === null
-        ? null
-        : scope(overrides),
+      source(patch),
       FILLED_TEXT_FIELD_TOKEN_NAME,
     ),
     outlined: componentTokenTree(
       OUTLINED_TEXT_FIELD_TOKENS,
-      overrides === null
-        ? null
-        : scope(overrides),
+      source(patch),
       OUTLINED_TEXT_FIELD_TOKEN_NAME,
     ),
   })
-  const rest = tokens(null)
+  const rest = tokens({})
   // Baseline: null sys thickness → the hub's explicit 2dp focus height.
   expect(rest.filled.focus.activeIndicator.thickness()).toBe(null)
   expect(textFieldColors('filled', { focused: true }, rest).indicatorHeight).toBe(2)

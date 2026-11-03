@@ -13,7 +13,8 @@
 
 import { mount, signal, Text, View } from 'nsh'
 
-import { createSpringFade, MaterialThemeProvider, useMaterialTheme } from '../../src'
+import { createSpringFade, extendSys, MaterialThemeProvider, useMaterialTheme, useMaterialThemeSource } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 function FadeProbe() {
   const md = useMaterialTheme()
@@ -66,6 +67,7 @@ function FadeProbe() {
 }
 
 function App() {
+  const parent = useMaterialThemeSource()
   const overridden = signal(false)
   // A shorter spring: stiffness 1600 → 400, dampingFraction 1.0 in both rows,
   // so the settle time roughly doubles (the tokens' own ζ conversion stays
@@ -73,21 +75,23 @@ function App() {
   const overrides = () =>
     overridden()
       ? {
-          sys: {
-            motion: {
-              spring: {
-                default: {
-                  effects: { stiffness: 400, damping: 1 },
-                },
+          motion: {
+            spring: {
+              default: {
+                effects: { stiffness: 400, damping: 1 },
               },
             },
           },
         }
-      : undefined
+      : {}
 
   return (
     <View class="flex-col gap-2">
-      <MaterialThemeProvider overrides={overrides()}>
+      <MaterialThemeProvider
+        reference={parent.reference()}
+        system={extendSys(parent.system(), overrides())}
+        components={parent.components()}
+      >
         <FadeProbe />
       </MaterialThemeProvider>
       <Text
@@ -105,4 +109,8 @@ function App() {
   )
 }
 
-mount(App)
+mount(() => (
+  <BaselineTheme>
+    <App />
+  </BaselineTheme>
+))

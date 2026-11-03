@@ -27,16 +27,9 @@
 
 import type { IconButtonTokenContract, IconButtonVariant } from '../../src'
 
-import { mount, Scroll, signal, Text, View } from 'nsh'
-import {
-  createColorScheme,
-  defineMaterialTheme,
-  ICON_BUTTON_TOKENS,
-  IconButton,
-  iconButtonColors,
-
-  useCompTokens,
-} from '../../src'
+import { colorScheme, mount, Scroll, signal, Text, View } from 'nsh'
+import { createColorScheme, defineMaterialTheme, ICON_BUTTON_TOKENS, IconButton, iconButtonColors, schemeTheme, useCompTokens } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 /**
  * The app theme registering the component under the hub's namespace, so the
@@ -296,24 +289,26 @@ function IconButtonDemoApp() {
             only by the scope (the same read the IconButton performs). */}
         <View style={{ flexDirection: 'row', columnGap: 8 }}>
           <ScopedPressedProbe id="probe-base-pressed-layer" variant="filled" selected />
-          <iconButtonApp.Provider scheme={createColorScheme('#6750a4')}>
-            <iconButtonApp.Provider
-              overrides={{
-                comp: {
-                  iconButton: {
-                    filled: {
-                      selected: {
-                        pressed: {
-                          stateLayer: { color: '#00ff00' },
-                        },
-                      },
+          <iconButtonApp.Provider
+            reference={schemeTheme(createColorScheme('#6750a4'), colorScheme() === 'dark'
+              ? 'dark'
+              : 'light').reference}
+            system={schemeTheme(createColorScheme('#6750a4'), colorScheme() === 'dark'
+              ? 'dark'
+              : 'light').system}
+            components={{
+              iconButton: {
+                filled: {
+                  selected: {
+                    pressed: {
+                      stateLayer: { color: '#00ff00' },
                     },
                   },
                 },
-              }}
-            >
-              <ScopedPressedProbe id="probe-ov-pressed-layer" variant="filled" selected />
-            </iconButtonApp.Provider>
+              },
+            }}
+          >
+            <ScopedPressedProbe id="probe-ov-pressed-layer" variant="filled" selected />
           </iconButtonApp.Provider>
         </View>
       </View>
@@ -321,4 +316,8 @@ function IconButtonDemoApp() {
   )
 }
 
-mount(IconButtonDemoApp)
+mount(() => (
+  <BaselineTheme>
+    <IconButtonDemoApp />
+  </BaselineTheme>
+))

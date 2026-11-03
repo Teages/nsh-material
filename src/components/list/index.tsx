@@ -18,7 +18,7 @@ import type { BaseTheme } from '../../foundation/material-theme'
 import type { SpringToken } from '../../foundation/theme'
 import type { ListTokenContract } from './tokens'
 import { computed, createAnimatedValue, effect, LayoutAnimation, PanResponder, platform, signal, Text, View } from 'nsh'
-import { componentTokenTree, useCompTokens } from '../../foundation/component-tokens'
+import { useCompTokens } from '../../foundation/component-tokens'
 import { Icon } from '../../foundation/icon'
 import { useMaterialTheme } from '../../foundation/material-theme'
 import { createRipple } from '../../foundation/ripple'
@@ -161,12 +161,6 @@ const EXPAND_LAYOUT_SPRING: LayoutAnimationConfig = {
   create: { type: 'spring', springDamping: 0.9, property: 'opacity' },
   delete: { type: 'spring', springDamping: 0.9, property: 'opacity' },
 }
-/**
- * The default definition's tree, for the exported pure helpers that are
- * also called outside a component body (tests, callers computing a height).
- */
-const DEFAULT_TOKENS = componentTokenTree(LIST_TOKENS, null, LIST_TOKEN_NAME)
-
 /**
  * The resolved colors of a row for a state, read from the component token
  * tree (md.comp.list.*).
@@ -382,13 +376,13 @@ export function listItemLines(props: { supporting?: string, overline?: string })
 
 /**
  * The min container height for a line count (56/72/88), read from the
- * `list-item.<one|two|three>-line.container.height` rows. The optional tree
- * lets the renderer read it in the bound theme scope; the default tree keeps
- * the exported helper pure for callers/tests.
+ * `list-item.<one|two|three>-line.container.height` rows, read from the
+ * caller's token tree (the renderer's bound tree, or `componentTokenTree`
+ * over an explicit theme source).
  */
 export function listItemHeight(
   lines: 1 | 2 | 3,
-  tokens: ComponentTokenTree<ListTokenContract> = DEFAULT_TOKENS,
+  tokens: ComponentTokenTree<ListTokenContract>,
 ): number {
   return lines === 3
     ? tokens.listItem.threeLine.container.height()

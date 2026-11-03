@@ -23,6 +23,7 @@
 
 import { expect, open, test } from 'nsh/test'
 
+import { createThemeSource, lightSys, materialRef } from '../../../src'
 import { ANIMATED_FAB_SHAPES, animatedFabPoints } from '../../../src/components/fab/index'
 import {
   EXTENDED_FAB_TOKEN_NAME,
@@ -43,6 +44,9 @@ import {
   shadowWithColor,
   typeStyle,
 } from '../../../src/foundation/theme'
+
+/** The baseline layers the pure token reads resolve in (light appearance). */
+const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 /**
  * baseline data (src/foundation/tokens/color.json) light values the assertions below pin to (spanStyle reports
@@ -104,7 +108,7 @@ test('colorways: extended label colors follow the colorway content tokens', asyn
 })
 
 test('sizes: the token tree pins the hub height/width/icon/shape rows per form', () => {
-  const fab = componentTokenTree(FAB_SPEC_TOKENS, null, FAB_SPEC_TOKEN_NAME)
+  const fab = componentTokenTree(FAB_SPEC_TOKENS, BASE, FAB_SPEC_TOKEN_NAME)
   // regular = the hub's 56dp FAB / large — md.comp.fab.{container,large}.*
   // (the hub's deprecated 40dp small set is not published)
   expect(fab.container.height()).toBe(56)
@@ -117,7 +121,7 @@ test('sizes: the token tree pins the hub height/width/icon/shape rows per form',
   expect(cornerRadius(fab.container.shape(), fab.container.height())).toBe(16)
   expect(cornerRadius(fab.large.container.shape(), fab.large.container.height())).toBe(28)
   // the labeled forms: md.comp.extended-fab.small (56dp) and .large (96dp)
-  const ext = componentTokenTree(EXTENDED_FAB_TOKENS, null, EXTENDED_FAB_TOKEN_NAME)
+  const ext = componentTokenTree(EXTENDED_FAB_TOKENS, BASE, EXTENDED_FAB_TOKEN_NAME)
   expect(ext.small.container.height()).toBe(56)
   expect(ext.small.icon.size()).toBe(24)
   expect(ext.large.container.height()).toBe(96)
@@ -288,7 +292,7 @@ test('disabled: presses are rejected and the label shows the disabled token', as
 })
 
 test('elevation rows: every applied color set rests at L3, hovers at L4 and stays L3 in focus/pressed', () => {
-  const fab = componentTokenTree(FAB_SPEC_TOKENS, null, FAB_SPEC_TOKEN_NAME)
+  const fab = componentTokenTree(FAB_SPEC_TOKENS, BASE, FAB_SPEC_TOKEN_NAME)
   for (const variant of [
     'primary',
     'secondary',
@@ -309,7 +313,7 @@ test('elevation rows: every applied color set rests at L3, hovers at L4 and stay
 })
 
 test('state rows: per-state opacities are the sys rows; every state-layer/icon color is the content role', () => {
-  const fab = componentTokenTree(FAB_SPEC_TOKENS, null, FAB_SPEC_TOKEN_NAME)
+  const fab = componentTokenTree(FAB_SPEC_TOKENS, BASE, FAB_SPEC_TOKEN_NAME)
   for (const variant of [
     'primary',
     'secondary',
@@ -331,8 +335,8 @@ test('state rows: per-state opacities are the sys rows; every state-layer/icon c
 })
 
 test('extended-fab color sets: the labeled form owns the SEPARATE 20-row tree', () => {
-  const fab = componentTokenTree(FAB_SPEC_TOKENS, null, FAB_SPEC_TOKEN_NAME)
-  const ext = componentTokenTree(EXTENDED_FAB_TOKENS, null, EXTENDED_FAB_TOKEN_NAME)
+  const fab = componentTokenTree(FAB_SPEC_TOKENS, BASE, FAB_SPEC_TOKEN_NAME)
+  const ext = componentTokenTree(EXTENDED_FAB_TOKENS, BASE, EXTENDED_FAB_TOKEN_NAME)
   for (const set of ['primaryContainer', 'secondaryContainer', 'tertiaryContainer'] as const) {
     const row = ext[set]
     // the container role vs the on-* content role (the extended sets publish
@@ -377,8 +381,8 @@ test('variant mapping: the API names mean the hub *-container sets, not the plai
 })
 
 test('shadow-color: every applied set publishes the scrim substitute, re-tinted through shadowWithColor', () => {
-  const fab = componentTokenTree(FAB_SPEC_TOKENS, null, FAB_SPEC_TOKEN_NAME)
-  const ext = componentTokenTree(EXTENDED_FAB_TOKENS, null, EXTENDED_FAB_TOKEN_NAME)
+  const fab = componentTokenTree(FAB_SPEC_TOKENS, BASE, FAB_SPEC_TOKEN_NAME)
+  const ext = componentTokenTree(EXTENDED_FAB_TOKENS, BASE, EXTENDED_FAB_TOKEN_NAME)
   for (const variant of [
     'primary',
     'secondary',
@@ -399,8 +403,8 @@ test('shadow-color: every applied set publishes the scrim substitute, re-tinted 
 })
 
 test('fabColorSources: icon-only reads comp.fab.<set>; labeled reads comp.extendedFab.<set>; surface+label keeps comp.fab.surface', () => {
-  const fab = componentTokenTree(FAB_SPEC_TOKENS, null, FAB_SPEC_TOKEN_NAME)
-  const ext = componentTokenTree(EXTENDED_FAB_TOKENS, null, EXTENDED_FAB_TOKEN_NAME)
+  const fab = componentTokenTree(FAB_SPEC_TOKENS, BASE, FAB_SPEC_TOKEN_NAME)
+  const ext = componentTokenTree(EXTENDED_FAB_TOKENS, BASE, EXTENDED_FAB_TOKEN_NAME)
   const iconOnly = fabColorSources(fab, ext, 'primary', false)
   expect(iconOnly.container.color()).toBe('#eaddff')
   expect(iconOnly.icon.color()).toBe('#21005d')
@@ -419,8 +423,8 @@ test('fabColorSources: icon-only reads comp.fab.<set>; labeled reads comp.extend
 })
 
 test('token definitions: the hub row paths ARE the override addresses', () => {
-  const fab = componentTokenTree(FAB_SPEC_TOKENS, null, FAB_SPEC_TOKEN_NAME)
-  const ext = componentTokenTree(EXTENDED_FAB_TOKENS, null, EXTENDED_FAB_TOKEN_NAME)
+  const fab = componentTokenTree(FAB_SPEC_TOKENS, BASE, FAB_SPEC_TOKEN_NAME)
+  const ext = componentTokenTree(EXTENDED_FAB_TOKENS, BASE, EXTENDED_FAB_TOKEN_NAME)
   // size sets: comp.fab.{container,icon,large}
   expect(tokenPath(fab.container.height)).toBe('comp.fab.container.height')
   expect(tokenPath(fab.container.width)).toBe('comp.fab.container.width')
@@ -558,7 +562,7 @@ test('token definition kinds: enabled rows are references, the disabled pair and
 })
 
 test('focus indicator: the baseline surface set publishes the sys rows; the default is no ring', () => {
-  const fab = componentTokenTree(FAB_SPEC_TOKENS, null, FAB_SPEC_TOKEN_NAME)
+  const fab = componentTokenTree(FAB_SPEC_TOKENS, BASE, FAB_SPEC_TOKEN_NAME)
   // md.sys.state.focus-indicator.* are null in both snapshots → no ring.
   expect(fabFocusIndicator(fab.surface.focus.indicator)).toEqual({})
 })

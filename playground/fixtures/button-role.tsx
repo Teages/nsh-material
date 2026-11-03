@@ -21,6 +21,7 @@
 import { mount, signal, Text, View } from 'nsh'
 
 import { Button } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 function ButtonRoleFixture() {
   const selected = signal<boolean | undefined>(undefined)
@@ -48,4 +49,8 @@ function ButtonRoleFixture() {
   )
 }
 
-mount(ButtonRoleFixture)
+mount(() => (
+  <BaselineTheme>
+    <ButtonRoleFixture />
+  </BaselineTheme>
+))

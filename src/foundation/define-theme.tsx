@@ -17,8 +17,9 @@
  * }
  *
  * <app.Provider
- *   scheme={createColorScheme("#6750a4")}
- *   overrides={{ comp: { card: { filled: { content: "#00ff00" } } } }}
+ *   reference={materialRef}
+ *   system={lightSys}
+ *   components={{ card: { filled: { content: "#00ff00" } } }}
  * >
  *   <Toolbar />
  * </app.Provider>
@@ -29,7 +30,7 @@
  * `useCompTokens` (./component-tokens); the defaults object itself is only the
  * value source and carries no identity.
  *
- * `overrides.comp` is CHECKED: only registered components exist, and their
+ * `components` is CHECKED: only registered components exist, and their
  * keys/values must match the defaults' value types.
  *
  * Registration is a TYPE and OVERRIDE concern, not a rendering one: a component
@@ -45,10 +46,8 @@ import type { AnimatedNode, JSX } from 'nsh'
 
 import type { ComponentDefaults, ResolvedDefault, TokenTree } from './component-tokens'
 import type { BaseTheme, MaterialThemeProviderProps } from './material-theme'
-import type { ThemeOverrides } from './theme-scope'
 import { componentTokenTree } from './component-tokens'
-import { MaterialThemeProvider, useMaterialTheme } from './material-theme'
-import { themeScope } from './theme-scope'
+import { MaterialThemeProvider, themeOf, useMaterialThemeSource } from './material-theme'
 
 /** The registered components' token nodes (`md.comp.*`). */
 export type ComponentTheme<C> = {
@@ -73,8 +72,8 @@ export type OverrideTree<T> = T extends readonly unknown[]
  * One override path, nested by its SEGMENTS: a registration key that is itself
  * a nested namespace (`"sheet.side"` — the hub's `md.comp.sheet.side.*`, the
  * shape a family's `useCompTokens` name uses) must be written nested
- * (`{ sheet: { side: … } }`), because the scope resolves overrides by walking
- * the object path (./theme-scope `pathValue`), never by splitting a dotted
+ * (`{ sheet: { side: … } }`), because the resolver reads overrides by walking
+ * the object path (./token-node `pathValue`), never by splitting a dotted
  * KEY. Typing it the other way let a well-typed dotted assignment paint
  * nothing.
  */
@@ -93,7 +92,7 @@ type UnionToIntersection<U> = (U extends unknown ? (k: U) => void : never) exten
   : never
 
 /**
- * The `comp` half of an app theme's overrides: only REGISTERED components, and
+ * An app theme's component-token overrides: only REGISTERED components, and
  * only fields their defaults declare (a wrong key or a wrong value type is a
  * compile error, not a silently ignored assignment).
  */
@@ -103,17 +102,12 @@ export type ComponentOverrides<C> = UnionToIntersection<
   }[keyof C & string]
 >
 
-/** The standard overrides plus the typed `comp` layer. */
-export type AppThemeOverrides<C> = Omit<ThemeOverrides, 'comp'> & {
-  readonly comp?: ComponentOverrides<C>
-}
-
 /**
  * The app theme's provider props (same as the plain provider, with the typed
- * override object).
+ * component overrides).
  */
-export type AppThemeProviderProps<C> = Omit<MaterialThemeProviderProps, 'overrides'> & {
-  overrides?: AppThemeOverrides<C>
+export type AppThemeProviderProps<C> = Omit<MaterialThemeProviderProps, 'components'> & {
+  components?: ComponentOverrides<C> | null
 }
 
 /** A theme WITH component tokens: the standard layers plus `md.comp`. */
@@ -123,9 +117,9 @@ export interface AppTheme<C> extends BaseTheme {
 
 export interface MaterialThemeDefinition<C> {
   /**
-   * The scope provider. Same props as `MaterialThemeProvider` (scheme, seed,
-   * overrides); it also carries the registered component tokens below it, and
-   * its `overrides.comp` is checked against those components' defaults.
+   * The provider. Same props as `MaterialThemeProvider` (reference, system,
+   * components); its `components` is checked against the registered
+   * components' defaults.
    */
   readonly Provider: (props: AppThemeProviderProps<C>) => JSX.Element
   /**
@@ -159,13 +153,13 @@ export function defineMaterialTheme<C extends Record<string, object>>(definition
   }
 
   function useTheme(): AppTheme<C> {
-    const base = useMaterialTheme()
-    // Every registered component's tree reads the SAME scope, so the values an
+    const source = useMaterialThemeSource()
+    const base = themeOf(source)
+    // Every registered component's tree reads the SAME source, so the values an
     // app reads here are the values the components resolve for themselves.
-    const scope = themeScope()
     const comp = {} as Record<string, unknown>
     for (const [name, defaults] of registered) {
-      comp[name] = componentTokenTree(defaults, scope, name)
+      comp[name] = componentTokenTree(defaults, source, name)
     }
     return { ...base, comp: comp as ComponentTheme<C> }
   }

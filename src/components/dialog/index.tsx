@@ -17,9 +17,10 @@ import type { DialogTokenContract, FullScreenDialogTokenContract } from './token
 import { cleanup, createMotion, effect, Keyboard, keymap, signal, Text, View } from 'nsh'
 import { useCompTokens } from '../../foundation/component-tokens'
 import { Icon } from '../../foundation/icon'
-import { MaterialThemeProvider, useMaterialTheme } from '../../foundation/material-theme'
+import { MaterialThemeProvider, useMaterialTheme, useMaterialThemeSource } from '../../foundation/material-theme'
 import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from '../../foundation/motion'
 import { cornerRadius, withAlpha } from '../../foundation/theme'
+import { extendComponents } from '../../foundation/theme/extend'
 import { Button, IconButton, textActionThemeOverrides } from '../button'
 import { Divider } from '../divider'
 import {
@@ -219,6 +220,7 @@ type DialogOverlayProps = DialogProps & { onExited: () => void }
  * animate every opening.
  */
 function DialogOverlay(props: DialogOverlayProps) {
+  const themeSource = useMaterialThemeSource()
   const tokens = useCompTokens<DialogTokenContract>(DIALOG_TOKEN_NAME, DIALOG_TOKENS)
   const md = useMaterialTheme()
   // Scrim: one opacity spring on the default-effects token (androidx's
@@ -409,7 +411,9 @@ function DialogOverlay(props: DialogOverlayProps) {
         // renderer, no new Button prop, no global state). The reads sit in
         // the JSX expression, so a host-token / theme override re-mirrors.
               <MaterialThemeProvider
-                overrides={textActionThemeOverrides(
+                reference={themeSource.reference()}
+                system={themeSource.system()}
+                components={extendComponents(themeSource.components(), textActionThemeOverrides(
                   {
                     label: {
                       color: tokens.action.labelText.color(),
@@ -444,7 +448,7 @@ function DialogOverlay(props: DialogOverlayProps) {
                     },
                   },
                   { size: 'sm' },
-                )}
+                ))}
               >
                 <View
                   style={{
@@ -655,6 +659,7 @@ function FullScreenSurface(props: FullScreenSurfaceProps) {
     FULL_SCREEN_DIALOG_TOKEN_NAME,
     FULL_SCREEN_DIALOG_TOKENS,
   )
+  const themeSource = useMaterialThemeSource()
   const surface = createMotion({ enter: SURFACE_ENTER })
 
   // Exit bookkeeping (the basic-dialog pattern, one motion): `exiting`
@@ -780,7 +785,9 @@ function FullScreenSurface(props: FullScreenSurfaceProps) {
         // hosted text Button's scope — the basic card's mechanism
         // (../button/action-theme.ts).
               <MaterialThemeProvider
-                overrides={textActionThemeOverrides(
+                reference={themeSource.reference()}
+                system={themeSource.system()}
+                components={extendComponents(themeSource.components(), textActionThemeOverrides(
                   {
                     label: {
                       color: tokens.header.action.labelText.color(),
@@ -815,7 +822,7 @@ function FullScreenSurface(props: FullScreenSurfaceProps) {
                     },
                   },
                   { size: 'sm' },
-                )}
+                ))}
               >
                 <Button
                   variant="text"

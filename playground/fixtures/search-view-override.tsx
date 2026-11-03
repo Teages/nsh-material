@@ -22,13 +22,9 @@
 
 import type { SearchViewTokenContract } from '../../src'
 
-import { mount, signal, Text, View } from 'nsh'
-import {
-  defineMaterialTheme,
-  SEARCH_VIEW_TOKENS,
-  SearchView,
-
-} from '../../src'
+import { colorScheme, mount, signal, Text, View } from 'nsh'
+import { darkSys, defineMaterialTheme, lightSys, materialRef, SEARCH_VIEW_TOKENS, SearchView } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{ searchView: SearchViewTokenContract }>({
   comp: { searchView: SEARCH_VIEW_TOKENS },
@@ -71,13 +67,15 @@ function Demo() {
     <View style={{ flex: 1 }}>
       <ViewportHost id="sv-default" />
       <app.Provider
-        overrides={{
-          comp: {
-            searchView: {
-              fullScreen: {
-                header: {
-                  container: { height: OVERRIDDEN_HEADER_HEIGHT },
-                },
+        reference={materialRef}
+        system={colorScheme() === 'dark'
+          ? darkSys
+          : lightSys}
+        components={{
+          searchView: {
+            fullScreen: {
+              header: {
+                container: { height: OVERRIDDEN_HEADER_HEIGHT },
               },
             },
           },
@@ -89,4 +87,8 @@ function Demo() {
   )
 }
 
-mount(Demo)
+mount(() => (
+  <BaselineTheme>
+    <Demo />
+  </BaselineTheme>
+))

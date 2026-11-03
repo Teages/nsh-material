@@ -18,6 +18,7 @@
 
 import { expect, open, test } from 'nsh/test'
 
+import { createThemeSource, lightSys, materialRef } from '../../../src'
 import {
   dockedToolbarJustifyContent,
   dockedToolbarOverflowCapacity,
@@ -30,6 +31,9 @@ import {
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { tokenPath } from '../../../src/foundation/material-theme'
 import { cornerRadius } from '../../../src/foundation/theme'
+
+/** The baseline layers the pure token reads resolve in (light appearance). */
+const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 const LIGHT = {
   primaryContainer: '#eaddffff',
@@ -447,7 +451,7 @@ test('data pins: every hub row of the five md.comp.toolbar sets is an addressabl
   expect(relativeLeafPaths(raw.item).sort()).toEqual([...ITEM_ROWS].sort())
 
   // The paths are the override keys and all sit under the hub namespace.
-  const t = componentTokenTree(TOOLBAR_TOKENS, null, TOOLBAR_TOKEN_NAME)
+  const t = componentTokenTree(TOOLBAR_TOKENS, BASE, TOOLBAR_TOKEN_NAME)
   expect(tokenPath(t.standard.container.color)).toBe('comp.toolbar.standard.container.color')
   expect(tokenPath(t.standard.selected.button.container.color)).toBe(
     'comp.toolbar.standard.selected.button.container.color',

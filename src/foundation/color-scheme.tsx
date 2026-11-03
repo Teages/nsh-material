@@ -1,5 +1,5 @@
 /**
- * Dynamic color — real Material color scheme generation and scoping.
+ * Dynamic color — real Material color scheme generation.
  *
  * Implements the official Material Color Utilities algorithm (HCT/CAM16,
  * tonal palettes, `DynamicScheme` + `MaterialDynamicColors`) for all 35
@@ -19,10 +19,9 @@
  *   component body costs nothing and never re-notifies its consumers.
  * - `sourceColorFromPixels(pixels, options)` — content-based extraction:
  *   Celebi (Wu + WSMeans) quantization, then the official Score ranking.
- * - `ColorSchemeScope` — an nsh context provider. The `md.sys.color` node
- *   tree reads the NEAREST scope for every role, so a subtree's components
- *   re-render with the provided scheme. Outside a scope (and whenever the
- *   scope provides `null`) the tree returns the exact legacy token value.
+ * - `schemeTheme(scheme, appearance)` — the scheme as provider layers: the
+ *   baseline layers with the scheme's reference ladder and the chosen
+ *   appearance's 35 roles laid over them.
  *
  * DEFERRED: system wallpaper ingestion. nsh exposes no wallpaper /
  * platform dynamic-color API (grep of `.nsh/types/nsh/*` and
@@ -33,13 +32,10 @@
  * approximation anywhere.
  */
 
-import type { JSX } from 'nsh'
 import type { DynamicColor, DynamicScheme } from '../color'
-
 import type { RefKey } from '../color/ref'
+import type { RefDefinition, SysDefinition } from './material-theme'
 import type { RoleName } from './theme'
-import type { ThemeScopeNode } from './theme-scope'
-import { effect, signal } from 'nsh'
 import {
   argbFromHex,
   argbFromRgb,
@@ -60,7 +56,8 @@ import {
 } from '../color'
 import { refLadder } from '../color/ref'
 import { ROLE_NAMES } from './theme'
-import { NO_OVERRIDES, themeScope } from './theme-scope'
+import { darkSys, lightSys, materialRef } from './theme/baseline'
+import { extendRef, extendSys } from './theme/extend'
 
 /** The official Material variants exposed by this API. */
 export type ColorSchemeVariant
@@ -282,38 +279,28 @@ export function sourceColorFromPixels(
 }
 
 /**
- * Provides a [[ColorScheme]] to everything under it: the low-level scope, the
- * bulk `sys.color` assignment of the theme chain (./theme-scope).
- * `useMaterialTheme()` reads the nearest scope, so nested scopes
- * are independent and removing a scope restores the enclosing scheme or the
- * static tokens. Passing `null` deliberately restores the baseline tokens.
+ * A scheme as provider layers for ONE appearance: the baseline reference
+ * layer with the scheme's tonal ladder, and the baseline system layer with the
+ * appearance's 35 roles.
  *
- * `MaterialThemeProvider` is the general form (`ref` + `sys` + `comp`
- * assignments as well); this stays the minimal primitive.
+ * ```tsx
+ * <MaterialThemeProvider
+ *   reference={schemeTheme(scheme(), appearance()).reference}
+ *   system={schemeTheme(scheme(), appearance()).system}
+ * />
+ * ```
  *
- * The scheme is mirrored into a signal inside the scope: changing the
- * `scheme` prop re-renders every consumer (component bodies run once, so
- * a plain captured value would freeze).
+ * Pass the two props separately: each prop expression is tracked, while a
+ * spread of the call is read once.
  */
-export function ColorSchemeScope(props: {
-  scheme: ColorScheme | null
-  children?: JSX.Element
-}) {
-  const current = signal<ColorScheme | null>(props.scheme)
-  const reset = signal(props.scheme === null)
-  const parent = themeScope()
-  const node: ThemeScopeNode = {
-    scheme: current,
-    overrides: NO_OVERRIDES,
-    // The established contract: `scheme={null}` RESETS the subtree to the
-    // static tokens instead of inheriting the enclosing scheme. Mirrored into
-    // a signal (see material-theme): never read props after the render.
-    reset,
-    parent,
+export function schemeTheme(
+  scheme: ColorScheme,
+  appearance: 'light' | 'dark',
+): { reference: RefDefinition, system: SysDefinition } {
+  return {
+    reference: extendRef(materialRef, { palette: scheme.ref }),
+    system: extendSys(appearance === 'dark'
+      ? darkSys
+      : lightSys, { color: scheme[appearance] }),
   }
-  effect(() => {
-    current.set(props.scheme)
-    reset.set(props.scheme === null)
-  })
-  return <themeScope.Provider value={node}>{props.children}</themeScope.Provider>
 }

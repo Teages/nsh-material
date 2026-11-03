@@ -20,33 +20,37 @@
  * body-large spans) and the visual checks; this suite adds no fixture.
  */
 
-import type { ThemeOverrides, ThemeScopeNode } from '../../src/foundation/theme-scope'
-
 import { expect, test } from 'nsh/test'
 import { colorRef, elevationRef, typescaleRowFrom } from '../../src/foundation/component-refs'
 import {
-  baseThemeFor,
   componentTokenTree,
+  createThemeSource,
+  extendRef,
+  extendSys,
+  lightSys,
+  materialRef,
   SEARCH_BAR_TOKEN_NAME,
   SEARCH_BAR_TOKENS,
+  themeOf,
   tokenPath,
 } from '../../src/index'
 
 /**
- * The scope shape a provider installs (mirrors the one in
- * material-theme.test.tsx): assignment-only, no scheme, no reset.
+ * A fixed theme source with the requested layers laid over the baseline ones
+ * (mirrors the shape material-theme.test.tsx builds).
  */
-function overrideScope(overrides: ThemeOverrides): ThemeScopeNode {
-  return {
-    scheme: () => null,
-    overrides: () => overrides,
-    reset: () => false,
-    parent: null,
-  }
+function themeSource(patch: {
+  ref?: Parameters<typeof extendRef>[1]
+  sys?: Parameters<typeof extendSys>[1]
+}): ReturnType<typeof createThemeSource> {
+  return createThemeSource({
+    reference: extendRef(materialRef, patch.ref ?? {}),
+    system: extendSys(lightSys, patch.sys ?? {}),
+  })
 }
 
 test('a reference is the sys node it names, by identity', () => {
-  const md = baseThemeFor(overrideScope({
+  const md = themeOf(themeSource({
     sys: {
       color: { primary: '#123456' },
     },
@@ -72,7 +76,7 @@ test('a reference is the sys node it names, by identity', () => {
 test('a family tree built from them follows role and typescale-column overrides', () => {
   const tree = componentTokenTree(
     SEARCH_BAR_TOKENS,
-    overrideScope({
+    themeSource({
       sys: {
         color: { onSurface: '#123456' },
         typescale: {

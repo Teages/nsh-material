@@ -15,15 +15,9 @@
 
 import type { IconButtonInteraction, IconButtonTokenContract } from '../../src'
 
-import { mount, Text, View } from 'nsh'
-import {
-  defineMaterialTheme,
-  ICON_BUTTON_TOKENS,
-  IconButton,
-  iconButtonColors,
-
-  useCompTokens,
-} from '../../src'
+import { colorScheme, mount, Text, View } from 'nsh'
+import { darkSys, defineMaterialTheme, ICON_BUTTON_TOKENS, IconButton, iconButtonColors, lightSys, materialRef, useCompTokens } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{ iconButton: IconButtonTokenContract }>({
   comp: { iconButton: ICON_BUTTON_TOKENS },
@@ -57,19 +51,21 @@ function Probe(props: { id: string, interaction: IconButtonInteraction }) {
 function Demo() {
   return (
     <app.Provider
-      overrides={{
-        comp: {
-          iconButton: {
-            filled: {
-              hovered: {
-                icon: { color: HOVER_ICON },
-              },
-              focused: {
-                icon: { color: FOCUS_ICON },
-              },
-              pressed: {
-                icon: { color: PRESSED_ICON },
-              },
+      reference={materialRef}
+      system={colorScheme() === 'dark'
+        ? darkSys
+        : lightSys}
+      components={{
+        iconButton: {
+          filled: {
+            hovered: {
+              icon: { color: HOVER_ICON },
+            },
+            focused: {
+              icon: { color: FOCUS_ICON },
+            },
+            pressed: {
+              icon: { color: PRESSED_ICON },
             },
           },
         },
@@ -94,4 +90,8 @@ function Demo() {
   )
 }
 
-mount(Demo)
+mount(() => (
+  <BaselineTheme>
+    <Demo />
+  </BaselineTheme>
+))

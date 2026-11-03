@@ -30,17 +30,9 @@ import type {
   SideSheetTokenContract,
 } from '../../src'
 
-import { mount, Scroll, signal, Text, View } from 'nsh'
-import {
-  Button,
-  defineMaterialTheme,
-  Dialog,
-  DIALOG_TOKENS,
-  FULL_SCREEN_DIALOG_TOKENS,
-  FullScreenDialog,
-  SIDE_SHEET_TOKENS,
-  SideSheet,
-} from '../../src'
+import { colorScheme, mount, Scroll, signal, Text, View } from 'nsh'
+import { Button, darkSys, defineMaterialTheme, Dialog, DIALOG_TOKENS, FULL_SCREEN_DIALOG_TOKENS, FullScreenDialog, lightSys, materialRef, SIDE_SHEET_TOKENS, SideSheet } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 /**
  * The three host families registered, so the app can override their rows.
@@ -92,62 +84,64 @@ const pressed = signal('')
 function Screen() {
   return (
     <app.Provider
-      overrides={{
-        comp: {
-          dialog: {
+      reference={materialRef}
+      system={colorScheme() === 'dark'
+        ? darkSys
+        : lightSys}
+      components={{
+        dialog: {
+          action: {
+            labelText: { color: SETS[set()].rest, size: 21, weight: '700' },
+            hover: {
+              labelText: { color: SETS[set()].hover },
+              stateLayer: { color: SETS[set()].hover, opacity: 0.5 },
+            },
+            focus: {
+              labelText: { color: SETS[set()].focus },
+              stateLayer: { color: SETS[set()].focus, opacity: 0.6 },
+            },
+            pressed: {
+              labelText: { color: SETS[set()].pressed },
+              stateLayer: { color: SETS[set()].pressed, opacity: 0.7 },
+            },
+          },
+        },
+        fullScreenDialog: {
+          header: {
             action: {
-              labelText: { color: SETS[set()].rest, size: 21, weight: '700' },
+              labelText: { color: '#556677' },
               hover: {
-                labelText: { color: SETS[set()].hover },
-                stateLayer: { color: SETS[set()].hover, opacity: 0.5 },
+                labelText: { color: '#ff8800' },
+                stateLayer: { color: '#ff8800', opacity: 0.5 },
               },
               focus: {
-                labelText: { color: SETS[set()].focus },
-                stateLayer: { color: SETS[set()].focus, opacity: 0.6 },
+                labelText: { color: '#88ff00' },
+                stateLayer: { color: '#88ff00', opacity: 0.6 },
               },
               pressed: {
-                labelText: { color: SETS[set()].pressed },
-                stateLayer: { color: SETS[set()].pressed, opacity: 0.7 },
+                labelText: { color: '#0088ff' },
+                stateLayer: { color: '#0088ff', opacity: 0.7 },
               },
             },
           },
-          fullScreenDialog: {
-            header: {
+        },
+        // Overrides nest by PATH SEGMENT (`comp.sheet.side.*`), which is not
+        // the same spelling as the registration KEY ("sheet.side").
+        sheet: {
+          side: {
+            docked: {
               action: {
-                labelText: { color: '#556677' },
                 hover: {
-                  labelText: { color: '#ff8800' },
-                  stateLayer: { color: '#ff8800', opacity: 0.5 },
+                  labelText: { color: SETS[set()].hover },
+                  stateLayer: { color: SETS[set()].hover, opacity: 0.5 },
                 },
                 focus: {
-                  labelText: { color: '#88ff00' },
-                  stateLayer: { color: '#88ff00', opacity: 0.6 },
+                  labelText: { color: SETS[set()].focus },
+                  stateLayer: { color: SETS[set()].focus, opacity: 0.6 },
                 },
                 pressed: {
-                  labelText: { color: '#0088ff' },
-                  stateLayer: { color: '#0088ff', opacity: 0.7 },
-                },
-              },
-            },
-          },
-          // Overrides nest by PATH SEGMENT (`comp.sheet.side.*`), which is not
-          // the same spelling as the registration KEY ("sheet.side").
-          sheet: {
-            side: {
-              docked: {
-                action: {
-                  hover: {
-                    labelText: { color: SETS[set()].hover },
-                    stateLayer: { color: SETS[set()].hover, opacity: 0.5 },
-                  },
-                  focus: {
-                    labelText: { color: SETS[set()].focus },
-                    stateLayer: { color: SETS[set()].focus, opacity: 0.6 },
-                  },
-                  pressed: {
-                    labelText: { color: SETS[set()].pressed },
-                    stateLayer: { color: SETS[set()].pressed, opacity: 0.7 },
-                  },
+                  labelText: { color: SETS[set()].pressed },
+                  stateLayer: { color: SETS[set()].pressed, opacity: 0.7 },
                 },
               },
             },
@@ -252,4 +246,8 @@ function Screen() {
   )
 }
 
-mount(Screen)
+mount(() => (
+  <BaselineTheme>
+    <Screen />
+  </BaselineTheme>
+))

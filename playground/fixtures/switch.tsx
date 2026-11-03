@@ -19,18 +19,9 @@
 import type { TextStyle } from 'nsh'
 import type { ComponentTokenTree, SwitchColorState, SwitchTokenContract } from '../../src'
 
-import { mount, Scroll, signal, Text, View } from 'nsh'
-import {
-
-  createColorScheme,
-  defineMaterialTheme,
-  Switch,
-  SWITCH_TOKENS,
-
-  switchColors,
-  useCompTokens,
-
-} from '../../src'
+import { colorScheme, mount, Scroll, signal, Text, View } from 'nsh'
+import { createColorScheme, defineMaterialTheme, schemeTheme, Switch, SWITCH_TOKENS, switchColors, useCompTokens } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 /**
  * A text probe for one resolved color (spanStyle reads it via
@@ -160,26 +151,32 @@ function SwitchDemoApp() {
             and a nested provider each bind their own `useCompTokens`, so the
             resolver read differs only by the scope. */}
         <ScopedHoverProbe id="probe-base-hover-handle" />
-        <switchApp.Provider scheme={createColorScheme('#6750a4')}>
-          <switchApp.Provider
-            overrides={{
-              comp: {
-                switch: {
-                  unselected: {
-                    hover: {
-                      handle: { color: '#00ff00' },
-                    },
-                  },
+        <switchApp.Provider
+          reference={schemeTheme(createColorScheme('#6750a4'), colorScheme() === 'dark'
+            ? 'dark'
+            : 'light').reference}
+          system={schemeTheme(createColorScheme('#6750a4'), colorScheme() === 'dark'
+            ? 'dark'
+            : 'light').system}
+          components={{
+            switch: {
+              unselected: {
+                hover: {
+                  handle: { color: '#00ff00' },
                 },
               },
-            }}
-          >
-            <ScopedHoverProbe id="probe-ov-hover-handle" />
-          </switchApp.Provider>
+            },
+          }}
+        >
+          <ScopedHoverProbe id="probe-ov-hover-handle" />
         </switchApp.Provider>
       </View>
     </Scroll>
   )
 }
 
-mount(SwitchDemoApp)
+mount(() => (
+  <BaselineTheme>
+    <SwitchDemoApp />
+  </BaselineTheme>
+))

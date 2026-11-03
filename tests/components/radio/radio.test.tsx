@@ -177,7 +177,7 @@ test('resolver probes: the glyph/state-layer/label colors follow the hub rows (e
   )
 })
 
-test('a scoped override of a state row reaches the resolver (the scope chain, not just defaults)', async () => {
+test('a theme override of a state row reaches the resolver (the provided theme, not just defaults)', async () => {
   const app = await open('../../../playground/fixtures/radio.tsx')
   // Base scope: the unselected pressed ripple = primary at the sys pressed
   // opacity.

@@ -23,6 +23,8 @@
 
 import { expect, open, test } from 'nsh/test'
 
+import { createThemeSource, lightSys, materialRef } from '../../../src'
+
 import {
   circularArcGeometry,
   clamp01,
@@ -32,10 +34,12 @@ import {
   wavyLinearGeometry,
   wavyRingGeometry,
 } from '../../../src/components/progress/index'
-
 import { PROGRESS_TOKENS } from '../../../src/components/progress/tokens'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { tokenPath } from '../../../src/foundation/material-theme'
+
+/** The baseline layers the pure token reads resolve in (light appearance). */
+const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 /**
  * baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
@@ -177,7 +181,7 @@ test('every non-deprecated hub row is addressable under md.comp.progress-indicat
   // The definition's shape and paths are data; the VALUES are asserted
   // through the fixture probes above (the evidence boundary: a token has no
   // value at module scope, and raw resolver calls are unthemed).
-  const tokens = componentTokenTree(PROGRESS_TOKENS, null, 'progressIndicator')
+  const tokens = componentTokenTree(PROGRESS_TOKENS, BASE, 'progressIndicator')
   expect(tokenPath(tokens.activeIndicator.color)).toBe('comp.progressIndicator.activeIndicator.color')
   expect(tokenPath(tokens.track.color)).toBe('comp.progressIndicator.track.color')
   expect(tokenPath(tokens.stopIndicator.color)).toBe('comp.progressIndicator.stopIndicator.color')

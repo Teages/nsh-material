@@ -23,18 +23,9 @@
 
 import type { FilledTextFieldTokenContract, OutlinedTextFieldTokenContract } from '../../src'
 
-import { mount, Text, View } from 'nsh'
-import {
-  defineMaterialTheme,
-  FILLED_TEXT_FIELD_TOKEN_NAME,
-  FILLED_TEXT_FIELD_TOKENS,
-
-  OUTLINED_TEXT_FIELD_TOKEN_NAME,
-  OUTLINED_TEXT_FIELD_TOKENS,
-
-  TextField,
-  useCompTokens,
-} from '../../src'
+import { colorScheme, mount, Text, View } from 'nsh'
+import { darkSys, defineMaterialTheme, FILLED_TEXT_FIELD_TOKEN_NAME, FILLED_TEXT_FIELD_TOKENS, lightSys, materialRef, OUTLINED_TEXT_FIELD_TOKEN_NAME, OUTLINED_TEXT_FIELD_TOKENS, TextField, useCompTokens } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{
   filledTextField: FilledTextFieldTokenContract
@@ -76,23 +67,25 @@ function Demo() {
   return (
     <View style={{ flexDirection: 'column', rowGap: 16, padding: 16 }}>
       <app.Provider
-        overrides={{
-          comp: {
-            filledTextField: {
-              labelText: {
-                color: FILLED_LABEL_COLOR,
-                populated: { size: FILLED_LABEL_SIZE },
-              },
-              supportingText: {
-                color: FILLED_SUPPORT_COLOR,
-                size: FILLED_SUPPORT_SIZE,
-              },
+        reference={materialRef}
+        system={colorScheme() === 'dark'
+          ? darkSys
+          : lightSys}
+        components={{
+          filledTextField: {
+            labelText: {
+              color: FILLED_LABEL_COLOR,
+              populated: { size: FILLED_LABEL_SIZE },
             },
-            outlinedTextField: {
-              labelText: {
-                color: OUTLINED_LABEL_COLOR,
-                populated: { size: OUTLINED_LABEL_SIZE },
-              },
+            supportingText: {
+              color: FILLED_SUPPORT_COLOR,
+              size: FILLED_SUPPORT_SIZE,
+            },
+          },
+          outlinedTextField: {
+            labelText: {
+              color: OUTLINED_LABEL_COLOR,
+              populated: { size: OUTLINED_LABEL_SIZE },
             },
           },
         }}
@@ -111,4 +104,8 @@ function Demo() {
   )
 }
 
-mount(Demo)
+mount(() => (
+  <BaselineTheme>
+    <Demo />
+  </BaselineTheme>
+))

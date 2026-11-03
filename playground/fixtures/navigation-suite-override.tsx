@@ -13,13 +13,9 @@
 
 import type { NavigationSuiteItem } from '../../src'
 
-import { mount, Text, View } from 'nsh'
-import {
-  defineMaterialTheme,
-  NAVIGATION_BAR_TOKENS,
-  NavigationSuite,
-
-} from '../../src'
+import { colorScheme, mount, Text, View } from 'nsh'
+import { darkSys, defineMaterialTheme, lightSys, materialRef, NAVIGATION_BAR_TOKENS, NavigationSuite } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme({
   comp: { navBar: NAVIGATION_BAR_TOKENS },
@@ -52,16 +48,18 @@ function Demo() {
     <View style={{ flexDirection: 'column', rowGap: 8, height: 800 }}>
       <Suite testID="nso-default" />
       <app.Provider
-        overrides={{
-          comp: {
-            navBar: {
-              item: {
-                active: {
-                  labelText: { color: OVERRIDDEN_ACTIVE },
-                },
-                inactive: {
-                  labelText: { color: OVERRIDDEN_INACTIVE },
-                },
+        reference={materialRef}
+        system={colorScheme() === 'dark'
+          ? darkSys
+          : lightSys}
+        components={{
+          navBar: {
+            item: {
+              active: {
+                labelText: { color: OVERRIDDEN_ACTIVE },
+              },
+              inactive: {
+                labelText: { color: OVERRIDDEN_INACTIVE },
               },
             },
           },
@@ -73,4 +71,8 @@ function Demo() {
   )
 }
 
-mount(Demo)
+mount(() => (
+  <BaselineTheme>
+    <Demo />
+  </BaselineTheme>
+))

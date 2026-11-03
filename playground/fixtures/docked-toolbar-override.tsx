@@ -19,17 +19,9 @@
 
 import type { ToolbarTokenContract } from '../../src'
 
-import { mount, signal, Text, View } from 'nsh'
-import {
-  defineMaterialTheme,
-  DockedToolbar,
-  FloatingToolbar,
-  resolveToolbarItemColors,
-  TOOLBAR_TOKENS,
-
-  useCompTokens,
-  withAlpha,
-} from '../../src'
+import { colorScheme, mount, signal, Text, View } from 'nsh'
+import { darkSys, defineMaterialTheme, DockedToolbar, FloatingToolbar, lightSys, materialRef, resolveToolbarItemColors, TOOLBAR_TOKENS, useCompTokens, withAlpha } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{ toolbar: ToolbarTokenContract }>({
   comp: { toolbar: TOOLBAR_TOKENS },
@@ -87,18 +79,33 @@ function Demo() {
   const frame = signal('')
   return (
     <app.Provider
-      overrides={{
-        comp: {
-          toolbar: {
-            item: {
-              labelText: { size: OVERRIDDEN_LABEL_SIZE },
+      reference={materialRef}
+      system={colorScheme() === 'dark'
+        ? darkSys
+        : lightSys}
+      components={{
+        toolbar: {
+          item: {
+            labelText: { size: OVERRIDDEN_LABEL_SIZE },
+          },
+          docked: {
+            container: { height: OVERRIDDEN_DOCKED_HEIGHT },
+          },
+          standard: {
+            hovered: {
+              stateLayer: { opacity: OVERRIDDEN_HOVER_OPACITY },
+              labelText: { color: OVERRIDDEN_HOVER_LABEL },
             },
-            docked: {
-              container: { height: OVERRIDDEN_DOCKED_HEIGHT },
+            focused: {
+              labelText: { color: OVERRIDDEN_FOCUS_LABEL },
             },
-            standard: {
+            pressed: {
+              labelText: { color: OVERRIDDEN_PRESSED_LABEL },
+            },
+            // The same overrides on the SELECTED group (the demo's value
+            // selects "home"; the hub prints both groups' rows).
+            selected: {
               hovered: {
-                stateLayer: { opacity: OVERRIDDEN_HOVER_OPACITY },
                 labelText: { color: OVERRIDDEN_HOVER_LABEL },
               },
               focused: {
@@ -106,19 +113,6 @@ function Demo() {
               },
               pressed: {
                 labelText: { color: OVERRIDDEN_PRESSED_LABEL },
-              },
-              // The same overrides on the SELECTED group (the demo's value
-              // selects "home"; the hub prints both groups' rows).
-              selected: {
-                hovered: {
-                  labelText: { color: OVERRIDDEN_HOVER_LABEL },
-                },
-                focused: {
-                  labelText: { color: OVERRIDDEN_FOCUS_LABEL },
-                },
-                pressed: {
-                  labelText: { color: OVERRIDDEN_PRESSED_LABEL },
-                },
               },
             },
           },
@@ -153,4 +147,8 @@ function Demo() {
   )
 }
 
-mount(Demo)
+mount(() => (
+  <BaselineTheme>
+    <Demo />
+  </BaselineTheme>
+))

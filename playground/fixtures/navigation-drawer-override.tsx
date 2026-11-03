@@ -17,15 +17,9 @@
 
 import type { NavigationDrawerTokenContract } from '../../src'
 
-import { mount, Text, View } from 'nsh'
-import {
-  defineMaterialTheme,
-  NAVIGATION_DRAWER_TOKENS,
-  NavigationDrawer,
-
-  useCompTokens,
-  withAlpha,
-} from '../../src'
+import { colorScheme, mount, Text, View } from 'nsh'
+import { darkSys, defineMaterialTheme, lightSys, materialRef, NAVIGATION_DRAWER_TOKENS, NavigationDrawer, useCompTokens, withAlpha } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{ navigationDrawer: NavigationDrawerTokenContract }>({
   comp: { navigationDrawer: NAVIGATION_DRAWER_TOKENS },
@@ -67,14 +61,16 @@ function Probes() {
 function Demo() {
   return (
     <app.Provider
-      overrides={{
-        comp: {
-          navigationDrawer: {
-            labelText: { size: OVERRIDDEN_SIZE },
-            activeIndicator: { width: OVERRIDDEN_PILL_WIDTH },
-            hover: {
-              stateLayer: { opacity: 0.2 },
-            },
+      reference={materialRef}
+      system={colorScheme() === 'dark'
+        ? darkSys
+        : lightSys}
+      components={{
+        navigationDrawer: {
+          labelText: { size: OVERRIDDEN_SIZE },
+          activeIndicator: { width: OVERRIDDEN_PILL_WIDTH },
+          hover: {
+            stateLayer: { opacity: 0.2 },
           },
         },
       }}
@@ -95,4 +91,8 @@ function Demo() {
   )
 }
 
-mount(Demo)
+mount(() => (
+  <BaselineTheme>
+    <Demo />
+  </BaselineTheme>
+))

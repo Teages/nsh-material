@@ -26,16 +26,9 @@
 import type { ColorValue, LengthValue, TextStyle } from 'nsh'
 import type { BaseTheme, ComponentDefaults, TokenNode } from '../../src'
 
-import { mount, signal, Text, View } from 'nsh'
-import {
-  Button,
-  createColorScheme,
-  defineMaterialTheme,
-  MaterialThemeProvider,
-  tokenPath,
-  typeStyleFrom,
-  useCompTokens,
-} from '../../src'
+import { colorScheme, mount, signal, Text, View } from 'nsh'
+import { Button, createColorScheme, defineMaterialTheme, extendRef, extendSys, MaterialThemeProvider, schemeTheme, tokenPath, typeStyleFrom, useCompTokens, useMaterialThemeSource } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 const INNER = createColorScheme('#ff0000')
 const OUTER = createColorScheme('#6750a4')
@@ -221,23 +214,28 @@ function LazyProbe() {
 /** A nearer override is added/removed reactively: the same nodes re-resolve. */
 function ReactiveSection() {
   const overrideOn = signal(false)
+  const theme = () => schemeTheme(NEXT, colorScheme() === 'dark'
+    ? 'dark'
+    : 'light')
   return (
     <View class="flex-col">
       <app.Provider
-        scheme={NEXT}
-        overrides={overrideOn()
+        reference={theme().reference}
+        system={theme().system}
+        components={overrideOn()
           ? {
-              comp: {
-                card: {
-                  title: { fontWeight: 700 },
-                },
+              card: {
+                title: { fontWeight: 700 },
               },
             }
-          : undefined}
+          : null}
       >
         <NamedProbe prefix="toggle" />
       </app.Provider>
-      <app.Provider scheme={NEXT}>
+      <app.Provider
+        reference={theme().reference}
+        system={theme().system}
+      >
         <PlainProbe />
       </app.Provider>
       <Button
@@ -249,40 +247,65 @@ function ReactiveSection() {
   )
 }
 
-function App() {
+/** The outer scheme's subtree: the nearer card override reads it. */
+function OuterBranch() {
+  const parent = useMaterialThemeSource()
   return (
-    <View class="flex-col gap-2">
-      {/* No registration at all. */}
-      <MaterialThemeProvider scheme={INNER}>
-        <PlainProbe />
-      </MaterialThemeProvider>
-
-      <app.Provider scheme={OUTER}>
-        <NamedProbe prefix="base" />
-        <app.Provider overrides={{
-          comp: {
-            card: {
-              title: { fontWeight: 700 },
-            },
-          },
-        }}
-        >
-          <NamedProbe prefix="ov" />
-        </app.Provider>
-      </app.Provider>
-
+    <>
+      <NamedProbe prefix="base" />
       <app.Provider
-        overrides={{
-          sys: {
-            color: { primary: '#123456' },
-          },
-          ref: {
-            palette: { primary40: '#654321' },
+        reference={parent.reference()}
+        system={parent.system()}
+        components={{
+          card: {
+            title: { fontWeight: 700 },
           },
         }}
       >
-        <GroupProbe />
+        <NamedProbe prefix="ov" />
       </app.Provider>
+    </>
+  )
+}
+
+function App() {
+  const parent = useMaterialThemeSource()
+  return (
+    <View class="flex-col gap-2">
+      {/* No registration at all. */}
+      <MaterialThemeProvider
+        reference={schemeTheme(INNER, colorScheme() === 'dark'
+          ? 'dark'
+          : 'light').reference}
+        system={schemeTheme(INNER, colorScheme() === 'dark'
+          ? 'dark'
+          : 'light').system}
+      >
+        <PlainProbe />
+      </MaterialThemeProvider>
+
+      <app.Provider
+        reference={schemeTheme(OUTER, colorScheme() === 'dark'
+          ? 'dark'
+          : 'light').reference}
+        system={schemeTheme(OUTER, colorScheme() === 'dark'
+          ? 'dark'
+          : 'light').system}
+      >
+        <OuterBranch />
+      </app.Provider>
+
+      <MaterialThemeProvider
+        reference={extendRef(parent.reference(), {
+          palette: { primary40: '#654321' },
+        })}
+        system={extendSys(parent.system(), {
+          color: { primary: '#123456' },
+        })}
+        components={parent.components()}
+      >
+        <GroupProbe />
+      </MaterialThemeProvider>
 
       <LiteralProbe />
       <InlineProbe />
@@ -292,4 +315,8 @@ function App() {
   )
 }
 
-mount(App)
+mount(() => (
+  <BaselineTheme>
+    <App />
+  </BaselineTheme>
+))

@@ -20,6 +20,7 @@ import type { AnimatedColor, DateRangePickerTokenContract } from '../../src'
 
 import { mount, Scroll, Text, View } from 'nsh'
 import { DATE_RANGE_PICKER_TOKEN_NAME, DATE_RANGE_PICKER_TOKENS, dateRangePickerColors, useCompTokens } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 /**
  * A text probe for one resolved color (spanStyle reads it via
@@ -120,4 +121,8 @@ function DateRangePickerTokensApp() {
   )
 }
 
-mount(DateRangePickerTokensApp)
+mount(() => (
+  <BaselineTheme>
+    <DateRangePickerTokensApp />
+  </BaselineTheme>
+))

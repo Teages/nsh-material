@@ -24,15 +24,9 @@
 
 import type { DateRangePickerTokenContract } from '../../src'
 
-import { mount, signal, Text, View } from 'nsh'
-import {
-  DATE_RANGE_PICKER_TOKEN_NAME,
-  DATE_RANGE_PICKER_TOKENS,
-  DateRangePicker,
-
-  defineMaterialTheme,
-  useCompTokens,
-} from '../../src'
+import { colorScheme, mount, signal, Text, View } from 'nsh'
+import { darkSys, DATE_RANGE_PICKER_TOKEN_NAME, DATE_RANGE_PICKER_TOKENS, DateRangePicker, defineMaterialTheme, lightSys, materialRef, useCompTokens } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{ dateRangePicker: DateRangePickerTokenContract }>({
   comp: { dateRangePicker: DATE_RANGE_PICKER_TOKENS },
@@ -92,33 +86,35 @@ function Demo() {
       </View>
       <Text testID="default-frame">{`default ${defaultFrame()}`}</Text>
       <app.Provider
-        overrides={{
-          comp: {
-            dateRangePicker: {
-              date: {
+        reference={materialRef}
+        system={colorScheme() === 'dark'
+          ? darkSys
+          : lightSys}
+        components={{
+          dateRangePicker: {
+            date: {
+              container: {
+                width: OVERRIDDEN_CELL,
+                height: OVERRIDDEN_CELL,
+                shape: 'medium',
+              },
+              labelText: { size: OVERRIDDEN_LABEL_SIZE },
+              unselected: {
+                labelText: { color: OVERRIDDEN_LABEL_COLOR },
+              },
+              today: {
                 container: {
-                  width: OVERRIDDEN_CELL,
-                  height: OVERRIDDEN_CELL,
-                  shape: 'medium',
-                },
-                labelText: { size: OVERRIDDEN_LABEL_SIZE },
-                unselected: {
-                  labelText: { color: OVERRIDDEN_LABEL_COLOR },
-                },
-                today: {
-                  container: {
-                    outline: { width: OVERRIDDEN_TODAY_OUTLINE_WIDTH },
-                  },
+                  outline: { width: OVERRIDDEN_TODAY_OUTLINE_WIDTH },
                 },
               },
-              rangeSelection: {
-                month: {
-                  subhead: { color: OVERRIDDEN_SUBHEAD_COLOR },
-                },
+            },
+            rangeSelection: {
+              month: {
+                subhead: { color: OVERRIDDEN_SUBHEAD_COLOR },
               },
-              weekdays: {
-                labelText: { color: OVERRIDDEN_WEEKDAY_COLOR },
-              },
+            },
+            weekdays: {
+              labelText: { color: OVERRIDDEN_WEEKDAY_COLOR },
             },
           },
         }}
@@ -141,4 +137,8 @@ function Demo() {
   )
 }
 
-mount(Demo)
+mount(() => (
+  <BaselineTheme>
+    <Demo />
+  </BaselineTheme>
+))

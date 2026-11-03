@@ -194,8 +194,8 @@ const INTERNAL_FOUNDATION = new Set([
   'component-refs',
   'ripple',
   'theme-resolve',
-  'theme-scope',
   'time',
+  'token-definition',
   'token-node',
 ])
 const barrelFoundation = new Map()

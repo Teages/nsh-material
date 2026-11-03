@@ -13,15 +13,9 @@
 
 import type { NavigationBarTokenContract } from '../../src'
 
-import { mount, Text, View } from 'nsh'
-import {
-  defineMaterialTheme,
-  NAVIGATION_BAR_TOKENS,
-  NavigationBar,
-
-  useCompTokens,
-  withAlpha,
-} from '../../src'
+import { colorScheme, mount, Text, View } from 'nsh'
+import { darkSys, defineMaterialTheme, lightSys, materialRef, NAVIGATION_BAR_TOKENS, NavigationBar, useCompTokens, withAlpha } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{ navBar: NavigationBarTokenContract }>({
   comp: { navBar: NAVIGATION_BAR_TOKENS },
@@ -53,17 +47,19 @@ function Probes() {
 function Demo() {
   return (
     <app.Provider
-      overrides={{
-        comp: {
-          navBar: {
-            item: {
-              vertical: {
-                labelText: { size: OVERRIDDEN_SIZE },
-              },
-              active: {
-                hovered: {
-                  stateLayer: { opacity: 0.2 },
-                },
+      reference={materialRef}
+      system={colorScheme() === 'dark'
+        ? darkSys
+        : lightSys}
+      components={{
+        navBar: {
+          item: {
+            vertical: {
+              labelText: { size: OVERRIDDEN_SIZE },
+            },
+            active: {
+              hovered: {
+                stateLayer: { opacity: 0.2 },
               },
             },
           },
@@ -84,4 +80,8 @@ function Demo() {
   )
 }
 
-mount(Demo)
+mount(() => (
+  <BaselineTheme>
+    <Demo />
+  </BaselineTheme>
+))

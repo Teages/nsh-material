@@ -13,7 +13,7 @@
  * ```
  *
  * Property access only EXTENDS the path; calling the node resolves the value
- * in the scope the node was built for. That is what removes the schema from
+ * in the theme the node was built for. That is what removes the schema from
  * the runtime: there is no "is this object a group or an object-valued leaf?"
  * question, because an object is BOTH — `md.title.fontWeight()` reads one
  * field and `md.title()` aggregates the object, and the two always agree.
@@ -27,38 +27,47 @@
  * ## Resolution
  *
  * One read of `path`:
- * - walk the scope chain (./theme-scope), NEAREST first, collecting every
- *   assignment of that exact final path (a resetting scope stops the walk);
+ * - the namespace's ASSIGNMENT (a component's override subtree, if the
+ *   namespace has one) is consulted for that exact final path;
  * - a scalar/array/`null` assignment wins outright — and so does a native
  *   `AnimatedNode`, which is a LEAF even though it is an object (the token
  *   layer hands the node back by identity; nsh, not this resolver, runs it);
  * - otherwise the value is an OBJECT: its keys are the union of the default's
- *   keys, the reference/derivation's own keys and every assignment's keys at
+ *   keys, the reference/derivation's own keys and the assignment's keys at
  *   that path or below it — each field resolved by the same rule. Overrides
- *   therefore merge field by field (absent fields keep inheriting), while
+ *   therefore merge field by field (absent fields keep the default), while
  *   arrays are replaced whole;
  * - a default may be a literal, a reference (a function returning a NODE) or a
  *   derivation (`derive(...)`), and a sub-path under a reference/derivation
  *   reads through the resolved parent (so `md.title.fontWeight()` works for an
  *   object-valued reference too);
- * - no scope assigns it and no default exists: a COMPONENT namespace reads
+ * - nothing assigns it and no default exists: a COMPONENT namespace reads
  *   `undefined` (an omitted optional token is absent, and TypeScript owns path
  *   validity), while the closed `sys`/`ref` namespaces still throw — there a
  *   typo is the only way to reach an undeclared path.
  *
  * ## Identity and metadata
  *
- * Nodes are cached per (definition/namespace, scope, path): `md.title ===
+ * Nodes are cached per (definition/namespace, theme, path): `md.title ===
  * md.title`. Metadata lives under a SYMBOL, never under a string key, so a
  * contract field named `path`, `name`, `length` or `call` is a token like any
  * other — the node exposes no function properties to shadow it.
  */
 
 import type { Accessor } from 'nsh'
-import type { ThemeScopeNode } from './theme-scope'
 
 import { AnimatedNode } from 'nsh'
-import { pathValue } from './theme-scope'
+
+/** Reads `path` from a nested assignment object (undefined when absent). */
+export function pathValue(tree: unknown, path: readonly string[]): unknown {
+  let value: unknown = tree
+  for (const segment of path) {
+    if (value === null || typeof value !== 'object')
+      return undefined
+    value = (value as Record<string, unknown>)[segment]
+  }
+  return value
+}
 
 /**
  * A token: call it for the value at its path; keep it (do not call it) to
@@ -149,21 +158,25 @@ export type TokenDefaultNode
     | { readonly kind: 'reference', readonly node: () => TokenNode<unknown> }
 
 /**
- * A namespace's defaults at a path (see ./material-theme and
- * ./component-tokens for the two implementations).
+ * A namespace's defaults at a path (see ./token-definition for the one
+ * implementation every layer uses).
  */
 export interface TokenDefaults {
   /** The default at `path`, or undefined when the path is not a token. */
   at: (path: readonly string[]) => TokenDefaultNode | undefined
 }
 
-/** One token namespace bound to one scope. */
+/** One token namespace bound to one theme. */
 export interface TokenNamespace {
   /** The namespace's own prefix (`sys`, `ref`, `comp.card`). */
   readonly segments: readonly string[]
-  /** The scope this namespace resolves in (null = above every provider). */
-  readonly scope: ThemeScopeNode | null
   readonly defaults: TokenDefaults
+  /**
+   * What is ASSIGNED over the defaults, as a nested object rooted at this
+   * namespace (a component's override subtree), or absent. Read on every
+   * lookup, so an assignment held in a signal is tracked by the reader.
+   */
+  readonly assigned?: Accessor<unknown>
   /**
    * Whether a path with NO default reads `undefined` instead of throwing.
    * Component-token namespaces opt in: a definition is an open contract whose
@@ -172,37 +185,24 @@ export interface TokenNamespace {
    * namespaces (`sys`, `ref`) leave it off so a typo stays loud.
    */
   readonly unknownIsAbsent?: boolean
-  /**
-   * What ONE scope itself provides for `path` (undefined = it says nothing and
-   * the walk continues). The default reads the scope's overrides; the system
-   * namespaces also answer from their color SCHEME, because a scheme is a bulk
-   * assignment at that scope — which is why a nearer `scheme` beats a farther
-   * per-token override.
-   */
-  scopeValue?: (scope: ThemeScopeNode, path: readonly string[]) => unknown
-}
-
-/** A scope's own answer, or undefined (an override, or a namespace hook). */
-function scopeValueAt(ns: TokenNamespace, scope: ThemeScopeNode, path: readonly string[]): unknown {
-  if (ns.scopeValue !== undefined)
-    return ns.scopeValue(scope, path)
-  return pathValue(scope.overrides(), [
-    ...ns.segments,
-    ...path,
-  ])
 }
 
 /**
- * One scope's answer for `path`: the DEEPEST path prefix it assigns, indexed
- * down to `path`. An object assignment is a partial subtree, so
+ * The assignment's answer for `path`: the DEEPEST path prefix it assigns,
+ * indexed down to `path`. An object assignment is a partial subtree, so
  * `{ title: { fontWeight: 700 } }` answers `title.fontWeight` too — that is
  * what makes "override one field of an object" and "override a leaf" the same
  * rule. An ancestor SCALAR (or array) assignment means the deeper path does
- * not exist in that scope.
+ * not exist there.
  */
-function scopeAnswer(ns: TokenNamespace, scope: ThemeScopeNode, path: readonly string[]): Answer | undefined {
+function assignedAnswer(ns: TokenNamespace, path: readonly string[]): Answer | undefined {
+  if (ns.assigned === undefined)
+    return undefined
+  const tree = ns.assigned()
+  if (tree === null || tree === undefined)
+    return undefined
   for (let depth = path.length; depth >= 0; depth -= 1) {
-    const value = scopeValueAt(ns, scope, path.slice(0, depth))
+    const value = pathValue(tree, path.slice(0, depth))
     if (value === undefined)
       continue
     if (depth === path.length)
@@ -232,7 +232,7 @@ function scopeAnswer(ns: TokenNamespace, scope: ThemeScopeNode, path: readonly s
         break
       }
       // A record assignment is a partial subtree: an absent (or explicitly
-      // `undefined`) field keeps inheriting, so this scope says nothing.
+      // `undefined`) field keeps the default, so the assignment says nothing.
       if (!(segment in cursor) || cursor[segment] === undefined) {
         missing = true
         break
@@ -246,19 +246,6 @@ function scopeAnswer(ns: TokenNamespace, scope: ThemeScopeNode, path: readonly s
     }
   }
   return undefined
-}
-
-/** Every scope's answer for `path`, nearest first (stops at a reset). */
-function assignedValues(ns: TokenNamespace, path: readonly string[]): Answer[] {
-  const values: Answer[] = []
-  for (let scope = ns.scope; scope !== null; scope = scope.parent) {
-    const answer = scopeAnswer(ns, scope, path)
-    if (answer !== undefined)
-      values.push(answer)
-    if (scope.reset())
-      break
-  }
-  return values
 }
 
 /**
@@ -303,9 +290,9 @@ interface Base {
 }
 
 /**
- * One scope's answer. The value may legitimately be `undefined` (a replaced
- * array no longer has that index), which is why "no answer" is the absence of
- * the wrapper rather than an `undefined` value.
+ * The assignment's answer. The value may legitimately be `undefined` (a
+ * replaced array no longer has that index), which is why "no answer" is the
+ * absence of the wrapper rather than an `undefined` value.
  */
 interface Answer {
   readonly value: unknown
@@ -317,14 +304,11 @@ function resolve(
   path: readonly string[],
   base: Base | undefined,
 ): unknown {
-  const assigned = assignedValues(ns, path)
+  const assigned = assignedAnswer(ns, path)
 
   // 1. A scalar assignment wins outright. A record assignment is merged below.
-  const nearest: unknown = assigned.length > 0
-    ? assigned[0].value
-    : undefined
-  if (assigned.length > 0 && !isRecord(nearest))
-    return nearest
+  if (assigned !== undefined && !isRecord(assigned.value))
+    return assigned.value
 
   const def = ns.defaults.at(path)
 
@@ -361,10 +345,8 @@ function resolve(
   if (isRecord(baseValue)) {
     for (const key of Object.keys(baseValue)) add(key)
   }
-  for (const answer of assigned) {
-    if (isRecord(answer.value)) {
-      for (const key of Object.keys(answer.value)) add(key)
-    }
+  if (assigned !== undefined && isRecord(assigned.value)) {
+    for (const key of Object.keys(assigned.value)) add(key)
   }
 
   if (keys.length > 0) {

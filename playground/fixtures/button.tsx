@@ -11,6 +11,7 @@ import {
   Button,
 
 } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 function Counter(props: {
   id: string
@@ -91,4 +92,8 @@ function ButtonDemoApp() {
   )
 }
 
-mount(ButtonDemoApp)
+mount(() => (
+  <BaselineTheme>
+    <ButtonDemoApp />
+  </BaselineTheme>
+))

@@ -36,6 +36,7 @@ import type { ButtonGroupOption, ButtonGroupTokenContract } from '../../src'
 
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { BUTTON_GROUP_TOKEN_NAME, BUTTON_GROUP_TOKENS, buttonGroupColors, ConnectedButtonGroup, Icon, useCompTokens } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 /**
  * A text probe for one resolved color (spanStyle reads it via
@@ -220,4 +221,8 @@ function ButtonGroupDemoApp() {
   )
 }
 
-mount(ButtonGroupDemoApp)
+mount(() => (
+  <BaselineTheme>
+    <ButtonGroupDemoApp />
+  </BaselineTheme>
+))

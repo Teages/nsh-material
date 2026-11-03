@@ -25,20 +25,9 @@
 
 import type { DateInputTokenContract, DatePickerTokenContract } from '../../src'
 
-import { mount, signal, Text, View } from 'nsh'
-import {
-  DATE_INPUT_TOKENS,
-  DATE_PICKER_TOKEN_NAME,
-  DATE_PICKER_TOKENS,
-
-  DatePicker,
-  datePickerDayColors,
-  DatePickerDialog,
-  DatePickerInputDialog,
-
-  defineMaterialTheme,
-  useCompTokens,
-} from '../../src'
+import { colorScheme, mount, signal, Text, View } from 'nsh'
+import { darkSys, DATE_INPUT_TOKENS, DATE_PICKER_TOKEN_NAME, DATE_PICKER_TOKENS, DatePicker, datePickerDayColors, DatePickerDialog, DatePickerInputDialog, defineMaterialTheme, lightSys, materialRef, useCompTokens } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{
   datePicker: DatePickerTokenContract
@@ -100,75 +89,77 @@ function Demo() {
   const frame = signal('0x0')
   return (
     <app.Provider
-      overrides={{
-        comp: {
-          datePicker: {
-            docked: {
-              container: { width: CARD.width, height: CARD.height },
-              menuButton: {
-                labelText: { color: MENU_COLOR, size: MENU_SIZE },
-              },
-              date: {
-                labelText: { size: DAY_SIZE },
-                unselected: {
-                  labelText: { color: DAY_COLOR },
-                  outsideMonth: {
-                    labelText: { color: OUTSIDE_COLOR },
-                  },
-                  // The per-state COLOR rows (the hub repeats them per state).
-                  hover: {
-                    stateLayer: { color: HOVER_LAYER_COLOR },
-                  },
+      reference={materialRef}
+      system={colorScheme() === 'dark'
+        ? darkSys
+        : lightSys}
+      components={{
+        datePicker: {
+          docked: {
+            container: { width: CARD.width, height: CARD.height },
+            menuButton: {
+              labelText: { color: MENU_COLOR, size: MENU_SIZE },
+            },
+            date: {
+              labelText: { size: DAY_SIZE },
+              unselected: {
+                labelText: { color: DAY_COLOR },
+                outsideMonth: {
+                  labelText: { color: OUTSIDE_COLOR },
                 },
-                today: {
-                  labelText: { color: TODAY_COLOR },
-                },
-                selected: {
-                  container: { color: SELECTED_FILL },
-                  labelText: { color: SELECTED_LABEL },
-                },
+                // The per-state COLOR rows (the hub repeats them per state).
                 hover: {
-                  stateLayer: { opacity: 0.2 },
-                },
-                focus: {
-                  stateLayer: { opacity: 0.3 },
-                },
-                pressed: {
-                  stateLayer: { opacity: 0.4 },
+                  stateLayer: { color: HOVER_LAYER_COLOR },
                 },
               },
-              weekdays: {
-                labelText: { color: WEEKDAY_COLOR, size: WEEKDAY_SIZE },
+              today: {
+                labelText: { color: TODAY_COLOR },
+              },
+              selected: {
+                container: { color: SELECTED_FILL },
+                labelText: { color: SELECTED_LABEL },
+              },
+              hover: {
+                stateLayer: { opacity: 0.2 },
+              },
+              focus: {
+                stateLayer: { opacity: 0.3 },
+              },
+              pressed: {
+                stateLayer: { opacity: 0.4 },
               },
             },
-            modal: {
-              container: { width: 400, height: 560 },
-              header: {
-                container: { width: 400, height: 130 },
-                headline: { color: MODAL_HEADLINE_COLOR, size: MODAL_HEADLINE_SIZE },
-                supportingText: { color: MODAL_SUPPORTING_COLOR, size: MODAL_SUPPORTING_SIZE },
-              },
-              date: {
-                labelText: { size: 18 },
-                unselected: {
-                  labelText: { color: '#111111ff' },
-                },
-              },
-              weekdays: {
-                labelText: { color: '#222222ff' },
-              },
+            weekdays: {
+              labelText: { color: WEEKDAY_COLOR, size: WEEKDAY_SIZE },
             },
           },
-          dateInput: {
-            modal: {
-              container: { width: 300, height: 520 },
-              header: {
-                container: { width: 300, height: 140 },
-                headline: { color: INPUT_HEADLINE_COLOR, size: INPUT_HEADLINE_SIZE },
-                supportingText: {
-                  color: INPUT_SUPPORTING_COLOR,
-                  size: INPUT_SUPPORTING_SIZE,
-                },
+          modal: {
+            container: { width: 400, height: 560 },
+            header: {
+              container: { width: 400, height: 130 },
+              headline: { color: MODAL_HEADLINE_COLOR, size: MODAL_HEADLINE_SIZE },
+              supportingText: { color: MODAL_SUPPORTING_COLOR, size: MODAL_SUPPORTING_SIZE },
+            },
+            date: {
+              labelText: { size: 18 },
+              unselected: {
+                labelText: { color: '#111111ff' },
+              },
+            },
+            weekdays: {
+              labelText: { color: '#222222ff' },
+            },
+          },
+        },
+        dateInput: {
+          modal: {
+            container: { width: 300, height: 520 },
+            header: {
+              container: { width: 300, height: 140 },
+              headline: { color: INPUT_HEADLINE_COLOR, size: INPUT_HEADLINE_SIZE },
+              supportingText: {
+                color: INPUT_SUPPORTING_COLOR,
+                size: INPUT_SUPPORTING_SIZE,
               },
             },
           },
@@ -214,4 +205,8 @@ function Demo() {
   )
 }
 
-mount(Demo)
+mount(() => (
+  <BaselineTheme>
+    <Demo />
+  </BaselineTheme>
+))

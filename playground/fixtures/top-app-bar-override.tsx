@@ -15,15 +15,9 @@
 
 import type { TopAppBarTokenContract } from '../../src'
 
-import { mount, signal, Text, View } from 'nsh'
-import {
-  defineMaterialTheme,
-  TOP_APP_BAR_TOKEN_NAME,
-  TOP_APP_BAR_TOKENS,
-  TopAppBar,
-
-  useCompTokens,
-} from '../../src'
+import { colorScheme, mount, signal, Text, View } from 'nsh'
+import { darkSys, defineMaterialTheme, lightSys, materialRef, TOP_APP_BAR_TOKEN_NAME, TOP_APP_BAR_TOKENS, TopAppBar, useCompTokens } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{ appBar: TopAppBarTokenContract }>({
   comp: { appBar: TOP_APP_BAR_TOKENS },
@@ -56,15 +50,17 @@ function Demo() {
   const smallFrame = signal('')
   return (
     <app.Provider
-      overrides={{
-        comp: {
-          appBar: {
-            mediumFlexible: {
-              title: { size: OVERRIDDEN_TITLE_SIZE },
-            },
-            small: {
-              container: { height: OVERRIDDEN_SMALL_HEIGHT },
-            },
+      reference={materialRef}
+      system={colorScheme() === 'dark'
+        ? darkSys
+        : lightSys}
+      components={{
+        appBar: {
+          mediumFlexible: {
+            title: { size: OVERRIDDEN_TITLE_SIZE },
+          },
+          small: {
+            container: { height: OVERRIDDEN_SMALL_HEIGHT },
           },
         },
       }}
@@ -86,4 +82,8 @@ function Demo() {
   )
 }
 
-mount(Demo)
+mount(() => (
+  <BaselineTheme>
+    <Demo />
+  </BaselineTheme>
+))

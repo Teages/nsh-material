@@ -9,6 +9,7 @@ import type { ExtendedFabTokenContract, FabIcon, FabSize, FabSpecTokenContract, 
 
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { AnimatedFab, EXTENDED_FAB_TOKEN_NAME, EXTENDED_FAB_TOKENS, Fab, FAB_SPEC_TOKEN_NAME, FAB_SPEC_TOKENS, useCompTokens } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 /**
  * A text probe for one resolved color (spanStyle reads it via
@@ -206,4 +207,8 @@ function FabDemoApp() {
   )
 }
 
-mount(FabDemoApp)
+mount(() => (
+  <BaselineTheme>
+    <FabDemoApp />
+  </BaselineTheme>
+))

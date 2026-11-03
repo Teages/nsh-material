@@ -11,6 +11,11 @@
 
 import { mount } from 'nsh'
 
+import { BaselineTheme } from './baseline-theme'
 import { App } from './shell'
 
-mount(App)
+mount(() => (
+  <BaselineTheme>
+    <App />
+  </BaselineTheme>
+))

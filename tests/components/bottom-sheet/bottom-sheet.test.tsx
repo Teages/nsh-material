@@ -14,12 +14,16 @@
 import type { CornerToken } from '../../../src/foundation/theme'
 
 import { expect, open, test } from 'nsh/test'
+import { createThemeSource, lightSys, materialRef } from '../../../src'
 import {
   BOTTOM_SHEET_TOKENS,
   sheetFocusIndicator,
 } from '../../../src/components/bottom-sheet/tokens'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { cornerRadius } from '../../../src/foundation/theme'
+
+/** The baseline layers the pure token reads resolve in (light appearance). */
+const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 /**
  * baseline data (src/foundation/tokens/color.json) values the assertions below pin to (spanStyle reports
@@ -243,7 +247,7 @@ test('token definitions: the hub rows are component tokens under the spec namesp
 })
 
 test('focus indicator: the unpublished sys values draw no ring; an assigned thickness/offset is consumed by the outline channel', () => {
-  const defaults = componentTokenTree(BOTTOM_SHEET_TOKENS, null, 'sheet.bottom')
+  const defaults = componentTokenTree(BOTTOM_SHEET_TOKENS, BASE, 'sheet.bottom')
   expect(sheetFocusIndicator(defaults)).toEqual({})
   const stub = {
     focus: {

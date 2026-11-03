@@ -30,6 +30,7 @@ import type { AnimatedColor, ListTokenContract } from '../../src'
 
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { List, LIST_TOKENS, listExpandColors, ListExpandGroup, ListItem, listItemColors, SwipeToDismiss, useCompTokens } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 /**
  * A text probe for one resolved color (spanStyle reads it via
@@ -415,4 +416,8 @@ function DemoApp() {
   )
 }
 
-mount(DemoApp)
+mount(() => (
+  <BaselineTheme>
+    <DemoApp />
+  </BaselineTheme>
+))

@@ -22,10 +22,14 @@ import type { SwitchTokenContract } from '../../../src/components/switch/tokens'
 
 import type { ComponentTokenTree } from '../../../src/foundation/component-tokens'
 import { expect, open, test } from 'nsh/test'
+import { createThemeSource, lightSys, materialRef } from '../../../src'
 import { switchFocusIndicator, travel } from '../../../src/components/switch/index'
 import { SWITCH_TOKENS } from '../../../src/components/switch/tokens'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { withAlpha } from '../../../src/foundation/theme'
+
+/** The baseline layers the pure token reads resolve in (light appearance). */
+const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 /**
  * baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
@@ -146,7 +150,7 @@ test('resolver probes: hover/focus/pressed handle colors per state; pressed stat
   expect(probeStyle(app, 'probe-pressed-off-state-layer')).toBe(LIGHT.onSurface)
 })
 
-test('a scoped override of a state row reaches the resolver (the scope chain, not just defaults)', async () => {
+test('a theme override of a state row reaches the resolver (the provided theme, not just defaults)', async () => {
   const app = await open('../../../playground/fixtures/switch.tsx')
   // Base scope: the unselected hover handle = on-surface-variant.
   expect(probeStyle(app, 'probe-base-hover-handle')).toBe(LIGHT.onSurfaceVariant)
@@ -179,7 +183,7 @@ test('platform branches: android (native ripple) and web (ink) press and hover w
 })
 
 test('geometry: track/handle/travel are the androidx values', () => {
-  const t = componentTokenTree(SWITCH_TOKENS, null, 'switch')
+  const t = componentTokenTree(SWITCH_TOKENS, BASE, 'switch')
   expect(t.track.width()).toBe(52)
   expect(t.track.height()).toBe(32)
   expect(t.track.outline.width()).toBe(2)
@@ -299,7 +303,7 @@ test('focus indicator: the unpublished sys values draw no ring; assigned thickne
   // Defaults are the hub's sys references, whose numeric values are absent
   // from both pinned snapshots (sys.json focusIndicator note): the resolver
   // returns no outline and the focus state layer stays the cue.
-  const defaults = componentTokenTree(SWITCH_TOKENS, null, 'switch')
+  const defaults = componentTokenTree(SWITCH_TOKENS, BASE, 'switch')
   expect(switchFocusIndicator(defaults)).toEqual({})
   // A theme assignment at the published rows is CONSUMED (nsh's outline is
   // the native channel for a line outside the border).

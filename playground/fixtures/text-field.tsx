@@ -38,6 +38,7 @@ import {
 
   useCompTokens,
 } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 /**
  * A text probe for one resolved color (spanStyle reads it via
@@ -383,4 +384,8 @@ function TextFieldDemoApp() {
   )
 }
 
-mount(TextFieldDemoApp)
+mount(() => (
+  <BaselineTheme>
+    <TextFieldDemoApp />
+  </BaselineTheme>
+))

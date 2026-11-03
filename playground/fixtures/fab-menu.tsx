@@ -23,6 +23,7 @@ import type { ExtendedFabTokenContract, FabMenuItem, FabMenuTokenContract, FabSp
 
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { EXTENDED_FAB_TOKEN_NAME, EXTENDED_FAB_TOKENS, FAB_MENU_TOKEN_NAME, FAB_MENU_TOKENS, FAB_SPEC_TOKEN_NAME, FAB_SPEC_TOKENS, FabMenu, fabMenuAnchorColors, fabMenuItemColors, useCompTokens } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 /**
  * A text probe for one resolved color (spanStyle reads it via
@@ -205,4 +206,8 @@ function FabMenuDemoApp() {
   )
 }
 
-mount(FabMenuDemoApp)
+mount(() => (
+  <BaselineTheme>
+    <FabMenuDemoApp />
+  </BaselineTheme>
+))

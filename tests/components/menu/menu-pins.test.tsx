@@ -24,10 +24,14 @@
 
 import { expect, open, test } from 'nsh/test'
 
+import { createThemeSource, lightSys, materialRef } from '../../../src'
 import { filterMenuOptions, menuMaxHeight } from '../../../src/components/menu/index'
 import { MENU_TOKEN_NAME, MENU_TOKENS } from '../../../src/components/menu/tokens'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { tokenPath } from '../../../src/foundation/material-theme'
+
+/** The baseline layers the pure token reads resolve in (light appearance). */
+const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 /**
  * baseline data (src/foundation/tokens/color.json) values the assertions below pin to (spanStyle reports
@@ -188,7 +192,7 @@ test('token definitions: the current baseline rows are tokens; deprecated nested
 })
 
 test('token tree: the nodes ARE the current override addresses (tokenPath)', () => {
-  const t = componentTokenTree(MENU_TOKENS, null, MENU_TOKEN_NAME)
+  const t = componentTokenTree(MENU_TOKENS, BASE, MENU_TOKEN_NAME)
   expect(tokenPath(t.container.color)).toBe('comp.menu.container.color')
   expect(tokenPath(t.container.shadowColor)).toBe('comp.menu.container.shadowColor')
   expect(tokenPath(t.trailingText.type)).toBe('comp.menu.trailingText.type')

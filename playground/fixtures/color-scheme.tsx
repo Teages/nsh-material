@@ -1,21 +1,28 @@
 /**
  * Color-scheme provider fixture for `tests/foundation/color.test.tsx`.
  *
- * Mounts real library Buttons/Text under nested `ColorSchemeScope`s plus
+ * Mounts real library Buttons/Text under nested scheme providers plus
  * an unscoped baseline region, and echoes every scheme's live source into
  * captions. Two signals drive the outer scope and a "null scheme" toggle,
  * so the tests can prove provider reactivity, nesting and restoration
  * without any test-only branches in the library.
  */
 
-import { computed, mount, signal, Text, View } from 'nsh'
+import type { ColorScheme } from '../../src'
+
+import { colorScheme, computed, mount, signal, Text, View } from 'nsh'
 
 import {
   Button,
-  ColorSchemeScope,
   createColorScheme,
+  darkSys,
+  lightSys,
+  materialRef,
+  MaterialThemeProvider,
+  schemeTheme,
   useMaterialTheme,
 } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 /** The inner scope's fixed scheme source (independent of the outer one). */
 const INNER_SOURCE = '#ff0000'
@@ -46,13 +53,28 @@ function App() {
   const inner = computed(() => createColorScheme(INNER_SOURCE))
   // `null` restores the baseline tokens for the subtree.
   const nullScheme = signal(false)
+  const theme = (scheme: ColorScheme) =>
+    schemeTheme(scheme, colorScheme() === 'dark'
+      ? 'dark'
+      : 'light')
+  const nullable = () => nullScheme()
+    ? {
+        reference: materialRef,
+        system: colorScheme() === 'dark'
+          ? darkSys
+          : lightSys,
+      }
+    : theme(inner())
 
   return (
     <View class="flex-col gap-2">
       <ProbeText testID="fx-outside">outside</ProbeText>
       <Button testID="fx-baseline-button" label="baseline" />
 
-      <ColorSchemeScope scheme={outer()}>
+      <MaterialThemeProvider
+        reference={theme(outer()).reference}
+        system={theme(outer()).system}
+      >
         <Button testID="fx-scoped-button" label="scoped" />
         <ProbeText testID="fx-scoped-text">scoped</ProbeText>
         <Text testID="fx-scoped-source">{`Source ${outer().source}`}</Text>
@@ -65,18 +87,21 @@ function App() {
           onPress={() => source.set(NEXT_SOURCE)}
         />
 
-        <ColorSchemeScope scheme={inner()}>
+        <MaterialThemeProvider
+          reference={theme(inner()).reference}
+          system={theme(inner()).system}
+        >
           <Button testID="fx-inner-button" label="inner" />
           <ProbeText testID="fx-inner-text">inner</ProbeText>
           <Text testID="fx-inner-source">{`Inner ${inner().source}`}</Text>
-        </ColorSchemeScope>
+        </MaterialThemeProvider>
 
-        <ColorSchemeScope scheme={nullScheme()
-          ? null
-          : inner()}
+        <MaterialThemeProvider
+          reference={nullable().reference}
+          system={nullable().system}
         >
           <Button testID="fx-nullable-button" label="nullable" />
-        </ColorSchemeScope>
+        </MaterialThemeProvider>
         <Text testID="fx-nullable-state">
           {nullScheme()
             ? 'nullable: baseline'
@@ -87,11 +112,15 @@ function App() {
           label="toggle null"
           onPress={() => nullScheme.update(v => !v)}
         />
-      </ColorSchemeScope>
+      </MaterialThemeProvider>
 
       <Button testID="fx-baseline-after-button" label="baseline after" />
     </View>
   )
 }
 
-mount(App)
+mount(() => (
+  <BaselineTheme>
+    <App />
+  </BaselineTheme>
+))

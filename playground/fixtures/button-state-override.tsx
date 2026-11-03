@@ -15,15 +15,9 @@
 
 import type { ButtonTokenContract } from '../../src'
 
-import { mount, Text, View } from 'nsh'
-import {
-  Button,
-  BUTTON_TOKENS,
-  buttonColors,
-
-  defineMaterialTheme,
-  useCompTokens,
-} from '../../src'
+import { colorScheme, mount, Text, View } from 'nsh'
+import { Button, BUTTON_TOKENS, buttonColors, darkSys, defineMaterialTheme, lightSys, materialRef, useCompTokens } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{ button: ButtonTokenContract }>({
   comp: { button: BUTTON_TOKENS },
@@ -51,22 +45,24 @@ function PressedProbe() {
 function Demo() {
   return (
     <app.Provider
-      overrides={{
-        comp: {
-          button: {
-            filled: {
-              hovered: {
-                labelText: { color: HOVER_LABEL },
-                icon: { color: HOVER_LABEL },
-              },
-              focused: {
-                labelText: { color: FOCUS_LABEL },
-                icon: { color: FOCUS_LABEL },
-              },
-              pressed: {
-                labelText: { color: PRESSED_LABEL },
-                icon: { color: PRESSED_LABEL },
-              },
+      reference={materialRef}
+      system={colorScheme() === 'dark'
+        ? darkSys
+        : lightSys}
+      components={{
+        button: {
+          filled: {
+            hovered: {
+              labelText: { color: HOVER_LABEL },
+              icon: { color: HOVER_LABEL },
+            },
+            focused: {
+              labelText: { color: FOCUS_LABEL },
+              icon: { color: FOCUS_LABEL },
+            },
+            pressed: {
+              labelText: { color: PRESSED_LABEL },
+              icon: { color: PRESSED_LABEL },
             },
           },
         },
@@ -89,4 +85,8 @@ function Demo() {
   )
 }
 
-mount(Demo)
+mount(() => (
+  <BaselineTheme>
+    <Demo />
+  </BaselineTheme>
+))

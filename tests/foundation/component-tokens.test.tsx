@@ -25,10 +25,14 @@ import type {
 
 import { describe, expect, open, test } from 'nsh/test'
 
+import { createThemeSource, lightSys, materialRef } from '../../src'
 import { componentTokenTree, textStyleFromColumns } from '../../src/foundation/component-tokens'
 import { tokenPath } from '../../src/foundation/material-theme'
 import { BASELINE_COLOR, withAlpha } from '../../src/foundation/theme'
 import { BUTTON_TOKENS, CARD_TOKENS, createColorScheme, defineMaterialTheme } from '../../src/index'
+
+/** The baseline layers the pure token reads resolve in (light appearance). */
+const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 const FIXTURE = '../../playground/fixtures/component-tokens.tsx'
 const CARD_FIXTURE = '../../playground/fixtures/component-tokens-card.tsx'
@@ -87,7 +91,7 @@ describe('component tokens: definitions', () => {
   })
 
   test('a definition is a tree of accessors, not of values', () => {
-    const tree = componentTokenTree(BUTTON_TOKENS, null, 'button')
+    const tree = componentTokenTree(BUTTON_TOKENS, BASE, 'button')
     expect(typeof tree.filled.container).toBe('function')
     expect(tokenPath(tree.filled.container)).toBe('comp.button.filled.container')
   })
@@ -145,30 +149,30 @@ describe('component tokens: the app\'s override object is checked', () => {
     // Compile-time only (never executed); `nsh check` enforces it, and an
     // expect-error that stops erroring reports an unused directive.
     type ProviderProps = Parameters<typeof app.Provider>[0]
+    const layers = { reference: materialRef, system: lightSys }
     const ok: ProviderProps = {
-      overrides: {
-        comp: {
-          button: {
-            filled: {
-              labelText: { color: '#00ff00' },
-            },
+      ...layers,
+      components: {
+        button: {
+          filled: {
+            labelText: { color: '#00ff00' },
           },
         },
       },
     }
     const unregistered: ProviderProps = {
-      overrides: {
+      ...layers,
+      components: {
         // @ts-expect-error slider is not registered in this app's theme
-        comp: { slider: {} },
+        slider: {},
       },
     }
     const badKey: ProviderProps = {
-      overrides: {
-        comp: {
-          button: {
-            // @ts-expect-error `nope` is not a token of the button contract
-            filled: { nope: 1 },
-          },
+      ...layers,
+      components: {
+        button: {
+          // @ts-expect-error `nope` is not a token of the button contract
+          filled: { nope: 1 },
         },
       },
     }
@@ -186,31 +190,29 @@ describe('component tokens: the app\'s override object is checked', () => {
       comp: { 'sheet.side': BUTTON_TOKENS },
     })
     type DottedProps = Parameters<typeof dotted.Provider>[0]
+    const layers = { reference: materialRef, system: lightSys }
     const nested: DottedProps = {
-      overrides: {
-        comp: {
-          sheet: {
-            side: {
-              filled: {
-                labelText: { color: '#00ff00' },
-              },
+      ...layers,
+      components: {
+        sheet: {
+          side: {
+            filled: {
+              labelText: { color: '#00ff00' },
             },
           },
         },
       },
     }
     const flat: DottedProps = {
-      overrides: {
-        // @ts-expect-error the flat key is not an override address
-        comp: { 'sheet.side': {} },
-      },
+      ...layers,
+      // @ts-expect-error the flat key is not an override address
+      components: { 'sheet.side': {} },
     }
     const badSegment: DottedProps = {
-      overrides: {
-        comp: {
-          // @ts-expect-error a wrong segment is rejected at any depth
-          sheet: { wrong: {} },
-        },
+      ...layers,
+      components: {
+        // @ts-expect-error a wrong segment is rejected at any depth
+        sheet: { wrong: {} },
       },
     }
     expect([nested, flat, badSegment].length).toBe(3)
@@ -269,7 +271,7 @@ describe('component tokens: defaults resolve to the system roles', () => {
   })
 
   test('disabled and interaction rows follow the spec\'s separate leaves', () => {
-    const tree = componentTokenTree(BUTTON_TOKENS, null, 'button')
+    const tree = componentTokenTree(BUTTON_TOKENS, BASE, 'button')
     // filled disabled: on-surface with 0.10 / 0.38 as their OWN opacity tokens.
     expect(tree.filled.disabled.container.color()).toBe(raw('onSurface'))
     expect(tree.filled.disabled.container.opacity()).toBe(0.1)

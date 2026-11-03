@@ -12,20 +12,9 @@
 
 import type { ButtonTokenContract, CardVariantTokenContract, ComponentDefaults } from '../../src'
 
-import { createAnimatedValue, mount, Text, View } from 'nsh'
-import {
-  Button,
-  BUTTON_TOKENS,
-
-  Card,
-  CARD_TOKEN_NAMES,
-  CARD_TOKENS,
-
-  createColorScheme,
-  defineMaterialTheme,
-  useCompTokens,
-  withAlpha,
-} from '../../src'
+import { colorScheme, createAnimatedValue, mount, Text, View } from 'nsh'
+import { Button, BUTTON_TOKENS, Card, CARD_TOKEN_NAMES, CARD_TOKENS, createColorScheme, defineMaterialTheme, schemeTheme, useCompTokens, useMaterialThemeSource, withAlpha } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 /**
  * The Card pilot registers with its EXPLICIT contract, so the app's
@@ -98,35 +87,54 @@ function CardProbe(props: { prefix: string }) {
   )
 }
 
+/** The override branch: it reads the enclosing scheme's layers. */
+function OverrideBranch() {
+  const parent = useMaterialThemeSource()
+  return (
+    <app.Provider
+      reference={parent.reference()}
+      system={parent.system()}
+      components={{
+        filledCard: {
+          container: { color: GREEN },
+          focus: {
+            container: { elevation: FOCUS_ROW },
+          },
+        },
+        // The ENABLED outline is the animated leaf: a native node
+        // override must come back by identity.
+        outlinedCard: {
+          outline: { color: NATIVE },
+        },
+      }}
+    >
+      <CardProbe prefix="ov" />
+      {/* The button's leaves are untouched by the card override. */}
+      <Button testID="fx-button" label="button" />
+    </app.Provider>
+  )
+}
+
 function App() {
   return (
     <View class="flex-col gap-2">
-      <app.Provider scheme={createColorScheme('#6750a4')}>
+      <app.Provider
+        reference={schemeTheme(createColorScheme('#6750a4'), colorScheme() === 'dark'
+          ? 'dark'
+          : 'light').reference}
+        system={schemeTheme(createColorScheme('#6750a4'), colorScheme() === 'dark'
+          ? 'dark'
+          : 'light').system}
+      >
         <CardProbe prefix="base" />
-        <app.Provider
-          overrides={{
-            comp: {
-              filledCard: {
-                container: { color: GREEN },
-                focus: {
-                  container: { elevation: FOCUS_ROW },
-                },
-              },
-              // The ENABLED outline is the animated leaf: a native node
-              // override must come back by identity.
-              outlinedCard: {
-                outline: { color: NATIVE },
-              },
-            },
-          }}
-        >
-          <CardProbe prefix="ov" />
-          {/* The button's leaves are untouched by the card override. */}
-          <Button testID="fx-button" label="button" />
-        </app.Provider>
+        <OverrideBranch />
       </app.Provider>
     </View>
   )
 }
 
-mount(App)
+mount(() => (
+  <BaselineTheme>
+    <App />
+  </BaselineTheme>
+))

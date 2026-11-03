@@ -28,21 +28,9 @@
 
 import type { ExtendedFabTokenContract, FabSpecTokenContract } from '../../src'
 
-import { mount, Text, View } from 'nsh'
-import {
-  defineMaterialTheme,
-  EXTENDED_FAB_TOKEN_NAME,
-  EXTENDED_FAB_TOKENS,
-
-  Fab,
-  FAB_SPEC_TOKEN_NAME,
-  FAB_SPEC_TOKENS,
-  fabFocusIndicator,
-
-  shadowWithColor,
-  useCompTokens,
-  withAlpha,
-} from '../../src'
+import { colorScheme, mount, Text, View } from 'nsh'
+import { darkSys, defineMaterialTheme, EXTENDED_FAB_TOKEN_NAME, EXTENDED_FAB_TOKENS, Fab, FAB_SPEC_TOKEN_NAME, FAB_SPEC_TOKENS, fabFocusIndicator, lightSys, materialRef, shadowWithColor, useCompTokens, withAlpha } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{
   fab: FabSpecTokenContract
@@ -105,38 +93,40 @@ function Probes() {
 function Demo() {
   return (
     <app.Provider
-      overrides={{
-        comp: {
-          fab: {
-            large: {
-              container: { width: OVERRIDDEN_LARGE_WIDTH },
+      reference={materialRef}
+      system={colorScheme() === 'dark'
+        ? darkSys
+        : lightSys}
+      components={{
+        fab: {
+          large: {
+            container: { width: OVERRIDDEN_LARGE_WIDTH },
+          },
+          primaryContainer: {
+            container: { shadowColor: OVERRIDDEN_SHADOW_COLOR },
+            hovered: {
+              stateLayer: { opacity: OVERRIDDEN_HOVER_OPACITY },
+              icon: { color: OVERRIDDEN_HOVER_ICON },
             },
-            primaryContainer: {
-              container: { shadowColor: OVERRIDDEN_SHADOW_COLOR },
-              hovered: {
-                stateLayer: { opacity: OVERRIDDEN_HOVER_OPACITY },
-                icon: { color: OVERRIDDEN_HOVER_ICON },
-              },
-              pressed: {
-                stateLayer: { color: OVERRIDDEN_PRESSED_COLOR },
-              },
+            pressed: {
+              stateLayer: { color: OVERRIDDEN_PRESSED_COLOR },
             },
-            surface: {
-              focus: {
-                indicator: {
-                  thickness: OVERRIDDEN_RING_THICKNESS,
-                  outline: { offset: OVERRIDDEN_RING_OFFSET },
-                },
+          },
+          surface: {
+            focus: {
+              indicator: {
+                thickness: OVERRIDDEN_RING_THICKNESS,
+                outline: { offset: OVERRIDDEN_RING_OFFSET },
               },
             },
           },
-          extendedFab: {
-            small: {
-              labelText: { size: OVERRIDDEN_LABEL_SIZE },
-            },
-            primaryContainer: {
-              labelText: { color: OVERRIDDEN_EXT_LABEL },
-            },
+        },
+        extendedFab: {
+          small: {
+            labelText: { size: OVERRIDDEN_LABEL_SIZE },
+          },
+          primaryContainer: {
+            labelText: { color: OVERRIDDEN_EXT_LABEL },
           },
         },
       }}
@@ -150,4 +140,8 @@ function Demo() {
   )
 }
 
-mount(Demo)
+mount(() => (
+  <BaselineTheme>
+    <Demo />
+  </BaselineTheme>
+))

@@ -15,12 +15,13 @@
 import type { RoleName } from '../../../src'
 
 import type { Entry } from '../../model'
-import { computed, signal, Text, View } from 'nsh'
+import { colorScheme, computed, signal, Text, View } from 'nsh'
 import {
   Button,
   createColorScheme,
   MaterialThemeProvider,
 
+  schemeTheme,
   typeStyleFrom,
   useMaterialTheme,
 } from '../../../src'
@@ -96,6 +97,11 @@ function CustomBrandDemo() {
   const index = signal(0)
   const brand = computed(() => BRANDS[index()])
   const scheme = computed(() => createColorScheme(brand().source, { variant: 'tonalSpot' }))
+  const theme = computed(() =>
+    schemeTheme(scheme(), colorScheme() === 'dark'
+      ? 'dark'
+      : 'light'),
+  )
 
   return (
     <View class="w-full flex-col gap-4">
@@ -134,7 +140,7 @@ function CustomBrandDemo() {
         {`Brand ${brand().name} · source ${brand().source}`}
       </Text>
 
-      <MaterialThemeProvider scheme={scheme()}>
+      <MaterialThemeProvider reference={theme().reference} system={theme().system}>
         <BrandPreview />
       </MaterialThemeProvider>
 

@@ -24,6 +24,7 @@ import type { AnimatedColor, DatePickerTokenContract, DividerTokenContract } fro
 
 import { mount, Scroll, Text, View } from 'nsh'
 import { DATE_PICKER_TOKEN_NAME, DATE_PICKER_TOKENS, datePickerDayColors, DIVIDER_TOKENS, useCompTokens } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 /**
  * A text probe for one resolved color (spanStyle reads it via
@@ -104,4 +105,8 @@ function DatePickerTokensApp() {
   )
 }
 
-mount(DatePickerTokensApp)
+mount(() => (
+  <BaselineTheme>
+    <DatePickerTokensApp />
+  </BaselineTheme>
+))

@@ -29,15 +29,9 @@
 
 import type { SegmentedButtonInteraction, SegmentedButtonOption, SegmentedButtonTokenContract } from '../../src'
 
-import { mount, Scroll, signal, Text, View } from 'nsh'
-import {
-  defineMaterialTheme,
-  SEGMENTED_BUTTON_TOKENS,
-  SegmentedButton,
-  segmentedButtonColors,
-
-  useCompTokens,
-} from '../../src'
+import { colorScheme, mount, Scroll, signal, Text, View } from 'nsh'
+import { darkSys, defineMaterialTheme, lightSys, materialRef, SEGMENTED_BUTTON_TOKENS, SegmentedButton, segmentedButtonColors, useCompTokens } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 const segApp = defineMaterialTheme<{ outlinedSegmentedButton: SegmentedButtonTokenContract }>({
   comp: { outlinedSegmentedButton: SEGMENTED_BUTTON_TOKENS },
@@ -208,19 +202,21 @@ function SegmentedButtonDemoApp() {
             the divider color. The transparent containers assert null in
             the test's pure-data case. */}
         <segApp.Provider
-          overrides={{
-            comp: {
-              outlinedSegmentedButton: {
-                selected: {
-                  hover: {
-                    labelText: { color: HOVER_LABEL },
-                  },
-                  focus: {
-                    labelText: { color: FOCUS_LABEL },
-                  },
-                  pressed: {
-                    labelText: { color: PRESSED_LABEL },
-                  },
+          reference={materialRef}
+          system={colorScheme() === 'dark'
+            ? darkSys
+            : lightSys}
+          components={{
+            outlinedSegmentedButton: {
+              selected: {
+                hover: {
+                  labelText: { color: HOVER_LABEL },
+                },
+                focus: {
+                  labelText: { color: FOCUS_LABEL },
+                },
+                pressed: {
+                  labelText: { color: PRESSED_LABEL },
                 },
               },
             },
@@ -270,4 +266,8 @@ function SegmentedButtonDemoApp() {
   )
 }
 
-mount(SegmentedButtonDemoApp)
+mount(() => (
+  <BaselineTheme>
+    <SegmentedButtonDemoApp />
+  </BaselineTheme>
+))

@@ -135,10 +135,10 @@ describe('spacing token pipeline (real layout)', () => {
     expect(app.shows('text:sp-style-600 56')).toBe(false)
   })
 
-  test('a scoped md.sys.measurement override reaches a real laid-out width', async () => {
+  test('a provider\'s md.sys.measurement override reaches a real laid-out width', async () => {
     const app = await open(FIXTURE, { clock: {} })
     // The fixture nests a MaterialThemeProvider overriding space400 to 20;
-    // the same token default lays out 32 in the base scope (asserted above),
+    // the same token default lays out 32 in the baseline theme (asserted above),
     // so the 20 proves the override reached the style the engine laid out.
     await app.waitFor('text:sp-scoped-400 20')
     expect(app.shows('text:sp-scoped-400 32')).toBe(false)

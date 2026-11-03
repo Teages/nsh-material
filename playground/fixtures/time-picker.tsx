@@ -39,6 +39,7 @@ import {
   TimeScroll,
   useCompTokens,
 } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 /**
  * The probe Text's `color` is an animatable slot, so an AnimatedNode
@@ -232,4 +233,8 @@ function TimePickerFixture() {
   )
 }
 
-mount(TimePickerFixture)
+mount(() => (
+  <BaselineTheme>
+    <TimePickerFixture />
+  </BaselineTheme>
+))

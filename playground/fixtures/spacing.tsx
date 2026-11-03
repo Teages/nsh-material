@@ -21,6 +21,7 @@ import type { SpacingToken } from '../../src'
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import {
   Button,
+  extendSys,
   MaterialThemeProvider,
   spacing,
   SPACING_TOKENS,
@@ -28,7 +29,9 @@ import {
 
   typeStyleFrom,
   useMaterialTheme,
+  useMaterialThemeSource,
 } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 /** The toggle cycles between two tokens with clearly different sizes. */
 const PICK: SpacingToken[] = ['space200', 'space700']
@@ -59,6 +62,7 @@ function ScopedBar() {
 
 function SpacingFixtureApp() {
   const md = useMaterialTheme()
+  const parent = useMaterialThemeSource()
   // Each measurement is its own signal: onLayout writes, the caption reads.
   const bar400 = signal(0)
   const bar200 = signal(0)
@@ -146,11 +150,12 @@ function SpacingFixtureApp() {
       {/* The SCOPED read: the same space400 default above is 32, this provider
           overrides md.sys.measurement.space400 to 20 — the laid-out bar must
           measure 20. */}
-      <MaterialThemeProvider overrides={{
-        sys: {
+      <MaterialThemeProvider
+        reference={parent.reference()}
+        system={extendSys(parent.system(), {
           measurement: { space400: 20 },
-        },
-      }}
+        })}
+        components={parent.components()}
       >
         <ScopedBar />
       </MaterialThemeProvider>
@@ -169,4 +174,8 @@ function SpacingFixtureApp() {
   )
 }
 
-mount(SpacingFixtureApp)
+mount(() => (
+  <BaselineTheme>
+    <SpacingFixtureApp />
+  </BaselineTheme>
+))

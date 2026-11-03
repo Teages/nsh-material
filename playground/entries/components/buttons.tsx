@@ -18,8 +18,10 @@ import {
   BUTTON_TOKENS,
 
   defineMaterialTheme,
+  extendComponents,
   typeStyleFrom,
   useMaterialTheme,
+  useMaterialThemeSource,
 } from '../../../src'
 
 function Row(props: { children?: JSX.Element }) {
@@ -314,21 +316,22 @@ const OVERRIDDEN_FILL = '#00696aff'
 
 function CompTokenOverrideDemo() {
   const md = useMaterialTheme()
+  const parent = useMaterialThemeSource()
   return (
     <View class="flex-col gap-3">
       <Row>
         <Button variant="filled" label="Baseline" testID="demo-comp-override-control" />
         <compOverrideTheme.Provider
-          overrides={{
-            comp: {
-              button: {
-                filled: {
-                  container: { color: OVERRIDDEN_FILL },
-                  labelText: { color: '#ffffffff' },
-                },
+          reference={parent.reference()}
+          system={parent.system()}
+          components={extendComponents(parent.components(), {
+            button: {
+              filled: {
+                container: { color: OVERRIDDEN_FILL },
+                labelText: { color: '#ffffffff' },
               },
             },
-          }}
+          })}
         >
           <Button variant="filled" label="Overridden" testID="demo-comp-override-themed" />
         </compOverrideTheme.Provider>

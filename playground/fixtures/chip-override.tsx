@@ -18,27 +18,9 @@
 
 import type { AssistChipTokenContract, FilterChipTokenContract, InputChipTokenContract, SuggestionChipTokenContract } from '../../src'
 
-import { mount, Text, View } from 'nsh'
-import {
-  ASSIST_CHIP_TOKEN_NAME,
-  ASSIST_CHIP_TOKENS,
-
-  Chip,
-  chipColors,
-  chipContainer,
-  defineMaterialTheme,
-  FILTER_CHIP_TOKEN_NAME,
-  FILTER_CHIP_TOKENS,
-
-  INPUT_CHIP_TOKEN_NAME,
-  INPUT_CHIP_TOKENS,
-
-  SUGGESTION_CHIP_TOKEN_NAME,
-  SUGGESTION_CHIP_TOKENS,
-
-  useCompTokens,
-  withAlpha,
-} from '../../src'
+import { colorScheme, mount, Text, View } from 'nsh'
+import { ASSIST_CHIP_TOKEN_NAME, ASSIST_CHIP_TOKENS, Chip, chipColors, chipContainer, darkSys, defineMaterialTheme, FILTER_CHIP_TOKEN_NAME, FILTER_CHIP_TOKENS, INPUT_CHIP_TOKEN_NAME, INPUT_CHIP_TOKENS, lightSys, materialRef, SUGGESTION_CHIP_TOKEN_NAME, SUGGESTION_CHIP_TOKENS, useCompTokens, withAlpha } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{
   assistChip: AssistChipTokenContract
@@ -91,17 +73,19 @@ function Probes() {
 function Demo() {
   return (
     <app.Provider
-      overrides={{
-        comp: {
-          assistChip: {
-            container: { height: OVERRIDDEN_HEIGHT },
-            labelText: { size: OVERRIDDEN_SIZE },
-          },
-          filterChip: {
-            unselected: {
-              hover: {
-                stateLayer: { opacity: OVERRIDDEN_HOVER_OPACITY },
-              },
+      reference={materialRef}
+      system={colorScheme() === 'dark'
+        ? darkSys
+        : lightSys}
+      components={{
+        assistChip: {
+          container: { height: OVERRIDDEN_HEIGHT },
+          labelText: { size: OVERRIDDEN_SIZE },
+        },
+        filterChip: {
+          unselected: {
+            hover: {
+              stateLayer: { opacity: OVERRIDDEN_HOVER_OPACITY },
             },
           },
         },
@@ -116,4 +100,8 @@ function Demo() {
   )
 }
 
-mount(Demo)
+mount(() => (
+  <BaselineTheme>
+    <Demo />
+  </BaselineTheme>
+))

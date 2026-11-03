@@ -30,8 +30,9 @@
 import type { JSX, TextStyle } from 'nsh'
 import type { RichTooltipTokenContract, TooltipCaretPlacement, TooltipTokenContract } from '../../src'
 
-import { mount, Scroll, signal, Text, View } from 'nsh'
-import { Button, defineMaterialTheme, RICH_TOOLTIP_TOKENS, RichTooltip, stateLayerBackground, Tooltip, TOOLTIP_TOKENS, useCompTokens, useMaterialTheme, withAlpha } from '../../src'
+import { colorScheme, mount, Scroll, signal, Text, View } from 'nsh'
+import { Button, darkSys, defineMaterialTheme, lightSys, materialRef, RICH_TOOLTIP_TOKENS, RichTooltip, stateLayerBackground, Tooltip, TOOLTIP_TOKENS, useCompTokens, useMaterialTheme, withAlpha } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 /**
  * A text probe for one resolved color (spanStyle reads it via
@@ -509,49 +510,51 @@ function TooltipDemoApp() {
 function ColumnOverrideTiles() {
   return (
     <app.Provider
-      overrides={{
-        comp: {
-          plainTooltip: {
-            supportingText: {
-              size: 20,
-              lineHeight: 28,
-              weight: 700,
-              tracking: 2,
-            },
+      reference={materialRef}
+      system={colorScheme() === 'dark'
+        ? darkSys
+        : lightSys}
+      components={{
+        plainTooltip: {
+          supportingText: {
+            size: 20,
+            lineHeight: 28,
+            weight: 700,
+            tracking: 2,
           },
-          richTooltip: {
-            subhead: {
-              size: 22,
-              lineHeight: 30,
-              weight: 600,
-              tracking: 1,
-            },
-            supportingText: {
-              size: 18,
-              lineHeight: 26,
+        },
+        richTooltip: {
+          subhead: {
+            size: 22,
+            lineHeight: 30,
+            weight: 600,
+            tracking: 1,
+          },
+          supportingText: {
+            size: 18,
+            lineHeight: 26,
+            weight: 700,
+            tracking: 0.5,
+          },
+          action: {
+            // The type COLUMNS…
+            labelText: {
+              size: 17,
+              lineHeight: 24,
               weight: 700,
-              tracking: 0.5,
+              tracking: 1.5,
             },
-            action: {
-              // The type COLUMNS…
-              labelText: {
-                size: 17,
-                lineHeight: 24,
-                weight: 700,
-                tracking: 1.5,
-              },
-              // …and the per-STATE label rows: each state paints a distinct
-              // color here, so the test sees WHICH row the pointer state
-              // reached (at rest the label stays on the enabled primary row).
-              hover: {
-                labelText: { color: '#ff0000' },
-              },
-              focus: {
-                labelText: { color: '#00ff00' },
-              },
-              pressed: {
-                labelText: { color: '#0000ff' },
-              },
+            // …and the per-STATE label rows: each state paints a distinct
+            // color here, so the test sees WHICH row the pointer state
+            // reached (at rest the label stays on the enabled primary row).
+            hover: {
+              labelText: { color: '#ff0000' },
+            },
+            focus: {
+              labelText: { color: '#00ff00' },
+            },
+            pressed: {
+              labelText: { color: '#0000ff' },
             },
           },
         },
@@ -578,16 +581,18 @@ function ColumnOverrideTiles() {
 function AggregateOverrideTile() {
   return (
     <app.Provider
-      overrides={{
-        comp: {
-          plainTooltip: {
-            supportingText: {
-              type: {
-                fontSize: 13,
-                lineHeight: 14,
-                fontWeight: 300,
-                letterSpacing: 0,
-              },
+      reference={materialRef}
+      system={colorScheme() === 'dark'
+        ? darkSys
+        : lightSys}
+      components={{
+        plainTooltip: {
+          supportingText: {
+            type: {
+              fontSize: 13,
+              lineHeight: 14,
+              fontWeight: 300,
+              letterSpacing: 0,
             },
           },
         },
@@ -600,4 +605,8 @@ function AggregateOverrideTile() {
   )
 }
 
-mount(TooltipDemoApp)
+mount(() => (
+  <BaselineTheme>
+    <TooltipDemoApp />
+  </BaselineTheme>
+))

@@ -17,9 +17,12 @@
  * and are copied here verbatim; the port must reproduce them exactly.
  *
  * Part 2 drives the real provider fixture: Buttons and Text under nested
- * ColorSchemeScope providers, asserting spanStyle colors change with the
- * scheme, nested scopes stay independent, `null` restores baseline tokens,
- * and dark appearance reads the scheme's dark map. EVIDENCE BOUNDARY: the
+ * scheme providers (`schemeTheme(createColorScheme(seed), appearance)`), and
+ * under a provider that passes the BASELINE layers again — asserting
+ * spanStyle colors change with the provided scheme, a nested provider stays
+ * independent, a baseline provider reads the baseline wherever it sits, and
+ * the appearance the caller picks is the one the provider renders.
+ * EVIDENCE BOUNDARY: the
  * headless API reads text span colors (not container backgrounds), so the
  * provider assertions use label/Text colors — real component colors from
  * the scoped `md.sys.color` nodes — and the demos' swatch backgrounds are
@@ -242,13 +245,13 @@ describe('color algorithm (official pins)', () => {
   })
 })
 
-describe('ColorSchemeScope provider', () => {
+describe('the provided scheme layers', () => {
   /** The label color a filled Button resolves from the scheme. */
   const scoped = createColorScheme('#6750a4')
   const inner = createColorScheme('#ff0000')
   const baseOnPrimary = (`${BASELINE_COLOR.light.onPrimary}ff`).toLowerCase()
 
-  test('scoped components follow the scheme; outside is the baseline token', async () => {
+  test('components follow the provided scheme; the baseline provider reads the baseline', async () => {
     const app = await open('../../playground/fixtures/color-scheme.tsx', { clock: {} })
     expect(app.spanStyle('id:fx-scoped-button >> text:scoped').color).toBe(
       `${scoped.light.onPrimary}ff`,
@@ -261,8 +264,8 @@ describe('ColorSchemeScope provider', () => {
     expect(app.spanStyle('id:fx-baseline-after-button >> text:baseline after').color).toBe(
       baseOnPrimary,
     )
-    // The scoped md.sys.color.primary node follows the nearest scheme, not the
-    // unscoped baseline.
+    // The scoped md.sys.color.primary node follows the nearest provider's
+    // scheme, not the baseline layers above it.
     expect(app.spanStyle('id:fx-scoped-text >> text:scoped').color).toBe(`${scoped.light.primary}ff`)
     expect(app.spanStyle('id:fx-inner-text >> text:inner').color).toBe(`${inner.light.primary}ff`)
     expect(app.spanStyle('id:fx-outside >> text:outside').color).toBe(
@@ -270,7 +273,7 @@ describe('ColorSchemeScope provider', () => {
     )
   })
 
-  test('changing the provided scheme re-renders consumers in place', async () => {
+  test('changing the provided layers re-resolves consumers in place', async () => {
     const app = await open('../../playground/fixtures/color-scheme.tsx', { clock: {} })
     const next = createColorScheme('#00ff00')
     expect(app.texts()).not.toContain('Source #00ff00')
@@ -279,7 +282,7 @@ describe('ColorSchemeScope provider', () => {
     expect(app.spanStyle('id:fx-scoped-button >> text:scoped').color).toBe(
       `${next.light.onPrimary}ff`,
     )
-    // The nested scope is independent of its parent's change.
+    // The nested provider is independent of its parent's change.
     expect(app.spanStyle('id:fx-inner-button >> text:inner').color).toBe(
       `${inner.light.onPrimary}ff`,
     )
@@ -287,9 +290,9 @@ describe('ColorSchemeScope provider', () => {
     expect(app.spanStyle('id:fx-baseline-button >> text:baseline').color).toBe(baseOnPrimary)
   })
 
-  test('null scheme restores baseline tokens below the scope', async () => {
+  test('a provider that re-provides the baseline layers reads them, wherever it sits', async () => {
     const app = await open('../../playground/fixtures/color-scheme.tsx', { clock: {} })
-    // The nullable scope starts with the inner red scheme.
+    // The toggled provider starts with the inner red scheme.
     expect(app.spanStyle('id:fx-nullable-button >> text:nullable').color).toBe(
       `${inner.light.onPrimary}ff`,
     )

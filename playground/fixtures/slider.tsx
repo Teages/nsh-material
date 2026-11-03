@@ -35,6 +35,7 @@ import type { SliderOrientation, SliderSize, SliderTokenContract } from '../../s
 
 import { effect, mount, Scroll, signal, Text, View } from 'nsh'
 import { Slider, SLIDER_TOKENS, sliderColors, SliderThumb, useCompTokens } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 /**
  * A text probe for one resolved color (spanStyle reads it via
@@ -466,4 +467,8 @@ function SliderDemoApp() {
   )
 }
 
-mount(SliderDemoApp)
+mount(() => (
+  <BaselineTheme>
+    <SliderDemoApp />
+  </BaselineTheme>
+))

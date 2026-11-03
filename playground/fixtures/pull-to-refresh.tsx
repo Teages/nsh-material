@@ -16,6 +16,7 @@ import {
   PullToRefresh,
   useMaterialTheme,
 } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 function Caption(props: { testID: string, children?: unknown }) {
   return (
@@ -262,4 +263,8 @@ function PullApp() {
   )
 }
 
-mount(PullApp)
+mount(() => (
+  <BaselineTheme>
+    <PullApp />
+  </BaselineTheme>
+))

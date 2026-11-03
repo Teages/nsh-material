@@ -8,16 +8,9 @@
 
 import type { ScrollFieldTokenContract } from '../../src'
 
-import { mount, Scroll, signal, Text, View } from 'nsh'
-import {
-  Button,
-  defineMaterialTheme,
-  SCROLL_FIELD_TOKEN_NAME,
-  SCROLL_FIELD_TOKENS,
-  ScrollField,
-  scrollFieldColors,
-  useCompTokens,
-} from '../../src'
+import { colorScheme, mount, Scroll, signal, Text, View } from 'nsh'
+import { Button, darkSys, defineMaterialTheme, lightSys, materialRef, SCROLL_FIELD_TOKEN_NAME, SCROLL_FIELD_TOKENS, ScrollField, scrollFieldColors, useCompTokens } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{ scrollField: ScrollFieldTokenContract }>({
   comp: { scrollField: SCROLL_FIELD_TOKENS },
@@ -173,13 +166,15 @@ function WheelApp() {
         {/* A REAL field under an app theme: the override must reach the
             rendered row Texts (spanStyle) and the real box height. */}
         <app.Provider
-          overrides={{
-            comp: {
-              scrollField: {
-                container: { height: OVERRIDDEN_HEIGHT },
-                content: { color: OVERRIDDEN_CONTENT },
-                disabled: { alpha: OVERRIDDEN_DISABLED_ALPHA },
-              },
+          reference={materialRef}
+          system={colorScheme() === 'dark'
+            ? darkSys
+            : lightSys}
+          components={{
+            scrollField: {
+              container: { height: OVERRIDDEN_HEIGHT },
+              content: { color: OVERRIDDEN_CONTENT },
+              disabled: { alpha: OVERRIDDEN_DISABLED_ALPHA },
             },
           }}
         >
@@ -198,4 +193,8 @@ function WheelApp() {
   )
 }
 
-mount(WheelApp)
+mount(() => (
+  <BaselineTheme>
+    <WheelApp />
+  </BaselineTheme>
+))

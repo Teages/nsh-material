@@ -11,6 +11,7 @@ import type { AnimatedColor, NavigationRailItem, NavigationRailOrientation, Navi
 
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { Fab, NAVIGATION_RAIL_TOKEN_NAME, NAVIGATION_RAIL_TOKENS, NavigationRail, navigationRailItemColors, useCompTokens } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 const ITEMS: NavigationRailItem[] = [
   // activeIcon exercises the filled/outlined pair fallback (no filled
@@ -318,4 +319,8 @@ function NavigationRailDemoApp() {
   )
 }
 
-mount(NavigationRailDemoApp)
+mount(() => (
+  <BaselineTheme>
+    <NavigationRailDemoApp />
+  </BaselineTheme>
+))

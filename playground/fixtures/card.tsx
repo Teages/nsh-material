@@ -29,6 +29,7 @@ import type {
 
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { blend, Card, CARD_TOKEN_NAMES, CARD_TOKENS, Divider, DIVIDER_TOKENS, useCompTokens, withAlpha } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 /**
  * A text probe for one resolved color (spanStyle reads it via
@@ -157,4 +158,8 @@ function CardDemoApp() {
   )
 }
 
-mount(CardDemoApp)
+mount(() => (
+  <BaselineTheme>
+    <CardDemoApp />
+  </BaselineTheme>
+))

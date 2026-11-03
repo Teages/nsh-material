@@ -3,9 +3,9 @@
  *
  * Mounts real library Buttons and Texts that read `useMaterialTheme()`:
  * an unscoped baseline region, a provider-driven subtree, a nested provider,
- * a seed-driven provider and a `null` scope. Signals move the outer
- * provider's scheme, and one Text pins the documented boundary (an accessor
- * read in a component BODY is read once).
+ * a seed-driven provider and a `null` (baseline) scope. Signals move the
+ * outer provider's scheme, and one Text pins the documented boundary (an
+ * accessor read in a component BODY is read once).
  *
  * Every probe Text renders `md.sys.color.*()` inside its style, i.e. in a JSX
  * expression — the only place nsh re-evaluates.
@@ -13,15 +13,22 @@
 
 import type { ColorScheme } from '../../src'
 
-import { computed, mount, signal, Text, View } from 'nsh'
+import { colorScheme, computed, mount, signal, Text, View } from 'nsh'
 import {
   Button,
 
   createColorScheme,
+  darkSys,
+  extendSys,
+  lightSys,
+  materialRef,
   MaterialThemeProvider,
+  schemeTheme,
   typeStyleFrom,
   useMaterialTheme,
+  useMaterialThemeSource,
 } from '../../src'
+import { BaselineTheme } from '../baseline-theme'
 
 const OUTER_SOURCE = '#6750a4'
 const NEXT_SOURCE = '#00ff00'
@@ -77,7 +84,14 @@ function Tail() {
       >
         {`tail a ${md.sys.color.primary()}`}
       </Text>
-      <MaterialThemeProvider scheme={INNER}>
+      <MaterialThemeProvider
+        reference={schemeTheme(INNER, colorScheme() === 'dark'
+          ? 'dark'
+          : 'light').reference}
+        system={schemeTheme(INNER, colorScheme() === 'dark'
+          ? 'dark'
+          : 'light').system}
+      >
         <Frozen />
       </MaterialThemeProvider>
       <Text testID="fx-tail-b">tail b</Text>
@@ -119,14 +133,22 @@ function PairAndType() {
 }
 
 function App() {
+  const parent = useMaterialThemeSource()
   const source = signal(OUTER_SOURCE)
   const outer = computed(() => createColorScheme(source()))
+  const theme = (scheme: ColorScheme) =>
+    schemeTheme(scheme, colorScheme() === 'dark'
+      ? 'dark'
+      : 'light')
 
   return (
     <View class="flex-col gap-2">
       <Probes prefix="base" />
 
-      <MaterialThemeProvider scheme={outer()}>
+      <MaterialThemeProvider
+        reference={theme(outer()).reference}
+        system={theme(outer()).system}
+      >
         <Probes prefix="outer" />
         <Text testID="fx-source-text">{`Source ${outer().source}`}</Text>
         <Button
@@ -135,41 +157,61 @@ function App() {
           onPress={() => source.set(NEXT_SOURCE)}
         />
 
-        <MaterialThemeProvider scheme={INNER}>
+        <MaterialThemeProvider
+          reference={theme(INNER).reference}
+          system={theme(INNER).system}
+        >
           <Probes prefix="inner" />
         </MaterialThemeProvider>
 
-        <MaterialThemeProvider seed={source()}>
+        <MaterialThemeProvider
+          reference={theme(createColorScheme(source())).reference}
+          system={theme(createColorScheme(source())).system}
+        >
           <Probes prefix="seed" />
         </MaterialThemeProvider>
 
         <MaterialThemeProvider
-          overrides={{
-            sys: {
-              color: {
-                primary: { light: '#112233', dark: '#445566' },
-              },
-              typescale: {
-                bodyLarge: { weight: 700 },
-              },
+          reference={parent.reference()}
+          system={extendSys(parent.system(), {
+            color: {
+              primary: colorScheme() === 'dark'
+                ? '#445566'
+                : '#112233',
             },
-          }}
+            typescale: {
+              bodyLarge: { weight: 700 },
+            },
+          })}
+          components={parent.components()}
         >
           <PairAndType />
         </MaterialThemeProvider>
 
-        <MaterialThemeProvider scheme={null}>
+        <MaterialThemeProvider
+          reference={materialRef}
+          system={colorScheme() === 'dark'
+            ? darkSys
+            : lightSys}
+        >
           <Probes prefix="null" />
         </MaterialThemeProvider>
 
         <Tail />
       </MaterialThemeProvider>
 
-      <MaterialThemeProvider scheme={outer()}>
+      <MaterialThemeProvider
+        reference={theme(outer()).reference}
+        system={theme(outer()).system}
+      >
         <TypeAndShape />
       </MaterialThemeProvider>
     </View>
   )
 }
 
-mount(App)
+mount(() => (
+  <BaselineTheme>
+    <App />
+  </BaselineTheme>
+))
