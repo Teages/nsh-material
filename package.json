@@ -2,7 +2,18 @@
   "name": "nsh-md3e",
   "type": "module",
   "private": true,
-  "packageManager": "pnpm@10.34.3",
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.16.1",
+      "onFail": "download"
+    },
+    "runtime": {
+      "name": "node",
+      "version": "^26.0.0",
+      "onFail": "download"
+    }
+  },
   "scripts": {
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
