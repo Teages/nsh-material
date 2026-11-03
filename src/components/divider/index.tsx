@@ -1,52 +1,11 @@
 /**
- * MD3 Divider for nsh, rebuilt on the token-data architecture (L1
- * ./token-data.ts's divider rows + sys.json → L2 ../../foundation/theme.ts → this
- * renderer; ../button/index.tsx is the reference implementation this follows).
- * The divider's COLOR is the component token ./divider-tokens
- * (md.comp.divider.color = md.sys.color.outline-variant); thickness and
- * inset geometry stay in ./token-data.ts.
+ * MD3 Divider: a 1dp outline-variant rule, horizontal or vertical, with the
+ * hub's inset modes.
  *
- * ── Where every value comes from ───────────────────────────────────────
- * md.comp.divider is exactly TWO tokens — thickness 1dp and
- * md.sys.color.outline-variant (androidx DividerTokens v0_117 agrees:
- * Thickness = 1.dp, Color = OutlineVariant). androidx draws the rule as
- * a Canvas stroke and supports Dp.Hairline (1 physical pixel); nsh has
- * no hairline unit, so the 1dp renders as 1 logical point (recorded
- * deviation, geometry.dividerThickness).
- *
- * ── Inset semantics (hub measurements table) ──────────────────────────
- * The hub gives the M3 inset geometry: full-width 100%; "inset" left
- * margin 16dp / right 0; "middle-inset" 16/16; the 8dp page margins and
- * the 4dp supporting-text gap are parent-layout guidance (recorded
- * under notExposed.dividerPageMargins). The API's inset union maps:
- * "start" = hub inset (16/0), "both" = hub middle-inset (16/16), "end" =
- * the mirror (0/16 — no explicit hub row). The pre-rebuild 72pt indent
- * was the M2-era alignment value — superseded by the hub's 16dp
- * (card.json divider.inset.prior-build delta); API compatibility does not
- * lock wrong visuals.
- *
- * ── Orientation (hub overview/guidelines + androidx Divider.kt) ───────
- * The hub's token set is orientation-free — the same two tokens draw
- * both rules — but the overview's configuration list is "Ability to have
- * vertical dividers" and the guidelines carry a Vertical divider
- * section; androidx splits the API into HorizontalDivider/VerticalDivider
- * and the vertical variant is `fillMaxHeight().width(thickness)` on the
- * SAME DividerTokens. nsh maps that onto one `orientation` prop:
- * vertical = fixed 1pt width + alignSelf "stretch" (nsh's spelling of
- * fillMaxHeight — a row parent's cross size; Compose needs bounded
- * height constraints the same way, so in a height-definite column the
- * caller gives the rule its height), and the inset union stays
- * horizontal-rule geometry (the hub margins are left/right; androidx's
- * VerticalDivider has no inset parameter) — ignored while vertical. No
- * hairline unit exists in nsh, so the vertical rule is 1 logical point
- * like the horizontal one (same recorded deviation,
- * geometry.dividerThickness). card.json records the exposure
- * (apiMapping.divider.orientation; the notExposed.dividerVertical row
- * is retired 2026-10-30) — this prop is the exposure.
- *
- * Reactivity note: the color read sits inside the JSX style expression,
- * so theme and appearance switches re-resolve (component bodies run
- * once per mount).
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/divider/{specs,overview,guidelines}.md
+ * - androidx-material3/Divider.kt
+ * - androidx-material3/tokens/DividerTokens.kt
  */
 
 import type { Bounds, ViewStyle } from 'nsh'
@@ -54,7 +13,6 @@ import type { DividerTokenContract } from './tokens'
 
 import { View } from 'nsh'
 import { useCompTokens } from '../../foundation/component-tokens'
-import { DIVIDER_TOKEN_DATA as data } from './token-data'
 
 import { DIVIDER_TOKENS } from './tokens'
 
@@ -96,17 +54,13 @@ export interface DividerProps {
   testID?: string
 }
 
-/**
- * The non-token divider rows (the thickness is published as a token too, from
- * the same data value).
- */
-const DIVIDER = data.divider
+/** The hub's inset margin (left for "inset", both sides for "middle-inset"). */
+const INSET = 16
 
 /**
- * The inset margins for an inset mode, straight from the hub
- * measurements: "start" = (16, 0), "end" = (0, 16) mirror, "both" =
- * (16, 16) middle-inset, otherwise (0, 0). Pure data (no theme reads) —
- * safe to call from tests.
+ * The inset margins for an inset mode: "start" = (16, 0), "end" = (0, 16)
+ * mirror, "both" = (16, 16) middle-inset, otherwise (0, 0). Pure data (no
+ * theme reads) — safe to call from tests.
  */
 export function dividerInsetMargins(inset: DividerInset | undefined): {
   marginLeft: number
@@ -114,11 +68,11 @@ export function dividerInsetMargins(inset: DividerInset | undefined): {
 } {
   switch (inset) {
     case 'start':
-      return { marginLeft: DIVIDER.inset.start, marginRight: 0 }
+      return { marginLeft: INSET, marginRight: 0 }
     case 'end':
-      return { marginLeft: 0, marginRight: DIVIDER.inset.start }
+      return { marginLeft: 0, marginRight: INSET }
     case 'both':
-      return { marginLeft: DIVIDER.inset.middle, marginRight: DIVIDER.inset.middle }
+      return { marginLeft: INSET, marginRight: INSET }
     default:
       return { marginLeft: 0, marginRight: 0 }
   }

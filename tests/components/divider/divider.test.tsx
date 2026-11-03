@@ -1,12 +1,9 @@
 /**
- * Validation for the Divider's vertical orientation — the one gap the
- * card rebuild left closed (the card token data filed the orientation under
- * notExposed.dividerVertical pending an API decision; this
- * exposure is that decision): the orientation layout (pure data helper,
- * the androidx VerticalDivider mapping), the catalog's vertical demo
- * rendering through the honesty panel, and a horizontal regression
- * smoke on the card fixture (full horizontal coverage — insets, data
- * pins, theme reactivity — lives in card.test.tsx).
+ * Validation for the Divider: the orientation layout (pure helper, the
+ * androidx VerticalDivider mapping), the inset margins, the catalog's
+ * vertical demo rendering through the honesty panel, and a horizontal
+ * regression smoke on the card fixture (the deeper horizontal coverage —
+ * token probes, theme reactivity — lives in card.test.tsx).
  *
  * EVIDENCE BOUNDARY (card.test.tsx precedent): the headless API reads
  * TEXT spans only — the rule is a View — so color assertions ride the
@@ -22,7 +19,6 @@ import { expect, open, test } from 'nsh/test'
 
 import { DIVIDER_TOKENS, dividerInsetMargins, dividerOrientationStyle } from '../../../src/components/divider/index'
 
-import { DIVIDER_TOKEN_DATA as dividerData } from '../../../src/components/divider/token-data'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { tokenPath } from '../../../src/foundation/material-theme'
 
@@ -71,8 +67,8 @@ test('divider: the rule color rides outline-variant (probe); the inset margins f
   // All four rules render (full + three inset modes).
   expect(app.texts()).toContain('probe-divider-color')
 
-  // dividerInsetMargins is pure JSON math (no theme reads) — safe to
-  // call from test code.
+  // dividerInsetMargins is pure math (no theme reads) — safe to call
+  // from test code.
   expect(dividerInsetMargins(undefined)).toEqual({ marginLeft: 0, marginRight: 0 })
   expect(dividerInsetMargins('none')).toEqual({ marginLeft: 0, marginRight: 0 })
   // "start" = the hub's inset (left 16 / right 0).
@@ -83,33 +79,10 @@ test('divider: the rule color rides outline-variant (probe); the inset margins f
   expect(dividerInsetMargins('end')).toEqual({ marginLeft: 0, marginRight: 16 })
 })
 
-test('data pins: divider rows (2-token set, 16dp inset semantics, the vertical exposure retiring the gap) and the legacy delta are recorded field-wise', () => {
-  const divider = dividerData.divider
-  // The color AND thickness are the component tokens (md.comp.divider.*);
-  // the JSON stays the single numeric source and keeps the inset rows.
+test('the divider set is the hub\'s two component tokens', () => {
   const dividerTokens = componentTokenTree(DIVIDER_TOKENS, null, 'divider')
   expect(tokenPath(dividerTokens.color)).toBe('comp.divider.color')
   expect(tokenPath(dividerTokens.thickness)).toBe('comp.divider.thickness')
   expect(typeof DIVIDER_TOKENS.color).toBe('function')
-  expect('color' in divider).toBe(false)
-  expect(dividerTokens.thickness()).toBe(divider.thickness)
-  expect(divider.thickness).toBe(1)
-  expect(divider.inset.start).toBe(16)
-  expect(divider.inset.middle).toBe(16)
-  expect(divider.inset.fullWidth).toContain('100%')
-  // The 72pt legacy indent is superseded by the hub's 16dp.
-  expect(divider.inset.mirrorEnd).toContain('no hub row names a right-only inset')
-  // The orientation row records the 2026-10-30 exposure — the
-  // scope decision the divider prop implements.
-  const dividerApi = dividerData.apiMapping
-  expect(dividerApi['divider.orientation']).toContain('EXPOSED 2026-10-30')
-  expect(dividerApi['divider.orientation']).toContain('`orientation` prop')
-
-  const notExposed = dividerData.notExposed
-  // The VerticalDivider evidence is recorded; the 2026-10-30 exposure
-  // RETIRED the gap (the row stays for the review trail).
-  expect(notExposed.dividerVertical.source).toContain('VerticalDivider')
-  expect(notExposed.dividerVertical.status).toContain('RETIRED 2026-10-30')
-  // Page margins (8dp/8dp/4dp) are parent-layout guidance.
-  expect(notExposed.dividerPageMargins.whyNotExposed).toContain('parent-layout')
+  expect(dividerTokens.thickness()).toBe(1)
 })
