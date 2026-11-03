@@ -143,9 +143,13 @@ for (const fam of list(COMPONENTS)) {
   }
   // Component values live in ./tokens.ts (or a renderer constant); the old
   // design-data modules are retired, so their return is a layout error.
-  for (const retired of ['tokens.json', 'token-data.ts', 'token-data.tsx']) {
+  for (const retired of ['token-data.ts', 'token-data.tsx']) {
     if (isFile(join(dir, retired)))
-      fail(join(dir, retired), 'component values live in ./tokens.ts — JSON and token-data modules are retired for src/components')
+      fail(join(dir, retired), 'component values live in ./tokens.ts — token-data modules are retired for src/components')
+  }
+  for (const f of list(dir)) {
+    if (f.endsWith('.json'))
+      fail(join(dir, f), 'component values live in ./tokens.ts — JSON is retired for src/components')
   }
 }
 

@@ -2,8 +2,7 @@
  * Icon buttons — catalog entry.
  *
  * Every example has a demo: the four emphasis variants plus the
- * component-owned "Tinted" (see `src/components/button/icon-button.json`
- * variant.tinted.sourceNote — no hub or androidx token set exists), the
+ * component-owned "Tinted" (no hub or androidx token set exists), the
  * four-style toggle set, the three hub width configurations and all five
  * hub sizes (the `IconButton` size/width props landed with the
  * expressive API extension, 2026-10-30). B.12 compound rows stay split

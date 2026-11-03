@@ -2,7 +2,7 @@
  * MD3 Expressive buttons: `Button` (five variants × five sizes, with a toggle
  * form) and `IconButton`, which follows the same layering. Sizes, shapes and
  * the press morph come from the component tokens in ./tokens.ts; the icon
- * button's own `md.comp.icon-button.*` sets live in ./icon-button.json.
+ * button's own `md.comp.icon-button.*` sets live in ./icon-button-tokens.ts.
  *
  * References (under .agents/skills/material-3/references/):
  * - md3-reference-hub/docs/components/buttons/{specs,guidelines}.md
@@ -570,12 +570,12 @@ export function Button(props: ButtonProps) {
 
 /* ═══════════════════════════════════════════════════════════════════════
  * IconButton — rebuilt on the token stack (md.comp.icon-button.*, see
- * ./icon-button.json): the same L1→L4 layering and the single
+ * ./icon-button-tokens.ts): the same L1→L4 layering and the single
  * ripple strategy as Button above. Expressive configurations are on the
  * API: the five hub size sets via `size` (Button's xs/sm/md/lg/xl names)
  * and the three hub width configurations via `width` (narrow/default/
- * wide); the `tinted` variant is component-owned (see the data's
- * variant.tinted.sourceNote — no hub or androidx token set exists).
+ * wide); the `tinted` variant is component-owned (no hub or androidx token
+ * set exists).
  * ═══════════════════════════════════════════════════════════════════════ */
 
 export type IconButtonVariant = 'standard' | 'filled' | 'tonal' | 'outlined' | 'tinted'

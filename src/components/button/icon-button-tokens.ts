@@ -1,93 +1,39 @@
 /**
- * The IconButton family's component tokens (`md.comp.icon-button.*`).
+ * The IconButton family's component tokens (`md.comp.icon-button.*`): the four
+ * hub variants plus the component-owned `tinted` variant, and the five hub size
+ * sets, all in the hub's one namespace (`comp.iconButton.*`).
  *
- * They live in ONE namespace, exactly as the hub spells it: every variant
- * (`standard|filled|tonal|outlined`) and every size (`xsmall`…`xlarge`) is a
- * child of `md.comp.icon-button.*`, i.e. the TS path `comp.iconButton.<row>.*`.
- * `tinted` is the component-owned fifth variant (see ./index.tsx), not a hub
- * set.
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/icon-buttons/specs.md
+ * - androidx-material3/IconButton.kt
+ * - androidx-material3/tokens/{Standard,Filled,FilledTonal,Outlined}IconButtonTokens.kt
  *
- * ## Names = the hub's rows
+ * Override paths:
  *
- * The color groups follow the spec's OWN row names and nesting:
+ *   md.comp.iconButton.<variant>.{container,icon,outline}.color
+ *   md.comp.iconButton.<variant>.{hovered,focused,pressed}.stateLayer.{color,opacity}
+ *   md.comp.iconButton.<variant>.{hovered,focused,pressed}.icon.color
+ *   md.comp.iconButton.<variant>.disabled.{container.{color,opacity},icon.{color,opacity},outline.color}
+ *   md.comp.iconButton.<variant>.<unselected|selected>.{container,icon,outline}.color
+ *   md.comp.iconButton.<variant>.<unselected|selected>.{hovered,focused,pressed}.stateLayer.color
+ *   md.comp.iconButton.<variant>.<unselected|selected>.disabled.{container,icon,outline}.*
+ *   md.comp.iconButton.<size>.container.{height,shape.round,shape.square}
+ *   md.comp.iconButton.<size>.icon.size
+ *   md.comp.iconButton.<size>.<narrow|default|wide>.{leadingSpace,trailingSpace}
+ *   md.comp.iconButton.<size>.selected.container.shape.{round,square}
+ *   md.comp.iconButton.<size>.pressed.container.{shape,cornerSize.motion.spring.*}
+ *   md.comp.iconButton.<size>.outlined.outline.width
  *
- *   md.comp.icon-button.<variant>.{container,icon,outline}.color
- *   md.comp.icon-button.<variant>.{hovered,focused,pressed}.stateLayer.{color,opacity}
- *   md.comp.icon-button.<variant>.{hovered,focused,pressed}.icon.color
- *   md.comp.icon-button.<variant>.disabled.{container.{color,opacity},icon.{color,opacity},outline.color}
- *   md.comp.icon-button.<variant>.<unselected|selected>.{container,icon,outline}.color
- *   md.comp.icon-button.<variant>.<unselected|selected>.{hovered,focused,pressed}.stateLayer.color
- *   md.comp.icon-button.<variant>.<unselected|selected>.disabled.{container,icon,outline}.*
- *   md.comp.icon-button.<size>.container.{height,shape.round,shape.square}
- *   md.comp.icon-button.<size>.icon.size
- *   md.comp.icon-button.<size>.<narrow|default|wide>.{leadingSpace,trailingSpace}
- *   md.comp.icon-button.<size>.selected.container.shape.{round,square}
- *   md.comp.icon-button.<size>.pressed.container.{shape,cornerSize.motion.spring.*}
- *   md.comp.icon-button.<size>.outlined.outline.width
+ * Variant-level rows are the nontoggle default; `unselected`/`selected` are the
+ * toggle rows and carry their own disabled rows. `standard` has no container
+ * rows, and `outlined`'s disabled outline stays at full opacity (the hub row;
+ * androidx dims it). `tinted` is component-owned: the hub publishes four colour
+ * styles, so its rows are the androidx tinted sample (primary-container pair).
  *
- * Multi-word hub ids are camelCased (`state-layer` → `stateLayer`,
- * `corner-size` → `cornerSize`, `leading-space` → `leadingSpace`); the mapping
- * is recorded in ./icon-button.json's `naming` block (the canonical table, so
- * a reviewer can diff TS paths against the hub without guessing).
- *
- * Rows the hub prints at VARIANT level are the nontoggle default
- * (`filled.container.color = primary`); the `unselected` / `selected` sets are
- * the TOGGLE rows (`filled.unselected.container.color = surface-container`),
- * so a caller that never passes `selected` gets the default row, not the
- * toggle-unselected one. Every toggle set also carries a `disabled` row with
- * the same shape as the variant's disabled row: the hub prints the disabled
- * rows at variant level, but the disabled value must switch with `selected`
- * (outlined's selected toggle fills while its unselected state keeps the
- * transparent container + border). ./icon-button.json's `naming.fallbacks`
- * lists exactly which of those leaves have no dedicated hub row and WHY
- * (a reuse of the variant's row), so no leaf pretends to be a spec token.
- *
- * ## Where the tables come from
- *
- * Hub `components/icon-buttons/specs.md` (snapshot 2026-05-21), cross-checked
- * against androidx material3 tokens v0_11_0
- * (`{Standard,Filled,FilledTonal,Outlined}IconButtonTokens.kt` +
- * `IconButton.kt`). The hub wins on conflicts:
- *
- * - **standard** has NO container rows (the container is invisible; only the
- *   state layer is painted) and NO disabled container row — the previous
- *   implementation's on-surface@0.10 disabled container came from a states
- *   CAPTION, not a token; it is retired. androidx also renders a transparent
- *   disabled container.
- * - **filled** default container is `primary` (icon `on-primary`); the
- *   surface-container/on-surface-variant pair is the toggle-UNSELECTED row.
- *   The deprecated `md.comp.filled-icon-button` set (the old implementation's
- *   source) is not used.
- * - **tonal** agrees with androidx on every row.
- * - **outlined** default row = transparent + `outline-variant` border; the
- *   UNSELECTED toggle repeats that, the SELECTED toggle fills
- *   `inverse-surface` and drops the border (the fill replaces it). The
- *   disabled outline stays `outline-variant` at FULL opacity per the hub
- *   token — androidx dims it to 38% (delta recorded, hub applied).
- * - **tinted** is COMPONENT-OWNED: the hub publishes four color styles, so
- *   there are no tinted rows to transcribe. The androidx-documented sample
- *   (`TintedIconButtonSample`: standard icon button with a tinted container)
- *   is transcribed as primary-container / on-primary-container unselected,
- *   primary / on-primary selected.
- *
- * ## Leaf contracts
- *
- * `outline.color` is the family's only ANIMATED leaf (View `borderColor`);
- * every other color is `StaticColor` (containers feed `blend`/`withAlpha`,
- * icons are Canvas paints, the state layer feeds `withAlpha` ripple ink).
- * Disabled rows keep `.color` and `.opacity` as separate leaves — the
- * renderer composes them with `withAlpha` at read time. State-layer
- * `opacity` is a live `md.sys.state.<state>.stateLayerOpacity` reference; the
- * hub prints it only at variant level, and each toggle set references the SAME
- * sys token (recorded as a fallback row, never a copied number).
- *
- * The size leaves are nsh-native: heights/spaces/icon sizes/stroke widths are
- * numbers from ./icon-button.json (the single numeric source, like
- * button/tokens.json), the shapes are resolved `borderRadius` numbers
- * (`full` = the row's own height / 2; a named corner stays a live
- * `md.sys.shape.corner.*` reference), and the pressed-corner spring keeps the
- * spec's two rows as live references to
- * `md.sys.motion.spring.fast.spatial`.
+ * `outline.color` is the only animated leaf (View `borderColor`); containers,
+ * icons and state layers are static. Size leaves are plain numbers, shapes are
+ * resolved radii (`full` = height / 2), and the pressed spring is a live
+ * `md.sys.motion.spring.fast.spatial` reference.
  */
 
 import type {
@@ -99,7 +45,6 @@ import type { BaseTheme, TokenNode } from '../../foundation/material-theme'
 import type { CornerToken, RoleName, SpringToken } from '../../foundation/theme'
 import type { IconButtonSize, IconButtonVariant } from './index'
 import { colorRef } from '../../foundation/component-refs'
-import data from './icon-button.json'
 
 /** One variant's enabled row (`container` / `icon` / `outline`). */
 export interface IconButtonColorRowContract {
@@ -217,7 +162,7 @@ export const ICON_BUTTON_SIZE_TOKENS: Readonly<Record<IconButtonSize, IconButton
   xl: 'xlarge',
 }
 
-/** One size row of ./icon-button.json (flat, the single numeric source). */
+/** One size row's non-colour columns (the hub's size sets). */
 interface IconButtonSizeData {
   height: number
   iconSize: number
@@ -236,11 +181,94 @@ interface IconButtonSizeData {
   outlineWidth: number
 }
 
-/**
- * The design data, typed (JSON values arrive widened; the cast documents
- * the schema, which the token tests review).
- */
-const SIZES = data.size as Record<IconButtonSizeToken, IconButtonSizeData>
+/** The hub's five size rows (`md.comp.icon-button.<size>.*`). */
+const SIZES: Record<IconButtonSizeToken, IconButtonSizeData> = {
+  xsmall: {
+    height: 32,
+    iconSize: 20,
+    narrowLeadingSpace: 4,
+    narrowTrailingSpace: 4,
+    defaultLeadingSpace: 6,
+    defaultTrailingSpace: 6,
+    wideLeadingSpace: 10,
+    wideTrailingSpace: 10,
+    shapeRound: 'full',
+    shapeSquare: 'medium',
+    selectedShapeRound: 'medium',
+    selectedShapeSquare: 'full',
+    pressedShape: 'small',
+    pressSpring: 'fastSpatial',
+    outlineWidth: 1,
+  },
+  small: {
+    height: 40,
+    iconSize: 24,
+    narrowLeadingSpace: 4,
+    narrowTrailingSpace: 4,
+    defaultLeadingSpace: 8,
+    defaultTrailingSpace: 8,
+    wideLeadingSpace: 14,
+    wideTrailingSpace: 14,
+    shapeRound: 'full',
+    shapeSquare: 'medium',
+    selectedShapeRound: 'medium',
+    selectedShapeSquare: 'full',
+    pressedShape: 'small',
+    pressSpring: 'fastSpatial',
+    outlineWidth: 1,
+  },
+  medium: {
+    height: 56,
+    iconSize: 24,
+    narrowLeadingSpace: 12,
+    narrowTrailingSpace: 12,
+    defaultLeadingSpace: 16,
+    defaultTrailingSpace: 16,
+    wideLeadingSpace: 24,
+    wideTrailingSpace: 24,
+    shapeRound: 'full',
+    shapeSquare: 'large',
+    selectedShapeRound: 'large',
+    selectedShapeSquare: 'full',
+    pressedShape: 'medium',
+    pressSpring: 'fastSpatial',
+    outlineWidth: 1,
+  },
+  large: {
+    height: 96,
+    iconSize: 32,
+    narrowLeadingSpace: 16,
+    narrowTrailingSpace: 16,
+    defaultLeadingSpace: 32,
+    defaultTrailingSpace: 32,
+    wideLeadingSpace: 48,
+    wideTrailingSpace: 48,
+    shapeRound: 'full',
+    shapeSquare: 'extraLarge',
+    selectedShapeRound: 'extraLarge',
+    selectedShapeSquare: 'full',
+    pressedShape: 'large',
+    pressSpring: 'fastSpatial',
+    outlineWidth: 2,
+  },
+  xlarge: {
+    height: 136,
+    iconSize: 40,
+    narrowLeadingSpace: 32,
+    narrowTrailingSpace: 32,
+    defaultLeadingSpace: 48,
+    defaultTrailingSpace: 48,
+    wideLeadingSpace: 72,
+    wideTrailingSpace: 72,
+    shapeRound: 'full',
+    shapeSquare: 'extraLarge',
+    selectedShapeRound: 'extraLarge',
+    selectedShapeSquare: 'full',
+    pressedShape: 'large',
+    pressSpring: 'fastSpatial',
+    outlineWidth: 3,
+  },
+}
 
 /**
  * A corner default: `full` resolves to half the row's own height (the nsh
@@ -417,7 +445,7 @@ const DISABLED_TRANSPARENT = { container: null, outline: null } as const
 const DISABLED_OUTLINED = { container: null, outline: 'outlineVariant' } as const
 
 /**
- * One size row's definition, built from ./icon-button.json — the spec's
+ * One size row's definition, built from the size table above — the spec's
  * LENGTH / SHAPE / MOTION rows as nsh-native nodes.
  */
 function sizeTokens(size: IconButtonSizeToken): ComponentDefaults<IconButtonSizeContract> {

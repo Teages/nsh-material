@@ -30,7 +30,6 @@ import type { ComponentTokenTree } from '../../../src/foundation/component-token
 import type { ThemeOverrides, ThemeScopeNode } from '../../../src/foundation/theme-scope'
 import { expect, open, test } from 'nsh/test'
 import { ICON_BUTTON_TOKENS } from '../../../src/components/button/icon-button-tokens'
-import iconButtonData from '../../../src/components/button/icon-button.json'
 import { iconButtonColors, textActionThemeOverrides } from '../../../src/components/button/index'
 import {
   BUTTON_SIZE_TOKENS,
@@ -518,7 +517,7 @@ test('icon buttons tinted: disabled tokens match the shared contained rows', asy
   expect(app.spanStyle('id:probe-tinted-disabled-container >> text:probe-tinted-disabled-container').color).toBe('#1d1b201a')
 })
 
-test('icon button size tokens: spec addressees + JSON single source', () => {
+test('icon button size tokens: spec addressees and the size rows', () => {
   const tokens: ComponentTokenTree<IconButtonTokenContract> = componentTokenTree(
     ICON_BUTTON_TOKENS,
     null,
@@ -532,17 +531,12 @@ test('icon button size tokens: spec addressees + JSON single source', () => {
   expect(tokenPath(tokens.large.outlined.outline.width)).toBe(
     'comp.iconButton.large.outlined.outline.width',
   )
-  // Values come from icon-button.json (the single numeric source).
-  const sizes = iconButtonData.size as Record<
-    string,
-    { height: number, iconSize: number }
-  >
-  expect(tokens.small.container.height()).toBe(sizes.small.height)
-  expect(tokens.small.icon.size()).toBe(sizes.small.iconSize)
-  expect(tokens.xlarge.container.height()).toBe(sizes.xlarge.height)
+  expect(tokens.small.container.height()).toBe(40)
+  expect(tokens.small.icon.size()).toBe(24)
+  expect(tokens.xlarge.container.height()).toBe(136)
   // `full` = half the row's height; named corners resolve through
   // md.sys.shape.corner.* (medium 12, large 16, extraLarge 28).
-  expect(tokens.small.container.shape.round()).toBe(sizes.small.height / 2)
+  expect(tokens.small.container.shape.round()).toBe(20)
   expect(tokens.medium.container.shape.square()).toBe(16)
   expect(tokens.large.container.shape.square()).toBe(28)
   expect(tokens.medium.selected.container.shape.round()).toBe(16)
@@ -558,54 +552,41 @@ test('icon button size tokens: spec addressees + JSON single source', () => {
   expect(tokens.xlarge.outlined.outline.width()).toBe(3)
 })
 
-test('icon button sizes: the five hub size sets ride the Button scale names (pure data)', () => {
-  const sizes = iconButtonData.size as Record<
-    string,
-    { height: number, iconSize: number }
-  >
+test('icon button sizes: the five hub size sets ride the Button scale names', () => {
+  const t = componentTokenTree(ICON_BUTTON_TOKENS, null, 'iconButton')
   // md.comp.icon-button.(xsmall|small|medium|large|xlarge).container.height
   // = 32/40/56/96/136; icon.size = 20/24/24/32/40.
-  const rows: Array<[key: string, height: number, icon: number]> = [
-    ['xsmall', 32, 20],
-    ['small', 40, 24],
-    ['medium', 56, 24],
-    ['large', 96, 32],
-    ['xlarge', 136, 40],
-  ]
-  for (const [key, height, icon] of rows) {
-    expect(sizes[key]?.height).toBe(height)
-    expect(sizes[key]?.iconSize).toBe(icon)
-  }
+  expect(t.xsmall.container.height()).toBe(32)
+  expect(t.small.container.height()).toBe(40)
+  expect(t.medium.container.height()).toBe(56)
+  expect(t.large.container.height()).toBe(96)
+  expect(t.xlarge.container.height()).toBe(136)
+  expect(t.xsmall.icon.size()).toBe(20)
+  expect(t.small.icon.size()).toBe(24)
+  expect(t.medium.icon.size()).toBe(24)
+  expect(t.large.icon.size()).toBe(32)
+  expect(t.xlarge.icon.size()).toBe(40)
 })
 
-test('icon button widths: container width = icon + the width config\'s per-side spaces (pure data)', () => {
-  const sizes = iconButtonData.size as Record<
-    string,
-    {
-      iconSize: number
-      narrowLeadingSpace: number
-      narrowTrailingSpace: number
-      defaultLeadingSpace: number
-      defaultTrailingSpace: number
-      wideLeadingSpace: number
-      wideTrailingSpace: number
-    }
-  >
+test('icon button widths: container width = icon + the width config\'s per-side spaces', () => {
+  const t = componentTokenTree(ICON_BUTTON_TOKENS, null, 'iconButton')
   // Hub Measurements: five sizes × three widths; small default = 24+8+8
-  // = 40dp (the JSON's defaultWidth note).
-  const expected: Array<[key: string, narrow: number, def: number, wide: number]> = [
-    ['xsmall', 28, 32, 40],
-    ['small', 32, 40, 52],
-    ['medium', 48, 56, 72],
-    ['large', 64, 96, 128],
-    ['xlarge', 104, 136, 184],
-  ]
-  for (const [key, narrow, def, wide] of expected) {
-    const s = sizes[key]
-    expect(s.iconSize + s.narrowLeadingSpace + s.narrowTrailingSpace).toBe(narrow)
-    expect(s.iconSize + s.defaultLeadingSpace + s.defaultTrailingSpace).toBe(def)
-    expect(s.iconSize + s.wideLeadingSpace + s.wideTrailingSpace).toBe(wide)
-  }
+  // = 40dp.
+  expect(t.xsmall.icon.size() + t.xsmall.narrow.leadingSpace() + t.xsmall.narrow.trailingSpace()).toBe(28)
+  expect(t.xsmall.icon.size() + t.xsmall.default.leadingSpace() + t.xsmall.default.trailingSpace()).toBe(32)
+  expect(t.xsmall.icon.size() + t.xsmall.wide.leadingSpace() + t.xsmall.wide.trailingSpace()).toBe(40)
+  expect(t.small.icon.size() + t.small.narrow.leadingSpace() + t.small.narrow.trailingSpace()).toBe(32)
+  expect(t.small.icon.size() + t.small.default.leadingSpace() + t.small.default.trailingSpace()).toBe(40)
+  expect(t.small.icon.size() + t.small.wide.leadingSpace() + t.small.wide.trailingSpace()).toBe(52)
+  expect(t.medium.icon.size() + t.medium.narrow.leadingSpace() + t.medium.narrow.trailingSpace()).toBe(48)
+  expect(t.medium.icon.size() + t.medium.default.leadingSpace() + t.medium.default.trailingSpace()).toBe(56)
+  expect(t.medium.icon.size() + t.medium.wide.leadingSpace() + t.medium.wide.trailingSpace()).toBe(72)
+  expect(t.large.icon.size() + t.large.narrow.leadingSpace() + t.large.narrow.trailingSpace()).toBe(64)
+  expect(t.large.icon.size() + t.large.default.leadingSpace() + t.large.default.trailingSpace()).toBe(96)
+  expect(t.large.icon.size() + t.large.wide.leadingSpace() + t.large.wide.trailingSpace()).toBe(128)
+  expect(t.xlarge.icon.size() + t.xlarge.narrow.leadingSpace() + t.xlarge.narrow.trailingSpace()).toBe(104)
+  expect(t.xlarge.icon.size() + t.xlarge.default.leadingSpace() + t.xlarge.default.trailingSpace()).toBe(136)
+  expect(t.xlarge.icon.size() + t.xlarge.wide.leadingSpace() + t.xlarge.wide.trailingSpace()).toBe(184)
 })
 
 test('icon button widths: sub-48dp narrow targets are lifted by hit-slop on BOTH axes', () => {

@@ -363,8 +363,6 @@ tests/                mirrors src/; no test file lives under src/
   one-way (`fab-menu` → `fab/tokens.ts`, `search-view` →
   `search-bar/tokens.ts`, `time-picker` → `dialog/tokens.ts`,
   `rich-tooltip` → `tooltip/tokens.ts`), never copies.
-  `button/icon-button.json` is the one family-local JSON still awaiting the
-  same migration (separate milestone).
   `src/color/` — the vendored material-color-utilities port, imported by the
   theme layer only.
 - `src/foundation/theme-scope.ts` — the theme scope chain: scopes assign tokens by their
