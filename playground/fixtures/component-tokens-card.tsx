@@ -10,10 +10,10 @@
  * component's leaf staying inside that component.
  */
 
-import type { ButtonTokenContract, CardVariantTokenContract, ComponentDefaults } from '../../src'
+import type { ButtonTokenContract, CardVariantTokenContract, ComponentDefaults } from '@teages/native-shell-material'
 
+import { Button, BUTTON_TOKENS, Card, CARD_TOKEN_NAMES, CARD_TOKENS, createColorScheme, defineMaterialTheme, schemeTheme, useCompTokens, useMaterialThemeSource, withAlpha } from '@teages/native-shell-material'
 import { colorScheme, createAnimatedValue, mount, Text, View } from 'nsh'
-import { Button, BUTTON_TOKENS, Card, CARD_TOKEN_NAMES, CARD_TOKENS, createColorScheme, defineMaterialTheme, schemeTheme, useCompTokens, useMaterialThemeSource, withAlpha } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 /**

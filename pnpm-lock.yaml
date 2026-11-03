@@ -7,6 +7,10 @@ settings:
 importers:
 
   .:
+    dependencies:
+      '@teages/native-shell-material':
+        specifier: workspace:*
+        version: link:packages/native-shell-material
     devDependencies:
       '@antfu/eslint-config':
         specifier: ^10.0.0
@@ -14,6 +18,8 @@ importers:
       eslint:
         specifier: ^10.14.0
         version: 10.14.0
+
+  packages/native-shell-material: {}
 
 packages:
 

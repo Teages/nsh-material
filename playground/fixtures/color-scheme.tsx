@@ -8,9 +8,7 @@
  * without any test-only branches in the library.
  */
 
-import type { ColorScheme } from '../../src'
-
-import { colorScheme, computed, mount, signal, Text, View } from 'nsh'
+import type { ColorScheme } from '@teages/native-shell-material'
 
 import {
   Button,
@@ -21,7 +19,9 @@ import {
   MaterialThemeProvider,
   schemeTheme,
   useMaterialTheme,
-} from '../../src'
+} from '@teages/native-shell-material'
+
+import { colorScheme, computed, mount, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../baseline-theme'
 
 /** The inner scope's fixed scheme source (independent of the outer one). */

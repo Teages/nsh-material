@@ -6,11 +6,11 @@
  * Canvas/Views, unreadable by spanStyle). Lives in playground/.
  */
 
+import type { AnimatedColor, NavigationRailItem, NavigationRailOrientation, NavigationRailTokenContract } from '@teages/native-shell-material'
 import type { JSX } from 'nsh'
-import type { AnimatedColor, NavigationRailItem, NavigationRailOrientation, NavigationRailTokenContract } from '../../src'
 
+import { Fab, NAVIGATION_RAIL_TOKEN_NAME, NAVIGATION_RAIL_TOKENS, NavigationRail, navigationRailItemColors, useCompTokens } from '@teages/native-shell-material'
 import { mount, Scroll, signal, Text, View } from 'nsh'
-import { Fab, NAVIGATION_RAIL_TOKEN_NAME, NAVIGATION_RAIL_TOKENS, NavigationRail, navigationRailItemColors, useCompTokens } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 const ITEMS: NavigationRailItem[] = [

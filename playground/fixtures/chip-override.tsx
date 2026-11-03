@@ -16,10 +16,10 @@
  * every assertion proves an override re-resolves rather than a baked value.
  */
 
-import type { AssistChipTokenContract, FilterChipTokenContract, InputChipTokenContract, SuggestionChipTokenContract } from '../../src'
+import type { AssistChipTokenContract, FilterChipTokenContract, InputChipTokenContract, SuggestionChipTokenContract } from '@teages/native-shell-material'
 
+import { ASSIST_CHIP_TOKEN_NAME, ASSIST_CHIP_TOKENS, Chip, chipColors, chipContainer, darkSys, defineMaterialTheme, FILTER_CHIP_TOKEN_NAME, FILTER_CHIP_TOKENS, INPUT_CHIP_TOKEN_NAME, INPUT_CHIP_TOKENS, lightSys, materialRef, SUGGESTION_CHIP_TOKEN_NAME, SUGGESTION_CHIP_TOKENS, useCompTokens, withAlpha } from '@teages/native-shell-material'
 import { colorScheme, mount, Text, View } from 'nsh'
-import { ASSIST_CHIP_TOKEN_NAME, ASSIST_CHIP_TOKENS, Chip, chipColors, chipContainer, darkSys, defineMaterialTheme, FILTER_CHIP_TOKEN_NAME, FILTER_CHIP_TOKENS, INPUT_CHIP_TOKEN_NAME, INPUT_CHIP_TOKENS, lightSys, materialRef, SUGGESTION_CHIP_TOKEN_NAME, SUGGESTION_CHIP_TOKENS, useCompTokens, withAlpha } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{

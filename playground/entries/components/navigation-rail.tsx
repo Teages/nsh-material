@@ -10,10 +10,9 @@
  * horizontal" ruling).
  */
 
-import type { NavigationRailItem, NavigationRailOrientation } from '../../../src'
+import type { NavigationRailItem, NavigationRailOrientation } from '@teages/native-shell-material'
 
 import type { Entry } from '../../model'
-import { signal, Text, View } from 'nsh'
 import {
   Icon,
   IconButton,
@@ -21,7 +20,8 @@ import {
 
   typeStyleFrom,
   useMaterialTheme,
-} from '../../../src'
+} from '@teages/native-shell-material'
+import { signal, Text, View } from 'nsh'
 
 const RAIL_ITEMS: NavigationRailItem[] = [
   { id: 'home', label: 'Home', icon: 'home' },

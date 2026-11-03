@@ -27,11 +27,11 @@
  * the downward-opening placement.
  */
 
+import type { RichTooltipTokenContract, TooltipCaretPlacement, TooltipTokenContract } from '@teages/native-shell-material'
 import type { JSX, TextStyle } from 'nsh'
-import type { RichTooltipTokenContract, TooltipCaretPlacement, TooltipTokenContract } from '../../src'
 
+import { Button, darkSys, defineMaterialTheme, lightSys, materialRef, RICH_TOOLTIP_TOKENS, RichTooltip, stateLayerBackground, Tooltip, TOOLTIP_TOKENS, useCompTokens, useMaterialTheme, withAlpha } from '@teages/native-shell-material'
 import { colorScheme, mount, Scroll, signal, Text, View } from 'nsh'
-import { Button, darkSys, defineMaterialTheme, lightSys, materialRef, RICH_TOOLTIP_TOKENS, RichTooltip, stateLayerBackground, Tooltip, TOOLTIP_TOKENS, useCompTokens, useMaterialTheme, withAlpha } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 /**

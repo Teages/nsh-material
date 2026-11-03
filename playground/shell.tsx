@@ -40,7 +40,6 @@
 import type { JSX } from 'nsh'
 import type { SectionId } from './model'
 
-import { cleanup, computed, createMotion, effect, signal, View, windowSize } from 'nsh' // `If`/`Each` are globals
 import {
   Icon,
   IconButton,
@@ -49,7 +48,8 @@ import {
   TopAppBar,
   TRANSITION_FADE_THROUGH,
   useMaterialTheme,
-} from '../src'
+} from '@teages/native-shell-material'
+import { cleanup, computed, createMotion, effect, signal, View, windowSize } from 'nsh' // `If`/`Each` are globals
 import { findEntry, SECTIONS } from './registry'
 import { DetailPage } from './ui/detail-page'
 import { IndexPage, SectionOverview } from './ui/index-page'

@@ -10,9 +10,9 @@
  */
 
 import type { Component, JSX } from 'nsh'
-import { Text, View } from 'nsh'
+import { typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 
-import { typeStyleFrom, useMaterialTheme } from '../../src'
+import { Text, View } from 'nsh'
 import { ExamplePlaceholder } from './placeholder'
 
 /**

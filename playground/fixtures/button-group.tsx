@@ -32,10 +32,10 @@
  * queried as `id:<id> >> text:<id>` (the button tests' proven mechanism).
  */
 
-import type { ButtonGroupOption, ButtonGroupTokenContract } from '../../src'
+import type { ButtonGroupOption, ButtonGroupTokenContract } from '@teages/native-shell-material'
 
+import { BUTTON_GROUP_TOKEN_NAME, BUTTON_GROUP_TOKENS, buttonGroupColors, ConnectedButtonGroup, Icon, useCompTokens } from '@teages/native-shell-material'
 import { mount, Scroll, signal, Text, View } from 'nsh'
-import { BUTTON_GROUP_TOKEN_NAME, BUTTON_GROUP_TOKENS, buttonGroupColors, ConnectedButtonGroup, Icon, useCompTokens } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 /**

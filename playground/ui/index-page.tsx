@@ -18,8 +18,8 @@
 
 import type { CatalogGroup, Entry, SectionId } from '../model'
 
+import { List, ListItem, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { Scroll, Text, View } from 'nsh'
-import { List, ListItem, typeStyleFrom, useMaterialTheme } from '../../src'
 import {
 
   computeStatus,

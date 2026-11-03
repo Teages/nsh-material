@@ -23,10 +23,10 @@
  * marker caption bound to the same resolver call.
  */
 
-import type { AnimatedColor, ButtonTokenContract, SplitButtonSize, SplitButtonVariant } from '../../src'
+import type { AnimatedColor, ButtonTokenContract, SplitButtonSize, SplitButtonVariant } from '@teages/native-shell-material'
 
+import { BUTTON_TOKENS, SplitButton, splitButtonColors, useCompTokens } from '@teages/native-shell-material'
 import { mount, Scroll, signal, Text, View } from 'nsh'
-import { BUTTON_TOKENS, SplitButton, splitButtonColors, useCompTokens } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 /** The attached menu's entries (IconNames used by the legacy fixture). */

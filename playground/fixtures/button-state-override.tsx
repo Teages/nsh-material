@@ -13,10 +13,10 @@
  * resolved color is probed through the same `buttonColors` resolver.
  */
 
-import type { ButtonTokenContract } from '../../src'
+import type { ButtonTokenContract } from '@teages/native-shell-material'
 
+import { Button, BUTTON_TOKENS, buttonColors, darkSys, defineMaterialTheme, lightSys, materialRef, useCompTokens } from '@teages/native-shell-material'
 import { colorScheme, mount, Text, View } from 'nsh'
-import { Button, BUTTON_TOKENS, buttonColors, darkSys, defineMaterialTheme, lightSys, materialRef, useCompTokens } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{ button: ButtonTokenContract }>({

@@ -11,10 +11,10 @@
  * `md.comp.divider.color/thickness` rather than a deleted nested row.
  */
 
-import type { DialogTokenContract, DividerTokenContract, FullScreenDialogTokenContract, MenuTokenContract, NavigationDrawerTokenContract } from '../../src'
+import type { DialogTokenContract, DividerTokenContract, FullScreenDialogTokenContract, MenuTokenContract, NavigationDrawerTokenContract } from '@teages/native-shell-material'
 
+import { Button, darkSys, defineMaterialTheme, Dialog, DIALOG_TOKENS, DIVIDER_TOKENS, FULL_SCREEN_DIALOG_TOKENS, FullScreenDialog, lightSys, materialRef, Menu, MENU_TOKENS, MenuDivider, MenuItem, NAVIGATION_DRAWER_TOKENS, NavigationDrawer } from '@teages/native-shell-material'
 import { colorScheme, mount, signal, Text, View } from 'nsh'
-import { Button, darkSys, defineMaterialTheme, Dialog, DIALOG_TOKENS, DIVIDER_TOKENS, FULL_SCREEN_DIALOG_TOKENS, FullScreenDialog, lightSys, materialRef, Menu, MENU_TOKENS, MenuDivider, MenuItem, NAVIGATION_DRAWER_TOKENS, NavigationDrawer } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{

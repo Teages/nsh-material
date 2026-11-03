@@ -26,10 +26,10 @@
  * cosmetic, so the test runs the clock instead of settling in real time).
  */
 
-import type { ExtendedFabTokenContract, FabMenuItem, FabMenuTokenContract, FabSpecTokenContract } from '../../src'
+import type { ExtendedFabTokenContract, FabMenuItem, FabMenuTokenContract, FabSpecTokenContract } from '@teages/native-shell-material'
 
+import { darkSys, defineMaterialTheme, EXTENDED_FAB_TOKEN_NAME, EXTENDED_FAB_TOKENS, FAB_MENU_TOKEN_NAME, FAB_MENU_TOKENS, FAB_SPEC_TOKEN_NAME, FAB_SPEC_TOKENS, FabMenu, fabMenuAnchorColors, lightSys, materialRef, useCompTokens } from '@teages/native-shell-material'
 import { colorScheme, mount, Scroll, signal, Text, View } from 'nsh'
-import { darkSys, defineMaterialTheme, EXTENDED_FAB_TOKEN_NAME, EXTENDED_FAB_TOKENS, FAB_MENU_TOKEN_NAME, FAB_MENU_TOKENS, FAB_SPEC_TOKEN_NAME, FAB_SPEC_TOKENS, FabMenu, fabMenuAnchorColors, lightSys, materialRef, useCompTokens } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{ fabMenu: FabMenuTokenContract }>({

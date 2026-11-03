@@ -16,11 +16,11 @@
  * so the scroll-clip rule needs no spacer (plain rows in flow).
  */
 
+import type { ComponentTokenTree, SwitchColorState, SwitchTokenContract } from '@teages/native-shell-material'
 import type { TextStyle } from 'nsh'
-import type { ComponentTokenTree, SwitchColorState, SwitchTokenContract } from '../../src'
 
+import { createColorScheme, defineMaterialTheme, schemeTheme, Switch, SWITCH_TOKENS, switchColors, useCompTokens } from '@teages/native-shell-material'
 import { colorScheme, mount, Scroll, signal, Text, View } from 'nsh'
-import { createColorScheme, defineMaterialTheme, schemeTheme, Switch, SWITCH_TOKENS, switchColors, useCompTokens } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 /**

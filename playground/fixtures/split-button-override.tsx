@@ -22,10 +22,10 @@
  * this fixture.
  */
 
-import type { ButtonTokenContract, SplitButtonTokenContract } from '../../src'
+import type { ButtonTokenContract, SplitButtonTokenContract } from '@teages/native-shell-material'
 
+import { BUTTON_TOKENS, darkSys, defineMaterialTheme, lightSys, materialRef, SPLIT_BUTTON_TOKEN_NAME, SPLIT_BUTTON_TOKENS, SplitButton, useCompTokens } from '@teages/native-shell-material'
 import { colorScheme, mount, signal, Text, View } from 'nsh'
-import { BUTTON_TOKENS, darkSys, defineMaterialTheme, lightSys, materialRef, SPLIT_BUTTON_TOKEN_NAME, SPLIT_BUTTON_TOKENS, SplitButton, useCompTokens } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{

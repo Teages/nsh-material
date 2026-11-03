@@ -11,10 +11,10 @@
  * dead aggregate (a literal copied from sys) would keep 12 here.
  */
 
-import type { NavigationBarTokenContract } from '../../src'
+import type { NavigationBarTokenContract } from '@teages/native-shell-material'
 
+import { darkSys, defineMaterialTheme, lightSys, materialRef, NAVIGATION_BAR_TOKENS, NavigationBar, useCompTokens, withAlpha } from '@teages/native-shell-material'
 import { colorScheme, mount, Text, View } from 'nsh'
-import { darkSys, defineMaterialTheme, lightSys, materialRef, NAVIGATION_BAR_TOKENS, NavigationBar, useCompTokens, withAlpha } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{ navBar: NavigationBarTokenContract }>({

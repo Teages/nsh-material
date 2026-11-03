@@ -6,8 +6,8 @@
 
 import type { JSX } from 'nsh'
 
+import { darkSys, lightSys, materialRef, MaterialThemeProvider } from '@teages/native-shell-material'
 import { colorScheme } from 'nsh'
-import { darkSys, lightSys, materialRef, MaterialThemeProvider } from '../src'
 
 export function BaselineTheme(props: { children?: JSX.Element }): JSX.Element {
   return (

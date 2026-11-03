@@ -16,9 +16,7 @@
  * the shape probe renders the resolved node value as text instead.
  */
 
-import type { ColorScheme } from '../../src'
-
-import { colorScheme, mount, signal, Text, View } from 'nsh'
+import type { ColorScheme } from '@teages/native-shell-material'
 
 import {
   Button,
@@ -29,7 +27,9 @@ import {
   typeStyleFrom,
   useMaterialTheme,
   useMaterialThemeSource,
-} from '../../src'
+} from '@teages/native-shell-material'
+
+import { colorScheme, mount, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../baseline-theme'
 import { DemoPanel } from '../ui/demo-panel'
 import { StatusChip } from '../ui/status-chip'

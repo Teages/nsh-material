@@ -13,10 +13,10 @@
  * fixture drives real hover/focus so the signals must not throw or stick.
  */
 
-import type { IconButtonInteraction, IconButtonTokenContract } from '../../src'
+import type { IconButtonInteraction, IconButtonTokenContract } from '@teages/native-shell-material'
 
+import { darkSys, defineMaterialTheme, ICON_BUTTON_TOKENS, IconButton, iconButtonColors, lightSys, materialRef, useCompTokens } from '@teages/native-shell-material'
 import { colorScheme, mount, Text, View } from 'nsh'
-import { darkSys, defineMaterialTheme, ICON_BUTTON_TOKENS, IconButton, iconButtonColors, lightSys, materialRef, useCompTokens } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{ iconButton: IconButtonTokenContract }>({

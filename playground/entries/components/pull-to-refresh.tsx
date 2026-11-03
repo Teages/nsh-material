@@ -10,7 +10,6 @@
 
 import type { Entry } from '../../model'
 
-import { signal, Text, View } from 'nsh'
 import {
   Button,
   ContainedLoadingIndicator,
@@ -18,7 +17,8 @@ import {
   typeStyleFrom,
   useMaterialTheme,
   withAlpha,
-} from '../../../src'
+} from '@teages/native-shell-material'
+import { signal, Text, View } from 'nsh'
 
 function Caption(props: { testID?: string, children?: unknown }) {
   const md = useMaterialTheme()

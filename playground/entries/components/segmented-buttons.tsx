@@ -6,12 +6,12 @@
  * this component with the connected button group.
  */
 
-import type { SegmentedButtonOption } from '../../../src'
+import type { SegmentedButtonOption } from '@teages/native-shell-material'
 
 import type { Entry } from '../../model'
 
+import { SegmentedButton, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { computed, signal, Text, View } from 'nsh'
-import { SegmentedButton, typeStyleFrom, useMaterialTheme } from '../../../src'
 
 const DAY_OPTIONS: SegmentedButtonOption[] = [
   { id: 'Mon', label: 'Mon' },

@@ -22,11 +22,11 @@
  * the 16pt body-large label; a dead opacity would keep 0.08.
  */
 
+import type { ListTokenContract, MenuTokenContract } from '@teages/native-shell-material'
 import type { JSX } from 'nsh'
-import type { ListTokenContract, MenuTokenContract } from '../../src'
 
+import { darkSys, defineMaterialTheme, lightSys, LIST_TOKENS, materialRef, Menu, MENU_TOKEN_NAME, MENU_TOKENS, MenuDivider, menuFocusIndicator, MenuItem, menuItemColors, useCompTokens } from '@teages/native-shell-material'
 import { colorScheme, mount, Text, View } from 'nsh'
-import { darkSys, defineMaterialTheme, lightSys, LIST_TOKENS, materialRef, Menu, MENU_TOKEN_NAME, MENU_TOKENS, MenuDivider, menuFocusIndicator, MenuItem, menuItemColors, useCompTokens } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{ list: ListTokenContract, menu: MenuTokenContract }>({

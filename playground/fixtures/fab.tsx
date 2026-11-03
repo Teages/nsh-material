@@ -5,10 +5,10 @@
  * expand/collapse and the AnimatedFab shape morph). Lives in playground/.
  */
 
-import type { ExtendedFabTokenContract, FabIcon, FabSize, FabSpecTokenContract, FabVariant } from '../../src'
+import type { ExtendedFabTokenContract, FabIcon, FabSize, FabSpecTokenContract, FabVariant } from '@teages/native-shell-material'
 
+import { AnimatedFab, EXTENDED_FAB_TOKEN_NAME, EXTENDED_FAB_TOKENS, Fab, FAB_SPEC_TOKEN_NAME, FAB_SPEC_TOKENS, useCompTokens } from '@teages/native-shell-material'
 import { mount, Scroll, signal, Text, View } from 'nsh'
-import { AnimatedFab, EXTENDED_FAB_TOKEN_NAME, EXTENDED_FAB_TOKENS, Fab, FAB_SPEC_TOKEN_NAME, FAB_SPEC_TOKENS, useCompTokens } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 /**

@@ -139,6 +139,35 @@ Logs land in `artifacts/test-par/`.
 
 ---
 
+## pack-smoke.sh — the artifact npm users actually get
+
+`pnpm test` proves the library against its own checkout; it says nothing about
+the packed tarball resolved through `package.json`. `pack-smoke.sh` packs the
+package with `pnpm pack`, extracts it into a throwaway app's `node_modules`,
+then runs `nsh check` (the tarball's sources against that app's `.nsh/types`),
+`nsh test` (a themed Button must render from the installed copy) and a bundle
+budget (~165 KB of JS for a themed Button app, measured; the budget is 200 KB,
+`BUDGET_KB` overrides it). No network, no package manager, ~5s.
+
+It is **on demand**, not part of `pnpm test`: run it when the package.json,
+the barrel or anything an app imports changes, and before
+`pnpm --filter @teages/native-shell-material publish`. It is the gate that
+catches the failure modes a green in-repo suite hides:
+
+- **`files`/`exports` drift** — a module the barrel imports but the tarball
+does not ship fails at `nsh check` in the throwaway app.
+- **A lost `sideEffects` list** — the same themed Button app bundles ~555 KB
+  instead of ~165 KB (measured 2026-11), because `export *` leaves the whole
+  barrel — the dynamic-color stack and every family's tokens — shakeable only
+  when the package says its modules are side-effect free.
+- **`sideEffects` gone too far** — listing anything but the test files makes
+  `nsh test` inside this repo report `0 tests` in the package: the runner
+  imports each test file for its side effects, so a fully side-effect-free
+  package lets the bundler drop it. `tools/check-structure.mjs` pins the exact
+  list (`**/*.test.ts`, `**/*.test.tsx`).
+
+---
+
 ## CDP driving gotchas
 
 Both browser scripts above encode these; they are the durable lessons from

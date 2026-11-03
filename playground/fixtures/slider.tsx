@@ -30,11 +30,11 @@
  * asserts a window (51..60) that holds for any plausible fixture width ≥ 300pt.
  */
 
+import type { SliderOrientation, SliderSize, SliderTokenContract } from '@teages/native-shell-material'
 import type { TextStyle, YNode } from 'nsh'
-import type { SliderOrientation, SliderSize, SliderTokenContract } from '../../src'
 
+import { Slider, SLIDER_TOKENS, sliderColors, SliderThumb, useCompTokens } from '@teages/native-shell-material'
 import { effect, mount, Scroll, signal, Text, View } from 'nsh'
-import { Slider, SLIDER_TOKENS, sliderColors, SliderThumb, useCompTokens } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 /**

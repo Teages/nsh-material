@@ -20,10 +20,10 @@
  * this fixture adds the surface/state values spanStyle cannot reach.
  */
 
-import type { AnimatedColor, DatePickerTokenContract, DividerTokenContract } from '../../src'
+import type { AnimatedColor, DatePickerTokenContract, DividerTokenContract } from '@teages/native-shell-material'
 
+import { DATE_PICKER_TOKEN_NAME, DATE_PICKER_TOKENS, datePickerDayColors, DIVIDER_TOKENS, useCompTokens } from '@teages/native-shell-material'
 import { mount, Scroll, Text, View } from 'nsh'
-import { DATE_PICKER_TOKEN_NAME, DATE_PICKER_TOKENS, datePickerDayColors, DIVIDER_TOKENS, useCompTokens } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 /**

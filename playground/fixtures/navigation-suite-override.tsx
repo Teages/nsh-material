@@ -11,10 +11,10 @@
  * copy.
  */
 
-import type { NavigationSuiteItem } from '../../src'
+import type { NavigationSuiteItem } from '@teages/native-shell-material'
 
+import { darkSys, defineMaterialTheme, lightSys, materialRef, NAVIGATION_BAR_TOKENS, NavigationSuite } from '@teages/native-shell-material'
 import { colorScheme, mount, Text, View } from 'nsh'
-import { darkSys, defineMaterialTheme, lightSys, materialRef, NAVIGATION_BAR_TOKENS, NavigationSuite } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme({

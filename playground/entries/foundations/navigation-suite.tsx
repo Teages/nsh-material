@@ -6,10 +6,9 @@
  * presentation and selected destination stay legible at every width.
  */
 
-import type { NavigationSuiteItem } from '../../../src'
+import type { NavigationSuiteItem } from '@teages/native-shell-material'
 
 import type { Entry } from '../../model'
-import { computed, signal, Text, View, windowSize } from 'nsh'
 import {
   Button,
   NavigationSuite,
@@ -17,7 +16,8 @@ import {
   navigationSuitePresentation,
   typeStyleFrom,
   useMaterialTheme,
-} from '../../../src'
+} from '@teages/native-shell-material'
+import { computed, signal, Text, View, windowSize } from 'nsh'
 
 const DESTINATIONS: NavigationSuiteItem[] = [
   { id: 'inbox', label: 'Inbox', icon: 'mail' },

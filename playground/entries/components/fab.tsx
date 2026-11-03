@@ -6,11 +6,11 @@
  * ↔ cookie press morph) have demos.
  */
 
-import type { FabSize } from '../../../src'
+import type { FabSize } from '@teages/native-shell-material'
 
 import type { Entry } from '../../model'
+import { AnimatedFab, Fab, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { signal, Text, View } from 'nsh'
-import { AnimatedFab, Fab, typeStyleFrom, useMaterialTheme } from '../../../src'
 
 function sizeDemo(size: FabSize, testID: string) {
   return function FabDemo() {

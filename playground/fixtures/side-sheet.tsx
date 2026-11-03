@@ -13,10 +13,10 @@
  * trigger and standard dock live in the Scroll.
  */
 
-import type { AnimatedColor, SideSheetIcon, SideSheetTokenContract } from '../../src'
+import type { AnimatedColor, SideSheetIcon, SideSheetTokenContract } from '@teages/native-shell-material'
 
+import { Button, SIDE_SHEET_TOKEN_NAME, SIDE_SHEET_TOKENS, SideSheet, useCompTokens, withAlpha } from '@teages/native-shell-material'
 import { mount, Scroll, signal, Text, View } from 'nsh'
-import { Button, SIDE_SHEET_TOKEN_NAME, SIDE_SHEET_TOKENS, SideSheet, useCompTokens, withAlpha } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 function Caption(props: { children: string }) {

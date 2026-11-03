@@ -17,10 +17,10 @@
  * size here; a dead geometry row would keep 56; a dead opacity would keep 0.08.
  */
 
-import type { ListTokenContract } from '../../src'
+import type { ListTokenContract } from '@teages/native-shell-material'
 
+import { darkSys, defineMaterialTheme, lightSys, LIST_TOKENS, ListItem, listItemColors, listItemHeight, materialRef, useCompTokens, withAlpha } from '@teages/native-shell-material'
 import { colorScheme, mount, Text, View } from 'nsh'
-import { darkSys, defineMaterialTheme, lightSys, LIST_TOKENS, ListItem, listItemColors, listItemHeight, materialRef, useCompTokens, withAlpha } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{ list: ListTokenContract }>({

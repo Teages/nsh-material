@@ -10,11 +10,11 @@
  * ./material-theme-overrides.tsx).
  */
 
+import type { ButtonTokenContract, ComponentDefaults, ComponentTokenTree } from '@teages/native-shell-material'
 import type { ColorValue, LengthValue, TextStyle } from 'nsh'
-import type { ButtonTokenContract, ComponentDefaults, ComponentTokenTree } from '../../src'
 
+import { Button, BUTTON_TOKENS, createColorScheme, defineMaterialTheme, derive, extendSys, MaterialThemeProvider, schemeTheme, tokenPath, useCompTokens, useMaterialThemeSource, withAlpha } from '@teages/native-shell-material'
 import { colorScheme, mount, Text, View } from 'nsh'
-import { Button, BUTTON_TOKENS, createColorScheme, defineMaterialTheme, derive, extendSys, MaterialThemeProvider, schemeTheme, tokenPath, useCompTokens, useMaterialThemeSource, withAlpha } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 /**

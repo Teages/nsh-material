@@ -8,15 +8,15 @@
  * playground/.
  */
 
-import type { NavigationSuiteItem } from '../../src'
+import type { NavigationSuiteItem } from '@teages/native-shell-material'
 
-import { computed, mount, signal, Text, View, windowSize } from 'nsh'
 import {
   Button,
   NavigationSuite,
 
   navigationSuitePresentation,
-} from '../../src'
+} from '@teages/native-shell-material'
+import { computed, mount, signal, Text, View, windowSize } from 'nsh'
 import { BaselineTheme } from '../baseline-theme'
 
 const DESTINATIONS: NavigationSuiteItem[] = [

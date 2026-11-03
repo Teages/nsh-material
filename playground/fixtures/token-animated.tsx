@@ -23,11 +23,11 @@
  * bound to — not a JS re-evaluation of the token.
  */
 
+import type { ComponentDefaults, DividerTokenContract } from '@teages/native-shell-material'
 import type { AnimatedNode, ViewStyle } from 'nsh'
-import type { ComponentDefaults, DividerTokenContract } from '../../src'
 
+import { createColorScheme, defineMaterialTheme, derive, Divider, DIVIDER_TOKENS, MaterialThemeProvider, schemeTheme, useCompTokens } from '@teages/native-shell-material'
 import { colorScheme, createAnimatedValue, mount, signal, Text, View } from 'nsh'
-import { createColorScheme, defineMaterialTheme, derive, Divider, DIVIDER_TOKENS, MaterialThemeProvider, schemeTheme, useCompTokens } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 const INNER = createColorScheme('#ff0000')

@@ -7,11 +7,11 @@
  * tonally without a shadow (`Surface`, which §2.6 folds into this entry).
  */
 
-import type { ElevationLevel, RoleName } from '../../../src'
+import type { ElevationLevel, RoleName } from '@teages/native-shell-material'
 
 import type { Entry } from '../../model'
+import { elevationStyle, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { signal, Text, View } from 'nsh'
-import { elevationStyle, typeStyleFrom, useMaterialTheme } from '../../../src'
 
 const LEVELS: { level: ElevationLevel, n: number, dp: number }[] = [
   { level: 'level0', n: 0, dp: 0 },

@@ -16,11 +16,10 @@
  * onLayout frames), not authored copy.
  */
 
+import type { ContainerTransformPhase, PresencePhase } from '@teages/native-shell-material'
 import type { Bounds } from 'nsh'
-import type { ContainerTransformPhase, PresencePhase } from '../../../src'
 
 import type { Entry } from '../../model'
-import { cleanup, createMotion, effect, signal, Text, View } from 'nsh'
 import {
   Button,
   ContainerTransform,
@@ -36,7 +35,8 @@ import {
   TRANSITION_FADE_THROUGH,
   typeStyleFrom,
   useMaterialTheme,
-} from '../../../src'
+} from '@teages/native-shell-material'
+import { cleanup, createMotion, effect, signal, Text, View } from 'nsh'
 
 /** The three top-level pages the fade-through demo switches between. */
 const PAGES = [

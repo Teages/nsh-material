@@ -9,8 +9,8 @@
 
 import type { Entry } from '../../model'
 
+import { Divider, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { Text, View } from 'nsh'
-import { Divider, typeStyleFrom, useMaterialTheme } from '../../../src'
 
 function FullWidthDividerDemo() {
   const md = useMaterialTheme()

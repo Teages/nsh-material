@@ -17,10 +17,10 @@
  * resolver probes only document the token tree in the overriding scope.
  */
 
-import type { SearchBarTokenContract } from '../../src'
+import type { SearchBarTokenContract } from '@teages/native-shell-material'
 
+import { darkSys, defineMaterialTheme, lightSys, materialRef, SEARCH_BAR_TOKEN_NAME, SEARCH_BAR_TOKENS, SearchBar, useCompTokens } from '@teages/native-shell-material'
 import { colorScheme, mount, signal, Text, View } from 'nsh'
-import { darkSys, defineMaterialTheme, lightSys, materialRef, SEARCH_BAR_TOKEN_NAME, SEARCH_BAR_TOKENS, SearchBar, useCompTokens } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{ searchBar: SearchBarTokenContract }>({

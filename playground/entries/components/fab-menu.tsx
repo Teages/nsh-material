@@ -6,11 +6,11 @@
  * it. "Go live" is disabled and takes no presses.
  */
 
-import type { FabMenuItem } from '../../../src'
+import type { FabMenuItem } from '@teages/native-shell-material'
 
 import type { Entry } from '../../model'
+import { Button, FabMenu, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { signal, Text, View } from 'nsh'
-import { Button, FabMenu, typeStyleFrom, useMaterialTheme } from '../../../src'
 
 const FAB_MENU_ITEMS: FabMenuItem[] = [
   { id: 'post', label: 'New post', icon: 'edit' },

@@ -7,8 +7,8 @@
 
 import type { Entry } from '../../model'
 
+import { Badge, Button, Icon, IconButton, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { signal, Text, View } from 'nsh'
-import { Badge, Button, Icon, IconButton, typeStyleFrom, useMaterialTheme } from '../../../src'
 
 function SmallDotDemo() {
   const md = useMaterialTheme()

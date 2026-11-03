@@ -9,8 +9,8 @@
 
 import type { Entry } from '../../model'
 
+import { ScrollField, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { signal, Text, View } from 'nsh'
-import { ScrollField, typeStyleFrom, useMaterialTheme } from '../../../src'
 
 function Caption(props: { testID?: string, children?: unknown }) {
   const md = useMaterialTheme()

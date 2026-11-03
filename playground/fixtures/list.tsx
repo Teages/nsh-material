@@ -26,10 +26,10 @@
  * upward, so the scroll-clip fixture rule does not apply.
  */
 
-import type { AnimatedColor, ListTokenContract } from '../../src'
+import type { AnimatedColor, ListTokenContract } from '@teages/native-shell-material'
 
+import { List, LIST_TOKENS, listExpandColors, ListExpandGroup, ListItem, listItemColors, SwipeToDismiss, useCompTokens } from '@teages/native-shell-material'
 import { mount, Scroll, signal, Text, View } from 'nsh'
-import { List, LIST_TOKENS, listExpandColors, ListExpandGroup, ListItem, listItemColors, SwipeToDismiss, useCompTokens } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 /**

@@ -13,10 +13,10 @@
  * overridden height, not the 64 default).
  */
 
-import type { TopAppBarTokenContract } from '../../src'
+import type { TopAppBarTokenContract } from '@teages/native-shell-material'
 
+import { darkSys, defineMaterialTheme, lightSys, materialRef, TOP_APP_BAR_TOKEN_NAME, TOP_APP_BAR_TOKENS, TopAppBar, useCompTokens } from '@teages/native-shell-material'
 import { colorScheme, mount, signal, Text, View } from 'nsh'
-import { darkSys, defineMaterialTheme, lightSys, materialRef, TOP_APP_BAR_TOKEN_NAME, TOP_APP_BAR_TOKENS, TopAppBar, useCompTokens } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{ appBar: TopAppBarTokenContract }>({

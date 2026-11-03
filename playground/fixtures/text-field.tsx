@@ -21,10 +21,9 @@
  * HOST flipping the signal the field and its probes read.
  */
 
+import type { AnimatedColor, FilledTextFieldTokenContract, OutlinedTextFieldTokenContract, TextFieldColorState, TextFieldTokenSet, TextFieldVariant } from '@teages/native-shell-material'
 import type { JSX } from 'nsh'
-import type { AnimatedColor, FilledTextFieldTokenContract, OutlinedTextFieldTokenContract, TextFieldColorState, TextFieldTokenSet, TextFieldVariant } from '../../src'
 
-import { mount, Scroll, signal, Text, View } from 'nsh'
 import {
 
   FILLED_TEXT_FIELD_TOKEN_NAME,
@@ -37,7 +36,8 @@ import {
   textFieldColors,
 
   useCompTokens,
-} from '../../src'
+} from '@teages/native-shell-material'
+import { mount, Scroll, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../baseline-theme'
 
 /**

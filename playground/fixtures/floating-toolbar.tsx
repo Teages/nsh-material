@@ -23,9 +23,8 @@
  * projection is pinned from floating-toolbar.json by the data test.
  */
 
-import type { FloatingToolbarItem, ToolbarTokenContract } from '../../src'
+import type { FloatingToolbarItem, ToolbarTokenContract } from '@teages/native-shell-material'
 
-import { mount, Scroll, signal, Text, View } from 'nsh'
 import {
   DockedToolbar,
   dockedToolbarColors,
@@ -38,7 +37,8 @@ import {
   TOOLBAR_TOKENS,
 
   useCompTokens,
-} from '../../src'
+} from '@teages/native-shell-material'
+import { mount, Scroll, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../baseline-theme'
 
 /**

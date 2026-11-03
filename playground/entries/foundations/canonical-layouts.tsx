@@ -8,11 +8,11 @@
  * `windowSize()` (the canonical-layout rule this example documents).
  */
 
-import type { CardVariant } from '../../../src'
+import type { CardVariant } from '@teages/native-shell-material'
 
 import type { Entry } from '../../model'
+import { Button, Card, List, ListItem, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { computed, signal, Text, View, windowSize } from 'nsh'
-import { Button, Card, List, ListItem, typeStyleFrom, useMaterialTheme } from '../../../src'
 
 interface InboxItem { id: string, title: string, supporting: string, body: string }
 

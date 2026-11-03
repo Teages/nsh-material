@@ -12,10 +12,9 @@
  * scopes the brand instead of editing the shared baseline color data.
  */
 
-import type { RoleName } from '../../../src'
+import type { RoleName } from '@teages/native-shell-material'
 
 import type { Entry } from '../../model'
-import { colorScheme, computed, signal, Text, View } from 'nsh'
 import {
   Button,
   createColorScheme,
@@ -24,7 +23,8 @@ import {
   schemeTheme,
   typeStyleFrom,
   useMaterialTheme,
-} from '../../../src'
+} from '@teages/native-shell-material'
+import { colorScheme, computed, signal, Text, View } from 'nsh'
 
 interface Brand {
   id: string

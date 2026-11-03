@@ -18,9 +18,9 @@
  * suite proves the catalog page renders it.
  */
 
-import { describe, expect, open, test } from 'nsh/test'
+import { SPACING_TOKENS } from '@teages/native-shell-material'
 
-import { SPACING_TOKENS } from '../src'
+import { describe, expect, open, test } from 'nsh/test'
 import { entry } from './entries/styles/spacing'
 import { computeStatus } from './model'
 

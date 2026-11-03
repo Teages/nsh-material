@@ -16,10 +16,10 @@
  * vertical Scroll's content above the scroll content origin.
  */
 
+import type { AnimatedColor, ListTokenContract, MenuTokenContract } from '@teages/native-shell-material'
 import type { JSX } from 'nsh'
-import type { AnimatedColor, ListTokenContract, MenuTokenContract } from '../../src'
+import { Button, LIST_TOKENS, Menu, MENU_TOKEN_NAME, MENU_TOKENS, MenuDivider, MenuItem, menuItemColors, useCompTokens } from '@teages/native-shell-material'
 import { mount, Scroll, signal, Text, View } from 'nsh'
-import { Button, LIST_TOKENS, Menu, MENU_TOKEN_NAME, MENU_TOKENS, MenuDivider, MenuItem, menuItemColors, useCompTokens } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 function Caption(props: { children: string }) {

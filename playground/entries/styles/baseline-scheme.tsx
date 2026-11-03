@@ -8,11 +8,11 @@
  * reaches around the token system for a raw hex value.
  */
 
-import type { RoleName } from '../../../src'
+import type { RoleName } from '@teages/native-shell-material'
 
 import type { Entry } from '../../model'
+import { ROLE_NAMES, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { signal, Text, View } from 'nsh'
-import { ROLE_NAMES, typeStyleFrom, useMaterialTheme } from '../../../src'
 
 interface Swatch { role: RoleName, token: string }
 

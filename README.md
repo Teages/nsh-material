@@ -2,7 +2,7 @@
 
 A Material Design 3 **Expressive** component library and theme for [nsh](https://github.com/nsh) TSX apps — native, no React, no npm. It ships:
 
-- **`src/`** — 43 component families (buttons, selection, containers, inputs, navigation, lists, overlays), one folder each under `src/components/` with its token tree and tests, plus the shared `src/foundation/` layer (procedural stroke icons, runtime color-scheme generation, MD3 Expressive motion presets). Import everything from the barrel `src/index.ts`.
+- **`packages/native-shell-material`** — the library, published as **`@teages/native-shell-material`**: 43 component families (buttons, selection, containers, inputs, navigation, lists, overlays), one folder each under `src/components/` with its token tree and tests, plus the shared `src/foundation/` layer (procedural stroke icons, runtime color-scheme generation, MD3 Expressive motion presets). Import everything from the package specifier, which resolves to the barrel `src/index.ts`.
 - **`src/foundation/theme/tokens/`** — the library's own design data: the baseline M3 color scheme (purple seed, 34 roles × light/dark), the system shape/type/elevation/motion tables and the spacing scale.
 - **A catalog app** (`App.tsx` + `playground/`) that mirrors the m3.material.io information architecture: three destinations (Foundations / Styles / Components), an adaptive shell, and an entry for every item in the fixed 58-entry catalog inventory — with missing examples marked honestly.
 
@@ -12,24 +12,31 @@ The library owns its tokens: every color, corner, text style and spacing length 
 
 ## Install
 
-nsh has no package manager. To use the library in your own nsh app:
+```sh
+pnpm add @teages/native-shell-material
+```
 
-1. Copy the **`src/`** folder into your app.
-2. That is the whole install: the folder brings its own design data (`src/foundation/theme/tokens/`), so there is nothing to configure in `nsh.json`.
-
-Then import everything from the barrel:
+That is the whole install: the package is TSX source that nsh compiles itself
+(no build step, no second copy of the API), and it brings its own design data
+(`src/foundation/theme/tokens/`), so there is nothing to configure in
+`nsh.json` — no `capabilities`, no assets, no Tailwind theme entries. Import
+everything from the package specifier:
 
 ```tsx
-import { Button, Card, Icon, SPRING_FAST_SPATIAL } from './src'
+import { Button, Card, Icon, SPRING_FAST_SPATIAL } from '@teages/native-shell-material'
 ```
+
+Requires the nsh CLI 0.3 line; this repository vendors nsh v0.3.0 as the
+`nsh-development` skill's submodule. The catalog app in `playground/` imports
+the package by name too, so it consumes exactly what npm users get.
 
 ## Quick start
 
 A complete, runnable app: a card with a text field, a switch, and a button that reacts to the state. All components are controlled — they take the value and report the next one through `onChange`.
 
 ```tsx
+import { Button, Card, Switch, TextField, useMaterialTheme } from '@teages/native-shell-material'
 import { mount, signal, Text, View } from 'nsh'
-import { Button, Card, Switch, TextField, useMaterialTheme } from './src'
 
 function App() {
   const md = useMaterialTheme()
@@ -357,8 +364,8 @@ All timing lives in `src/foundation/motion.ts` — presets are plain config obje
 Usage with `createMotion` (this is exactly how `Fab` scales on press):
 
 ```tsx
+import { SPRING_FAST_SPATIAL } from '@teages/native-shell-material'
 import { Animated, createMotion, View } from 'nsh'
-import { SPRING_FAST_SPATIAL } from './src'
 
 function Pressable() {
   const md = useMaterialTheme()
@@ -467,6 +474,9 @@ nsh check          # type check (TypeScript 7 native compiler)
 tools/test-par.sh  # full headless suite in parallel (prints the totals)
                    # (`pnpm test` is the same runner; it gates on
                    #  tools/check-structure.mjs first)
+tools/pack-smoke.sh # pack the library, install it in a throwaway app, check +
+                    # test + assert the bundle budget (run before publishing)
+pnpm --filter @teages/native-shell-material publish   # release the library
 nsh test <file>    # one test file while iterating
 nsh dev            # run with hot reload on this system's native host
 nsh build    # bundle and compile to QuickJS bytecode
@@ -507,32 +517,43 @@ pages, coverage counts and placeholders.
 
 ### Layout
 
-```
-src/index.ts                     the one public entry — import from here
-src/foundation/token/            the token core: provider, md.* read chain, vocabulary, readers
-src/foundation/theme/            the shipped baseline (+ tokens/*.json), extend tools, scheme generator
-src/foundation/                  style math, motion, shape, icon, transitions
-src/foundation/tokens/           motion patterns and shape geometry
-src/components/<family>/         index.tsx (entry, re-exports ./tokens)
-                                 tokens.ts    the md.comp.* token tree and its values
-src/color/                       vendored material-color-utilities
+A pnpm workspace: the published library is `packages/native-shell-material`,
+the repository root is the catalog app that consumes it.
 
-tests/components/<family>/<family>*.test.tsx per-family suites (src/ has no tests)
-tests/foundation/<module>.test.tsx           foundation suites
-tests/library-*.test.tsx                     cross-family integration suites
+```
+package.json                     private workspace/tooling root (depends on the package)
+pnpm-workspace.yaml              packages/*
+App.tsx, nsh.json                the catalog app's entry stub and manifest
+playground/                      the catalog app + the components' test fixtures
+
+packages/native-shell-material/
+  package.json                   name, exports, files, sideEffects — the publishing contract
+  src/index.ts                   the one public entry — import from here
+  src/foundation/token/          the token core: provider, md.* read chain, vocabulary, readers
+  src/foundation/theme/          the shipped baseline (+ tokens/*.json), extend tools, scheme generator
+  src/foundation/                style math, motion, shape, icon, transitions
+  src/foundation/tokens/         motion patterns and shape geometry
+  src/components/<family>/       index.tsx (entry, re-exports ./tokens)
+                                 tokens.ts    the md.comp.* token tree and its values
+  src/color/                     vendored material-color-utilities
+  tests/components/<family>/<family>*.test.tsx per-family suites (src/ has no tests)
+  tests/foundation/<module>.test.tsx           foundation suites
+  tests/library-*.test.tsx                     cross-family integration suites
 ```
 
 `node tools/check-structure.mjs` enforces it (family shape, barrel coverage,
 unique export names, the `tests/` mirror, no deep imports, dependency
-direction, no family cycles, tests reading only their own token data);
+direction, no family cycles, tests reading only their own token data, and the
+package.json publishing contract — `exports`, `files` and the `sideEffects`
+list that keeps a one-component consumer at ~165 KB instead of ~555 KB);
 `tools/test-par.sh` runs it first.
 
 ### Test layout
 
-- `tests/components/<family>/` — per-family suites (foundation suites sit in
-  `tests/foundation/`); each opens the matching
-  `playground/fixtures/<name>.tsx` screen.
-- `tests/library-*.test.tsx` — cross-family integration suites split by area
+- `packages/native-shell-material/tests/components/<family>/` — per-family
+  suites (foundation suites sit in `tests/foundation/`); each opens the matching
+  `playground/fixtures/<name>.tsx` screen (five levels up from the suite).
+- `packages/native-shell-material/tests/library-*.test.tsx` — cross-family integration suites split by area
   (picker boundaries, snackbar queue timing, overlay stacking, slider gestures,
   keyboard/Escape routing); each opens `playground/fixtures/library.tsx`, drives
   controls via `fx-*` test IDs (`app.press("id:fx-button")`, `app.type(...)`)

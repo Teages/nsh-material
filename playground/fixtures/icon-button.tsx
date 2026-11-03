@@ -25,10 +25,10 @@
  * container/hover/selected visuals are covered by the CDP verification.
  */
 
-import type { IconButtonTokenContract, IconButtonVariant } from '../../src'
+import type { IconButtonTokenContract, IconButtonVariant } from '@teages/native-shell-material'
 
+import { createColorScheme, defineMaterialTheme, ICON_BUTTON_TOKENS, IconButton, iconButtonColors, schemeTheme, useCompTokens } from '@teages/native-shell-material'
 import { colorScheme, mount, Scroll, signal, Text, View } from 'nsh'
-import { createColorScheme, defineMaterialTheme, ICON_BUTTON_TOKENS, IconButton, iconButtonColors, schemeTheme, useCompTokens } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 /**

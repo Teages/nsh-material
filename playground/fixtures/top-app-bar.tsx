@@ -23,9 +23,8 @@
  * so the test never needs a real Scroll.
  */
 
-import type { AnimatedColor, TopAppBarTokenContract } from '../../src'
+import type { AnimatedColor, TopAppBarTokenContract } from '@teages/native-shell-material'
 
-import { createAnimatedValue, mount, Scroll, signal, Text, View } from 'nsh'
 import {
   Chip,
   IconButton,
@@ -33,7 +32,8 @@ import {
   TOP_APP_BAR_TOKENS,
   TopAppBar,
   useCompTokens,
-} from '../../src'
+} from '@teages/native-shell-material'
+import { createAnimatedValue, mount, Scroll, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../baseline-theme'
 
 /**

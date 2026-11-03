@@ -6,10 +6,10 @@
  * index through its real onValueChange.
  */
 
-import type { ScrollFieldTokenContract } from '../../src'
+import type { ScrollFieldTokenContract } from '@teages/native-shell-material'
 
+import { Button, darkSys, defineMaterialTheme, lightSys, materialRef, SCROLL_FIELD_TOKEN_NAME, SCROLL_FIELD_TOKENS, ScrollField, scrollFieldColors, useCompTokens } from '@teages/native-shell-material'
 import { colorScheme, mount, Scroll, signal, Text, View } from 'nsh'
-import { Button, darkSys, defineMaterialTheme, lightSys, materialRef, SCROLL_FIELD_TOKEN_NAME, SCROLL_FIELD_TOKENS, ScrollField, scrollFieldColors, useCompTokens } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{ scrollField: ScrollFieldTokenContract }>({

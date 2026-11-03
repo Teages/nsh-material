@@ -17,10 +17,10 @@
  * literal would keep 12 / 64 / 0.08 and the resting color here.
  */
 
-import type { ToolbarTokenContract } from '../../src'
+import type { ToolbarTokenContract } from '@teages/native-shell-material'
 
+import { darkSys, defineMaterialTheme, DockedToolbar, FloatingToolbar, lightSys, materialRef, resolveToolbarItemColors, TOOLBAR_TOKENS, useCompTokens, withAlpha } from '@teages/native-shell-material'
 import { colorScheme, mount, signal, Text, View } from 'nsh'
-import { darkSys, defineMaterialTheme, DockedToolbar, FloatingToolbar, lightSys, materialRef, resolveToolbarItemColors, TOOLBAR_TOKENS, useCompTokens, withAlpha } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{ toolbar: ToolbarTokenContract }>({

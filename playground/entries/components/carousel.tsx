@@ -15,17 +15,17 @@
  * checklist row while being explicit about it.
  */
 
+import type { CarouselAlignment, CarouselItemContext, CarouselLayout, RoleName } from '@teages/native-shell-material'
 import type { JSX } from 'nsh'
-import type { CarouselAlignment, CarouselItemContext, CarouselLayout, RoleName } from '../../../src'
 
 import type { Entry } from '../../model'
-import { Scroll, signal, Text, View } from 'nsh'
 import {
   Carousel,
 
   useMaterialTheme,
 
-} from '../../../src'
+} from '@teages/native-shell-material'
+import { Scroll, signal, Text, View } from 'nsh'
 
 interface CatalogItem {
   id: string

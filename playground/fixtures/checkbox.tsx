@@ -16,10 +16,10 @@
  * Behavior (toggle cycles, gating) runs on the REAL components below.
  */
 
-import type { AnimatedColor, CheckboxColorState, CheckboxTokenContract } from '../../src'
+import type { AnimatedColor, CheckboxColorState, CheckboxTokenContract } from '@teages/native-shell-material'
 
+import { Checkbox, CHECKBOX_TOKENS, checkboxColors, createColorScheme, defineMaterialTheme, schemeTheme, useCompTokens } from '@teages/native-shell-material'
 import { colorScheme, mount, Scroll, signal, Text, View } from 'nsh'
-import { Checkbox, CHECKBOX_TOKENS, checkboxColors, createColorScheme, defineMaterialTheme, schemeTheme, useCompTokens } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 /**

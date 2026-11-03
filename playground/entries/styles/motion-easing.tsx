@@ -12,7 +12,6 @@
 import type { CompositeAnimation, Easing } from 'nsh'
 import type { Entry } from '../../model'
 
-import { Animated, cleanup, createAnimatedValue, signal, Text, View } from 'nsh'
 import {
   DURATION,
   EASING_EMPHASIZED,
@@ -24,7 +23,8 @@ import {
   typeStyleFrom,
   useMaterialTheme,
   withAlpha,
-} from '../../../src'
+} from '@teages/native-shell-material'
+import { Animated, cleanup, createAnimatedValue, signal, Text, View } from 'nsh'
 
 /** How far an eased row travels, in points. */
 const TRAVEL = 160

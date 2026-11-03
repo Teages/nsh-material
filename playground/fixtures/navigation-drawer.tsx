@@ -14,10 +14,10 @@
  * subtree).
  */
 
+import type { NavigationDrawerEntry, NavigationDrawerTokenContract } from '@teages/native-shell-material'
 import type { JSX, TextStyle } from 'nsh'
-import type { NavigationDrawerEntry, NavigationDrawerTokenContract } from '../../src'
+import { Badge, Button, NAVIGATION_DRAWER_TOKEN_NAME, NAVIGATION_DRAWER_TOKENS, NavigationDrawer, navigationDrawerItemColors, useCompTokens } from '@teages/native-shell-material'
 import { mount, Scroll, signal, Text, View } from 'nsh'
-import { Badge, Button, NAVIGATION_DRAWER_TOKEN_NAME, NAVIGATION_DRAWER_TOKENS, NavigationDrawer, navigationDrawerItemColors, useCompTokens } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 /** Modal destinations: presses bump per-id counters (positive control). */

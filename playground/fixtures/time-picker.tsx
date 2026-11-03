@@ -23,9 +23,8 @@ import type {
   AnimatedColor,
   TimeInputTokenContract,
   TimePickerTokenContract,
-} from '../../src'
+} from '@teages/native-shell-material'
 
-import { mount, Scroll, signal, Text, View } from 'nsh'
 import {
   SwitchableTimePicker,
   TIME_INPUT_TOKEN_NAME,
@@ -38,7 +37,8 @@ import {
   TimePickerDialog,
   TimeScroll,
   useCompTokens,
-} from '../../src'
+} from '@teages/native-shell-material'
+import { mount, Scroll, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../baseline-theme'
 
 /**

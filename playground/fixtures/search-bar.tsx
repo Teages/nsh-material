@@ -19,9 +19,9 @@
  * no spacer.
  */
 
-import type { AnimatedColor, SearchBarTokenContract } from '../../src'
+import type { AnimatedColor, SearchBarTokenContract } from '@teages/native-shell-material'
+import { blend, Icon, SEARCH_BAR_TOKENS, SearchBar, useCompTokens } from '@teages/native-shell-material'
 import { mount, Scroll, signal, Text, View } from 'nsh'
-import { blend, Icon, SEARCH_BAR_TOKENS, SearchBar, useCompTokens } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 /**

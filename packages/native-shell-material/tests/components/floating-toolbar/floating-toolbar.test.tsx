@@ -1,0 +1,440 @@
+/**
+ * Targeted validation for the token-stack FloatingToolbar rebuild: the
+ * controlled expand/collapse cycle (labels enter/leave the tree), item
+ * presses reported through onChange AND onItemPress, the selected pill's
+ * real label colors, disabled gating, the vertical direction branch, the
+ * icon contract (named + element), hub geometry/motion pinned from the
+ * SHARED md.comp.toolbar.* token DEFINITIONS (re-exported by
+ * ./floating-toolbar/tokens.ts), colors through the
+ * component's own `floatingToolbarColors` resolver (probe fixtures, tree
+ * passed in), and theme-switch reactivity.
+ *
+ * EVIDENCE BOUNDARY + DEAD MECHANISM: headless
+ * color probes bound to the resolver verify the RESOLVER and its
+ * reactivity, not the real item containers' rendered visuals — spanStyle
+ * reads TEXT spans only, and the headless engine NEVER populates span
+ * backgroundColor, so every probed color (content AND container) is
+ * encoded as a probe Text COLOR and asserted via .color (zero
+ * .backgroundColor reads in this file). The item LABELS are real
+ * component spans while expanded, so the label-color and typescale
+ * assertions below DO read the rendered component; container pixels and
+ * the LAYOUT frames (64dp container, 48dp items, 4dp between-space, the
+ * animated morph) remain pending the CDP runtime verification wave
+ *. Theme values asserted here come from src/foundation/theme/tokens/color.json —
+ * the test fails if either the data pipeline or the baseline color data drifts.
+ */
+
+import { expect, open, test } from 'nsh/test'
+
+import { createThemeSource, lightSys, materialRef } from '../../../src'
+import { floatingToolbarOverflowCapacity } from '../../../src/components/floating-toolbar'
+import {
+  TOOLBAR_DISABLED_OPACITY,
+  TOOLBAR_TOKEN_NAME,
+  TOOLBAR_TOKENS,
+} from '../../../src/components/floating-toolbar/tokens'
+import { cornerRadius, typeStyle } from '../../../src/foundation/theme/static'
+import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
+import { tokenPath } from '../../../src/foundation/token/material-theme'
+
+/** The baseline layers the pure token reads resolve in (light appearance). */
+const BASE = createThemeSource({ reference: materialRef, system: lightSys })
+
+/**
+ * baseline data (src/foundation/theme/tokens/color.json) light/dark values the assertions below pin to (spanStyle
+ * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
+ * normalizes).
+ */
+const LIGHT = {
+  surfaceContainer: '#f3edf7ff',
+  onSurfaceVariant: '#49454fff',
+  onSecondaryContainer: '#4a4458ff',
+  secondaryContainer: '#e8def8ff',
+  // on-surface at the disabled content opacity 0.38:
+  disabledContent: '#1d1b2061',
+}
+const DARK = {
+  onSurfaceVariant: '#cac4d0ff',
+  onSecondaryContainer: '#e8def8ff',
+}
+
+test('expand/collapse cycle: controlled prop reveals and removes the labels', async () => {
+  const app = await open('../../../../../playground/fixtures/floating-toolbar.tsx')
+  // Collapsed: the icons-only pill — no label spans in the tree.
+  expect(app.texts()).toContain('Expanded: false')
+  expect(app.texts()).not.toContain('Share')
+  await app.press('id:ft-expand')
+  await app.waitFor('text:Expanded: true')
+  await app.waitFor('text:Share')
+  expect(app.texts()).toContain('Edit')
+  expect(app.texts()).toContain('Save')
+  expect(app.texts()).toContain('Delete')
+  // Collapse again: the labels leave the tree.
+  await app.press('id:ft-expand')
+  await app.waitFor('text:Expanded: false')
+  await app.waitUntil(() => !app.texts().includes('Share'))
+  expect(app.texts()).not.toContain('Delete')
+})
+
+test('item presses report through onChange (selection) and onItemPress (count)', async () => {
+  const app = await open('../../../../../playground/fixtures/floating-toolbar.tsx')
+  expect(app.texts()).toContain('Selected: share')
+  expect(app.texts()).toContain('Presses: 0')
+  await app.press('id:ft-main-edit')
+  await app.waitFor('text:Selected: edit')
+  await app.waitFor('text:Presses: 1')
+  // Pressing the CURRENT one re-fires the action (momentary semantics):
+  // the selection is idempotent but the press still counts.
+  await app.press('id:ft-main-edit')
+  await app.waitFor('text:Presses: 2')
+  expect(app.texts()).toContain('Selected: edit')
+})
+
+test('selected pill: real labels re-color per the standard set', async () => {
+  const app = await open('../../../../../playground/fixtures/floating-toolbar.tsx')
+  await app.press('id:ft-expand')
+  await app.waitFor('text:Share')
+  // The selected item's label is on-secondary-container, the others
+  // on-surface-variant (real spans of the real component, expanded).
+  expect(app.spanStyle('id:ft-main-share >> text:Share').color).toBe(
+    LIGHT.onSecondaryContainer,
+  )
+  expect(app.spanStyle('id:ft-main-edit >> text:Edit').color).toBe(
+    LIGHT.onSurfaceVariant,
+  )
+  await app.press('id:ft-main-del')
+  await app.waitFor('text:Selected: del')
+  expect(app.spanStyle('id:ft-main-del >> text:Delete').color).toBe(
+    LIGHT.onSecondaryContainer,
+  )
+  expect(app.spanStyle('id:ft-main-share >> text:Share').color).toBe(
+    LIGHT.onSurfaceVariant,
+  )
+})
+
+test('disabled gating: presses are swallowed and the disabled tokens show', async () => {
+  const app = await open('../../../../../playground/fixtures/floating-toolbar.tsx')
+  await app.press('id:ft-expand')
+  await app.waitFor('text:Copy')
+  // The disabled item is not pressable...
+  expect(app.enabled('id:ft-disabled-copy')).toBe(false)
+  await expect(() => app.press('id:ft-disabled-copy')).rejects.toThrow()
+  expect(app.texts()).toContain('Disabled presses: 0')
+  // ...and its label carries the disabled content color (on-surface
+  // @0.38 — the standard set's disabled rows) while the enabled
+  // selected one keeps the selected content color.
+  expect(app.spanStyle('id:ft-disabled-copy >> text:Copy').color).toBe(
+    LIGHT.disabledContent,
+  )
+  expect(app.spanStyle('id:ft-disabled-cut >> text:Cut').color).toBe(
+    LIGHT.onSecondaryContainer,
+  )
+  // Enabled items of the disabled group still report.
+  await app.press('id:ft-disabled-select')
+  await app.waitFor('text:Disabled presses: 1')
+})
+
+test('vertical direction: presses land and selection reports', async () => {
+  const app = await open('../../../../../playground/fixtures/floating-toolbar.tsx')
+  expect(app.texts()).toContain('V: like')
+  await app.press('id:ft-v-star')
+  await app.waitFor('text:V: star')
+  // The vertical toolbar's labels follow the same controlled expanded
+  // flag (shared by every toolbar in the fixture).
+  await app.press('id:ft-expand')
+  await app.waitFor('text:Star')
+})
+
+test('resolver probes: selected/unselected/disabled colors per the shared toolbar token set', async () => {
+  const app = await open('../../../../../playground/fixtures/floating-toolbar.tsx')
+  // EVIDENCE BOUNDARY + DEAD MECHANISM: these probes read the
+  // component's own `floatingToolbarColors` resolver — the resolver +
+  // data, not the real item nodes (see the fixture header) — and every
+  // color is encoded as a probe Text COLOR (span backgroundColor is
+  // never populated headlessly).
+  expect(app.spanStyle('id:probe-sel-content >> text:probe-sel-content').color).toBe(
+    LIGHT.onSecondaryContainer,
+  )
+  // The selected container fill (secondary-container) and the unselected
+  // container fill (surface-container — the standard set applies the
+  // toolbar's own role to unselected buttons), carried by probe COLORS.
+  expect(app.spanStyle('id:probe-sel-container >> text:probe-sel-container').color).toBe(
+    LIGHT.secondaryContainer,
+  )
+  expect(app.spanStyle('id:probe-unsel-container >> text:probe-unsel-container').color).toBe(
+    LIGHT.surfaceContainer,
+  )
+  expect(app.spanStyle('id:probe-unsel-content >> text:probe-unsel-content').color).toBe(
+    LIGHT.onSurfaceVariant,
+  )
+  // Disabled content is on-surface @0.38 in BOTH selection states; the
+  // container keeps its per-state fill (no disabled container row), so
+  // the disabled container probes read the same fills as their
+  // selection states.
+  expect(
+    app.spanStyle('id:probe-sel-disabled-content >> text:probe-sel-disabled-content')
+      .color,
+  ).toBe(LIGHT.disabledContent)
+  expect(
+    app.spanStyle('id:probe-unsel-disabled-content >> text:probe-unsel-disabled-content')
+      .color,
+  ).toBe(LIGHT.disabledContent)
+  expect(
+    app.spanStyle('id:probe-sel-disabled-container >> text:probe-sel-disabled-container')
+      .color,
+  ).toBe(LIGHT.secondaryContainer)
+  expect(
+    app.spanStyle('id:probe-unsel-disabled-container >> text:probe-unsel-disabled-container')
+      .color,
+  ).toBe(LIGHT.surfaceContainer)
+  // The state layer rides the content color (on-surface-variant
+  // unselected — the standard set's row).
+  expect(app.spanStyle('id:probe-unsel-state-layer >> text:probe-unsel-state-layer').color).toBe(
+    LIGHT.onSurfaceVariant,
+  )
+  // The label-text rows are published separately from the icon rows (the
+  // floating family consumes both): selected on-secondary-container,
+  // unselected on-surface-variant.
+  expect(app.spanStyle('id:probe-sel-label >> text:probe-sel-label').color).toBe(
+    LIGHT.onSecondaryContainer,
+  )
+  expect(app.spanStyle('id:probe-unsel-label >> text:probe-unsel-label').color).toBe(
+    LIGHT.onSurfaceVariant,
+  )
+})
+
+test('theme switching: the resolver is reactive to the system appearance', async () => {
+  const app = await open('../../../../../playground/fixtures/floating-toolbar.tsx')
+  expect(app.spanStyle('id:probe-sel-content >> text:probe-sel-content').color).toBe(
+    LIGHT.onSecondaryContainer,
+  )
+  expect(app.spanStyle('id:probe-unsel-content >> text:probe-unsel-content').color).toBe(
+    LIGHT.onSurfaceVariant,
+  )
+  await app.setColorScheme('dark')
+  await app.waitUntil(
+    () =>
+      app.spanStyle('id:probe-sel-content >> text:probe-sel-content').color
+      === DARK.onSecondaryContainer,
+  )
+  await app.waitUntil(
+    () =>
+      app.spanStyle('id:probe-unsel-content >> text:probe-unsel-content').color
+      === DARK.onSurfaceVariant,
+  )
+  await app.setColorScheme('light')
+  await app.waitUntil(
+    () =>
+      app.spanStyle('id:probe-sel-content >> text:probe-sel-content').color
+      === LIGHT.onSecondaryContainer,
+  )
+})
+
+test('icon contract: named + element icons render (Canvas) and presses land', async () => {
+  const app = await open('../../../../../playground/fixtures/floating-toolbar.tsx')
+  // Icon slots draw on Canvas (unreadable by spanStyle) — the contract
+  // check is that they render (named AND the caller-built element) and
+  // presses still land.
+  await app.press('id:ft-icon-night')
+  await app.waitFor('text:View: night')
+  await app.press('id:ft-icon-custom')
+  await app.waitFor('text:View: custom')
+  await app.press('id:ft-icon-day')
+  await app.waitFor('text:View: day')
+})
+
+test('label typescale: expanded labels render label-md (12/500)', async () => {
+  const app = await open('../../../../../playground/fixtures/floating-toolbar.tsx')
+  await app.press('id:ft-expand')
+  await app.waitFor('text:Share')
+  const s = app.spanStyle('id:ft-main-share >> text:Share')
+  expect(s.fontSize).toBe(typeStyle('labelMedium').fontSize)
+  expect(s.fontSize).toBe(12)
+  expect(s.fontWeight).toBe(500)
+})
+
+test('token definitions: the floating family consumes the shared comp.toolbar rows', () => {
+  const t = componentTokenTree(TOOLBAR_TOKENS, BASE, TOOLBAR_TOKEN_NAME)
+  // The hub namespace is shared with the docked family — one definition, no
+  // competing comp.floating-toolbar tree.
+  expect(tokenPath(t.standard.container.color)).toBe('comp.toolbar.standard.container.color')
+  expect(tokenPath(t.floating.container.shape)).toBe('comp.toolbar.floating.container.shape')
+  expect(tokenPath(t.floating.horizontal.container.height)).toBe(
+    'comp.toolbar.floating.horizontal.container.height',
+  )
+  expect(tokenPath(t.floating.vertical.container.width)).toBe(
+    'comp.toolbar.floating.vertical.container.width',
+  )
+  expect(tokenPath(t.item.labelText.type)).toBe('comp.toolbar.item.labelText.type')
+
+  // The rows the floating renderer paints/reads.
+  expect(t.floating.horizontal.container.height()).toBe(64)
+  expect(t.floating.vertical.container.width()).toBe(64)
+  expect(t.floating.container.leadingSpace()).toBe(8)
+  expect(t.floating.container.trailingSpace()).toBe(8)
+  expect(t.floating.container.betweenSpace()).toBe(4)
+  expect(t.floating.container.shape()).toBe('full')
+  // corner.full of the 64dp cross size = 32.
+  expect(cornerRadius(t.floating.container.shape(), 64)).toBe(32)
+  // md.sys.elevation.level3.
+  expect(t.floating.container.elevation().dp).toBe(6)
+  // The standard color set is the floating family's only configuration.
+  expect(tokenPath(t.standard.button.container.color)).toBe(
+    'comp.toolbar.standard.button.container.color',
+  )
+  // The house label row is label-medium (12/16, w500) and DERIVED.
+  const typed = t.item.labelText.type()
+  expect(typed.fontSize).toBe(12)
+  expect(typed.lineHeight).toBe(16)
+  expect(typed.fontWeight).toBe(500)
+  expect(tokenPath(t.item.labelText.size)).toBe('comp.toolbar.item.labelText.size')
+  // Disabled rows: color + opacity split, composed by the resolver.
+  expect(t.standard.disabled.icon.opacity()).toBe(TOOLBAR_DISABLED_OPACITY)
+  expect(t.standard.disabled.labelText.opacity()).toBe(0.38)
+
+  expect(typeStyle('labelMedium').fontSize).toBe(typed.fontSize)
+})
+test('overflow capacity: the measured run decides how many trailing actions move into the menu', () => {
+  // The pure resolver behind overflow:"menu" (48dp cells, 4dp
+  // between-space, 8dp padding, 48dp trigger):
+  // - 168dp fits three actions with no trigger (3*48+2*4+16 = 168);
+  // - 180dp cannot fit four (220) -> two visible + trigger (2*48+2*4+48+16
+  //   = 168), the trailing two move into the menu;
+  // - 200dp also fits two visible + trigger (220 would need all four), so
+  //   the trailing three of five hide;
+  // - 150dp fits one visible + trigger (48+4+48+16 = 116).
+  expect(
+    floatingToolbarOverflowCapacity({
+      count: 3,
+      available: 168,
+      itemMain: 48,
+      overflowMain: 48,
+      betweenSpace: 4,
+      padding: 8,
+    }),
+  ).toBe(3)
+  expect(
+    floatingToolbarOverflowCapacity({
+      count: 4,
+      available: 180,
+      itemMain: 48,
+      overflowMain: 48,
+      betweenSpace: 4,
+      padding: 8,
+    }),
+  ).toBe(2)
+  expect(
+    floatingToolbarOverflowCapacity({
+      count: 5,
+      available: 200,
+      itemMain: 48,
+      overflowMain: 48,
+      betweenSpace: 4,
+      padding: 8,
+    }),
+  ).toBe(2)
+  expect(
+    floatingToolbarOverflowCapacity({
+      count: 5,
+      available: 150,
+      itemMain: 48,
+      overflowMain: 48,
+      betweenSpace: 4,
+      padding: 8,
+    }),
+  ).toBe(1)
+  // No measurement yet: nothing is hidden (the mode waits for onLayout).
+  expect(
+    floatingToolbarOverflowCapacity({
+      count: 5,
+      available: 0,
+      itemMain: 48,
+      overflowMain: 48,
+      betweenSpace: 4,
+      padding: 8,
+    }),
+  ).toBe(5)
+})
+
+test('floating overflow horizontal: measured frame clamps, hidden actions stay reachable through the menu', async () => {
+  const app = await open('../../../../../playground/fixtures/floating-toolbar.tsx')
+  // Real onLayout frame caption (not a prop): the 200dp maxSize leaves
+  // two of five actions visible + the 48dp trigger; the pill hugs that
+  // content (168 = 16 padding + 2*48 + 2*4 gaps + 48 trigger) and stays
+  // 64 high.
+  await app.waitUntil(() =>
+    app.texts().some(t => t.startsWith('Overflow H hidden: 3 frame ')),
+  )
+  const frame = app.texts().find(t => t.startsWith('Overflow H hidden: 3 frame ')) ?? ''
+  expect(frame.endsWith('168x64')).toBe(true)
+  expect(app.shows('id:ft-overflow-h-h1')).toBe(true)
+  expect(app.shows('id:ft-overflow-h-h2')).toBe(true)
+  expect(app.shows('id:ft-overflow-h-h3')).toBe(false)
+  expect(app.shows('id:ft-overflow-h-overflow')).toBe(true)
+  await app.press('id:ft-overflow-h-overflow-button')
+  await app.waitFor('id:ft-overflow-h-overflow-menu')
+  expect(app.texts()).toContain('Five')
+  // The last action is reachable through the overflow menu and reports
+  // through the same onChange path as a visible row.
+  await app.press('id:ft-overflow-h-overflow-menu-h5')
+  await app.waitUntil(() =>
+    app.texts().some(t => t.startsWith('Scroll H frame') && t.endsWith('selected h5')),
+  )
+  await app.waitFor('id:ft-overflow-h-overflow-menu', { state: 'gone' })
+})
+
+test('floating overflow vertical: the short container hides the trailing actions but keeps them pressable', async () => {
+  const app = await open('../../../../../playground/fixtures/floating-toolbar.tsx')
+  // 150dp available: one 48dp action + 48dp trigger (48 + 4 + 48 + 16 =
+  // 116 high), 64 wide.
+  await app.waitUntil(() =>
+    app.texts().some(t => t.startsWith('Overflow V hidden: 4 frame ')),
+  )
+  const frame = app.texts().find(t => t.startsWith('Overflow V hidden: 4 frame ')) ?? ''
+  expect(frame.endsWith('64x116')).toBe(true)
+  expect(app.shows('id:ft-overflow-v-v1')).toBe(true)
+  expect(app.shows('id:ft-overflow-v-v2')).toBe(false)
+  await app.press('id:ft-overflow-v-overflow-button')
+  await app.waitFor('id:ft-overflow-v-overflow-menu')
+  await app.press('id:ft-overflow-v-overflow-menu-v5')
+  await app.waitUntil(() =>
+    app.texts().some(t => t.startsWith('Scroll H frame') && t.endsWith('selected v5')),
+  )
+})
+
+test('floating scroll horizontal: content exceeds the measured run and the native Scroll reveals the last action', async () => {
+  const app = await open('../../../../../playground/fixtures/floating-toolbar.tsx')
+  await app.waitUntil(() => app.texts().some(t => t.startsWith('Scroll H frame ')))
+  const frame = app.texts().find(t => t.startsWith('Scroll H frame ')) ?? ''
+  expect(frame.includes('x64')).toBe(true)
+  // The toolbar rides a horizontal Scroll at the capped 180dp run; the
+  // last action is outside the viewport until the user scrolls.
+  await app.scroll('id:ft-scroll-h-scroller', 220)
+  await app.press('id:ft-scroll-h-s6')
+  await app.waitUntil(() =>
+    app.texts().some(t => t.startsWith('Scroll H frame') && t.endsWith('selected s6')),
+  )
+})
+
+test('floating scroll vertical: the short run scrolls and exposes the last action', async () => {
+  const app = await open('../../../../../playground/fixtures/floating-toolbar.tsx')
+  await app.waitUntil(() => app.texts().some(t => t.startsWith('Scroll V frame ')))
+  const frame = app.texts().find(t => t.startsWith('Scroll V frame ')) ?? ''
+  expect(frame.startsWith('Scroll V frame 64x')).toBe(true)
+  await app.scroll('id:ft-scroll-v-scroller', 220)
+  await app.press('id:ft-scroll-v-t6')
+  await app.waitUntil(() =>
+    app.texts().some(t => t.startsWith('Scroll H frame') && t.endsWith('selected t6')),
+  )
+})
+
+test('platforms: android (native ripple) and web (ink) both render and press', async () => {
+  const android = await open('../../../../../playground/fixtures/floating-toolbar.tsx', { platform: 'android' })
+  await android.press('id:ft-main-edit')
+  await android.waitFor('text:Selected: edit')
+
+  const web = await open('../../../../../playground/fixtures/floating-toolbar.tsx', { platform: 'web' })
+  await web.press('id:ft-main-del')
+  await web.waitFor('text:Selected: del')
+  await web.hover('id:ft-main-share') // hover state layer path must not throw
+})

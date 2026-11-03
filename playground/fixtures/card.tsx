@@ -19,16 +19,16 @@
  * in-flow (no upward-opening overlays — no scroll-clip risk).
  */
 
-import type { TextStyle } from 'nsh'
 import type {
   CardVariant,
   CardVariantTokenContract,
   ComponentDefaults,
   DividerTokenContract,
-} from '../../src'
+} from '@teages/native-shell-material'
+import type { TextStyle } from 'nsh'
 
+import { blend, Card, CARD_TOKEN_NAMES, CARD_TOKENS, Divider, DIVIDER_TOKENS, useCompTokens, withAlpha } from '@teages/native-shell-material'
 import { mount, Scroll, signal, Text, View } from 'nsh'
-import { blend, Card, CARD_TOKEN_NAMES, CARD_TOKENS, Divider, DIVIDER_TOKENS, useCompTokens, withAlpha } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 /**

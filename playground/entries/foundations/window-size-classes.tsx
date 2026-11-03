@@ -6,8 +6,8 @@
 
 import type { Entry } from '../../model'
 
+import { Card, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { computed, Text, View, windowSize } from 'nsh'
-import { Card, typeStyleFrom, useMaterialTheme } from '../../../src'
 
 type WindowClass = 'Compact' | 'Medium' | 'Expanded'
 

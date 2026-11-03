@@ -9,8 +9,8 @@
 
 import type { Entry } from '../../model'
 
+import { Button, Icon, List, ListItem, SearchBar, SearchView, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { signal, Text, View } from 'nsh'
-import { Button, Icon, List, ListItem, SearchBar, SearchView, typeStyleFrom, useMaterialTheme } from '../../../src'
 
 const PLANETS = [
   {

@@ -10,11 +10,10 @@
  * It opens on mount (indefinite) so the slot is visible without a press.
  */
 
+import type { SnackbarTokenContract } from '@teages/native-shell-material'
 import type { JSX } from 'nsh'
-import type { SnackbarTokenContract } from '../../../src'
 
 import type { Entry } from '../../model'
-import { signal, Text, View } from 'nsh'
 import {
   Button,
   Icon,
@@ -25,7 +24,8 @@ import {
   typeStyleFrom,
   useCompTokens,
   useMaterialTheme,
-} from '../../../src'
+} from '@teages/native-shell-material'
+import { signal, Text, View } from 'nsh'
 
 function Stage(props: { children?: JSX.Element }) {
   const md = useMaterialTheme()

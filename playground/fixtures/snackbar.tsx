@@ -26,10 +26,10 @@
  * fab-menu precedent).
  */
 
-import type { AnimatedColor, SnackbarEntry, SnackbarTokenContract } from '../../src'
+import type { AnimatedColor, SnackbarEntry, SnackbarTokenContract } from '@teages/native-shell-material'
 
+import { Button, darkSys, defineMaterialTheme, lightSys, materialRef, Snackbar, SNACKBAR_TOKENS, snackbarColors, SnackbarHost, useCompTokens } from '@teages/native-shell-material'
 import { colorScheme, computed, mount, Scroll, signal, Text, View } from 'nsh'
-import { Button, darkSys, defineMaterialTheme, lightSys, materialRef, Snackbar, SNACKBAR_TOKENS, snackbarColors, SnackbarHost, useCompTokens } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 /**

@@ -22,16 +22,16 @@
  * overlays, so the scroll-clip rule needs no spacer.
  */
 
+import type { LoadingIndicatorTokenContract } from '@teages/native-shell-material'
 import type { TextStyle } from 'nsh'
-import type { LoadingIndicatorTokenContract } from '../../src'
 
-import { mount, Scroll, signal, Text, View } from 'nsh'
 import {
   ContainedLoadingIndicator,
   LOADING_INDICATOR_TOKENS,
   LoadingIndicator,
   useCompTokens,
-} from '../../src'
+} from '@teages/native-shell-material'
+import { mount, Scroll, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../baseline-theme'
 
 /**

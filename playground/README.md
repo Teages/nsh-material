@@ -38,7 +38,7 @@ needs a manifest beside it: the three files are the root's `nsh.json`,
 
 They carry **identity only** — `name`, `id`, `version`, `build`. A manifest
 describes an app, not its tokens: the library's values are its own design data
-(`src/foundation/tokens/*.json`) resolved through the `md.*` token tree, so an
+(the package's `src/foundation/tokens/*.json`) resolved through the `md.*` token tree, so an
 entry cannot bundle with anything but the library's tokens and there is nothing
 to keep in sync between the three files. `playground/manifests.test.ts` holds
 that shape.

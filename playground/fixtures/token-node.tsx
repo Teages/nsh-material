@@ -14,10 +14,10 @@
  * oversized mount, so several values share one Text instead of one each.
  */
 
-import type { BaseTheme, ComponentDefaults, TokenNode } from '../../src'
+import type { BaseTheme, ComponentDefaults, TokenNode } from '@teages/native-shell-material'
 
+import { Button, createColorScheme, darkSys, defineMaterialTheme, derive, extendSys, lightSys, materialRef, MaterialThemeProvider, schemeTheme, tokenPath, useCompTokens, useMaterialThemeSource } from '@teages/native-shell-material'
 import { colorScheme, computed, mount, signal, Text, View } from 'nsh'
-import { Button, createColorScheme, darkSys, defineMaterialTheme, derive, extendSys, lightSys, materialRef, MaterialThemeProvider, schemeTheme, tokenPath, useCompTokens, useMaterialThemeSource } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 const INNER = createColorScheme('#ff0000')

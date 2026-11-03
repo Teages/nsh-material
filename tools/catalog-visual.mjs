@@ -1512,7 +1512,7 @@ async function runTimePickerCaptures() {
  */
 async function runPixelEvidence(url) {
   const baseline = JSON.parse(
-    readFileSync(join(REPO, 'src', 'foundation', 'tokens', 'color.json'), 'utf8'),
+    readFileSync(join(REPO, 'packages', 'native-shell-material', 'src', 'foundation', 'tokens', 'color.json'), 'utf8'),
   )
   const baselineLight = baseline.light
   // The Buttons catalog entry's literal comp-token override

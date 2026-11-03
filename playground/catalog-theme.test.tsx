@@ -8,9 +8,9 @@
  * renders the resolved `sys.shape.corner` value as text instead.
  */
 
-import { describe, expect, open, test } from 'nsh/test'
+import { createColorScheme } from '@teages/native-shell-material'
 
-import { createColorScheme } from '../src'
+import { describe, expect, open, test } from 'nsh/test'
 
 const FIXTURE = './fixtures/catalog-theme.tsx'
 const OUTER = createColorScheme('#6750a4')

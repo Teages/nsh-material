@@ -13,9 +13,9 @@
  * engine (see ./material-theme-overrides.tsx).
  */
 
-import { mount, Text, View } from 'nsh'
+import { Button, extendSys, MaterialThemeProvider, typeStyleFrom, useMaterialTheme, useMaterialThemeSource } from '@teages/native-shell-material'
 
-import { Button, extendSys, MaterialThemeProvider, typeStyleFrom, useMaterialTheme, useMaterialThemeSource } from '../../src'
+import { mount, Text, View } from 'nsh'
 import { BaselineTheme } from '../baseline-theme'
 
 function TypeProbe() {

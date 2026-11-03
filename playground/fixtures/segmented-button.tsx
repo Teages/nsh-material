@@ -27,10 +27,10 @@
  * pure-data case (no fixture needed).
  */
 
-import type { SegmentedButtonInteraction, SegmentedButtonOption, SegmentedButtonTokenContract } from '../../src'
+import type { SegmentedButtonInteraction, SegmentedButtonOption, SegmentedButtonTokenContract } from '@teages/native-shell-material'
 
+import { darkSys, defineMaterialTheme, lightSys, materialRef, SEGMENTED_BUTTON_TOKENS, SegmentedButton, segmentedButtonColors, useCompTokens } from '@teages/native-shell-material'
 import { colorScheme, mount, Scroll, signal, Text, View } from 'nsh'
-import { darkSys, defineMaterialTheme, lightSys, materialRef, SEGMENTED_BUTTON_TOKENS, SegmentedButton, segmentedButtonColors, useCompTokens } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 const segApp = defineMaterialTheme<{ outlinedSegmentedButton: SegmentedButtonTokenContract }>({

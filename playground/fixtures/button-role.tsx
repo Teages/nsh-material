@@ -18,9 +18,9 @@
  * checked state).
  */
 
-import { mount, signal, Text, View } from 'nsh'
+import { Button } from '@teages/native-shell-material'
 
-import { Button } from '../../src'
+import { mount, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../baseline-theme'
 
 function ButtonRoleFixture() {

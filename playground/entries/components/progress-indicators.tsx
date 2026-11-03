@@ -8,7 +8,6 @@
 
 import type { Entry } from '../../model'
 
-import { signal, Text, View } from 'nsh'
 import {
   Button,
   CircularProgress,
@@ -17,7 +16,8 @@ import {
   typeStyleFrom,
   useMaterialTheme,
   WavyLinearProgress,
-} from '../../../src'
+} from '@teages/native-shell-material'
+import { signal, Text, View } from 'nsh'
 
 function LinearDemo() {
   const md = useMaterialTheme()

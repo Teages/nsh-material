@@ -1,8 +1,13 @@
 #!/usr/bin/env node
-// Structural guard for the component library's layout (see src/CONVENTIONS.md
-// "Repo layout"). Runs in `tools/test-par.sh` and can be run on its own:
+// Structural guard for the component library's layout (see
+// packages/native-shell-material/src/CONVENTIONS.md "Repo layout"). Runs in
+// `tools/test-par.sh` and can be run on its own:
 //
 //   node tools/check-structure.mjs
+//
+// The library is the workspace package `packages/native-shell-material`
+// (`@teages/native-shell-material`); the repo root is the catalog app that
+// consumes it. Paths below are the package's unless said otherwise.
 //
 // What it enforces:
 //   1. every `src/components/<family>/` has `index.tsx` (the family entry) and
@@ -14,9 +19,12 @@
 //      non-test module of `src/foundation/` exactly once;
 //   4. no exported name appears in two families (or a family and foundation) —
 //      the barrel's `export *` lines must stay collision-free;
-//   5. nothing outside `src/` imports a path under `src/` except the tests
-//      under `tests/` (they pin internals; `playground/` and the app entry
-//      still use the barrel only), and `src/` itself holds no test files;
+//   5. nothing outside the package imports a path under its `src/` except the
+//      tests under its `tests/` (they pin internals; `playground/` and the app
+//      entry use the published specifier `@teages/native-shell-material`
+//      only), `src/` itself holds no test files, and the package.json keeps
+//      the publishing contract that makes that specifier tree-shakeable
+//      (`sideEffects: false`, `exports["."]` → `./src/index.ts`, no subpaths);
 //   6. dependency direction: `foundation/token/` imports only itself,
 //      components never import the baseline data or static motion presets,
 //      `foundation/` never imports a component or the
@@ -30,7 +38,9 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 
 const ROOT = join(import.meta.dirname, '..')
-const SRC = join(ROOT, 'src')
+const PKG = join(ROOT, 'packages', 'native-shell-material')
+const SRC = join(PKG, 'src')
+const PACKAGE_NAME = '@teages/native-shell-material'
 const problems = []
 const fail = (file, msg) => problems.push(`${relative(ROOT, file).split(sep).join('/')}: ${msg}`)
 
@@ -132,7 +142,7 @@ for (const fam of list(COMPONENTS)) {
   if (!isFile(famEntry(fam)))
     fail(dir, 'missing index.tsx (the family entry)')
   // Tests live in the mirror folder, never beside the component.
-  const testDir = join(ROOT, 'tests', 'components', fam)
+  const testDir = join(PKG, 'tests', 'components', fam)
   const tests = list(testDir).filter(n => /\.test\.tsx?$/.test(n))
   for (const t of tests) {
     // One suite or several is the family's call; the NAME must say whose it is.
@@ -222,7 +232,7 @@ for (const name of barrelFoundation.keys()) {
 
 // -------------------------------------------------------------------- tests
 
-const TESTS = join(ROOT, 'tests')
+const TESTS = join(PKG, 'tests')
 for (const path of walk(SRC)) {
   if (/\.test\.tsx?$/.test(path))
     fail(path, 'tests live outside src/ — `tests/` mirrors the layout')
@@ -280,17 +290,55 @@ function walk(dir) {
   return out
 }
 
-for (const path of walk(join(ROOT, 'playground'))) {
+// A consumer reaches the library through its published specifier only: a
+// relative path into the package's `src/` (which would bypass the package.json
+// `exports` map in a real install) or a subpath of the specifier both fail.
+const DEEP_IMPORT = [
+  /from\s+["']((?:\.\.\/)+packages\/native-shell-material\/src\/[^"']+)["']/g,
+  /from\s+["'](@teages\/native-shell-material\/[^"']+)["']/g,
+  /from\s+["']((?:\.\.\/)+src\/[^"']+)["']/g,
+  /from\s+["'](\.\.?\/[^"']*packages\/native-shell-material[^"']*)["']/g,
+]
+const CONSUMERS = [
+  ...walk(join(ROOT, 'playground')),
+  ...['App.tsx'].map(p => join(ROOT, p)).filter(isFile),
+]
+for (const path of CONSUMERS) {
   const text = read(path)
-  for (const m of text.matchAll(/from\s+["']((?:\.\.\/)+src\/[^"']+)["']/g)) {
-    fail(path, `deep import of the library (${m[1]}) — import from the barrel`)
+  for (const re of DEEP_IMPORT) {
+    for (const m of text.matchAll(re))
+      fail(path, `deep import of the library (${m[1]}) — import from "${PACKAGE_NAME}"`)
   }
 }
-for (const path of ['App.tsx'].map(p => join(ROOT, p)).filter(isFile)) {
-  for (const m of read(path).matchAll(/from\s+["']((?:\.\.\/)*src\/[^"']+)["']/g)) {
-    fail(path, `deep import of the library (${m[1]}) — import from the barrel`)
-  }
+
+// ------------------------------------------------------- publishing contract
+
+const pkgJson = JSON.parse(read(join(PKG, 'package.json')))
+if (pkgJson.name !== PACKAGE_NAME)
+  fail(join(PKG, 'package.json'), `name must be "${PACKAGE_NAME}" (the specifier every consumer imports)`)
+const sideEffects = Array.isArray(pkgJson.sideEffects)
+  ? pkgJson.sideEffects
+  : []
+const testsSideEffectful = sideEffects.length === 2
+  && sideEffects.includes('**/*.test.ts')
+  && sideEffects.includes('**/*.test.tsx')
+if (!testsSideEffectful) {
+  fail(join(PKG, 'package.json'), 'sideEffects must be exactly ["**/*.test.ts", "**/*.test.tsx"] — the test files are imported for their side effects (`nsh test` runs 0 tests when the bundler can shake them), and every other module must stay shakeable (measured: a themed Button app is 165 KB with this, 555 KB without)')
 }
+const exportsField = pkgJson.exports?.['.']
+const entry = typeof exportsField === 'string'
+  ? exportsField
+  : exportsField?.default
+if (entry !== './src/index.ts' || exportsField?.types !== './src/index.ts') {
+  fail(join(PKG, 'package.json'), 'exports["."] must point types and default at ./src/index.ts (nsh compiles the TSX itself; a build step would ship a second copy of the API)')
+}
+const subpaths = Object.keys(pkgJson.exports ?? {}).filter(k => k !== '.')
+if (subpaths.length > 0)
+  fail(join(PKG, 'package.json'), `exports must stay "." only (found ${subpaths.join(', ')}) — the barrel is the one public entry`)
+if (!Array.isArray(pkgJson.files) || !pkgJson.files.includes('src'))
+  fail(join(PKG, 'package.json'), 'files must ship src/ (the package is TSX source, not a build output)')
+if (Object.keys(pkgJson.dependencies ?? {}).length > 0)
+  fail(join(PKG, 'package.json'), 'the package has no runtime dependencies — nsh resolves `nsh` and `nsh/base` itself')
 
 // ------------------------------------------------------- dependency direction
 

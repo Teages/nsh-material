@@ -8,11 +8,11 @@
  * half the selected tab's width, positioned from the measured tab frames.
  */
 
-import type { TabItem, TabsVariant } from '../../../src'
+import type { TabItem, TabsVariant } from '@teages/native-shell-material'
 
 import type { Entry } from '../../model'
+import { Tabs, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { signal, Text, View } from 'nsh'
-import { Tabs, typeStyleFrom, useMaterialTheme } from '../../../src'
 
 const TEXT_ITEMS: TabItem[] = [
   { id: 'home', label: 'Home' },

@@ -6,8 +6,8 @@
 
 import type { Entry } from '../../model'
 
+import { Button, SideSheet, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { signal, Text, View } from 'nsh'
-import { Button, SideSheet, typeStyleFrom, useMaterialTheme } from '../../../src'
 
 function StandardSideSheetDemo() {
   const md = useMaterialTheme()

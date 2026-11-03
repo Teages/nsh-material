@@ -11,11 +11,10 @@
  * corner-cubic parametrization transcribed from RoundedPolygon.kt.
  */
 
+import type { Shape } from '@teages/native-shell-material'
 import type { CanvasRenderingContext2D } from 'nsh'
-import type { Shape } from '../../../src'
 
 import type { Entry } from '../../model'
-import { Canvas, signal, Text, View } from 'nsh'
 import {
   buildShape,
   MATERIAL_SHAPE_NAMES,
@@ -24,7 +23,8 @@ import {
   toVertices,
   typeStyleFrom,
   useMaterialTheme,
-} from '../../../src'
+} from '@teages/native-shell-material'
+import { Canvas, signal, Text, View } from 'nsh'
 
 /**
  * Human-readable labels for every construction. The first seven are the

@@ -23,10 +23,10 @@
  *   resolver, the same way the component does).
  */
 
-import type { DateInputTokenContract, DatePickerTokenContract } from '../../src'
+import type { DateInputTokenContract, DatePickerTokenContract } from '@teages/native-shell-material'
 
+import { darkSys, DATE_INPUT_TOKENS, DATE_PICKER_TOKEN_NAME, DATE_PICKER_TOKENS, DatePicker, datePickerDayColors, DatePickerDialog, DatePickerInputDialog, defineMaterialTheme, lightSys, materialRef, useCompTokens } from '@teages/native-shell-material'
 import { colorScheme, mount, signal, Text, View } from 'nsh'
-import { darkSys, DATE_INPUT_TOKENS, DATE_PICKER_TOKEN_NAME, DATE_PICKER_TOKENS, DatePicker, datePickerDayColors, DatePickerDialog, DatePickerInputDialog, defineMaterialTheme, lightSys, materialRef, useCompTokens } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{

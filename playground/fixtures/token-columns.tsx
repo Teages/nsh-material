@@ -16,15 +16,15 @@
  * at `…labelText.type` replaces the derived leaf and wins over the columns.
  */
 
-import type { TextStyle } from 'nsh'
 import type {
   BadgeTokenContract,
   SnackbarTokenContract,
   SwitchTokenContract,
-} from '../../src'
+} from '@teages/native-shell-material'
+import type { TextStyle } from 'nsh'
 
+import { Badge, BADGE_TOKENS, darkSys, defineMaterialTheme, lightSys, materialRef, Snackbar, SNACKBAR_TOKENS, SWITCH_TOKENS, switchFocusIndicator } from '@teages/native-shell-material'
 import { colorScheme, mount, Text, View } from 'nsh'
-import { Badge, BADGE_TOKENS, darkSys, defineMaterialTheme, lightSys, materialRef, Snackbar, SNACKBAR_TOKENS, SWITCH_TOKENS, switchFocusIndicator } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{

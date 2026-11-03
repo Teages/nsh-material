@@ -19,8 +19,8 @@
  * next run resolves the new leaf.
  */
 
+import { bezierFrom, easingFrom, extendSys, MaterialThemeProvider, useMaterialTheme, useMaterialThemeSource } from '@teages/native-shell-material'
 import { createAnimatedValue, mount, signal, Text, View } from 'nsh'
-import { bezierFrom, easingFrom, extendSys, MaterialThemeProvider, useMaterialTheme, useMaterialThemeSource } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 /** The native value the transition moves. */

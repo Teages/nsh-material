@@ -5,11 +5,11 @@
  * "Static and clickable." row is honest as one example.
  */
 
-import type { CardVariant } from '../../../src'
+import type { CardVariant } from '@teages/native-shell-material'
 
 import type { Entry } from '../../model'
+import { Card, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { signal, Text, View } from 'nsh'
-import { Card, typeStyleFrom, useMaterialTheme } from '../../../src'
 
 function CardVariantDemo(props: { variant: CardVariant, label: string }) {
   const md = useMaterialTheme()

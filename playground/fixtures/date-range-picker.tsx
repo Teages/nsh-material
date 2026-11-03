@@ -16,10 +16,10 @@
  * labels, a11y and typescales) stays pinned on the shared library fixture.
  */
 
-import type { AnimatedColor, DateRangePickerTokenContract } from '../../src'
+import type { AnimatedColor, DateRangePickerTokenContract } from '@teages/native-shell-material'
 
+import { DATE_RANGE_PICKER_TOKEN_NAME, DATE_RANGE_PICKER_TOKENS, dateRangePickerColors, useCompTokens } from '@teages/native-shell-material'
 import { mount, Scroll, Text, View } from 'nsh'
-import { DATE_RANGE_PICKER_TOKEN_NAME, DATE_RANGE_PICKER_TOKENS, dateRangePickerColors, useCompTokens } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 /**

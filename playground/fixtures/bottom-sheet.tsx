@@ -15,10 +15,10 @@
  * the root. The standard dock is in-flow (no mount machinery at all).
  */
 
+import type { BottomSheetVariant, SheetBottomTokenContract } from '@teages/native-shell-material'
 import type { JSX, TextStyle } from 'nsh'
-import type { BottomSheetVariant, SheetBottomTokenContract } from '../../src'
+import { BOTTOM_SHEET_TOKENS, BottomSheet, Button, useCompTokens, withAlpha } from '@teages/native-shell-material'
 import { mount, Scroll, signal, Text, View } from 'nsh'
-import { BOTTOM_SHEET_TOKENS, BottomSheet, Button, useCompTokens, withAlpha } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 function Caption(props: { children: string }) {

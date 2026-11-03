@@ -16,10 +16,10 @@
  * runs). A dead aggregate/literal would keep 12pt / 80dp / the 0.08 rate here.
  */
 
-import type { NavigationRailTokenContract } from '../../src'
+import type { NavigationRailTokenContract } from '@teages/native-shell-material'
 
+import { darkSys, defineMaterialTheme, lightSys, materialRef, NAVIGATION_RAIL_TOKEN_NAME, NAVIGATION_RAIL_TOKENS, NavigationRail, useCompTokens, withAlpha } from '@teages/native-shell-material'
 import { colorScheme, mount, signal, Text, View } from 'nsh'
-import { darkSys, defineMaterialTheme, lightSys, materialRef, NAVIGATION_RAIL_TOKEN_NAME, NAVIGATION_RAIL_TOKENS, NavigationRail, useCompTokens, withAlpha } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{ navRail: NavigationRailTokenContract }>({

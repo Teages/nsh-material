@@ -16,9 +16,8 @@
  * Every caption reads `<id> <points>` so each is a unique text selector.
  */
 
-import type { SpacingToken } from '../../src'
+import type { SpacingToken } from '@teages/native-shell-material'
 
-import { mount, Scroll, signal, Text, View } from 'nsh'
 import {
   Button,
   extendSys,
@@ -30,7 +29,8 @@ import {
   typeStyleFrom,
   useMaterialTheme,
   useMaterialThemeSource,
-} from '../../src'
+} from '@teages/native-shell-material'
+import { mount, Scroll, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../baseline-theme'
 
 /** The toggle cycles between two tokens with clearly different sizes. */

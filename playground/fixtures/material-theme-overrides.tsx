@@ -14,8 +14,6 @@
 
 import type { JSX } from 'nsh'
 
-import { colorScheme, computed, mount, signal, Text, View } from 'nsh'
-
 import {
   createColorScheme,
   extendSys,
@@ -24,7 +22,9 @@ import {
   tokenPath,
   useMaterialTheme,
   useMaterialThemeSource,
-} from '../../src'
+} from '@teages/native-shell-material'
+
+import { colorScheme, computed, mount, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../baseline-theme'
 
 const OUTER_SOURCE = '#6750a4'

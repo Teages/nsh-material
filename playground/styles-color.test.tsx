@@ -12,8 +12,8 @@
  * each interaction test then pushes its entry from the Styles index.
  */
 
+import { BASELINE_COLOR } from '@teages/native-shell-material'
 import { expect, open, test } from 'nsh/test'
-import { BASELINE_COLOR } from '../src'
 
 /** Opens one Styles entry's detail page in the medium (rail) layout. */
 async function openEntry(id: string) {

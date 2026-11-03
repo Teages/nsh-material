@@ -28,9 +28,9 @@
  */
 
 import type { JSX } from 'nsh'
+import { RichTooltip, Tooltip } from '@teages/native-shell-material'
 import { mount, signal, Text, View } from 'nsh'
 import { Input } from 'nsh/base'
-import { RichTooltip, Tooltip } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 const typed = signal('')

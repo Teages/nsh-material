@@ -21,10 +21,9 @@
  * overlays, so the scroll-clip rule needs no spacer.
  */
 
+import type { ProgressTokenContract } from '@teages/native-shell-material'
 import type { JSX, TextStyle } from 'nsh'
-import type { ProgressTokenContract } from '../../src'
 
-import { mount, Scroll, signal, Text, View } from 'nsh'
 import {
   CircularProgress,
   CircularWavyProgress,
@@ -32,7 +31,8 @@ import {
   PROGRESS_TOKENS,
   useCompTokens,
   WavyLinearProgress,
-} from '../../src'
+} from '@teages/native-shell-material'
+import { mount, Scroll, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../baseline-theme'
 
 /**

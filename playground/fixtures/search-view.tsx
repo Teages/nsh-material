@@ -30,9 +30,9 @@
  *.
  */
 
-import type { AnimatedColor, SearchViewTokenContract } from '../../src'
+import type { AnimatedColor, SearchViewTokenContract } from '@teages/native-shell-material'
+import { Button, Icon, List, ListItem, SEARCH_VIEW_TOKENS, SearchBar, SearchView, useCompTokens, withAlpha } from '@teages/native-shell-material'
 import { mount, Scroll, signal, Text, View } from 'nsh'
-import { Button, Icon, List, ListItem, SEARCH_VIEW_TOKENS, SearchBar, SearchView, useCompTokens, withAlpha } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 /**

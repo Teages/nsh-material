@@ -16,9 +16,9 @@
  * exceed the headless node budget and truncate silently).
  */
 
-import { mount, signal, Text, View } from 'nsh'
+import { extendRef, MaterialThemeProvider, typeStyleFrom, useMaterialTheme, useMaterialThemeSource } from '@teages/native-shell-material'
 
-import { extendRef, MaterialThemeProvider, typeStyleFrom, useMaterialTheme, useMaterialThemeSource } from '../../src'
+import { mount, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../baseline-theme'
 
 const HOST = 'host'

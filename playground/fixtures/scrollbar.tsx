@@ -6,10 +6,9 @@
  * assert the fade state without reading View opacity.
  */
 
+import type { ScrollbarTokenContract } from '@teages/native-shell-material'
 import type { Bounds } from 'nsh'
-import type { ScrollbarTokenContract } from '../../src'
 
-import { mount, signal, Text, View } from 'nsh'
 import {
   Button,
   ScrollArea,
@@ -18,7 +17,8 @@ import {
   useCompTokens,
   useMaterialTheme,
   withAlpha,
-} from '../../src'
+} from '@teages/native-shell-material'
+import { mount, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../baseline-theme'
 
 /** a "x,y wxh" frame caption (origin is in the scroll viewport box). */

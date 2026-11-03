@@ -18,10 +18,9 @@
  * on the REAL components below.
  */
 
+import type { AssistChipTokenContract, BadgeTokenContract, ChipTokenTrees, FilterChipTokenContract, InputChipTokenContract, SuggestionChipTokenContract } from '@teages/native-shell-material'
 import type { TextStyle } from 'nsh'
-import type { AssistChipTokenContract, BadgeTokenContract, ChipTokenTrees, FilterChipTokenContract, InputChipTokenContract, SuggestionChipTokenContract } from '../../src'
 
-import { mount, Scroll, signal, Text, View } from 'nsh'
 import {
   ASSIST_CHIP_TOKEN_NAME,
   ASSIST_CHIP_TOKENS,
@@ -49,7 +48,8 @@ import {
 
   useCompTokens,
   useMaterialTheme,
-} from '../../src'
+} from '@teages/native-shell-material'
+import { mount, Scroll, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../baseline-theme'
 
 /**

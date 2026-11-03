@@ -11,9 +11,9 @@
  * 400 at critical damping).
  */
 
-import { mount, signal, Text, View } from 'nsh'
+import { createSpringFade, extendSys, MaterialThemeProvider, useMaterialTheme, useMaterialThemeSource } from '@teages/native-shell-material'
 
-import { createSpringFade, extendSys, MaterialThemeProvider, useMaterialTheme, useMaterialThemeSource } from '../../src'
+import { mount, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../baseline-theme'
 
 function FadeProbe() {

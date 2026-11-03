@@ -7,11 +7,11 @@
  * no longer recommended in favour of the navigation rail or navigation bar.
  */
 
-import type { NavigationDrawerItem } from '../../../src'
+import type { NavigationDrawerItem } from '@teages/native-shell-material'
 
 import type { Entry } from '../../model'
+import { Button, NavigationDrawer, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { signal, Text, View } from 'nsh'
-import { Button, NavigationDrawer, typeStyleFrom, useMaterialTheme } from '../../../src'
 
 const DRAWER_ITEMS: NavigationDrawerItem[] = [
   { id: 'inbox', label: 'Inbox', icon: 'mail' },

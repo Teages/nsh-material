@@ -8,14 +8,14 @@
  */
 
 import type { AnimatedValue } from 'nsh'
-import { cleanup, mount, Scroll, signal, Text, View } from 'nsh'
-
 import {
   Button,
   ContainedLoadingIndicator,
   PullToRefresh,
   useMaterialTheme,
-} from '../../src'
+} from '@teages/native-shell-material'
+
+import { cleanup, mount, Scroll, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../baseline-theme'
 
 function Caption(props: { testID: string, children?: unknown }) {

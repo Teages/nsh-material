@@ -14,9 +14,9 @@
  * swatch renders its exact role hex as text, which is asserted instead.
  */
 
-import { describe, expect, open, test } from 'nsh/test'
+import { createColorScheme, sourceColorFromPixels } from '@teages/native-shell-material'
 
-import { createColorScheme, sourceColorFromPixels } from '../src'
+import { describe, expect, open, test } from 'nsh/test'
 import { entry as customBrand } from './entries/styles/custom-brand-color'
 import { entry as dynamicColor } from './entries/styles/dynamic-color'
 import { computeStatus } from './model'

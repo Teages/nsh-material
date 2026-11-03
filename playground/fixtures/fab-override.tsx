@@ -26,10 +26,10 @@
  * size here; a dead geometry row would keep 96; a dead opacity would keep 0.08.
  */
 
-import type { ExtendedFabTokenContract, FabSpecTokenContract } from '../../src'
+import type { ExtendedFabTokenContract, FabSpecTokenContract } from '@teages/native-shell-material'
 
+import { darkSys, defineMaterialTheme, EXTENDED_FAB_TOKEN_NAME, EXTENDED_FAB_TOKENS, Fab, FAB_SPEC_TOKEN_NAME, FAB_SPEC_TOKENS, fabFocusIndicator, lightSys, materialRef, shadowWithColor, useCompTokens, withAlpha } from '@teages/native-shell-material'
 import { colorScheme, mount, Text, View } from 'nsh'
-import { darkSys, defineMaterialTheme, EXTENDED_FAB_TOKEN_NAME, EXTENDED_FAB_TOKENS, Fab, FAB_SPEC_TOKEN_NAME, FAB_SPEC_TOKENS, fabFocusIndicator, lightSys, materialRef, shadowWithColor, useCompTokens, withAlpha } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{

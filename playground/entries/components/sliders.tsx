@@ -18,8 +18,8 @@
 import type { JSX } from 'nsh'
 import type { Entry } from '../../model'
 
+import { Icon, Slider, SliderThumb, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { signal, Text, View } from 'nsh'
-import { Icon, Slider, SliderThumb, typeStyleFrom, useMaterialTheme } from '../../../src'
 
 function Caption(props: { testID?: string, children?: JSX.Element }) {
   const md = useMaterialTheme()

@@ -30,10 +30,9 @@
  * at the scrim testID's middle lands on the scrim, not on the card.
  */
 
-import type { TextStyle } from 'nsh'
+import type { DialogTokenContract, FullScreenDialogTokenContract } from '@teages/native-shell-material'
 
-import type { DialogTokenContract, FullScreenDialogTokenContract } from '../../src'
-import { mount, Scroll, signal, Text, View } from 'nsh'
+import type { TextStyle } from 'nsh'
 import {
   Button,
   Dialog,
@@ -47,7 +46,8 @@ import {
   TextField,
   useCompTokens,
   withAlpha,
-} from '../../src'
+} from '@teages/native-shell-material'
+import { mount, Scroll, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../baseline-theme'
 
 function Caption(props: { children: string }) {

@@ -17,6 +17,14 @@ export default antfu({
     'style/max-statements-per-line': 'off',
   },
 }, {
+  // The workspace file only says where the packages are; the pnpm-plugin
+  // defaults it wants (trustPolicy, shellEmulator, …) are supply-chain policy
+  // for a published workspace, not for this repo's tooling-only root.
+  files: ['pnpm-workspace.yaml'],
+  rules: {
+    'pnpm/yaml-enforce-settings': 'off',
+  },
+}, {
   // Keep JSX text and its interpolations on one line: splitting them drops
   // the literal space between them ("Level: {n}" would render "Level:n").
   rules: {
@@ -24,9 +32,7 @@ export default antfu({
   },
 }, {
   // Foundation design data is hand-aligned for review, not linted as source.
-  // (Component design data is now src/components/*/token-data.ts, a typed TS
-  // module linted like any other source file.)
-  files: ['src/foundation/tokens/*.json'],
+  files: ['packages/*/src/foundation/tokens/*.json'],
   rules: {
     'antfu/consistent-list-newline': 'off',
     'jsonc/key-spacing': 'off',

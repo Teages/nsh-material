@@ -9,11 +9,11 @@
  * centered arrangement, both added 2026-10-30.
  */
 
-import type { NavigationBarItem } from '../../../src'
+import type { NavigationBarItem } from '@teages/native-shell-material'
 
 import type { Entry } from '../../model'
+import { Badge, NavigationBar, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { signal, Text, View } from 'nsh'
-import { Badge, NavigationBar, typeStyleFrom, useMaterialTheme } from '../../../src'
 
 const NAV_ITEMS: NavigationBarItem[] = [
   { id: 'home', label: 'Home', icon: 'home' },

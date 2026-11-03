@@ -17,10 +17,10 @@
  *    the data's inventory.
  */
 
-import { describe, expect, test } from 'nsh/test'
+import { BASELINE_COLOR, ROLE_NAMES } from '@teages/native-shell-material'
 
+import { describe, expect, test } from 'nsh/test'
 import rootManifest from '../nsh.json'
-import { BASELINE_COLOR, ROLE_NAMES } from '../src'
 import fixturesManifest from './fixtures/nsh.json'
 import playgroundManifest from './nsh.json'
 

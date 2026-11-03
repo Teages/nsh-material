@@ -21,9 +21,8 @@
  * opens upward, so the scroll-clip fixture rule does not apply.
  */
 
-import type { AnimatedColor, NavigationBarTokenContract } from '../../src'
+import type { AnimatedColor, NavigationBarTokenContract } from '@teages/native-shell-material'
 
-import { mount, signal, Text, View } from 'nsh'
 import {
   Badge,
   NAVIGATION_BAR_TOKEN_NAME,
@@ -31,7 +30,8 @@ import {
   NavigationBar,
   navigationBarItemColors,
   useCompTokens,
-} from '../../src'
+} from '@teages/native-shell-material'
+import { mount, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../baseline-theme'
 
 /**

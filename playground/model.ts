@@ -10,9 +10,9 @@
  * ready, some → partial, none → missing).
  */
 
-import type { Component } from 'nsh'
+import type { IconName } from '@teages/native-shell-material'
 
-import type { IconName } from '../src'
+import type { Component } from 'nsh'
 
 /** The three top-level destinations, in the shell's display order. */
 export type SectionId = 'foundations' | 'styles' | 'components'

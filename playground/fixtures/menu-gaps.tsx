@@ -8,8 +8,6 @@
  */
 
 import type { JSX } from 'nsh'
-import { mount, Scroll, signal, Text, View, windowSize } from 'nsh'
-
 import {
   AutocompleteField,
   Button,
@@ -19,7 +17,9 @@ import {
   MenuItem,
   menuMaxHeight,
   MultiAutocompleteField,
-} from '../../src'
+} from '@teages/native-shell-material'
+
+import { mount, Scroll, signal, Text, View, windowSize } from 'nsh'
 import { BaselineTheme } from '../baseline-theme'
 
 function Caption(props: { testID?: string, children?: JSX.Element }) {

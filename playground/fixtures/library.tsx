@@ -21,9 +21,8 @@
  * (the last Tab stop), without counting the scroll content's stops.
  */
 
-import type { SnackbarEntry, TimePickerVariant } from '../../src'
+import type { SnackbarEntry, TimePickerVariant } from '@teages/native-shell-material'
 
-import { cleanup, computed, effect, mount, Scroll, signal, Text, View } from 'nsh'
 import {
   BottomSheet,
   Button,
@@ -61,7 +60,8 @@ import {
 
   typeStyleFrom,
   useMaterialTheme,
-} from '../../src'
+} from '@teages/native-shell-material'
+import { cleanup, computed, effect, mount, Scroll, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../baseline-theme'
 
 export function FixtureApp() {

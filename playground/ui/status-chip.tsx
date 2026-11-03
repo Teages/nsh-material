@@ -8,8 +8,8 @@
 
 import type { Status } from '../model'
 
+import { typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { Text, View } from 'nsh'
-import { typeStyleFrom, useMaterialTheme } from '../../src'
 import { statusLabel } from '../model'
 
 function Pill(props: { label: string }) {

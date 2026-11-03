@@ -17,11 +17,11 @@
  * (verified dead mechanism).
  */
 
+import type { RadioGroupOption, RadioTokenContract } from '@teages/native-shell-material'
 import type { TextStyle } from 'nsh'
-import type { RadioGroupOption, RadioTokenContract } from '../../src'
 
+import { createColorScheme, defineMaterialTheme, Radio, RADIO_TOKENS, radioColors, RadioGroup, schemeTheme, useCompTokens } from '@teages/native-shell-material'
 import { colorScheme, mount, Scroll, signal, Text, View } from 'nsh'
-import { createColorScheme, defineMaterialTheme, Radio, RADIO_TOKENS, radioColors, RadioGroup, schemeTheme, useCompTokens } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 /**

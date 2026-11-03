@@ -21,10 +21,10 @@
  * spans above are the real component's spans, not resolver probes.
  */
 
-import type { FilledTextFieldTokenContract, OutlinedTextFieldTokenContract } from '../../src'
+import type { FilledTextFieldTokenContract, OutlinedTextFieldTokenContract } from '@teages/native-shell-material'
 
+import { darkSys, defineMaterialTheme, FILLED_TEXT_FIELD_TOKEN_NAME, FILLED_TEXT_FIELD_TOKENS, lightSys, materialRef, OUTLINED_TEXT_FIELD_TOKEN_NAME, OUTLINED_TEXT_FIELD_TOKENS, TextField, useCompTokens } from '@teages/native-shell-material'
 import { colorScheme, mount, Text, View } from 'nsh'
-import { darkSys, defineMaterialTheme, FILLED_TEXT_FIELD_TOKEN_NAME, FILLED_TEXT_FIELD_TOKENS, lightSys, materialRef, OUTLINED_TEXT_FIELD_TOKEN_NAME, OUTLINED_TEXT_FIELD_TOKENS, TextField, useCompTokens } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{

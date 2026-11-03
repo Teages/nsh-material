@@ -15,11 +15,11 @@
  * The pure geometry/parallax/fade math is pinned in carousel.test.tsx.
  */
 
+import type { CarouselItemContext, CarouselLayout, CarouselTokenContract, RoleName } from '@teages/native-shell-material'
 import type { JSX, TextStyle } from 'nsh'
-import type { CarouselItemContext, CarouselLayout, CarouselTokenContract, RoleName } from '../../src'
 
+import { Carousel, CAROUSEL_TOKEN_NAME, CAROUSEL_TOKENS, carouselColors, useCompTokens, useMaterialTheme } from '@teages/native-shell-material'
 import { mount, Scroll, signal, Text, View } from 'nsh'
-import { Carousel, CAROUSEL_TOKEN_NAME, CAROUSEL_TOKENS, carouselColors, useCompTokens, useMaterialTheme } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 type BlockId = string

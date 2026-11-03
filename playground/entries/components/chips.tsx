@@ -13,11 +13,10 @@
  * reflowing group.
  */
 
+import type { FilterChipTokenContract, InputChipTokenContract } from '@teages/native-shell-material'
 import type { JSX } from 'nsh'
-import type { FilterChipTokenContract, InputChipTokenContract } from '../../../src'
 
 import type { Entry } from '../../model'
-import { signal, Text, View } from 'nsh'
 import {
   ASSIST_CHIP_TOKEN_NAME,
   ASSIST_CHIP_TOKENS,
@@ -36,7 +35,8 @@ import {
   typeStyleFrom,
   useCompTokens,
   useMaterialTheme,
-} from '../../../src'
+} from '@teages/native-shell-material'
+import { signal, Text, View } from 'nsh'
 
 function Caption(props: { testID?: string, children?: JSX.Element }) {
   const md = useMaterialTheme()

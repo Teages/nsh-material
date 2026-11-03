@@ -22,10 +22,10 @@
  * the same token tree the component binds, not through pixels.
  */
 
-import type { DateRangePickerTokenContract } from '../../src'
+import type { DateRangePickerTokenContract } from '@teages/native-shell-material'
 
+import { darkSys, DATE_RANGE_PICKER_TOKEN_NAME, DATE_RANGE_PICKER_TOKENS, DateRangePicker, defineMaterialTheme, lightSys, materialRef, useCompTokens } from '@teages/native-shell-material'
 import { colorScheme, mount, signal, Text, View } from 'nsh'
-import { darkSys, DATE_RANGE_PICKER_TOKEN_NAME, DATE_RANGE_PICKER_TOKENS, DateRangePicker, defineMaterialTheme, lightSys, materialRef, useCompTokens } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{ dateRangePicker: DateRangePickerTokenContract }>({

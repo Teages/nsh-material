@@ -7,9 +7,9 @@
  * carry an empty `spec`; those pages render no reference at all.
  */
 
-import { Text } from 'nsh'
+import { typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 
-import { typeStyleFrom, useMaterialTheme } from '../../src'
+import { Text } from 'nsh'
 
 export function SpecRef(props: { spec: string }) {
   const md = useMaterialTheme()

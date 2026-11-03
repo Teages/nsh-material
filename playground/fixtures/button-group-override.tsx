@@ -19,10 +19,10 @@
  * expand frames; those stay UNVERIFIED by pixels (the test header records it).
  */
 
-import type { ButtonGroupTokenContract } from '../../src'
+import type { ButtonGroupTokenContract } from '@teages/native-shell-material'
 
+import { BUTTON_GROUP_TOKEN_NAME, BUTTON_GROUP_TOKENS, ConnectedButtonGroup, darkSys, defineMaterialTheme, lightSys, materialRef, segmentGrow, useCompTokens } from '@teages/native-shell-material'
 import { colorScheme, mount, signal, Text, View } from 'nsh'
-import { BUTTON_GROUP_TOKEN_NAME, BUTTON_GROUP_TOKENS, ConnectedButtonGroup, darkSys, defineMaterialTheme, lightSys, materialRef, segmentGrow, useCompTokens } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{ buttonGroup: ButtonGroupTokenContract }>({

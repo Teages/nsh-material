@@ -28,10 +28,10 @@ import type {
   DialogTokenContract,
   FullScreenDialogTokenContract,
   SideSheetTokenContract,
-} from '../../src'
+} from '@teages/native-shell-material'
 
+import { Button, darkSys, defineMaterialTheme, Dialog, DIALOG_TOKENS, FULL_SCREEN_DIALOG_TOKENS, FullScreenDialog, lightSys, materialRef, SIDE_SHEET_TOKENS, SideSheet } from '@teages/native-shell-material'
 import { colorScheme, mount, Scroll, signal, Text, View } from 'nsh'
-import { Button, darkSys, defineMaterialTheme, Dialog, DIALOG_TOKENS, FULL_SCREEN_DIALOG_TOKENS, FullScreenDialog, lightSys, materialRef, SIDE_SHEET_TOKENS, SideSheet } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 /**

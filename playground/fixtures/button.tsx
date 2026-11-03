@@ -4,13 +4,13 @@
  * playground/ with the other component fixtures.
  */
 
-import type { ButtonShape, ButtonSize, ButtonVariant } from '../../src'
+import type { ButtonShape, ButtonSize, ButtonVariant } from '@teages/native-shell-material'
 
-import { mount, Scroll, signal, Text, View } from 'nsh'
 import {
   Button,
 
-} from '../../src'
+} from '@teages/native-shell-material'
+import { mount, Scroll, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../baseline-theme'
 
 function Counter(props: {

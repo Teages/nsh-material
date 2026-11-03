@@ -7,18 +7,18 @@
  * sizes have demos.
  */
 
+import type { IconName, SplitButtonItem, SplitButtonSize, SplitButtonVariant } from '@teages/native-shell-material'
 import type { JSX } from 'nsh'
-import type { IconName, SplitButtonItem, SplitButtonSize, SplitButtonVariant } from '../../../src'
 
 import type { Entry } from '../../model'
-import { computed, signal, Text, View } from 'nsh'
 import {
 
   SplitButton,
 
   typeStyleFrom,
   useMaterialTheme,
-} from '../../../src'
+} from '@teages/native-shell-material'
+import { computed, signal, Text, View } from 'nsh'
 
 const SAVE_ITEMS: SplitButtonItem[] = [
   { id: 'draft', label: 'Save as draft', icon: 'edit' },

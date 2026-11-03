@@ -31,9 +31,8 @@ import type {
   AnimatedColor,
   PrimaryNavigationTabTokenContract,
   SecondaryNavigationTabTokenContract,
-} from '../../src'
+} from '@teages/native-shell-material'
 
-import { mount, Scroll, signal, Text, View } from 'nsh'
 import {
   Badge,
   PRIMARY_NAVIGATION_TAB_TOKENS,
@@ -43,7 +42,8 @@ import {
   TABS_TOKEN_NAMES,
   useCompTokens,
   withAlpha,
-} from '../../src'
+} from '@teages/native-shell-material'
+import { mount, Scroll, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../baseline-theme'
 
 /**

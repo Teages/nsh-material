@@ -15,9 +15,9 @@
  * computed transition-duration before and after, then toggles back.
  */
 
-import { mount, signal, Text, View } from 'nsh'
+import { extendRef, extendSys, FloatingToolbar, MaterialThemeProvider, typeStyleFrom, useMaterialTheme, useMaterialThemeSource } from '@teages/native-shell-material'
 
-import { extendRef, extendSys, FloatingToolbar, MaterialThemeProvider, typeStyleFrom, useMaterialTheme, useMaterialThemeSource } from '../../src'
+import { mount, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../baseline-theme'
 
 /** Installed on macOS/Windows and resolved by Chrome on Linux. */

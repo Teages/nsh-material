@@ -25,10 +25,10 @@
  * tests/components/time-picker/time-picker-dial.test.tsx and the data suite.
  */
 
-import type { TimeInputTokenContract, TimePickerTokenContract } from '../../src'
+import type { TimeInputTokenContract, TimePickerTokenContract } from '@teages/native-shell-material'
 
+import { darkSys, defineMaterialTheme, lightSys, materialRef, TIME_INPUT_TOKEN_NAME, TIME_INPUT_TOKENS, TIME_PICKER_TOKEN_NAME, TIME_PICKER_TOKENS, TimeInput, timeInputFocusIndicator, timePickerMetrics, useCompTokens } from '@teages/native-shell-material'
 import { colorScheme, mount, signal, Text, View } from 'nsh'
-import { darkSys, defineMaterialTheme, lightSys, materialRef, TIME_INPUT_TOKEN_NAME, TIME_INPUT_TOKENS, TIME_PICKER_TOKEN_NAME, TIME_PICKER_TOKENS, TimeInput, timeInputFocusIndicator, timePickerMetrics, useCompTokens } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{ timeInput: TimeInputTokenContract }>({

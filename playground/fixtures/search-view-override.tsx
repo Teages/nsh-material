@@ -20,10 +20,10 @@
  * probes stay out of it (the family test already pins the tree).
  */
 
-import type { SearchViewTokenContract } from '../../src'
+import type { SearchViewTokenContract } from '@teages/native-shell-material'
 
+import { darkSys, defineMaterialTheme, lightSys, materialRef, SEARCH_VIEW_TOKENS, SearchView } from '@teages/native-shell-material'
 import { colorScheme, mount, signal, Text, View } from 'nsh'
-import { darkSys, defineMaterialTheme, lightSys, materialRef, SEARCH_VIEW_TOKENS, SearchView } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
 const app = defineMaterialTheme<{ searchView: SearchViewTokenContract }>({
