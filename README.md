@@ -474,8 +474,6 @@ nsh check          # type check (TypeScript 7 native compiler)
 tools/test-par.sh  # full headless suite in parallel (prints the totals)
                    # (`pnpm test` is the same runner; it gates on
                    #  tools/check-structure.mjs first)
-tools/pack-smoke.sh # pack the library, install it in a throwaway app, check +
-                    # test + assert the bundle budget (run before publishing)
 pnpm --filter @teages/native-shell-material publish   # release the library
 nsh test <file>    # one test file while iterating
 nsh dev            # run with hot reload on this system's native host

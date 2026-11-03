@@ -50,8 +50,6 @@ nsh test <file>     # run one test file while iterating; --filter NAME narrows t
 nsh dev             # run with hot reload on this system's native host
 nsh build           # bundle and compile to QuickJS bytecode
 nsh run             # run in a development host (use --target for mobile/desktop/browser)
-tools/pack-smoke.sh # on demand: pack the library, install it in a throwaway app,
-                    # check + test + assert the bundle budget before publishing
 ```
 
 Always run `nsh check` and `tools/test-par.sh` after changes and ensure both pass
@@ -86,8 +84,8 @@ opens them relative to its folder (`packages/native-shell-material/tests/compone
 ## Git
 
 - Commits: short imperative subject line, no trailing period.
-- `.nsh/`, `target/`, `.zcode/` and `artifacts/` stay out of version control. `artifacts/` is on-demand visual evidence (`node tools/catalog-visual.mjs`); the conformance baseline is the pinned Google spec (`.agents/skills/material-3/`) plus the headless suite, not committed screenshots. `tools/` holds the current gates (`check-structure.mjs`, `test-par.sh`) and the on-demand checks (`catalog-visual.mjs`, `probe-buttons-a11y.mjs`, `typeface-motion-probe.mjs`, `pack-smoke.sh`); retired per-milestone probes survive only in git history, and their durable CDP lessons are summarised in `tools/README.md`.
-- Releasing the library: bump `version` in `packages/native-shell-material/package.json`, run `tools/pack-smoke.sh`, then `pnpm --filter @teages/native-shell-material publish`. The root `nsh.json` version/build is the catalog app's own and is bumped only when asked.
+- `.nsh/`, `target/`, `.zcode/` and `artifacts/` stay out of version control. `artifacts/` is on-demand visual evidence (`node tools/catalog-visual.mjs`); the conformance baseline is the pinned Google spec (`.agents/skills/material-3/`) plus the headless suite, not committed screenshots. `tools/` holds the current gates (`check-structure.mjs`, `test-par.sh`) and the on-demand checks (`catalog-visual.mjs`, `probe-buttons-a11y.mjs`, `typeface-motion-probe.mjs`); retired per-milestone probes survive only in git history, and their durable CDP lessons are summarised in `tools/README.md`.
+- Releasing the library: bump `version` in `packages/native-shell-material/package.json`, then `pnpm --filter @teages/native-shell-material publish`. The root `nsh.json` version/build is the catalog app's own and is bumped only when asked.
 - Bump `version` / `build` in `nsh.json` only when asked (the catalog app's manifest; the library's version lives in its own `package.json`).
 - Commit at each verified refactor milestone (user directive 2026-10-31):
   the coordinating agent owns architecture and designates ONE worker-fast
