@@ -32,6 +32,8 @@ import {
   cornerRadiusFrom,
   createColorScheme,
   createThemeSource,
+  darkHighContrastSys,
+  darkMediumContrastSys,
   darkSys,
   derive,
   enterOverlayFrom,
@@ -40,6 +42,8 @@ import {
   extendComponents,
   extendRef,
   extendSys,
+  lightHighContrastSys,
+  lightMediumContrastSys,
   lightSys,
   materialRef,
   MaterialThemeProvider,
@@ -122,6 +126,26 @@ describe('the shipped baseline layers', () => {
     expect(themeOf(DARK).sys.color.primary()).toBe(BASELINE_COLOR.dark.primary)
     expect(themeOf(BASE).sys.measurement.space400()).toBe(32)
     expect(themeOf(DARK).sys.measurement.space400()).toBe(32)
+  })
+
+  test('the medium and high contrast layers differ from the default only in color', () => {
+    const { color: _default, ...defaultRest } = lightSys
+    const layers = [
+      [lightMediumContrastSys, BASELINE_COLOR.lightMediumContrast],
+      [lightHighContrastSys, BASELINE_COLOR.lightHighContrast],
+      [darkMediumContrastSys, BASELINE_COLOR.darkMediumContrast],
+      [darkHighContrastSys, BASELINE_COLOR.darkHighContrast],
+    ] as const
+    for (const [layer, colors] of layers) {
+      const { color, ...rest } = layer
+      expect(rest).toEqual(defaultRest)
+      expect(color).toEqual(colors)
+      expect(Object.keys(color)).toEqual([...ROLE_NAMES])
+      const md = themeOf(createThemeSource({ reference: materialRef, system: layer }))
+      expect(md.sys.color.onSurfaceVariant()).toBe(colors.onSurfaceVariant)
+    }
+    expect(BASELINE_COLOR.lightHighContrast.primary).not.toBe(BASELINE_COLOR.light.primary)
+    expect(BASELINE_COLOR.darkHighContrast.primary).not.toBe(BASELINE_COLOR.dark.primary)
   })
 
   test('both color maps carry every role', () => {

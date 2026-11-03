@@ -10,8 +10,11 @@
  *   (styles/color/static/baseline: "includes colors for both light and dark
  *   themes"). Only `color` differs between them; typescale, measurement,
  *   shape, elevation, state and motion have one value set in the spec.
+ * - `light|dark` + `MediumContrastSys` / `HighContrastSys`: the same layer at
+ *   the spec's Medium and High contrast levels (the baseline color tokens'
+ *   Contrast context; see ./tokens/color.json `source.contrast`).
  *
- * The app chooses the appearance:
+ * The app chooses the appearance and contrast level:
  *
  * ```tsx
  * <MaterialThemeProvider
@@ -51,14 +54,20 @@ import color from './tokens/color.json'
 import spacing from './tokens/spacing.json'
 import sys from './tokens/sys.json'
 
+type RoleColors = Readonly<Record<RoleName, string>>
+
 /**
- * The baseline scheme's 35 color roles, per appearance. The JSON is checked
- * against the role vocabulary (../token/keys) here: a role it lacks is a type
- * error.
+ * The baseline scheme's 35 color roles, per appearance and contrast level
+ * (`light` / `dark` are Default contrast). The JSON is checked against the
+ * role vocabulary (../token/keys) here: a role it lacks is a type error.
  */
 export const BASELINE_COLOR: {
-  readonly light: Readonly<Record<RoleName, string>>
-  readonly dark: Readonly<Record<RoleName, string>>
+  readonly light: RoleColors
+  readonly dark: RoleColors
+  readonly lightMediumContrast: RoleColors
+  readonly lightHighContrast: RoleColors
+  readonly darkMediumContrast: RoleColors
+  readonly darkHighContrast: RoleColors
 } = color
 
 interface TypescaleData {
@@ -174,3 +183,15 @@ export const lightSys: SysDefinition = { ...shared, color: BASELINE_COLOR.light 
 
 /** The baseline system layer, dark appearance (default contrast). */
 export const darkSys: SysDefinition = { ...shared, color: BASELINE_COLOR.dark }
+
+/** The baseline system layer, light appearance, medium contrast. */
+export const lightMediumContrastSys: SysDefinition = { ...shared, color: BASELINE_COLOR.lightMediumContrast }
+
+/** The baseline system layer, light appearance, high contrast. */
+export const lightHighContrastSys: SysDefinition = { ...shared, color: BASELINE_COLOR.lightHighContrast }
+
+/** The baseline system layer, dark appearance, medium contrast. */
+export const darkMediumContrastSys: SysDefinition = { ...shared, color: BASELINE_COLOR.darkMediumContrast }
+
+/** The baseline system layer, dark appearance, high contrast. */
+export const darkHighContrastSys: SysDefinition = { ...shared, color: BASELINE_COLOR.darkHighContrast }

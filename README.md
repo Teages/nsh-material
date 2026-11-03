@@ -129,7 +129,7 @@ color: md.sys.color.onSurface()
 | Inverse | `inverseSurface`, `inverseOnSurface`, `inversePrimary` |
 | Outline, scrim & tint | `outline`, `outlineVariant`, `scrim`, `surfaceTint` |
 
-The shipped values are the **baseline M3 scheme seeded from purple** (`#6750a4`): `materialRef` (the reference layer) plus `lightSys` / `darkSys` (the system layer for each appearance). A theme is always **provided** — every component reads the nearest `MaterialThemeProvider` and throws outside one — and the app picks the appearance itself:
+The shipped values are the **baseline M3 scheme seeded from purple** (`#6750a4`): `materialRef` (the reference layer) plus `lightSys` / `darkSys` (the system layer for each appearance), plus the spec's Medium and High contrast levels as `lightMediumContrastSys` / `lightHighContrastSys` / `darkMediumContrastSys` / `darkHighContrastSys`. A theme is always **provided** — every component reads the nearest `MaterialThemeProvider` and throws outside one — and the app picks the appearance and contrast itself:
 
 <!-- eslint-skip -->
 

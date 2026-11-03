@@ -115,7 +115,8 @@ spellings or drift between an app, its fixtures and the library.
 - **Appearance is the app's choice**: the library never reads `colorScheme()`.
   A theme is always provided (`MaterialThemeProvider reference system
   components`, which throws when absent) and the app passes `lightSys` or
-  `darkSys` (or its own system layer) for the appearance it wants.
+  `darkSys`, a `*MediumContrastSys` / `*HighContrastSys` layer, or its own
+  system layer for the appearance and contrast it wants.
 - **`nsh.json` carries identity only** (`name`, `id`, `version`, `build`):
   a manifest describes an app, not its tokens. `playground/manifests.test.ts`
   holds that shape.
@@ -355,7 +356,7 @@ tests/                mirrors src/; no test file lives under src/
     imports nothing outside itself — no JSON, no `color/`, no other foundation
     module (`tools/check-structure.mjs` enforces it).
   - `theme/` — tools that build themes: `baseline.ts` (`materialRef`,
-    `lightSys`, `darkSys`, laid out from `theme/tokens/*.json` and checked
+    `lightSys`, `darkSys` and their medium/high contrast twins, laid out from `theme/tokens/*.json` and checked
     against `token/keys`), `extend.ts`, `color-scheme.tsx` (the scheme
     generator over `src/color/`) and `static.ts` (the baseline data read
     without a theme — for data built outside the tree, docs and tests).

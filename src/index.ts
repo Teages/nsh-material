@@ -81,7 +81,7 @@ export * from './foundation/motion' // SPRING_*/EASING_*/DURATION presets, PageT
 export * from './foundation/shape' // Shape/Vertex, MATERIAL_SHAPES(/NAMES/BLOCKERS), LOADING_INDICATOR_SHAPES, buildShape/buildShapeCubics/buildShapeOutline, morphPolygonPoints/morphKeyframes
 export * from './foundation/style' // withAlpha/blend/shadowWithColor/elevationShadow/stateLayerBackground/springTransition/hitSlopForTarget — style math over token values
 // Foundation — theme: building themes (the shipped baseline, merge tools, scheme generation)
-export * from './foundation/theme/baseline' // materialRef, lightSys, darkSys, BASELINE_COLOR — the shipped baseline layers
+export * from './foundation/theme/baseline' // materialRef, lightSys, darkSys, the medium/high contrast sys layers, BASELINE_COLOR — the shipped baseline layers
 export * from './foundation/theme/color-scheme' // createColorScheme/sourceColorFromPixels/schemeRole/schemeTheme + ColorScheme(ColorSchemeOptions/SourceColorOptions/ColorSchemeVariant) types
 export * from './foundation/theme/extend' // extendRef/extendSys/extendComponents — partial-theme merge tools
 export * from './foundation/theme/static' // the baseline data read without a theme: typeStyle/elevationStyle/cornerRadius/spring/springConfig/bezier/duration/STATE_LAYER_OPACITY/SPACING_TOKENS/spacing
