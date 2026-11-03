@@ -18,6 +18,7 @@
 //      under `tests/` (they pin internals; `playground/` and the app entry
 //      still use the barrel only), and `src/` itself holds no test files;
 //   6. dependency direction: `foundation/token/` imports only itself,
+//      components never import the baseline data or static motion presets,
 //      `foundation/` never imports a component or the
 //      barrel, the vendored `color/` stays leaf-level, and component families
 //      may depend on each other one way only (no cycles).
@@ -370,6 +371,28 @@ for (const path of walk(TOKEN)) {
     const target = join(path, '..', m[1])
     if (!target.startsWith(TOKEN + sep))
       fail(path, `the token core imports ${m[1]} — foundation/token/ depends on nothing outside itself`)
+  }
+}
+
+// Components read the PROVIDED theme. The baseline data (theme/static,
+// theme/baseline, theme/tokens) and motion's static presets answer the shipped
+// baseline whatever the app provides, so a component never imports them; it
+// uses the token/read readers and the motion `*From(md)` twins instead.
+const BASELINE_MODULES = /foundation\/theme\/(?:static|baseline|tokens\/)/
+const STATIC_MOTION = /^(?:ENTER_OVERLAY|EXIT_OVERLAY|ENTER_TRANSIENT|DURATION|EASING_\w+|SPRING_\w+)$/
+for (const path of walk(COMPONENTS)) {
+  const text = read(path)
+  for (const m of text.matchAll(/^import\s[^;]*?from\s+["']([^"']+)["']/gm)) {
+    if (BASELINE_MODULES.test(m[1]))
+      fail(path, `imports the baseline data (${m[1]}) — read the provided theme through foundation/token/read`)
+    if (/foundation\/motion$/.test(m[1])) {
+      const clause = /\{([^}]*)\}/.exec(m[0])?.[1] ?? ''
+      for (const spec of clause.split(',')) {
+        const name = spec.trim().replace(/^type\s+/, '').split(/\s+as\s+/)[0]
+        if (STATIC_MOTION.test(name))
+          fail(path, `imports the static motion preset ${name} — use its *From(md) twin (enterOverlayFrom, easingFrom, durationFrom, springPresetFrom)`)
+      }
+    }
   }
 }
 

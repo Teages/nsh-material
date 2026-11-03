@@ -11,24 +11,25 @@
 import type { Bounds, JSX } from 'nsh'
 import type { IconName } from '../../foundation/icon'
 
+import type { TimingPairing } from '../../foundation/motion'
 import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
+import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { NavigationDrawerTokenContract } from './tokens'
 import { cleanup, createMotion, effect, Keyboard, keymap, platform, Scroll, signal, Text, View } from 'nsh'
 import { Icon } from '../../foundation/icon'
 import {
   createSpringFade,
-  ENTER_OVERLAY,
-  EXIT_OVERLAY,
+  enterOverlayFrom,
+  exitOverlayFrom,
   springPresetFrom,
   SWIPE_DISMISS_DISTANCE,
   SWIPE_DISMISS_VELOCITY,
 } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { blend, springTransition, withAlpha } from '../../foundation/style'
-import { cornerRadius } from '../../foundation/theme/static'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
-import { springFrom } from '../../foundation/token/read'
+import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token/read'
 import { Divider } from '../divider'
 import {
   drawerFocusIndicator,
@@ -210,8 +211,8 @@ function renderIconSlot(spec: NavigationDrawerIcon, size: number, color: string)
  * CONVENTIONS engine ruling 4; LTR assumed — RTL mirroring is a framework
  * gap). Reads the bound tree, so a shape/width override re-resolves.
  */
-function endShape(tokens: ComponentTokenTree<NavigationDrawerTokenContract>): ViewStyleEnd {
-  const r = cornerRadius(tokens.container.shape(), tokens.container.width())
+function endShape(md: BaseTheme, tokens: ComponentTokenTree<NavigationDrawerTokenContract>): ViewStyleEnd {
+  const r = cornerRadiusFrom(md, tokens.container.shape(), tokens.container.width())
   return { borderTopRightRadius: r, borderBottomRightRadius: r }
 }
 interface ViewStyleEnd { borderTopRightRadius: number, borderBottomRightRadius: number }
@@ -414,7 +415,8 @@ function DrawerContent(props: NavigationDrawerProps) {
                     columnGap: ITEM_ICON_LABEL_SPACE,
                     paddingLeft: ITEM_CONTENT_LEADING,
                     paddingRight: ITEM_CONTENT_TRAILING,
-                    borderRadius: cornerRadius(
+                    borderRadius: cornerRadiusFrom(
+                      md,
                       tokens.activeIndicator.shape(),
                       tokens.activeIndicator.height(),
                     ),
@@ -422,7 +424,7 @@ function DrawerContent(props: NavigationDrawerProps) {
                       ? colors().indicator
                       : withAlpha(colors().indicator, 0),
                     transitionProperty: 'backgroundColor',
-                    ...springTransition(springFrom(md, 'defaultEffects')),
+                    ...springTransition(springFrom(md, 'defaultEffects'), bezierFrom(md, 'standard')),
                     overflow: 'hidden',
                   }}
                   hoverStyle={{
@@ -525,6 +527,7 @@ function DrawerDock(props: NavigationDrawerProps & { children?: JSX.Element }) {
     NAVIGATION_DRAWER_TOKEN_NAME,
     NAVIGATION_DRAWER_TOKENS,
   )
+  const md = useMaterialTheme()
   const w = props.width ?? tokens.container.width()
   return (
     <View
@@ -541,7 +544,7 @@ function DrawerDock(props: NavigationDrawerProps & { children?: JSX.Element }) {
           // md.comp.navigationDrawer.standard.container.{color,elevation}
           backgroundColor: tokens.standard.container.color(),
           boxShadow: tokens.standard.container.elevation().boxShadow ?? undefined,
-          ...endShape(tokens),
+          ...endShape(md, tokens),
           overflow: 'hidden',
         },
         props.style,
@@ -652,7 +655,7 @@ function DrawerOverlay(props: DrawerOverlayProps) {
   // opacity).
   const scrim = createSpringFade('defaultEffects', md)
   const panel = createMotion({
-    enter: panelEnter(w),
+    enter: panelEnter(enterOverlayFrom(md), w),
   })
 
   // Release of a drag-to-close: thresholds are engineering approximations
@@ -693,7 +696,7 @@ function DrawerOverlay(props: DrawerOverlayProps) {
       scrim.fadeIn() // re-targets an in-flight exit smoothly (one spring)
       if (exiting) {
         exiting = false
-        void panel.play(panelEnter(w))
+        void panel.play(panelEnter(enterOverlayFrom(md), w))
       }
       return
     }
@@ -705,7 +708,7 @@ function DrawerOverlay(props: DrawerOverlayProps) {
       // jump it back to rest before sliding out. A plain close reads 0.
       const from = await panel.translateX.getValue()
       await Promise.all([
-        panel.play(panelExit(w, from)),
+        panel.play(panelExit(exitOverlayFrom(md), w, from)),
         scrim.fadeOut(),
       ])
       // Only the latest exit unmounts, and only while still closed.
@@ -766,7 +769,7 @@ function DrawerOverlay(props: DrawerOverlayProps) {
             // md.comp.navigationDrawer.modal.container.{color,elevation}
             backgroundColor: tokens.modal.container.color(),
             boxShadow: tokens.modal.container.elevation().boxShadow ?? undefined,
-            ...endShape(tokens),
+            ...endShape(md, tokens),
             overflow: 'hidden',
           },
           panel.style,
@@ -786,10 +789,10 @@ const offscreen = (width: number) => -width
  * The panel's enter (at mount): slides from its full width to the left
  * of the leading edge, at the enter pairing's timing.
  */
-function panelEnter(width: number): import('nsh').MotionSpec {
+function panelEnter(timing: TimingPairing, width: number): import('nsh').MotionSpec {
   return {
-    duration: ENTER_OVERLAY.duration,
-    easing: ENTER_OVERLAY.easing,
+    duration: timing.duration,
+    easing: timing.easing,
     keyframes: {
       translateX: [
         offscreen(width),
@@ -805,10 +808,10 @@ function panelEnter(width: number): import('nsh').MotionSpec {
  * drag-to-close may have left the channel part-way (0 = the resting
  * panel, the plain-close case).
  */
-function panelExit(width: number, from = 0): import('nsh').MotionSpec {
+function panelExit(timing: TimingPairing, width: number, from = 0): import('nsh').MotionSpec {
   return {
-    duration: EXIT_OVERLAY.duration,
-    easing: EXIT_OVERLAY.easing,
+    duration: timing.duration,
+    easing: timing.easing,
     keyframes: {
       translateX: [
         from,

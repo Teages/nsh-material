@@ -16,8 +16,9 @@ import type { AnimatedColor } from '../../foundation/token/component-tokens'
 import type { LoadingIndicatorTokenContract } from './tokens'
 import { Canvas, cleanup, createAnimatedValue, View } from 'nsh'
 import { buildShape, morphKeyframes, morphPolygonPoints, VERTEX_COUNT } from '../../foundation/shape'
-import { cornerRadius } from '../../foundation/theme/static'
 import { useCompTokens } from '../../foundation/token/component-tokens'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { cornerRadiusFrom } from '../../foundation/token/read'
 import { clamp01 } from '../progress'
 import { LOADING_INDICATOR_SHAPES } from './shapes'
 
@@ -561,6 +562,7 @@ export function ContainedLoadingIndicator(props: ContainedLoadingIndicatorProps)
    * the contained rows are `contained.container` / `contained.activeIndicator`.
    */
   const tokens = useCompTokens<LoadingIndicatorTokenContract>('loadingIndicator', LOADING_INDICATOR_TOKENS)
+  const md = useMaterialTheme()
   // Reactive: as in LoadingIndicator above.
   const width = () => clampFootprint(props.size ?? tokens.container.width())
   const height = () => clampFootprint(props.size ?? tokens.container.height())
@@ -585,7 +587,7 @@ export function ContainedLoadingIndicator(props: ContainedLoadingIndicatorProps)
         height: height(),
         // corner full → half the side (an exact number keeps CSS
         // transitions interpolating if a caller ever animates the size).
-        borderRadius: cornerRadius(tokens.container.shape(), footprint()),
+        borderRadius: cornerRadiusFrom(md, tokens.container.shape(), footprint()),
         backgroundColor:
           props.containerColor ?? tokens.contained.container.color(),
         ...props.style,

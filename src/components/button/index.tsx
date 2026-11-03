@@ -28,6 +28,8 @@ import { Icon } from '../../foundation/icon'
 import { createRipple } from '../../foundation/ripple'
 import { blend, hitSlopForTarget, springTransition, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { bezierFrom } from '../../foundation/token/read'
 import { CircularProgress } from '../progress'
 import {
   ICON_BUTTON_SIZE_TOKENS,
@@ -333,6 +335,9 @@ export function Button(props: ButtonProps) {
    * live in the component's definition, not in the app's theme type.
    */
   const tokens = useCompTokens<ButtonTokenContract>('button', BUTTON_TOKENS)
+  // The reading scope: the press-morph transition reads `md.sys.motion.easing`
+  // inside the JSX below, so an easing override re-resolves.
+  const md = useMaterialTheme()
   /**
    * This instance's size row (`md.comp.button.<size>.*`). The handle is
    * bound here; every VALUE is read inside a JSX expression below, so a
@@ -502,7 +507,10 @@ export function Button(props: ButtonProps) {
             ? { width: '100%' }
             : {}),
           transitionProperty: 'backgroundColor, borderRadius, borderColor',
-          ...springTransition(sz.pressed.container.cornerSize.motion.spring()),
+          ...springTransition(
+            sz.pressed.container.cornerSize.motion.spring(),
+            bezierFrom(md, 'standard'),
+          ),
           overflow: 'hidden',
         },
         props.style,
@@ -777,6 +785,9 @@ export function IconButton(props: IconButtonProps) {
    * exactly as the app registers/overrides them.
    */
   const tokens = useCompTokens<IconButtonTokenContract>('iconButton', ICON_BUTTON_TOKENS)
+  // The reading scope: the press-morph transition reads `md.sys.motion.easing`
+  // inside the JSX below, so an easing override re-resolves.
+  const md = useMaterialTheme()
 
   /**
    * The configured size token row + the width configuration's spaces and the
@@ -922,7 +933,10 @@ export function IconButton(props: IconButtonProps) {
           alignItems: 'center',
           justifyContent: 'center',
           transitionProperty: 'backgroundColor, borderRadius, borderColor',
-          ...springTransition(geo().s.pressed.container.cornerSize.motion.spring()),
+          ...springTransition(
+            geo().s.pressed.container.cornerSize.motion.spring(),
+            bezierFrom(md, 'standard'),
+          ),
           overflow: 'hidden',
         },
         props.style,

@@ -32,13 +32,12 @@ import type { BaseTheme, ElevationRow } from '../../foundation/token/material-th
 import type { AssistChipTokenContract, ChipContainerTokenContract, FilterChipTokenContract, InputChipTokenContract, SuggestionChipTokenContract } from './tokens'
 import { computed, createAnimatedValue, effect, platform, reduceMotion, signal, Text, View } from 'nsh'
 import { Icon } from '../../foundation/icon'
-import { EXIT_OVERLAY, springPresetFrom } from '../../foundation/motion'
+import { exitOverlayFrom, springPresetFrom } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { blend, hitSlopForTarget, springTransition, withAlpha } from '../../foundation/style'
-import { cornerRadius, spring } from '../../foundation/theme/static'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
-import { springFrom, stateLayerOpacityFrom } from '../../foundation/token/read'
+import { bezierFrom, cornerRadiusFrom, springFrom, stateLayerOpacityFrom } from '../../foundation/token/read'
 import {
   ASSIST_CHIP_TOKEN_NAME,
   ASSIST_CHIP_TOKENS,
@@ -236,12 +235,13 @@ function supportsChipShapes(variant: ChipVariant): boolean {
 
 /**
  * A corner value as a point radius (`"full"` = half the container's
- * smaller side, the existing theme helper).
+ * smaller side). `md` is the theme bound in the caller's body — the corner
+ * token is read from it, so a shape override reaches the chip.
  */
-export function chipCornerRadius(corner: ChipCorner, containerMinSide: number): number {
+export function chipCornerRadius(md: BaseTheme, corner: ChipCorner, containerMinSide: number): number {
   return typeof corner === 'number'
     ? corner
-    : cornerRadius(corner, containerMinSide)
+    : cornerRadiusFrom(md, corner, containerMinSide)
 }
 
 export interface ChipShapeState {
@@ -329,9 +329,12 @@ export function chipIconSize(trees: ChipTokenTrees, variant: ChipVariant = 'assi
  * pressed > selected > rest (Chip.kt:4275-4282). Variants without a
  * `shapes` overload (assist/suggestion) ignore the prop and keep the
  * hub's static corner (`container.shape`, 8dp). Pure so tests can pin the
- * ladder; `container` is the variant's live `container.{shape,height}` row.
+ * ladder; `md` is the theme bound in the caller's body (the corner token is
+ * read from it) and `container` is the variant's live
+ * `container.{shape,height}` row.
  */
 export function chipShape(
+  md: BaseTheme,
   state: ChipShapeState,
   container: ChipContainerTokenContract,
 ): ChipShapeResolution {
@@ -346,7 +349,7 @@ export function chipShape(
     const corner = container.shape as ChipCorner
     return {
       corner,
-      radius: chipCornerRadius(corner, height),
+      radius: chipCornerRadius(md, corner, height),
       morph: false,
       selected,
       pressed,
@@ -359,7 +362,7 @@ export function chipShape(
       : shapes.shape
   return {
     corner,
-    radius: chipCornerRadius(corner, height),
+    radius: chipCornerRadius(md, corner, height),
     morph: true,
     selected,
     pressed,
@@ -378,11 +381,8 @@ export function chipShapeMotion(state: {
   variant?: ChipVariant
   shapes?: ChipShapes
   reducedMotion?: boolean
-  /**
-   * The reading scope (the Chip passes its `useMaterialTheme()`); omit for
-   * the static baseline projection.
-   */
-  md?: BaseTheme
+  /** The reading scope (the Chip passes its `useMaterialTheme()`). */
+  md: BaseTheme
 }): Pick<
   ViewStyle,
   'transitionProperty' | 'transitionDuration' | 'transitionTimingFunction'
@@ -392,16 +392,12 @@ export function chipShapeMotion(state: {
   if (!morph) {
     return {
       transitionProperty: 'backgroundColor, borderColor, boxShadow',
-      ...springTransition(state.md
-        ? springFrom(state.md, 'fastEffects')
-        : spring('fastEffects')),
+      ...springTransition(springFrom(state.md, 'fastEffects'), bezierFrom(state.md, 'standard')),
     }
   }
   return {
     transitionProperty: 'backgroundColor, borderColor, boxShadow, borderRadius',
-    ...springTransition(state.md
-      ? springFrom(state.md, 'fastSpatial')
-      : spring('fastSpatial')),
+    ...springTransition(springFrom(state.md, 'fastSpatial'), bezierFrom(state.md, 'standard')),
     ...(state.reducedMotion
       ? { transitionDuration: 0 }
       : {}),
@@ -928,7 +924,7 @@ export function Chip(props: ChipProps) {
   const selected = () => props.selected ?? false
 
   // Selection-check motion (radio.tsx dot precedent): resident, springs in
-  // on select (SPRING_FAST_EFFECTS), fades out over EXIT_OVERLAY; created
+  // on select (fast effects), fades out over the exit pairing; created
   // once per chip from the mount state (a chip mounted selected doesn't
   // play the entrance — animation.md §Animated values).
   const checkScale = createAnimatedValue(props.selected ? 1 : 0)
@@ -939,8 +935,8 @@ export function Chip(props: ChipProps) {
       checkOpacity.spring(1, springPresetFrom(md, 'fastEffects'))
     }
     else {
-      checkScale.timing(0, EXIT_OVERLAY)
-      checkOpacity.timing(0, EXIT_OVERLAY)
+      checkScale.timing(0, exitOverlayFrom(md))
+      checkOpacity.timing(0, exitOverlayFrom(md))
     }
   })
 
@@ -1022,6 +1018,7 @@ export function Chip(props: ChipProps) {
   /** Resolve the corner + transition from the live selection/press state. */
   const shape = () =>
     chipShape(
+      md,
       {
         variant: variant(),
         selected: selected(),

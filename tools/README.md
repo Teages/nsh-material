@@ -23,7 +23,7 @@ the engine actually drew — the layer a hover/focus/press adds and removes,
 an elevated card's shadow against the filled card's missing one, a scoped
 dynamic-color scheme repainting the same Button, and the side-sheet divider
 hairline showing `md.sys.color.outline` (read from
-`src/foundation/tokens/color.json`, so token ↔ pixel cannot drift). Each
+`src/foundation/theme/tokens/color.json`, so token ↔ pixel cannot drift). Each
 state shot writes the full screenshot plus one crop per sampled state and
 records every observed `#rrggbb` in the manifest (`captures[].pixels`,
 `captures[].crops`), so a reviewer can read the value as well as look at it.

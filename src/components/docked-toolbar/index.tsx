@@ -16,8 +16,9 @@ import type { ToolbarItemInteraction, ToolbarResolvedItemColors, ToolbarTokenCon
 import { effect, platform, signal, View } from 'nsh'
 import { Icon } from '../../foundation/icon'
 import { createRipple } from '../../foundation/ripple'
-import { cornerRadius } from '../../foundation/theme/static'
 import { useCompTokens } from '../../foundation/token/component-tokens'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { cornerRadiusFrom } from '../../foundation/token/read'
 import { Menu, MenuItem } from '../menu'
 import {
   resolveToolbarItemColors,
@@ -194,6 +195,7 @@ function DockedItem(props: {
    * theme — a cell renders unregistered through its defaults.
    */
   const tokens = useCompTokens<ToolbarTokenContract>(TOOLBAR_TOKEN_NAME, TOOLBAR_TOKENS)
+  const md = useMaterialTheme()
   // The live interaction drives the icon's per-state content row (the hub
   // prints hovered/focused/pressed icon colors; their defaults equal the
   // resting row, so only an override proves the row is read).
@@ -288,7 +290,7 @@ function DockedItem(props: {
         justifyContent: 'center',
         // md.comp.toolbar.<variant>.button/selected.button.container.color.
         backgroundColor: colors().container,
-        borderRadius: cornerRadius('full', ITEM_CELL),
+        borderRadius: cornerRadiusFrom(md, 'full', ITEM_CELL),
         overflow: 'hidden',
       }}
       hoverStyle={{ backgroundColor: colors().hoverBackground }}
@@ -408,6 +410,7 @@ export function DockedToolbar(props: DockedToolbarProps) {
    * theme — an unregistered bar still renders its defaults.
    */
   const tokens = useCompTokens<ToolbarTokenContract>(TOOLBAR_TOKEN_NAME, TOOLBAR_TOKENS)
+  const md = useMaterialTheme()
   const measuredWidth = signal(0)
   // The caller's `fab` is arbitrary JSX: measure its real slot width and
   // use it for the capacity. 56dp is only the first-layout fallback
@@ -563,7 +566,8 @@ export function DockedToolbar(props: DockedToolbarProps) {
           // each item's onLayout origin stays relative to the bar.
           // md.comp.toolbar.<variant>.container.{color,shape}.
           backgroundColor: tokens[variant()].container.color(),
-          borderRadius: cornerRadius(
+          borderRadius: cornerRadiusFrom(
+            md,
             tokens[variant()].container.shape(),
             tokens.docked.container.height(),
           ),

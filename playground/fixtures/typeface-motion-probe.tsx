@@ -6,7 +6,7 @@
  *   `typeStyleFrom(md, "bodyLarge")` (plain slot), forced to the same size so the
  *   only difference is the family the token chain resolved;
  * - a FloatingToolbar, whose container style spreads
- *   `springTransition(springFrom(md, "fastSpatial"))` in its JSX.
+ *   `springTransition(springFrom(md, "fastSpatial"), bezierFrom(md, "standard"))` in its JSX.
  *
  * The toggle helps the probe through the SAME mounted tree: ref.typeface
  * assigns installed families with different metrics (Times New Roman /

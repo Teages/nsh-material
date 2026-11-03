@@ -48,6 +48,7 @@ import {
   SUGGESTION_CHIP_TOKENS,
 
   useCompTokens,
+  useMaterialTheme,
 } from '../../src'
 import { BaselineTheme } from '../baseline-theme'
 
@@ -88,6 +89,8 @@ function ChipDemoApp() {
     ),
   }
   const badgeTokens = useCompTokens<BadgeTokenContract>('badge', BADGE_TOKENS)
+  // The reading scope the shape ladder resolves its corner tokens in.
+  const md = useMaterialTheme()
   const c = (state: Parameters<typeof chipColors>[0]) => chipColors(state, trees)
   const filterContainer = chipContainer(trees, 'filter')
   const inputContainer = chipContainer(trees, 'input')
@@ -167,7 +170,7 @@ function ChipDemoApp() {
           id="morph-filter"
           text={`${morphFilterSel()
             ? 'selected'
-            : 'unselected'} radius ${chipShape({
+            : 'unselected'} radius ${chipShape(md, {
             variant: 'filter',
             selected: morphFilterSel(),
             shapes: CHIP_SHAPES,
@@ -185,7 +188,7 @@ function ChipDemoApp() {
           id="morph-input"
           text={`${morphInputSel()
             ? 'selected'
-            : 'unselected'} radius ${chipShape({
+            : 'unselected'} radius ${chipShape(md, {
             variant: 'input',
             selected: morphInputSel(),
             shapes: CHIP_SHAPES,

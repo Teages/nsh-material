@@ -30,7 +30,7 @@
 import type { ChipTokenTrees } from '../../../src/components/chip'
 
 import { expect, open, test } from 'nsh/test'
-import { createThemeSource, lightSys, materialRef } from '../../../src'
+import { createThemeSource, extendSys, lightSys, materialRef, themeOf } from '../../../src'
 import {
   CHIP_SHAPES,
   chipContainer,
@@ -52,7 +52,7 @@ import {
   SUGGESTION_CHIP_TOKENS,
 } from '../../../src/components/chip/tokens'
 import { blend, hitSlopForTarget, springTransition, withAlpha } from '../../../src/foundation/style'
-import { cornerRadius, spring, STATE_LAYER_OPACITY, typeStyle } from '../../../src/foundation/theme/static'
+import { bezier, cornerRadius, spring, STATE_LAYER_OPACITY, typeStyle } from '../../../src/foundation/theme/static'
 import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
 import { tokenPath } from '../../../src/foundation/token/material-theme'
 
@@ -120,9 +120,12 @@ const CONTAINER = {
   suggestion: chipContainer(TREE, 'suggestion'),
 }
 
-/** `chipShape` bound to the variant's own container row. */
-function shapeOf(state: Parameters<typeof chipShape>[0]) {
-  return chipShape(state, CONTAINER[(state.variant ?? 'assist') as keyof typeof CONTAINER])
+/** The baseline reading scope (the token readers take a BaseTheme). */
+const MD = themeOf(BASE)
+
+/** `chipShape` bound to the baseline reading scope and the variant's row. */
+function shapeOf(state: Omit<Parameters<typeof chipShape>[1], 'md'>) {
+  return chipShape(MD, state, CONTAINER[(state.variant ?? 'assist') as keyof typeof CONTAINER])
 }
 
 test('press cycle: assist and suggestion chips report every press (the controls report before any gating test)', async () => {
@@ -387,9 +390,9 @@ test('shape resolver: the androidx ChipShapes ladder is 12/16/8 with pressed > s
     shapes: { shape: 'small', selectedShape: 'large', pressedShape: 'extraSmall' },
   })
   expect(custom.radius).toBe(4)
-  expect(chipCornerRadius('full', 32)).toBe(16)
-  expect(chipCornerRadius('full', 48)).toBe(24)
-  expect(chipCornerRadius(11, 32)).toBe(11)
+  expect(chipCornerRadius(MD, 'full', 32)).toBe(16)
+  expect(chipCornerRadius(MD, 'full', 48)).toBe(24)
+  expect(chipCornerRadius(MD, 11, 32)).toBe(11)
 })
 
 test('shape resolver: defaults stay the hub\'s static 8dp; assist/suggestion ignore shapes', () => {
@@ -419,25 +422,30 @@ test('shape resolver: defaults stay the hub\'s static 8dp; assist/suggestion ign
 })
 
 test('shape motion: borderRadius joins the SHAPE transition on fastSpatial; reduced motion zeroes it', () => {
-  const morph = chipShapeMotion({ variant: 'filter', shapes: CHIP_SHAPES })
+  const morph = chipShapeMotion({ md: MD, variant: 'filter', shapes: CHIP_SHAPES })
   expect(morph.transitionProperty).toContain('borderRadius')
-  expect(morph.transitionDuration).toBe(springTransition(spring('fastSpatial')).transitionDuration)
+  expect(morph.transitionDuration).toBe(
+    springTransition(spring('fastSpatial'), bezier('standard')).transitionDuration,
+  )
   expect(morph.transitionTimingFunction).toBe(
-    springTransition(spring('fastSpatial')).transitionTimingFunction,
+    springTransition(spring('fastSpatial'), bezier('standard')).transitionTimingFunction,
   )
   expect(morph.transitionDuration).not.toBe(
-    springTransition(spring('fastEffects')).transitionDuration,
+    springTransition(spring('fastEffects'), bezier('standard')).transitionDuration,
   )
   const reduced = chipShapeMotion({
+    md: MD,
     variant: 'filter',
     shapes: CHIP_SHAPES,
     reducedMotion: true,
   })
   expect(reduced.transitionDuration).toBe(0)
   // The default path is unchanged: no shape property, fastEffects timing.
-  const plain = chipShapeMotion({ variant: 'filter' })
+  const plain = chipShapeMotion({ md: MD, variant: 'filter' })
   expect(plain.transitionProperty).not.toContain('borderRadius')
-  expect(plain.transitionDuration).toBe(springTransition(spring('fastEffects')).transitionDuration)
+  expect(plain.transitionDuration).toBe(
+    springTransition(spring('fastEffects'), bezier('standard')).transitionDuration,
+  )
 })
 
 test('corner morph fixture: real filter/input chips report the target ladder on presses', async () => {
@@ -712,4 +720,17 @@ test('focus indicator: the unpublished sys values draw no ring; assigned thickne
     outlineColor: '#ff0000',
     outlineStyle: 'solid',
   })
+})
+
+test('chipCornerRadius reads the provided theme\'s corner, not the baseline', () => {
+  const rounder = themeOf(createThemeSource({
+    reference: materialRef,
+    system: extendSys(lightSys, {
+      shape: {
+        corner: { small: 11 },
+      },
+    }),
+  }))
+  expect(chipCornerRadius(themeOf(BASE), 'small', 32)).toBe(8)
+  expect(chipCornerRadius(rounder, 'small', 32)).toBe(11)
 })

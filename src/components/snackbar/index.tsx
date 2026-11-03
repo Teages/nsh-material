@@ -28,10 +28,9 @@ import {
 import { Icon } from '../../foundation/icon'
 import { createRipple } from '../../foundation/ripple'
 import { hitSlopForTarget, shadowWithColor, stateLayerBackground, withAlpha } from '../../foundation/style'
-import { cornerRadius, springConfig } from '../../foundation/theme/static'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
-import { springConfigFrom } from '../../foundation/token/read'
+import { cornerRadiusFrom, springConfigFrom } from '../../foundation/token/read'
 import { SNACKBAR_TOKENS } from './tokens'
 
 export * from './tokens'
@@ -66,12 +65,10 @@ const SLIDE = 64
  * standalone pill and ./snackbar-host's rows.
  */
 export function createSnackbarMotion(
-  opts: { atRest?: boolean, md?: BaseTheme } = {},
+  opts: { atRest?: boolean, md: BaseTheme },
 ) {
   const spec = (name: 'fastEffects' | 'fastSpatial') =>
-    opts.md === undefined
-      ? springConfig(name)
-      : springConfigFrom(opts.md, name)
+    springConfigFrom(opts.md, name)
   const pill = createMotion({
     initial: {
       opacity: opts.atRest ? 1 : 0,
@@ -256,9 +253,11 @@ export function snackbarColors(
  * The pill's container frame minus its background, read from the token
  * tree (shape / both height rows / elevation / shadow color are spec rows).
  * `twoLines` selects `withTwoLines.container.height`; the caller measures the
- * laid-out message (androidx Snackbar.kt's `isOneLine` rule).
+ * laid-out message (androidx Snackbar.kt's `isOneLine` rule). `md` is the
+ * reading theme the calling component bound in its body.
  */
 function pillFrame(
+  md: BaseTheme,
   tokens: ComponentTokenTree<SnackbarTokenContract>,
   twoLines: boolean,
 ): ViewStyle {
@@ -273,7 +272,7 @@ function pillFrame(
     paddingRight: PADDING_H,
     paddingTop: PADDING_V,
     paddingBottom: PADDING_V,
-    borderRadius: cornerRadius(tokens.container.shape(), minHeight),
+    borderRadius: cornerRadiusFrom(md, tokens.container.shape(), minHeight),
     ...(boxShadow === null
       ? {}
       : { boxShadow }),
@@ -289,12 +288,13 @@ function pillFrame(
  * ./snackbar-host's rows (which drop the anchor keys).
  */
 export function snackbarContainerStyle(
+  md: BaseTheme,
   tokens: ComponentTokenTree<SnackbarTokenContract>,
   colors: () => SnackbarColors,
   twoLines = false,
 ): ViewStyle {
   return {
-    ...pillFrame(tokens, twoLines),
+    ...pillFrame(md, tokens, twoLines),
     backgroundColor: colors().container,
   }
 }
@@ -319,6 +319,7 @@ export function SnackbarAction(props: {
   tokens: ComponentTokenTree<SnackbarTokenContract>
   testID?: string
 }) {
+  const md = useMaterialTheme()
   const ripple = createRipple()
   /**
    * The live interaction for the hub's per-state action label row. The
@@ -370,7 +371,7 @@ export function SnackbarAction(props: {
         overflow: 'hidden',
         // The engineering ink-clip radius: the family shape over the
         // label's 20dp line box (the hub publishes no action shape row).
-        borderRadius: cornerRadius(props.tokens.container.shape(), 20),
+        borderRadius: cornerRadiusFrom(md, props.tokens.container.shape(), 20),
       }}
       hoverStyle={{ backgroundColor: props.colors().actionHover }}
       focusStyle={{ backgroundColor: props.colors().actionFocus }}
@@ -674,7 +675,7 @@ function SnackbarPill(props: SnackbarPillProps) {
           left: 16,
           right: 16,
           zIndex: 50,
-          ...snackbarContainerStyle(tokens, colors, twoLines()),
+          ...snackbarContainerStyle(md, tokens, colors, twoLines()),
         },
         props.style,
       ]}

@@ -13,8 +13,9 @@ import type { JSX } from 'nsh'
 
 import type { BadgeTokenContract } from './tokens'
 import { Text, View } from 'nsh'
-import { cornerRadius } from '../../foundation/theme/static'
 import { useCompTokens } from '../../foundation/token/component-tokens'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { cornerRadiusFrom } from '../../foundation/token/read'
 
 import { BADGE_TOKENS } from './tokens'
 
@@ -58,6 +59,7 @@ export function Badge(props: BadgeProps) {
    * theme — an UNREGISTERED badge still renders from its definition.
    */
   const tokens = useCompTokens<BadgeTokenContract>('badge', BADGE_TOKENS)
+  const md = useMaterialTheme()
 
   // Once-only decision: wrapping a child vs standing alone.
   const wrapped = props.children !== undefined
@@ -91,7 +93,7 @@ export function Badge(props: BadgeProps) {
                       {
                         width: tokens.size(),
                         height: tokens.size(),
-                        borderRadius: cornerRadius(tokens.shape(), tokens.size()),
+                        borderRadius: cornerRadiusFrom(md, tokens.shape(), tokens.size()),
                         backgroundColor: tokens.color(),
                       },
                       wrapped
@@ -107,7 +109,7 @@ export function Badge(props: BadgeProps) {
                       {
                         height: tokens.large.size(),
                         minWidth: ONE_DIGIT_MIN_WIDTH,
-                        borderRadius: cornerRadius(tokens.large.shape(), tokens.large.size()),
+                        borderRadius: cornerRadiusFrom(md, tokens.large.shape(), tokens.large.size()),
                         backgroundColor: tokens.large.color(),
                         alignItems: 'center',
                         justifyContent: 'center',

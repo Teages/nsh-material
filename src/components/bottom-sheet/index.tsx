@@ -14,7 +14,7 @@
 
 import type { JSX, ViewStyle } from 'nsh'
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
-import type { ElevationRow } from '../../foundation/token/material-theme'
+import type { BaseTheme, ElevationRow } from '../../foundation/token/material-theme'
 import type { SheetBottomTokenContract } from './tokens'
 import {
   cleanup,
@@ -27,15 +27,15 @@ import {
 } from 'nsh'
 import {
   createSpringFade,
-  EXIT_OVERLAY,
+  exitOverlayFrom,
   springPresetFrom,
   SWIPE_DISMISS_DISTANCE,
   SWIPE_DISMISS_VELOCITY,
 } from '../../foundation/motion'
 import { hitSlopForTarget, withAlpha } from '../../foundation/style'
-import { cornerRadius } from '../../foundation/theme/static'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { cornerRadiusFrom } from '../../foundation/token/read'
 import {
   BOTTOM_SHEET_TOKENS,
 
@@ -105,10 +105,11 @@ const HANDLE_PADDING_V = 22
  * ruling 4) and the variant's level-1 elevation row.
  */
 function containerStyle(
+  md: BaseTheme,
   tokens: ComponentTokenTree<SheetBottomTokenContract>,
   elevation: ElevationRow,
 ): ViewStyle {
-  const r = cornerRadius(tokens.docked.container.shape(), MAX_WIDTH)
+  const r = cornerRadiusFrom(md, tokens.docked.container.shape(), MAX_WIDTH)
   return {
     flexDirection: 'column',
     backgroundColor: tokens.docked.container.color(),
@@ -140,6 +141,7 @@ function DragHandle(props: {
   testID?: string
   onPress: () => void
 }) {
+  const md = useMaterialTheme()
   const tokens = useCompTokens<SheetBottomTokenContract>('sheet.bottom', BOTTOM_SHEET_TOKENS)
   return (
     <View
@@ -162,7 +164,7 @@ function DragHandle(props: {
         style={{
           width: tokens.docked.dragHandle.width(),
           height: tokens.docked.dragHandle.height(),
-          borderRadius: cornerRadius('full', tokens.docked.dragHandle.height()),
+          borderRadius: cornerRadiusFrom(md, 'full', tokens.docked.dragHandle.height()),
           backgroundColor: tokens.docked.dragHandle.color(),
         }}
       />
@@ -231,6 +233,7 @@ export function BottomSheet(props: BottomSheetProps) {
  * notExposed.detents); onDismiss has no path here.
  */
 function StandardSheet(props: BottomSheetProps) {
+  const md = useMaterialTheme()
   const tokens = useCompTokens<SheetBottomTokenContract>('sheet.bottom', BOTTOM_SHEET_TOKENS)
   const handlePress = () => {
     // No default dismissal exists for an inline dock (nothing to
@@ -246,7 +249,7 @@ function StandardSheet(props: BottomSheetProps) {
           width: '100%',
           maxWidth: MAX_WIDTH,
           alignSelf: 'center',
-          ...containerStyle(tokens, tokens.docked.standard.container.elevation()),
+          ...containerStyle(md, tokens, tokens.docked.standard.container.elevation()),
           ...contentInsets(),
         },
         props.style,
@@ -352,10 +355,7 @@ function SheetSurface(props: SheetSurfaceProps) {
     const s = seq.n
     void (async () => {
       await Promise.all([
-        props.y.timing(OFFSCREEN, {
-          duration: EXIT_OVERLAY.duration,
-          easing: EXIT_OVERLAY.easing,
-        }),
+        props.y.timing(OFFSCREEN, exitOverlayFrom(md)),
         scrim.fadeOut(),
       ])
       // Only the latest exit unmounts, and only while still closed.
@@ -411,7 +411,7 @@ function SheetSurface(props: SheetSurfaceProps) {
             maxWidth: MAX_WIDTH,
             alignSelf: 'center',
             maxHeight: MAX_HEIGHT,
-            ...containerStyle(tokens, tokens.docked.modal.container.elevation()),
+            ...containerStyle(md, tokens, tokens.docked.modal.container.elevation()),
             ...contentInsets(),
             transform: [
               { translateY: props.y },

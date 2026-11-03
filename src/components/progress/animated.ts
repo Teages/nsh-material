@@ -6,13 +6,10 @@
  */
 
 import type { AnimatedNode, KeyframeValue } from 'nsh'
+import type { BaseTheme } from '../../foundation/token/material-theme'
 import { cleanup, createAnimatedValue, effect } from 'nsh'
 
-import {
-  EASING_EMPHASIZED_ACCELERATE,
-  EASING_EMPHASIZED_DECELERATE,
-  EASING_STANDARD,
-} from '../../foundation/motion'
+import { easingFrom } from '../../foundation/token/read'
 import { clamp01, TWO_PI } from './geometry'
 
 /* ═══════════════════════ animated primitives (L3) ═════════════════════ */
@@ -93,7 +90,11 @@ export function wavePhase(): AnimatedNode {
  * holds 1 — one infinite 1750ms keyframes loop per position (nsh keyframes
  * are per-segment eased, offsets = fractions of the cycle).
  */
-export function linePositionNode(line: { delay: number, duration: number }, cycle: number): AnimatedNode {
+export function linePositionNode(
+  line: { delay: number, duration: number },
+  cycle: number,
+  md: BaseTheme,
+): AnimatedNode {
   const v = createAnimatedValue(0)
   // No duplicate offsets: the hold-at-0 keyframe is skipped when the delay
   // is 0, the hold-at-1 when the ramp ends exactly at the cycle end.
@@ -103,10 +104,18 @@ export function linePositionNode(line: { delay: number, duration: number }, cycl
   // is 0, the hold-at-1 when the ramp ends exactly at the cycle end.
   if (line.delay > 0) {
     frames.push({ offset: 0, value: 0 })
-    frames.push({ offset: line.delay / cycle, value: 0, easing: EASING_EMPHASIZED_ACCELERATE })
+    frames.push({
+      offset: line.delay / cycle,
+      value: 0,
+      easing: easingFrom(md, 'emphasized.accelerate'),
+    })
   }
   else {
-    frames.push({ offset: 0, value: 0, easing: EASING_EMPHASIZED_ACCELERATE })
+    frames.push({
+      offset: 0,
+      value: 0,
+      easing: easingFrom(md, 'emphasized.accelerate'),
+    })
   }
   frames.push({ offset: rampEnd, value: 1 })
   if (rampEnd < 1) {
@@ -219,7 +228,7 @@ export function segmentWidth(tail: AnimatedNode, head: AnimatedNode | null, gapF
  * (global + additional, degrees — the caller adds the 270°/12-o'clock
  * start) and the arc progress. One build per component instance.
  */
-export function indeterminateCycle(): { rotationDeg: AnimatedNode, progress: AnimatedNode } {
+export function indeterminateCycle(md: BaseTheme): { rotationDeg: AnimatedNode, progress: AnimatedNode } {
   const motion = CIRCULAR_INDETERMINATE
   const global = createAnimatedValue(0)
   void global.keyframes(
@@ -242,7 +251,7 @@ export function indeterminateCycle(): { rotationDeg: AnimatedNode, progress: Ani
     additionalFrames.push({
       offset: (motion.additionalRotationStepMs + motion.additionalRotationHoldMs * i) / motion.cycle,
       value: deg,
-      easing: EASING_EMPHASIZED_DECELERATE,
+      easing: easingFrom(md, 'emphasized.decelerate'),
     })
     if (i < motion.additionalRotation.length - 1) {
       additionalFrames.push({
@@ -261,7 +270,11 @@ export function indeterminateCycle(): { rotationDeg: AnimatedNode, progress: Ani
   void progress.keyframes(
     [
       { offset: 0, value: motion.progressMin },
-      { offset: 0.5, value: motion.progressMax, easing: EASING_STANDARD },
+      {
+        offset: 0.5,
+        value: motion.progressMax,
+        easing: easingFrom(md, 'standard'),
+      },
       { offset: 1, value: motion.progressMin },
     ],
     { duration: motion.cycle, iterations: 'infinite' },
@@ -279,7 +292,7 @@ export function indeterminateCycle(): { rotationDeg: AnimatedNode, progress: Ani
  * or ≥ 0.95, else 1 — the change tweens DurationLong2 (500ms) with
  * Standard easing increasing / EmphasizedAccelerate decreasing.
  */
-export function amplitudeEnvelope(readValue: () => number): AnimatedNode {
+export function amplitudeEnvelope(readValue: () => number, md: BaseTheme): AnimatedNode {
   const flat = WAVY_ENVELOPE
   const targetOf = (value: number) =>
     value <= flat.flatBelow || value >= flat.flatAbove
@@ -295,7 +308,9 @@ export function amplitudeEnvelope(readValue: () => number): AnimatedNode {
       current = target
       void env.timing(target, {
         duration: flat.durationMs,
-        easing: increase ? EASING_STANDARD : EASING_EMPHASIZED_ACCELERATE,
+        easing: increase
+          ? easingFrom(md, 'standard')
+          : easingFrom(md, 'emphasized.accelerate'),
       })
     }
   })

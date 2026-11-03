@@ -21,10 +21,9 @@ import { computed, createAnimatedValue, effect, LayoutAnimation, PanResponder, p
 import { Icon } from '../../foundation/icon'
 import { createRipple } from '../../foundation/ripple'
 import { blend, springTransition, withAlpha } from '../../foundation/style'
-import { cornerRadius } from '../../foundation/theme/static'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
-import { springConfigFrom, springFrom } from '../../foundation/token/read'
+import { bezierFrom, cornerRadiusFrom, springConfigFrom, springFrom } from '../../foundation/token/read'
 import { LIST_TOKEN_NAME, LIST_TOKENS } from './tokens'
 
 export * from './tokens'
@@ -141,7 +140,7 @@ function shapeTransition(md: BaseTheme): Pick<
 > {
   return {
     transitionProperty: 'backgroundColor, borderRadius',
-    ...springTransition(springFrom(md, PRESS_SPRING)),
+    ...springTransition(springFrom(md, PRESS_SPRING), bezierFrom(md, 'standard')),
   }
 }
 /**
@@ -440,6 +439,7 @@ export function List(props: ListProps) {
    * theme (bound in the body — a context lookup happens once).
    */
   const tokens = useCompTokens<ListTokenContract>(LIST_TOKEN_NAME, LIST_TOKENS)
+  const md = useMaterialTheme()
   return (
     <View
       role="list"
@@ -453,7 +453,7 @@ export function List(props: ListProps) {
           // the item container row — the set publishes no separate List fill).
           backgroundColor: tokens.listItem.container.color(),
           // md.comp.list.container.shape = corner.large.
-          borderRadius: cornerRadius(tokens.container.shape(), 0),
+          borderRadius: cornerRadiusFrom(md, tokens.container.shape(), 0),
           // md.comp.list.segmented.gap — the segmented variant's row gap.
           rowGap: props.variant === 'segmented'
             ? tokens.segmented.gap()
@@ -522,13 +522,15 @@ export function ListItem(props: ListItemProps) {
   // The expressive per-state corner rows (`container.expressive.shape`).
   const radiusRest = () =>
     props.selected
-      ? cornerRadius(
+      ? cornerRadiusFrom(
+          md,
           props.disabled
             ? tokens.listItem.selected.disabled.container.expressive.shape()
             : tokens.listItem.selected.container.expressive.shape(),
           0,
         )
-      : cornerRadius(
+      : cornerRadiusFrom(
+          md,
           props.disabled
             ? tokens.listItem.disabled.container.expressive.shape()
             : tokens.listItem.container.expressive.shape(),
@@ -536,16 +538,16 @@ export function ListItem(props: ListItemProps) {
         )
   const radiusHover = () =>
     props.selected
-      ? cornerRadius(tokens.listItem.selected.hovered.container.expressive.shape(), 0)
-      : cornerRadius(tokens.listItem.hovered.container.expressive.shape(), 0)
+      ? cornerRadiusFrom(md, tokens.listItem.selected.hovered.container.expressive.shape(), 0)
+      : cornerRadiusFrom(md, tokens.listItem.hovered.container.expressive.shape(), 0)
   const radiusFocus = () =>
     props.selected
-      ? cornerRadius(tokens.listItem.selected.focused.container.expressive.shape(), 0)
-      : cornerRadius(tokens.listItem.focused.container.expressive.shape(), 0)
+      ? cornerRadiusFrom(md, tokens.listItem.selected.focused.container.expressive.shape(), 0)
+      : cornerRadiusFrom(md, tokens.listItem.focused.container.expressive.shape(), 0)
   const radiusPressed = () =>
     props.selected
-      ? cornerRadius(tokens.listItem.selected.pressed.container.expressive.shape(), 0)
-      : cornerRadius(tokens.listItem.pressed.container.expressive.shape(), 0)
+      ? cornerRadiusFrom(md, tokens.listItem.selected.pressed.container.expressive.shape(), 0)
+      : cornerRadiusFrom(md, tokens.listItem.pressed.container.expressive.shape(), 0)
 
   return (
     <View
@@ -749,6 +751,7 @@ export function ListExpandGroup(props: ListExpandGroupProps) {
    * nearest theme (bound in the body — a context lookup happens once).
    */
   const tokens = useCompTokens<ListTokenContract>(LIST_TOKEN_NAME, LIST_TOKENS)
+  const md = useMaterialTheme()
   const internal = signal(props.expanded ?? false)
   const expanded = () => {
     // internal() is read in BOTH modes on purpose: an unread signal node
@@ -791,7 +794,7 @@ export function ListExpandGroup(props: ListExpandGroupProps) {
           flexDirection: 'column',
           backgroundColor: colors().itemContainer,
           // md.comp.list.expand.container.shape = corner.large.
-          borderRadius: cornerRadius(tokens.expand.container.shape(), 0),
+          borderRadius: cornerRadiusFrom(md, tokens.expand.container.shape(), 0),
           overflow: 'hidden',
         },
         props.style,
@@ -815,7 +818,7 @@ export function ListExpandGroup(props: ListExpandGroupProps) {
               width: EXPAND_CHIP_SIZE,
               height: EXPAND_CHIP_SIZE,
               // md.comp.list.expand.trailing-icon.shape = corner.full.
-              borderRadius: cornerRadius(tokens.expand.trailingIcon.shape(), EXPAND_CHIP_SIZE),
+              borderRadius: cornerRadiusFrom(md, tokens.expand.trailingIcon.shape(), EXPAND_CHIP_SIZE),
               alignItems: 'center',
               justifyContent: 'center',
               backgroundColor: colors().chipContainer,
@@ -1022,7 +1025,7 @@ export function SwipeToDismiss(props: SwipeToDismissProps) {
       style={{
         width: '100%',
         // md.comp.list.list-item.container.expressive.shape (the rest row).
-        borderRadius: cornerRadius(tokens.listItem.container.expressive.shape(), 0),
+        borderRadius: cornerRadiusFrom(md, tokens.listItem.container.expressive.shape(), 0),
         overflow: 'hidden',
       }}
       onLayout={b => width.set(b.size.width)}

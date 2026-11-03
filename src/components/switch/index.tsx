@@ -19,10 +19,9 @@ import { Icon } from '../../foundation/icon'
 import { springPresetFrom } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { blend, hitSlopForTarget, springTransition, withAlpha } from '../../foundation/style'
-import { cornerRadius } from '../../foundation/theme/static'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
-import { springFrom } from '../../foundation/token/read'
+import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token/read'
 import { SWITCH_TOKENS } from './tokens'
 
 export * from './tokens'
@@ -436,14 +435,14 @@ export function Switch(props: SwitchProps) {
         {
           width: tokens.track.width(),
           height: tokens.track.height(),
-          borderRadius: cornerRadius(tokens.track.shape(), tokens.track.height()),
+          borderRadius: cornerRadiusFrom(md, tokens.track.shape(), tokens.track.height()),
           borderWidth: tokens.track.outline.width(),
           borderColor: colors().trackOutline ?? 'transparent',
           backgroundColor: colors().track,
           flexDirection: 'row',
           alignItems: 'center',
           transitionProperty: 'backgroundColor, borderColor',
-          ...springTransition(springFrom(md, 'fastSpatial')),
+          ...springTransition(springFrom(md, 'fastSpatial'), bezierFrom(md, 'standard')),
           overflow: 'hidden',
         },
         props.style,
@@ -473,14 +472,14 @@ export function Switch(props: SwitchProps) {
           marginLeft: restInset(tokens, restHandleSize(tokens, !!props.icons, false)) - tokens.track.outline.width(),
           width: restHandleSize(tokens, !!props.icons, !!props.checked),
           height: restHandleSize(tokens, !!props.icons, !!props.checked),
-          borderRadius: cornerRadius(tokens.handle.shape(), restHandleSize(tokens, !!props.icons, !!props.checked)),
+          borderRadius: cornerRadiusFrom(md, tokens.handle.shape(), restHandleSize(tokens, !!props.icons, !!props.checked)),
           backgroundColor: colors().handle,
           transform: [
             { translateX: x },
             { scale: grow },
           ],
           transitionProperty: 'width, height, backgroundColor',
-          ...springTransition(springFrom(md, 'fastSpatial')),
+          ...springTransition(springFrom(md, 'fastSpatial'), bezierFrom(md, 'standard')),
         }}
       >
         {/* On/off icons — resident absolute layers (no layout footprint;

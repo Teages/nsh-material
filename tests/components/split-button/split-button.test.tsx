@@ -36,7 +36,7 @@ import { expect, open, test } from 'nsh/test'
 import { BUTTON_TOKENS } from '../../../src/components/button/tokens'
 import { SPLIT_BUTTON_TOKENS } from '../../../src/components/split-button/tokens'
 import { hitSlopForTarget, springTransition } from '../../../src/foundation/style'
-import { cornerRadius, spring } from '../../../src/foundation/theme/static'
+import { bezier, cornerRadius, spring } from '../../../src/foundation/theme/static'
 
 /**
  * baseline data (src/foundation/theme/tokens/color.json) light/dark values the assertions below pin to (spanStyle
@@ -293,7 +293,7 @@ test('motion: the corner morph rides the androidx DefaultEffects spring (hub sil
   // androidx SplitButton.kt defaultAnimationSpec; the hub's split-button sets
   // publish no motion row. Its CSS approximation via springTransition is
   // critically damped (~150ms, no overshoot control point).
-  const morph = springTransition(spring('defaultEffects'))
+  const morph = springTransition(spring('defaultEffects'), bezier('standard'))
   expect(morph.transitionDuration).toBeGreaterThanOrEqual(100)
   expect(morph.transitionDuration).toBeLessThanOrEqual(200)
   expect(morph.transitionTimingFunction).not.toContain('1.') // ζ ≥ 1: no overshoot fold

@@ -128,7 +128,7 @@ export interface SliderLabelTextTokenContract {
  */
 export interface SliderStopIndicatorTokenContract {
   readonly size: number
-  /** `corner.full` is container-relative (`cornerRadius`). */
+  /** `corner.full` is container-relative (`cornerRadiusFrom`). */
   readonly shape: CornerToken | 'full'
   readonly trailingSpace: number
   /** The inactive/mixed side + the end stops. */

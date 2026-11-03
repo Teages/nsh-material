@@ -153,7 +153,7 @@ import {
   View,
 } from 'nsh'
 import {
-  EXIT_OVERLAY,
+  exitOverlayFrom,
   springPresetFrom,
   SWIPE_DISMISS_DISTANCE,
   SWIPE_DISMISS_VELOCITY,
@@ -384,7 +384,7 @@ function SnackbarHostEntry(props: {
         ? -rowWidth
         : rowWidth
     void (async () => {
-      await x.timing(target, { duration: EXIT_OVERLAY.duration, easing: EXIT_OVERLAY.easing })
+      await x.timing(target, exitOverlayFrom(md))
       props.onDepart?.(entry, true)
       props.onDismiss?.(entry.id)
     })()
@@ -436,7 +436,7 @@ function SnackbarHostEntry(props: {
         props.swiped
           ? { opacity: 0 }
           : pill.style,
-        snackbarContainerStyle(tokens, colors, twoLines()),
+        snackbarContainerStyle(md, tokens, colors, twoLines()),
       ]}
     >
       <SnackbarPillBody

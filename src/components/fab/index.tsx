@@ -40,10 +40,9 @@ import { springPresetFrom } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { toVertices, VERTEX_COUNT } from '../../foundation/shape'
 import { blend, hitSlopForTarget, shadowWithColor, springTransition, withAlpha } from '../../foundation/style'
-import { cornerRadius } from '../../foundation/theme/static'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
-import { springFrom } from '../../foundation/token/read'
+import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token/read'
 import { LOADING_INDICATOR_SHAPES } from '../loading-indicator'
 
 import {
@@ -360,7 +359,7 @@ export function Fab(props: FabProps) {
           width: m().width ?? undefined,
           paddingLeft: m().leadingSpace ?? undefined,
           paddingRight: m().trailingSpace ?? undefined,
-          borderRadius: cornerRadius(m().shape, m().height),
+          borderRadius: cornerRadiusFrom(md, m().shape, m().height),
           backgroundColor: set().container.color(),
           // comp.fab.<set>.container.elevation (md.sys.elevation.level3),
           // re-tinted with container.shadowColor.
@@ -371,7 +370,7 @@ export function Fab(props: FabProps) {
           columnGap: m().iconLabelSpace ?? undefined,
           alignSelf: 'flex-start',
           transitionProperty: 'backgroundColor, boxShadow, borderRadius',
-          ...springTransition(springFrom(md, 'fastEffects')),
+          ...springTransition(springFrom(md, 'fastEffects'), bezierFrom(md, 'standard')),
           overflow: 'hidden',
         },
         press.style,

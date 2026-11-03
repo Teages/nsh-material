@@ -13,13 +13,12 @@ import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/c
 
 import type { RadioTokenContract } from './tokens'
 import { createAnimatedValue, effect, platform, signal, Text, View } from 'nsh'
-import { EXIT_OVERLAY, springPresetFrom } from '../../foundation/motion'
+import { exitOverlayFrom, springPresetFrom } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { hitSlopForTarget, springTransition, withAlpha } from '../../foundation/style'
-import { cornerRadius } from '../../foundation/theme/static'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
-import { springFrom, typeStyleFrom } from '../../foundation/token/read'
+import { bezierFrom, cornerRadiusFrom, springFrom, typeStyleFrom } from '../../foundation/token/read'
 import { RADIO_TOKENS } from './tokens'
 
 export * from './tokens'
@@ -135,8 +134,8 @@ export function radioColors(
 /**
  * The radio glyph: the 40dp state-layer circle with the 20dp ring and
  * the resident dot. Rendered once per mount; the dot springs in
- * (scale + opacity, SPRING_FAST_EFFECTS — ./motion "selection pops")
- * when it selects and fades out over EXIT_OVERLAY when it deselects,
+ * (scale + opacity, the fast-effects spring — ./motion "selection pops")
+ * when it selects and fades out over the exit pairing when it deselects,
  * with values started from the mount state so a radio mounted checked
  * doesn't play the entrance. `layerColor` paints the circle's state
  * layer (a group row's hover/focus signals; the bare Radio paints its
@@ -160,8 +159,8 @@ function RadioGlyph(props: {
       dotOpacity.spring(1, springPresetFrom(md, 'fastEffects'))
     }
     else {
-      dotScale.timing(0, EXIT_OVERLAY)
-      dotOpacity.timing(0, EXIT_OVERLAY)
+      dotScale.timing(0, exitOverlayFrom(md))
+      dotOpacity.timing(0, exitOverlayFrom(md))
     }
   })
   return (
@@ -170,7 +169,7 @@ function RadioGlyph(props: {
       style={{
         width: props.tokens.stateLayer.size(),
         height: props.tokens.stateLayer.size(),
-        borderRadius: cornerRadius('full', props.tokens.stateLayer.size()),
+        borderRadius: cornerRadiusFrom(md, 'full', props.tokens.stateLayer.size()),
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: props.layerColor,
@@ -184,13 +183,13 @@ function RadioGlyph(props: {
         style={{
           width: props.tokens.icon.size(),
           height: props.tokens.icon.size(),
-          borderRadius: cornerRadius('full', props.tokens.icon.size()),
+          borderRadius: cornerRadiusFrom(md, 'full', props.tokens.icon.size()),
           borderWidth: RING_STROKE,
           borderColor: props.iconColor,
           alignItems: 'center',
           justifyContent: 'center',
           transitionProperty: 'borderColor',
-          ...springTransition(springFrom(md, 'defaultEffects')),
+          ...springTransition(springFrom(md, 'defaultEffects'), bezierFrom(md, 'standard')),
         }}
       >
         {/* The dot: androidx draws 12dp nominal − half the stroke =
@@ -200,7 +199,7 @@ function RadioGlyph(props: {
           style={{
             width: DOT_SIZE,
             height: DOT_SIZE,
-            borderRadius: cornerRadius('full', DOT_SIZE),
+            borderRadius: cornerRadiusFrom(md, 'full', DOT_SIZE),
             backgroundColor: props.iconColor,
             opacity: dotOpacity,
             transform: [
@@ -259,6 +258,9 @@ export function Radio(props: RadioProps) {
    * happens once; an UNREGISTERED radio still renders from the defaults.
    */
   const tokens = useCompTokens<RadioTokenContract>('radioButton', RADIO_TOKENS)
+  // The reading scope: the corner radii below are read inside the JSX
+  // expressions, so a shape override re-resolves instead of freezing.
+  const md = useMaterialTheme()
   const hovered = signal(false)
   const focused = signal(false)
   const pressed = signal(false)
@@ -346,7 +348,7 @@ export function Radio(props: RadioProps) {
         {
           width: tokens.stateLayer.size(),
           height: tokens.stateLayer.size(),
-          borderRadius: cornerRadius('full', tokens.stateLayer.size()),
+          borderRadius: cornerRadiusFrom(md, 'full', tokens.stateLayer.size()),
           alignItems: 'center',
           justifyContent: 'center',
           // Clips the (non-Android) ink at the circle.
@@ -544,7 +546,7 @@ export function RadioGroup(props: RadioGroupProps) {
                   paddingLeft: ROW_PADDING,
                   paddingRight: ROW_PADDING,
                   // The row's press silhouette; clips the ink.
-                  borderRadius: cornerRadius('medium', ROW_HEIGHT),
+                  borderRadius: cornerRadiusFrom(md, 'medium', ROW_HEIGHT),
                   overflow: 'hidden',
                 },
               ]}

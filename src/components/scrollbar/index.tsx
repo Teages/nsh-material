@@ -14,9 +14,10 @@ import type { AnimatedColor } from '../../foundation/token/component-tokens'
 
 import type { ScrollbarTokenContract } from './tokens'
 import { cleanup, createAnimatedValue, effect, Scroll, signal, View } from 'nsh'
-import { EASING_STANDARD } from '../../foundation/motion'
 import { withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { easingFrom } from '../../foundation/token/read'
 
 import { SCROLLBAR_TOKEN_NAME, SCROLLBAR_TOKENS } from './tokens'
 
@@ -355,6 +356,8 @@ export function ScrollArea(props: ScrollAreaProps) {
     SCROLLBAR_TOKEN_NAME,
     SCROLLBAR_TOKENS,
   )
+  // The reading scope for the fade timing (sys.motion.easing overrides).
+  const md = useMaterialTheme()
   const offset = signal(0)
   const contentSize = signal(0)
   const viewportSize = signal(0)
@@ -392,7 +395,7 @@ export function ScrollArea(props: ScrollAreaProps) {
       active.set(false)
       void fade.timing(0, {
         duration: props.fadeDuration ?? tokens.fade.durationMillis(),
-        easing: EASING_STANDARD,
+        easing: easingFrom(md, 'standard'),
       })
     }, props.fadeDelay ?? tokens.fade.delayMillis())
   }

@@ -26,10 +26,9 @@ import {
 import { Icon } from '../../foundation/icon'
 import { createRipple } from '../../foundation/ripple'
 import { springTransition, withAlpha } from '../../foundation/style'
-import { cornerRadius } from '../../foundation/theme/static'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
-import { springFrom } from '../../foundation/token/read'
+import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token/read'
 import {
   NAVIGATION_RAIL_TOKEN_NAME,
   NAVIGATION_RAIL_TOKENS,
@@ -422,18 +421,21 @@ function NavigationRailSurface(props: SurfaceProps) {
         : tokens.collapsed.container.elevation().boxShadow
   const containerRadius = () => {
     if (expandedContainer && modal) {
-      return cornerRadius(
+      return cornerRadiusFrom(
+        md,
         tokens.expanded.modal.container.shape(),
         tokens.expanded.container.width.minimum(),
       )
     }
     if (expandedContainer) {
-      return cornerRadius(
+      return cornerRadiusFrom(
+        md,
         tokens.expanded.container.shape(),
         tokens.expanded.container.width.minimum(),
       )
     }
-    return cornerRadius(
+    return cornerRadiusFrom(
+      md,
       tokens.collapsed.container.shape(),
       width === 'wide'
         ? tokens.collapsed.container.width()
@@ -575,7 +577,8 @@ function NavigationRailSurface(props: SurfaceProps) {
                         paddingLeft: tokens.item.horizontal.fullWidth.leadingSpace(),
                         paddingRight: tokens.item.horizontal.fullWidth.trailingSpace(),
                         alignItems: 'center',
-                        borderRadius: cornerRadius(
+                        borderRadius: cornerRadiusFrom(
+                          md,
                           tokens.item.container.shape(),
                           tokens.item.short.container.height(),
                         ),
@@ -589,7 +592,8 @@ function NavigationRailSurface(props: SurfaceProps) {
                         alignItems: 'center',
                         justifyContent: 'center',
                         rowGap: tokens.item.vertical.iconLabelSpace(),
-                        borderRadius: cornerRadius(
+                        borderRadius: cornerRadiusFrom(
+                          md,
                           tokens.item.container.shape(),
                           tokens.item.container.height(),
                         ),
@@ -625,7 +629,8 @@ function NavigationRailSurface(props: SurfaceProps) {
                           columnGap: tokens.item.horizontal.iconLabelSpace(),
                           paddingLeft: tokens.item.activeIndicator.leadingSpace(),
                           paddingRight: tokens.item.activeIndicator.trailingSpace(),
-                          borderRadius: cornerRadius(
+                          borderRadius: cornerRadiusFrom(
+                            md,
                             tokens.item.activeIndicator.shape(),
                             tokens.item.horizontal.activeIndicator.height(),
                           ),
@@ -633,7 +638,7 @@ function NavigationRailSurface(props: SurfaceProps) {
                             ? colors().indicator
                             : withAlpha(colors().indicator, 0),
                           transitionProperty: 'backgroundColor',
-                          ...springTransition(springFrom(md, 'defaultEffects')),
+                          ...springTransition(springFrom(md, 'defaultEffects'), bezierFrom(md, 'standard')),
                         }}
                       >
                         {renderIconSlot(
@@ -682,7 +687,8 @@ function NavigationRailSurface(props: SurfaceProps) {
                             top: 0,
                             right: 0,
                             bottom: 0,
-                            borderRadius: cornerRadius(
+                            borderRadius: cornerRadiusFrom(
+                              md,
                               tokens.item.activeIndicator.shape(),
                               tokens.item.vertical.activeIndicator.height(),
                             ),
@@ -695,7 +701,7 @@ function NavigationRailSurface(props: SurfaceProps) {
                               },
                             ],
                             transitionProperty: 'transform',
-                            ...springTransition(springFrom(md, 'fastSpatial')),
+                            ...springTransition(springFrom(md, 'fastSpatial'), bezierFrom(md, 'standard')),
                           }}
                         >
                           <View
@@ -705,7 +711,8 @@ function NavigationRailSurface(props: SurfaceProps) {
                               top: 0,
                               right: 0,
                               bottom: 0,
-                              borderRadius: cornerRadius(
+                              borderRadius: cornerRadiusFrom(
+                                md,
                                 tokens.item.activeIndicator.shape(),
                                 tokens.item.vertical.activeIndicator.height(),
                               ),
@@ -713,7 +720,7 @@ function NavigationRailSurface(props: SurfaceProps) {
                                 ? colors().indicator
                                 : withAlpha(colors().indicator, 0),
                               transitionProperty: 'backgroundColor',
-                              ...springTransition(springFrom(md, 'defaultEffects')),
+                              ...springTransition(springFrom(md, 'defaultEffects'), bezierFrom(md, 'standard')),
                             }}
                           />
                         </View>
@@ -738,7 +745,7 @@ function NavigationRailSurface(props: SurfaceProps) {
                             ? 1
                             : 0,
                           transitionProperty: 'opacity',
-                          ...springTransition(springFrom(md, 'defaultEffects')),
+                          ...springTransition(springFrom(md, 'defaultEffects'), bezierFrom(md, 'standard')),
                         }}
                       >
                         <Text

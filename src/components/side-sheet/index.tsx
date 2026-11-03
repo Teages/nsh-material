@@ -14,16 +14,18 @@
 import type { JSX } from 'nsh'
 import type { IconName } from '../../foundation/icon'
 
+import type { TimingPairing } from '../../foundation/motion'
 import type { CornerToken } from '../../foundation/token/keys'
+import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { SideSheetTokenContract } from './tokens'
 import { cleanup, createMotion, effect, Keyboard, keymap, Scroll, signal, Text, View } from 'nsh'
 import { Icon } from '../../foundation/icon'
-import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from '../../foundation/motion'
+import { createSpringFade, enterOverlayFrom, exitOverlayFrom } from '../../foundation/motion'
 import { withAlpha } from '../../foundation/style'
 import { extendComponents } from '../../foundation/theme/extend'
-import { cornerRadius } from '../../foundation/theme/static'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { MaterialThemeProvider, useMaterialTheme, useMaterialThemeSource } from '../../foundation/token/material-theme'
+import { cornerRadiusFrom } from '../../foundation/token/read'
 import { Button, IconButton, textActionThemeOverrides } from '../button'
 import { SIDE_SHEET_DEFAULT_WIDTH, SIDE_SHEET_TOKEN_NAME, SIDE_SHEET_TOKENS } from './tokens'
 
@@ -148,10 +150,11 @@ function renderIconSlot(spec: SideSheetIcon, size: number, color: string): JSX.E
  * sheet's start edge), applied to the physical corners; LTR assumed.
  */
 function leadingShape(
+  md: BaseTheme,
   shape: CornerToken,
   minSide: number,
 ): { borderTopLeftRadius: number, borderBottomLeftRadius: number } {
-  const r = cornerRadius(shape, minSide)
+  const r = cornerRadiusFrom(md, shape, minSide)
   return { borderTopLeftRadius: r, borderBottomLeftRadius: r }
 }
 
@@ -160,6 +163,7 @@ function leadingShape(
  * the modal container rows + leading-corner shape.
  */
 function SideSheetDock(props: SideSheetProps & { modal: boolean, children?: JSX.Element }) {
+  const md = useMaterialTheme()
   const tokens = useCompTokens<SideSheetTokenContract>(SIDE_SHEET_TOKEN_NAME, SIDE_SHEET_TOKENS)
   return (
     <View
@@ -190,11 +194,13 @@ function SideSheetDock(props: SideSheetProps & { modal: boolean, children?: JSX.
           // docked.container.shape on the standard dock.
           ...(props.modal
             ? leadingShape(
+                md,
                 tokens.docked.modal.container.shape(),
                 tokens.docked.container.width(),
               )
             : {
-                borderRadius: cornerRadius(
+                borderRadius: cornerRadiusFrom(
+                  md,
                   tokens.docked.container.shape(),
                   tokens.docked.container.width(),
                 ),
@@ -411,7 +417,7 @@ function SideSheetOverlay(props: SideSheetProps & { onExited: () => void }) {
   const w = () => sideSheetWidth(props.width, tokens.docked.container.width())
   const scrim = createSpringFade('defaultEffects', md)
   const panel = createMotion({
-    enter: panelEnter(w()),
+    enter: panelEnter(enterOverlayFrom(md), w()),
   })
 
   // Escape: same path as the scrim tap. when:"always" keeps it alive while
@@ -439,7 +445,7 @@ function SideSheetOverlay(props: SideSheetProps & { onExited: () => void }) {
       scrim.fadeIn()
       if (exiting) {
         exiting = false
-        void panel.play(panelEnter(w()))
+        void panel.play(panelEnter(enterOverlayFrom(md), w()))
       }
       return
     }
@@ -448,7 +454,7 @@ function SideSheetOverlay(props: SideSheetProps & { onExited: () => void }) {
     void (async () => {
       const from = await panel.translateX.getValue()
       await Promise.all([
-        panel.play(panelExit(w(), from)),
+        panel.play(panelExit(exitOverlayFrom(md), w(), from)),
         scrim.fadeOut(),
       ])
       if (s === seq.n && !open())
@@ -512,10 +518,10 @@ function SideSheetOverlay(props: SideSheetProps & { onExited: () => void }) {
  */
 const offscreen = (width: number) => width
 
-function panelEnter(width: number): import('nsh').MotionSpec {
+function panelEnter(timing: TimingPairing, width: number): import('nsh').MotionSpec {
   return {
-    duration: ENTER_OVERLAY.duration,
-    easing: ENTER_OVERLAY.easing,
+    duration: timing.duration,
+    easing: timing.easing,
     keyframes: {
       translateX: [
         offscreen(width),
@@ -525,10 +531,10 @@ function panelEnter(width: number): import('nsh').MotionSpec {
   }
 }
 
-function panelExit(width: number, from = 0): import('nsh').MotionSpec {
+function panelExit(timing: TimingPairing, width: number, from = 0): import('nsh').MotionSpec {
   return {
-    duration: EXIT_OVERLAY.duration,
-    easing: EXIT_OVERLAY.easing,
+    duration: timing.duration,
+    easing: timing.easing,
     keyframes: {
       translateX: [
         from,

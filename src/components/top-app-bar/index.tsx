@@ -16,10 +16,9 @@ import type { IconName } from '../../foundation/icon'
 import type { TopAppBarTokenContract } from './tokens'
 import { cleanup, effect, LayoutAnimation, signal, Text, View } from 'nsh'
 import { Icon } from '../../foundation/icon'
-import { cornerRadius } from '../../foundation/theme/static'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
-import { bezierFrom, durationFrom } from '../../foundation/token/read'
+import { bezierFrom, cornerRadiusFrom, durationFrom } from '../../foundation/token/read'
 import { IconButton } from '../button'
 import { Menu, MenuItem } from '../menu'
 import { TOP_APP_BAR_TOKEN_NAME, TOP_APP_BAR_TOKENS } from './tokens'
@@ -824,7 +823,7 @@ export function TopAppBar(props: TopAppBarProps) {
             : (tokens.container.elevation().boxShadow ?? 'none'),
           // md.comp.app-bar.container.shape = corner.none — the radius
           // channel (0 for none, container-relative for "full").
-          borderRadius: cornerRadius(tokens.container.shape(), barHeight()),
+          borderRadius: cornerRadiusFrom(md, tokens.container.shape(), barHeight()),
         },
         props.style,
       ]}

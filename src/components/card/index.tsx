@@ -16,7 +16,7 @@ import { createRipple } from '../../foundation/ripple'
 import { blend, springTransition, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
-import { springFrom } from '../../foundation/token/read'
+import { bezierFrom, springFrom } from '../../foundation/token/read'
 import { cardActiveStyle, cardDisabledStyle, cardFocusStyle, cardHoverStyle } from './styles'
 import {
   CARD_TOKEN_NAMES,
@@ -161,7 +161,7 @@ export function Card(props: CardProps) {
           // Clips the (non-Android) ink at the morphing rounded frame.
           overflow: 'hidden',
           transitionProperty: 'backgroundColor, borderColor, boxShadow',
-          ...springTransition(springFrom(md, 'fastEffects')),
+          ...springTransition(springFrom(md, 'fastEffects'), bezierFrom(md, 'standard')),
         },
         props.style,
       ]}

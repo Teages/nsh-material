@@ -346,23 +346,23 @@ function CarouselFixture() {
     }}
     >
       <View style={{ flexDirection: 'column', rowGap: 14, padding: 0 }}>
-        <Probe id="probe-item" color={carouselColors(tokens).item} />
-        <Probe id="probe-content" color={carouselColors(tokens).hoverContent} />
-        <Probe id="probe-focus-content" color={carouselColors(tokens).focusContent} />
-        <Probe id="probe-hover" color={carouselColors(tokens).hoverLayer} />
-        <Probe id="probe-focus" color={carouselColors(tokens).focusLayer} />
-        <Probe id="probe-ripple" color={carouselColors(tokens).pressedRipple} />
-        <Probe id="probe-outline" color={carouselColors(tokens).outline} />
-        <Probe id="probe-outline-hover" color={carouselColors(tokens).outlineHover} />
-        <Probe id="probe-outline-focus" color={carouselColors(tokens).outlineFocus} />
-        <Probe id="probe-outline-pressed" color={carouselColors(tokens).outlinePressed} />
-        <Probe id="probe-outline-disabled" color={carouselColors(tokens).outlineDisabled} />
-        <Probe id="probe-disabled-container" color={carouselColors(tokens).disabledContainer} />
+        <Probe id="probe-item" color={carouselColors(md, tokens).item} />
+        <Probe id="probe-content" color={carouselColors(md, tokens).hoverContent} />
+        <Probe id="probe-focus-content" color={carouselColors(md, tokens).focusContent} />
+        <Probe id="probe-hover" color={carouselColors(md, tokens).hoverLayer} />
+        <Probe id="probe-focus" color={carouselColors(md, tokens).focusLayer} />
+        <Probe id="probe-ripple" color={carouselColors(md, tokens).pressedRipple} />
+        <Probe id="probe-outline" color={carouselColors(md, tokens).outline} />
+        <Probe id="probe-outline-hover" color={carouselColors(md, tokens).outlineHover} />
+        <Probe id="probe-outline-focus" color={carouselColors(md, tokens).outlineFocus} />
+        <Probe id="probe-outline-pressed" color={carouselColors(md, tokens).outlinePressed} />
+        <Probe id="probe-outline-disabled" color={carouselColors(md, tokens).outlineDisabled} />
+        <Probe id="probe-disabled-container" color={carouselColors(md, tokens).disabledContainer} />
         {/* The state ELEVATION rows as text (the shadow channel has no span
             field): hover is the lifting level1 row, focus/pressed are level0
             emitted as "none" so they cancel a hover lift. */}
         <Text testID="probe-shadows">
-          {`${carouselColors(tokens).hoverShadow}|${carouselColors(tokens).focusShadow}|${carouselColors(tokens).pressedShadow}`}
+          {`${carouselColors(md, tokens).hoverShadow}|${carouselColors(md, tokens).focusShadow}|${carouselColors(md, tokens).pressedShadow}`}
         </Text>
         <Block
           id="mb"

@@ -12,6 +12,7 @@
  */
 
 import type { Signal } from 'nsh'
+import type { TimingPairing } from '../../foundation/motion'
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 
 import type { DateInputTokenContract, DatePickerDateTokenContract, DatePickerTokenContract } from './tokens'
@@ -42,14 +43,13 @@ import {
   WEEKDAY_LETTERS,
   WEEKDAY_NAMES,
 } from '../../foundation/calendar'
-import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from '../../foundation/motion'
+import { createSpringFade, enterOverlayFrom, exitOverlayFrom } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 
 import { blend, hitSlopForTarget, springTransition, withAlpha } from '../../foundation/style'
-import { cornerRadius } from '../../foundation/theme/static'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
-import { springFrom } from '../../foundation/token/read'
+import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token/read'
 import { Button, IconButton } from '../button'
 import { Divider } from '../divider'
 import { TextField } from '../text-field'
@@ -237,7 +237,7 @@ function DayCell(props: {
         {
           width: size(),
           height: size(),
-          borderRadius: cornerRadius(date.container.shape(), size()),
+          borderRadius: cornerRadiusFrom(md, date.container.shape(), size()),
           // date.today.container.outline.width (the ring draws only on the
           // today row, whose color/token the resolver reports).
           borderWidth: colors().outline
@@ -248,7 +248,7 @@ function DayCell(props: {
           alignItems: 'center',
           justifyContent: 'center',
           transitionProperty: 'backgroundColor, borderColor',
-          ...springTransition(springFrom(md, 'defaultEffects')),
+          ...springTransition(springFrom(md, 'defaultEffects'), bezierFrom(md, 'standard')),
           overflow: 'hidden',
         },
       ]}
@@ -294,6 +294,7 @@ function PickerGrid(props: {
   testID?: string
 }) {
   const tokens = useCompTokens<DatePickerTokenContract>(DATE_PICKER_TOKEN_NAME, DATE_PICKER_TOKENS)
+  const md = useMaterialTheme()
   const mode = props.mode
   /**
    * The `surface` selector: the grid reads ONLY the rows of its own hub set
@@ -451,7 +452,8 @@ function PickerGrid(props: {
           style={{
             flex: 1,
             height: MENU_BUTTON_HEIGHT,
-            borderRadius: cornerRadius(
+            borderRadius: cornerRadiusFrom(
+              md,
               MENU_BUTTON_SHAPE,
               MENU_BUTTON_HEIGHT,
             ),
@@ -620,6 +622,7 @@ export function DatePicker(props: DatePickerProps) {
   const tokens = useCompTokens<DatePickerTokenContract>(DATE_PICKER_TOKEN_NAME, DATE_PICKER_TOKENS)
   // The DOCKED hub set's container rows (comp.datePicker.docked.container.*).
   const container = tokens.docked.container
+  const md = useMaterialTheme()
   return (
     <View
       testID={props.testID}
@@ -633,7 +636,7 @@ export function DatePicker(props: DatePickerProps) {
           // ENGINEERING inset (data container.horizontalPadding) — not a row.
           paddingLeft: GRID_HORIZONTAL_PADDING,
           paddingRight: GRID_HORIZONTAL_PADDING,
-          borderRadius: cornerRadius(container.shape(), container.height()),
+          borderRadius: cornerRadiusFrom(md, container.shape(), container.height()),
           backgroundColor: container.color(),
           // docked.container.elevation = md.sys.elevation.level3 (boxShadow).
           ...(container.elevation().boxShadow === null
@@ -665,23 +668,27 @@ export function DatePicker(props: DatePickerProps) {
  * The card's enter: fades in while growing from 80% (the M3 dialog scale-in
  * approximation — the Dialog's documented values, no numeric spec).
  */
-const CARD_ENTER: import('nsh').MotionSpec = {
-  duration: ENTER_OVERLAY.duration,
-  easing: ENTER_OVERLAY.easing,
-  keyframes: {
-    opacity: [0, 1],
-    scale: [0.8, 1],
-  },
+function cardEnter(timing: TimingPairing): import('nsh').MotionSpec {
+  return {
+    duration: timing.duration,
+    easing: timing.easing,
+    keyframes: {
+      opacity: [0, 1],
+      scale: [0.8, 1],
+    },
+  }
 }
 
 /** The card's exit: the mirror image — shrinks to 90% while fading out. */
-const CARD_EXIT: import('nsh').MotionSpec = {
-  duration: EXIT_OVERLAY.duration,
-  easing: EXIT_OVERLAY.easing,
-  keyframes: {
-    opacity: [1, 0],
-    scale: [1, 0.9],
-  },
+function cardExit(timing: TimingPairing): import('nsh').MotionSpec {
+  return {
+    duration: timing.duration,
+    easing: timing.easing,
+    keyframes: {
+      opacity: [1, 0],
+      scale: [1, 0.9],
+    },
+  }
 }
 
 /**
@@ -712,7 +719,9 @@ function DialogSurface(props: DialogSurfaceProps) {
   // createSpringFade; NOT the enter/exit screen pairings, which snap an
   // opacity).
   const scrim = createSpringFade('defaultEffects', md)
-  const card = createMotion({ enter: CARD_ENTER })
+  const card = createMotion({
+    enter: cardEnter(enterOverlayFrom(md)),
+  })
 
   // Exit bookkeeping (the Dialog pattern): `exiting` marks an exit in
   // flight (a re-open then replays the entrances, interrupting it); `seq`
@@ -725,7 +734,7 @@ function DialogSurface(props: DialogSurfaceProps) {
       scrim.fadeIn() // re-targets an in-flight exit smoothly (one spring)
       if (exiting) {
         exiting = false
-        void card.play(CARD_ENTER)
+        void card.play(cardEnter(enterOverlayFrom(md)))
       }
       return
     }
@@ -734,7 +743,7 @@ function DialogSurface(props: DialogSurfaceProps) {
     void (async () => {
       await Promise.all([
         scrim.fadeOut(),
-        card.play(CARD_EXIT),
+        card.play(cardExit(exitOverlayFrom(md))),
       ])
       // Only the latest exit unmounts, and only while still closed.
       if (s === seq.n && !props.open)
@@ -809,7 +818,7 @@ function DialogSurface(props: DialogSurfaceProps) {
             height: container.height(),
             flexDirection: 'column',
             justifyContent: 'center',
-            borderRadius: cornerRadius(container.shape(), container.width()),
+            borderRadius: cornerRadiusFrom(md, container.shape(), container.width()),
             backgroundColor: container.color(),
             // modal.container.elevation = md.sys.elevation.level3 (boxShadow).
             ...(container.elevation().boxShadow === null
@@ -1168,7 +1177,9 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
   // opacity). The card rides the Dialog's documented scale-in
   // approximation (no numeric spec in either source).
   const scrim = createSpringFade('defaultEffects', md)
-  const card = createMotion({ enter: CARD_ENTER })
+  const card = createMotion({
+    enter: cardEnter(enterOverlayFrom(md)),
+  })
 
   // Exit bookkeeping (the Dialog pattern): only the LATEST exit may
   // report the unmount, and only while still closed.
@@ -1180,7 +1191,7 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
       scrim.fadeIn() // re-targets an in-flight exit smoothly (one spring)
       if (exiting) {
         exiting = false
-        void card.play(CARD_ENTER)
+        void card.play(cardEnter(enterOverlayFrom(md)))
       }
       return
     }
@@ -1189,7 +1200,7 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
     void (async () => {
       await Promise.all([
         scrim.fadeOut(),
-        card.play(CARD_EXIT),
+        card.play(cardExit(exitOverlayFrom(md))),
       ])
       if (s === seq.n && !props.open)
         props.onExited()
@@ -1360,7 +1371,7 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
             width: container.width(),
             height: container.height(),
             flexDirection: 'column',
-            borderRadius: cornerRadius(container.shape(), container.width()),
+            borderRadius: cornerRadiusFrom(md, container.shape(), container.width()),
             backgroundColor: container.color(),
             // date-input.modal.container.elevation = level3 (boxShadow).
             ...(container.elevation().boxShadow === null

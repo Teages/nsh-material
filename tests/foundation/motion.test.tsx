@@ -45,8 +45,8 @@ import {
 } from '../../src'
 import { EASING_EMPHASIZED } from '../../src/foundation/motion'
 import { springTransition } from '../../src/foundation/style'
-import { spring } from '../../src/foundation/theme/static'
-import { springFrom } from '../../src/foundation/token/read'
+import { bezier, spring } from '../../src/foundation/theme/static'
+import { bezierFrom, springFrom } from '../../src/foundation/token/read'
 
 /** The baseline layers, light appearance (the shipped static theme). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
@@ -397,8 +397,8 @@ describe('spring single source and the reading theme', () => {
 
     // The CSS projection the renderers spread follows the SAME extended row,
     // not the module's static data (the duration changes with stiffness).
-    const projected = springTransition(springFrom(scoped, 'defaultSpatial'))
-    const baseline = springTransition(spring('defaultSpatial'))
+    const projected = springTransition(springFrom(scoped, 'defaultSpatial'), bezierFrom(scoped, 'standard'))
+    const baseline = springTransition(spring('defaultSpatial'), bezier('standard'))
     expect(projected.transitionDuration).not.toBe(baseline.transitionDuration)
     expect(projected.transitionTimingFunction).toBe(baseline.transitionTimingFunction)
 

@@ -217,21 +217,25 @@ an override of `sys.motion.spring.<speed>.<kind>` reaches the actual spring.
 inside `fadeIn`/`fadeOut` (not in the component body), so an overlay that
 mounted before the override still fades on the new row; its settle time on the
 manual clock is the test. A JSX style that spreads
-`springTransition(springFrom(md, …))` is likewise re-evaluated by the JSX
+`springTransition(springFrom(md, …), bezierFrom(md, "standard"))` is likewise re-evaluated by the JSX
 expression — never hoist it to a body const. The static `SPRING_*` presets
-remain the documented baseline for code outside any scope.
+are the baseline for code outside the tree; components never import them.
 
-**Static design-value reads vs scope-aware helpers (audited, not a blanket
-grep count).** `elevationStyle` / `typeStyle` / `STATE_LAYER_OPACITY` /
-`bezier` / `duration` / `spring` / `springConfig` are STATIC reads of the
-design data; they remain the baseline for code outside any scope (the
-`emphasized-type` static demo, the animation-preset constants,
-`springTransition`'s documented fallback) — they are not compatibility shims.
-Anything that must follow a theme override reads the `*From(md, …)` node
-helpers at the point of use: `typeStyleFrom`, `springFrom`, `springConfigFrom`,
-`springPresetFrom`, `bezierFrom`, `easingFrom`, `durationFrom`,
-`stateLayerOpacityFrom`. A new component-level static-data read is a
-regression.
+**Components read the provided theme, never the baseline data.**
+`theme/static.ts` (`cornerRadius`, `typeStyle`, `elevationStyle`,
+`STATE_LAYER_OPACITY`, `bezier`, `duration`, `spring`, `springConfig`,
+`spacing`) and motion's static presets (`SPRING_*`, `EASING_*`, `DURATION`,
+`ENTER_OVERLAY`, `EXIT_OVERLAY`, `ENTER_TRANSIENT`) answer the SHIPPED
+baseline whatever the app provides: they are for data built outside the tree,
+docs and tests. A component binds `const md = useMaterialTheme()` in its body
+and reads at the point of use through `token/read` (`cornerRadiusFrom`,
+`typeStyleFrom`, `springFrom`, `springConfigFrom`, `bezierFrom`, `easingFrom`,
+`durationFrom`, `stateLayerOpacityFrom`, `spacingFrom`) and motion's twins
+(`springPresetFrom`, `enterOverlayFrom`, `exitOverlayFrom`,
+`enterTransientFrom`, `createSpringFade(token, md)`). `springTransition(s,
+settle)` takes the theme's settle curve (`bezierFrom(md, 'standard')`) for
+critically damped springs. `tools/check-structure.mjs` fails a component that
+imports the baseline data or a static motion preset.
 
 **Typescale rows are the canonical typography contract.**
 `md.sys.typescale.<role>.<field>` (camelCased role, fields `font`, `size`,

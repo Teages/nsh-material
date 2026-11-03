@@ -30,12 +30,11 @@ import type { SliderInteraction, SliderSize } from './data'
 import type { SliderTokenContract } from './tokens'
 import { cleanup, createMotion, effect, keymap, PanResponder, signal, Text, View } from 'nsh'
 import { Icon } from '../../foundation/icon'
-import { ENTER_TRANSIENT, EXIT_OVERLAY } from '../../foundation/motion'
+import { enterTransientFrom, exitOverlayFrom } from '../../foundation/motion'
 import { hitSlopForTarget } from '../../foundation/style'
-import { cornerRadius } from '../../foundation/theme/static'
-
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { cornerRadiusFrom } from '../../foundation/token/read'
 // Size-set geometry and the pure colour/metric resolvers live in ./data.
 import {
   sliderColors,
@@ -910,7 +909,7 @@ export function Slider(props: SliderProps) {
                 top: (sizeRow().inactiveTrack - stopSize()) / 2,
                 width: stopSize(),
                 height: stopSize(),
-                borderRadius: cornerRadius(stopShape(), stopSize()),
+                borderRadius: cornerRadiusFrom(md, stopShape(), stopSize()),
                 backgroundColor: colors().endStop,
               }}
             />
@@ -989,7 +988,7 @@ export function Slider(props: SliderProps) {
                 top: (sizeRow().inactiveTrack - stopSize()) / 2,
                 width: stopSize(),
                 height: stopSize(),
-                borderRadius: cornerRadius(stopShape(), stopSize()),
+                borderRadius: cornerRadiusFrom(md, stopShape(), stopSize()),
                 backgroundColor: colors().endStop,
               }}
             />
@@ -1032,7 +1031,7 @@ export function Slider(props: SliderProps) {
                 left: (sizeRow().inactiveTrack - stopSize()) / 2,
                 width: stopSize(),
                 height: stopSize(),
-                borderRadius: cornerRadius(stopShape(), stopSize()),
+                borderRadius: cornerRadiusFrom(md, stopShape(), stopSize()),
                 backgroundColor: colors().endStop,
               }}
             />
@@ -1104,7 +1103,7 @@ export function Slider(props: SliderProps) {
                 left: (sizeRow().inactiveTrack - stopSize()) / 2,
                 width: stopSize(),
                 height: stopSize(),
-                borderRadius: cornerRadius(stopShape(), stopSize()),
+                borderRadius: cornerRadiusFrom(md, stopShape(), stopSize()),
                 backgroundColor: colors().endStop,
               }}
             />
@@ -1150,7 +1149,7 @@ export function Slider(props: SliderProps) {
                         : 0,
                       width: stopSize(),
                       height: stopSize(),
-                      borderRadius: cornerRadius(stopShape(), stopSize()),
+                      borderRadius: cornerRadiusFrom(md, stopShape(), stopSize()),
                       backgroundColor:
                     g >= drawnLo() && g <= drawnHi()
                       ? colors().stopActive
@@ -1305,6 +1304,7 @@ function Handle(props: {
   /** `active.handle.shape` (`corner.full`). */
   shape: CornerToken | 'full'
 }) {
+  const md = useMaterialTheme()
   const barWidth = () =>
     props.disabled === true
       ? props.width
@@ -1342,13 +1342,13 @@ function Handle(props: {
             ? {
                 width: props.height,
                 height: barWidth(),
-                borderRadius: cornerRadius(props.shape, props.width),
+                borderRadius: cornerRadiusFrom(md, props.shape, props.width),
                 backgroundColor: props.color,
               }
             : {
                 width: barWidth(),
                 height: '100%',
-                borderRadius: cornerRadius(props.shape, props.width),
+                borderRadius: cornerRadiusFrom(md, props.shape, props.width),
                 backgroundColor: props.color,
               }
         }
@@ -1378,6 +1378,7 @@ export function SliderThumb(props: {
    */
   onLayout?: (bounds: Bounds) => void
 }) {
+  const md = useMaterialTheme()
   const tokens = useCompTokens<SliderTokenContract>('slider', SLIDER_TOKENS)
   const row = () => sliderSize(props.size ?? 'xs', tokens)
   const interaction = (): SliderInteraction | undefined =>
@@ -1410,13 +1411,13 @@ export function SliderThumb(props: {
           ? {
               width: row().handle,
               height: narrow(),
-              borderRadius: cornerRadius(tokens.handle.shape(), restWidth()),
+              borderRadius: cornerRadiusFrom(md, tokens.handle.shape(), restWidth()),
               backgroundColor: colors().handle,
             }
           : {
               width: narrow(),
               height: '100%',
-              borderRadius: cornerRadius(tokens.handle.shape(), restWidth()),
+              borderRadius: cornerRadiusFrom(md, tokens.handle.shape(), restWidth()),
               backgroundColor: colors().handle,
             }
       }
@@ -1444,8 +1445,8 @@ interface ValueIndicatorProps {
  * handle is being pressed"). Mounted fresh per drag (Slider's `<If>`
  * re-creates it), so the `enter` motion — which plays when
  * `createMotion` runs, i.e. when this body runs — animates every
- * appearance. Enter: fade + small rise at ENTER_TRANSIENT (emphasized
- * decelerate, 150 ms, ./motion); exit: fade at EXIT_OVERLAY (emphasized
+ * appearance. Enter: fade + small rise at `enterTransientFrom` (emphasized
+ * decelerate, 150 ms, ./motion); exit: fade at `exitOverlayFrom` (emphasized
  * accelerate, 200 ms) with the unmount waiting for it — the tooltip's
  * exit bookkeeping.
  *
@@ -1461,18 +1462,20 @@ interface ValueIndicatorProps {
  */
 function ValueIndicator(props: ValueIndicatorProps) {
   const tokens = useCompTokens<SliderTokenContract>('slider', SLIDER_TOKENS)
+  // The reading scope: the enter/exit pairings are read at each animation
+  // setup below, so a motion override reaches the real transitions.
+  const md = useMaterialTheme()
   const colors = () => sliderColors({}, tokens)
   const pill = createMotion({
     // A motion of our own: opacity 0→1 with a 4pt rise (motion.ts channels
-    // only — no new timing values; ENTER_TRANSIENT supplies both).
+    // only — no new timing values; the transient enter pairing supplies both).
     enter: {
       keyframes: {
         opacity: [0, 1],
         translateY: [4, 0],
       },
     },
-    duration: ENTER_TRANSIENT.duration,
-    easing: ENTER_TRANSIENT.easing,
+    ...enterTransientFrom(md),
   })
 
   // Exit bookkeeping (tooltip.tsx's): `exiting` marks a fade-out in flight
@@ -1492,7 +1495,7 @@ function ValueIndicator(props: ValueIndicatorProps) {
               translateY: [4, 0],
             },
           },
-          { duration: ENTER_TRANSIENT.duration, easing: ENTER_TRANSIENT.easing },
+          enterTransientFrom(md),
         )
       }
       return
@@ -1500,10 +1503,7 @@ function ValueIndicator(props: ValueIndicatorProps) {
     exiting = true
     const s = seq.n
     void (async () => {
-      await pill.play('fadeOut', {
-        duration: EXIT_OVERLAY.duration,
-        easing: EXIT_OVERLAY.easing,
-      })
+      await pill.play('fadeOut', exitOverlayFrom(md))
       // Only the latest fade unmounts, and only while still hidden.
       if (s === seq.n && !props.shown)
         props.onExited()
@@ -1535,7 +1535,7 @@ function ValueIndicator(props: ValueIndicatorProps) {
       <View class="-translate-x-1/2">
         <View
           style={{
-            borderRadius: cornerRadius('extraSmall', 20),
+            borderRadius: cornerRadiusFrom(md, 'extraSmall', 20),
             backgroundColor: colors().valueIndicatorContainer,
             paddingHorizontal: 8,
             paddingVertical: 2,

@@ -20,6 +20,7 @@
 
 import type { Bounds, JSX, ViewStyle } from 'nsh'
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
+import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { TooltipCaretPlacement } from '../tooltip'
 import type { RichTooltipTokenContract } from './tokens'
 import {
@@ -36,9 +37,9 @@ import {
 import { createSpringFade } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { shadowWithColor, stateLayerBackground, withAlpha } from '../../foundation/style'
-import { cornerRadius } from '../../foundation/theme/static'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { cornerRadiusFrom } from '../../foundation/token/read'
 import { TOOLTIP_TRANSIENT_MS, TooltipCaret, tooltipPillPlacement } from '../tooltip'
 import { RICH_TOOLTIP_TOKENS } from './tokens'
 
@@ -344,9 +345,10 @@ type RichTooltipPillProps = RichTooltipProps & {
  * `container.elevation` is re-tinted by `container.shadowColor` through
  * `shadowWithColor`), the 16/12/8 padding and the fixed width are the renderer
  * constants above. The anchor gap rides the per-placement style
- * (`tooltipPillPlacement`).
+ * (`tooltipPillPlacement`). `md` is the reading theme the calling component
+ * bound in its body.
  */
-function pillFrame(tokens: ComponentTokenTree<RichTooltipTokenContract>): ViewStyle {
+function pillFrame(md: BaseTheme, tokens: ComponentTokenTree<RichTooltipTokenContract>): ViewStyle {
   const elevation = tokens.container.elevation()
   const boxShadow = shadowWithColor(elevation.boxShadow, tokens.container.shadowColor())
   return {
@@ -357,7 +359,7 @@ function pillFrame(tokens: ComponentTokenTree<RichTooltipTokenContract>): ViewSt
     paddingBottom: PILL_PADDING_BOTTOM,
     // 48 = the recorded container min side for a `full` corner override (the
     // hub's corner-medium needs no per-side math).
-    borderRadius: cornerRadius(tokens.container.shape(), 48),
+    borderRadius: cornerRadiusFrom(md, tokens.container.shape(), 48),
     ...(boxShadow === null
       ? {}
       : { boxShadow }),
@@ -461,7 +463,7 @@ function RichTooltipPill(props: RichTooltipPillProps) {
       style={[
         pill.style,
         placement().style,
-        pillFrame(tokens),
+        pillFrame(md, tokens),
         {
           backgroundColor: tokens.container.color(),
         },
@@ -564,6 +566,7 @@ function RichTooltipActionRow(props: {
   onBlur: () => void
   testID?: string
 }) {
+  const md = useMaterialTheme()
   const ripple = createRipple()
   // The interaction state of this button (M3 precedence below). Plain flags,
   // so a press inside a hover keeps the pressed color until release.
@@ -634,7 +637,7 @@ function RichTooltipActionRow(props: {
         // corner-full on the 36dp min side = 18 (the pill/capsule action
         // host; no hub action-shape row — the pre-rebuild rounded-full
         // host carried).
-        borderRadius: cornerRadius('full', ACTION_MIN_HEIGHT),
+        borderRadius: cornerRadiusFrom(md, 'full', ACTION_MIN_HEIGHT),
         overflow: 'hidden',
       }}
       hoverStyle={{ backgroundColor: props.layers().hover }}

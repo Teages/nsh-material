@@ -24,7 +24,7 @@ import type { BaseTheme } from './token/material-theme'
 
 import { Animated, createMotion } from 'nsh'
 import { springConfig } from './theme/static'
-import { springConfigFrom } from './token/read'
+import { durationFrom, easingFrom, springConfigFrom } from './token/read'
 import motionTokens from './tokens/motion.json'
 
 /** A spring without its target: spread it over a `toValue`. */
@@ -184,13 +184,13 @@ export const EXIT_OVERLAY = {
  */
 export function createSpringFade(
   token: 'defaultEffects' | 'fastEffects',
-  md?: BaseTheme,
+  md: BaseTheme,
 ) {
   const motion = createMotion({
     initial: { opacity: 0 },
   })
   /**
-   * The spring of the READING scope, resolved WHERE THE ANIMATION STARTS.
+   * The theme's spring, resolved WHERE THE ANIMATION STARTS.
    * A component body that captured this at mount would keep the first
    * theme's spring forever (nsh re-runs JSX/effects/handlers, not bodies);
    * `fadeIn`/`fadeOut` call it at setup time instead, so a
@@ -199,9 +199,7 @@ export function createSpringFade(
    * manual clock (an override is applied between two fades of one mounted
    * instance), not through a debug read of this function.
    */
-  const spring = () => (md === undefined
-    ? springConfig(token)
-    : springConfigFrom(md, token))
+  const spring = () => springConfigFrom(md, token)
   const animate = (toValue: number) => Animated.spring(motion.opacity, {
     toValue,
     ...spring(),
@@ -239,6 +237,40 @@ export const ENTER_TRANSIENT = {
   duration: DURATION.short3,
   easing: EASING_EMPHASIZED_DECELERATE,
 } as const
+
+/** A duration + easing pairing, as the overlay presets spread it. */
+export interface TimingPairing {
+  readonly duration: number
+  readonly easing: Easing
+}
+
+/**
+ * [[ENTER_OVERLAY]] in the given theme (`md.sys.motion.duration.medium4` +
+ * `easing.emphasized.decelerate`). Call it where the animation starts, with
+ * the theme bound in the component body.
+ */
+export function enterOverlayFrom(md: BaseTheme): TimingPairing {
+  return {
+    duration: durationFrom(md, 'medium4'),
+    easing: easingFrom(md, 'emphasized.decelerate'),
+  }
+}
+
+/** [[EXIT_OVERLAY]] in the given theme (`duration.short4` + `easing.emphasized.accelerate`). */
+export function exitOverlayFrom(md: BaseTheme): TimingPairing {
+  return {
+    duration: durationFrom(md, 'short4'),
+    easing: easingFrom(md, 'emphasized.accelerate'),
+  }
+}
+
+/** [[ENTER_TRANSIENT]] in the given theme (`duration.short3` + `easing.emphasized.decelerate`). */
+export function enterTransientFrom(md: BaseTheme): TimingPairing {
+  return {
+    duration: durationFrom(md, 'short3'),
+    easing: easingFrom(md, 'emphasized.decelerate'),
+  }
+}
 
 /**
  * Gesture-dismiss thresholds, shared by the drag/swipe-to-dismiss gestures

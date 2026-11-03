@@ -21,12 +21,13 @@
 
 import type { Bounds, DimensionValue, JSX, ViewStyle } from 'nsh'
 import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
+import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { TooltipTokenContract } from './tokens'
 import { cleanup, effect, signal, Text, View } from 'nsh'
 import { createSpringFade } from '../../foundation/motion'
-import { cornerRadius } from '../../foundation/theme/static'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { cornerRadiusFrom } from '../../foundation/token/read'
 
 import { TOOLTIP_TOKENS } from './tokens'
 
@@ -411,9 +412,10 @@ type TooltipPillProps = TooltipProps & {
  * per-placement style — tooltipPillPlacement). Height math: 4 + 16 (the
  * body-small line) + 4 = the hub's 24dp. The corner is the spec row
  * `md.comp.plain-tooltip.container.shape`, read off the tree per render
- * (`cornerRadius` clamps it against the 24dp frame).
+ * (`cornerRadiusFrom` clamps it against the 24dp frame). `md` is the
+ * reading theme the caller bound in its body.
  */
-function pillFrame(tokens: ComponentTokenTree<TooltipTokenContract>): ViewStyle {
+function pillFrame(md: BaseTheme, tokens: ComponentTokenTree<TooltipTokenContract>): ViewStyle {
   return {
     minHeight: MIN_HEIGHT,
     minWidth: MIN_WIDTH,
@@ -421,7 +423,7 @@ function pillFrame(tokens: ComponentTokenTree<TooltipTokenContract>): ViewStyle 
     paddingRight: PADDING_H,
     paddingTop: PADDING_V,
     paddingBottom: PADDING_V,
-    borderRadius: cornerRadius(tokens.container.shape(), MIN_HEIGHT),
+    borderRadius: cornerRadiusFrom(md, tokens.container.shape(), MIN_HEIGHT),
   }
 }
 
@@ -540,7 +542,7 @@ function TooltipPill(props: TooltipPillProps) {
       style={[
         pill.style,
         props.placement.style,
-        pillFrame(tokens),
+        pillFrame(md, tokens),
         {
           backgroundColor: tokens.container.color(),
         },

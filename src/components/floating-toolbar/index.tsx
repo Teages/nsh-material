@@ -23,10 +23,9 @@ import { effect, LayoutAnimation, platform, Scroll, signal, Text, View } from 'n
 import { Icon } from '../../foundation/icon'
 import { createRipple } from '../../foundation/ripple'
 import { springTransition } from '../../foundation/style'
-import { cornerRadius } from '../../foundation/theme/static'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
-import { springFrom } from '../../foundation/token/read'
+import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token/read'
 import { Menu, MenuItem } from '../menu'
 import {
   resolveToolbarItemColors,
@@ -344,7 +343,7 @@ function FloatingToolbarRow(props: {
           // corner-full cell: floating toolbars avoid square icon buttons.
           borderRadius: ITEM_CELL / 2,
           transitionProperty: 'backgroundColor',
-          ...springTransition(springFrom(md, MORPH_SPRING_TOKEN)),
+          ...springTransition(springFrom(md, MORPH_SPRING_TOKEN), bezierFrom(md, 'standard')),
           // Clips this item's ink to its own rounded frame.
           overflow: 'hidden',
         },
@@ -539,7 +538,7 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
     horiz()
       ? tokens.floating.horizontal.container.height()
       : tokens.floating.vertical.container.width()
-  const containerRadius = () => cornerRadius(tokens.floating.container.shape(), crossSize())
+  const containerRadius = () => cornerRadiusFrom(md, tokens.floating.container.shape(), crossSize())
 
   const itemRow = (item: () => FloatingToolbarItem) => (
     <FloatingToolbarRow
@@ -623,7 +622,7 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
           // The selection re-fill springs like every sibling's color morph.
           // Read HERE, in the JSX expression: a body-level const would freeze
           // the mount theme's spring for the whole instance.
-          ...springTransition(springFrom(md, MORPH_SPRING_TOKEN)),
+          ...springTransition(springFrom(md, MORPH_SPRING_TOKEN), bezierFrom(md, 'standard')),
         },
         props.style,
       ]}

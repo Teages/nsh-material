@@ -209,7 +209,7 @@ A token default is a literal (`56`), a **reference** (`(md: BaseTheme) => md.sys
 
 ### Shape corners (`md.sys.shape.corner.*`)
 
-`none` 0, `extraSmall` 4, `small` 8, `medium` 12, `large` 16, `largeIncreased` 20, `extraLarge` 28, `extraLargeIncreased` 32, `extraExtraLarge` 48; the container-relative pill is `cornerRadius("full", minSide)` (or the stock `rounded-full` class). Components read these nodes, so editing `tokens/sys.json` re-shapes every component.
+`none` 0, `extraSmall` 4, `small` 8, `medium` 12, `large` 16, `largeIncreased` 20, `extraLarge` 28, `extraLargeIncreased` 32, `extraExtraLarge` 48; the container-relative pill is `cornerRadiusFrom(md, "full", minSide)` (or the stock `rounded-full` class). Components read these nodes from the provided theme, so `extendSys(lightSys, { shape: { corner: { medium: 16 } } })` (or editing `theme/tokens/sys.json`) re-shapes every component.
 
 ### Typescale (`md.sys.type.*`)
 

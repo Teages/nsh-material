@@ -18,9 +18,9 @@ import { Icon } from '../../foundation/icon'
 import { springPresetFrom } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { blend, withAlpha } from '../../foundation/style'
-import { cornerRadius } from '../../foundation/theme/static'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { cornerRadiusFrom } from '../../foundation/token/read'
 import {
   NAVIGATION_BAR_TOKEN_NAME,
   NAVIGATION_BAR_TOKENS,
@@ -265,10 +265,10 @@ function NavigationBarItemCell(props: {
   const horizontalPill = () => tokens.item.horizontal.activeIndicator()
   const pillShape = () => tokens.item.activeIndicator.shape()
   // The vertical item's pill: corner-full of its own 32dp height.
-  const pillRadius = () => cornerRadius(pillShape(), verticalPill().height)
+  const pillRadius = () => cornerRadiusFrom(md, pillShape(), verticalPill().height)
   // The horizontal item's pill: corner-full of its own 40dp height
   // (md.comp.nav-bar.item.horizontal.active-indicator.height).
-  const horizontalPillRadius = () => cornerRadius(pillShape(), horizontalPill().height)
+  const horizontalPillRadius = () => cornerRadiusFrom(md, pillShape(), horizontalPill().height)
   // androidx StartIconIndicatorVerticalPadding = (height − icon)/2 — derived
   // from the published height + icon rows, no separate token exists.
   const horizontalPillPadding = () => (horizontalPill().height - iconSize()) / 2
@@ -517,6 +517,7 @@ export function NavigationBar(props: NavigationBarProps) {
     NAVIGATION_BAR_TOKEN_NAME,
     NAVIGATION_BAR_TOKENS,
   )
+  const md = useMaterialTheme()
   const centered = () => (props.arrangement ?? 'equalWeight') === 'centered'
   const flex = () => navigationBarCenteredArrangement(props.items.length)
   const cells = () => (
@@ -548,7 +549,7 @@ export function NavigationBar(props: NavigationBarProps) {
           boxShadow: tokens.container.elevation().boxShadow ?? undefined,
           // `container.shape` = corner.none (0) — the bar draws no rounding,
           // but the row stays the radius channel.
-          borderRadius: cornerRadius(tokens.container.shape(), tokens.container.height()),
+          borderRadius: cornerRadiusFrom(md, tokens.container.shape(), tokens.container.height()),
           // md.comp.nav-bar.item.between-space: the gap between cells.
           columnGap: tokens.item.betweenSpace(),
         },

@@ -16,10 +16,9 @@ import type { CornerToken, TypeRole, TypeSet } from '../../foundation/token/keys
 import type { ScrollFieldTokenContract } from './tokens'
 import { cleanup, effect, keymap, signal, Text, View } from 'nsh'
 import { withAlpha } from '../../foundation/style'
-import { cornerRadius } from '../../foundation/theme/static'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
-import { typeStyleFrom } from '../../foundation/token/read'
+import { cornerRadiusFrom, typeStyleFrom } from '../../foundation/token/read'
 import {
   SCROLL_FIELD_TOKEN_NAME,
   SCROLL_FIELD_TOKENS,
@@ -353,7 +352,7 @@ export function ScrollField(props: ScrollFieldProps) {
         {
           width: props.width ?? '100%',
           height: boxH(),
-          borderRadius: cornerRadius(props.shape ?? tokens.container.shape(), boxH()),
+          borderRadius: cornerRadiusFrom(md, props.shape ?? tokens.container.shape(), boxH()),
           backgroundColor: enabled()
             ? (props.containerColor ?? scrollFieldColors(tokens).container)
             : (props.disabledContainerColor ?? scrollFieldColors(tokens).disabledContainer),

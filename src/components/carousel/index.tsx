@@ -18,7 +18,7 @@
 import type { AnimatedNode, Bounds, JSX, ViewStyle, YNode } from 'nsh'
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 
-import type { ElevationRow } from '../../foundation/token/material-theme'
+import type { BaseTheme, ElevationRow } from '../../foundation/token/material-theme'
 import type { CarouselKeyline } from './keyline'
 import type { CarouselTokenContract } from './tokens'
 import {
@@ -33,8 +33,9 @@ import {
 } from 'nsh'
 import { createRipple } from '../../foundation/ripple'
 import { blend, withAlpha } from '../../foundation/style'
-import { cornerRadius } from '../../foundation/theme/static'
 import { useCompTokens } from '../../foundation/token/component-tokens'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { cornerRadiusFrom } from '../../foundation/token/read'
 import { Button } from '../button'
 
 // Design-data view + the ported keyline geometry live in ./keyline (pure,
@@ -604,10 +605,11 @@ export function carouselStateShadow(row: ElevationRow): string {
  * Resolves the carousel item's colors/geometry from the component token tree
  * (md.comp.carouselItem.*). `tokens` is REQUIRED — the component passes the
  * tree it bound in its body, so a caller can never observe a different value
- * than the one painted. Exported for probe-based tests (the headless API reads
- * text spans only).
+ * than the one painted; `md` is the theme bound beside it (the corner reads
+ * `md.sys.shape.corner`). Exported for probe-based tests (the headless API
+ * reads text spans only).
  */
-export function carouselColors(tokens: ComponentTokenTree<CarouselTokenContract>): CarouselColors {
+export function carouselColors(md: BaseTheme, tokens: ComponentTokenTree<CarouselTokenContract>): CarouselColors {
   const item = tokens.container.color()
   const hoverContent = tokens.hover.stateLayer.color()
   const focusContent = tokens.focus.stateLayer.color()
@@ -624,7 +626,7 @@ export function carouselColors(tokens: ComponentTokenTree<CarouselTokenContract>
     hoverShadow: carouselStateShadow(tokens.hover.container.elevation()),
     focusShadow: carouselStateShadow(tokens.focus.container.elevation()),
     pressedShadow: carouselStateShadow(tokens.pressed.container.elevation()),
-    corner: cornerRadius(tokens.container.shape(), 0),
+    corner: cornerRadiusFrom(md, tokens.container.shape(), 0),
     outline: tokens.withOutline.outline.color(),
     outlineWidth: tokens.withOutline.outline.width(),
     outlineHover: tokens.withOutline.hover.outline.color(),
@@ -876,6 +878,7 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
    * the nearest theme in the body (a context lookup happens once).
    */
   const tokens = useCompTokens<CarouselTokenContract>(CAROUSEL_TOKEN_NAME, CAROUSEL_TOKENS)
+  const md = useMaterialTheme()
   /** The measured container width (0 before the first layout). */
   const measuredWidth = signal(0)
   /** The item at the focal keyline. */
@@ -1102,7 +1105,7 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
               {props.items.map((item, index) => {
                 const current = geometry()
                 const width = current.itemWidths[index] ?? 0
-                const colors = carouselColors(tokens)
+                const colors = carouselColors(md, tokens)
                 const label = props.itemLabel
                   ? props.itemLabel(item, index)
                   : `Item ${index + 1}`

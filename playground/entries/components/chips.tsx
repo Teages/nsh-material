@@ -142,8 +142,11 @@ function CornerMorphingChipDemo() {
   // / md.comp.inputChip.*) — the morph ladder resolves "full" against them.
   const filterContainer = chipContainer(trees, 'filter')
   const inputContainer = chipContainer(trees, 'input')
+  // The reading scope the shape ladder resolves its corner tokens in.
+  const md = useMaterialTheme()
   const radius = (variant: 'filter' | 'input', selected: boolean) =>
     chipShape(
+      md,
       { variant, selected, shapes: CHIP_SHAPES },
       variant === 'filter'
         ? filterContainer

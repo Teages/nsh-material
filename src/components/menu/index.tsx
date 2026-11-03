@@ -22,6 +22,7 @@
 
 import type { Bounds, JSX, ViewStyle } from 'nsh'
 import type { IconName } from '../../foundation/icon'
+import type { TimingPairing } from '../../foundation/motion'
 import type {
   AnimatedColor,
   ComponentTokenTree,
@@ -47,13 +48,12 @@ import {
 } from 'nsh'
 import { Input } from 'nsh/base'
 import { Icon } from '../../foundation/icon'
-import { ENTER_OVERLAY, EXIT_OVERLAY } from '../../foundation/motion'
+import { enterOverlayFrom, exitOverlayFrom } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { blend, shadowWithColor, springTransition, withAlpha } from '../../foundation/style'
-import { cornerRadius } from '../../foundation/theme/static'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
-import { springFrom, typeStyleFrom } from '../../foundation/token/read'
+import { bezierFrom, cornerRadiusFrom, springFrom, typeStyleFrom } from '../../foundation/token/read'
 import { Chip } from '../chip'
 import { Divider } from '../divider'
 import { LIST_TOKENS } from '../list/tokens'
@@ -453,23 +453,27 @@ function renderIconSlot(spec: MenuIcon | undefined, size: number, color: string)
  * approximation — no menu transition tokens exist in either source
  * (data motion).
  */
-const PANEL_ENTER: import('nsh').MotionSpec = {
-  duration: ENTER_OVERLAY.duration,
-  easing: ENTER_OVERLAY.easing,
-  keyframes: {
-    opacity: [0, 1],
-    scale: [0.9, 1],
-  },
+function panelEnter(timing: TimingPairing): import('nsh').MotionSpec {
+  return {
+    duration: timing.duration,
+    easing: timing.easing,
+    keyframes: {
+      opacity: [0, 1],
+      scale: [0.9, 1],
+    },
+  }
 }
 
 /** The panel's exit: the entrance reversed. */
-const PANEL_EXIT: import('nsh').MotionSpec = {
-  duration: EXIT_OVERLAY.duration,
-  easing: EXIT_OVERLAY.easing,
-  keyframes: {
-    opacity: [1, 0],
-    scale: [1, 0.9],
-  },
+function panelExit(timing: TimingPairing): import('nsh').MotionSpec {
+  return {
+    duration: timing.duration,
+    easing: timing.easing,
+    keyframes: {
+      opacity: [1, 0],
+      scale: [1, 0.9],
+    },
+  }
 }
 
 export function Menu(props: MenuProps) {
@@ -531,13 +535,16 @@ function MenuSurface(props: MenuSurfaceProps) {
    * leaves are read inside JSX so theme switches re-resolve.
    */
   const tokens = useCompTokens<MenuTokenContract>(MENU_TOKEN_NAME, MENU_TOKENS)
+  const md = useMaterialTheme()
   // Scale about the edge that touches the anchor: a panel hanging BELOW
   // the trigger ("bottom") grows from its top edge; one hanging ABOVE
   // ("top") grows from its bottom edge.
   const origin = () => (props.align === 'top'
     ? 'bottom'
     : 'top')
-  const panel = createMotion({ enter: PANEL_ENTER })
+  const panel = createMotion({
+    enter: panelEnter(enterOverlayFrom(md)),
+  })
   // The open cascading submenu (at most one). Submenus are absolutely
   // positioned descendants of their row, so the panel drops its clipping
   // WHILE one is open — otherwise the side panel would be cut off at the
@@ -570,14 +577,14 @@ function MenuSurface(props: MenuSurfaceProps) {
       seq.n++
       if (exiting) {
         exiting = false
-        void panel.play(PANEL_ENTER)
+        void panel.play(panelEnter(enterOverlayFrom(md)))
       }
       return
     }
     exiting = true
     const s = seq.n
     void (async () => {
-      await panel.play(PANEL_EXIT)
+      await panel.play(panelExit(exitOverlayFrom(md)))
       // Only the latest exit unmounts, and only while still closed.
       if (s === seq.n && !props.open)
         props.onExited()
@@ -631,7 +638,7 @@ function MenuSurface(props: MenuSurfaceProps) {
               maxWidth: CONTAINER_MAX_WIDTH,
               paddingTop: CONTAINER_PADDING_V,
               paddingBottom: CONTAINER_PADDING_V,
-              borderRadius: cornerRadius(tokens.container.shape(), CONTAINER_MIN_WIDTH),
+              borderRadius: cornerRadiusFrom(md, tokens.container.shape(), CONTAINER_MIN_WIDTH),
               backgroundColor: tokens.container.color(),
               // md.comp.menu.container.elevation (level 2) re-tinted from
               // md.comp.menu.container.shadow-color.
@@ -836,7 +843,7 @@ export function MenuItem(props: MenuItemProps) {
           paddingRight: ITEM_PADDING_H,
           backgroundColor: colors().container ?? undefined,
           transitionProperty: 'backgroundColor',
-          ...springTransition(springFrom(md, 'defaultEffects')),
+          ...springTransition(springFrom(md, 'defaultEffects'), bezierFrom(md, 'standard')),
           // The row clips its ink; while ITS submenu is open the frame
           // must not clip the side panel (see the row's trailing panel).
           overflow: submenuOpen()
@@ -950,7 +957,7 @@ export function MenuItem(props: MenuItemProps) {
                   paddingTop: CONTAINER_PADDING_V,
                   paddingBottom: CONTAINER_PADDING_V,
                   // The submenu is a menu surface: the same container rows.
-                  borderRadius: cornerRadius(tokens.container.shape(), CONTAINER_MIN_WIDTH),
+                  borderRadius: cornerRadiusFrom(md, tokens.container.shape(), CONTAINER_MIN_WIDTH),
                   backgroundColor: tokens.container.color(),
                   boxShadow:
                 shadowWithColor(
@@ -1105,7 +1112,7 @@ export function ExposedDropdown(props: ExposedDropdownProps) {
           paddingHorizontal: 16,
           borderWidth: 1,
           borderColor: field.outline.color(),
-          borderRadius: cornerRadius('extraSmall', 56),
+          borderRadius: cornerRadiusFrom(md, 'extraSmall', 56),
           backgroundColor: fill(),
         }}
       >

@@ -52,7 +52,7 @@ import {
 } from '../../../src/components/slider'
 import { SLIDER_TOKENS } from '../../../src/components/slider/tokens'
 import { hitSlopForTarget, springTransition } from '../../../src/foundation/style'
-import { cornerRadius, spring, typeStyle } from '../../../src/foundation/theme/static'
+import { bezier, cornerRadius, spring, typeStyle } from '../../../src/foundation/theme/static'
 import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
 
 /** The baseline layers the pure token reads resolve in (light appearance). */
@@ -444,7 +444,7 @@ test('the value indicator: the mixed type row verbatim and the 12dp bottom space
   // The indicator's exit projects through the library's §338 EXIT_OVERLAY
   // pairing: the springTransition helper is what turns a spring token into
   // the CSS approximation — sanity only.
-  const t = springTransition(spring('defaultEffects'))
+  const t = springTransition(spring('defaultEffects'), bezier('standard'))
   expect(t.transitionDuration).toBeGreaterThan(0)
 })
 

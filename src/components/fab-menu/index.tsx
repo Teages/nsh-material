@@ -23,11 +23,10 @@ import { Icon } from '../../foundation/icon'
 import { springPresetFrom } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { blend, hitSlopForTarget, shadowWithColor, springTransition, withAlpha } from '../../foundation/style'
-import { cornerRadius } from '../../foundation/theme/static'
 
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
-import { springFrom } from '../../foundation/token/read'
+import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token/read'
 import {
   EXTENDED_FAB_TOKEN_NAME,
   EXTENDED_FAB_TOKENS,
@@ -586,7 +585,8 @@ export function FabMenu(props: FabMenuProps) {
                       paddingLeft: tokens.menuItem.leadingSpace(),
                       paddingRight: tokens.menuItem.trailingSpace(),
                       columnGap: tokens.menuItem.iconLabelSpace(),
-                      borderRadius: cornerRadius(
+                      borderRadius: cornerRadiusFrom(
+                        md,
                         tokens.menuItem.container.shape(),
                         tokens.menuItem.container.height(),
                       ),
@@ -597,7 +597,7 @@ export function FabMenu(props: FabMenuProps) {
                       flexDirection: 'row',
                       alignItems: 'center',
                       transitionProperty: 'backgroundColor, boxShadow',
-                      ...springTransition(springFrom(md, 'fastEffects')),
+                      ...springTransition(springFrom(md, 'fastEffects'), bezierFrom(md, 'standard')),
                       // Clips this row's ink to its own rounded frame.
                       overflow: 'hidden',
                     },
@@ -736,11 +736,12 @@ export function FabMenu(props: FabMenuProps) {
                 ? (closed().iconLabelSpace ?? undefined)
                 : undefined,
             borderRadius: props.open
-              ? cornerRadius(
+              ? cornerRadiusFrom(
+                  md,
                   tokens.closeButton.container.shape(),
                   tokens.closeButton.container.height(),
                 )
-              : cornerRadius(closed().shape, closed().height),
+              : cornerRadiusFrom(md, closed().shape, closed().height),
             backgroundColor: anchorColors().container,
             ...shadowStyle(anchorShadow().rest),
             flexDirection: 'row',
@@ -752,7 +753,7 @@ export function FabMenu(props: FabMenuProps) {
             // transition approximating the official FastSpatial progress
             // spring.
             transitionProperty: 'backgroundColor, boxShadow, borderRadius',
-            ...springTransition(springFrom(md, 'fastEffects')),
+            ...springTransition(springFrom(md, 'fastEffects'), bezierFrom(md, 'standard')),
             overflow: 'hidden',
           },
           press.style,

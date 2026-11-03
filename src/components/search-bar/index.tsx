@@ -17,6 +17,7 @@
 
 import type { JSX, YNode } from 'nsh'
 import type { IconName } from '../../foundation/icon'
+import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { SearchBarTokenContract } from './tokens'
 
 import { effect, LayoutAnimation, platform, signal, View } from 'nsh'
@@ -24,10 +25,9 @@ import { Input } from 'nsh/base'
 import { Icon } from '../../foundation/icon'
 import { createRipple } from '../../foundation/ripple'
 import { blend, springTransition, withAlpha } from '../../foundation/style'
-import { cornerRadius } from '../../foundation/theme/static'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
-import { stateLayerOpacityFrom } from '../../foundation/token/read'
+import { bezierFrom, cornerRadiusFrom, stateLayerOpacityFrom } from '../../foundation/token/read'
 import {
   SEARCH_BAR_TOKEN_NAME,
   SEARCH_BAR_TOKENS,
@@ -132,8 +132,11 @@ const IS_ANDROID = platform.os === 'android'
  * both directions. Built per focus flip inside the effect, because the spring
  * row resolves in the reading theme.
  */
-function morphLayoutSpring(spec: import('../../foundation/token/keys').SpringSpec): import('nsh').LayoutAnimationConfig {
-  const projected = springTransition(spec)
+function morphLayoutSpring(
+  md: BaseTheme,
+  spec: import('../../foundation/token/keys').SpringSpec,
+): import('nsh').LayoutAnimationConfig {
+  const projected = springTransition(spec, bezierFrom(md, 'standard'))
   return {
     duration: Number(projected.transitionDuration),
     update: { type: 'spring', springDamping: spec.damping },
@@ -240,6 +243,7 @@ export function SearchBar(props: SearchBarProps) {
     SEARCH_BAR_TOKEN_NAME,
     SEARCH_BAR_TOKENS,
   )
+  const md = useMaterialTheme()
   const variant = props.variant ?? 'contained'
   const contained = variant === 'contained'
   // The contained style's focus response: the 24↔12dp margin morph (the
@@ -260,7 +264,7 @@ export function SearchBar(props: SearchBarProps) {
     prevFocused = now
     // md.comp.search-bar.contained.motion.spring = the sys fast-spatial row.
     if (contained)
-      LayoutAnimation.configureNext(morphLayoutSpring(tokens.contained.motion.spring()))
+      LayoutAnimation.configureNext(morphLayoutSpring(md, tokens.contained.motion.spring()))
   })
 
   // Slot resolution (undefined = the spec default, null = removed).
@@ -282,7 +286,7 @@ export function SearchBar(props: SearchBarProps) {
   const barHeight = () => tokens.container.height()
   // corner full at the container height = the 28dp pill radius (an exact
   // number keeps color transitions step-free).
-  const barRadius = () => cornerRadius(tokens.container.shape(), tokens.container.height())
+  const barRadius = () => cornerRadiusFrom(md, tokens.container.shape(), tokens.container.height())
   // Spacing: contained = 4dp from the 48dp targets on slot sides, the
   // 16dp no-actions rows otherwise; divided = the flat 16dp baseline.
   const actionTarget = () =>
@@ -510,7 +514,7 @@ export function SearchBar(props: SearchBarProps) {
             style={{
               width: tokens.avatar.size(),
               height: tokens.avatar.size(),
-              borderRadius: cornerRadius(tokens.avatar.shape(), tokens.avatar.size()),
+              borderRadius: cornerRadiusFrom(md, tokens.avatar.shape(), tokens.avatar.size()),
               overflow: 'hidden',
               alignItems: 'center',
               justifyContent: 'center',

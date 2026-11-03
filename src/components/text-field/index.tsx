@@ -16,16 +16,16 @@ import type { IconName } from '../../foundation/icon'
 import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
 
 import type { CornerToken } from '../../foundation/token/keys'
+import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { FilledTextFieldTokenContract, OutlinedTextFieldTokenContract } from './tokens'
 import { Canvas, computed, createAnimatedValue, effect, signal, Text, View } from 'nsh'
 import { Input } from 'nsh/base'
 import { Icon } from '../../foundation/icon'
 import { springPresetFrom } from '../../foundation/motion'
 import { hitSlopForTarget, springTransition, stateLayerBackground, withAlpha } from '../../foundation/style'
-import { cornerRadius } from '../../foundation/theme/static'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
-import { springFrom } from '../../foundation/token/read'
+import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token/read'
 import {
   FILLED_TEXT_FIELD_TOKEN_NAME,
   FILLED_TEXT_FIELD_TOKENS,
@@ -248,12 +248,13 @@ const LABEL_FLOAT_SHIFT = -16
  * connected edge (joined fields round only their outward corners).
  */
 function containerCorners(
+  md: BaseTheme,
   variant: TextFieldVariant,
   shape: CornerToken,
   height: number,
   connected?: ConnectedEdge,
 ): CornerRadii {
-  const r = cornerRadius(shape, height)
+  const r = cornerRadiusFrom(md, shape, height)
   const radii = connectedCornerRadii(connected, r)
   // ENGINE per-corner keys (camelCase — vendored nsh-core style.rs
   // BorderTopLeftRadius & co, applied via the style applier; the invented
@@ -725,9 +726,9 @@ export function TextField(props: TextFieldProps) {
   // The label's motion progress: 0 = idle (the placeholder stands in for
   // the label), 1 = floating. A spring, not a fixed-duration timing: a new
   // animation continues the value's velocity (animation.md), so rapid
-  // focus/blur taps reverse mid-flight; SPRING_FAST_EFFECTS is the
-  // standard-scheme fast spring ./motion reserves for brief indicator
-  // moves (the hub sets define no motion rows).
+  // focus/blur taps reverse mid-flight; the fast-effects spring is what
+  // ./motion reserves for brief indicator moves (the hub sets define no
+  // motion rows).
   // Skipped entirely without a label: t then never leaves 0, so every
   // binding below rests at its idle value and the row keeps the
   // label-less layout.
@@ -821,6 +822,7 @@ export function TextField(props: TextFieldProps) {
             paddingBottom: VERTICAL_PADDING,
             justifyContent: 'center',
             ...containerCorners(
+              md,
               variant(),
               colors().containerShape,
               colors().containerHeight,
@@ -828,7 +830,7 @@ export function TextField(props: TextFieldProps) {
             ),
             backgroundColor: colors().container ?? undefined,
             transitionProperty: 'backgroundColor',
-            ...springTransition(springFrom(md, 'fastEffects')),
+            ...springTransition(springFrom(md, 'fastEffects'), bezierFrom(md, 'standard')),
           },
         ]}
         hoverStyle={
@@ -879,7 +881,7 @@ export function TextField(props: TextFieldProps) {
                   const inset = sw / 2
                   const corners = connectedCornerRadii(
                     props.connected,
-                    Math.max(0, cornerRadius(colors().containerShape, colors().containerHeight) - inset),
+                    Math.max(0, cornerRadiusFrom(md, colors().containerShape, colors().containerHeight) - inset),
                   )
                   // The full-open gap (progress 1); the sweep animates gapEnd.
                   const { gapStart, gapEnd } = notchGeometry(hPadding(), labelWidth(), 1, width)
@@ -931,7 +933,7 @@ export function TextField(props: TextFieldProps) {
                   height: colors().indicatorHeight,
                   backgroundColor: colors().indicator ?? undefined,
                   transitionProperty: 'backgroundColor, height',
-                  ...springTransition(springFrom(md, 'fastEffects')),
+                  ...springTransition(springFrom(md, 'fastEffects'), bezierFrom(md, 'standard')),
                 }}
               />
             )}

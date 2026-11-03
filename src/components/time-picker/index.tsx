@@ -195,6 +195,7 @@
  */
 
 import type { CanvasRenderingContext2D, TextStyle, YNode } from 'nsh'
+import type { TimingPairing } from '../../foundation/motion'
 import type { AmPm } from '../../foundation/time'
 import type { StaticColor } from '../../foundation/token/component-tokens'
 
@@ -205,14 +206,13 @@ import type { TimeInputTokenContract, TimePickerTokenContract } from './tokens'
 import { Canvas, cleanup, createMotion, effect, Keyboard, keymap, platform, signal, Text, View } from 'nsh'
 import { Input } from 'nsh/base'
 import { Icon } from '../../foundation/icon'
-import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from '../../foundation/motion'
+import { createSpringFade, enterOverlayFrom, exitOverlayFrom } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { blend, hitSlopForTarget, withAlpha } from '../../foundation/style'
-import { cornerRadius } from '../../foundation/theme/static'
 import { clampStepMinutes, format12h, formatTime, from12h, normalizeTime, nowTime, parseTime, stepTime, to12h } from '../../foundation/time'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
-import { stateLayerOpacityFrom } from '../../foundation/token/read'
+import { cornerRadiusFrom, stateLayerOpacityFrom } from '../../foundation/token/read'
 import { Button, IconButton } from '../button'
 import { Chip } from '../chip'
 import { DIALOG_TOKEN_NAME, DIALOG_TOKENS } from '../dialog/tokens'
@@ -557,8 +557,8 @@ export function TimeInput(props: TimeInputProps) {
     )
   const pcs = () =>
     timePickerColors({ picker: pickerTokens, input: tokens }, { vibrant: props.vibrant })
-  const fieldRadius = () => cornerRadius(pm().shape, pm().fieldH)
-  const periodRadius = () => cornerRadius(pm().periodShape, pm().periodH)
+  const fieldRadius = () => cornerRadiusFrom(md, pm().shape, pm().fieldH)
+  const periodRadius = () => cornerRadiusFrom(md, pm().periodShape, pm().periodH)
   const periodHalfHeight = () => pm().periodH / 2
 
   /**
@@ -1008,7 +1008,7 @@ function PeriodSelector(props: {
     AM: createRipple(),
     PM: createRipple(),
   }
-  const radius = () => cornerRadius(props.shape, props.height)
+  const radius = () => cornerRadiusFrom(md, props.shape, props.height)
   const halfHeight = () => props.height / 2
   const outline = () =>
     props.disabled
@@ -1205,6 +1205,7 @@ export interface TimePickerProps {
 export function TimePicker(props: TimePickerProps) {
   const tokens = useCompTokens<TimePickerTokenContract>(TIME_PICKER_TOKEN_NAME, TIME_PICKER_TOKENS)
   const inputTokens = useCompTokens<TimeInputTokenContract>(TIME_INPUT_TOKEN_NAME, TIME_INPUT_TOKENS)
+  const md = useMaterialTheme()
   const variant = (): TimePickerVariant => props.variant ?? 24
   const is24 = () => variant() === 24
   const autoAdvance = () => props.autoSwitchToMinute !== false
@@ -1384,7 +1385,7 @@ export function TimePicker(props: TimePickerProps) {
         style={{
           width: m().fieldW,
           height: m().fieldH,
-          borderRadius: cornerRadius(m().shape, m().fieldH),
+          borderRadius: cornerRadiusFrom(md, m().shape, m().fieldH),
           backgroundColor: active()
             ? c().timeSelectorSelectedContainer
             : c().timeSelectorUnselectedContainer,
@@ -1541,7 +1542,7 @@ export function TimePicker(props: TimePickerProps) {
             ? c().container
             : undefined,
           borderRadius: m().contained
-            ? cornerRadius(m().containerShape, 0)
+            ? cornerRadiusFrom(md, m().containerShape, 0)
             : undefined,
           ...(m().contained && m().containerElevation.boxShadow
             ? { boxShadow: m().containerElevation.boxShadow }
@@ -1787,6 +1788,7 @@ export interface SwitchableTimePickerProps
 export function SwitchableTimePicker(props: SwitchableTimePickerProps) {
   const tokens = useCompTokens<TimePickerTokenContract>(TIME_PICKER_TOKEN_NAME, TIME_PICKER_TOKENS)
   const inputTokens = useCompTokens<TimeInputTokenContract>(TIME_INPUT_TOKEN_NAME, TIME_INPUT_TOKENS)
+  const md = useMaterialTheme()
   const mode = signal<'dial' | 'input'>('dial')
   const committed = signal<string | undefined>(normalizeTime(props.value))
   const phase = signal<TimePickerPhase>('hour')
@@ -1843,7 +1845,7 @@ export function SwitchableTimePicker(props: SwitchableTimePickerProps) {
             ? c().container
             : undefined,
           borderRadius: m().contained
-            ? cornerRadius(m().containerShape, 0)
+            ? cornerRadiusFrom(md, m().containerShape, 0)
             : undefined,
           ...(m().contained && m().containerElevation.boxShadow
             ? { boxShadow: m().containerElevation.boxShadow }
@@ -1960,6 +1962,7 @@ export interface TimeScrollProps {
 export function TimeScroll(props: TimeScrollProps) {
   const tokens = useCompTokens<TimePickerTokenContract>(TIME_PICKER_TOKEN_NAME, TIME_PICKER_TOKENS)
   const inputTokens = useCompTokens<TimeInputTokenContract>(TIME_INPUT_TOKEN_NAME, TIME_INPUT_TOKENS)
+  const md = useMaterialTheme()
   const variant = (): TimePickerVariant => props.variant ?? 24
   const is24 = () => variant() === 24
   const groupLabel = () => props.accessibilityLabel ?? props.label ?? 'Time'
@@ -2058,7 +2061,7 @@ export function TimeScroll(props: TimeScrollProps) {
             ? c().container
             : undefined,
           borderRadius: props.contained === true
-            ? cornerRadius(m().containerShape, 0)
+            ? cornerRadiusFrom(md, m().containerShape, 0)
             : undefined,
           ...(props.contained === true && m().containerElevation.boxShadow
             ? { boxShadow: m().containerElevation.boxShadow }
@@ -2231,26 +2234,30 @@ export interface TimePickerDialogProps {
  * scale-in — the same documented approximation as ./dialog's; neither
  * source tokenizes dialog motion).
  */
-const CARD_ENTER: import('nsh').MotionSpec = {
-  duration: ENTER_OVERLAY.duration,
-  easing: ENTER_OVERLAY.easing,
-  keyframes: {
-    opacity: [0, 1],
-    scale: [0.8, 1],
-  },
+function cardEnter(timing: TimingPairing): import('nsh').MotionSpec {
+  return {
+    duration: timing.duration,
+    easing: timing.easing,
+    keyframes: {
+      opacity: [0, 1],
+      scale: [0.8, 1],
+    },
+  }
 }
 
 /**
  * The card's exit: the mirror image (the exit never returns to the enter
  * scale's 80%).
  */
-const CARD_EXIT: import('nsh').MotionSpec = {
-  duration: EXIT_OVERLAY.duration,
-  easing: EXIT_OVERLAY.easing,
-  keyframes: {
-    opacity: [1, 0],
-    scale: [1, 0.9],
-  },
+function cardExit(timing: TimingPairing): import('nsh').MotionSpec {
+  return {
+    duration: timing.duration,
+    easing: timing.easing,
+    keyframes: {
+      opacity: [1, 0],
+      scale: [1, 0.9],
+    },
+  }
 }
 
 /**
@@ -2336,7 +2343,9 @@ function TimePickerDialogOverlay(props: TimePickerDialogOverlayProps) {
   // createSpringFade; NOT the enter/exit screen pairings, which snap an
   // opacity).
   const scrim = createSpringFade('defaultEffects', md)
-  const card = createMotion({ enter: CARD_ENTER })
+  const card = createMotion({
+    enter: cardEnter(enterOverlayFrom(md)),
+  })
 
   // The draft + its validity are the overlay's own state: a fresh mount
   // per open seeds both (draft from `value` — read ONCE here, at mount,
@@ -2355,7 +2364,7 @@ function TimePickerDialogOverlay(props: TimePickerDialogOverlayProps) {
       scrim.fadeIn() // re-targets an in-flight exit smoothly (one spring)
       if (exiting) {
         exiting = false
-        void card.play(CARD_ENTER)
+        void card.play(cardEnter(enterOverlayFrom(md)))
       }
       return
     }
@@ -2364,7 +2373,7 @@ function TimePickerDialogOverlay(props: TimePickerDialogOverlayProps) {
     void (async () => {
       await Promise.all([
         scrim.fadeOut(),
-        card.play(CARD_EXIT),
+        card.play(cardExit(exitOverlayFrom(md))),
       ])
       // Only the latest exit unmounts, and only while still closed.
       if (s === seq.n && !props.open)
@@ -2441,7 +2450,7 @@ function TimePickerDialogOverlay(props: TimePickerDialogOverlayProps) {
             paddingLeft: CARD_PADDING,
             paddingRight: CARD_PADDING,
             paddingBottom: CARD_PADDING,
-            borderRadius: cornerRadius(tokens.container.shape(), CARD_MIN_WIDTH),
+            borderRadius: cornerRadiusFrom(md, tokens.container.shape(), CARD_MIN_WIDTH),
             backgroundColor: tokens.container.color(),
             ...(tokens.container.elevation().boxShadow
               ? { boxShadow: tokens.container.elevation().boxShadow }

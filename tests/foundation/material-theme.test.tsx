@@ -29,10 +29,14 @@ import { computed, signal } from 'nsh'
 import { describe, expect, open, test } from 'nsh/test'
 import {
   BUTTON_TOKENS,
+  cornerRadiusFrom,
   createColorScheme,
   createThemeSource,
   darkSys,
   derive,
+  enterOverlayFrom,
+  enterTransientFrom,
+  exitOverlayFrom,
   extendComponents,
   extendRef,
   extendSys,
@@ -1192,4 +1196,32 @@ describe('a mounted easing patch drives a real transition', () => {
     // cubic-bezier(0,0,0,1) is ahead of cubic-bezier(0.3,0,1,1) at 25%.
     expect(Number(fast.split(' ')[1])).toBeGreaterThan(Number(slow.split(' ')[1]))
   })
+})
+
+test('readers follow the provided theme: corners and overlay timing', () => {
+  const md = themeOf(createThemeSource({
+    reference: materialRef,
+    system: extendSys(lightSys, {
+      shape: {
+        corner: { medium: 15 },
+      },
+      motion: {
+        duration: { medium4: 640, short4: 120 },
+      },
+    }),
+  }))
+  const base = themeOf(BASE)
+  expect(cornerRadiusFrom(base, 'medium', 40)).toBe(12)
+  expect(cornerRadiusFrom(md, 'medium', 40)).toBe(15)
+  expect(cornerRadiusFrom(md, 'full', 40)).toBe(20)
+  expect(enterOverlayFrom(base)).toEqual({
+    duration: 400,
+    easing: [0.05, 0.7, 0.1, 1],
+  })
+  expect(enterOverlayFrom(md).duration).toBe(640)
+  expect(exitOverlayFrom(md)).toEqual({
+    duration: 120,
+    easing: [0.3, 0, 0.8, 0.15],
+  })
+  expect(enterTransientFrom(md).duration).toBe(150)
 })

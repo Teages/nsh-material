@@ -19,8 +19,9 @@
 
 import type { JSX } from 'nsh'
 import type { IconName } from '../../foundation/icon'
-import type { SearchBarTokenContract, SearchBarVariant } from '../search-bar'
+import type { TimingPairing } from '../../foundation/motion'
 
+import type { SearchBarTokenContract, SearchBarVariant } from '../search-bar'
 import type { SearchViewTokenContract } from './tokens'
 import {
   cleanup,
@@ -36,13 +37,12 @@ import {
 } from 'nsh'
 import { Input } from 'nsh/base'
 import { Icon } from '../../foundation/icon'
-import { ENTER_OVERLAY, EXIT_OVERLAY } from '../../foundation/motion'
+import { enterOverlayFrom, exitOverlayFrom } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { withAlpha } from '../../foundation/style'
-import { cornerRadius } from '../../foundation/theme/static'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
-import { stateLayerOpacityFrom } from '../../foundation/token/read'
+import { cornerRadiusFrom, stateLayerOpacityFrom } from '../../foundation/token/read'
 import {
   SEARCH_BAR_TOKEN_NAME,
   SEARCH_BAR_TOKENS,
@@ -159,19 +159,21 @@ const DIVIDER_THICKNESS = 1
 /**
  * The surface's enter: fades in while settling 8pt down from the bar that
  * spawned it — the overlay enter pairing (Emphasized Decelerate over
- * medium4/400 ms, motion.ts ENTER_OVERLAY — the MD3 motion duration scale
+ * medium4/400 ms, motion.ts enterOverlayFrom — the MD3 motion duration scale
  * "Element enters screen"), the press-open projection of the recorded spring
  * pair. Keyframed on purpose: an earlier verification round hung press-open
  * mounts when springs were started inside the press batch (the routed-fix note
  * on the surface).
  */
-const SURFACE_ENTER: import('nsh').MotionSpec = {
-  duration: ENTER_OVERLAY.duration,
-  easing: ENTER_OVERLAY.easing,
-  keyframes: {
-    opacity: [0, 1],
-    translateY: [SURFACE_RISE, 0],
-  },
+function surfaceEnter(timing: TimingPairing): import('nsh').MotionSpec {
+  return {
+    duration: timing.duration,
+    easing: timing.easing,
+    keyframes: {
+      opacity: [0, 1],
+      translateY: [SURFACE_RISE, 0],
+    },
+  }
 }
 
 /**
@@ -179,13 +181,15 @@ const SURFACE_ENTER: import('nsh').MotionSpec = {
  * overlay exit pairing (Emphasized Accelerate over short4/200 ms, §338
  * "Element exits permanently"); the unmount waits for it (seq below).
  */
-const SURFACE_EXIT: import('nsh').MotionSpec = {
-  duration: EXIT_OVERLAY.duration,
-  easing: EXIT_OVERLAY.easing,
-  keyframes: {
-    opacity: [1, 0],
-    translateY: [0, SURFACE_RISE],
-  },
+function surfaceExit(timing: TimingPairing): import('nsh').MotionSpec {
+  return {
+    duration: timing.duration,
+    easing: timing.easing,
+    keyframes: {
+      opacity: [1, 0],
+      translateY: [0, SURFACE_RISE],
+    },
+  }
 }
 
 /**
@@ -359,7 +363,10 @@ function SearchSurface(props: SearchSurfaceProps) {
   // pairing is deliberate — fab-menu-style Animated-parallel springs started
   // inside the press batch's mount blew the engine's 2s budget mid-render
   // headlessly and the whole commit was discarded.
-  const surface = createMotion({ enter: SURFACE_ENTER })
+  const md = useMaterialTheme()
+  const surface = createMotion({
+    enter: surfaceEnter(enterOverlayFrom(md)),
+  })
   /**
    * The view's own component tokens (md.comp.search-view.*), bound to the
    * nearest theme. Bound here, in the mounted surface body, because a
@@ -388,14 +395,14 @@ function SearchSurface(props: SearchSurfaceProps) {
       seq.n++
       if (exiting) {
         exiting = false
-        void surface.play(SURFACE_ENTER)
+        void surface.play(surfaceEnter(enterOverlayFrom(md)))
       }
       return
     }
     exiting = true
     const s = seq.n
     void (async () => {
-      await surface.play(SURFACE_EXIT)
+      await surface.play(surfaceExit(exitOverlayFrom(md)))
       // Only the latest exit unmounts, and only while still closed.
       if (s === seq.n && !props.open)
         props.onExited()
@@ -449,7 +456,7 @@ function SearchSurface(props: SearchSurfaceProps) {
               paddingRight: tokens.trailingSpace(),
               // md.comp.search-view.contained.docked.bar.shape = corner full;
               // the height is the bar's own container row (consumed).
-              borderRadius: cornerRadius(tokens.contained.docked.bar.shape(), barTokens.container.height()),
+              borderRadius: cornerRadiusFrom(md, tokens.contained.docked.bar.shape(), barTokens.container.height()),
             }
           : {
               marginLeft: tokens.contained.leadingMargin(),
@@ -597,7 +604,7 @@ function SearchSurface(props: SearchSurfaceProps) {
           backgroundColor: contained()
             ? tokens.contained.background.color()
             : tokens.container.color(),
-          borderRadius: cornerRadius(tokens.fullScreen.container.shape(), 1),
+          borderRadius: cornerRadiusFrom(md, tokens.fullScreen.container.shape(), 1),
         },
         props.style,
       ]}
@@ -693,7 +700,7 @@ function SearchSurface(props: SearchSurfaceProps) {
                     style={{
                       // contained.docked.results.shape = corner medium;
                       // container.elevation = level3 on the floating panel.
-                      borderRadius: cornerRadius(tokens.contained.docked.results.shape(), 1),
+                      borderRadius: cornerRadiusFrom(md, tokens.contained.docked.results.shape(), 1),
                       backgroundColor: tokens.container.color(),
                       ...panelShadow(),
                       ...popupHeight(),
@@ -709,7 +716,7 @@ function SearchSurface(props: SearchSurfaceProps) {
                   style={{
                     // docked.container.shape = corner extra-large (baseline panel);
                     // the docked panel carries container.elevation (level3).
-                    borderRadius: cornerRadius(tokens.docked.container.shape(), 1),
+                    borderRadius: cornerRadiusFrom(md, tokens.docked.container.shape(), 1),
                     backgroundColor: tokens.container.color(),
                     ...panelShadow(),
                     ...popupHeight(),

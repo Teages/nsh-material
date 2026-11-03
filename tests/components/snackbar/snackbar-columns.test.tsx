@@ -17,9 +17,13 @@ import type { SnackbarColors } from '../../../src/components/snackbar'
 import type { SnackbarTokenContract } from '../../../src/components/snackbar/tokens'
 import type { ComponentTokenTree } from '../../../src/foundation/token/component-tokens'
 import { expect, open, test } from 'nsh/test'
+import { createThemeSource, lightSys, materialRef, themeOf } from '../../../src'
 import {
   snackbarContainerStyle,
 } from '../../../src/components/snackbar'
+
+/** The baseline theme the builder's radius is read from (tests may use it). */
+const BASELINE = themeOf(createThemeSource({ reference: materialRef, system: lightSys }))
 
 test('typography columns: label-text / supporting-text overrides reach the rendered spans and the type aggregates', async () => {
   const app = await open('../../../playground/fixtures/token-columns.tsx', { clock: {} })
@@ -63,16 +67,16 @@ function stubTokens(shadowColor: string): ComponentTokenTree<SnackbarTokenContra
 const COLORS = (() => ({ container: '#322f35' })) as () => SnackbarColors
 
 test('container rows: the two-line height row is selected by the measured line count', () => {
-  const one = snackbarContainerStyle(stubTokens('#000000'), COLORS, false)
-  const two = snackbarContainerStyle(stubTokens('#000000'), COLORS, true)
+  const one = snackbarContainerStyle(BASELINE, stubTokens('#000000'), COLORS, false)
+  const two = snackbarContainerStyle(BASELINE, stubTokens('#000000'), COLORS, true)
   expect(one.minHeight).toBe(48)
   expect(two.minHeight).toBe(68)
 })
 
 test('container rows: container.shadow-color re-tints the elevation\'s baked shadow', () => {
-  const red = snackbarContainerStyle(stubTokens('#ff0000'), COLORS, false)
+  const red = snackbarContainerStyle(BASELINE, stubTokens('#ff0000'), COLORS, false)
   // The elevation row's geometry/alpha survive; only the rgb channels move.
   expect(red.boxShadow).toBe('0 4px 8px 3px rgba(255, 0, 0, 0.1500)')
-  const scrim = snackbarContainerStyle(stubTokens('#000000'), COLORS, false)
+  const scrim = snackbarContainerStyle(BASELINE, stubTokens('#000000'), COLORS, false)
   expect(scrim.boxShadow).toBe('0 4px 8px 3px rgba(0, 0, 0, 0.1500)')
 })

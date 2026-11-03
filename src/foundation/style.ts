@@ -7,7 +7,6 @@
 
 import type { ViewStyle } from 'nsh'
 import type { SpringSpec } from './token/keys'
-import { bezier } from './theme/static'
 import sys from './theme/tokens/sys.json'
 
 /** Parses `#rgb`, `#rrggbb` or `#rrggbbaa` to [r, g, b, a]; null if not hex. */
@@ -142,9 +141,10 @@ type TimingFunction = NonNullable<ViewStyle['transitionTimingFunction']>
  *   ω = √stiffness, ζ = damping.
  * - overshoot m = e^(−ζπ/√(1−ζ²)) is folded into the first control
  *   point's y (easeOutBack-style: y1 = 1 + m·5.6, ≈1.56 at m = 0.10);
- *   ζ ≥ 1 has no overshoot and uses the hub's own fallback (standard).
+ *   ζ ≥ 1 has no overshoot and eases on `settle` — the hub's own fallback,
+ *   the standard curve (`bezierFrom(md, 'standard')`).
  */
-export function springTransition(s: SpringSpec): Pick<
+export function springTransition(s: SpringSpec, settle: TimingFunction): Pick<
   Required<ViewStyle>,
   'transitionDuration' | 'transitionTimingFunction'
 > {
@@ -159,7 +159,7 @@ export function springTransition(s: SpringSpec): Pick<
   }
   else {
     ms = (5.8 / omega) * 1000
-    curve = bezier('standard')
+    curve = settle
   }
   return { transitionDuration: Math.round(ms / 10) * 10, transitionTimingFunction: curve }
 }

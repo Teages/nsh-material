@@ -39,7 +39,7 @@ import {
   BUTTON_VARIANTS,
 } from '../../../src/components/button/tokens'
 import { blend, hitSlopForTarget, springTransition, withAlpha } from '../../../src/foundation/style'
-import { cornerRadius, spring } from '../../../src/foundation/theme/static'
+import { bezier, cornerRadius, spring } from '../../../src/foundation/theme/static'
 import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
 import { tokenPath } from '../../../src/foundation/token/material-theme'
 
@@ -155,7 +155,7 @@ test('touch targets: hitSlop lifts sub-48dp sizes to the 48dp minimum', () => {
 
 test('geometry: rest corner resolves to half the height; fast.spatial approx is sane', () => {
   expect(cornerRadius('full', 56)).toBe(28)
-  const t = springTransition(spring('fastSpatial'))
+  const t = springTransition(spring('fastSpatial'), bezier('standard'))
   // documented approximation: ~240ms, slight overshoot in the first control point
   expect(t.transitionDuration).toBeGreaterThanOrEqual(200)
   expect(t.transitionDuration).toBeLessThanOrEqual(300)

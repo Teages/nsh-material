@@ -29,6 +29,7 @@ import type { ProgressTokenContract } from './tokens'
 import { Canvas } from 'nsh'
 
 import { useCompTokens } from '../../foundation/token/component-tokens'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
 import {
   amplitudeEnvelope,
   collapseAfter,
@@ -600,13 +601,14 @@ function DeterminateLinear(
  */
 function IndeterminateLinear(props: ImplProps & { height?: number }) {
   const tokens = useCompTokens<ProgressTokenContract>('progressIndicator', PROGRESS_TOKENS)
+  const md = useMaterialTheme()
   const motion = LINEAR_INDETERMINATE
   const l1 = motion.lines[0]
   const l2 = motion.lines[1]
-  const head1 = linePositionNode({ delay: l1.headDelay, duration: l1.headDuration }, motion.cycle)
-  const tail1 = linePositionNode({ delay: l1.tailDelay, duration: l1.tailDuration }, motion.cycle)
-  const head2 = linePositionNode({ delay: l2.headDelay, duration: l2.headDuration }, motion.cycle)
-  const tail2 = linePositionNode({ delay: l2.tailDelay, duration: l2.tailDuration }, motion.cycle)
+  const head1 = linePositionNode({ delay: l1.headDelay, duration: l1.headDuration }, motion.cycle, md)
+  const tail1 = linePositionNode({ delay: l1.tailDelay, duration: l1.tailDuration }, motion.cycle, md)
+  const head2 = linePositionNode({ delay: l2.headDelay, duration: l2.headDuration }, motion.cycle, md)
+  const tail2 = linePositionNode({ delay: l2.tailDelay, duration: l2.tailDuration }, motion.cycle, md)
   const height = () => props.height ?? tokens.linear.height()
   return (
     <Canvas
@@ -757,7 +759,8 @@ function DeterminateRing(
  */
 function IndeterminateRing(props: ImplProps & { size?: number, strokeWidth?: number }) {
   const tokens = useCompTokens<ProgressTokenContract>('progressIndicator', PROGRESS_TOKENS)
-  const { rotationDeg, progress } = indeterminateCycle()
+  const md = useMaterialTheme()
+  const { rotationDeg, progress } = indeterminateCycle(md)
   const size = () => props.size ?? tokens.circular.size()
   return (
     <Canvas
@@ -823,10 +826,11 @@ function DeterminateWavyLinear(
   },
 ) {
   const tokens = useCompTokens<ProgressTokenContract>('progressIndicator', PROGRESS_TOKENS)
+  const md = useMaterialTheme()
   // The wave phase (2π/s) and the amplitude envelope (timed on value
   // changes) are nodes; the vertices re-record when `value` changes.
   const phase = wavePhase()
-  const env = amplitudeEnvelope(() => props.value)
+  const env = amplitudeEnvelope(() => props.value, md)
   const height = () => props.height ?? tokens.linear.withWave.height()
   return (
     <Canvas
@@ -924,13 +928,14 @@ function IndeterminateWavyLinear(
   props: ImplProps & { height?: number, amplitude?: number, wavelength?: number },
 ) {
   const tokens = useCompTokens<ProgressTokenContract>('progressIndicator', PROGRESS_TOKENS)
+  const md = useMaterialTheme()
   const motion = LINEAR_INDETERMINATE
   const l1 = motion.lines[0]
   const l2 = motion.lines[1]
-  const head1 = linePositionNode({ delay: l1.headDelay, duration: l1.headDuration }, motion.cycle)
-  const tail1 = linePositionNode({ delay: l1.tailDelay, duration: l1.tailDuration }, motion.cycle)
-  const head2 = linePositionNode({ delay: l2.headDelay, duration: l2.headDuration }, motion.cycle)
-  const tail2 = linePositionNode({ delay: l2.tailDelay, duration: l2.tailDuration }, motion.cycle)
+  const head1 = linePositionNode({ delay: l1.headDelay, duration: l1.headDuration }, motion.cycle, md)
+  const tail1 = linePositionNode({ delay: l1.tailDelay, duration: l1.tailDuration }, motion.cycle, md)
+  const head2 = linePositionNode({ delay: l2.headDelay, duration: l2.headDuration }, motion.cycle, md)
+  const tail2 = linePositionNode({ delay: l2.tailDelay, duration: l2.tailDuration }, motion.cycle, md)
   const phase = wavePhase()
   const height = () => props.height ?? tokens.linear.withWave.height()
   return (
@@ -1116,7 +1121,8 @@ function IndeterminateWavyRing(
   },
 ) {
   const tokens = useCompTokens<ProgressTokenContract>('progressIndicator', PROGRESS_TOKENS)
-  const cycle = indeterminateCycle()
+  const md = useMaterialTheme()
+  const cycle = indeterminateCycle(md)
   const phase = wavePhase()
   const geo = () =>
     wavyRingGeometry(
@@ -1226,8 +1232,9 @@ function DeterminateWavyRing(
   },
 ) {
   const tokens = useCompTokens<ProgressTokenContract>('progressIndicator', PROGRESS_TOKENS)
+  const md = useMaterialTheme()
   const phase = wavePhase()
-  const env = amplitudeEnvelope(() => props.value)
+  const env = amplitudeEnvelope(() => props.value, md)
   const geo = () =>
     wavyRingGeometry(
       props.size ?? tokens.circular.withWave.size(),

@@ -31,18 +31,12 @@ import {
   View,
 } from 'nsh'
 import { Icon } from '../../foundation/icon'
-import {
-  DURATION,
-  EASING_STANDARD,
-  EXIT_OVERLAY,
-
-  springPresetFrom,
-} from '../../foundation/motion'
+import { exitOverlayFrom, springPresetFrom } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { hitSlopForTarget, springTransition, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
-import { springFrom } from '../../foundation/token/read'
+import { bezierFrom, durationFrom, easingFrom, springFrom } from '../../foundation/token/read'
 import { CHECKBOX_TOKENS } from './tokens'
 
 export * from './tokens'
@@ -337,8 +331,8 @@ export function Checkbox(props: CheckboxProps) {
       checkOpacity.spring(1, motion.check)
     }
     else {
-      checkScale.timing(0, EXIT_OVERLAY)
-      checkOpacity.timing(0, EXIT_OVERLAY)
+      checkScale.timing(0, exitOverlayFrom(md))
+      checkOpacity.timing(0, exitOverlayFrom(md))
     }
   })
 
@@ -348,7 +342,10 @@ export function Checkbox(props: CheckboxProps) {
     // Expressive pop: quick squash to 85%, then a springy return (the legacy
     // character; no hub or androidx token defines it).
     void pop.scale
-      .keyframes([1, 0.85], { duration: DURATION.short2, easing: EASING_STANDARD })
+      .keyframes([1, 0.85], {
+        duration: durationFrom(md, 'short2'),
+        easing: easingFrom(md, 'standard'),
+      })
       .then((finished) => {
         if (finished)
           pop.scale.spring(1, checkboxMotion(md).pop)
@@ -476,7 +473,7 @@ export function Checkbox(props: CheckboxProps) {
             // DefaultEffects in; a CSS transition can't branch per
             // direction — FastEffects for both, recorded delta).
             transitionProperty: 'backgroundColor, borderColor',
-            ...springTransition(springFrom(md, 'fastEffects')),
+            ...springTransition(springFrom(md, 'fastEffects'), bezierFrom(md, 'standard')),
           },
           pop.style,
         ]}

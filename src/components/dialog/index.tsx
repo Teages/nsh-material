@@ -13,15 +13,16 @@
 import type { Bounds, JSX } from 'nsh'
 import type { IconName } from '../../foundation/icon'
 
+import type { TimingPairing } from '../../foundation/motion'
 import type { DialogTokenContract, FullScreenDialogTokenContract } from './tokens'
 import { cleanup, createMotion, effect, Keyboard, keymap, signal, Text, View } from 'nsh'
 import { Icon } from '../../foundation/icon'
-import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from '../../foundation/motion'
+import { createSpringFade, enterOverlayFrom, exitOverlayFrom } from '../../foundation/motion'
 import { withAlpha } from '../../foundation/style'
 import { extendComponents } from '../../foundation/theme/extend'
-import { cornerRadius } from '../../foundation/theme/static'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { MaterialThemeProvider, useMaterialTheme, useMaterialThemeSource } from '../../foundation/token/material-theme'
+import { cornerRadiusFrom } from '../../foundation/token/read'
 import { Button, IconButton, textActionThemeOverrides } from '../button'
 import { Divider } from '../divider'
 import {
@@ -144,13 +145,15 @@ function renderIconSlot(spec: DialogIcon, color: string, size: number): JSX.Elem
  * The card's enter: fades in while growing from 80% (the M3 dialog scale-in
  * approximation — neither source publishes a numeric spec).
  */
-const CARD_ENTER: import('nsh').MotionSpec = {
-  duration: ENTER_OVERLAY.duration,
-  easing: ENTER_OVERLAY.easing,
-  keyframes: {
-    opacity: [0, 1],
-    scale: [0.8, 1],
-  },
+function cardEnter(timing: TimingPairing): import('nsh').MotionSpec {
+  return {
+    duration: timing.duration,
+    easing: timing.easing,
+    keyframes: {
+      opacity: [0, 1],
+      scale: [0.8, 1],
+    },
+  }
 }
 
 /**
@@ -158,13 +161,15 @@ const CARD_ENTER: import('nsh').MotionSpec = {
  * (the exit never returns to the enter scale's 80%), with the exit
  * pairing's timing.
  */
-const CARD_EXIT: import('nsh').MotionSpec = {
-  duration: EXIT_OVERLAY.duration,
-  easing: EXIT_OVERLAY.easing,
-  keyframes: {
-    opacity: [1, 0],
-    scale: [1, 0.9],
-  },
+function cardExit(timing: TimingPairing): import('nsh').MotionSpec {
+  return {
+    duration: timing.duration,
+    easing: timing.easing,
+    keyframes: {
+      opacity: [1, 0],
+      scale: [1, 0.9],
+    },
+  }
 }
 
 export function Dialog(props: DialogProps) {
@@ -228,7 +233,9 @@ function DialogOverlay(props: DialogOverlayProps) {
   // ScrimAlphaAnimation spec — see createSpringFade; NOT the enter/exit
   // screen pairings, which snap an opacity).
   const scrim = createSpringFade('defaultEffects', md)
-  const card = createMotion({ enter: CARD_ENTER })
+  const card = createMotion({
+    enter: cardEnter(enterOverlayFrom(md)),
+  })
 
   // Exit bookkeeping: `exiting` marks an exit in flight (a re-open then
   // replays the entrances, interrupting it); `seq` invalidates stale exits —
@@ -243,7 +250,7 @@ function DialogOverlay(props: DialogOverlayProps) {
       scrim.fadeIn() // re-targets an in-flight exit smoothly (one spring)
       if (exiting) {
         exiting = false
-        void card.play(CARD_ENTER)
+        void card.play(cardEnter(enterOverlayFrom(md)))
       }
       return
     }
@@ -252,7 +259,7 @@ function DialogOverlay(props: DialogOverlayProps) {
     void (async () => {
       await Promise.all([
         scrim.fadeOut(),
-        card.play(CARD_EXIT),
+        card.play(cardExit(exitOverlayFrom(md))),
       ])
       // Only the latest exit unmounts, and only while still closed.
       if (s === seq.n && !props.open)
@@ -312,7 +319,8 @@ function DialogOverlay(props: DialogOverlayProps) {
             paddingBottom: CARD_PADDING,
             // comp.dialog.container.shape (extra-large) resolved against the
             // card's minimum side (the corner row is a CornerToken).
-            borderRadius: cornerRadius(
+            borderRadius: cornerRadiusFrom(
+              md,
               tokens.container.shape(),
               CARD_MIN_WIDTH,
             ),
@@ -567,21 +575,25 @@ export interface FullScreenDialogProps {
  * silently scaling a screen-filling surface (a scale would read as camera
  * zoom, not material).
  */
-const SURFACE_ENTER: import('nsh').MotionSpec = {
-  duration: ENTER_OVERLAY.duration,
-  easing: ENTER_OVERLAY.easing,
-  keyframes: {
-    opacity: [0, 1],
-  },
+function surfaceEnter(timing: TimingPairing): import('nsh').MotionSpec {
+  return {
+    duration: timing.duration,
+    easing: timing.easing,
+    keyframes: {
+      opacity: [0, 1],
+    },
+  }
 }
 
 /** The mirror-image exit fade (the same approximation). */
-const SURFACE_EXIT: import('nsh').MotionSpec = {
-  duration: EXIT_OVERLAY.duration,
-  easing: EXIT_OVERLAY.easing,
-  keyframes: {
-    opacity: [1, 0],
-  },
+function surfaceExit(timing: TimingPairing): import('nsh').MotionSpec {
+  return {
+    duration: timing.duration,
+    easing: timing.easing,
+    keyframes: {
+      opacity: [1, 0],
+    },
+  }
 }
 
 /**
@@ -598,7 +610,7 @@ const SURFACE_EXIT: import('nsh').MotionSpec = {
  * dialog on unsaved close is CALLER behavior, composable over this
  * surface because the surface is the only dialog other dialogs may stack
  * onto — same zIndex plane, later sibling wins). Motion approximates the
- * container-transform entry with a fade (see SURFACE_ENTER). Escape closes
+ * container-transform entry with a fade (see surfaceEnter). Escape closes
  * while open (`when: "always"` — the ./dialog ruling: the default drops
  * Escape while a focused form field holds the keyboard). The header's
  * on-scroll `header.onScroll.container.*` rows are transcribed as tokens but
@@ -661,7 +673,10 @@ function FullScreenSurface(props: FullScreenSurfaceProps) {
     FULL_SCREEN_DIALOG_TOKENS,
   )
   const themeSource = useMaterialThemeSource()
-  const surface = createMotion({ enter: SURFACE_ENTER })
+  const md = useMaterialTheme()
+  const surface = createMotion({
+    enter: surfaceEnter(enterOverlayFrom(md)),
+  })
 
   // Exit bookkeeping (the basic-dialog pattern, one motion): `exiting`
   // marks an exit in flight; `seq` invalidates stale exits — only the
@@ -674,14 +689,14 @@ function FullScreenSurface(props: FullScreenSurfaceProps) {
       seq.n++
       if (exiting) {
         exiting = false
-        void surface.play(SURFACE_ENTER)
+        void surface.play(surfaceEnter(enterOverlayFrom(md)))
       }
       return
     }
     exiting = true
     const s = seq.n
     void (async () => {
-      await surface.play(SURFACE_EXIT)
+      await surface.play(surfaceExit(exitOverlayFrom(md)))
       // Only the latest exit unmounts, and only while still closed.
       if (s === seq.n && !props.open)
         props.onExited()
@@ -711,7 +726,7 @@ function FullScreenSurface(props: FullScreenSurfaceProps) {
           flexDirection: 'column',
           backgroundColor: tokens.container.color(),
           // corner.none resolves to 0 (the shape row is still the source).
-          borderRadius: cornerRadius(tokens.container.shape(), 0),
+          borderRadius: cornerRadiusFrom(md, tokens.container.shape(), 0),
           boxShadow: tokens.container.elevation().boxShadow ?? undefined,
         },
         surface.style,

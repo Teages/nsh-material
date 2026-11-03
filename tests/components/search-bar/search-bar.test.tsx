@@ -30,7 +30,7 @@ import {
   searchBarPlaceholderColor,
 } from '../../../src/components/search-bar/tokens'
 import { hitSlopForTarget, springTransition } from '../../../src/foundation/style'
-import { cornerRadius, spring, typeStyle } from '../../../src/foundation/theme/static'
+import { bezier, cornerRadius, spring, typeStyle } from '../../../src/foundation/theme/static'
 import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
 
 /** The baseline layers the pure token reads resolve in (light appearance). */
@@ -366,7 +366,7 @@ test('the resolution math agrees with the theme helpers (radius, typescale, spri
   // The motion row is the sys fast-spatial spring; its LayoutAnimation
   // projection (damping fraction + ±2% settle) matches the recorded 240 ms.
   const springRow = spring(SEARCH_BAR_SPRING)
-  const t = springTransition(springRow)
+  const t = springTransition(springRow, bezier('standard'))
   expect(Math.abs(Number(t.transitionDuration) - 240) <= 10).toBe(true)
   expect(springRow.damping).toBeLessThanOrEqual(1)
   // The 48dp action target meets the a11y minimum: no hitSlop needed.

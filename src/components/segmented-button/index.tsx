@@ -15,12 +15,12 @@ import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/c
 import type { SegmentedButtonTokenContract } from './tokens'
 import { createAnimatedValue, effect, platform, signal, Text, View } from 'nsh'
 import { Icon } from '../../foundation/icon'
-import { EXIT_OVERLAY, springPresetFrom } from '../../foundation/motion'
+import { exitOverlayFrom, springPresetFrom } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { hitSlopForTarget, springTransition, stateLayerBackground, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
-import { springFrom } from '../../foundation/token/read'
+import { bezierFrom, springFrom } from '../../foundation/token/read'
 import {
   SEGMENTED_BUTTON_TOKENS,
 
@@ -221,7 +221,7 @@ export function segmentedButtonFocusIndicator(
 /**
  * A segment's leading slot: the selection check is resident and springs in
  * (scale + opacity, fastEffects) when the segment selects, fading out over
- * EXIT_OVERLAY when it deselects. With a leading `icon` the two share one
+ * the exit pairing (`exitOverlayFrom`) when it deselects. With a leading `icon` the two share one
  * slot (the icon unmounts while selected); without one the check occupies its
  * slot only while selected. A disabled element icon fades at the content
  * opacity (it owns its color); named icons arrive pre-colored.
@@ -243,8 +243,8 @@ function SegmentLead(props: {
       checkOpacity.spring(1, springPresetFrom(md, 'fastEffects'))
     }
     else {
-      checkScale.timing(0, EXIT_OVERLAY)
-      checkOpacity.timing(0, EXIT_OVERLAY)
+      checkScale.timing(0, exitOverlayFrom(md))
+      checkOpacity.timing(0, exitOverlayFrom(md))
     }
   })
   return props.icon
@@ -465,7 +465,7 @@ export function SegmentedButton(props: SegmentedButtonProps) {
                   borderLeftColor: colors().outline,
                   backgroundColor: colors().container ?? undefined,
                   transitionProperty: 'backgroundColor',
-                  ...springTransition(springFrom(md, 'fastEffects')),
+                  ...springTransition(springFrom(md, 'fastEffects'), bezierFrom(md, 'standard')),
                   // Clips this segment's ink to its own (rectangular)
                   // frame; the group's corners clip the ends.
                   overflow: 'hidden',

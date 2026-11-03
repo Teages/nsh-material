@@ -19,10 +19,9 @@ import { Animated, createMotion, effect, platform, signal, Text, View } from 'ns
 import { Icon } from '../../foundation/icon'
 import { createRipple } from '../../foundation/ripple'
 import { hitSlopForTarget, springTransition, stateLayerBackground, withAlpha } from '../../foundation/style'
-import { cornerRadius } from '../../foundation/theme/static'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
-import { springConfigFrom, springFrom, stateLayerOpacityFrom } from '../../foundation/token/read'
+import { bezierFrom, cornerRadiusFrom, springConfigFrom, springFrom, stateLayerOpacityFrom } from '../../foundation/token/read'
 import { BUTTON_TOKENS } from '../button/tokens'
 import { Menu, MenuItem } from '../menu'
 import {
@@ -239,7 +238,7 @@ export function SplitButton(props: SplitButtonProps) {
    * set's explicit outer-corner.corner-size row when published.
    */
   const outerRadius = () =>
-    s().outerCorner.cornerSize() ?? cornerRadius(s().container.shape(), height())
+    s().outerCorner.cornerSize() ?? cornerRadiusFrom(md, s().container.shape(), height())
   /** The trailing toggle's content width (leading space + icon + trailing). */
   const trailingWidth = () =>
     s().trailingButton.leadingSpace()
@@ -256,7 +255,8 @@ export function SplitButton(props: SplitButtonProps) {
    * The corner morph's transition: androidx animates it with DefaultEffects
    * (SplitButton.kt defaultAnimationSpec); the hub publishes no motion row.
    */
-  const morph = () => springTransition(springFrom(md, 'defaultEffects'))
+  const morph = () =>
+    springTransition(springFrom(md, 'defaultEffects'), bezierFrom(md, 'standard'))
   /** The disabled container color; undefined for the transparent rows. */
   const disabledContainerBg = (): string | undefined =>
     colors().container ?? undefined
@@ -330,14 +330,14 @@ export function SplitButton(props: SplitButtonProps) {
             segmentRadii(
               'leading',
               outerRadius(),
-              cornerRadius(s().innerCorner.cornerSize(), height()),
+              cornerRadiusFrom(md, s().innerCorner.cornerSize(), height()),
             ),
           ]}
           hoverStyle={[
             segmentRadii(
               'leading',
               outerRadius(),
-              cornerRadius(s().innerCorner.hovered.cornerSize(), height()),
+              cornerRadiusFrom(md, s().innerCorner.hovered.cornerSize(), height()),
             ),
             {
               backgroundColor: layerBg(stateLayerOpacityFrom(md, 'hover')),
@@ -347,7 +347,7 @@ export function SplitButton(props: SplitButtonProps) {
             segmentRadii(
               'leading',
               outerRadius(),
-              cornerRadius(s().innerCorner.hovered.cornerSize(), height()),
+              cornerRadiusFrom(md, s().innerCorner.hovered.cornerSize(), height()),
             ),
             {
               backgroundColor: layerBg(stateLayerOpacityFrom(md, 'focus')),
@@ -356,7 +356,7 @@ export function SplitButton(props: SplitButtonProps) {
           activeStyle={segmentRadii(
             'leading',
             outerRadius(),
-            cornerRadius(s().innerCorner.pressed.cornerSize(), height()),
+            cornerRadiusFrom(md, s().innerCorner.pressed.cornerSize(), height()),
           )}
           disabledStyle={{
             backgroundColor: disabledContainerBg(),
@@ -436,14 +436,14 @@ export function SplitButton(props: SplitButtonProps) {
             segmentRadii(
               'trailing',
               outerRadius(),
-              cornerRadius(s().innerCorner.cornerSize(), height()),
+              cornerRadiusFrom(md, s().innerCorner.cornerSize(), height()),
             ),
           ]}
           hoverStyle={[
             segmentRadii(
               'trailing',
               outerRadius(),
-              cornerRadius(s().innerCorner.hovered.cornerSize(), height()),
+              cornerRadiusFrom(md, s().innerCorner.hovered.cornerSize(), height()),
             ),
             {
               backgroundColor: layerBg(stateLayerOpacityFrom(md, 'hover')),
@@ -453,7 +453,7 @@ export function SplitButton(props: SplitButtonProps) {
             segmentRadii(
               'trailing',
               outerRadius(),
-              cornerRadius(s().innerCorner.hovered.cornerSize(), height()),
+              cornerRadiusFrom(md, s().innerCorner.hovered.cornerSize(), height()),
             ),
             {
               backgroundColor: layerBg(stateLayerOpacityFrom(md, 'focus')),
@@ -462,7 +462,7 @@ export function SplitButton(props: SplitButtonProps) {
           activeStyle={segmentRadii(
             'trailing',
             outerRadius(),
-            cornerRadius(s().innerCorner.pressed.cornerSize(), height()),
+            cornerRadiusFrom(md, s().innerCorner.pressed.cornerSize(), height()),
           )}
           checkedStyle={segmentRadii(
             'trailing',

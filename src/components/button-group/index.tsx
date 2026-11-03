@@ -23,7 +23,7 @@ import { createRipple } from '../../foundation/ripple'
 import { hitSlopForTarget, springTransition, stateLayerBackground, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
-import { stateLayerOpacityFrom, typeStyleFrom } from '../../foundation/token/read'
+import { bezierFrom, stateLayerOpacityFrom, typeStyleFrom } from '../../foundation/token/read'
 import {
   BUTTON_GROUP_SIZE_TOKENS,
   BUTTON_GROUP_TOKEN_NAME,
@@ -463,7 +463,7 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
            * already resolved `full` to half this size row's height.
            */
           const outer = () => s().outerCorner
-          const morph = () => springTransition(s().pressSpring)
+          const morph = () => springTransition(s().pressSpring, bezierFrom(md, 'standard'))
 
           // The press host (visual segment). In expand mode it is wrapped
           // in the weight shell below; the testID stays here so probes and
