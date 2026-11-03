@@ -1,15 +1,14 @@
 // ---------------------------------------------------------------------------
 // Scrollbar / ScrollArea (src/components/scrollbar/index.tsx) — the androidx 2026
-// non-interactive scrollbar. Layers: PURE thumb geometry pins, DATA pins,
-// and REAL scroll events through the fixture's measured captions (the
-// headless API cannot read View opacity/pixels; the visibility callback is
+// non-interactive scrollbar. Layers: PURE thumb geometry pins, the token
+// definitions, and REAL scroll events through the fixture's measured captions
+// (the headless API cannot read View opacity/pixels; the visibility callback is
 // the component's real state surface, the exact fade frame is visual-only).
 // ---------------------------------------------------------------------------
 
 import { expect, open, test } from 'nsh/test'
 
 import { scrollbarThumbGeometry } from '../../../src/components/scrollbar/index'
-import { SCROLLBAR_TOKEN_DATA as barData } from '../../../src/components/scrollbar/token-data'
 import {
   SCROLLBAR_TOKEN_NAME,
   SCROLLBAR_TOKENS,
@@ -121,22 +120,6 @@ test('scrollbar geometry: horizontal orientation puts the track at the bottom ed
   expect(g.trackLength).toBe(296)
 })
 
-test('data pins: the androidx NonInteractiveScrollbarDefaults rows', () => {
-  const d = barData
-  expect(d.thickness).toBe(4)
-  expect(d.thumbMinLength).toBe(24)
-  expect(d.thumbMaxLengthFraction).toBe(0.9)
-  expect(d.mainAxisInset).toBe(2)
-  expect(d.crossAxisInset).toBe(0)
-  expect(d.fadeDurationMillis).toBe(250)
-  expect(d.fadeDelayMillis).toBe(400)
-  // The color rows moved to ./tokens.ts.
-  const raw = barData as Record<string, unknown>
-  expect(raw.thumbOpacity).toBe(undefined)
-  expect(raw.thumbColor).toBe(undefined)
-  expect(raw.trackColor).toBe(undefined)
-})
-
 test('token definitions: the thumb color/opacity and the transparent track are component tokens', () => {
   const paths: string[] = []
   const leafKinds: Record<string, string> = {}
@@ -190,7 +173,6 @@ test('token definitions: the thumb color/opacity and the transparent track are c
     track: { color: string }
     fade: { durationMillis: number, delayMillis: number }
   }
-  // NonInteractiveScrollbarDefaults verbatim.
   expect(def.thumb.opacity).toBe(0.7)
   expect(def.thumb.thickness).toBe(4)
   expect(def.thumb.minLength).toBe(24)

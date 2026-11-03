@@ -1,46 +1,12 @@
 /**
- * MD3 Expressive scroll field for nsh — the generic wrapping wheel, rebuilt
- * on the token-data architecture (L1 ./token-data.ts → L2
- * ../../foundation/theme.ts → this renderer). The m3.material.io mirror has NO page for
- * this component (the catalog entry is catalogOnly), so the ONLY
- * specification is androidx Material3 `ScrollField.kt` (2026) and the
- * geometry/colors/behavior rows it publishes: 120dp height, 52dp item
- * slots, ShapeDefaults.Large, surface-container-lowest container,
- * outline→on-surface content colors, 0.38 disabled alpha, an infinite
- * wrapping pager with the selected item centered, tap-to-select and
- * one-row-at-a-time keyboard/drag movement.
+ * MD3 Expressive scroll field: the generic wrapping wheel picker — a centered
+ * option list that wraps endlessly, selected by tap, drag or arrow key.
  *
- * ── What is implemented ────────────────────────────────────────────────
- * - `count` (or `values`) options; `value` is the selected INDEX and is
- *   wrapped modulo the count (androidx's `page % itemCount`). Every visible
- *   row is a real pressable target; the centered row is selected and the
- *   wheel wraps at both ends.
- * - A vertical drag moves the wheel by `round(delta / itemHeight)` rows
- *   (one row per 52dp, the androidx slot height); the release leaves the
- *   nearest row selected. No fling inertia (the nsh pager is native and
- *   this wheel is a controlled component — the pre-extraction TimeScroll
- *   gesture had none either); recorded as an approximation in the data.
- * - Up/Down arrow keys move one option while the field has keyboard focus
- *   (androidx's `onKeyEvent` DirectionUp/DirectionDown), with `repeat`
- *   so a held key walks the wheel.
- * - `renderItem(index, selected, enabled)` replaces the default Text;
- *   `formatItem(index)` changes only the default Text. `values` supplies
- *   both the count and the default labels.
- * - Colors/metrics are overridable per instance (container/content/selected
- *   /disabled, itemHeight, height, width, shape, type roles) so TimeScroll
- *   can compose the SAME wheel with its vibrant token set.
+ * References (under .agents/skills/material-3/references/):
+ * - androidx-material3/ScrollField.kt
  *
- * ── Accessibility ──────────────────────────────────────────────────────
- * The root is role="adjustable" with `accessibilityValue.text` naming the
- * selected option (androidx's stateDescription); every row is role="button"
- * with `accessibilityState.selected` and disabled carried through. Callers
- * pass `accessibilityLabel`/`contentDescription` naming what is chosen —
- * the wrapping wheel hides its bounds, so the description is the only way
- * an assistive user learns them (ScrollField.kt's own KDoc makes this
- * point).
- *
- * Reactivity: the body runs once; every prop read that can change sits in
- * a JSX expression or a handler called after mount.
+ * m3.material.io has no scroll-field page (catalog-only), so androidx is the
+ * only specification.
  */
 
 import type { JSX } from 'nsh'
@@ -57,7 +23,6 @@ import {
   typeStyleFrom,
   withAlpha,
 } from '../../foundation/theme'
-import { SCROLL_FIELD_TOKEN_DATA as fieldData } from './token-data'
 import {
   SCROLL_FIELD_TOKEN_NAME,
   SCROLL_FIELD_TOKENS,
@@ -66,17 +31,16 @@ import {
 
 export * from './tokens'
 
-const F = fieldData
-
 /**
- * The androidx ScrollFieldDefaults lengths for the PURE exported helpers
- * (`scrollFieldRowTop` & co run outside a component scope, so they cannot
- * read the token tree). The component itself reads
- * `comp.scrollField.{container.height,item.height}`, whose defaults are the
- * same 120dp / 52dp — keep them in sync with ./tokens.ts.
+ * The androidx ScrollFieldDefaults lengths for the pure exported helpers,
+ * which run outside a component scope; keep them in sync with ./tokens.ts.
  */
 const DEFAULT_HEIGHT = 120
 const DEFAULT_ITEM_HEIGHT = 52
+
+/** The default row type roles: displayMedium, displayLarge when selected. */
+const ITEM_TYPE_ROLE: TypeRole = 'displayMedium'
+const SELECTED_TYPE_ROLE: TypeRole = 'displayLarge'
 
 /**
  * The resolved colors of the generic scroll field, read from the component
@@ -313,6 +277,8 @@ export function ScrollField(props: ScrollFieldProps) {
   /**
    * One drag at a time: the grant's y and index stay in the body so a
    * re-render mid-drag cannot reset the origin (the time-picker rule).
+   * No fling inertia — the drag moves one row at a time (androidx gets it
+   * from the native pager).
    */
   const drag = {
     y: 0,
@@ -423,8 +389,8 @@ export function ScrollField(props: ScrollFieldProps) {
                   <Text
                     style={[
                       typeStyleFrom(md, selected()
-                        ? (props.selectedTypeRole ?? F.typography.selected)
-                        : (props.itemTypeRole ?? F.typography.item)),
+                        ? (props.selectedTypeRole ?? SELECTED_TYPE_ROLE)
+                        : (props.itemTypeRole ?? ITEM_TYPE_ROLE)),
                       {
                         color: rowColor(selected()),
                       },

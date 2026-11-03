@@ -1,148 +1,14 @@
 /**
- * MD3 date pickers for nsh, rebuilt on the token-data architecture (L1
- * ./date-picker/tokens.ts — the hub's three sets as component tokens:
+ * MD3 date pickers: `DatePicker` (the docked calendar), `DatePickerDialog` (the
+ * modal calendar over a scrim) and `DatePickerInputDialog` (the modal text-entry
+ * surface). Each surface reads only its own token group —
  * `comp.datePicker.docked.*`, `comp.datePicker.modal.*` and the separate
- * `comp.dateInput.modal.*` namespace — plus ./token-data.ts's ENGINEERING
- * constants/gap ledger + sys.json → L2 ../../foundation/theme.ts → this
- * renderer; ../button/index.tsx is the reference layering, ../dialog/index.tsx
- * the overlay/motion/exit-bookkeeping pattern, ../menu/index.tsx the row
- * ripple pattern). `DatePicker` applies the DOCKED set,
- * `DatePickerDialog` the MODAL set, `DatePickerInputDialog` the date-input
- * set; each surface reads ONLY its own token group, so the sets stay
- * independently overridable. Sources are cited in the data; the notes below
- * carry only the renderer's own decisions.
+ * `comp.dateInput.modal.*` — so the sets stay independently overridable.
  *
- * ## DATE SEMANTICS — read before use (critical)
- *
- * The date-math layer (strict local ISO `"YYYY-MM-DD"` strings, noon-pinned
- * `Date`s, null-on-garbage parsing, lexicographic constraint checks) lives
- * in ./calendar — read that module's header for the full contract; it
- * applies here verbatim and is shared with ./date-range-picker. This file
- * re-exports the public helpers (`parseISODate`, `isoOf`, `isLeapYear`,
- * `daysInMonth`, `todayISO`, `formatLongISO`) so the barrel's surface is
- * unchanged.
- *
- * ## DATE INPUT MODE (DatePickerInputDialog)
- *
- * The hub's third set (md.comp.date-input.modal — the "modal date input")
- * applied: the Dialog overlay pattern around a 328×512 surface-
- * container-high card (corner-extra-large, level-3) holding the SAME 120dp
- * header slots as the modal calendar (the `headline` prop as the
- * label-large supporting text, the live draft as the headline-large
- * display), androidx DateInputContent's outlined text field (label "Date",
- * pattern placeholder, 24dp side insets + 10dp top — DateInput.kt
- * InputTextFieldPadding), and the family divider + confirm chrome.
- * AndroidX ships the input as a display MODE of the same dialog (the
- * header's icon toggles calendar↔input); the toggle needs mode-state this
- * one-way API doesn't carry, so the input mode is its own component (the
- * toggle gap stays recorded under the data's notExposed.inputModeToggle).
- *
- * Entry semantics (androidx DateInput.kt, mapped to ./calendar): the field
- * holds a VISIBLE text buffer of at most the 8 digits of the en-US
- * MM/DD/YYYY pattern (the library's documented en-US convention), with the
- * "/" delimiters grouped into the display as the digits grow (androidx's
- * DateOutputTransformation). A complete buffer parses STRICTLY through
- * ./calendar (impossible dates like 02/30/2025 fail); a parsed date is
- * then validated against `min`/`max`/`disabledDates` (the DateInputValidator
- * order: pattern error, then range/not-allowed), and the failing case
- * turns the field's error state on with that message as the supporting
- * text. A PARTIAL buffer (a canonical prefix like "06/15") shows no parse
- * error (androidx evaluates errors only at full length) but keeps confirm
- * disabled. The live draft (the headline display and the commit value)
- * follows the visible buffer: complete+valid → the ISO date; empty →
- * `undefined` (a clear); anything else → the draft resets (androidx's
- * onDateSelectionChange(null)) — so the headline shows exactly what a
- * confirm would commit. Confirm policy (the family CONFIRM POLICY):
- * confirm is disabled and refused while the visible input is not
- * committable, so it can never commit anything but a strict ISO date or a
- * clear. Deviation from androidx, recorded: androidx's dialog commits the
- * CURRENT state on OK even while partial (silently clearing) — this
- * dialog disables confirm instead, matching the family's draft+confirm
- * contract. The buffer is surface state seeded from `value` at each open
- * (fresh mount) and does not follow mid-open `value` changes (the
- * DatePickerDialog draft rule).
- *
- * ## VISIBLE-BUFFER CONTRACT (the engine's real input, not a parallel model)
- *
- * The signal below holds EXACTLY what the input shows, and the engine's
- * own buffer is kept equal to it by construction: every change event is
- * stored raw (so the rendered value prop matches the buffer the keystroke
- * just produced), and a follow-up effect writes the buffer's canonical
- * display — stripping letters, symbols, typed delimiters and digits past
- * the 8th, and grouping the pattern's delimiters in. That follow-up write
- * is a value prop that DIFFERS from the raw buffer whenever anything was
- * rejected, and the engine applies it: `Prop::Value` overwrites the
- * buffer whenever it differs (core/mod.rs), and the InputValue's edit
- * count is unchanged, so the platform's "drop if the user typed since"
- * rule lets it through (mount.rs). Rejected characters are therefore
- * REMOVED from the actual input buffer (verified through app.value in the
- * tests) — androidx's revertAllChanges semantics — not merely hidden from
- * a parallel model. The remaining non-canonical window is the single
- * transient render between a noisy keystroke and the heal flush; commit
- * re-checks the live buffer's canonicality at press time, so the
- * displayed string and the committable date can never disagree (a
- * non-canonical display is hard-blocked even in that window).
- *
- * ## CONFIRM POLICY (DatePickerDialog)
- *
- * The draft is re-validated against `min`/`max`/`disabledDates` **at
- * confirm time**: a controlled `value` or a boundary update made while the
- * dialog is open can turn the current draft into a date the constraints no
- * longer allow, and committing it would bypass them. Such a draft disables
- * the confirm button (the user-visible guard) and is refused again inside
- * `commit` (defense in depth); the dialog stays open so the user can pick
- * an allowed date or dismiss. An `undefined` draft is NOT invalid —
- * confirming it commits a clear (`onChange(undefined)`), the documented
- * way to erase a selection. Seeding normalizes an invalid `value` string
- * to `undefined`, so garbage can never be committed either.
- *
- * v1 conventions (documented approximations): en-US month/weekday names and
- * the `"March 14, 2024"` long format; `startWeekday: 0` = Sunday-first
- * (default), `1` = Monday-first.
- *
- * Anatomy & interaction (geometry/type/color rows are the component tokens
- * above; the data keeps the engineering constants + provenance):
- * - DOCKED: a 360×456 surface-container-high card (corner-large, level-3
- *   shadow) holding the 64dp header — the month label riding the
- *   menu-button label rows (label-large, on-surface-variant; the dropdown
- *   itself is notExposed) + prev/next standard IconButtons — then the
- *   weekday row and the fixed 6-week grid of 48dp day cells.
- * - MODAL (DatePickerDialog): the Dialog overlay pattern — 32% scrim,
- *   360×524 surface-container-high card (corner-extra-large, level-3) with
- *   the 120dp header (the headline prop as the SUPPORTING text, label-large;
- *   the draft as the HEADLINE display, headline-large — the modal set's own
- *   slots), the 40dp-cell grid with its month/nav row, a 1dp
- *   outline-variant divider and the confirm text button. Enter/exit ride
- *   the overlay pairing (./motion); Escape closes while open (the Dialog
- *   ruling); the overlay unmounts only when the exit finishes.
- * - Day cells: selected = primary fill + on-primary label; today = primary
- *   label + 1dp primary outline (when not selected); unselected =
- *   on-surface label; disabled = on-surface @38% (no set rows — the sys
- *   foundation default); outside-month labels (docked grid only) =
- *   on-surface @38%, non-interactive. Press feedback is the single ink
- *   strategy (Android native ripple, ported ./ripple ink elsewhere) with
- *   the cell's own flat hover/focus state layers — unselected layers
- *   on-surface-variant, today layers primary, selected layers on-primary
- *   at the sys state-layer opacities. No state-layer overlay children.
- * - Selection is controlled: `value` in, `onChange` out; navigating months
- *   never touches it. `min`/`max` clamp the navigable months AND disable
- *   out-of-range days; `disabledDates` days are inert.
- * - a11y: each grid is a `role="grid"` of row/cell views with
- *   `columnheader` weekday labels; each enabled day is a `role="button"`
- *   target labeled with the full local date (`"March 14, 2024"`) reporting
- *   `accessibilityState.selected`. Docked cells are 48dp; the 40dp modal
- *   cells lift to the 48dp target via hitSlop (hub accessibility).
- *
- * Compatibility: the public API is a backward-compatible superset of the
- * pre-rebuild one (all props, testID contract and re-exports unchanged —
- * index.ts, playground/fixtures/library.tsx + the tests/library-*.test.tsx suites'
- * date/time boundary tests, the inputs entry and date-range-picker.tsx keep compiling and
- * passing); the spec-forced visual changes are recorded in the data's
- * prior-build delta (the docked card, 360 widths, body-large day labels, the
- * dialog's supporting/headline header, today's primary ring/label, the
- * dimmed outside-month labels, dialog motion + Escape). Reactivity:
- * component bodies run once per mount — every reactive read (component
- * tokens, signals) lives inside a JSX expression or the accessor it calls.
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/date-pickers/{specs,guidelines,accessibility}.md
+ * - androidx-material3/{DatePicker,DatePickerDialog,DateInput}.kt
+ * - androidx-material3/tokens/{DatePickerModal,DateInputModal}Tokens.kt
  */
 
 import type { Signal } from 'nsh'
@@ -193,7 +59,16 @@ import { Button, IconButton } from '../button'
 import { Divider } from '../divider'
 import { TextField } from '../text-field'
 // Design-data view + pure color resolvers live in ./data.
-import { D, datePickerDayColors, IS_ANDROID } from './data'
+import {
+  datePickerDayColors,
+  GRID_HORIZONTAL_PADDING,
+  IS_ANDROID,
+  MENU_BUTTON_HEIGHT,
+  MENU_BUTTON_SHAPE,
+  MODAL_HEADLINE_PADDING,
+  MODAL_NAV_ROW_HEIGHT,
+  MODAL_TITLE_PADDING,
+} from './data'
 import {
   DATE_INPUT_TOKEN_NAME,
   DATE_INPUT_TOKENS,
@@ -441,7 +316,7 @@ function PickerGrid(props: {
   const navHeight = () =>
     mode === 'docked'
       ? tokens.docked.header.height()
-      : D.modal.header.navRowHeight
+      : MODAL_NAV_ROW_HEIGHT
   const today = todayISO() // local date when the grid mounted
   const selected = () => normalizeISO(props.value)
   const start = () => props.startWeekday ?? 0
@@ -580,10 +455,10 @@ function PickerGrid(props: {
         <View
           style={{
             flex: 1,
-            height: D.docked.menuButton.containerHeight,
+            height: MENU_BUTTON_HEIGHT,
             borderRadius: cornerRadius(
-              D.docked.menuButton.containerShape,
-              D.docked.menuButton.containerHeight,
+              MENU_BUTTON_SHAPE,
+              MENU_BUTTON_HEIGHT,
             ),
             justifyContent: 'center',
           }}
@@ -761,8 +636,8 @@ export function DatePicker(props: DatePickerProps) {
           flexDirection: 'column',
           justifyContent: 'center',
           // ENGINEERING inset (data container.horizontalPadding) — not a row.
-          paddingLeft: D.container.horizontalPadding,
-          paddingRight: D.container.horizontalPadding,
+          paddingLeft: GRID_HORIZONTAL_PADDING,
+          paddingRight: GRID_HORIZONTAL_PADDING,
           borderRadius: cornerRadius(container.shape(), container.height()),
           backgroundColor: container.color(),
           // docked.container.elevation = md.sys.elevation.level3 (boxShadow).
@@ -792,9 +667,8 @@ export function DatePicker(props: DatePickerProps) {
 // ---------------------------------------------------------------------------
 
 /**
- * The card's enter: fades in while growing from 80% (the M3 dialog
- * scale-in approximation — ./token-data.ts motion.scaleNote; the
- * the Dialog's documented values, no numeric spec in either source).
+ * The card's enter: fades in while growing from 80% (the M3 dialog scale-in
+ * approximation — the Dialog's documented values, no numeric spec).
  */
 const CARD_ENTER: import('nsh').MotionSpec = {
   duration: ENTER_OVERLAY.duration,
@@ -963,9 +837,9 @@ function DialogSurface(props: DialogSurfaceProps) {
         >
           <View
             style={{
-              paddingLeft: D.modal.header.titlePadding.start,
-              paddingRight: D.modal.header.titlePadding.end,
-              paddingTop: D.modal.header.titlePadding.top,
+              paddingLeft: MODAL_TITLE_PADDING.start,
+              paddingRight: MODAL_TITLE_PADDING.end,
+              paddingTop: MODAL_TITLE_PADDING.top,
             }}
           >
             <Text
@@ -985,9 +859,9 @@ function DialogSurface(props: DialogSurfaceProps) {
           </View>
           <View
             style={{
-              paddingLeft: D.modal.header.headlinePadding.start,
-              paddingRight: D.modal.header.headlinePadding.end,
-              paddingBottom: D.modal.header.headlinePadding.bottom,
+              paddingLeft: MODAL_HEADLINE_PADDING.start,
+              paddingRight: MODAL_HEADLINE_PADDING.end,
+              paddingBottom: MODAL_HEADLINE_PADDING.bottom,
             }}
           >
             <Text
@@ -1008,8 +882,8 @@ function DialogSurface(props: DialogSurfaceProps) {
         </View>
         <View
           style={{
-            paddingLeft: D.container.horizontalPadding,
-            paddingRight: D.container.horizontalPadding,
+            paddingLeft: GRID_HORIZONTAL_PADDING,
+            paddingRight: GRID_HORIZONTAL_PADDING,
           }}
         >
           <PickerGrid
@@ -1035,8 +909,8 @@ function DialogSurface(props: DialogSurfaceProps) {
                   ? `${props.testID}-divider`
                   : undefined}
                 style={{
-                  marginLeft: D.container.horizontalPadding,
-                  marginRight: D.container.horizontalPadding,
+                  marginLeft: GRID_HORIZONTAL_PADDING,
+                  marginRight: GRID_HORIZONTAL_PADDING,
                 }}
               />
             )
@@ -1047,8 +921,8 @@ function DialogSurface(props: DialogSurfaceProps) {
                 style={{
                   flexDirection: 'row',
                   justifyContent: 'flex-end',
-                  paddingLeft: D.container.horizontalPadding,
-                  paddingRight: D.container.horizontalPadding,
+                  paddingLeft: GRID_HORIZONTAL_PADDING,
+                  paddingRight: GRID_HORIZONTAL_PADDING,
                   paddingTop: 8,
                 }}
               >
@@ -1505,7 +1379,7 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
         {/* The 120dp header, the modal set's own slots and androidx
             paddings (the input header shares the modal anatomy — the
             date-input set's header rows agree with the modal set's on
-            every value; the paddings ride D.modal.header). */}
+            every value). */}
         <View style={{
           height: header.container.height(),
           flexDirection: 'column',
@@ -1513,9 +1387,9 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
         >
           <View
             style={{
-              paddingLeft: D.modal.header.titlePadding.start,
-              paddingRight: D.modal.header.titlePadding.end,
-              paddingTop: D.modal.header.titlePadding.top,
+              paddingLeft: MODAL_TITLE_PADDING.start,
+              paddingRight: MODAL_TITLE_PADDING.end,
+              paddingTop: MODAL_TITLE_PADDING.top,
             }}
           >
             <Text
@@ -1535,9 +1409,9 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
           </View>
           <View
             style={{
-              paddingLeft: D.modal.header.headlinePadding.start,
-              paddingRight: D.modal.header.headlinePadding.end,
-              paddingBottom: D.modal.header.headlinePadding.bottom,
+              paddingLeft: MODAL_HEADLINE_PADDING.start,
+              paddingRight: MODAL_HEADLINE_PADDING.end,
+              paddingBottom: MODAL_HEADLINE_PADDING.bottom,
             }}
           >
             <Text

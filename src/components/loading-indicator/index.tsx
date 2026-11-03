@@ -1,100 +1,12 @@
 /**
- * MD3 Expressive loading indicator for nsh, rebuilt on the token-data
- * architecture (L1 component tokens in ./loading-indicator/tokens.ts + the
- * motion/engineering records in ./token-data.ts → L2
- * ../../foundation/theme.ts → this renderer). The hub's md.comp.loading-indicator set (8 tokens, ONE set,
- * indeterminate-only, Default + Contained configurations) is the
- * authoritative data; the androidx implementation (LoadingIndicator.kt +
- * LoadingIndicatorTokens.kt, vendored) supplies the timing evidence the
- * hub tables leave silent (650 ms morph interval, 4666 ms linear global
- * spin, 90° quarter-turn per morph, the 38/48 ActiveIndicatorScale).
- * Every deviation and legacy correction is cited in
- * ./token-data.ts (apiMapping, shapes, motion, behavior,
- * legacy, notExposed) and ./loading-indicator/tokens.ts (the color and
- * geometry rows).
+ * MD3 Expressive loading indicator: the indeterminate shape-morph loop (seven
+ * Material shapes, a quarter-turn per morph plus a global spin) and the
+ * determinate progress form, plus the contained variants.
  *
- * ── Where every value comes from ───────────────────────────────────────
- * - Footprint: the `size` prop is the COMPONENT footprint (default 48 —
- *   androidx sizes its Box to ContainerWidth/Height in BOTH variants,
- *   container visible or not; specs Measurements: "To ensure sufficient
- *   margins, the size is 48dp while the shape container is 38dp"),
- *   clamped to the guidelines' 24–240dp range. The morphing shape draws
- *   at 38/48 of the footprint (ActiveIndicatorScale) — the ratio the
- *   guidelines pin across resizes.
- * - Colors: plain = primary indicator, no container;
- *   contained = on-primary-container indicator on primary-container
- *   ("When the container is visible, the active indicator should change
- *   color from primary to on-primary-container"). No track token exists —
- * - Shapes: the official morph sequence is SEVEN Material shapes
- *   (SoftBurst, Cookie9Sided, Pentagon, Pill, Sunny, Cookie4Sided, Oval
- *   — guidelines + androidx IndeterminateIndicatorPolygons) and the
- *   applied set IS that sequence: constructions transcribed verbatim
- *   into src/foundation/tokens/material-shapes.json, expanded by shape.ts
- *   buildShape into 72-vertex radius tables (tangent-arc corners — all
- *   7 shapes use smoothing 0 — sampled on the shared 5° grid,
- *   max radius 1; Option A of the geometry record). The audit-era 4-shape
- *   approximation's record: tokens …shapes.appliedRetired/whyApproximate.
- *
- * ── Motion (androidx evidence; hub-silent) ─────────────────────────────
- * TWO native animation timelines, summed and bound to the canvas (no JS
- * per frame): the morph value runs 0 → 7 as per-morph ramp+plateau
- * keyframes at the androidx 650 ms cadence — rise + settle cubic-Béziers
- * empirically fitted to the official d0.6/stiffness-200 spring (peak
- * +9.48% at 278 ms, settled at 473 ms; tokens
- * …motion.morph.springRamp) then a 176 ms hold, cycle 4550 ms — and the
- * spin value turns 360° linearly per GlobalRotationDurationMillis
- * (4666 ms). Rotation = 90° × morph + accumulator + spin: the accumulator
- * reproduces androidx's unbounded morphRotationTargetAngle (7 quarter-turns
- * = 630° ≢ 0 mod 360°, so a wrapped infinite timeline would snap at the
- * seam) — the morph timeline restarts per cycle through a minimal JS loop
- * (ONE wakeup per 4550 ms; zero JS per frame) and steps the accumulator
- * +630° in the same task as the restart, keeping ramps at exact 90°/morph
- * and plateaus at exact snapped quarter-turns. Both loops stop on unmount
- * (cleanup), like every looping indicator.
- *
- * ── Determinate mode (androidx evidence; hub-silent) ───────────────────
- * The OPTIONAL `progress` prop (0..1, coerced, NaN → 0; undefined = the
- * indeterminate loop above) renders the androidx determinate overloads:
- * the morph sequence is the TWO-shape Circle → SoftBurst pair
- * (DeterminateIndicatorPolygons — the Circle is
- * RoundedPolygon.Companion.circle(numVertices = 10), the graphics.shapes
- * circle factory's CIRCULAR silhouette per the official KDoc ("approxim-
- * ating the rounding of the shape around the underlying polygon
- * vertices" — the audit-era decagon reading is retired), rotated
- * 360/20 = 18° — a no-op on the rotation-invariant radius table, kept
- * verbatim; resolved by shape.ts buildShape kind "circle"; the
- * foundation library holds exactly the 7-cycle shapes), ONE morph with
- * no wrap (morphSequence,
- * circularSequence = false), so
- * progress maps to it through the identity — the drawn shape is the
- * per-vertex radius lerp AT progress: STATIC geometry, no timeline, no
- * spring, and the rotation is −progress × 180° counterclockwise with the
- * global spin absent (androidx draw: rotate(-progressValue * 180),
- * 'Rotate counterclockwise'). Semantics announce the VALUE
- * (ProgressBarRangeInfo(coerced, 0..1)) as nsh accessibilityValue
- * 0..100 (progress.tsx determinate precedent) — vs the indeterminate
- * role-only. The guidelines' 'Don't transition a loading indicator into
- * a progress indicator' is recorded verbatim as the usage rule it is
- * (tokens …determinate.source), not a ban on the overload — the
- * catalog's determinate examples exercise it.
- *
- * ── Accessibility ──────────────────────────────────────────────────────
- * The hub accessibility page requires the PROGRESS BAR role ("It should
- * use the progress bar accessibility role") with a purpose label; androidx
- * agrees (progressSemantics → ProgressBarRangeInfo.Indeterminate — the
- * role, no value promised). The legacy build set no role; corrected (see
- * tokens …the prior build). The contained variant announces ONE node: the
- * role+label sit on the container, the inner canvas is
- * accessibilityElementsHidden.
- *
- * EVIDENCE BOUNDARY: the headless tests read TEXT spans only and this
- * component renders none — color assertions run through fixture probes that
- * read the component's bound token nodes.
- *
- * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component bodies
- * (the body runs once per mount) — every props/signal read sits inside a
- * JSX expression, so `size`/`color` changes and theme switches re-resolve
- * everything (the draw closure re-runs when signals it reads change).
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/loading-indicator/{specs,guidelines,accessibility}.md
+ * - androidx-material3/LoadingIndicator.kt
+ * - androidx-material3/tokens/LoadingIndicatorTokens.kt
  */
 
 import type { KeyframeValue } from 'nsh'
@@ -108,7 +20,6 @@ import { buildShape, morphKeyframes, morphPolygonPoints, VERTEX_COUNT } from '..
 import { cornerRadius } from '../../foundation/theme'
 import { clamp01 } from '../progress'
 import { LOADING_INDICATOR_SHAPES } from './shapes'
-import { LOADING_INDICATOR_TOKEN_DATA as loadingIndicatorData } from './token-data'
 
 import {
   LOADING_INDICATOR_TOKENS,
@@ -203,7 +114,21 @@ export interface ContainedLoadingIndicatorProps {
   style?: any
 }
 
-const DATA = loadingIndicatorData
+/** androidx MorphIntervalMillis: one morph per 650ms (7 × 650 cycle). */
+const MORPH_INTERVAL_MILLIS = 650
+const QUARTER_TURN_DEGREES = 90
+const GLOBAL_ROTATION_MILLIS = 4666
+/** Empirical cubic-Bézier fit to the d0.6/s200 morph spring. */
+const SPRING_RAMP = {
+  riseMillis: 278,
+  riseBezier: [0.256, 0.032, 0.434, 1.032],
+  settleMillis: 196,
+  settleBezier: [0.265, 0.004, 0.54, 0.763],
+  overshoot: 0.0948,
+} as const
+/** The guidelines' size bounds, rendered as a clamp. */
+const FOOTPRINT_MIN = 24
+const FOOTPRINT_MAX = 240
 
 /**
  * The morph cycle, in draw order (wraps back to SoftBurst): the OFFICIAL
@@ -276,10 +201,10 @@ const KEYS = morphKeyframes(RADII)
  * One morph lasts the androidx MorphIntervalMillis (650) → a 4550 ms
  * cycle over the official 7-shape set (7 × 650).
  */
-const MORPH_PERIOD = DATA.motion.morph.morphIntervalMillis * SHAPE_COUNT
+const MORPH_PERIOD = MORPH_INTERVAL_MILLIS * SHAPE_COUNT
 
 /** The quarter-turn per morph, in radians (androidx QuarterRotation). */
-const QUARTER_TURN = (DATA.motion.rotation.quarterTurnDegrees / 360) * Math.PI * 2
+const QUARTER_TURN = (QUARTER_TURN_DEGREES / 360) * Math.PI * 2
 
 /**
  * Corner polish, as a fraction of the DRAWN shape's size — a 0.01
@@ -307,8 +232,8 @@ function bezier(points: readonly number[]): [number, number, number, number] {
 }
 
 const MORPH_FRAMES: KeyframeValue[] = (() => {
-  const ramp = DATA.motion.morph.springRamp
-  const interval = DATA.motion.morph.morphIntervalMillis
+  const ramp = SPRING_RAMP
+  const interval = MORPH_INTERVAL_MILLIS
   const riseEnd = ramp.riseMillis / MORPH_PERIOD
   const settleEnd = (ramp.riseMillis + ramp.settleMillis) / MORPH_PERIOD
   const frames: KeyframeValue[] = [
@@ -343,8 +268,8 @@ const TWO_PI = Math.PI * 2
 /** The guidelines' size bounds (24–240), rendered as a clamp. */
 function clampFootprint(size: number): number {
   return Math.max(
-    DATA.behavior.sizeRange.min,
-    Math.min(DATA.behavior.sizeRange.max, size),
+    FOOTPRINT_MIN,
+    Math.min(FOOTPRINT_MAX, size),
   )
 }
 
@@ -402,7 +327,7 @@ function MorphingIndicator(props: LoadingIndicatorProps) {
     }
   })()
   void spin.keyframes([0, 360], {
-    duration: DATA.motion.rotation.globalRotationMillis,
+    duration: GLOBAL_ROTATION_MILLIS,
     easing: 'linear',
     iterations: 'infinite',
   })

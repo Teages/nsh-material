@@ -1,76 +1,18 @@
 /**
- * MD3 Carousel for nsh — the public API plus a faithful port of the
- * AndroidX Material3 keyline geometry (L1 ./token-data.ts + sys.json
- * → L2 ../../foundation/theme.ts → this renderer; ../button/index.tsx is the reference
- * implementation this follows).
+ * MD3 Carousel: the hub's six layouts (multi-browse, uncontained, uncontained
+ * multi-aspect, hero, center-aligned hero, full-screen) plus a labelled
+ * `fading` extension, resolved from a line-for-line port of the AndroidX
+ * keyline providers and arrangement search (./keyline).
  *
- * ── Sources ───────────────────────────────────────────────────────────
- * Requirements: the hub's components/carousel/{overview,specs,guidelines,
- * accessibility}.md snapshot (2026-05-18) — the six layouts, the measurement
- * tables (16dp leading/trailing, 8dp between items, 28dp item corner, small
- * items 40–56dp, dynamic large/medium widths, uncontained bleeds to the
- * container edges, multi-aspect only leading padding, snap vs default
- * scrolling, and the Show all requirement on vertically-scrolling pages).
- * Implementation: androidx-material3 carousel/ at the pinned commit
- * fee45fa42fcd938da8c54fc9252e6a5af6709746 — `Keylines.kt`
- * (multiBrowseKeylineList, uncontainedKeylineList, heroKeylineList,
- * createLeftAligned/CenterAlignedKeylineList, calculateMediumChildSize),
- * `KeylineList.kt` (the pivot math that turns keyline sizes into offsets /
- * unadjusted offsets / cutoffs), `Arrangement.kt` (the
- * findLowestCostArrangement heuristic) and `CarouselParallaxScrollEffect.kt`
- * (getMaskIntensity + calculateItemInfo). Every numeric constant lives in
- * ./token-data.ts with its row cited; the port lives below.
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/carousel/{specs,guidelines,accessibility}.md
+ * - androidx-material3/carousel/{Carousel,Keylines,KeylineList,Arrangement,CarouselParallaxScrollEffect}.kt
  *
- * ── What is geometry-real and what is approximated ────────────────────
- * REAL: the keyline providers and the arrangement search are ported
- * line-for-line (pure exports, pinned by ./carousel.test.tsx with
- * hand-computed arrangements); the resolved per-item widths, starts, snap
- * offsets and the content width are the official measurements for the
- * measured container width (the component measures itself through
- * `onLayout`, so rotation / adaptive surfaces re-resolve); items are real
- * pressable Views at corner 28 on the surface container, with the native
- * ripple / state layers; the horizontal scroll is a real native Scroll with
- * `snapToOffsets` on the keyline-derived offsets (the official snap
- * layouts), `disableIntervalMomentum` for hero (one item per fling,
- * CarouselDefaults.singleAdvanceFlingBehavior); the Scroll's offset is bound
- * to an AnimatedValue that feeds the official multi-aspect parallax
- * (`ctx.parallax`, a native translateX) and the fade-out alpha of the
- * library's `fading` extension.
- *
- * APPROXIMATED / NOT VERIFIABLE HEADLESSLY (recorded, not hidden):
- * 1. SIZE MORPHING. AndroidX lays every Pager page out at the focal size and
- *    masks/clips it to an interpolated keyline every frame, so an item grows
- *    and shrinks as it travels. nsh's native Scroll offers no per-item mask
- *    rect and no per-frame width binding (only opacity/color/transform are
- *    animatable — `.nsh/types/nsh/types.d.ts`, animation.md "What can be
- *    bound"), so this component keeps the official keyline WIDTHS and
- *    reassigns them around the selected item when a scroll settles: at every
- *    rest position the arrangement is an official one (focal item large, the
- *    provider's trailing sequence beside it), but the growth happens on the
- *    snap instead of continuously. The pure `resolveCarouselGeometry`
- *    exposes the exact widths so tests pin the geometry independently of the
- *    animation.
- * 2. PARALLAX PIXELS. The value and its binding are official and native, but
- *    a headless test reads text only — the rendered translation is visual
- *    evidence; the pure
- *    `carouselParallax` math is pinned instead.
- * 3. SNAP. `snapToOffsets` is passed natively on the real platforms; the
- *    headless engine's scroll view does not apply it (probed: a drag that
- *    ends between offsets stays there), so tests assert the offsets and the
- *    selection derived from the settled offset, not the engine's glide.
- * 4. `fading` is NOT a hub layout (the hub has six layouts and none fades) —
- *    it is a labelled library extension: the official multi-browse keylines
- *    plus a scroll-linked opacity as items leave the viewport.
- * 5. REDUCED MOTION is implemented (accessibility.md): `reduceMotion()` flattens
- *    every keyline-sized item to the focal size, so nothing expands while
- *    scrolling, and removes the parallax/fading bindings. Pinned by the pure
- *    resolver and the reduced-motion fixture test.
- *
- * ── Reactivity ────────────────────────────────────────────────────────
- * Component bodies run once. The measured width, the selected index and the
- * scroll offset are signals/animated values created here; every component-token
- * read lives in a JSX expression or in `carouselColors(tokens)`, which the JSX
- * calls with the tree bound in the body.
+ * nsh limits: the native Scroll cannot re-layout or mask an item per frame, so
+ * the official keyline WIDTHS are re-assigned around the selected item when a
+ * scroll settles instead of morphing continuously, and the headless engine
+ * does not apply `snapToOffsets`; the parallax translation and the fading
+ * alpha are bound natively and stay visual evidence.
  */
 
 import type { AnimatedNode, Bounds, JSX, ViewStyle, YNode } from 'nsh'
@@ -219,8 +161,8 @@ function EMPTY_GEOMETRY(layout: CarouselLayout, alignment: CarouselAlignment, co
 /**
  * Resolves the official geometry for one measured container: paddings, the
  * provider's keyline arrangement, the per-item widths (the focal sequence
- * rotated around the selected item — see the header's size-morph note), the
- * item starts, the snap offsets and the content width.
+ * rotated around the selected item — the snap replaces the per-frame morph),
+ * the item starts, the snap offsets and the content width.
  */
 export function resolveCarouselGeometry(
   options: CarouselGeometryOptions,
@@ -924,9 +866,8 @@ function CarouselItemFrame(props: {
 
 /**
  * MD3 Carousel: a native horizontal Scroll over pressable item frames whose
- * widths, padding, spacing and snap offsets are the official keyline
- * geometry for the measured container (see the header for the ported
- * providers and the recorded approximations).
+ * widths, padding, spacing and snap offsets are the official keyline geometry
+ * for the measured container.
  */
 export function Carousel<T = unknown>(props: CarouselProps<T>) {
   /**

@@ -1,11 +1,14 @@
-import { PROGRESS_TOKEN_DATA as progressData } from './token-data'
-
 /**
- * Progress's design-data view and its pure geometry (the M3 Expressive
- * wavy/linear/circular formulae).
+ * Progress's pure geometry (the M3 Expressive wavy/linear/circular formulae).
  *
  * Split out of `./index` so the maths the tests pin stays free of the
- * renderer and the animated-node layer.
+ * renderer and the animated-node layer. The renderer passes the resolved
+ * `comp.progressIndicator.*` rows in; the constants below are the standalone
+ * defaults for callers that omit them (same numbers as the token rows).
+ *
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/progress-indicators/specs.md
+ * - androidx-material3/{ProgressIndicator,WavyProgressIndicator}.kt
  */
 
 export interface LinearMotionLine {
@@ -15,10 +18,22 @@ export interface LinearMotionLine {
   tailDuration: number
 }
 
-/**
- * The family's data rows, typed by ./token-data.ts's schema.
- */
-export const DATA = progressData
+/** The linear rows the helpers fall back to (`comp.progressIndicator.linear.*`). */
+const LINEAR_THICKNESS = 4
+const LINEAR_STOP_SIZE = 4
+const LINEAR_TRACK_ACTIVE_SPACE = 4
+const LINEAR_STOP_TRAILING_SPACE = 0
+const LINEAR_WITH_WAVE_HEIGHT = 10
+const LINEAR_WAVE_AMPLITUDE = 3
+const LINEAR_WAVE_WAVELENGTH = 40
+const LINEAR_INDETERMINATE_WAVE_WAVELENGTH = 20
+
+/** The circular rows the helpers fall back to (`comp.progressIndicator.circular.*`). */
+const CIRCULAR_THICKNESS = 4
+const CIRCULAR_TRACK_ACTIVE_SPACE = 4
+const CIRCULAR_WITH_WAVE_SIZE = 48
+const CIRCULAR_WAVE_AMPLITUDE = 1.6
+const CIRCULAR_WAVE_WAVELENGTH = 15
 
 export const TWO_PI = Math.PI * 2
 
@@ -70,12 +85,12 @@ export function linearSegments(
   value: number,
   stroke: number,
   stop: boolean,
-  /** The resolved rows that can be themed; omitted = the data defaults. */
+  /** The resolved rows that can be themed; omitted = the defaults above. */
   rows: { gap?: number, stopSize?: number, trailingSpace?: number } = {},
 ): LinearSegments {
-  const gap = rows.gap ?? DATA.linear.trackActiveSpace
-  const stopSize = rows.stopSize ?? DATA.linear.stopSize
-  const trailingSpace = rows.trailingSpace ?? DATA.linear.stopTrailingSpace
+  const gap = rows.gap ?? LINEAR_TRACK_ACTIVE_SPACE
+  const stopSize = rows.stopSize ?? LINEAR_STOP_SIZE
+  const trailingSpace = rows.trailingSpace ?? LINEAR_STOP_TRAILING_SPACE
   const cap = stroke / 2
   const barStart = cap
   const barEnd = Math.max(barStart, width - cap)
@@ -131,8 +146,8 @@ export function circularArcGeometry(
   size: number,
   value: number,
   stroke: number,
-  /** The resolved gap row; omitted = the data default. */
-  gap: number = DATA.circular.trackActiveSpace,
+  /** The resolved gap row; omitted = the default above. */
+  gap: number = CIRCULAR_TRACK_ACTIVE_SPACE,
 ): CircularArc {
   const radius = Math.max(0, size / 2 - stroke / 2)
   const frac = clamp01(value)
@@ -173,17 +188,17 @@ export function wavyLinearGeometry(
   wavelength: number | undefined,
   determinate: boolean,
 ): WavyLinearGeometry {
-  const h = clampWavy(height, DATA.linear.withWaveHeight, 4, Number.POSITIVE_INFINITY)
-  const amp = clampWavy(amplitude, DATA.linear.waveAmplitude, 0.5, h / 2 - 1)
+  const h = clampWavy(height, LINEAR_WITH_WAVE_HEIGHT, 4, Number.POSITIVE_INFINITY)
+  const amp = clampWavy(amplitude, LINEAR_WAVE_AMPLITUDE, 0.5, h / 2 - 1)
   const resolvedWavelength = clampWavy(
     wavelength,
-    determinate ? DATA.linear.waveWavelength : DATA.linear.indeterminateWaveWavelength,
+    determinate ? LINEAR_WAVE_WAVELENGTH : LINEAR_INDETERMINATE_WAVE_WAVELENGTH,
     8,
     400,
   )
   // The guard guarantees 0.5 ≤ amp ≤ h/2 − 1, so the stroke stays ≥ 2pt
   // and the bulging wave (plus half the stroke) never leaves the canvas.
-  const stroke = Math.max(2, Math.min(DATA.linear.thickness, h - 2 * amp))
+  const stroke = Math.max(2, Math.min(LINEAR_THICKNESS, h - 2 * amp))
   return {
     height: h,
     amplitude: amp,
@@ -222,16 +237,16 @@ export function wavyRingGeometry(
   waves: number | undefined,
   wavelength: number | undefined,
 ): WavyRingGeometry {
-  const s = clampWavy(size, DATA.circular.withWaveSize, 12, 400)
-  const stroke = clampWavy(strokeWidth, DATA.circular.thickness, 1, s / 4)
-  const amp = clampWavy(amplitude, DATA.circular.waveAmplitude, 0.5, s / 4 - stroke / 4)
+  const s = clampWavy(size, CIRCULAR_WITH_WAVE_SIZE, 12, 400)
+  const stroke = clampWavy(strokeWidth, CIRCULAR_THICKNESS, 1, s / 4)
+  const amp = clampWavy(amplitude, CIRCULAR_WAVE_AMPLITUDE, 0.5, s / 4 - stroke / 4)
   const radius = s / 2 - stroke / 2 - amp
   const waveCount
     = waves !== undefined && Number.isFinite(waves)
       ? Math.round(Math.min(24, Math.max(3, waves)))
       : Math.max(
           3,
-          Math.round((TWO_PI * radius) / clampWavy(wavelength, DATA.circular.waveWavelength, 8, 400)),
+          Math.round((TWO_PI * radius) / clampWavy(wavelength, CIRCULAR_WAVE_WAVELENGTH, 8, 400)),
         )
   return {
     size: s,

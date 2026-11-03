@@ -24,7 +24,6 @@
 
 import { expect, open, test } from 'nsh/test'
 
-import { DATE_RANGE_PICKER_TOKEN_DATA as rangeData } from '../../../src/components/date-range-picker/token-data'
 import {
   DATE_RANGE_PICKER_TOKEN_NAME,
   DATE_RANGE_PICKER_TOKENS,
@@ -58,34 +57,6 @@ const DARK = {
   onPrimary: '#381e72ff',
   secondaryContainer: '#4a4458ff',
 }
-
-test('data pins: the applied grid rows pin the hub\'s modal range-selection data', () => {
-  const d = rangeData
-  // Grid: 7 columns x 40dp = the 280px bare grid; 6 constant weeks.
-  expect(d.grid.columns).toBe(7)
-  expect(d.grid.weeks).toBe(6)
-  expect(d.grid.width).toBe(d.day.size * d.grid.columns)
-  expect(d.grid.width).toBe(280)
-  // Day cell: 40dp corner-full (the modal set's date rows; docked's 48
-  // belongs to the not-applied docked surface). The label rows are the
-  // JSON's own top-level `label` block.
-  expect(d.day.size).toBe(40)
-  expect(d.day.shape).toBe('full')
-  expect(d.label.typeRole).toBe('bodyLarge')
-  // The active-indicator band: 40dp, corner-full (its COLOR is the
-  // md.comp.date-range-picker.day.inRange.container token).
-  expect(d.band.height).toBe(40)
-  expect(d.band.shape).toBe('full')
-  // Today outline width (its COLOR is the day.today.outline token).
-  expect(d.todayOutline.width).toBe(1)
-  // Weekdays: body-large in 40dp cells; subhead title-small; house header
-  // spacing.
-  expect(d.weekdays.typeRole).toBe('bodyLarge')
-  expect(d.weekdays.cellSize).toBe(40)
-  expect(d.subhead.typeRole).toBe('titleSmall')
-  expect(d.header.gap).toBe(4)
-  expect(d.header.spaceBelow).toBe(4)
-})
 
 test('token definitions: the color tables are md.comp.date-range-picker.* tokens whose paths are the override keys', () => {
   const paths: string[] = []
@@ -204,51 +175,6 @@ test('token values: the leaves resolve to baseline roles inside a mounted app (p
   expect(probe('probe-selected-fill')).toBe(DARK.primary)
   expect(probe('probe-in-range-fill')).toBe(DARK.secondaryContainer)
   await app.setColorScheme('light')
-})
-
-test('data pins: the surface chrome, docked set, year and menu rows are transcribed-NOT-applied', () => {
-  const d = rangeData
-  // The modal chrome: surface-container-high @ level3/extra-large base,
-  // overridden to level0/none under range selection; 360 wide, 524 high
-  // (the HUB value — androidx's 568 is the recorded delta), 128 range
-  // header, title-large headline.
-  expect(d.modalSurface.applied).toBe(false)
-  expect(d.modalSurface.rows.containerColor).toBe('surfaceContainerHigh')
-  expect(d.modalSurface.rows.containerElevation).toContain('level0')
-  expect(d.modalSurface.rows.containerShape).toContain('none')
-  expect(d.modalSurface.rows.containerWidth).toBe(360)
-  expect(d.modalSurface.rows.containerHeight).toBe(524)
-  expect(d.modalSurface.rows.headerHeight).toContain('128')
-  expect(d.modalSurface.rows.headline).toContain('title-large')
-  expect(d.dockedSet.applied).toBe(false)
-  expect(d.yearSelection.applied).toBe(false)
-  expect(d.menuRows.applied).toBe(false)
-  // The notExposed blocks exist (input set, full-screen picker, mode
-  // toggle, swipe, headline range text, keyboard grid) — field-wise, not
-  // an exhaustive key list (the JSON carries $comment keys).
-  const notExposed: Record<string, string> = d.notExposed
-  for (const block of [
-    'fullScreenPicker',
-    'headlineRangeText',
-    'keyboardGrid',
-    'modeToggle',
-    'modalInputSet',
-    'swipeNavigation',
-  ]) {
-    expect(notExposed[block]).not.toBeNull()
-  }
-})
-
-test('data pins: the hub-internal conflicts and the API ruling are recorded', () => {
-  const d = rangeData
-  // Hub 524 vs androidx 568 — hub wins (recorded).
-  expect(d.androidxDelta.containerHeight).toContain('568')
-  expect(d.androidxDelta.disabledDateRows).toContain('no token values')
-  // No spec-forced API change; the 48dp target is the vertical-only slop.
-  expect(d.apiMapping.none).toContain('no spec-forced API change')
-  expect(d.a11y.targets).toContain('VERTICALLY only')
-  // The per-cell band approximation is documented where it is applied.
-  expect(d.band.shapeNote).toContain('square')
 })
 
 test('pure math: the state-layer composites pin withAlpha/blend on baseline data (src/foundation/tokens/color.json) values', () => {

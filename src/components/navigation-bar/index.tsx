@@ -1,98 +1,11 @@
 /**
- * MD3 navigation bar for nsh — the bottom destination switcher of phone
- * layouts, rebuilt on the token-data architecture (L1
- * ./navigation-bar/tokens.ts + ./token-data.ts + sys.json → L2
- * ../../foundation/theme.ts → this renderer). The hub marks the old BASELINE bar (80dp, 64×32 pill,
- * on-surface active label — what the pre-rebuild build rendered)
- * "not recommended": this build applies the FLEXIBLE md.comp.nav-bar.*
- * sets (64dp bar, 56×32 indicator, secondary active label). The legacy
- * API is kept; additions are per-item `disabled`, `alwaysShowLabel`,
- * `badge` and `iconPosition`, plus the bar-level `arrangement`.
- * (The Button icon-element escape hatch is NOT widened onto items:
- * ./navigation-drawer renders `item.icon` straight into `<Icon name>` —
- * a one-line guard there, or its rebuild, unblocks it.)
+ * MD3 Navigation bar: the Expressive flexible (short) bar — vertical items with
+ * an active indicator, plus the horizontal item and centered arrangement.
  *
- * ── Short-bar axes (androidx ShortNavigationBar, expressive) ───────────
- * The flexible bar IS the Expressive "short" bar (hub specs: the flexible
- * nav bar "is shorter and supports horizontal navigation items"; the
- * 80dp baseline it replaced lives in the data's deprecated block, and
- * androidx ShortNavigationBar passes the same ContainerHeight = 64dp).
- * The androidx component exposes two knobs, adopted by name:
- * - `arrangement` "equalWeight" | "centered" (ShortNavigationBarArrangement;
- *   default EqualWeight — the compact-window recommendation). Centered is
- *   the medium-window recommendation: the item group is centered on the
- *   bar and occupies 10·(count+3)% of its width (60/70/80/90% at
- *   3/4/5/6 items — androidx calculateCenteredContentHorizontalPadding),
- *   the ends take the rest. Rendered as flex spacers flanking the group
- *   row, so the published percentages are exact flex ratios (no percent
- *   strings, no measurement).
- * - per-item `iconPosition` "top" | "start" (NavigationItemIconPosition):
- *   "start" is the horizontal item (md.comp.nav-bar.item.horizontal.*):
- *   icon before a label-medium label in a 40dp-tall pill (16dp
- *   leading/trailing spaces, 8dp vertical, 4dp icon-label gap) whose
- *   SELECTED label color is the active-icon color (androidx
- *   selectedTextColorStartIconPosition = ItemActiveIconColor; androidx
- *   itself TODOs the missing token — the hub publishes no per-position
- *   label row). Horizontal pills wrap their content like androidx's
- *   StartIconMeasurePolicy; the same scaleX/opacity spring pair animates
- *   them.
- * ShortNavigationBarItem also always displays its labels (selected and
- * unselected — the androidx contract); that is this API's `alwaysShowLabel`
- * default (true), so the short-bar configuration is the defaults. A bar
- * of default items with labels always on IS the short bar.
- *
- * ── Where every value comes from ─────────────────────────
- * - Container: surface-container, 64dp MIN height (hub a11y: the bar
- *   grows with scaled text), corner none, elevation level2 (androidx
- *   rests at level0 — hub wins, delta recorded).
- * - Item (vertical): equal-width slots (hub: items "equally fit the
- *   container"), 6dp top/bottom padding, 56×32 corner-full indicator
- *   around a 24dp icon, 4dp indicator→label gap, label-medium text.
- * - Rows: COMPONENT TOKENS (md.comp.navBar.*) in ./navigation-bar/tokens.ts
- *   under the hub's own row names — active icon on-secondary-container /
- *   label SECONDARY (the flexible set's row — the baseline on-surface row
- *   is deprecated); inactive icon+label on-surface-variant; indicator
- *   secondary-container; EVERY selection state has its own
- *   hovered/focused/pressed state-layer color + opacity rows
- *   (on-secondary-container at the sys 8/10/10 rates); the geometry
- *   (container height/shape/elevation, icon size, both pills, the paddings
- *   and both label TYPOGRAPHY rows) is addressable there too. The source
- *   deltas live in the token file's header.
- * - Disabled: no hub rows — androidx treatment (inactive colors at
- *   0.38, indicator undimmed), the explicit androidx-extension rows
- *   comp.navBar.item.disabled.{icon,labelText}.color.
- *
- * ── Indicator motion (hub guidelines; replaces the legacy slide) ──────
- * "The active indicator expands from the center of the icon when
- * switching between destinations … only on one axis." Each item owns a
- * resident pill that scaleX-springs 0↔1 (fast spatial, center origin)
- * while fading (fast effects) — the androidx pair (sizeAnimationProgress
- * FastSpatial + alphaAnimationProgress DefaultEffects). One AnimatedValue
- * pair per item, created once per row mount; springs run on the UI
- * thread. No measurement, no fallback: nothing depends on layout.
- *
- * ── Press feedback (single ripple strategy, ./ripple header) ──────────
- * The press host is the item CELL (the whole touch target — androidx
- * makes the entire item selectable, Role.Tab). Android draws the native
- * ripple at the pressed state-layer alpha (on-secondary-container @10%,
- * the hub flexible row for BOTH item states); other platforms render the
- * ported ink from the press point, clipped by the cell frame
- * (overflow:hidden). Hover/focus are flat state-layer blends on the cell
- * on every platform. androidx bounds the ripple to the indicator pill
- * (MappedInteractionSource coordinate remap) — not expressible here;
- * recorded as an androidxDelta in the data (behavior.rippleBounds).
- *
- * ── Badge slot ─────────────────────────────────────────────────────────
- * An item's `badge` element (typically a standalone `<Badge …/>` from
- * ./badge — the hub retired the nav-bar badge rows in favor of
- * md.comp.badge.*) is pinned to the icon's top-trailing corner (the
- * anatomy position): the dot lands exactly on the corner, a count pill
- * pins its trailing edge there (the wrapped mode's −2/−4 offsets are
- * Badge's own wrapped geometry and stay out of this component).
- *
- * Reactivity: component (and Each row) bodies run once per mount — every
- * md.sys.color/state read lives in a JSX expression or a `computed()` it calls,
- * so theme and selection changes re-resolve the colors.
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/navigation-bar/{specs,guidelines,accessibility}.md
+ * - androidx-material3/{NavigationBar.kt,ShortNavigationBar.kt,NavigationItem.kt}
+ * - androidx-material3/tokens/{NavigationBar,NavigationBarVerticalItem,NavigationBarHorizontalItem}Tokens.kt
  */
 
 import type { JSX } from 'nsh'

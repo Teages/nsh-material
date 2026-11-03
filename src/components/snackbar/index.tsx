@@ -1,99 +1,11 @@
 /**
- * MD3 snackbar for nsh — token-stack rebuild (md.comp.snackbar).
+ * MD3 snackbar: a brief inverse-surface pill with an optional text action and
+ * close affordance, anchored near the bottom edge.
  *
- * A brief confirmation message on an inverse-surface pill (corner
- * extra-small, elevation level 3, 48dp single-line min height — the
- * two-line row grows it) anchored near the bottom of the screen, with an
- * optional inverse-primary text action and an optional close affordance
- * (hub anatomy: Container; Supporting text; Action; Close button).
- * Data: ./token-data.ts for the geometry/elevation/shape/type/behavior
- * rows (hub specs.md 40-row set; androidx
- * Snackbar.kt/SnackbarHost.kt/SnackbarTokens.kt agree on every applied
- * shape/height row) and ./tokens.ts for the COLOR rows as
- * md.comp.snackbar.* definitions (read through useCompTokens). The
- * catalog demonstrates it; the queueing host lives in ./snackbar-host and
- * shares this file's pill pieces.
- *
- * ## PLACEMENT
- *
- * Place inside a full-height container with room at the bottom edge (the
- * app root works): the snackbar positions itself `absolute` bottom/left/
- * right 16, above content (`zIndex` 50). No scrim — the app stays
- * interactive (hub guidelines §Behavior: snackbars don't block).
- *
- * ## DURATION (androidx SnackbarDuration semantics)
- *
- * `duration` accepts a NUMBER of milliseconds (the pre-rebuild meaning —
- * explicit numbers always win) or a preset name: `"short"` (4000ms),
- * `"long"` (10000ms), `"indefinite"` (no auto-dismiss). The DEFAULT is
- * androidx's `showSnackbar` rule — actionless snackbars auto-dismiss
- * after 4000ms (hub: 4–10s), ACTIONED snackbars stay until acted on or
- * dismissed (hub accessibility: "Snackbars with actions shouldn't
- * auto-dismiss"). The pre-rebuild always-4000 default changed with this
- * rebuild (spec-forced, recorded in the data apiMapping). The timer
- * restarts whenever `open`/`duration`/`actionLabel` change while open
- * and is cleared on close and unmount. Pressing the action calls
- * `onAction` only — call `onDismiss` from your handler if the action
- * should also close the snackbar (the HOST auto-completes instead).
- *
- * ## CUSTOM CONTENT
- *
- * `children` replaces the default text/action/dismiss row with
- * caller-built content INSIDE the spec surface — androidx's custom
- * snackbar slot (SnackbarHost.kt: "If you want to customize appearance
- * of the Snackbar, you can pass your own version as a child of the
- * SnackbarHost", the `snackbar: @Composable (SnackbarData) -> Unit`
- * parameter whose default is `{ Snackbar(it) }`). The pill keeps every
- * container row — inverse-surface, corner extra-small, elevation
- * level3, the 16/16/14/14 padding, the rise/fall motion and the
- * timer/Escape dismissal — while the content owns its own affordances:
- * style it with the inverse family (inverse-* tokens) and call
- * onDismiss from your own handlers. `message` stays the pill's
- * accessibility label when given; children-only pills carry
- * role="alert" unlabeled and read through the content's own Texts.
- * The auto-dismiss DEFAULT still keys off `actionLabel` (children with
- * none default to the 4000ms short rule — pass an explicit duration).
- *
- * ## DISMISSAL PATHS
- *
- * - auto-dismiss timer → `onDismiss`
- * - Escape while open → `onDismiss` (hub accessibility keyboard table:
- *   "Esc — Dismisses the snackbar when in focus"; bound with
- *   `when: "always"` per the navigation-drawer precedent so it fires
- *   even while a focused input holds keyboard focus). ADDITIVE: the
- *   pre-rebuild snackbar had no Escape path.
- * - the close affordance (`withDismissAction`, the hub icon rows /
- *   androidx `withDismissAction`) → `onDismiss` (androidx:
- *   `snackbarData.dismiss()` → Dismissed)
- * - the action press → `onAction` only (caller decides dismissal)
- *
- * ## A11Y
- *
- * The pill carries `role="alert"` with the message as its label — the
- * closest nsh channel to the hub's polite live region. A real
- * live-region/announce primitive is a KNOWN FRAMEWORK GAP (the
- * text-field backlog precedent — recorded in the data notExposed, not
- * faked). Focus is never moved or trapped (hub §Focus).
- *
- * ## STATE LAYERS + RIPPLE (the rebuild's core change)
- *
- * The action's press feedback is the Material ink ripple on every
- * platform (Android native `android.ripple`, the ported ./ripple ink
- * elsewhere); hover/focus are state layers ON the element's own frame
- * (`hoverStyle`/`focusStyle`, flat blends over the pill's inverse
- * surface). The pre-rebuild drew them as an OVERLAY CHILD tinted
- * inverse-ON-SURFACE at 8/12/12 — both mechanism (banned: lags
- * LayoutAnimation on native) and color (the hub's action layers are
- * inverse-PRIMARY) are corrected by the hub rows. The close affordance
- * layers inverse-on-surface per its own hub rows.
- *
- * Motion (motion.ts createSnackbarMotion): the 64pt rise/fall on the
- * expressive fast-spatial spring + the fade on the fast-effects spring —
- * androidx SnackbarHost.kt animates opacity with
- * MotionSchemeKeyTokens.FastEffects and its spatial companion (their
- * 0.8→1 scale; our documented slide displacement) with FastSpatial, one
- * spec per channel for both directions. Reduced-motion follows the
- * system natively.
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/snackbar/{specs,guidelines,accessibility}.md
+ * - androidx-material3/{Snackbar.kt,SnackbarHost.kt}
+ * - androidx-material3/tokens/SnackbarTokens.kt
  */
 
 import type { JSX, ViewStyle } from 'nsh'
@@ -126,21 +38,22 @@ import {
   stateLayerBackground,
   withAlpha,
 } from '../../foundation/theme'
-import { SNACKBAR_TOKEN_DATA as data } from './token-data'
 import { SNACKBAR_TOKENS } from './tokens'
 
 export * from './tokens'
 
 const IS_ANDROID = platform.os === 'android'
 
-/* ═══════════════ L1→L2: transcribed data, resolved once per pill ═══════════════ */
+/** The pill's padding: 16 horizontal, 14 vertical (derived from the height rows). */
+const PADDING_H = 16
+const PADDING_V = 14
+/** The pre-rebuild content gap; neither snapshot publishes a gap row. */
+const CONTENT_GAP = 8
 
 /**
- * The snackbar's rise/fall travel (pt) — the pre-rebuild build's
- * engineering displacement (Nonetoken-data.ts behavior.motion; the
- * hub publishes no number), kept over androidx's 0.8→1 scale: a scale
- * needs a transform origin an absolutely-positioned pill can't share
- * across platforms.
+ * The snackbar's rise/fall travel (pt) — an engineering displacement (the hub
+ * publishes no number), kept over androidx's 0.8→1 scale: a scale needs a
+ * transform origin an absolutely-positioned pill can't share across platforms.
  */
 const SLIDE = 64
 
@@ -210,7 +123,7 @@ export function createSnackbarMotion(
 /** The androidx SnackbarDuration presets, as prop values. */
 export type SnackbarDurationName = 'short' | 'long' | 'indefinite'
 
-const DURATIONS = data.behavior.duration
+const DURATIONS = { short: 4000, long: 10000, indefinite: null }
 
 /**
  * The auto-dismiss delay in ms, or null for indefinite (no timer).
@@ -362,17 +275,17 @@ function pillFrame(
   const boxShadow = shadowWithColor(elevation.boxShadow, tokens.container.shadowColor())
   return {
     minHeight,
-    paddingLeft: data.container.padding.horizontal,
-    paddingRight: data.container.padding.horizontal,
-    paddingTop: data.container.padding.vertical,
-    paddingBottom: data.container.padding.vertical,
+    paddingLeft: PADDING_H,
+    paddingRight: PADDING_H,
+    paddingTop: PADDING_V,
+    paddingBottom: PADDING_V,
     borderRadius: cornerRadius(tokens.container.shape(), minHeight),
     ...(boxShadow === null
       ? {}
       : { boxShadow }),
     flexDirection: 'row',
     alignItems: 'center',
-    columnGap: data.container.contentGap,
+    columnGap: CONTENT_GAP,
   }
 }
 
@@ -473,8 +386,7 @@ export function SnackbarAction(props: {
       {IS_ANDROID
         ? null
         : ripple.ink(props.colors().actionLayer)}
-      {/* Action label: md.comp.snackbar.action.label-text.type = label-large
-       * (tokens/snackbar/token-data.ts, androidx SnackbarTokens.ActionLabelTextFont). */}
+      {/* Action label: md.comp.snackbar.action.labelText.type = label-large. */}
       <Text style={[
         props.tokens.action.labelText.type(),
         { color: content().action },
@@ -580,8 +492,7 @@ export function SnackbarPillBody(props: {
 }) {
   return (
     <>
-      {/* Supporting text: md.comp.snackbar.supporting-text.type = body-medium
-       * (tokens/snackbar/token-data.ts, androidx SnackbarTokens.SupportingTextFont). */}
+      {/* Supporting text: md.comp.snackbar.supportingText.type = body-medium. */}
       <Text
         onTextLayout={e => props.onLines?.(e.lines.length)}
         style={[

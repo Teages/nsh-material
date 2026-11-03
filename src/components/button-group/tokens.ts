@@ -1,97 +1,20 @@
 /**
- * The Connected Button Group's component tokens
- * (`md.comp.button-group.*`), namespace `comp.buttonGroup.*`.
+ * The Connected Button Group's component tokens (`md.comp.button-group.*` →
+ * `comp.buttonGroup.*`): the connected sets' geometry/shape rows for the two
+ * exposed sizes and the standard sets' pressed-width rows.
  *
- * The hub ships the geometry as TEN size sets: five
- * `md.comp.button-group.connected.<size>` sets (6 rows each) and five
- * `md.comp.button-group.standard.<size>` sets (5 rows each). This component is
- * the CONNECTED renderer, so only the two exposed sizes (`sm`/`md` — the
- * legacy API pair) of each applicable set are published:
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/button-groups/specs.md
+ * - md3-reference-hub/docs/components/segmented-buttons/specs.md
+ * - androidx-material3/ButtonGroup.kt
+ * - androidx-material3/tokens/OutlinedSegmentedButtonTokens.kt
  *
- *   connected.<small|medium>.container.{height,shape}
- *   connected.<small|medium>.betweenSpace
- *   connected.<small|medium>.innerCorner.cornerSize
- *   connected.<small|medium>.pressed.innerCorner.cornerSize
- *   connected.<small|medium>.selected.innerCorner.cornerSize
- *   standard.<small|medium>.pressed.item.width.{multiplier,
- *       motion.spring.{stiffness,damping}}
+ * The hub publishes no button-group color rows ("Button groups have no color
+ * properties"), so the color leaves below project the replaced segmented-button
+ * set. `container.shape` is `md.sys.shape.corner.full`, which has no numeric
+ * entry, so it resolves to `height / 2`.
  *
- * The multi-word ids are the hub's row names camelCased (`between-space` →
- * `betweenSpace`, `inner-corner.corner-size` → `innerCorner.cornerSize`).
- * The registration key IS the override address (`BUTTON_GROUP_TOKEN_NAME =
- * "buttonGroup"`). The other connected/standard sizes (xsmall, large, xlarge,
- * plus the standard sets' own container rows) are recorded in ./token-data.ts's
- * `notExposed`, never invented with a path this family does not own.
- *
- * ## Where the tables come from
- *
- * Hub `components/button-groups/specs.md` snapshot 2026-05-18
- * (`md.comp.button-group.connected.*` + `md.comp.button-group.standard.*`),
- * cross-checked against androidx material3 `ButtonGroup.kt` (`ButtonGroupDefaults`
- * ExpandedRatio 0.15 / MotionSchemeKeyTokens.FastSpatial and the
- * connected{Leading,Middle,Trailing}Button shape helpers). The hub wins on
- * conflicts; the androidx deltas are recorded in this header and in
- * ./token-data.ts.
- *
- * ## Shapes (container-relative)
- *
- * `container.shape` is `md.sys.shape.corner.full` in every connected set; `full`
- * has no numeric entry in `md.sys.shape.corner` (it is half the container's
- * smaller side), so the row resolves to `height / 2` — the same ruling as the
- * Button / SegmentedButton size rows. `selected.innerCorner.cornerSize` is the
- * hub's "50 percent" row: half the container height, represented by the same
- * `height / 2` value. `innerCorner.cornerSize` / `pressed.innerCorner.cornerSize`
- * are LIVE references to `md.sys.shape.corner.{small,extraSmall}` (small 8 →
- * extraSmall 4), so a sys shape override reaches the segment's facing corners.
- * The hub's states gallery prints the round-variant inner corners as
- * XS 4/S 8/M 8/L 16/XL 20 while the token tables read small/small/small/large/
- * large-increased; the token table wins (recorded in ./token-data.ts). Only
- * small/medium are published, and those agree at small(8)/extra-small(4).
- *
- * ## Press-expand (standard sets)
- *
- * The connected sets define no width interaction ("Connected button groups
- * don't add any interaction between buttons when selected or activated"), but
- * this API keeps its legacy `expandOnPress` opt-in. It is driven by the
- * STANDARD sets' `pressed.item.width.multiplier` (15 percent) and
- * `pressed.item.width.motion.spring.{stiffness,dampening}` rows, which
- * reference `md.sys.motion.spring.standard.fast.spatial.*`. The renderer reads
- * BOTH the multiplier (its weighted-share model) and the spring (the
- * fast-spatial projection), so an override of either row is live.
- *
- * ## Color rows — PROJECTION, not hub rows
- *
- * The hub's Color section says: "Button groups have no color properties. They
- * can use the default button or toggle button color styles, like filled,
- * tonal, and outlined." The applied color rows are therefore a documented
- * PROJECTION of the replaced segmented-button set (hub
- * `components/segmented-buttons/specs.md` snapshot 2026-05-18, cross-checked
- * against androidx `OutlinedSegmentedButtonTokens.kt` v0_11_0 and
- * `ButtonGroup.kt`). They are NOT button-group spec rows:
- *
- * - **selected**: container `secondary-container`, content
- *   `on-secondary-container`; the state layer rides the content color.
- * - **unselected**: content `on-surface`, NO container token (transparent).
- *   The segment composites over the app surface, so the flat state layer
- *   renders over whatever sits behind (theme stateLayerBackground's
- *   null-container branch).
- * - **disabled**: content on-surface @0.38 (hub segmented row + androidx
- *   agree). The hub has NO disabled container row; androidx keeps the selected
- *   container at full opacity (`DisabledActiveContainerColor =
- *   SelectedContainerColor`) and draws the unselected one transparent —
- *   androidx behavior applied. `contentOpacity` is exposed beside the derived
- *   disabled content color for caller-owned element icons / custom content.
- * - **removed with the joined pill (recorded prior-build delta)**: the 1pt outline
- *   group border, the 1pt hairline dividers and the surface group fill. The
- *   connected sets carry NO outline, divider or group-fill token; the official
- *   layout is separate rounded segments over a 2dp gap.
- * - **state layers / focus indicator**: hover 8% / focus 10% / pressed 10%
- *   (`md.sys.state.*`) resolve through stateLayerOpacityFrom() in the reading
- *   scope — never duplicated here. The hub's focus-indicator color/thickness/offset rows are
- *   not published numerically in either snapshot (see sys.json's
- *   focusIndicator note), so only the focus state layer renders.
- *
- * ## Paths (the override keys)
+ * Override paths:
  *
  *   md.comp.buttonGroup.connected.<small|medium>.container.{height,shape}
  *   md.comp.buttonGroup.connected.<small|medium>.betweenSpace
@@ -104,19 +27,6 @@
  *   md.comp.buttonGroup.<selected|unselected>.{labelText,icon}.color
  *   md.comp.buttonGroup.<selected|unselected>.disabled.
  *       {container,labelText.color,icon.color,contentOpacity}
- *
- * ## Leaf contracts
- *
- * Geometry and shape rows are nsh-native numbers (the renderer feeds them to
- * `height` / `width` / `gap` / `borderRadius` directly). The standard spring
- * rows keep the SPEC's damping FRACTION (androidx convention); the renderer
- * converts it through `springTransition` / the LayoutAnimation projection.
- * Every color leaf has a static consumer (`stateLayerBackground`, the label
- * Text, the Canvas-drawn icon, `withAlpha` ripples/ink), so all colors are
- * `StaticColor`; `container` is nullable (the unselected transparent rows).
- * The projected color tree follows the replaced segmented set's row names
- * (`labelText.color` / `icon.color`), not the pre-migration flat `content`
- * leaf the naming guard rejects.
  */
 
 import type { ComponentDefaults, StaticColor } from '../../foundation/component-tokens'
@@ -127,8 +37,8 @@ import { derive } from '../../foundation/component-tokens'
 import { withAlpha } from '../../foundation/theme'
 
 /**
- * The hub's namespace `md.comp.button-group`, camelCased. The registration
- * key IS the override address: `md.comp.buttonGroup.*`.
+ * The hub namespace `md.comp.button-group` camelCased; the registration key IS
+ * the override address (`md.comp.buttonGroup.*`).
  */
 export const BUTTON_GROUP_TOKEN_NAME = 'buttonGroup'
 
@@ -273,8 +183,8 @@ function standardSize(): ComponentDefaults<ButtonGroupStandardSizeTokenContract>
     pressed: {
       item: {
         width: {
-          // The hub's LENGTH row `15 percent`; the renderer's share model
-          // consumes the ratio (15 / 100).
+          // The hub's LENGTH row `15 percent`, stored as the ratio the
+          // renderer's share model consumes.
           multiplier: 0.15,
           motion: {
             spring: {
@@ -294,18 +204,14 @@ function standardSize(): ComponentDefaults<ButtonGroupStandardSizeTokenContract>
  */
 export const BUTTON_GROUP_TOKENS: ComponentDefaults<ButtonGroupTokenContract> = {
   connected: {
-    // md.comp.button-group.connected.small.*
     small: connectedSize(40, 'small', 'extraSmall'),
-    // md.comp.button-group.connected.medium.*
     medium: connectedSize(56, 'small', 'extraSmall'),
   },
-  // The standard sets' pressed width interaction, opted into by expandOnPress.
+  // The standard sets' press-width interaction, opted into by expandOnPress.
   standard: {
     small: standardSize(),
     medium: standardSize(),
   },
-  // PROJECTION of the replaced segmented-button set (the hub's Color section
-  // publishes no button-group color rows — see the header).
   selected: {
     container: colorRef('secondaryContainer'),
     labelText: {
@@ -314,7 +220,7 @@ export const BUTTON_GROUP_TOKENS: ComponentDefaults<ButtonGroupTokenContract> = 
     icon: {
       color: colorRef('onSecondaryContainer'),
     },
-    // The layer rides the content color (every per-state row equals it).
+    // The state layer rides the content color (every per-state row equals it).
     stateLayer: colorRef('onSecondaryContainer'),
     disabled: {
       // androidx: a selected segment keeps its fill at full opacity.

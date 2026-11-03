@@ -1,58 +1,26 @@
 /**
- * The Radio's component tokens (`md.comp.radio-button.*`).
+ * The Radio's component tokens (`md.comp.radio-button.*`), following the hub's
+ * own row names (multi-word ids camelCased).
  *
- * The DEFINITIONS follow the hub's own row names. Multi-word hub ids are
- * camelCased (`state-layer` → `stateLayer`, `radio-button` → `radioButton`):
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/radio-button/specs.md
+ * - androidx-material3/RadioButton.kt
+ * - androidx-material3/tokens/RadioButtonTokens.kt
  *
- *   md.comp.radio-button.icon.size
- *   md.comp.radio-button.state-layer.size
- *   md.comp.radio-button.selected.icon.color
- *   md.comp.radio-button.unselected.icon.color
- *   md.comp.radio-button.<selected|unselected>.{hover,focus,pressed}.
- *       icon.color
- *   md.comp.radio-button.<selected|unselected>.{hover,focus,pressed}.
- *       state-layer.{color,opacity}
- *   md.comp.radio-button.disabled.<selected|unselected>.
- *       icon.{color,opacity}
+ * Override paths:
  *
- * Two rows are EXTENSIONS (the hub prints the value as a Color-section RULE,
- * not as a token row; recorded in ./token-data.ts's `naming.extensions`):
- *
- *   comp.radioButton.label      — the adjacent text label color (on-surface,
- *                                 "remains the same even if interacting …
- *                                 even if disabled").
- *
- * Geometry that has NO hub row stays in ./token-data.ts and is NOT exposed as
- * a token: the 2dp ring stroke and the 12→10dp dot are androidx private
- * implementation constants, and the 48dp target/row metrics are API values.
- * `icon.size` / `state-layer.size` DO have hub rows, so they are published
- * here from the data's single numeric source.
- *
- * ## Where the tables come from
- *
- * Hub `components/radio-button/specs.md` snapshot 2026-05-21, cross-checked
- * against androidx material3 `RadioButton.kt` + `tokens/RadioButtonTokens.kt`
- * (VERSION v0_117). The hub wins on conflicts; deltas are recorded:
- *
- * - **selected icon is primary in EVERY state** (hover/focus/pressed rows
- *   repeat it); its pressed STATE LAYER is on-surface while hover/focus layer
- *   primary.
- * - **unselected icon** is on-surface-variant at rest, on-surface under
- *   hover/focus/pressed (each row is printed separately and kept separate),
- *   with an on-surface hover/focus state layer and a primary pressed layer.
- * - **disabled** splits into `.color` (on-surface) + `.opacity` (0.38) as the
- *   hub prints them. There are no disabled state-layer or label rows; the
- *   label never dims.
- *
- * ## Leaf contracts
+ *   md.comp.radioButton.icon.size
+ *   md.comp.radioButton.stateLayer.size
+ *   md.comp.radioButton.selected.icon.color
+ *   md.comp.radioButton.unselected.icon.color
+ *   md.comp.radioButton.<selected|unselected>.{hover,focus,pressed}.icon.color
+ *   md.comp.radioButton.<selected|unselected>.{hover,focus,pressed}.stateLayer.{color,opacity}
+ *   md.comp.radioButton.disabled.<selected|unselected>.icon.{color,opacity}
+ *   md.comp.radioButton.label            (extension: the adjacent label color)
  *
  * Enabled icon rows land only in the glyph's `borderColor`/`backgroundColor`,
- * so they are `AnimatedColor`. State-layer rows compose through `withAlpha`
- * (and the pressed row feeds the ripple ink), so they are `StaticColor`; their
- * `.opacity` is the sys `state-layer-opacity` reference. Disabled icon rows
- * are `StaticColor` for the same reason: the resolver composes
- * `withAlpha(color, opacity)` before painting (a native animated field cannot
- * pass through that composite).
+ * so they are `AnimatedColor`; state-layer and disabled rows compose through
+ * `withAlpha`, so they are `StaticColor`.
  */
 
 import type {
@@ -61,10 +29,6 @@ import type {
   StaticColor,
 } from '../../foundation/component-tokens'
 import { colorRef as sharedColorRef } from '../../foundation/component-refs'
-import { RADIO_TOKEN_DATA as data } from './token-data'
-
-/** The non-color data in ./token-data.ts (the single numeric source). */
-const GEOMETRY = data
 
 /**
  * One interaction row: the hub prints an icon color AND a state layer with
@@ -160,8 +124,8 @@ function set(
  * the contract above.
  */
 export const RADIO_TOKENS: ComponentDefaults<RadioTokenContract> = {
-  icon: { size: GEOMETRY.size.icon },
-  stateLayer: { size: GEOMETRY.size.stateLayer },
+  icon: { size: 20 },
+  stateLayer: { size: 40 },
   selected: set('primary', 'primary', 'primary', 'onSurface'),
   unselected: set('onSurfaceVariant', 'onSurface', 'onSurface', 'primary'),
   disabled: {

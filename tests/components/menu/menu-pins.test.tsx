@@ -7,8 +7,8 @@
  * rejects presses), the trailing slots + divider anatomy, label-large
  * typescale, the probes (the panel/divider token nodes + menuItemColors — the panel
  * and state layers draw on Views, unreadable by spanStyle), the dark
- * scheme, the non-color JSON token data and the component-token
- * definitions (paths and default kinds, field-wise).
+ * scheme, the androidx height cap, and the component-token definitions
+ * (paths and default kinds, field-wise).
  *
  * EVIDENCE BOUNDARY: the headless API reads TEXT
  * spans only. The item label spans ARE the real component's Texts (content
@@ -25,7 +25,6 @@
 import { expect, open, test } from 'nsh/test'
 
 import { filterMenuOptions, menuMaxHeight } from '../../../src/components/menu/index'
-import { MENU_TOKEN_DATA as menuData } from '../../../src/components/menu/token-data'
 import { MENU_TOKEN_NAME, MENU_TOKENS } from '../../../src/components/menu/tokens'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { tokenPath } from '../../../src/foundation/material-theme'
@@ -111,33 +110,6 @@ test('appearance: dark scheme re-resolves the reactive probes and real spans', a
     DARK.onSecondaryContainer,
   )
   expect(app.spanStyle('id:mx-sort-rename >> text:Rename').color).toBe(DARK.onSurface)
-})
-
-test('data pins: the menu token-data measurements that are NOT token rows (field-wise)', async () => {
-  const DATA = menuData
-  // Container: the measurement table's width pair + the androidx-agreed
-  // content padding and the legacy anchor gap. Elevation/shape/color are
-  // TOKENS now (comp.menu.container.*), so the JSON must not restate them.
-  expect('elevation' in DATA.container).toBe(false)
-  expect('shape' in DATA.container).toBe(false)
-  expect(DATA.container.minWidth).toBe(112)
-  expect(DATA.container.maxWidth).toBe(280)
-  expect(DATA.container.verticalPadding).toBe(8)
-  expect(DATA.container.anchorGap).toBe(8)
-  // Item: the baseline 48dp height and 24dp icon measurements plus the
-  // 12dp inline spacings. The deprecated list-item token rows are gone; the
-  // row content/types/state rows are the standalone List family's.
-  expect(DATA.item.height).toBe(48)
-  expect(DATA.item.horizontalPadding).toBe(12)
-  expect(DATA.item.betweenSpace).toBe(12)
-  expect(DATA.item.iconSize).toBe(24)
-  expect('label' in DATA.item).toBe(false)
-  expect('trailingText' in DATA.item).toBe(false)
-  // Divider: the 8dp padding + 12dp inset measurements; colour and
-  // thickness are the standalone comp.divider.* leaves.
-  expect('height' in DATA.divider).toBe(false)
-  expect(DATA.divider.verticalPadding).toBe(8)
-  expect(DATA.divider.horizontalInset).toBe(12)
 })
 
 test('token definitions: the current baseline rows are tokens; deprecated nested rows are gone', () => {
@@ -325,28 +297,12 @@ const FRUIT = [
   'Cherry',
 ]
 
-test('menu data pins: submenu indicator, androidx height cap and the scroll rule', async () => {
-  const DATA = menuData
-  // md.comp.menu.cascading-menu-indicator.icon.* are TOKENS now (color+size,
-  // pinned in the token test); the JSON keeps only the glyph NAME (not a hub
-  // row) and the guidelines' side/no-overlap placement.
-  expect('size' in DATA.submenu.indicator).toBe(false)
-  expect(DATA.submenu.indicator.icon).toBe('arrow-forward')
-  expect(DATA.submenu.side).toBe('right')
-  expect(DATA.submenu.offset).toBe(0)
-  expect('shape' in DATA.submenu).toBe(false)
-  // The field forms read the TEXT FIELD family's rows instead of an invented
-  // comp.menu.autocomplete.* group.
-  expect(DATA.provenance.fields).toContain('md.comp.text-field.outlined.rest')
-  // androidx MenuVerticalMargin = 48dp (Menu.kt 2331-2332) applied to both
-  // visible-window edges (ExposedDropdownMenu.kt 1043-1062) — the hub
-  // publishes no max-height row.
-  expect(DATA.containerMaxHeight.verticalMargin).toBe(48)
+test('the androidx height cap and the pure option filter', async () => {
+  // androidx MenuVerticalMargin = 48dp applied to both window edges — the hub
+  // publishes no max-height row, and nsh has no window-bounds API, so the
+  // whole window minus the two margins is the safe upper bound.
   expect(menuMaxHeight(1200)).toBe(1104)
   expect(menuMaxHeight(80)).toBe(0)
-  // Hub guidelines Scrolling lines 294-298.
-  expect(DATA.scrollable.scrollbar).toBe(true)
-  expect(DATA.scrollable.gapsInScrollable).toBe(false)
   // The filter contract (pure function) — substring, case-insensitive.
   expect(filterMenuOptions(FRUIT, 'ap')).toEqual(['Apple', 'Apricot'])
   expect(filterMenuOptions(FRUIT, '  ')).toEqual([

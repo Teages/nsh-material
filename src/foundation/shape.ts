@@ -36,9 +36,8 @@
  *   inner circular arc, RoundedPolygon.kt RoundedCorner).
  * - Normalization: max-radius-1 about the construction center instead of
  *   androidx's bounds-centering `.normalized()` (geometry-record divergence).
- * The sequence itself lives in ../loading-indicator/token-data.ts
- * (shapes.officialSequence — the 7-shape cycle stays in the
- * component token file, pointing here for the constructions).
+ * The sequence itself lives in ../loading-indicator/shapes.ts (the 7-shape
+ * cycle stays in the component, pointing here for the constructions).
  *
  * Two entry points for drawing:
  * - `morphPolygonPoints(shapeA, shapeB, t, …)` — a static point sequence to

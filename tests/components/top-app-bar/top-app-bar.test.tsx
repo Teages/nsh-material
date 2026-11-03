@@ -11,9 +11,7 @@
  * useCompTokens<TopAppBarTokenContract>(TOP_APP_BAR_TOKEN_NAME, TOP_APP_BAR_TOKENS)
  * binding (light + dark), the complete `comp.appBar.*` token row map (every
  * hub row of the common + three size sets), the theme-override proof that a
- * title COLUMN reaches the real title span and a size row the real frame, and
- * the top-app-bar.json provenance/measurement pins (thresholds, notExposed and
- * deprecated rows).
+ * title COLUMN reaches the real title span and a size row the real frame.
  *
  * EVIDENCE BOUNDARY + DEAD MECHANISM: headless color
  * probes bound to the resolver verify the RESOLVER and its reactivity,
@@ -29,8 +27,6 @@
  */
 
 import { expect, open, test } from 'nsh/test'
-
-import { TOP_APP_BAR_TOKEN_DATA as barData } from '../../../src/components/top-app-bar/token-data'
 
 import { TOP_APP_BAR_TOKENS } from '../../../src/components/top-app-bar/tokens'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
@@ -301,77 +297,6 @@ test('custom two rows: the chrome row plus the caller\'s chip row (measured)', a
   // TwoRowsTopAppBar's smallTitle).
   const title = app.spanStyle('id:tab-two-rows >> text:Downloads')
   expect(title.fontSize).toBe(typeStyle('titleLarge').fontSize)
-})
-
-test('data: top-app-bar.json keeps provenance/measurements, not row values', () => {
-  const raw = barData as Record<string, unknown>
-  // Every hub row is a token in ./tokens.ts now — no row-value groups
-  // (common/size) survive in the JSON.
-  expect('common' in raw).toBe(false)
-  expect('size' in raw).toBe(false)
-  expect('colors' in raw).toBe(false)
-
-  const provenance = barData.provenance as Record<string, string>
-  expect(provenance.container).toContain('md.comp.app-bar.container')
-  expect(provenance.typography).toContain('medium-flexible')
-  expect(provenance.searchRows).toContain('notExposed.searchAppBar')
-
-  // The androidx-derived NON-token geometry stays here (every value cited);
-  // the hub spacing rows are tokens now, so their JSON duplicates are gone.
-  const layout = barData.layout
-  expect(layout.titleHorizontalPadding).toBe(4)
-  expect(layout.titleInset).toBe(12)
-  expect(layout.titleBottomPadding.medium).toBe(24)
-  expect(layout.titleBottomPadding.large).toBe(28)
-  expect('actionsGap' in layout).toBe(false)
-  expect('smallRowHeight' in layout).toBe(false)
-
-  // Scroll: the 8dp elevate threshold is the recorded engineering constant.
-  const scroll = barData.scroll
-  expect(scroll.elevateThreshold).toBe(8)
-
-  // The API mapping records the spec-forced large-height prior-build delta.
-  const apiMapping = barData.apiMapping as Record<string, string>
-  expect(apiMapping['size.large']).toContain('120')
-  expect(apiMapping['size.large']).toContain('152')
-
-  // notExposed rows are transcribed, not wired: the search app bar rows of
-  // the active sets, the avatar row, the androidx scroll behaviors and the
-  // title alignment escape hatch.
-  const notExposed = barData.notExposed as Record<string, unknown>
-  expect('searchAppBar' in notExposed).toBe(true)
-  expect('avatar' in notExposed).toBe(true)
-  expect('scrollBehavior' in notExposed).toBe(true)
-  expect('titleHorizontalAlignment' in notExposed).toBe(true)
-
-  // Provenance pins.
-  expect(barData.source.hub).toContain('app-bars/')
-  expect(barData.source.androidx).toContain('AppBar.kt')
-})
-
-test('data: the adaptive/scroll/two-row projections are recorded', () => {
-  const adaptive = barData.adaptive
-  // The reserve-before-measure policy is androidx; the 48dp numbers are
-  // the recorded engineering projection (hub a11y 48dp target).
-  expect(adaptive.overflowIndicatorWidth).toBe(48)
-  expect(adaptive.actionWidthEstimate).toBe(48)
-  expect(adaptive.source).toContain('Resizing')
-  expect(adaptive.source).toContain('AppBarRow.kt')
-  expect(adaptive.menuActionContract).toContain('onActionPress')
-
-  const behaviors = barData.scrollBehaviors
-  // androidx behaviors + the nsh scroll channel (onScroll/scrollValue) and
-  // the snap that nsh cannot express.
-  expect(behaviors.source).toContain('PinnedScrollBehavior')
-  expect(behaviors.source).toContain('EnterAlwaysScrollBehavior')
-  expect(behaviors.enterAlways).toContain('delta')
-  expect(behaviors.offsetContract).toContain('onScroll')
-  expect(behaviors.snapNotExposed).toContain('notExposed')
-
-  const rows = barData.customRows
-  expect(rows.source).toContain('row of chips')
-  expect(rows.source).toContain('TwoRowsTopAppBar')
-  expect(rows.columnNotExposed).toContain('notExposed')
 })
 
 test('token pins: every app-bar hub row is addressable under comp.appBar.*', () => {

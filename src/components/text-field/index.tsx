@@ -1,143 +1,14 @@
 /**
- * MD3 text field for nsh, rebuilt on the token-data architecture:
- * TWO independent component-token namespaces in ./tokens.ts —
- * `comp.filledTextField.*` (md.comp.filled-text-field, 89 rows) and
- * `comp.outlinedTextField.*` (md.comp.outlined-text-field, 84 rows) — for
- * colors, opacity rows, container height/shape, icon sizes, outline widths,
- * active-indicator heights and every typography column; ./token-data.ts keeps
- * only provenance, deprecated/notExposed rows and the non-token layout
- * measurements. ../button/index.tsx is the reference implementation.
+ * MD3 text fields: `TextField` (outlined default / filled), `SecureTextField`
+ * and the `ConnectedTextFields` composition. Two independent component-token
+ * namespaces carry the rows — `comp.filledTextField.*` and
+ * `comp.outlinedTextField.*`.
  *
- * ── Where every value comes from (./text-field/tokens.ts + data) ───────
- * - Geometry: container minHeight 56 (the hub REMOVED the fixed-height
- *   token for the dynamic variants — the note on the 56dp row — so the
- *   box grows for multi-line); corner extra-small 4dp, top-only for
- *   filled (guidelines: rounded top corners, square bottom corners);
- *   outlined border 1dp → 3dp focused (the hub's 3dp row beats androidx's
- *   2dp — delta recorded); filled active indicator 1dp → 2dp focused,
- *   error recolors without thickening (androidx thickness rule: focused ?
- *   focusedThickness : unfocusedThickness); icons 24dp with 16/12
- *   horizontal paddings and a 16dp icon-text gap; 8dp vertical paddings
- *   (the 56dp arithmetic: 8 + 16 label line + 24 input line + 8); the
- *   supporting row rides a 4dp top padding with a 16dp counter gap.
- * - Colors: COMPONENT TOKENS (the two namespaces above) in
- *   ./text-field/tokens.ts — the hub's per-state rows as references, with
- *   disabled color+opacity pairs kept as separate leaves: the filled container is surface-container-highest with an
- *   on-surface hover state layer (an androidx-absent row the hub adds); the
- *   outlined container is transparent with the outline tinting on-surface
- *   in hover, primary at 3dp in focus; the error sets recolor
- *   label/indicator/outline/trailing-icon/supporting, and error.HOVER
- *   shifts to on-error-container; disabled = on-surface @0.38 content on a
- *   @0.04 container (filled) / @0.12 outline (outlined). Precedence
- *   follows androidx's `when` order: disabled > error (refined by
- *   error.focus/error.hover) > focus > hover > rest. The source deltas live
- *   in the token file's header.
- * - Typescale: label body-large → body-small populated; input and
- *   prefix/suffix body-large; supporting text body-small — applied via
- *   theme.ts typeStyle next to no classes (style-first policy).
- *
- * ── Interaction semantics (no ripple — a field is focus-driven) ────────
- * The hub defines NO pressed rows for text fields: the container takes no
- * presses and draws no ink. Hover/focus are expressed through the token
- * rows themselves: the filled hover layer pre-blends into the container's
- * background via the native `hoverStyle` (never an overlay child —
- * CONVENTIONS ruling), while the per-state label/outline/indicator/icon
- * colors need JS because a child cannot carry the host's state styles —
- * the onHoverIn/onHoverOut signals and the Input's onFocus/onBlur fold
- * into the same `textFieldColors` resolver read (checkbox.tsx precedent).
- *
- * ── Floating label (M3's signature text-field transition) ──────────────
- * The label is permanent and ANIMATED between its two rests (the legacy
- * mechanism, re-derived on the token geometry): a spring progress value
- * (SPRING_FAST_EFFECTS, ./motion — the hub sets have no motion rows; the
- * spring reverses mid-flight when focus taps rapid-fire) drives
- * translateY + scale + opacity on the label and a counter-shift on the
- * input row. The 16 → 12px size step is a transform-scale approximation —
- * font size is not a bindable channel (animation.md); both rests land at
- * the exact token layout (8 + label 16 + input 24 + 8 = 56 idle-centered,
- * the derivation lives in the data's geometry.vertical).
- *
- * ── New capabilities (additive; Button precedents) ─────────────────────
- * - `prefix` / `suffix`: the hub's input-text.prefix/suffix color rows
- *   (guidelines: currency symbol / unit or email domain).
- * - `maxChars`: the character counter — "n / max" beside the supporting
- *   text (4dp top padding, 16dp gap), colored with the supporting-text
- *   rows, accessibilityLabel "character count …". VISUAL ONLY: it does
- *   not cap input (androidx composes the counter in the caller; no
- *   blocking row exists — Input.maxLength would truncate and is not set).
- * - `multiline`: the hub's growing multi-line configuration, riding the
- *   nsh Input primitive (the fixed-height text-area form has no
- *   transcribed rows — recorded in the data's notExposed).
- * - `leadingIcon`/`trailingIcon` widen to accept an icon NAME (rendered
- *   at the 24dp token in the resolver's per-state colors — the spec-true
- *   path) or a JSX element (the legacy contract: caller owns size/color).
- * - `masked`: the nsh Input primitive's secure-entry channel (one bullet
- *   per character, engine-side) — the base SecureTextField builds on.
- *
- * ── SecureTextField (androidx SecureTextField.kt contract) ─────────────
- * A TextField wrapper "specifically designed for password entry": the
- * value rides the `masked` channel, single line only (androidx
- * TextFieldLineLimits.SingleLine; the type omits `multiline`), and the
- * trailing slot is OWNED by the visibility toggle — a press host whose
- * accessibility label names the function per the hub's a11y page
- * ("Show password" hidden / "Hide password" visible). androidx leaves the
- * toggle composition to the caller (the PasswordTextField sample wires a
- * trailing IconButton); this library bakes the default in. The eye glyphs
- * are redrawn on the house 24-grid stroke style (./icon's set carries no
- * visibility pair and is outside this file) and recolor through the
- * resolver's trailing-icon rows via focus/hover signals the wrapper
- * tracks (onFocusChange + its own hover host).
- *
- * ── ConnectedTextFields (the m3 page's connected-fields composition) ───
- * Joins outlined fields edge-to-edge under ONE shared outline: each field
- * keeps its Canvas border but the outer corners round per position
- * (`connected` start/middle/end — `connectedCornerRadii`), the shared
- * seam stays straight and the two neighboring strokes overlap into the
- * one divider line, and the group coordinates the BORDER state (focus or
- * error in any field restyles the whole ring; labels, inputs and carets
- * stay per-field via `outlineState`). The pinned snapshot documents no
- * connected-fields token rows (it is an image-only composition on the
- * live page) — the values re-resolve the standard outlined rows, helper
- * text stays outside the group, and deltas are recorded here rather than
- * claimed as compliance.
- *
- * ── The outlined notch (Canvas-drawn segmented outline) ───────────────
- * The outlined label rests IN the border notch, as the hub anatomy draws
- * it: the border is a Canvas path (one absolute inset-0 canvas), not a
- * View border, so the notch is a gap in the recorded path. The label's
- * Text reports its advance width via onLayout; the draw records the
- * rounded-rect outline from the gap's trailing edge clockwise back to
- * its leading edge — gapStart = content padding − 4dp (the label text
- * aligns with the input text; the hub's 'left/right padding populated
- * label text 4dp' pads the gap), gapEnd = gapStart + labelWidth + 8dp
- * (androidx's outlineCutout clip rect, OutlinedTextField.kt:588-621,
- * OutlinedTextFieldInnerPadding = 4.dp). The gap sweeps open with the
- * float spring as CanvasNumber nodes — the platform animates the notch
- * natively, per frame, without re-running the draw (canvas.md 'Driving
- * drawings with animated values'). The floated label STRADDLES the
- * border line (its body-small line centered on the top edge, translateY
- * −16); no state transition shifts layout (a stroke-width change
- * redraws, it never reflows). Geometry helper: notchGeometry (pure,
- * unit-pinned).
- *
- * ── Deviations from the token data (framework limits, recorded) ────────
- * - The error "alert" announcement (androidx defaultErrorSemantics) has
- *   no nsh accessibilityState channel — recorded gap (data
- *   notExposed.errorLiveAnnouncement); callers put the error message in
- *   `supportingText` per the hub's labeling rules.
- * - The gap sweep anchors at its leading edge while opening (androidx
- *   clips statically; material-web animates the notch with the label —
- *   data notExposed.borderNotch.residualDelta).
- * - Caret color IS applied: the hub's caret.color (primary; error.focus →
- *   error) rides the Input's selectionColor channel.
- * - The stroke WIDTH change (1↔3dp) re-records rather than animating
- *   (the sweep is animated; the width snap is imperceptible on a focus
- *   event).
- *
- * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component bodies
- * (the body runs once per mount) — every md.sys.color/props/signal read sits
- * inside a JSX expression or the `colors` computed, so theme, appearance,
- * state and interaction switches all re-resolve the colors.
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/text-fields/{specs,guidelines,accessibility}.md
+ * - androidx-material3/{TextField,OutlinedTextField,SecureTextField}.kt
+ * - androidx-material3/internal/TextFieldImpl.kt
+ * - androidx-material3/tokens/{Filled,Outlined}TextFieldTokens.kt
  */
 
 import type { CanvasRenderingContext2D, JSX, TextStyle, YNode } from 'nsh'
@@ -161,7 +32,6 @@ import {
   stateLayerBackground,
   withAlpha,
 } from '../../foundation/theme'
-import { TEXT_FIELD_TOKEN_DATA as data } from './token-data'
 import {
   FILLED_TEXT_FIELD_TOKEN_NAME,
   FILLED_TEXT_FIELD_TOKENS,
@@ -172,11 +42,6 @@ import {
 } from './tokens'
 
 export * from './tokens'
-
-/**
- * The Color tables moved to ./text-field/tokens.ts; the data keeps only
- * the geometry/behavior/motion columns.
- */
 
 export type TextFieldVariant = 'filled' | 'outlined'
 
@@ -358,27 +223,29 @@ export interface TextFieldProps {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
- * The family's data rows, typed by ./token-data.ts's schema.
+ * The non-token layout measurements (the hub's two measurements tables).
+ * Token rows — container height/shape, icon sizes, outline/indicator widths,
+ * typography — live in ./tokens.ts.
  * ═══════════════════════════════════════════════════════════════════════ */
 
-interface FieldGeometry {
-  /**
-   * Non-token measurements: the icons/padding table and the label/notch
-   * layout arithmetic (the token rows — container height/shape, icon size,
-   * outline/indicator widths, typography — live in ./tokens.ts).
-   */
-  icons: { hPaddingNoIcons: number, hPaddingWithIcons: number, iconTextGap: number }
-  vertical: {
-    containerVerticalPadding: number
-    labelIdleShift: number
-    rowIdleShift: number
-  }
-  supporting: { topPadding: number, counterGap: number, hPadding: number }
-  outlinedPopulatedLabelHPadding: { value: number }
-  labelFloatShift: { value: number }
-}
-
-const GEOMETRY = data.geometry as FieldGeometry
+/** Left/right padding without icons, with icons, and between icons and text. */
+const H_PADDING_NO_ICONS = 16
+const H_PADDING_WITH_ICONS = 12
+const ICON_TEXT_GAP = 16
+/** The filled table's 'Top/bottom padding 8dp'. */
+const VERTICAL_PADDING = 8
+/** Centers the idle label slot in the 56dp box: (56 − 16)/2 − 8. */
+const LABEL_IDLE_SHIFT = 12
+/** The label slot sits in flow permanently, so the input row counter-shifts. */
+const ROW_IDLE_SHIFT = 8
+/** Supporting row: 4dp top padding, 16dp counter gap, 16dp side padding. */
+const SUPPORTING_TOP_PADDING = 4
+const COUNTER_GAP = 16
+const SUPPORTING_H_PADDING = 16
+/** 'Left/right padding populated label text 4dp' (also the outline cutout pad). */
+const NOTCH_PADDING = 4
+/** The floated label straddles the border: its 16dp line centers on the top edge. */
+const LABEL_FLOAT_SHIFT = -16
 
 /**
  * The corner radius of a variant's container shape (the hub's extra-small
@@ -613,7 +480,7 @@ export function textFieldColors(
       // The hub publishes only the enabled placeholder row; it carries.
       placeholder: t.inputText.placeholder.color(),
       // No disabled prefix/suffix rows exist — the disabled input-text pair
-      // is the recorded borrow (./token-data.ts notExposed.disabledPrefixSuffix).
+      // is the recorded borrow (the disabled input-text pair).
       prefix: disabled
         ? withAlpha(t.disabled.inputText.color(), t.disabled.inputText.opacity())
         : t.inputText.prefix.color(),
@@ -720,7 +587,7 @@ export function textFieldColors(
     // The hub publishes only the enabled placeholder row; it carries.
     placeholder: t.inputText.placeholder.color(),
     // No disabled prefix/suffix rows exist — the disabled input-text pair is
-    // the recorded borrow (./token-data.ts notExposed.disabledPrefixSuffix).
+    // the recorded borrow (the disabled input-text pair).
     prefix: disabled
       ? withAlpha(t.disabled.inputText.color(), t.disabled.inputText.opacity())
       : t.inputText.prefix.color(),
@@ -792,7 +659,7 @@ export function notchGeometry(
   progress: number,
   fieldWidth: number = Infinity,
 ): { gapStart: number, gapEnd: number, gapWidth: number } {
-  const pad = GEOMETRY.outlinedPopulatedLabelHPadding.value
+  const pad = NOTCH_PADDING
   // A zero-width (unmeasured) label never opens the notch — androidx's
   // `if (labelWidth > 0f)` guard (OutlinedTextField.kt:590).
   const full = labelWidth > 0
@@ -866,7 +733,7 @@ export function TextField(props: TextFieldProps) {
   // animation continues the value's velocity (animation.md), so rapid
   // focus/blur taps reverse mid-flight; SPRING_FAST_EFFECTS is the
   // standard-scheme fast spring ./motion reserves for brief indicator
-  // moves (the hub sets define no motion rows — data motion.labelFloat).
+  // moves (the hub sets define no motion rows).
   // Skipped entirely without a label: t then never leaves 0, so every
   // binding below rests at its idle value and the row keeps the
   // label-less layout.
@@ -881,13 +748,12 @@ export function TextField(props: TextFieldProps) {
   // Idle → floating: the label starts +12px down (centered in the 56dp
   // box) and rises to STRADDLE the border line: −16 puts its body-small
   // line (16) centered on the top edge (−8..8), inside the notch the
-  // canvas cuts for it (the data's geometry rows carry both shifts and
-  // their derivations), scaling from the idle body-large size down to
+  // canvas cuts for it, scaling from the idle body-large size down to
   // the floated body-small size (an approximation in kind of the
   // font-size step — exact at both rests), opacity 0 → 1.
   const labelShift = t.interpolate({
     inputRange: [0, 1],
-    outputRange: [GEOMETRY.vertical.labelIdleShift, GEOMETRY.labelFloatShift.value],
+    outputRange: [LABEL_IDLE_SHIFT, LABEL_FLOAT_SHIFT],
   })
   const labelScale = t.interpolate({
     inputRange: [0, 1],
@@ -910,7 +776,7 @@ export function TextField(props: TextFieldProps) {
   // props are read where used).
   const rowShift = t.interpolate({
     inputRange: [0, 1],
-    outputRange: [-GEOMETRY.vertical.rowIdleShift, 0],
+    outputRange: [-ROW_IDLE_SHIFT, 0],
   })
   const rowStyle = () =>
     props.label != null
@@ -925,8 +791,8 @@ export function TextField(props: TextFieldProps) {
   // table); vertical padding 8 both sides (the 56dp arithmetic).
   const hPadding = () =>
     hasIcons()
-      ? GEOMETRY.icons.hPaddingWithIcons
-      : GEOMETRY.icons.hPaddingNoIcons
+      ? H_PADDING_WITH_ICONS
+      : H_PADDING_NO_ICONS
 
   // The label Text itself stays in the POPULATED body-small style at every
   // rest — the idle body-large row is the scale transform's start, which
@@ -957,8 +823,8 @@ export function TextField(props: TextFieldProps) {
             minHeight: colors().containerHeight,
             paddingLeft: hPadding(),
             paddingRight: hPadding(),
-            paddingTop: GEOMETRY.vertical.containerVerticalPadding,
-            paddingBottom: GEOMETRY.vertical.containerVerticalPadding,
+            paddingTop: VERTICAL_PADDING,
+            paddingBottom: VERTICAL_PADDING,
             justifyContent: 'center',
             ...containerCorners(
               variant(),
@@ -1111,7 +977,7 @@ export function TextField(props: TextFieldProps) {
           style={{
             flexDirection: 'row',
             alignItems: 'center',
-            columnGap: GEOMETRY.icons.iconTextGap,
+            columnGap: ICON_TEXT_GAP,
             // Spread (not `transform:`): the helper already returns the
             // { transform: […] } fragment (or undefined for label-less
             // fields) — a nested key would double-wrap.
@@ -1195,10 +1061,10 @@ export function TextField(props: TextFieldProps) {
                 flexDirection: 'row',
                 justifyContent: 'space-between',
                 alignItems: 'center',
-                columnGap: GEOMETRY.supporting.counterGap,
-                marginTop: GEOMETRY.supporting.topPadding,
-                paddingLeft: GEOMETRY.supporting.hPadding,
-                paddingRight: GEOMETRY.supporting.hPadding,
+                columnGap: COUNTER_GAP,
+                marginTop: SUPPORTING_TOP_PADDING,
+                paddingLeft: SUPPORTING_H_PADDING,
+                paddingRight: SUPPORTING_H_PADDING,
               }}
             >
               {props.supportingText != null

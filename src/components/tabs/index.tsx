@@ -1,120 +1,26 @@
 /**
- * MD3 tabs for nsh — primary and secondary tab rows, rebuilt on the
- * token-data architecture (L1 component tokens ./tokens.ts +
- * ./token-data.ts's non-color columns + sys.json → L2 ../../foundation/theme.ts →
- * this renderer; ../button/index.tsx is the reference implementation this
- * follows). `Tabs` is ONE component with a
- * `variant` prop: "primary" (default) renders the hub's
- * md.comp.primaryNavigationTab set, "secondary" renders
- * md.comp.secondaryNavigationTab — the same split androidx drew when it
- * deprecated the merged TabRow in favor of PrimaryTabRow/SecondaryTabRow.
- * The two sets are separate override addresses (TABS_TOKEN_NAMES); every
- * hub token row is a leaf of ./tokens.ts, while ./token-data.ts keeps only the
- * non-token Measurements, the behavior records and the disabled projection
- * opacity.
+ * MD3 tabs: one `Tabs` component with a `variant` prop — "primary" renders the
+ * hub's `md.comp.primaryNavigationTab` set, "secondary" the
+ * `md.comp.secondaryNavigationTab` set (the same split androidx drew when it
+ * deprecated the merged TabRow). The row closes with the standalone Divider and
+ * carries one sliding active indicator.
  *
- * ── Where every value comes from ────
- * - Container: `container.color` (surface), `container.shape` (corner none),
- *   `container.elevation` (level0) and `container.height` (48dp) from the
- *   selected set — 64dp via the primary set's
- *   `withIconAndLabelText.container.height` when any tab carries a STACKED
- *   icon+label (the legacy build's fixed 64/48 heights are superseded). The
- *   standalone Divider component (`md.comp.divider.*`: outline-variant, 1dp)
- *   closes the row's bottom edge (a non-optional anatomy element the legacy
- *   build never drew), with the active indicator layered ON TOP of it
- *   (androidx placement).
- * - Tabs: title-small labels on BOTH variants; 24dp icons. Primary
- *   active content = primary / inactive = on-surface-variant, darkening
- *   to on-surface under any interaction; secondary active = on-surface
- *   (the legacy primary-colored secondary row is superseded — the legacy
- *   build also dropped secondary icons; the secondary set has icon rows).
- * - Indicator: `activeIndicator.height` / `.color` / `.shape` per set —
- *   primary = 3dp bar inset 2dp on each side of the tab (min 24, the
- *   non-token §Measurements rows), top corners rounded 3; secondary = 2dp
- *   bar across the whole tab (the set publishes no shape row). The legacy
- *   fixed-64dp rounded-full bar is superseded.
- * - State layers (sys rates 8/10/10): primary tabs layer with PRIMARY
- *   when active and ON-SURFACE when inactive — except PRESSED, which is
- *   primary in BOTH states (the hub's swapped pressed pair, the same
- *   pattern the checkbox/radio rebuilds applied). Secondary layers with
- *   on-surface in every state. The opacities are the sets' own
- *   `<state>.stateLayer.opacity` rows (the sys state tokens). Hover/focus
- *   are flat blends on the cell; the PRESSED feedback is the ink ripple
- *   (below). The hub's `focus.indicator.*` rows are wired through the native
- *   outline channel (`tabsFocusIndicator`); the sys thickness/offset are null
- *   by default, so no ring is drawn until a theme assigns them.
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/tabs/{specs,guidelines,accessibility}.md
+ * - androidx-material3/Tab.kt
+ * - androidx-material3/TabRow.kt
+ * - androidx-material3/tokens/{Primary,Secondary}NavigationTabTokens.kt
  *
- * ── Single press-feedback strategy (engine-verified) ───────────────────
- * The press host is the tab CELL (androidx makes the whole Tab
- * selectable). Android draws the native `android.ripple` at the pressed
- * state-layer alpha — primary tabs ripple primary in both states,
- * secondary tabs on-surface; every other platform renders the ported
- * ./ripple ink from the press point, clipped by the cell frame
- * (overflow:hidden). Hover/focus stay state layers on every platform.
+ * The hub's `divider.*` rows redirect to the standalone Divider component
+ * (`comp.divider.*`), so no tabs-local divider token exists. Neither set
+ * publishes a disabled row: the disabled treatment projects the md.sys disabled
+ * content opacity onto the state's rest content colors, with the indicator
+ * undimmed. The secondary set's `container.shadow-color` stays unpublishable —
+ * a level-0 tab draws no shadow, so the leaf would paint nothing.
  *
- * ── Indicator motion (androidx DefaultSpatial; engine constraints) ────
- * androidx animates the indicator's offset AND width on the default
- * spatial spring. ONE absolute bar slides on that spring here
- * (translateX — UI-thread AnimatedValue); its WIDTH follows each
- * selected tab by SNAP (AnimatedValue cannot bind width, and native
- * transitions have no width — the navigation-rail engine finding), which
- * is only observable in scrollable rows (fixed slots are equal-width).
- * Before the selected tab's first layout the bar renders INSIDE the
- * active tab instead — the inline fallback, remounting with a spring
- * LayoutAnimation. Per-tab onLayout origins (parent-relative frames)
- * drive the slide in fixed AND scrollable rows, replacing the legacy
- * row-width slot math. (Current engine builds fire onLayout in headless
- * tests too, so the measured machinery is what tests observe; the inline
- * fallback remains the real-device pre-first-layout path.)
- *
- * ── Custom indicator (androidx `indicator` param) ──────────────────────
- * androidx's Primary/SecondaryTabRow take an `indicator` composable slot
- * (TabIndicatorScope): the caller renders the selected-tab marker and "it
- * should internally take care of sizing and positioning" — the default is
- * TabRowDefaults.PrimaryIndicator/SecondaryIndicator. `indicator` maps
- * that slot: a function of TabsIndicatorState (selection + measured
- * tabPositions, androidx TabPosition's left/width) whose element renders
- * in an absolute layer FILLING the tablist (row coordinates, travels with
- * scroll content). While provided, the default machinery is fully
- * suppressed — the sliding bar AND the unmeasured inline fallback (the
- * caller owns motion and the pre-layout state; androidx always has
- * positions, nsh has none until the selected row's first layout pass —
- * a real first frame on device; callers must tolerate the empty list).
- * The divider is a separate anatomy element and stays (androidx keeps the
- * divider slot beside the indicator).
- *
- * ── Interaction content colors (checkbox precedent) ────────────────────
- * The hub swaps inactive content colors under hover/focus/pressed (→
- * on-surface). A child view cannot carry the host's state styles, so
- * those rows ride JS interaction signals on the cell (onHoverIn/
- * onFocus/onPressDown folded into the resolver read); the state-LAYER
- * backgrounds stay on native StateStyleProps (hoverStyle/focusStyle).
- *
- * ── Compositions, badge, disabled (additive, backward compatible) ──────
- * `item.icon` accepts a NAME (rendered at 24dp in the state's content
- * color) or an element (caller owns size/color) — the Button icon
- * contract. `item.iconPosition: "leading"` renders androidx
- * LeadingIconTab (row layout, 16dp side padding, 8dp icon→label gap,
- * 48dp height). `item.badge` pins a caller element (typically ./badge)
- * at the anatomy position: overlapping a stacked icon's top-trailing
- * corner (6dp protrusion per edge, hub §Measurements) or 4dp after an
- * inline label. `item.disabled` rejects presses and dims the content to
- * the md.sys disabled-content-opacity projection (./token-data.ts's `disabled`
- * block — no hub/androidx rows exist).
- *
- * ── Keyboard + a11y (legacy machinery, kept) ───────────────────────────
- * The tablist is the single keyboard focus stop (a no-op press host per
- * types.d.ts); cells are focusable={false}. While the tablist holds
- * focus, keymap arrows/home/end move the selection (automatic
- * activation), skipping disabled tabs and clamping at the ends. Cells
- * report role tab + accessibilityState.selected; `panelId` rides the
- * tablist's accessibilityLabel (nsh has no aria-controls equivalent).
- *
- * Reactivity: nsh re-evaluates JSX EXPRESSIONS, not component bodies
- * (the body runs once per mount) — the component token tree is bound once
- * in the body and every token/signal read lives in a JSX expression or a
- * `computed()` it calls, so theme, appearance and selection changes
- * re-resolve the colors.
+ * nsh limits: width is not animatable (and native transitions have no width), so
+ * the indicator's width snaps while its position springs; there is no
+ * programmatic scroll-to, so a newly selected off-screen tab is not centered.
  */
 
 import type { Bounds, JSX, ViewStyle } from 'nsh'
@@ -143,7 +49,6 @@ import { springPresetFrom } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { blend, withAlpha } from '../../foundation/theme'
 import { Divider } from '../divider'
-import { TABS_TOKEN_DATA as data } from './token-data'
 import {
   PRIMARY_NAVIGATION_TAB_TOKENS,
 
@@ -275,12 +180,28 @@ export interface TabsProps {
 export type TabInteraction = 'rest' | 'hover' | 'focus' | 'pressed'
 
 /**
- * The family's data rows, typed by ./token-data.ts's schema. Every
- * hub TOKEN row is a component token (./tokens.ts) — the data carries only
- * the hub §Measurements values that are not token rows, the disabled
- * projection's opacity, the indicator motion and behavior.
+ * The hub's §Measurements values and androidx's constants that are not token
+ * rows; every hub token row lives in ./tokens.ts.
  */
-const D = data
+const indicatorInset = 2
+/** androidx clamps the indicator at the same 24dp floor. */
+const indicatorMinLength = 24
+const tabPaddingH = 16
+/** No hub row exists for the stacked icon→label gap (androidx uses baseline math). */
+const stackedIconLabelSpace = 4
+const inlineIconLabelSpace = 8
+/** androidx `TabRowDefaults.ScrollableTabRowMinTabWidth`. */
+const scrollableMinTabWidth = 90
+/** The scrollable row's leading edge offset (hub guidelines; androidx agrees). */
+const scrollableEdgePadding = 52
+const badgeInlineGap = 4
+/** The badge protrudes 6dp past the icon's top-trailing corner per edge. */
+const badgeStackedOverlap = 6
+/**
+ * Neither hub set nor androidx defines a disabled row: the treatment projects
+ * the md.sys disabled content opacity onto the rest content colors.
+ */
+const DISABLED_CONTENT_OPACITY = 0.38
 
 /**
  * Android gets its pressed feedback from the native ripple (see the
@@ -331,8 +252,8 @@ export function tabRowHeight(
  */
 export function primaryIndicatorLength(tabWidth: number): number {
   return Math.max(
-    tabWidth - 2 * D.measurement.activeIndicatorInset,
-    D.measurement.activeIndicatorMinLength,
+    tabWidth - 2 * indicatorInset,
+    indicatorMinLength,
   )
 }
 
@@ -492,9 +413,9 @@ export function tabColors(
   const container = variant === 'secondary'
     ? tokens.secondary.container.color()
     : tokens.primary.container.color()
-  // The projection: the state's REST content colors at md.sys's disabled
-  // content opacity (./token-data.ts's `disabled` block — the hub has no row).
-  const disabledOpacity = D.disabled.contentOpacity
+  // The projection: the state's rest content colors at the md.sys disabled
+  // content opacity (no hub row exists).
+  const disabledOpacity = DISABLED_CONTENT_OPACITY
   const hoverColor = hoverRow.stateLayer.color()
   const hoverOpacity = hoverRow.stateLayer.opacity()
   const focusColor = focusRow.stateLayer.color()
@@ -629,8 +550,8 @@ function TabCell(props: {
           color: colors().label,
           ...(padded
             ? {
-                paddingLeft: D.measurement.horizontalTextPadding,
-                paddingRight: D.measurement.horizontalTextPadding,
+                paddingLeft: tabPaddingH,
+                paddingRight: tabPaddingH,
               }
             : {}),
         },
@@ -668,8 +589,8 @@ function TabCell(props: {
           pointerEvents="none"
           style={{
             position: 'absolute',
-            top: -D.measurement.badgeStackedOverlap,
-            right: -D.measurement.badgeStackedOverlap,
+            top: -badgeStackedOverlap,
+            right: -badgeStackedOverlap,
           }}
         >
           {tab().badge}
@@ -708,10 +629,10 @@ function TabCell(props: {
               bottom: 0,
               left: variant() === 'secondary'
                 ? 0
-                : D.measurement.activeIndicatorInset,
+                : indicatorInset,
               right: variant() === 'secondary'
                 ? 0
-                : D.measurement.activeIndicatorInset,
+                : indicatorInset,
               height: indicatorHeight(),
               backgroundColor: colors().indicator,
               ...(variant() === 'primary'
@@ -789,7 +710,7 @@ function TabCell(props: {
         // Fixed rows divide the container into equal slots (hub);
         // scrollable tabs shrink-wrap their content at the 90dp floor.
         ...(props.scrollable()
-          ? { flexShrink: 0, minWidth: D.measurement.scrollableMinTabWidth }
+          ? { flexShrink: 0, minWidth: scrollableMinTabWidth }
           : { flex: 1 }),
         flexDirection: leading()
           ? 'row'
@@ -798,13 +719,13 @@ function TabCell(props: {
         justifyContent: 'center',
         rowGap: leading()
           ? 0
-          : D.measurement.stackedIconLabelSpace,
+          : stackedIconLabelSpace,
         // LeadingIconTab pads the whole row; stacked tabs pad the label.
         paddingLeft: leading()
-          ? D.measurement.horizontalTextPadding
+          ? tabPaddingH
           : 0,
         paddingRight: leading()
-          ? D.measurement.horizontalTextPadding
+          ? tabPaddingH
           : 0,
         // The cell clips its own pressed ink (the ripple contract).
         overflow: 'hidden',
@@ -829,7 +750,7 @@ function TabCell(props: {
       {iconSlot()}
       {leading()
         ? (
-            <View style={{ width: D.measurement.inlineIconLabelSpace, flexShrink: 0 }} />
+            <View style={{ width: inlineIconLabelSpace, flexShrink: 0 }} />
           )
         : null}
       {leading()
@@ -837,7 +758,7 @@ function TabCell(props: {
         : labelText(true)}
       {leading() && tab().badge !== undefined
         ? (
-            <View pointerEvents="none" style={{ marginLeft: D.measurement.badgeInlineGap }}>
+            <View pointerEvents="none" style={{ marginLeft: badgeInlineGap }}>
               {tab().badge}
             </View>
           )
@@ -846,7 +767,7 @@ function TabCell(props: {
           its badge rides inline after the label (the 4dp gap). */}
       {!leading() && tab().icon === undefined && tab().badge !== undefined
         ? (
-            <View pointerEvents="none" style={{ marginLeft: D.measurement.badgeInlineGap }}>
+            <View pointerEvents="none" style={{ marginLeft: badgeInlineGap }}>
               {tab().badge}
             </View>
           )
@@ -924,8 +845,8 @@ export function Tabs(props: TabsProps) {
 
   // Slide the bar to the selected tab: its measured origin + the variant
   // geometry (inset 2dp per side for primary; full width for secondary).
-  // Width snaps, position springs (androidx DefaultSpatial) — the engine
-  // constraints are recorded in the data's indicator.motion.
+  // Width snaps, position springs (androidx DefaultSpatial) — the engine has
+  // no animatable width.
   effect(() => {
     const bounds = layouts()[props.value]
     if (bounds === undefined)
@@ -933,7 +854,7 @@ export function Tabs(props: TabsProps) {
     const target
       = variant() === 'secondary'
         ? bounds.origin.x
-        : bounds.origin.x + D.measurement.activeIndicatorInset
+        : bounds.origin.x + indicatorInset
     const width
       = variant() === 'secondary'
         ? bounds.size.width
@@ -1052,7 +973,7 @@ export function Tabs(props: TabsProps) {
           the absolute bar share one coordinate space. */}
       {scrollable()
         ? (
-            <View style={{ width: D.measurement.scrollableEdgePadding, flexShrink: 0 }} />
+            <View style={{ width: scrollableEdgePadding, flexShrink: 0 }} />
           )
         : null}
       <Each of={props.items} key={tab => tab.id}>
@@ -1087,12 +1008,10 @@ export function Tabs(props: TabsProps) {
           right: 0,
         }}
       />
-      {/* The ONE sliding indicator (see the header for the motion and the
-          fallback; geometry per variant in the data) — suppressed while a
-          custom indicator slot is mounted (androidx: the caller's
-          `indicator` replaces the default). The `-default-indicator`
-          testID lets headless tests pin its presence/absence (it renders
-          no text of its own). */}
+      {/* The ONE sliding indicator (width snaps, position springs; geometry
+          per variant) — suppressed while a custom indicator slot is mounted
+          (androidx: the caller's `indicator` replaces the default). The
+          `-default-indicator` testID lets headless tests pin its presence. */}
       {!props.indicator && selectedHasLayout()
         ? (
             <View

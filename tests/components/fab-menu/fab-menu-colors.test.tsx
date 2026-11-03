@@ -15,9 +15,8 @@
  * every resolved value as the probe text's COLOR — the headless engine
  * does not populate span backgroundColor. The
  * anchor's open-state colors, the rotation morph and the stagger springs
- * are Animated/transition values the headless API cannot read — pinned
- * through the token DATA (JSON assertions, field-wise) + inspection,
- * stated per test.
+ * are Animated/transition values the headless API cannot read — they stay
+ * inspection-only here, stated per test.
  */
 
 import { expect, open, test } from 'nsh/test'
@@ -57,7 +56,7 @@ test('anchor colors: the closed label carries the colorway content token (real s
   expect(app.spanStyle('id:fm-primary-fab >> text:Create').color).toBe(LIGHT.onPrimaryContainer)
   expect(app.spanStyle('id:fm-secondary-fab >> text:Share').color).toBe(LIGHT.onSecondaryContainer)
   expect(app.spanStyle('id:fm-tertiary-fab >> text:Edit').color).toBe(LIGHT.onTertiaryContainer)
-  // The surface colorway's content is plain primary (fab.json).
+  // The surface colorway's content is plain primary (the FAB's rows).
   expect(app.spanStyle('id:fm-surface-fab >> text:Compose').color).toBe(LIGHT.primary)
 })
 
@@ -86,7 +85,7 @@ test('item colors + typescale: the label span carries the set content token at t
 
 test('resolver probes: anchor closed/open/disabled + item containers follow the hub sets (evidence boundary: the RESOLVER, not the nodes)', async () => {
   const app = await open('../../../playground/fixtures/fab-menu.tsx')
-  // Closed anchor = the FAB colorway containers (fab.json rows).
+  // Closed anchor = the FAB colorway containers (../fab's token rows).
   expect(app.spanStyle('id:probe-primary-anchor-closed-container >> text:probe-primary-anchor-closed-container').color).toBe(LIGHT.primaryContainer)
   expect(app.spanStyle('id:probe-secondary-anchor-closed-container >> text:probe-secondary-anchor-closed-container').color).toBe(LIGHT.secondaryContainer)
   expect(app.spanStyle('id:probe-tertiary-anchor-closed-container >> text:probe-tertiary-anchor-closed-container').color).toBe(LIGHT.tertiaryContainer)

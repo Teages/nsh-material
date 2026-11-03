@@ -1,41 +1,12 @@
 /**
- * MD3 2026 non-interactive scrollbar for nsh, rebuilt on the token-data
- * architecture (L1 ./token-data.ts → L2 ../../foundation/theme.ts → this
- * renderer). m3.material.io has NO scrollbar page (the catalog entry is
- * catalogOnly), so the entire contract is androidx Material3
- * `Scrollbar.kt` / `NonInteractiveScrollbarDefaults`: a VISUAL-ONLY thumb
- * (it cannot be dragged), colorScheme.outline at 0.7 alpha, 4dp thick,
- * 24dp minimum and 90% of the track maximum, 2dp main-axis inset, shown
- * only when content is strictly larger than the viewport, fading in on
- * scroll and out 400ms after the last scroll over 250ms.
+ * MD3 2026 non-interactive scrollbar: a presentational, visual-only `Scrollbar`
+ * thumb (hidden from assistive technologies — it cannot scroll the view) and
+ * `ScrollArea`, the real-scroll wrapper over nsh's `<Scroll>`. m3.material.io
+ * has no scrollbar page, so the contract is androidx's
+ * `NonInteractiveScrollbarDefaults`.
  *
- * ── Two layers, both public ────────────────────────────────────────────
- * - `Scrollbar` is presentational: give it offset/content/viewport sizes
- *   (and optionally an animated `opacity`) and it draws the thumb through
- *   the exported pure `scrollbarThumbGeometry` resolver.
- * - `ScrollArea` is the real-scroll wrapper: it renders nsh's `<Scroll>`,
- *   tracks the REAL ScrollEvent content/viewport sizes and offset, and
- *   overlays the scrollbar with the androidx fade timer. It forwards the
- *   Scroll behavior props. The platform scroll indicator is always off
- *   inside a ScrollArea so there is exactly one scrollbar (this one).
- *
- * ── Accessibility ──────────────────────────────────────────────────────
- * The scrollbar is visual-only by design and is hidden from assistive
- * technologies (`accessibilityElementsHidden`); it deliberately does NOT
- * claim role="scrollbar" or any press/action, because it cannot scroll
- * the view (the androidx KDoc's first line: "This scrollbar cannot be
- * interacted with to scroll the component"). The scroll view itself keeps
- * the platform's scrolling accessibility.
- *
- * ── Evidence boundary ──────────────────────────────────────────────────
- * Headless tests cannot read View pixels or a View's opacity, so the
- * ScrollArea exposes `onScrollbarVisibilityChange` (a real state callback,
- * not a test branch), `onThumbLayout`/`onTrackLayout` report the thumb and
- * track Views' REAL laid-out frames (Bounds), and the demos echo the
- * measured offset/content/viewport. The exact fade frame and the
- * antialiased pixels remain visual-only (a packaged-build CDP/visual
- * check); the cross-axis end-edge placement is proven by the frame
- * callbacks on non-square viewports.
+ * References (under .agents/skills/material-3/references/):
+ * - androidx-material3/Scrollbar.kt
  */
 
 import type { AnimatedNode, Bounds, ScrollEvent, ScrollProps } from 'nsh'
@@ -46,19 +17,22 @@ import { cleanup, createAnimatedValue, effect, Scroll, signal, View } from 'nsh'
 import { useCompTokens } from '../../foundation/component-tokens'
 import { EASING_STANDARD } from '../../foundation/motion'
 import { withAlpha } from '../../foundation/theme'
-import { SCROLLBAR_TOKEN_DATA as barData } from './token-data'
 
 import { SCROLLBAR_TOKEN_NAME, SCROLLBAR_TOKENS } from './tokens'
 
 export * from './tokens'
 
 /**
- * The androidx defaults for the PURE exported `scrollbarThumbGeometry`
- * (it runs outside a component scope, so it cannot read the token tree).
- * The component passes `comp.scrollbar.thumb.*` explicitly; keep these in
- * sync with ./tokens.ts. The data keeps the behavior/provenance records.
+ * The androidx fallbacks of the PURE exported `scrollbarThumbGeometry` (it runs
+ * outside a component scope); keep them in sync with ./tokens.ts.
  */
-const B = barData
+const DEFAULTS = {
+  thickness: 4,
+  thumbMinLength: 24,
+  thumbMaxLengthFraction: 0.9,
+  mainAxisInset: 2,
+  crossAxisInset: 0,
+}
 
 export type ScrollbarOrientation = 'vertical' | 'horizontal'
 
@@ -127,17 +101,22 @@ export function scrollbarThumbGeometry(input: ScrollbarGeometryInput): Scrollbar
   const content = finite(input.contentSize, 0)
   const viewport = finite(input.viewportSize, 0)
   const crossAxisSize = finite(input.crossAxisSize, 0)
-  const thickness = Math.max(0, finite(input.thickness ?? B.thickness, B.thickness))
-  const mainInset = Math.max(0, finite(input.mainAxisInset ?? B.mainAxisInset, B.mainAxisInset))
-  const crossInset = Math.max(0, finite(input.crossAxisInset ?? B.crossAxisInset, B.crossAxisInset))
-  const minLength = Math.max(0, finite(input.thumbMinLength ?? B.thumbMinLength, B.thumbMinLength))
+  const thickness = Math.max(0, finite(input.thickness ?? DEFAULTS.thickness, DEFAULTS.thickness))
+  const mainInset = Math.max(0, finite(input.mainAxisInset ?? DEFAULTS.mainAxisInset, DEFAULTS.mainAxisInset))
+  const crossInset = Math.max(0, finite(input.crossAxisInset ?? DEFAULTS.crossAxisInset, DEFAULTS.crossAxisInset))
+  const minLength = Math.max(0, finite(input.thumbMinLength ?? DEFAULTS.thumbMinLength, DEFAULTS.thumbMinLength))
   const maxFraction = Math.min(
     1,
-    Math.max(0, finite(input.thumbMaxLengthFraction ?? B.thumbMaxLengthFraction, B.thumbMaxLengthFraction)),
+    Math.max(
+      0,
+      finite(
+        input.thumbMaxLengthFraction ?? DEFAULTS.thumbMaxLengthFraction,
+        DEFAULTS.thumbMaxLengthFraction,
+      ),
+    ),
   )
 
-  // androidx: skip drawing unless content is STRICTLY greater than the
-  // viewport and both sizes are valid.
+  // androidx: no thumb unless content is STRICTLY greater than the viewport.
   if (content <= viewport || viewport <= 0 || content <= 0)
     return null
 
@@ -239,9 +218,7 @@ export function Scrollbar(props: ScrollbarProps) {
       viewportSize: props.viewportSize,
       crossAxisSize: props.crossAxisSize,
       orientation: props.orientation ?? 'vertical',
-      // The androidx geometry rows are component tokens now; an explicit
-      // prop still wins, and the pure resolver keeps its own fallbacks for
-      // callers outside a component scope.
+      // An explicit prop wins; the pure resolver keeps its own fallbacks.
       thickness: props.thickness ?? tokens.thumb.thickness(),
       thumbMinLength: props.thumbMinLength ?? tokens.thumb.minLength(),
       thumbMaxLengthFraction:
@@ -372,8 +349,7 @@ export interface ScrollAreaProps extends ScrollProps {
  * non-interactive scrollbar overlay.
  */
 export function ScrollArea(props: ScrollAreaProps) {
-  // The fade timings are component tokens (comp.scrollbar.fade.*): bind the
-  // same tree the visible Scrollbar binds so an override reaches the
+  // Bind the same tree the visible Scrollbar binds: an override reaches the
   // real reveal/hide schedule.
   const tokens = useCompTokens<ScrollbarTokenContract>(
     SCROLLBAR_TOKEN_NAME,

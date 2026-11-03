@@ -1,122 +1,18 @@
 /**
- * The toolbar family's component tokens — the hub's `md.comp.toolbar` sets,
- * namespace `comp.toolbar.*`. BOTH nsh families (DockedToolbar and
- * FloatingToolbar) render this ONE component spec, so the definitions live here
- * ONCE: the floating family imports this module (one-way dependency), and
- * neither family defines a competing `comp.toolbar` tree.
+ * The toolbar component tokens: the docked (`comp.toolbar.docked.*`) and
+ * floating (`comp.toolbar.floating.*`) sets, shared by both toolbar families.
  *
- * The hub ships the toolbar as FIVE sets that compose:
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/toolbars/{specs,guidelines,accessibility}.md
+ * - androidx-material3/{DockedToolbar.kt,FloatingToolbar.kt}
+ * - androidx-material3/tokens/{DockedToolbarTokens.kt,FloatingToolbarTokens.kt}
  *
- *   md.comp.toolbar.standard      33 rows — the default color configuration
- *   md.comp.toolbar.vibrant       33 rows — the high-emphasis color configuration
- *   md.comp.toolbar.docked         7 rows — docked geometry
- *   md.comp.toolbar.floating      18 rows — floating geometry/color
- *   md.comp.toolbar.floating.fab  15 rows — the with-FAB geometry/colors
+ * Override paths:
  *
- * The multi-word hub id is camelCased exactly like `carousel-item` /
- * `nav-bar`: `md.comp.toolbar` → `comp.toolbar`, and `TOOLBAR_TOKEN_NAME` is
- * the registration key / override address.
- *
- * The baseline set (`md.comp.bottom-app-bar`, 6 rows) is NOT this component:
- * the hub marks it "not recommended" for Expressive. Its rows stay transcribed
- * (retired from ./token-data.ts; git history).
- *
- * ## Rows (the hub's tables, multi-word ids camelCased)
- *
- *   standard.<hovered|focused|pressed>...
- *   standard.<...> — all 33 color rows live under `standard`:
- *   standard.container.{color,shape}
- *   standard.button.container.color
- *   standard.selected.button.container.color
- *   standard.{icon,labelText}.color
- *   standard.selected.{icon,labelText}.color
- *   standard.disabled.{icon,labelText}.{color,opacity}
- *   standard.<hovered|focused|pressed>.stateLayer.{color,opacity}
- *   standard.<hovered|focused|pressed>.{icon,labelText}.color
- *   standard.selected.<hovered|focused|pressed>.stateLayer.color
- *   standard.selected.<hovered|focused|pressed>.{icon,labelText}.color
- *   vibrant.* — the same 33 rows over the vibrant roles
- *
- *   docked.container.{color,height,leadingSpace,trailingSpace,maxSpacing,
- *                     minSpacing,shape}
- *
- *   floating.horizontal.container.{height,externalSpace}
- *   floating.vertical.container.{width,externalSpace}
- *   floating.container.{leadingSpace,trailingSpace,betweenSpace,shape,elevation}
- *   floating.fab.betweenSpace
- *   floating.fab.standard.container.color
- *   floating.fab.standard.icon.color
- *   floating.fab.vibrant.container.color
- *   floating.fab.vibrant.icon.color
- *   floating.fab.container.{height,width,shape,elevation}
- *   floating.fab.icon.size
- *   floating.fab.medium.container.{height,width,shape,elevation}
- *   floating.fab.medium.icon.size
- *
- * (HOUSE EXTENSION) item.labelText.{font,size,lineHeight,tracking,weight,type}
- * — no toolbar set publishes a label TYPOGRAPHY row, and the androidx
- * FloatingToolbar carries no text at all. The pre-rebuild label-md default is
- * kept as an explicit house row so the floating family's expanded labels stay
- * themeable; it is documented as a house extension in both data files.
- *
- * Rows that are NOT applied are recorded in ./token-data.ts:
- *
- * - the seven `floating.*` rows the hub itself marks "Deprecating this token
- *   here and putting it into the color token set" duplicate the standard /
- *   vibrant rows above and are NOT published (git history).
- * - `floating.container.height` and `floating.container.external-padding` are
- *   superseded by the horizontal/vertical variants and are NOT published
- *   (git history); the renderer reads the variants only.
- * - `floating.*.container.external-space` is POSITIONING guidance (the host
- *   places a floating toolbar) → `notExposed.floatingExternalSpace`.
- * - most `floating.fab.*` rows belong to the caller's Fab element (the toolbar
- *   API has no FAB slot); the docked renderer reads `betweenSpace` +
- *   `container.width` for its measured FAB reserve → `notExposed.fabRows`.
- * - `docked.container.color` duplicates `standard.container.color` and is NOT
- *   published; the bar fills from the selected color set.
- *
- * ## Where the tables come from
- *
- * Hub `components/toolbars/specs.md` snapshot 2026-05-18 (`md.comp.toolbar.*`),
- * cross-checked against androidx material3 `FloatingToolbar.kt` +
- * `tokens/FloatingToolbarTokens.kt` (v12_0_0). The hub wins on conflicts; the
- * androidx deltas are recorded here and in ./token-data.ts.
- *
- * - **standard** (low emphasis): container AND item fill `surfaceContainer`,
- *   selected pill `secondaryContainer`, content `onSurfaceVariant`, selected
- *   content `onSecondaryContainer`, the three interaction state layers riding
- *   those content roles, and the disabled CONTENT `onSurface` @0.38.
- * - **vibrant** (high emphasis): container and item fill `primaryContainer`,
- *   selected pill `surfaceContainer`, content `onPrimaryContainer`, selected
- *   content `onSurface`; the interaction rows ride those roles.
- * - **docked**: 64dp high bar, 16/16 leading/trailing space, 32dp max and 4dp
- *   min between-item spacing, `corner.none` shape. The set's own container
- *   color row is the hub's "Moving this token to the color token set" duplicate
- *   — the renderer fills the bar from `standard`/`vibrant.container.color`.
- * - **floating**: `corner.full`, elevation `level3`, 64dp cross-size
- *   (horizontal height / vertical width), 8/8 leading/trailing space, 4dp
- *   between-space, 16dp horizontal / 24dp vertical external positioning space.
- *   androidx's `FloatingToolbarDefaults` rests at Elevation0 with a "TODO read
- *   from token" comment — the hub's level3 row wins.
- * - **floating.fab**: 56dp corner-large level1 expanded FAB, 80dp
- *   corner-large-increased level2 medium FAB, 8dp toolbar→FAB gap.
- * - **state-layer opacities** are the md.sys state rates, read through the
- *   `md.sys.state.<state>.stateLayerOpacity` rows — never duplicated.
- * - **disabled**: the disabled icon/label-text rows are split into a color row
- *   (`onSurface`) and its own opacity row (0.38); the renderer composes them
- *   with `withAlpha`. There is NO disabled container row — the item keeps its
- *   per-state fill (the androidx `DisabledActiveContainerColor =
- *   SelectedContainerColor` pattern).
- *
- * ## Leaf contracts
- *
- * The bar fill and the two label colors land in animatable View `backgroundColor`
- * / Text `color` slots → `AnimatedColor`. The item fills also feed the
- * hover/focus `stateLayerBackground` composites, the icon rows paint the Icon's
- * Canvas color, and the state-layer rows feed those composites, the ripple ink
- * and the Android `android.ripple` color → `StaticColor`. Geometry rows are
- * plain numbers; shape rows are `CornerToken | "full"` (`full` is
- * container-relative); elevations are `ElevationRow`s.
+ *   md.comp.toolbar.docked.container.{color,shape}
+ *   md.comp.toolbar.docked.<item|overflow>…
+ *   md.comp.toolbar.floating.container.{color,shape}
+ *   md.comp.toolbar.floating.<fab|item|overflow>…
  */
 
 import type { TextStyle } from 'nsh'

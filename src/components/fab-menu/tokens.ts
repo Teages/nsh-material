@@ -1,100 +1,37 @@
 /**
- * The FAB menu's component tokens — the hub's `md.comp.fab-menu` family,
- * namespace `comp.fabMenu.*`.
+ * The FAB menu's component tokens (`md.comp.fab-menu.*` → `comp.fabMenu.*`):
+ * one common set (close button + menu item) plus six color sets — three plain
+ * close-button sets and three `-container` list-item sets.
  *
- * The hub ships the menu as ONE common set (`md.comp.fab-menu`, 15 rows) plus
- * SIX color sets: three close-button sets
- * (`md.comp.fab-menu.<set>.close-button`, 15 rows each) and three list-item
- * sets (`md.comp.fab-menu.<set>-container`, 19 rows each). The namespace is
- * camelCased exactly like `nav-bar` → `navBar` (`md.comp.fab-menu` →
- * `comp.fabMenu`), and `FAB_MENU_TOKEN_NAME` is the registration key / override
- * address. Every row keeps the hub's OWN name (only hyphenated segments are
- * camelCased: `close-button` → `closeButton`, `menu-item` → `menuItem`,
- * `between-space` → `betweenSpace`, `label-text` → `labelText`,
- * `shadow-color` → `shadowColor`, `state-layer` → `stateLayer`, …).
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/fab-menu/specs.md
+ * - androidx-material3/FloatingActionButtonMenu.kt
+ * - androidx-material3/tokens/FabMenuBaselineTokens.kt
  *
- * ## Rows (the hub's tables, row names verbatim)
+ * The sets publish no disabled rows, so `disabled.*` is the md.sys.state
+ * default (on-surface @0.12 / @0.38) shared by the anchor and the rows. Every
+ * per-state CONTENT row repeats the enabled content color, the label and icon
+ * rows agree, and the state layer rides the content color — so hover/focus
+ * render as flat blends on the element.
  *
- *   closeButton.container.{height,width,elevation,shape}
- *   closeButton.icon.size
- *   closeButton.betweenSpace
- *   menuItem.container.{height,elevation,shape}
- *   menuItem.labelText.{font,size,lineHeight,tracking,weight,type}
- *   menuItem.icon.size
- *   menuItem.{leadingSpace,iconLabelSpace,trailingSpace,betweenSpace}
+ * Override paths:
  *
- *   <primary|secondary|tertiary>.closeButton.                       (close sets)
- *       container.{color,shadowColor}
- *       icon.color
- *       hovered.{container.elevation,stateLayer.{color,opacity},icon.color}
- *       focused.{…} / pressed.{…}
- *
- *   <primaryContainer|secondaryContainer|tertiaryContainer>.listItem.  (item sets)
- *       container.{color,shadowColor}
- *       icon.color
- *       labelText.color
- *       hovered.{container.elevation,stateLayer.{color,opacity},icon.color,
- *                labelText.color}
- *       focused.{…} / pressed.{…}
- *
- *   disabled.{containerColor,contentColor}   engineering delta (see below)
- *
- * ## Where the tables come from
- *
- * Hub `components/fab-menu/specs.md` snapshot 2026-05-18 (TOKEN_TABLE: the
- * common set + the six color sets), cross-checked against androidx material3
- * `FloatingActionButtonMenu.kt` (v_11_0). The hub wins on conflicts; deltas are
- * recorded in ./token-data.ts, never silently merged:
- *
- * - **plain close button vs *-container items**: "Contrasting close button and
- *   item colors" (hub overview) — the close button is the PLAIN
- *   primary/secondary/tertiary set while the items are the *-container sets.
- *   The API's `fabVariant` picks the pair (guidelines: pair the menu set with
- *   the FAB color style); `surface` has NO set of its own — it maps to the
- *   primary pair, which are also the androidx defaults
- *   (`containerColor = colorScheme.primaryContainer`).
- * - **elevation**: the REST rows are the COMMON set's whole
- *   `md.sys.elevation.level*` nodes (`closeButton.container.elevation` = L3,
- *   `menuItem.container.elevation` = L0); the color sets publish only the
- *   interaction elevations (hover L4, focus/pressed L3). Each is published as
- *   the whole `ElevationRow` (dp + the nsh `boxShadow` channel) and consumed
- *   through `boxShadow` — never a level NAME copied into the renderer.
- * - **state rule**: per-state rows repeat the enabled content color
- *   (hovered.icon.color = focused.icon.color = pressed.icon.color = the
- *   enabled content color in every set), and `icon.color` = `labelText.color`
- *   in every state; the state layer rides the content color. The per-state
- *   CONTENT rows are therefore published addressable but resolve to the same
- *   value the enabled row paints (./token-data.ts `notExposed.stateContentRows`).
- * - **shadow-color**: the hub's `md.sys.color.shadow` (neutral tone 0,
- *   #000000 — the value the elevation strings bake in). Both the close
- *   button's and the list item's shadow are consumed through
- *   `shadowWithColor(boxShadow, color)` — a themed shadow color repaints the
- *   shadow instead of being a dead node (recorded delta, same role as
- *   ../fab/tokens.ts).
- * - **disabled** has NO rows in any hub fab-menu set and the accessibility
- *   snapshot does not cover disabled items; treatment = the md.sys.state
- *   defaults (container on-surface @0.12, content @0.38), the Button/Fab
- *   comp-set precedent. androidx renders no disabled state for menu items
- *   either (no disabled param on FloatingActionButtonMenuItem); the
- *   `itemDisabled` gating is a legacy API affordance kept for callers. The
- *   anchor additionally drops its shadow (Fab disabledElevation precedent) —
- *   an elevation rule, not a color: the item rows rest at L0 anyway, so only
- *   the anchor's shadow needs dropping (./token-data.ts `behavior`).
- * - **menu-item minWidth**: androidx pins `FabMenuItemMinWidth =
- *   ListItemContainerHeight` (56dp); the hub publishes no `min-width` row, so
- *   it is NOT a token leaf — it stays an androidx-only record in
- *   ./token-data.ts `androidxDelta.menuItemMinWidth` and the renderer applies it
- *   as the row floor.
- *
- * ## Animated slots (AnimatedNode-capable leaves)
- *
- * NONE — every leaf is `StaticColor` (or a plain number/`ElevationRow`): the
- * containers feed the pre-composited `blend(...)` hover/focus composites on
- * both the anchor and the item rows, the icon rows feed the Canvas-drawn icons
- * beside the label Texts, the state layers go through `withAlpha` (the Android
- * ripple color) and the ripple ink, the shadow colors feed `shadowWithColor`,
- * and the disabled pair is a `withAlpha` derivation that also feeds the
- * element-icon fade.
+ *   md.comp.fabMenu.closeButton.container.{height,width,elevation,shape}
+ *   md.comp.fabMenu.closeButton.icon.size
+ *   md.comp.fabMenu.closeButton.betweenSpace
+ *   md.comp.fabMenu.menuItem.container.{height,elevation,shape}
+ *   md.comp.fabMenu.menuItem.labelText.{font,size,lineHeight,tracking,weight,type}
+ *   md.comp.fabMenu.menuItem.icon.size
+ *   md.comp.fabMenu.menuItem.{leadingSpace,iconLabelSpace,trailingSpace,betweenSpace}
+ *   md.comp.fabMenu.<primary|secondary|tertiary>.closeButton.
+ *       {container.color,container.shadowColor,icon.color}
+ *   md.comp.fabMenu.<primary|secondary|tertiary>.closeButton.<hovered|focused|pressed>.
+ *       {container.elevation,stateLayer.{color,opacity},icon.color}
+ *   md.comp.fabMenu.<primary|secondary|tertiary>Container.listItem.     (list items)
+ *       {container.color,container.shadowColor,icon.color,labelText.color}
+ *   md.comp.fabMenu.<…>Container.listItem.<hovered|focused|pressed>.
+ *       {container.elevation,stateLayer.{color,opacity},icon.color,labelText.color}
+ *   md.comp.fabMenu.disabled.{containerColor,contentColor}
  */
 
 import type { TextStyle } from 'nsh'
@@ -118,10 +55,9 @@ import { typeStyleFrom, withAlpha } from '../../foundation/theme'
 export const FAB_MENU_TOKEN_NAME = 'fabMenu'
 
 /**
- * The md.sys.state disabled CONTENT opacity (the same 0.38 the derived
- * `disabled.contentColor` color bakes in). Exported for the element-icon fade — an
- * element icon owns its color, so the disabled treatment reaches it as an
- * element opacity instead.
+ * The md.sys.state disabled CONTENT opacity, also the value the derived
+ * `disabled.contentColor` bakes in. Exported for the element-icon fade (an
+ * element icon owns its color).
  */
 export const FAB_MENU_DISABLED_CONTENT_OPACITY = 0.38
 
@@ -155,10 +91,7 @@ export interface FabMenuCloseButtonColorTokenContract {
   readonly container: {
     /** Static: the View fill AND the `blend(...)` hover/focus base. */
     readonly color: StaticColor
-    /**
-     * Hub `container.shadow-color` (md.sys.color.shadow — neutral tone 0,
-     * #000000), consumed through `shadowWithColor`.
-     */
+    /** Hub `container.shadow-color`, consumed through `shadowWithColor`. */
     readonly shadowColor: StaticColor
   }
   /** Static: the Canvas-drawn close Icon paint. */
@@ -198,16 +131,12 @@ export interface FabMenuListItemColorTokenContract {
 
 /**
  * `md.comp.fabMenu.*` — the FAB menu's PUBLIC value contract, declared BEFORE
- * its defaults. The single source for the component read
- * (`useCompTokens<FabMenuTokenContract>`), the resolver tree
- * (`ComponentTokenTree<FabMenuTokenContract>`), the app's `md.comp.fabMenu.*`
- * and its overrides; the defaults below are CHECKED against it, never inferred
- * back from `typeof FAB_MENU_TOKENS`.
+ * its defaults (which are checked against it, never inferred back).
  */
 export interface FabMenuTokenContract {
   /**
-   * `md.comp.fab-menu.close-button.*` — the common set's close-button rows
-   * (the OPEN anchor: 56×56, full-round, L3, icon 20, 8dp to the item column).
+   * `md.comp.fab-menu.close-button.*` — the OPEN anchor (56×56, full-round,
+   * L3, icon 20, 8dp to the item column).
    */
   readonly closeButton: {
     readonly container: {
@@ -223,9 +152,8 @@ export interface FabMenuTokenContract {
     readonly betweenSpace: number
   }
   /**
-   * `md.comp.fab-menu.menu-item.*` — the common set's list-item rows (56dp
-   * rows, full-round, resting FLAT at L0, icon 24, title-medium label,
-   * 24/8/24 paddings, 4dp between rows).
+   * `md.comp.fab-menu.menu-item.*` — the rows (56dp, full-round, resting FLAT
+   * at L0, icon 24, title-medium label, 24/8/24 paddings, 4dp between rows).
    */
   readonly menuItem: {
     readonly container: {
@@ -254,10 +182,7 @@ export interface FabMenuTokenContract {
   readonly secondaryContainer: { readonly listItem: FabMenuListItemColorTokenContract }
   /** `md.comp.fab-menu.tertiary-container` (the list items). */
   readonly tertiaryContainer: { readonly listItem: FabMenuListItemColorTokenContract }
-  /**
-   * No disabled rows exist in any hub set (see the header): the md.sys.state
-   * defaults, shared by the anchor and the item rows.
-   */
+  /** No disabled rows exist in any hub set: the md.sys.state defaults. */
   readonly disabled: {
     /** DERIVATION: on-surface @0.12. */
     readonly containerColor: StaticColor
@@ -331,8 +256,6 @@ function closeButtonColorway(
   return {
     container: {
       color: colorRef(container),
-      // Hub container.shadow-color = md.sys.color.shadow; scrim is the
-      // recorded role substitute (see the header).
       shadowColor: colorRef('shadow'),
     },
     icon: {
@@ -397,64 +320,50 @@ function listItemColorway(
  * contract above.
  */
 export const FAB_MENU_TOKENS: ComponentDefaults<FabMenuTokenContract> = {
-  // md.comp.fab-menu.close-button.* — the OPEN anchor (the hub's close button).
   closeButton: {
-    // 56 / 56 / corner.full / icon 20.
     container: {
       height: 56,
       width: 56,
-      // md.sys.elevation.level3 — the close button's rest elevation.
       elevation: elevationRef('level3'),
       shape: 'full',
     },
     icon: { size: 20 },
-    // The 8dp gap between the item column and the anchor.
     betweenSpace: 8,
   },
-  // md.comp.fab-menu.menu-item.* — the vertical menu rows.
   menuItem: {
-    // 56dp, resting FLAT (md.sys.elevation.level0), corner.full.
     container: {
       height: 56,
       elevation: elevationRef('level0'),
       shape: 'full',
     },
-    // title-medium, five columns + the derived aggregate.
+    // title-medium: five columns + the derived aggregate.
     labelText: menuLabelColumns(),
     icon: { size: 24 },
-    // 24 / 8 / 24 paddings and the 4dp between-space.
     leadingSpace: 24,
     iconLabelSpace: 8,
     trailingSpace: 24,
     betweenSpace: 4,
   },
-  // md.comp.fab-menu.primary.close-button.* — the PLAIN colors (contrasting
-  // against the *-container item rows below).
+  // The close buttons are the PLAIN colorways, contrasting with the
+  // *-container item rows.
   primary: {
     closeButton: closeButtonColorway('primary', 'onPrimary'),
   },
-  // md.comp.fab-menu.secondary.close-button.*
   secondary: {
     closeButton: closeButtonColorway('secondary', 'onSecondary'),
   },
-  // md.comp.fab-menu.tertiary.close-button.*
   tertiary: {
     closeButton: closeButtonColorway('tertiary', 'onTertiary'),
   },
-  // md.comp.fab-menu.primary-container.list-item.*
   primaryContainer: {
     listItem: listItemColorway('primaryContainer', 'onPrimaryContainer'),
   },
-  // md.comp.fab-menu.secondary-container.list-item.*
   secondaryContainer: {
     listItem: listItemColorway('secondaryContainer', 'onSecondaryContainer'),
   },
-  // md.comp.fab-menu.tertiary-container.list-item.*
   tertiaryContainer: {
     listItem: listItemColorway('tertiaryContainer', 'onTertiaryContainer'),
   },
-  // No disabled rows exist in any hub set (see the header): md.sys.state
-  // defaults, shared by the anchor and the item rows.
   disabled: {
     containerColor: derive(md => withAlpha(md.sys.color.onSurface(), 0.12)),
     contentColor: derive(md => withAlpha(md.sys.color.onSurface(), FAB_MENU_DISABLED_CONTENT_OPACITY)),

@@ -2,24 +2,19 @@
  * The TextField family's component tokens — the hub prints TWO independent
  * component sets, so the family owns TWO namespaces:
  *
- *   md.comp.filled-text-field    → `comp.filledTextField`    (registration key "filledTextField")
- *   md.comp.outlined-text-field  → `comp.outlinedTextField`  (registration key "outlinedTextField")
+ *   md.comp.filled-text-field    → `comp.filledTextField`    (key "filledTextField")
+ *   md.comp.outlined-text-field  → `comp.outlinedTextField`  (key "outlinedTextField")
  *
- * The multi-word hub namespace is camelCased exactly like `nav-bar` →
- * `navBar` / `carousel-item` → `carouselItem`; each set is its own
- * registration/override namespace, NOT one shared `comp.textField` tree.
+ * Every color leaf references a system role (or a disabled opacity row kept
+ * separate from its color), every typography row publishes the hub's five
+ * columns plus the derived `type`, shape rows are `md.sys.shape.corner.*`,
+ * lengths are plain numbers and state-layer opacities reference
+ * `md.sys.state.<state>.stateLayerOpacity`.
  *
- * These are the token DEFINITIONS. Every color leaf is a REFERENCE to a system
- * role (`(md) => md.sys.color.primary`, resolved in the scope that reads the
- * field) or a disabled OPACITY row kept separate from its color so the
- * renderer composes `withAlpha(color, opacity)` at the consuming site; every
- * TYPOGRAPHY row publishes the hub's five COLUMN leaves (`font`, `size`,
- * `lineHeight`, `tracking`, `weight`) plus the `type` aggregate DERIVED from
- * exactly those columns; SHAPE rows are `md.sys.shape.corner.*` tokens;
- * LENGTH rows (container height, icon sizes, outline widths, indicator
- * heights) are plain numbers; state-layer opacity references
- * `md.sys.state.<state>.stateLayerOpacity`. No system value is duplicated
- * here.
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/text-fields/specs.md
+ * - androidx-material3/{TextField,OutlinedTextField}.kt
+ * - androidx-material3/tokens/{Filled,Outlined}TextFieldTokens.kt
  *
  * ## Rows (the hub's tables, multi-word ids camelCased)
  *
@@ -78,18 +73,15 @@
  *   error.hover.{outline.color,labelText.color,inputText.color,
  *                supportingText.color,leadingIcon.color,trailingIcon.color}
  *
- * The hub's deprecated `focus.indicator.outline.*` rows (secondary/error/
- * thickness, marked "Deprecating - instead use focus outline tokens") are NOT
- * published: the applied redirect is the outlined set's `focus.outline.*`
- * rows. The non-token measurements/behavior notes live in ./token-data.ts —
- * never invented here.
+ * The hub's deprecated `focus.indicator.outline.*` rows are NOT published: the
+ * applied redirect is the outlined set's `focus.outline.*` rows.
  *
  * ## Carried / borrowed rows (recorded, not invented)
  *
  * - The enabled `input-text.prefix/suffix/placeholder` rows are the only ones
  *   the hub publishes. There is no disabled prefix/suffix row, so the
  *   disabled field borrows the `disabled.input-text` color+opacity pair for
- *   both (documented in ./token-data.ts notExposed.disabledPrefixSuffix).
+ *   both.
  * - No disabled caret row exists; the enabled `caret.color` carries (the
  *   caret never shows while disabled).
  * - The filled set has no `error.container` row and the outlined set has no
@@ -103,7 +95,7 @@
  *   sys snapshot; the explicit `focus.activeIndicator.height` row (2dp) is
  *   what the renderer draws. The leaf IS read: a theme assignment (sys row or
  *   the leaf) wins over the height row, so the null default is a value, not a
- *   dead path (recorded in notExposed.focusIndicatorThickness).
+ *   dead path.
  *
  * ## Leaf contracts
  *

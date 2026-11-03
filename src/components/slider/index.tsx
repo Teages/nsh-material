@@ -1,156 +1,24 @@
 /**
- * MD3 Expressive slider for nsh, rebuilt on the token-data architecture
- * (L1 ./tokens.ts for EVERY md.comp.slider row — the common set plus the
- * five size sets → L2 ../../foundation/theme.ts → this renderer;
- * ../button/index.tsx is the reference implementation this follows).
- * ./token-data.ts keeps only provenance, the transcribed deprecated rows,
- * the notExposed/unconsumed notes and the interaction/motion records.
+ * MD3 Expressive slider: five size sets, the standard/centered/range variants,
+ * horizontal or vertical, with an optional inset icon, a value indicator and
+ * the `thumb`/`track` render slots.
  *
- * ── Where every value comes from (tokens.ts cites the hub rows) ──────
- * - Five Expressive size sets (md.comp.slider.{xsmall..xlarge}.*): the
- *   default `xs` is the pre-rebuild look (16dp track, 44dp handle,
- *   8dp corners — the hub's "XS (existing default)"); S 24/8, M 40/12,
- *   L 56/16, XL 96/28 with handle heights 44/44/44/68/108 (the M token
- *   set's 44 wins over the Measurements table's 52 — hubInternalDelta
- *   recorded in ./token-data.ts provenance). Handle width is 4dp at every size.
- * - The track is SEGMENTED per androidx drawTrack + the hub gap token:
- *   the active track ends (and the inactive track resumes) half a
- *   handle + 6dp away from the handle center (active.handle.*-space 6dp;
- *   androidx ThumbTrackGapSize = ActiveHandleLeadingSpace). Outer
- *   corners carry the size's track corner; the edges FACING the handle
- *   are square (md.comp.slider.active.track.inner-corner.corner-size 0;
- *   androidx's 2dp TrackInsideCornerSize loses — delta recorded).
- * - The trailing END stop indicator (4dp, on-secondary-container on its
- *   inactive segment, inset by the track corner — androidx draws it at
- *   end − cornerSize) renders whenever that segment exists: guidelines
- *   "All sliders have stops at the end of the inactive track" (3:1
- *   contrast rule). `stops` adds one 4dp dot per step-grid value
- *   (active on-primary / inactive on-secondary-container) — the hub's
- *   stops configuration.
- * - The handle NARROWS 4→2dp while pressed, dragged or focused
- *   (md.comp.slider.pressed/focus.handle.width 2dp; androidx
- *   ThumbContent halves the thumb width under ANY interaction and it
- *   SNAPS — no animation, so none is invented). Colors do NOT change
- *   across hover/focus/pressed in the current generation — the hub's
- *   per-state track/stop rows equal the rest rows.
- * - NO ripple and NO state layer: the hub's state-layer rows are all
- *   [Deprecated per b/323475024] and accessibility.md pins the pressed
- *   cue — "The slider handle shrinks in width and the value appears".
- *   The library's single-ripple strategy governs press-host controls;
- *   this drag control uses its spec's own feedback.
- * - Value indicator (labeled): inverse-surface pill with inverse-on-
- *   surface text (md.comp.slider.valueIndicator.* in ./tokens.ts)
- *   at the hub's mixed type row — size/line-height from
- *   label-large (14/20), weight/tracking from body-large (400/0.5),
- *   verbatim token rows — 12dp above the handle top
- *   (value-indicator.active.bottom-space). This VERIFIES what the
- *   pre-rebuild header had to mark UNVERIFIED: the snapshot now carries
- *   the value-indicator rows.
- * - Disabled: active track + handle on-surface @0.38, inactive track
- *   on-surface @0.12, stops on-surface / inverse-on-surface @0.38, and
- *   the handle rests at its FULL 4dp width (disabled.handle.width — the
- *   narrowing is an interaction cue a disabled slider never shows).
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/sliders/{specs,guidelines,overview,accessibility}.md
+ * - androidx-material3/Slider.kt
+ * - androidx-material3/tokens/SliderTokens.kt
  *
- * ── Centered, vertical and the render slots (the 2026-10-30 gap wave) ─
- * - CENTERED (`centered`): the hub's third variant ("Centered sliders
- *   select a value from a positive and negative value range") drawn per
- *   androidx CenteredTrack / drawTrack(isCentered): the active span runs
- *   between the track's center axis (fraction 0.5) and the value with
- *   square (inner-corner) edges on BOTH ends, the thumb gap on the side
- *   the handle is on and the 6dp gap-token seam where the fill meets the
- *   OPPOSITE inactive segment (androidx puts the active edge ON the
- *   center axis and retreats the opposite segment by the gap token); the
- *   inactive segments keep their outer corners and each carries its end
- *   stop, so a centered slider shows a stop at BOTH ends (the guidelines
- *   imagery). Single mode only — the hub/androidx have no centered range
- *   — and `insetIcon` is ignored on it (guidelines: "Don't use an inset
- *   icon on a centered slider").
- * - VERTICAL (`orientation="vertical"`, `topToBottom`): the root
- *   transposes into a track-thick, full-height column (androidx's track
- *   Canvas: width TrackHeight, fillMaxHeight); the thumb transposes to
- *   androidx VerticalThumbSize = DpSize(ThumbHeight, ThumbWidth) (44×4)
- *   and its NARROWING halves the HEIGHT (ThumbContent:
- *   thumbSize.copy(height = height / 2) when isVertical). Direction: the
- *   default reads the hub's vertical slider — "Zero is at the bottom"
- *   (bottom = min) — while androidx's VerticalSlider defaults
- *   topToBottom = TRUE (top = min); the delta is recorded in
- *   slider.json apiMapping.topToBottom and the prop exposes the flip.
- *   The drag machinery transposes symmetrically: the claim requires
- *   VERTICAL intent (|dy| >= 6 && |dy| > |dx| — a vertical slider must
- *   claim what a horizontal one must not, so a surrounding vertical
- *   Scroll competes for the touch; embedding one in a vertical scroll is
- *   caller error, the mirror of the horizontal note), the grant measures
- *   the axis once and every move converts y0+dy through the same
- *   clamp/step path. Vertical applies to STANDARD sliders only
- *   (guidelines: "Avoid using range sliders vertically"; androidx ships
- *   no vertical range) — a range slider renders horizontal even when
- *   orientation is vertical. The value indicator is horizontal-only (no
- *   hub row places a vertical bubble — recorded, not improvised).
- * - RENDER SLOTS (`thumb`, `track`): androidx's slot API verbatim — "the
- *   thumb to be displayed on the slider, it is placed on top of the
- *   track" / "the track … underneath the thumb", each a function of the
- *   slider state (androidx SliderState's public surface mapped to data:
- *   value, value2, fraction = coercedValueAsFraction, dragged =
- *   isDragging, focused, disabled, orientation). While `track` is set the
- *   WHOLE default track layer is suppressed (segments, end stops, the
- *   stops configuration, the inset icon — androidx's track slot owns all
- *   of that inside SliderDefaults.Track); the slot's element fills the
- *   root's box in an absolute under-handles layer and the caller owns
- *   every pixel (and may render text — the headless tests read it).
- *   While `thumb` is set the default BAR is suppressed but the ANCHOR
- *   stays ours: each handle still positions a 4dp box on its fraction,
- *   the caller's element renders centered on the handle line, and the
- *   value indicator keeps riding the active handle. Delta: androidx
- *   MEASURES the custom thumb and feeds thumbWidth into the track gap;
- *   ours keeps the standard 4dp-bar gap geometry under a custom thumb
- *   (recorded UNMEASURED in slider.json apiMapping.thumb). The default
- *   bar is exported as `SliderThumb` (androidx SliderDefaults.Thumb) so
- *   a slot can compose it with caller art — an icon riding at the thumb.
- *
- * ── Drag semantics (the pre-rebuild machinery, kept) ──────────────────
- * Direction-locked: the slider does not claim the touch on start — it
- * claims on move, once horizontal intent dominates
- * (`|dx| >= 6 && |dx| > |dy|`), and PanResponder then holds the claim
- * until release, so a captured drag follows the finger even when it
- * later wanders vertically. On grant (the first claim) it measures the
- * track once (`pagePosition` + `bounds`), then converts each move's
- * centroid (`x0 + dx`) into a value, clamped to `min..max` and snapped
- * onto the step grid. A tap seeks to where it landed (`onPress`, the
- * same measured path). The trade: a mostly-vertical drag starting on
- * the slider never seeks — the surrounding vertical Scroll scrolls the
- * page instead, as it should.
- *
- * Range mode (value2 present): two handles, the active track drawn
- * between the SORTED values (slots may cross while dragging —
- * "whichever end you grab is the end you drag", held for the whole
- * gesture and remembered in the `activeEnd` signal, which the keyboard
- * also drives). Range reports through `onChangeRange([value, value2])`
- * in slot order; single mode keeps plain `onChange`. Both end stops and
- * the segment gaps apply per end. Single-mode geometry, callbacks and
- * keyboard behavior are identical to the pre-range component when
- * `value2` is absent. Grab TIMING: a move can be dispatched between the
- * grant and the measure resolution (headless engine pointer.rs), so the
- * grab is decided SYNCHRONOUSLY at grant from the last-measured
- * geometry, and the async measure only refreshes geometry once a grab
- * was made (see measureAndSeekAt) — never a mid-gesture re-pick.
- * (androidx diverges: its thumbs are captured at pointer-down, re-decided
- * by drag direction only when stacked, clamped against each other so
- * they never cross, and reported sorted — slider.json
- * apiMapping.rangeAndroidxDelta.)
- *
- * Accessibility + keyboard: the adjustable role + `accessibilityValue`
- * carry min/max/now (accessibility.md: the slider role, focus lands on
- * the handle via the framework's Tab cycling — the root takes presses).
- * While focused — and never when disabled — `keymap` bindings step:
- * left/right ∓/± one `step` (repeat: true, so a held arrow walks),
- * home/end jump to min/max, all through the step-grid clamp; they act
- * on the ACTIVE end (slot 0 in single mode). The inset icon, when
- * rendered (standard mode, sizes m+), is decorative to the a11y tree.
- *
- * Reactivity: nsh re-evaluates JSX expressions, not component bodies —
- * every props/signal/md.sys.color read below lives in an accessor called from
- * JSX (the pre-rebuild build computed its track fractions as body-level
- * consts, which froze at mount; accessors fix that class of staleness).
+ * nsh choices the references leave open:
+ * - The drag is DIRECTION-LOCKED (`|dx| >= 6 && |dx| > |dy|`): the slider
+ *   claims on move, not on start, so a surrounding Scroll keeps the touch.
+ * - Range slots may CROSS while dragging ("whichever end you grab is the end
+ *   you drag"); androidx's thumbs never cross. Reports ride `onChangeRange`.
+ * - Vertical defaults to zero-at-the-bottom (the hub's vertical slider);
+ *   androidx's `topToBottom` defaults true.
+ * - A custom `thumb` keeps the standard 4dp-bar gap geometry (androidx
+ *   measures the thumb and feeds its width into the gap).
+ * - No ripple and no state layer: the pressed cue is the handle narrowing
+ *   ("the slider handle shrinks in width and the value appears").
  */
 
 import type { Bounds, JSX, YNode } from 'nsh'
@@ -310,7 +178,7 @@ export interface SliderProps {
    * Vertical direction (androidx VerticalSlider's `topToBottom`). The
    * default FALSE is the hub's own vertical slider — "Zero is at the
    * bottom" (bottom = min, top = max); androidx's default TRUE (top =
-   * min) loses, delta recorded in slider.json apiMapping.topToBottom.
+   * min) loses.
    */
   topToBottom?: boolean
   /**
@@ -369,8 +237,7 @@ export function Slider(props: SliderProps) {
    */
   const tokens = useCompTokens<SliderTokenContract>('slider', SLIDER_TOKENS)
   // The inset icon has NO hub color row: it sits on the active (primary)
-  // track, so the color section's on-primary role is applied — the recorded
-  // interpretation (./token-data.ts notExposed.insetIconColor). Reading sys
+  // track, so the color section's on-primary role is applied. Reading sys
   // directly keeps the invented row out of the token namespace.
   const md = useMaterialTheme()
   let track: YNode | undefined
@@ -469,8 +336,7 @@ export function Slider(props: SliderProps) {
   const centered = () => props.centered === true && !isRange()
   // Vertical direction: the hub's own vertical slider reads "Zero is at
   // the bottom" (bottom = min) — the DEFAULT; topToBottom = true flips to
-  // androidx's VerticalSlider default (top = min; delta recorded in
-  // slider.json apiMapping.topToBottom).
+  // androidx's VerticalSlider default (top = min).
   const minAtTop = () => vertical() && props.topToBottom === true
   /**
    * An end's fraction measured from the TOP of a vertical track
@@ -491,11 +357,11 @@ export function Slider(props: SliderProps) {
    * Clamps `raw` to the range and snaps it to the nearest step value that
    * lies within the range.
    *
-   * MD3 semantics (pre-rebuild decision, documented in slider.json
-   * apiMapping.step): the value is always a multiple of `step` measured
-   * from `min` — the step grid, which is also the stops grid — and always
-   * inside `[min, max]`. A non-divisible range therefore never reports
-   * its `max`, and rounding cannot overshoot into an out-of-range step.
+   * MD3 semantics (pre-rebuild decision): the value is always a multiple of
+   * `step` measured from `min` — the step grid, which is also the stops
+   * grid — and always inside `[min, max]`. A non-divisible range therefore
+   * never reports its `max`, and rounding cannot overshoot into an
+   * out-of-range step.
    */
   const clampStep = (raw: number) => {
     const min = props.min ?? 0
@@ -835,8 +701,7 @@ export function Slider(props: SliderProps) {
     return typeof spec === 'string'
       ? (
     // No hub row colors the inset icon; it sits on the active track, so
-    // the hub color section's on-primary role is applied (the recorded
-    // interpretation — ./token-data.ts notExposed.insetIconColor).
+    // the hub color section's on-primary role is applied.
           <Icon name={spec as IconName} size={size} color={md.sys.color.onPrimary()} />
         )
       : (
@@ -1589,9 +1454,9 @@ interface ValueIndicatorProps {
  * `-translate-x-1/2` centers the pill ON the handle (the pill itself
  * cannot carry a class translate — the motion's `style` owns the
  * transform while it plays). The pill rides `bottomSpace` (12dp) above
- * the handle top (`value-indicator.active.bottom-space`); its paddings
- * and extra-small corner are the pre-rebuild values (no active token row
- * sizes the container — ./token-data.ts notExposed.valueIndicatorContainerGeometry).
+ * the handle top (`value-indicator.active.bottom-space`); its paddings and
+ * extra-small corner are the pre-rebuild values (no active token row sizes
+ * the container).
  */
 function ValueIndicator(props: ValueIndicatorProps) {
   const tokens = useCompTokens<SliderTokenContract>('slider', SLIDER_TOKENS)

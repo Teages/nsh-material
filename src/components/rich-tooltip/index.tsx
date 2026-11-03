@@ -1,147 +1,21 @@
 /**
- * MD3 rich tooltip for nsh — token-stack rebuild (md.comp.rich-tooltip):
- * `RichTooltip` — the multi-line tooltip with an optional headline and an
- * optional, PRESSABLE action; extends `tooltip.tsx`, which stays the plain
- * variant.
+ * MD3 rich tooltip: a multi-line pill (headline, body, optional action) that
+ * extends the plain variant. The action is pressable while shown, and an
+ * actionable tooltip with no `autoHideMs` is persistent instead of transient.
  *
- * Data: ./token-data.ts — the hub's CURRENT rich set's MEASUREMENTS (the
- * top/bottom/side padding table, the 36dp action label, the gaps) +
- * androidx RichTooltipTokens.kt (v0_210), which agree on every applied row.
- * Every HUB TOKEN ROW (34 of the 35 — the deprecated surface-tint row is
- * deliberately unpublished, see ./tokens.ts and the data's notExposed) is a
- * component token in ./tokens.ts under the `comp.richTooltip` namespace: the
- * four container rows (color / elevation / shadow-color / shape), the three
- * typography rows with their columns, and the per-state action rows. THE
- * PALETTE CHANGED WITH THE SETS
- * (the prior-build change — spec-forced visual change): the pill now
- * rests on `surfaceContainer` (level-2 elevation, corner-medium,
- * 16/12/8 padding per the hub measurements table) with the headline and
- * body in `onSurfaceVariant` (title-small / body-medium) and the
- * action label in `primary` (label-large) — the pre-rebuild
- * inverse-surface/inverse-primary palette predates both sources' current
- * sets. Official layout (androidx RichTooltip): column — title → text →
- * action (min height 36dp, 8dp bottom padding) — with the text box
- * carrying 16dp bottom padding only above an action
- * (RichTooltipTokens/Tooltip.kt private constants). The 4dp gaps are the
- * paddingFromBaseline approximations (no nsh equivalent — data
- * rich.subhead.gapBelow).
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/tooltips/{specs,guidelines,accessibility}.md
+ * - androidx-material3/Tooltip.kt
+ * - androidx-material3/internal/BasicTooltip.kt
+ * - androidx-material3/tokens/RichTooltipTokens.kt
  *
- * THE POINT OF THIS COMPONENT — the action is clickable while shown:
- * unlike `tooltip.tsx` (whose pill takes no touches), the rich tooltip's
- * pill is a normal hit target and the action row is a `role="button"`
- * view with the Material ink ripple + the hub's per-state rows
- * (action.(hover|focus|pressed).{label-text.color,state-layer.{color,
- * opacity}} — sys opacities 8/10/10). Never set
- * `pointerEvents="none"` on it.
- *
- * ## REVEAL + PERSISTENCE (the full policy matrix)
- *
- * - `trigger: "longpress"` (default) — a long press on the wrapper
- *   reveals the tooltip (hub: "tap and hold the element on mobile").
- *   Persistence follows the OFFICIAL rule: an actionable tooltip is
- *   PERSISTENT — with an action and no explicit `autoHideMs` no auto-hide
- *   timer runs at all, and dismissal is the action press or Escape
- *   (androidx rememberTooltipState: "isPersistent… Ideally, this should
- *   be set to true when there is actionable content"). The matrix:
- *
- *     action    autoHideMs   behavior
- *     present   omitted      persistent — no timer, Escape/action dismiss
- *     present   given        hides after the given ms (explicit choice)
- *     absent    omitted      hides after 1500 ms (the hub/androidx
- *                            transient duration; was 3000 pre-rebuild)
- *     absent    given        hides after the given ms
- *
- *   Hover: a pointer entering the wrapper reveals a TRANSIENT rich
- *   tooltip (hub §Behavior "hover on the parent element on desktop") but
- *   NOT a persistent one — hub §Persistent rich tooltips: "Hovering
- *   doesn't trigger the tooltip". Hover-out starts the 1.5 s linger
- *   (tooltip.tsx's timer machinery; androidx dismisses on Exit
- *   immediately — hub wins, delta recorded).
- *
- *   Keyboard focus: the wrapper is a Tab stop (it takes presses), and the
- *   keyboard focus REVEALS the tooltip and the blur that follows dismisses
- *   it — androidx BasicTooltip's keyboardBehavior is shared by the plain
- *   and rich boxes (tooltip.tsx §REVEAL: `onFocusChanged` →
- *   `show(PreventUserInput)`, blur → `dismiss()`), and the hub's
- *   accessibility table lists Tab as a way to "Activate a tooltip". The
- *   persistence matrix still governs the while-shown timing, exactly as
- *   androidx's `show(PreventUserInput)` does: a transient tooltip takes the
- *   1500 ms timeout, a persistent (actionable, no `autoHideMs`) one stays
- *   up until the blur or its own dismissal paths. Focus reveal is NOT
- *   filtered by persistence (only HOVER is — the hub's "hovering doesn't
- *   trigger it" is about pointers). FOCUS-WITHIN: on macOS/web Tab moves
- *   between pressables, so the wrapper's blur is deferred one turn and
- *   cancelled by the action's own `onFocus`; the action is reachable and
- *   activates (hub §Focus order: top to bottom between the tooltip's
- *   interactive elements). When focus leaves the pair (action → following
- *   stop), the deferred check dismisses. Windows/Linux/GPUI do not Tab
- *   between pressables at all (elements.md), a platform boundary rather
- *   than a faked handoff.
- *
- *   A press that reaches the wrapper: hides the PLAIN (transient) tooltip
- *   — the old convenience; a pressable child consumes its own presses —
- *   but deliberately does NOT hide an actionable one — an accidental tap
- *   on the anchor while moving toward the tooltip must not dismiss it
- *   mid-action-click.
- * - `trigger: "controlled"` — the caller owns visibility via `open`;
- *   `onDismiss` reports every hide request (Escape, action press). No
- *   auto-hide timer and no hover wiring run in this mode (the hub's
- *   page-load reveal is the caller's `open` — data notExposed).
- * - Escape hides while shown — a `keymap` binding on `"escape"` scoped to
- *   the shown state (effect + cleanup) with `when: "always"`, the
- *   menu.tsx/dialog.tsx pattern: the engine treats every non-typing key
- *   as one the focused input may use (keymap.rs `edits_text`'s catch-all),
- *   so the default `when` would drop Escape whenever any input holds the
- *   keyboard focus. The close path matches dialog.tsx's:
- *   `Keyboard.dismiss()` first (an open software keyboard must not linger
- *   over the gone tooltip), then hide (+ `onDismiss`).
- * - Pressing the action runs `action.onPress` and then hides the tooltip.
- * - Event ordering — the long-press reveal is not self-canceling: in nsh a
- *   completed long press never synthesizes the follow-up press
- *   (touch-and-gestures.md, `onLongPress`: "The press handler does not
- *   follow"), so the finger lift that ends the reveal gesture cannot fire
- *   the wrapper's `onPress`, and no reveal-timestamp guard is needed; and
- *   while an actionable tooltip shows, the wrapper's `onPress` is a no-op
- *   (above), so not even the NEXT tap can dismiss it before the action.
- * - Timers are cleared on hide and unmount (effect cleanup).
- * - The persistence policy is REACTIVE (the body runs once —
- *   `action`/`autoHideMs`/`hovering` are read inside the tracked timer
- *   effect, never captured at creation): while the tooltip is shown,
- *   giving it an action (with no explicit autoHideMs) clears a running
- *   auto-hide timer and goes persistent, taking the action away starts
- *   the 1500 ms timer, and setting/explicitly changing `autoHideMs`
- *   restarts the timer at the new delay. The action pill's own presence
- *   in the JSX is a reactive binding and follows `action` the same way.
- *
- * ## SIZING + POSITIONING + MOTION (approximations, all recorded)
- *
- * The pill is a FIXED width (280pt — data rich.container.pillWidth): nsh
- * measures absolutely-positioned children against the anchor's box, so an
- * auto-width pill collapses to the wrapper's width and wraps its body one
- * word per line (`max-w` only caps, it cannot widen). The official
- * intrinsic behavior — content-sized up to `richTooltipMaxWidth` (320dp)
- * — is approximated with that fixed width (data notApplied.richMaxWidth).
- * No flip/clamp positioning (no window-bounds channel), no cross-tooltip
- * mutex. Enter/exit = the fast-effects opacity spring
- * (createSpringFade("fastEffects") — the plain tooltip's androidx
- * citation applies; data behavior.motion).
- *
- * ## CARET (opt-in — androidx surface; the hub set has no caret rows)
- *
- * `caret` renders the 16×8 pointer triangle unioned into the pill's
- * anchor-facing edge — the SAME mechanic as the plain tooltip
- * (tooltip.tsx §CARET: androidx DefaultTooltipCaretShape + layoutCaret;
- * caretSize 16×8; default caret-less, so existing call sites are
- * unchanged). Placements mirror TooltipAnchorPosition; the leading-aligned
- * pill passes the anchor's MID as the caret's along-edge offset (androidx
- * caretX centers the caret on the ANCHOR, not the pill) — the wrapper's
- * own frame IS the anchor's, read via onLayout. The pre-measurement frame
- * is defined (the caret rests at the pill's midpoint) and self-corrects
- * when the measurement lands: the resolution sits in JSX expressions and
- * computeds, never in body captures (the icon-button wave's rule). The
- * platform adaptations (rotated-square construction, rectangular
- * elevation shadow, no flip, LTR start/end) are recorded in tooltip.tsx's
- * header and the data's behavior.caret.platformNotes.
+ * nsh limits: the pill is a FIXED 280pt width — absolutely-positioned children
+ * are measured against the anchor's box, so an auto-width pill would collapse
+ * and wrap one word per line (the official intrinsic sizing up to
+ * `richTooltipMaxWidth` 320dp is the recorded approximation). There is no
+ * window-bounds channel, so no edge flip/clamp and no cross-tooltip mutex. The
+ * persistence matrix lives in `RICH_TOOLTIP`'s docs below and the token rows in
+ * ./tokens.ts.
  */
 
 import type { Bounds, JSX, ViewStyle } from 'nsh'
@@ -169,20 +43,36 @@ import {
   stateLayerBackground,
   withAlpha,
 } from '../../foundation/theme'
-import { TooltipCaret, tooltipPillPlacement } from '../tooltip'
-import { TOOLTIP_TOKEN_DATA as tooltipData } from '../tooltip/token-data'
-import { RICH_TOOLTIP_TOKEN_DATA as data } from './token-data'
+import { TOOLTIP_TRANSIENT_MS, TooltipCaret, tooltipPillPlacement } from '../tooltip'
 import { RICH_TOOLTIP_TOKENS } from './tokens'
 
 export * from './tokens'
 
 /**
- * Plain tooltip's transient default (the brief's hub/androidx 1500ms —
- * the legacy 3000 default is retired; data behavior.transient). With an
- * action and no explicit `autoHideMs` the tooltip is persistent instead —
- * see the persistence matrix in the header.
+ * The transient default, shared with the plain variant (hub/androidx 1500ms).
+ * With an action and no explicit `autoHideMs` the tooltip is persistent
+ * instead.
  */
-const TRANSIENT_MS = tooltipData.behavior.transient.durationMs
+const TRANSIENT_MS = TOOLTIP_TRANSIENT_MS
+
+/**
+ * The pill's measurements from the hub's "Rich tooltip measurements" table
+ * (sides 16, top 12, bottom 8). `PILL_WIDTH` is the recorded engineering
+ * approximation of `richTooltipMaxWidth` (320dp) — see the header.
+ */
+const PILL_WIDTH = 280
+const PILL_PADDING_H = 16
+const PILL_PADDING_TOP = 12
+const PILL_PADDING_BOTTOM = 8
+
+/** The action label's minimum height: androidx `ActionLabelMinHeight` (36dp). */
+const ACTION_MIN_HEIGHT = 36
+
+/**
+ * The action host's horizontal padding. Neither source publishes an action
+ * padding row (androidx delegates to the TextButton defaults).
+ */
+const ACTION_PADDING_H = 12
 
 /** The rich tooltip's optional action: pressed while the tooltip shows. */
 export interface RichTooltipAction {
@@ -227,10 +117,9 @@ export interface RichTooltipProps {
    */
   onDismiss?: () => void
   /**
-   * Long-press mode's auto-hide delay in ms. Default 1500 (the transient
-   * duration) without an action; with an action the tooltip is PERSISTENT
-   * unless this is set explicitly (the caller's explicit choice to time
-   * it) — see the persistence matrix in the header.
+   * Long-press mode's auto-hide delay in ms. Default 1500 without an action;
+   * with an action the tooltip is PERSISTENT unless this is set explicitly
+   * (the caller's explicit choice to time it).
    */
   autoHideMs?: number
   /** The content the tooltip describes and attaches to. */
@@ -249,9 +138,8 @@ export interface RichTooltipProps {
 const IS_ANDROID = platform.os === 'android'
 
 /**
- * A rich tooltip anchored above wrapped content, with an optional
- * headline and a pressable action (see the header for the official
- * counterpart and the approximations).
+ * A rich tooltip anchored above wrapped content, with an optional headline and
+ * a pressable action.
  */
 export function RichTooltip(props: RichTooltipProps) {
   const visible = signal(false)
@@ -455,28 +343,22 @@ type RichTooltipPillProps = RichTooltipProps & {
 }
 
 /**
- * The pill's container frame minus its background and anchor gap (read from
- * the token tree, the snackbar's `pillFrame` pattern): the hub's measurements
- * (16/12/8 padding, the fixed 280 width) come from ./token-data.ts, while the
- * three CONTAINER spec rows are component tokens — `container.shape` feeds the
- * corner, and `container.elevation` (md.sys.elevation.level2) is re-tinted by
- * `container.shadowColor` through theme `shadowWithColor`, so a themed shadow
- * color paints instead of being a dead node.
- *
- * The anchor gap rides the per-placement style (tooltipPillPlacement — the
- * same 4dp on every facing side).
+ * The pill's container frame minus its background and anchor gap: the container
+ * spec rows are component tokens (`container.shape` feeds the corner,
+ * `container.elevation` is re-tinted by `container.shadowColor` through
+ * `shadowWithColor`), the 16/12/8 padding and the fixed width are the renderer
+ * constants above. The anchor gap rides the per-placement style
+ * (`tooltipPillPlacement`).
  */
 function pillFrame(tokens: ComponentTokenTree<RichTooltipTokenContract>): ViewStyle {
   const elevation = tokens.container.elevation()
   const boxShadow = shadowWithColor(elevation.boxShadow, tokens.container.shadowColor())
   return {
-    // The fixed-width approximation of the 320dp cap (data
-    // rich.container.pillWidth / notApplied.richMaxWidth).
-    width: data.rich.container.pillWidth,
-    paddingLeft: data.rich.container.paddingH,
-    paddingRight: data.rich.container.paddingH,
-    paddingTop: data.rich.container.paddingTop,
-    paddingBottom: data.rich.container.paddingBottom,
+    width: PILL_WIDTH,
+    paddingLeft: PILL_PADDING_H,
+    paddingRight: PILL_PADDING_H,
+    paddingTop: PILL_PADDING_TOP,
+    paddingBottom: PILL_PADDING_BOTTOM,
     // 48 = the recorded container min side for a `full` corner override (the
     // hub's corner-medium needs no per-side math).
     borderRadius: cornerRadius(tokens.container.shape(), 48),
@@ -486,15 +368,13 @@ function pillFrame(tokens: ComponentTokenTree<RichTooltipTokenContract>): ViewSt
   }
 }
 /**
- * The headline→body gap (data rich.subhead.gapBelow — the
- * paddingFromBaseline 24dp derivation).
+ * The headline→body gap: androidx `HeightFromSubheadToTextFirstLine` (24dp
+ * baseline-to-baseline) minus the 20px title-small line box; nsh has no
+ * `paddingFromBaseline`, so the box gap is the approximation.
  */
-const SUBHEAD_GAP = data.rich.subhead.gapBelow
-/**
- * The body→action gap (data rich.supportingText.gapBelowWithAction —
- * androidx TextBottomPadding; applied ONLY above an action row).
- */
-const TEXT_ACTION_GAP = data.rich.supportingText.gapBelowWithAction
+const SUBHEAD_GAP = 4
+/** The body→action gap: androidx `TextBottomPadding`, only above an action. */
+const TEXT_ACTION_GAP = 16
 
 /**
  * The pill (headline → text → action). Mounted fresh per show
@@ -574,17 +454,13 @@ function RichTooltipPill(props: RichTooltipPillProps) {
       }
       onLayout={bounds => halfHeight.set(bounds.size.height / 2)}
       // Explicit fixed width, not the official max-width-320 intrinsic
-      // sizing — see "SIZING" in the header: an absolute pill's auto
-      // width collapses to the anchor's box, and a definite width is what
-      // makes the body wrap at the panel's own content width (280 − 32
-      // padding). Above/below the pill leads at the wrapper's left edge;
-      // beside it (start/end) the placement's insets take over. No
-      // `h-*`/`inset-*` that could stretch the height — the pill must hug
-      // its wrapped content. Geometry rides pillFrame (the data's
-      // measurements 16/12/8 + 280 width, the container.shape token and the
-      // elevation.row re-tinted from container.shadowColor) and the
-      // per-placement frame; colors ride the reactive style (the snackbar
-      // pattern).
+      // sizing: an absolute pill's auto width collapses to the anchor's box,
+      // and a definite width is what makes the body wrap at the panel's own
+      // content width (280 − 32 padding). Above/below the pill leads at the
+      // wrapper's left edge; beside it (start/end) the placement's insets take
+      // over. No `h-*`/`inset-*` that could stretch the height — the pill must
+      // hug its wrapped content. Geometry rides pillFrame and the per-placement
+      // frame; colors ride the reactive style.
       class={placement().class}
       style={[
         pill.style,
@@ -672,8 +548,7 @@ function RichTooltipPill(props: RichTooltipPillProps) {
  * surface-container pill (the hub's per-state rows — action.(hover|focus|
  * pressed).{label-text.color,state-layer.{color,opacity}} — with the same
  * machinery as snackbar.tsx's action). 36dp min height
- * (ActionLabelMinHeight), 12px horizontal padding (engineering — no hub
- * row; data rich.action.hostPaddingH).
+ * (`ActionLabelMinHeight`), 12px horizontal padding (engineering — no hub row).
  *
  * THE LABEL'S FOUR COLOR ROWS ARE CONSUMED: `action.labelText.color` is the
  * resting label color and `action.<state>.labelText.color` the per-state ones
@@ -753,17 +628,17 @@ function RichTooltipActionRow(props: {
         ripple: { color: props.layers().ripple, foreground: true },
       }}
       style={{
-        minHeight: data.rich.action.minHeight,
+        minHeight: ACTION_MIN_HEIGHT,
         alignSelf: 'flex-start',
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
-        paddingLeft: data.rich.action.hostPaddingH,
-        paddingRight: data.rich.action.hostPaddingH,
+        paddingLeft: ACTION_PADDING_H,
+        paddingRight: ACTION_PADDING_H,
         // corner-full on the 36dp min side = 18 (the pill/capsule action
         // host; no hub action-shape row — the pre-rebuild rounded-full
         // host carried).
-        borderRadius: cornerRadius('full', data.rich.action.minHeight),
+        borderRadius: cornerRadius('full', ACTION_MIN_HEIGHT),
         overflow: 'hidden',
       }}
       hoverStyle={{ backgroundColor: props.layers().hover }}

@@ -1,95 +1,11 @@
 /**
- * MD3 Expressive navigation rail for nsh, rebuilt on the token-data
- * architecture (L1 ./navigation-rail/tokens.ts + ./token-data.ts
- * → L2 ../../foundation/theme.ts → this renderer); button.tsx is the reference layering. The rail is the side
- * destination switcher of medium+ windows — 3–7 destinations (hub
- * guidelines), an optional header slot (menu / FAB / logo) above them.
+ * MD3 Expressive navigation rail: the collapsed/expanded (and wide) destination
+ * rail, vertical or horizontal items, with an optional dismissible modal.
  *
- * ── Where every value comes from (every hub ROW — colors, geometry,
- *    shapes, elevations, typography — is a component token in
- *    ./navigation-rail/tokens.ts under the hub's own names; the sources
- *    and the transcribed-not-applied rows are cited there and in
- *    ./token-data.ts) ────────────────────────────────────────────────────
- * - The hub's Expressive update replaced the legacy baseline set
- *   (md.comp.navigation-rail, 71 tokens, "Not recommended") with six
- *   md.comp.nav-rail.* sets: collapsed 96dp wide (narrow 80 — the API
- *   default, the pre-rebuild geometry), expanded 220–360dp with
- *   side-by-side items, top space 44dp, items 4dp apart, containers
- *   `surface` at level 0, corner none.
- * - Items: 24dp icon, 56×32 corner-full active indicator (vertical) or a
- *   content-hugging 56-high pill (horizontal), labels label-medium /
- *   label-large, 64dp (vertical) / 56dp (horizontal) full-width rows.
- * - Colors: COMPONENT TOKENS (md.comp.navRail.*) in
- *   ./navigation-rail/tokens.ts — the expressive rows correct the legacy
- *   look: the ACTIVE label is `secondary` (not on-surface), and the state
- *   layer rides `on-secondary-container` in BOTH selection states (the
- *   legacy on-surface inactive layer was the deprecated baseline row).
- *   Content colors no longer darken under hover/focus/pressed (baseline
- *   rows, not applied). The indicator is `secondary-container` behind
- *   `on-secondary-container` content — there is no primary-indicator
- *   variant in either source. The horizontal active label composes
- *   `item.active.icon.color` (androidx's selected-text-start rule; the hub
- *   publishes no separate row). The source deltas live in the token
- *   file's header.
- * - One active-set row is addressable but NOT painted:
- *   expanded.vertical.trailingSpace (the hub annotates it "Token moved to
- *   nav rail item horizontal set" — the horizontal full-width 16/16 rows are
- *   what the renderer consumes). It is documented in the token file and in
- *   ./token-data.ts notExposed; the retired BASELINE set lives in
- *   ./token-data.ts deprecated, never applied.
- * - Selection motion: the pill "expands from the center of the icon"
- *   (hub guidelines) on the androidx springs — size fastSpatial, alpha
- *   defaultEffects (data motion; the hub sets define no motion tokens).
- *
- * ── Single press-feedback strategy (engine-verified, ./ripple header) ──
- * Hover/focus are flat state layers on the full-width item cell (the hub:
- * "The navigation item's target area always spans the full width of the
- * nav rail"). The PRESSED indication is the Material ink: Android's
- * native `android.ripple` at the pressed state-layer alpha, the ported
- * ./ripple ink elsewhere (clipped by the cell's own frame). androidx
- * clips its ripple to the indicator pill — recorded as a projection in
- * the data (androidxDelta.rippleClipping), not applied.
- *
- * ── Deviations from the token data (framework limits, not choices) ─────
- * - Engine: the native transition groups (style.rs transition_properties)
- *   have no `width`, so the pill's expansion renders as a center-origin
- *   scaleX between the icon width and the full 56dp (end states exact;
- *   the data motion.shape records the approximation). NOTE: switch.tsx's
- *   `transitionProperty: "width, …"` is silently dropped by the same
- *   whitelist — pre-existing, not touched by this wave.
- * - The alwaysShowLabel=false label fades via `transitionProperty:
- *   "opacity"` (supported group) on the official alpha spring
- *   approximation; androidx additionally re-centers the icon while the
- *   label hides — positions stay put here (labels keep their layout
- *   space), recorded in the data motion block.
- *
- * ── Presentation axes ────────────────────────────────────────────────
- * - `orientation` is the ITEM layout (vertical = icon over label,
- *   horizontal = side-by-side). It is NOT the rail axis: the hub says the
- *   rail "should always run vertically … Don't make it horizontal"
- *   (guidelines.md:107-113); the md.comp.nav-rail.item.horizontal set
- *   explicitly describes items "where elements are side-by-side"
- *   (specs.md:82-83, 168-178). The old internal `horizontal` derived from
- *   variant==="expanded"; this wave exposes the real prop and keeps that
- *   mapping as the default (backward compatible).
- * - `dismissible` renders the expanded modal rail above a scrim while
- *   `open`; scrim taps and Escape walk `onDismiss` (the drawer/dialog
- *   precedent); presses inside the rail never dismiss. `responsive`
- *   follows the M3 window size classes from the live `windowSize()`:
- *   compact <600 hides the inline rail (the caller's menu trigger opens
- *   the modal), medium 600–839 shows collapsed, expanded ≥840 shows
- *   expanded. Both decisions live in JSX accessors, so a resize remounts
- *   the right surface instead of freezing the presentation at mount.
- * - `alignment` adds "bottom" (androidx WideNavigationRail's
- *   Arrangement.Vertical; the hub lists only top/center) while the
- *   header slot stays top-aligned in every arrangement.
- *
- * Reactivity: component bodies run once per mount (structural props —
- * variant/width/modal/alignment/orientation/alwaysShowLabel/header — bind
- * there, like Button's variant); every reactive read (props.value →
- * selection, open/windowSize → presentation) lives in a JSX expression or
- * an accessor the JSX calls, so theme, appearance and width changes
- * re-resolve.
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/navigation-rail/{specs,guidelines,accessibility}.md
+ * - androidx-material3/{NavigationRail.kt,WideNavigationRail.kt}
+ * - androidx-material3/tokens/{NavigationRailCollapsed,NavigationRailExpanded,NavigationRailVerticalItem,NavigationRailHorizontalItem}Tokens.kt
  */
 
 import type { JSX } from 'nsh'

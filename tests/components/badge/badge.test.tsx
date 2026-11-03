@@ -1,10 +1,9 @@
 /**
- * Badge — visibility rules, the resolver contract and its design-data pins.
+ * Badge — visibility rules and the token set.
  *
  * Badges render on the Chip catalog screen (`playground/fixtures/chip.tsx`,
  * the same fixture the chip suite drives) because that is where the catalog
- * shows them; this suite owns the component's own assertions and reads only
- * `./token-data.ts` / `./tokens.ts` (the rows used to sit inside chip.json).
+ * shows them; this suite owns the component's own assertions.
  *
  * EVIDENCE BOUNDARY (card.test.tsx precedent): the dot and pill containers are
  * View-drawn, so their colors ride fixture probes bound to the badge token nodes; the
@@ -13,9 +12,8 @@
 
 import { expect, open, test } from 'nsh/test'
 
-import { BADGE_TOKEN_DATA as badgeData } from '../../../src/components/badge/token-data'
 import { BADGE_TOKENS } from '../../../src/components/badge/tokens'
-import { cornerRadius, typeStyle } from '../../../src/foundation/theme'
+import { typeStyle } from '../../../src/foundation/theme'
 
 /**
  * baseline data (src/foundation/tokens/color.json) values the assertions below pin to (spanStyle reports
@@ -78,10 +76,9 @@ test('badge colors + typescale: the pill\'s text is a real on-error label-small 
   expect(probe(app, 'probe-badge-content')).toBe(LIGHT.onError)
 })
 
-test('data pins: badge rows (6dp dot / 16dp pill / 4dp padding / offsets / cap) are transcribed field-wise', () => {
-  const badge = badgeData.badge
-  // md.comp.badge: the color rows are token references (their resolved
-  // values are asserted through the fixture probes above).
+test('the badge set publishes the hub\'s 13 component tokens', () => {
+  // The color rows are token references (their resolved values are asserted
+  // through the fixture probes above).
   const badgeTokens = BADGE_TOKENS as Record<string, unknown>
   // All 13 hub rows are addressable, named exactly as the spec spells them.
   expect(tokenPaths(badgeTokens, ['comp', 'badge'])).toEqual([
@@ -99,26 +96,6 @@ test('data pins: badge rows (6dp dot / 16dp pill / 4dp padding / offsets / cap) 
     'comp.badge.large.labelText.weight',
     'comp.badge.large.labelText.type',
   ])
-  expect(badge.type.role).toBe('labelSmall')
-  // Small badge: 6dp corner-full (= the measurements' 3dp radius).
-  expect(badge.geometry.dot.size).toBe(6)
-  expect(badge.geometry.dot.shape).toBe('full')
-  expect(cornerRadius(badge.geometry.dot.shape as 'full', badge.geometry.dot.size)).toBe(3)
-  expect(badge.geometry.dot.cornerResolved).toBe(3)
-  // Large badge: 16dp corner-full (= 8dp radius), 4dp text padding,
-  // 16dp one-digit min, the recorded 16x34 max-count anatomy.
-  expect(badge.geometry.large.size).toBe(16)
-  expect(badge.geometry.large.shape).toBe('full')
-  expect(cornerRadius(badge.geometry.large.shape as 'full', badge.geometry.large.size)).toBe(8)
-  expect(badge.geometry.large.cornerResolved).toBe(8)
-  expect(badge.geometry.large.horizontalPadding).toBe(4)
-  expect(badge.geometry.large.oneDigitMinWidth).toBe(16)
-  expect(badge.geometry.large.maxCount.width).toBe(34)
-  expect(badge.geometry.large.maxCount.height).toBe(16)
-  // Offsets derived from the 6x6 / 14x12 measurements: the dot lands
-  // exactly on the anchor corner; the 16dp pill at -2/-4.
-  expect(badge.geometry.offset.dot).toEqual({ top: 0, right: 0 })
-  expect(badge.geometry.offset.large).toEqual({ top: -2, right: -4 })
 })
 
 test('typography columns: a column override reaches the rendered count span AND the type aggregate; an aggregate override wins', async () => {

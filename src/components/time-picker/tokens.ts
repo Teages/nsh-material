@@ -1,18 +1,19 @@
 /**
- * The Time picker family's component tokens — TWO independent hub sets,
- * each its own registration / override namespace (the text-field precedent:
- * `filledTextField` / `outlinedTextField`):
+ * The Time picker family's component tokens: TWO independent hub sets, each its
+ * own registration / override namespace (the text-field precedent).
  *
- * - `md.comp.time-picker` (the DIAL picker, 99 hub rows) →
- *   `TIME_PICKER_TOKEN_NAME = "timePicker"`, namespace `comp.timePicker.*`.
- * - `md.comp.time-input` (the TEXT-ENTRY picker, 75 hub rows) →
- *   `TIME_INPUT_TOKEN_NAME = "timeInput"`, namespace `comp.timeInput.*`.
+ * - `md.comp.time-picker` (the DIAL picker) → `TIME_PICKER_TOKEN_NAME =
+ *   "timePicker"`, namespace `comp.timePicker.*`.
+ * - `md.comp.time-input` (the TEXT-ENTRY picker) → `TIME_INPUT_TOKEN_NAME =
+ *   "timeInput"`, namespace `comp.timeInput.*`.
  *
- * Multi-word hub segments camelCase exactly like `nav-bar`/`list-item`:
- * `time-selector` → `timeSelector`, `label-text` → `labelText`,
- * `time-input-field` → `timeInputField`, `period-selector` →
- * `periodSelector`, `state-layer` → `stateLayer`, `24h-vertical` →
- * `24hVertical`.
+ * Multi-word hub segments camelCase (`time-selector` → `timeSelector`,
+ * `label-text` → `labelText`, `24h-vertical` → `24hVertical`).
+ *
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/time-pickers/specs.md
+ * - androidx-material3/{TimePicker,ScrollField}.kt
+ * - androidx-material3/tokens/{TimePicker,TimeInput}Tokens.kt
  *
  * ## Dial rows (md.comp.time-picker, verbatim)
  *
@@ -67,7 +68,7 @@
  * ## Deliberately NOT hub rows (kept here as documented extensions)
  *
  * - `surface-tint-layer.color` is [Deprecated] in BOTH hub sets and has no
- *   consumer; it stays recorded in the data source notes.
+ *   consumer.
  * - `dialog.{title,supportingText,scrim}` — the family's own copies of the
  *   md.comp.dialog roles. A component token may only reference SYSTEM roles,
  *   never another component's tree, so the input dialog's wrapper row lives
@@ -76,19 +77,17 @@
  *   rows (the interface is the time-INPUT card around either surface).
  * - `timeInputField.supportingText.error` — androidx `SupportingText`
  *   switches to `colorScheme.error` while invalid; the hub publishes only
- *   the resting row (./token-data.ts androidxDelta.supportingTextError).
+ *   the resting row.
  * - `timePicker.supportingText.*` — the dial set publishes no supporting
  *   text; the dial's optional caption keeps the input-family body-small
  *   role as an explicitly documented extension.
  * - `scroll.*` — androidx `ScrollField` rows for the Expressive TimeScroll
- *   (the hub has no scroll-field page). Geometry lives here because the
- *   wheel renders it; provenance stays in ./token-data.ts `timeScroll`.
+ *   (the hub has no scroll-field page).
  * - `vibrant.*` — the Expressive style. THE PINNED HUB IS SILENT: the word
- *   appears in none of its time-picker pages. Every leaf below is androidx
+ *   appears in none of its time-picker pages. Every leaf is androidx
  *   `TimePickerDefaults.vibrantColors` / `TimeInputDefaults.vibrantColors`
- *   / `ScrollFieldDefaults` (v0_210), cited per row in ./token-data.ts. Split
- *   by set: `timePicker.vibrant.*` (dial + scroll) and
- *   `timeInput.vibrant.*` (the text fields).
+ *   / `ScrollFieldDefaults`. Split by set: `timePicker.vibrant.*` (dial +
+ *   scroll) and `timeInput.vibrant.*` (the text fields).
  *
  * ## Value channels
  *
@@ -103,12 +102,6 @@
  * `md.sys.elevation.level*` row; geometry rows are addressable length
  * leaves (the renderer reads them, including the period-selector halves and
  * the scroll wheel).
- *
- * Where the tables come from: hub `components/time-pickers/specs.md`
- * snapshot 2026-05-21 (the 99-row dial set + the 75-row input set),
- * cross-checked against androidx `TimePicker.kt` + `TimeInputTokens.kt` +
- * `TimePickerTokens.kt` (v0_210). The hub wins on conflicts; every delta
- * stays recorded in ./token-data.ts `androidxDelta`.
  */
 
 import type { TextStyle, ViewStyle } from 'nsh'

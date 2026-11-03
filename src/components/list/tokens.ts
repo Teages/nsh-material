@@ -1,21 +1,15 @@
 /**
- * The List family's component tokens — the hub's `md.comp.list` sets,
- * namespace `comp.list.*`.
+ * The List family's component tokens: the hub's two `md.comp.list` sets under
+ * one tree (namespace `comp.list.*`, registration key `list`) — "List -
+ * Common" (the list-item rows, the container shape and the segmented gap) and
+ * "List - Expand" (the folder-like expand interaction). Multi-word segments
+ * camelCase (`list-item` → `listItem`, `trailing-supporting-text` →
+ * `trailingSupportingText`).
  *
- * The hub ships two sets that compose into one tree:
- *
- * - "List - Common" (`md.comp.list`, 171 rows) — the baseline AND expressive
- *   list rows (`list-item.*`, `container.shape`, `segmented.gap`, the retired
- *   `divider.*` rows and `focus.indicator.*`).
- * - "List - Expand" (`md.comp.list.expand`, 8 rows) — the folder-like expand
- *   interaction.
- *
- * The set id `list` is the registration key (`LIST_TOKEN_NAME`), so the
- * override addresses are `md.comp.list.*`. Multi-word segments camelCase
- * exactly like `nav-bar`/`carousel-item`: `list-item` → `listItem`,
- * `label-text` → `labelText`, `trailing-supporting-text` →
- * `trailingSupportingText`, `between-space` → `betweenSpace`,
- * `with-outline` → `withOutline`, and `line-height` → `lineHeight`.
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/lists/specs.md
+ * - androidx-material3/{ListItem,ListItemDefaults}.kt
+ * - androidx-material3/tokens/ListTokens.kt
  *
  * ## Rows (the hub's tables, multi-word ids camelCased)
  *
@@ -68,56 +62,18 @@
  *   expand.expanded.listItem.container.color
  *   expand.expanded.listItem.trailingIcon.{container.color,icon.color}
  *
- * The retired baseline/typo/divider rows live in git history; the live gap
- * records are in ./token-data.ts `notExposed`:
+ * Not published: the media/avatar sub-components (they compose through the
+ * caller's leading slot), the drag/reorder rows (no drag interaction), the
+ * ambiguous `unselected.trailing-icon` row (it contradicts the applied
+ * trailing-icon row and androidx never reads it) and the segmented container
+ * row (identical to the standard one; `variant: "segmented"` only adds the gap).
+ * `focus.indicator.*` IS published and wired through the native outline channel
+ * (`listFocusIndicator`): the two sys thickness/offset rows are the pinned
+ * `null`s, so the default draws no ring and a theme that assigns both renders
+ * one.
  *
- * - `notExposed.leadingAvatar` / `leadingImage` / `leadingVideo` — media/avatar
- *   sub-components compose through the caller's leading slot (no primitive).
- * - `notExposed.unselectedTrailingIcon` — the hub row contradicts the applied
- *   trailing-icon row and androidx never reads it (see the data).
- * - `notExposed.dragged` — drag/reorder interaction is out of scope.
- * - `notExposed.segmentedContainer` — `list-item.segmented.container.color`
- *   (surface, identical to the standard row); ListItem has no segmented
- *   channel (the List variant only adds the 2dp gap).
- * - `focus.indicator.*` — WIRED through the native outline channel
- *   (`listFocusIndicator` → `outlineWidth/outlineColor/outlineOffset`): the
- *   color row is published and the two sys thickness/offset rows are the
- *   pinned `null`s, so the default draws no ring (the focus state layer is
- *   the cue) and a theme that assigns both rows renders a real one.
- *
- * ## Where the tables come from
- *
- * Hub `components/lists/specs.md` snapshot 2026-05-18 ("List - Common" 171 rows
- * + "List - Expand" 8 rows), cross-checked against androidx material3
- * `ListItem.kt` / `ListItemDefaults.kt` / `tokens/ListTokens.kt` (v29.0.0).
- * The hub wins on conflicts; the androidx deltas are recorded here and in
- * ./token-data.ts.
- *
- * - **enabled**: container surface, elevation level0; label on-surface;
- *   supporting/overline/trailing-supporting and both icon slots
- *   on-surface-variant (androidx `Item*Color` agrees on every pair).
- * - **selected**: container secondary-container with ALL content
- *   on-secondary-container (androidx `ItemSelected*` agrees on every pair).
- * - **state layers**: on-surface in every selection state at the three sys
- *   interaction opacities (androidx ripples with the default content color ≈
- *   on-surface — agree). Each interaction state owns its color AND opacity
- *   leaf; the pressed row IS the ink ripple. The interaction CONTENT rows are
- *   applied verbatim: selected hover/focus/pressed icons read on-surface (an
- *   apparent hub inconsistency against the selected rest
- *   on-secondary-container pair, kept because the hub is authoritative and
- *   recorded as an androidxDelta in ./token-data.ts).
- * - **disabled**: content on-surface @0.38; a SELECTED disabled container also
- *   goes on-surface @0.38 (androidx `ItemDisabled*` agrees on the content
- *   pairs, but its `defaultListItemColors` keeps the container surface — the
- *   delta is recorded). An unselected disabled container keeps surface. No
- *   interaction rows are reachable while disabled (the engine skips
- *   hover/focus/active), but the hub's disabled state-layer rows are still
- *   published and feed the resolver's ripple composite.
- * - **expressive variant ruling**: every row with an `.expressive.` form is
- *   applied from the expressive value (the shape ladder, the 20dp icon rows);
- *   the baseline counterparts live in git history.
- *   The hub keeps baseline lists "available" but recommends the expressive
- *   variant for new designs.
+ * The expressive `.expressive.` form of every row is the applied value (the hub
+ * recommends it); the baseline counterparts are not published.
  *
  * ## Type rows
  *
@@ -465,7 +421,7 @@ export const LIST_TOKENS: ComponentDefaults<ListTokenContract> = {
   // md.comp.list.segmented.gap = 2dp (androidx SegmentedGap agrees).
   segmented: { gap: 2 },
   // md.comp.list.focus.indicator.* — the color row; the two sys rows are
-  // addressable nulls (no published numbers — see ./token-data.ts).
+  // addressable nulls (neither snapshot publishes the numbers).
   focus: {
     indicator: {
       color: colorRef('secondary'),

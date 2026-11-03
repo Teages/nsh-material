@@ -1,84 +1,11 @@
 /**
- * MD3 switch for nsh, rebuilt on the token-data architecture
- * (L1 component tokens ./tokens.ts + ./token-data.ts's
- * non-color columns + sys.json → L2 ../../foundation/theme.ts → this renderer).
- * The hub's md.comp.switch set is the authoritative data (ONE set, 78
- * tokens — the hub ships no alternative switch forms); androidx Switch.kt
- * supplies the behavior evidence the hub tables leave silent (handle
- * offsets/travel, the press snap vs toggle springs). Every color deviation
- * is cited in ./tokens.ts and the geometry/motion ones in
- * ./token-data.ts.
+ * MD3 switch: a 52×32 full-round track with a spring-animated handle, icons in
+ * both handles, and the hub's per-state track/handle colors.
  *
- * ── Where every value comes from ───────────────────────────────────────
- * - Track 52×32, corner full, 2dp outline (unselected only — the set has
- *   no selected-outline token; androidx draws Color.Transparent).
- * - Handle 16 unselected / 24 selected / 24 with-icon / 28 pressed, corner
- *   full. Positions (hub-silent, androidx ThumbNode): rest inset
- *   (32−size)/2 from the track edge, checked offset 24 from the start,
- *   pressed inset = the 2dp outline width. Rendered as a content-box
- *   margin (restInset(OFF) − outlineWidth) + a translateX of
- *   checkedOffset − restInset(OFF) (16 plain, 20 with-icon — BOTH keyed
- *   to the OFF-state inset, the size the margin is fixed to) with a
- *   CENTER-origin press scale of 28/size — which lands the grown handle
- *   exactly on the androidx pressed geometry (off 2..30, on 22..50).
- * - Icons (props.icons = the hub's "icon on selected AND unselected"
- *   configuration): 16dp glyphs in both handles, which therefore take the
- *   24dp with-icon size in both states. Colors per the set (component
- *   tokens): selected icon md.sys.color.primary (HUB WINS — androidx says
- *   on-primary-container, recorded in ./tokens.ts), unselected icon
- *   surface-container-highest; glyphs check/close per the guidelines'
- *   "an X and a checkmark".
- * - Per-state handle colors: hover/focus/pressed swap the handle to
- *   primary-container (selected) / on-surface-variant (unselected) — the
- *   selected switch's real interaction feedback, since its state-layer
- *   color equals its track color (the set says so; the blend is a no-op).
- * - Disabled per the set's per-state rows: selected = on-surface track
- *   @0.12 + surface handle @1 + icon on-surface @0.38; unselected =
- *   surface-container-highest track @0.12 + outline on-surface @0.12
- *   (androidx composites it with the track opacity — delta recorded) +
- *   on-surface handle @0.38 + icon surface-container-highest @0.38.
- * - State layers: hover 0.08 / focus 0.1 (sys.json) as FLAT blends on the
- *   track itself, colors primary (selected) / on-surface (unselected).
- *
- * ── Single press-feedback strategy (Button/Fab precedent) ─────────────
- * The TRACK is the press host (role="switch", hitSlop lifted to the 48dp
- * target). PRESSED feedback = the Material ink: Android's native
- * android.ripple at the pressed state-layer color/alpha, the ported
- * ./ripple ink elsewhere, clipped by the track's own rounded frame
- * (overflow hidden). NO state-layer overlay children; hover/focus are the
- * flat blends above. Deviations recorded in the data's stateLayer.applied:
- * the official 40dp circle (androidx: an UNBOUNDED 40dp circle centered on
- * the thumb) is rendered host-frame-clipped (52×32) — neither official
- * shape is expressible through the view-bounded ripple/ink.
- * The official pressed HANDLE state (color swap + 28dp growth) rides the
- * press events: the growth is an instant scale set (androidx presses use
- * SnapSpec) and the color a signal-driven swap (a child cannot follow the
- * host's native active state); both spring/transition back on release.
- *
- * ── Motion (androidx evidence; hub-silent) ─────────────────────────────
- * Toggle: translateX springs with SPRING_FAST_SPATIAL (the transcribed
- * FastSpatial preset) and the 16↔24 size change rides a width/height CSS
- * transition over the same spring (AnimatedValue cannot bind width — the
- * Button corner-morph projection). Press: instant growth (SnapSpec),
- * spring back on release. Icon crossfade: SPRING_FAST_EFFECTS opacity
- * springs (the segmented-button check precedent; no official timing).
- *
- * ── Icon crossfade contract ────────────────────────────────────────────
- * Both glyphs live in the handle as resident absolute layers trading
- * places on the fast-effects spring; both fade out while disabled or
- * without `icons` ("none while disabled" — the legacy rule, kept). The
- * layers are hidden from accessibility (decorative).
- *
- * EVIDENCE BOUNDARY: the headless tests read TEXT spans only and the
- * switch renders none — color assertions run against the exported
- * `switchColors` resolver through fixture probes (fab-menu precedent);
- * they verify the RESOLVER + token data, not the rendered visuals
- *.
- *
- * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component bodies
- * (the body runs once per mount) — every props/signal read sits inside a
- * JSX expression, a `computed`, or an `effect`, so controlled `checked`
- * flips, `icons` changes and theme switches re-resolve everything.
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/switch/{specs,guidelines,accessibility}.md
+ * - androidx-material3/Switch.kt
+ * - androidx-material3/tokens/SwitchTokens.kt
  */
 
 import type { ViewStyle } from 'nsh'
@@ -101,7 +28,6 @@ import {
   springTransition,
   withAlpha,
 } from '../../foundation/theme'
-import { SWITCH_TOKEN_DATA as switchData } from './token-data'
 import { SWITCH_TOKENS } from './tokens'
 
 export * from './tokens'
@@ -141,12 +67,13 @@ export interface SwitchProps {
   style?: any
 }
 
-/**
- * The family's data rows, typed by ./token-data.ts's schema. The
- * COLOR sets are component tokens now (./tokens.ts) — the data
- * carries only geometry and behavior.
- */
-const DATA = switchData
+const TRACK_HEIGHT = 32
+/** The handle per state; with-icon handles take the 24dp size in both states. */
+const HANDLE_UNSELECTED = 16
+const HANDLE_SELECTED = 24
+const HANDLE_WITH_ICON = 24
+/** androidx maxBound: (52 − 24) − 4 = 24 in the track's coordinates. */
+const CHECKED_OFFSET = 24
 
 /**
  * Android gets its pressed feedback from the native ripple (see the
@@ -293,8 +220,8 @@ function restHandleSize(
  */
 function defaultRestHandleSize(icons: boolean, checked: boolean): number {
   if (icons)
-    return DATA.handle.withIcon
-  return checked ? DATA.handle.selected : DATA.handle.unselected
+    return HANDLE_WITH_ICON
+  return checked ? HANDLE_SELECTED : HANDLE_UNSELECTED
 }
 
 /** The track's rest inset for a handle size (androidx thumbPaddingStart). */
@@ -314,7 +241,7 @@ function restInset(tokens: ComponentTokenTree<SwitchTokenContract>, handleSize: 
  * switchColors evidence-boundary pattern).
  */
 export function travel(icons: boolean): number {
-  return DATA.handle.checkedOffsetFromStart - (DATA.track.height - defaultRestHandleSize(icons, false)) / 2
+  return CHECKED_OFFSET - (TRACK_HEIGHT - defaultRestHandleSize(icons, false)) / 2
 }
 
 /**
@@ -322,7 +249,7 @@ export function travel(icons: boolean): number {
  * component bound, so themed handle/track sizes move the handle correctly.
  */
 function travelWith(tokens: ComponentTokenTree<SwitchTokenContract>, icons: boolean): number {
-  return DATA.handle.checkedOffsetFromStart - restInset(tokens, restHandleSize(tokens, icons, false))
+  return CHECKED_OFFSET - restInset(tokens, restHandleSize(tokens, icons, false))
 }
 
 /**

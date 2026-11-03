@@ -1,25 +1,35 @@
 /**
- * DatePicker's design-data view and its pure day-color resolver.
+ * DatePicker's pure day-color resolver plus the ENGINEERING layout constants the
+ * hub publishes no rows for (the grid inset, the docked menu-button pill, the
+ * modal header paddings and its month/year navigation row).
  *
- * Split out of `./index` so the resolver table the fixtures bind probes to
- * sits next to the data schema it mirrors. Geometry / typescale / elevation
- * are COMPONENT TOKENS now (`comp.datePicker.*` / `comp.dateInput.*` in
- * ./tokens); what remains here are the ENGINEERING constants the hub does not
- * publish as rows (the 12dp grid inset, the docked menu-button pill row, the
- * modal header insets, the 56dp modal nav row, the divider height).
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/date-pickers/specs.md
+ * - androidx-material3/{DatePicker,DatePickerDialog}.kt
+ * - androidx-material3/tokens/{DatePickerModal,DateInputModal}Tokens.kt
  */
 
 import type { AnimatedColor, ComponentTokenTree, StaticColor } from '../../foundation/component-tokens'
+import type { CornerToken } from '../../foundation/theme'
 
 import type { DatePickerDateTokenContract } from './tokens'
 import { platform } from 'nsh'
-import { DATE_PICKER_TOKEN_DATA as data } from './token-data'
 
 // ---------------------------------------------------------------------------
-// Token data — typed by ./token-data.ts's schema (no local view/cast).
+// ENGINEERING layout constants (no hub rows; grounded in androidx DatePicker.kt)
 // ---------------------------------------------------------------------------
 
-export const D = data
+/** DatePickerHorizontalPadding: the grid's side inset inside both containers. */
+export const GRID_HORIZONTAL_PADDING = 12
+/** md.comp.date-picker.docked.menu-button.container.{height,shape}. */
+export const MENU_BUTTON_HEIGHT = 40
+export const MENU_BUTTON_SHAPE: CornerToken | 'full' = 'full'
+/** MonthYearHeight: the modal month/year navigation row above the grid. */
+export const MODAL_NAV_ROW_HEIGHT = 56
+/** DatePickerTitlePadding. */
+export const MODAL_TITLE_PADDING = { start: 24, end: 12, top: 16 } as const
+/** DatePickerHeadlinePadding. */
+export const MODAL_HEADLINE_PADDING = { start: 24, end: 12, bottom: 12 } as const
 
 /**
  * Android gets its pressed feedback from the native ripple (see the
@@ -36,7 +46,7 @@ export const IS_ANDROID = platform.os === 'android'
  * — so color assertions run on the real label spans plus these resolver
  * values; the CDP probe is the visual cross-check.
  *
- * Selected wins over today and over disabled (data day.dateStates).
+ * Selected wins over today and over disabled.
  * `date` is the DATE TOKEN GROUP (not the whole family tree): the component
  * passes the group it bound in its body, so the docked grid resolves
  * `docked.date.*` and the modal grid `modal.date.*` — the paths a theme's

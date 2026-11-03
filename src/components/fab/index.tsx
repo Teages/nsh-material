@@ -1,107 +1,25 @@
 /**
- * MD3 Expressive FAB (floating action button) for nsh, rebuilt on the
- * token-data architecture (L1 ./token-data.ts + sys.json → L2
- * ../../foundation/theme.ts; the COLOR rows are component tokens in ./tokens.ts;
- * ../button/index.tsx is the reference implementation this follows).
+ * MD3 Expressive FAB: `Fab` (icon-only or labeled), the controlled
+ * expand/collapse form and `AnimatedFab` (the shape-morphing example). Sizes,
+ * geometry and colors are component tokens in ./tokens.ts.
  *
- * ── Where every value comes from (token-data.ts cites the sources) ───────
- * - Sizes: COMPONENT TOKENS in ./tokens.ts — `comp.fab.{container,icon}`
- *   is the hub's regular 56dp set and `comp.fab.large` the 96dp set (corner
- *   extra-large 28); the hub's deprecated 40dp small set is not published.
- *   A label uses `comp.extendedFab.*`:
- *   `extendedFab.small` (56, corner large 16, title-medium, 16/8/16) and
- *   `extendedFab.large` (96, corner extra-large, headline-small,
- *   28/16/28). A label on medium lifts the container to the 56dp
- *   extended-fab.small metrics; a collapsed `extended` FAB is the regular
- *   56dp icon-only row (androidx's baseline pair) — see `fabMetrics`.
- * - Colors: COMPONENT TOKENS (md.comp.fab.*) in ./tokens.ts —
- *   primary/secondary/tertiary map to the hub's DEFAULT *-container color
- *   styles (the API names predate the hub's rename of primary → primary
- *   container); surface is the baseline surface style (hub: not
- *   recommended with expressive FABs).
- * - Elevation: every colorway's `container.elevation` row rests at level 3
- *   and its `hovered.container.elevation` lifts to level 4 — the FAB token
- *   sets KEEP the hover elevation, unlike the button sets where the hub
- *   marked it obsolete; `focused`/`pressed` stay at level 3. The state-layer
- *   OPACITIES are the per-state token rows (`hovered`/`focused`/`pressed`
- *   `.stateLayer.opacity`), not a renderer constant.
- * - State layers: hover 8% / focus 10% / pressed 10% of the content
- *   (on-*) color (the token rows reference md.sys.state.*). The hub FAB
- *   sets have NO disabled rows — disabled uses the md.sys.state defaults
- *   (container on-surface @12%, content @38%, shadow dropped per the
- *   Button elevated precedent), defined as derivations in ./tokens.ts.
- *   Hub a11y guidance is "Don't disable the FAB" — the prop stays for
- *   callers that need it (fab-menu).
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/floating-action-button/{specs,guidelines}.md
+ * - md3-reference-hub/docs/components/extended-fab/{specs,guidelines}.md
+ * - androidx-material3/FloatingActionButton.kt
+ * - androidx-material3/tokens/{Fab,ExtendedFab}*Tokens.kt
  *
- * ── Single press-feedback strategy (same as Button) ───────────────────
- * nsh applies `activeStyle` on every platform and draws `android.ripple`
- * on Android at the same time, so layering both would double the pressed
- * feedback. Here the PRESSED indication is the ink ripple alone:
- * Android's native `android.ripple` (content color at the pressed
- * state-layer alpha), the ported ./ripple ink everywhere else, clipped
- * by the root's own rounded frame (overflow hidden). hover/focus are
- * flat state-layer blends on the element itself — no overlay children.
- * On top of the ripple the container keeps the previous build's
- * Expressive press squash (scale 0.97, fast spatial spring): the FAB
- * token sets define no pressed shape, so unlike Button there is no
- * corner morph.
- *
- * ── Icon contract (Button precedent) ──────────────────────────────────
- * `icon` accepts an icon NAME (rendered at the size token of the FAB's
- * form, in the colorway's content color — disabled included) or a JSX
- * element (escape hatch: caller owns size and color).
- *
- * ── Deviations from the token data (framework limits, recorded) ───────
- * - The 80dp Expressive medium FAB (md.comp.fab.medium), the 80dp extended
- *   medium and the NEW plain primary/secondary/tertiary color styles have
- *   no API slot (the legacy names own "medium" and
- *   "primary/secondary/tertiary"); their token sets are transcribed in
- *   token-data.ts (notExposed) for the data migration.
- * - The previous build applied elevation level 1 to the whole surface
- *   colorway; the hub's surface container.elevation is level 3 (level 1
- *   is the OPTIONAL lowered variant, not exposed) — the hub value is
- *   applied, delta recorded in token-data.ts.
- * - The hover L3→L4 elevation bump animates as a CSS box-shadow
- *   transition approximating the fast.effects spring (springTransition,
- *   ../../foundation/theme.ts documents the math).
- *
- * ── The animated forms (androidx expressive evidence) ─────────────────
- * - The extended FAB's icon is OPTIONAL (hub extended-fab guidelines:
- *   "Unlike standard FABs, extended FABs don't require an icon";
- *   anatomy "Icon (optional)") — a label with no icon hugs the 16/16
- *   leading/trailing space (the icon-label gap exists only between an
- *   icon and a label). token-data.ts behavior.extendedAnatomy records the
- *   rule (and its inverse: no icon without a label).
- * - `expanded` (androidx's controlled ExtendedFloatingActionButton
- *   boolean) animates the icon-only ↔ labeled states: expanded shows
- *   icon + label, collapsed the tier's icon-only row (`extended` —
- *   extended-fab.small, the labeled form of the REGULAR tier — collapses
- *   to the 56dp medium row: androidx's baseline pair collapses to
- *   FabBaselineTokens.ContainerWidth; the expressive per-size minimums
- *   live in FabTokens files that are NOT vendored). androidx springs the
- *   width on FastSpatial and fades the label on FastEffects (the private
- *   ExtendedFloatingActionButton overload: expandedWidthProgress /
- *   expandedAlphaProgress); nsh AnimatedValue cannot bind width, so the
- *   frames ride ONE LayoutAnimation spring and the label fades through
- *   the create/delete opacity phases — the floating-toolbar expandMorph
- *   mapping (damping 0.9 / 250 ms, the fastSpatial projection).
- * - [[AnimatedFab]] is the hub FABs page's "Animated" example (the
- *   Expressive shape-morphing FAB; guidelines §Behaviors/Expanding: "the
- *   FAB can expand and adapt to any shape"): the container draws on a
- *   Canvas (a cookie silhouette has no borderRadius form) and springs
- *   between the circle and the official 9-sided cookie per the
- *   controlled `shape` prop, on the default spatial spring (motion.ts:
- *   "container morphs"). Deltas: no elevation shadow and no hover/focus/
- *   pressed state layers on the morphing silhouette — nsh Canvas shadows
- *   cannot offset downward (CanvasProperties has no shadowOffset), and
- *   the View state layers + the ported ink need a rounded frame to
- *   clip/blend against; pressed feedback is the morph plus the shared
- *   0.97 squash (no native Android ripple either).
- *
- * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component
- * bodies (the body runs once per mount) — size/variant/label resolution
- * therefore lives in `computed`s (fab-menu flips size with its label
- * dynamically), and every token read sits inside a JSX expression.
+ * Single press-feedback strategy: nsh applies `activeStyle` on every platform
+ * and also draws `android.ripple` on Android, so the pressed indication is the
+ * ripple alone (content color at the pressed state-layer alpha, the ported ink
+ * elsewhere, clipped by the root's rounded frame); hover/focus are flat
+ * state-layer blends on the element. On top of that the container keeps the
+ * Expressive press squash (0.97, fast-spatial spring) — the FAB sets define no
+ * pressed shape, so there is no corner morph. Deltas: the hover L3→L4 elevation
+ * bump is a CSS box-shadow transition approximating the fast-effects spring,
+ * and `AnimatedFab` draws on a Canvas, so it has no elevation shadow and no
+ * state layers (a Canvas has no shadow offset, and the state layers need a
+ * rounded frame).
  */
 
 import type { JSX } from 'nsh'
@@ -134,8 +52,6 @@ import {
 } from '../../foundation/theme'
 import { LOADING_INDICATOR_SHAPES } from '../loading-indicator'
 
-import { FAB_TOKEN_DATA as fabData } from './token-data'
-
 import {
   EXTENDED_FAB_TOKEN_NAME,
   EXTENDED_FAB_TOKENS,
@@ -159,9 +75,8 @@ export type FabIcon = IconName | JSX.Element
 export interface FabProps {
   /**
    * Container emphasis: "primary" (default), "secondary", "tertiary",
-   * "surface" — the hub's *-container color styles and the baseline
-   * surface style (see token-data.ts apiMapping; the plain primary/secondary/
-   * tertiary color styles are not exposed).
+   * "surface" — the hub's *-container color styles and the baseline surface
+   * style (the plain primary/secondary/tertiary color styles are not exposed).
    */
   variant?: FabVariant
   /**
@@ -212,11 +127,11 @@ export interface FabProps {
 }
 
 /**
- * The Expressive press squash (token-data.ts `behavior.pressScale` — NOT a hub
- * token, the previous build's scale; the FAB sets define no pressed shape, so
- * unlike Button there is no corner morph).
+ * The Expressive press squash — not a hub token (no FAB set defines a pressed
+ * shape, so unlike Button there is no corner morph); kept from the previous
+ * build.
  */
-const PRESS_SCALE = fabData.behavior.pressScale
+const PRESS_SCALE = 0.97
 
 /**
  * Android gets its pressed feedback from the native ripple (see the
@@ -485,8 +400,8 @@ export function Fab(props: FabProps) {
       }}
       disabledStyle={{
         backgroundColor: set().disabledContainer(),
-        // No disabled tokens in the hub sets: shadow dropped per the
-        // Button elevated precedent (see token-data.ts behavior).
+        // No disabled tokens in the hub sets: shadow dropped per the Button
+        // elevated precedent.
         boxShadow: 'none',
       }}
     >
@@ -520,11 +435,10 @@ export function Fab(props: FabProps) {
  * The two container silhouettes [[AnimatedFab]] morphs between, as
  * radius tables on the shared 72-vertex grid (./shape): the circle is
  * the trivial r(θ) = 1 table; the cookie is the official 9-sided cookie —
- * LOADING_INDICATOR_SHAPES[1] (../loading-indicator/token-data.ts
- * officialSequence; construction src/foundation/tokens/material-shapes.json
- * `cookie9Sided`, verbatim androidx MaterialShapes.kt). Exported so the
- * headless tests can pin the geometry (they cannot read canvas pixels —
- * the evidence-boundary pattern).
+ * LOADING_INDICATOR_SHAPES[1] (../loading-indicator's official sequence;
+ * construction src/foundation/tokens/material-shapes.json `cookie9Sided`,
+ * verbatim androidx MaterialShapes.kt). Exported so the headless tests can pin
+ * the geometry (they cannot read canvas pixels).
  */
 export const ANIMATED_FAB_SHAPES: { circle: Shape, cookie: Shape } = {
   circle: Array.from<number>({ length: VERTEX_COUNT }).fill(1),

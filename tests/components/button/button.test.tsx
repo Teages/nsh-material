@@ -32,11 +32,11 @@ import { expect, open, test } from 'nsh/test'
 import { ICON_BUTTON_TOKENS } from '../../../src/components/button/icon-button-tokens'
 import iconButtonData from '../../../src/components/button/icon-button.json'
 import { iconButtonColors, textActionThemeOverrides } from '../../../src/components/button/index'
-import { BUTTON_TOKEN_DATA as buttonData } from '../../../src/components/button/token-data'
 import {
   BUTTON_SIZE_TOKENS,
+  BUTTON_SIZES,
   BUTTON_TOKENS,
-
+  BUTTON_VARIANTS,
 } from '../../../src/components/button/tokens'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { tokenPath } from '../../../src/foundation/material-theme'
@@ -185,17 +185,16 @@ test('platform branches: android (ripple feedback) and web (state layer) both re
 // the data and geometry are pinned here as pure token checks.
 
 test('toggle data: the four container variants have a toggle; text does not', () => {
-  const variants = buttonData.variant as Record<string, { hasToggle?: boolean }>
   for (const v of [
     'filled',
     'elevated',
     'tonal',
     'outlined',
-  ]) {
-    expect(variants[v]?.hasToggle).toBe(true)
+  ] as const) {
+    expect(BUTTON_VARIANTS[v].hasToggle).toBe(true)
   }
   // hub specs.md states: "There is no toggle text button".
-  expect(variants.text?.hasToggle).toBe(false)
+  expect(BUTTON_VARIANTS.text.hasToggle).toBe(false)
 })
 
 test('toggle data: every variant has the spec\'s selected/unselected state sets', () => {
@@ -238,13 +237,9 @@ test('toggle data: every variant has the spec\'s selected/unselected state sets'
 })
 
 test('toggle shapes: selected inverts the resting configuration per size', () => {
-  const sizes = buttonData.size as Record<
-    string,
-    { height: number, selectedShapeRound: Parameters<typeof cornerRadius>[0], selectedShapeSquare: Parameters<typeof cornerRadius>[0] }
-  >
   // hub md.comp.button.(size).selected.container.shape.round =
   // medium/medium/large/extra-large/extra-large; square = full everywhere.
-  const rows: Array<[string, string]> = [
+  const rows: Array<[keyof typeof BUTTON_SIZES, string]> = [
     ['xs', 'medium'],
     ['sm', 'medium'],
     ['md', 'large'],
@@ -252,15 +247,15 @@ test('toggle shapes: selected inverts the resting configuration per size', () =>
     ['xl', 'extraLarge'],
   ]
   for (const [size, shape] of rows) {
-    expect(sizes[size]?.selectedShapeRound).toBe(shape)
-    expect(sizes[size]?.selectedShapeSquare).toBe('full')
+    expect(BUTTON_SIZES[size].selectedShapeRound).toBe(shape)
+    expect(BUTTON_SIZES[size].selectedShapeSquare).toBe('full')
   }
   // Corner math: a selected round md toggle rests at 16 (not the 28 pill);
   // a selected square one inverts to the full pill (half the height).
-  expect(cornerRadius(sizes.md.selectedShapeRound, sizes.md.height)).toBe(16)
-  expect(cornerRadius(sizes.xs.selectedShapeRound, sizes.xs.height)).toBe(12)
-  expect(cornerRadius(sizes.xl.selectedShapeRound, sizes.xl.height)).toBe(28)
-  expect(cornerRadius(sizes.md.selectedShapeSquare, sizes.md.height)).toBe(28)
+  expect(cornerRadius(BUTTON_SIZES.md.selectedShapeRound, BUTTON_SIZES.md.height)).toBe(16)
+  expect(cornerRadius(BUTTON_SIZES.xs.selectedShapeRound, BUTTON_SIZES.xs.height)).toBe(12)
+  expect(cornerRadius(BUTTON_SIZES.xl.selectedShapeRound, BUTTON_SIZES.xl.height)).toBe(28)
+  expect(cornerRadius(BUTTON_SIZES.md.selectedShapeSquare, BUTTON_SIZES.md.height)).toBe(28)
 })
 
 test('toggle role: engagement follows optional selected across undefined (dedicated fixture)', async () => {
@@ -668,19 +663,19 @@ test('size tokens: md.comp.button.<size>.* are spec-addressed and nsh-native', (
   expect(BUTTON_SIZE_TOKENS.md).toBe('medium')
   expect(tokenPath(tree.medium.container.height)).toBe('comp.button.medium.container.height')
   expect(tokenPath(tree.large.labelText)).toBe('comp.button.large.labelText')
-  // LENGTH rows are pt numbers and match token-data.ts (one value source).
-  expect(tree.medium.container.height()).toBe(buttonData.size.md.height)
-  expect(tree.medium.leadingSpace()).toBe(buttonData.size.md.leadingSpace)
-  expect(tree.medium.trailingSpace()).toBe(buttonData.size.md.trailingSpace)
-  expect(tree.medium.iconLabelSpace()).toBe(buttonData.size.md.iconLabelSpace)
-  expect(tree.medium.icon.size()).toBe(buttonData.size.md.iconSize)
-  expect(tree.medium.outlined.outline.width()).toBe(buttonData.size.md.outlineWidth)
-  expect(tree.xlarge.container.height()).toBe(buttonData.size.xl.height)
+  // LENGTH rows are pt numbers and match the size table (one value source).
+  expect(tree.medium.container.height()).toBe(BUTTON_SIZES.md.height)
+  expect(tree.medium.leadingSpace()).toBe(BUTTON_SIZES.md.leadingSpace)
+  expect(tree.medium.trailingSpace()).toBe(BUTTON_SIZES.md.trailingSpace)
+  expect(tree.medium.iconLabelSpace()).toBe(BUTTON_SIZES.md.iconLabelSpace)
+  expect(tree.medium.icon.size()).toBe(BUTTON_SIZES.md.iconSize)
+  expect(tree.medium.outlined.outline.width()).toBe(BUTTON_SIZES.md.outlineWidth)
+  expect(tree.xlarge.container.height()).toBe(BUTTON_SIZES.xl.height)
   // SHAPE rows are resolved borderRadius numbers (nsh's channel), not names.
-  expect(tree.medium.container.shape.round()).toBe(buttonData.size.md.height / 2)
+  expect(tree.medium.container.shape.round()).toBe(BUTTON_SIZES.md.height / 2)
   expect(tree.medium.container.shape.square()).toBe(16) // sys.shape.corner.large
   expect(tree.medium.selected.container.shape.round()).toBe(16)
-  expect(tree.medium.selected.container.shape.square()).toBe(buttonData.size.md.height / 2)
+  expect(tree.medium.selected.container.shape.square()).toBe(BUTTON_SIZES.md.height / 2)
   expect(tree.medium.pressed.container.shape()).toBe(12) // sys.shape.corner.medium
   // TYPOGRAPHY is the whole nsh TextStyle of the size's type role.
   expect(tree.medium.labelText().fontSize).toBe(16)
@@ -717,7 +712,7 @@ test('size tokens: sys overrides reach the button through the references', () =>
     'button',
   )
   expect(tree.medium.container.shape.square()).toBe(30)
-  expect(tree.medium.container.shape.round()).toBe(buttonData.size.md.height / 2)
+  expect(tree.medium.container.shape.round()).toBe(BUTTON_SIZES.md.height / 2)
   expect(tree.medium.selected.container.shape.round()).toBe(30)
   expect(tree.medium.pressed.container.cornerSize.motion.spring()).toEqual({
     stiffness: 900,

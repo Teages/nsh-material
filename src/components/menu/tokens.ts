@@ -1,53 +1,35 @@
 /**
- * The Menu family's component tokens — the hub's BASELINE set
- * (`md.comp.menu`, namespace `comp.menu.*`).
+ * The Menu family's component tokens (the hub's baseline `md.comp.menu` set,
+ * `comp.menu.*`): the container rows, the focus-indicator trio and the house
+ * trailing-text projection.
  *
- * ## What this family owns now
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/menus/specs.md
+ * - androidx-material3/Menu.kt
+ * - androidx-material3/tokens/MenuTokens.kt
  *
- * The baseline token table's nested `list-item.*` and `divider.*` rows are
- * deprecated by the pinned hub with explicit replacement annotations:
+ * The baseline set's nested `list-item.*` and `divider.*` rows are deprecated in
+ * favor of the standalone components: the renderer reads `comp.list.listItem.*`
+ * for the row content/state/icon rows and `../divider` for the rules, so this
+ * family publishes no list-item or divider leaves. The cascading indicator has
+ * the same annotation — it paints with the list's trailing-icon color at the
+ * Menu's own 24dp measurement. `container.surface-tint-layer.color` is
+ * deprecated with the tonal-surface update and is not published. The Menu's
+ * own measurements (112–280dp widths, 8dp container padding, the 48dp row
+ * height, the 24dp icons, the divider padding/inset, the anchor gap, the
+ * submenu geometry and androidx's scroll cap) are renderer constants in
+ * ./index.tsx.
  *
- * - `list-item.*` → "Please use standalone list component tokens instead."
- *   The Menu renderer therefore reads the List family's own
- *   `comp.list.listItem.*` tree (`../list/tokens.ts`) for the label,
- *   both icon slots and every interaction/selected/disabled color row. The
- *   Menu keeps only its OWN baseline measurements — the 48dp row height and
- *   the 24dp icon sizes from the "Menu (baseline) measurements" table — and
- *   the transparency of an unselected row. Those are measurements, not
- *   component-token rows, and live in ./token-data.ts.
- * - `divider.*` → "Please use the standalone divider component token
- *   md.comp.divider.color / .thickness as a replacement." `MenuDivider`
- *   renders the standalone `../divider` component/node, so this family ships
- *   no divider leaves; the 8dp vertical padding and 12dp inset stay
- *   measurements in ./token-data.ts.
- * - `cascading-menu-indicator.icon.*` is deprecated with the same
- *   "standalone list" annotation and has no direct replacement row. The
- *   submenu affordance is a current capability: its paint now reads the
- *   List family's trailing-icon color, while its 24dp size and arrow glyph
- *   are Menu baseline measurements (./token-data.ts).
- * - `container.surface-tint-layer.color` is deprecated (tonal surfaces); it
- *   is transcribed-not-applied in ./token-data.ts.
+ * `trailingText.*` is a house projection: the baseline anatomy lists a trailing
+ * text element but publishes no row for it, so the values ride the Expressive
+ * sibling's `menus.menu-item.trailing-supporting-text.*` rows (label-large,
+ * on-surface-variant) and stay themeable.
  *
- * The rest of the baseline set (`container.*` and `focus.indicator.*`) is
- * current and remains published here.
+ * Override paths:
  *
- * ## House projection kept explicit
- *
- * `trailingText.*` is the Menu anatomy's trailing text element. The baseline
- * set publishes no row for it; the values come from the Expressive sibling
- * set's `md.comp.menus.menu-item.trailing-supporting-text.*` rows. It is
- * published at the Menu root (`comp.menu.trailingText.*`) as a clear local
- * projection — not as a nested `list-item` row, and not as an official
- * baseline row.
- *
- * ## Leaf contracts
- *
- * The container fill lands in an animatable View `backgroundColor`; the
- * trailing text color is an animatable Text `color`. `container.shape` is a
- * `md.sys.shape.corner.*` `CornerToken`, `container.elevation` an
- * `ElevationRow`, and `focus.indicator` keeps its two addressable `null`
- * sys rows (neither pinned snapshot publishes numbers — no ring is drawn
- * until a theme assigns both).
+ *   md.comp.menu.container.{color,shape,elevation,shadowColor}
+ *   md.comp.menu.focus.indicator.{color,thickness,outline.offset}
+ *   md.comp.menu.trailingText.{color,font,lineHeight,size,tracking,weight,type}
  */
 
 import type { TextStyle } from 'nsh'
@@ -123,33 +105,23 @@ const TRAILING_TEXT_COLUMNS = columnsAt('trailingText')
  */
 const TRAILING_TEXT_ROLE: TypeRole = 'labelLarge'
 
-/**
- * `md.comp.menu.*` — the Menu's token definitions, CHECKED against the public
- * contract above.
- */
+/** `md.comp.menu.*` — the Menu's token definitions. */
 export const MENU_TOKENS: ComponentDefaults<MenuTokenContract> = {
   container: {
-    // md.comp.menu.container.color = surface-container (androidx
-    // MenuTokens.ContainerColor agrees). ANIMATED: the panel's and the
-    // submenu panel's View `backgroundColor`.
+    // Animated: the panel's and the submenu panel's `backgroundColor`.
     color: colorRef('surfaceContainer'),
-    // md.comp.menu.container.shape = md.sys.shape.corner.extra-small.
     shape: 'extraSmall',
-    // md.comp.menu.container.shadow-color = md.sys.color.shadow (a real role,
-    // neutral tone 0) — CONSUMED by shadowWithColor (see the header).
+    // Consumed by `shadowWithColor` to re-tint the elevation's baked layers.
     shadowColor: colorRef('shadow'),
-    // md.comp.menu.container.elevation = md.sys.elevation.level2.
     elevation: md => md.sys.elevation.level2,
   },
-  // HOUSE PROJECTION: md.comp.menus.menu-item.trailing-supporting-text.*
-  // (label-large) + the expressive standard set's color row.
+  // HOUSE PROJECTION: the Expressive trailing-supporting-text rows (label-large).
   trailingText: {
     color: colorRef('onSurfaceVariant'),
     ...typescaleColumns(TRAILING_TEXT_ROLE, TRAILING_TEXT_COLUMNS),
   },
-  // md.comp.menu.focus.indicator.* — the color row; the two sys rows are
-  // addressable nulls (neither snapshot publishes their values; see the note
-  // in foundation/tokens/sys.json).
+  // The two numeric rows are addressable nulls: neither snapshot publishes
+  // them, so no ring is drawn until a theme assigns both.
   focus: {
     indicator: {
       color: colorRef('secondary'),

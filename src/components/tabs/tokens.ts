@@ -1,134 +1,49 @@
 /**
- * The Tabs family's component tokens — the hub's TWO navigation-tab sets:
- * `md.comp.primaryNavigationTab.*` (`md.comp.primary-navigation-tab`, 48
- * tokens) and `md.comp.secondaryNavigationTab.*`
- * (`md.comp.secondary-navigation-tab`, 35 tokens). The hub spells them as
- * separate component SETS (not variants inside one namespace), so each set is
- * its own registration name (`TABS_TOKEN_NAMES`) and the `variant` prop picks
- * which tree the renderer reads. `TABS_TOKENS` groups both definitions for
- * callers that want one handle; they are still two override addresses.
+ * The Tabs family's component tokens: the hub's two navigation-tab sets, each
+ * its own namespace and override address (`comp.primaryNavigationTab.*` /
+ * `comp.secondaryNavigationTab.*`, see TABS_TOKEN_NAMES). The `variant` prop
+ * picks which tree the renderer reads.
  *
- * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
- * role (`(md) => md.sys.color.primary`, resolved in the scope that reads the
- * tabs) and every typescale column references `md.sys.typescale.titleSmall.*`.
- * Typography is the hub's five-column row:
- * `labelText.{font,size,lineHeight,tracking,weight}` are the columns and
- * `labelText.type` is DERIVED from exactly those columns (see
- * `textStyleFromColumns`), so a column override and the aggregate can never
- * disagree. Every other dimension references the system token the hub's value
- * column names (`md.sys.shape.corner.none`, `md.sys.elevation.level0`,
- * `md.sys.state.<state>.state-layer-opacity`) or is a literal LENGTH the hub
- * publishes.
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/tabs/specs.md
+ * - androidx-material3/Tab.kt
+ * - androidx-material3/TabRow.kt
+ * - androidx-material3/tokens/{Primary,Secondary}NavigationTabTokens.kt
  *
- * ## Rows (the hub's tables)
+ * The primary set's inactive PRESSED layer is primary while hover/focus are
+ * on-surface (the swapped pressed pair the checkbox/radio rebuilds applied);
+ * androidx instead colors the ripple with the selected color. `activeIndicator
+ * .shape` is the hub's "3, 3, 0, 0" (top corners only — a single 3pt radius),
+ * where androidx rounds all four. The secondary set's `container.shadow-color`
+ * stays unpublished: a level-0 tab draws no shadow. Neither set has disabled
+ * rows (the projection lives in ./index.tsx).
  *
- * primary (`comp.primaryNavigationTab.*`)
- *   container.{color,shape,height,elevation}
- *   withIconAndLabelText.container.height
- *   withLabelText.labelText.{font,size,lineHeight,tracking,weight,type}
- *   withLabelText.<active|inactive>.labelText.color
- *   withLabelText.<active|inactive>.<hover|focus|pressed>.labelText.color
- *   withIcon.icon.size
- *   withIcon.<active|inactive>.icon.color
- *   withIcon.<active|inactive>.<hover|focus|pressed>.icon.color
- *   activeIndicator.{color,height,shape}
- *   <active|inactive>.<hover|focus|pressed>.stateLayer.{color,opacity}
- *   focus.indicator.{color,thickness,outline.offset}
+ * Override paths:
  *
- * secondary (`comp.secondaryNavigationTab.*`)
- *   container.{color,shape,height,elevation}
- *   labelText.{font,size,lineHeight,tracking,weight,type}
- *   <active|inactive>.labelText.color
- *   withIcon.icon.size
- *   withIcon.<active|inactive>.icon.color
- *   withIcon.<hover|focus|pressed>.icon.color
- *   activeIndicator.{color,height}
- *   <hover|focus|pressed>.labelText.color
- *   <hover|focus|pressed>.stateLayer.{color,opacity}
- *   focus.indicator.{color,thickness,outline.offset}
+ *   PrimaryNavigationTab (`comp.primaryNavigationTab.*`)
+ *   md.comp.primaryNavigationTab.container.{color,shape,height,elevation}
+ *   md.comp.primaryNavigationTab.withIconAndLabelText.container.height
+ *   md.comp.primaryNavigationTab.withLabelText.labelText.{font,size,lineHeight,tracking,weight,type}
+ *   md.comp.primaryNavigationTab.withLabelText.<active|inactive>.labelText.color
+ *   md.comp.primaryNavigationTab.withLabelText.<active|inactive>.<hover|focus|pressed>.labelText.color
+ *   md.comp.primaryNavigationTab.withIcon.icon.size
+ *   md.comp.primaryNavigationTab.withIcon.<active|inactive>.icon.color
+ *   md.comp.primaryNavigationTab.withIcon.<active|inactive>.<hover|focus|pressed>.icon.color
+ *   md.comp.primaryNavigationTab.activeIndicator.{color,height,shape}
+ *   md.comp.primaryNavigationTab.<active|inactive>.<hover|focus|pressed>.stateLayer.{color,opacity}
+ *   md.comp.primaryNavigationTab.focus.indicator.{color,thickness,outline.offset}
  *
- * `./token-data.ts` keeps only the hub MEASUREMENT values that are not tokens
- * (the primary indicator's 2dp inset and 24dp minimum length, the 16dp text
- * padding, the 4dp stacked / 8dp inline icon-label gaps, the scrollable 90dp /
- * 52dp constants, the badge gaps), its motion/behavior records and the
- * disabled projection's opacity. Neither hub set publishes a disabled row, so
- * the disabled treatment is a PROJECTION (see `./token-data.ts` `disabled`): no
- * disabled component-token row is invented here.
- *
- * ## Where the tables come from
- *
- * Transcribed from the hub `components/tabs/specs.md` snapshot (2026-05-18:
- * the full 48 + 35 token rows and the §Measurements table) and cross-checked
- * against androidx material3 `Tab.kt` / `TabRow.kt` / `TabRowDefaults.kt`
- * (v0_162) + `tokens/PrimaryNavigationTabTokens.kt` /
- * `SecondaryNavigationTabTokens.kt` (v0_162). The hub wins on conflicts; the
- * deltas are recorded here and in ./token-data.ts:
- *
- * - **primary interaction rows**: inactive label text and icon darken to
- *   on-surface under hover/focus/pressed (the hub's three per-state rows);
- *   the active rows keep primary in every state. androidx
- *   `Inactive{Hover,Focus,Pressed}{LabelText,Icon}Color` = OnSurface agrees.
- * - **primary state layers**: active hover/focus/pressed are primary, inactive
- *   hover/focus are on-surface — and the hub's inactive PRESSED row is
- *   **primary** too (the swapped pressed pair the checkbox/radio rebuilds
- *   applied; androidx colours the ripple with the selected content color,
- *   `Tab.kt`: "the color of the Ripple should always be the selected color").
- *   Each row keeps its own leaf so a theme can retune one state.
- * - **secondary content**: active label/icon on-surface, inactive
- *   on-surface-variant, and ONE interaction row set (on-surface) covering
- *   hover/focus/pressed for BOTH selection states (the set does not split
- *   them); androidx `{Hover,Focus,Pressed}{LabelText,Icon}Color` = OnSurface
- *   agrees. The legacy build rendered the secondary active tab in primary — a
- *   spec-forced change.
- * - **divider**: the hub's nested rows are `md.sys.color.surface-variant` at
- *   1dp, each carrying "Use standalone divider component instead of nested
- *   tokens" (secondary: "Please use standalone divider component tokens
- *   instead"). The redirect is applied: the row renders the standalone
- *   Divider component (`md.comp.divider.color` = outline-variant,
- *   `md.comp.divider.thickness` = 1dp; androidx `DividerTokens` agrees), so no
- *   tabs-local divider token is published. The literal surface-variant row is
- *   recorded in ./token-data.ts's `divider.hubRow`.
- * - **container**: both sets `md.sys.color.surface`, corner none, 48dp,
- *   level0 (= androidx ContainerColor/ContainerShape/ContainerHeight/
- *   ContainerElevation). The primary set's
- *   `with-icon-and-label-text.container.height` = 64dp is the row the renderer
- *   applies when a tab stacks its icon over the label. The secondary set's
- *   `container.shadow-color` row stays recorded-not-applied: the md.sys
- *   shadow role now exists, but the tab's level0 draws no shadow, so the
- *   secondary set transcribes 34 of the hub's 35 rows; recorded in
- *   ./token-data.ts `container.shadowColorRuling`.
- * - **active indicator shape**: the hub prints "rounded corners 3dp" and the
- *   §Measurements table "3, 3, 0, 0" — the renderer applies the per-corner
- *   value (top corners only), which is why `activeIndicator.shape` is a single
- *   3pt radius for the primary set. androidx `RoundedCornerShape(3.dp)` rounds
- *   ALL four corners (recorded delta, hub wins). The SECONDARY set publishes
- *   no shape row, so its tree has none and the bar stays square.
- * - **focus indicator**: `focus.indicator.color` = `md.sys.color.secondary`;
- *   `thickness` / `outline.offset` reference the sys focus-indicator rows.
- *   The pinned snapshots publish NO numeric values, so both resolve to the sys
- *   `null` defaults (a theme may assign them) and a null read means the
- *   component draws no ring — the focus state layer remains the cue. No number
- *   is invented. Note the hub's tabs rows cite `focus-indicator.inner-offset`
- *   while the vendored sys tree models `focusIndicator.outerOffset` (the only
- *   published address); the `outerOffset` row is referenced and the naming
- *   delta is recorded.
- * - **disabled**: NO disabled color rows exist in either hub set and androidx
- *   `Tab` defines none either (`enabled=false` only gates selection). The
- *   treatment is the recorded PROJECTION in ./token-data.ts: the state's rest
- *   content colors at md.sys `state.disabled.contentOpacity` (0.38), the
- *   active indicator keeping its full color (the navigation-bar precedent).
- *
- * ## Leaf contracts
- *
- * Colors are split by the nsh slot that consumes them. The container, label
- * text, icon and state-layer colors are `StaticColor`: the container and the
- * layer colors feed the pre-composited `blend(...)` hover/focus backgrounds
- * and the `withAlpha` ripple/ink, the labels ride the disabled projection's
- * `withAlpha`, and the icons paint through the Icon's Canvas. The divider and
- * the active indicator are `AnimatedColor`: their every consumer is a View
- * `backgroundColor` (the closing rule, the sliding bar and the inline
- * fallback). The focus-indicator color is `StaticColor` — it lands in the
- * native outline channel only when the sys thickness/offset are assigned.
+ *   SecondaryNavigationTab (`comp.secondaryNavigationTab.*`)
+ *   md.comp.secondaryNavigationTab.container.{color,shape,height,elevation}
+ *   md.comp.secondaryNavigationTab.labelText.{font,size,lineHeight,tracking,weight,type}
+ *   md.comp.secondaryNavigationTab.<active|inactive>.labelText.color
+ *   md.comp.secondaryNavigationTab.withIcon.icon.size
+ *   md.comp.secondaryNavigationTab.withIcon.<active|inactive>.icon.color
+ *   md.comp.secondaryNavigationTab.withIcon.<hover|focus|pressed>.icon.color
+ *   md.comp.secondaryNavigationTab.activeIndicator.{color,height}
+ *   md.comp.secondaryNavigationTab.<hover|focus|pressed>.labelText.color
+ *   md.comp.secondaryNavigationTab.<hover|focus|pressed>.stateLayer.{color,opacity}
+ *   md.comp.secondaryNavigationTab.focus.indicator.{color,thickness,outline.offset}
  */
 
 import type { TextStyle } from 'nsh'
@@ -423,14 +338,11 @@ function containerRow(): ComponentDefaults<PrimaryNavigationTabTokenContract['co
   }
 }
 
-/**
- * `md.comp.primaryNavigationTab.*` — the PRIMARY tabs' token definitions,
- * CHECKED against the contract above.
- */
+/** `md.comp.primaryNavigationTab.*` — the PRIMARY tabs' token definitions. */
 export const PRIMARY_NAVIGATION_TAB_TOKENS: ComponentDefaults<PrimaryNavigationTabTokenContract>
   = {
     container: containerRow(),
-    // md.comp.primary-navigation-tab.with-icon-and-label-text.container.height
+    // `with-icon-and-label-text.container.height`.
     withIconAndLabelText: {
       container: { height: 64 },
     },
@@ -441,14 +353,12 @@ export const PRIMARY_NAVIGATION_TAB_TOKENS: ComponentDefaults<PrimaryNavigationT
         type: derive((md, comp) =>
           textStyleFromColumns(typeStyleFrom(md, TITLE_SMALL), componentNode<TypeColumnNodes>(comp, 'withLabelText', 'labelText'))),
       },
-      // active.* keeps primary in every interaction state.
+      // The active rows keep primary in every interaction state; the inactive
+      // rows darken to on-surface under hover/focus/pressed.
       active: labelStates('primary', 'primary'),
-      // inactive.* darkens to on-surface under hover/focus/pressed (androidx
-      // Inactive{Hover,Focus,Pressed}LabelTextColor = OnSurface).
       inactive: labelStates('onSurfaceVariant', 'onSurface'),
     },
     withIcon: {
-      // md.comp.primary-navigation-tab.with-icon.icon.size
       icon: { size: 24 },
       active: iconStates('primary', 'primary'),
       inactive: iconStates('onSurfaceVariant', 'onSurface'),
@@ -456,8 +366,7 @@ export const PRIMARY_NAVIGATION_TAB_TOKENS: ComponentDefaults<PrimaryNavigationT
     activeIndicator: {
       color: colorRef('primary'),
       height: 3,
-      // §Measurements "3, 3, 0, 0" — the renderer applies it to the top
-      // corners (androidx rounds all four; recorded delta, hub wins).
+      // §Measurements "3, 3, 0, 0" — applied to the top corners only.
       shape: 3,
     },
     active: {

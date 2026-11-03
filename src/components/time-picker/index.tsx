@@ -1,22 +1,13 @@
 /**
- * MD3 time pickers for nsh, rebuilt on the token-data architecture (L1
- * ./token-data.ts (non-color data) + ./time-picker/tokens.ts
- * (the color token definitions) + sys.json → L2 ../../foundation/theme.ts → this renderer;
- * ../button/index.tsx is the reference layering, ../dialog/index.tsx the overlay/scrim/
- * exit-bookkeeping precedent). The whole official family is here:
- * `TimePicker` (the **dial** picker, hub token set md.comp.time-picker),
- * `TimeInput` (the **text-input** mode, md.comp.time-input),
- * `SwitchableTimePicker` (one component, both modes, the official
- * keyboard/clock toggle), `TimeScroll` (the Expressive scrolling fields,
- * androidx ScrollField.kt) and `TimePickerDialog` (a modal draft + confirm
- * around the input mode or the dial — md.comp.dialog, ../dialog/token-data.ts;
- * androidx's TimePickerDialogDefaults resolves the same DialogTokens).
- * Sources: the hub docs/components/time-pickers/* (specs/guidelines/
- * accessibility) + androidx TimePicker.kt / TimePickerDialog.kt /
- * ScrollField.kt / tokens/TimePickerTokens.kt / tokens/TimeInputTokens.kt
- * (v0_210). Every color's source is cited in ./time-picker/tokens.ts,
- * every other value's in the data; the notes below carry only the
- * renderer's own decisions.
+ * MD3 time pickers: `TimePicker` (the dial), `TimeInput` (the text-entry mode),
+ * `SwitchableTimePicker` (both modes with the keyboard/clock toggle),
+ * `TimeScroll` (the Expressive scrolling fields) and `TimePickerDialog` (a modal
+ * draft + confirm around either mode).
+ *
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/time-pickers/{specs,guidelines,accessibility}.md
+ * - androidx-material3/{TimePicker,TimePickerDialog,ScrollField}.kt
+ * - androidx-material3/tokens/{TimePicker,TimeInput}Tokens.kt
  *
  * ## HONESTY — what is implemented (read before use)
  *
@@ -38,20 +29,19 @@
  * BasicTextField inside the selected dial display field (typing edits the
  * dial value there; here the input mode is the typing surface), and
  * `VibrantTimePickerDialog` as a dialog variant (the vibrant styles are
- * per-component; the dialog card keeps ../dialog/token-data.ts). AM/PM labels
+ * per-component; the dialog card keeps ../dialog/tokens.ts). AM/PM labels
  * are en-US only. Keyboard: the fields are real inputs (Tab reachable);
  * the hour field's return key moves focus to the minute field (androidx
  * ImeAction.Next), whose return key blurs.
  *
- * ## DIAL ANATOMY — the decisions this wave made (all in the data too)
+ * ## DIAL ANATOMY — the decisions this wave made
  *
  * GEOMETRY. The face is the official 256dp circle in surface-container-
  * highest with the selector's 48dp primary handle, 8dp centre dot and 2dp
  * track (all hub rows). The three numbers the hub does NOT publish come
- * from androidx and are cited in Nonetoken-data.ts
- * dial.clockDial.(outerRadius|innerRadius|ringSplit): the labels ride
- * 101dp (outer) and 69dp (inner) rings, and a touch whose distance from
- * the centre is ≥ 74dp (androidx MaxDistance) belongs to the inner ring.
+ * from androidx: the labels ride 101dp (outer) and 69dp (inner) rings, and
+ * a touch whose distance from the centre is ≥ 74dp (androidx MaxDistance)
+ * belongs to the inner ring.
  * The 101/69 label radii sit one on each side of 74, so a number press is
  * never ambiguous; a tap on empty face space is projected onto the nearest
  * 30° (hour) / 30° (5-minute) sector exactly like androidx's onTap.
@@ -63,10 +53,9 @@
  * guidelines prose describes a NEWER 24h dial ("even numbers appear in an
  * inner ring, and odd numbers in an outer ring"); androidx v0_210 does not
  * do that, and the ring-split interaction only works with androidx's
- * arrangement, so this port follows androidx and records the divergence as
- * androidxDelta.dialRingLabels. Hour 0 highlights the outer "12" (the slot
- * its handle occupies) where androidx's own label comparison loses it —
- * androidxDelta.dialHourZero.
+ * arrangement, so this port follows androidx (the divergence is recorded
+ * upstream). Hour 0 highlights the outer "12" (the slot its handle
+ * occupies) where androidx's own label comparison loses it.
  *
  * AM/PM COLUMN. There is NO AM/PM column inside the dial face, and there
  * is none in androidx either: the dial carries no period marks; its
@@ -75,8 +64,7 @@
  * (VerticalClockDisplay → VerticalPeriodToggle, TimePicker.kt:2444-2490).
  * This port renders exactly that: the toggle is a sibling of the hour and
  * minute display fields, same role="radio" halves, same tertiary-container
- * selected row and the vibrant primary-container one. Recorded as a
- * decision because the brief asked for it (dial.periodAnatomy in the data).
+ * selected row and the vibrant primary-container one.
  *
  * PHASES. Hour and minute are androidx's TimePickerSelectionMode: the
  * active phase is the display field wearing the time-selector.selected
@@ -85,7 +73,7 @@
  * does the same on tap (after its 100 ms delay) and at the end of a drag.
  * Tap and drag quantize differently, again androidx's own behaviour: a tap
  * snaps to the hour / 5-minute marks, a drag to the nearest hour / nearest
- * minute (androidxDelta.tapVsDragQuantization). `valueFromPoint` /
+ * minute. `valueFromPoint` /
  * `pointForValue` are exported pure functions and pinned independently by
  * tests/components/time-picker/, so the angle mapping is verifiable without
  * a rendered dial.
@@ -93,7 +81,7 @@
  * The minutes rim (60 marks, every 5th enlarged) is a RENDERER DECISION:
  * neither source publishes tick rows, but the hub's "always mimic a round
  * watch face" rule plus the wave-7 brief ("minute ticks every 5") fix the
- * anatomy — see dial.clockDial.minuteTick.source.
+ * anatomy.
  *
  * a11y: every number is a role="button" labeled "Hour <n> of <12|24>" /
  * "Minute <n> of 60" (hub accessibility.md dial-selector row: "{Value}
@@ -173,7 +161,7 @@
  * wrapping (androidx's infinite pager) and tap-to-select. A vertical drag
  * moves by distance / row height; the release leaves the nearest row
  * selected. No fling inertia (androidx gets that from the native scroll
- * view; notExposed.scrollFieldMomentum records the delta).
+ * view).
  *
  * ## DRAFT + CONFIRM POLICY (TimePickerDialog)
  *
@@ -238,20 +226,24 @@ import { ScrollField } from '../scroll-field'
 // Geometry, metrics and colors live in ./geometry (pure — pinned headlessly);
 // re-exported so the family keeps one public surface.
 import {
-  D,
-  DD,
+  CARD_PADDING,
   DEG,
   DIAL_METRICS,
   dialFaceHour,
   dialHourFromSector,
   dialLabels,
   dialLabelSelected,
+  DIALOG_ACTIONS_GAP,
   dialPoint,
   dialRingFromPoint,
   dialValueFromPoint,
+  DISABLED_CONTENT_OPACITY,
+  DISABLED_OUTLINE_OPACITY,
+  PERIOD_GAP,
+  SCROLL_LABEL_TYPE_ROLE,
+  SUPPORTING_TEXT_TOP_GAP,
   timePickerColors,
   timePickerMetrics,
-  TS,
 } from './geometry'
 import {
   TIME_INPUT_TOKEN_NAME,
@@ -307,9 +299,9 @@ export interface TimeInputProps {
   /** Clock: 24 (default, hh 00–23) or 12 (hh 1–12 + an AM/PM segment). */
   variant?: TimePickerVariant
   /**
-   * The Expressive (vibrant) style: androidx's vibrant colors + metrics
-   * (Nonetoken-data.ts `vibrant`) — 120dp fields with the primary
-   * label, the 16dp separator and the 56×120 period column.
+   * The Expressive (vibrant) style: androidx's vibrant colors + metrics —
+   * 120dp fields with the primary label, the 16dp separator and the
+   * 56×120 period column.
    */
   vibrant?: boolean
   /**
@@ -577,7 +569,7 @@ export function TimeInput(props: TimeInputProps) {
   /**
    * A field box's state colors (all called inside JSX expressions —
    * reactive to theme, focus and props). Disabled keeps the fills and dims
-   * the content (the data `disabled` projection); the caller `error` prop
+   * the content; the caller `error` prop
    * outlines both fields in the error color (legacy keep).
    */
   const fieldFill = (focused: boolean) =>
@@ -588,7 +580,7 @@ export function TimeInput(props: TimeInputProps) {
         : pcs().inputFieldContainer
   const fieldLabelColor = (focused: boolean) =>
     props.disabled
-      ? withAlpha(pcs().inputFieldLabel, D.disabled.contentOpacity)
+      ? withAlpha(pcs().inputFieldLabel, DISABLED_CONTENT_OPACITY)
       : focused
         ? pcs().inputFieldFocusLabel
         : pcs().inputFieldLabel
@@ -704,7 +696,7 @@ export function TimeInput(props: TimeInputProps) {
         : blend(container() as string, layer(), alpha)
     const labelColor = () =>
       props.disabled
-        ? withAlpha(pcs().inputPeriodUnselectedLabel, D.disabled.contentOpacity)
+        ? withAlpha(pcs().inputPeriodUnselectedLabel, DISABLED_CONTENT_OPACITY)
         : selected()
           ? pcs().inputPeriodSelectedLabel
           : pcs().inputPeriodUnselectedLabel
@@ -798,9 +790,9 @@ export function TimeInput(props: TimeInputProps) {
         borderRadius: periodRadius(),
         borderWidth: tokens.periodSelector.outline.width(),
         borderColor: props.disabled
-          ? withAlpha(pcs().inputPeriodOutline, D.disabled.outlineOpacity)
+          ? withAlpha(pcs().inputPeriodOutline, DISABLED_OUTLINE_OPACITY)
           : pcs().inputPeriodOutline,
-        marginLeft: D.periodSelector.startGap,
+        marginLeft: PERIOD_GAP,
         flexDirection: 'column',
         overflow: 'hidden',
       }}
@@ -810,7 +802,7 @@ export function TimeInput(props: TimeInputProps) {
         style={{
           height: tokens.periodSelector.outline.width(),
           backgroundColor: props.disabled
-            ? withAlpha(pcs().inputPeriodOutline, D.disabled.outlineOpacity)
+            ? withAlpha(pcs().inputPeriodOutline, DISABLED_OUTLINE_OPACITY)
             : pcs().inputPeriodOutline,
         }}
       />
@@ -820,7 +812,7 @@ export function TimeInput(props: TimeInputProps) {
 
   const contentOpacity = () =>
     props.disabled
-      ? withAlpha(pcs().inputSeparator, D.disabled.contentOpacity)
+      ? withAlpha(pcs().inputSeparator, DISABLED_CONTENT_OPACITY)
       : pcs().inputSeparator
 
   return (
@@ -949,7 +941,7 @@ export function TimeInput(props: TimeInputProps) {
               testID={props.testID
                 ? `${props.testID}-error`
                 : undefined}
-              style={{ marginTop: D.supportingText.topGap }}
+              style={{ marginTop: SUPPORTING_TEXT_TOP_GAP }}
             >
               <Text
                 style={[
@@ -972,7 +964,7 @@ export function TimeInput(props: TimeInputProps) {
                     color: props.error
                       ? pcs().inputSupportingError
                       : pcs().inputSupporting,
-                    marginTop: D.supportingText.topGap,
+                    marginTop: SUPPORTING_TEXT_TOP_GAP,
                   },
                 ]}
               >
@@ -1025,7 +1017,7 @@ function PeriodSelector(props: {
   const halfHeight = () => props.height / 2
   const outline = () =>
     props.disabled
-      ? withAlpha(props.colors.outline, D.disabled.outlineOpacity)
+      ? withAlpha(props.colors.outline, DISABLED_OUTLINE_OPACITY)
       : props.colors.outline
 
   const renderHalf = (half: AmPm) => {
@@ -1044,7 +1036,7 @@ function PeriodSelector(props: {
     }
     const labelColor = () =>
       props.disabled
-        ? withAlpha(props.colors.unselectedLabel, D.disabled.contentOpacity)
+        ? withAlpha(props.colors.unselectedLabel, DISABLED_CONTENT_OPACITY)
         : selected()
           ? props.colors.selectedLabel
           : props.colors.unselectedLabel
@@ -1186,8 +1178,7 @@ export interface TimePickerProps {
    */
   disabled?: boolean
   /**
-   * The Expressive (vibrant) style: androidx's vibrant colors + metrics
-   * (Nonetoken-data.ts `vibrant`).
+   * The Expressive (vibrant) style: androidx's vibrant colors + metrics.
    */
   vibrant?: boolean
   /**
@@ -1352,7 +1343,7 @@ export function TimePicker(props: TimePickerProps) {
   const dialSize = () => tokens.clockDial.container.size()
   const dim = (color: string) =>
     props.disabled
-      ? withAlpha(color, D.disabled.contentOpacity)
+      ? withAlpha(color, DISABLED_CONTENT_OPACITY)
       : color
   const idOf = (suffix: string) => (props.testID
     ? `${props.testID}-${suffix}`
@@ -1489,9 +1480,8 @@ export function TimePicker(props: TimePickerProps) {
     cx.beginPath()
     cx.arc(cx0, cy0, dialSize() / 2, 0, Math.PI * 2)
     cx.fill()
-    // The minute rim: 60 marks, every 5th emphasized (renderer decision —
-    // dial.clockDial.minuteTick in the data).
-    cx.fillStyle = withAlpha(set.dialUnselected, D.disabled.contentOpacity)
+    // The minute rim: 60 marks, every 5th emphasized (renderer decision).
+    cx.fillStyle = withAlpha(set.dialUnselected, DISABLED_CONTENT_OPACITY)
     for (let i = 0; i < DIAL_METRICS.tickCount; i++) {
       const a = i * DIAL_METRICS.degreesPerMinute * DEG
       const major = i % DIAL_METRICS.tickEvery === 0
@@ -1615,7 +1605,7 @@ export function TimePicker(props: TimePickerProps) {
             outlineWidth={tokens.periodSelector.outline.width()}
             startGap={props.vibrant
               ? tokens.vibrant.periodToggleLargePadding()
-              : DD.periodSelector.startGap}
+              : PERIOD_GAP}
             testID={idOf('ampm')}
             accessibilityLabel={`${groupLabel()} — period`}
           />
@@ -1691,7 +1681,7 @@ export function TimePicker(props: TimePickerProps) {
       <View style={{ height: m().bottomMargin }} />
       {props.supportingText != null
         ? (
-            <View style={{ alignSelf: 'stretch', marginTop: D.supportingText.topGap }}>
+            <View style={{ alignSelf: 'stretch', marginTop: SUPPORTING_TEXT_TOP_GAP }}>
               <Text style={[
                 tokens.supportingText.type(),
                 {
@@ -2107,12 +2097,12 @@ export function TimeScroll(props: TimeScrollProps) {
           containerColor={c().scrollContainer}
           contentColor={c().scrollContent}
           selectedContentColor={c().scrollSelectedContent}
-          itemTypeRole={TS.labelTypeRole}
-          selectedTypeRole={TS.labelTypeRole}
+          itemTypeRole={SCROLL_LABEL_TYPE_ROLE}
+          selectedTypeRole={SCROLL_LABEL_TYPE_ROLE}
           disabled={props.disabled}
           disabledContainerColor={c().scrollContainer}
-          disabledContentColor={withAlpha(c().scrollContent, D.disabled.contentOpacity)}
-          disabledSelectedContentColor={withAlpha(c().scrollContent, D.disabled.contentOpacity)}
+          disabledContentColor={withAlpha(c().scrollContent, DISABLED_CONTENT_OPACITY)}
+          disabledSelectedContentColor={withAlpha(c().scrollContent, DISABLED_CONTENT_OPACITY)}
           accessibilityLabel={`${groupLabel()} — hour`}
           testID={props.testID
             ? `${props.testID}-hour`
@@ -2140,12 +2130,12 @@ export function TimeScroll(props: TimeScrollProps) {
           containerColor={c().scrollContainer}
           contentColor={c().scrollContent}
           selectedContentColor={c().scrollSelectedContent}
-          itemTypeRole={TS.labelTypeRole}
-          selectedTypeRole={TS.labelTypeRole}
+          itemTypeRole={SCROLL_LABEL_TYPE_ROLE}
+          selectedTypeRole={SCROLL_LABEL_TYPE_ROLE}
           disabled={props.disabled}
           disabledContainerColor={c().scrollContainer}
-          disabledContentColor={withAlpha(c().scrollContent, D.disabled.contentOpacity)}
-          disabledSelectedContentColor={withAlpha(c().scrollContent, D.disabled.contentOpacity)}
+          disabledContentColor={withAlpha(c().scrollContent, DISABLED_CONTENT_OPACITY)}
+          disabledSelectedContentColor={withAlpha(c().scrollContent, DISABLED_CONTENT_OPACITY)}
           accessibilityLabel={`${groupLabel()} — minute`}
           testID={props.testID
             ? `${props.testID}-minute`
@@ -2180,7 +2170,7 @@ export function TimeScroll(props: TimeScrollProps) {
       </View>
       {props.supportingText != null
         ? (
-            <View style={{ alignSelf: 'stretch', marginTop: D.supportingText.topGap }}>
+            <View style={{ alignSelf: 'stretch', marginTop: SUPPORTING_TEXT_TOP_GAP }}>
               <Text style={[
                 tokens.supportingText.type(),
                 { color: c().supporting },
@@ -2269,16 +2259,14 @@ const CARD_EXIT: import('nsh').MotionSpec = {
 /**
  * The legacy fixed card width, kept as the FLOOR: the 12h fields row
  * (96+24+96+12+52 = 280dp of content) plus the card's 48dp padding is
- * exactly 328 — the official container width is dynamic above it
- * (Nonetoken-data.ts the prior-build change).
+ * exactly 328 — the official container width is dynamic above it.
  */
 const CARD_MIN_WIDTH = 328
 
 /**
  * Modal time picker (input-mode; no clock dial): the md.comp.dialog
  * wrapper (surface-container-high card at M3 Level 3, extra-large corners,
- * 24dp padding — Nonetoken-data.ts container, realized here; scrim =
- * the androidx 32% per ../dialog/token-data.ts) holding the headline, the draft
+ * 24dp padding; scrim = the dialog set's androidx 32%) holding the headline, the draft
  * in both clocks, a TimeInput bound to the draft, quick-pick chips (Now /
  * 09:00 / 12:00 / 18:00) and the confirm action. Draft semantics match
  * DatePickerDialog: edits touch only the draft; the draft seeds from
@@ -2412,7 +2400,7 @@ function TimePickerDialogOverlay(props: TimePickerDialogOverlayProps) {
 
   // Quick picks: unambiguous 24h labels regardless of the dialog's clock
   // (the draft line renders the current clock's form). LEGACY ADDITIONS —
-  // no official rows (Nonetoken-data.ts behavior.quickPicks).
+  // no official rows.
   const quickPicks: { label: string, time: string | undefined, id: string }[] = [
     { label: 'Now', time: undefined, id: 'now' }, // resolved at press time
     { label: '09:00', time: '09:00', id: '0900' },
@@ -2452,10 +2440,10 @@ function TimePickerDialogOverlay(props: TimePickerDialogOverlayProps) {
             minWidth: CARD_MIN_WIDTH,
             flexDirection: 'column',
             rowGap: 16,
-            paddingTop: D.container.padding,
-            paddingLeft: D.container.padding,
-            paddingRight: D.container.padding,
-            paddingBottom: D.container.padding,
+            paddingTop: CARD_PADDING,
+            paddingLeft: CARD_PADDING,
+            paddingRight: CARD_PADDING,
+            paddingBottom: CARD_PADDING,
             borderRadius: cornerRadius(tokens.container.shape(), CARD_MIN_WIDTH),
             backgroundColor: tokens.container.color(),
             ...(tokens.container.elevation().boxShadow
@@ -2542,7 +2530,7 @@ function TimePickerDialogOverlay(props: TimePickerDialogOverlayProps) {
         </View>
         {props.confirm != null
           ? (
-              <View style={{ flexDirection: 'row', justifyContent: 'flex-end', columnGap: D.dialog.actionsGap }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'flex-end', columnGap: DIALOG_ACTIONS_GAP }}>
                 <Button
                   variant="text"
                   size="sm"

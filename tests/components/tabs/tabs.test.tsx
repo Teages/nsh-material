@@ -10,9 +10,9 @@
  * control before any disabled assertion (false-pass guard), the resolver
  * probes for the View/Canvas colors (indicator, container, icons —
  * spanStyle cannot read those), light/dark re-resolution, the swapped pressed
- * pair, the disabled projection, the component-token definitions
- * (./tokens.ts) and the JSON measurement pins. Theme values asserted here come
- * from src/foundation/tokens/color.json — the test fails if either the data
+ * pair, the disabled projection and the component-token definitions
+ * (./tokens.ts). Theme values asserted here come from
+ * src/foundation/tokens/color.json — the test fails if either the data
  * pipeline or the baseline color data drifts.
  */
 
@@ -25,7 +25,6 @@ import {
   tabsFocusIndicator,
 
 } from '../../../src/components/tabs/index'
-import { TABS_TOKEN_DATA as tabData } from '../../../src/components/tabs/token-data'
 import {
   PRIMARY_NAVIGATION_TAB_TOKENS,
   SECONDARY_NAVIGATION_TAB_TOKENS,
@@ -240,33 +239,6 @@ test('leading composition and badge slots render and stay pressable', async () =
   expect(app.texts()).toContain('2')
   await app.press('id:tb2-alerts')
   expect(app.texts()).toContain('badge: alerts')
-})
-
-test('data pins: the JSON keeps only non-token measurements and the disabled projection', () => {
-  const m = tabData.measurement as unknown as Record<string, number>
-  expect(m.activeIndicatorInset).toBe(2)
-  expect(m.activeIndicatorMinLength).toBe(24)
-  expect(m.horizontalTextPadding).toBe(16)
-  expect(m.stackedIconLabelSpace).toBe(4)
-  expect(m.inlineIconLabelSpace).toBe(8)
-  expect(m.scrollableMinTabWidth).toBe(90)
-  expect(m.scrollableEdgePadding).toBe(52)
-  expect(m.badgeInlineGap).toBe(4)
-  expect(m.badgeStackedOverlap).toBe(6)
-  expect(m.minTouchTarget).toBe(48)
-  // The hub TOKEN rows (container color/shape/height/elevation,
-  // indicator color/height/shape, icon size, label-text
-  // columns) moved to ./tokens.ts — no duplicate numeric/color values here.
-  const raw = tabData as Record<string, unknown>
-  expect('tab' in raw).toBe(false)
-  expect('height' in (tabData.container as Record<string, unknown>)).toBe(false)
-  expect('height' in (tabData.divider as Record<string, unknown>)).toBe(false)
-  expect('height' in (tabData.indicator as Record<string, unknown>)).toBe(false)
-  // The disabled projection: no hub/androidx row exists, so its opacity is
-  // recorded behavior data, not a component-token row.
-  expect((tabData.disabled).contentOpacity).toBe(0.38)
-  // Provenance pins.
-  expect(tabData.source.hub).toContain('components/tabs/specs.md')
 })
 
 test('token definitions: the hub\'s 48 + 34 rows are the override keys', () => {

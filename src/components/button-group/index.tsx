@@ -1,137 +1,15 @@
 /**
- * MD3 Expressive connected button group for nsh, rebuilt on the token-data
- * architecture (L1 component tokens ./tokens.ts — colors, hub geometry,
- * shape, state and press-width rows — plus ./token-data.ts's cross-set content
- * metrics/provenance + sys.json → L2
- * ../../foundation/theme.ts → this renderer; ../button/index.tsx is the reference implementation,
- * ../segmented-button/index.tsx / ../split-button/index.tsx the closest siblings —
- * per-segment press hosts with per-corner radii).
+ * MD3 Expressive connected button group: related ACTIONS laid out as separate
+ * rounded segments (each its own press host — the outer silhouette corners on
+ * the end segments, the inner-corner morph on the facing edges) with an
+ * optional `expandOnPress` width interaction.
  *
- * ── What this component IS (public contract unchanged) ────────────────
- * `ConnectedButtonGroup` groups related ACTIONS with the connected visual
- * treatment (the local catalog's `md-button-group`, component-catalog.md
- * §Button Group). It is deliberately DISTINCT from SegmentedButton (a
- * persistent selection control): pressing a segment FIRES the action and
- * reports it through `value` / `onChange` (single groups report `[id]`,
- * `multiple` groups toggle ids) — selected segments keep their own icon
- * recolored, no check mark replaces it. The hub guidelines frame connected
- * groups as select/toggle patterns; the action-reporting contract is the
- * legacy API's and is kept verbatim.
- *
- * ── Where every value comes from (button-group.json cites sources) ────
- * - Geometry: the hub's connected layout — SEPARATE rounded segments laid
- *   with the 2dp between-space (root columnGap); every segment takes the
- *   inner-corner tokens on its facing edges (rest corner-small 8 →
- *   corner-extra-small 4 while pressed, per the pressed.inner-corner row,
- *   → full when selected, per the selected.inner-corner 50-percent row)
- *   and the full radius on the group's outer silhouette (first segment's
- *   start corners, last segment's end corners — the androidx
- *   connected{Leading,Middle,Trailing}Button shapes). The pre-rebuild
- *   joined pill (1pt outline border, hairline dividers, surface
- *   group fill) was a pre-spec approximation and is REMOVED (the removed
- *   rows are recorded in ./button-group/tokens.ts's header; none of those
- *   tokens exist in the connected sets).
- * - Sizes: sm = connected.small (40dp; content metrics from the button
- *   small set — label-large, 20dp icons, 16dp side padding), md =
- *   connected.medium (56dp, the API default; title-medium, 24dp icons,
- *   24dp side padding) — the button-group page defers content metrics to
- *   the button specs, which is the applied evidence (the legacy
- *   label-large/18dp/16dp md row is recorded as superseded).
- * - Colors: COMPONENT TOKENS (md.comp.buttonGroup.*) in
- *   ./button-group/tokens.ts — the hub defines none for groups ("use the
- *   default button or toggle button color styles"), so the applied rows
- *   project the replaced segmented set: selected container
- *   secondary-container with on-secondary-container content; unselected
- *   content on-surface over a TRANSPARENT container (composites over the
- *   app surface; hover/focus state layers render as the semi-transparent
- *   layer color); disabled content on-surface @0.38 with the container per
- *   androidx (a selected segment keeps its fill). The source deltas live in
- *   the token file's header.
- * - Motion: the press-expand is the spec's 15% width multiplier (the hub
- *   standard sets' pressed.item.width.rows; androidx ExpandedRatio 0.15):
- *   the pressed segment gains exactly 15% of its resting width, funded
- *   proportionally by the neighbors, over ONE LayoutAnimation spring
- *   (0.9 damping / 250ms — the fast-spatial projection, read from the
- *   data). The pre-spec legacy grow ratios (1.5/0.75) are recorded there
- *   as legacyGrow, notApplied. The inner-corner morph rides the
- *   borderRadius transition group (fastSpatial projection; the
- *   split-button engine note applies).
- *
- * ── Single press-feedback strategy (same as Button/SegmentedButton) ───
- * EACH SEGMENT is its own press host: Android draws the native
- * `android.ripple` (the segment's state-layer color at the pressed
- * alpha), every other platform renders the ported ./ripple ink, clipped
- * by the segment's own rounded frame (overflow hidden). Hover/focus are
- * flat state-layer blends on the segment itself (theme
- * stateLayerBackground); activeStyle carries only the corner morph.
- * State-layer OVERLAY CHILDREN for interaction states stay banned: the
- * accepted 2026-10-29 fix replaced the former overlay child (it lagged
- * the LayoutAnimation press-expand on native) with these element-own
- * layers — the semantics are preserved, now fed from the token data.
- *
- * ── Press-expand machinery ────────────────────────────────────────────
- * expandOnPress shares the parent's width over flexBasis-0 weights
- * (segmentGrow): resting weight 1 per segment, the pressed segment
- * 1+ratio, each neighbor 1−ratio/(count−1) — the pressed segment's gain
- * funds itself exactly out of the neighbors, proportionally. The weights
- * ride a PADDING-FREE shell per segment (the visual segment fills it at
- * width 100%): the layout engine floors every flex item's basis at its
- * padding+border sum, so weights on the padded segment itself would
- * redistribute only the leftover pool (the packaged web build measured
- * ≈3.7% instead of 15% — the Taffy basis floor) instead of the full width; the shell's
- * basis 0 survives the floor and the shares are exact. Releasing
- * commits back with the same LayoutAnimation config; presses overwrite
- * the pressed id (last touch wins) and disabled segments never take it.
- * Without expandOnPress the group hugs its content and presses are
- * static (the hub's resting connected look).
- *
- * ── Icon contract (Button precedent) ──────────────────────────────────
- * A segment's `icon` accepts an icon NAME (rendered at the size token,
- * colored on-surface unselected / on-secondary-container selected / the
- * disabled content color) or a JSX element (escape hatch: caller owns
- * size and color; a disabled element icon fades at the disabled content
- * opacity on its slot).
- *
- * ── Custom item slot (androidx ButtonGroupScope.customItem) ───────────
- * Connected groups are not limited to icon+label buttons — the hub's
- * common layouts "mix and match buttons and icon buttons", and androidx
- * exposes `customItem(buttonGroupContent)` for arbitrary composables.
- * The data-driven adaptation is `ButtonGroupOption.content`: a
- * caller-built element rendered AS THE SEGMENT'S ENTIRE CONTENT (it
- * replaces the icon and label slots, so multi-node content — a row of
- * icon + count, a caller-styled toggle — is expressible). The segment
- * chrome stays managed so the connected geometry is intact: the custom
- * item keeps the press host, the position's corner silhouette, the
- * selection container fill, a weight shell in expand mode, and the
- * disabled fade at the disabled content opacity (the `contentOpacity`
- * token leaf; the caller owns size and color of the element itself).
- *
- * ── Vertical orientation ──────────────────────────────────────────────
- * `orientation: "vertical"` stacks the segments in a column: the androidx
- * kdoc ships a `VerticalButtonGroupSample` against the connected group
- * (its body is outside this snapshot), and the hub guidelines' stacked
- * groups ("button groups don't interact vertically") confirm the
- * arrangement never wires one segment's press into another — our
- * per-segment press hosts already guarantee that. Every pinned token is
- * reused unchanged (segment heights, the 2dp between-space — now the
- * rowGap, colors, the corner tokens, the press spring); only the axis
- * transposes: the silhouette radii (first segment top corners outer,
- * last bottom corners outer, facing TOP/BOTTOM edges take the inner
- * tokens), the 48dp hitSlop lift (horizontal left/right instead of
- * vertical top/bottom), and expandOnPress shares the group's HEIGHT —
- * the weight shells ride the column's main axis, so a vertical expand
- * group needs a DEFINITE height from the caller (style.height, or
- * stretch inside a sized parent): resting shares are height/count and
- * the pressed segment gains the same 15% of its resting share, funded
- * proportionally by the neighbors. Segment CONTENT stays a row (icon
- * beside label) — the connected token sets define no stacked content
- * metrics (platform adaptation; the snapshot has no vertical anatomy).
- *
- * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component bodies
- * (bodies run once per mount) — every token/props read sits inside a
- * JSX expression or a computed; the per-segment state lives in accessor
- * closures inside the Each row (rows persist across selection changes,
- * so each row's ripple instance persists with it).
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/button-groups/{specs,accessibility}.md
+ * - md3-reference-hub/docs/components/buttons/specs.md
+ * - md3-reference-hub/docs/components/segmented-buttons/specs.md
+ * - androidx-material3/ButtonGroup.kt
+ * - androidx-material3/tokens/OutlinedSegmentedButtonTokens.kt
  */
 
 import type { JSX, ViewStyle } from 'nsh'
@@ -152,12 +30,10 @@ import {
   typeStyleFrom,
   withAlpha,
 } from '../../foundation/theme'
-import { BUTTON_GROUP_TOKEN_DATA as data } from './token-data'
 import {
   BUTTON_GROUP_SIZE_TOKENS,
   BUTTON_GROUP_TOKEN_NAME,
   BUTTON_GROUP_TOKENS,
-
 } from './tokens'
 
 export * from './tokens'
@@ -228,28 +104,43 @@ export interface ConnectedButtonGroupProps {
 }
 
 /**
- * The cross-set CONTENT metrics from the button sets the button-group page
- * defers to (`md.comp.button.small` / `md.comp.button.medium`) plus the hub
- * Measurements' minimum width. These are not button-group token rows, so they
- * stay in ./token-data.ts as sourced cross-set data; every button-group geometry
- * / shape / press-width row is a component token in ./tokens.ts.
+ * The segment content metrics, from the button sets the button-groups page
+ * defers to (`md.comp.button.small` / `md.comp.button.medium`) — cross-set
+ * values, not button-group token rows, so they are renderer constants.
  */
-const CONTENT = data.contentMetrics
+const CONTENT = {
+  sm: {
+    leadingSpace: 16,
+    trailingSpace: 16,
+    iconLabelSpace: 8,
+    iconSize: 20,
+    typeRole: 'labelLarge',
+    minSegmentWidth: 48,
+  },
+  md: {
+    leadingSpace: 24,
+    trailingSpace: 24,
+    iconLabelSpace: 8,
+    iconSize: 24,
+    typeRole: 'titleMedium',
+    // The hub names a 48dp minimum for XS/S only; md takes androidx's
+    // ButtonDefaults.MinWidth (58dp).
+    minSegmentWidth: 58,
+  },
+} as const
 
 /**
- * The LayoutAnimation DURATION projection (the data's motion.pressExpand):
- * AnimatedValue cannot bind width/flex, and LayoutAnimation expresses springs
- * as a damping fraction + duration. The damping FRACTION is the standard set's
- * token row (`standard.<size>.pressed.item.width.motion.spring.damping`), read
- * live from the tree; only the duration is the documented engineering
- * projection.
+ * The press-expand LayoutAnimation duration: nsh expresses a spring as a
+ * damping fraction + duration, and the fraction is the standard set's live
+ * `…motion.spring.damping` row; only the duration is an engineering projection
+ * (≈ medium1).
  */
-const PRESS_SPRING_DURATION = data.motion.pressExpand.springProjection.durationMs
+const PRESS_SPRING_DURATION = 250
 
 /**
  * Single press feedback: Android's native ripple draws the pressed state
- * (the state-layer color at the pressed alpha); other platforms render
- * the ported ./ripple ink (see the header).
+ * (the state-layer color at the pressed alpha); other platforms render the
+ * ported ./ripple ink.
  */
 const IS_ANDROID = platform.os === 'android'
 
@@ -257,16 +148,14 @@ const IS_ANDROID = platform.os === 'android'
  * The flex weight of segment `index` of `count` while `pressedIndex` is
  * held down (expand mode) — the spec weight model: resting 1, the pressed
  * segment 1+ratio, each neighbor 1−ratio/(count−1). The weights ride a
- * padding-free shell per segment (the engine floors flex item basis at
- * padding+border, so the padded segment itself would dilute the shares —
- * see the shell comment in ConnectedButtonGroup and the data's
- * pressExpand.springProjection note); over the shell's flexBasis-0 share the
- * pressed segment therefore gains exactly the standard set's multiplier of
- * its resting width, funded proportionally by the neighbors. `ratio` is the
- * `standard.<size>.pressed.item.width.multiplier` token read by the caller,
- * so the model and its spec row cannot disagree. Exported because the
- * headless test API cannot read layout. Pure function of the data — safe to
- * call inside JSX.
+ * padding-free shell per segment (the engine floors a flex item's basis at
+ * padding+border, so the padded segment itself would dilute the shares — see
+ * the shell comment in ConnectedButtonGroup); over the shell's flexBasis-0
+ * share the pressed segment therefore gains exactly the standard set's
+ * multiplier of its resting width, funded proportionally by the neighbors.
+ * `ratio` is the `standard.<size>.pressed.item.width.multiplier` token read by
+ * the caller, so the model and its spec row cannot disagree. Exported because
+ * the headless test API cannot read layout; pure, so it is safe in JSX.
  */
 export function segmentGrow(
   count: number,
@@ -408,15 +297,13 @@ function renderIconSlot(
 }
 
 /**
- * A connected group of related actions (NOT a selection control — see the
- * header for the distinction from SegmentedButton).
+ * A connected group of related actions (NOT a selection control — persistent
+ * selection belongs to SegmentedButton).
  */
 export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
   /**
    * The group's own component tokens (md.comp.buttonGroup.*), bound to the
-   * nearest theme. Bound here, in the body, because a context lookup happens
-   * once; this is also why an UNREGISTERED group still renders: the defaults
-   * live in the component's definition, not in the app's theme.
+   * nearest theme (a context lookup happens once per mount).
    */
   const md = useMaterialTheme()
   const tokens = useCompTokens<ButtonGroupTokenContract>(
@@ -448,8 +335,8 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
 
   /**
    * The one LayoutAnimation config used for both the expand and the release
-   * commit. The damping FRACTION is the standard set's live spring token; the
-   * duration is the documented projection in ./token-data.ts.
+   * commit: the damping fraction is the standard set's live spring token, the
+   * duration PRESS_SPRING_DURATION.
    */
   const pressLayoutSpring = (): import('nsh').LayoutAnimationConfig => ({
     duration: PRESS_SPRING_DURATION,

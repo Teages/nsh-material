@@ -133,9 +133,9 @@ export function sliderColors(
           ? tokens.focus.inactive.track.color()
           : tokens.inactive.track.color(),
     // The current pressed row owns the handle color; the focus/hover handle
-    // color rows are deprecated (./token-data.ts) and fall back to the rest
-    // row. A disabled slider paints the disabled derivation (the narrowing
-    // is suppressed separately).
+    // color rows are deprecated and fall back to the rest row. A disabled
+    // slider paints the disabled derivation (the narrowing is suppressed
+    // separately).
     handle: disabled
       ? withAlpha(tokens.disabled.handle.color(), tokens.disabled.handle.opacity())
       : interaction === 'pressed'

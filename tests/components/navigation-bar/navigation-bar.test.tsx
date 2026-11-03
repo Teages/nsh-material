@@ -4,8 +4,8 @@
  * label-medium), selection behavior with an ENABLED positive control
  * before any disabled assertion (false-pass guard), the resolver probes
  * for the View/Canvas colors (pill, container, icons — spanStyle cannot
- * read those), light/dark re-resolution, the JSON geometry pins, the
- * md.comp.navigation-bar.* token-definition pins and the additive per-item
+ * read those), light/dark re-resolution, the geometry and token-definition
+ * pins and the additive per-item
  * capabilities (badge slot, alwaysShowLabel, disabled).
  * The short-bar wave (2026-10-30) adds the horizontal-item set
  * (iconPosition "start") + centered arrangement pins and its label-color
@@ -18,7 +18,6 @@ import type { Derive } from '../../../src/foundation/component-tokens'
 import { expect, open, test } from 'nsh/test'
 
 import { navigationBarCenteredArrangement } from '../../../src/components/navigation-bar/index'
-import { NAVIGATION_BAR_TOKEN_DATA as navData } from '../../../src/components/navigation-bar/token-data'
 import { NAVIGATION_BAR_TOKENS } from '../../../src/components/navigation-bar/tokens'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { tokenPath } from '../../../src/foundation/material-theme'
@@ -150,9 +149,8 @@ test('alwaysShowLabel=false: the unselected label unmounts and mounts on selecti
   expect(app.texts()).not.toContain('Four')
 })
 
-test('data pins: the flexible container/item geometry is field-exact', () => {
-  // Every geometry row the hub publishes is a TOKEN under its own name; the
-  // old JSON duplicates are gone (./token-data.ts keeps provenance/behavior).
+test('the flexible container/item geometry is token-exact', () => {
+  // Every geometry row the hub publishes is a TOKEN under its own name.
   const t = componentTokenTree(NAVIGATION_BAR_TOKENS, null, 'navBar')
   expect(t.container.height()).toBe(64)
   expect(t.container.shape()).toBe('none')
@@ -221,11 +219,6 @@ test('data pins: the label-medium typescale matches the hub row; the rows are co
     NAVIGATION_BAR_TOKENS.item as { disabled: { icon: { color: unknown } } }
   ).disabled
   expect(typeof (disabled.icon.color as Derive<string>).derive).toBe('function')
-  // The JSON keeps provenance/behavior only — no row values, no color tables.
-  const raw = navData as Record<string, unknown>
-  expect('container' in raw).toBe(false)
-  expect('item' in raw).toBe(false)
-  expect('colors' in raw).toBe(false)
 })
 
 test('a column override reaches the label Text (the aggregate is derived, not a literal)', async () => {

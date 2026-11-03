@@ -8,7 +8,7 @@
  * removal), the custom-content slot (`children` replacing the default
  * body — driven through the catalog's custom demo, since fixtures are
  * frozen for that change), the resolver's inverse-family colors INCLUDING the hub's
- * inverse-primary action state layers, theme-switch reactivity, data pins
+ * inverse-primary action state layers, theme-switch reactivity, token pins
  * and the platform press-feedback branches (android ripple vs ink).
  *
  * EVIDENCE BOUNDARY: the headless API reads TEXT
@@ -29,7 +29,6 @@
 
 import { expect, open, test } from 'nsh/test'
 
-import { SNACKBAR_TOKEN_DATA as data } from '../../../src/components/snackbar/token-data'
 import { SNACKBAR_TOKENS } from '../../../src/components/snackbar/tokens'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { tokenPath } from '../../../src/foundation/material-theme'
@@ -137,48 +136,9 @@ test('theme switching: the resolver (and its probes) follow the system appearanc
   await app.setColorScheme('light')
 })
 
-/* ─── data pins (pure JSON, no theme read — field-wise toBe) ─── */
+/* ─── token pins (pure definitions, no theme read) ─── */
 
-test('data pins: the container rows (elevation, shape, heights, padding) are transcribed field-wise', () => {
-  const container = data.container
-  // The color column moved to ./snackbar-tokens (md.comp.snackbar.container
-  // .color) — the JSON no longer carries it.
-  expect('color' in container).toBe(false)
-  expect(container.elevation).toBe('level3')
-  expect(container.shape).toBe('extraSmall')
-  // md.comp.snackbar.with-(single|two)-lines.container.height = 48/68dp.
-  expect(container.height.singleLine).toBe(48)
-  expect(container.height.twoLine).toBe(68)
-  // The height-row padding derivation (48 − 20 = 28 → 14; 68 − 40 = 28).
-  expect(container.padding.horizontal).toBe(16)
-  expect(container.padding.vertical).toBe(14)
-  expect(container.contentGap).toBe(8)
-})
-
-test('data pins: the content rows (action, icon, message) and durations are transcribed field-wise', () => {
-  const action = data.action
-  const icon = data.icon
-  const message = data.message
-  const duration = data.behavior.duration
-  // The action set: label-large type (the color columns — label + layers —
-  // moved to ./snackbar-tokens as md.comp.snackbar.action.* definitions).
-  expect('color' in action).toBe(false)
-  expect(action.type).toBe('labelLarge')
-  expect('color' in action.stateLayer).toBe(false)
-  // The icon (close-affordance) set: 24dp (its color rows moved too).
-  expect('color' in icon).toBe(false)
-  expect(icon.size).toBe(24)
-  expect('color' in icon.stateLayer).toBe(false)
-  // The message (supporting text) set: body-medium type.
-  expect('color' in message).toBe(false)
-  expect(message.type).toBe('bodyMedium')
-  // androidx toMillis: Short 4000 / Long 10000 / Indefinite (no timer).
-  expect(duration.short).toBe(4000)
-  expect(duration.long).toBe(10000)
-  expect(duration.indefinite).toBe(null)
-})
-
-test('token pins: the snackbar color rows are md.comp.snackbar.* references; the JSON keeps the non-color columns', () => {
+test('token pins: the snackbar rows are md.comp.snackbar.* references', () => {
   const def = SNACKBAR_TOKENS as Record<string, any>
   // Every row the resolver reads is a token, under the hub's own paths.
   const paths = tokenPaths(def, ['comp', 'snackbar'])
@@ -248,9 +208,7 @@ test('token pins: the snackbar color rows are md.comp.snackbar.* references; the
     'comp.snackbar.action.pressed.stateLayer.color',
   )
   expect(tokenPath(tree.icon.color)).toBe('comp.snackbar.icon.color')
-  // The height rows must READ their JSON value: the definition's typed view
-  // once spelled `twoLines` while ./token-data.ts calls the row `twoLine`, so
-  // the two-line row resolved to `undefined` (a cast hid the mismatch).
+  // The height rows resolve to the hub's 48/68dp.
   expect(tree.withSingleLine.container.height()).toBe(48)
   expect(tree.withTwoLines.container.height()).toBe(68)
 })

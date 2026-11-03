@@ -1,105 +1,66 @@
 /**
- * The SearchView's component tokens — the hub's `md.comp.search-view` set
- * (36 rows), namespace `comp.searchView.*`.
+ * The SearchView's component tokens — the hub's `md.comp.search-view` set,
+ * namespace `comp.searchView.*`.
  *
- * The hub ships the search family as TWO independent token sets; this file
- * owns `md.comp.search-view` ("For baseline search view and expressive search
- * when activated") — the FOCUSED-SEARCH surface, i.e. the docked / full-screen
- * layouts plus the activated header rows. `../search-bar/tokens.ts` owns
- * `md.comp.search-bar` (the unfocused entry pill), which this view embeds.
- * The set id is camelCased (`search-view` → `searchView`, `full-screen` →
- * `fullScreen`, `bar-results` → `barResults`), and `SEARCH_VIEW_TOKEN_NAME` is
- * the registration key / override address. Every row keeps the hub's OWN name.
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/search/{specs,guidelines,overview,accessibility}.md
+ * - androidx-material3/SearchBar.kt
+ * - androidx-material3/tokens/{SearchView,Scrim}Tokens.kt
  *
- * ## Rows (the hub's table, 36 rows)
+ * The hub ships the search family as TWO independent token sets; this file owns
+ * `md.comp.search-view` ("For baseline search view and expressive search when
+ * activated") — the focused-search surface. `../search-bar/tokens.ts` owns
+ * `md.comp.search-bar` (the unfocused entry pill), which this view embeds and
+ * reads by reference. The set id is camelCased (`search-view` → `searchView`,
+ * `full-screen` → `fullScreen`, `bar-results` → `barResults`), and
+ * `SEARCH_VIEW_TOKEN_NAME` is the registration key / override address. Every
+ * row keeps the hub's own name.
+ *
+ * Override paths:
  *
  *   container.{color,elevation}
- *   container.surface-tint-layer.color        DEPRECATED (see "Not here")
  *   contained.background.color
- *   header.supporting-text.{color,font,size,line-height,tracking,weight,type}
- *   header.input-text.{color,font,size,line-height,tracking,weight,type}
- *   header.leading-icon.color / header.trailing-icon.color
+ *   header.supportingText.{color,font,size,lineHeight,tracking,weight,type}
+ *   header.inputText.{color,font,size,lineHeight,tracking,weight,type}
+ *   header.leadingIcon.color / header.trailingIcon.color
  *   divider.color
  *   docked.container.shape / docked.header.container.height
- *   full-screen.container.shape / full-screen.header.container.height
- *   leading-space / trailing-space
- *   leading-icon.leading-icon-label-space / trailing-icon.label-trailing-icon-space
- *   contained.{leading-margin,trailing-margin,icon-label.gap,
- *              docked.bar-results.gap,docked.results.shape,docked.bar.shape,
- *              full-screen.bar.container.height}
+ *   fullScreen.container.shape / fullScreen.header.container.height
+ *   leadingSpace / trailingSpace
+ *   leadingIcon.leadingIconLabelSpace / trailingIcon.labelTrailingIconSpace
+ *   contained.{leadingMargin,trailingMargin,iconLabel.gap,
+ *              docked.barResults.gap,docked.results.shape,docked.bar.shape,
+ *              fullScreen.bar.container.height}
+ *   scrim.{color,opacity}   (androidx extension)
  *
- * ANDROIDX EXTENSION (recorded, not a hub row): `scrim.{color,opacity}` — the
- * docked layout's scrim. The hub token set carries NO scrim row (the
- * requirement is behavioral: "Docked opens a list below the search bar, with a
- * scrim covering main content"); androidx's `dockedDropdownScrimColor =
- * ScrimTokens.ContainerColor.copy(alpha = ContainerOpacity)` = scrim @ 0.32
- * (ScrimTokens.kt v0_117). Published like the navigation drawer's scrim so a
- * theme can retune it.
+ * `container.surface-tint-layer.color` is DEPRECATED by the hub (tonal
+ * surfaces): the container color is the applied treatment.
  *
- * ## Not token rows (kept in ./token-data.ts)
+ * ANDROIDX EXTENSION: `scrim.{color,opacity}` is the docked layout's scrim. The
+ * hub set carries NO scrim row ("Docked opens a list below the search bar, with
+ * a scrim covering main content" is behavioral); androidx's
+ * `dockedDropdownScrimColor = ScrimTokens.ContainerColor.copy(alpha =
+ * ContainerOpacity)` = scrim @ 0.32. Published so a theme can retune it.
  *
- * - `divider.thickness` — borrowed from the divider module's shared 1dp row
- *   (`md.comp.divider.thickness`, androidx `DividerTokens.Thickness`); nsh has
- *   no hairline unit, so it is 1 logical point. The search-view set publishes
- *   only `divider.color`.
- * - `docked.widthMin/widthMax/heightMin/heightMaxFraction` — the guidelines'
- *   Measurements budget (width min 360 / max 720dp; height min 240dp / max 2/3
- *   of the screen height). Design measurements, not token rows.
- * - `motion.*` — the show/hide projection follows the library's overlay
- *   precedent (the hub set has NO motion rows).
- * - `consumed.*` — the rows the embedded SearchBar owns (its container rows,
- *   icon size, action target); they are read from `comp.searchBar` by
- *   reference, never duplicated here.
- *
- * ## Where the tables come from
- *
- * Hub `components/search/specs.md` snapshot 2026-05-21 (`md.comp.search-view`,
- * 36 rows), cross-checked against androidx material3
- * `tokens/SearchViewTokens.kt` + `SearchBar.kt` (v0_210: ExpandedFullScreen /
- * ExpandedDocked surfaces). The hub wins on conflicts; deltas:
- *
- * - **container**: surface-container-high at level3 (the header bar stage and
- *   the docked panels); the full-screen surface itself casts no shadow (it
- *   fills the screen, so the row's edges are never visible).
- * - **contained background**: surface-container-low behind the bar in the
- *   contained full-screen style (the results area).
- * - **header rows**: input text on-surface, supporting text
- *   on-surface-variant, leading icon on-surface, trailing icon
- *   on-surface-variant — the view set's OWN rows (both body-large), mirroring
- *   the bar set.
- * - **divider**: outline (the divided/baseline style's bar/results separator).
- * - **shapes**: baseline docked panel `extraLarge`, contained docked results
- *   `medium`, contained docked bar `full`, full-screen surface `none`.
- * - **heights**: baseline full-screen header 72dp, baseline docked header
- *   56dp, contained full-screen bar 56dp.
- * - **spacing**: the view set's common 16dp leading/trailing spaces and 16dp
- *   icon↔label spaces; the contained 4dp icon-label gap and 12dp stage
- *   margins.
- * - **deprecated surface tint**: `container.surface-tint-layer.color` is
- *   deprecated (tonal surfaces); the container color is the applied treatment.
- *
- * ## Leaf contracts
+ * Not token rows (renderer constants in ./index.tsx): the borrowed 1dp
+ * `divider.thickness`, the docked measurements budget (width min 360 / max
+ * 720dp; height min 240dp / max 2/3 of screen), the overlay motion projection
+ * (the hub set has no motion rows) and the 48dp a11y action target.
  *
  * The stage/panel fill, the results area and the query text land in animatable
- * View/Text color slots (`AnimatedColor` — an override may supply an
- * AnimatedNode). The divider lands on View `backgroundColor` (animatable too).
- * The header icons draw on the static `Icon` paint (the trailing one also feeds
- * the action targets' `withAlpha`/ripple/ink state machinery), the placeholder
- * reads the non-animatable `placeholderTextColor`, and the scrim leaf is
+ * View/Text color slots (`AnimatedColor`). The header icons draw on the static
+ * `Icon` paint (the trailing one also feeds the action targets'
+ * `withAlpha`/ripple/ink state machinery), the placeholder reads the
+ * non-animatable `placeholderTextColor`, and the scrim leaf is
  * `withAlpha`-composited at read time — all `StaticColor`. Shape rows are
  * `md.sys.shape.corner.*` tokens (or `"full"`, container-relative), elevation
  * is the whole `md.sys.elevation.level*` row, and the type rows publish the
  * five hub columns plus the `type` aggregate DERIVED from exactly those
  * columns.
  *
- * ## Published but with no independent channel
- *
- * `header.supportingText.{font,size,lineHeight,tracking,weight,type}` — the
- * header placeholder's typography. nsh's Input exposes `placeholderColor`
- * only; the placeholder inherits the input's text style, so these columns are
- * addressable but have no independent render channel (the header.inputText row
- * is the placeholder's effective type). Recorded in ./token-data.ts
- * `notExposed.headerSupportingTextType`.
+ * `header.supportingText.*` type columns have no independent channel: nsh's
+ * Input exposes `placeholderColor` only and the placeholder inherits the
+ * input's text style (the header.inputText row is its effective type).
  */
 
 import type { TextStyle } from 'nsh'

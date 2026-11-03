@@ -1,64 +1,30 @@
 /**
- * The Checkbox's component tokens (`md.comp.checkbox.*`).
+ * The Checkbox's component tokens (`md.comp.checkbox.*`): the hub's per-state
+ * rows as references/derivations, plus the box/icon/state-layer geometry.
  *
- * These are the token DEFINITIONS, named after the hub's own rows:
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/checkbox/specs.md
+ * - androidx-material3/Checkbox.kt
+ * - androidx-material3/tokens/CheckboxTokens.kt
+ *
+ * The pressed state layers are SWAPPED vs hover/focus (an unchecked press
+ * layers primary — the color the box becomes — a checked press on-surface):
+ * the hub rows win over androidx, which colors the ripple with the box color.
+ * One hub row is normalized: `selected.disabled.container.outline.width` is
+ * published as `selected.disabled.outline.width` (same 0dp value).
+ *
+ * Override paths:
  *
  *   md.comp.checkbox.container.{width,height,size,shape}
  *   md.comp.checkbox.icon.size
  *   md.comp.checkbox.state-layer.{size,shape}
  *   md.comp.checkbox.<unselected|selected>.{container.color,outline.{color,width},icon.color}
- *   md.comp.checkbox.<unselected|selected>.{hover,focus,pressed}.
+ *   md.comp.checkbox.<unselected|selected>.<hover|focus|pressed>.
  *       {container.color,outline.{color,width},icon.color,stateLayer.{color,opacity}}
  *   md.comp.checkbox.<unselected|selected>.disabled.
  *       {container.{color,opacity},outline.{color,width},icon.{color,opacity}}
  *   md.comp.checkbox.error.<unselected|selected>.{…same enabled shape…}
- *   md.comp.checkbox.error.{hover,focus,pressed}.stateLayer.{color,opacity}
- *
- * Multi-word hub ids are camelCased (`state-layer` → `stateLayer`). One hub
- * row is NORMALIZED and recorded in ./token-data.ts's `naming.normalized`:
- * `selected.disabled.container.outline.width` is published as
- * `selected.disabled.outline.width` (the redundant `container` segment
- * dropped; the value is the same 0dp). The hub's deprecated top-level
- * `disabled.{unselected,selected}.icon.*` rows are not published: the hub
- * itself says rendering no longer draws them ("if these are needed, copy to
- * your own tokens"), and the drawn disabled marks live on
- * `unselected.disabled` / `selected.disabled`.
- *
- * Geometry is token data now too: the 18dp container (square token with a 2dp
- * corner), the 18dp icon and the 40dp corner-full state layer come from
- * ./token-data.ts (the single numeric source) and land in the container/icon/
- * stateLayer groups above.
- *
- * ## Where the tables come from
- *
- * Hub `components/checkbox/specs.md` snapshot 2026-05-18, cross-checked
- * against androidx material3 `tokens/CheckboxTokens.kt` VERSION 14_1_0 +
- * `Checkbox.kt`. The hub wins on conflicts; deltas are recorded:
- *
- * - **unselected outline**: on-surface-variant at rest, SWAPPING to
- *   on-surface in hover/focus/pressed. androidx agrees on every outline row.
- * - **pressed state layers are SWAPPED vs hover/focus**: an unchecked press
- *   layers primary (the color the box becomes), a checked press layers
- *   on-surface. androidx colors the ripple with the box color instead
- *   (`CheckboxColors.indicatorColor(state)`); the hub rows win.
- * - **error set**: error outline/container + on-error mark, with the shared
- *   `error.{hover,focus,pressed}.state-layer` rows coloring both sides. No
- *   error+mixed rows exist in either source; mixed resolves through the
- *   SELECTED rows (androidx shares boxColor/borderColor/checkmarkColor with
- *   Indeterminate), so there is no `mixed` group.
- * - **disabled**: on-surface @0.38 (outline unchecked, box checked) with a
- *   SURFACE mark on the checked box. Disabled wins over error — no
- *   disabled+error rows exist; the resolver reads `unselected.disabled` /
- *   `selected.disabled` regardless of `error`.
- *
- * ## Leaf contracts
- *
- * `container.color` and `outline.color` land only in the box View's
- * `backgroundColor`/`borderColor` (nsh animates both), so they are
- * `AnimatedColor`; the mark paints through a Canvas/Icon static color, and
- * the state layers go through `withAlpha`/the ripple, so those stay
- * `StaticColor`. Disabled rows keep `.color` and `.opacity` as separate
- * leaves; the resolver composes them with `withAlpha` at read time.
+ *   md.comp.checkbox.error.<hover|focus|pressed>.stateLayer.{color,opacity}
  */
 
 import type {
@@ -69,11 +35,6 @@ import type {
 import { colorRef as sharedColorRef } from '../../foundation/component-refs'
 import { derive } from '../../foundation/component-tokens'
 import { withAlpha } from '../../foundation/theme'
-import { CHECKBOX_TOKEN_DATA as data } from './token-data'
-
-/** The non-color geometry data in ./token-data.ts (the single numeric source). */
-const GEOMETRY = data.geometry
-
 /** One enabled row's shared slots (`container`, `outline`, `icon`). */
 export interface CheckboxRowTokenContract {
   container: { color: AnimatedColor | null }
@@ -139,8 +100,8 @@ export interface CheckboxTokenContract {
 }
 
 /**
- * A reference to one system color role. The shared helper is the
- * implementation; the parameter keeps this family's own role set.
+ * A reference to one system color role (the parameter narrows the family's own
+ * role set; the shared helper does the work).
  */
 function colorRef(role:
   | 'onSurface'
@@ -197,8 +158,7 @@ function interaction(
 
 /**
  * The unselected set (plain or error): transparent box, 2dp outline, layer
- * colors per the hub rows (pressed swaps to primary for the plain set; both
- * error rows are error).
+ * colors per the hub rows (pressed swaps to primary for the plain set).
  */
 function unselectedSet(
   outline: 'onSurfaceVariant' | 'error',
@@ -225,14 +185,13 @@ function unselectedSet(
     disabled: {
       container: { color: null, opacity: 0.38 },
       // The hub prints on-surface WITHOUT an outline-opacity row at 2dp; the
-      // 0.38 dim rides the disabled-container opacity (the pre-migration
-      // composite, kept pixel-equal and now built from the same 0.38).
+      // 0.38 dim rides the disabled-container opacity (kept pixel-equal).
       outline: {
         color: derive(md => withAlpha(md.sys.color.onSurface(), 0.38)),
         width: 2,
       },
       // The disabled mark keeps the enabled icon's primary color at the
-      // disabled opacity (painted through the disabled container opacity).
+      // disabled opacity.
       icon: {
         color: colorRef('primary'),
         opacity: 0.38,
@@ -291,23 +250,20 @@ function errorLayer(state: keyof typeof STATE_KEY) {
   }
 }
 
-/**
- * `md.comp.checkbox.*` — the Checkbox's token definitions, CHECKED against
- * the contract above.
- */
+/** `md.comp.checkbox.*` — the Checkbox's token definitions. */
 export const CHECKBOX_TOKENS: ComponentDefaults<CheckboxTokenContract> = {
   container: {
-    width: GEOMETRY.container.size,
-    height: GEOMETRY.container.size,
-    size: GEOMETRY.container.size,
-    shape: GEOMETRY.container.corner,
+    width: 18,
+    height: 18,
+    size: 18,
+    // `container.shape` = rounded corners 2dp.
+    shape: 2,
   },
-  icon: { size: GEOMETRY.icon.size },
+  icon: { size: 18 },
   stateLayer: {
-    size: GEOMETRY.stateLayer.size,
-    // md.comp.checkbox.state-layer.shape = md.sys.shape.corner.full: the
-    // circle radius is half the 40dp layer.
-    shape: GEOMETRY.stateLayer.size / 2,
+    size: 40,
+    // `state-layer.shape` = md.sys.shape.corner.full: half the 40dp layer.
+    shape: 20,
   },
   unselected: unselectedSet('onSurfaceVariant', 'onSurface', 'primary'),
   selected: selectedSet('primary', 'onPrimary', 'onSurface'),

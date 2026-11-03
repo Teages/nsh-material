@@ -1,6 +1,12 @@
 /**
  * The Chip family's component tokens — the hub prints FOUR component sets, so
- * the family owns FOUR namespaces:
+ * the family owns FOUR namespaces.
+ *
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/chips/{specs,guidelines,overview,accessibility}.md
+ * - androidx-material3/Chip.kt
+ * - androidx-material3/tokens/{Assist,Filter,Input,Suggestion}ChipTokens.kt
+ * - androidx-material3/tokens/ChipsTokens.kt
  *
  *   md.comp.assist-chip      → `comp.assistChip`      (registration key "assistChip")
  *   md.comp.filter-chip      → `comp.filterChip`      (registration key "filterChip")
@@ -8,18 +14,10 @@
  *   md.comp.suggestion-chip  → `comp.suggestionChip`  (registration key "suggestionChip")
  *
  * The multi-word hub namespace is camelCased exactly like `nav-bar` →
- * `navBar` / `carousel-item` → `carouselItem`; each set is its own
- * registration/override namespace, NOT one shared `comp.chip` tree.
+ * `navBar`: each set is its own registration/override namespace, NOT one
+ * shared `comp.chip` tree.
  *
- * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
- * role (`(md) => md.sys.color.primary`, resolved in the scope that reads the
- * chip), every elevation leaf references `md.sys.elevation.level*`, every
- * state-layer opacity references `md.sys.state.<state>.stateLayerOpacity`, and
- * the typography rows publish the hub's five COLUMN leaves plus the `type`
- * aggregate DERIVED from exactly those columns. LENGTH / OPACITY / SHAPE rows
- * are plain numbers / `CornerToken`s. Nothing is transcribed into arrays here.
- *
- * ## Rows (the hub's tables, multi-word ids camelCased)
+ * Override paths (the hub's tables, multi-word ids camelCased).
  *
  * Assist (51 rows) / Suggestion (51 rows) — same row set:
  *
@@ -28,7 +26,7 @@
  *   flat.outline.{color,width}
  *   flat.focus.outline.color
  *   flat.disabled.outline.{color,opacity}
- *   elevated.container.{elevation,color}      (shadow-color → data, see below)
+ *   elevated.container.{elevation,color}
  *   elevated.{hover,focus,pressed}.container.elevation
  *   elevated.disabled.container.{elevation,color,opacity}
  *   labelText.{font,size,lineHeight,tracking,weight,type,color}
@@ -46,8 +44,7 @@
  *
  * (COMPONENT EXTENSION) withTrailingIcon.trailingIcon.color +
  * withTrailingIcon.disabled.trailingIcon.{color,opacity} — the API's general
- * trailing slot; neither assist nor suggestion publishes a trailing-icon row
- * (see the recorded borrow below).
+ * trailing slot; neither assist nor suggestion publishes a trailing-icon row.
  *
  * Filter (107 rows): the selection split on every channel:
  *
@@ -97,25 +94,21 @@
  *   focus.indicator.{color,thickness,outline.offset}
  *   dragged.container.elevation
  *
- * ## Rows NOT defined here (recorded in ./token-data.ts)
+ * Not published:
  *
- * - EVERY set's `*.container.shadow-color` / `elevated.container.shadow-color`
- *   references `md.sys.color.shadow` — now a real role (neutral tone 0); the
- *   chip exposes no separate leaf, its shadow follows the tinted
- *   md.sys.elevation rows → `notExposed.shadowColor`.
+ * - every set's `*.container.shadow-color` / `elevated.container.shadow-color`
+ *   references `md.sys.color.shadow`; the chip exposes no separate leaf, its
+ *   shadow follows the tinted md.sys.elevation rows.
  * - `container.surface-tint-layer.color` (assist/suggestion/filter) is
- *   hub-DEPRECATED ("surfaces no longer use surface-tint layers") and lives in
- *   git history.
- * - The hub's own deprecated/superseded rows → `deprecated.*`:
- *   filter `with-icon.{unselected,selected}.icon.color` (superseded by the
- *   leading/trailing rows) and the two "wrongly named" rows; input
- *   `outline.{color,width}`, `label-text.color`, the generic
- *   `{hover,focus,pressed,dragged}.{label-text,state-layer}` rows,
- *   `with-{leading,trailing}-icon.*.color` generics and
- *   `disabled.outline.{color,opacity}` (superseded by the selected/unselected
- *   rows). Listed with their values, never invented, never applied.
+ *   hub-DEPRECATED ("surfaces no longer use surface-tint layers").
+ * - the hub's own deprecated/superseded rows: filter
+ *   `with-icon.{unselected,selected}.icon.color` (superseded by the
+ *   leading/trailing rows); input `outline.{color,width}`, `label-text.color`,
+ *   the generic `{hover,focus,pressed,dragged}.{label-text,state-layer}` rows,
+ *   the `with-{leading,trailing}-icon.*.color` generics and
+ *   `disabled.outline.{color,opacity}`.
  *
- * ## Recorded borrows (see the data's apiMapping)
+ * Recorded borrows:
  *
  * - `selected` on assist/suggestion has NO rows of its own; the legacy "styles
  *   as a selected filter chip" borrow is KEPT, so those variants read the
@@ -126,31 +119,26 @@
  *   slot (and the `onDelete` ✕ when those variants use it) reads the explicit
  *   COMPONENT-EXTENSION rows above (`withTrailingIcon.trailingIcon.*`).
  *
- * ## Unconsumed rows (transcribed, documented)
+ * Unconsumed rows (addressable, no consumer):
  *
- * - `dragged.*` on all four sets — nsh has no drag interaction; the rows stay
- *   addressable and are recorded under `notExposed.dragged`.
+ * - `dragged.*` on all four sets — nsh has no drag interaction.
  * - `focus.indicator.*` — WIRED through the native outline channel
  *   (`chipFocusIndicator` → `outlineWidth/outlineColor/outlineOffset`): the
  *   pinned snapshots publish NO numeric thickness/offset (the sys rows are
  *   `null`), so the default draws no ring and the focus state layer stays the
  *   cue. A theme that assigns the two rows gets a real ring; nothing is
- *   invented (the Switch/Carousel precedent).
- * - `withAvatar.*` (input) — the backward-compatible API has no avatar slot →
- *   `notExposed.avatar`.
+ *   invented.
+ * - `withAvatar.*` (input) — the backward-compatible API has no avatar slot.
  *
- * ## Leaf contracts
- *
- * The PUBLIC value contracts are declared BEFORE the defaults and the defaults
- * are checked as `ComponentDefaults<…>`; no public type ever comes from
- * `typeof`. Per-leaf typing: the outline leaves and every label color sit on
+ * Leaf contracts: the PUBLIC value contracts are declared BEFORE the defaults
+ * and the defaults are checked as `ComponentDefaults<…>`; no public type ever
+ * comes from `typeof`. The outline leaves and every label color sit on
  * animatable View/Text slots → `AnimatedColor`; container fills (also the
  * `blend(...)` bases), icon paints (Canvas), and state-layer colors (fed to
  * `blend`/`withAlpha`/the ripple ink) → `StaticColor`; elevation rows →
  * `ElevationRow`; container shapes → `CornerToken`; lengths/opacities → plain
  * numbers. A disabled row keeps its hub color + opacity leaves SEPARATE; the
- * renderer composes `withAlpha(color, opacity)` at the consuming site, so both
- * leaves stay overridable.
+ * renderer composes `withAlpha(color, opacity)` at the consuming site.
  */
 
 import type { TextStyle } from 'nsh'

@@ -1,31 +1,20 @@
 /**
- * The Dialog family's component tokens — the hub's TWO dialog token sets:
- * `md.comp.dialog` (the Basic set, 45 tokens) → `comp.dialog.*` and
- * `md.comp.full-screen-dialog` (the Full-screen set, 56 tokens) →
- * `comp.fullScreenDialog.*`. The hub ships them as separate component SETS (not variants
- * of one namespace), so each is its own registration name / override address
- * (`DIALOG_TOKEN_NAME` / `FULL_SCREEN_DIALOG_TOKEN_NAME`) and each renderer
- * (`Dialog` / `FullScreenDialog`) reads its own tree. The legacy nested
- * `comp.dialog.fullScreen.*` block and the flat `container`/`headline`/`icon`/
- * `action.label`/`divider`/`scrim` rows are gone.
+ * The Dialog family's component tokens: the hub's two dialog sets
+ * (`md.comp.dialog` → `comp.dialog.*`, `md.comp.full-screen-dialog` →
+ * `comp.fullScreenDialog.*`), each its own registration name and override
+ * address, read by its own renderer. Every color leaf references a system role,
+ * every elevation row `md.sys.elevation.level*`, every typescale row the hub's
+ * five columns with the `type` aggregate derived from them, and every
+ * state-layer opacity its `md.sys.state.<state>` row.
  *
- * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
- * role (`(md) => md.sys.color.surfaceContainerHigh`, resolved in the scope that
- * reads the dialog), every elevation row references
- * `md.sys.elevation.level0|level2|level3`, and every typescale row is the hub's
- * five TYPOGRAPHY columns referencing `md.sys.typescale.<role>.<field>` with
- * the `type` aggregate DERIVED from exactly those columns
- * (`textStyleFromColumns`), so a column override and the aggregate can never
- * disagree. Every state-layer opacity references the sys
- * `state.<state>.stateLayerOpacity` row. The remaining rows are the hub's
- * LENGTH / SHAPE values. Measurements that are NOT token rows (the 280/560dp
- * width bounds, the 24dp padding, the alignment rows, the action gaps, the
- * row gap, the full-screen header inset/content padding) stay in ./token-data.ts
- * with their citations.
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/dialogs/specs.md
+ * - androidx-material3/AlertDialog.kt
+ * - androidx-material3/tokens/{Dialog,Scrim}Tokens.kt
  *
- * ## Rows (the hub's tables, multi-word ids camelCased)
+ * Override paths (the hub's tables, multi-word ids camelCased):
  *
- * Basic — `comp.dialog.*` (35 of the hub's 45 rows)
+ * Basic — comp.dialog.* (35 of the hub's 45 rows)
  *   container.{color,elevation,shape}
  *   withIcon.icon.{size,color}
  *   headline.{color,font,size,lineHeight,tracking,weight,type}
@@ -34,7 +23,7 @@
  *   action.<hover|focus|pressed>.{labelText.color,stateLayer.color,stateLayer.opacity}
  *   (ANDROIDX EXTENSION) scrim.{color,opacity}
  *
- * Full screen — `comp.fullScreenDialog.*` (33 of the hub's 56 rows)
+ * Full screen — comp.fullScreenDialog.* (33 of the hub's 56 rows)
  *   container.{color,elevation,shape}
  *   header.container.{height,color,elevation}
  *   header.onScroll.container.{color,elevation}
@@ -43,116 +32,12 @@
  *   header.action.labelText.{color,font,size,lineHeight,tracking,weight,type}
  *   header.action.<hover|focus|pressed>.{labelText.color,stateLayer.color,stateLayer.opacity}
  *
- * The rows NOT defined here are recorded in ./token-data.ts `notExposed`,
- * `fullScreen.actionBarBugRows` / `fullScreen.dividerDeprecated`, and the
- * source notes (transcribed, never applied):
+ * Unconsumed: `fullScreenDialog.header.onScroll.container.*` has no channel (the
+ * API carries no scroll signal).
  *
- *   basic:       container.surface-tint-layer.color (deprecated tint layer),
- *                subhead.* (7 deprecated rows — the headline rows replace
- *                them), with-divider.divider.* (deprecated; rendered with the
- *                standalone Divider component instead)
- *   full screen: header.container.surface-tint-layer.color (deprecated),
- *                with-divider.divider.* (deprecated; same standalone Divider),
- *                action-bar.* (20 rows the hub itself annotates
- *                "Bug: should not have been created")
- *
- * ## Where the tables come from
- *
- * Transcribed from the hub `docs/components/dialogs/specs.md` snapshot
- * (2026-05-18: the `md.comp.dialog` set, 45 rows, and the
- * `md.comp.full-screen-dialog` set, 56 rows, plus the two Measurements
- * tables) and cross-checked against androidx material3 `AlertDialog.kt` +
- * `tokens/DialogTokens.kt` (v0_210) + `Scrim.kt` / `tokens/ScrimTokens.kt`.
- * The hub wins on conflicts; the deltas are recorded here and in
- * ./token-data.ts:
- *
- * - **container**: `surfaceContainerHigh` @ `md.sys.elevation.level3` @
- *   `md.sys.shape.corner.extraLarge` — androidx `DialogTokens.ContainerColor`
- *   / `ContainerElevation` / `ContainerShape` agree. androidx
- *   `AlertDialogDefaults.TonalElevation` is 0.dp: the tonal color row carries
- *   the tint (the deprecated surface-tint layer is not applied), the level-3
- *   row carries the shadow.
- * - **headline / supporting text / icon / action label**: `onSurface` /
- *   `onSurfaceVariant` / `secondary` / `primary`, typescales
- *   headline-small / body-medium / label-large. androidx agrees on every row
- *   (`HeadlineColor`, `SupportingTextColor`, `IconColor`,
- *   `ActionLabelTextColor` + the matching Font rows), with one note: androidx
- *   remarks that the hosted TextButtons use their OWN variant content color.
- *   The actions here ARE `Button variant="text"` (see `./index.tsx`) — one
- *   renderer, no second button — and the action row hands that renderer the
- *   dialog's own rows: ONE nested `MaterialThemeProvider` around the actions
- *   assigns `comp.button.text.*` (rest + the three interaction rows) and
- *   `comp.button.small.labelText` (the action typography) from
- *   `action.labelText.*` / `action.<state>.*`
- *   (../button/action-theme.ts). The labels are therefore the DIALOG's rows,
- *   consumed through the Button's normal state machine, and an app override of
- *   either layer reaches the real Text.
- * - **action interaction rows**: hover/focus/pressed each carry
- *   `label-text.color` = primary and `state-layer.{color,opacity}` = primary
- *   at the matching `md.sys.state.<state>.state-layer-opacity`. The label
- *   stays primary in every state. CONSUMED through that same projection: the
- *   Button chooses the state, the dialog's row supplies the values.
- * - **divider**: the nested `with-divider.divider.*` rows are deprecated with
- *   the explicit "use the standalone divider component token
- *   md.comp.divider.color" annotation. No nested leaf is published here or in
- *   the renderer: both dialogs render the standalone ../divider component, so
- *   the actual rule consumes comp.divider.color + comp.divider.thickness
- *   (androidx DividerTokens agrees). The deprecated rows stay in the data
- *   record only.
- * - **scrim**: NEITHER hub set publishes a scrim row (the `md.comp.dialog`
- *   set's 45 rows cover container/action/icon/headline/supporting-text/
- *   divider/subhead only; the full-screen set is not a modal overlay). The
- *   scrim is the repository's androidx extension, the bottom-sheet /
- *   side-sheet precedent: `ScrimTokens.ContainerColor` = `md.sys.color.scrim`
- *   at `ScrimTokens.ContainerOpacity` = 0.32, published as two leaves so a
- *   theme can retune either.
- * - **full screen**: container/header `surface` @ level0 @ corner none
- *   (the measurements' "Container shape | 0dp corner radius"), 56dp header,
- *   headline title-large `onSurface`, close icon `onSurface` @ 24dp, header
- *   action label-large `primary` with its own hover/focus/pressed `primary`
- *   layers, header on-scroll container `surfaceContainer` @ level2. The
- *   on-scroll rows have no channel (no scroll signal in this API) and are
- *   transcribed-not-applied. The action-bar rows carry the hub's own
- *   "Bug: should not have been created" annotation and are recorded, never
- *   tokenized — the header carries the action.
- * - **focus indicator**: NEITHER dialog set publishes a `focus.indicator.*`
- *   row, and the dialogs own no focusable surface element — their focusable
- *   children are the hosted Buttons (`./button`), which draw their own focus
- *   styles. No component row is invented here; the sys
- *   `md.sys.state.focusIndicator.{thickness,outerOffset}` addresses stay
- *   available to a theme (./token-data.ts `notExposed.focusIndicator`).
- *
- * ## Unconsumed rows (transcribed, NOT faked)
- *
- * These leaves exist on the resolver/override surface but no nsh channel reads
- * them in this renderer:
- *
- *   fullScreenDialog header.onScroll.container.*   no scroll signal in the API
- *
- * The action groups LEFT this list when the host-action projection landed:
- * `dialog.action.*` and `fullScreenDialog.header.action.labelText.*` /
- * `header.action.<state>.*` are read into the nested scope the hosted text
- * Buttons resolve in (../button/action-theme.ts), so their label colors, state
- * layers and typography reach the real labels. Disabled action colors are
- * deliberately NOT projected — neither set publishes an action disabled row.
- *
- * Everything else is read where its channel lives: `container.color` on the
- * card/surface View `backgroundColor`, `container.elevation` on its
- * `boxShadow`, `container.shape` through `cornerRadius`, `headline.color` /
- * `headline.type` and `supportingText.color` / `supportingText.type` on the
- * Text nodes, `withIcon.icon.{color,size}` on the Canvas `Icon`, the
- * standalone Divider component for the optional rule,
- * `scrim.{color,opacity}` through `withAlpha` on the overlay View, and the
- * full-screen `header.container.{height,color,elevation}` /
- * `header.icon.{color,size}` / `header.headline.{color,type}` on the header.
- *
- * ## Leaf contracts
- *
- * `DialogTokenContract` / `FullScreenDialogTokenContract` below (declared
- * BEFORE the defaults) are the per-leaf slot classifications. Colors that land
- * in an animatable View `backgroundColor` or a Text `color` are `AnimatedColor`;
- * the ones a static channel reads (the Icon's Canvas paint, the scrim color
- * composed through `withAlpha`, the transcribed action rows) are `StaticColor`.
+ * Leaf contracts: colors that land in an animatable View `backgroundColor` or a
+ * Text `color` are `AnimatedColor`; the ones a static channel reads (the Icon's
+ * Canvas paint, the scrim color composed through `withAlpha`) are `StaticColor`.
  */
 
 import type { TextStyle } from 'nsh'
@@ -214,8 +99,8 @@ export interface DialogActionStateTokenContract {
 }
 
 /**
- * One action row: the label typography/color plus the three interaction
- * states (all transcribed-not-applied; see the header).
+ * One action row: the label typography/color plus the three interaction states
+ * (consumed through the action-row projection).
  */
 export interface DialogActionTokenContract {
   readonly labelText: DialogTypeRowTokenContract & { readonly color: StaticColor }
@@ -250,7 +135,7 @@ export interface DialogTokenContract {
   readonly headline: DialogTypeRowTokenContract & { readonly color: AnimatedColor }
   readonly supportingText: DialogTypeRowTokenContract & { readonly color: AnimatedColor }
   readonly action: DialogActionTokenContract
-  /** ANDROIDX EXTENSION: no hub scrim rows exist (see the header). */
+  /** ANDROIDX EXTENSION: no hub scrim rows exist. */
   readonly scrim: {
     /**
      * The scrim role, composed with `opacity` through `withAlpha` at read
@@ -275,10 +160,7 @@ export interface FullScreenDialogTokenContract {
       /** `md.sys.elevation.level0` — read through `boxShadow` (no shadow). */
       readonly elevation: ElevationRow
     }
-    /**
-     * The scrolled variant of the header. No channel: the API has no scroll
-     * signal, so these two rows are transcribed-not-applied.
-     */
+    /** No channel: the API has no scroll signal. */
     readonly onScroll: {
       readonly container: {
         readonly color: AnimatedColor

@@ -1,23 +1,14 @@
 /**
- * The TopAppBar family's component tokens — the hub's `md.comp.app-bar` sets,
- * namespace `comp.appBar.*`.
+ * The TopAppBar family's component tokens (`md.comp.app-bar.*`, namespace
+ * `comp.appBar.*`): the hub's common set plus the three size sets. The legacy
+ * `size` prop maps `small` → `.small`, `medium` → `.medium-flexible`,
+ * `large` → `.large-flexible`; the deprecated baseline `.medium`/`.large` sets
+ * are not published.
  *
- * The hub ships the Expressive app bar as ONE common set plus three size sets:
- * "App bar - Common" (`md.comp.app-bar`, 19 rows), "App bar - Size - Small"
- * (`md.comp.app-bar.small`, 7 rows — the expressive small AND search app bar),
- * "App bar - Size - Medium Flexible" (`md.comp.app-bar.medium-flexible`, 4 rows)
- * and "App bar - Size - Large Flexible" (`md.comp.app-bar.large-flexible`,
- * 4 rows). The multi-word hub ids are camelCased exactly like
- * `carousel-item`/`outlined-segmented-button`:
- * `md.comp.app-bar` → `comp.appBar`, `medium-flexible` → `mediumFlexible`,
- * `with-subtitle` → `withSubtitle`; `TOP_APP_BAR_TOKEN_NAME` is the
- * registration key / override address.
- *
- * The legacy API's `size` prop maps onto these sets unchanged: `small` → the
- * small set, `medium` → medium-flexible, `large` → large-flexible. The BASELINE
- * `md.comp.app-bar.medium` / `.large` sets are marked "consider using the
- * flexible set instead" and stay transcribed-not-applied in ./token-data.ts's
- * git history (androidx AppBarMediumTokens / AppBarLargeTokens).
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/app-bars/specs.md
+ * - androidx-material3/AppBar.kt
+ * - androidx-material3/tokens/AppBar{,Small,Medium,Large,MediumFlexible,LargeFlexible}Tokens.kt
  *
  * ## Rows (the hub's tables, multi-word ids camelCased)
  *
@@ -44,47 +35,8 @@
  *   largeFlexible.title.{font,size,lineHeight,tracking,weight,type}
  *   largeFlexible.subtitle.{font,size,lineHeight,tracking,weight,type}
  *
- * The rows NOT defined here (every one recorded in ./token-data.ts):
- *
- * - the SEARCH app bar rows of the common/small sets
- *   (`search.{container.color,onScroll.container.color,label.color,
- *   leadingSpace,trailingSpace}` + `small.search.container.{height,shape}` +
- *   `small.search.labelText.font`) → `notExposed.searchAppBar`: the search app
- *   bar is its own component surface (this library's SearchBar/SearchView), and
- *   the legacy TopAppBar API has no search variant.
- * - `avatar.size` (32dp) → `notExposed.avatar`: the API has no avatar slot.
- * - the BASELINE medium/large sets live in git history: the hub says
- *   "consider using the flexible set instead"; the API maps medium/large onto
- *   the flexible sets.
- * - the old `md.comp.top-app-bar.*` sets live in git history too (their
- *   surface-tint and shadow-color rows were deprecated/bug rows).
- *
- * ## Where the tables come from
- *
- * Hub `components/app-bars/specs.md` snapshot 2026-05-18 (`md.comp.app-bar` +
- * `.small` + `.medium-flexible` + `.large-flexible`), cross-checked against
- * androidx material3 `AppBar.kt` + `tokens/AppBar{,Small,MediumFlexible,
- * LargeFlexible}Tokens.kt` (VERSION 14_0_0). The hub wins on conflicts; the
- * androidx deltas are recorded here and in ./token-data.ts.
- *
- * - **container**: `surface` fill, `corner.none`, elevation `level0` at rest;
- *   `on-scroll.container.color` = `surfaceContainer` and
- *   `on-scroll.container.elevation` = `level2` once scrolled (the M3
- *   separation is the tonal fill; the level-2 row rides with it).
- * - **content**: title `onSurface`, subtitle `onSurfaceVariant`, leading icon
- *   `onSurface`, trailing icons `onSurfaceVariant`.
- * - **spacing**: the common `leading-space`/`trailing-space` 4dp and
- *   `icon-button-space` 0dp rows; the icon row is 24dp.
- * - **sizes**: small 64dp; medium-flexible 112dp (136dp with a subtitle);
- *   large-flexible 120dp (152dp with a subtitle). The small set publishes no
- *   with-subtitle height (the small bar stays 64 with a subtitle).
- * - **typography**: small title `title-large` / subtitle `label-medium`;
- *   medium-flexible title `headline-medium` / subtitle `label-large`;
- *   large-flexible title `display-small` / subtitle `title-medium`.
- * - **small.icon.size**: the hub repeats the common 24dp row with the note
- *   "Please use icon size token in the common app bar set". The set row is the
- *   leaf the chrome row reads and its default DERIVES from the common
- *   `icon.size` row, so an override at either level stays live.
+ * Not published: the SEARCH app bar rows (SearchBar/SearchView own that surface,
+ * and the API has no search variant) and `avatar.size` (no avatar slot).
  *
  * ## Type rows
  *

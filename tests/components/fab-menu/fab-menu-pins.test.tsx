@@ -1,23 +1,20 @@
 /**
- * STRUCTURE pins for the fab-menu token migration (`md.comp.fab-menu.*` →
+ * STRUCTURE pins for the fab-menu token tree (`md.comp.fab-menu.*` →
  * `comp.fabMenu.*`, registration key `fabMenu`, hub row names verbatim).
  *
  * The tree is walked as data (no mount needed): every leaf path is checked
- * against the hub's tables, the leaf KIND is pinned (geometry literals, whole
- * `md.sys.elevation.level*` references, sys state-layer opacity references, the
- * derived `label-text.type` aggregate and the two `derive(...)` disabled
- * leaves), and ./token-data.ts is checked to carry provenance/motion/behavior
- * only — never a second copy of a tokenized value.
+ * against the hub's tables and the leaf KIND is pinned (geometry literals,
+ * whole `md.sys.elevation.level*` references, sys state-layer opacity
+ * references, the derived `label-text.type` aggregate and the two `derive(...)`
+ * disabled leaves).
  *
  * WHAT IS NOT HERE: rendered colors/geometry (fab-menu-colors pins the spans,
- * fab-menu.test pins the theme override on the REAL component). The motion,
- * scrim/behavior records and the androidx-only min-width record stay JSON
- * evidence and are pinned as such.
+ * fab-menu.test pins the theme override on the REAL component), and the
+ * stagger/toggle motion, which is androidx evidence with no headless channel.
  */
 
 import { expect, test } from 'nsh/test'
 
-import { FAB_MENU_TOKEN_DATA as menuData } from '../../../src/components/fab-menu/token-data'
 import { FAB_MENU_TOKEN_NAME, FAB_MENU_TOKENS } from '../../../src/components/fab-menu/tokens'
 import { cornerRadius, hitSlopForTarget } from '../../../src/foundation/theme'
 
@@ -185,60 +182,6 @@ test('the disabled pair is a derive leaf (no hub disabled rows exist)', () => {
   expect(TREE.kinds['comp.fabMenu.disabled.contentColor']).toBe('derive')
   // The resolved values are the md.sys.state defaults (asserted on the real
   // disabled label span in fab-menu-colors.test.tsx).
-})
-
-test('the data module keeps provenance only — no duplicated value columns', () => {
-  const data = menuData
-  // The former geometry/elevation tables are GONE (their values live once, in
-  // the token tree) — a divergent duplicate can never come back unnoticed.
-  expect('common' in data).toBe(false)
-  expect('closeButtonElevation' in data).toBe(false)
-  expect('itemElevation' in data).toBe(false)
-  // …while the provenance/behavior records stay.
-  expect(typeof data.tokenTree).toBe('object')
-  expect(typeof data.apiMapping).toBe('object')
-  expect(typeof data.motion).toBe('object')
-  expect(typeof data.behavior).toBe('object')
-  expect(typeof data.stateLayers).toBe('object')
-  const tree = data.tokenTree
-  expect(tree.namespace).toBe('comp.fabMenu')
-  expect(tree.registrationKey).toBe(FAB_MENU_TOKEN_NAME)
-  // androidx's min-width is deliberately NOT a token (the hub publishes none).
-  const androidx = data.androidxDelta
-  expect(androidx.menuItemMinWidth.value).toBe(56)
-  expect(androidx.menuItemMinWidth.source).toContain('FabMenuItemMinWidth')
-  expect(androidx.menuItemMinWidth.applied).toContain('FAB_MENU_MIN_WIDTH')
-})
-
-test('data pins: the official stagger/toggle motion scheme + the scrim/behavior records are transcribed', () => {
-  const motion = menuData.motion
-  // androidx evidence (hub motion-silent): SlowEffects count spring,
-  // FastSpatial width + FastEffects alpha per item.
-  expect(motion.stagger.countSpring).toBe('slowEffects')
-  expect(motion.stagger.itemWidthSpring).toBe('fastSpatial')
-  expect(motion.stagger.itemAlphaSpring).toBe('fastEffects')
-  expect(motion.stagger.applied).toContain('40ms')
-  // The official FastEffects ALPHA SPRING is applied (an interim timing
-  // projection, adopted under a disproved "headless springs never resolve"
-  // hypothesis, was reverted); the stagger stays cosmetic — never presence.
-  expect(motion.stagger.applied).toContain('ALPHA SPRING')
-  // The item-text failures were fixture geometry (upward menus above
-  // the first Scroll rows clip at the scroll content origin — real
-  // platform clipping parity), not a motion or engine bug.
-  expect(motion.stagger.rootCause).toContain('fixture geometry')
-  expect(motion.stagger.rootCause).toContain('screen.rs')
-  // The toggle rides FastSpatial (androidx ToggleFloatingActionButton).
-  expect(motion.toggle.progressSpring).toBe('fastSpatial')
-  // NO scrim (hub-silent, androidx draws none) — recorded, not guessed.
-  const behavior = menuData.behavior
-  expect(behavior.scrim.startsWith('NONE')).toBe(true)
-  // The state-layer opacities resolve through sys.json, never duplicated (the
-  // rows are token leaves now; the JSON records the sys values as provenance).
-  const sl = menuData.stateLayers
-  expect(sl.hover).toContain('0.08')
-  expect(sl.focus).toContain('0.1')
-  expect(sl.pressed).toContain('0.1')
-  expect(sl.source).toContain('token leaves')
 })
 
 test('touch targets: every fab-menu element is 56dp — no hitSlop needed', () => {

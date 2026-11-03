@@ -11,9 +11,9 @@
  *
  * THE CHANNEL UNDER TEST: a tooltip wrapper takes presses, so it is a Tab stop
  * on macOS and the web, and the framework delivers `onFocus`/`onBlur` to it
- * (elements.md §Keyboard focus; src/components/tooltip/index.tsx §REVEAL,
- * token-data.ts behavior.reveal.keyboardFocus). The pinned wrapper is the anchor,
- * exactly as the pointer reveal pins it.
+ * (elements.md §Keyboard focus; the focus-reveal wiring in
+ * src/components/tooltip/index.tsx). The pinned wrapper is the anchor, exactly
+ * as the pointer reveal pins it.
  *
  * THE THREE ROWS are the timing cases the reveal has to inherit:
  *   - `kb-plain`      plain tooltip, transient: the 1500 ms timer still runs;

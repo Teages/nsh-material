@@ -1,105 +1,11 @@
 /**
- * MD3 date range picker for nsh, rebuilt on the token-data architecture
- * (L1 ./date-range-picker/tokens.ts (md.comp.date-range-picker.*) +
- * ./token-data.ts's non-color columns + sys.json → L2 ../../foundation/theme.ts → this
- * renderer; ../button/index.tsx is the reference layering, ../menu/index.tsx the
- * per-row press-host precedent). The strict date layer of ./calendar
- * (see that module's DATE SEMANTICS header — it applies verbatim) is
- * IMPORTED, unchanged: local ISO `"YYYY-MM-DD"` strings, `undefined` =
- * unset, garbage strings treated as unset, lexicographic comparisons on
- * normalized strings.
+ * MD3 date range picker: the inline grid of the modal range selection — a
+ * 7×6 day grid with endpoint circles, the in-range band and a today outline.
  *
- * ── Which official data governs a RANGE grid ───────────────────────────
- * The hub ships range-selection rows ONLY inside the modal set
- * (md.comp.date-picker.modal.range-selection.*); the docked set has none.
- * Those rows (plus the modal set's shared day-grid rows) are APPLIED to
- * the embedded bare grid this component renders — data blocks `day`,
- * `label`, `band`, `todayOutline`, `stateLayers`, `weekdays`, `subhead`,
- * `disabled`. The modal SURFACE chrome (container, 128dp range header,
- * headline, text buttons) and the docked/year/menu rows are transcribed-
- * NOT-applied (data modalSurface/dockedSet/yearSelection/menuRows): the
- * callers own the surface the grid embeds into. Every value's source is
- * cited in the data; the notes below carry only the renderer's decisions.
- *
- * ## RANGE STATE MACHINE (day presses) — the legacy contract, pinned by
- * the root components.test boundary suite
- *
- * The selection is controlled — `start`/`end` in, `onChange({ start, end })`
- * out; navigating months never touches it. Presses walk this machine:
- *
- * - no `start`                  → press = new `start`
- *                                 (`{ start: iso, end: undefined }`)
- * - `start` set, no `end`       → earlier press = new `start` (restart);
- *                                 later press = `end` (complete:
- *                                 `{ start, end: iso }`); same day = clear
- *                                 (`{ start: undefined, end: undefined }`)
- * - complete (`start` + `end`)  → press = fresh `start`
- *
- * (androidx DateRangePickerState.setSelection agrees at the state level:
- * start ≤ end enforced, an end without a start clears both — data
- * behavior.rangeMachine.)
- *
- * ## CONSTRAINTS & DECISIONS (unchanged contracts)
- *
- * - `min`/`max` clamp the navigable months (prev/next IconButtons disable
- *   at the boundary months) AND disable out-of-range days. Days in
- *   `disabledDates` cannot be ENDPOINTS: their presses are swallowed.
- * - DECISION: a completed range MAY SPAN disabled (or out-of-range) days —
- *   the in-between band is purely geometric and does not re-validate the
- *   days it covers. Constraints gate new presses, not committed state; a
- *   committed endpoint disabled by a later boundary change dims per the
- *   androidx disabled rows (md.comp.date-range-picker.day.disabled.*).
- * - The grid is the fixed 6-week layout (height never jumps); slots
- *   outside the shown month are blank, non-interactive views.
- *
- * ## Visuals (spec-forced changes vs the legacy build — data prior-build delta)
- *
- * Endpoints are `primary` 40dp circles with `on-primary` labels; in-range
- * days carry the `secondary-container` active-indicator band (full-bleed
- * per-cell squares — the band's corner-full ENDS sit under the endpoint
- * circles, the androidx rectangle-between-circles rendering) with
- * `on-secondary-container` labels (legacy: primary-container pair);
- * today keeps a 1dp `primary` outline whenever it is not selected (also
- * on band and disabled cells — androidx Day: `today && !selected`);
- * day numbers and weekday headers are BODY-LARGE, the month subhead is
- * TITLE-SMALL on-surface-variant. Hover/focus are flat state layers on
- * the cell element (on-surface-variant unselected / on-primary selected /
- * primary today / on-primary-container in-range at the sys.state rates);
- * the PRESSED indication is the ink ripple — Android's native
- * `android.ripple`, the ported ./ripple ink elsewhere — per cell (the
- * legacy overlay children and their 12% pressed rate are gone). Disabled
- * days: `on-surface` @0.38 labels (selected endpoints keep a primary
- * circle @0.38 with `on-primary` @0.38 labels — the androidx DisabledAlpha
- * fallback; the band stays full-alpha, no row in either source). The
- * 48dp touch target rides VERTICAL-ONLY hitSlop (the connected-segmented-
- * button ruling: a symmetric slop would push a cell into its flush
- * neighbors).
- *
- * ## a11y
- *
- * The grid reports role "grid" of "row"s with "columnheader" weekday
- * cells (the hub labeling table); each enabled day is a `role="button"`
- * labeled with the long local date, its range role ("start of selected
- * range" / "in selected range" / "end of selected range") and ", today"
- * appended when it is today (androidx dayContentDescription stack);
- * endpoints report `accessibilityState.selected`.
- *
- * v1 conventions (documented approximations, ./calendar): en-US
- * month/weekday names and the `"March 14, 2024"` long format;
- * `startWeekday: 0` = Sunday-first (default), `1` = Monday-first.
- *
- * Reactivity: component bodies run once per mount — every reactive read
- * (component tokens, signals, props on DayCell) lives inside a JSX
- * expression or the accessor it calls. DayCell is a component (not an inline IIFE) so
- * each cell keeps ONE ripple instance for its lifetime: the legacy inline
- * cells would have re-created every ripple on each selection change and
- * cut a running ink mid-press.
- *
- * Compatibility: the public API is byte-compatible
- * (start/end/onChange/min/max/disabledDates/startWeekday/testID/class/
- * style; the `<testID>`/-prev/-next/-grid/-day-<iso> ids unchanged);
- * additive: the dateRangePickerColors() resolver (the fixture-probe
- * contract, ./menu precedent). No tokens.ts import remains.
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/date-pickers/{specs,guidelines,accessibility}.md
+ * - androidx-material3/{DateRangePicker.kt,DatePicker.kt}
+ * - androidx-material3/tokens/DateRangePickerTokens.kt
  */
 
 import type { AnimatedColor, ComponentTokenTree, StaticColor } from '../../foundation/component-tokens'
@@ -134,7 +40,6 @@ import {
   withAlpha,
 } from '../../foundation/theme'
 import { IconButton } from '../button'
-import { DATE_RANGE_PICKER_TOKEN_DATA as data } from './token-data'
 import {
   DATE_RANGE_PICKER_TOKEN_NAME,
   DATE_RANGE_PICKER_TOKENS,
@@ -171,10 +76,12 @@ export interface DateRangePickerProps {
   style?: any
 }
 
-/**
- * The family's data rows, typed by ./token-data.ts's schema.
- */
-const D = data
+const GRID_COLUMNS = 7
+/** The modal range grid is a constant six weeks (androidx RangeCalendar). */
+const GRID_WEEKS = 6
+const WEEKDAY_CELL = 40
+const HEADER_GAP = 4
+const HEADER_SPACE_BELOW = 4
 
 /**
  * Android gets its pressed feedback from the native ripple (see the
@@ -560,7 +467,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
     const offset = (firstWeekday - startWd() + 7) % 7
     const total = daysInMonth(y, m)
     const out: DaySlot[] = []
-    for (let i = 0; i < D.grid.weeks * D.grid.columns; i++) {
+    for (let i = 0; i < GRID_WEEKS * GRID_COLUMNS; i++) {
       const day = i - offset + 1
       out.push(day >= 1 && day <= total
         ? {
@@ -604,7 +511,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
       testID={props.testID}
       class={props.class}
       style={[
-        { width: D.grid.columns * tokens.date.container.width(), flexDirection: 'column' },
+        { width: GRID_COLUMNS * tokens.date.container.width(), flexDirection: 'column' },
         props.style,
       ]}
     >
@@ -612,8 +519,8 @@ export function DateRangePicker(props: DateRangePickerProps) {
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          columnGap: D.header.gap,
-          paddingBottom: D.header.spaceBelow,
+          columnGap: HEADER_GAP,
+          paddingBottom: HEADER_SPACE_BELOW,
         }}
       >
         <Text
@@ -663,8 +570,8 @@ export function DateRangePicker(props: DateRangePickerProps) {
               role="columnheader"
               accessibilityLabel={WEEKDAY_NAMES[(i + startWd()) % 7]}
               style={{
-                width: D.weekdays.cellSize,
-                height: D.weekdays.cellSize,
+                width: WEEKDAY_CELL,
+                height: WEEKDAY_CELL,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
@@ -683,7 +590,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
         </View>
         {slots()
           .reduce<DaySlot[][]>((rows, slot, i) => {
-            if (i % D.grid.columns === 0)
+            if (i % GRID_COLUMNS === 0)
               rows.push([])
             rows[rows.length - 1]!.push(slot)
             return rows

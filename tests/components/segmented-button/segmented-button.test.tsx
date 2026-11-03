@@ -5,9 +5,7 @@
  * disabled colors through the component's own `segmentedButtonColors`
  * resolver over the component token tree (probe fixtures), the token
  * definitions' shape, theme-switch reactivity, disabled gating, the icon
- * contract, presses, and the non-color data pins against
- * segmented-button.json + the theme helpers the component resolves
- * through.
+ * contract, presses, and the theme helpers the component resolves through.
  *
  * EVIDENCE BOUNDARY: headless color probes bound to
  * the resolver (over the component token tree bound in the fixture —
@@ -31,7 +29,6 @@ import type { SegmentedButtonTokenContract } from '../../../src/components/segme
 import type { ComponentTokenTree } from '../../../src/foundation/component-tokens'
 import { expect, open, test } from 'nsh/test'
 import { segmentedButtonColors } from '../../../src/components/segmented-button/index'
-import { SEGMENTED_BUTTON_TOKEN_DATA as segData } from '../../../src/components/segmented-button/token-data'
 import {
   SEGMENTED_BUTTON_TOKENS,
 
@@ -256,24 +253,6 @@ test('label typescale: segments render label-large (14/500) on the real spans', 
   expect(label.fontSize).toBe(typeStyle('labelLarge').fontSize)
   expect(label.fontSize).toBe(14)
   expect(label.fontWeight).toBe(500)
-})
-
-test('data: segmented-button.json keeps only the Measurements-table spaces; the hub length rows are tokens', () => {
-  const spacing = segData.container
-  // Hub Measurements + androidx ContentPadding: 12dp sides, 8dp between
-  // elements. The height/shape/icon-size/typescale rows moved to the
-  // component tokens (sm = the hub's only 40dp row).
-  expect(spacing.leadingSpace).toBe(12)
-  expect(spacing.trailingSpace).toBe(12)
-  expect(spacing.iconLabelSpace).toBe(8)
-  // The COLOR tables and the hub LENGTH/SHAPE/TYPOGRAPHY rows are component
-  // tokens now — the JSON carries spaces, behavior and motion only.
-  expect('color' in segData).toBe(false)
-  expect('height' in spacing).toBe(false)
-  // Behavior + provenance pins.
-  expect(segData.behavior.minSegmentWidth).toBe(58)
-  expect(segData.behavior.minTouchTarget).toBe(48)
-  expect(segData.source.hub).toContain('segmented-buttons/specs.md')
 })
 
 test('token definitions: the spec rows are the override keys', () => {

@@ -1,20 +1,13 @@
 /**
- * The Navigation bar's component tokens — the hub's `md.comp.nav-bar` sets,
- * namespace `comp.navBar.*`.
+ * The Navigation bar's component tokens: the hub's `md.comp.nav-bar` common set
+ * plus its vertical and horizontal item sets (namespace `comp.navBar`).
  *
- * The hub ships the Expressive flexible bar as THREE sets that compose:
- * "Nav bar - Common" (`md.comp.nav-bar`, 23 rows), "Nav bar - Item - Vertical"
- * (`md.comp.nav-bar.item.vertical`, 5 rows) and "Nav bar - Item - Horizontal"
- * (`md.comp.nav-bar.item.horizontal`, 5 rows). The multi-word hub namespace is
- * camelCased exactly like `carousel-item`/`outlined-segmented-button`:
- * `md.comp.nav-bar` → `comp.navBar`, and `NAVIGATION_BAR_TOKEN_NAME` is the
- * registration key / override address.
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/navigation-bar/{specs,guidelines,accessibility}.md
+ * - androidx-material3/{NavigationBar.kt,ShortNavigationBar.kt,NavigationItem.kt}
+ * - androidx-material3/tokens/{NavigationBar,NavigationBarVerticalItem,NavigationBarHorizontalItem}Tokens.kt
  *
- * The baseline set (`md.comp.navigation-bar`, 52 rows) is NOT this component:
- * the hub marks it "not recommended" for Expressive; its rows live in git
- * history, not in this token tree.
- *
- * ## Rows (the hub's tables, multi-word ids camelCased)
+ * Override paths (hub row names, multi-word ids camelCased):
  *
  *   container.{color,elevation,height,shape}
  *   item.icon.size
@@ -29,77 +22,11 @@
  *   item.vertical.container.betweenSpace
  *   item.horizontal.labelText.{font,size,lineHeight,tracking,weight,type}
  *   item.horizontal.activeIndicator.{height,leadingSpace,trailingSpace,iconLabelSpace}
+ *   item.disabled.{icon,labelText}.color   (androidx extension)
  *
- * (ANDROIDX EXTENSION) item.disabled.{icon,labelText}.color — no hub nav-bar
- * set publishes a disabled row (see below).
- *
- * The rows NOT defined here are recorded in ./token-data.ts:
- *
- * - `container.shadow-color` references `md.sys.color.shadow` (now a real
- *   role, neutral tone 0), but the hub annotates the row as a bug ("Remove
- *   any shadows on navigation bars") → `notExposed.shadowColor` stays.
- * - the baseline set's `focus.indicator.{color,thickness,outline.offset}` rows
- *   belong to the retired baseline bar (git history)
- *   (the pinned sys thickness/offset values are unpublished `null` rows).
- * - the baseline set's badge rows (git history; badges render
- *   through `md.comp.badge.*`).
- *
- * ## Where the tables come from
- *
- * Hub `components/navigation-bar/specs.md` snapshot 2026-05-18 ("Nav bar -
- * Common" + "Nav bar - Item - Vertical" + "Nav bar - Item - Horizontal"),
- * cross-checked against androidx material3 `NavigationBar.kt` /
- * `ShortNavigationBar.kt` / `NavigationItem.kt` (v0_11_0) +
- * `tokens/NavigationBarTokens.kt` / `NavigationBarVerticalItemTokens.kt` /
- * `NavigationBarHorizontalItemTokens.kt`. The hub wins on conflicts; the
- * androidx deltas are recorded here and in ./token-data.ts.
- *
- * - **container**: `surfaceContainer`, height 64dp, `corner.none`, elevation
- *   `level2`. androidx's `ShortNavigationBar` passes no elevation (level0) —
- *   the hub row is applied, the delta recorded in the data.
- * - **item icon**: 24dp (`item.icon.size`), shared by both item layouts; both
- *   androidx sets agree.
- * - **active indicator**: `secondaryContainer` fill, `corner.full`, 56×32 on
- *   the vertical item and 40dp tall on the horizontal item; the 4dp
- *   icon-label space is published BOTH as a common row and per set. The per-set
- *   rows are the leaves this renderer reads; their defaults derive from the
- *   common row, so overriding either level stays live.
- * - **active content**: icon `onSecondaryContainer`, label `secondary` (the
- *   flexible set's row — the baseline on-surface row is deprecated).
- * - **inactive content**: icon + label `onSurfaceVariant`.
- * - **state layers**: `onSecondaryContainer` in BOTH selection states at the
- *   three sys interaction opacities. Every state keeps its own color and
- *   opacity leaf, so a theme can retune one state of one selection.
- * - **horizontal (start-position) item**: androidx's
- *   `ShortNavigationBarItemDefaults.colors()`
- *   `selectedTextColorStartIconPosition = ItemActiveIconColor`, which androidx
- *   itself flags as a TODO. The hub publishes no per-position label row, so
- *   the label composition reads `item.active.icon.color` (androidxAddition,
- *   recorded in the data).
- * - **disabled**: NO disabled rows exist in any hub nav-bar set. The androidx
- *   treatment (recorded as an androidxDelta) dims the inactive CONTENT colors
- *   to `DisabledAlpha` 0.38 and keeps the indicator undimmed — modeled here as
- *   the one explicit androidx-extension row `item.disabled.content`
- *   (a `withAlpha` derivation over `onSurfaceVariant`).
- *
- * ## Type rows
- *
- * The hub prints `item.<vertical|horizontal>.label-text.font` as a TYPOGRAPHY
- * row referencing `md.sys.typescale.label-medium`. Each row is therefore
- * published as its five COLUMN leaves (`font`/`size`/`lineHeight`/`tracking`/
- * `weight`, referencing `md.sys.typescale.labelMedium.<field>`) plus the
- * `type` aggregate DERIVED from exactly those columns
- * (`textStyleFromColumns`), so a column override and the aggregate can never
- * disagree while a direct `type` override still wins.
- *
- * ## Leaf contracts
- *
- * The bar fill, the item icons (a Canvas paint), the state-layer colors and
- * the disabled content are consumed through static channels (`blend`,
- * `withAlpha`, `Icon`'s `ColorValue`, the ripple ink) → `StaticColor`. The
- * indicator pill and the labels land on animatable View/Text color slots →
- * `AnimatedColor`. Geometry rows are plain numbers; `shape` rows are the
- * `md.sys.shape.corner.*` `CornerToken`s resolved through `cornerRadius`.
+ * The label type rows publish their five column leaves plus the derived `type`
+ * aggregate. Colors land in static channels (`StaticColor`) except the pills and
+ * labels (`AnimatedColor`).
  */
 
 import type { TextStyle } from 'nsh'
@@ -273,8 +200,7 @@ export const NAVIGATION_BAR_TOKENS: ComponentDefaults<NavigationBarTokenContract
     // STATIC: the item hover/focus backgrounds blend their layers INTO this
     // fill (theme stateLayerBackground semantics).
     color: colorRef('surfaceContainer'),
-    // md.sys.elevation.level2 — the hub row (androidx rests at level0; the
-    // delta is recorded in ./token-data.ts).
+    // The hub row; androidx ShortNavigationBar passes no elevation (level0).
     elevation: md => md.sys.elevation.level2,
     height: 64,
     shape: 'none',
@@ -282,8 +208,7 @@ export const NAVIGATION_BAR_TOKENS: ComponentDefaults<NavigationBarTokenContract
   item: {
     // md.comp.nav-bar.item.icon.size = 24dp (both item layouts).
     icon: { size: 24 },
-    // md.comp.nav-bar.item.between-space = 0dp (androidx spaces its cells by
-    // 8dp — the hub wins, delta in ./token-data.ts).
+    // 0dp per the hub; androidx spaces its cells by 8dp.
     betweenSpace: 0,
     // md.comp.nav-bar.item.active-indicator.{shape,icon-label-space}
     activeIndicator: {

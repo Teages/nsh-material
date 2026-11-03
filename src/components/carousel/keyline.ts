@@ -1,50 +1,38 @@
 /**
- * Carousel's design-data view and its pure keyline geometry (the AndroidX
- * `KeylineList` / arrangement-search port).
+ * The Carousel's measurement-table constants and its pure keyline geometry (the
+ * AndroidX `KeylineList` / arrangement-search port), split out so the ported
+ * maths stays free of the renderer, the ripple and the theme layer.
  *
- * Split out of `./index` so the ported maths — which the tests pin against
- * the AndroidX fixtures — stays free of the renderer, the ripple and the
- * theme layer.
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/carousel/{specs,guidelines,accessibility}.md
+ * - androidx-material3/carousel/{Carousel,Keylines,KeylineList,Arrangement,CarouselParallaxScrollEffect}.kt
  */
-
-import { CAROUSEL_TOKEN_DATA as data } from './token-data'
-
-// ---------------------------------------------------------------------------
-// Token data — typed by ./token-data.ts's schema (no local view/cast).
-// ---------------------------------------------------------------------------
-
-const DATA = data
-export const GEO = DATA.geometry
 
 /** The provider defaults (also the defaults of the exported pure helpers). */
 export const CAROUSEL_DEFAULTS = {
-  /** specs.md measurement tables: 8dp between items. */
-  itemSpacing: GEO.itemSpacing.dp,
-  /** specs.md Full-screen table: 16dp between items. */
-  fullScreenItemSpacing: GEO.fullScreenItemSpacing.dp,
-  /** specs.md: leading/trailing padding of the contained layouts. */
-  leadingPadding: GEO.leadingPadding.dp,
-  trailingPadding: GEO.trailingPaddingContained.dp,
-  /** specs.md: top/bottom padding of the container. */
-  verticalPadding: GEO.verticalPadding.dp,
-  /** specs.md + CarouselDefaults: small item clamp. */
-  minSmallItemWidth: GEO.minSmallItemWidth.dp,
-  maxSmallItemWidth: GEO.maxSmallItemWidth.dp,
-  /** CarouselDefaults.AnchorSize. */
-  anchorSize: GEO.anchorSize.dp,
-  /** CarouselDefaults.MediumLargeItemDiffThreshold. */
-  mediumLargeItemDiffThreshold: GEO.mediumLargeItemDiffThreshold.value,
-  /** Library default for the caller-supplied large size (recorded delta). */
-  preferredLargeRatio: GEO.preferredLargeRatio.value,
-  /** Library default for the caller-supplied uncontained item width. */
-  uncontainedItemRatio: GEO.uncontainedItemRatio.value,
-  /** Library default for the item height (the hub fixes none). */
-  itemHeight: GEO.defaultItemHeight.dp,
-  /** guidelines.md: 9:16 … 16:9. */
-  minAspectRatio: GEO.multiAspect.minAspect,
-  maxAspectRatio: GEO.multiAspect.maxAspect,
-  /** accessibility.md: the Show all button's 4dp padding. */
-  showAllPadding: GEO.showAllPadding.dp,
+  /** 8dp between items (16dp in the full-screen table). */
+  itemSpacing: 8,
+  fullScreenItemSpacing: 16,
+  leadingPadding: 16,
+  trailingPadding: 16,
+  verticalPadding: 8,
+  /** Small items clamp to 40–56dp. */
+  minSmallItemWidth: 40,
+  maxSmallItemWidth: 56,
+  /** androidx `CarouselDefaults.AnchorSize` — the hub has no anchor concept. */
+  anchorSize: 10,
+  mediumLargeItemDiffThreshold: 0.85,
+  /** Neither source defaults the large size: 60% of the inner width. */
+  preferredLargeRatio: 0.6,
+  /** Neither source defaults the uncontained width: 75% of it. */
+  uncontainedItemRatio: 0.75,
+  /** The hub fixes no item height; 180dp lets the demos render unconfigured. */
+  itemHeight: 180,
+  /** Item widths range 9:16 … 16:9. */
+  minAspectRatio: 9 / 16,
+  maxAspectRatio: 16 / 9,
+  /** The Show all button's 4dp padding. */
+  showAllPadding: 4,
 } as const
 
 // ---------------------------------------------------------------------------

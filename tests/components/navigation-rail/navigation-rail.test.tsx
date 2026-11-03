@@ -34,7 +34,6 @@ import type { Derive } from '../../../src/foundation/component-tokens'
 import type { ComponentOverrides } from '../../../src/foundation/define-theme'
 import { expect, open, test } from 'nsh/test'
 import { navigationRailJustifyContent } from '../../../src/components/navigation-rail/index'
-import { NAVIGATION_RAIL_TOKEN_DATA as railData } from '../../../src/components/navigation-rail/token-data'
 import {
   NAVIGATION_RAIL_TOKEN_NAME,
   NAVIGATION_RAIL_TOKENS,
@@ -243,8 +242,7 @@ test('alwaysShowLabel=false: labels still resolve per state (the fade is runtime
 })
 
 test('geometry: every hub row is a field-exact token in the comp.navRail tree', () => {
-  // Every geometry row the hub publishes is a TOKEN under its own name; the
-  // old JSON duplicates are gone (./token-data.ts keeps provenance/behavior).
+  // Every geometry row the hub publishes is a TOKEN under its own name.
   const t = railTokens()
   // md.comp.nav-rail.collapsed.*
   expect(t.collapsed.container.width()).toBe(96)
@@ -355,12 +353,6 @@ test('tokens: the expressive rows are addressable under the hub\'s own row names
   expect(typeof collapsedDefaults.container.color).toBe('function')
   const scrimDefaults = NAVIGATION_RAIL_TOKENS.scrim as { color: unknown }
   expect(typeof (scrimDefaults.color as Derive<string>).derive).toBe('function')
-  // The JSON keeps provenance/behavior only — no row values, no color tables.
-  const raw = railData as Record<string, unknown>
-  expect('container' in raw).toBe(false)
-  expect('item' in raw).toBe(false)
-  expect('colors' in raw).toBe(false)
-  expect(raw.version).toBe(2)
 })
 
 test('touch targets: the 80×64 item already meets the 48dp minimum (no hitSlop)', () => {

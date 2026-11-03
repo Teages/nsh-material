@@ -25,8 +25,7 @@ This is an **nsh** app: a native application written in TypeScript/TSX, built an
   "Component conventions": values written directly in `tokens.ts` / the
   renderer, a `References` path list in each file header, and a one-line
   comment only for a choice the references leave open. `src/components/card/`
-  is the reference family; families that still carry a `token-data.ts` move to
-  this shape when they are next reviewed.
+  is the reference family; every family follows this shape (no `token-data.ts`).
 - **`.nsh/`** — generated editor types and build artifacts. Gitignored; never edit or commit.
 
 The app has **no runtime npm dependencies**: imports like `nsh` and `nsh/test` resolve through the nsh toolchain itself (generated `.nsh/types`), never from `node_modules`. A root `package.json` exists only for repo tooling — pnpm-managed `devDependencies` (ESLint) — so don't add app code that imports from `node_modules`.

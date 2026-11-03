@@ -10,8 +10,8 @@
  * is the only toolbar there), so the hub rows are pinned from the SHARED
  * md.comp.toolbar.* token DEFINITIONS in ./docked-toolbar/tokens.ts (hub
  * specs.md/guidelines.md); the non-token measurements (item cell, arrangement
- * mapping, exit motion) stay in ./docked-toolbar/token-data.ts. The renderer
- * behavior is verified headlessly. Container pixels and the exit transform
+ * mapping, exit motion) are renderer constants in ./docked-toolbar/index.tsx.
+ * The renderer behavior is verified headlessly. Container pixels and the exit transform
  * itself remain visual/CDP evidence (headless exposes no bounds reads and
  * never paints View backgrounds).
  */
@@ -22,7 +22,6 @@ import {
   dockedToolbarJustifyContent,
   dockedToolbarOverflowCapacity,
 } from '../../../src/components/docked-toolbar/index'
-import { DOCKED_TOOLBAR_TOKEN_DATA as dkData } from '../../../src/components/docked-toolbar/token-data'
 import {
   TOOLBAR_DISABLED_OPACITY,
   TOOLBAR_TOKEN_NAME,
@@ -73,8 +72,6 @@ function parseRuntime(app: any, hidden: number, ids: string[]) {
     ready: match != null && match[1] === String(hidden) && ids.every(id => frames[id] != null),
   }
 }
-
-const DOCKED_MEASUREMENTS = dkData.measurements
 
 test('arrangement resolver: start/center/end map to the flexbox main axis', () => {
   expect(dockedToolbarJustifyContent('start')).toBe('flex-start')
@@ -343,30 +340,6 @@ test('docked FAB slot measurement: a wider FAB recomputes the budget at the same
     expect(state.frames[id]).toBeLessThanOrEqual(state.width)
   }
   expect(app.shows('id:dk-runtime-overflow')).toBe(true)
-})
-
-test('data: the docked/non-token measurements stay in the JSON (no hub row duplicates)', () => {
-  // Every hub ROW is a component token in ./tokens.ts now; the JSON keeps the
-  // androidx/house measurements only.
-  expect(DOCKED_MEASUREMENTS.item.iconSize).toBe(24)
-  expect(DOCKED_MEASUREMENTS.item.cell).toBe(48)
-  expect(DOCKED_MEASUREMENTS.item.shape).toBe('full')
-  expect(DOCKED_MEASUREMENTS.item.labelRole).toBe('labelMedium')
-  // Arrangements are the flexbox ends; the FAB gap/fallback and the exit
-  // motion are house projections (hub/androidx-silent).
-  expect(DOCKED_MEASUREMENTS.arrangement.start).toBe('flex-start')
-  expect(DOCKED_MEASUREMENTS.arrangement.center).toBe('center')
-  expect(DOCKED_MEASUREMENTS.arrangement.end).toBe('flex-end')
-  expect(DOCKED_MEASUREMENTS.fabFallback.width).toBe(56)
-  expect(DOCKED_MEASUREMENTS.exit.hideDistance).toBe(64)
-  expect(DOCKED_MEASUREMENTS.exit.durationMs).toBe(200)
-  const raw = dkData as Record<string, unknown>
-  // The hub geometry lives in the token tree; the JSON carries provenance,
-  // measurements, behaviors and retired rows only.
-  expect('docked' in raw).toBe(false)
-  expect('container' in raw).toBe(false)
-  expect('item' in raw).toBe(false)
-  expect('notExposed' in raw).toBe(true)
 })
 
 /** The 33 rows each color configuration publishes (hub table order). */

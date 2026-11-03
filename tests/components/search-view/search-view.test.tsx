@@ -8,17 +8,17 @@
  * opens the view), the explicit trailing element, the docked and divided
  * layouts, the md.comp.search-view colors through fixture probes bound to
  * the component's bound token nodes, theme-switch reactivity,
- * the platform branches, and the field-wise token data pins (including
- * the rows consumed from search-bar.json by reference).
+ * the platform branches, and the token definitions (including the rows
+ * consumed from the search-bar set by reference).
  *
  * EVIDENCE BOUNDARY (same approach as search-bar): the view
  * hosts a REAL text input, so text-bearing behavior is driven directly
  * (type/submit/press) and pinned via captions and app.value — but the
  * headless engine exposes NO bounds reads (CONVENTIONS engine ruling 3),
  * so the container geometry, the stage margins and the shapes are pinned
- * through the token DEFINITIONS and the JSON's non-color columns (+ the
- * pure theme helpers) and ride the CDP runtime verification wave
- *. Color assertions run through fixture probes bound to
+ * through the token DEFINITIONS (+ the pure theme helpers) and ride the CDP
+ * runtime verification wave. Color assertions run through fixture probes
+ * bound to
  * the component's own token tree
  * (src/components/search-view/tokens.ts; playground/fixtures/search-view.tsx): they verify the
  * resolver's values and reactivity, NOT the rendered visuals. Probes are
@@ -29,7 +29,6 @@
 
 import { expect, open, test } from 'nsh/test'
 
-import { SEARCH_VIEW_TOKEN_DATA as data } from '../../../src/components/search-view/token-data'
 import { SEARCH_VIEW_TOKENS } from '../../../src/components/search-view/tokens'
 import { DURATION, ENTER_OVERLAY, EXIT_OVERLAY } from '../../../src/foundation/motion'
 import { cornerRadius, typeStyle, withAlpha } from '../../../src/foundation/theme'
@@ -88,8 +87,7 @@ test('submit reports and the view STAYS open; the post-submit blur does not clos
   await app.submit('id:fs-input')
   await app.waitFor('text:fs submitted:Mars')
   await app.waitFor('text:fs focused:no')
-  // The view did NOT close on the blur — focus loss is not a close
-  // signal (the JSON's apiMapping.onFocusChange ruling).
+  // The view did NOT close on the blur — focus loss is not a close signal.
   expect(app.shows('id:fs')).toBe(true)
   expect(app.value('id:fs-input')).toBe('Mars')
 })
@@ -185,9 +183,9 @@ test('the hub\'s focused-search flow: the entry bar\'s focus opens the view; the
   await app.waitFor('text:pair open:yes')
   await app.waitFor('text:pair bar focused:yes')
   // The back affordance "releases focus, dismisses any suggestions or
-  // results, and returns the search bar to its original state" — the
-  // view closes (the entry bar's residual focus is the documented
-  // search-bar autoFocus/inputRef gap, JSON notExposed).
+  // results, and returns the search bar to its original state" — the view
+  // closes (the entry bar's residual focus is the documented search-bar
+  // autoFocus/inputRef gap).
   await app.press('id:pair-back')
   await app.waitFor('id:pair', { state: 'gone' })
   await app.waitFor('text:pair open:no')
@@ -300,7 +298,7 @@ test('platform branches: android and web open, type and close without error (the
   await web.waitFor('id:fs', { state: 'gone' })
 })
 
-test('data pins: every hub row is an addressable token leaf; the JSON keeps only non-token rows', () => {
+test('token definitions: every hub row is an addressable token leaf', () => {
   // The md.comp.search-view set (36 rows) is published contract-first (the
   // multi-word hub ids camelCased). Walk the DEFINITION tree so a dropped
   // row fails here.
@@ -425,46 +423,9 @@ test('data pins: every hub row is an addressable token leaf; the JSON keeps only
   expect(def.leadingIcon.leadingIconLabelSpace).toBe(16)
   expect(def.trailingIcon.labelTrailingIconSpace).toBe(16)
   expect(def.scrim.opacity).toBe(0.32)
-
-  expect('container' in data).toBe(false)
-  expect('background' in data).toBe(false)
-  expect('header' in data).toBe(false)
-  expect('heights' in data).toBe(false)
-  expect('fullScreen' in data).toBe(false)
-  expect((data.docked).widthMin).toBe(360)
-
-  // The JSON keeps the NON-token rows: the docked size budget, the borrowed
-  // divider thickness, the overlay motion projection and the a11y target.
-  const docked = data.docked
-  expect(docked.widthMin).toBe(360)
-  expect(docked.widthMax).toBe(720)
-  expect(docked.heightMin).toBe(240)
-  expect(docked.heightMaxFraction).toBe(0.6667)
-  expect(data.divider.thickness).toBe(1)
-  expect('color' in data.divider).toBe(false)
-  // The scrim rows are tokens now; the data records only the requirement.
-  expect('color' in data.scrim).toBe(false)
-  expect('opacity' in data.scrim).toBe(false)
-  expect(data.scrim.status).toContain('docked')
-
-  // Behavior pins: the submit/blur ruling and the kept contract.
-  const apiMapping: Record<string, string> = data.apiMapping
-  expect(apiMapping['open/onOpenChange']).toContain('FALSE RENDERS NOTHING')
-  expect(apiMapping.onSubmit).toContain('not in focus')
-  expect(apiMapping.onFocusChange).toContain('NEVER closes')
-
-  // Consumed-by-reference citations (no duplicated data).
-  const consumed = data.consumed as Record<string, string>
-  expect(consumed.iconSize).toContain('icon.size')
-  expect(consumed.actionTarget).toContain('48')
-  expect(consumed.focusMarginMorph).toContain('12')
-
-  // Published-but-unconsumed rows are recorded, not silently dropped.
-  const notExposed = data.notExposed as unknown as Record<string, { status: string }>
-  expect(notExposed.headerSupportingTextType.status).toContain('unconsumed')
 })
 
-test('data pins: the resolution math agrees with the theme helpers and the consumed bar rows', () => {
+test('the resolution math agrees with the theme helpers and the consumed bar rows', () => {
   const def = SEARCH_VIEW_TOKENS as unknown as {
     fullScreen: { container: { shape: 'none' } }
     docked: { container: { shape: 'extraLarge' } }
@@ -489,18 +450,13 @@ test('data pins: the resolution math agrees with the theme helpers and the consu
     letterSpacing: 0.5,
   })
 
-  // Motion: the applied projection is the overlay pairing (the routed fix
-  // — springs recorded, not applied); the settle is the recorded rise.
-  const motion = data.motion
-  expect(motion.enter.projection).toContain('medium4')
-  expect(motion.enter.springs).toContain('not applied')
-  expect(motion.enter.rise).toBe(-8)
+  // Motion: the applied projection is the overlay pairing (the routed fix —
+  // springs recorded, not applied); the settle is the 8pt rise.
   // The applied durations are the overlay pairings (motion.ts tokens).
   expect(ENTER_OVERLAY.duration).toBe(DURATION.medium4)
   expect(EXIT_OVERLAY.duration).toBe(DURATION.short4)
   expect(ENTER_OVERLAY.duration).toBe(400)
   expect(EXIT_OVERLAY.duration).toBe(200)
-  expect(motionRise()).toBe(-8)
 
   // The bar rows this component reads by reference (icon size 24, the
   // 48dp action target, the bar's container height) are pinned in the
@@ -508,15 +464,6 @@ test('data pins: the resolution math agrees with the theme helpers and the consu
   // The scrim's applied alpha: 0.32 × 255 = 81.6 → rounds to 0x52.
   expect(withAlpha('#000000', 0.32)).toBe('#00000052')
 })
-
-/**
- * The JSON's recorded rise (the exit mirrors it) — read through the same
- * cast the component uses.
- */
-function motionRise(): number {
-  const motion = data.motion
-  return motion.enter.rise
-}
 
 test('override: a header-height override reaches the REAL divided view\'s results viewport', async () => {
   const app = await open('../../../playground/fixtures/search-view-override.tsx', { clock: {} })

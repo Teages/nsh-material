@@ -2,8 +2,7 @@
  * Targeted validation for the token-stack navigation-drawer rebuild: the
  * baseline md.comp.navigation-drawer rows — every row with a channel is an
  * addressable component token under the hub's own name
- * (comp.navigationDrawer.* in ./navigation-drawer/tokens.ts; the deprecated
- * and channel-less rows are documented in ./navigation-drawer/token-data.ts),
+ * (comp.navigationDrawer.* in ./navigation-drawer/tokens.ts),
  * the three variants (modal / standard / dismissible), the anatomy entries
  * (headline, section label, divider, icon name|element, badge), the label
  * TYPOGRAPHY aggregate + the selected prominent weight, presses (positive
@@ -15,8 +14,6 @@
  */
 
 import { expect, open, test } from 'nsh/test'
-
-import { NAVIGATION_DRAWER_TOKEN_DATA as drawerData } from '../../../src/components/navigation-drawer/token-data'
 
 import {
   NAVIGATION_DRAWER_TOKEN_NAME,
@@ -216,21 +213,9 @@ test('geometry: every hub row is a token; the JSON keeps the non-token measureme
   expect((t.container.width() - t.activeIndicator.width()) / 2).toBe(12)
   // md.comp.navigation-drawer.icon.size
   expect(t.icon.size()).toBe(24)
-  // The non-token measurements stay in the JSON (hub measurements table +
-  // androidx's item Row spacers).
-  const c = drawerData.container
-  expect(c.elementSpace).toBe(0)
-  expect(c.headlineBottomSpace).toBe(8)
-  const item = drawerData.item as unknown as Record<string, number>
-  // Content inset: hub 28 = 12 inset + 16 leading; the symmetric 16 trailing
-  // (androidxDelta.contentTrailingSpace records androidx's 24).
-  expect(item.contentLeadingSpace).toBe(16)
-  expect(item.contentTrailingSpace).toBe(16)
-  expect((t.container.width() - t.activeIndicator.width()) / 2 + item.contentLeadingSpace).toBe(
-    28,
-  )
-  expect(item.iconLabelSpace).toBe(12)
-  expect(item.badgeGap).toBe(12)
+  // The 12dp inset is derived from the two rows above; the item content sits
+  // 16dp inside it (hub 28 = 12 + 16).
+  expect((t.container.width() - t.activeIndicator.width()) / 2 + 16).toBe(28)
 })
 
 test('typography: the label + headline TYPOGRAPHY rows derive their type from the columns', () => {
@@ -347,37 +332,6 @@ test('colors: the hub rows are component tokens under the hub\'s own names', () 
   ).container
   expect(typeof standard.color).toBe('function')
   expect(typeof standard.elevation).toBe('function')
-  // The JSON keeps provenance/measurements/behavior only — no row values.
-  const raw = drawerData as Record<string, unknown>
-  const container = raw.container as Record<string, unknown>
-  const item = raw.item as Record<string, unknown>
-  for (const key of [
-    'width',
-    'height',
-    'shapeEnd',
-    'standardElevation',
-    'modalElevation',
-    'itemInset',
-  ]) {
-    expect(key in container).toBe(false)
-  }
-  for (const key of [
-    'iconSize',
-    'indicatorHeight',
-    'indicatorWidth',
-    'indicatorShape',
-    'labelTypeRole',
-    'activeLabelEmphasized',
-  ]) {
-    expect(key in item).toBe(false)
-  }
-  expect('headline' in raw).toBe(false)
-  expect('colors' in raw).toBe(false)
-  // The rows with no slot are documented, not invented; the content
-  // darkening rows are now real tokens (above), so they are not here.
-  const notExposed = raw.notExposed as Record<string, unknown>
-  expect('contentDarkening' in notExposed).toBe(false)
-  expect('largeBadgeLabel' in notExposed).toBe(true)
 })
 
 test('a column override reaches the label Text; the derived inset and a state row stay live', async () => {

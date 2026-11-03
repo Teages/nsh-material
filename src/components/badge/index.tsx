@@ -1,30 +1,12 @@
 /**
- * MD3 Badge — the official token set (md.comp.badge.*), rebuilt on the
- * token-data architecture (L1 the badge rows in ./token-data.ts +
- * sys.json → L2 ../../foundation/theme.ts → this renderer). The color rows are component
- * tokens (./tokens.ts, md.comp.badge.*); type and geometry stay in the
- * data. Non-interactive by spec: neither the hub nor androidx defines
- * state/disabled rows, so there is no press handling, ripple or state layer.
+ * MD3 Badge: a 6dp error dot or a 16dp error count pill (on-error
+ * label-small), optionally pinned to a child's top-trailing corner.
+ * Non-interactive by spec: neither source defines state or disabled rows.
  *
- * ── Where every value comes from (sources cited in the data) ───────────
- * - Two forms: the SMALL badge — a 6dp corner-full error dot (corner.full
- *   of a 6dp box = the measurements' 3dp radius); the LARGE badge — a
- *   16dp-tall corner-full error pill with on-error label-small text and
- *   4dp horizontal padding (androidx Badge defaultMinSize 16 +
- *   BadgeWithContentHorizontalPadding 4).
- * - Placement (wrapped around a child): the hub measurements pin the
- *   badge's bottom-LEADING corner 6dp down / 6dp in from the anchor's
- *   top-trailing corner (small) and 14dp down / 12dp in (large) — the
- *   dot's bounding box lands exactly on the corner (top 0 / right 0);
- *   the 16dp pill lands at top −2 / right −4. androidx BadgedBox pins
- *   the badge's leading edge instead (wider badges grow rightward); the
- *   nsh wrapper pins the trailing edge — delta recorded in the data.
- * - The legacy visibility rules are kept (API semantics): `count` 0
- *   hides the badge unless `showZero`; `dot` forces the 6dp dot; counts
- *   above 99 render "99+" (the hub's 4-digit 16×34 max-count anatomy is
- *   recorded, not applied). Badges never take touches
- *   (`pointerEvents="none"`), so a badge on a pressable icon does not
- *   block it.
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/badges/{specs,guidelines}.md
+ * - androidx-material3/Badge.kt
+ * - androidx-material3/tokens/BadgeTokens.kt
  */
 
 import type { JSX } from 'nsh'
@@ -33,7 +15,6 @@ import type { BadgeTokenContract } from './tokens'
 import { Text, View } from 'nsh'
 import { useCompTokens } from '../../foundation/component-tokens'
 import { cornerRadius } from '../../foundation/theme'
-import { BADGE_TOKEN_DATA as data } from './token-data'
 
 import { BADGE_TOKENS } from './tokens'
 
@@ -58,8 +39,13 @@ export interface BadgeProps {
   style?: any
 }
 
-/** The badge rows of the family data (typed by ./token-data.ts). */
-const BADGE = data.badge
+const HORIZONTAL_PADDING = 4
+const ONE_DIGIT_MIN_WIDTH = 16
+
+/** The 6dp dot's box lands exactly on the anchor's top-trailing corner. */
+const DOT_OFFSET = { top: 0, right: 0 }
+/** The hub's 14dp/12dp bottom-leading corner, resolved for a 16dp box. */
+const LARGE_OFFSET = { top: -2, right: -4 }
 
 /**
  * The MD3 badge: a 6dp error dot or a 16dp error count pill
@@ -108,10 +94,8 @@ export function Badge(props: BadgeProps) {
                         borderRadius: cornerRadius(tokens.shape(), tokens.size()),
                         backgroundColor: tokens.color(),
                       },
-                      // The 6x6 measurement pins the dot's box exactly at the
-                      // anchor's top-trailing corner (top 6-6=0, right 6-6=0).
                       wrapped
-                        ? { position: 'absolute', ...BADGE.geometry.offset.dot }
+                        ? { position: 'absolute', ...DOT_OFFSET }
                         : {},
                     ]}
                   />
@@ -122,19 +106,15 @@ export function Badge(props: BadgeProps) {
                     style={[
                       {
                         height: tokens.large.size(),
-                        minWidth: BADGE.geometry.large.oneDigitMinWidth,
+                        minWidth: ONE_DIGIT_MIN_WIDTH,
                         borderRadius: cornerRadius(tokens.large.shape(), tokens.large.size()),
                         backgroundColor: tokens.large.color(),
                         alignItems: 'center',
                         justifyContent: 'center',
-                        paddingHorizontal: BADGE.geometry.large.horizontalPadding,
+                        paddingHorizontal: HORIZONTAL_PADDING,
                       },
-                      // The 14x12 measurement (bottom-leading corner 14 down /
-                      // 12 in) resolves to top 14-16=-2, right 12-16=-4 for the
-                      // 16dp one-digit box; wider caps keep the pin (the androidx
-                      // leading-edge delta is recorded in the data).
                       wrapped
-                        ? { position: 'absolute', ...BADGE.geometry.offset.large }
+                        ? { position: 'absolute', ...LARGE_OFFSET }
                         : {},
                     ]}
                   >

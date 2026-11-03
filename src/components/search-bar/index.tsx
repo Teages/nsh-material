@@ -1,79 +1,18 @@
 /**
- * MD3 search bar for nsh, rebuilt on the token-data architecture (L1
- * component tokens ./search-bar/tokens.ts + the NON-token measurements of
- * ./token-data.ts → L2 ../../foundation/theme.ts → this renderer) — the
- * unfocused bar of the M3 "search" family (md.comp.search-bar, "For
- * baseline search bar and expressive search"); the focused docked /
- * full-screen surfaces belong to SearchView (../search-view/index.tsx) and the
- * related md.comp.search-view rows are owned there (the data's
- * focusedSurface keeps the recorded configuration axes).
+ * MD3 search bar: the unfocused entry pill of the search family — a 56dp
+ * corner-full container with leading/trailing icon slots, an optional avatar
+ * and the contained style's 24→12dp focus margin morph.
  *
- * ── Where every value comes from ─────────────────────────
- * - Container: 56dp corner-full pill (radius pinned to 28) on
- *   surface-container-high at M3 level 3 (the dual key+ambient shadow) —
- *   the hub's ONE container.elevation row for the enabled bar, so the
- *   elevated state IS level3; androidx ContainerElevation agrees).
- * - Styles: contained (default, the recommended expressive style) and
- *   divided (baseline: "Doesn't have the latest visual style, motion, or
- *   flexibility") — both share the Common-token container; they differ in
- *   the spacing rows (4dp-from-target vs 16dp baseline), the outer
- *   margins and the motion. Every geometry/shape/type/state row is a
- *   COMPONENT TOKEN (md.comp.searchBar.* in ./tokens.ts): the renderer reads
- *   `tokens.container.{height,shape,elevation}`, the spacing rows, the icon
- *   size, the avatar geometry, the body-large type rows and the fast-spatial
- *   spring. ./token-data.ts keeps only provenance, the guidelines margin pair,
- *   the a11y action target and the behavior/legacy notes.
- * - The Expressive focus morph: the contained bar's margins shrink
- *   24dp → 12dp when the input takes focus ("The search bar grows wider
- *   when focused", overview; guidelines Anatomy pins the two margin
- *   values; the numeric 12dp rows live in md.comp.search-view.contained.*)
- *   and spring back on blur. Container shape/color/elevation NEVER change
- *   ("remains the same shape in both the unfocused and focused states").
- * - Colors: COMPONENT TOKENS (md.comp.search-bar.*) in
- *   ./search-bar/tokens.ts — leading icon on-surface (prior-build delta — the
- *   pre-rebuild build drew on-surface-variant; hub + androidx pin
- *   on-surface), trailing icon + supporting text (the placeholder hint)
- *   on-surface-variant, input text on-surface, all at body-large. The
- *   bar's hover state layer is on-surface at the 8% hover opacity,
- *   pre-composited into the background (flat blend — no overlay children,
- *   CONVENTIONS L3).
- * - Focus INDICATOR (secondary): transcribed, NOT applied — the sys
- *   thickness/offset values are absent from both snapshots (sys.json
- *   state.focusIndicator); the platform input carries the focus
- *   expression. Escalated for the sys-values wave.
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/search/{specs,guidelines,overview,accessibility}.md
+ * - androidx-material3/SearchBar.kt
+ * - androidx-material3/tokens/SearchBarTokens.kt
  *
- * ── Press semantics (single-ripple strategy) ───────────────────────────
- * The BAR itself is not a press target — it hosts the platform Input
- * directly (the collapsed-bar press-to-expand belongs to the SearchView
- * flow), so the pressed state rows apply to the bar's interactive
- * CHILDREN: the trailing icon button / default clear affordance, which
- * render as 48dp action targets with the ink ripple on non-Android and
- * the native android.ripple on Android, hover/focus state layers on the
- * element itself (state-layer rule: the layer uses the content color —
- * the trailing icon's on-surface-variant), per Button's wiring. CLEAR
- * KEEPS INPUT FOCUS: hub + androidx are
- * silent (the guidelines define the affordance as a focused-state
- * element; androidx ships no built-in clear — a caller slot), ruled by
- * affordance placement + text-field clear precedents; the handler
- * re-focuses the input imperatively after reporting onChange("") (the
- * data's behavior.clearKeepsFocus).
+ * The focused docked / full-screen surfaces belong to SearchView
+ * (../search-view/index.tsx), which owns `md.comp.search-view`.
  *
- * ── Slots ──────────────────────────────────────────────────────────────
- * Leading: default the non-functional `search` icon (guidelines: "either
- * a navigational icon button, such as a menu or arrow, or a
- * non-functional search icon"); `null` removes it. Trailing: default the
- * clear affordance while the query is non-empty (accessibility use case
- * "Clear the input text"); an explicit icon replaces it (one or two
- * trailing icons is the guideline cap — compose a pair inside the slot
- * element); `null` removes every trailing action. Avatar: a 30dp round
- * stage inside a 48dp target ("Combine an avatar with up to one other
- * trailing icon button"). Icon names are rendered at the token size and
- * color; elements are the escape hatch and own their look.
- *
- * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component bodies
- * (the body runs once per mount) — every md.sys.color/signal read lives in a
- * JSX expression or a closure the expression calls, so theme switches and
- * focus flips re-resolve.
+ * The bar root is not a press target (it hosts a live input), so the pressed
+ * rows render on its interactive children; clearing keeps the input focused.
  */
 
 import type { JSX, YNode } from 'nsh'
@@ -93,7 +32,6 @@ import {
   stateLayerOpacityFrom,
   withAlpha,
 } from '../../foundation/theme'
-import { SEARCH_BAR_TOKEN_DATA as searchBarData } from './token-data'
 import {
   SEARCH_BAR_TOKEN_NAME,
   SEARCH_BAR_TOKENS,
@@ -173,11 +111,16 @@ export interface SearchBarProps {
 }
 
 /**
- * The family's data rows, typed by ./token-data.ts's schema. Everything here is a NON-token row: the guidelines' focused
- * margin (owned numerically by the search-view set) and the a11y action
- * target. All component rows live in ./tokens.ts.
+ * The divided style's action target: the hub is silent, so the sys a11y
+ * minimum (48dp) applies.
  */
-const DATA = searchBarData
+const ACTION_TARGET = 48
+/**
+ * The focused half of the contained margin morph. The unfocused half is the
+ * `contained.leadingMargin` token; the focused 12dp is the search-view set's
+ * row, held here as a constant so the bar never reads the view's data.
+ */
+const FOCUSED_MARGIN = 12
 
 /**
  * Android gets its pressed feedback from the native ripple (see the
@@ -191,8 +134,7 @@ const IS_ANDROID = platform.os === 'android'
  * token's fast-spatial spring row is projected onto ONE config (damping
  * fraction + the ±2% settle duration from `springTransition`) that serves
  * both directions. Built per focus flip inside the effect, because the spring
- * row resolves in the reading theme; the data's motion note records the
- * projection itself.
+ * row resolves in the reading theme.
  */
 function morphLayoutSpring(spec: import('../../foundation/theme').SpringSpec): import('nsh').LayoutAnimationConfig {
   const projected = springTransition(spec)
@@ -224,7 +166,7 @@ function renderIconSlot(
  * Android, hover/focus state layers on the element itself — the pressed
  * state-layer rows apply to the bar's interactive children (see the
  * header). The layer color follows the content-color rule (the trailing
- * icon's on-surface-variant; the data's pressed.applied).
+ * icon's on-surface-variant).
  */
 function TrailingAction(props: {
   icon: Exclude<SearchBarIcon, null>
@@ -350,7 +292,7 @@ export function SearchBar(props: SearchBarProps) {
   const actionTarget = () =>
     contained
       ? tokens.contained.avatar.targetSize()
-      : DATA.baseline.actionTarget.size
+      : ACTION_TARGET
   const slotLeadingSpace = () =>
     contained
       ? tokens.contained.leadingSpace()
@@ -360,7 +302,7 @@ export function SearchBar(props: SearchBarProps) {
       ? tokens.contained.noActions.leadingSpace()
       : tokens.leadingSpace()
   // The container's own trailing edge padding; the trailing-actions group's
-  // trailing-space row duplicates this edge (recorded in ./token-data.ts).
+  // trailing-space row duplicates this edge.
   const slotTrailingSpace = () =>
     contained
       ? tokens.contained.trailingSpace()
@@ -390,12 +332,11 @@ export function SearchBar(props: SearchBarProps) {
     ? tokens.contained.trailingActions.gap()
     : 0)
 
-  // Margins: the contained morph (24 unfocused ↔ 12 focused); divided 0. The
-  // focused value is the search-view set's row — see ./token-data.ts.
+  // Margins: the contained morph (24 unfocused ↔ 12 focused); divided 0.
   const margin = () =>
     contained
       ? focused()
-        ? DATA.focus.marginMorph.focused
+        ? FOCUSED_MARGIN
         : tokens.contained.leadingMargin()
       : 0
 
@@ -521,8 +462,8 @@ export function SearchBar(props: SearchBarProps) {
           accessibilityLabel="Clear search"
           onPress={() => {
             props.onChange?.('')
-            // Clear keeps input focus (the data's behavior.clearKeepsFocus
-            // ruling): the user continues typing after the affordance.
+            // Clear keeps input focus: the user continues typing after the
+            // affordance.
             input?.focus()
           }}
           testID={props.testID != null

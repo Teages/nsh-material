@@ -1,100 +1,11 @@
 /**
- * MD3 Expressive navigation drawer for nsh, rebuilt on the token-data
- * architecture (L1 ./navigation-drawer/tokens.ts +
- * ./token-data.ts → L2 ../../foundation/theme.ts → this renderer);
- * button.tsx is the reference layering, navigation-rail.tsx is
- * the family pattern — the drawer item IS the rail's expanded
- * item pattern: a full-content-width pill row whose content rides the
- * indicator's colors.
+ * MD3 Expressive navigation drawer: the modal / standard / dismissible sheet of
+ * destinations, with headline, sections, an active-indicator pill and badges.
  *
- * ── Where every value comes from (rows in ./navigation-drawer/tokens.ts,
- *    the non-token measurements/behaviors in ./token-data.ts; sources cited
- *    there) ─────────────────────────────────────────────────────────────
- * - The hub's ONLY drawer set is the baseline md.comp.navigation-drawer
- *   (67 rows; the hub's Expressive note points to the expanded nav rail
- *   for new work). Every row with a channel is a COMPONENT TOKEN under
- *   the hub's OWN name (`md.comp.navigationDrawer.*`): modal sheet
- *   surface-container-low @ level1, standard sheet surface @ level0,
- *   container 360×100% with the END corners at `large` (16 —
- *   "0,16,16,0dp"), the 56dp-high full-width pill (336 = 360 − 2×12
- *   inset, corner-full — the inset is DERIVED from the container width
- *   and the pill width rows), 24dp icons, the label-large TYPOGRAPHY row
- *   (five columns + derived `type`) with the selected label's
- *   `active.labelText.weight` on the prominent weight, and the title-small
- *   on-surface-variant headline. The rows are read through the bound tree
- *   inside the JSX expressions, so theme overrides re-resolve.
- * - The set's DEPRECATED rows (plain container.color, surface-tint,
- *   divider.color, the NV20@40 scrim pair) are transcribed, never applied
- *   (recorded in the data provenance) — the scrim is the androidx extension row
- *   comp.navigationDrawer.scrim.* (scrim @ 32%), the divider entry renders
- *   the standalone ../divider component (md.comp.divider.color/thickness,
- *   per the replacement annotation). The rows with no slot
- *   (the large-badge-label set, the bottom-drawer shape) are recorded in
- *   ./token-data.ts notExposed.
- * - FOCUS INDICATOR: the hub's focus.indicator rows are tokens too — the
- *   `secondary` color is live and the two length rows (thickness /
- *   outline.offset) reference md.sys.state.focus-indicator.*, whose values
- *   neither snapshot publishes: they stay addressable `null`s (no ring by
- *   default) and a theme assignment is consumed through
- *   `drawerFocusIndicator` on the item's focus style.
- * - R9A RULING (data drawerRulings.inactivePressedLayer): the hub's
- *   inactive.pressed.state-layer row says on-secondary-container while
- *   its hover/focus siblings say on-surface (and androidx is silent).
- *   The hub table is authoritative token data — applied as written, so
- *   the PRESSED layer is on-secondary-container in BOTH selection states
- *   (matching the expressive rail/bar), hover/focus keep on-surface on
- *   inactive rows.
- * - CONTENT darkening rows: the hub's `{active,inactive}.<state>
- *   .{icon,label-text}.color` are live tokens. The item tracks its own
- *   hover/focus/press state (the RichTooltip action precedent) and reads the
- *   matching content rows with M3's pressed > focus > hover > rest
- *   precedence — a theme override re-colors the real Icon/Text.
- *
- * ── Single press-feedback strategy (engine-verified, ./ripple header) ──
- * The press host is the whole pill row (androidx makes the entire item
- * selectable, Role.Tab). Hover/focus are flat state layers on the pill;
- * the PRESSED indication is the ink — Android's native android.ripple at
- * the pressed state-layer row's own alpha
- * (`pressed.stateLayer.opacity` — on-secondary-container @10%, both
- * states, the ruling above), the ported ./ripple ink elsewhere (its own
- * PRESSED_ALPHA constant, ./ripple), clipped by the pill's own frame. The
- * hover/focus layers blend at `hover.stateLayer.opacity` /
- * `focus.stateLayer.opacity`. The legacy build's state-layer OVERLAY
- * CHILDREN (audit FIX-1b) are gone.
- *
- * ── Variants (hub: standard + modal; androidx splits standard) ──────────
- * - "modal" (default): a scrim overlay + a slide-in sheet docked to the
- *   start edge. The overlay mounts fresh per open and stays mounted
- *   through its exit (DrawerOverlay reports via onExited); Escape (a
- *   when:"always" keymap binding, modal + open only) and the scrim tap
- *   and the drag-toward-the-edge all walk the same onDismiss path after
- *   Keyboard.dismiss(). Item presses do NOT close a modal drawer — the
- *   caller owns `open` (androidx parity; the hub lists item selection as
- *   a dismissal path but its sample closes the state in the handler —
- *   data behavior.dismissal).
- * - "standard": permanently visible inline dock; `open` ignored
- *   (androidx PermanentNavigationDrawer styling — surface, level0).
- * - "dismissible": the same dock, shown while `open` (the hub's
- *   "dismissible standard drawers … opened and closed by tapping the
- *   navigation menu icon"; no scrim, no slide — the swipe-hidden half is
- *   notExposed). LEGACY MAPPING SHIFT: the pre-rebuild build named the
- *   always-open dock "dismissible" and ignored `open` there — that dock
- *   is now "standard"; `open` became optional (default true) so legacy
- *   callers keep a visible dock (data the prior-build change).
- *
- * ── Content (all variants) ──────────────────────────────────────────────
- * Optional `header` (free element slot, legacy) and `headline` (the hub
- * headline rows, title-small on-surface-variant), then the destination
- * list on its own Scroll (hub Behavior/Scrolling) accepting items,
- * divider and sectionLabel entries (the hub anatomy's organizers), then
- * the optional `footer`. Item slots follow the Button precedents: icons
- * accept a NAME (sized + colored by the item) or an ELEMENT (escape hatch), plus activeIcon (the
- * filled pair, hub a11y) and a badge element slot (androidx parity).
- *
- * Reactivity: component (and Each row) bodies run once per mount —
- * structural props bind there; every reactive read (value, colors, open)
- * lives in a JSX expression or an accessor it calls, so theme and
- * appearance switches re-resolve.
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/navigation-drawer/{specs,guidelines,accessibility}.md
+ * - androidx-material3/NavigationDrawer.kt
+ * - androidx-material3/tokens/NavigationDrawerTokens.kt
  */
 
 import type { Bounds, JSX } from 'nsh'
@@ -117,7 +28,6 @@ import {
 import { createRipple } from '../../foundation/ripple'
 import { blend, cornerRadius, springFrom, springTransition, withAlpha } from '../../foundation/theme'
 import { Divider } from '../divider'
-import { NAVIGATION_DRAWER_TOKEN_DATA as drawerData } from './token-data'
 import {
   drawerFocusIndicator,
   NAVIGATION_DRAWER_TOKEN_NAME,
@@ -218,15 +128,11 @@ export interface NavigationDrawerProps {
   testID?: string
 }
 
-/**
- * The family's data rows, typed by ./token-data.ts's schema. Every hub ROW (colors, state layers, elevations, typography,
- * indicator geometry, container width/height/shape) is a component token in
- * ./navigation-drawer/tokens.ts now — the data carries only the non-token
- * measurements and behavior notes.
- */
-const DATA = drawerData
-const CONTAINER = DATA.container
-const ITEM = DATA.item
+const HEADLINE_BOTTOM_SPACE = 8
+/** 28dp hub padding − the 12dp indicator inset (androidx Row spacers agree). */
+const ITEM_CONTENT_LEADING = 16
+const ITEM_CONTENT_TRAILING = 16
+const ITEM_ICON_LABEL_SPACE = 12
 
 /**
  * Android gets its pressed feedback from the native ripple (see the
@@ -353,9 +259,9 @@ function DrawerContent(props: NavigationDrawerProps) {
         ? (
             <View
               style={{
-                paddingLeft: ITEM.contentLeadingSpace + itemInset(),
-                paddingRight: ITEM.contentTrailingSpace + itemInset(),
-                paddingBottom: CONTAINER.headlineBottomSpace,
+                paddingLeft: ITEM_CONTENT_LEADING + itemInset(),
+                paddingRight: ITEM_CONTENT_TRAILING + itemInset(),
+                paddingBottom: HEADLINE_BOTTOM_SPACE,
               }}
             >
               <Text
@@ -403,8 +309,8 @@ function DrawerContent(props: NavigationDrawerProps) {
                       <View
                         style={{
                           alignSelf: 'stretch',
-                          paddingLeft: ITEM.contentLeadingSpace,
-                          paddingRight: ITEM.contentTrailingSpace,
+                          paddingLeft: ITEM_CONTENT_LEADING,
+                          paddingRight: ITEM_CONTENT_TRAILING,
                           paddingTop: SECTION_LABEL_PAD,
                           paddingBottom: SECTION_LABEL_PAD,
                         }}
@@ -503,9 +409,9 @@ function DrawerContent(props: NavigationDrawerProps) {
                     minHeight: tokens.activeIndicator.height(),
                     flexDirection: 'row',
                     alignItems: 'center',
-                    columnGap: ITEM.iconLabelSpace,
-                    paddingLeft: ITEM.contentLeadingSpace,
-                    paddingRight: ITEM.contentTrailingSpace,
+                    columnGap: ITEM_ICON_LABEL_SPACE,
+                    paddingLeft: ITEM_CONTENT_LEADING,
+                    paddingRight: ITEM_CONTENT_TRAILING,
                     borderRadius: cornerRadius(
                       tokens.activeIndicator.shape(),
                       tokens.activeIndicator.height(),

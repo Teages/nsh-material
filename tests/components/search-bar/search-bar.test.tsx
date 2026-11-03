@@ -5,7 +5,7 @@
  * the explicit-trailing replacement of the auto-clear, the avatar,
  * divided and legacy-hint rows), the md.comp.search-bar colors through
  * fixture probes bound to the component's search-bar token nodes, theme-switch
- * reactivity, the platform branches, and the field-wise token data pins
+ * reactivity, the platform branches, and the token definitions
  * (container / state layers / focus morph / slots / motion / typescale).
  *
  * EVIDENCE BOUNDARY (same approach as slider/progress): the
@@ -13,9 +13,9 @@
  * directly (type/submit/press) and pinned via captions and app.value —
  * but the headless engine exposes NO bounds reads (CONVENTIONS engine
  * ruling 3), so the container geometry, the margin morph 24↔12 and the
- * rendered state layers are pinned through the token DEFINITIONS and the
- * JSON's non-color columns (+ the pure theme helpers) and ride the CDP
- * runtime verification wave. Color assertions run through
+ * rendered state layers are pinned through the token DEFINITIONS
+ * (+ the pure theme helpers) and ride the CDP runtime verification wave.
+ * Color assertions run through
  * fixture probes bound to the component's own search-bar token nodes
  * and token tree (src/components/search-bar/tokens.ts; playground/fixtures/search-bar.tsx):
  * they verify the bound leaves' values and reactivity, NOT the rendered
@@ -26,7 +26,6 @@
 import type { ThemeOverrides, ThemeScopeNode } from '../../../src/foundation/theme-scope'
 
 import { expect, open, test } from 'nsh/test'
-import { SEARCH_BAR_TOKEN_DATA as data } from '../../../src/components/search-bar/token-data'
 import {
   SEARCH_BAR_TOKENS,
   searchBarPlaceholderColor,
@@ -91,11 +90,10 @@ test('the return key submits and releases focus; CLEAR keeps input focus (the ru
   await app.waitFor('text:submitted:hello')
   await app.waitFor('text:focused:no')
   expect(app.value('id:bar-input')).toBe('hello')
-  // Clear keeps input focus (Nonetokens.json behavior.
-  // clearKeepsFocus): from the BLURRED
-  // state the affordance empties the query AND re-takes the focus, so
-  // the user continues typing. The blurred start makes the assertion
-  // discriminate (a focused clear could not distinguish keep from no-op).
+  // Clear keeps input focus: from the BLURRED state the affordance empties
+  // the query AND re-takes the focus, so the user continues typing. The
+  // blurred start makes the assertion discriminate (a focused clear could not
+  // distinguish keep from no-op).
   await app.press('id:bar-clear')
   await app.waitFor('text:query:')
   await app.waitFor('text:focused:yes')
@@ -142,8 +140,8 @@ test('resolver probes: the md.comp.search-bar color rows (container / hover laye
   // leading-icon.color = ON-SURFACE (prior-build delta: the pre-rebuild build
   // drew on-surface-variant; hub + androidx pin on-surface).
   expect(app.spanStyle('id:probe-leading >> text:probe-leading').color).toBe(LIGHT.onSurface)
-  // trailing-icon.color = on-surface-variant (the action state layers
-  // ride this content color per the JSON's pressed.applied).
+  // trailing-icon.color = on-surface-variant (the action state layers ride
+  // this content color).
   expect(app.spanStyle('id:probe-trailing >> text:probe-trailing').color).toBe(
     LIGHT.onSurfaceVariant,
   )
@@ -153,8 +151,8 @@ test('resolver probes: the md.comp.search-bar color rows (container / hover laye
   expect(app.spanStyle('id:probe-placeholder >> text:probe-placeholder').color).toBe(
     LIGHT.onSurfaceVariant,
   )
-  // The focus INDICATOR token (secondary) — transcribed, not applied to
-  // the render (sys thickness/offset values unpublished; the JSON).
+  // The focus INDICATOR token (secondary) — transcribed, not applied to the
+  // render (the sys thickness/offset values are unpublished).
   expect(app.spanStyle('id:probe-focus-indicator >> text:probe-focus-indicator').color).toBe(
     LIGHT.secondary,
   )
@@ -206,7 +204,7 @@ test('platform branches: android and web type, clear and press without error (th
   await web.waitFor('text:query:')
 })
 
-test('data pins: every hub row is an addressable token leaf; the JSON keeps only non-token rows', () => {
+test('token definitions: every hub row is an addressable token leaf', () => {
   // The md.comp.search-bar set (49 rows) is published contract-first: the
   // multi-word hub ids camelCased, one leaf per spec row. Walk the
   // DEFINITION tree so a dropped row fails here.
@@ -340,29 +338,6 @@ test('data pins: every hub row is an addressable token leaf; the JSON keeps only
   expect(def.contained.trailingActions.gap).toBe(0)
   expect(def.contained.trailingActions.leadingSpace).toBe(4)
   expect(def.contained.trailingActions.trailingSpace).toBe(4)
-
-  expect('container' in data).toBe(false)
-  expect('leadingIcon' in data).toBe(false)
-  expect('avatar' in data).toBe(false)
-  expect('contained' in data).toBe(false)
-
-  // The JSON keeps the NON-token rows: the guidelines' margin pair (the
-  // focused number is owned by the search-view set) and the a11y target.
-  const focus = data.focus
-  expect(focus.marginMorph.unfocused).toBe(24)
-  expect(focus.marginMorph.focused).toBe(12)
-  expect(
-    (data.baseline).actionTarget.size,
-  ).toBe(48)
-
-  // Published-but-unconsumed rows are recorded, not silently dropped — and a
-  // row that GAINS a consumer leaves that list (the hover supporting-text row
-  // did; its pressed sibling cannot, the bar root takes no press).
-  const notExposed = data.notExposed as unknown as Record<string, { status: string, hoverSibling?: string }>
-  expect(notExposed.pressedSupportingText.status).toContain('unconsumed')
-  expect(notExposed.pressedSupportingText.hoverSibling).toContain('consumed')
-  expect(Object.keys(notExposed)).not.toContain('stateSupportingText')
-  expect(notExposed.supportingTextType.status).toContain('unconsumed')
 })
 
 /**
@@ -371,7 +346,7 @@ test('data pins: every hub row is an addressable token leaf; the JSON keeps only
  */
 const SEARCH_BAR_SPRING = 'fastSpatial' as const
 
-test('data pins: the resolution math agrees with the theme helpers (radius, typescale, spring projection, a11y target)', () => {
+test('the resolution math agrees with the theme helpers (radius, typescale, spring projection, a11y target)', () => {
   const def = SEARCH_BAR_TOKENS as {
     container: { shape: 'full', height: number }
   }
@@ -392,8 +367,7 @@ test('data pins: the resolution math agrees with the theme helpers (radius, type
   expect(Math.abs(Number(t.transitionDuration) - 240) <= 10).toBe(true)
   expect(springRow.damping).toBeLessThanOrEqual(1)
   // The 48dp action target meets the a11y minimum: no hitSlop needed.
-  const actionTarget = (data.baseline).actionTarget
-  expect(hitSlopForTarget(actionTarget.size, actionTarget.size)).toBe(undefined)
+  expect(hitSlopForTarget(48, 48)).toBe(undefined)
 })
 
 test('override: a container-height override reaches the REAL bar\'s layout under the exported namespace', async () => {

@@ -7,8 +7,8 @@
  * rejects presses), the trailing slots + divider anatomy, label-large
  * typescale, the probes (the panel/divider token nodes + menuItemColors — the panel
  * and state layers draw on Views, unreadable by spanStyle), the dark
- * scheme, the non-color JSON token data and the component-token
- * definitions (paths and default kinds, field-wise).
+ * scheme and the component-token definitions (paths and default kinds,
+ * field-wise).
  *
  * EVIDENCE BOUNDARY: the headless API reads TEXT
  * spans only. The item label spans ARE the real component's Texts (content

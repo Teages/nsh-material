@@ -12,8 +12,8 @@
  * probes bound to `fabMenuAnchorColors`/`fabMenuItemColors` in
  * fab-menu-colors.test.tsx, and the theme-override proof on the real nodes is
  * fab-menu.test.tsx. The rotation morph and the stagger springs are
- * Animated/transition values the headless API cannot read — pinned through the
- * token DATA in fab-menu-pins.test.tsx, stated per test.
+ * Animated/transition values the headless API cannot read, so they remain
+ * inspection-only.
  */
 
 import { expect, open, test } from 'nsh/test'

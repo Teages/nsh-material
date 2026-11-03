@@ -1,63 +1,35 @@
 /**
- * The Switch's component tokens (`md.comp.switch.*`).
+ * The Switch's component tokens (`md.comp.switch.*`), following the hub's own
+ * row names (multi-word ids camelCased, `state-layer` → `stateLayer`,
+ * `with-icon` → `withIcon`).
  *
- * The DEFINITIONS follow the hub's own row names. Multi-word hub ids are
- * camelCased (`state-layer` → `stateLayer`, `with-icon` → `withIcon`):
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/switch/specs.md
+ * - androidx-material3/Switch.kt
+ * - androidx-material3/tokens/SwitchTokens.kt
+ *
+ * Override paths:
  *
  *   md.comp.switch.track.{height,width,shape,outline.width}
- *   md.comp.switch.state-layer.{size,shape}
+ *   md.comp.switch.stateLayer.{size,shape}
  *   md.comp.switch.handle.shape
- *   md.comp.switch.<unselected|selected|with-icon|pressed>.handle.{height,width}
+ *   md.comp.switch.<unselected|selected|withIcon|pressed>.handle.{height,width}
  *   md.comp.switch.<selected|unselected>.icon.{size,color}
  *   md.comp.switch.<selected|unselected>.track.color
  *   md.comp.switch.unselected.track.outline.color
  *   md.comp.switch.<selected|unselected>.handle.color
  *   md.comp.switch.<selected|unselected>.<hover|focus|pressed>.
- *       {icon.color, track.color, track.outline.color,
- *        handle.color, stateLayer.{color,opacity}}
+ *       {icon.color,track.color,track.outline.color,handle.color,
+ *        stateLayer.{color,opacity}}
  *   md.comp.switch.disabled.track.opacity
  *   md.comp.switch.disabled.<selected|unselected>.{icon,track,handle}…
  *   md.comp.switch.focus.indicator.{color,thickness,offset}
  *
- * ## Where the tables come from
- *
- * Hub `components/switch/specs.md` snapshot 2026-05-21, cross-checked against
- * androidx material3 `tokens/SwitchTokens.kt` v0_210 + `Switch.kt`. The hub
- * wins on conflicts; deltas are recorded:
- *
- * - **selected**: `primary` track, NO outline (the set has no selected
- *   outline row; androidx draws it transparent), an on-primary handle that
- *   swaps to primary-container on interaction, and a primary icon + state
- *   layer.
- * - **selected icon color**: the hub says `primary`; androidx
- *   `SelectedIconColor` is on-primary-container. The hub wins (recorded).
- * - **unselected**: surface-container-highest track with an outline border,
- *   an outline handle swapping to on-surface-variant, a
- *   surface-container-highest icon and an on-surface state layer.
- * - **disabled** uses the hub's SHARED `disabled.track.opacity` (0.12) over
- *   the per-side track colors; the handle and icon colors carry their own
- *   per-side opacity rows (selected handle 1, unselected handle 0.38, both
- *   icons 0.38). The unselected disabled outline composites the shared track
- *   opacity (androidx applied — the hub prints only the color row).
- * - **focus.indicator.{thickness,offset}** reference sys rows whose numeric
- *   values are absent from both snapshots (sys.json records the same gap), so
- *   they resolve `null`; the focus INDICATOR is therefore not rendered (the
- *   focus state layer is — the library-wide rule). The color row is live.
- *
- * Deprecated prior-design rows (`handle.shadow-color`, `handle.elevation`,
- * bare `handle.height/width`, `disabled.handle.opacity/elevation`) are NOT
- * published: the hub marks the whole block superseded and the new design has
- * no consumer for them. They stay recorded in ./token-data.ts's notExposed.
- *
- * ## Leaf contracts
- *
- * `SwitchTokenContract` below (declared BEFORE the defaults) is the per-leaf
- * slot classification. Enabled handle and outline colors land only in the
- * handle/track View `backgroundColor`/`borderColor` (`AnimatedColor`). Track
- * containers, icon colors and state layers stay `StaticColor`: they feed the
- * `blend(...)` composites, `withAlpha`, the ripple ink and the Icon's static
- * Canvas paint. Disabled rows are `StaticColor` because the resolver composes
- * `withAlpha(color, opacity)` before painting.
+ * Enabled handle and outline colors land only in View `backgroundColor`/
+ * `borderColor` (`AnimatedColor`); track containers, icon colors and state
+ * layers stay `StaticColor` because they feed `blend`/`withAlpha`, the ripple
+ * ink and the Icon's Canvas paint. The focus indicator's sys thickness/offset
+ * have no published values, so the focus state layer is the cue.
  */
 
 import type {
@@ -67,10 +39,6 @@ import type {
 } from '../../foundation/component-tokens'
 import type { CornerToken } from '../../foundation/theme'
 import { colorRef as sharedColorRef } from '../../foundation/component-refs'
-import { SWITCH_TOKEN_DATA as data } from './token-data'
-
-/** The non-color geometry in ./token-data.ts (the single numeric source). */
-const GEOMETRY = data
 
 /** One interaction row (hover/focus/pressed). */
 export interface SwitchInteractionTokenContract {
@@ -215,7 +183,7 @@ function enabledSide(input: {
   } as const
   return {
     icon: {
-      size: GEOMETRY.icon.size,
+      size: 16,
       color: colorRef(input.icon),
     },
     track: {
@@ -243,18 +211,18 @@ function enabledSide(input: {
  */
 export const SWITCH_TOKENS: ComponentDefaults<SwitchTokenContract> = {
   track: {
-    height: GEOMETRY.track.height,
-    width: GEOMETRY.track.width,
-    shape: GEOMETRY.track.shape,
-    outline: { width: GEOMETRY.track.outlineWidth },
+    height: 32,
+    width: 52,
+    shape: 'full',
+    outline: { width: 2 },
   },
-  stateLayer: { size: GEOMETRY.stateLayer.size, shape: GEOMETRY.stateLayer.shape },
-  handle: { shape: GEOMETRY.handle.shape },
+  stateLayer: { size: 40, shape: 'full' },
+  handle: { shape: 'full' },
   withIcon: {
-    handle: { height: GEOMETRY.handle.withIcon, width: GEOMETRY.handle.withIcon },
+    handle: { height: 24, width: 24 },
   },
   pressed: {
-    handle: { height: GEOMETRY.handle.pressed, width: GEOMETRY.handle.pressed },
+    handle: { height: 28, width: 28 },
   },
   selected: enabledSide({
     icon: 'primary',
@@ -263,8 +231,8 @@ export const SWITCH_TOKENS: ComponentDefaults<SwitchTokenContract> = {
     handleRest: 'onPrimary',
     handleInteraction: 'primaryContainer',
     stateLayer: 'primary',
-    height: GEOMETRY.handle.selected,
-    width: GEOMETRY.handle.selected,
+    height: 24,
+    width: 24,
   }),
   unselected: enabledSide({
     icon: 'surfaceContainerHighest',
@@ -273,8 +241,8 @@ export const SWITCH_TOKENS: ComponentDefaults<SwitchTokenContract> = {
     handleRest: 'outline',
     handleInteraction: 'onSurfaceVariant',
     stateLayer: 'onSurface',
-    height: GEOMETRY.handle.unselected,
-    width: GEOMETRY.handle.unselected,
+    height: 16,
+    width: 16,
   }),
   disabled: {
     track: { opacity: 0.12 },

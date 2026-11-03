@@ -6,8 +6,8 @@
  * range mode (nearest-end grab, slot-order reports, slot crossing),
  * disabled gating, the state colors through the exported `sliderColors`
  * resolver probes (fixture), theme-switch reactivity, the platform
- * branches, the geometry / color / value-indicator / behavior /
- * motion data pins (field-wise), and the 2026-10-30 Expressive gaps —
+ * branches, the token definitions (field-wise geometry / color / value
+ * indicator), and the 2026-10-30 Expressive gaps —
  * the centered variant (clamp-drags to both ends of a positive-and-
  * negative range, center tap on 0), the vertical orientation (axis
  * transposed drags + taps, the hub's zero-at-bottom default, the
@@ -31,7 +31,7 @@
  * every resolved value as the probe text's COLOR — this engine build
  * does not surface spanStyle().backgroundColor. The handle narrowing
  * and the indicator's fade are Animated/snap visuals the headless API
- * cannot read — pinned through the token DATA (field-wise JSON
+ * cannot read — pinned through the token definitions (field-wise
  * assertions + the pure `sliderHandleWidth`/`sliderValueTextStyle`
  * helpers) + inspection, stated per test. Drag assertions use
  * clamp-drags (±400/800pt, far past the track) or the center tap-seek,
@@ -127,7 +127,7 @@ test('step-grid snapping: min 0 / max 10 / step 3 clamps-drags to 0 and tops out
   await app.drag('id:slider-step', { x: -400, y: 0 })
   await app.waitFor('text:step value: 0')
   // Drag far right: the grid (0,3,6,9) — NOT the max 10 — is the top
-  // (slider.json apiMapping.step: the value is always ON the grid).
+  // (the value is always ON the grid).
   await app.drag('id:slider-step', { x: 400, y: 0 })
   await app.waitFor('text:step value: 9')
   expect(app.texts()).not.toContain('step value: 10')
@@ -178,7 +178,7 @@ test('resolver probes: enabled rows (primary / secondary-container / on-primary 
   expect(app.spanStyle('id:probe-en-handle >> text:probe-en-handle').color).toBe(LIGHT.primary)
   // Stops: active side on-primary, inactive side on-secondary-container
   // (the hub's stop-indicator rows; androidx's swapped tick wiring and
-  // primary end-stop lose — deltas recorded in the JSON).
+  // primary end-stop lose).
   expect(app.spanStyle('id:probe-en-stopActive >> text:probe-en-stopActive').color).toBe(
     LIGHT.onPrimary,
   )
@@ -208,9 +208,8 @@ test('resolver probes: disabled rows (on-surface @0.38 tracks + handle, @0.12 in
   )
   // The current disabled stop rows are
   // disabled.{active,inactive}.stop-indicator.container.color — a COLOR
-  // with no opacity row (the deprecated single-container 0.38 row is
-  // transcribed in tokens.json, not applied). androidx's swapped tick
-  // wiring loses to these hub rows.
+  // with no opacity row (the deprecated single-container 0.38 row is not
+  // applied). androidx's swapped tick wiring loses to these hub rows.
   expect(app.spanStyle('id:probe-off-stopActive >> text:probe-off-stopActive').color).toBe(
     LIGHT.inverseOnSurface,
   )

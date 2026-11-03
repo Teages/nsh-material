@@ -6,8 +6,8 @@
  * range mode (nearest-end grab, slot-order reports, slot crossing),
  * disabled gating, the state colors through the exported `sliderColors`
  * resolver probes (fixture), theme-switch reactivity, the platform
- * branches, the geometry / color / value-indicator / behavior /
- * motion data pins (field-wise), and the 2026-10-30 Expressive gaps —
+ * branches, the token definitions (field-wise geometry / color / value
+ * indicator), and the 2026-10-30 Expressive gaps —
  * the centered variant (clamp-drags to both ends of a positive-and-
  * negative range, center tap on 0), the vertical orientation (axis
  * transposed drags + taps, the hub's zero-at-bottom default, the
@@ -31,7 +31,7 @@
  * every resolved value as the probe text's COLOR — this engine build
  * does not surface spanStyle().backgroundColor. The handle narrowing
  * and the indicator's fade are Animated/snap visuals the headless API
- * cannot read — pinned through the token DATA (field-wise JSON
+ * cannot read — pinned through the token definitions (field-wise
  * assertions + the pure `sliderHandleWidth`/`sliderValueTextStyle`
  * helpers) + inspection, stated per test. Drag assertions use
  * clamp-drags (±400/800pt, far past the track) or the center tap-seek,
@@ -49,7 +49,6 @@ import {
 
   sliderValueTextStyle,
 } from '../../../src/components/slider/index'
-import { SLIDER_TOKEN_DATA as data } from '../../../src/components/slider/token-data'
 import { SLIDER_TOKENS } from '../../../src/components/slider/tokens'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import {
@@ -144,12 +143,12 @@ test('runtime orientation flip on ONE mounted instance: the thumb bar\'s laid-ou
   await app.waitFor('text:flip value: 0')
 })
 
-test('data pins: the five Expressive size sets + common geometry are token leaves', () => {
+test('the five Expressive size sets + common geometry are token leaves', () => {
   const tokens = componentTokenTree(SLIDER_TOKENS, null, 'slider') as ComponentTokenTree<SliderTokenContract>
   const size = (s: SliderSize) => sliderSize(s, tokens)
   // md.comp.slider.{xsmall,small,medium,large,xlarge}.* (hub = androidx
-  // track rows; the M set's 44dp handle wins over the Measurements
-  // table's 52dp — recorded in token-data.ts provenance, not merged).
+  // track rows; the M set's 44dp handle wins over the Measurements table's
+  // 52dp, not merged).
   expect(size('xs').track).toBe(16)
   expect(size('xs').trackCornerLeading).toBe(8)
   expect(size('xs').trackCornerTrailing).toBe(8)
@@ -222,7 +221,7 @@ test('token definitions: every current md.comp.slider row is a component token l
   // checkbox/component-tokens.test.tsx pattern). Role/DERIVE leaves can only
   // be resolved inside a mounted app; their VALUES are verified through the
   // fixture's resolver probes. Here the SHAPE and the override paths are
-  // pinned, and the JSON is confirmed to keep only non-token records.
+  // pinned.
   const paths: string[] = []
   const leafKinds: Record<string, string> = {}
   const kind = (value: unknown): string =>
@@ -334,14 +333,6 @@ test('token definitions: every current md.comp.slider row is a component token l
   expect(leafKinds['comp.slider.valueIndicator.container.color']).toBe('reference')
   expect(leafKinds['comp.slider.valueIndicator.label.labelText.type']).toBe('derive')
   expect(leafKinds['comp.slider.valueIndicator.label.labelText.size']).toBe('reference')
-  // The JSON keeps only provenance/notExposed/unconsumed/behavior/motion/
-  // apiMapping — no token tables at all.
-  const raw = data as Record<string, unknown>
-  expect(raw.size).toBe(undefined)
-  expect(raw.common).toBe(undefined)
-  expect(raw.valueIndicator).toBe(undefined)
-  expect(raw.color).toBe(undefined)
-  expect(raw.unconsumed).not.toBe(undefined)
 })
 
 test('centered variant: the fill grows from the middle — clamp-drags reach both ends of a ±range and the center tap lands on the axis value', async () => {
@@ -431,10 +422,8 @@ test('thumb+track slots compose the exported default bar (SliderThumb): both slo
   await app.waitFor('text:both:50')
 })
 
-test('data pins: the value indicator (mixed type row verbatim, 12dp bottom space), behavior and motion are recorded field-wise', () => {
+test('the value indicator: the mixed type row verbatim and the 12dp bottom space', () => {
   const tokens = componentTokenTree(SLIDER_TOKENS, null, 'slider') as ComponentTokenTree<SliderTokenContract>
-  const behavior = data.behavior
-  const motion = data.motion
   // The value-indicator rows: 12dp above the handle and the hub's VERBATIM
   // mixed type row (size/line-height/font from label-large, weight/tracking
   // from body-large), read through the five column tokens.
@@ -453,21 +442,9 @@ test('data pins: the value indicator (mixed type row verbatim, 12dp bottom space
   expect(ts.fontWeight).toBe(400)
   expect(ts.letterSpacing).toBe(typeStyle('bodyLarge').letterSpacing)
   expect(ts.letterSpacing).toBe(0.5)
-  // Behavior: the hub keyboard table and the end-stop contrast rule are
-  // recorded, the 48dp minimum sits in sys.
-  expect(behavior.keyboard).toContain('Home')
-  expect(behavior.keyboard).toContain('Arrows')
-  expect(behavior.endStopContrast).toContain('3:1')
-  expect(behavior.stopSnap).toContain('snaps to the closest stop')
-  expect(behavior.minTouchTarget).toBe(48)
-  // Motion: the width change SNAPS (androidx ThumbContent — no invented
-  // spring); the indicator keeps the ./motion transient pair.
-  expect(motion.handleWidth).toContain('SNAPS')
-  expect(motion.valueIndicatorEnter).toContain('ENTER_TRANSIENT')
-  expect(motion.valueIndicatorExit).toContain('EXIT_OVERLAY')
-  // The indicator's exit projects through the recorded EXIT_OVERLAY
-  // pairing (the library's §338 exit): the springTransition helper is
-  // what turns a spring token into the CSS approximation — sanity only.
+  // The indicator's exit projects through the library's §338 EXIT_OVERLAY
+  // pairing: the springTransition helper is what turns a spring token into
+  // the CSS approximation — sanity only.
   const t = springTransition(spring('defaultEffects'))
   expect(t.transitionDuration).toBeGreaterThan(0)
 })

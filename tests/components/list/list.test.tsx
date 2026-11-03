@@ -5,8 +5,8 @@
  * positive control before any disabled assertion (false-pass guard), the
  * resolver probes for the View/Canvas colors (containers, state layers,
  * icons — spanStyle cannot read those), light/dark re-resolution, the
- * one/two/three-line derivation + JSON geometry pins, the expressive shape
- * ladder, the component-token definition (./tokens.ts) and the
+ * one/two/three-line derivation, the expressive shape ladder, the
+ * component-token definition (./tokens.ts) and the
  * additive capabilities (overline, trailing text, icon-name slots, segmented
  * variant, the md.comp.list.expand group, the long-press selection mode,
  * swipe-to-dismiss with its disabled contract). Theme values asserted here
@@ -19,7 +19,6 @@ import type { ListTokenContract } from '../../../src/components/list/tokens'
 import type { ComponentTokenTree } from '../../../src/foundation/component-tokens'
 import { expect, open, test } from 'nsh/test'
 import { listFocusIndicator, listItemHeight, listItemLines } from '../../../src/components/list/index'
-import { LIST_TOKEN_DATA as listData } from '../../../src/components/list/token-data'
 import { LIST_TOKEN_NAME, LIST_TOKENS } from '../../../src/components/list/tokens'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { tokenPath } from '../../../src/foundation/material-theme'
@@ -190,9 +189,9 @@ test('lines: the one/two/three-line derivation and heights are the androidx List
   expect(listItemHeight(3)).toBe(88)
 })
 
-test('data pins: the hub row tree is field-exact (md.comp.list.*)', () => {
+test('the hub row tree is field-exact (md.comp.list.*)', () => {
   // Every geometry/type/shape row the hub publishes is a TOKEN under its own
-  // name now; the old JSON duplicates are gone (./token-data.ts keeps provenance).
+  // name.
   const t = componentTokenTree(LIST_TOKENS, null, LIST_TOKEN_NAME)
   expect(t.container.shape()).toBe('large')
   expect(t.segmented.gap()).toBe(2)
@@ -248,15 +247,6 @@ test('data pins: the expressive shape ladder names the hub tokens', () => {
   expect(t.listItem.selected.pressed.container.expressive.shape()).toBe('large')
   expect(t.listItem.disabled.container.expressive.shape()).toBe('extraSmall')
   expect(t.listItem.selected.disabled.container.expressive.shape()).toBe('large')
-  // androidx animates the shapes on FastSpatial (ListItem.kt:1504)
-  const data = listData
-  expect(data.motion.pressSpring).toBe('fastSpatial')
-  // The row values moved to the component tokens (./tokens.ts); the JSON keeps
-  // no shape/color/state-layer duplicates.
-  expect('shapes' in data).toBe(false)
-  expect('colors' in data).toBe(false)
-  expect('stateLayer' in data).toBe(false)
-  expect('disabled' in data).toBe(false)
   // the typescale roles still resolve to the M3 rows the columns reference
   const headline = typeStyle('bodyLarge')
   expect(headline.fontSize).toBe(16)
@@ -358,8 +348,8 @@ test('swipe: a leftward drag dismisses the row; the blocked direction springs ba
   expect(app.texts()).toContain('taps(locked): 1')
   expect(app.texts()).toContain('dismissed: none · 0 dismissed · 4 left')
   // the drag harness always carries fling-level velocity, so the projected
-  // settle crosses the 56dp threshold (Nonetokens.json §dismiss
-  // harnessDelta): the row flies off and the caller removes it — the
+  // settle crosses the 56dp threshold: the row flies off and the caller
+  // removes it — the
   // dismiss counter is strictly per-event. ENGINE FINDING (observed, not
   // worked around here): after an Each-row removal, subsequent synthetic
   // presses in the demo stop landing — so the dismissal is this test's
@@ -565,13 +555,6 @@ test('token path pins: every hub row is addressable under comp.list.*', () => {
       expect(column in row).toBe(true)
     }
   }
-  // ./token-data.ts keeps provenance/behavior only — no row values, no colors.
-  const raw = listData as Record<string, unknown>
-  expect('container' in raw).toBe(false)
-  expect('item' in raw).toBe(false)
-  expect('shapes' in raw).toBe(false)
-  expect('colors' in raw).toBe(false)
-  expect('disabled' in raw).toBe(false)
 })
 
 test('a column override reaches the label Text; geometry, state and interaction rows reach their consumers', async () => {
@@ -590,22 +573,6 @@ test('a column override reaches the label Text; geometry, state and interaction 
   expect(app.texts()).toContain('#1d1b2033')
   // the selected interaction CONTENT row reaches the component resolver
   expect(app.texts()).toContain('#00ff00ff')
-})
-
-test('data pins: the expand geometry and the dismiss thresholds name their sources', () => {
-  const data = listData
-  // md.comp.list.expand (hub specs.md List - Expand) — the shapes are tokens
-  // now (./tokens.ts); this JSON keeps only the renderer-only chip size.
-  expect(data.expand.chipSize).toBe(40) // renderer decision, cited in the JSON
-  expect('containerShape' in data.expand).toBe(false)
-  expect('trailingIconShape' in data.expand).toBe(false)
-  expect('itemContainerColor' in data.expand).toBe(false)
-  expect('collapsedChipContainerColor' in data.expand).toBe(false)
-  expect('expandedChipContainerColor' in data.expand).toBe(false)
-  expect('chipIconColor' in data.expand).toBe(false)
-  // androidx SwipeToDismissBox (no md.comp.list set)
-  expect(data.measurements.dismiss.positionalThreshold).toBe(56)
-  expect(data.measurements.dismiss.velocityThreshold).toBe(125)
 })
 
 test('focus indicator: the unpublished sys values draw no ring; assigned thickness/offset wire the nsh outline channel', () => {

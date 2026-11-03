@@ -1,64 +1,37 @@
 /**
  * The Bottom Sheet's component tokens (`md.comp.sheet.bottom.*`).
  *
- * These are the token DEFINITIONS: every color/elevation leaf is a REFERENCE to
- * a system row (`(md) => md.sys.color.surfaceContainerLow`, resolved in the
- * scope that reads the sheet) except the scrim opacity, a literal applied to
- * the scrim role at read time. The public value contract
- * (`SheetBottomTokenContract`) is declared before the defaults and every leaf
- * is checked against it.
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/bottom-sheets/{specs,guidelines,overview,accessibility}.md
+ * - androidx-material3/{ModalBottomSheet,BottomSheet,SheetDefaults}.kt
+ * - androidx-material3/tokens/{SheetBottom,Scrim}Tokens.kt
  *
- * ## The hub's 13 rows (multi-word ids camelCased)
+ * The hub ships ONE set covering both variants ("Besides this [the scrim], both
+ * variants of bottom sheets have the same specs").
  *
- *   md.comp.sheet.bottom.docked.container.color            → docked.container.color
- *   md.comp.sheet.bottom.docked.container.shape            → docked.container.shape
- *   md.comp.sheet.bottom.docked.modal.container.elevation  → docked.modal.container.elevation
- *   md.comp.sheet.bottom.docked.standard.container.elevation → docked.standard.container.elevation
- *   md.comp.sheet.bottom.docked.drag-handle.color          → docked.dragHandle.color
- *   md.comp.sheet.bottom.docked.drag-handle.width          → docked.dragHandle.width
- *   md.comp.sheet.bottom.docked.drag-handle.height         → docked.dragHandle.height
- *   md.comp.sheet.bottom.focus.indicator.color             → focus.indicator.color
- *   md.comp.sheet.bottom.focus.indicator.thickness         → focus.indicator.thickness
- *   md.comp.sheet.bottom.focus.indicator.outline.offset    → focus.indicator.offset
+ * Override paths (the hub's 13 rows, multi-word ids camelCased):
  *
- * Three rows are NOT published (recorded in ./token-data.ts `notExposed` and
- * the source notes): `docked.container.surface-tint-layer.color` (deprecated —
- * tonal surfaces replaced the tint layer), `docked.drag-handle.opacity`
- * (deprecated, b/278783477 — the handle paints at full alpha), and
+ *   md.comp.sheet.bottom.docked.container.{color,shape}
+ *   md.comp.sheet.bottom.docked.{modal,standard}.container.elevation
+ *   md.comp.sheet.bottom.docked.dragHandle.{color,width,height}
+ *   md.comp.sheet.bottom.focus.indicator.{color,thickness,offset}
+ *   md.comp.sheet.bottom.scrim.{color,opacity}   (androidx extension)
+ *
+ * Three rows are NOT published: `docked.container.surface-tint-layer.color`
+ * (deprecated — tonal surfaces replaced the tint layer), `docked.drag-handle.
+ * opacity` (deprecated, b/278783477 — the handle paints at full alpha), and
  * `docked.minimized.container.shape` (value `none`, but the square frame only
- * exists mid-drag; nsh cannot bind per-frame corner radii, so the sheet
- * unmounts at hidden and the row has no consumer).
+ * exists mid-drag; nsh cannot bind per-frame corner radii).
+ *
+ * The hub set defines no scrim rows: androidx `ScrimDefaults` applies
+ * `md.sys.color.scrim` at `ScrimTokens.ContainerOpacity` = 0.32, published here
+ * under the component namespace so a theme can retune color and opacity.
  *
  * `focus.indicator.thickness` / `.offset` reference
  * `md.sys.state.focus-indicator.*`, whose numeric values are absent from both
- * pinned snapshots (sys.json records the same gap), so they resolve `null` and
- * draw no ring by default; a theme assignment at those rows is consumed through
- * the native nsh outline (`sheetFocusIndicator`). The focus COLOR row is live.
- *
- * ## Where the tables come from
- *
- * Hub `components/bottom-sheets/specs.md` snapshot 2026-05-18, cross-checked
- * against androidx material3 `ModalBottomSheet.kt` / `BottomSheet.kt` /
- * `SheetDefaults.kt` + `tokens/SheetBottomTokens.kt` + `tokens/ScrimTokens.kt`
- * (hub wins; deltas recorded in ./token-data.ts).
- *
- * - **container**: `surface-container-low`; top corners extra-large (28dp,
- *   bottom 0); the modal and standard docks both rest at level1.
- * - **drag handle**: on-surface-variant at full alpha, 32×4 (androidx clamps
- *   the 28dp handle shape to a full pill over the 4dp height → radius 2).
- * - **scrim** is an ANDROIDX-ONLY extension: the hub set defines no scrim rows.
- *   androidx `ScrimDefaults` applies `md.sys.color.scrim` at
- *   `ScrimTokens.ContainerOpacity` = 0.32; published here under the component's
- *   namespace and marked as the extension, so a theme can retune it.
- *
- * Geometry with no hub row (640dp max width, 22dp handle padding, content
- * insets, behavior/motion) stays design data in ./token-data.ts.
- *
- * ## Paths (the override keys)
- *
- *   md.comp.sheet.bottom.docked.{container,modal,standard,dragHandle}.*
- *   md.comp.sheet.bottom.focus.indicator.*
- *   md.comp.sheet.bottom.scrim.{color,opacity}   (androidx extension)
+ * pinned snapshots, so they resolve `null` and draw no ring by default; a theme
+ * assignment at those rows is consumed through `sheetFocusIndicator`. The focus
+ * COLOR row is live.
  */
 
 import type { ViewStyle } from 'nsh'
@@ -105,7 +78,7 @@ export interface SheetBottomTokenContract {
       offset: number | null
     }
   }
-  /** ANDROIDX EXTENSION: no hub scrim rows exist (see ./token-data.ts). */
+  /** ANDROIDX EXTENSION: the hub set has no scrim rows. */
   scrim: {
     color: StaticColor
     opacity: number
@@ -146,7 +119,6 @@ export const BOTTOM_SHEET_TOKENS: ComponentDefaults<SheetBottomTokenContract> = 
     },
   },
   scrim: {
-    // androidx ScrimTokens.ContainerColor / ContainerOpacity.
     color: md => md.sys.color.scrim,
     opacity: 0.32,
   },

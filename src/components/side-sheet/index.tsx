@@ -1,78 +1,14 @@
 /**
- * MD3 side sheets for nsh, rebuilt on the token-data architecture (L1
- * component tokens ./side-sheet/tokens.ts + ./token-data.ts +
- * sys.json → L2 ../../foundation/theme.ts → this renderer); button.tsx is the reference
- * layering, navigation-drawer.tsx the overlay/scrim/exit-bookkeeping
- * pattern this file follows.
+ * MD3 side sheets: a standard inline dock or a modal scrim overlay, both
+ * docked to the trailing edge with a headline, an always-present close
+ * affordance and optional bottom actions.
  *
- * ── Where every value comes from (colors in ./side-sheet/tokens.ts,
- *    non-color data in ./token-data.ts; sources cited there) ───
- * - One hub set covers both variants (md.comp.sheet.side / comp.sheet.side,
- *   31 rows): standard dock = `docked.standard.container.{color,elevation}`
- *   (surface @ level0) with `docked.container.shape` (corner none); modal =
- *   `docked.modal.container.{color,elevation,shape}` (surface-container-low
- *   @ level1, the 16dp `large.start` corner on the leading edge); both read
- *   `docked.container.{width,height}` (256dp, 100 percent, capped at the
- *   non-token 400dp max) and `docked.headline.type` (the five typescale
- *   columns + derived aggregate over title-large) with
- *   `docked.headline.color` (on-surface-variant).
- * - The hub set defines NO scrim rows. The modal scrim therefore applies
- *   the repository's androidx ScrimDefaults convention already used by
- *   dialog/bottom-sheet/navigation-drawer: md.sys.color.scrim @ 32%,
- *   published as the `docked.modal.scrim.{color,opacity}` extension.
- * - The deprecated docked.container.color and surface-tint rows are
- *   transcribed-not-applied in the token notes; neither is published as a
- *   component leaf.
- * - The action row's own `docked.action.<hover|focus|pressed>.*` rows are
- *   CONSUMED: the actions stay the library's text Buttons (one renderer), and
- *   the row mounts one nested theme scope whose `comp.button.text.<state>.*`
- *   values ARE these rows (../button/action-theme.ts), so the Button's state
- *   machine paints the sheet's values. The set has no rest label row, so the
- *   rest color/typography stay the Button's own.
- * - Transcribed-not-applied (see ./tokens.ts "Unconsumed rows"):
- *   `docked.focus.indicator.*` (the sheet owns no focusable stop — the
- *   close IconButton and the action Buttons draw their own focus styles),
- *   and `detached.container.shape` (no detached configuration in the API).
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/side-sheets/{specs,guidelines,accessibility,overview}.md
+ * - androidx-material3/Scrim.kt
  *
- * ── Variants ─────────────────────────────────────────────────────────────
- * - "standard" (inline dock): gated by `open` (default true), permanently
- *   in flow beside the caller's content. No scrim, no Escape, no slide.
- *   The always-present close icon calls onDismiss so the caller can hide it.
- * - "modal" (overlay dock): a 32% scrim with a sheet docked to the
- *   trailing/end edge (the hub guidelines' "usually on the right side to
- *   avoid interference with any navigational components on the left
- *   edge"), sliding in on the overlay enter timing. Scrim tap, Escape
- *   (a when:"always" keymap binding while open), and the close icon all
- *   walk Keyboard.dismiss() → onDismiss. The panel carries role="alert"
- *   (the repository's dialog role, accessibleLabel = headline) and the
- *   scrim is a labeled dismiss target.
- *
- * ── Anatomy & behavior ───────────────────────────────────────────────────
- * Header: optional leading icon slot (name or element), headline,
- * always-present close IconButton (accessibility.md: "Material requires
- * that a close affordance ... is always present"). Body: caller children
- * in an independent vertical Scroll (guidelines: side sheets scroll
- * vertically, never horizontally). Actions: the hub's optional bottom
- * action buttons, rendered as text Buttons with their own ink, hover,
- * focus and disabled semantics, left-aligned with the measurements'
- * top/bottom padding. The close action is the LAST header slot so the
- * focus order starts at the headline/close area (accessibility.md's
- * headline → close → cancel → save diagram).
- *
- * ── Approximations / evidence boundaries ─────────────────────────────────
- * - RTL mirroring is a framework gap (no direction signal reaches a
- *   component — navigation-drawer precedent); the dock assumes LTR.
- * - The hub publishes no focus-indicator thickness/offset values, so
- *   keyboard focus rides the Button/IconButton focus styles (data
- *   androidxDelta.focusIndicator).
- * - Geometry (width, paddings, corner radii) is token data asserted by
- *   the focused suite through the resolver and span probes; real bounds
- *   are not readable headlessly (CONVENTIONS engine ruling 3).
- *
- * Reactivity: the component body runs once per mount. `open`, `variant`,
- * the headline/actions and every component-token/system-role read live in
- * JSX expressions or the accessors they call, so live state and theme
- * switches re-resolve.
+ * Compose has no SideSheet implementation in the pinned snapshot: only the
+ * 32% modal scrim comes from androidx (ScrimDefaults).
  */
 
 import type { JSX } from 'nsh'
@@ -87,8 +23,6 @@ import { MaterialThemeProvider, useMaterialTheme } from '../../foundation/materi
 import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from '../../foundation/motion'
 import { cornerRadius, withAlpha } from '../../foundation/theme'
 import { Button, IconButton, textActionThemeOverrides } from '../button'
-import { SIDE_SHEET_TOKEN_DATA as data } from './token-data'
-
 import { SIDE_SHEET_DEFAULT_WIDTH, SIDE_SHEET_TOKEN_NAME, SIDE_SHEET_TOKENS } from './tokens'
 
 export * from './tokens'
@@ -163,10 +97,26 @@ export interface SideSheetProps {
   style?: any
 }
 
+/** The hub's measurements table: 400dp max width, 24dp sides, 16dp with icon. */
+const MAX_WIDTH = 400
+const PADDING_H = 24
+const PADDING_H_WITH_ICON = 16
+/** 12dp between the top elements; the body reuses it top and bottom. */
+const HEADLINE_SPACE_BELOW = 12
+const BODY_PADDING_V = 12
+/** 16dp above and 24dp below the action row, 8dp between actions. */
+const ACTIONS_PADDING_TOP = 16
+const ACTIONS_PADDING_BOTTOM = 24
+const ACTION_GAP = 8
 /**
- * The family's data rows, typed by ./token-data.ts's schema.
+ * Engineering constants: the 24dp header glyph (the set publishes no icon
+ * row) and its 8dp insets/gap.
  */
-const D = data
+const ICON_SIZE = 24
+const HEADER_PADDING = 8
+const HEADER_GAP = 8
+/** Engineering constant: the 1dp hairline above the action row. */
+const DIVIDER_HEIGHT = 1
 
 /**
  * The applied width: the requested width (default: the docked.container.width
@@ -177,7 +127,7 @@ export function sideSheetWidth(
   requested?: number,
   fallback = SIDE_SHEET_DEFAULT_WIDTH,
 ): number {
-  return Math.min(requested ?? fallback, D.container.maxWidth)
+  return Math.min(requested ?? fallback, MAX_WIDTH)
 }
 
 /**
@@ -193,8 +143,7 @@ function renderIconSlot(spec: SideSheetIcon, size: number, color: string): JSX.E
 /**
  * The physical leading-corner rounding of the trailing-edge modal dock
  * (hub: `docked.modal.container.shape` = corner.large.start = 16dp on the
- * sheet's start edge). Per-corner radii per CONVENTIONS engine ruling 4; LTR
- * assumed (data behavior.rtl).
+ * sheet's start edge), applied to the physical corners; LTR assumed.
  */
 function leadingShape(
   shape: CornerToken,
@@ -221,7 +170,7 @@ function SideSheetDock(props: SideSheetProps & { modal: boolean, children?: JSX.
       style={[
         {
           // docked.container.{width,height}; the token width is the default
-          // the caller's `width` prop overrides (both capped at 400dp).
+          // the caller's `width` prop overrides (both capped at MAX_WIDTH).
           width: sideSheetWidth(props.width, tokens.docked.container.width()),
           height: tokens.docked.container.height(),
           alignSelf: 'stretch',
@@ -271,10 +220,10 @@ function SideSheetContent(props: SideSheetProps) {
         style={{
           paddingLeft:
             props.leadingIcon != null
-              ? D.padding.horizontalWithIconStart
-              : D.padding.horizontal,
-          paddingRight: 8,
-          paddingTop: 8,
+              ? PADDING_H_WITH_ICON
+              : PADDING_H,
+          paddingRight: HEADER_PADDING,
+          paddingTop: HEADER_PADDING,
         }}
       >
         <View
@@ -283,7 +232,7 @@ function SideSheetContent(props: SideSheetProps) {
             alignSelf: 'stretch',
             flexDirection: 'row',
             alignItems: 'center',
-            columnGap: 8,
+            columnGap: HEADER_GAP,
           }}
         >
           {props.leadingIcon != null
@@ -293,18 +242,17 @@ function SideSheetContent(props: SideSheetProps) {
                     ? `${props.testID}-icon`
                     : undefined}
                   style={{
-                    width: D.icon.size,
-                    height: D.icon.size,
+                    width: ICON_SIZE,
+                    height: ICON_SIZE,
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
                 >
-                  {/* The hub publishes NO icon row: this is the recorded
-                  engineering default (on-surface-variant), still read from
-                  the theme scope so a caller override applies. */}
-                  {/* The leaf is AnimatedColor for the Text/background channels; the Icon
-                  paints through its Canvas (a static color slot), hence the cast. */}
-                  {renderIconSlot(props.leadingIcon, D.icon.size, tokens.docked.headline.color() as string)}
+                  {/* The hub publishes NO icon row: the recorded engineering
+                  default (on-surface-variant) rides docked.headline.color so
+                  a caller override applies. The Icon paints through its
+                  Canvas (a static slot), hence the cast. */}
+                  {renderIconSlot(props.leadingIcon, ICON_SIZE, tokens.docked.headline.color() as string)}
                 </View>
               )
             : null}
@@ -314,7 +262,7 @@ function SideSheetContent(props: SideSheetProps) {
                   testID={props.testID
                     ? `${props.testID}-headline`
                     : undefined}
-                  style={{ flex: 1, minWidth: 0, paddingBottom: D.headline.spaceBelow }}
+                  style={{ flex: 1, minWidth: 0, paddingBottom: HEADLINE_SPACE_BELOW }}
                 >
                   <Text
                     numberOfLines={1}
@@ -351,10 +299,10 @@ function SideSheetContent(props: SideSheetProps) {
       <Scroll style={{ flex: 1 }}>
         <View
           style={{
-            paddingLeft: D.padding.horizontal,
-            paddingRight: D.padding.horizontal,
-            paddingTop: D.padding.betweenTopElements,
-            paddingBottom: D.padding.betweenTopElements,
+            paddingLeft: PADDING_H,
+            paddingRight: PADDING_H,
+            paddingTop: BODY_PADDING_V,
+            paddingBottom: BODY_PADDING_V,
           }}
         >
           {props.children}
@@ -367,7 +315,7 @@ function SideSheetContent(props: SideSheetProps) {
                 ? `${props.testID}-divider`
                 : undefined}
               style={{
-                height: D.divider.height,
+                height: DIVIDER_HEIGHT,
                 backgroundColor: tokens.docked.divider.color(),
               }}
             />
@@ -375,13 +323,11 @@ function SideSheetContent(props: SideSheetProps) {
         : null}
       {props.actions && props.actions.length > 0
         ? (
-      // The docked set's OWN action rows
-      // (md.comp.sheet.side.docked.action.<state>.*) projected into the
-      // nested scope the hosted text Buttons resolve in — the dialog's
-      // mechanism (../button/action-theme.ts). The hub publishes no REST
-      // label row for this set, so `label` is omitted: the Button's text
-      // variant color stays at rest, and only the interaction rows (label
-      // color + state-layer color/opacity) are the sheet's.
+      // The docked set's OWN action rows projected into the nested scope the
+      // hosted text Buttons resolve in (../button/action-theme.ts). The hub
+      // publishes no REST label row, so `label` is omitted: the Button's text
+      // variant color stays at rest and only the interaction rows are the
+      // sheet's.
             <MaterialThemeProvider
               overrides={textActionThemeOverrides({
                 hover: {
@@ -417,11 +363,11 @@ function SideSheetContent(props: SideSheetProps) {
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
-                  columnGap: D.action.gap,
-                  paddingLeft: D.padding.horizontal,
-                  paddingRight: D.padding.horizontal,
-                  paddingTop: D.padding.actionsTop,
-                  paddingBottom: D.padding.actionsBottom,
+                  columnGap: ACTION_GAP,
+                  paddingLeft: PADDING_H,
+                  paddingRight: PADDING_H,
+                  paddingTop: ACTIONS_PADDING_TOP,
+                  paddingBottom: ACTIONS_PADDING_BOTTOM,
                 }}
               >
                 {props.actions.map((action, i) => (

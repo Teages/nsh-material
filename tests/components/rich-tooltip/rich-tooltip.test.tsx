@@ -1,5 +1,5 @@
 /**
- * RichTooltip — behavior matrix, resolver probes and data pins.
+ * RichTooltip — behavior matrix, resolver probes and token pins.
  *
  * Split out of the Tooltip suite (which keeps the plain variant): the two
  * variants share one catalog screen, `playground/fixtures/tooltip.tsx`, but
@@ -12,7 +12,6 @@
 import type { BaseTheme, TokenNode } from '../../../src/foundation/material-theme'
 
 import { expect, open, test } from 'nsh/test'
-import { RICH_TOOLTIP_TOKEN_DATA as richData } from '../../../src/components/rich-tooltip/token-data'
 import { RICH_TOOLTIP_TOKENS } from '../../../src/components/rich-tooltip/tokens'
 import { TOKEN_META, tokenPath } from '../../../src/foundation/material-theme'
 
@@ -348,27 +347,13 @@ test('the rich set publishes 34 of the 35 hub rows as comp.richTooltip.* (surfac
   // surface-tint layer — is not a leaf at all).
   expect(paths.length).toBe(34)
   expect(paths.some(path => path.toLowerCase().includes('surfacetint'))).toBe(false)
-  // The deprecated row's record rides the JSON's notExposed, with the hub's
-  // own wording.
-  const notExposed = richData.notExposed
-  expect(notExposed.surfaceTintLayer.hubRow).toBe(
-    'md.comp.rich-tooltip.container.surface-tint-layer.color',
-  )
-  expect(notExposed.surfaceTintLayer.reason).toContain('Deprecated')
-  expect(notExposed.surfaceTintLayer.reason).toContain(
-    'please use the desired surface role directly as the container color',
-  )
 })
 
-test('data pins: the rich set (palette, geometry, action) is transcribed field-wise', () => {
-  const container = richData.rich.container
-  const subhead = richData.rich.subhead
-  const text = richData.rich.supportingText
-  const action = richData.rich.action
+test('the rich set (palette, typography, action) resolves from the token definitions', () => {
   // The CURRENT hub set (md.comp.rich-tooltip): surface-container +
   // on-surface-variant content + primary action — NOT the legacy inverse
-  // palette (the prior-build delta). The four container rows are component
-  // tokens now (./tokens.ts), asserted as live references here.
+  // palette. The four container rows are component tokens (./tokens.ts),
+  // asserted as live references here.
   expect(referencedRole(RICH.container.color)).toBe(
     'sys.color.surfaceContainer',
   )
@@ -379,28 +364,17 @@ test('data pins: the rich set (palette, geometry, action) is transcribed field-w
   // the leaf publishes the documented `scrim` substitute (recorded fallback)
   // and shadowWithColor re-tints the elevation from it.
   expect(referencedRole(RICH.container.shadowColor)).toBe('sys.color.shadow')
-  // container.shape = md.sys.shape.corner.medium — moved into the token.
+  // container.shape = md.sys.shape.corner.medium.
   expect(RICH.container.shape).toBe('medium')
-  // …and the JSON keeps no second copy of the three spec rows.
-  expect('elevation' in container).toBe(false)
-  expect('shape' in container).toBe(false)
-  // Hub rich measurements: top 12 / bottom 8 / sides 16, the 280 pill width.
-  expect(container.paddingH).toBe(16)
-  expect(container.paddingTop).toBe(12)
-  expect(container.paddingBottom).toBe(8)
-  expect(container.pillWidth).toBe(280)
-  // Subhead: title-small, on-surface-variant, 4dp gap to the body.
+  // Subhead: title-small, on-surface-variant.
   expect(referencedRole(RICH.subhead.color)).toBe(
     'sys.color.onSurfaceVariant',
   )
-  expect(subhead.gapBelow).toBe(4)
-  expect('typeRole' in (richData.rich.subhead as object)).toBe(false)
   // Supporting text: body-MEDIUM (the legacy body-small is retired),
-  // on-surface-variant, 16dp gap above an action.
+  // on-surface-variant.
   expect(referencedRole(RICH.supportingText.color)).toBe(
     'sys.color.onSurfaceVariant',
   )
-  expect(text.gapBelowWithAction).toBe(16)
   // Action: label-large primary, 36dp min height, primary layers — the four
   // label rows and the six state-layer rows are per-state leaves now.
   expect(referencedRole(RICH.action.labelText.color)).toBe(
@@ -417,8 +391,6 @@ test('data pins: the rich set (palette, geometry, action) is transcribed field-w
       `sys.state.${state}.stateLayerOpacity`,
     )
   }
-  expect(action.minHeight).toBe(36)
-  expect(action.hostPaddingH).toBe(12)
 })
 
 test('the pill\'s own Texts render the three type aggregates (subhead / supporting text / action label)', async () => {
@@ -612,7 +584,7 @@ test('the rich caret mounts per placement and clears on the next press', async (
   await app.waitFor('id:rt-caret-caret', { state: 'gone' })
 })
 
-/* ─── keyboard focus reveal (token-data.ts behavior.reveal.keyboardFocusRich) ─── */
+/* ─── keyboard focus reveal (the shared androidx keyboardBehavior) ─── */
 
 /* androidx BasicTooltip's keyboardBehavior is shared by the plain and rich
  * boxes, so the rich wrapper — a Tab stop because it takes presses —

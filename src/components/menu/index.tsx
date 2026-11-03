@@ -1,139 +1,23 @@
 /**
- * MD3 menu for nsh, rebuilt on the token-data architecture (L1 component
- * tokens ./tokens.ts + ./token-data.ts → L2 ../../foundation/theme.ts → this
- * renderer; ../button/index.tsx is the reference layering, ../navigation-drawer/index.tsx
- * is the overlay/motion reference). `Menu` is the anchored dropdown
- * panel, `MenuItem` its row and `MenuDivider` the anatomy's divider entry.
- * Sources: the hub docs/components/menus/* — the BASELINE set md.comp.menu
- * applied (surface-container container @ level 2, extra-small corners, 48dp
- * full-bleed rows — verified against androidx MenuTokens v0_210, which
- * agrees on every current applied core row) + the Expressive vertical-menu
- * sets (md.comp.menus standard/vibrant, 213 rows) transcribed-not-applied in
- * the data. The baseline set's nested list-item.*, divider.* and
- * cascading-menu-indicator.* rows are deprecated by the pinned hub and are
- * DELETED here: the row content/state/icon colors come from the standalone
- * List family (`comp.list.listItem.*`), and MenuDivider renders the standalone
- * Divider component (`comp.divider.*`). ./tokens.ts still owns the current
- * baseline container/focus rows and the house trailing-text projection;
- * ./token-data.ts keeps the provenance, androidx deltas, the Menu-owned
- * measurements (48dp row height, 24dp icons, widths, paddings, anchors,
- * motion) and the transcribed-not-applied rows.
+ * MD3 menu: the anchored dropdown panel (`Menu`), its row (`MenuItem`) and the
+ * anatomy's divider entry (`MenuDivider`). The baseline hub set is applied
+ * (surface-container container at level 2, extra-small corners, 48dp
+ * full-bleed rows); the row colors/state layers come from the standalone List
+ * family and the rule from the standalone Divider, because the pinned hub
+ * deprecates the nested `list-item.*` / `divider.*` /
+ * `cascading-menu-indicator.*` rows in favor of them. The Expressive
+ * `md.comp.menus` family is a different component shape and is not applied.
  *
- * ── Anatomy (hub baseline specs + measurements) ────────────────────────
- * A panel (`container.*` — surface-container, extra-small 4dp corners, level-2
- * elevation shadow re-tinted from `container.shadowColor`, 112dp min / 280dp
- * max width and 8dp vertical content padding — the widths/padding are
- * measurements, ./token-data.ts) holding 48dp item rows (the baseline
- * measurement): the label and both icon slots read the standalone list's
- * `comp.list.listItem.*` rows (body-large label after the redirect), the
- * optional leading icon is sized at the Menu's 24dp measurement, the trailing
- * slots use the same 24dp measurement + the house `comp.menu.trailingText.*`
- * projection, and the selected row draws the trailing check over the list's
- * secondary-container selected fill. A MenuDivider (standalone Divider,
- * comp.divider.color/thickness; 8dp vertical padding and 12dp inset are
- * measurements) groups entries.
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/menus/{specs,guidelines,accessibility}.md
+ * - androidx-material3/Menu.kt
+ * - androidx-material3/MenuDefaults.kt
+ * - androidx-material3/tokens/MenuTokens.kt
  *
- * ── Interaction rows (standalone list rows) ────────────────────────────
- * A row tracks hover/focus/pressed and resolves THAT state's standalone list
- * content + state-layer rows (`listItem.<state>.*` and
- * `listItem.selected.<state>.*`), so an override of one state reaches the
- * exact Text/Icon/layer it paints. The disabled row dims per CHANNEL
- * (label/leading icon/trailing icon each own a color+opacity pair), never the
- * whole frame.
- *
- * ── Expressive family + field forms ────────────────────────────────────
- * The Expressive `md.comp.menus` family is a different component shape and is
- * transcribed-not-applied (./token-data.ts §menus). The exposed-dropdown /
- * autocomplete fields this family renders are TEXT FIELDS: they read the
- * text-field family's own `comp.outlinedTextField.*` rows (no menu
- * field rows exist, so none are invented).
- *
- * ── Anchoring (legacy API kept; engine limits recorded) ────────────────
- * The caller anchors the panel by wrapping its trigger in a relative view:
- *
- *   <View class="relative">
- *     <Button label="Options" onPress={() => open.set(true)} />
- *     <Menu open={open()} onDismiss={() => open.set(false)}>
- *       <MenuItem label="Edit" icon="edit" onPress={…} />
- *       <MenuItem label="Delete" icon="delete" onPress={…} />
- *     </Menu>
- *   </View>
- *
- * `align` names the anchor edge the panel hangs from: "bottom" (default)
- * hangs BELOW the trigger, "top" ABOVE it, each at the 8dp anchorGap.
- * Androidx positions through a platform popup window (edge-aware,
- * clamps into the window); nsh has no anchor-measurement layer —
- * ./token-data.ts notExposed.repositioning records the limit honestly. The
- * panel mounts while `open` and stays mounted through its exit motion
- * (the same exit bookkeeping as navigation-drawer.tsx), so every close animates and a re-open
- * interrupts the exit and replays the entrance.
- *
- * ── Dismissal (hub a11y: "Tapping Escape or outside of the menu") ──────
- * While open, an invisible catcher (64pt beyond the anchor on every side)
- * swallows the taps that miss the menu and calls `onDismiss`; the panel
- * is a later sibling, so it draws — and takes presses — above the catcher
- * (taps further out reach the page: notExposed.outsidePress — absolute
- * positioning cannot reach a window-wide catcher). Escape dismisses
- * through a `when:"always"` keymap binding scoped to `open` (the default
- * drops Escape while a focused input holds the keyboard; nsh runs only
- * the newest binding, so stacked overlays close topmost first). Every
- * dismissal path — catcher, Escape, item press — runs Keyboard.dismiss()
- * first, so the software keyboard never lingers over a closed menu. Item
- * presses call the item's handler; the caller owns `open` (the legacy
- * contract). There is NO scrim: none exists in any hub set and androidx
- * draws none.
- *
- * ── Single press-feedback strategy (engine-verified, ./ripple header) ──
- * EACH ITEM is its own press host: Android draws the native
- * `android.ripple` (the pressed state row's color at its own opacity), every
- * other platform renders the ported ./ripple ink, clipped by the row's
- * own frame and the panel's rounded overflow-hidden corners. Hover/focus
- * are flat state layers on the row itself — state-layer OVERLAY CHILDREN
- * are banned (CONVENTIONS L3); the legacy build's overlay child
- * (audit FIX-1b) is gone. The panel and the catcher draw no ripple
- * (dismiss tappers, the Dialog scrim pattern).
- *
- * ── Focus indicator (md.comp.menu.focus.indicator.*) ───────────────────
- * `menuFocusIndicator(...)` wires the hub's focus-indicator rows into the
- * row's `focusStyle` through nsh's native outline channel. Both numeric rows
- * (`thickness`, `outline.offset`) are addressable `null`s in the pinned
- * snapshots, so the default draws NO ring (the focus state layer is the cue —
- * the switch/segmented-button ruling); a theme that assigns them gets a real
- * ring, which is what the override fixture proves.
- *
- * ── A11y (hub menus/accessibility.md) ──────────────────────────────────
- * The panel carries role "menu"; items role "menuitem" with
- * accessibilityLabel = label ("the accessibility label should be the same
- * as the menu item text") and accessibilityState {disabled, selected}.
- * Disabled rows keep focusable but take no presses ("Disabled menu items
- * can receive focus but aren't selectable"). Icons are decorative (the
- * Icon draws; no label). Initial focus / arrow-key navigation are the
- * framework's focus machinery (dialog precedent, data notExposed).
- *
- * ── Motion ─────────────────────────────────────────────────────────────
- * Neither source tokenizes the baseline menu's transition: the enter
- * fades in while growing from 90% out of the anchor-touching edge
- * (transformOrigin: top for a below-dropdown, bottom for an above one)
- * on ENTER_OVERLAY (emphasized decelerate, 400ms); the exit is the
- * reverse on EXIT_OVERLAY (emphasized accelerate, 200ms) and only then
- * unmounts. The surface lives in MenuSurface, mounted fresh per open, so
- * the entrance replays every time (createMotion plays `enter` at
- * creation). Documented approximations, data motion.
- *
- * Compatibility: the public API is a backward-compatible superset of the
- * pre-rebuild one (Menu open/onDismiss/align/children/testID/class/style;
- * MenuItem label/icon/onPress/disabled/selected/testID/class/style) —
- * split-button.tsx and playground/fixtures/library.tsx keep
- * compiling; testIDs unchanged. Additions: MenuDivider,
- * MenuItem.trailingIcon/trailingText, icon slots widened to name|element,
- * and the menuItemColors() state resolver (the panel/divider leaves are read
- * directly at their consumers). menuItemColors() itself now takes an
- * `interaction` and splits the icon answer into leadingIcon/trailingIcon (the
- * hub's two icon-slot row groups) — the fixture and tests are the only
- * callers.
- * Reactivity: component bodies run once per mount — every reactive read
- * (component token leaves, signals, props on the mounted surface) lives
- * inside a JSX expression or the accessor it calls.
+ * nsh limits: the panel is absolutely positioned against the caller's
+ * `relative` parent, so there is no popup window — no edge-aware repositioning
+ * and no window-wide outside catcher (it covers the anchor ±64pt). Up/Down/
+ * Enter inside a menu or its field forms stay the framework's focus machinery.
  */
 
 import type { Bounds, JSX, ViewStyle } from 'nsh'
@@ -185,7 +69,6 @@ import {
 
   TextField,
 } from '../text-field'
-import { MENU_TOKEN_DATA as menuData } from './token-data'
 import { MENU_TOKEN_NAME, MENU_TOKENS } from './tokens'
 
 export * from './tokens'
@@ -298,12 +181,31 @@ export interface MenuDividerProps {
 }
 
 /**
- * The family's data rows, typed by ./token-data.ts's schema. Every
- * `md.comp.menu.*` ROW is a component token now (./tokens.ts) — the data
- * carries only the measurements that are NOT rows (widths, paddings, anchors),
- * the submenu's glyph name, the androidx height cap and the scroll flag.
+ * The measurements no hub token row publishes: androidx's dropdown width pair,
+ * content padding and row-height/icon measurements, the legacy anchor gap, the
+ * submenu geometry and the scroll cap. Every `md.comp.menu.*` row is a token in
+ * ./tokens.ts.
  */
-const D = menuData
+const CONTAINER_MIN_WIDTH = 112
+const CONTAINER_MAX_WIDTH = 280
+/** androidx `DropdownMenuVerticalPadding`. */
+const CONTAINER_PADDING_V = 8
+/** The legacy gap between the trigger's edge and the panel. */
+const ANCHOR_GAP = 8
+/** The baseline measurement: rows keep 48dp (the standalone list's 56 is taller). */
+const ITEM_HEIGHT = 48
+/** The baseline icon measurement (leading/trailing slots, check, submenu glyph). */
+const ITEM_ICON_SIZE = 24
+const ITEM_PADDING_H = 12
+/** The gap between a row's elements. */
+const ITEM_GAP = 12
+/** The divider's measurement padding and its inset to the item content edges. */
+const DIVIDER_PADDING_V = 8
+const DIVIDER_INSET_H = 12
+/** The submenu glyph: the house 24-grid directional arrow. */
+const SUBMENU_ICON: IconName = 'arrow-forward'
+/** androidx `MenuVerticalMargin` (the scroll cap's per-edge inset). */
+const MENU_VERTICAL_MARGIN = 48
 
 /**
  * Android gets its pressed feedback from the native ripple (see the
@@ -312,17 +214,13 @@ const D = menuData
 const IS_ANDROID = platform.os === 'android'
 
 /**
- * The androidx-derived scroll cap: the visible window minus the
- * MenuVerticalMargin (48dp) on both sides. androidx's
- * ExposedDropdownMenu.calculateMaxHeight computes the same value from the
- * visible window bounds; nsh has no anchor-bounds/window-bounds API, so
- * the whole window minus the two margins is the safe upper bound. The hub
- * publishes no menu max-height row (only the 112–280dp WIDTH row), so
- * this is recorded as an androidx-sourced engineering constant in
- * Nonetoken-data.ts container.maxHeight.
+ * The androidx-derived scroll cap: the whole window minus two `MenuVerticalMargin`s.
+ * androidx computes it from the visible window bounds; nsh has no window-bounds
+ * API, so the whole window is the safe upper bound. The hub publishes no
+ * max-height row.
  */
 export function menuMaxHeight(windowHeight: number): number {
-  return Math.max(0, windowHeight - 2 * D.containerMaxHeight.verticalMargin)
+  return Math.max(0, windowHeight - 2 * MENU_VERTICAL_MARGIN)
 }
 
 /**
@@ -720,7 +618,7 @@ function MenuSurface(props: MenuSurfaceProps) {
       {/* The panel: the container rows (surface-container fill, extra-small
           corners, level-2 shadow re-tinted from container.shadowColor),
           112–280 wide, 8dp vertical content padding (the widths are the hub's
-          measurements, ./token-data.ts). A scrolling menu caps its height at
+          measurements). A scrolling menu caps its height at
           the androidx-derived window budget and puts the entries in a real
           Scroll (persistent native indicator); submenu panels escape the clip
           while open. */}
@@ -735,11 +633,11 @@ function MenuSurface(props: MenuSurfaceProps) {
               position: 'absolute',
               left: 0,
               zIndex: 20,
-              minWidth: D.container.minWidth,
-              maxWidth: D.container.maxWidth,
-              paddingTop: D.container.verticalPadding,
-              paddingBottom: D.container.verticalPadding,
-              borderRadius: cornerRadius(tokens.container.shape(), D.container.minWidth),
+              minWidth: CONTAINER_MIN_WIDTH,
+              maxWidth: CONTAINER_MAX_WIDTH,
+              paddingTop: CONTAINER_PADDING_V,
+              paddingBottom: CONTAINER_PADDING_V,
+              borderRadius: cornerRadius(tokens.container.shape(), CONTAINER_MIN_WIDTH),
               backgroundColor: tokens.container.color(),
               // md.comp.menu.container.elevation (level 2) re-tinted from
               // md.comp.menu.container.shadow-color.
@@ -757,8 +655,8 @@ function MenuSurface(props: MenuSurfaceProps) {
                 ? { maxHeight: props.maxHeight ?? menuMaxHeight(windowSize().height) }
                 : {}),
               ...(props.align === 'top'
-                ? { bottom: '100%', marginBottom: D.container.anchorGap }
-                : { top: '100%', marginTop: D.container.anchorGap }),
+                ? { bottom: '100%', marginBottom: ANCHOR_GAP }
+                : { top: '100%', marginTop: ANCHOR_GAP }),
             },
             panel.style,
             {
@@ -769,7 +667,7 @@ function MenuSurface(props: MenuSurfaceProps) {
         >
           {props.scrollable
             ? (
-                <Scroll scrollbar={D.scrollable.scrollbar} style={{ flexShrink: 1 }}>
+                <Scroll scrollbar style={{ flexShrink: 1 }}>
                   {props.children}
                 </Scroll>
               )
@@ -932,12 +830,12 @@ export function MenuItem(props: MenuItemProps) {
           // nested md.comp.menu.list-item container row is deprecated; the
           // standalone list's one-line height (56dp) would redesign the
           // baseline menu, so this stays a sourced measurement.
-          minHeight: D.item.height,
+          minHeight: ITEM_HEIGHT,
           flexDirection: 'row',
           alignItems: 'center',
-          columnGap: D.item.betweenSpace,
-          paddingLeft: D.item.horizontalPadding,
-          paddingRight: D.item.horizontalPadding,
+          columnGap: ITEM_GAP,
+          paddingLeft: ITEM_PADDING_H,
+          paddingRight: ITEM_PADDING_H,
           backgroundColor: colors().container ?? undefined,
           transitionProperty: 'backgroundColor',
           ...springTransition(springFrom(md, 'defaultEffects')),
@@ -969,7 +867,7 @@ export function MenuItem(props: MenuItemProps) {
         : ripple.ink(colors().stateLayer)}
       {renderIconSlot(
         props.icon,
-        D.item.iconSize,
+        ITEM_ICON_SIZE,
         colors().leadingIcon,
       )}
       {/* The label: the standalone List family's `listItem.labelText.*`
@@ -1004,14 +902,14 @@ export function MenuItem(props: MenuItemProps) {
         ? (
             <Icon
               name="check"
-              size={D.item.iconSize}
+              size={ITEM_ICON_SIZE}
               color={colors().trailingIcon}
             />
           )
         : null}
       {renderIconSlot(
         props.trailingIcon,
-        D.item.iconSize,
+        ITEM_ICON_SIZE,
         colors().trailingIcon,
       )}
       {/* The submenu indicator: trailing chevron on a row whose `submenu`
@@ -1021,8 +919,8 @@ export function MenuItem(props: MenuItemProps) {
       {props.submenu != null
         ? (
             <Icon
-              name={D.submenu.indicator.icon}
-              size={D.item.iconSize}
+              name={SUBMENU_ICON}
+              size={ITEM_ICON_SIZE}
               color={props.disabled
                 ? colors().trailingIcon
                 : listTokens.listItem.trailingIcon.color()}
@@ -1048,14 +946,13 @@ export function MenuItem(props: MenuItemProps) {
                   position: 'absolute',
                   left: '100%',
                   top: 0,
-                  marginLeft: D.submenu.offset,
                   zIndex: 30,
-                  minWidth: D.container.minWidth,
-                  maxWidth: D.container.maxWidth,
-                  paddingTop: D.container.verticalPadding,
-                  paddingBottom: D.container.verticalPadding,
+                  minWidth: CONTAINER_MIN_WIDTH,
+                  maxWidth: CONTAINER_MAX_WIDTH,
+                  paddingTop: CONTAINER_PADDING_V,
+                  paddingBottom: CONTAINER_PADDING_V,
                   // The submenu is a menu surface: the same container rows.
-                  borderRadius: cornerRadius(tokens.container.shape(), D.container.minWidth),
+                  borderRadius: cornerRadius(tokens.container.shape(), CONTAINER_MIN_WIDTH),
                   backgroundColor: tokens.container.color(),
                   boxShadow:
                 shadowWithColor(
@@ -1088,10 +985,10 @@ export function MenuDivider(props: MenuDividerProps) {
         {
           // Measurements only: the rule consumes the standalone
           // md.comp.divider.color/thickness through ../divider.
-          paddingTop: D.divider.verticalPadding,
-          paddingBottom: D.divider.verticalPadding,
-          paddingLeft: D.divider.horizontalInset,
-          paddingRight: D.divider.horizontalInset,
+          paddingTop: DIVIDER_PADDING_V,
+          paddingBottom: DIVIDER_PADDING_V,
+          paddingLeft: DIVIDER_INSET_H,
+          paddingRight: DIVIDER_INSET_H,
         },
         props.style,
       ]}
@@ -1126,8 +1023,7 @@ export function MenuDivider(props: MenuDividerProps) {
  * The editor reports the keyboard boundary: TextField does not forward
  * arrow/Enter keys, so the field's filtering is driven by Input.onChange
  * only; Up/Down/Enter inside the option list remain the framework's focus
- * machinery (Nonetoken-data.ts notExposed.keyboardNavigation) — the tests
- * record that boundary instead of faking a key path.
+ * machinery — the tests record that boundary instead of faking a key path.
  */
 
 /**
@@ -1176,7 +1072,7 @@ export function ExposedDropdown(props: ExposedDropdownProps) {
    * TextField cuts a notch through its Canvas outline for the floating label).
    * This hand-rolled trigger paints a View border instead, so the floating
    * label needs an opaque mask: it fills with the page surface the field sits
-   * on — the documented rendering decision (./token-data.ts provenance.fields).
+   * on — the documented rendering decision for a transparent field container.
    * The outlined set publishes no container color row, so the mask always
    * uses the page surface (a themed fill would need its own slot).
    */

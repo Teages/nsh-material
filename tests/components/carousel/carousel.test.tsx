@@ -19,8 +19,8 @@
  * Theme probes carry the resolved value as the probe text's COLOR (the
  * headless engine does not populate span backgroundColor). Resolvers are
  * never called from test code (raw calls are unthemed) — only their
- * probe-rendered values, the component-token definitions and the pure token
- * JSON are asserted.
+ * probe-rendered values, the component-token definitions and the exported
+ * measurement defaults are asserted.
  */
 
 import type { CarouselArrangement, CarouselGeometry, CarouselKeyline } from '../../../src/components/carousel/index'
@@ -46,7 +46,6 @@ import {
   resolveCarouselGeometry,
   uncontainedKeylineList,
 } from '../../../src/components/carousel/index'
-import { CAROUSEL_TOKEN_DATA as data } from '../../../src/components/carousel/token-data'
 import {
   CAROUSEL_TOKEN_NAME,
   CAROUSEL_TOKENS,
@@ -531,30 +530,29 @@ test('fading alpha: 1 while visible, falling to 0 as the item leaves', () => {
 })
 
 // ---------------------------------------------------------------------------
-// Token data
+// Defaults and token definitions
 // ---------------------------------------------------------------------------
 
-test('token data: the official measurements are transcribed with their sources', () => {
-  const geometry = data.geometry
-  expect(geometry.itemSpacing.dp).toBe(8)
-  expect(geometry.fullScreenItemSpacing.dp).toBe(16)
-  expect(geometry.leadingPadding.dp).toBe(16)
-  expect(geometry.trailingPaddingContained.dp).toBe(16)
-  expect(geometry.trailingPaddingUncontained.dp).toBe(0)
-  expect(geometry.verticalPadding.dp).toBe(8)
-  expect(geometry.minSmallItemWidth.dp).toBe(40)
-  expect(geometry.maxSmallItemWidth.dp).toBe(56)
-  expect(geometry.anchorSize.dp).toBe(10)
-  expect(geometry.mediumLargeItemDiffThreshold.value).toBe(0.85)
-  near(geometry.multiAspect.minAspect, 9 / 16)
-  near(geometry.multiAspect.maxAspect, 16 / 9)
-  expect(geometry.showAllPadding.dp).toBe(4)
+test('carousel defaults: the hub measurements and the library fallbacks', () => {
   expect(CAROUSEL_DEFAULTS.itemSpacing).toBe(8)
+  expect(CAROUSEL_DEFAULTS.fullScreenItemSpacing).toBe(16)
+  expect(CAROUSEL_DEFAULTS.leadingPadding).toBe(16)
+  expect(CAROUSEL_DEFAULTS.trailingPadding).toBe(16)
   expect(CAROUSEL_DEFAULTS.verticalPadding).toBe(8)
+  expect(CAROUSEL_DEFAULTS.minSmallItemWidth).toBe(40)
+  expect(CAROUSEL_DEFAULTS.maxSmallItemWidth).toBe(56)
+  expect(CAROUSEL_DEFAULTS.anchorSize).toBe(10)
+  expect(CAROUSEL_DEFAULTS.mediumLargeItemDiffThreshold).toBe(0.85)
+  // The library fallbacks for the values both sources leave to the caller.
+  expect(CAROUSEL_DEFAULTS.preferredLargeRatio).toBe(0.6)
+  expect(CAROUSEL_DEFAULTS.uncontainedItemRatio).toBe(0.75)
+  expect(CAROUSEL_DEFAULTS.itemHeight).toBe(180)
   near(CAROUSEL_DEFAULTS.minAspectRatio, 9 / 16)
+  near(CAROUSEL_DEFAULTS.maxAspectRatio, 16 / 9)
+  expect(CAROUSEL_DEFAULTS.showAllPadding).toBe(4)
 })
 
-test('token definitions: the hub\'s 25 modelled rows are component tokens (paths are the override keys) and the JSON lost its token columns', () => {
+test('token definitions: the hub\'s 25 modelled rows are component tokens (paths are the override keys)', () => {
   // The definition is pure data — walkable without a mounted app. Role
   // leaves resolve only inside a mounted app (the fixture probes below); the
   // shape/elevation/opacity references and literals are pinned directly.
@@ -652,18 +650,6 @@ test('token definitions: the hub\'s 25 modelled rows are component tokens (paths
       withOutline: { disabled: { outline: { opacity: number } } }
     }).withOutline.disabled.outline.opacity,
   ).toBe(0.12)
-
-  // The JSON keeps measurements/behavior and lost every token column: no
-  // color block, no elevation block, no numeric corner duplicate.
-  const raw = data as Record<string, unknown>
-  expect(raw.color).toBe(undefined)
-  expect(raw.elevation).toBe(undefined)
-  expect((raw.geometry as Record<string, unknown>).itemCorner).toBe(undefined)
-  expect(raw.stateLayerOpacity).toBe(undefined)
-  expect(raw.stateAndElevation).toContain('./tokens.ts')
-  const notExposed = raw.notExposed as Record<string, string>
-  expect(notExposed.shadowColor).toContain('md.sys.color.shadow')
-  expect(notExposed.surfaceTintLayer).toContain('DEPRECATED')
 })
 
 // ---------------------------------------------------------------------------

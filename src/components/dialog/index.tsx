@@ -1,79 +1,13 @@
 /**
- * MD3 dialog for nsh, rebuilt on the token-data architecture (L1
- * ./tokens.ts — BOTH hub token sets, `md.comp.dialog` → `comp.dialog.*` and
- * `md.comp.full-screen-dialog` → `comp.fullScreenDialog.*` — plus
- * ./token-data.ts for the §Measurements geometry + behavior/motion records →
- * L2 ../../foundation/theme.ts → this renderer; ../button/index.tsx is the
- * reference layering, navigation-drawer.tsx the overlay/scrim/
- * exit-bookkeeping precedent). Sources: the hub docs/components/dialogs/*
- * (both token sets, applied) + androidx AlertDialog.kt /
- * tokens/DialogTokens.kt (v0_210) / Scrim.kt. Every token row's source is
- * cited in ./tokens.ts, every measurement's in the data; the notes below
- * carry only the renderer's own decisions.
+ * MD3 dialogs: `Dialog` (a modal card over a scrim, with optional icon,
+ * headline, supporting text, form slot, divider and up to two text actions) and
+ * `FullScreenDialog` (a full-bleed surface with a pinned 56dp header).
  *
- * ── Anatomy (hub specs + measurements) ─────────────────────────────────
- * A centered card (container `surfaceContainerHigh` @ level3 @ extra-large
- * 28 corners, 24dp padding, 280dp min / 560dp max width) over the 32%-scrim
- * overlay (the androidx ScrimDefaults extension — neither hub set publishes a
- * scrim row), holding: optional icon (`withIcon.icon` 24dp, secondary,
- * centered — a NAME renders at the token size/color, an element escapes),
- * optional headline (`headline` headline-small on-surface — CENTER-aligned
- * when an icon is present, start-aligned otherwise), the supporting text
- * (`supportingText` body-medium on-surface-variant), the legacy `form` slot
- * (block content between the body and the actions — the M3 text-field dialog
- * pattern) and the action row: up to two TEXT buttons — ONE renderer, Button
- * variant "text" size "sm" — whose label colour, typography and
- * ink/state-layer machinery come from the dialog's OWN `action.*` set, handed
- * to it through the nested scope the action row mounts
- * (../button/action-theme.ts: `comp.button.text.*` ← `action.labelText.color` +
- * `action.<state>.*`, `comp.button.small.labelText` ← `action.labelText.type`),
- * the confirm action rightmost (closest to the
- * trailing edge), the dismiss action to its left. An optional divider
- * (the standalone ../divider component, md.comp.divider.color/thickness)
- * may sit above the actions (`divider` prop).
- *
- * ── Interaction & dismissal ────────────────────────────────────────────
- * The dialog's own surfaces draw NO ripple (the hub set defines state
- * layers for the actions only, which the text Buttons carry): the scrim
- * is a plain dismiss tapper (androidx Scrim.kt dismisses through
- * detectTapGestures — no indication) and the card is a non-interactive
- * container that swallows presses so they never reach the scrim. The
- * scrim tap and Escape (a when:"always" keymap binding while open — the
- * default drops Escape while a focused input holds the keyboard; nsh runs
- * only the newest binding per Escape, so nested dialogs close topmost
- * first) both walk onDismiss after Keyboard.dismiss(); action presses
- * call the action's handler — the caller closes by flipping `open`.
- * DialogAction.disabled disables a confirming action (hub guidelines:
- * confirmations may disable until a choice is made; dismissive never).
- *
- * ── Motion ─────────────────────────────────────────────────────────────
- * While `open` the overlay stays mounted; a close fades the scrim and
- * scales/fades the card out on the ./motion overlay pairings (enter:
- * emphasized decelerate 400ms, exit: emphasized accelerate 200ms) and
- * unmounts only when both finish. The surface lives in DialogOverlay,
- * mounted fresh per open, so the entrances replay on every open; the
- * exit bookkeeping (exiting flag + seq counter) lets a re-open interrupt
- * an exit and lets only the LATEST exit unmount. Neither source tokenizes
- * dialog motion — the 0.8→1 enter / 1→0.9 exit scale factors are the
- * legacy build's documented approximations of the M3 dialog scale-in.
- *
- * The body (`children`) renders inside a body-medium `<Text>`, so strings
- * and `<Text>` spans both pick the supporting-text style; deeper views in
- * `children` are not supported (block content goes in `form`, rendered as
- * a plain view — a view inside text lays out inline on the text baseline).
- *
- * Compatibility: the public API is a backward-compatible superset of the
- * pre-rebuild one (open/onDismiss/icon/headline/children/form/confirm/
- * dismiss/testID/class/style — playground/fixtures/library.tsx and
- * the tests/library-*.test.tsx suites keep compiling; the
- * `<testID>`/-scrim/-confirm/-dismiss ids are unchanged). Additions:
- * `divider?: boolean`, `DialogAction.disabled?`, icon-name slots,
- * headline optional (the hub marks it optional), `-icon`/`-headline`/
- * `-divider` testIDs, and the spec-forced visual changes recorded in the
- * data's prior-build delta (headline centers under an icon; 280–560 content
- * width). Reactivity: component bodies run once per mount — every
- * reactive read (md.sys.color, signals) lives inside a JSX expression or the
- * accessor it calls.
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/dialogs/{specs,guidelines,accessibility}.md
+ * - androidx-material3/AlertDialog.kt
+ * - androidx-material3/tokens/{Dialog,Scrim}Tokens.kt
+ * - androidx-material3/Scrim.kt
  */
 
 import type { Bounds, JSX } from 'nsh'
@@ -88,7 +22,6 @@ import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from '../../foundation/
 import { cornerRadius, withAlpha } from '../../foundation/theme'
 import { Button, IconButton, textActionThemeOverrides } from '../button'
 import { Divider } from '../divider'
-import { DIALOG_TOKEN_DATA as data } from './token-data'
 import {
   DIALOG_TOKEN_NAME,
   DIALOG_TOKENS,
@@ -168,15 +101,23 @@ export interface DialogProps {
 }
 
 /**
- * The family's data rows, typed by ./token-data.ts's schema. The token rows (color / elevation / shape / length / typography)
- * live in ./tokens.ts.
+ * The hub's dialog Measurements that are not token rows: the 280/560dp width
+ * bounds, the 24dp card padding and 16dp row gap, the action row's 8dp gaps.
  */
-const D = data
+const CARD_MIN_WIDTH = 280
+const CARD_MAX_WIDTH = 560
+const CARD_PADDING = 24
+/** Keeps a content-wide card off a narrow screen's edges (nsh constant). */
+const CARD_SIDE_INSET = 24
+const ROW_GAP = 16
+const ACTION_GAP = 8
+/** body→actions 24dp = the 16dp row gap + this 8dp (hub Measurements). */
+const ACTION_EXTRA_SPACE_ABOVE = 8
+/** The full-screen header's own horizontal inset (nsh constant). */
+const HEADER_INSET = 16
+const CONTENT_PADDING = 24
 
-/**
- * "start" alignment → the engine's flex-start (the data quotes the hub's
- * measurement vocabulary: 'Center-aligned' / 'Start-aligned').
- */
+/** "start" alignment → the engine's flex-start. */
 function toAlign(a: 'center' | 'start'): 'center' | 'flex-start' {
   return a === 'center'
     ? 'center'
@@ -198,9 +139,8 @@ function renderIconSlot(spec: DialogIcon, color: string, size: number): JSX.Elem
 }
 
 /**
- * The card's enter: fades in while growing from 80% (the M3 dialog
- * scale-in — ./token-data.ts motion.scaleNote: an approximation, no
- * numeric spec in either source), with the enter pairing's timing.
+ * The card's enter: fades in while growing from 80% (the M3 dialog scale-in
+ * approximation — neither source publishes a numeric spec).
  */
 const CARD_ENTER: import('nsh').MotionSpec = {
   duration: ENTER_OVERLAY.duration,
@@ -317,12 +257,9 @@ function DialogOverlay(props: DialogOverlayProps) {
     })()
   })
 
-  // The action row rides the card's base row gap under the body/form and adds
-  // the derived 8dp (24 = 16+8, the body→actions measurement) only when a body
-  // or form sits directly above it — without the divider
-  // (data measurement.action.extraSpaceAbove).
-  // The condition reads INSIDE the JSX expression, so a content change on
-  // the mounted overlay re-derives it (reactivity rule).
+  // The action row adds its 8dp only when a body or form sits directly above
+  // it, without the divider. The condition reads INSIDE the JSX expression, so
+  // a content change on the mounted overlay re-derives it.
 
   return (
     <View
@@ -344,11 +281,8 @@ function DialogOverlay(props: DialogOverlayProps) {
           bottom: 0,
           zIndex: 50,
           justifyContent: 'center',
-          // sideInset: an engineering constant keeping a content-wide
-          // (up to 560dp) card off a narrow screen's edges (data
-          // measurement.container.sideInsetSource).
-          paddingLeft: D.measurement.container.sideInset,
-          paddingRight: D.measurement.container.sideInset,
+          paddingLeft: CARD_SIDE_INSET,
+          paddingRight: CARD_SIDE_INSET,
           backgroundColor: withAlpha(tokens.scrim.color(), tokens.scrim.opacity()),
         },
         scrim.style,
@@ -366,25 +300,24 @@ function DialogOverlay(props: DialogOverlayProps) {
         style={[
           {
             alignSelf: 'center',
-            minWidth: D.measurement.container.minWidth,
-            maxWidth: D.measurement.container.maxWidth,
+            minWidth: CARD_MIN_WIDTH,
+            maxWidth: CARD_MAX_WIDTH,
             flexDirection: 'column',
-            paddingTop: D.measurement.container.padding,
-            paddingLeft: D.measurement.container.padding,
-            paddingRight: D.measurement.container.padding,
-            paddingBottom: D.measurement.container.padding,
+            paddingTop: CARD_PADDING,
+            paddingLeft: CARD_PADDING,
+            paddingRight: CARD_PADDING,
+            paddingBottom: CARD_PADDING,
             // comp.dialog.container.shape (extra-large) resolved against the
             // card's minimum side (the corner row is a CornerToken).
             borderRadius: cornerRadius(
               tokens.container.shape(),
-              D.measurement.container.minWidth,
+              CARD_MIN_WIDTH,
             ),
             backgroundColor: tokens.container.color(),
             // comp.dialog.container.elevation (level3) — the row's own shadow.
             boxShadow: tokens.container.elevation().boxShadow ?? undefined,
-            // The card column's base gap (the icon→title / title→body
-            // measurements; data measurement.container.rowGap).
-            rowGap: D.measurement.container.rowGap,
+            // The card column's base gap (icon→title / title→body).
+            rowGap: ROW_GAP,
           },
           card.style,
           props.style,
@@ -413,11 +346,10 @@ function DialogOverlay(props: DialogOverlayProps) {
                   ? `${props.testID}-headline`
                   : undefined}
                 style={{
-                  alignSelf: toAlign(
-                    props.icon != null
-                      ? D.measurement.headline.alignWithIcon
-                      : D.measurement.headline.alignWithoutIcon,
-                  ),
+                  // The hub: centered under an icon, start-aligned without.
+                  alignSelf: toAlign(props.icon != null
+                    ? 'center'
+                    : 'start'),
                 }}
               >
                 <Text
@@ -518,10 +450,10 @@ function DialogOverlay(props: DialogOverlayProps) {
                   style={{
                     flexDirection: 'row',
                     justifyContent: 'flex-end',
-                    columnGap: D.measurement.action.spaceBetween,
+                    columnGap: ACTION_GAP,
                     paddingTop:
                   !props.divider && (props.children != null || props.form != null)
-                    ? D.measurement.action.extraSpaceAbove
+                    ? ACTION_EXTRA_SPACE_ABOVE
                     : 0,
                   }}
                 >
@@ -793,8 +725,8 @@ function FullScreenSurface(props: FullScreenSurfaceProps) {
           alignSelf: 'stretch',
           flexDirection: 'row',
           alignItems: 'center',
-          paddingLeft: D.measurement.fullScreen.headerInset,
-          paddingRight: D.measurement.fullScreen.headerInset,
+          paddingLeft: HEADER_INSET,
+          paddingRight: HEADER_INSET,
           backgroundColor: tokens.header.container.color(),
           boxShadow: tokens.header.container.elevation().boxShadow ?? undefined,
         }}
@@ -920,9 +852,9 @@ function FullScreenSurface(props: FullScreenSurfaceProps) {
         style={{
           flex: 1,
           flexDirection: 'column',
-          paddingTop: D.measurement.fullScreen.contentPadding,
-          paddingLeft: D.measurement.fullScreen.contentPadding,
-          paddingRight: D.measurement.fullScreen.contentPadding,
+          paddingTop: CONTENT_PADDING,
+          paddingLeft: CONTENT_PADDING,
+          paddingRight: CONTENT_PADDING,
         }}
       >
         {props.children}

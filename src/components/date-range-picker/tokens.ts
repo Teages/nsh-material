@@ -1,16 +1,15 @@
 /**
- * The Date Range Picker's component tokens — namespace
- * `comp.dateRangePicker.*`, registration key `dateRangePicker`.
+ * The Date Range Picker's component tokens (namespace `comp.dateRangePicker.*`).
+ * The hub has no range-picker namespace: the rows live inside the modal set as
+ * `md.comp.date-picker.modal.{range-selection,date,weekdays}.*` and are
+ * published here under the family's own namespace with the hub's row names.
  *
- * The hub has NO `md.comp.date-range-picker` namespace: range selection is
- * published ONLY inside the modal date-picker set as
- * `md.comp.date-picker.modal.range-selection.*` (plus the shared modal date
- * grid rows `md.comp.date-picker.modal.date.*` / `.weekdays.*`). This
- * component is the embedded bare range grid, so the hub's modal SURFACE
- * chrome (container/header/headline/divider) belongs to the caller and is
- * recorded as not-applied in ./token-data.ts `modalSurface`, while the rows
- * this grid actually renders are published here under the family's own
- * namespace with the hub's row names verbatim:
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/date-pickers/specs.md
+ * - androidx-material3/{DatePicker.kt,DateRangePicker.kt}
+ * - androidx-material3/tokens/DatePickerModalTokens.kt
+ *
+ * Override paths:
  *
  *   comp.dateRangePicker.date.container.{shape,width,height}
  *   comp.dateRangePicker.date.labelText.{font,size,lineHeight,tracking,weight,type}
@@ -20,82 +19,15 @@
  *   comp.dateRangePicker.date.selected.container.color
  *   comp.dateRangePicker.date.selected.{labelText.color,hover,focus,pressed}
  *   comp.dateRangePicker.date.inRange.{labelText.color,hover,focus,pressed}
- *   comp.dateRangePicker.date.hover/focus/pressed.stateLayer.opacity
+ *   comp.dateRangePicker.date.{hover,focus,pressed}.stateLayer.opacity
  *   comp.dateRangePicker.rangeSelection.activeIndicator.container.{color,shape,height}
  *   comp.dateRangePicker.rangeSelection.month.subhead.{font,size,lineHeight,tracking,weight,type,color}
  *   comp.dateRangePicker.weekdays.labelText.{font,size,lineHeight,tracking,weight,type,color}
- *   comp.dateRangePicker.date.disabled.labelText.color        (engineering: androidx DisabledAlpha)
- *   comp.dateRangePicker.date.disabled.selectedContainer       (engineering)
- *   comp.dateRangePicker.date.disabled.selectedContent         (engineering)
+ *   comp.dateRangePicker.date.disabled.{labelText.color,selectedContainer,selectedContent}
  *
- * The in-range BAND fill is `rangeSelection.activeIndicator.container.color`
- * (the hub's `range-selection.active-indicator.container.color`); the
- * in-range label and its state layers are the hub's
- * `range-selection.date.in-range.*` rows. The ".opcaity" duplicate rows the
- * hub itself annotates as a fixed spelling are transcribed once, under the
- * corrected `.opacity` name. The disabled rows are NOT hub rows (neither
- * date set publishes them): they are the androidx `DisabledAlpha` 0.38
- * evidence, documented as engineering.
- *
- * ## Where the tables come from
- *
- * The hub ships range-selection rows ONLY inside the modal set
- * (md.comp.date-picker.modal.range-selection.*); the docked set has none.
- * The applied rows are the modal set's shared day-grid rows PLUS every range
- * override, transcribed from the hub `components/date-pickers/specs.md`
- * snapshot (2026-05-18) and cross-checked against androidx material3
- * `DatePicker.kt` (defaultDatePickerColors / dayContentColor precedence) +
- * `DateRangePicker.kt` + `tokens/DatePickerModalTokens.kt` (v0_210). The hub
- * wins on conflicts; the deltas recorded in the old data are kept here:
- *
- * - **endpoints**: container primary, label on-primary, layer on-primary
- *   (androidx DateSelectedContainerColor / DateSelectedLabelTextColor /
- *   DateStateLayer* agree).
- * - **in-range band**: active-indicator container secondary-container,
- *   in-range label on-secondary-container (androidx
- *   RangeSelectionActiveIndicatorContainerColor / SelectionDateInRangeLabelTextColor
- *   agree). The in-range STATE LAYER is on-primary-container — the hub's
- *   range-selection.date.in-range.(hover|focus|pressed).state-layer rows
- *   (with the hub's ".opcaity" duplicate rows corrected); androidx
- *   tokenizes no per-state in-range layer (data
- *   `androidxDelta.inRangeStateLayers`). The label/layer pair deliberately
- *   differs, exactly as the old data recorded.
- * - **today**: label primary + 1dp primary outline (androidx
- *   DateTodayLabelTextColor / DateTodayContainerOutlineColor agree).
- * - **unselected**: label on-surface, layer on-surface-variant (androidx
- *   DateUnselectedLabelTextColor agrees; the layer follows the hub's
- *   unselected state-layer row).
- * - **weekdays / subhead**: weekdays on-surface (body-large), month subhead
- *   on-surface-variant (title-small) — androidx WeekdaysLabelTextColor /
- *   RangeSelectionMonthSubheadColor agree.
- * - **disabled**: neither hub set publishes disabled date rows; androidx
- *   derives them with DisabledAlpha (0.38) and the in-source "no token
- *   values for the disabled states" TODO — applied as the concrete evidence
- *   (data `androidxDelta.disabledDateRows`): plain labels on-surface @0.38,
- *   a disabled endpoint's circle primary @0.38 with an on-primary @0.38
- *   label. The band stays full-alpha (no disabled row exists in either
- *   source — recorded, not merged).
- * - **surface chrome**: the modal container/header rows are
- *   transcribed-not-applied (data `modalSurface`); this component is the
- *   embedded bare grid, so they have no tokens here.
- * - **non-color deltas** (recorded in the data, unchanged here): modal
- *   container height 524dp (hub) vs androidx 568dp
- *   (`androidxDelta.containerHeight`); androidx animates day content colors
- *   on DefaultEffects (`androidxDelta.colorAnimation`); androidx
- *   setSelection throws on invalid pairs while the controlled props
- *   normalize (`androidxDelta.setSelection`).
- *
- * ## Value channels
- *
- * Colors are sys references or explicit derivations. Typography rows are the
- * hub's five COLUMN rows over `md.sys.typescale.*` plus the `type` aggregate
- * DERIVED from exactly those columns (`textStyleFromColumns`) — a column
- * override reaches the aggregate and a direct `type` assignment still wins.
- * Shape/geometry rows are addressable leaves (`container.shape` is the
- * `md.sys.shape.corner.full` token, `container.width/height` the 40dp cell,
- * `activeIndicator.container.height` the 40dp band, outline width 1). State
- * layer opacity rows publish the sys rates so a theme can retune one state
- * without reaching for the foundation helper.
+ * The disabled rows are NOT hub rows: they are the androidx `DisabledAlpha`
+ * 0.38 evidence. Typography rows publish the five columns plus the derived
+ * `type` aggregate; state-layer opacities use the sys rates.
  */
 
 import type { TextStyle } from 'nsh'

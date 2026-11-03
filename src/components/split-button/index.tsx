@@ -1,92 +1,11 @@
 /**
- * MD3 Expressive split button for nsh, rebuilt on the token-data
- * architecture (L1 component tokens ./tokens.ts + sys.json → L2
- * ../../foundation/theme.ts → this renderer; ../button/index.tsx is the family
- * reference this follows).
+ * MD3 Expressive split button: a leading action and a trailing menu toggle as
+ * two independent press hosts, separated by the size set's between-space.
  *
- * ── Where every value comes from ──────────────────────────────────────
- * - Sizes/shape: the hub's five sets md.comp.split-button.(xsmall|small|
- *   medium|large|xlarge) are component tokens (comp.splitButton.<size>.*) —
- *   height 32/40/56/96/136, the 2dp between-space, container.shape and the
- *   inner/outer corner rows; the API's sm/md map to the hub's small/medium
- *   (xs/lg/xl are additive, mirroring Button's union). The trailing toggle's
- *   width comes from its own tokens (leading/trailing space + icon size):
- *   48/48/56/96/136. The leading icon size, label TextStyle, icon-label gap
- *   and outlined stroke width have no split-button row: they are read from
- *   the Button size set (cross-reference, one-way).
- * - Shape: every size rests on the full pill (outer corners at 50%);
- *   the INNER corners — the segments' facing edges, here the segment
- *   junction — morph per state: rest corner-value.extra-small (xs/sm/md;
- *   small for lg, medium for xl) → the hovered/pressed corner values per
- *   size, and the TRAILING segment's inner corners go FULL while the menu
- *   is open (inner-corner.selected = 50%; androidx uses CircleShape).
- *   Morph spring: the hub split-button sets define NO motion tokens;
- *   androidx animates the shape with MotionSchemeKeyTokens.DefaultEffects
- *   (transcribed as pressSpring — the sibling button sets use fast.spatial;
- *   family difference recorded in the data).
- * - Colors: the hub's split-button Color section defines NO set of its own —
- *   "Split buttons use the same colors and state layers as buttons" — so this
- *   family reads md.comp.button.<variant>.* ONE-WAY through the Button token
- *   tree (`BUTTON_TOKENS`), including the disabled color+opacity rows and the
- *   container elevation. "The split button color doesn't change when selected
- *   — only a state layer is applied". State layers: hover 8% / focus 10% /
- *   pressed 10% of the content color (md.sys.state.*). No split-button color
- *   tree is duplicated here (no family cycle: Button never imports Split).
- * - Chevron: icon size 22/22/26/38/50 per size; it sits menuIconOffset
- *   (-1/-1/-2/-3/-6dp, hub Measurements) left of center while collapsed
- *   (optical centering) and centers when open — the offset rides the same
- *   motion's translateX channel as the 180° rotation. Rotation scheme is
- *   fixed by the hub ("standard motion scheme (not the expressive motion
- *   scheme)"), resolved as springConfig("fastSpatial", "standard") —
- *   springConfig converts the token's damping FRACTION (androidx ζ 0.9)
- *   into the damping coefficient nsh's Animated.spring integrates; the
- *   raw token read ζ ≈ 0.012 and the chevron rang visibly for seconds.
- *
- * ── Layout (the hub's SplitButtonLayout) ──────────────────────────────
- * - TWO SEPARATE BUTTONS: the segments sit side by side with the size set's
- *   `between-space` (2dp) as the row gap, each with its own outer pill
- *   corners, inner-corner state morph, bordered outlined edge and elevated
- *   shadow — androidx's SplitButtonLayout measures
- *   `leading.width + trailing.width + spacingPx` and places them
- *   `spacingPx` apart. There is no shared pill frame and no hairline
- *   divider; `betweenSpace` is a live layout leaf (see
- *   split-button-override.tsx's frame evidence).
- * - Per-corner radius transitions ride transitionProperty's "borderRadius"
- *   group; if an engine maps that to the uniform radius only, the morph
- *   snaps instead of springing (visual-only degradation, data motion note
- *   still applies).
- * - The attached menu reuses ./menu (Menu/MenuItem); selecting closes and
- *   reports onChange(id). Compose leaves popup wiring to the caller.
- * - Menu-item icons stay IconName (MenuItem's surface); the LEADING
- *   action's icon slot accepts a NAME or element (Button precedent).
- * - Icon-only leading action (hub anatomy: "The leading button in split
- *   buttons can have an icon, label text, or both" — the customization
- *   row lists Label + icon / Label / Icon): `label` is optional. The
- *   icon-only segment centers its content at a 48dp min width
- *   (androidx LeadingButton: LeadingButtonMinWidth = 48.dp with the
- *   content in Arrangement.Center under the size's content padding; hub
- *   Measurements: symmetrical buttons "centered normally"). The
- *   trailing chevron arm is unchanged. An icon-only action has no text
- *   name, so `actionAccessibilityLabel` supplies its accessible name
- *   (the trailing toggle's fixed "More options" precedent).
- * - The trailing toggle reports accessibilityState {checked, expanded}
- *   (androidx models it as a toggle; the pre-rebuild build reported
- *   {expanded} only) plus the fixed accessibilityLabel "More options".
- *
- * ── Single press-feedback strategy (Button precedent) ─────────────────
- * EACH segment is its own press host: Android draws the native
- * android.ripple (state-layer color at the pressed alpha, foreground);
- * every other platform renders the ported ./ripple ink, clipped by the
- * segment's own rounded frame (overflow hidden) — never both. hover/focus
- * are flat state-layer blends on the segment itself (state-layer OVERLAY
- * CHILDREN for interaction states are banned). nsh applies activeStyle on
- * every platform, so the active style carries only the corner morph (the
- * ink/ripple is the pressed indication everywhere).
- *
- * Reactivity: nsh re-evaluates JSX EXPRESSIONS, not component bodies —
- * variant/size resolution stays in closures called inside JSX; every
- * token/props read sits inside an expression (or a closure one calls), so
- * theme/appearance/prop switches re-resolve.
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/split-button/{specs,guidelines,accessibility}.md
+ * - androidx-material3/SplitButton.kt
+ * - androidx-material3/tokens/SplitButton{XSmall,Small,Medium,Large,XLarge}Tokens.kt
  */
 
 import type { JSX, ViewStyle } from 'nsh'
@@ -114,7 +33,6 @@ import {
 } from '../../foundation/theme'
 import { BUTTON_TOKENS } from '../button/tokens'
 import { Menu, MenuItem } from '../menu'
-import { SPLIT_BUTTON_TOKEN_DATA as splitButtonData } from './token-data'
 import {
   SPLIT_BUTTON_SIZE_TOKENS,
   SPLIT_BUTTON_TOKEN_NAME,
@@ -199,34 +117,24 @@ export interface SplitButtonProps {
 }
 
 /**
- * The hub Measurements row that is not a token (menu-icon offset), typed by
- * ./token-data.ts.
+ * The chevron's optical offset while collapsed (hub Measurements: -1/-1/-2/
+ * -3/-6dp) — a measurement, not a token row.
  */
-const MEASUREMENTS = splitButtonData.measurements
-/**
- * The androidx-sourced motion rows (no hub split-button motion tokens — see
- * the data's sourceNote), typed by ./token-data.ts.
- */
-const MOTION = splitButtonData.motion
+const MENU_ICON_OFFSET: Readonly<Record<SplitButtonSize, number>> = {
+  xs: 1,
+  sm: 1,
+  md: 2,
+  lg: 3,
+  xl: 6,
+}
 
-/**
- * Android gets its pressed feedback from the native ripple (see the
- * header); other platforms render the ink.
- */
+/** Android draws the native ripple; other platforms render the ink. */
 const IS_ANDROID = platform.os === 'android'
 
-/**
- * The icon-only leading segment's min width (androidx
- * LeadingButtonMinWidth = 48.dp; the hub publishes no icon-only width
- * row).
- */
+/** androidx LeadingButtonMinWidth; the hub publishes no icon-only width row. */
 const ICON_ONLY_MIN_WIDTH = 48
 
-/**
- * The four-corner radii of one segment: the outer (pill) side at the
- * full radius, the inner (segment-facing) side at `inner` — the hub's
- * inner-corner tokens, one per segment.
- */
+/** The four-corner radii of one segment: outer (pill) side, inner (facing) side. */
 function segmentRadii(side: 'leading' | 'trailing', outer: number, inner: number): ViewStyle {
   return side === 'leading'
     ? {
@@ -243,10 +151,7 @@ function segmentRadii(side: 'leading' | 'trailing', outer: number, inner: number
       }
 }
 
-/**
- * Renders a leading-icon slot per the icon contract (name → sized +
- * colored Icon; element → untouched).
- */
+/** A leading-icon slot: name → sized + colored Icon, element → untouched. */
 function renderIconSlot(spec: SplitButtonIcon | undefined, size: number, color: string): JSX.Element | null {
   if (spec === undefined)
     return null
@@ -256,22 +161,13 @@ function renderIconSlot(spec: SplitButtonIcon | undefined, size: number, color: 
 }
 
 /**
- * The resolved colors of a SplitButton for a variant + disabled state, read
- * ONE-WAY from the Button family's token tree (md.comp.button.<variant>.*) —
- * the hub's split-button Color section reuses those sets verbatim and defines
- * no split-button color row. `null` = transparent / no border.
+ * The resolved colors of a SplitButton, read one-way from the Button family's
+ * tree (`md.comp.button.<variant>.*` — the hub's split-button Color section
+ * reuses those sets). `null` = transparent / no border.
  *
- * The disabled rows keep their color and `.opacity` as SEPARATE button
- * tokens (the hub's shape); this resolver composes them with `withAlpha` at
- * read time.
- *
- * `tokens` is the Button tree, REQUIRED (a context read belongs in a component
- * body, not a parameter default) — the component passes the tree it bound in
- * its body. Exported because the headless tests can only read TEXT spans
- * (spanStyle) — the fixture binds probe Texts to this same resolver (the
- * iconButtonColors precedent; see split-button.test.tsx's evidence boundary).
- * Pure data: call it inside JSX/computed when it must be reactive (each token
- * read is tracked).
+ * `tokens` is the Button tree the component bound in its body. Exported for
+ * the headless probes (spanStyle reads TEXT spans only). Pure token reads: call
+ * it inside JSX/computed when it must be reactive.
  */
 export function splitButtonColors(
   variant: SplitButtonVariant,
@@ -287,8 +183,7 @@ export function splitButtonColors(
           ? null
           : withAlpha(container, row.disabled.container.opacity()),
       content: withAlpha(row.disabled.labelText.color(), row.disabled.labelText.opacity()),
-      // Unused while disabled (the engine skips hover/focus/active);
-      // reported for completeness.
+      // Unused while disabled (the engine skips hover/focus/active).
       stateLayer: row.hovered.stateLayer.color(),
       outline: row.disabled.outline.color(),
     }
@@ -302,37 +197,23 @@ export function splitButtonColors(
   }
 }
 
-/**
- * An action + menu-toggle split button (see the header for the official
- * counterpart, the token sources and the recorded deviations).
- */
+/** An action + menu-toggle split button. */
 export function SplitButton(props: SplitButtonProps) {
   const open = signal(false)
   const actionRipple = createRipple()
   const menuRipple = createRipple()
-  /**
-   * The Split Button's own component tokens (md.comp.split-button.*), bound
-   * to the nearest theme. Bound here, in the body, because a context lookup
-   * happens once; this is also why an UNREGISTERED split button still renders:
-   * the defaults live in the component's definition, not in the app's theme.
-   */
   /** The hub size-set geometry (comp.splitButton.<size>.*). */
   const tokens = useCompTokens<SplitButtonTokenContract>(SPLIT_BUTTON_TOKEN_NAME, SPLIT_BUTTON_TOKENS)
-  /**
-   * The Button family's tokens — the hub's split-button color/state/elevation
-   * rows reuse md.comp.button.<variant>.* verbatim; read one-way (no cycle).
-   */
+  /** The Button family's color/state/elevation rows, read one-way (no cycle). */
   const buttonTokens = useCompTokens<ButtonTokenContract>('button', BUTTON_TOKENS)
   const md = useMaterialTheme()
 
-  // The chevron: rotates 180° when the menu opens, and the icon's optical
-  // offset (-menuIconOffset while collapsed, 0 when open — hub
-  // Measurements/States) rides translateX. Both on the hub's STANDARD
-  // scheme spring (fastSpatial — springConfig: sys.json's damping is the
-  // androidx fraction, nsh's Animated takes the coefficient); the initial
-  // translateX starts collapsed so mounting never plays the offset slide.
+  // The chevron rotates 180° when the menu opens and its optical offset rides
+  // translateX, both on the hub's STANDARD scheme spring (springConfig: the
+  // token's damping is the androidx fraction, Animated takes the coefficient).
+  // The initial translateX starts collapsed so mounting never plays the slide.
   const chevron = createMotion({
-    initial: { translateX: -MEASUREMENTS.menuIconOffset[props.size ?? 'md'] },
+    initial: { translateX: -MENU_ICON_OFFSET[props.size ?? 'md'] },
   })
   effect(() => {
     const spec = springConfigFrom(md, 'fastSpatial', 'standard')
@@ -344,20 +225,17 @@ export function SplitButton(props: SplitButtonProps) {
     Animated.spring(chevron.translateX, {
       toValue: opened
         ? 0
-        : -MEASUREMENTS.menuIconOffset[props.size ?? 'md'],
+        : -MENU_ICON_OFFSET[props.size ?? 'md'],
       ...spec,
     }).start()
   })
 
-  // Reactive closures, called inside JSX expressions only (a component
-  // body runs once — a resolved value captured here would freeze).
+  // Reactive closures, called inside JSX expressions only (a component body
+  // runs once — a resolved value captured here would freeze).
   const variant = () => props.variant ?? 'filled'
   const size = () => props.size ?? 'md'
   const s = () => tokens[SPLIT_BUTTON_SIZE_TOKENS[size()]]
-  /**
-   * The cross-referenced Button size row (icon size, label type, icon-label
-   * gap, outlined stroke width).
-   */
+  /** The cross-referenced Button size row (icon size, label type, gaps, stroke). */
   const b = () => buttonTokens[SPLIT_BUTTON_SIZE_TOKENS[size()]]
   const colors = () =>
     splitButtonColors(variant(), { disabled: props.disabled === true }, buttonTokens)
@@ -365,8 +243,8 @@ export function SplitButton(props: SplitButtonProps) {
   /** The container height of the active size row. */
   const height = () => s().container.height()
   /**
-   * The pill radius: the hub's container.shape (corner.full → height/2), or
-   * the xsmall set's explicit outer-corner.corner-size row when published.
+   * The pill radius: container.shape (corner.full → height/2), or the xsmall
+   * set's explicit outer-corner.corner-size row when published.
    */
   const outerRadius = () =>
     s().outerCorner.cornerSize() ?? cornerRadius(s().container.shape(), height())
@@ -375,41 +253,27 @@ export function SplitButton(props: SplitButtonProps) {
     s().trailingButton.leadingSpace()
     + s().trailingButton.icon.size()
     + s().trailingButton.trailingSpace()
-  /**
-   * The elevation row for the current variant/state, from the shared Button
-   * token set (split button adds no elevation row of its own).
-   */
+  /** The elevation row of the current variant/state (the Button set's). */
   const elevation = () =>
     props.disabled
       ? buttonTokens[variant()].disabled.container.elevation()
       : buttonTokens[variant()].container.elevation()
-  /**
-   * The flat state-layer composite for hover/focus (theme helper: a null
-   * container gets the layer color at alpha, an opaque one a pre-blended
-   * background).
-   */
+  /** The flat state-layer composite for hover/focus. */
   const layerBg = (alpha: number) => stateLayerBackground(colors().container, colors().stateLayer, alpha)
   /**
-   * Shared transition spec of the corner morph (androidx DefaultEffects —
-   * the hub's split-button sets publish no motion row; ./token-data.ts).
+   * The corner morph's transition: androidx animates it with DefaultEffects
+   * (SplitButton.kt defaultAnimationSpec); the hub publishes no motion row.
    */
-  const morph = () => springTransition(springFrom(md, MOTION.pressMorph.spring))
-  /**
-   * The disabled container color, or undefined for the transparent rows
-   * (the outlined variant's null disabled container).
-   */
+  const morph = () => springTransition(springFrom(md, 'defaultEffects'))
+  /** The disabled container color; undefined for the transparent rows. */
   const disabledContainerBg = (): string | undefined =>
     colors().container ?? undefined
 
   return (
     <View class={`relative self-start ${props.class ?? ''}`} style={props.style}>
-      {/* The hub's SplitButtonLayout: two independent buttons separated by
-          md.comp.split-button.<size>.between-space (2dp), each carrying its
-          own outer pill corners, inner-corner state morph, border (outlined)
-          and elevation (elevated). No shared pill frame and no hairline
-          divider — androidx places the segments `spacingPx` apart
-          (SplitButton.kt SplitButtonLayout), so the token is the real row
-          gap. */}
+      {/* SplitButtonLayout: two independent buttons `between-space` apart, each
+          with its own outer pill corners, inner-corner morph, border and
+          elevation — no shared frame, no divider. */}
       <View
         style={[
           {
@@ -420,8 +284,7 @@ export function SplitButton(props: SplitButtonProps) {
           },
         ]}
       >
-        {/* Leading action — its own press host (ripple per platform; the
-            ink is clipped by this segment's own morphing corners). */}
+        {/* Leading action — its own press host. */}
         <View
           role="button"
           disabled={props.disabled}
@@ -466,10 +329,8 @@ export function SplitButton(props: SplitButtonProps) {
               boxShadow: elevation().boxShadow ?? undefined,
               transitionProperty: 'backgroundColor, borderColor, borderRadius',
               ...morph(),
-              // Icon-only (hub anatomy "Icon"): the symmetrical segment
-              // centers its content at the androidx leading min width
-              // (hub Measurements: symmetrical buttons "centered
-              // normally").
+              // Icon-only: the symmetrical segment centers its content at the
+              // androidx leading min width.
               ...(props.label == null
                 ? { justifyContent: 'center', minWidth: ICON_ONLY_MIN_WIDTH }
                 : {}),
@@ -509,8 +370,7 @@ export function SplitButton(props: SplitButtonProps) {
             backgroundColor: disabledContainerBg(),
           }}
         >
-          {/* The pressed ink (non-Android); the native ripple carries
-              Android's (see the header). */}
+          {/* The pressed ink (non-Android); Android draws the native ripple. */}
           {IS_ANDROID
             ? null
             : actionRipple.ink(colors().stateLayer)}
@@ -529,10 +389,8 @@ export function SplitButton(props: SplitButtonProps) {
             : null}
         </View>
 
-        {/* Trailing menu toggle — its own press host; while the menu is
-            open its inner corners go FULL (checkedStyle, hub
-            inner-corner.selected; nsh's active > checked precedence keeps
-            the pressed corner winning while pressing). */}
+        {/* Trailing menu toggle — its own press host; while the menu is open
+            its inner corners go FULL (inner-corner.selected). */}
         <View
           role="button"
           disabled={props.disabled}
@@ -632,8 +490,7 @@ export function SplitButton(props: SplitButtonProps) {
         </View>
       </View>
 
-      {/* Attached menu, anchored to the wrapper (menu.tsx's documented
-          pattern); selecting an item closes and reports. */}
+      {/* Attached menu, anchored to the wrapper; selecting closes and reports. */}
       <Menu
         open={open()}
         onDismiss={() => open.set(false)}

@@ -1,8 +1,13 @@
 /**
- * The Badge's component tokens (`md.comp.badge.*`).
+ * The Badge's component tokens (`md.comp.badge.*`), following the hub's row
+ * names (multi-word ids camelCased, `label-text` → `labelText`).
  *
- * The DEFINITIONS follow the hub's own row names (multi-word ids camelCased,
- * `label-text` → `labelText`):
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/badges/specs.md
+ * - androidx-material3/Badge.kt
+ * - androidx-material3/tokens/BadgeTokens.kt
+ *
+ * Override paths:
  *
  *   md.comp.badge.color
  *   md.comp.badge.shape
@@ -18,40 +23,12 @@
  *   md.comp.badge.large.label-text.weight
  *   md.comp.badge.large.label-text.type        (the composite TextStyle)
  *
- * All 13 hub rows are published. The label-text COLUMN rows reference the
- * `md.sys.typescale.labelSmall` row scope-aware; the `type` TYPOGRAPHY row is the
- * hub's own aggregate of those columns (`font name: …font, font weight:
- * …weight, …`), so it is COMPOSED from them at read time: a themed override of
- * `labelText.size`/`weight`/`lineHeight`/`tracking`/`font` reaches the exact
- * TextStyle the renderer hands the Text, and a direct override of
- * `labelText.type` still wins (the assignment replaces the derived leaf).
+ * The label-text COLUMN rows reference `md.sys.typescale.labelSmall`; the
+ * `type` row is COMPOSED from them at read time, so a column override reaches
+ * the TextStyle the renderer hands the Text and a direct `type` override wins.
  *
- * ## Where the tables come from
- *
- * Hub `components/badges/specs.md` snapshot 2026-02-05, cross-checked against
- * androidx material3 `tokens/BadgeTokens.kt` (VERSION 0_103) + `Badge.kt`
- * (the hub wins; no delta exists here):
- *
- * - `md.comp.badge.color` / `md.comp.badge.large.color` = `sys.color.error`;
- * - `md.comp.badge.large.label-text.color` = `sys.color.on-error`;
- * - `md.comp.badge.size` = 6dp, `md.comp.badge.large.size` = 16dp, both
- *   corner-full (the measurements' 3dp / 8dp radii);
- * - the label-text type rows = `md.sys.typescale.label-small`.
- *
- * `md.comp.badge.large.label-text.font` has no value in this repo's sys
- * snapshot: `md.sys.typescale` rows carry size / line-height / weight / tracking
- * only (no font family; the host platform's default font is used), so the
- * leaf is `null` and recorded in ./token-data.ts's `naming.fallbacks`.
- *
- * Badges are non-interactive — neither the hub nor androidx defines
- * state/disabled rows — so there are no interaction groups here.
- *
- * ## Leaf contracts
- *
- * The two color consumers (the dot/pill View `backgroundColor` and the label
- * Text `color`) are animatable, so `color` leaves are `AnimatedColor`. The
- * label-text type leaves are plain values; `type` is the composite aggregate
- * the renderer passes to the Text style.
+ * The colors are animatable, so those leaves are `AnimatedColor`; the type
+ * leaves are plain values.
  */
 
 import type { TextStyle } from 'nsh'
@@ -63,10 +40,6 @@ import type {
 import type { CornerToken } from '../../foundation/theme'
 import { derive, textStyleFromColumns } from '../../foundation/component-tokens'
 import { typeStyleFrom } from '../../foundation/theme'
-import { BADGE_TOKEN_DATA as data } from './token-data'
-
-/** The badge rows of the shared data (geometry + the legacy notes). */
-const BADGE = data.badge
 
 /**
  * The hub's `large.label-text.*` rows, each addressable on its own plus the
@@ -124,15 +97,15 @@ function labelColumns(comp: unknown) {
  */
 export const BADGE_TOKENS: ComponentDefaults<BadgeTokenContract> = {
   color: md => md.sys.color.error,
-  shape: BADGE.geometry.dot.shape,
-  size: BADGE.geometry.dot.size,
+  shape: 'full',
+  size: 6,
   large: {
     color: md => md.sys.color.error,
-    shape: BADGE.geometry.large.shape,
-    size: BADGE.geometry.large.size,
+    shape: 'full',
+    size: 16,
     labelText: {
       color: md => md.sys.color.onError,
-      // No published family column; the aggregate's base carries the ref slot.
+      // No published family column; the host default face is used.
       font: null,
       lineHeight: labelLineHeight(),
       size: labelSize(),

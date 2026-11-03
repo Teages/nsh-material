@@ -1,60 +1,22 @@
 /**
- * The Snackbar's component tokens (`md.comp.snackbar.*`).
+ * The Snackbar's component tokens (`md.comp.snackbar.*`), named as the spec
+ * spells them (multi-word ids camelCased).
  *
- * All 40 hub rows are DEFINITIONS here, named as the spec spells them
- * (multi-word ids camelCased):
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/snackbar/{specs,guidelines,accessibility}.md
+ * - androidx-material3/{Snackbar.kt,SnackbarHost.kt}
+ * - androidx-material3/tokens/SnackbarTokens.kt
  *
- *   md.comp.snackbar.container.{color,shadow-color,elevation,shape}
- *   md.comp.snackbar.with-single-line.container.height
- *   md.comp.snackbar.with-two-lines.container.height
- *   md.comp.snackbar.action.label-text.{type,color,font,line-height,size,
- *                                      tracking,weight}
+ * Override paths:
+ *
+ *   md.comp.snackbar.container.{color,shadowColor,elevation,shape}
+ *   md.comp.snackbar.withSingleLine.container.height
+ *   md.comp.snackbar.withTwoLines.container.height
+ *   md.comp.snackbar.action.labelText.{type,color,font,lineHeight,size,tracking,weight}
  *   md.comp.snackbar.icon.{color,size}
- *   md.comp.snackbar.supporting-text.{type,color,font,line-height,size,
- *                                     tracking,weight}
- *   md.comp.snackbar.action.<hover|focus|pressed>.
- *       {label-text.color,state-layer.{color,opacity}}
- *   md.comp.snackbar.icon.<hover|focus|pressed>.
- *       {state-layer.{color,opacity},icon.color}
- *
- * ## Where the tables come from
- *
- * Hub `components/snackbar/specs.md` snapshot 2026-05-18 (exactly 40 rows),
- * cross-checked against androidx material3 `Snackbar.kt` + `SnackbarHost.kt` +
- * `tokens/SnackbarTokens.kt` (v0_103). The hub wins; deltas recorded:
- *
- * - **container**: `inverse-surface`, opaque; elevation level 3; shape
- *   corner-extra-small; 48dp single-line / 68dp two-line heights. Both height
- *   rows are consumed: the pill measures the supporting text's laid-out lines
- *   (`onTextLayout`) and selects `withTwoLines` past one line (androidx
- *   Snackbar.kt's `isOneLine` measurement).
- * - **container.shadow-color** is `md.sys.color.shadow` — a real role of the
- *   35-role baseline scheme (neutral tone 0, #000000, the rgb the elevation
- *   strings bake in). CONSUMED: `shadowWithColor(elevation.boxShadow, …)` re-tints
- *   every elevation layer's rgb channels from this row while keeping its
- *   offset/blur/spread/alpha, so a themed shadow color paints.
- * - **action label / icon**: `inverse-primary` label (all states),
- *   `inverse-on-surface` close icon (all states) with the hub's per-state
- *   state-layer color AND sys opacity rows. prior-build delta: the pre-rebuild
- *   action layered inverse-on-surface; the rebuilt action layers
- *   inverse-primary.
- * - **type rows**: action = label-large, supporting text = body-medium; each
- *   column (font/line-height/size/tracking/weight) is addressable, and the
- *   hub's `type` TYPOGRAPHY row is COMPOSED from those columns at read time
- *   (the hub defines it as their aggregate), so a column override reaches the
- *   exact TextStyle the Text consumes while a direct `type` override still
- *   wins. `font` is `null` — this repo's sys.typescale rows carry no family
- *   (recorded fallback); the aggregate keeps the base style's remaining
- *   fields.
- *
- * ## Leaf contracts
- *
- * The two Text color slots (`supportingText.color`, `action.labelText.color`)
- * and the per-state `label-text.color` rows are `AnimatedColor`. The pill
- * fill, state layers and icon paint feed static composites
- * (`stateLayerBackground`, `withAlpha`, the icon Canvas), so they stay
- * `StaticColor`. `container.elevation`'s value is the nsh `ElevationRow`
- * (dp + boxShadow) so `elevationStyle` reads the themed level.
+ *   md.comp.snackbar.supportingText.{type,color,font,lineHeight,size,tracking,weight}
+ *   md.comp.snackbar.action.<hover|focus|pressed>.{labelText.color,stateLayer.{color,opacity}}
+ *   md.comp.snackbar.icon.<hover|focus|pressed>.{stateLayer.{color,opacity},icon.color}
  */
 
 import type { TextStyle } from 'nsh'
@@ -68,7 +30,6 @@ import type { BaseTheme, ElevationRow } from '../../foundation/material-theme'
 import type { CornerToken, TypeRole } from '../../foundation/theme'
 import { derive, textStyleFromColumns } from '../../foundation/component-tokens'
 import { typeStyleFrom } from '../../foundation/theme'
-import { SNACKBAR_TOKEN_DATA as DATA } from './token-data'
 
 /** One interaction row of the action (label color + state layer). */
 export interface SnackbarActionStateTokenContract {
@@ -198,13 +159,13 @@ export const SNACKBAR_TOKENS: ComponentDefaults<SnackbarTokenContract> = {
     // strings bake in).
     shadowColor: md => md.sys.color.shadow,
     elevation: (md: BaseTheme) => md.sys.elevation.level3,
-    shape: DATA.container.shape,
+    shape: 'extraSmall',
   },
   withSingleLine: {
-    container: { height: DATA.container.height.singleLine },
+    container: { height: 48 },
   },
   withTwoLines: {
-    container: { height: DATA.container.height.twoLine },
+    container: { height: 68 },
   },
   action: {
     labelText: textRow('labelLarge', 'inversePrimary', actionColumns),
@@ -214,7 +175,7 @@ export const SNACKBAR_TOKENS: ComponentDefaults<SnackbarTokenContract> = {
   },
   icon: {
     color: md => md.sys.color.inverseOnSurface,
-    size: DATA.icon.size,
+    size: 24,
     hover: iconState('hover'),
     focus: iconState('focus'),
     pressed: iconState('pressed'),

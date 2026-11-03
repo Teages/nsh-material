@@ -1,92 +1,17 @@
 /**
- * MD3 tri-state checkbox for nsh, rebuilt on the token-data architecture
- * (L1 component tokens ./tokens.ts + ./token-data.ts's
- * non-color columns + sys.json → L2 ../../foundation/theme.ts → this renderer;
- * ../button/index.tsx is the reference implementation this follows).
+ * MD3 tri-state checkbox: an 18dp box at a 2dp corner inside the 40dp
+ * corner-full state-layer circle (the press host, lifted to the 48dp target
+ * with hitSlop). Boolean and `"mixed"` states, an optional error set, and the
+ * androidx Expressive `roundedStrokes` check.
  *
- * ── Where every value comes from (sources cited in the data/token file) ──
- * - Geometry: the hub ships ONE size — an 18dp container at a 2dp corner
- *   with an 18dp icon, a 40dp corner-full state layer and a 48dp target
- *   (measurements table). The 40dp press host lifts to the target with
- *   hitSlopForTarget (4pt).
- * - Colors: COMPONENT TOKENS (md.comp.checkbox.*) in ./tokens.ts —
- *   the hub's per-state rows as references/derivations: unselected outline
- *   on-surface-variant at rest SWAPPING to on-surface in
- *   hover/focus/pressed; selected container primary with the on-primary
- *   check; the error set on error; disabled = on-surface @38%
- *   (outline unchecked, box checked) with a SURFACE mark (hub + androidx
- *   agree). The source deltas live in the token file's header.
- * - State layers: selection-aware — unselected layers tint on-surface,
- *   selected primary, error error, at the md.sys.state opacities. The
- *   PRESSED rows are genuinely different data (unselected pressed =
- *   primary, selected pressed = on-surface — the hub swaps them vs
- *   hover; androidx colors the ripple with the box color instead: the
- *   hub wins, the delta is recorded in ./tokens.ts).
- * - Mixed/indeterminate: the hub defines no indeterminate rows; androidx
- *   draws it with the SELECTED rows and gravitates the check path into a
- *   centered 9dp dash (drawCheck, 25%→75% of the width, 2dp stroke) —
- *   mixed resolves through the selected token rows and renders that
- *   9×2dp bar (its size is the data's `mixed` block).
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/checkbox/{specs,accessibility}.md
+ * - androidx-material3/Checkbox.kt
+ * - androidx-material3/tokens/CheckboxTokens.kt
  *
- * ── Single press-feedback strategy (Button precedent) ──────────────────
- * The 40dp state-layer CIRCLE is the press host: Android draws the
- * native `android.ripple` (the pressed row color at the pressed alpha),
- * every other platform renders the ported ./ripple ink clipped by the
- * circle itself (overflow hidden). Hover/focus are flat state-layer
- * blends on the host (no overlay children). The box's per-state OUTLINE
- * color rows (on-surface in hover/focus/pressed) are container data —
- * not the state layer — so they ride interaction signals on the host
- * (onHoverIn/onFocus/onPressDown) folded into the same resolver read;
- * a child view cannot carry the host's state styles.
- *
- * ── Tri-state press rule (unchanged, hub guidelines) ───────────────────
- * Pressing a boolean checkbox flips it; pressing a MIXED one selects all
- * (onChange(true) — "checking an indeterminate checkbox checks all child
- * items"). The component stays controlled: parents derive `checked` from
- * their children and fan the resolved boolean out, which yields the
- * familiar mixed → all → none → mixed cycle.
- *
- * ── Rounded strokes (androidx Expressive; the catalog's gap) ────────────
- * The hub ships one 2dp-corner box shape and no stroke rows, so the
- * Expressive rounded-stroke treatment lives in the androidx source, which
- * adds `checkmarkStroke`/`outlineStroke` Stroke overloads to Checkbox and
- * TriStateCheckbox ("greater flexibility in visual customization") with
- * rounded StrokeCap/StrokeJoin samples. `roundedStrokes` maps that
- * treatment: the mark becomes the androidx `drawCheck` polyline (styling-
- * fix fractions 0.25/0.5 → 0.4/0.65 → 0.75/0.3 of the icon size, drawn on
- * a component-owned Canvas) stroked at CheckboxDefaults.StrokeWidth (2dp)
- * with ROUND cap/join. The default keeps the shared icon check. The
- * indeterminate dash follows the stroke: androidx draws it as the check
- * path gravitated to the center line (cross point lerp'd to (0.5, 0.5),
- * end Ys to 0.5, Xs pinned — "gravitate only Y for end"), so a rounded
- * stroke renders it as a round-ended 9dp dash (the default dash stays the
- * data's square 9×2dp View bar). The outline is NOT exposed: androidx
- * applies `outlineStroke` when stroking a closed round rect and its joins
- * are ignored there, so the token border (2dp at the 2dp corner) already
- * is the rounded outline. Recorded in CHECKBOX_ROUNDED_STROKES (the
- * design data is frozen; this block is the component's own row for it).
- *
- * ── Check motion (recorded in the data's motion block) ─────────────────
- * The check is resident (radio.tsx dot precedent): it springs in (scale +
- * opacity, SPRING_FAST_EFFECTS, ./motion's "selection pops") and fades
- * out over EXIT_OVERLAY (200ms emphasized-accelerate, the §338 exit
- * pairing); the values start from the mount state, so a checkbox mounted
- * checked doesn't play the entrance. The mixed dash swaps with the check
- * (androidx morphs the path; Icon+View marks approximate it) — under
- * rounded strokes ONE Canvas draws both (the gravitated path), so the
- * mixed state counts as "shown" for the entrance values. The toggle
- * pop (squash → springy return) is the legacy Expressive character, kept.
- *
- * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component bodies
- * (the body runs once per mount) — every token/props/signal read sits
- * inside a JSX expression or behind a `computed`, so theme, appearance,
- * state and interaction switches all re-resolve the colors.
- *
- * Deviations from the token data are listed in ./token-data.ts
- * (motion block + notExposed) and ./tokens.ts — headline: the DEFAULT check mark renders
- * through ./icon's procedural stroke (1.5dp round at 18) vs androidx's 2dp
- * square-cap stroke, because icon.tsx is not owned by this component; the
- * `roundedStrokes` branch owns its stroke instead (the block above).
+ * The default mark renders through ./icon's procedural check (1.5dp round at
+ * 18) instead of androidx's 2dp square-cap stroke — icon.tsx is not owned by
+ * this component; the `roundedStrokes` branch owns its stroke.
  */
 
 import type { CanvasRenderingContext2D } from 'nsh'
@@ -122,7 +47,6 @@ import {
   springTransition,
   withAlpha,
 } from '../../foundation/theme'
-import { CHECKBOX_TOKEN_DATA as data } from './token-data'
 import { CHECKBOX_TOKENS } from './tokens'
 
 export * from './tokens'
@@ -154,9 +78,8 @@ export interface CheckboxProps {
    * sample): draws the `drawCheck` path at md 2dp with ROUND cap/join on a
    * component-owned Canvas instead of the shared icon check. The mixed dash
    * follows the stroke (the gravitated path — round ends); the default dash
-   * stays the data's square 9×2dp bar. The outline keeps its token border
-   * (androidx ignores StrokeJoin on the closed round-rect outline, so there
-   * is nothing further to round).
+   * stays the square 9×2dp bar. The outline keeps its token border (androidx
+   * ignores StrokeJoin on a closed round-rect outline).
    */
   roundedStrokes?: boolean
   /**
@@ -222,16 +145,16 @@ export interface CheckboxColors {
   pressedLayerOpacity: number
 }
 
-const MIXED = data.mixed
+/**
+ * The indeterminate dash: a centered 9dp bar (androidx `drawCheck` gravitates
+ * the check path from 25% to 75% of the box) at the 2dp stroke, square-ended.
+ */
+const MIXED = { dashWidth: 9, dashHeight: 2 }
 
 /**
- * The androidx Expressive rounded-strokes check treatment, cited against
- * references/androidx-material3/Checkbox.kt (the design data is frozen, so
- * this constant is the component's own row for it): CheckboxDefaults
- * .StrokeWidth = 2dp; the rounded samples stroke with StrokeCap.Round +
- * StrokeJoin.Round; the path is drawCheck's styling-fix fractions
- * (leftX 0.25, leftY 0.5, crossX 0.4, crossY 0.65, rightX 0.75, rightY
- * 0.3 — the same numbers the indeterminate gravitation lerps from).
+ * The androidx Expressive rounded-strokes check: `CheckboxDefaults.StrokeWidth`
+ * (2dp) stroked with ROUND cap/join along `drawCheck`'s styling-fix fractions
+ * (the numbers the indeterminate gravitation lerps from).
  */
 export const CHECKBOX_ROUNDED_STROKES = {
   strokeWidth: 2,
@@ -397,14 +320,10 @@ export function Checkbox(props: CheckboxProps) {
   const focused = signal(false)
   const pressed = signal(false)
 
-  // The check's entrance/exit (radio.tsx dot precedent): two animated
-  // values bound to the resident check layer below, started from the mount
-  // state so mounting checked doesn't play the entrance (animation.md
-  // §Animated values; runs on the UI thread — reduced motion is not
-  // special-cased, like ./radio and ./segmented-button). Under rounded
-  // strokes ONE Canvas draws both marks (check + gravitated dash), so
-  // mixed counts as shown; the default branch shows only the boolean
-  // check (the mixed View dash swaps unanimated beside it).
+  // The check is resident (radio.tsx dot precedent): two animated values
+  // started from the mount state, so mounting checked doesn't play the
+  // entrance. Under rounded strokes ONE Canvas draws both marks, so mixed
+  // counts as shown; the default branch's dash swaps unanimated.
   const markShown = () =>
     props.roundedStrokes
       ? props.checked === true || props.checked === 'mixed'
@@ -430,8 +349,8 @@ export function Checkbox(props: CheckboxProps) {
   const toggle = () => {
     if (props.disabled)
       return
-    // Expressive pop: quick squash to 85%, then a springy return (the
-    // legacy character, recorded in the data's motion.pressPop).
+    // Expressive pop: quick squash to 85%, then a springy return (the legacy
+    // character; no hub or androidx token defines it).
     void pop.scale
       .keyframes([1, 0.85], { duration: DURATION.short2, easing: EASING_STANDARD })
       .then((finished) => {
@@ -584,12 +503,10 @@ export function Checkbox(props: CheckboxProps) {
             ],
           }}
         >
-          {/* icon.size = 18dp: the mark fills the container. Procedural
-            stroke deviation recorded (notExposed.checkStrokeWidth); the
-            rounded-strokes branch owns its 2dp round-cap stroke instead
-            (CHECKBOX_ROUNDED_STROKES). Distinct mark testIDs let the
-            headless tests pin WHICH branch is mounted (Canvas marks render
-            no text — the evidence boundary in the test file). */}
+          {/* icon.size = 18dp: the mark fills the container. The default
+            branch draws ./icon's procedural check; the rounded-strokes branch
+            owns its 2dp round-cap stroke (CHECKBOX_ROUNDED_STROKES). Distinct
+            mark testIDs let the headless tests pin WHICH branch is mounted. */}
           {props.roundedStrokes
             ? (
                 <Canvas
@@ -628,11 +545,9 @@ export function Checkbox(props: CheckboxProps) {
               )}
         </View>
         <If when={props.checked === 'mixed' && !props.roundedStrokes}>
-          {/* The androidx-derived indeterminate mark: a centered line from
-              25% to 75% of the container (9dp) with the 2dp stroke, square
-              ends (drawCheck gravitation; see the data's mixed block).
-              Under rounded strokes the Canvas above draws it round-ended
-              (the same gravitated path through the caller's stroke). */}
+          {/* The androidx-derived indeterminate mark: a centered 9×2dp bar
+              (drawCheck gravitation). Under rounded strokes the Canvas above
+              draws it round-ended through the same gravitated path. */}
           <View
             style={{
               width: MIXED.dashWidth,

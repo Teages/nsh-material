@@ -27,7 +27,6 @@
 import { expect, open, test } from 'nsh/test'
 
 import { floatingToolbarOverflowCapacity } from '../../../src/components/floating-toolbar/index'
-import { FLOATING_TOOLBAR_TOKEN_DATA as ftData } from '../../../src/components/floating-toolbar/token-data'
 import {
   TOOLBAR_DISABLED_OPACITY,
   TOOLBAR_TOKEN_NAME,
@@ -142,7 +141,7 @@ test('vertical direction: presses land and selection reports', async () => {
   await app.waitFor('text:Star')
 })
 
-test('resolver probes: selected/unselected/disabled colors per the floating-toolbar token data', async () => {
+test('resolver probes: selected/unselected/disabled colors per the shared toolbar token set', async () => {
   const app = await open('../../../playground/fixtures/floating-toolbar.tsx')
   // EVIDENCE BOUNDARY + DEAD MECHANISM: these probes read the
   // component's own `floatingToolbarColors` resolver — the resolver +
@@ -250,46 +249,6 @@ test('label typescale: expanded labels render label-md (12/500)', async () => {
   expect(s.fontWeight).toBe(500)
 })
 
-test('data: the token data keeps only the non-token measurements/motion', () => {
-  const m = ftData.measurements
-  // androidx FloatingToolbarDefaults.ContentPadding = 8 on all four sides; the
-  // hub's leading/trailing rows are tokens now.
-  expect(m.contentPadding).toBe(8)
-  // 24dp icons in 48dp corner-full pills (androidx ContentPadding kdoc +
-  // hub accessibility min target + no-square-buttons guidance).
-  expect(m.items.iconSize).toBe(24)
-  expect(m.items.cell).toBe(48)
-  expect(m.items.shape).toBe('full')
-  expect(cornerRadius(m.items.shape as Parameters<typeof cornerRadius>[0], m.items.cell)).toBe(24)
-  // Expanded labeled metrics (hub-silent house projections, recorded).
-  expect(m.items.expandedIconLabelSpace).toBe(8)
-  expect(m.items.expandedPadding).toBe(8)
-  expect(m.items.expandedStackSpace).toBe(4)
-
-  // No hub geometry/color column is left in the JSON — the whole
-  // md.comp.toolbar.floating set lives in the shared token tree.
-  const raw = ftData as Record<string, unknown>
-  expect('container' in raw).toBe(false)
-  expect('items' in raw).toBe(false)
-  expect('color' in raw).toBe(false)
-  expect('notExposed' in raw).toBe(false)
-
-  // Motion: the fastSpatial projection of the expand morph (androidx
-  // animationSpec() = FastSpatial; the button-group mapping numbers).
-  const motion = ftData.motion
-  expect(motion.expandMorph.spring).toBe('fastSpatial')
-  expect(motion.expandMorph.springDamping).toBe(0.9)
-  expect(motion.expandMorph.springDurationMs).toBe(250)
-  expect(motion.expandMorph.labelFade.property).toBe('opacity')
-  expect(motion.expandMorph.labelFade.status).toContain('applied')
-  // scrollBehavior/exit directions stay caller-driven (notExposed).
-  expect(motion.scrollBehavior.status).toContain('notExposed')
-
-  // Behavior + provenance pins.
-  expect(ftData.source.hub).toContain('toolbars/')
-  expect(ftData.measurements !== undefined).toBe(true)
-})
-
 test('token definitions: the floating family consumes the shared comp.toolbar rows', () => {
   const t = componentTokenTree(TOOLBAR_TOKENS, null, TOOLBAR_TOKEN_NAME)
   // The hub namespace is shared with the docked family — one definition, no
@@ -329,17 +288,8 @@ test('token definitions: the floating family consumes the shared comp.toolbar ro
   expect(t.standard.disabled.icon.opacity()).toBe(TOOLBAR_DISABLED_OPACITY)
   expect(t.standard.disabled.labelText.opacity()).toBe(0.38)
 
-  expect((ftData as Record<string, unknown>).version).toBe(2)
   expect(typeStyle('labelMedium').fontSize).toBe(typed.fontSize)
 })
-test('data pins: the overflow rule (menu in the trailing slot) is transcribed field-wise', () => {
-  const overflow = ftData.overflow
-  // guidelines.md:173 "If more actions are needed, use an overflow menu",
-  // :326 "put them in an overflow menu in the trailing slot".
-  expect(overflow.menu).toContain('overflow menu')
-  expect(overflow.source).toContain('put them in an overflow menu in the trailing slot')
-})
-
 test('overflow capacity: the measured run decides how many trailing actions move into the menu', () => {
   // The pure resolver behind overflow:"menu" (48dp cells, 4dp
   // between-space, 8dp padding, 48dp trigger):

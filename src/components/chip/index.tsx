@@ -1,85 +1,26 @@
 /**
- * MD3 Chip — the four official token sets (md.comp.assist-chip /
- * filter-chip / input-chip / suggestion-chip), rebuilt on the token-data
- * architecture (L1 ./token-data.ts + sys.json → L2 ../../foundation/theme.ts → this
- * renderer; ../button/index.tsx is the reference implementation this follows).
- * EVERY hub row is a component token in ./tokens.ts under its own name, in
- * FOUR registration namespaces (`comp.assistChip`, `comp.filterChip`,
- * `comp.inputChip`, `comp.suggestionChip`); the data keeps provenance,
- * behavior, the non-token measurements (paddings/targets) and the rows that
- * are transcribed but not applied.
+ * MD3 Chip: the four official token sets (assist / filter / input / suggestion),
+ * each its own component-token namespace, with an optional leading icon, a
+ * selected check, a trailing ✕ and the opt-in Expressive shape ladder.
  *
- * ── Where every value comes from (sources cited in the data) ───────────
- * - Geometry: one container per set — 32dp at corner-small (8dp), 18dp
- *   icons, label-large labels, all TOKEN rows read below. Padding is
- *   per-side per the hub measurements (non-token data): 16dp at the plain
- *   edges, 8dp on a side that carries an element (icon / check / ✕), 8dp
- *   between elements (the legacy build used a uniform 16px — delta
- *   recorded in the data). The 32dp chip lifts to the 48dp target with
- *   hitSlop 8; the ✕ lifts its 18dp glyph to the hub's 48dp close-icon
- *   target with hitSlop 15.
- * - Colors: per-set rows — assist tints on-surface over an
- *   outline-variant outline with a primary icon and on-surface label;
- *   suggestion is the same shape with on-surface-variant content; filter
- *   fills secondary-container when selected (outline width 0) with the
- *   selected label/icon row on-secondary-container and the UNSELECTED
- *   leading icon on PRIMARY (the 2024 leading/trailing token split);
- *   input gained its own selected rows in the hub update (the icon stays
- *   mounted and recolors to primary — no check swap). Each interaction
- *   state owns its label color, icon color and state-layer color+opacity
- *   row, and the renderer reads them for the live interaction.
- * - PRESSED rows are transcribed data: the FILTER set genuinely swaps
- *   them vs hover/focus (unselected pressed ripples on-secondary-
- *   container, selected pressed ripples on-surface-variant — the checkbox
- *   pattern); assist/suggestion/input pressed rows equal their hover/focus
- *   rows.
- * - Elevated form (assist/filter/suggestion — the hub defines no elevated
- *   input set): container surface-container-low, elevation L1 rest / L2
- *   hover / L1 focus / L1 pressed, no outline. Flat chips stay level 0
- *   EXCEPT the selected flat filter chip, whose hover row lifts to L1.
- * - Disabled: on-surface @0.12 containers/outlines (selected containers
- *   fill on-surface @0.12 too), content on-surface @0.38, elevated
- *   shadow dropped (level 0 row + the Button/FAB precedent). The hub keeps
- *   color and opacity on SEPARATE rows; the renderer composes them with
- *   `withAlpha` at the consuming site, so both stay overridable.
- * - `selected` on assist/suggestion has no rows of its own — the legacy
- *   "styles as a selected filter chip" borrow resolves the filterChip
- *   selected/unselected COLORS while keeping the variant's own form ladder
- *   (recorded in the data's apiMapping). `selected` on input uses the input
- *   set's own rows.
- * - Unconsumed rows: `dragged.*` (no drag interaction) and `withAvatar.*`
- *   (no avatar slot) — documented in ./token-data.ts. `focus.indicator.*` is
- *   WIRED through the native outline channel (`chipFocusIndicator`): the sys
- *   thickness/offset rows are the pinned nulls, so the default draws no ring
- *   and a theme assignment does.
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/chips/{specs,guidelines,overview,accessibility}.md
+ * - androidx-material3/Chip.kt
+ * - androidx-material3/tokens/{Assist,Filter,Input,Suggestion}ChipTokens.kt
+ * - androidx-material3/tokens/ChipsTokens.kt
  *
- * ── Single press-feedback strategy (Button precedent) ──────────────────
- * The chip root is the press host: Android draws the native
- * `android.ripple` (the PRESSED row color at the pressed alpha), every
- * other platform renders the ported ./ripple ink clipped by the host's
- * own 8dp-corner frame (overflow hidden). Hover/focus are flat state
- * layers on the element itself (no overlay children). The trailing ✕ is
- * its own innermost press host with the same strategy — presses reach
- * only the innermost pressable, so onDelete never triggers onPress (the
- * components.test fx-chip contract). The hub is SILENT on corner morphing
- * (its shape rows are one static 8dp corner); androidx 37.2.1 adds an
- * opt-in Expressive ladder, applied here through `shapes` for filter and
- * input chips only. The hub still wins the DEFAULT: without `shapes` a
- * chip stays 8dp at every state (see the data's shapeMorph block).
- *
- * ── Check motion (recorded in the data's motion block) ─────────────────
- * The selected check is resident: it springs in (scale + opacity,
- * SPRING_FAST_EFFECTS, ./motion's "selection pops") and fades out over
- * EXIT_OVERLAY (the §338 exit pairing). With a leading icon the two share
- * one 18dp slot (the icon hard-swaps off while a check-contract variant
- * is selected — filter plus the assist/suggestion borrow; input keeps
- * its icon). Values start from the mount state, so a chip mounted
- * selected doesn't play the entrance.
- *
- * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component bodies
- * (the body runs once per mount) — every md.sys.color/props read sits inside a
- * JSX expression or behind a `computed`, so theme, appearance, selection
- * and interaction switches all re-resolve the colors.
+ * nsh choices the references leave open:
+ * - `selected` on assist/suggestion has no rows of its own: the legacy "styles
+ *   as a selected filter chip" borrow reads the filterChip selected/unselected
+ *   COLORS while keeping the variant's own flat/elevated form ladder.
+ * - The chip root is the press host (native ripple on Android, the ported ink
+ *   elsewhere); the trailing ✕ is its own innermost press host, so onDelete
+ *   never triggers onPress.
+ * - The hub is silent on corner morphing (one static 8dp corner); androidx
+ *   37.2.1's opt-in ladder is applied through `shapes` for filter and input
+ *   only, and the hub still wins the default.
+ * - `dragged.*` and `withAvatar.*` rows stay addressable with no consumer (no
+ *   drag interaction, no avatar slot).
  */
 
 import type { JSX, PressEvent, ViewStyle } from 'nsh'
@@ -106,7 +47,6 @@ import {
   stateLayerOpacityFrom,
   withAlpha,
 } from '../../foundation/theme'
-import { CHIP_TOKEN_DATA as data } from './token-data'
 import {
   ASSIST_CHIP_TOKEN_NAME,
   ASSIST_CHIP_TOKENS,
@@ -286,14 +226,12 @@ export interface ChipColors {
   focusElevation: ElevationRow
 }
 
-/**
- * The family's data rows, typed by ./token-data.ts's schema. Every hub
- * ROW lives in ./tokens.ts now — the data keeps the non-token measurements
- * (paddings/targets), provenance and the rows that are transcribed but not
- * applied.
- */
-const CHIP = data
-const GEOMETRY = CHIP.geometry
+/** The hub Measurements-table paddings (not token rows). */
+const PADDING_EDGE = 16
+const PADDING_EDGE_WITH_ELEMENT = 8
+const PADDING_BETWEEN = 8
+/** The hub Input-chip row: "Target size for close icon: Min 48dp". */
+const DELETE_TARGET = 48
 
 /**
  * Shape morphing is a selectable-chip feature: androidx only gives
@@ -1168,7 +1106,7 @@ export function Chip(props: ChipProps) {
   const deleteTargetHitSlop = hitSlopForTarget(
     iconSize(),
     iconSize(),
-    GEOMETRY.deleteTarget.min,
+    DELETE_TARGET,
   )
 
   return (
@@ -1233,11 +1171,11 @@ export function Chip(props: ChipProps) {
         {
           height: container().height,
           paddingLeft: hasLeading()
-            ? GEOMETRY.spacing.edgeWithElement
-            : GEOMETRY.spacing.edge,
+            ? PADDING_EDGE_WITH_ELEMENT
+            : PADDING_EDGE,
           paddingRight: hasTrailing()
-            ? GEOMETRY.spacing.edgeWithElement
-            : GEOMETRY.spacing.edge,
+            ? PADDING_EDGE_WITH_ELEMENT
+            : PADDING_EDGE,
           borderRadius: shape().radius,
           borderWidth: colors().outline
             ? colors().outlineWidth
@@ -1248,7 +1186,7 @@ export function Chip(props: ChipProps) {
           boxShadow: colors().elevation.boxShadow ?? undefined,
           flexDirection: 'row',
           alignItems: 'center',
-          columnGap: GEOMETRY.spacing.between,
+          columnGap: PADDING_BETWEEN,
           alignSelf: 'flex-start',
           ...shapeMotion(),
           // Clips the non-Android ink to the chip's rounded frame.

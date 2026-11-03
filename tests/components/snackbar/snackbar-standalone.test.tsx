@@ -8,7 +8,7 @@
  * removal), the custom-content slot (`children` replacing the default
  * body — driven through the catalog's custom demo, since fixtures are
  * frozen for that change), the resolver's inverse-family colors INCLUDING the hub's
- * inverse-primary action state layers, theme-switch reactivity, data pins
+ * inverse-primary action state layers, theme-switch reactivity, token pins
  * and the platform press-feedback branches (android ripple vs ink).
  *
  * EVIDENCE BOUNDARY: the headless API reads TEXT

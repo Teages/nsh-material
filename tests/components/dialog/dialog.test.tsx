@@ -5,7 +5,7 @@
  * five-column typography rows with their derived `type` aggregate, the
  * renderer's real Text spans (typography + the content colors), the resolver
  * probes for the View/Canvas channels (card, scrim, divider, icon, full-screen
- * header), the JSON §Measurements data pins and the dark scheme.
+ * header) and the dark scheme.
  *
  * EVIDENCE BOUNDARY: `spanStyle` reads TEXT spans only
  * (and carries their `color`, not their `backgroundColor`), so every View or
@@ -22,7 +22,6 @@ import type { DialogTokenContract, FullScreenDialogTokenContract } from '../../.
 
 import type { ComponentTokenTree } from '../../../src/foundation/component-tokens'
 import { expect, open, test } from 'nsh/test'
-import { DIALOG_TOKEN_DATA as dialogData } from '../../../src/components/dialog/token-data'
 import {
   DIALOG_TOKEN_NAME,
   DIALOG_TOKENS,
@@ -113,8 +112,8 @@ function leafKinds(defaults: Record<string, unknown>, namespace: string[]): Reco
 /**
  * The hub's basic set: 45 table rows = 35 defined here (including the 2-leaf
  * androidx scrim extension) + the 7 deprecated `subhead.*` rows + the
- * deprecated container surface-tint row (both recorded in ./token-data.ts
- * `deprecated`). The deprecated nested `with-divider` rows are deleted: the
+ * deprecated container surface-tint row (both recorded in the hub specs). The
+ * deprecated nested `with-divider` rows are deleted: the
  * renderer consumes the standalone Divider component (comp.divider.*).
  */
 const BASIC_ROWS = [
@@ -428,50 +427,13 @@ test('appearance: the dark scheme re-resolves both sets', async () => {
   expect(app.spanStyle('id:mx-confirm >> text:Reset').color).toBe(DARK.action)
 })
 
-test('geometry/data pins: the JSON keeps only the Measurements rows + the records', () => {
-  const m = dialogData.measurement
-  expect(m.container.minWidth).toBe(280)
-  expect(m.container.maxWidth).toBe(560)
-  expect(m.container.padding).toBe(24)
-  expect(m.container.sideInset).toBe(24)
-  expect(m.container.rowGap).toBe(16)
-  expect(m.headline.alignWithIcon).toBe('center')
-  expect(m.headline.alignWithoutIcon).toBe('start')
-  expect(m.action.spaceBetween).toBe(8)
-  expect(m.action.bodyToActions).toBe(24)
-  // Derived: body→actions (24) = the card's row gap (16) + this extra (8).
-  expect(m.action.extraSpaceAbove).toBe(m.action.bodyToActions - m.container.rowGap)
-  expect(m.fullScreen.headerInset).toBe(16)
-  expect(m.fullScreen.contentPadding).toBe(24)
-  // The corner row is the token (extra-large → 28), not JSON geometry.
+test('the card shape resolves through the container token (extra-large = 28)', () => {
   const basic: ComponentTokenTree<DialogTokenContract> = componentTokenTree(
     DIALOG_TOKENS,
     null,
     DIALOG_TOKEN_NAME,
   )
-  expect(cornerRadius(basic.container.shape(), m.container.minWidth)).toBe(28)
-
-  // The COLOR / TYPE / GEOMETRY token rows are NOT duplicated in the JSON.
-  for (const key of [
-    'container',
-    'headline',
-    'icon',
-    'supportingText',
-    'action',
-    'divider',
-    'scrim',
-  ]) {
-    expect(key in dialogData).toBe(false)
-  }
-  const fs = dialogData.fullScreen as Record<string, unknown>
-  for (const key of ['container', 'header']) expect(key in fs).toBe(false)
-  expect(fs.applied).toBe(true)
-  expect(String(fs.actionBarBugRows)).toContain('Bug: should not have been created')
-  // The focus-indicator gap is recorded, not invented: neither set publishes a
-  // focus.indicator row.
-  const notExposed = dialogData.notExposed as unknown as Record<string, { source: string }>
-  expect(notExposed.focusIndicator.source).toContain('NEITHER dialog set publishes')
-  expect(dialogData.source.hub).toContain('dialogs/specs.md')
+  expect(cornerRadius(basic.container.shape(), 280)).toBe(28)
 })
 
 test('full-screen behavior: close icon, divider, save action and Escape', async () => {

@@ -1,38 +1,12 @@
 /**
- * MD3 pull-to-refresh for nsh, rebuilt on the token-data architecture (L1
- * ./token-data.ts → this wrapper). m3.material.io has NO
- * page for this topic (the catalog entry is catalogOnly); the gesture,
- * spinner and pull physics belong to nsh's native scroll host
- * (`refreshing` / `onRefresh` / `refreshIndicator` / `pullValue`, see
- * website/docs/scrolling.md §Pull to refresh), and androidx Material3
- * `PullToRefresh.kt` supplies the threshold/indicator semantics cited in
- * the data: PositionalThreshold 80dp, the pull refreshes once it passes
- * the threshold, refreshing keeps the indicator at the threshold, and
- * the callback is not re-entered while refreshing.
+ * MD3 pull-to-refresh: a wrapper over nsh's native `<Scroll>` refresh host
+ * (`refreshing` / `onRefresh` / `refreshIndicator` / `pullValue`) with an
+ * optional caller-drawn indicator overlay and refresh gating. m3.material.io
+ * has no page for it (catalog-only); the semantics are androidx's
+ * `PullToRefreshDefaults`.
  *
- * ── API ────────────────────────────────────────────────────────────────
- * - `PullToRefresh({ refreshing, onRefresh, indicator?, threshold?,
- *   children, ...Scroll props })` wraps the real `<Scroll>`. Without an
- *   `indicator`, the platform control stays (UIRefreshControl / the
- *   NSH spinner / the Android refresh control) — the basic demo.
- * - With `indicator={(pull) => <.../>}`, the component passes
- *   `refreshIndicator={{ height: threshold }}` (hiding the platform
- *   spinner) and `pullValue` (an AnimatedValue: 0 at rest, growing with
- *   the pull, `threshold` while refreshing). The overlay is pointer-none
- *   and the caller draws whatever it wants, binding styles to `pull` on
- *   the UI thread — no JS per frame.
- * - `disabled` gates refreshes (and scrolling); a `refreshing` value
- *   already true refuses a second `onRefresh`, so duplicate pulls cannot
- *   start parallel work.
- *
- * ── Evidence boundary ──────────────────────────────────────────────────
- * The platform spinner's pixels, the resistance curve past the top and
- * fling inertia are native and cannot be read headlessly. Tests drive a
- * real drag past the threshold (nsh refreshes on drag-past-top), pin the
- * gating through the controlled `refreshing` prop, and pin the pure
- * `pullRefreshProgress` / `pullRefreshScale` helpers; a custom indicator's
- * own Text can bind an interpolated color to `pull` so a spanStyle read
- * proves it received a nonzero pull.
+ * References (under .agents/skills/material-3/references/):
+ * - androidx-material3/pulltorefresh/PullToRefresh.kt
  */
 
 import type { AnimatedValue, ScrollEvent, ScrollProps } from 'nsh'
@@ -40,14 +14,13 @@ import type { PullToRefreshTokenContract } from './tokens'
 
 import { createAnimatedValue, Scroll, View } from 'nsh'
 import { useCompTokens } from '../../foundation/component-tokens'
-import { PULL_TO_REFRESH_TOKEN_DATA as refreshData } from './token-data'
 import {
   PULL_TO_REFRESH_TOKEN_NAME,
   PULL_TO_REFRESH_TOKENS,
-
 } from './tokens'
 
-const P = refreshData
+/** androidx `PositionalThreshold`; the pure helper runs outside a component scope. */
+const DEFAULT_THRESHOLD = 80
 
 export * from './tokens'
 
@@ -55,7 +28,7 @@ export * from './tokens'
 export function pullRefreshProgress(pull: number, threshold: number): number {
   const t = Number.isFinite(threshold) && threshold > 0
     ? threshold
-    : P.threshold
+    : DEFAULT_THRESHOLD
   const v = Number.isFinite(pull)
     ? pull
     : 0
@@ -63,9 +36,8 @@ export function pullRefreshProgress(pull: number, threshold: number): number {
 }
 
 /**
- * A commonly used indicator scale: `min` at rest → 1 at the threshold.
- * A documented convenience, not a token (the M3 pull-to-refresh family has
- * no scale row; the demos choose their own interpolation).
+ * A commonly used indicator scale: `min` at rest → 1 at the threshold. A
+ * convenience, not a token — the references have no scale row.
  */
 export function pullRefreshScale(pull: number, threshold: number, min = 0.6): number {
   const lo = Number.isFinite(min)
@@ -93,10 +65,7 @@ export interface PullToRefreshProps extends ScrollProps {
 /** Pull-to-refresh over the native nsh scroll host. */
 export function PullToRefresh(props: PullToRefreshProps) {
   const pull = createAnimatedValue(0)
-  /**
-   * The wrapper's own token (comp.pullToRefresh.threshold), bound here so
-   * an app override reaches the real refresh threshold.
-   */
+  // Bound here so an app override reaches the real refresh threshold.
   const tokens = useCompTokens<PullToRefreshTokenContract>(
     PULL_TO_REFRESH_TOKEN_NAME,
     PULL_TO_REFRESH_TOKENS,

@@ -1,51 +1,19 @@
 /**
- * MD3 Expressive buttons for nsh, rebuilt on the token-data architecture
- * (L1 ./token-data.ts + ./icon-button.json + sys.json →
- * L2 ../../foundation/theme.ts → this renderer). `Button` is the reference
- * implementation of the layering; `IconButton` follows it exactly — its
- * official token sets (md.comp.icon-button.*) live in
- * ./icon-button.json (icon-button tokens).
+ * MD3 Expressive buttons: `Button` (five variants × five sizes, with a toggle
+ * form) and `IconButton`, which follows the same layering. Sizes, shapes and
+ * the press morph come from the component tokens in ./tokens.ts; the icon
+ * button's own `md.comp.icon-button.*` sets live in ./icon-button.json.
  *
- * ── Where every value comes from ─────────────────────────────────
- * - Sizes xs/sm/md/lg/xl: height 32/40/56/96/136, leading/trailing space
- *   12/16/24/48/64, icon-label space 8/8/8/12/16, icon size 20/20/24/32/40,
- *   outlined border width 1/1/1/2/3, typescale label-large ×2,
- *   title-medium, headline-small, headline-large.
- * - Shape: every size rests ROUND (`full` = half the height); on press the
- *   corner MORPHS DOWN to small(8)/medium(12)/large(16) per size — the
- *   Expressive press shape shift, spring `fast.spatial` per the token
- *   set. (The pre-rebuild library morphed lg/xl UP to a pill — reversed.)
- * - Variants per the current md.comp.button.* color sets: outlined uses an
- *   `outline-variant` border with `on-surface-variant` content; disabled
- *   containers are `on-surface` at 0.10 with content at 0.38.
- * - State layers: hover 8% / focus 10% / pressed 10% of the content
- *   color (md.sys.state.*). Elevated rests at elevation level 1; hover
- *   elevation is NOT applied (hub marks that token obsolete).
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/buttons/{specs,guidelines}.md
+ * - androidx-material3/ToggleButton.kt
+ * - androidx-material3/tokens/{Filled,FilledTonal,Elevated,Outlined,Text}ButtonTokens.kt
  *
- * ── Single press-feedback strategy (engine-verified) ───────────────────
- * nsh applies `activeStyle` on every platform and draws `android.ripple`
- * on Android at the same time (platform-specific.md shows both active),
- * so layering both would double the pressed feedback. M3 on Android
- * renders the PRESSED state layer as a native ripple; on other platforms
- * it is a flat overlay. Therefore: on Android the pressed feedback is the
- * ripple alone (content color at the 10% pressed alpha) and activeStyle
- * carries only the shape morph; hover/focus state layers stay on every
- * platform (Android pointers hover without rippling).
- *
- * ── Icon contract ──────────────────────────────────────────────────────
- * `icon`/`trailingIcon` accept an icon NAME or a JSX element. A name is
- * rendered by this component at the size token of the button's size, in
- * the variant's content color (disabled included) — the spec-true path.
- * A passed element renders as-is and owns its size and color (escape
- * hatch; icons draw on Canvas and cannot inherit the container color).
- *
- * ── Deviations from the token data (framework limits, not choices) ─────
- * - The press corner morph runs on a CSS transition approximating the
- *   `fast.spatial` spring (springTransition, ../../foundation/theme.ts documents the
- *   math); AnimatedValue cannot bind borderRadius in nsh.
- * - The leading-space tokens are applied uniformly; androidx shrinks the
- *   40dp baseline start padding to 16dp only with a leading icon, which
- *   equals that size's token anyway (behavior.minWidthSource note).
+ * Single press-feedback strategy: nsh applies `activeStyle` on every platform
+ * and also draws `android.ripple` on Android, so layering both would double the
+ * pressed feedback. On Android the pressed feedback is the ripple alone and
+ * `activeStyle` carries only the shape morph; on other platforms the pressed
+ * state layer is flat. Hover/focus layers stay on every platform.
  */
 
 import type { JSX } from 'nsh'
@@ -71,7 +39,6 @@ import {
   ICON_BUTTON_TOKENS,
 
 } from './icon-button-tokens'
-import { BUTTON_TOKEN_DATA as buttonData } from './token-data'
 import {
   BUTTON_SIZE_TOKENS,
   BUTTON_TOKENS,
@@ -144,6 +111,9 @@ export interface ButtonProps {
  * header); other platforms render the pressed state layer.
  */
 const IS_ANDROID = platform.os === 'android'
+
+/** androidx `ButtonDefaults.MinWidth` — not a hub token row. */
+const BUTTON_MIN_WIDTH = 58
 
 /**
  * The enabled/rest corner radius of a size + shape + toggle state: a
@@ -531,7 +501,7 @@ export function Button(props: ButtonProps) {
           alignItems: 'center',
           justifyContent: 'center',
           columnGap: sz.iconLabelSpace(),
-          minWidth: buttonData.behavior.minWidth,
+          minWidth: BUTTON_MIN_WIDTH,
           alignSelf: props.fullWidth ? undefined : 'flex-start',
           ...(props.fullWidth
             ? { width: '100%' }

@@ -1,7 +1,6 @@
 /**
  * Targeted validation for the token-stack date-picker rebuild: the
- * token data (applied docked/modal rows + the captured-not-applied sets),
- * the day-cell and header typescales, the day colors on the REAL label
+ * day-cell and header typescales, the day colors on the REAL label
  * spans (today primary, selected on-primary, plain on-surface, disabled
  * and outside-month on-surface@38%), the dialog's modal-header anatomy
  * (supporting + headline-large draft + divider) and its Escape dismissal,
@@ -10,7 +9,7 @@
  * EVIDENCE BOUNDARY: the headless API reads TEXT spans only — the card
  * fills, day-cell containers, today outlines and state layers draw on
  * Views, so those assertions run on the real label spans (content colors)
- * plus the JSON data pins; the CDP probe is the visual cross-check
+ * plus the resolver probes; the CDP probe is the visual cross-check
  *. The family has NO dedicated demo
  * fixture — the shared library.tsx hosts the pickers (the same nodes
  * the library picker suites' boundary tests drive), so this file
@@ -24,7 +23,6 @@
 
 import { expect, open, test } from 'nsh/test'
 
-import { DATE_PICKER_TOKEN_DATA as data } from '../../../src/components/date-picker/token-data'
 import {
   DATE_INPUT_TOKENS,
   DATE_PICKER_TOKENS,
@@ -55,37 +53,6 @@ const DARK = {
 }
 
 const JUNE_15_2025 = new Date(2025, 5, 15, 12) // local noon, pinned clock
-
-test('data pins: the applied docked/modal rows the renderer resolves through', () => {
-  const d = data
-  const c = d.container
-  expect(c.elevation).toBe('level3')
-  expect(c.horizontalPadding).toBe(12)
-  // Docked: hub-only geometry (androidx ships no docked token file).
-  expect(d.docked.shape).toBe('large')
-  expect(d.docked.width).toBe(360)
-  expect(d.docked.height).toBe(456)
-  expect(d.docked.header.height).toBe(64)
-  expect(d.docked.menuButton.labelType).toBe('labelLarge')
-  expect(d.docked.menuButton.containerHeight).toBe(40)
-  // Modal: hub wins over androidx on the height (568 recorded as a delta).
-  expect(d.modal.shape).toBe('extraLarge')
-  expect(d.modal.width).toBe(360)
-  expect(d.modal.height).toBe(524)
-  expect(d.modal.header.containerHeight).toBe(120)
-  expect(d.modal.header.headlineType).toBe('headlineLarge')
-  expect(d.modal.header.supportingType).toBe('labelLarge')
-  // Day cells: the docked and modal sets agree row-for-row; the COLOR rows
-  // are the md.comp.date-picker.day.* tokens (asserted in the token tests
-  // below), so only the WIDTH stays here.
-  expect(d.day.labelType).toBe('bodyLarge')
-  expect(d.day.today.outlineWidth).toBe(1)
-  expect(d.day.dateSize.docked.width).toBe(48)
-  expect(d.day.dateSize.modal.width).toBe(40)
-  expect(d.day.stateLayerSize).toBe(40)
-  expect(d.weekdays.type).toBe('bodyLarge')
-  expect(d.grid.weeks).toBe(6)
-})
 
 test('token definitions: the hub row paths are the override keys (all three sets)', () => {
   // The definition is pure data — walkable without a mounted app (the
@@ -268,23 +235,6 @@ test('token values: the leaves resolve to baseline roles inside a mounted app (p
   expect(probe('probe-day-selected')).toBe(DARK.onPrimary)
   expect(probe('probe-day-unselected')).toBe(DARK.onSurface)
   await app.setColorScheme('light')
-})
-
-test('data pins: the captured sets (modal input applied 2026-10-30) and the recorded deltas', () => {
-  const d = data
-  // The whole third hub set: applied 2026-10-30 (DatePickerInputDialog).
-  expect(d.dateInput.applied).toBe(true)
-  expect(d.dateInput.container.width).toBe(328)
-  expect(d.dateInput.container.height).toBe(512)
-  expect(d.dateInput.container.shape).toBe('extraLarge')
-  // The month/year dropdown menus: captured, no dropdown API.
-  expect(d.docked.menu.applied).toBe(false)
-  // Captured views + the hub-wins delta (androidx 568 vs the applied 524):
-  expect(d.notExposed.rangeSelection).toContain('date-range-picker')
-  expect(d.notExposed.yearSelection).toContain('year picker')
-  expect(d.notExposed.keyboardNavigation).toContain('keyboard table')
-  expect(d.androidxDelta.containerHeight).toContain('568')
-  expect(d.androidxDelta.tonalElevation).toContain('Level0')
 })
 
 test('docked typescale: body-large days and weekdays, the menu-button month label', async () => {

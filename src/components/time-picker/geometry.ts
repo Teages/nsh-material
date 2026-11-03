@@ -1,9 +1,13 @@
 /**
- * TimePicker's design-data views and its pure geometry/metrics.
+ * TimePicker's pure geometry, metrics and color resolvers.
  *
  * Split out of `./index` so the angle/radius/label maths can be pinned
- * headlessly without pulling in the renderers (the tests already do this),
- * and so the file the components live in stays about rendering.
+ * headlessly without pulling in the renderers.
+ *
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/time-pickers/specs.md
+ * - androidx-material3/{TimePicker,ScrollField}.kt
+ * - androidx-material3/tokens/{TimePicker,TimeInput}Tokens.kt
  */
 
 import type {
@@ -12,63 +16,63 @@ import type {
   StaticColor,
 } from '../../foundation/component-tokens'
 import type { ElevationRow } from '../../foundation/material-theme'
-import type { CornerToken } from '../../foundation/theme'
+import type { CornerToken, TypeRole } from '../../foundation/theme'
 import type { AmPm } from '../../foundation/time'
 import type { TimeInputTokenContract, TimePickerTokenContract } from './tokens'
 import { baseThemeFor } from '../../foundation/material-theme'
 import { from12h } from '../../foundation/time'
-import { TIME_PICKER_TOKEN_DATA as data } from './token-data'
 
 /** Clock face: 24-hour (default) or 12-hour with an AM/PM segment. */
 export type TimePickerVariant = 24 | 12
 
-/**
- * The family's data rows, typed by ./token-data.ts's schema.
- */
-export const D = data
-
 // ---------------------------------------------------------------------------
-// Expressive data (L1 views) + resolvers
+// Non-token lengths and opacities (hub measurements + androidx constants)
 // ---------------------------------------------------------------------------
 
-/**
- * The Expressive (vibrant) rows — hub-silent, androidx v0_210 (the data
- * cites every row to TimePicker.kt / ScrollField.kt).
- */
-/** The dial token set as the renderer reads it (the applied block). */
-/**
- * The uncontained deltas (the container rows are dropped, the androidx
- * uncontained metrics are kept).
- */
-/** The TimeScroll (androidx ScrollField) rows. */
-export const DD = D.dial
-export const V = data.vibrant
-export const U = data.uncontained
-export const TS = data.timeScroll
+/** The card's content padding (hub measurements: 24dp on all sides). */
+export const CARD_PADDING = 24
+/** androidx PeriodTogglePaddingOld: the gap before the 12h period toggle. */
+export const PERIOD_GAP = 12
+/** androidx SupportLabelTop: the supporting text's gap under the fields. */
+export const SUPPORTING_TEXT_TOP_GAP = 7
+/** androidx TimePickerDialogLayout: the action row's spacing. */
+export const DIALOG_ACTIONS_GAP = 8
+/** No disabled rows exist in either source — the nsh projection. */
+export const DISABLED_CONTENT_OPACITY = 0.38
+export const DISABLED_OUTLINE_OPACITY = 0.12
+/** androidx ClockDisplayBottomMargin / ClockFaceBottomMargin. */
+export const DISPLAY_TO_DIAL_GAP = 36
+export const DIAL_BOTTOM_MARGIN = 24
+/** The TimeScroll wheel's label row (androidx ScrollFieldDefaults). */
+export const SCROLL_LABEL_TYPE_ROLE: TypeRole = 'displayLarge'
 
 // ---------------------------------------------------------------------------
 // Geometry + metrics (pure; pinned independently by the tests)
 // ---------------------------------------------------------------------------
 
 /**
- * The dial's numeric geometry, mirrored from Nonetoken-data.ts
- * (dial.clockDial) so the pure angle helpers need no theme context.
+ * The dial's numeric geometry, so the pure angle helpers need no theme context.
+ * The three label-ring numbers are androidx's (the hub publishes none).
  */
 export const DIAL_METRICS = {
-  outerRadius: DD.clockDial.outerRadius,
-  innerRadius: DD.clockDial.innerRadius,
-  ringSplit: DD.clockDial.ringSplit,
+  /** OuterCircleToSizeRatio: where the outer label ring sits (101/256). */
+  outerRadius: 101,
+  /** InnerCircleToSizeRatio: the 24h inner label ring (69/256). */
+  innerRadius: 69,
+  /** androidx MaxDistance: at or past it a touch belongs to the inner ring. */
+  ringSplit: 74,
   /**
    * The hub's dial target size (accessibility.md: "Targets for dial
    * selectors should be 48x48dp"); also androidx's MinimumInteractiveSize.
    * A renderer measurement, not a token row.
    */
   labelBox: 48,
-  tickCount: DD.clockDial.minuteTick.count,
-  tickSize: DD.clockDial.minuteTick.size,
-  tickMinor: DD.clockDial.minuteTick.minorRadius,
-  tickMajor: DD.clockDial.minuteTick.majorRadius,
-  tickEvery: DD.clockDial.minuteTick.majorEvery,
+  /** The minute rim: 60 marks, every 5th enlarged (renderer decision). */
+  tickCount: 60,
+  tickSize: 124,
+  tickMinor: 1.5,
+  tickMajor: 2.5,
+  tickEvery: 5,
   /** Degrees per hour sector / per minute. */
   degreesPerHour: 30,
   degreesPerMinute: 6,
@@ -400,7 +404,7 @@ export function timePickerMetrics(
   const picker = tokens.picker
   const input = tokens.input
   const readNode = <T>(node: unknown) => read<T>(node, tokens.resolved !== false)
-  const containerPad = contained ? D.container.padding : 0
+  const containerPad = contained ? CARD_PADDING : 0
   if (kind === 'dial') {
     return {
       kind,
@@ -435,10 +439,10 @@ export function timePickerMetrics(
         : readNode(picker.periodSelector.container.shape),
       displayToDial: vibrant
         ? readNode(picker.vibrant.verticalGap)
-        : DD.vertical.displayToDial,
+        : DISPLAY_TO_DIAL_GAP,
       bottomMargin: vibrant
         ? readNode(picker.vibrant.bottomMargin)
-        : DD.vertical.bottomMargin,
+        : DIAL_BOTTOM_MARGIN,
       itemH: readNode(picker.scroll.itemHeight),
     }
   }

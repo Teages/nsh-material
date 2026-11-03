@@ -4,8 +4,8 @@
  * press hosts in the fixture — the indicators themselves are display-
  * only), the probes bound to the component's progress token nodes
  * (fixture probes), theme-switch reactivity, the platform branches, the
- * androidx-exact pure geometry helpers, and the geometry / color / motion
- * / behavior / not-exposed data pins (field-wise).
+ * androidx-exact pure geometry helpers, and the token definitions
+ * (field-wise).
  *
  * EVIDENCE BOUNDARY: the headless API reads TEXT
  * spans only and the indicators render none (they draw on Canvas), so
@@ -33,7 +33,6 @@ import {
   wavyRingGeometry,
 } from '../../../src/components/progress/index'
 
-import { PROGRESS_TOKEN_DATA as progressData } from '../../../src/components/progress/token-data'
 import { PROGRESS_TOKENS } from '../../../src/components/progress/tokens'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { tokenPath } from '../../../src/foundation/material-theme'
@@ -129,34 +128,52 @@ test('platform branches: android and web mount, press and flip without error', a
   await web.waitFor('text:linear-det: 60%')
 })
 
-test('data pins: the linear rows (height 4 / wavy 10, thicknesses 4, stop 4, gap 4, trailing 0, waves 3·40/20) are transcribed field-wise', () => {
-  const d = progressData
+test('the linear rows (height 4 / wavy 10, thicknesses 4, stop 4, gap 4, trailing 0, waves 3·40/20) are token literals', () => {
   // md.comp.progress-indicator.linear.* (androidx LinearProgressIndicatorTokens v0_7_0 agrees).
+  const d = PROGRESS_TOKENS as unknown as {
+    linear: {
+      height: number
+      withWave: { height: number }
+      activeIndicator: { thickness: number, wave: { amplitude: number, wavelength: number } }
+      track: { thickness: number }
+      stopIndicator: { size: number, trailingSpace: number }
+      trackActiveIndicatorSpace: number
+      indeterminate: { activeIndicator: { wave: { wavelength: number } } }
+    }
+  }
   expect(d.linear.height).toBe(4)
-  expect(d.linear.withWaveHeight).toBe(10)
-  expect(d.linear.thickness).toBe(4)
-  expect(d.linear.trackThickness).toBe(4)
-  expect(d.linear.stopSize).toBe(4)
-  expect(d.linear.trackActiveSpace).toBe(4)
-  expect(d.linear.stopTrailingSpace).toBe(0)
-  expect(d.linear.waveAmplitude).toBe(3)
-  expect(d.linear.waveWavelength).toBe(40)
-  expect(d.linear.indeterminateWaveWavelength).toBe(20)
+  expect(d.linear.withWave.height).toBe(10)
+  expect(d.linear.activeIndicator.thickness).toBe(4)
+  expect(d.linear.track.thickness).toBe(4)
+  expect(d.linear.stopIndicator.size).toBe(4)
+  expect(d.linear.trackActiveIndicatorSpace).toBe(4)
+  expect(d.linear.stopIndicator.trailingSpace).toBe(0)
+  expect(d.linear.activeIndicator.wave.amplitude).toBe(3)
+  expect(d.linear.activeIndicator.wave.wavelength).toBe(40)
+  expect(d.linear.indeterminate.activeIndicator.wave.wavelength).toBe(20)
 })
 
-test('data pins: the circular rows (size 40 / wavy 48, thicknesses 4, space 4, waves 1.6·15) are transcribed field-wise', () => {
-  const d = progressData
+test('the circular rows (size 40 / wavy 48, thicknesses 4, space 4, waves 1.6·15) are token literals', () => {
   // md.comp.progress-indicator.circular.* (androidx CircularProgressIndicatorTokens v0_7_0 agrees).
+  const d = PROGRESS_TOKENS as unknown as {
+    circular: {
+      size: number
+      withWave: { size: number }
+      activeIndicator: { thickness: number, wave: { amplitude: number, wavelength: number } }
+      track: { thickness: number }
+      trackActiveIndicatorSpace: number
+    }
+  }
   expect(d.circular.size).toBe(40)
-  expect(d.circular.withWaveSize).toBe(48)
-  expect(d.circular.thickness).toBe(4)
-  expect(d.circular.trackThickness).toBe(4)
-  expect(d.circular.trackActiveSpace).toBe(4)
-  expect(d.circular.waveAmplitude).toBe(1.6)
-  expect(d.circular.waveWavelength).toBe(15)
+  expect(d.circular.withWave.size).toBe(48)
+  expect(d.circular.activeIndicator.thickness).toBe(4)
+  expect(d.circular.track.thickness).toBe(4)
+  expect(d.circular.trackActiveIndicatorSpace).toBe(4)
+  expect(d.circular.activeIndicator.wave.amplitude).toBe(1.6)
+  expect(d.circular.activeIndicator.wave.wavelength).toBe(15)
 })
 
-test('data pins: every non-deprecated hub row is addressable under md.comp.progress-indicator.*', () => {
+test('every non-deprecated hub row is addressable under md.comp.progress-indicator.*', () => {
   // The definition's shape and paths are data; the VALUES are asserted
   // through the fixture probes above (the evidence boundary: a token has no
   // value at module scope, and raw resolver calls are unthemed).
@@ -219,100 +236,6 @@ test('data pins: every non-deprecated hub row is addressable under md.comp.progr
   expect(shapes.stopIndicator.shape).toBe('full')
 })
 
-test('data pins: the indeterminate choreography (linear 1750 two-line, circular 6000/1080, wavy envelope) is transcribed field-wise', () => {
-  const motion = progressData.motion
-  // androidx ProgressIndicator.kt: the two-line 1750ms cycle with
-  // EmphasizedAccelerate ramps (head/tail pairs 0-1000/250-1250,
-  // 650-1500/900-1750).
-  expect(motion.linearIndeterminate.cycle).toBe(1750)
-  expect(motion.linearIndeterminate.lines).toHaveLength(2)
-  expect(motion.linearIndeterminate.lines[0]).toEqual({
-    headDelay: 0,
-    headDuration: 1000,
-    tailDelay: 250,
-    tailDuration: 1000,
-  })
-  expect(motion.linearIndeterminate.lines[1]).toEqual({
-    headDelay: 650,
-    headDuration: 850,
-    tailDelay: 900,
-    tailDuration: 850,
-  })
-  expect(motion.linearIndeterminate.rampEasing).toBe('emphasized.accelerate')
-  // The 6s circular cycle: 1080° linear + 4×90°/300ms decelerate steps,
-  // sweep 0.1→0.87→0.1 (Standard to the max), no track by default.
-  expect(motion.circularIndeterminate.cycle).toBe(6000)
-  expect(motion.circularIndeterminate.globalRotationDegrees).toBe(1080)
-  expect(motion.circularIndeterminate.additionalRotation).toEqual([90, 180, 270, 360])
-  expect(motion.circularIndeterminate.additionalRotationStepMs).toBe(300)
-  expect(motion.circularIndeterminate.additionalRotationHoldMs).toBe(1500)
-  expect(motion.circularIndeterminate.additionalRotationEasing).toBe('emphasized.decelerate')
-  expect(motion.circularIndeterminate.progressMin).toBe(0.1)
-  expect(motion.circularIndeterminate.progressMax).toBe(0.87)
-  expect(motion.circularIndeterminate.progressEasing).toBe('standard')
-  expect(motion.circularIndeterminate.trackDefault).toContain('Transparent')
-  // Determinate: the androidx spring is a caller recommendation, not applied.
-  expect(motion.determinateProgress.spring).toContain('noBouncy')
-  expect(motion.determinateProgress.applied).toContain('NOT applied')
-  // Wavy: 1 wavelength/s; the envelope flatlines outside 0.1..0.95 timed
-  // DurationLong2/Standard/EmphasizedAccelerate; the closed-loop
-  // approximation record stays, marked retired.
-  expect(motion.wavy.waveSpeed).toContain('1 wavelength per second')
-  expect(motion.wavy.determinateEnvelope.flatBelow).toBe(0.1)
-  expect(motion.wavy.determinateEnvelope.flatAbove).toBe(0.95)
-  expect(motion.wavy.determinateEnvelope.durationMs).toBe(500)
-  expect(motion.wavy.determinateEnvelope.increaseEasing).toBe('standard')
-  expect(motion.wavy.determinateEnvelope.decreaseEasing).toBe('emphasized.accelerate')
-  expect(motion.wavy.circularIndeterminateApproximation).toContain('RETIRED')
-})
-
-test('data pins: the wavy indeterminate topology (rotating wavy arc) retires the closed-loop approximation field-wise', () => {
-  const wavy = progressData.motion.wavy
-  // The replacement: androidx's rotating wavy arc on the flat ring's
-  // exact 6s values (one shared source: motion.circularIndeterminate),
-  // a static sample grid, arc-length wave anchor, width-gated visibility.
-  expect(wavy.circularIndeterminateTopology.applied).toContain('ROTATING WAVY ARC')
-  expect(wavy.circularIndeterminateTopology.applied).toContain('motion.circularIndeterminate')
-  expect(wavy.circularIndeterminateTopology.applied).toContain('8 samples per wave')
-  expect(wavy.circularIndeterminateTopology.applied).toContain('mod 2π')
-  expect(wavy.circularIndeterminateTopology.applied).toContain('ARC LENGTH')
-  expect(wavy.circularIndeterminateTopology.applied).toContain('globalAlpha')
-  // The approximation residue is documented, not hidden.
-  expect(wavy.circularIndeterminateTopology.residue).toContain('fade')
-  expect(wavy.circularIndeterminateTopology.residue).toContain('round caps')
-  expect(wavy.circularIndeterminateTopology.segments).toContain('sub-path')
-  expect(wavy.circularIndeterminateTopology.track).toContain('FLAT')
-  // The engine finding: zero-width strokes are web-unsafe, the gate rides
-  // globalAlpha (alpha 0 renders nothing on every engine).
-  expect(wavy.circularIndeterminateTopology.engineFinding).toContain('globalAlpha')
-  expect(wavy.circularIndeterminateTopology.engineFinding).toContain('hairline')
-  expect(wavy.circularIndeterminateTopology.evidence).toContain('geo-m2-wavy')
-  // History kept for provenance: the retired record preserves the
-  // original closed-loop rationale verbatim.
-  expect(wavy.circularIndeterminateApproximation).toContain('CLOSED-LOOP')
-  expect(wavy.circularIndeterminateApproximation).toContain('Kept verbatim')
-})
-
-test('data pins: the behavior rules + not-exposed records are transcribed', () => {
-  const d = progressData
-  // The stop-indicator rule: determinate linear only, required <3:1.
-  expect(d.behavior.stopIndicatorRule).toContain('determinate')
-  expect(d.behavior.stopIndicatorRule).toContain('3:1')
-  expect(d.behavior.stopIndicatorRule).toContain('not used for indeterminate or circular')
-  // The 24..240 range is placement guidance (the hard clamp stays
-  // [12, 400] for Button's 18dp in-button spinner); RTL is a recorded
-  // framework gap, not applied.
-  expect(d.behavior.circularSizeRange).toContain('24dp to 240dp')
-  expect(d.behavior.circularSizeRange).toContain('18')
-  expect(d.behavior.rtl).toContain('no RTL direction signal')
-  expect(d.behavior.a11yRole).toContain('progressbar')
-  expect(d.behavior.inButton).toContain('remove the track')
-  // Official rows/params with no API slot (scope decisions).
-  expect(d.notExposed.gapSizeProps.whyNotExposed).toContain('fork the data')
-  expect(d.notExposed.strokeCap.whyNotExposed).toContain('Round')
-  expect(d.notExposed.amplitudeLambda.whyNotExposed).toContain('envelope')
-})
-
 test('geometry helpers: the linear gap/stop math is androidx-exact (round caps, gap+stroke, track follows the head)', () => {
   // 240 wide (androidx LinearIndicatorWidth), 4 high, stop on.
   const g = linearSegments(240, 0.25, 4, true)
@@ -342,7 +265,7 @@ test('geometry helpers: the linear gap/stop math is androidx-exact (round caps, 
 
 test('geometry helpers: the token rows are parameters, so an override reaches the draw math', () => {
   // The renderer passes the resolved md.comp.progress-indicator.* rows; the
-  // pure helper must consume them instead of re-reading the JSON defaults.
+  // pure helper must consume them instead of re-reading its own defaults.
   const themed = linearSegments(240, 0.25, 4, true, {
     gap: 12,
     stopSize: 8,

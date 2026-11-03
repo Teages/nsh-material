@@ -1,104 +1,25 @@
 /**
- * MD3 progress indicators for nsh, rebuilt on the token-data architecture
- * (L1 component tokens ./tokens.ts + the motion/engineering records in
- * ./token-data.ts → L2 ../../foundation/theme.ts → this renderer). Linear and
- * circular, flat and wavy, determinate and indeterminate — the hub's MERGED
- * md.comp.progress-indicator sets (specs.md lastmod 2026-02-27) are the
- * authoritative data; androidx ProgressIndicator.kt / WavyProgressIndicator.kt
- * supply the behavior evidence the hub tables leave silent (draw math,
- * indeterminate choreography, wavy amplitude envelope, wave speed).
+ * MD3 progress indicators: linear and circular, flat and wavy, determinate and
+ * indeterminate — the hub's merged `md.comp.progress-indicator` set.
  *
- * ── Where every value comes from ───────────────────────────────────────
- * - Colors and the common shape rows: component tokens in ./tokens.ts
- *   (md.comp.progress-indicator.*). Active indicator + stop indicator =
- *   md.sys.color.primary, track = md.sys.color.secondary-container — the
- *   deprecated linear set's surface-container-highest track is superseded
- *   (the legacy change the merged set exists to make). Theme/appearance
- *   switches re-record the canvas (reactive token reads inside the draw
- *   closure). `color`/`trackColor` props override per instance.
- * - Geometry rows are component tokens too (linear/circular sizes, heights,
- *   thicknesses, stop size/trailing space, gap, wave amplitude/wavelength):
- *   the draw reads them from the resolved token tree and passes them through
- *   the token-parameterized geometry helpers below, so a theme override
- *   reaches the canvas. The standalone pure ./geometry helpers keep their
- *   data defaults for the public/test surface. Defaults: linear height 4 /
- *   wavy 10; circular size 40 / wavy 48
- *   (LEGACY CHANGE: the old 48 default was the deprecated circular set);
- *   strokes 4; stop indicator 4 (0 trailing space); the Expressive 4dp
- *   track↔active-indicator gap on both forms, with androidx's exact
- *   round-cap adjustment (linear gap+stroke fraction, circular gap sweep).
- * - The linear stop indicator: a 4dp dot at the trailing end of the TRACK
- *   on determinate linear forms (never indeterminate/circular per the
- *   hub); drawn while the track exists, opt-out via `stopIndicator={false}`
- *   for ≥3:1 surfaces (guidelines' contrast rule; androidx draws it
- *   unconditionally — delta recorded in the data).
- * - Wavy defaults are the token rows: linear amplitude 3 / wavelength 40
- *   determinate, 20 indeterminate; circular amplitude 1.6 / wavelength 15
- *   (the wave count derives: waves = round(2πr / wavelength); `waves`
- *   stays as an explicit override).
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/progress-indicators/{specs,guidelines,accessibility}.md
+ * - androidx-material3/{ProgressIndicator,WavyProgressIndicator}.kt
+ * - androidx-material3/tokens/{ProgressIndicator,LinearProgressIndicator,CircularProgressIndicator}Tokens.kt
  *
- * ── Indeterminate choreography (androidx evidence; hub-silent) ─────────
- * - Linear: the official TWO-LINE cycle (1750ms): head/tail pairs at
- *   0-1000 / 250-1250 and 650-1500 / 900-1750ms with EmphasizedAccelerate
- *   ramps and explicit holds — four infinite keyframes values; the track
- *   is split around the lines with the 4dp gap. The androidx draw-time
- *   conditionals (`head > 0 ? head+gap`, `tail > gap`, the head passing
- *   1−gap) cannot branch inside a static node graph, so they are emulated
- *   as piecewise-interpolated nodes and the segments vanish through
- *   GATE nodes carried by animated globalAlpha (the web canvas IGNORES a
- *   `lineWidth = 0` assignment and a width gate leaks full-strength
- *   strokes at gate-closed positions — artifacts/linear-hairline/; alpha 0
- *   renders nothing on any engine — no phantom dots at the cycle seams).
- * - Circular: the 6s cycle — global rotation 0→1080° linear, an
- *   additional +360° in four 90°/300ms EmphasizedDecelerate steps (holds
- *   between), and the arc progress sweeping 0.1→0.87→0.1 (Standard easing
- *   to the max). The indeterminate ring draws NO track unless `trackColor`
- *   is passed (androidx default transparent — legacy delta: the old build
- *   always drew one).
- * - Wavy: the wave phase travels one wavelength per second (androidx
- *   waveSpeed default), zero JS per frame (a linear cycle value through
- *   interpolated sine tables). Determinate forms flatline the amplitude
- *   outside 0.1..0.95 (androidx indicatorAmplitude), timed with the
- *   androidx DurationLong2/Standard/EmphasizedAccelerate pair on value
- *   changes.
- * - Wavy indeterminate = the official ROTATING WAVY ARC (retires the
- *   closed-loop approximation): the flat ring's exact 6s rotation/sweep
- *   values drive a STATIC sample grid whose per-sample arc-length
- *   coordinate d_i(t) = ((θ_i − rot(t)) mod 2π)·r moves with the arc, the
- *   wave reads ARC LENGTH from the arc start (androidx anchor), and
- *   per-sample visibility rides animated globalAlpha fading to 0 outside
- *   the arc span (alpha 0 renders nothing on every engine — the
- *   zero-width-stroke trick is not portable to the web canvas, which
- *   ignores a `lineWidth = 0` assignment). Residue: the arc ends soften
- *   through the ~2.5-sample (≈ 12.5°) fade instead of landing crisp
- *   round caps. Recorded in the data (motion.wavy.
- *   circularIndeterminateTopology; the closed loop retired in place).
- * - The pre-rebuild wavy BREATHING envelope (sin² pulse) was invented and
- *   is removed: androidx indeterminate amplitude is constant.
+ * The hub tables set the rows; androidx supplies the behavior evidence they
+ * leave silent (draw math, indeterminate choreography, wavy amplitude
+ * envelope, wave speed).
  *
- * ── Display-only contract ──────────────────────────────────────────────
- * Progress indicators take no presses (no press machinery, no ripple);
- * every form carries role="progressbar" (the hub accessibility page, and
- * androidx keeps progressSemantics on indeterminate forms too) with
- * accessibilityValue 0..100 on determinate ones; labels default "Loading"
- * (callers pass the process per the labeling guidance).
+ * Display-only: no press machinery, no ripple. Every form carries
+ * role="progressbar" with accessibilityValue 0..100 on determinate ones;
+ * labels default "Loading".
  *
- * EVIDENCE BOUNDARY: the headless tests read TEXT spans only and the
- * indicators render none — color assertions run through fixture probes that
- * read the bound token nodes; geometry is pinned through the exported pure
- * helpers + design data pins.
- *
- * INVALID INPUT POLICY: `value` clamps into 0..1 (NaN/±Infinity report 0,
- * androidx progressBarRangeInfo semantics); the wavy geometry props take
- * the documented defaults for NaN/±Infinity and drawable clamps otherwise
- * (see wavyLinearGeometry / wavyRingGeometry below). The hard circular
- * size clamp stays [12, 400] so escape-hatch uses keep working (Button's
- * 18dp in-button spinner); the hub's 24..240 range is placement guidance
- * (recorded in the data's behavior.circularSizeRange).
- *
- * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component bodies
- * — every prop read that may change lives in a JSX expression, the draw
- * closure (which re-records on reactive changes), or an effect.
+ * `value` clamps into 0..1 (NaN/±Infinity report 0, androidx
+ * progressBarRangeInfo semantics); the wavy geometry props take the documented
+ * defaults for NaN/±Infinity and drawable clamps otherwise. The hard circular
+ * size clamp stays [12, 400] so escape-hatch uses keep working (Button's 18dp
+ * in-button spinner); the hub's 24..240 range is placement guidance.
  */
 
 import type { AnimatedNode } from 'nsh'
@@ -122,16 +43,37 @@ import {
 } from './animated'
 // Pure geometry (exported for the tests) and the animated primitives live in
 // sibling modules; the geometry surface stays public through the family.
-import { circularArcGeometry, clamp01, DATA, linearSegments, TWO_PI, wavyLinearGeometry, wavyRingGeometry } from './geometry'
+import { circularArcGeometry, clamp01, linearSegments, TWO_PI, wavyLinearGeometry, wavyRingGeometry } from './geometry'
 import { PROGRESS_TOKENS } from './tokens'
 
-// Public surface of the split-out module (data views stay internal).
+// Public surface of the split-out module.
 export { circularArcGeometry, clamp01, linearSegments, wavyLinearGeometry, wavyRingGeometry } from './geometry'
 
 export type { CircularArc, LinearSegments, WavyLinearGeometry, WavyRingGeometry } from './geometry'
 export * from './tokens'
 
-/* ═══════════════════════ token data (L1 → typed view) ═════════════════ */
+/**
+ * The official indeterminate linear choreography (androidx
+ * ProgressIndicator.kt): two lines chasing each other over the 1750ms cycle,
+ * each ramp on EmphasizedAccelerate with explicit holds elsewhere.
+ */
+const LINEAR_INDETERMINATE = {
+  cycle: 1750,
+  lines: [
+    {
+      headDelay: 0,
+      headDuration: 1000,
+      tailDelay: 250,
+      tailDuration: 1000,
+    },
+    {
+      headDelay: 650,
+      headDuration: 850,
+      tailDelay: 900,
+      tailDuration: 850,
+    },
+  ],
+} as const
 
 /* ═══════════════════════ resolution (L2) ══════════════════════════════ */
 
@@ -658,7 +600,7 @@ function DeterminateLinear(
  */
 function IndeterminateLinear(props: ImplProps & { height?: number }) {
   const tokens = useCompTokens<ProgressTokenContract>('progressIndicator', PROGRESS_TOKENS)
-  const motion = DATA.motion.linearIndeterminate
+  const motion = LINEAR_INDETERMINATE
   const l1 = motion.lines[0]
   const l2 = motion.lines[1]
   const head1 = linePositionNode({ delay: l1.headDelay, duration: l1.headDuration }, motion.cycle)
@@ -982,7 +924,7 @@ function IndeterminateWavyLinear(
   props: ImplProps & { height?: number, amplitude?: number, wavelength?: number },
 ) {
   const tokens = useCompTokens<ProgressTokenContract>('progressIndicator', PROGRESS_TOKENS)
-  const motion = DATA.motion.linearIndeterminate
+  const motion = LINEAR_INDETERMINATE
   const l1 = motion.lines[0]
   const l2 = motion.lines[1]
   const head1 = linePositionNode({ delay: l1.headDelay, duration: l1.headDuration }, motion.cycle)
@@ -1159,11 +1101,10 @@ export function wavyArcGate(progress: number, dTurns: number, fadeTurns: number)
  * globalAlpha (wavyArcGate — alpha 0 renders nothing on every engine;
  * the linear form's zero-width trick is NOT portable to the web canvas,
  * which ignores a `lineWidth = 0` assignment and leaves a hairline).
- * Residue (data motion.wavy.circularIndeterminateTopology): the arc ends
- * FADE through the ~2.5-sample alpha gate instead of crisp round caps;
- * single-sample sub-paths meet in overlapping round caps (no joins,
- * sub-pixel bumps). No track unless `trackColor` is passed (then the
- * FLAT track arc, as androidx draws).
+ * Residue: the arc ends FADE through the ~2.5-sample alpha gate instead of
+ * crisp round caps; single-sample sub-paths meet in overlapping round caps
+ * (no joins, sub-pixel bumps). No track unless `trackColor` is passed (then
+ * the FLAT track arc, as androidx draws).
  */
 function IndeterminateWavyRing(
   props: ImplProps & {

@@ -1,16 +1,14 @@
 // ---------------------------------------------------------------------------
 // PullToRefresh (src/components/pull-to-refresh/index.tsx) — the wrapper over nsh's native
-// pull-to-refresh host. Layers: PURE threshold/scale pins, DATA pins, and
-// REAL drag-past-top interactions whose reports come back through the
-// fixture's captions and its sampled pullValue peaks. The native spinner's
-// pixels and the resistance curve are platform-side and excluded (stated in
-// the report).
+// pull-to-refresh host. Layers: PURE threshold/scale pins, the token
+// definitions, and REAL drag-past-top interactions whose reports come back
+// through the fixture's captions and its sampled pullValue peaks. The native
+// spinner's pixels and the resistance curve are platform-side and excluded.
 // ---------------------------------------------------------------------------
 
 import { expect, open, test } from 'nsh/test'
 
 import { pullRefreshProgress, pullRefreshScale } from '../../../src/components/pull-to-refresh/index'
-import { PULL_TO_REFRESH_TOKEN_DATA as refreshData } from '../../../src/components/pull-to-refresh/token-data'
 import {
   PULL_TO_REFRESH_TOKEN_NAME,
   PULL_TO_REFRESH_TOKENS,
@@ -27,12 +25,6 @@ test('pull to refresh: progress and the convenience scale clamp at the threshold
   expect(pullRefreshScale(40, 80)).toBe(0.8)
   expect(pullRefreshScale(80, 80)).toBe(1)
   expect(pullRefreshScale(40, 80, 0.4)).toBe(0.7)
-})
-
-test('data pins: the androidx PositionalThreshold/IndicatorMaxDistance rows', () => {
-  const d = refreshData
-  expect(d.threshold).toBe(80)
-  expect(d.indicatorMaxDistance).toBe(80)
 })
 
 test('pull to refresh: dragging past the top refreshes, and completion clears the state', async () => {
@@ -119,9 +111,4 @@ test('token definitions: the threshold is an addressable comp.pullToRefresh row;
   expect(
     (PULL_TO_REFRESH_TOKENS as { threshold: number }).threshold,
   ).toBe(80)
-  // The androidx indicator chrome has no consumer in this wrapper and is
-  // recorded (not published as dead tokens).
-  const d = refreshData
-  expect(d.notExposed.indicatorMaxDistance).toContain('IndicatorMaxDistance')
-  expect(d.notExposed.indicatorChrome).toContain('CircleShape')
 })

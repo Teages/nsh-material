@@ -1,55 +1,22 @@
 /**
- * The Button family's component tokens (md.comp.button.*).
+ * The Button family's component tokens (`md.comp.button.*`): the five variant
+ * color tables (with their toggle sets) and the five Expressive size rows.
  *
- * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
- * role (`(md) => md.sys.color.primary`, resolved in the scope that reads the
- * button) or an explicit DERIVATION
- * (`derive((md) => withAlpha(md.sys.color.onSurface(), 0.38))` → the disabled
- * content), and every non-color value is an nsh-native literal or a live
- * reference (`md.sys.shape.corner.*`, `md.sys.typescale.*`, `md.sys.motion.*`).
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/buttons/specs.md
+ * - androidx-material3/tokens/ButtonTokens.kt
+ * - androidx-material3/tokens/{Filled,FilledTonal,Elevated,Outlined,Text}ButtonTokens.kt
+ * - androidx-material3/ToggleButton.kt
  *
- * ## Two token groups
+ * The hub wins on conflicts with androidx: the disabled content is on-surface
+ * @0.38 (androidx uses on-surface-variant), the text label is primary (androidx
+ * uses on-surface-variant), and the outlined border is outline-variant. A
+ * selected outlined toggle fills inverse-surface and drops its border. There is
+ * no toggle text button (the hub states it), so `toggle.on` is false for text.
+ * The hub marks the filled/tonal/elevated hover elevations "no longer part of
+ * the design spec", so they are not applied.
  *
- * - **variant rows** (`<variant>.*`) — the color columns and, still read
- *   directly from ./token-data.ts, each variant's elevation set;
- * - **size rows** (`<size>.*`, `xsmall`…`xlarge`) — the hub's LENGTH / SHAPE /
- *   TYPOGRAPHY columns: container height and corners, the padding/icon spaces,
- *   the outlined stroke width, the label TextStyle and the pressed-corner
- *   spring. Multi-word segments are camelCased (`labelText`), the repo's
- *   established spelling for spec IDs like `label-text`.
- *
- * The `size` PROP keeps its short spelling (`xs`…`xl`); BUTTON_SIZE_TOKENS is
- * the one mapping to the spec's token row names.
- *
- * ## Where the tables come from
- *
- * Transcribed from the MD3 Expressive button token sets (hub
- * `components/buttons/specs.md` snapshot 2026-05-21, cross-checked against
- * androidx material3 tokens v0_11_0: `ButtonTokens.kt` +
- * `{Filled,FilledTonal,Elevated,Outlined,Text}ButtonTokens.kt` and
- * `ToggleButton.kt`). The hub wins on conflicts; deltas are recorded here,
- * never silently merged.
- *
- * - **filled/tonal/elevated**: disabled container `on-surface` @0.10, disabled
- *   content `on-surface` @0.38. androidx v0_11_0 uses `OnSurfaceVariant` @0.38
- *   for the disabled content — the hub says on-surface, hub applied.
- * - **outlined**: the border is `outline-variant` (baseline M3 used `outline`;
- *   the hub token supersedes it). A SELECTED outlined toggle fills
- *   `inverse-surface` and drops the border (androidx
- *   `OutlinedToggleButtonDefaults.border` returns null when checked); its
- *   disabled container is `on-surface` @0.10, so it FILLS when it disables
- *   selected instead of going transparent.
- * - **text**: content is `primary` (androidx v0_11_0 `TextButtonTokens` label
- *   is `OnSurfaceVariant`; the hub says primary — hub applied, a live
- *   divergence between the two sources). There is no toggle text button (the
- *   hub states it; androidx has no selected rows either), so `toggle.on` is
- *   false and `selected` is a documented no-op.
- * - **toggle rest colors differ from the default ones**: a toggle-filled button
- *   rests `surface-container` / `on-surface-variant` (androidx
- *   `ToggleButtonDefaults.colors` agrees), and toggle-tonal/elevated rest on
- *   their own default rows with `secondary`/`primary` when selected.
- *
- * ## Paths (the override keys)
+ * Override paths:
  *
  *   md.comp.button.<variant>.{container,labelText,icon,outline}.…
  *   md.comp.button.<variant>.disabled.{container,labelText,icon,outline}.…
@@ -63,26 +30,6 @@
  *   md.comp.button.<size>.pressed.container.{shape,cornerSize.motion.spring.*}
  *   md.comp.button.<size>.{leadingSpace,trailingSpace,iconLabelSpace,labelText}
  *   md.comp.button.<size>.icon.size / outlined.outline.width
- *
- * The multi-word segments are the hub ids camelCased (`label-text` →
- * `labelText`, `state-layer` → `stateLayer`); the hub prints the same row set
- * as `md.comp.button.<variant>.*`, so the variant stays the fourth segment.
- * `toggle.on` is the one library-extension leaf: it carries the hub's "there
- * is no toggle text button" fact so the renderer can ask the definition.
- *
- * ## Leaf contracts
- *
- * The PUBLIC value contract is `ButtonTokenContract` below (declared before
- * the defaults; `BUTTON_TOKENS` is checked against it). `outline.color` is the
- * family's only ANIMATED leaf: its sole consumer is the View's `borderColor`,
- * which nsh animates, so a theme override may supply an `AnimatedNode`
- * (`null` = no border in that row). Every other color leaf stays
- * `StaticColor`: the container feeds the pre-composited `blend(...)` state
- * backgrounds, `labelText` the Text and `icon` the Canvas-drawn Icon, the
- * state layer goes through `withAlpha` (the Android ripple color), the ripple
- * ink and the loading spinner. The disabled rows keep their `.color` and
- * `.opacity` as SEPARATE tokens (the hub's shape); the renderer composes them
- * with `withAlpha` at read time.
  */
 
 import type { TextStyle } from 'nsh'
@@ -104,12 +51,8 @@ import type { ButtonSize, ButtonVariant } from './index'
 import { colorRef, elevationRef } from '../../foundation/component-refs'
 import { derive } from '../../foundation/component-tokens'
 import { typeStyleFrom } from '../../foundation/theme'
-import { BUTTON_TOKEN_DATA as buttonData } from './token-data'
 
-/**
- * The non-color columns of one variant row in ./token-data.ts — the
- * elevation set and whether the variant has a toggle at all.
- */
+/** One variant's non-color rows: its elevation set and whether it has a toggle. */
 export interface VariantData {
   elevation: {
     rest: ElevationLevel
@@ -117,14 +60,45 @@ export interface VariantData {
     pressed: ElevationLevel
     disabled?: ElevationLevel
   }
-  hoverElevation?: { level: string, status: string }
+  /** The hub's hover row, marked "no longer part of the design spec". */
+  hoverElevation?: { level: ElevationLevel, status: string }
   hasToggle: boolean
 }
 
-/** The design data, typed by ./token-data.ts's schema. */
-export const BUTTON_VARIANTS: Record<ButtonVariant, VariantData> = buttonData.variant
+/** `md.comp.button.<variant>` — the elevation sets and the toggle switch. */
+export const BUTTON_VARIANTS: Record<ButtonVariant, VariantData> = {
+  filled: {
+    elevation: { rest: 'level0', focus: 'level0', pressed: 'level0' },
+    hoverElevation: { level: 'level1', status: 'not applied (hub: no longer part of the spec)' },
+    hasToggle: true,
+  },
+  tonal: {
+    elevation: { rest: 'level0', focus: 'level0', pressed: 'level0' },
+    hoverElevation: { level: 'level1', status: 'not applied (hub: no longer part of the spec)' },
+    hasToggle: true,
+  },
+  elevated: {
+    elevation: {
+      rest: 'level1',
+      focus: 'level1',
+      pressed: 'level1',
+      disabled: 'level0',
+    },
+    hoverElevation: { level: 'level2', status: 'not applied (hub: no longer part of the spec)' },
+    hasToggle: true,
+  },
+  outlined: {
+    elevation: { rest: 'level0', focus: 'level0', pressed: 'level0' },
+    hasToggle: true,
+  },
+  // There is no toggle text button (hub specs.md).
+  text: {
+    elevation: { rest: 'level0', focus: 'level0', pressed: 'level0' },
+    hasToggle: false,
+  },
+}
 
-/** One size row of ./token-data.ts (`md.comp.button.<size>.*`). */
+/** One size row's non-color columns (`md.comp.button.<size>.*`). */
 export interface ButtonSizeData {
   height: number
   outlineWidth: number
@@ -141,8 +115,84 @@ export interface ButtonSizeData {
   selectedShapeSquare: CornerToken | 'full'
 }
 
-/** The design data for the five Expressive sizes. */
-export const BUTTON_SIZES: Record<ButtonSize, ButtonSizeData> = buttonData.size
+/** `md.comp.button.<size>` — the five Expressive sizes. */
+export const BUTTON_SIZES: Record<ButtonSize, ButtonSizeData> = {
+  xs: {
+    height: 32,
+    outlineWidth: 1,
+    typeRole: 'labelLarge',
+    iconSize: 20,
+    shapeRound: 'full',
+    shapeSquare: 'medium',
+    leadingSpace: 12,
+    trailingSpace: 12,
+    iconLabelSpace: 8,
+    pressedShape: 'small',
+    pressSpring: 'fastSpatial',
+    selectedShapeRound: 'medium',
+    selectedShapeSquare: 'full',
+  },
+  sm: {
+    height: 40,
+    outlineWidth: 1,
+    typeRole: 'labelLarge',
+    iconSize: 20,
+    shapeRound: 'full',
+    shapeSquare: 'medium',
+    leadingSpace: 16,
+    trailingSpace: 16,
+    iconLabelSpace: 8,
+    pressedShape: 'small',
+    pressSpring: 'fastSpatial',
+    selectedShapeRound: 'medium',
+    selectedShapeSquare: 'full',
+  },
+  md: {
+    height: 56,
+    outlineWidth: 1,
+    typeRole: 'titleMedium',
+    iconSize: 24,
+    shapeRound: 'full',
+    shapeSquare: 'large',
+    leadingSpace: 24,
+    trailingSpace: 24,
+    iconLabelSpace: 8,
+    pressedShape: 'medium',
+    pressSpring: 'fastSpatial',
+    selectedShapeRound: 'large',
+    selectedShapeSquare: 'full',
+  },
+  lg: {
+    height: 96,
+    outlineWidth: 2,
+    typeRole: 'headlineSmall',
+    iconSize: 32,
+    shapeRound: 'full',
+    shapeSquare: 'extraLarge',
+    leadingSpace: 48,
+    trailingSpace: 48,
+    iconLabelSpace: 12,
+    pressedShape: 'large',
+    pressSpring: 'fastSpatial',
+    selectedShapeRound: 'extraLarge',
+    selectedShapeSquare: 'full',
+  },
+  xl: {
+    height: 136,
+    outlineWidth: 3,
+    typeRole: 'headlineLarge',
+    iconSize: 40,
+    shapeRound: 'full',
+    shapeSquare: 'extraLarge',
+    leadingSpace: 64,
+    trailingSpace: 64,
+    iconLabelSpace: 16,
+    pressedShape: 'large',
+    pressSpring: 'fastSpatial',
+    selectedShapeRound: 'extraLarge',
+    selectedShapeSquare: 'full',
+  },
+}
 
 /**
  * The spec's size row names (`md.comp.button.small`), keyed by the library's
@@ -242,9 +292,8 @@ function sizeTokens(size: ButtonSize): ComponentDefaults<ButtonSizeTokenContract
         cornerSize: {
           motion: {
             // The hub's pressed-corner spring rows reference
-            // md.sys.motion.spring.fast.spatial — the canonical hub path, one
-            // live reference, never a copied number. Every size row's
-            // pressSpring is fastSpatial (./token-data.ts).
+            // `md.sys.motion.spring.fast.spatial` — one live reference (every
+            // size row's `pressSpring`).
             spring: {
               stiffness: md => md.sys.motion.spring.fast.spatial.stiffness,
               damping: md => md.sys.motion.spring.fast.spatial.damping,

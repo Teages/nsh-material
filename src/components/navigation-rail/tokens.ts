@@ -1,138 +1,22 @@
 /**
- * The Navigation rail's component tokens — the hub's six `md.comp.nav-rail.*`
- * sets, namespace `comp.navRail.*`.
+ * The Navigation rail's component tokens (`comp.navRail.*`): the collapsed,
+ * expanded and wide container sets plus the vertical and horizontal items.
  *
- * The hub ships the Expressive rail as SIX sets that compose:
- * "Nav rail - Common" (`md.comp.nav-rail`, 14 rows), "Nav rail - Collapsed"
- * (`md.comp.nav-rail.collapsed`, 7), "Nav rail - Expanded"
- * (`md.comp.nav-rail.expanded`, 11), "Nav rail item - Common"
- * (`md.comp.nav-rail.item`, 10), "Nav rail item - Vertical"
- * (`md.comp.nav-rail.item.vertical`, 6) and "Nav rail item - Horizontal"
- * (`md.comp.nav-rail.item.horizontal`, 5). The multi-word namespace is
- * camelCased exactly like `nav-bar`/`carousel-item`:
- * `md.comp.nav-rail` → `comp.navRail`, and `NAVIGATION_RAIL_TOKEN_NAME` is the
- * registration key / override address.
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/navigation-rail/{specs,guidelines,accessibility}.md
+ * - androidx-material3/{NavigationRail.kt,WideNavigationRail.kt}
+ * - androidx-material3/tokens/{NavigationRailCollapsed,NavigationRailExpanded,NavigationRailVerticalItem,NavigationRailHorizontalItem}Tokens.kt
  *
- * The baseline set (`md.comp.navigation-rail`, 71 rows) is NOT this component:
- * the hub marks it "Not recommended. Use collapsed navigation rail." Its rows
- * stay retired from ./token-data.ts (git history).
+ * Override paths:
  *
- * ## Rows (the hub's tables, multi-word ids camelCased)
- *
- *   collapsed.container.{width,elevation,shape,color}
- *   collapsed.narrow.container.width
- *   collapsed.item.verticalSpace
- *   collapsed.topSpace
- *   expanded.container.{width.minimum,width.maximum,elevation,shape,color}
- *   expanded.modal.container.{elevation,shape,color}
- *   expanded.topSpace
- *   expanded.betweenItemSpace
- *   expanded.vertical.trailingSpace            (transcribed, not applied)
- *   item.icon.size
- *   item.activeIndicator.{shape,leadingSpace,iconLabelSpace,trailingSpace}
- *   item.container.{height,shape,verticalSpace}
- *   item.short.container.height
- *   item.headerSpaceMinimum
- *   item.active.{indicator.color,labelText.color,icon.color}
- *   item.active.<hovered|focused|pressed>.stateLayer.{color,opacity}
- *   item.inactive.{labelText.color,icon.color}
- *   item.inactive.<hovered|focused|pressed>.stateLayer.color
- *   item.vertical.activeIndicator.{height,width}
- *   item.vertical.labelText.{font,size,lineHeight,tracking,weight,type}
- *   item.vertical.{iconLabelSpace,leadingSpace,trailingSpace}
- *   item.horizontal.labelText.{font,size,lineHeight,tracking,weight,type}
- *   item.horizontal.activeIndicator.height
- *   item.horizontal.fullWidth.{leadingSpace,trailingSpace}
- *   item.horizontal.iconLabelSpace
- *
- * (ANDROIDX EXTENSION) scrim.color — no hub nav-rail set publishes a scrim
- * row; androidx `ScrimDefaults` (scrim @ 0.32) is the recorded addition, the
- * same ruling as the drawer.
- *
- * ## Where the tables come from
- *
- * Transcribed from the MD3 Expressive navigation-rail token sets (hub
- * `components/navigation-rail/specs.md` snapshot 2026-05-18 — the six
- * `md.comp.nav-rail.*` sets; the baseline table lives in git history),
- * cross-checked against androidx material3
- * `NavigationRail.kt` / `WideNavigationRail.kt` and
- * `tokens/NavigationRailColorTokens.kt` /
- * `NavigationRailCollapsedTokens.kt` / `NavigationRailExpandedTokens.kt` /
- * `NavigationRailVerticalItemTokens.kt` /
- * `NavigationRailHorizontalItemTokens.kt` (v0_11_0). The hub wins on
- * conflicts; the androidx deltas are recorded in this header and in
- * ./token-data.ts.
- *
- * - **containers**: collapsed and expanded standard both `surface`; the
- *   expanded MODAL configuration swaps its fill to `surfaceContainer`
- *   (androidx `ModalContainerColor = SurfaceContainer`, its token file carries
- *   a TODO for the standard rows — the hub rows apply there). Elevations are
- *   the hub's `level0` / modal `level2` rows (androidx has no standard rail
- *   elevation token; its Level0 agrees).
- * - **active content**: icon and vertical label — icon
- *   `onSecondaryContainer`, label `secondary` (androidx `ItemActiveIcon` /
- *   `ItemActiveLabelText` agree); the HORIZONTAL active label rides the
- *   indicator's content color `onSecondaryContainer` (hub color-roles figure:
- *   "Secondary (vertical), On secondary container (horizontal)"). The hub
- *   publishes NO separate horizontal label row; the resolver composes it from
- *   `item.active.icon.color`, exactly as androidx's
- *   `selectedTextColorStartIconPosition = ItemActiveIcon` does (the androidx
- *   addition recorded in ./token-data.ts).
- * - **inactive content**: icon and label `onSurfaceVariant` (both sources
- *   agree).
- * - **indicator**: `secondaryContainer` (androidx `ItemActiveIndicator`
- *   agrees), `corner.full` (container-relative).
- * - **state layers**: `onSecondaryContainer` in BOTH selection states — the
- *   expressive rows. The baseline set layered inactive items with
- *   `on-surface` (deprecated; the legacy build implemented it). The hub prints
- *   each interaction row's OPACITY once, under the active selection
- *   (`item.active.<state>.state-layer.opacity`): the opacity is an
- *   interaction-state row, so BOTH selection states read it while each keeps
- *   its own color leaf. Content colors stay constant across
- *   hover/focus/pressed; the baseline set's hover/focus/pressed content
- *   darkening is deprecated and not applied.
- * - **geometry**: collapsed 96dp (narrow 80 — the API default, the
- *   pre-rebuild geometry), expanded 220–360dp, 44dp top space, 4dp collapsed
- *   item spacing, 0dp expanded between-item space; items 24dp icon, 56×32
- *   corner-full indicator (vertical) or a content-hugging 56-high pill
- *   (horizontal), 64dp / 56dp full-width rows, 6dp vertical padding, 40dp
- *   header-space-minimum.
- * - **scrim** (dismissible modal): the hub nav-rail sets define NO scrim row;
- *   androidx's `ScrimDefaults` (`md.sys.color.scrim` @ `ContainerOpacity`
- *   0.32) is applied and recorded as an androidx addition — the same ruling as
- *   the drawer.
- *
- * ## Type rows
- *
- * The hub prints `item.<vertical|horizontal>.label-text.font` as a TYPOGRAPHY
- * row (`md.sys.typescale.label-medium` / `label-large`). Each row is published
- * as its five COLUMN leaves (`font`/`size`/`lineHeight`/`tracking`/`weight`,
- * referencing `md.sys.typescale.<role>.<field>`) plus a `type` aggregate
- * DERIVED from exactly those columns (`textStyleFromColumns`), so a column
- * override and the aggregate can never disagree while a direct `type`
- * override still wins.
- *
- * ## Leaf contracts
- *
- * The three container fills and the item labels land in animatable View/Text
- * color slots (`AnimatedColor`). The item icons (a Canvas paint), the
- * `withAlpha`-composited indicator, every state-layer color and the
- * `withAlpha` scrim have static consumers (`Icon`'s `ColorValue`, `withAlpha`,
- * the ripple ink) → `StaticColor`. Geometry rows are plain numbers; `shape`
- * rows are the `md.sys.shape.corner.*` `CornerToken`s resolved through
- * `cornerRadius` (the indicator's `corner.full` is container-relative, so it
- * is the `CornerToken | "full"` union). Elevations are `ElevationRow`s, read
- * through their `boxShadow` channel.
- *
- * ## Paths (the override keys)
- *
- *   md.comp.navRail.collapsed.{container,narrow.container,item,topSpace}
- *   md.comp.navRail.expanded.{container,modal.container,vertical,topSpace,
- *                             betweenItemSpace}
- *   md.comp.navRail.item.{icon,activeIndicator,container,short.container,
- *                         headerSpaceMinimum,vertical,horizontal}
- *   md.comp.navRail.item.<active|inactive>.<state>.stateLayer
- *   md.comp.navRail.scrim.color
+ *   comp.navRail.collapsed.container.{color,elevation,shape,width}
+ *   comp.navRail.expanded.container.{color,elevation,shape,width}
+ *   comp.navRail.item.container.height
+ *   comp.navRail.item.icon.size
+ *   comp.navRail.item.<vertical|horizontal>.labelText.{font,size,lineHeight,tracking,weight,type}
+ *   comp.navRail.item.horizontal.{activeIndicator,fullWidth}…
+ *   comp.navRail.item.<active|inactive>.{icon,labelText,indicator,stateLayer}…
+ *   comp.navRail.scrim.color            (androidx extension)
  */
 
 import type { TextStyle } from 'nsh'
@@ -235,7 +119,7 @@ export interface NavigationRailTokenContract {
     readonly betweenItemSpace: number
     /**
      * Hub row annotated "Token moved to nav rail item horizontal set" —
-     * addressable, transcribed, NOT applied (see ./token-data.ts).
+     * addressable, transcribed, NOT applied.
      */
     readonly vertical: { readonly trailingSpace: number }
   }
@@ -380,8 +264,8 @@ export const NAVIGATION_RAIL_TOKENS: ComponentDefaults<NavigationRailTokenContra
     betweenItemSpace: 0,
     // md.comp.nav-rail.expanded.vertical.trailing-space = 20dp — hub
     // annotation: "Token moved to nav rail item horizontal set". Addressable,
-    // transcribed, NOT applied (the horizontal item's 16/16 full-width rows
-    // are the live ones); recorded in ./token-data.ts notExposed.
+    // transcribed, NOT applied — the horizontal item's 16/16 full-width rows
+    // are the live ones.
     vertical: { trailingSpace: 20 },
   },
   item: {
@@ -402,8 +286,7 @@ export const NAVIGATION_RAIL_TOKENS: ComponentDefaults<NavigationRailTokenContra
       container: { height: 56 },
     },
     // md.comp.nav-rail.item.header-space-minimum = 40dp (a MINIMUM; the
-    // renderer uses it as the fixed header→items gap — recorded in
-    // ./token-data.ts).
+    // renderer uses it as the fixed header→items gap).
     headerSpaceMinimum: 40,
     // md.comp.nav-rail.item.active.*
     active: {

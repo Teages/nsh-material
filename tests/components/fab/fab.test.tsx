@@ -8,12 +8,11 @@
  * geometry/elevation/typography pinned against the token rows, the extended
  * form (label text + typescale, with and without an icon), disabled
  * gating/colors, the icon-name contract and presses, the controlled
- * expand/collapse, the AnimatedFab's morph geometry, the fab-menu
- * compatibility mirror (`../fab-menu/token-data.ts`) and
- * the override fixture (a column override reaching the REAL label span, plus
- * the geometry/state/elevation/focus-indicator rows). Theme values asserted
- * here come from src/foundation/tokens/color.json — the test fails if either
- * the data pipeline or the baseline color data drifts.
+ * expand/collapse, the AnimatedFab's morph geometry and the override fixture
+ * (a column override reaching the REAL label span, plus the
+ * geometry/state/elevation/focus-indicator rows). Theme values asserted here
+ * come from src/foundation/tokens/color.json — the test fails if either the
+ * data pipeline or the baseline color data drifts.
  *
  * EVIDENCE BOUNDARY: container colors are not carried by any span of the
  * real nodes (icon-only FABs draw no text; an extended FAB's span carries
@@ -25,7 +24,6 @@
 import { expect, open, test } from 'nsh/test'
 
 import { ANIMATED_FAB_SHAPES, animatedFabPoints } from '../../../src/components/fab/index'
-import { FAB_TOKEN_DATA as fabData } from '../../../src/components/fab/token-data'
 import {
   EXTENDED_FAB_TOKEN_NAME,
   EXTENDED_FAB_TOKENS,
@@ -191,10 +189,9 @@ test('animated fab: the morph endpoints are the unit circle and the official Coo
   // The circle endpoint is the trivial r(θ) = 1 table on the shared grid.
   expect(ANIMATED_FAB_SHAPES.circle.length).toBe(VERTEX_COUNT)
   for (const r of ANIMATED_FAB_SHAPES.circle) expect(r).toBe(1)
-  // The cookie endpoint IS the official sequence's Cookie9Sided (index 1
-  // of the loading-indicator cycle — ../loading-indicator/token-data.ts
-  // officialSequence; construction src/foundation/tokens/material-shapes.json, verbatim
-  // androidx MaterialShapes.kt).
+  // The cookie endpoint IS the official sequence's Cookie9Sided (index 1 of
+  // the loading-indicator cycle; construction
+  // src/foundation/tokens/material-shapes.json, verbatim MaterialShapes.kt).
   expect(ANIMATED_FAB_SHAPES.cookie).toEqual(LOADING_INDICATOR_SHAPES[1])
   // Both endpoints sit on the shared 72-vertex grid, so the per-vertex
   // radius lerp bends edges and can never self-intersect.
@@ -558,14 +555,6 @@ test('token definition kinds: enabled rows are references, the disabled pair and
   }
   // md.comp.fab has NO label-text row (only the extended-fab sets do)
   expect(Object.keys(fab).some(path => path.includes('.labelText.'))).toBe(false)
-})
-
-test('press scale: the non-token Expressive squash stays a recorded measurement', () => {
-  const data = fabData
-  expect(data.behavior.pressScale).toBe(0.97)
-  // the removed dual-tree/mirror data is gone: geometry lives only in tokens.ts
-  expect('size' in (fabData as Record<string, unknown>)).toBe(false)
-  expect('variant' in (fabData as Record<string, unknown>)).toBe(false)
 })
 
 test('focus indicator: the baseline surface set publishes the sys rows; the default is no ring', () => {

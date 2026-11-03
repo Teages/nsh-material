@@ -2,14 +2,14 @@
  * Targeted validation for the token-stack tooltip rebuild
  * (md.comp.plain-tooltip): the plain reveal paths on the real component (long
  * press everywhere, desktop hover), the 1500ms transient timing, the
- * controlled open-alone path, the caret geometry/placement helpers and data
- * pins, and the platform press-feedback branches (android ripple vs ink).
+ * controlled open-alone path, the caret geometry/placement helpers, and the
+ * platform press-feedback branches (android ripple vs ink).
  *
  * The RICH variant has its own suite next door
  * (`../rich-tooltip/rich-tooltip.test.tsx`): both drive the same catalog
  * screen, `playground/fixtures/tooltip.tsx`, but they are separate components
  * with separate token sets — this file only touches `tt-*` / `p-plain-*` ids
- * and `./token-data.ts`.
+ * and the plain token set.
  *
  * EVIDENCE BOUNDARY: the headless API reads TEXT spans
  * only — the pills are Views — so ALL color assertions run through fixture
@@ -31,7 +31,6 @@ import {
   tooltipCaretGeometry,
   tooltipPillPlacement,
 } from '../../../src/components/tooltip/index'
-import { TOOLTIP_TOKEN_DATA as data } from '../../../src/components/tooltip/token-data'
 import { TOOLTIP_TOKENS } from '../../../src/components/tooltip/tokens'
 import { TOKEN_META, tokenPath } from '../../../src/foundation/material-theme'
 
@@ -229,7 +228,7 @@ test('theme switching: the plain resolvers follow the system appearance', async 
   await app.setColorScheme('light')
 })
 
-/* ─── token pins (the 9 spec rows) + data pins (the measured geometry) ─── */
+/* ─── token pins (the 9 spec rows) + the exported renderer constants ─── */
 
 /**
  * Every leaf path of a definition object, prefixed with its namespace (the
@@ -273,8 +272,7 @@ test('the plain set publishes ALL 9 md.comp.plain-tooltip rows as comp.plainTool
   expect(referencedRole(PLAIN.supportingText.color)).toBe(
     'sys.color.inverseOnSurface',
   )
-  // container.shape = md.sys.shape.corner.extra-small — the spec row, moved
-  // out of the data into the definition.
+  // container.shape = md.sys.shape.corner.extra-small — the hub spec row.
   expect(PLAIN.container.shape).toBe('extraSmall')
   // The five type COLUMNS stay independently addressable leaves.
   const row = PLAIN.supportingText as Record<string, unknown>
@@ -293,28 +291,9 @@ test('the plain set publishes ALL 9 md.comp.plain-tooltip rows as comp.plainTool
   expect('derive' in (row.type as object)).toBe(true)
 })
 
-test('data pins: the plain measurements neither source publishes as tokens stay JSON', () => {
-  const container = data.plain.container
-  // The spec rows moved into ./tokens.ts — the JSON must not keep a second
-  // copy of them (single source of truth).
-  expect('shape' in container).toBe(false)
-  expect('typeRole' in (data.plain.supportingText as object)).toBe(false)
-  // Measurements: height 24dp (8 + 16 + 8), androidx min-width 40.
-  expect(container.minHeight).toBe(24)
-  expect(container.minWidth).toBe(40)
-  // PlainTooltipContentPadding 8h/4v (androidx; the hub table's 8).
-  expect(container.paddingH).toBe(8)
-  expect(container.paddingV).toBe(4)
-  // plainTooltipMaxWidth 200 — recorded, NOT applied (notApplied).
-  expect(container.maxWidth).toBe(200)
-})
-
-test('data pins: the transient duration is the hub/androidx 1500ms', () => {
-  const transient = data.behavior.transient
+test('the transient duration is the hub/androidx 1500ms', () => {
   // androidx BasicTooltipDefaults.TooltipDuration = 1500L + the hub's
   // "disappear 1.5 seconds after navigating away".
-  expect(transient.durationMs).toBe(1500)
-  // The shared export rides the same row.
   expect(TOOLTIP_TRANSIENT_MS).toBe(1500)
 })
 
@@ -426,16 +405,14 @@ test('caret placement: the pill frame follows the placement (pure resolvers)', (
   )
 })
 
-test('data pins: the caret rows are transcribed field-wise (androidx caretSize)', () => {
-  const caret = data.behavior.caret
-  // androidx TooltipDefaults.caretSize = DpSize(16.dp, 8.dp).
-  expect(caret.size.width).toBe(16)
-  expect(caret.size.height).toBe(8)
-  // The placements the androidx caret samples exercise.
-  expect(caret.placements).toContain('above')
-  expect(caret.placements).toContain('below')
-  expect(caret.placements).toContain('start')
-  expect(caret.placements).toContain('end')
+test('the caret size is androidx caretSize (16×8) and its square is the rendering half', () => {
+  // androidx TooltipDefaults.caretSize = DpSize(16.dp, 8.dp): the base across
+  // the pill edge and the protrusion pointing at the anchor.
+  expect(TOOLTIP_CARET_WIDTH).toBe(16)
+  expect(TOOLTIP_CARET_HEIGHT).toBe(8)
+  // The rotated square's side (16/√2) whose half-diagonal is the 8 protrusion.
+  expect(Math.abs(TOOLTIP_CARET_SQUARE * Math.SQRT2 - TOOLTIP_CARET_WIDTH)).toBeLessThan(1e-9)
+  expect(Math.abs(TOOLTIP_CARET_SQUARE / Math.SQRT2 - TOOLTIP_CARET_HEIGHT)).toBeLessThan(1e-9)
 })
 
 test('the controlled plain tooltip shows and hides from open alone — no timer, no hover wiring', async () => {

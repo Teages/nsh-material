@@ -1,123 +1,62 @@
 /**
- * The SearchBar's component tokens — the hub's `md.comp.search-bar` set
- * (49 rows), namespace `comp.searchBar.*`.
+ * The SearchBar's component tokens — the hub's `md.comp.search-bar` set,
+ * namespace `comp.searchBar.*`.
  *
- * The hub ships the search family as ONE component with two STYLES
- * (Contained / Divided) but TWO independent token SETS; this file owns
- * `md.comp.search-bar` ("For baseline search bar and expressive search") and
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/search/{specs,guidelines,overview,accessibility}.md
+ * - androidx-material3/SearchBar.kt
+ * - androidx-material3/tokens/SearchBarTokens.kt
+ *
+ * The hub ships the search family as ONE component with two STYLES (Contained /
+ * Divided) but TWO independent token SETS: this file owns `md.comp.search-bar`
+ * ("For baseline search bar and expressive search") and
  * `../search-view/tokens.ts` owns `md.comp.search-view` (the activated
- * surface). The set id is camelCased exactly like `nav-bar` → `navBar`:
- * `md.comp.search-bar` → `comp.searchBar`, and `SEARCH_BAR_TOKEN_NAME` is the
- * registration key / override address. Every row keeps the hub's OWN name
- * (only the hyphenated segments are camelCased: `leading-icon` →
- * `leadingIcon`, `state-layer` → `stateLayer`, `supporting-text` →
- * `supportingText`, `input-text` → `inputText`, `no-actions` → `noActions`,
- * `icon-label` → `iconLabel`, `trailing-actions` → `trailingActions`,
- * `leading-icon-label-space` → `leadingIconLabelSpace`, …).
+ * surface). `md.comp.search-bar` → `comp.searchBar`; every row keeps the hub's
+ * own name, camelCased (`leading-icon` → `leadingIcon`, `state-layer` →
+ * `stateLayer`, `supporting-text` → `supportingText`, `no-actions` →
+ * `noActions`, `trailing-actions` → `trailingActions`, …).
  *
- * ## Rows (the hub's table, 49 rows)
+ * Override paths:
  *
  *   container.{color,elevation,height,shape}
- *   container.surface-tint-layer.color            DEPRECATED (see "Not here")
- *   hover.{state-layer.color,state-layer.opacity,supporting-text.color}
- *   pressed.{state-layer.color,state-layer.opacity,supporting-text.color}
+ *   hover.{stateLayer.color,stateLayer.opacity,supportingText.color}
+ *   pressed.{stateLayer.color,stateLayer.opacity,supportingText.color}
  *   focus.indicator.{color,thickness,outline.offset}
- *   leading-icon.{color,leading-icon-label-space}
- *   trailing-icon.{color,label-trailing-icon-space}
+ *   leadingIcon.{color,leadingIconLabelSpace}
+ *   trailingIcon.{color,labelTrailingIconSpace}
  *   icon.size
  *   avatar.{size,shape}
- *   supporting-text.{color,font,size,line-height,tracking,weight,type}
- *   input-text.{color,font,size,line-height,tracking,weight,type}
- *   leading-space / trailing-space
- *   contained.{leading-margin,trailing-margin,leading-space,trailing-space,
- *              no-actions.leading-space,no-actions.trailing-space,
- *              icon-label.gap,avatar.target-size,trailing-actions.gap,
- *              trailing-actions.leading-space,
- *              trailing-actions.trailing-space,motion.spring}
+ *   supportingText.{color,font,size,lineHeight,tracking,weight,type}
+ *   inputText.{color,font,size,lineHeight,tracking,weight,type}
+ *   leadingSpace / trailingSpace
+ *   contained.{leadingMargin,trailingMargin,leadingSpace,trailingSpace,
+ *              noActions.leadingSpace,noActions.trailingSpace,
+ *              iconLabel.gap,avatar.targetSize,trailingActions.gap,
+ *              trailingActions.leadingSpace,trailingActions.trailingSpace,
+ *              motion.spring}
  *
  * `container.surface-tint-layer.color` is DEPRECATED by the hub ("Surfaces no
  * longer use surface-tint layers for tinting, please use the desired surface
- * role directly as the container color"). It has no applied consumer and is
- * recorded in the data source notes, never published here.
+ * role directly as the container color"): no applied consumer, never published.
  *
- * ## Not component rows (kept in ./token-data.ts)
+ * The FOCUSED half of the contained margin morph is not a row of this set —
+ * `md.comp.search-view.contained.leading-margin` owns the activated surface, so
+ * the bar keeps `contained.leadingMargin` as the unfocused half and the
+ * renderer holds the focused 12dp as a constant (reading the view token here
+ * would create a family cycle: search-view embeds this bar).
  *
- * - `focus.marginMorph.{unfocused,focused}` — the guidelines' Anatomy /
- *   Measurements pair (24dp unfocused, 12dp focused). The FOCUSED number is
- *   the `md.comp.search-view.contained.leading-margin` row (the view set owns
- *   the activated surface: "The search view set contains all other tokens when
- *   interacting with search"); the bar set is "only … the unfocused search
- *   bar". It stays a recorded measurement in the data — duplicating the view
- *   row into this set would break the single-source rule, and reading the view
- *   token here would create a family cycle (search-view already embeds this
- *   component).
- * - `baseline.actionTarget.size` — the 48dp action target. The hub is silent
- *   for the divided style; the sys a11y minimum (`md.sys.state` minimum touch
- *   target, androidx `InteractiveComponentSize`) is the source. Engineering
- *   measurement, recorded in the data.
- * - The motion PROJECTION note (the spring row is a token here; the
- *   LayoutAnimation projection is nsh engineering).
+ * `inputText.color` is the only ANIMATED leaf (the Input's Text `color`).
+ * Everything else is static: `container.color` also feeds the hover `blend`;
+ * the shape rows are `md.sys.shape.corner.*` tokens (or `"full"`, resolved
+ * against the container height); `elevation` is the whole
+ * `md.sys.elevation.level*` row; the type rows publish five columns plus a
+ * `type` DERIVED from exactly those columns.
  *
- * ## Where the tables come from
- *
- * Hub `components/search/specs.md` snapshot 2026-05-21 (`md.comp.search-bar`,
- * 49 rows), cross-checked against androidx material3 `SearchBar.kt` +
- * `tokens/SearchBarTokens.kt` (v0_210). The hub wins on conflicts; deltas:
- *
- * - **container**: surface-container-high, level3, 56dp, `corner.full` — the
- *   ONE elevation row for the enabled bar (androidx `ContainerElevation` =
- *   Level3), so the legacy `hint` prop has no row to switch.
- * - **leading icon**: on-surface (the legacy build drew on-surface-variant;
- *   hub + androidx agree on on-surface).
- * - **trailing icon / supporting text**: on-surface-variant; input text
- *   on-surface; both body-large (the five hub columns + the derived `type`).
- * - **state layers**: on-surface at the sys rates. The BAR is not a press
- *   target (it hosts a live input), so the pressed rows render on its
- *   interactive CHILDREN; per the sys state-layer rule the children's layer
- *   uses their CONTENT color (on-surface-variant) — recorded in ./token-data.ts
- *   `pressed.applied`. The OPACITY rows are consumed (the actions' ripple /
- *   hover / focus layers).
- * - **focus indicator**: secondary + the two sys rows, whose numeric values
- *   are absent from both snapshots (`null` here). The renderer draws a ring
- *   only when a theme assigns them (`searchBarFocusIndicator`), so the
- *   defaults render exactly as before; the platform input carries the focus
- *   expression.
- * - **avatar**: 30dp, `corner.full`, contained target 48dp.
- * - **spacing**: the baseline 16dp rows vs the contained 4dp-from-target rows
- *   (with the 16dp no-actions pair and the 0dp trailing-actions gap).
- * - **motion**: `contained.motion.spring` = `md.sys.motion.spring.fast
- *   .spatial` — published as the whole sys row (stiffness + damping fraction),
- *   resolved live, and projected by the renderer onto ONE LayoutAnimation
- *   config (damping + the ±2% settle duration).
- *
- * ## Leaf contracts
- *
- * `inputText.color` is the only ANIMATED leaf — its consumer is the Input's
- * Text `color` (`AnimatedColor`; an override may supply an AnimatedNode).
- * Everything else is static: `container.color` feeds the View fill AND the
- * hover `blend(...)` input; the icons draw on the Canvas paint; the state
- * layers feed `withAlpha` / ripple / ink; the placeholder reads the
- * non-animatable `placeholderTextColor`; the focus indicator feeds an outline.
- * `shape` rows are `md.sys.shape.corner.*` tokens (or `"full"`, which
- * `cornerRadius` resolves against the container height); `elevation` is the
- * whole `md.sys.elevation.level*` row (dp + nsh boxShadow); lengths/opacities
- * are plain numbers; the type rows publish the five columns plus the `type`
- * aggregate DERIVED from exactly those columns.
- *
- * ## Published but with no independent channel
- *
- * - `pressed.supportingText.color` repeats the enabled on-surface-variant row
- *   (androidx agrees: the hint never re-colors) and has NO consumer: the bar
- *   root is not pressable (it hosts a live input), so no bar-level press can
- *   pick a pressed row (./token-data.ts `notExposed.pressedSupportingText`). The
- *   HOVER sibling IS consumed — the bar's hover edges drive the placeholder's
- *   `placeholderColor` through `searchBarPlaceholderColor`.
- * - `supportingText.{font,size,lineHeight,tracking,weight,type}` — the
- *   placeholder's typography. nsh's Input exposes `placeholderColor` only;
- *   the placeholder inherits the input's text style, so these columns are
- *   addressable but have no independent render channel (the input-text row is
- *   the placeholder's effective type). Recorded in ./token-data.ts
- *   `notExposed.supportingTextType`.
+ * `pressed.supportingText.color` repeats the enabled row and has no consumer
+ * (the bar root is not pressable — it hosts a live input); its HOVER sibling IS
+ * consumed through `searchBarPlaceholderColor`. The `supportingText.*` type
+ * columns have no independent channel: nsh's Input exposes `placeholderColor`
+ * only and the placeholder inherits the input's text style.
  */
 
 import type { TextStyle } from 'nsh'
@@ -378,9 +317,8 @@ export const SEARCH_BAR_TOKENS: ComponentDefaults<SearchBarTokenContract> = {
  * default and a theme override of either row paints what it says.
  *
  * `pressed.supportingText.color` has NO consumer: the bar's root is not
- * pressable (it hosts a live input, see ./token-data.ts
- * `notExposed.collapsedBarPress`), so there is no bar-level press whose state
- * could pick that row.
+ * pressable (it hosts a live input), so there is no bar-level press whose
+ * state could pick that row.
  */
 export function searchBarPlaceholderColor(
   tokens: {

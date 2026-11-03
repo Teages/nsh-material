@@ -3,8 +3,9 @@
  * tri-state press semantics (boolean flips, mixed → select all), disabled
  * gating on all three selection states, the error set, the resolver's
  * per-state colors INCLUDING the interaction-dependent outline swap and
- * the hub's swapped pressed rows, theme-switch reactivity, geometry data
- * pins and the platform press-feedback branches (android ripple vs ink).
+ * the hub's swapped pressed rows, theme-switch reactivity, the geometry rows
+ * as addressable tokens and the platform press-feedback branches (android
+ * ripple vs ink).
  *
  * EVIDENCE BOUNDARY: the headless API reads TEXT
  * spans only and a Checkbox renders NO text of its own (the mark is a
@@ -15,8 +16,8 @@
  * `id:<probeID> >> text:<probeID>` and carry every resolved value as the
  * probe text's COLOR — this engine build does not surface
  * spanStyle().backgroundColor (verified dead mechanism).
- * Structure and null-ness are pinned FIELD-WISE on the JSON data (pure,
- * no theme read); behavior runs on the real components.
+ * Structure and null-ness are pinned FIELD-WISE on the token definitions
+ * (pure, no theme read); behavior runs on the real components.
  */
 
 import { expect, open, test } from 'nsh/test'
@@ -26,7 +27,6 @@ import {
   checkboxColors,
   checkmarkPath,
 } from '../../../src/components/checkbox/index'
-import { CHECKBOX_TOKEN_DATA as data } from '../../../src/components/checkbox/token-data'
 import { CHECKBOX_TOKENS } from '../../../src/components/checkbox/tokens'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { tokenPath } from '../../../src/foundation/material-theme'
@@ -183,40 +183,25 @@ test('platform branches: android (native ripple) and web (ink) press and hover w
   await web.hover('id:cb-error-unchecked')
 })
 
-test('data pins: the geometry rows are transcribed field-wise AND published as tokens', () => {
-  const geometry = data.geometry
-  const mixed = data.mixed
-  // md.comp.checkbox.container.* — 18dp at corner 2dp (androidx ContainerSize/Shape).
-  expect(geometry.container.size).toBe(18)
-  expect(geometry.container.corner).toBe(2)
-  // md.comp.checkbox.icon.size = 18dp (androidx IconSize).
-  expect(geometry.icon.size).toBe(18)
-  // md.comp.checkbox.state-layer.size/shape — 40dp corner-full.
-  expect(geometry.stateLayer.size).toBe(40)
-  expect(geometry.stateLayer.shape).toBe('full')
-  // The androidx-derived indeterminate mark (drawCheck gravitation).
-  expect(mixed.dashWidth).toBe(9)
-  expect(mixed.dashHeight).toBe(2)
-  expect(mixed.dashCap).toBe('square')
-  // The 40dp host lifts to the 48dp target with a symmetric 4pt hitSlop.
-  expect(hitSlopForTarget(geometry.stateLayer.size, geometry.stateLayer.size)).toBe(4)
-  expect((data.behavior).minTouchTarget).toBe(48)
-
-  // The same values are ADDRESSABLE tokens (the renderer reads these nodes,
-  // the JSON stays the single numeric source).
+test('geometry: the 18dp box, 18dp icon and 40dp corner-full layer are addressable tokens', () => {
+  // md.comp.checkbox.container.* — 18dp at corner 2dp (androidx ContainerSize/
+  // Shape); md.comp.checkbox.icon.size = 18dp; the state layer is 40dp
+  // corner-full (a 20pt radius).
   const tokens = componentTokenTree(CHECKBOX_TOKENS, null, 'checkbox')
   expect(tokenPath(tokens.container.size)).toBe('comp.checkbox.container.size')
   expect(tokenPath(tokens.container.shape)).toBe('comp.checkbox.container.shape')
   expect(tokenPath(tokens.icon.size)).toBe('comp.checkbox.icon.size')
   expect(tokenPath(tokens.stateLayer.shape)).toBe('comp.checkbox.stateLayer.shape')
-  expect(tokens.container.width()).toBe(geometry.container.size)
-  expect(tokens.container.height()).toBe(geometry.container.size)
-  expect(tokens.container.size()).toBe(geometry.container.size)
-  expect(tokens.container.shape()).toBe(geometry.container.corner)
-  expect(tokens.icon.size()).toBe(geometry.icon.size)
-  expect(tokens.stateLayer.size()).toBe(geometry.stateLayer.size)
-  // corner-full on the 40dp layer = a 20pt radius.
-  expect(tokens.stateLayer.shape()).toBe(geometry.stateLayer.size / 2)
+  expect(tokens.container.width()).toBe(18)
+  expect(tokens.container.height()).toBe(18)
+  expect(tokens.container.size()).toBe(18)
+  expect(tokens.container.shape()).toBe(2)
+  expect(tokens.icon.size()).toBe(18)
+  expect(tokens.stateLayer.size()).toBe(40)
+  expect(tokens.stateLayer.shape()).toBe(20)
+  // The 40dp host lifts to the 48dp target with a symmetric 4pt hitSlop.
+  expect(tokens.stateLayer.size()).toBe(40)
+  expect(hitSlopForTarget(40, 40)).toBe(4)
 })
 
 test('token definitions: the color tables follow the hub\'s row names', () => {
@@ -395,10 +380,6 @@ test('rounded strokes: the Expressive treatment constants are pinned field-wise 
   expect(CHECKBOX_ROUNDED_STROKES.path.crossY).toBe(0.65)
   expect(CHECKBOX_ROUNDED_STROKES.path.rightX).toBe(0.75)
   expect(CHECKBOX_ROUNDED_STROKES.path.rightY).toBe(0.3)
-  // The DEFAULT dash keeps its square JSON row (the View bar); only the
-  // rounded branch draws the dash through the round-cap stroke.
-  const mixed = data.mixed
-  expect(mixed.dashCap).toBe('square')
 })
 
 test('rounded strokes: checkmarkPath draws the check and the gravitated dash (drawCheck geometry)', () => {
@@ -411,8 +392,8 @@ test('rounded strokes: checkmarkPath draws the check and the gravitated dash (dr
   ])
   // Gravitation 1 (mixed): the cross point lerps to the exact center and
   // both end Ys to the vertical center while the end Xs stay pinned
-  // ("gravitate only Y for end") — a centered 9dp dash, i.e. the JSON's
-  // 25%..75% row, drawn round-ended through the stroke.
+  // ("gravitate only Y for end") — a centered 9dp dash (the 25%..75% row),
+  // drawn round-ended through the stroke.
   expect(checkmarkPath(18, 1)).toEqual([
     { x: 4.5, y: 9 },
     { x: 9, y: 9 },

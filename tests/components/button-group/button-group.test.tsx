@@ -6,8 +6,9 @@
  * metrics), selected/unselected/disabled label colors read on the REAL
  * component's Text spans, container colors through the component's own
  * `buttonGroupColors` resolver (probe fixtures), the icon contract,
- * theme-switch reactivity, disabled gating, and geometry/data pins against
- * the token definitions + the theme helpers the component resolves through.
+ * theme-switch reactivity, disabled gating, and the geometry rows pinned
+ * against the token definitions + the theme helpers the component resolves
+ * through.
  *
  * The custom item (`ButtonGroupOption.content`) and the vertical
  * orientation (`orientation: "vertical"`) are exercised through the
@@ -38,21 +39,18 @@
  * (LayoutAnimation over flex weights) and the headless test API exposes
  * no bounds/layout reads, so the animated geometry itself is NOT
  * headlessly assertable — it was pinned by a now-retired CDP style probe
- * (git history; §10 carried the quantitative 15% assert). The expandOnPress group is exercised end-to-end (presses
- * fire through the machinery and report), and the weight model the
- * machinery consumes is pinned through the exported `segmentGrow`
- * plus the JSON's widthMultiplier rows (the spec's 15%
- * applied, the legacy 1.5/0.75 ratios recorded as notApplied) —
- * including the padding-free-shell mechanism the weights ride (the Taffy basis floor:
- * the engine floors flex item basis at padding+border, so weights on
- * the padded segment dilute to ≈3.7%–8.3%; the JSON status row must
- * keep naming the shell, which the data pin below enforces).
+ * (git history; §10 carried the quantitative 15% assert). The expandOnPress
+ * group is exercised end-to-end (presses fire through the machinery and
+ * report), and the weight model the machinery consumes is pinned through the
+ * exported `segmentGrow` plus the standard set's
+ * `pressed.item.width.multiplier` token — including the padding-free shell the
+ * weights ride (the engine floors a flex item's basis at its padding+border
+ * sum, so weights on the padded segment itself would dilute to ≈3.7%–8.3%).
  */
 
 import { expect, open, test } from 'nsh/test'
 
 import { buttonGroupColors, segmentGrow } from '../../../src/components/button-group/index'
-import { BUTTON_GROUP_TOKEN_DATA as bgData } from '../../../src/components/button-group/token-data'
 import {
   BUTTON_GROUP_SIZE_TOKENS,
   BUTTON_GROUP_TOKEN_NAME,
@@ -130,8 +128,8 @@ test('resolver probes: selected/unselected/disabled colors per md.comp.buttonGro
   // segment nodes (see the fixture header) — and every color (content AND
   // container) is encoded as a probe Text COLOR, because spanStyle
   // backgroundColor is never populated headlessly. Transparency itself is
-  // pinned at the data level (unselected.container is null; see the data
-  // test) — its pixels stay CDP-wave pending.
+  // pinned in the token definitions (unselected.container is null) — its
+  // pixels stay CDP-wave pending.
   expect(app.spanStyle('id:probe-sel-content >> text:probe-sel-content').color).toBe(
     LIGHT.onSecondaryContainer,
   )
@@ -144,8 +142,8 @@ test('resolver probes: selected/unselected/disabled colors per md.comp.buttonGro
     LIGHT.onSurface,
   )
   // Disabled content is on-surface @0.38 in BOTH selection states; the
-  // SELECTED container keeps its fill (androidx; see the JSON's disabled
-  // note), carried by the disabled container probe's COLOR.
+  // SELECTED container keeps its fill (androidx), carried by the disabled
+  // container probe's COLOR.
   expect(
     app.spanStyle('id:probe-sel-disabled-content >> text:probe-sel-disabled-content')
       .color,
@@ -282,7 +280,6 @@ test('expansion weights: pressed +15% of its resting share, neighbors fund propo
 // is segmentGrow above (the exact function the renderer consumes).
 
 test('tokens: the hub geometry/shape/state rows resolve from the component definitions', () => {
-  // The hub's connected sets are the token DEFINITIONS now (not JSON rows):
   // sm = connected.small (40dp), md = connected.medium (56dp, default).
   const tokens = componentTokenTree(BUTTON_GROUP_TOKENS, null, BUTTON_GROUP_TOKEN_NAME)
   for (const key of ['sm', 'md'] as const) {
@@ -310,56 +307,6 @@ test('tokens: the hub geometry/shape/state rows resolve from the component defin
     expect(width.motion.spring.stiffness()).toBe(1400)
     expect(width.motion.spring.damping()).toBe(0.9)
   }
-
-  // Cross-set CONTENT metrics stay sourced JSON data (the button-group page
-  // defers them to md.comp.button.small / medium — they are not
-  // button-group token paths and must not be invented as such).
-  const content = bgData.contentMetrics as unknown as Record<
-    string,
-    {
-      leadingSpace: number
-      trailingSpace: number
-      iconLabelSpace: number
-      iconSize: number
-      typeRole: string
-      minSegmentWidth: number
-    }
-  >
-  expect(content.sm.iconSize).toBe(20)
-  expect(content.sm.typeRole).toBe('labelLarge')
-  expect(content.sm.leadingSpace).toBe(16)
-  expect(content.sm.trailingSpace).toBe(16)
-  expect(content.md.iconSize).toBe(24)
-  expect(content.md.typeRole).toBe('titleMedium')
-  expect(content.md.leadingSpace).toBe(24)
-  expect(content.md.trailingSpace).toBe(24)
-  expect(content.sm.iconLabelSpace).toBe(8)
-  expect(content.md.iconLabelSpace).toBe(8)
-  // Minimum widths: the hub's 48dp rule for xs/S; androidx MinWidth 58
-  // for md (hub silent).
-  expect(content.sm.minSegmentWidth).toBe(48)
-  expect(content.md.minSegmentWidth).toBe(58)
-
-  // JSON is provenance / projection only: no color tables, no applied
-  // button-group geometry or width-multiplier rows left behind.
-  expect('color' in bgData).toBe(false)
-  expect('size' in bgData).toBe(false)
-  expect('contentMetrics' in bgData).toBe(true)
-  expect((bgData as any).notExposed.otherSizes).toContain('xsmall')
-  expect((bgData as any).notExposed.standardGeometry).toContain('standard')
-
-  // Motion: the multiplier/spring are TOKENS now; JSON keeps only the
-  // non-token LayoutAnimation duration projection and the legacy 1.5/0.75
-  // grow ratios recorded as notApplied.
-  const motion = bgData.motion
-  expect(motion.pressExpand.springProjection.durationMs).toBe(250)
-  expect(motion.pressExpand.springProjection.status).toContain('NON-TOKEN')
-  expect(motion.pressExpand.widthMultiplier.status).toContain('APPLIED')
-  expect(motion.shapeMorph.status).toContain('APPLIED')
-
-  // Behavior + provenance pins.
-  expect(bgData.behavior.minTouchTarget).toBe(48)
-  expect(bgData.source.hub).toContain('button-groups/')
 })
 
 test('touch targets: the 40dp sm size lifts to 48 vertically (connected group — no horizontal slop)', () => {

@@ -3,8 +3,8 @@
  * controlled toggle cycle (onChange true/false), disabled gating, the
  * icons contract, the state colors through the exported `switchColors`
  * resolver (fixture probes), theme-switch reactivity, the platform
- * press-feedback branches (android ripple vs ink), and the geometry /
- * color / motion / behavior data pins (field-wise).
+ * press-feedback branches (android ripple vs ink), the token paths and the
+ * geometry.
  *
  * EVIDENCE BOUNDARY: the headless API reads TEXT
  * spans only and the switch renders none (its glyphs are Canvas icons),
@@ -23,10 +23,9 @@ import type { SwitchTokenContract } from '../../../src/components/switch/tokens'
 import type { ComponentTokenTree } from '../../../src/foundation/component-tokens'
 import { expect, open, test } from 'nsh/test'
 import { switchFocusIndicator, travel } from '../../../src/components/switch/index'
-import { SWITCH_TOKEN_DATA as switchData } from '../../../src/components/switch/token-data'
 import { SWITCH_TOKENS } from '../../../src/components/switch/tokens'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
-import { cornerRadius, hitSlopForTarget, withAlpha } from '../../../src/foundation/theme'
+import { withAlpha } from '../../../src/foundation/theme'
 
 /**
  * baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
@@ -179,41 +178,22 @@ test('platform branches: android (native ripple) and web (ink) press and hover w
   await web.hover('id:sw-plain')
 })
 
-test('data pins: the geometry block (track 52×32/2dp/full, handle 16/24/28, icon 16, state layer 40, target 48) is transcribed field-wise', () => {
-  const d = switchData
-  // md.comp.switch.track.*
-  expect(d.track.width).toBe(52)
-  expect(d.track.height).toBe(32)
-  expect(d.track.outlineWidth).toBe(2)
-  expect(d.track.shape).toBe('full')
-  expect(cornerRadius(d.track.shape, d.track.height)).toBe(16)
-  // md.comp.switch.(unselected|selected|with-icon|pressed).handle.*
-  expect(d.handle.unselected).toBe(16)
-  expect(d.handle.selected).toBe(24)
-  expect(d.handle.withIcon).toBe(24)
-  expect(d.handle.pressed).toBe(28)
-  // androidx ThumbNode offsets (rest inset 8/4, checked offset 24 →
-  // travel 16 plain / 20 with-icon).
-  expect(d.handle.checkedOffsetFromStart).toBe(24)
-  expect(d.handle.checkedOffsetFromStart - (d.track.height - d.handle.unselected) / 2).toBe(16)
-  expect(d.handle.checkedOffsetFromStart - (d.track.height - d.handle.withIcon) / 2).toBe(20)
-  // The COMPONENT's travel must match those pins — it computes from the
-  // same JSON but keys the rest inset to a handle size itself, so a wrong
-  // keying (ON instead of OFF) slips past the data pins above and clips
-  // the plain checked handle into the track's right rounded edge.
-  expect(travel(false)).toBe(
-    d.handle.checkedOffsetFromStart - (d.track.height - d.handle.unselected) / 2,
-  )
-  expect(travel(true)).toBe(
-    d.handle.checkedOffsetFromStart - (d.track.height - d.handle.withIcon) / 2,
-  )
-  // md.comp.switch.(selected|unselected).icon.size + state-layer + target.
-  expect(d.icon.size).toBe(16)
-  expect(d.stateLayer.size).toBe(40)
-  expect(d.stateLayer.shape).toBe('full')
-  expect(d.behavior.minTouchTarget).toBe(48)
-  // The 52×32 track lifts to the 48dp target with hitSlop 8 all around.
-  expect(hitSlopForTarget(d.track.width, d.track.height)).toBe(8)
+test('geometry: track/handle/travel are the androidx values', () => {
+  const t = componentTokenTree(SWITCH_TOKENS, null, 'switch')
+  expect(t.track.width()).toBe(52)
+  expect(t.track.height()).toBe(32)
+  expect(t.track.outline.width()).toBe(2)
+  expect(t.track.shape()).toBe('full')
+  expect(t.unselected.handle.width()).toBe(16)
+  expect(t.selected.handle.width()).toBe(24)
+  expect(t.withIcon.handle.width()).toBe(24)
+  expect(t.pressed.handle.width()).toBe(28)
+  expect(t.selected.icon.size()).toBe(16)
+  expect(t.unselected.icon.size()).toBe(16)
+  expect(t.stateLayer.size()).toBe(40)
+  // androidx travel: checked offset 24 − the OFF-state rest inset.
+  expect(travel(false)).toBe(16)
+  expect(travel(true)).toBe(20)
 })
 
 test('token definitions: the color sets are component tokens whose paths are the override keys', () => {
@@ -313,22 +293,6 @@ test('token definitions: the color sets are component tokens whose paths are the
   // rows, not values duplicated in the JSON.
   expect(withAlpha('#1d1b20', 0.12)).toBe(DISABLED.onSurface.a12)
   expect(withAlpha('#e6e0e9', 0.38)).toBe(DISABLED.sch.a38)
-})
-
-test('data pins: the APPLIED motion (androidx fastSpatial toggle, SnapSpec press, fastEffects crossfade) and state-layer rendering', () => {
-  const d = switchData
-  // androidx evidence, applied rows only: these are the values the
-  // component CONSUMES when configuring its springs and state layer.
-  expect(d.motion.toggle.translateSpring).toBe('fastSpatial')
-  expect(d.motion.toggle.sizeSpring).toBe('fastSpatial')
-  expect(d.motion.press.applied).toContain('1.75')
-  expect(d.motion.iconCrossfade.applied).toContain('scoped fastEffects spring')
-  // The state-layer opacities are token references to the sys rows, never
-  // duplicated; the 40dp circle renders host-frame-clipped (recorded
-  // deviation).
-  expect(d.stateLayer.opacityMapping).toContain('state-layer-opacity')
-  expect(d.stateLayer.applied).toContain('ripple')
-  expect(d.stateLayer.applied).toContain('UNBOUNDED')
 })
 
 test('focus indicator: the unpublished sys values draw no ring; assigned thickness/offset wire the nsh outline channel', () => {

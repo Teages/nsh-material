@@ -1,22 +1,20 @@
 /**
- * The Date Picker family's component tokens — the hub's THREE date sets,
- * namespace `comp.datePicker.*` and `comp.dateInput.*`:
+ * The Date Picker family's component tokens — the hub's THREE date sets:
  *
  *   md.comp.date-picker.docked    → comp.datePicker.docked.*    (96 rows)
  *   md.comp.date-picker.modal     → comp.datePicker.modal.*     (111 rows)
  *   md.comp.date-input.modal      → comp.dateInput.modal.*      (22 rows)
  *
- * The hub publishes DOCKED and MODAL as SEPARATE component token sets, so
- * they are separate CHILDREN of `comp.datePicker` (`comp.datePicker.docked.*`
- * / `comp.datePicker.modal.*`) — never merged into one row set even where the
- * values agree: an app must be able to override one surface without the other.
- * `md.comp.date-input` is its OWN component namespace (`comp.dateInput`), so
- * the modal input surface is `comp.dateInput.modal.*`, not a child of the
- * calendar picker. Multi-word hub segments camelCase exactly like
- * `search-bar`/`nav-bar`: `menu-button` → `menuButton`, `label-text` →
- * `labelText`, `outside-month` → `outsideMonth`, `supporting-text` →
- * `supportingText`, `state-layer` → `stateLayer`; every other row keeps the
- * hub's own name.
+ * Docked and modal are separate children of `comp.datePicker` (never merged
+ * even where the values agree, so one surface can be overridden without the
+ * other); `md.comp.date-input` is its own namespace `comp.dateInput`.
+ * Multi-word hub segments camelCase (`menu-button` → `menuButton`,
+ * `outside-month` → `outsideMonth`, `state-layer` → `stateLayer`).
+ *
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/date-pickers/specs.md
+ * - androidx-material3/{DatePicker,DatePickerDialog,DateInput}.kt
+ * - androidx-material3/tokens/{DatePickerModal,DateInputModal}Tokens.kt
  *
  * ## Rows (the hub's tables, row names verbatim)
  *
@@ -47,8 +45,7 @@
  *   dateInput.modal.header.container.{width,height}
  *   dateInput.modal.header.headline.* / supportingText.*
  *
- * ## Not hub rows (documented engineering rows, kept here because they are
- * consumed through this tree — the data keeps the matching provenance)
+ * ## Not hub rows (documented engineering rows, consumed through this tree)
  *
  * - `comp.datePicker.docked.date.disabled.labelText.color` — NEITHER date set
  *   publishes disabled day rows. androidx `DatePicker.kt` draws disabled days
@@ -71,20 +68,12 @@
  * the whole `md.sys.elevation.level3` node (`ElevationRow`), consumed through
  * its `boxShadow` channel.
  *
- * ## Where the tables come from
- *
- * Hub `components/date-pickers/specs.md` snapshot 2026-05-18 (the three
- * TOKEN_TABLE sets above), cross-checked against androidx material3
- * `DatePicker.kt` + `DatePickerDialog.kt` + `tokens/DatePickerModalTokens.kt`
- * + `tokens/DateInputModalTokens.kt` (v0_210). The hub wins on conflicts; the
- * deltas stay recorded in ./token-data.ts (`androidxDelta`, `prior-build delta`,
- * `deprecated`, `notExposed` — the gap ledger is never deleted). Notable
- * rulings: the docked/modal day rows agree row-for-row; outside-month is a
- * DOCKED-only row (the modal set is blank there); the modal container height
- * is the hub's 524dp (androidx 568dp is recorded, not applied); the
- * surface-tint rows are deprecated and transcribed-not-applied; androidx
- * `TonalElevation = Level0` (the surface-container-high role carries the tint
- * and this file's level3 is the shadow row).
+ * Rulings worth knowing: the docked/modal day rows agree row-for-row;
+ * outside-month is a DOCKED-only row (the modal set is blank there); the modal
+ * container height is the hub's 524dp (androidx's 568dp is not applied); the
+ * surface-tint rows are deprecated and not applied; androidx
+ * `TonalElevation = Level0` (the surface-container-high role carries the tint and
+ * this file's level3 is the shadow row).
  *
  * ## Paths (the override keys)
  *
@@ -247,10 +236,7 @@ export interface DatePickerDockedTokenContract {
   readonly container: DatePickerContainerTokenContract
   readonly header: { readonly height: number }
   readonly menuButton: {
-    /**
-     * The month label IS the hub's menu-button label (only the LABEL is
-     * rendered — the dropdown/menu rows stay recorded in ./token-data.ts).
-     */
+    /** The month label IS the hub's menu-button label (no dropdown API). */
     readonly labelText: DatePickerTypeTokenContract & { readonly color: AnimatedColor }
   }
   readonly date: DatePickerDockedDateTokenContract
@@ -401,7 +387,7 @@ function dateGrid(
       },
     },
     // ENGINEERING (not a hub row): neither set publishes disabled day rows —
-    // androidx DP `DisabledAlpha` 0.38 (documented in ./token-data.ts).
+    // androidx DP `DisabledAlpha` 0.38.
     disabled: {
       labelText: {
         color: derive(md => withAlpha(md.sys.color.onSurface(), 0.38)),

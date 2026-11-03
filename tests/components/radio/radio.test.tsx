@@ -7,7 +7,7 @@
  * typescale through the REAL spans, the glyph/state-layer/label colors
  * through the exported `radioColors` resolver probes, theme-switch
  * reactivity, the platform press-feedback branches (android native
- * ripple vs the ported ink) and field-wise token-data pins.
+ * ripple vs the ported ink).
  *
  * EVIDENCE BOUNDARY (same approach as fab-menu.test.tsx):
  * the headless API reads TEXT spans only. A group row's LABEL is the
@@ -27,9 +27,8 @@
 
 import { expect, open, test } from 'nsh/test'
 
-import { RADIO_TOKEN_DATA as data } from '../../../src/components/radio/token-data'
 import { RADIO_TOKENS } from '../../../src/components/radio/tokens'
-import { cornerRadius, hitSlopForTarget, spring, springTransition, STATE_LAYER_OPACITY, typeStyle, withAlpha } from '../../../src/foundation/theme'
+import { STATE_LAYER_OPACITY, typeStyle, withAlpha } from '../../../src/foundation/theme'
 
 /**
  * baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
@@ -238,31 +237,6 @@ test('platform branches: android (native ripple) and web (ink) press, select and
   await web.hover('id:radio-plain')
 })
 
-test('data pins: geometry (20dp glyph / 40dp state layer / 48dp target / 2dp stroke / 12→10dp dot) is transcribed field-wise', () => {
-  const size = data.size
-  // md.comp.radio-button.icon.size / state-layer.size (hub = androidx
-  // RadioButtonTokens.IconSize/StateLayerSize).
-  expect(size.icon).toBe(20)
-  expect(size.stateLayer).toBe(40)
-  expect(size.target).toBe(48)
-  // androidx RadioButton.kt private constants (implementation evidence;
-  // no hub rows exist).
-  expect(size.strokeWidth).toBe(2)
-  expect(size.dotSize).toBe(12)
-  // The androidx canvas math: nominal dot − half the stroke = rendered.
-  expect(size.dotRendered).toBe(size.dotSize - size.strokeWidth)
-  expect(size.dotRendered).toBe(10)
-  // Shape resolutions: the 40dp circle host, the 20dp ring, the 10dp
-  // dot, and the group row's medium corner.
-  expect(cornerRadius('full', size.stateLayer)).toBe(20)
-  expect(cornerRadius('full', size.icon)).toBe(10)
-  expect(cornerRadius('full', size.dotRendered)).toBe(5)
-  // Touch targets: the 40dp host lifts +4 to the 48dp minimum; a 48dp
-  // row needs nothing.
-  expect(hitSlopForTarget(size.stateLayer, size.stateLayer)).toBe(4)
-  expect(hitSlopForTarget(size.target, size.target)).toBe(undefined)
-})
-
 test('token definitions: the color table is component tokens whose paths are the override keys', () => {
   // The definition is pure data — walkable without a mounted app (the
   // component-tokens.test.tsx pattern). The RESOLVED values are probed in
@@ -318,38 +292,4 @@ test('token definitions: the color table is component tokens whose paths are the
   expect(leafKinds['comp.radioButton.selected.icon.color']).toBe('reference')
   expect(leafKinds['comp.radioButton.unselected.pressed.stateLayer.opacity']).toBe('reference')
   expect(leafKinds['comp.radioButton.label']).toBe('reference')
-})
-
-test('data pins: behavior + motion (row metrics as API values, the no-deselect rule, the dot springs, the androidx deltas) are recorded field-wise', () => {
-  const behavior = data.behavior
-  const motion = data.motion
-  // Row metrics: 48dp target-height rows, the legacy gaps as recorded
-  // API values, the medium corner, body-large labels.
-  expect(behavior.minTouchTarget).toBe(48)
-  expect(behavior.rowHeight).toBe(48)
-  expect(behavior.labelGap).toBe(12)
-  expect(behavior.rowPadding).toBe(8)
-  expect(behavior.rowShape).toBe('medium')
-  expect(cornerRadius(behavior.rowShape as 'medium', behavior.rowHeight)).toBe(12)
-  expect(behavior.labelType).toBe('bodyLarge')
-  const ts = typeStyle(behavior.labelType as 'bodyLarge')
-  expect(ts.fontSize).toBe(16)
-  expect(ts.lineHeight).toBe(24)
-  expect(ts.fontWeight).toBe(400)
-  // The single-select no-deselect rule is recorded, not implied.
-  expect(behavior.singleSelect).toContain('can\'t be deselected')
-  // Motion: the dot springs (selection pops) with the §338 exit, the
-  // glyph color transitions on the default-effects approximation, the
-  // androidx deltas (FastSpatial radius, DefaultEffects color, disabled
-  // snap) are recorded — the springs themselves are Animated values the
-  // headless API cannot read (stated evidence boundary).
-  expect(motion.dot).toContain('scoped fastEffects spring')
-  expect(motion.dot).toContain('EXIT_OVERLAY')
-  expect(motion.androidxDelta).toContain('FastSpatial')
-  expect(motion.ringColor).toContain('defaultEffects')
-  expect(motion.disabledSnap).toContain('SNAPS')
-  // The recorded ring-color transition projects spring('defaultEffects')
-  // onto a CSS transition (theme.ts approximation).
-  const t = springTransition(spring('defaultEffects'))
-  expect(t.transitionDuration).toBeGreaterThan(0)
 })

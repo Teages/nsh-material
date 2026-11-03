@@ -1,60 +1,11 @@
 /**
- * MD3 Expressive radio button + radio group for nsh, rebuilt on the
- * token-data architecture (L1 component tokens ./tokens.ts +
- * ./token-data.ts's non-color columns + sys.json → L2 ../../foundation/theme.ts →
- * this renderer; ../button/index.tsx is the reference implementation this
- * follows).
+ * MD3 Expressive radio button + radio group: a 20dp glyph with its state layer
+ * and touch target, single-select group rows that are the press host.
  *
- * ── Where every value comes from (tokens.ts/radio.json cite sources) ──
- * - The hub ships ONE set, md.comp.radio-button (26 tokens): the glyph
- *   (icon.size 20dp, stroke 2dp, dot 12dp→10dp rendered), its state
- *   layer (40dp circle) and the touch target (48dp). There is no
- *   Expressive size ladder and no label tokens — the adjacent label has
- *   a COLOR rule only (on-surface, never dimming); its body-large type
- *   and the 12/8 row gaps are pre-rebuild API values recorded in the
- *   data's behavior block.
- * - Colors: COMPONENT TOKENS (md.comp.radio-button.*) in
- *   ./tokens.ts — selected glyph = primary in EVERY state;
- *   unselected glyph = on-surface-variant resting, darkening to
- *   on-surface under hover/focus/press; disabled glyph = on-surface @0.38
- *   (hub = androidx). The pressed state layers are the set's one
- *   asymmetric pair: a selected radio layers ON-SURFACE, an unselected
- *   one layers PRIMARY (hover/focus layer with the icon color instead).
- *   The source deltas live in the token file's header.
- * - Motion: the dot is resident and springs in/out (selection pops,
- *   ./motion) — androidx animates the dot RADIUS on FastSpatial instead
- *   (delta recorded); the glyph color transitions on the default-effects
- *   approximation (androidx animateColorAsState DefaultEffects).
- *
- * ── Single press-feedback strategy (same as Button) ───────────────────
- * The PRESSED indication is the Material ink ripple: Android's native
- * `android.ripple` — for the bare Radio transcribed exactly from
- * androidx (borderless, radius = state-layer/2, a 40dp circle) — or the
- * ported ./ripple ink elsewhere, clipped by the host's own rounded
- * frame (overflow hidden). Hover/focus are flat state layers (the
- * 40dp circle's color at md.sys.state alphas): native
- * hoverStyle/focusStyle on the bare Radio's host; on a group row the
- * ROW is the press host (hub a11y: label-or-circle selection), so the
- * row's hover/focus signals paint the circle inside it. No state-layer
- * overlay children (CONVENTIONS.md); activeStyle carries nothing (the
- * ripple replaces the pressed layer).
- *
- * ── Selection semantics ───────────────────────────────────────────────
- * Single-select per hub accessibility: selecting one deselects the
- * others, and a group can never deselect — pressing an ALREADY-SELECTED
- * row is a no-op (onChange is not called; hub keyboard: "If already
- * selected, does nothing"; material-web fires no change event either).
- * A bare Radio reports every press (its caller owns the state; the
- * group enforces the rule). A11y roles follow the hub labeling table:
- * group = radiogroup, each row = radio labeled by its adjacent label
- * (upgraded from the legacy role=button + selected rows); the glyph is
- * hidden from accessibility inside rows.
- *
- * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component
- * bodies (bodies run once per mount) — every token/props read sits
- * inside a JSX expression or an accessor closure; per-row state (the
- * ripple instance, the hover/focus signals, the dot's animated values)
- * lives inside the Each row, which persists across selection changes.
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/radio-button/{specs,accessibility}.md
+ * - androidx-material3/RadioButton.kt
+ * - androidx-material3/tokens/RadioButtonTokens.kt
  */
 
 import type { GestureResponderEvent } from 'nsh'
@@ -76,16 +27,17 @@ import {
   typeStyleFrom,
   withAlpha,
 } from '../../foundation/theme'
-import { RADIO_TOKEN_DATA as data } from './token-data'
 import { RADIO_TOKENS } from './tokens'
 
 export * from './tokens'
 
-/**
- * The family's data rows, typed by ./token-data.ts's schema.
- */
-const SIZES = data.size
-const BEHAVIOR = data.behavior
+const RING_STROKE = 2
+/** androidx draws a 12dp dot inside the 2dp ring, 10dp rendered. */
+const DOT_SIZE = 10
+const ROW_HEIGHT = 48
+/** The pre-rebuild row metrics, kept as API values (no hub token rows). */
+const LABEL_GAP = 12
+const ROW_PADDING = 8
 
 /**
  * Android gets its pressed feedback from the native ripple (see the
@@ -240,7 +192,7 @@ function RadioGlyph(props: {
           width: props.tokens.icon.size(),
           height: props.tokens.icon.size(),
           borderRadius: cornerRadius('full', props.tokens.icon.size()),
-          borderWidth: SIZES.strokeWidth,
+          borderWidth: RING_STROKE,
           borderColor: props.iconColor,
           alignItems: 'center',
           justifyContent: 'center',
@@ -253,9 +205,9 @@ function RadioGlyph(props: {
             tree — opacity + scale carry the in/out. */}
         <View
           style={{
-            width: SIZES.dotRendered,
-            height: SIZES.dotRendered,
-            borderRadius: cornerRadius('full', SIZES.dotRendered),
+            width: DOT_SIZE,
+            height: DOT_SIZE,
+            borderRadius: cornerRadius('full', DOT_SIZE),
             backgroundColor: props.iconColor,
             opacity: dotOpacity,
             transform: [
@@ -592,14 +544,14 @@ export function RadioGroup(props: RadioGroupProps) {
               }}
               style={[
                 {
-                  minHeight: BEHAVIOR.rowHeight,
+                  minHeight: ROW_HEIGHT,
                   flexDirection: 'row',
                   alignItems: 'center',
-                  columnGap: BEHAVIOR.labelGap,
-                  paddingLeft: BEHAVIOR.rowPadding,
-                  paddingRight: BEHAVIOR.rowPadding,
+                  columnGap: LABEL_GAP,
+                  paddingLeft: ROW_PADDING,
+                  paddingRight: ROW_PADDING,
                   // The row's press silhouette; clips the ink.
-                  borderRadius: cornerRadius(BEHAVIOR.rowShape, BEHAVIOR.rowHeight),
+                  borderRadius: cornerRadius('medium', ROW_HEIGHT),
                   overflow: 'hidden',
                 },
               ]}
@@ -620,7 +572,7 @@ export function RadioGroup(props: RadioGroupProps) {
               {/* The adjacent label: on-surface at body-large, never
                   dimming (the hub's adjacent-label rule). */}
               <Text style={[
-                typeStyleFrom(md, BEHAVIOR.labelType),
+                typeStyleFrom(md, 'bodyLarge'),
                 { color: colors().label },
               ]}
               >

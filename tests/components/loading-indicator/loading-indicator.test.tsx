@@ -3,10 +3,8 @@
  * the variant flip and footprint cycle through the real component
  * (press-driven prop changes re-resolving), the containment colors
  * through fixture probes bound to the component's token nodes (fixture
- * probes), theme-switch reactivity, the platform branches, and the
- * geometry / shape / motion / behavior / notExposed data pins
- * (field-wise), the COLOR rows as component-token definition pins, plus
- * pure geometry pins over the official shape
+ * probes), theme-switch reactivity, the platform branches, the token
+ * definition pins, plus pure geometry pins over the official shape
  * expansion (shape.ts buildShape/LOADING_INDICATOR_SHAPES are headless-safe
  * pure functions) and over the determinate overload's frozen morph
  * (determinateShape/determinateRotationDegrees — the progress-driven
@@ -33,17 +31,24 @@ import type { Shape } from '../../../src/foundation/shape'
 import { expect, open, test } from 'nsh/test'
 import { determinateRotationDegrees, determinateShape } from '../../../src/components/loading-indicator/index'
 import { LOADING_INDICATOR_SHAPES } from '../../../src/components/loading-indicator/shapes'
-import { LOADING_INDICATOR_TOKEN_DATA as loadingIndicatorData } from '../../../src/components/loading-indicator/token-data'
 import { LOADING_INDICATOR_TOKENS } from '../../../src/components/loading-indicator/tokens'
-import { buildShape, MATERIAL_SHAPES, sampleMorph, toVertices, VERTEX_COUNT } from '../../../src/foundation/shape'
-import { cornerRadius } from '../../../src/foundation/theme'
-import materialShapesData from '../../../src/foundation/tokens/material-shapes.json'
+import { buildShape, MATERIAL_SHAPES, sampleMorph, toVertices } from '../../../src/foundation/shape'
 
 /**
  * baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
  * normalizes).
  */
+const SEQUENCE = [
+  'softBurst',
+  'cookie9Sided',
+  'pentagon',
+  'pill',
+  'sunny',
+  'cookie4Sided',
+  'oval',
+] as const
+
 const LIGHT = {
   primary: '#6750a4ff',
   onPrimaryContainer: '#21005dff',
@@ -79,8 +84,7 @@ test('footprint cycle: a press re-renders a new requested size (dynamic-update s
   expect(app.texts()).toContain('size: 48')
   // One dynamic step proves the size prop drives the render. The rest of
   // the demo's cycle only echoed the REQUESTED size (the 24–240 clamp is
-  // engine geometry the caption never showed) — the clamp is pinned by the
-  // `data pins: the geometry block` JSON test (range 24–240).
+  // engine geometry the caption never showed).
   await app.press('id:size-step')
   await app.waitFor('text:size: 96')
 })
@@ -126,39 +130,6 @@ test('platform branches: android and web mount the looping canvases without erro
     await app.waitFor('text:variant: contained')
     expect(app.shows('id:demo-indicator')).toBe(true)
   }
-})
-
-test('data pins: the geometry block (container 48×48/full, indicator 38, scale 38/48, range 24–240) is transcribed field-wise', () => {
-  const d = loadingIndicatorData
-  // md.comp.loading-indicator.container.{width,height,shape} (androidx
-  // ContainerWidth/Height/Shape agree).
-  expect(d.container.width).toBe(48)
-  expect(d.container.height).toBe(48)
-  expect(d.container.shape).toBe('full')
-  // Corner full → half the 48dp side (an exact radius, not 9999).
-  expect(cornerRadius(d.container.shape, d.container.height)).toBe(24)
-  // md.comp.loading-indicator.active-indicator.size = 38dp, riding the
-  // 38/48 ActiveIndicatorScale the guidelines pin across resizes
-  // (≈ 0.791667; epsilon compare — nsh/test has no toBeCloseTo).
-  expect(d.activeIndicator.size).toBe(38)
-  // The same rows are addressable token defaults (the draw consumes these).
-  const geometry = LOADING_INDICATOR_TOKENS as {
-    container: { width: number, height: number, shape: string }
-    activeIndicator: { size: number }
-  }
-  expect(geometry.container.width).toBe(d.container.width)
-  expect(geometry.container.height).toBe(d.container.height)
-  expect(geometry.container.shape).toBe(d.container.shape)
-  expect(geometry.activeIndicator.size).toBe(d.activeIndicator.size)
-  expect(d.activeIndicator.scale).toContain('38/48')
-  expect(Math.abs(38 / 48 - 0.7916666) <= 1e-6).toBe(true)
-  // Guidelines responsive range, rendered as a clamp.
-  expect(d.behavior.sizeRange.min).toBe(24)
-  expect(d.behavior.sizeRange.max).toBe(240)
-  // The stroke corner rounding is engineering (not a token) — the 0.01
-  // residual polish (the 0.075 audit-era stand-in is retired in
-  // shapes.cornerRounding).
-  expect(d.activeIndicator.cornerFraction).toBe(0.01)
 })
 
 test('token definitions: all non-deprecated rows are component tokens under md.comp.loading-indicator.*', () => {
@@ -217,65 +188,11 @@ test('token definitions: all non-deprecated rows are component tokens under md.c
   // NOT published (androidx v_7_0 already dropped it).
 })
 
-test('data pins: the shape record — the official sequence APPLIED via material-shapes.json (7 shapes, order-pinned), the approximation retired, the pointer + count + grid pinned', () => {
-  const d = loadingIndicatorData
-  const lib = materialShapesData
-  // The official sequence (guidelines anatomy + androidx
-  // IndeterminateIndicatorPolygons), named in order.
-  expect(d.shapes.official).toContain('seven unique Material 3 shapes')
-  expect(d.shapes.official).toContain('SoftBurst')
-  expect(d.shapes.official).toContain('Cookie9Sided')
-  expect(d.shapes.official).toContain('Pentagon')
-  expect(d.shapes.official).toContain('Pill')
-  expect(d.shapes.official).toContain('Sunny')
-  expect(d.shapes.official).toContain('Cookie4Sided')
-  expect(d.shapes.official).toContain('Oval')
-  // Ruling 1: the sequence lives HERE, the constructions in the foundation
-  // library file — pointer + exact cycle order, and the library defines
-  // exactly the 7 named shapes.
-  expect(d.shapes.library).toContain('material-shapes.json')
-  expect(d.shapes.library).toContain('MaterialShapes.kt')
-  expect(d.shapes.officialSequence).toEqual([
-    'softBurst',
-    'cookie9Sided',
-    'pentagon',
-    'pill',
-    'sunny',
-    'cookie4Sided',
-    'oval',
-  ])
-  expect(Object.keys(lib.shapes).sort()).toEqual([...d.shapes.officialSequence].sort())
-  // The APPLIED set is the official one (VERBATIM constructions, star-
-  // convex radius tables, 72-vertex shared grid).
-  expect(d.shapes.applied).toContain('OFFICIAL')
-  expect(d.shapes.applied).toContain('seven')
-  expect(d.shapes.applied).toContain('72-vertex')
-  expect(VERTEX_COUNT).toBe(72)
-  expect(LOADING_INDICATOR_SHAPES.length).toBe(7)
-  for (const shape of LOADING_INDICATOR_SHAPES) {
-    expect(shape.length).toBe(72)
-    expect(Math.max(...shape)).toBe(1)
-    // Star-convexity sanity: every sampled radius well inside the unit
-    // circle (Cookie4Sided's valley is the deepest, ~0.571).
-    expect(Math.min(...shape) > 0.5).toBe(true)
-  }
-  // The retired approximation is RECORDED, not deleted (provenance), and
-  // the old blockers are marked closed.
-  expect(d.shapes.appliedRetired).toContain('RETIRED')
-  expect(d.shapes.appliedRetired).toContain('circle → 4-point soft star → squircle → 6-point soft star')
-  expect(d.shapes.whyApproximate).toContain('RETIRED')
-  expect(d.shapes.whyApproximate).toContain('CLOSED')
-  expect(d.shapes.cornerRounding).toContain('RETIRED')
-  expect(d.shapes.cornerRounding).toContain('tangent-arc')
-  expect(d.shapes.morphSource).toContain('morphKeyframes')
-})
-
 test('geometry: the official expansion is deterministic, the grid catches every Sunny tip, and sampleMorph wraps + interpolates', () => {
-  const d = loadingIndicatorData
   // Rebuilding the sequence from the library's resolved shape table is
   // byte-identical to the module-level tables (pure function, no hidden
-  // state). `materialShapesData` (the JSON) is pinned separately above.
-  const rebuilt = d.shapes.officialSequence.map(n => buildShape(MATERIAL_SHAPES[n]))
+  // state). `materialShapesData` (the JSON) is pinned separately.
+  const rebuilt = SEQUENCE.map(n => buildShape(MATERIAL_SHAPES[n]))
   for (let s = 0; s < 7; s++) {
     expect(rebuilt[s].length).toBe(72)
     for (let v = 0; v < 72; v++) expect(rebuilt[s][v]).toBe(LOADING_INDICATOR_SHAPES[s][v])
@@ -300,107 +217,6 @@ test('geometry: the official expansion is deterministic, the grid catches every 
   expect(Math.abs(mid[0][0] - (a[0] + b[0]) / 2) <= 1e-12).toBe(true)
   expect(Math.abs(mid[0][1] - (a[1] + b[1]) / 2) <= 1e-12).toBe(true)
   expect(sampleMorph(LOADING_INDICATOR_SHAPES, 7)[0][0]).toBe(zero[0][0])
-})
-
-test('data pins: the androidx motion evidence (650ms morph interval, d0.6/s200 spring, 4666ms linear spin, 90° per morph) + the applied engine mapping (fitted ramp+plateau, accumulator rotation)', () => {
-  const d = loadingIndicatorData
-  // androidx evidence (hub-silent): 650ms interval, spring(0.6, 200,
-  // threshold 0.1); 4666ms linear global spin; 90° quarter-turn per morph.
-  expect(d.motion.morph.morphIntervalMillis).toBe(650)
-  expect(d.motion.morph.spring.dampingRatio).toBe(0.6)
-  expect(d.motion.morph.spring.stiffness).toBe(200)
-  expect(d.motion.morph.spring.visibilityThreshold).toBe(0.1)
-  expect(d.motion.rotation.globalRotationMillis).toBe(4666)
-  expect(d.motion.rotation.quarterTurnDegrees).toBe(90)
-  expect(d.motion.rotation.source).toContain('morphRotationTargetAngle')
-  // The clockwise spin belongs to the INDETERMINATE variant; the
-  // counterclockwise −progress·180 rotation is the determinate Impl's
-  // (not exposed) — recorded so neither is mis-cited.
-  expect(d.motion.rotation.counterclockwiseNote).toContain('Rotate clockwise')
-  expect(d.motion.rotation.counterclockwiseNote).toContain('determinate')
-  // Ruling 2: the ramp Béziers are an EMPIRICAL FIT to the d0.6/s200
-  // spring settle, recorded with the fit numbers (rise to the +9.48%
-  // spring peak at 278ms, settle to exactly 1.0 at 473ms; rms ≤ 0.15%).
-  const ramp = d.motion.morph.springRamp
-  expect(ramp.source).toContain('empirical fit to spring dampingRatio 0.6 / stiffness 200 settle')
-  expect(ramp.riseMillis).toBe(278)
-  expect(ramp.riseBezier).toEqual([0.256, 0.032, 0.434, 1.032])
-  expect(ramp.settleMillis).toBe(196)
-  expect(ramp.settleBezier).toEqual([0.265, 0.004, 0.54, 0.763])
-  expect(Math.abs(ramp.overshoot - 0.0948) <= 1e-9).toBe(true)
-  expect(ramp.applied).toContain('4550 ms')
-  expect(ramp.applied).toContain('176 ms')
-  // The overshoot rides the single 0→7 timeline as a next-shape lean —
-  // documented, not silent (androidx extrapolates its own segment).
-  expect(ramp.approximation).toContain('9.48%')
-  expect(ramp.approximation).toContain('radially')
-  // The applied mapping: ramp+plateau keyframes over 7 × 650 = 4550ms
-  // (the audit build's linear 4 × 650 = 2600ms sweep is corrected), and
-  // the rotation accumulator for the 630° ≠ 360°·k cycle seam.
-  expect(d.motion.morph.applied).toContain('4550 ms')
-  expect(d.motion.morph.applied).toContain('fixed easing')
-  expect(d.motion.rotation.applied).toContain('AnimatedNode.add')
-  expect(d.motion.rotation.applied).toContain('630°')
-  expect(d.motion.rotation.applied).toContain('accumulator')
-  expect(d.motion.rotation.applied).toContain('4666 ms')
-})
-
-test('data pins: behavior/a11y records (progressbar role, purpose label, contrast, pull-to-refresh) + notExposed rows', () => {
-  const d = loadingIndicatorData
-  // The progressbar role is REQUIRED by the hub accessibility page
-  // (androidx progressSemantics agrees) — the legacy no-role claim is
-  // corrected, not kept.
-  expect(d.behavior.a11yRole).toContain('progress bar accessibility role')
-  expect(d.behavior.a11yRole).toContain('progressSemantics()')
-  expect(d.behavior.sizeRange.source).toContain('24dp to 240dp')
-  expect(d.behavior.sizeRange.applied).toContain('CLAMPS')
-  expect(d.behavior.ratioInvariant).toContain('38/48')
-  expect(d.behavior.contrast).toContain('3:1')
-  expect(d.behavior.pullToRefresh).toContain('HOST concern')
-  // Not exposed: the androidx polygons API, containerShape (the token
-  // pins corner full), the animation policy. The determinate overloads
-  // LEFT this block — applied as the progress prop (the determinate
-  // data-pin test below).
-  expect(d.notExposed.polygons.status).toContain('notExposed')
-  expect(d.notExposed.containerShape.status).toContain('notExposed')
-  expect(d.notExposed.infiniteAnimationPolicy.status).toContain('cleanup')
-})
-
-test('data pins: the determinate record — the androidx overload APPLIED (progress prop, Circle → SoftBurst one-morph identity, counterclockwise rotation, no spin, announced value)', () => {
-  const d = loadingIndicatorData
-  // The determinate overloads are APPLIED as the optional `progress`
-  // prop (a scope decision — the catalog's determinate examples);
-  // the guidelines' usage rule rides the apiMapping verbatim.
-  expect(d.apiMapping.progress).toContain('progress` prop')
-  expect(d.apiMapping.progress).toContain('Don\'t transition a loading indicator into a')
-  expect(d.determinate.status).toContain('applied')
-  expect(d.determinate.source).toContain('ProgressBarRangeInfo')
-  // TWO shapes, ONE morph, NO wrap (circularSequence = false) — vs the
-  // indeterminate sequence's 7 closing back to the first.
-  expect(d.determinate.shapes.official).toContain('DeterminateIndicatorPolygons')
-  expect(d.determinate.shapes.official).toContain('SoftBurst')
-  expect(d.determinate.shapes.official).toContain('circularSequence = false')
-  // (The circle row's source citation stays in the JSON only — prose
-  // keyword pins were rejected; the geometry is pinned independently in
-  // the oval/circle geometry tests below.)
-  // progress drives the morph DIRECTLY — the identity over its ONE
-  // morph; STATIC geometry, no timeline, no spring (no loops to settle).
-  expect(d.determinate.geometry).toContain('identity')
-  expect(d.determinate.geometry).toContain('STATIC')
-  // −progress × 180° counterclockwise; the indeterminate machinery
-  // (quarter-turns, accumulator, global spin) ABSENT in this mode.
-  expect(d.determinate.rotation).toContain('180°')
-  expect(d.determinate.rotation).toContain('ounterclockwise')
-  expect(d.determinate.rotation).toContain('global spin')
-  // Same 38/48 draw ratio; the VALUE is announced (vs the role-only
-  // indeterminate), NaN → 0.
-  expect(d.determinate.scale).toContain('38/48')
-  expect(d.determinate.a11y).toContain('accessibilityValue')
-  expect(d.determinate.a11y).toContain('NaN')
-  // The motion rotation note now carries BOTH applied directions.
-  expect(d.motion.rotation.counterclockwiseNote).toContain('Rotate clockwise')
-  expect(d.motion.rotation.counterclockwiseNote).toContain('Rotate counterclockwise')
-  expect(d.motion.rotation.counterclockwiseNote).toContain('determinate')
 })
 
 test('geometry: the determinate morph pins — circle at 0 → SoftBurst at 1 (per-vertex radius lerp, clamped endpoints), −180°·progress rotation', () => {

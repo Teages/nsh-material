@@ -6,13 +6,12 @@
  * disabled colors + label-large typescale), the resolvers' per-state
  * rows INCLUDING the filter set's swapped pressed pair and the input
  * set's own selected rows, theme-switch reactivity, the platform
- * press-feedback branches, field-wise token-data pins for the non-color
- * columns, and the component-token definition (md.comp.chip.*) the
- * resolvers read.
+ * press-feedback branches, and the component-token definitions
+ * (md.comp.*Chip.*) the resolvers read.
  *
  * The BADGE has its own suite (`../badge/badge.test.tsx`): both components
  * share the chip catalog screen (`playground/fixtures/chip.tsx`) but not a
- * token set, so each suite pins only its own data.
+ * token set, so each suite pins only its own rows.
  *
  * EVIDENCE BOUNDARY (same approach as checkbox.test.tsx):
  * the headless API reads TEXT spans only and does not surface container
@@ -24,8 +23,8 @@
  * reactivity, NOT that the real nodes visually render those colors
  *.
  * Probes are queried as `id:<probeID> >> text:<probeID>` and carry every
- * resolved value as the probe text's COLOR. JSON data pins are FIELD-WISE
- * (no whole-object toEqual on annotated rows).
+ * resolved value as the probe text's COLOR. Token-definition pins are
+ * FIELD-WISE (no whole-object toEqual on annotated rows).
  */
 
 import type { ChipTokenTrees } from '../../../src/components/chip/index'
@@ -41,7 +40,6 @@ import {
   chipShapeMotion,
 
 } from '../../../src/components/chip/index'
-import { CHIP_TOKEN_DATA as data } from '../../../src/components/chip/token-data'
 import {
   ASSIST_CHIP_TOKEN_NAME,
   ASSIST_CHIP_TOKENS,
@@ -109,7 +107,7 @@ function probe(app: { spanStyle: (id: string) => { color?: string } }, id: strin
  * The four component-token trees (one registration namespace per hub set),
  * built from the definitions at the baseline scope — the same shape the
  * component/fixture bind through `useCompTokens`, but readable without a
- * mounting component so the data pins stay pure.
+ * mounting component so the token pins stay pure.
  */
 const TREE = {
   assist: componentTokenTree(ASSIST_CHIP_TOKENS, null, ASSIST_CHIP_TOKEN_NAME),
@@ -446,17 +444,6 @@ test('shape motion: borderRadius joins the SHAPE transition on fastSpatial; redu
   expect(plain.transitionDuration).toBe(springTransition(spring('fastEffects')).transitionDuration)
 })
 
-test('shape data: the applied shapeMorph block records the ladder, precedence and transition approximation', () => {
-  const motion = data.motion
-  expect(motion.shapeMorph.shape).toBe('medium')
-  expect(motion.shapeMorph.selectedShape).toBe('full')
-  expect(motion.shapeMorph.pressedShape).toBe('small')
-  expect(motion.shapeMorph.resolved).toEqual({ shape: 12, selectedShape: 16, pressedShape: 8 })
-  expect(motion.shapeMorph.precedence).toEqual(['pressed', 'selected', 'rest'])
-  expect(motion.shapeMorph.spring).toBe('fastSpatial')
-  expect(motion.shapeMorph.transitionApproximation).toContain('border widths')
-})
-
 test('corner morph fixture: real filter/input chips report the target ladder on presses', async () => {
   const app = await open('../../../playground/fixtures/chip.tsx', { clock: {} })
   expect(app.texts()).toContain('morph-filter: unselected radius 12')
@@ -482,7 +469,7 @@ test('corner morph demo: the catalog chip toggles unselected -> selected -> unse
   await app.waitFor('text:Corner morph: unselected · target 12dp · pressed 8dp')
 })
 
-test('data pins: the container shape/height and icon sizes are TOKEN rows; the 16/8/8 paddings and 48dp targets stay measurements', () => {
+test('the container shape/height and icon sizes are token rows (32dp at corner-small, 18dp icons)', () => {
   // md.comp.*-chip.container.{height,shape} (hub = androidx ContainerHeight/
   // ContainerShape) — one row per set, all 32dp at corner-small.
   for (const c of [
@@ -502,25 +489,12 @@ test('data pins: the container shape/height and icon sizes are TOKEN rows; the 1
   expect(chipIconSize(TREE, 'filter')).toBe(18)
   expect(chipIconSize(TREE, 'input')).toBe(18)
   expect(TREE.input.withTrailingIcon.trailingIcon.size()).toBe(18)
-  // Hub Measurements (NON-token data — the only geometry left in the JSON):
-  // 16dp plain edges, 8dp with an element, 8dp between.
-  const geometry = data.geometry
-  expect(geometry.spacing.edge).toBe(16)
-  expect(geometry.spacing.edgeWithElement).toBe(8)
-  expect(geometry.spacing.between).toBe(8)
   // Targets: the 32dp chip lifts +8; the 18dp ✕ lifts to the hub's 48dp
   // close-icon target (+15).
-  expect(geometry.chipTarget.min).toBe(48)
   expect(hitSlopForTarget(CONTAINER.assist.height, CONTAINER.assist.height)).toBe(8)
-  expect(geometry.deleteTarget.min).toBe(48)
   expect(
-    hitSlopForTarget(chipIconSize(TREE, 'input'), chipIconSize(TREE, 'input'), geometry.deleteTarget.min),
+    hitSlopForTarget(chipIconSize(TREE, 'input'), chipIconSize(TREE, 'input'), 48),
   ).toBe(15)
-  // No row value is duplicated in the JSON any more.
-  const raw = data as Record<string, unknown>
-  expect('container' in geometry).toBe(false)
-  expect('icon' in geometry).toBe(false)
-  expect('form' in raw).toBe(false)
 })
 
 test('token pins: the four hub sets are addressable under their own namespaces (md.comp.assistChip / filterChip / inputChip / suggestionChip)', () => {
@@ -698,31 +672,6 @@ test('theme override: a typography column, a geometry row and a state-layer opac
   const filterSpan = app.spanStyle('id:chf >> text:Filter')
   expect(filterSpan.fontSize).toBe(typeStyle('labelLarge').fontSize)
   expect(filterSpan.fontSize).toBe(14)
-})
-
-test('data pins: behavior + motion (press routing, a11y delta, the check springs, the applied shape-morph) are recorded field-wise', () => {
-  const behavior = data.behavior
-  const motion = data.motion
-  expect(behavior.minTouchTarget).toBe(48)
-  expect(behavior.chipHitSlop).toBe(8)
-  expect(behavior.deleteHitSlop).toBe(15)
-  // The fx-chip routing contract is recorded, not implied.
-  expect(behavior.pressRouting).toContain('innermost pressable')
-  expect(behavior.pressRouting).toContain('WITHOUT')
-  // androidx marks selectables Role.Checkbox; the API keeps the legacy
-  // role=button + accessibilityState.selected (delta recorded).
-  expect(behavior.a11yRoles).toContain('Role.Checkbox')
-  expect(behavior.a11yRoles).toContain('role=button')
-  // Motion: the resident check springs (selection pops) with the §338
-  // exit; the androidx AnimatingChipContent delta is recorded, and the
-  // opt-in ChipShapes ladder is now APPLIED through the shapes prop
-  // (hub still wins the default 8dp).
-  expect(motion.check).toContain('scoped fastEffects spring')
-  expect(motion.check).toContain('EXIT_OVERLAY')
-  expect(motion.androidxDelta).toContain('SlowEffects')
-  expect(motion.shapeMorph.shape).toBe('medium')
-  expect(motion.shapeMorph.selectedShape).toBe('full')
-  expect(motion.shapeMorph.pressedShape).toBe('small')
 })
 
 test('focus indicator: the unpublished sys values draw no ring; assigned thickness/offset wire the nsh outline channel', () => {

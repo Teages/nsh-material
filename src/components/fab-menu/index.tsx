@@ -1,117 +1,13 @@
 /**
- * MD3 Expressive FAB menu for nsh, rebuilt on the token-data architecture
- * (the menu's own rows — colors, geometry, elevation and the label typescale:
- * ./tokens.ts, hub namespace `comp.fabMenu.*`; the anchor's closed state:
- * ../fab/tokens.ts — the FAB's own md.comp.fab.* / md.comp.extended-fab.*
- * trees, read through `fabColorSources`/`fabMetrics`; ./token-data.ts keeps only
- * the provenance/motion/behavior records; ../fab/index.tsx is the anchor
- * reference, ../segmented-button/index.tsx the per-row press-host reference).
+ * MD3 Expressive FAB menu: a FAB anchor that transforms into the menu's close
+ * button over a vertical column of 56dp `-container` rows. The open anchor and
+ * each row are their own press host, and the entrance stagger is cosmetic
+ * (opacity/translate only). The hub's fab-menu pages define no motion tokens,
+ * so the stagger and toggle springs follow androidx's motion scheme.
  *
- * ── Where every value comes from (fab-menu.json cites sources) ────────
- * - Every applied value is a COMPONENT TOKEN: the menu's own rows live in
- *   ./tokens.ts (comp.fabMenu.* — closeButton/menuItem geometry, the label
- *   typescale, the three close-button sets, the three list-item sets and the
- *   disabled derivations), the anchor's closed state in ../fab/tokens.ts
- *   (comp.fab.* and comp.extendedFab.*) — see the actual bullet list below.
- * - Hub docs/components/fab-menu/ (all four snapshots, 2026-05-18): ONE
- *   common set (md.comp.fab-menu) + THREE color configurations, each with
- *   a close-button set (plain primary/secondary/tertiary — "Contrasting
- *   close button and item colors") and a list-item set
- *   (*-container). Items: 56dp full-round rows, title-medium label, 24dp
- *   icon, 24/8/24 paddings, 4dp between items, elevation L0 → L4 on
- *   hover, L3 focused/pressed. Close button: 56×56, icon 20, elevation
- *   L3 → L4 on hover. The 8dp close-button between-space separates the
- *   item column from the anchor (androidx maps the same token).
- * - The color set follows the anchor's `fabVariant` (guidelines: pair
- *   the menu set with the FAB color style); `surface` maps to the
- *   primary sets — no surface set exists (fab-menu.json apiMapping). The
- *   rows are ./tokens.ts references (close = plain colors, items =
- *   -container; disabled = on-surface @12%/@38% derivations).
- * - ELEVATIONS are whole `md.sys.elevation.level*` rows (dp + boxShadow)
- *   re-tinted with the set's `container.shadowColor`; the per-state
- *   state-layer OPACITIES are the sets' own sys rows — no level names or
- *   opacity literals in this file.
- * - Color DELTA vs the legacy build: items were neutral
- *   surfaceContainer pills; the official sets (primary-container by
- *   default) now apply — recorded in fab-menu.json (legacy + the ruling
- *   that spec values are applied even when they change the look).
- *
- * ── The anchor transform (hub Behavior: "The FAB should transform into
- * the close button of the FAB menu") ──────────────────────────────────
- * The anchor is ONE persistent press host rendering BOTH official
- * endpoints from data: closed = the FAB itself (../fab/tokens.ts — the
- * regular/extended size rows + the `fabVariant` color set, the same token
- * rows Fab renders, read through `fabMetrics`/`fabColorSources`); open =
- * the close button (56×56 full-round, plain primary
- * container, on-primary icon at 20dp). The color/elevation/shape lerp
- * rides the fast-effects background/boxShadow/borderRadius transition
- * (theme.ts springTransition — documented approximation of the official
- * FastSpatial progress spring, fab-menu.json motion.toggle). The
- * official Add→Close swap renders as the close glyph rotating
- * −135°↔0° (SPRING_FAST_SPATIAL) — the legacy 135° add rotation; the
- * two glyphs are the same cross 45° apart, so closed it draws exactly
- * the plus. Deviations: the 24↔20 icon size swaps discretely (the
- * procedural Canvas size is not animatable), and a labeled anchor
- * collapses to the icon-only close button with an instant width change
- * (the hub marks extended FABs not used with the menu — non-recommended
- * usage; the legacy build kept the label visible).
- *
- * ── The stagger (androidx evidence; the hub motion tables are silent) ─
- * Officially the visible item COUNT springs with SlowEffects while each
- * item expands its width (FastSpatial) and alpha (FastEffects). Engine
- * mapping (fab-menu.json motion.stagger): per-item entrance — the alpha
- * rides the official FastEffects SPRING and the width expansion renders
- * as a 12pt FastSpatial spring rise (AnimatedValue cannot bind width;
- * rows hug their content) — each delayed index×40ms (the legacy
- * approximation of the count spring). The stagger is strictly cosmetic —
- * opacity/translate only, never the rows' presence. Exits stay instant
- * (legacy; the official springs the count back). [An interim ~150ms
- * alpha-timing projection (2026-10-30) under a since-disproved "headless
- * springs never resolve" hypothesis was reverted the same day: the
- * item-text failures were fixture geometry — upward menus above the
- * first Scroll rows clip at the scroll content origin — fixed by a top
- * spacer in playground/fixtures/fab-menu.tsx.]
- *
- * ── Single press-feedback strategy (Button/Fab precedent) ────────────
- * The ANCHOR and EACH ROW are their own press hosts: Android draws the
- * native `android.ripple` (the set's content color at the pressed
- * state-layer alpha), every other platform renders the ported ./ripple
- * ink, clipped by the host's own rounded frame (overflow hidden).
- * Hover/focus are flat state-layer blends on the element itself —
- * state-layer overlay children are banned. Pressed elevation: rows lift
- * L0→L3 and the anchor stays at its rest L3 (activeStyle carries the
- * pressed shadow only where it differs from rest; the ripple carries the
- * pressed tint on every platform).
- *
- * ── Preserved legacy behavior (hub-silent → keep) ─────────────────────
- * `open` is CONTROLLED (onChange reports; the caller owns state). Item
- * press → onAction(id) then close; Escape closes while open (scoped
- * keymap + cleanup, keyboard dismissed first; no hub/androidx
- * counterpart — androidx wires only Tab focus order). NO scrim: none
- * exists in any hub set and androidx draws none; taps outside don't
- * close. Disabled FABs never open (and an open state forced by the
- * caller while disabled renders no items); itemDisabled rows render the
- * md.sys.state disabled defaults (container 12% / content 38% — no
- * disabled rows exist in any hub set) and take no presses.
- *
- * ── Icon contract (Button precedent) ──────────────────────────────────
- * A row's `icon` accepts an icon NAME (rendered at the 24dp token, in
- * the set's content color — disabled included) or a JSX element
- * (escape hatch: caller owns size and color; element icons fade at the
- * disabled content opacity while disabled).
- *
- * EVIDENCE BOUNDARY: the headless tests read TEXT spans (and onLayout
- * frames) only — CONTAINER colors (the anchor's open close-button fill, the
- * item fills) and the Canvas-drawn icons are not headlessly readable, so those
- * assertions run against the exported resolvers (fixture probes) and verify
- * the RESOLVER + token data, not the rendered nodes; rendered visuals are the
- * CDP verification wave's job. The label TEXTS (item label type + colors, the
- * disabled content color) and the anchor FRAME (closeButton container
- * width/height) ARE real renderer facts and are asserted as such.
- *
- * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component
- * bodies (the body runs once per mount) — open/variant resolution lives
- * in `computed`s and every reactive read sits inside a JSX expression.
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/fab-menu/{specs,guidelines,accessibility}.md
+ * - androidx-material3/FloatingActionButtonMenu.kt
  */
 
 import type { JSX } from 'nsh'
@@ -138,24 +34,18 @@ import {
   springTransition,
   withAlpha,
 } from '../../foundation/theme'
-import { FAB_TOKEN_DATA as fabData } from '../fab/token-data'
-
 import {
   EXTENDED_FAB_TOKEN_NAME,
   EXTENDED_FAB_TOKENS,
-
   FAB_SPEC_TOKEN_NAME,
   FAB_SPEC_TOKENS,
   fabColorSources,
   fabMetrics,
-
 } from '../fab/tokens'
-import { FAB_MENU_TOKEN_DATA as data } from './token-data'
 import {
   FAB_MENU_DISABLED_CONTENT_OPACITY,
   FAB_MENU_TOKEN_NAME,
   FAB_MENU_TOKENS,
-
 } from './tokens'
 
 export * from './tokens'
@@ -193,11 +83,10 @@ export interface FabMenuProps {
   /** Called with a pressed item's id (before the closing `onChange(false)`). */
   onAction?: (id: string) => void
   /**
-   * The anchor FAB's label (turns it into the extended form). The hub
-   * guidance marks extended FABs as not used with the menu, but the labeled
-   * anchor is a live caller option, not a compatibility shim; while open it
-   * collapses to the icon-only 56dp close button (fab-menu.json
-   * motion.toggle).
+   * The anchor FAB's label (turns it into the extended form). The hub guidance
+   * marks extended FABs as not used with the menu, but the labeled anchor is a
+   * live caller option; while open it collapses to the icon-only 56dp close
+   * button.
    */
   label?: string
   /**
@@ -207,9 +96,8 @@ export interface FabMenuProps {
    */
   anchorLabel?: string
   /**
-   * The anchor FAB's colorway — picks the menu color set (guidelines:
-   * pair the menu set with the FAB color style; `surface` maps to the
-   * primary sets, fab-menu.json apiMapping).
+   * The anchor FAB's colorway — picks the menu color set (guidelines: pair the
+   * menu set with the FAB color style; `surface` maps to the primary sets).
    */
   fabVariant?: FabVariant
   /** Disables the anchor FAB; no menu can open. */
@@ -234,24 +122,20 @@ export interface FabMenuProps {
 }
 
 /**
- * ../fab/token-data.ts behavior.pressScale — the Expressive press squash (no
- * pressed shape exists in any FAB or fab-menu set, so no corner morph rides
- * it).
+ * The Expressive press squash — not a hub token (no FAB or fab-menu set defines
+ * a pressed shape, so no corner morph rides it); the same value ../fab applies.
  */
-const FAB_PRESS_SCALE = fabData.behavior.pressScale
+const FAB_PRESS_SCALE = 0.97
 
 /**
- * androidx's `FabMenuItemMinWidth = ListItemContainerHeight` (56dp). The hub
- * publishes NO min-width row, so this is NOT a token leaf — it stays the
- * androidx-only record in ./token-data.ts (`androidxDelta.menuItemMinWidth`) and
- * is applied as the row's width floor (single source, no duplicated column).
+ * androidx `FabMenuItemMinWidth = ListItemContainerHeight` (56dp) — the row's
+ * width floor. The hub publishes no min-width row, so it is not a token leaf.
  */
-const FAB_MENU_MIN_WIDTH = data.androidxDelta.menuItemMinWidth.value
+const FAB_MENU_MIN_WIDTH = 56
 
 /**
- * fabVariant → the CLOSE-BUTTON color set
- * (`md.comp.fab-menu.<set>.close-button`; fab-menu.json apiMapping: `surface`
- * has no set — it pairs with the primary set, the androidx defaults).
+ * fabVariant → the CLOSE-BUTTON color set. `surface` has no set of its own; it
+ * pairs with the primary set (the androidx defaults).
  */
 const SET_FOR_VARIANT: Record<FabVariant, 'primary' | 'secondary' | 'tertiary'> = {
   primary: 'primary',
@@ -293,13 +177,13 @@ function rowShadow(row: ElevationRow, shadowColor: string): { boxShadow?: string
 const IS_ANDROID = platform.os === 'android'
 
 /**
- * Delay between successive item entrances — the legacy approximation of
- * the official SlowEffects count spring (fab-menu.json motion.stagger).
+ * Delay between successive item entrances — an approximation of the official
+ * SlowEffects count spring.
  */
 const STAGGER_MS = 40
 /**
- * The entrance rise (rendered in place of the official width expansion —
- * AnimatedValue cannot bind width; fab-menu.json motion.stagger).
+ * The entrance rise, rendered in place of the official width expansion
+ * (AnimatedValue cannot bind width; the rows hug their content).
  */
 const ITEM_ENTER_RISE = 12
 
@@ -330,9 +214,8 @@ export interface FabMenuColors {
  * Both trees are REQUIRED parameters: the component passes the trees it bound
  * in its body, so a caller cannot observe a different value than the one
  * painted. Exported because the headless API reads TEXT spans only — fixture
- * probes bind these values as probe COLORS, verifying the RESOLVER + token
- * data, not the rendered nodes (evidence boundary in the header). Pure
- * resolution: call inside JSX/computed when it must be reactive.
+ * probes bind these values as probe COLORS (the resolver, not the rendered
+ * nodes). Pure resolution: call inside JSX/computed when it must be reactive.
  */
 export function fabMenuAnchorColors(
   state: {
@@ -439,8 +322,7 @@ function renderItemIcon(
 
 /**
  * A FAB that transforms into the close button of a vertical menu of
- * -container rows above it (see the header for the sources and the
- * engine mappings).
+ * `-container` rows above it.
  */
 export function FabMenu(props: FabMenuProps) {
   const ripple = createRipple()
@@ -462,10 +344,9 @@ export function FabMenu(props: FabMenuProps) {
     EXTENDED_FAB_TOKENS,
   )
 
-  // The Add→Close swap as the legacy rotation morph (fab-menu.json
-  // motion.toggle): the close glyph rests at −135° while closed — which
-  // draws exactly the add/plus cross — and springs to 0° (the close
-  // sign) while open, the fast spatial spring both ways.
+  // The Add→Close swap as the legacy rotation morph: the close glyph rests at
+  // −135° while closed — which draws exactly the add/plus cross — and springs
+  // to 0° (the close sign) while open, the fast-spatial spring both ways.
   effect(() => {
     Animated.spring(icon.rotate, {
       toValue: props.open
@@ -833,7 +714,7 @@ export function FabMenu(props: FabMenuProps) {
         disabledStyle={{
           backgroundColor: tokens.disabled.containerColor(),
           // No disabled rows in the hub sets: shadow dropped per the
-          // Button/Fab precedent (fab-menu.json disabled.disabledSource).
+          // Button/Fab disabled-elevation precedent.
           boxShadow: 'none',
         }}
         style={[
@@ -875,7 +756,7 @@ export function FabMenu(props: FabMenuProps) {
             // The transform: container color, elevation shadow and (for a
             // labeled anchor) the corner radius ride the fast-effects
             // transition approximating the official FastSpatial progress
-            // spring (fab-menu.json motion.toggle).
+            // spring.
             transitionProperty: 'backgroundColor, boxShadow, borderRadius',
             ...springTransition(springFrom(md, 'fastEffects')),
             overflow: 'hidden',

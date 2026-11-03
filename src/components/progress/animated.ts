@@ -13,9 +13,34 @@ import {
   EASING_EMPHASIZED_DECELERATE,
   EASING_STANDARD,
 } from '../../foundation/motion'
-import { clamp01, DATA, TWO_PI } from './geometry'
+import { clamp01, TWO_PI } from './geometry'
 
 /* ═══════════════════════ animated primitives (L3) ═════════════════════ */
+
+/**
+ * The official 6s indeterminate ring cycle (androidx ProgressIndicator.kt):
+ * 1080° linear, four 90°/300ms decelerate steps with 1500ms holds, and the
+ * arc sweeping 0.1→0.87→0.1.
+ */
+const CIRCULAR_INDETERMINATE = {
+  cycle: 6000,
+  globalRotationDegrees: 1080,
+  additionalRotation: [90, 180, 270, 360],
+  additionalRotationStepMs: 300,
+  additionalRotationHoldMs: 1500,
+  progressMin: 0.1,
+  progressMax: 0.87,
+} as const
+
+/**
+ * androidx indicatorAmplitude: flat outside 0.1..0.95, tweened on
+ * DurationLong2 (500ms).
+ */
+const WAVY_ENVELOPE = {
+  flatBelow: 0.1,
+  flatAbove: 0.95,
+  durationMs: 500,
+} as const
 
 /**
  * Samples per sine turn for the interpolated tables (≥32 keeps the
@@ -195,7 +220,7 @@ export function segmentWidth(tail: AnimatedNode, head: AnimatedNode | null, gapF
  * start) and the arc progress. One build per component instance.
  */
 export function indeterminateCycle(): { rotationDeg: AnimatedNode, progress: AnimatedNode } {
-  const motion = DATA.motion.circularIndeterminate
+  const motion = CIRCULAR_INDETERMINATE
   const global = createAnimatedValue(0)
   void global.keyframes(
     [
@@ -255,7 +280,7 @@ export function indeterminateCycle(): { rotationDeg: AnimatedNode, progress: Ani
  * Standard easing increasing / EmphasizedAccelerate decreasing.
  */
 export function amplitudeEnvelope(readValue: () => number): AnimatedNode {
-  const flat = DATA.motion.wavy.determinateEnvelope
+  const flat = WAVY_ENVELOPE
   const targetOf = (value: number) =>
     value <= flat.flatBelow || value >= flat.flatAbove
       ? 0

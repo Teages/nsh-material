@@ -3,8 +3,8 @@
  * content colors read on the real label spans and through the component's
  * own `splitButtonColors` resolver over the component token tree (fixture
  * probes), the token definitions' shape, the per-size typescale, the hub
- * size-set geometry (heights, trailing toggle width, inner-corner tokens,
- * menu-icon offsets), the menu cycle (open → select closes + reports →
+ * size-set geometry (heights, trailing toggle width, inner-corner tokens),
+ * the menu cycle (open → select closes + reports →
  * toggle closes), disabled gating, theme-switch reactivity, the
  * leading-icon contract, the icon-only leading action (label omitted) and
  * the platform press-feedback branches. Theme values asserted here come
@@ -27,15 +27,13 @@
  * caption. Geometry and behavior (menu, presses, gating) run against the
  * real component. The chevron's rotation and the per-corner morphs are
  * Animated/transition values the headless API cannot read — pinned
- * through the token DATA (JSON + token-definition assertions) +
- * inspection, stated per test.
+ * through the token-definition assertions + inspection, stated per test.
  */
 
 import type { CornerToken } from '../../../src/foundation/theme'
 
 import { expect, open, test } from 'nsh/test'
 import { BUTTON_TOKENS } from '../../../src/components/button/tokens'
-import { SPLIT_BUTTON_TOKEN_DATA as splitButtonData } from '../../../src/components/split-button/token-data'
 import { SPLIT_BUTTON_TOKENS } from '../../../src/components/split-button/tokens'
 import { cornerRadius, hitSlopForTarget, spring, springTransition } from '../../../src/foundation/theme'
 
@@ -290,33 +288,21 @@ test('platform branches: android (native ripple) and web (ink) render, press and
   await web.hover('id:sb-filled-action') // hover state layer path must not throw
 })
 
-test('motion + measurement provenance: the androidx morph spring, the rotation scheme and the menu-icon offsets', () => {
-  const motion = splitButtonData.motion
-  // androidx evidence (hub silent): the morph rides DefaultEffects — its
-  // CSS approximation via springTransition is critically damped (~150ms,
-  // no overshoot control point).
-  const morph = springTransition(spring(motion.pressMorph.spring as 'defaultEffects'))
+test('motion: the corner morph rides the androidx DefaultEffects spring (hub silent)', () => {
+  // androidx SplitButton.kt defaultAnimationSpec; the hub's split-button sets
+  // publish no motion row. Its CSS approximation via springTransition is
+  // critically damped (~150ms, no overshoot control point).
+  const morph = springTransition(spring('defaultEffects'))
   expect(morph.transitionDuration).toBeGreaterThanOrEqual(100)
   expect(morph.transitionDuration).toBeLessThanOrEqual(200)
   expect(morph.transitionTimingFunction).not.toContain('1.') // ζ ≥ 1: no overshoot fold
-  // The chevron rotation is pinned to the hub's STANDARD scheme.
-  expect(motion.chevronRotation.scheme).toBe('standard')
-  expect(motion.chevronRotation.token).toBe('fastSpatial')
-  // The menu icon's optical offset while collapsed (0 when open —
-  // applied through the chevron motion's translateX; the Animated value
-  // itself is not headlessly readable — inspection + this data pin). It is
-  // a hub Measurement, not a token row.
-  const measurements = splitButtonData.measurements
-  expect(measurements.menuIconOffset.xs).toBe(1)
-  expect(measurements.menuIconOffset.md).toBe(2)
-  expect(measurements.menuIconOffset.xl).toBe(6)
-  // The color, state-layer AND elevation rows are the Button family's: the
-  // hub's split-button Color section reuses md.comp.button.* verbatim.
+})
+
+test('colors: the state-layer and elevation rows are the Button family\'s', () => {
+  // The hub's split-button Color section reuses md.comp.button.* verbatim.
   const buttonDefaults = BUTTON_TOKENS as Record<string, any>
   expect(typeof buttonDefaults.elevated.container.elevation).toBe('function')
   expect(buttonDefaults.outlined.container.color).toBeNull()
-  expect('size' in (splitButtonData as Record<string, unknown>)).toBe(false)
-  expect('variant' in (splitButtonData as Record<string, unknown>)).toBe(false)
 })
 
 test('token definitions: the five size sets are component tokens whose paths are the override keys', () => {

@@ -9,8 +9,7 @@
  *   aggregate (title-large over md.sys.typescale.titleLarge) and the
  *   `docked.headline.color` row;
  * - the md.comp.sheet.side tree (namespace `comp.sheet.side`, registration
- *   name "sheet.side") exposes every hub row — dimensions included — and the
- *   JSON keeps only the non-token measurements.
+ *   name "sheet.side") exposes every hub row — dimensions included.
  *
  * Theme values asserted here come from src/foundation/tokens/color.json through
  * the component token tree (src/components/side-sheet/tokens.ts) — the test
@@ -20,7 +19,6 @@
 import { expect, open, test } from 'nsh/test'
 
 import { sideSheetWidth } from '../../../src/components/side-sheet/index'
-import { SIDE_SHEET_TOKEN_DATA as sheetData } from '../../../src/components/side-sheet/token-data'
 import {
   SIDE_SHEET_DEFAULT_WIDTH,
   SIDE_SHEET_TOKEN_NAME,
@@ -225,28 +223,7 @@ test('tokens: every md.comp.sheet.side row resolves (consumed and unconsumed), t
   expect(sideSheetWidth(1000)).toBe(400)
   // An overridden token default reaches the helper through the dock's read.
   expect(sideSheetWidth(undefined, 300)).toBe(300)
-
-  // Data pins: only the NON-token measurements stay in the JSON.
-  const data = sheetData
-  expect(data.container.maxWidth).toBe(400)
-  expect(data.headline.spaceBelow).toBe(12)
-  expect(data.padding.horizontal).toBe(24)
-  expect(data.padding.horizontalWithIconStart).toBe(16)
-  expect(data.padding.actionsTop).toBe(16)
-  expect(data.padding.actionsBottom).toBe(24)
-  expect(data.icon.size).toBe(24)
-  expect(data.divider.height).toBe(1)
-  // No duplicated token values remain in the JSON.
-  for (const key of [
-    'width',
-    'standardElevation',
-    'modalElevation',
-    'standardShape',
-    'modalShape',
-  ]) {
-    expect(key in data.container).toBe(false)
-  }
-  expect('typeRole' in data.headline).toBe(false)
+  // The modal's leading corner is the 16dp `large` shape.
   expect(cornerRadius('large', 256)).toBe(16)
 })
 
@@ -281,8 +258,8 @@ test('token definitions: the hub namespace comp.sheet.side with every published 
     ...SIDE_SHEET_TOKEN_NAME.split('.'),
   ])
 
-  // 29 hub rows in the tree (31 published − the 2 deprecated container rows,
-  // recorded in token-data.ts) + the 2-leaf androidx scrim extension.
+  // 29 hub rows in the tree (31 published − the 2 deprecated container rows)
+  // + the 2-leaf androidx scrim extension.
   expect(paths.sort()).toEqual(
     [
       'comp.sheet.side.docked.standard.container.color',

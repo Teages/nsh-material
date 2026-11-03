@@ -1,155 +1,46 @@
 /**
- * The FAB family's component tokens — the hub's two namespaces:
+ * The FAB family's component tokens: the hub's two namespaces — `md.comp.fab.*`
+ * → `comp.fab.*` (registration key "fab") and `md.comp.extended-fab.*` →
+ * `comp.extendedFab.*` (registration key "extendedFab").
  *
- *   md.comp.fab.*            → `comp.fab.*`            (registration key "fab")
- *   md.comp.extended-fab.*   → `comp.extendedFab.*`    (registration key
- *                                                       "extendedFab")
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/floating-action-button/specs.md
+ * - md3-reference-hub/docs/components/extended-fab/specs.md
+ * - androidx-material3/FloatingActionButton.kt
+ * - androidx-material3/tokens/{Fab,ExtendedFab}*Tokens.kt
  *
- * The multi-word hub namespace is camelCased exactly like `nav-bar` →
- * `navBar` / `carousel-item` → `carouselItem`.
+ * The API's `variant` prop predates the Expressive rename: `primary` /
+ * `secondary` / `tertiary` mean the hub's `*-container` color sets and
+ * `surface` the baseline set (`FAB_COLOR_SET` is the one mapping). No 80dp
+ * slot exists (the API's `medium` is the regular 56dp FAB), and the plain
+ * `md.comp.fab.{primary,secondary,tertiary}` color styles are not applied
+ * because their names collide with those legacy API values. Every color set
+ * rests at level3 and keeps a level4 hover elevation. No FAB set publishes
+ * disabled rows, so `disabledContainer`/`disabledContent` are the md.sys.state
+ * derivations below (on-surface @0.12 / @0.38); the level-0 disabled shadow is
+ * the Button precedent. There is no `md.comp.extended-fab.surface` set: a
+ * labeled surface FAB keeps `comp.fab.surface` and uses its `icon.color` for
+ * the label.
  *
- * The hub publishes the family as SIZE sets and COLOR sets that compose:
+ * Override paths:
  *
- * - `md.comp.fab` (regular 56dp), `md.comp.fab.medium` (80dp) and
- *   `md.comp.fab.large` (96dp) — the size sets (`container.{height,width,shape}`
- *   + `icon.size` each). The hub's `md.comp.fab.small` (40dp) is [Deprecated]
- *   ("Not used in expressive FABs") and is not published.
- * - `md.comp.fab.primary-container` / `secondary-container` / `tertiary-container`
- *   (16 rows each — the Expressive tonal color sets) and `md.comp.fab.surface`
- *   (29 rows, the baseline color set).
- * - `md.comp.extended-fab.small` / `medium` / `large` (size sets) and the
- *   SEPARATE `md.comp.extended-fab.{primary-container,secondary-container,
- *   tertiary-container}` color sets (20 rows each). There is NO
- *   `md.comp.extended-fab.surface` set in the hub.
+ *   md.comp.fab.container.{height,width,shape} / icon.size
+ *   md.comp.fab.large.container.{height,width,shape} / large.icon.size
+ *   md.comp.fab.<primaryContainer|secondaryContainer|tertiaryContainer|surface>.
+ *       container.{color,shadowColor,elevation} / icon.color
+ *       <hovered|focused|pressed>.{container.elevation,stateLayer.{color,opacity},icon.color}
+ *   md.comp.fab.surface.focus.indicator.{color,thickness,outline.offset}
+ *   md.comp.fab.<set>.{disabledContainer,disabledContent}       (delta)
+ *   md.comp.extendedFab.<small|large>.container.{height,shape} / icon.size
+ *   md.comp.extendedFab.<small|large>.{leadingSpace,iconLabelSpace,trailingSpace}
+ *   md.comp.extendedFab.<small|large>.labelText.{font,size,lineHeight,tracking,weight,type}
+ *   md.comp.extendedFab.<primaryContainer|secondaryContainer|tertiaryContainer>.
+ *       container.{color,shadowColor,elevation} / icon.color / labelText.color
+ *       <hovered|focused|pressed>.{container.elevation,stateLayer.{color,opacity},
+ *                                  labelText.color,icon.color}
  *
- * The API's `variant` prop predates the Expressive rename: its values
- * `primary`/`secondary`/`tertiary` mean the hub's **\*-container** color sets
- * (the hub's DEFAULT styles) and `surface` means the baseline surface set —
- * `FAB_COLOR_SET` below is the ONE mapping, also recorded in ./token-data.ts
- * `apiMapping`. No fake `comp.fab.primary` set is exposed: the hub's plain
- * `md.comp.fab.{primary,secondary,tertiary}` sets (35 rows each) exist but are
- * NOT applied — their names collide with the legacy API colorway names
- * (`notExposed.plainColorStyles`).
- *
- * ## Rows (the hub's tables, multi-word ids camelCased)
- *
- *   container.{height,width,shape}                     md.comp.fab (regular)
- *   icon.size
- *   large.container.{height,width,shape}               md.comp.fab.large
- *   large.icon.size
- *
- *   <primaryContainer|secondaryContainer|tertiaryContainer|surface>.
- *       container.{color,shadowColor,elevation}        md.comp.fab.* color sets
- *       icon.color
- *       hovered.{container.elevation,stateLayer.{color,opacity},icon.color}
- *       focused.{container.elevation,stateLayer.{color,opacity},icon.color}
- *       pressed.{container.elevation,stateLayer.{color,opacity},icon.color}
- *       disabledContainer / disabledContent            (delta, see below)
- *   surface.focus.indicator.{color,thickness,outline.offset}   md.comp.fab.surface
- *
- *   extendedFab.<small|large>.
- *       container.{height,shape}                       md.comp.extended-fab.<size>
- *       icon.size
- *       {leadingSpace,iconLabelSpace,trailingSpace}
- *       labelText.{font,size,lineHeight,tracking,weight,type}
- *
- *   extendedFab.<primaryContainer|secondaryContainer|tertiaryContainer>.
- *       container.{color,shadowColor,elevation}        md.comp.extended-fab.*
- *       labelText.color                                color sets (20 rows)
- *       icon.color
- *       hovered.{container.elevation,stateLayer.{color,opacity},
- *                labelText.color,icon.color}
- *       focused.{…} / pressed.{…}
- *
- * The rows NOT defined here are transcribed with their values and the reason
- * in ./token-data.ts: the 80dp `md.comp.fab.medium` / `md.comp.extended-fab.
- * medium` sets, the baseline `md.comp.extended-fab` set, the plain color
- * styles, the hub-deprecated lowered elevations / per-set container size rows /
- * label-large typography / deprecated focus indicators, `shadow-color`'s role
- * substitute and the `surface-tint-layer.color` row.
- *
- * ## Where the tables come from
- *
- * Transcribed from the MD3 Expressive FAB token sets (hub
- * `components/floating-action-button/specs.md` and
- * `components/extended-fab/specs.md`, snapshots 2026-05-18), cross-checked
- * against the vendored androidx material3 v0_14_0 token files
- * (`FloatingActionButton.kt` + `tokens/Fab*Tokens.kt` +
- * `tokens/ExtendedFab*Tokens.kt`; the snapshot carries NO
- * `FabTertiaryContainerTokens.kt` and no `ExtendedFloatingActionButton.kt`).
- * The hub wins on conflicts; every delta is recorded here and in ./token-data.ts:
- *
- * - **sizes**: the regular FAB 56dp / corner large / icon 24dp and the large
- *   96 / corner extra-large / 36. A LABEL uses the extended-fab SIZE sets:
- *   `extendedFab.small` (56, corner large, icon 24, 16/8/16 spaces,
- *   title-medium) for the medium/`extended` forms and `extendedFab.large` (96,
- *   corner extra-large, icon 36, 28/16/28, headline-small) for `large`. The extended container HUGS its
- *   content (the extended size sets publish no width row).
- * - **androidx v0_14_0 deltas** (hub applied): `FabLargeTokens.IconSize` and
- *   `ExtendedFabLargeTokens.IconSize` are 32dp (hub: 36dp);
- *   `ExtendedFabLargeTokens.IconLabelSpace` is 20dp (hub: 16dp);
- *   `ExtendedFabMediumTokens.IconLabelSpace` is 16dp (hub: 12dp). The two
- *   medium token files comment out `ShapeKeyTokens.CornerLargeIncreased` (the
- *   hub's large-increased is used). Every color/elevation row agrees.
- * - **the 80dp Expressive medium FAB and the 80dp extended medium have no API
- *   slot**: the API's `medium` predates the Expressive size ladder and means
- *   the REGULAR 56dp FAB. Both 80dp sets and the baseline
- *   `md.comp.extended-fab` set (label-large, 16/12/20) are transcribed in
- *   ./token-data.ts `notExposed` for the data migration.
- * - **elevation**: every color set rests at `md.sys.elevation.level3`, lifts to
- *   `level4` on HOVER and stays level 3 in focus/pressed (the FAB sets KEEP the
- *   hover elevation, unlike the button sets where the hub marked it obsolete).
- *   The level-0 disabled shadow is NOT a hub token — the Button comp-set
- *   precedent, recorded in ./token-data.ts `behavior.disabledElevation`.
- * - **state layers**: `hovered`/`focused`/`pressed` each publish their own
- *   `state-layer.color` (= the set's content color) and `state-layer.opacity`
- *   (`md.sys.state.<state>.state-layer-opacity`). The pressed row IS the native
- *   ripple's color+alpha. The per-state CONTENT rows (`icon.color`, and the
- *   extended sets' `label-text.color`) are consumed by the renderer's hover/
- *   focus/pressed signals (see `fabColorSources`).
- * - **focus indicator**: only the baseline `md.comp.fab.surface` set publishes
- *   non-deprecated focus-indicator rows (`secondary` + the two
- *   `md.sys.state.focus-indicator.*` rows, whose numeric values are absent from
- *   both pinned snapshots and stay addressable `null`s — no ring by default; a
- *   theme assignment is consumed through `fabFocusIndicator`). The plain
- *   primary/secondary/tertiary sets publish them marked [Deprecated]; the
- *   \*-container and extended sets publish none.
- * - **shadow-color**: every applied color set publishes `container.shadow-color`
- *   = `md.sys.color.shadow` in the hub. The role exists in the 35-role baseline
- *   (neutral tone 0, #000000 — the value the elevation `boxShadow` strings bake
- *   in) and is consumed by the renderer through
- *   `shadowWithColor(boxShadow, shadowColor)` — a themed shadow color repaints
- *   the shadow instead of being a dead node. Recorded delta in ./token-data.ts.
- * - **disabled** has NO hub token rows in any FAB or extended-fab set, and hub
- *   accessibility says "Don't disable the FAB. …". The `disabled` prop is a
- *   current call-site capability (the fab-menu anchor gates opening on it):
- *   the renderer rejects presses, sets the native disabled a11y state and
- *   draws `disabledContainer`/`disabledContent`, the recorded md.sys.state
- *   delta (on-surface @0.12 / @0.38). It is not a deprecated token alias.
- * - **surface + label**: the hub has no `md.comp.extended-fab.surface` set, so
- *   the labeled surface form keeps the `comp.fab.surface` colors (container,
- *   icon and — having no extended label row — its `icon.color` as the label
- *   color). Recorded delta in ./token-data.ts (`apiMapping["labeled.surface"]`).
- *
- * ## Type rows
- *
- * Each extended `label-text` TYPOGRAPHY row is published as its five COLUMN
- * leaves (`font`/`size`/`lineHeight`/`tracking`/`weight`, referencing
- * `md.sys.typescale.<role>.<field>`) plus the `type` aggregate DERIVED from
- * exactly those columns (`textStyleFromColumns`), so a column override and the
- * aggregate can never disagree while a direct `type` override still wins.
- *
- * ## Leaf contracts
- *
- * Every color leaf is a `StaticColor`: the containers feed pre-composited
- * `blend(...)` hover/focus backgrounds (and the AnimatedFab's JS Canvas
- * `fillStyle`), the icon/label leaves paint through the Icon's Canvas color and
- * the label Text, the state-layer colors go through `blend`/`withAlpha` (ripple
- * ink included), the shadow colors feed `shadowWithColor`, and the disabled
- * pair is a `withAlpha` derivation. The elevation rows are `ElevationRow`s read
- * through their `boxShadow` channel; geometry rows are plain numbers; shape rows
- * are the `md.sys.shape.corner.*` `CornerToken`s resolved through
- * `cornerRadius`.
+ * Every extended `labelText` TYPOGRAPHY row is published as its five column
+ * leaves plus the `type` aggregate derived from exactly those columns.
  */
 
 import type { TextStyle, ViewStyle } from 'nsh'

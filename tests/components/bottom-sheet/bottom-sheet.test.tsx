@@ -7,14 +7,13 @@
  * the dismissal paths (scrim, Escape, drag-to-dismiss, default handle
  * press), the drag settle-back, the dragHandle={false} anatomy, the
  * probe Texts bound to the sheet's token nodes and the dark scheme. Theme
- * values asserted here come from src/foundation/tokens/color.json — the test fails if either
- * the data pipeline or the baseline color data drifts.
+ * values asserted here come from src/foundation/tokens/color.json — the test
+ * fails if either the token pipeline or the baseline color data drifts.
  */
 
 import type { CornerToken } from '../../../src/foundation/theme'
 
 import { expect, open, test } from 'nsh/test'
-import { BOTTOM_SHEET_TOKEN_DATA as sheetData } from '../../../src/components/bottom-sheet/token-data'
 import {
   BOTTOM_SHEET_TOKENS,
   sheetFocusIndicator,
@@ -162,20 +161,9 @@ test('appearance: dark scheme re-resolves the reactive probes (the scrim stays b
   )
 })
 
-test('geometry: the migrated rows live as tokens; the JSON keeps only the rows the hub does not publish', () => {
-  const container = sheetData.container
+test('geometry: the container and handle rows are component tokens (28dp top corner, 32×4 handle)', () => {
   // The container color/shape and both elevation rows are component TOKENS
-  // now (comp.sheet.bottom.docked.*); the JSON keeps only the engineering
-  // rows with no hub row.
-  const rawContainer = container as Record<string, unknown>
-  expect(rawContainer.color).toBe(undefined)
-  expect(rawContainer.shapeTop).toBe(undefined)
-  expect(rawContainer.modalElevation).toBe(undefined)
-  expect(rawContainer.standardElevation).toBe(undefined)
-  expect(container.maxWidth).toBe(640)
-  expect(container.maxHeight).toBe('80%')
-  expect(container.contentPaddingHorizontal).toBe(16)
-  // The 28dp top corner is the token's corner row (extra-large = 28).
+  // (comp.sheet.bottom.docked.*).
   const def = BOTTOM_SHEET_TOKENS as {
     docked: {
       container: { shape: string }
@@ -184,23 +172,17 @@ test('geometry: the migrated rows live as tokens; the JSON keeps only the rows t
       dragHandle: { width: number, height: number, color: unknown }
     }
   }
+  // The 28dp top corner is the token's corner row (extra-large = 28).
   expect(def.docked.container.shape).toBe('extraLarge')
-  expect(cornerRadius(def.docked.container.shape as CornerToken, container.maxWidth)).toBe(28)
+  expect(cornerRadius(def.docked.container.shape as CornerToken, 640)).toBe(28)
   // BOTH variants rest at level1 (the set's modal AND standard rows).
   expect(typeof def.docked.modal.container.elevation).toBe('function')
   expect(typeof def.docked.standard.container.elevation).toBe('function')
-  const handle = sheetData.dragHandle
-  const rawHandle = handle as Record<string, unknown>
-  // width/height/color are token rows; the JSON keeps the 22dp padding and
-  // the androidx-clamped pill radius (no hub row).
-  expect(rawHandle.width).toBe(undefined)
-  expect(rawHandle.height).toBe(undefined)
-  expect(rawHandle.color).toBe(undefined)
+  // The handle's width/height/color are token rows; the pill radius is the
+  // androidx clamp of the 28dp handle shape over the 4dp height.
   expect(def.docked.dragHandle.width).toBe(32)
   expect(def.docked.dragHandle.height).toBe(4)
   expect(typeof def.docked.dragHandle.color).toBe('function')
-  expect(handle.verticalPadding).toBe(22)
-  expect(handle.shapeRadius).toBe(2)
   expect(cornerRadius('full', def.docked.dragHandle.height)).toBe(2)
 })
 
@@ -258,19 +240,6 @@ test('token definitions: the hub rows are component tokens under the spec namesp
     scrim: { opacity: number }
   }
   expect(def.scrim.opacity).toBe(0.32)
-  // The old JSON color/geometry columns are gone.
-  const raw = sheetData as Record<string, unknown>
-  expect(raw.colors).toBe(undefined)
-})
-
-test('data: the detents gap is recorded', () => {
-  const notExposed = sheetData.notExposed
-  // The detents recording (what nsh CAN express vs androidx's nested
-  // scroll physics) is an honest approximation.
-  expect(notExposed.detents.whyNotExposed).toContain('framework limits')
-  expect(notExposed.detents.whyNotExposed).toContain('nested-scroll')
-  expect(notExposed.focusIndicator.whyNotExposed).toContain('UNPUBLISHED')
-  expect(notExposed.minimizedShape.whyNotExposed).toContain('AnimatedValue')
 })
 
 test('focus indicator: the unpublished sys values draw no ring; an assigned thickness/offset is consumed by the outline channel', () => {

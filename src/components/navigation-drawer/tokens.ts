@@ -1,115 +1,22 @@
 /**
- * The Navigation drawer's component tokens — the hub's one
- * `md.comp.navigation-drawer` set (67 rows), namespace
- * `comp.navigationDrawer.*`.
+ * The Navigation drawer's component tokens (`comp.navigationDrawer.*`).
  *
- * The hub ships the drawer as ONE set, "Navigation drawers (baseline)"
- * (`md.comp.navigation-drawer`). The multi-word id is camelCased exactly like
- * `nav-bar`/`nav-rail`: `md.comp.navigation-drawer` → `comp.navigationDrawer`,
- * and `NAVIGATION_DRAWER_TOKEN_NAME` is the registration key / override
- * address. Every row keeps the hub's OWN name (only the hyphenated segments
- * are camelCased: `label-text` → `labelText`, `state-layer` →
- * `stateLayer`, `active-indicator` → `activeIndicator`,
- * `large-badge-label` → `largeBadgeLabel`).
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/navigation-drawer/{specs,guidelines,accessibility}.md
+ * - androidx-material3/NavigationDrawer.kt
+ * - androidx-material3/tokens/NavigationDrawerTokens.kt
  *
- * ## The hub's variant note (recorded, not silently dropped)
+ * Override paths:
  *
- * The hub marks this set "For the baseline navigation drawer. For expressive,
- * use the expanded nav rail instead `md.comp.nav-rail.expanded`." The
- * Expressive replacement belongs to `../navigation-rail` (already migrated);
- * this family IS the baseline drawer, so the baseline rows below are the
- * pinned spec for the component and are applied as written.
- *
- * ## Rows (the hub's tables, multi-word ids camelCased)
- *
- *   container.{width,height,shape}
- *   standard.container.{color,elevation}
- *   modal.container.{color,elevation}
- *   icon.size
- *   activeIndicator.{color,height,width,shape}
- *   labelText.{font,size,lineHeight,tracking,weight,type}
- *   active.labelText.{color,weight}
- *   inactive.labelText.color
- *   active.icon.color
- *   inactive.icon.color
- *   active.<hover|focus|pressed>.stateLayer.color
- *   inactive.<hover|focus|pressed>.stateLayer.color
- *   <hover|focus|pressed>.stateLayer.opacity
- *   focus.indicator.{color,thickness,offset}
- *   headline.color
- *   headline.{font,size,lineHeight,tracking,weight,type}
- *
- * (ANDROIDX EXTENSION) scrim.{color,opacity} — the hub's own scrim rows are
- * DEPRECATED (a raw `md.ref.palette.neutral-variant20` @ 0.4), so the applied
- * scrim is androidx `ScrimDefaults` (`md.sys.color.scrim` @ 0.32), published
- * here as the explicit extension so a theme can retune it.
- *
- * The rows NOT defined here are recorded in ./token-data.ts:
- *
- * - `container.color`, `container.surface-tint-layer.color`, `divider.color`
- *   and the two `scrim.*` rows are marked DEPRECATED by the hub (each has a
- *   live replacement) → recorded in this header / ./token-data.ts provenance
- *   (never applied).
- * - `large-badge-label.*` (7 rows) and `bottom.container.shape` have no slot
- *   in this API. The 12 `active|inactive.<state>.{label-text,icon}.color`
- *   content-darkening rows ARE live component tokens, consumed by the item's
- *   own hover/focus/press state (pressed > focus > hover > rest).
- *
- * ## Where the tables come from
- *
- * Transcribed from the hub `components/navigation-drawer/specs.md` snapshot
- * 2026-05-18 (the one `md.comp.navigation-drawer` set, 67 rows) and
- * cross-checked against androidx material3 `NavigationDrawer.kt`
- * (`DrawerDefaults`, `ModalDrawerSheet`, `DismissibleDrawerSheet`,
- * `PermanentDrawerSheet`, `NavigationDrawerItem`) plus
- * `tokens/NavigationDrawerTokens.kt` / `tokens/ScrimTokens.kt` (v0_11_0). The
- * hub wins on conflicts; the androidx deltas are recorded in this header and in
- * ./token-data.ts.
- *
- * - **containers**: the standard sheet is `surface` at `level0`, the modal
- *   sheet `surfaceContainerLow` at `level1` (androidx's `ModalDrawerElevation`
- *   is Level0 — hub applied, delta in ./token-data.ts). Width 360dp, height
- *   "100 percent", both sheets rounding their END corners at `large` (16; the
- *   hub's `corner.large.end` is not a separate sys corner role, so the
- *   published `large` radius is applied to the end corners as per-corner
- *   radii).
- * - **item content**: active icon + label `onSecondaryContainer` (this
- *   family's cross-family ruling — the drawer's active label rides the
- *   indicator's content color, not the rail's `secondary`), inactive
- *   `onSurfaceVariant`.
- * - **indicator**: `secondaryContainer`, 336×56 (the item row IS the pill),
- *   `corner.full` (28 at the 56dp height).
- * - **state layers**: active rows `onSecondaryContainer`; inactive
- *   hover/focus `onSurface` (the drawer's own rows). The inactive PRESSED
- *   row is the rule recorded in ./token-data.ts
- *   (`drawerRulings.inactivePressedLayer`): the hub table says
- *   `onSecondaryContainer` while its hover/focus siblings say `onSurface`
- *   and androidx is silent — applied as written. The three opacities are
- *   published ONCE at the hub's own set-root rows
- *   (`<hover|focus|pressed>.stateLayer.opacity`) because the hub prints them
- *   once for both selection states.
- * - **label typography**: `label-text.*` = `md.sys.typescale.label-large`
- *   (the five columns plus the derived `type` aggregate); the selected label
- *   additionally reads `active.label-text.weight` =
- *   `label-large.weight.prominent` (the sys emphasized weight, 700 — the
- *   baseline column is 500).
- * - **headline**: `onSurfaceVariant`, `md.sys.typescale.title-small`.
- * - **focus indicator**: `secondary`, plus the hub's `thickness` /
- *   `outline.offset` rows referencing `md.sys.state.focus-indicator.*`, whose
- *   numeric values are absent from both pinned snapshots — they stay
- *   addressable `null` rows (no ring by default; a theme assignment is
- *   consumed through `drawerFocusIndicator`).
- *
- * ## Leaf contracts
- *
- * The two container fills, the headline and every item label land in
- * animatable View/Text color slots (`AnimatedColor`). The indicator fill, the
- * icons (a Canvas paint), every state-layer color (the `blend`/`withAlpha`
- * inputs and the native ripple ink), the scrim color and the focus color all
- * have static consumers, so they stay `StaticColor`. Geometry rows are plain
- * numbers (the sheet height is the hub's length string), `shape` rows are
- * `md.sys.shape.corner.*` `CornerToken`s (or `"full"` where the radius is
- * container-relative), and both elevations are the nsh `ElevationRow`.
+ *   comp.navigationDrawer.container.{width,height,shapeEnd}
+ *   comp.navigationDrawer.standard.container.{color,elevation}
+ *   comp.navigationDrawer.modal.container.{color,elevation}
+ *   comp.navigationDrawer.activeIndicator.{width,height,shape,color}
+ *   comp.navigationDrawer.icon.size
+ *   comp.navigationDrawer.labelText.{font,size,lineHeight,tracking,weight,type}
+ *   comp.navigationDrawer.headline.{font,size,lineHeight,tracking,weight,type,color}
+ *   comp.navigationDrawer.<active|inactive>.<hover|focus|pressed>…
+ *   comp.navigationDrawer.scrim.color          (androidx extension)
  */
 
 import type { TextStyle, ViewStyle } from 'nsh'
@@ -309,8 +216,7 @@ const HEADLINE_ROLE: TypeRole = 'titleSmall'
  * `md.sys.typescale.label-large.weight.prominent`. The "prominent" emphasis
  * lives in the sys EMPHASIZED set (`sys.typescale.emphasized.labelLarge.weight` =
  * 700); the vendored `md.sys.typescale` namespace publishes the BASELINE
- * columns only (500), so the published emphasis value is transcribed here and
- * recorded in ./token-data.ts provenance.
+ * columns only (500), so the published emphasis value is written here.
  */
 const ACTIVE_LABEL_WEIGHT = 700 as NonNullable<TextStyle['fontWeight']>
 
@@ -340,8 +246,7 @@ export const NAVIGATION_DRAWER_TOKENS: ComponentDefaults<NavigationDrawerTokenCo
     container: {
       // md.sys.color.surface-container-low (androidx ModalContainerColor).
       color: colorRef('surfaceContainerLow'),
-      // md.sys.elevation.level1 (androidx's ModalDrawerElevation is Level0 —
-      // hub applied, delta in ./token-data.ts).
+      // md.sys.elevation.level1 (the hub row; androidx's modal drawer is Level0).
       elevation: md => md.sys.elevation.level1,
     },
   },
@@ -446,8 +351,7 @@ export const NAVIGATION_DRAWER_TOKENS: ComponentDefaults<NavigationDrawerTokenCo
       },
     },
     // …while the ruled PRESSED state layer is on-secondary-container (the
-    // hub table as written — ./token-data.ts drawerRulings.inactivePressedLayer);
-    // its CONTENT rows stay on-surface (the same table's pressed content rows).
+    // hub table as written); its CONTENT rows stay on-surface.
     pressed: {
       stateLayer: {
         color: colorRef('onSecondaryContainer'),

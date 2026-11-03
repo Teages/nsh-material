@@ -5,8 +5,8 @@
  * matrix (rest/hover/focus, error, error.focus, error.hover, disabled)
  * across BOTH variants — INCLUDING the hub-vs-androidx deltas (3dp focus
  * ring, filled-only hover layer, error-hover on-error-container, the
- * 0.04/0.38 disabled rows) — theme-switch reactivity, geometry data pins
- * and the platform branches.
+ * 0.04/0.38 disabled rows) — theme-switch reactivity and the platform
+ * branches.
  *
  * EVIDENCE BOUNDARY: the headless API reads TEXT
  * spans only — color assertions run through fixture probes bound to the
@@ -19,8 +19,8 @@
  * resolved value as the probe text's COLOR; numeric resolver outputs (ring
  * width, indicator height) ride value probes whose text is `<id>: <n>`.
  * Structure and null-ness are pinned FIELD-WISE on the token DEFINITIONS
- * (pure data, no theme read) plus the JSON's non-color columns; behavior
- * runs on the real components. No ambient color-getter reads in test code.
+ * (pure data, no theme read); behavior runs on the real components. No
+ * ambient color-getter reads in test code.
  */
 
 import type { ThemeOverrides, ThemeScopeNode } from '../../../src/foundation/theme-scope'
@@ -31,7 +31,6 @@ import {
   notchGeometry,
   textFieldColors,
 } from '../../../src/components/text-field/index'
-import { TEXT_FIELD_TOKEN_DATA as data } from '../../../src/components/text-field/token-data'
 import {
   FILLED_TEXT_FIELD_TOKEN_NAME,
   FILLED_TEXT_FIELD_TOKENS,
@@ -39,7 +38,6 @@ import {
   OUTLINED_TEXT_FIELD_TOKENS,
 } from '../../../src/components/text-field/tokens'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
-import { hitSlopForTarget, STATE_LAYER_OPACITY } from '../../../src/foundation/theme'
 
 /**
  * baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
@@ -355,42 +353,6 @@ test('platform branches: android and web open, type and hover without error', as
   await web.hover('id:tf-filled-field')
 })
 
-/* ═══════════════════════════════════════════════════════════════════════
- * Data pins — structure and null-ness pinned FIELD-WISE on the JSON
- * (pure reads, no theme), per the checkbox.test.tsx discipline.
- * ═══════════════════════════════════════════════════════════════════════ */
-
-test('data pins: only the non-token layout measurements remain in the JSON (paddings, gaps, float arithmetic) — token rows live in tokens.ts', () => {
-  const geometry = data.geometry
-  // Icons: 16/12 horizontal paddings; 16dp icon-text gap (the 24dp SIZE is
-  // the leading-icon.size / trailing-icon.size token rows).
-  expect(geometry.icons.hPaddingNoIcons).toBe(16)
-  expect(geometry.icons.hPaddingWithIcons).toBe(12)
-  expect(geometry.icons.iconTextGap).toBe(16)
-  // The floating-label arithmetic: 8 + token label line + token input line
-  // + 8; the constants below are layout derivations, not spec rows.
-  expect(geometry.vertical.containerVerticalPadding).toBe(8)
-  expect(geometry.vertical.labelIdleShift).toBe(12)
-  expect(geometry.vertical.rowIdleShift).toBe(8)
-  // Supporting row: 4dp top padding, 16dp counter gap, 16dp h-padding.
-  expect(geometry.supporting.topPadding).toBe(4)
-  expect(geometry.supporting.counterGap).toBe(16)
-  expect(geometry.supporting.hPadding).toBe(16)
-  // The notch: the hub's 4dp populated-label padding is APPLIED (the
-  // Canvas-drawn notch), and the floated label straddles the border.
-  expect(geometry.outlinedPopulatedLabelHPadding.value).toBe(4)
-  expect(geometry.outlinedPopulatedLabelHPadding.status).toContain('applied')
-  expect(geometry.labelFloatShift.value).toBe(-16)
-  // The 56dp container IS the 48dp target — no hitSlop needed.
-  expect(hitSlopForTarget(56, 56)).toBe(undefined)
-  expect(STATE_LAYER_OPACITY.hover).toBe(0.08)
-  // MIGRATED rows are NOT duplicated in the JSON.
-  expect('container' in geometry).toBe(false)
-  expect('outline' in geometry).toBe(false)
-  expect('activeIndicator' in geometry).toBe(false)
-  expect('typescale' in geometry).toBe(false)
-})
-
 /** Every leaf path of one definition tree, prefixed with its namespace. */
 function leafPaths(
   defaults: Record<string, unknown>,
@@ -533,29 +495,6 @@ test('token shapes: colors are live references, typography aggregates derive fro
   expect(OUTLINED.kinds['comp.outlinedTextField.outline.width']).toBe('literal')
   expect(OUTLINED.kinds['comp.outlinedTextField.disabled.outline.opacity']).toBe('literal')
   expect(OUTLINED.kinds['comp.outlinedTextField.error.hover.outline.color']).toBe('reference')
-})
-
-test('data pins: the not-exposed rows are recorded', () => {
-  const notExposed = data.notExposed as unknown as Record<string, Record<string, string>>
-  // Dense: no rows exist in either source; the text area's fixed-height
-  // form was removed from the token table; the border notch IS implemented
-  // (Canvas-drawn segmented outline); the error alert announcement is a
-  // framework gap.
-  expect(notExposed.dense.whyNotExposed).toContain('no dense data exists')
-  expect(notExposed.textareaFixedHeight.whyNotExposed).toContain('no fixed-height geometry rows')
-  expect(notExposed.borderNotch.status).toContain('implemented')
-  expect(notExposed.borderNotch.status).toContain('CANVAS-DRAWN segmented path')
-  expect(notExposed.borderNotch.status).toContain('onLayout')
-  expect(notExposed.borderNotch.residualDelta).toContain('leading-edge')
-  expect(notExposed.errorLiveAnnouncement.whyNotExposed).toContain('RECORDED GAP')
-
-  const behavior = data.behavior as unknown as Record<string, string>
-  // The counter is display-only: Input.maxLength is deliberately not set.
-  expect(behavior.counterNotBlocking).toContain('NOT set')
-  // The field interacts by focus — no pressed rows, no ripple.
-  expect(behavior.target).toContain('Target size 56dp')
-  const motion = data.motion as Record<string, string>
-  expect(motion.pressedFeedback).toContain('no role=')
 })
 
 test('override: label and supporting typography/color rows reach the REAL Text spans of both namespaces', async () => {

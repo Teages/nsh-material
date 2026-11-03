@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // ScrollField (src/components/scroll-field/index.tsx) — the generic wrapping wheel.
-// Layers: pure index/geometry pins, TOKEN data pins, real drag/tap/disabled/
-// dynamic-prop interactions through the fixture's own captions.
+// Layers: pure index/geometry pins, the token definitions, real drag/tap/
+// disabled/dynamic-prop interactions through the fixture's own captions.
 // ---------------------------------------------------------------------------
 
 import { expect, open, test } from 'nsh/test'
@@ -12,7 +12,6 @@ import {
   scrollFieldRowTop,
   scrollFieldVisibleOffsets,
 } from '../../../src/components/scroll-field/index'
-import { SCROLL_FIELD_TOKEN_DATA as fieldData } from '../../../src/components/scroll-field/token-data'
 import {
   SCROLL_FIELD_TOKEN_NAME,
   SCROLL_FIELD_TOKENS,
@@ -53,17 +52,6 @@ test('scroll field: rows are centered on the box, and the visible window covers 
   expect(offsets).toContain(3)
   expect(offsets[0]).toBeLessThan(0)
   expect(offsets[offsets.length - 1]).toBeGreaterThan(0)
-})
-
-test('data pins: the generic field\'s androidx rows', () => {
-  const d = fieldData
-  expect(d.height).toBe(120)
-  expect(d.itemHeight).toBe(52)
-  expect(d.shape).toBe('large')
-  expect(d.typography.item).toBe('displayMedium')
-  expect(d.typography.selected).toBe('displayLarge')
-  // The color table moved to ./scroll-field/tokens.ts.
-  expect((fieldData as Record<string, unknown>).colors).toBe(undefined)
 })
 
 test('token definitions: the color rows are component tokens (paths are the override keys)', () => {
@@ -132,7 +120,7 @@ test('theme: the mounted field resolves container/content/selected and the 0.38 
   const app = await open('../../../playground/fixtures/scroll-field.tsx')
   await app.waitFor('id:sf-colors')
   const light: Record<string, string> = BASELINE_COLOR.light
-  /** The role's value as the component paints it (the data's own hex form). */
+  /** The role's value as the component paints it (the baseline hex form). */
   const tokenHex = (name: string): string => light[name].toLowerCase()
   const container = tokenHex('surfaceContainerLowest')
   const content = tokenHex('outline')

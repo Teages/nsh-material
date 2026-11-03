@@ -1,77 +1,46 @@
 /**
  * The Progress indicators' component tokens (`md.comp.progress-indicator.*`).
  *
- * These are the token DEFINITIONS of the hub's MERGED
- * md.comp.progress-indicator set — one row set shared by linear and circular,
- * flat and wavy, determinate and indeterminate. The DEFINITIONS follow the
- * hub's own row names (multi-word ids camelCased):
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/progress-indicators/{specs,guidelines,accessibility}.md
+ * - androidx-material3/tokens/{ProgressIndicator,LinearProgressIndicator,CircularProgressIndicator}Tokens.kt
+ * - androidx-material3/{ProgressIndicator,WavyProgressIndicator}.kt
  *
- *   md.comp.progress-indicator.active-indicator.color
- *   md.comp.progress-indicator.track.color
- *   md.comp.progress-indicator.stop-indicator.color
- *   md.comp.progress-indicator.active-indicator.shape
- *   md.comp.progress-indicator.track.shape
- *   md.comp.progress-indicator.stop-indicator.shape
- *   md.comp.progress-indicator.linear.height
- *   md.comp.progress-indicator.linear.with-wave.height
- *   md.comp.progress-indicator.linear.active-indicator.thickness
- *   md.comp.progress-indicator.linear.track.thickness
- *   md.comp.progress-indicator.linear.stop-indicator.size
- *   md.comp.progress-indicator.linear.track-active-indicator-space
- *   md.comp.progress-indicator.linear.stop-indicator.trailing-space
- *   md.comp.progress-indicator.linear.active-indicator.wave.amplitude
- *   md.comp.progress-indicator.linear.active-indicator.wave.wavelength
- *   md.comp.progress-indicator.linear.indeterminate.active-indicator.wave.wavelength
- *   md.comp.progress-indicator.circular.size
- *   md.comp.progress-indicator.circular.with-wave.size
- *   md.comp.progress-indicator.circular.active-indicator.thickness
- *   md.comp.progress-indicator.circular.track.thickness
- *   md.comp.progress-indicator.circular.track-active-indicator-space
- *   md.comp.progress-indicator.circular.active-indicator.wave.amplitude
- *   md.comp.progress-indicator.circular.active-indicator.wave.wavelength
+ * One row set is shared by linear and circular, flat and wavy, determinate and
+ * indeterminate. Every row keeps the hub's own name (multi-word ids camelCased:
+ * `active-indicator` → `activeIndicator`, `with-wave` → `withWave`,
+ * `track-active-indicator-space` → `trackActiveIndicatorSpace`, …).
  *
- * All 23 NON-DEPRECATED rows are published. The obsolete rows are recorded,
- * never published:
- *
- * - the common set's four `[Deprecated]` rows (active-indicator.thickness /
- *   track.thickness / stop-indicator.size / active-indicator-track-space) —
- *   the per-form baseline rows below carry the current numbers;
- * - the `[Deprecated] linear.thick.*` / `circular.thick.*` variants — the hub
- *   itself says "No longer tokenized as a variant, but rather a sample
- *   configuration in code";
- * - the two deprecated baseline sets (`md.comp.linear-progress-indicator`,
- *   `md.comp.circular-progress-indicator`) — superseded by the merged set.
- *
- * There are no TYPOGRAPHY rows in this family, so no `derive` aggregate is
- * needed. Colors are system role references; geometry/shape rows are literals
- * sourced from ./token-data.ts (the numeric source the pure geometry module
- * still reads for its standalone defaults).
- *
- * ## Where the tables come from
- *
- * Hub `components/progress-indicators/specs.md` snapshot 2026-02-27
- * (snapshot_at 2026-05-21), cross-checked against androidx material3
- * `tokens/ProgressIndicatorTokens.kt` + `LinearProgressIndicatorTokens.kt` +
- * `CircularProgressIndicatorTokens.kt` (v0_4_0 / v0_7_0) — row-for-row equal.
- *
- * ## Paths (the override keys)
+ * Override paths:
  *
  *   md.comp.progress-indicator.{activeIndicator,track,stopIndicator}.{color,shape}
- *   md.comp.progress-indicator.linear.*
- *   md.comp.progress-indicator.circular.*
+ *   md.comp.progress-indicator.linear.{height,withWave.height,
+ *       activeIndicator.{thickness,wave.amplitude,wave.wavelength},
+ *       track.thickness,stopIndicator.{size,trailingSpace},
+ *       trackActiveIndicatorSpace,indeterminate.activeIndicator.wave.wavelength}
+ *   md.comp.progress-indicator.circular.{size,withWave.size,
+ *       activeIndicator.{thickness,wave.amplitude,wave.wavelength},
+ *       track.thickness,trackActiveIndicatorSpace}
+ *
+ * The obsolete rows are never published: the common set's four `[Deprecated]`
+ * rows (the per-form rows carry the current numbers), the
+ * `[Deprecated] linear.thick.*` / `circular.thick.*` variants (the hub: "No
+ * longer tokenized as a variant, but rather a sample configuration in code"),
+ * and the two deprecated baseline sets (`md.comp.linear-progress-indicator`,
+ * `md.comp.circular-progress-indicator`).
+ *
+ * There are no TYPOGRAPHY rows in this family, so no `derive` aggregate is
+ * needed. Colors are system role references; the geometry rows are literals.
  */
+
 import type {
   AnimatedColor,
   ComponentDefaults,
 } from '../../foundation/component-tokens'
 import type { CornerToken } from '../../foundation/theme'
-import { PROGRESS_TOKEN_DATA as data } from './token-data'
 
-/** The progress rows of the shared data (geometry + legacy/motion records). */
 /** A shape row: `md.sys.shape.corner.*`, including the `full` alias. */
 export type ProgressCorner = CornerToken | 'full'
-
-const PROGRESS = data
 
 /** The color+shape slots shared by the three common indicator elements. */
 export interface ProgressElementTokenContract {
@@ -123,49 +92,49 @@ export interface ProgressTokenContract {
 export const PROGRESS_TOKENS: ComponentDefaults<ProgressTokenContract> = {
   activeIndicator: {
     color: md => md.sys.color.primary,
-    shape: PROGRESS.common.shape.activeIndicator,
+    shape: 'full',
   },
   track: {
     color: md => md.sys.color.secondaryContainer,
-    shape: PROGRESS.common.shape.track,
+    shape: 'full',
   },
   stopIndicator: {
     color: md => md.sys.color.primary,
-    shape: PROGRESS.common.shape.stopIndicator,
+    shape: 'full',
   },
   linear: {
-    height: PROGRESS.linear.height,
-    withWave: { height: PROGRESS.linear.withWaveHeight },
+    height: 4,
+    withWave: { height: 10 },
     activeIndicator: {
-      thickness: PROGRESS.linear.thickness,
+      thickness: 4,
       wave: {
-        amplitude: PROGRESS.linear.waveAmplitude,
-        wavelength: PROGRESS.linear.waveWavelength,
+        amplitude: 3,
+        wavelength: 40,
       },
     },
-    track: { thickness: PROGRESS.linear.trackThickness },
+    track: { thickness: 4 },
     stopIndicator: {
-      size: PROGRESS.linear.stopSize,
-      trailingSpace: PROGRESS.linear.stopTrailingSpace,
+      size: 4,
+      trailingSpace: 0,
     },
-    trackActiveIndicatorSpace: PROGRESS.linear.trackActiveSpace,
+    trackActiveIndicatorSpace: 4,
     indeterminate: {
       activeIndicator: {
-        wave: { wavelength: PROGRESS.linear.indeterminateWaveWavelength },
+        wave: { wavelength: 20 },
       },
     },
   },
   circular: {
-    size: PROGRESS.circular.size,
-    withWave: { size: PROGRESS.circular.withWaveSize },
+    size: 40,
+    withWave: { size: 48 },
     activeIndicator: {
-      thickness: PROGRESS.circular.thickness,
+      thickness: 4,
       wave: {
-        amplitude: PROGRESS.circular.waveAmplitude,
-        wavelength: PROGRESS.circular.waveWavelength,
+        amplitude: 1.6,
+        wavelength: 15,
       },
     },
-    track: { thickness: PROGRESS.circular.trackThickness },
-    trackActiveIndicatorSpace: PROGRESS.circular.trackActiveSpace,
+    track: { thickness: 4 },
+    trackActiveIndicatorSpace: 4,
   },
 }

@@ -1,85 +1,69 @@
 /**
- * The Slider's component tokens — the hub's `md.comp.slider` common set
- * (96 rows) plus the five Expressive size sets
- * `md.comp.slider.{xsmall,small,medium,large,xlarge}` (5–7 rows each),
- * namespace `comp.slider.*`.
+ * The Slider's component tokens — the hub's `md.comp.slider` common set plus
+ * the five Expressive size sets
+ * `md.comp.slider.{xsmall,small,medium,large,xlarge}`, namespace
+ * `comp.slider.*`.
  *
- * The six hub sets compose into ONE tree: `md.comp.slider` →
- * `comp.slider.*`, and the size sets are CHILDREN (`comp.slider.medium.*`,
- * never a synthetic `comp.sliderMedium`). Multi-word segments camelCase
- * exactly like `nav-bar`/`list-item`: `stop-indicator` → `stopIndicator`,
- * `label-text` → `labelText`, `leading-space` → `leadingSpace`,
- * `outer-corner.corner-size` → `outerCorner.cornerSize`,
- * `value-indicator` → `valueIndicator`, `line-height` → `lineHeight`.
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/sliders/{specs,guidelines,overview,accessibility}.md
+ * - androidx-material3/Slider.kt
+ * - androidx-material3/tokens/SliderTokens.kt
  *
- * ## Rows (the hub's tables, row names verbatim)
+ * The six hub sets compose into ONE tree: `md.comp.slider` → `comp.slider.*`,
+ * and the size sets are CHILDREN (`comp.slider.medium.*`, never a synthetic
+ * `comp.sliderMedium`). Multi-word segments camelCase exactly like
+ * `nav-bar`/`list-item`: `stop-indicator` → `stopIndicator`, `label-text` →
+ * `labelText`, `outer-corner.corner-size` → `outerCorner.cornerSize`,
+ * `value-indicator` → `valueIndicator`.
+ *
+ * Override paths:
  *
  *   stopIndicator.{size,shape,trailingSpace,color,colorSelected}
  *   active.stopIndicator.container.{color,opacity}
  *   inactive.stopIndicator.container.{color,opacity}
  *   active.track.{height,shape,color}
- *   active.track.outerCorner.cornerSize
- *   active.track.innerCorner.cornerSize
+ *   active.track.outerCorner.cornerSize / active.track.innerCorner.cornerSize
  *   inactive.track.{height,shape,color}
  *   handle.{height,width,shape,color}
  *   active.handle.{height,width,shape,leadingSpace,trailingSpace,padding}
- *   disabled.active.track.{color,opacity}
- *   disabled.inactive.track.{color,opacity}
+ *   disabled.active.track.{color,opacity} / disabled.inactive.track.{color,opacity}
  *   disabled.handle.{color,opacity,width}
- *   disabled.active.stopIndicator.container.color
- *   disabled.inactive.stopIndicator.container.color
+ *   disabled.{active,inactive}.stopIndicator.container.color
  *   hover.handle.width
  *   focus.{active.track.color,inactive.track.color,handle.width}
  *   pressed.{handle.color,handle.width,active.track.color,inactive.track.color}
  *   valueIndicator.container.color
  *   valueIndicator.label.labelText.{font,size,lineHeight,tracking,weight,type,color}
  *   valueIndicator.active.bottomSpace
- *
- *   large|medium|small|xlarge|xsmall.active.track.{height,shape.leading}
- *   large|medium|small|xlarge|xsmall.inactive.track.{height,shape.trailing}
- *   large|medium|small|xlarge|xsmall.active.handle.height
+ *   <size>.active.track.{height,shape.leading}
+ *   <size>.inactive.track.{height,shape.trailing}
+ *   <size>.active.handle.height
  *   medium|large|xlarge.icon.{padding,size}   (xs/s publish NO icon rows)
  *
- * Every row listed above is a live leaf here. The rows the hub marks
- * [Deprecated]/[Deprecating]/[No longer needed] are transcribed with values
- * and reasons in ./token-data.ts (`deprecated`), never applied here: the
- * tick-mark generation, the label container/label-medium generation, the
- * state-layer generation, `track.elevation`, `handle.elevation`/
- * `shadow-color`, `with-overlap.handle.outline.*`, the deprecated stop
- * aliases, the deprecated disabled-container opacity and
+ * The rows the hub marks [Deprecated]/[Deprecating]/[No longer needed] are
+ * never applied here: the tick-mark generation, the label container/label-medium
+ * generation, the state-layer generation, `track.elevation`,
+ * `handle.elevation`/`shadow-color`, `with-overlap.handle.outline.*`, the
+ * deprecated stop aliases, the deprecated disabled-container opacity and
  * `hover.handle.color` / `focus.handle.color`.
  *
  * The set-root `stopIndicator.color` colors the trailing/leading END stops;
  * `stopIndicator.colorSelected` is a same-role duplicate of
  * `active.stopIndicator.container.color` with no separate rendered element.
- * The rows with no renderer channel — `active.handle.padding` (androidx
- * never reads `ActiveHandlePadding` either), `stopIndicator.trailingSpace`
- * (the end stop is inset by the track CORNER per androidx `drawTrack`),
- * `stopIndicator.colorSelected`, and the baseline geometry rows that every
- * size set overrides — are recorded under `unconsumed` in ./token-data.ts
- * with the reason.
- *
- * ## Value channels
+ * The rows with no renderer channel — `active.handle.padding` (androidx never
+ * reads `ActiveHandlePadding` either), `stopIndicator.trailingSpace` (the end
+ * stop is inset by the track CORNER per androidx `drawTrack`),
+ * `stopIndicator.colorSelected`, and the baseline geometry rows that every size
+ * set overrides — stay published for override completeness.
  *
  * Colors are references (`(md) => md.sys.color.primary`) or explicit
  * derivations (`derive((md) => withAlpha(...))` for an opacity row composed
  * over its color row). Typography is the hub's five COLUMN rows over
  * `md.sys.typescale.*` plus the `type` aggregate DERIVED from exactly those
- * columns (`textStyleFromColumns`) — the value indicator mixes scales
- * verbatim (size/line-height/font from label-large, weight/tracking from
- * body-large). Shape rows are `md.sys.shape.corner.*` `CornerToken`s (the
- * per-size LENGTH rows are the numeric corner radii); elevations are the
- * nsh `ElevationRow` where a current row still publishes one.
- *
- * ## Where the tables come from
- *
- * Hub `components/sliders/specs.md` snapshot 2026-05-21 (TOKEN_TABLE: the 96
- * common rows + the five size sets), cross-checked against androidx
- * material3 `tokens/SliderTokens.kt` (v2_3_5) and `Slider.kt`
- * (`defaultSliderColors`, `ThumbContent`, `drawTrack`,
- * `VerticalThumbSize`). The hub wins on conflicts; the deltas (the swapped
- * androidx tick colors, the androidx 2dp inner corner, the M-set 44dp handle
- * vs the Measurements table's 52dp) are recorded in ./token-data.ts.
+ * columns — the value indicator mixes scales verbatim (size/line-height/font
+ * from label-large, weight/tracking from body-large). Shape rows are
+ * `md.sys.shape.corner.*` `CornerToken`s (the per-size LENGTH rows are the
+ * numeric corner radii).
  */
 
 import type { TextStyle } from 'nsh'
@@ -225,7 +209,7 @@ export interface SliderDisabledTokenContract {
 
 /**
  * The CURRENT hover rows — only the width (hover.handle.color is
- * [Deprecate per NTC update], transcribed in ./token-data.ts).
+ * [Deprecate per NTC update], never applied).
  */
 export interface SliderHoverTokenContract {
   readonly handle: { readonly width: number }
@@ -430,7 +414,7 @@ export const SLIDER_TOKENS: ComponentDefaults<SliderTokenContract> = {
     },
   },
   // The CURRENT hover row: only the width (hover.handle.color is
-  // [Deprecate per NTC update], transcribed in ./token-data.ts).
+  // [Deprecate per NTC update], never applied).
   hover: {
     handle: { width: LENGTH.hoverHandleWidth },
   },

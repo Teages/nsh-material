@@ -1,91 +1,11 @@
 /**
- * MD3 Expressive segmented buttons for nsh, rebuilt on the token-data
- * architecture (L1 component tokens ./segmented-button/tokens.ts +
- * ./token-data.ts's non-color columns + sys.json → L2
- * ../../foundation/theme.ts → this renderer; ../button/index.tsx is the reference
- * implementation this follows).
+ * MD3 Expressive segmented buttons: a connected group of selectable segments
+ * (single- or multi-select), each its own press host with a resident check.
  *
- * ── Where every value comes from (segmented-button.json cites sources)
- * ──────────────────────────────────────────────────────────────────────
- * - The hub ships ONE token set, md.comp.outlined-segmented-button, and
- *   marks the component "no longer recommended" (→ connected button
- *   group, rebuilt separately in its own wave). This set is the active
- *   design data; the deprecation status is recorded, not applied.
- * - Size: the hub's only container height is 40dp, and that is the
- *   component's height. It uses label-large text, an 18dp icon token,
- *   corner-full shape, 12dp leading/trailing space (hub minimum + androidx
- *   ContentPadding; the legacy 16px is superseded) and an 8dp icon-label
- *   space.
- * - Colors: COMPONENT TOKENS (md.comp.outlinedSegmentedButton.*) in
- *   ./segmented-button/tokens.ts — the selected container is
- *   secondary-container with on-secondary-container label/icon; UNSELECTED
- *   containers are transparent (no unselected container token; androidx draws
- *   Color.Transparent) — the legacy group's surface fill is dropped (recorded
- *   deviation). The outline row at 1dp forms the group border and the
- *   per-segment border (androidx's per-segment-border overlap derivation; the
- *   hub has no divider row).
- * - Disabled: content (labels, named icons, the check) on-surface @0.38;
- *   the SELECTED container keeps its secondary-container fill at full
- *   opacity (androidx — the hub has no disabled container row); the
- *   outline reads on-surface @0.12, projected onto the shared group
- *   border (all segments disabled) and each segment's own divider (that
- *   segment disabled). The legacy whole-segment 38% fade is replaced by
- *   these token rows; element icons (caller-owned color) still fade at
- *   the disabled content opacity (the `contentOpacity` leaf) to keep the
- *   legacy look.
- * - State layers: each interaction row carries its own state-layer COLOR
- *   (unselected on-surface, selected on-secondary-container) and opacity
- *   (md.sys.state.<state>.state-layer-opacity; the hub's pressed token cites
- *   the FOCUS opacity — numerically equal at 0.1). The per-state label-text
- *   and icon colors are selected by the live interaction signals (their
- *   defaults equal the rest colors by spec; a theme override proves the row
- *   is read). The focus-indicator rows
- *   (`focus.indicator.*`) are wired through `focusRingStyle`: the pinned sys
- *   thickness/offset are null, so no ring is drawn until a theme assigns them.
- *   The source deltas (hub wins, androidx deltas recorded) live in
- *   ./segmented-button/tokens.ts's header.
- *
- * ── Single press-feedback strategy (same as Button) ───────────────────
- * EACH SEGMENT is its own press host: Android draws the native
- * `android.ripple` (the segment's state-layer color at the pressed
- * alpha), every other platform renders the ported ./ripple ink, clipped
- * by the segment's own frame (overflow hidden) and the group's rounded
- * corners (root overflow hidden). Hover/focus are flat state-layer
- * blends on the segment itself — state-layer overlay children are
- * banned (CONVENTIONS.md), so activeStyle carries nothing (this token
- * set defines no pressed shape, unlike buttons).
- *
- * ── Selection semantics (unchanged from the legacy build) ─────────────
- * Single-select groups keep one id selected (pressing selects it, like
- * a radio group); `multiple` toggles ids in the `value` array;
- * `onChange` receives the next array. Disabled segments swallow presses
- * and show the disabled tokens. Each segment reports
- * `accessibilityState.selected` (aria-pressed semantics; the hub's
- * radiogroup/checkbox role guidance is recorded in the data's
- * behavior.a11yRoles, not applied — API compatibility).
- *
- * ── Check motion (radio.tsx dot precedent, unchanged) ─────────────────
- * The selected segment's check is resident — it springs in (scale +
- * opacity, SPRING_FAST_EFFECTS, ./motion "selection pops") when the
- * segment selects and fades out over EXIT_OVERLAY when it deselects
- * (the §338 exit pairing). With a leading `icon` the two share one slot
- * (the icon keeps its old hard swap while selected); without one the
- * check occupies its slot only while selected. Values start from the
- * mount state, so a group mounted with a selection doesn't play the
- * entrance.
- *
- * ── Icon contract (Button precedent) ──────────────────────────────────
- * A segment's `icon` accepts an icon NAME (rendered at the 18dp icon
- * token, colored on-surface unselected / the disabled content color) or
- * a JSX element (escape hatch: caller owns size and color; the legacy
- * element-only contract keeps working).
- *
- * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component
- * bodies (bodies run once per mount) — every token/props read sits
- * inside a JSX expression or behind a computed; the per-segment state
- * lives in accessor closures inside the Each row (rows persist across
- * selection changes, so each row's ripple instance and the check's
- * animated values persist with it).
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/segmented-buttons/specs.md
+ * - androidx-material3/SegmentedButton.kt
+ * - androidx-material3/tokens/OutlinedSegmentedButtonTokens.kt
  */
 
 import type { JSX, ViewStyle } from 'nsh'
@@ -106,7 +26,6 @@ import {
   stateLayerBackground,
   withAlpha,
 } from '../../foundation/theme'
-import { SEGMENTED_BUTTON_TOKEN_DATA as data } from './token-data'
 import {
   SEGMENTED_BUTTON_TOKENS,
 
@@ -150,17 +69,13 @@ export interface SegmentedButtonProps {
   testID?: string
 }
 
-/**
- * The family's data rows, typed by ./token-data.ts's schema. The COLOR
- * tables are component tokens (./segmented-button/tokens.ts) — the data
- * carries only sizes, shapes, behavior and motion.
- */
-const SIZE = data.container
+/** The hub Measurements-table spaces (androidx ContentPadding pins 12dp). */
+const PADDING_H = 12
+const ICON_LABEL_GAP = 8
+/** androidx `ButtonDefaults.MinWidth` per segment; not in the hub tables. */
+const MIN_SEGMENT_WIDTH = 58
 
-/**
- * Android gets its pressed feedback from the native ripple (see the
- * header); other platforms render the ink.
- */
+/** Android draws the native ripple; other platforms render the ink. */
 const IS_ANDROID = platform.os === 'android'
 
 /**
@@ -173,29 +88,13 @@ export interface SegmentedButtonLayer {
 }
 
 /**
- * The resolved colors of one segment for a selection/disabled state, read
- * from the component token tree (`md.comp.outlinedSegmentedButton.*`) — null
- * container = transparent.
+ * The resolved colors of one segment for a selection/disabled state, read from
+ * the component token tree (`md.comp.outlinedSegmentedButton.*`) — a null
+ * container is transparent. `tokens` is required (a context read belongs in a
+ * component body); call it inside JSX/computed to stay reactive.
  *
- * This is the SAME resolver the component runs and the same paths a theme's
- * `useTheme().comp.outlinedSegmentedButton.*` reads, so a caller cannot
- * observe a different value than the one painted. `tokens` is REQUIRED (a
- * context read belongs in a component body, not a parameter default) — the
- * component passes the tree it bound in its body. Pure data: call it inside
- * JSX/computed when it must be reactive (each token read is tracked).
- *
- * `outline` is the border color for that segment (the disabled row composes
- * its color with its own `.opacity`). `labelOpacity`/`iconOpacity` are the
- * disabled leaves; element icons fade at `iconOpacity`, while the token
- * colors are composed here with `withAlpha` (the hub keeps color and opacity
- * as separate rows). The per-state label-text / icon colors are selected by
- * `interaction` (the renderer tracks hover/focus/press with signals); their
- * defaults equal the resting row, so only a theme override proves the live
- * row is read.
- *
- * Exported because the headless tests can only read TEXT spans (spanStyle):
- * the fixture binds probe Texts to this same resolver — the CDP probe is the
- * visual cross-check.
+ * Exported because the headless tests can only read TEXT spans: the fixture
+ * binds probe Texts to this same resolver.
  */
 /**
  * The live interaction whose label/icon rows paint (hub names
@@ -292,9 +191,8 @@ function renderIconSlot(
 }
 
 /**
- * The group outline: the outline row while any segment is enabled; the
- * disabled row (on-surface @0.12) when ALL are — the shared border projects
- * the per-segment token (see ./segmented-button/tokens.ts's projection note).
+ * The group outline: the outline row while any segment is enabled, the
+ * disabled row when ALL are (the shared border follows the enabled majority).
  */
 function groupOutlineColor(
   allDisabled: boolean,
@@ -306,8 +204,7 @@ function groupOutlineColor(
 }
 
 /**
- * The hub's `focus.indicator.*` ring as an nsh OUTLINE (the native channel for
- * a line outside the border — the Switch precedent). The pinned snapshots
+ * The hub's `focus.indicator.*` ring as an nsh OUTLINE. The pinned snapshots
  * publish no numeric thickness/offset, so the sys rows read null and no ring
  * is drawn; a theme that assigns them gets a real ring here.
  */
@@ -327,22 +224,12 @@ export function segmentedButtonFocusIndicator(
 }
 
 /**
- * A segment's leading slot: the selection check is resident (radio.tsx
- * dot precedent) — scale + opacity spring in when the segment selects
- * (SPRING_FAST_EFFECTS — ./motion "selection pops") and fade out over
- * EXIT_OVERLAY when it deselects (§338 exit pairing). Rendered once per
- * segment row (Each rows persist across selection changes), with values
- * started from the mount state so a group mounted selected doesn't play
- * the entrance (animation.md §Animated values). With a leading `icon`
- * the two share one slot — the icon keeps its hard swap (unmounts while
- * selected, exactly the old ternary) while the absolute check layer
- * springs in over it; the slot keeps the icon token's metrics (18dp), so
- * resting widths match the old check-or-icon ternary. Without an `icon`
- * the check occupies its slot only while selected, exactly as before
- * (its entrance still plays there — the layer mounts reading the 0
- * value, then the effect springs it). A disabled element icon fades at
- * the content opacity (it owns its color); named icons arrive
- * pre-colored.
+ * A segment's leading slot: the selection check is resident and springs in
+ * (scale + opacity, fastEffects) when the segment selects, fading out over
+ * EXIT_OVERLAY when it deselects. With a leading `icon` the two share one
+ * slot (the icon unmounts while selected); without one the check occupies its
+ * slot only while selected. A disabled element icon fades at the content
+ * opacity (it owns its color); named icons arrive pre-colored.
  */
 function SegmentLead(props: {
   selected: boolean
@@ -422,21 +309,11 @@ function SegmentLead(props: {
 
 /** A connected group of selectable segments (single- or multi-select). */
 export function SegmentedButton(props: SegmentedButtonProps) {
-  /**
-   * The Segmented Button's own component tokens
-   * (md.comp.outlinedSegmentedButton.*), bound to the nearest theme. Bound
-   * here, in the body, because a context lookup happens once; this is also why
-   * an UNREGISTERED segmented button still renders: the defaults live in the
-   * component's definition, not in the app's theme.
-   */
   const tokens = useCompTokens<SegmentedButtonTokenContract>(
     'outlinedSegmentedButton',
     SEGMENTED_BUTTON_TOKENS,
   )
   const md = useMaterialTheme()
-
-  // The hub publishes ONE container geometry (40dp) at the ROOT row; the data
-  // keeps only the Measurements-table spaces.
 
   /**
    * The symmetric hitSlop would push a segment's touch target into its
@@ -468,7 +345,7 @@ export function SegmentedButton(props: SegmentedButtonProps) {
             tokens,
           ),
           // No group fill: unselected containers are transparent per the
-          // token set (see ./segmented-button/tokens.ts's unselected note).
+          // token set.
         },
         props.style,
       ]}
@@ -505,16 +382,16 @@ export function SegmentedButton(props: SegmentedButtonProps) {
               tokens,
             )
           /**
-           * The flat state-layer composite for one interaction row
-           * (theme helper: the selected segment's opaque container gets a
-           * pre-blended background, the transparent unselected one a
-           * semi-transparent layer color over the parent).
+           * The flat state-layer composite for one interaction row: the
+           * selected segment's opaque container gets a pre-blended background,
+           * the transparent unselected one a semi-transparent layer color.
            */
           const layered = (layer: SegmentedButtonLayer): string =>
             stateLayerBackground(colors().container, layer.color, layer.opacity)
 
           return (
             <View
+              // aria-pressed semantics kept for API compatibility (hub: radiogroup).
               role="button"
               disabled={segDisabled()}
               accessibilityState={{
@@ -578,17 +455,15 @@ export function SegmentedButton(props: SegmentedButtonProps) {
               style={[
                 {
                   height: tokens.container.height(),
-                  paddingLeft: SIZE.leadingSpace,
-                  paddingRight: SIZE.trailingSpace,
-                  columnGap: SIZE.iconLabelSpace,
-                  minWidth: data.behavior.minSegmentWidth,
+                  paddingLeft: PADDING_H,
+                  paddingRight: PADDING_H,
+                  columnGap: ICON_LABEL_GAP,
+                  minWidth: MIN_SEGMENT_WIDTH,
                   flexDirection: 'row',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  // The 1dp inter-segment border (the left segment's own
-                  // border piece; none on the first). androidx draws each
-                  // segment's own outline border and overlaps them; the hub has
-                  // no divider row.
+                  // The 1dp inter-segment border (none on the first): androidx
+                  // draws each segment's own outline and overlaps them.
                   borderLeftWidth: index() > 0
                     ? tokens.outline.width()
                     : 0,
