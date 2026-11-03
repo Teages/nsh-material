@@ -43,7 +43,7 @@ The library has **no runtime npm dependencies**: imports like `nsh` and `nsh/tes
 pnpm lint           # ESLint (antfu config); `pnpm lint:fix` to autofix
 pnpm install        # links the workspace package; `nsh` itself needs no node_modules
 nsh check           # type check (TypeScript 7 native compiler, downloaded on first use)
-pnpm test           # tools/test-par.sh: the parallel headless runner (~92s at 8 jobs;
+pnpm test           # tools/test-par.mts: the parallel headless runner (~92s at 8 jobs;
                     # it prints the file/test totals and wall time)
 nsh test <file>     # run one test file while iterating; --filter NAME narrows to named tests
 nsh dev             # run with hot reload on this system's native host
@@ -51,7 +51,7 @@ nsh build           # bundle and compile to QuickJS bytecode
 nsh run             # run in a development host (use --target for mobile/desktop/browser)
 ```
 
-Always run `nsh check` and `tools/test-par.sh` after changes and ensure both pass
+Always run `nsh check` and `tools/test-par.mts` after changes and ensure both pass
 before committing. The layout rules the suite assumes are conventions, not
 checks: the barrel exports every family and public foundation module exactly
 once with unique names, component families depend on each other one way only,
@@ -83,14 +83,14 @@ opens them relative to its folder (`packages/native-shell-material/tests/compone
 ## Git
 
 - Commits: short imperative subject line, no trailing period.
-- `.nsh/`, `target/`, `.zcode/` and `artifacts/` stay out of version control. `artifacts/` is on-demand visual evidence (`node tools/catalog-visual.mjs`); the conformance baseline is the pinned Google spec (`.agents/skills/material-3/`) plus the headless suite, not committed screenshots. `tools/` holds the gate (`test-par.sh`) and the on-demand checks (`catalog-visual.mjs`, `probe-buttons-a11y.mjs`, `typeface-motion-probe.mjs`); retired per-milestone probes survive only in git history, and their durable CDP lessons are summarised in `tools/README.md`.
+- `.nsh/`, `target/`, `.zcode/` and `artifacts/` stay out of version control. `artifacts/` is on-demand visual evidence (`node tools/catalog-visual.mts`); the conformance baseline is the pinned Google spec (`.agents/skills/material-3/`) plus the headless suite, not committed screenshots. `tools/` holds the gate (`test-par.mts`) and the on-demand checks (`catalog-visual.mts`, `probe-buttons-a11y.mts`, `typeface-motion-probe.mts`); retired per-milestone probes survive only in git history, and their durable CDP lessons are summarised in `tools/README.md`.
 - Releasing the library: bump `version` in `packages/native-shell-material/package.json`, then `pnpm --filter @teages/native-shell-material publish`. The root `nsh.json` version/build is the catalog app's own and is bumped only when asked.
 - Bump `version` / `build` in `nsh.json` only when asked (the catalog app's manifest; the library's version lives in its own `package.json`).
 - Commit at each verified refactor milestone (user directive 2026-10-31):
   the coordinating agent owns architecture and designates ONE worker-fast
   agent for commits and verification (max 3 fast agents concurrent; Git
   write operations serialized). Commit only after `nsh check` +
-  `tools/test-par.sh`
+  `tools/test-par.mts`
   are green; if known failures stay open, the milestone is NOT complete —
   record an explicit checkpoint in the commit message and commit only with
   explicit user authorization. Never push without separate user

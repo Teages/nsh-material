@@ -1,5 +1,5 @@
 /**
- * Browser probe fixture for `tools/typeface-motion-probe.mjs`.
+ * Browser probe fixture for `tools/typeface-motion-probe.mts`.
  *
  * Not part of the catalog. It mounts three REAL consumers next to one toggle:
  * - two Texts whose styles are `typeStyleFrom(md, "displayLarge")` (brand slot) and

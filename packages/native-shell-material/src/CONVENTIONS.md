@@ -98,7 +98,7 @@ The paths in this document are relative to the **package** root,
 2. **Playground app** — the `playground` workspace package (`@teages/nsh-md3e-playground`): `playground/src/App.tsx` (entry; the root `App.tsx` is a stub) with `playground/src/shell.tsx` + `playground/src/entries/` renders every component, adaptive (navigation rail on wide windows / bottom navigation bar on phones), follows system light/dark. Its tests and fixtures live in `playground/tests/`. It imports the package by name, so it is a consumer of exactly what npm users get.
 3. **Tests** — `App.test.tsx` + component tests driven headlessly via `nsh/test`; they live under `tests/` (mirroring `src/`), never beside the source.
 
-Validation commands: `nsh check` (type check), `tools/test-par.sh` / `pnpm test` (headless tests, parallel). **Only the coordinator and explicitly authorized workers run nsh CLI commands** (parallel `nsh` runs corrupt the `.nsh/` build dir).
+Validation commands: `nsh check` (type check), `tools/test-par.mts` / `pnpm test` (headless tests, parallel). **Only the coordinator and explicitly authorized workers run nsh CLI commands** (parallel `nsh` runs corrupt the `.nsh/` build dir).
 
 ## Authoritative references (read before writing code)
 
@@ -267,7 +267,7 @@ while `plain` changes only the plain rows. Weights stay per-row (`sys.typescale.
 androidx's `TypefaceTokens.Weight*`) instead of a second ref weight layer.
 This repo's headless `spanStyle` exposes no font family, so the resolving
 style (`typeStyleFrom(md, role).fontFamily`) is pinned by the headless suite and the
-rendered face by `tools/typeface-motion-probe.mjs`: a real web host mounts two
+rendered face by `tools/typeface-motion-probe.mts`: a real web host mounts two
 Texts on the brand/plain rows, reads the DOM's computed `font-family` and text
 width, and compares that width with a canvas measurement of the same computed
 font. That probe also flips `ref.typeface` after mount and observes the same

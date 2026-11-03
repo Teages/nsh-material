@@ -471,7 +471,7 @@ From the repo root (per `AGENTS.md`):
 
 ```sh
 nsh check          # type check (TypeScript 7 native compiler)
-tools/test-par.sh  # full headless suite in parallel (prints the totals)
+tools/test-par.mts  # full headless suite in parallel (prints the totals)
                    # (`pnpm test` is the same runner)
 pnpm --filter @teages/native-shell-material publish   # release the library
 nsh test <file>    # one test file while iterating
@@ -575,6 +575,6 @@ listing only the test files — without it a themed Button consumer bundles
 - `playground/tests/<section>-*.test.tsx` — per-section smoke tests that open every
   entry of the section and check its demos and placeholders.
 
-Run all of them with `tools/test-par.sh` (alias `pnpm test`; parallel — bare
+Run all of them with `tools/test-par.mts` (alias `pnpm test`; parallel — bare
 `nsh test` runs every file serially), or one file at a time with
 `nsh test playground/tests/app-launch.test.tsx`.

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * probe-buttons-a11y.mjs — REAL Web DOM accessibility verification for the
+ * probe-buttons-a11y.mts — REAL Web DOM accessibility verification for the
  * Button toggle fix (the check the headless suite cannot run: the actual
  * ARIA attributes the nsh web runtime writes).
  *
@@ -30,7 +30,7 @@
  *      W3C APG toggle pattern), but because this checkbox implementation
  *      must not rely on the attribute nsh v0.3.0 cannot set
  *
- * Same lifecycle ownership as catalog-visual.mjs: it packages, serves on
+ * Same lifecycle ownership as catalog-visual.mts: it packages, serves on
  * an ephemeral 127.0.0.1 port, launches its own headless Chrome with a
  * temporary profile and cleans everything up. Exit 0 only when every
  * assertion held; exit 1 on the first failed assertion (with the actual
@@ -43,6 +43,8 @@
  * Chrome/Chromium.
  */
 
+import type { ChildProcess } from 'node:child_process'
+import type { Server } from 'node:http'
 import { spawn, spawnSync } from 'node:child_process'
 import { createReadStream, existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -54,14 +56,14 @@ const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const OUT_DIR = join(REPO, '.nsh', 'out', 'nsh-md3e')
 const SKIP_BUILD = process.env.SKIP_BUILD === '1'
 
-const sleep = ms => new Promise(r => setTimeout(r, ms))
+const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
 
-let server = null
-let chrome = null
-let profileDir = null
-let ws = null
+let server: Server | null = null
+let chrome: ChildProcess | null = null
+let profileDir: string | null = null
+let ws: WebSocket | null = null
 let cleaned = false
-const chromeErr = []
+const chromeErr: string[] = []
 
 async function cleanup() {
   if (cleaned)
@@ -76,8 +78,8 @@ async function cleanup() {
     server = null
     try { s.closeAllConnections?.() }
     catch {}
-    await new Promise((r) => {
-      try { s.close(r) }
+    await new Promise<void>((r) => {
+      try { s.close(() => r()) }
       catch { r() }
     })
   }
@@ -118,7 +120,7 @@ async function cleanup() {
   }
 }
 
-function onSignal(code) { void cleanup().then(() => process.exit(code)) }
+function onSignal(code: number) { void cleanup().then(() => process.exit(code)) }
 process.on('SIGINT', () => onSignal(130))
 process.on('SIGTERM', () => onSignal(143))
 process.on('exit', () => {
@@ -137,7 +139,7 @@ process.on('exit', () => {
 })
 
 // ---------------------------------------------------------------------------
-// Build + static server (same as catalog-visual.mjs)
+// Build + static server (same as catalog-visual.mts)
 // ---------------------------------------------------------------------------
 
 function packageWeb() {
@@ -162,7 +164,7 @@ function packageWeb() {
   }
 }
 
-const MIME = {
+const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8',
@@ -177,7 +179,7 @@ const MIME = {
 async function startServer() {
   server = createServer((req, res) => {
     try {
-      const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname)
+      const pathname = decodeURIComponent(new URL(req.url ?? '/', 'http://localhost').pathname)
       const rel = pathname === '/'
         ? 'index.html'
         : pathname.replace(/^\/+/, '')
@@ -198,14 +200,21 @@ async function startServer() {
       createReadStream(file).on('error', () => res.destroy()).pipe(res)
     }
     catch (err) {
-      res.writeHead(500).end(String(err?.message ?? err))
+      const message = err instanceof Error
+        ? err.message
+        : String(err)
+      res.writeHead(500).end(message)
     }
   })
-  await new Promise((res, rej) => {
-    server.once('error', rej)
-    server.listen(0, '127.0.0.1', res)
+  const s = server
+  await new Promise<void>((res, rej) => {
+    s.once('error', rej)
+    s.listen(0, '127.0.0.1', res)
   })
-  return `http://127.0.0.1:${server.address().port}/`
+  const addr = s.address()
+  if (!addr || typeof addr === 'string')
+    throw new Error('server has no port')
+  return `http://127.0.0.1:${addr.port}/`
 }
 
 // ---------------------------------------------------------------------------
@@ -256,7 +265,7 @@ function launchChrome() {
     detached: true,
     stdio: ['ignore', 'ignore', 'pipe'],
   })
-  chrome.stderr.on('data', (chunk) => {
+  chrome.stderr?.on('data', (chunk: Buffer) => {
     chromeErr.push(chunk.toString())
     if (chromeErr.length > 40)
       chromeErr.shift()
@@ -266,10 +275,10 @@ function launchChrome() {
   }
 }
 
-async function waitChromePort(portFile) {
+async function waitChromePort(portFile: string) {
   const deadline = Date.now() + 20000
   while (Date.now() < deadline) {
-    if (chrome?.exitCode !== null) {
+    if (chrome && chrome.exitCode !== null) {
       throw new Error(`Chrome exited before CDP was ready (${chrome.exitCode}):\n${chromeErr.join('').slice(-2000)}`)
     }
     if (existsSync(portFile)) {
@@ -282,14 +291,14 @@ async function waitChromePort(portFile) {
   throw new Error(`Chrome did not write DevToolsActivePort:\n${chromeErr.join('').slice(-2000)}`)
 }
 
-async function pageWebSocketUrl(port) {
+async function pageWebSocketUrl(port: number) {
   const base = `http://127.0.0.1:${port}`
   const deadline = Date.now() + 10000
   while (Date.now() < deadline) {
     try {
-      const targets = await (await fetch(`${base}/json/list`)).json()
+      const targets = (await (await fetch(`${base}/json/list`)).json()) as Array<{ type: string, webSocketDebuggerUrl?: string }>
       const page = targets.find(t => t.type === 'page' && t.webSocketDebuggerUrl)
-      if (page)
+      if (page?.webSocketDebuggerUrl)
         return page.webSocketDebuggerUrl
     }
     catch {}
@@ -303,23 +312,27 @@ async function pageWebSocketUrl(port) {
 // ---------------------------------------------------------------------------
 
 let nextId = 0
-const pending = new Map()
-function send(method, params = {}) {
+const pending = new Map<number, { resolve: (v: any) => void, reject: (e: Error) => void }>()
+function send(method: string, params: Record<string, unknown> = {}): Promise<any> {
   return new Promise((resolve, reject) => {
     const id = ++nextId
     pending.set(id, { resolve, reject })
-    ws.send(JSON.stringify({ id, method, params }))
+    ws!.send(JSON.stringify({ id, method, params }))
   })
 }
 
-async function connect(wsUrl) {
-  ws = new WebSocket(wsUrl)
-  await new Promise((res, rej) => { ws.onopen = res; ws.onerror = () => rej(new Error('CDP WebSocket failed')) })
-  ws.onmessage = (ev) => {
-    const msg = JSON.parse(ev.data)
+async function connect(wsUrl: string) {
+  const sock = new WebSocket(wsUrl)
+  ws = sock
+  await new Promise<void>((res, rej) => {
+    sock.onopen = () => res()
+    sock.onerror = () => rej(new Error('CDP WebSocket failed'))
+  })
+  sock.onmessage = (ev) => {
+    const msg = JSON.parse(String(ev.data))
     if (!msg.id || !pending.has(msg.id))
       return
-    const { resolve, reject } = pending.get(msg.id)
+    const { resolve, reject } = pending.get(msg.id)!
     pending.delete(msg.id)
     if (msg.error)
       reject(new Error(`${msg.error.message ?? 'CDP error'} (${msg.error.code})`))
@@ -329,7 +342,7 @@ async function connect(wsUrl) {
   await send('Runtime.enable')
 }
 
-async function evalJs(expression) {
+async function evalJs(expression: string) {
   const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })
   if (r.exceptionDetails) {
     throw new Error(`page eval failed: ${r.exceptionDetails.exception?.description ?? r.exceptionDetails.text ?? ''}`)
@@ -353,7 +366,7 @@ async function pump() {
   catch {}
 }
 
-async function waitFor(expression, timeout = 15000, label = expression) {
+async function waitFor(expression: string, timeout = 15000, label: string = expression) {
   const deadline = Date.now() + timeout
   while (Date.now() < deadline) {
     try {
@@ -367,9 +380,9 @@ async function waitFor(expression, timeout = 15000, label = expression) {
   throw new Error(`timeout waiting for ${label}`)
 }
 
-const tidExists = tid => `!!document.querySelector('[data-testid="${tid}"]')`
+const tidExists = (tid: string) => `!!document.querySelector('[data-testid="${tid}"]')`
 
-async function clickTestId(tid) {
+async function clickTestId(tid: string) {
   await waitFor(tidExists(tid), 15000, `test id ${tid}`)
   await evalJs(`document.querySelector('[data-testid="${tid}"]')?.scrollIntoView({block:'center', inline:'nearest'})`)
   await pump()
@@ -402,7 +415,7 @@ async function clickTestId(tid) {
 }
 
 /** The live ARIA attribute set of one test id, as the DOM reports it. */
-function a11yOf(tid) {
+function a11yOf(tid: string) {
   return evalJs(`(() => {
   const el = document.querySelector('[data-testid="${tid}"]');
   if (!el) return null;
@@ -421,7 +434,7 @@ function a11yOf(tid) {
  * Focus a test id's element and press Enter through the real input
  * pipeline (the web runtime presses a focused pressable on Enter).
  */
-async function pressEnterOn(tid) {
+async function pressEnterOn(tid: string) {
   await evalJs(`document.querySelector('[data-testid="${tid}"]').focus()`)
   await pump()
   await sleep(120)
@@ -447,7 +460,7 @@ async function pressEnterOn(tid) {
 // ---------------------------------------------------------------------------
 
 let failed = 0
-function check(name, ok, actual) {
+function check(name: string, ok: boolean, actual?: unknown) {
   if (ok) {
     console.log(`  ✓ ${name}`)
   }
@@ -552,7 +565,9 @@ try {
   await main()
 }
 catch (err) {
-  console.error(`\nFAIL: ${err.message}`)
+  console.error(`\nFAIL: ${err instanceof Error
+    ? err.message
+    : String(err)}`)
   await cleanup()
   process.exit(1)
 }

@@ -1,8 +1,10 @@
 # tools/ — verification & test tooling
 
-## catalog-visual.mjs — current acceptance evidence
+`tools/*.mts` is type-checked with `pnpm typecheck:tools` (`tsc -p tools/tsconfig.json`, Node 26 types).
 
-`catalog-visual.mjs` produces reproducible visual evidence for the **current**
+## catalog-visual.mts — current acceptance evidence
+
+`catalog-visual.mts` produces reproducible visual evidence for the **current**
 catalog (`App.tsx` → `playground/src/shell.tsx`). It owns its processes end to
 end: packages the web target, serves `.nsh/out/nsh-md3e` on an ephemeral
 127.0.0.1 port, launches a fresh headless system Chrome with a temporary
@@ -29,7 +31,7 @@ records every observed `#rrggbb` in the manifest (`captures[].pixels`,
 `captures[].crops`), so a reviewer can read the value as well as look at it.
 
 Boundaries this evidence does NOT cover: glyph/type rendering (text is read
-through `nsh/test` spans; `typeface-motion-probe.mjs` covers the typeface
+through `nsh/test` spans; `typeface-motion-probe.mts` covers the typeface
 chain on the web host), canvas-drawn icons, and anything below the sampled
 region. A state shot samples the MODE color of a region, not a single pixel:
 an antialiased glyph edge cannot flake the check.
@@ -38,7 +40,7 @@ Prerequisites: **Node 24+** (built-in WebSocket/fetch, zero dependencies) and
 a system Google Chrome/Chromium.
 
 ```sh
-node tools/catalog-visual.mjs
+node tools/catalog-visual.mts
 ```
 
 Outputs `artifacts/catalog/*.png` plus `artifacts/catalog/manifest.json`
@@ -50,9 +52,9 @@ viewport captures at `deviceScaleFactor: 1`.
 
 ---
 
-## probe-buttons-a11y.mjs — Button toggle a11y in the live web DOM
+## probe-buttons-a11y.mts — Button toggle a11y in the live web DOM
 
-`probe-buttons-a11y.mjs` verifies the **Button** toggle accessibility fix
+`probe-buttons-a11y.mts` verifies the **Button** toggle accessibility fix
 against the REAL DOM the nsh web runtime produces (what the headless suite
 cannot read): it packages the web target, serves the build, launches its own
 headless Chrome and asserts the live ARIA attributes of the catalog's Buttons
@@ -65,11 +67,11 @@ invalid combo the fix removed; the page also carries no
 `[role="button"][aria-pressed]` — not because that combo is invalid, it is
 the W3C APG toggle-button pattern, but because this implementation reports
 toggles as checkboxes and must not rely on the attribute nsh v0.3.0 cannot
-set). Same lifecycle ownership as `catalog-visual.mjs`; exit 0 only when
+set). Same lifecycle ownership as `catalog-visual.mts`; exit 0 only when
 every assertion held.
 
 ```sh
-node tools/probe-buttons-a11y.mjs   # SKIP_BUILD=1 reuses the packaged build
+node tools/probe-buttons-a11y.mts   # SKIP_BUILD=1 reuses the packaged build
 ```
 
 Env overrides:
@@ -85,9 +87,9 @@ user's regular browser.
 
 ---
 
-## typeface-motion-probe.mjs — the typeface chain and a motion style, live
+## typeface-motion-probe.mts — the typeface chain and a motion style, live
 
-`typeface-motion-probe.mjs` closes two evidence gaps the headless suite cannot
+`typeface-motion-probe.mts` closes two evidence gaps the headless suite cannot
 read. It packages `playground/tests/fixtures/typeface-motion-probe.tsx` for the web
 target, serves it, drives it over CDP, and reads the REAL DOM:
 
@@ -111,7 +113,7 @@ target, serves it, drives it over CDP, and reads the REAL DOM:
   one value.
 
 ```sh
-node tools/typeface-motion-probe.mjs   # SKIP_BUILD=1 reuses the packaged build
+node tools/typeface-motion-probe.mts   # SKIP_BUILD=1 reuses the packaged build
 ```
 
 Outputs `artifacts/w16/typeface-motion-probe.json` plus `before`/`after` PNGs
@@ -121,9 +123,9 @@ unverified. The report records that boundary explicitly.
 
 ---
 
-## test-par.sh — parallel headless suite
+## test-par.mts — parallel headless suite
 
-`test-par.sh` runs every `*.test.ts(x)` file in parallel workers and fails if
+`test-par.mts` runs every `*.test.ts(x)` file in parallel workers and fails if
 any file fails; it prints the file/test totals and wall time (currently ~90s at
 8 jobs on this machine). Logs land in
 `artifacts/test-par/` (never `.nsh/`: each `nsh test` refreshes that generated

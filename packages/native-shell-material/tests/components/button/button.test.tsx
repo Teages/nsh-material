@@ -269,7 +269,7 @@ test('toggle role: engagement follows optional selected across undefined (dedica
   // checked state (button+checked, or a checkbox without checked).
   // fixture: ../playground/tests/fixtures/button-role.tsx (a dedicated fixture, not
   // a frozen legacy demo); the aria-checked pairing is verified in the
-  // real web DOM by tools/probe-buttons-a11y.mjs — headless cannot read
+  // real web DOM by tools/probe-buttons-a11y.mts — headless cannot read
   // the state.
   const app = await open('../../../../../playground/tests/fixtures/button-role.tsx', { clock: {} })
   // Plain at mount (selected undefined): button semantics, no checkbox.

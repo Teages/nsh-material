@@ -17,10 +17,14 @@
   "scripts": {
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "test": "tools/test-par.sh"
+    "typecheck:tools": "tsc -p tools/tsconfig.json",
+    "test": "tools/test-par.mts"
   },
   "devDependencies": {
     "@antfu/eslint-config": "^10.0.0",
-    "eslint": "^10.14.0"
+    "@types/node": "^26.6.6",
+    "@typescript/native": "npm:typescript@^7.0.2",
+    "eslint": "^10.14.0",
+    "typescript": "npm:@typescript/typescript6@^6.0.2"
   }
 }

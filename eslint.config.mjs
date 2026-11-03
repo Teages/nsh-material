@@ -8,7 +8,7 @@ export default antfu({
   typescript: true,
 }, {
   // Node CLI tooling: process/console/top-level await are the point.
-  files: ['tools/**/*.mjs'],
+  files: ['tools/**/*.mjs', 'tools/**/*.mts'],
   rules: {
     'antfu/no-top-level-await': 'off',
     'no-console': 'off',

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * typeface-motion-probe.mjs — focused REAL-HOST evidence for two chains that
+ * typeface-motion-probe.mts — focused REAL-HOST evidence for two chains that
  * headless `nsh/test` cannot read:
  *
  * 1. TYPEFACE. `playground/tests/fixtures/typeface-motion-probe.tsx` renders two
@@ -40,6 +40,8 @@
  *      CHROME_PATH=/path/to/chrome
  */
 
+import type { ChildProcess } from 'node:child_process'
+import type { Server } from 'node:http'
 import { spawn, spawnSync } from 'node:child_process'
 import { createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -53,14 +55,14 @@ const OUT_DIR = join(REPO, '.nsh', 'out', 'nsh-md3e-fixtures')
 const ARTIFACTS = join(REPO, 'artifacts', 'w16')
 const SKIP_BUILD = process.env.SKIP_BUILD === '1'
 
-const sleep = ms => new Promise(r => setTimeout(r, ms))
+const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
 
-let server = null
-let chrome = null
-let profileDir = null
-let ws = null
+let server: Server | null = null
+let chrome: ChildProcess | null = null
+let profileDir: string | null = null
+let ws: WebSocket | null = null
 let cleaned = false
-const chromeErr = []
+const chromeErr: string[] = []
 
 async function cleanup() {
   if (cleaned)
@@ -76,8 +78,8 @@ async function cleanup() {
     server = null
     try { s.closeAllConnections?.() }
     catch {}
-    await new Promise((r) => {
-      try { s.close(r) }
+    await new Promise<void>((r) => {
+      try { s.close(() => r()) }
       catch { r() }
     })
   }
@@ -87,7 +89,7 @@ async function cleanup() {
       try { process.kill(pid, 0); return true }
       catch { return false }
     }
-    const groupKill = (sig) => {
+    const groupKill = (sig: NodeJS.Signals | number) => {
       try {
         if (process.platform === 'win32') {
           spawnSync('taskkill', [
@@ -102,7 +104,7 @@ async function cleanup() {
         }
       }
       catch {
-        try { chrome.kill(sig) }
+        try { chrome?.kill(sig) }
         catch {}
       }
     }
@@ -127,7 +129,7 @@ async function cleanup() {
   }
 }
 
-function onSignal(code) {
+function onSignal(code: number) {
   void cleanup().then(() => process.exit(code))
 }
 process.on('SIGINT', () => onSignal(130))
@@ -171,7 +173,7 @@ function packageWeb() {
     throw new Error(`packaged web build missing: ${join(OUT_DIR, 'index.html')}`)
 }
 
-const MIME = {
+const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8',
@@ -190,7 +192,7 @@ const MIME = {
 async function startServer() {
   server = createServer((req, res) => {
     try {
-      const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname)
+      const pathname = decodeURIComponent(new URL(req.url ?? '/', 'http://localhost').pathname)
       const rel = pathname === '/'
         ? 'index.html'
         : pathname.replace(/^\/+/, '')
@@ -212,14 +214,21 @@ async function startServer() {
       createReadStream(file).on('error', () => res.destroy()).pipe(res)
     }
     catch (err) {
-      res.writeHead(500, { 'content-type': 'text/plain' }).end(String(err?.message ?? err))
+      const message = err instanceof Error
+        ? err.message
+        : String(err)
+      res.writeHead(500, { 'content-type': 'text/plain' }).end(message)
     }
   })
-  await new Promise((res, rej) => {
-    server.once('error', rej)
-    server.listen(0, '127.0.0.1', res)
+  const s = server
+  await new Promise<void>((res, rej) => {
+    s.once('error', rej)
+    s.listen(0, '127.0.0.1', res)
   })
-  return `http://127.0.0.1:${server.address().port}/`
+  const addr = s.address()
+  if (!addr || typeof addr === 'string')
+    throw new Error('server has no port')
+  return `http://127.0.0.1:${addr.port}/`
 }
 
 // ---------------------------------------------------------------------------
@@ -276,7 +285,7 @@ function launchChrome() {
     detached: true,
     stdio: ['ignore', 'ignore', 'pipe'],
   })
-  chrome.stderr.on('data', (chunk) => {
+  chrome.stderr?.on('data', (chunk: Buffer) => {
     chromeErr.push(chunk.toString())
     if (chromeErr.length > 40)
       chromeErr.shift()
@@ -288,10 +297,10 @@ function launchChrome() {
   return join(profileDir, 'DevToolsActivePort')
 }
 
-async function waitChromePort(portFile) {
+async function waitChromePort(portFile: string) {
   const deadline = Date.now() + 20000
   while (Date.now() < deadline) {
-    if (chrome?.exitCode !== null)
+    if (chrome && chrome.exitCode !== null)
       throw new Error(`Chrome exited before CDP was ready (${chrome.exitCode}):\n${chromeErr.join('').slice(-2000)}`)
     if (existsSync(portFile)) {
       const lines = readFileSync(portFile, 'utf8').trim().split(/\r?\n/)
@@ -303,14 +312,14 @@ async function waitChromePort(portFile) {
   throw new Error(`Chrome did not write DevToolsActivePort:\n${chromeErr.join('').slice(-2000)}`)
 }
 
-async function pageWebSocketUrl(port) {
+async function pageWebSocketUrl(port: number) {
   const base = `http://127.0.0.1:${port}`
   const deadline = Date.now() + 10000
   while (Date.now() < deadline) {
     try {
-      const targets = await (await fetch(`${base}/json/list`)).json()
+      const targets = (await (await fetch(`${base}/json/list`)).json()) as Array<{ type: string, webSocketDebuggerUrl?: string }>
       const page = targets.find(t => t.type === 'page' && t.webSocketDebuggerUrl)
-      if (page)
+      if (page?.webSocketDebuggerUrl)
         return page.webSocketDebuggerUrl
       await fetch(`${base}/json/new?about:blank`, { method: 'PUT' })
     }
@@ -321,23 +330,27 @@ async function pageWebSocketUrl(port) {
 }
 
 let nextId = 0
-const pending = new Map()
-function send(method, params = {}) {
+const pending = new Map<number, { resolve: (v: any) => void, reject: (e: Error) => void }>()
+function send(method: string, params: Record<string, unknown> = {}): Promise<any> {
   return new Promise((resolve, reject) => {
     const id = ++nextId
     pending.set(id, { resolve, reject })
-    ws.send(JSON.stringify({ id, method, params }))
+    ws!.send(JSON.stringify({ id, method, params }))
   })
 }
 
-async function connect(wsUrl) {
-  ws = new WebSocket(wsUrl)
-  await new Promise((res, rej) => { ws.onopen = res; ws.onerror = () => rej(new Error('CDP WebSocket failed')) })
-  ws.onmessage = (ev) => {
-    const msg = JSON.parse(ev.data)
+async function connect(wsUrl: string) {
+  const sock = new WebSocket(wsUrl)
+  ws = sock
+  await new Promise<void>((res, rej) => {
+    sock.onopen = () => res()
+    sock.onerror = () => rej(new Error('CDP WebSocket failed'))
+  })
+  sock.onmessage = (ev) => {
+    const msg = JSON.parse(String(ev.data))
     if (!msg.id || !pending.has(msg.id))
       return
-    const { resolve, reject } = pending.get(msg.id)
+    const { resolve, reject } = pending.get(msg.id)!
     pending.delete(msg.id)
     if (msg.error)
       reject(new Error(`${msg.error.message ?? 'CDP error'} (${msg.error.code})`))
@@ -347,7 +360,7 @@ async function connect(wsUrl) {
   await send('Runtime.enable')
 }
 
-async function evalJs(expression) {
+async function evalJs(expression: string) {
   const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })
   if (r.exceptionDetails)
     throw new Error(`page eval failed: ${r.exceptionDetails.exception?.description ?? r.exceptionDetails.text ?? ''}`)
@@ -370,16 +383,18 @@ async function pump() {
   catch {}
 }
 
-async function waitFor(expression, timeout = 15000, label = expression) {
+async function waitFor(expression: string, timeout = 15000, label: string = expression) {
   const deadline = Date.now() + timeout
-  let lastError = null
+  let lastError: Error | null = null
   while (Date.now() < deadline) {
     try {
       if (await evalJs(expression))
         return
     }
     catch (err) {
-      lastError = err
+      lastError = err instanceof Error
+        ? err
+        : new Error(String(err))
     }
     await pump()
     await sleep(200)
@@ -389,7 +404,7 @@ async function waitFor(expression, timeout = 15000, label = expression) {
     : ''}`)
 }
 
-async function clickTestId(tid) {
+async function clickTestId(tid: string) {
   await waitFor(`!!document.querySelector('[data-testid="${tid}"]')`, 15000, `test id ${tid}`)
   const rect = JSON.parse(await evalJs(`(() => {
     const el = document.querySelector('[data-testid="${tid}"]');
@@ -478,20 +493,20 @@ const READ = `(() => {
   });
 })()`
 
-const wantFamily = (font, family) => font.family.includes(family)
-function ms(duration) {
+const wantFamily = (font: { family: string }, family: string) => font.family.includes(family)
+function ms(duration: unknown) {
   const first = String(duration).split(',')[0].trim()
   return first.endsWith('ms')
     ? Number.parseFloat(first)
     : Number.parseFloat(first) * 1000
 }
 
-function check(condition, message, failures) {
+function check(condition: unknown, message: string, failures: string[]) {
   if (!condition)
     failures.push(message)
 }
 
-async function shot(path) {
+async function shot(path: string) {
   const r = await send('Page.captureScreenshot', { format: 'png' })
   writeFileSync(path, Buffer.from(r.data, 'base64'))
 }
@@ -530,7 +545,7 @@ async function main() {
   await sleep(500)
   const restored = JSON.parse(await evalJs(READ))
 
-  const failures = []
+  const failures: string[] = []
   // Same mounted elements throughout (not a remount that could hide a cache).
   check(after.same === true, 'the themed nodes are the SAME DOM elements after the override', failures)
   check(restored.same === true, 'the nodes survive the toggle back', failures)
@@ -557,7 +572,7 @@ async function main() {
   check(ms(restored.toolbar.transitionDuration) === 240, `toggled back, the toolbar returns to 240 ms (${restored.toolbar.transitionDuration})`, failures)
 
   const report = {
-    tool: 'tools/typeface-motion-probe.mjs',
+    tool: 'tools/typeface-motion-probe.mts',
     entry: ENTRY,
     generatedAt: new Date().toISOString(),
     boundary: 'web platform host (DOM); AppKit/GTK native font painting and pixel-level face identity are NOT covered',

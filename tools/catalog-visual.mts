@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * catalog-visual.mjs — reproducible visual evidence for the CURRENT catalog.
+ * catalog-visual.mts — reproducible visual evidence for the CURRENT catalog.
  *
  * Owns every process end to end:
  *   1. packages App.tsx for the web target (unless SKIP_BUILD=1),
@@ -25,6 +25,8 @@
  *                     expectations are being re-baselined in parallel
  */
 
+import type { ChildProcess } from 'node:child_process'
+import type { Server } from 'node:http'
 import { spawn, spawnSync } from 'node:child_process'
 import { createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -44,18 +46,18 @@ const ONLY = process.env.ONLY
 /** Set once the packaged build is being served (used by the helpers below). */
 let appUrl = ''
 
-const sleep = ms => new Promise(r => setTimeout(r, ms))
+const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
 
 // ---------------------------------------------------------------------------
 // Process lifecycle
 // ---------------------------------------------------------------------------
 
-let server = null
-let chrome = null
-let profileDir = null
-let ws = null
+let server: Server | null = null
+let chrome: ChildProcess | null = null
+let profileDir: string | null = null
+let ws: WebSocket | null = null
 let cleaned = false
-const chromeErr = []
+const chromeErr: string[] = []
 
 async function cleanup() {
   if (cleaned)
@@ -73,8 +75,8 @@ async function cleanup() {
     server = null
     try { s.closeAllConnections?.() }
     catch {}
-    await new Promise((r) => {
-      try { s.close(r) }
+    await new Promise<void>((r) => {
+      try { s.close(() => r()) }
       catch { r() }
     })
   }
@@ -85,7 +87,7 @@ async function cleanup() {
       try { process.kill(pid, 0); return true }
       catch { return false }
     }
-    const groupKill = (sig) => {
+    const groupKill = (sig: NodeJS.Signals | number) => {
       try {
         if (process.platform === 'win32') {
           spawnSync('taskkill', [
@@ -100,7 +102,7 @@ async function cleanup() {
         }
       }
       catch {
-        try { chrome.kill(sig) }
+        try { chrome?.kill(sig) }
         catch {}
       }
     }
@@ -128,7 +130,7 @@ async function cleanup() {
   }
 }
 
-function onSignal(code) {
+function onSignal(code: number) {
   void cleanup().then(() => process.exit(code))
 }
 process.on('SIGINT', () => onSignal(130))
@@ -184,7 +186,7 @@ function packageWeb() {
   }
 }
 
-const MIME = {
+const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8',
@@ -203,7 +205,7 @@ const MIME = {
 async function startServer() {
   server = createServer((req, res) => {
     try {
-      const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname)
+      const pathname = decodeURIComponent(new URL(req.url ?? '/', 'http://localhost').pathname)
       const rel = pathname === '/'
         ? 'index.html'
         : pathname.replace(/^\/+/, '')
@@ -225,14 +227,21 @@ async function startServer() {
       createReadStream(file).on('error', () => res.destroy()).pipe(res)
     }
     catch (err) {
-      res.writeHead(500, { 'content-type': 'text/plain' }).end(String(err?.message ?? err))
+      const message = err instanceof Error
+        ? err.message
+        : String(err)
+      res.writeHead(500, { 'content-type': 'text/plain' }).end(message)
     }
   })
-  await new Promise((res, rej) => {
-    server.once('error', rej)
-    server.listen(0, '127.0.0.1', res)
+  const s = server
+  await new Promise<void>((res, rej) => {
+    s.once('error', rej)
+    s.listen(0, '127.0.0.1', res)
   })
-  return `http://127.0.0.1:${server.address().port}/`
+  const addr = s.address()
+  if (!addr || typeof addr === 'string')
+    throw new Error('server has no port')
+  return `http://127.0.0.1:${addr.port}/`
 }
 
 // ---------------------------------------------------------------------------
@@ -290,7 +299,7 @@ function launchChrome() {
     detached: true,
     stdio: ['ignore', 'ignore', 'pipe'],
   })
-  chrome.stderr.on('data', (chunk) => {
+  chrome.stderr?.on('data', (chunk: Buffer) => {
     chromeErr.push(chunk.toString())
     if (chromeErr.length > 40)
       chromeErr.shift()
@@ -305,10 +314,10 @@ function launchChrome() {
   }
 }
 
-async function waitChromePort(portFile) {
+async function waitChromePort(portFile: string) {
   const deadline = Date.now() + 20000
   while (Date.now() < deadline) {
-    if (chrome?.exitCode !== null) {
+    if (chrome && chrome.exitCode !== null) {
       throw new Error(`Chrome exited before CDP was ready (${chrome.exitCode}):\n${chromeErr.join('').slice(-2000)}`)
     }
     if (existsSync(portFile)) {
@@ -321,14 +330,14 @@ async function waitChromePort(portFile) {
   throw new Error(`Chrome did not write DevToolsActivePort:\n${chromeErr.join('').slice(-2000)}`)
 }
 
-async function pageWebSocketUrl(port) {
+async function pageWebSocketUrl(port: number) {
   const base = `http://127.0.0.1:${port}`
   const deadline = Date.now() + 10000
   while (Date.now() < deadline) {
     try {
-      const targets = await (await fetch(`${base}/json/list`)).json()
+      const targets = (await (await fetch(`${base}/json/list`)).json()) as Array<{ type: string, webSocketDebuggerUrl?: string }>
       const page = targets.find(t => t.type === 'page' && t.webSocketDebuggerUrl)
-      if (page)
+      if (page?.webSocketDebuggerUrl)
         return page.webSocketDebuggerUrl
       await fetch(`${base}/json/new?about:blank`, { method: 'PUT' })
     }
@@ -343,23 +352,27 @@ async function pageWebSocketUrl(port) {
 // ---------------------------------------------------------------------------
 
 let nextId = 0
-const pending = new Map()
-function send(method, params = {}) {
+const pending = new Map<number, { resolve: (v: any) => void, reject: (e: Error) => void }>()
+function send(method: string, params: Record<string, unknown> = {}): Promise<any> {
   return new Promise((resolve, reject) => {
     const id = ++nextId
     pending.set(id, { resolve, reject })
-    ws.send(JSON.stringify({ id, method, params }))
+    ws!.send(JSON.stringify({ id, method, params }))
   })
 }
 
-async function connect(wsUrl) {
-  ws = new WebSocket(wsUrl)
-  await new Promise((res, rej) => { ws.onopen = res; ws.onerror = () => rej(new Error('CDP WebSocket failed')) })
-  ws.onmessage = (ev) => {
-    const msg = JSON.parse(ev.data)
+async function connect(wsUrl: string) {
+  const sock = new WebSocket(wsUrl)
+  ws = sock
+  await new Promise<void>((res, rej) => {
+    sock.onopen = () => res()
+    sock.onerror = () => rej(new Error('CDP WebSocket failed'))
+  })
+  sock.onmessage = (ev) => {
+    const msg = JSON.parse(String(ev.data))
     if (!msg.id || !pending.has(msg.id))
       return
-    const { resolve, reject } = pending.get(msg.id)
+    const { resolve, reject } = pending.get(msg.id)!
     pending.delete(msg.id)
     if (msg.error)
       reject(new Error(`${msg.error.message ?? 'CDP error'} (${msg.error.code})`))
@@ -369,7 +382,7 @@ async function connect(wsUrl) {
   await send('Runtime.enable')
 }
 
-async function evalJs(expression) {
+async function evalJs(expression: string) {
   const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })
   if (r.exceptionDetails) {
     throw new Error(`page eval failed: ${r.exceptionDetails.exception?.description ?? r.exceptionDetails.text ?? ''}`)
@@ -393,16 +406,18 @@ async function pump() {
   catch {}
 }
 
-async function waitFor(expression, timeout = 15000, label = expression) {
+async function waitFor(expression: string, timeout = 15000, label: string = expression) {
   const deadline = Date.now() + timeout
-  let lastError = null
+  let lastError: Error | null = null
   while (Date.now() < deadline) {
     try {
       if (await evalJs(expression))
         return
     }
     catch (err) {
-      lastError = err
+      lastError = err instanceof Error
+        ? err
+        : new Error(String(err))
     }
     await pump()
     await sleep(200)
@@ -412,10 +427,10 @@ async function waitFor(expression, timeout = 15000, label = expression) {
     : ''}`)
 }
 
-const tidExists = tid => `!!document.querySelector('[data-testid="${tid}"]')`
-const tidGone = tid => `!document.querySelector('[data-testid="${tid}"]')`
+const tidExists = (tid: string) => `!!document.querySelector('[data-testid="${tid}"]')`
+const tidGone = (tid: string) => `!document.querySelector('[data-testid="${tid}"]')`
 
-async function clickTestId(tid) {
+async function clickTestId(tid: string) {
   await waitFor(tidExists(tid), 15000, `test id ${tid}`)
   try {
     await evalJs(`document.querySelector('[data-testid="${tid}"]')?.scrollIntoView({block:'center', inline:'nearest'})`)
@@ -459,7 +474,7 @@ async function clickTestId(tid) {
  * nothing — the dial number and the mode toggle sit in the catalog's scroll
  * view.
  */
-async function pressTestId(tid) {
+async function pressTestId(tid: string) {
   await waitFor(tidExists(tid), 15000, `test id ${tid}`)
   await scrollTo(tid)
   const rect = JSON.parse(await evalJs(`(() => {
@@ -491,7 +506,7 @@ async function pressTestId(tid) {
   await sleep(260)
 }
 
-async function setViewport(width, height, scheme) {
+async function setViewport(width: number, height: number, scheme: string) {
   await send('Emulation.setDeviceMetricsOverride', {
     width,
     height,
@@ -507,7 +522,7 @@ async function setViewport(width, height, scheme) {
   })
 }
 
-async function freshHome(url, width, height, scheme) {
+async function freshHome(url: string, width: number, height: number, scheme: string) {
   await setViewport(width, height, scheme)
   await send('Page.navigate', { url })
   try {
@@ -515,7 +530,10 @@ async function freshHome(url, width, height, scheme) {
   }
   catch (err) {
     const diag = await evalJs(`document.getElementById('status')?.innerText || document.body.innerText || ""`).catch(() => '')
-    throw new Error(`${err.message} — page says: ${String(diag).slice(0, 400)}`)
+    const message = err instanceof Error
+      ? err.message
+      : String(err)
+    throw new Error(`${message} — page says: ${String(diag).slice(0, 400)}`)
   }
   const dark = await evalJs(`matchMedia('(prefers-color-scheme: dark)').matches`)
   if (dark !== (scheme === 'dark'))
@@ -533,7 +551,7 @@ async function settle(ms = 600) {
   await sleep(half)
 }
 
-async function openSection(section, width) {
+async function openSection(section: string, width: number) {
   if (section === 'components')
     return
   await clickTestId(`${width < 600
@@ -543,7 +561,7 @@ async function openSection(section, width) {
   await settle(300)
 }
 
-async function openDetail(section, entryId, width) {
+async function openDetail(section: string, entryId: string, width: number) {
   await openSection(section, width)
   await clickTestId(`entry-${entryId}`)
   await waitFor(tidExists('detail-page'), 15000, `${entryId} detail page`)
@@ -555,7 +573,7 @@ async function openDetail(section, entryId, width) {
  * A real mouse drag over an element's centre (CDP pointer input), for
  * widgets that scroll one row per drag step rather than on a wheel.
  */
-async function dragTestId(tid, deltaY) {
+async function dragTestId(tid: string, deltaY: number) {
   await waitFor(tidExists(tid), 15000, `test id ${tid}`)
   await scrollTo(tid)
   const rect = JSON.parse(await evalJs(`(() => {
@@ -599,7 +617,7 @@ async function dragTestId(tid, deltaY) {
  * A real wheel event over an element's centre (CDP input, not a synthetic
  * DOM event), used when a capture needs the widget's own scroll/fade state.
  */
-async function wheelTestId(tid, deltaY) {
+async function wheelTestId(tid: string, deltaY: number) {
   await waitFor(tidExists(tid), 15000, `test id ${tid}`)
   await scrollTo(tid)
   const rect = JSON.parse(await evalJs(`(() => {
@@ -622,7 +640,7 @@ async function wheelTestId(tid, deltaY) {
   await sleep(160)
 }
 
-async function scrollTo(tid) {
+async function scrollTo(tid: string) {
   await waitFor(tidExists(tid), 10000, `test id ${tid}`)
   try {
     await evalJs(`document.querySelector('[data-testid="${tid}"]')?.scrollIntoView({block:'center', inline:'nearest'})`)
@@ -639,7 +657,7 @@ async function scrollTo(tid) {
 // ---------------------------------------------------------------------------
 
 /** Decodes an 8-bit RGB/RGBA, non-interlaced PNG (what Chrome captures). */
-function decodePng(buf) {
+function decodePng(buf: Buffer): { width: number, height: number, channels: number, data: Buffer } {
   if (buf.length < 8 || buf.readUInt32BE(0) !== 0x89504E47)
     throw new Error('not a PNG')
   let off = 8
@@ -647,7 +665,7 @@ function decodePng(buf) {
   let height = 0
   let bitDepth = 0
   let colorType = 0
-  const idat = []
+  const idat: Buffer[] = []
   while (off + 8 <= buf.length) {
     const len = buf.readUInt32BE(off)
     const type = buf.toString('ascii', off + 4, off + 8)
@@ -736,8 +754,8 @@ function decodePng(buf) {
  * The most frequent color of a crop: the fill a region is dominated by.
  * (A single pixel can land on a glyph's antialiasing; the mode cannot.)
  */
-function modeColor(img) {
-  const counts = new Map()
+function modeColor(img: { width: number, height: number, channels: number, data: Buffer }) {
+  const counts = new Map<number, number>()
   const { width, height, channels, data } = img
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
@@ -759,7 +777,7 @@ function modeColor(img) {
 }
 
 /** Captures and decodes a region of the current viewport (CSS px). */
-async function cropOf(rect) {
+async function cropOf(rect: { x: number, y: number, width: number, height: number }) {
   const x = Math.max(0, Math.round(rect.x))
   const y = Math.max(0, Math.round(rect.y))
   const width = Math.max(1, Math.round(rect.width))
@@ -779,7 +797,7 @@ async function cropOf(rect) {
 }
 
 /** The live viewport rect of one test id (read AFTER any scroll). */
-async function rectOf(tid) {
+async function rectOf(tid: string) {
   await waitFor(tidExists(tid), 15000, `test id ${tid}`)
   const raw = await evalJs(`(() => {
     const el = document.querySelector('[data-testid="${tid}"]');
@@ -812,7 +830,7 @@ async function pressTab() {
   await sleep(120)
 }
 
-async function assertTids(tids) {
+async function assertTids(tids: string[]) {
   for (const tid of tids) await waitFor(tidExists(tid), 12000, `assert test id ${tid}`)
 }
 
@@ -820,7 +838,7 @@ async function assertTids(tids) {
  * Honesty assertions beyond test-id presence: the rendered placeholders
  * must match the entry's derived registry status.
  */
-async function assertStatus(name, status, placeholderRule) {
+async function assertStatus(name: string, status: string, placeholderRule?: { prefix: string, count: number }): Promise<string[]> {
   if (status === 'section')
     return ['section page: no entry status claim']
 
@@ -871,10 +889,44 @@ async function assertStatus(name, status, placeholderRule) {
 // Capture matrix
 // ---------------------------------------------------------------------------
 
-const captures = []
+interface PlaceholderRule { prefix: string, count: number }
+interface ShotSpec {
+  width: number
+  height: number
+  scheme: string
+  page: string
+  status?: string
+  assert: string[]
+  scrollTo?: string
+  placeholderRule?: PlaceholderRule
+  before?: () => Promise<void>
+  settleMs?: number
+}
+interface CaptureCrop {
+  name: string
+  png: Buffer
+  crop: { x: number, y: number, width: number, height: number }
+  mode: string
+}
+interface ProbeEvidence {
+  crops?: CaptureCrop[]
+  pixels?: Array<{ label: string, hex: string }>
+  checks?: Array<{ label: string, ok: boolean, detail: string }>
+}
+interface StateShotSpec {
+  width: number
+  height: number
+  scheme: string
+  page: string
+  status?: string
+  assert: string[]
+  scrollTo?: string
+  probe: () => Promise<ProbeEvidence>
+}
+const captures: Array<Record<string, unknown>> = []
 let passedCount = 0
 
-async function shot(name, { width, height, scheme, page, status = 'section', assert: tids, scrollTo: scrollTid, placeholderRule, before, settleMs = 300 }) {
+async function shot(name: string, { width, height, scheme, page, status = 'section', assert: tids, scrollTo: scrollTid, placeholderRule, before, settleMs = 300 }: ShotSpec) {
   if (ONLY !== null && !ONLY.test(name)) {
     console.log(`SKIP ${name} (ONLY=${ONLY.source})`)
     return
@@ -913,7 +965,7 @@ async function shot(name, { width, height, scheme, page, status = 'section', ass
  * under a card, a scoped scheme swap. `probe` returns the checks (each must
  * hold) plus the crops to keep next to the screenshot.
  */
-async function stateShot(name, { width, height, scheme, page, status = 'ready', assert: tids, scrollTo: scrollTid, probe }) {
+async function stateShot(name: string, { width, height, scheme, page, status = 'ready', assert: tids, scrollTo: scrollTid, probe }: StateShotSpec) {
   if (ONLY !== null && !ONLY.test(name)) {
     console.log(`SKIP ${name} (ONLY=${ONLY.source})`)
     return
@@ -963,7 +1015,7 @@ async function stateShot(name, { width, height, scheme, page, status = 'ready', 
   console.log(`PASS ${passedCount} ${name} (${width}x${height} ${scheme}, ${checks.length} pixel check(s), ${tids.join(', ')}) — ${file}`)
 }
 
-async function runMatrix(url) {
+async function runMatrix(url: string) {
   // 1–2. Compact home, both schemes.
   for (const scheme of ['light', 'dark']) {
     await freshHome(url, 390, 844, scheme)
@@ -1510,7 +1562,7 @@ async function runTimePickerCaptures() {
  * repaint the same Button, and a themed hairline must show the token's own
  * color.
  */
-async function runPixelEvidence(url) {
+async function runPixelEvidence(url: string) {
   const baseline = JSON.parse(
     readFileSync(join(REPO, 'packages', 'native-shell-material', 'src', 'foundation', 'tokens', 'color.json'), 'utf8'),
   )
@@ -1806,8 +1858,8 @@ async function runPixelEvidence(url) {
     page: 'Cards — level1 shadow pixels vs the level0 filled card',
     assert: ['detail-page', 'demo-card-elevated-static', 'demo-card-filled-static'],
     probe: async () => {
-      const samples = {}
-      const crops = []
+      const samples: Record<string, { shadow: string, bg: string }> = {}
+      const crops: CaptureCrop[] = []
       for (const variant of ['elevated', 'filled']) {
         await scrollTo(`demo-card-${variant}-static`)
         const rect = await rectOf(`demo-card-${variant}-static`)
@@ -2040,7 +2092,9 @@ try {
   console.log(`ALL CAPTURES PASSED — ${passedCount} screenshots`)
 }
 catch (err) {
-  failure = err?.message ?? String(err)
+  failure = err instanceof Error
+    ? err.message
+    : String(err)
   console.error(`CATALOG VISUAL FAIL — ${failure}`)
 }
 finally {
@@ -2060,7 +2114,9 @@ finally {
     console.log(`manifest ${join(ARTIFACTS, 'manifest.json')} (pass=${manifest.pass})`)
   }
   catch (err) {
-    console.error(`could not write manifest: ${err?.message ?? err}`)
+    console.error(`could not write manifest: ${err instanceof Error
+      ? err.message
+      : String(err)}`)
   }
   await cleanup()
   console.log('cleanup complete: Chrome stopped, temp profile removed, static server closed')

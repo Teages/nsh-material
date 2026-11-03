@@ -14,7 +14,7 @@
  * fixtures' `nsh.json` resolves the app theme when the test opens it); it
  * is NOT part of the frozen legacy demo set — it exists only for this
  * headless role test, and the aria-checked pairing is verified in the
- * REAL web DOM by tools/probe-buttons-a11y.mjs (headless cannot read the
+ * REAL web DOM by tools/probe-buttons-a11y.mts (headless cannot read the
  * checked state).
  */
 
