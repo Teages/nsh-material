@@ -71,7 +71,7 @@ const BASE = createThemeSource({ reference: materialRef, system: lightSys })
  */
 const LIGHT = {
   onSurface: '#1d1b20ff',
-  onSecondaryContainer: '#1d192bff',
+  onSecondaryContainer: '#4a4458ff',
   secondaryContainer: '#e8def8ff',
   // on-surface at the disabled content opacity 0.38:
   disabledContent: '#1d1b2061',

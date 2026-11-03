@@ -24,7 +24,7 @@ const DIAL_LIGHT = {
   primary: '#6750a4ff',
   onPrimary: '#ffffffff',
   onSurface: '#1d1b20ff',
-  onPrimaryContainer: '#21005dff',
+  onPrimaryContainer: '#4f378bff',
   onPrimaryVariant: '#49454fff',
 }
 const DIAL_DARK = {
@@ -275,7 +275,7 @@ test('dial colors (light): the selected number rides the handle, the rest on-sur
   expect(app.spanStyle('id:tp-minute-field >> text:30').color).toBe(DIAL_LIGHT.onSurface)
   // The 12h period column: selected half tertiary-container's label.
   await app.waitFor('id:tp12-ampm-PM')
-  expect(app.spanStyle('id:tp12-ampm-PM >> text:PM').color).toBe('#31111dff')
+  expect(app.spanStyle('id:tp12-ampm-PM >> text:PM').color).toBe('#633b48ff')
   expect(app.spanStyle('id:tp12-ampm-AM >> text:AM').color).toBe(DIAL_LIGHT.onPrimaryVariant)
 })
 

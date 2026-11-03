@@ -653,7 +653,7 @@ function FloatingToolbarDemoApp() {
                               backgroundColor: '#ffd8e4',
                             }}
                           >
-                            <Text style={{ fontSize: 12, lineHeight: 16, color: '#31111d' }}>Wide</Text>
+                            <Text style={{ fontSize: 12, lineHeight: 16, color: '#633b48' }}>Wide</Text>
                           </View>
                         )
                       : (

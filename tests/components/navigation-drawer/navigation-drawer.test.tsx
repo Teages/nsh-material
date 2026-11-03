@@ -32,7 +32,7 @@ const BASE = createThemeSource({ reference: materialRef, system: lightSys })
  * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes).
  */
 const LIGHT = {
-  onSecondaryContainer: '#1d192bff',
+  onSecondaryContainer: '#4a4458ff',
   onSurfaceVariant: '#49454fff',
   secondaryContainer: '#e8def8ff',
   onSurface: '#1d1b20ff',

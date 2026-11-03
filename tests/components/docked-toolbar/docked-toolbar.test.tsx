@@ -37,7 +37,7 @@ const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 const LIGHT = {
   primaryContainer: '#eaddffff',
-  onPrimaryContainer: '#21005dff',
+  onPrimaryContainer: '#4f378bff',
   surfaceContainer: '#f3edf7ff',
   onSurface: '#1d1b20ff',
 }

@@ -107,7 +107,7 @@ function railOverrideTypeOnly() {
 const LIGHT = {
   secondary: '#625b71ff',
   onSurfaceVariant: '#49454fff',
-  onSecondaryContainer: '#1d192bff',
+  onSecondaryContainer: '#4a4458ff',
   secondaryContainer: '#e8def8ff',
 }
 const DARK = {
@@ -170,15 +170,15 @@ test('colors: the per-interaction rows compose at their OWN token opacities', as
   const app = await open('../../../playground/fixtures/navigation-rail.tsx')
   // The hub prints the opacity row once per interaction state; both selection
   // states read it while each keeps its own color leaf.
-  // active: on-secondary-container #1d192b @ hover 0.08 / focus 0.10 /
+  // active: on-secondary-container #4a4458 @ hover 0.08 / focus 0.10 /
   // pressed 0.10.
-  expect(app.spanStyle('id:p-vs-hover >> text:p-vs-hover').color).toBe('#1d192b14')
-  expect(app.spanStyle('id:p-vs-focus >> text:p-vs-focus').color).toBe('#1d192b1a')
-  expect(app.spanStyle('id:p-vs-ripple >> text:p-vs-ripple').color).toBe('#1d192b1a')
+  expect(app.spanStyle('id:p-vs-hover >> text:p-vs-hover').color).toBe('#4a445814')
+  expect(app.spanStyle('id:p-vs-focus >> text:p-vs-focus').color).toBe('#4a44581a')
+  expect(app.spanStyle('id:p-vs-ripple >> text:p-vs-ripple').color).toBe('#4a44581a')
   // inactive: same color rows → the same composed values.
-  expect(app.spanStyle('id:p-vi-hover >> text:p-vi-hover').color).toBe('#1d192b14')
-  expect(app.spanStyle('id:p-vi-focus >> text:p-vi-focus').color).toBe('#1d192b1a')
-  expect(app.spanStyle('id:p-vi-ripple >> text:p-vi-ripple').color).toBe('#1d192b1a')
+  expect(app.spanStyle('id:p-vi-hover >> text:p-vi-hover').color).toBe('#4a445814')
+  expect(app.spanStyle('id:p-vi-focus >> text:p-vi-focus').color).toBe('#4a44581a')
+  expect(app.spanStyle('id:p-vi-ripple >> text:p-vi-ripple').color).toBe('#4a44581a')
 })
 
 test('typescale: vertical items use label-medium, expanded items label-large', async () => {
@@ -493,8 +493,8 @@ test('override: a derived label aggregate, a container row and a state row reach
   const frame = app.texts().find(t => t.startsWith('rail '))
   expect(Number(frame?.slice('rail '.length).split('x')[0])).toBe(120)
   // The interaction row's opacity composes at THAT row's alpha:
-  // on-secondary-container #1d192b @0.2 = #1d192b33.
-  expect(app.texts()).toContain('#1d192b33')
+  // on-secondary-container #4a4458 @0.2 = #4a445833.
+  expect(app.texts()).toContain('#4a445833')
 })
 
 test('the app override surface accepts a native node on rail containers/labels but not the static channels', () => {

@@ -34,7 +34,7 @@ const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 const LIGHT = {
   secondary: '#625b71ff',
   secondaryContainer: '#e8def8ff',
-  onSecondaryContainer: '#1d192bff',
+  onSecondaryContainer: '#4a4458ff',
   onSurfaceVariant: '#49454fff',
 }
 const DARK = {
@@ -87,12 +87,12 @@ test('resolver probes: the enabled state rows resolve through the theme (light)'
   expect(at('probe-inactive-label')).toBe(LIGHT.onSurfaceVariant)
   // every state layer (both item states) = on-secondary-container
   expect(at('probe-state-layer')).toBe(LIGHT.onSecondaryContainer)
-  // pressed feedback = the layer at the pressed alpha: #1d192b @0.10
-  expect(at('probe-ripple')).toBe('#1d192b1a')
+  // pressed feedback = the layer at the pressed alpha: #4a4458 @0.10
+  expect(at('probe-ripple')).toBe('#4a44581a')
   // hover/focus flat blends over the surface-container bar (#f3edf7) —
   // 8-digit like every other probe (opaque = alpha ff)
-  expect(at('probe-hover-background')).toBe('#e2dce7ff')
-  expect(at('probe-focus-background')).toBe('#ded8e3ff')
+  expect(at('probe-hover-background')).toBe('#e5dfeaff')
+  expect(at('probe-focus-background')).toBe('#e2dce7ff')
 })
 
 test('appearance: the probes re-resolve under the dark scheme', async () => {
@@ -235,8 +235,8 @@ test('a column override reaches the label Text (the aggregate is derived, not a 
   expect(span.fontSize).toBe(15)
   expect(span.fontWeight).toBe(500)
   // One interaction row's opacity override composes at THAT row's alpha:
-  // on-secondary-container #1d192b @0.2 = #1d192b33.
-  expect(app.texts()).toContain('#1d192b33')
+  // on-secondary-container #4a4458 @0.2 = #4a445833.
+  expect(app.texts()).toContain('#4a445833')
 })
 
 test('short bar: the horizontal item set is field-exact (md.comp.nav-bar.item.horizontal.*)', () => {

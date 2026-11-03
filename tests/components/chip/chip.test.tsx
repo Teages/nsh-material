@@ -70,7 +70,7 @@ const LIGHT = {
   onSurface: '#1d1b20ff',
   onSurfaceVariant: '#49454fff',
   secondaryContainer: '#e8def8ff',
-  onSecondaryContainer: '#1d192bff',
+  onSecondaryContainer: '#4a4458ff',
   outlineVariant: '#cac4d0ff',
   surfaceContainerLow: '#f7f2faff',
   error: '#b3261eff',

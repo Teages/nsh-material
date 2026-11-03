@@ -49,9 +49,9 @@ const BASE = createThemeSource({ reference: materialRef, system: lightSys })
  * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes).
  */
 const LIGHT = {
-  onPrimaryContainer: '#21005dff',
-  onSecondaryContainer: '#1d192bff',
-  onTertiaryContainer: '#31111dff',
+  onPrimaryContainer: '#4f378bff',
+  onSecondaryContainer: '#4a4458ff',
+  onTertiaryContainer: '#633b48ff',
   primaryContainer: '#eaddffff',
   secondaryContainer: '#e8def8ff',
   tertiaryContainer: '#ffd8e4ff',
@@ -403,13 +403,13 @@ test('fabColorSources: icon-only reads comp.fab.<set>; labeled reads comp.extend
   const ext = componentTokenTree(EXTENDED_FAB_TOKENS, BASE, EXTENDED_FAB_TOKEN_NAME)
   const iconOnly = fabColorSources(fab, ext, 'primary', false)
   expect(iconOnly.container.color()).toBe('#eaddff')
-  expect(iconOnly.icon.color()).toBe('#21005d')
+  expect(iconOnly.icon.color()).toBe('#4f378b')
   const labeled = fabColorSources(fab, ext, 'primary', true)
   expect(labeled.container.color()).toBe('#eaddff')
-  expect(labeled.icon.color()).toBe('#21005d')
-  expect(labeled.label.color()).toBe('#21005d')
-  expect(labeled.hovered.label.color()).toBe('#21005d')
-  expect(labeled.hovered.icon.color()).toBe('#21005d')
+  expect(labeled.icon.color()).toBe('#4f378b')
+  expect(labeled.label.color()).toBe('#4f378b')
+  expect(labeled.hovered.label.color()).toBe('#4f378b')
+  expect(labeled.hovered.icon.color()).toBe('#4f378b')
   // No extended-fab surface set: the labeled surface form keeps the fab
   // surface colors and its icon.color doubles as the label color.
   const surfaceLabel = fabColorSources(fab, ext, 'surface', true)
@@ -619,9 +619,9 @@ test('theme overrides: extended column/type, geometry, state, shadow-color, exte
   // the size row the fabMetrics resolver reads
   expect(app.texts()).toContain('112')
   // the interaction opacity + its withAlpha composition: on-primary-container
-  // #21005d @0.2 = #21005d33 (not the default 0.08 → #21005d14)
+  // #4f378b @0.2 = #4f378b33 (not the default 0.08 → #4f378b14)
   expect(app.texts()).toContain('0.2')
-  expect(app.texts()).toContain('#21005d33')
+  expect(app.texts()).toContain('#4f378b33')
   // the per-state icon row + the pressed layer color the ripple/ink takes
   expect(app.texts()).toContain('#0000ff')
   expect(app.texts()).toContain('#00ff00')

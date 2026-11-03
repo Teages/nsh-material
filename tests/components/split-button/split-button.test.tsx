@@ -47,7 +47,7 @@ const LIGHT = {
   primary: '#6750a4ff',
   onPrimary: '#ffffffff',
   secondaryContainer: '#e8def8ff',
-  onSecondaryContainer: '#1d192bff',
+  onSecondaryContainer: '#4a4458ff',
   surfaceContainerLow: '#f7f2faff',
   onSurfaceVariant: '#49454fff',
   outline: '#79747eff',

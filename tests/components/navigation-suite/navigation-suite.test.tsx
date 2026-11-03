@@ -16,7 +16,7 @@ import { navigationSuitePresentation } from '../../../src/components/navigation-
 
 const LIGHT = {
   secondary: '#625b71ff',
-  onSecondaryContainer: '#1d192bff',
+  onSecondaryContainer: '#4a4458ff',
   onSurfaceVariant: '#49454fff',
 }
 

@@ -56,7 +56,7 @@ const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 const LIGHT = {
   onPrimary: '#ffffffff',
   onSecondary: '#ffffffff',
-  onSecondaryContainer: '#1d192bff',
+  onSecondaryContainer: '#4a4458ff',
   onSurfaceVariant: '#49454fff',
   primary: '#6750a4ff',
   secondary: '#625b71ff',
@@ -496,7 +496,7 @@ test('icon buttons tinted: content colors follow the component-owned role set', 
   // promotes to primary/on-primary (the sets' container-promotion
   // pattern; see the JSON's variant.tinted.sourceNote).
   const cases: Array<[id: string, color: string]> = [
-    ['probe-tinted-content', '#21005dff'],
+    ['probe-tinted-content', '#4f378bff'],
     ['probe-tinted-sel-content', LIGHT.onPrimary],
   ]
   for (const [id, color] of cases) {

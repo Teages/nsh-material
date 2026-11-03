@@ -131,7 +131,7 @@ function AvatarRow() {
               backgroundColor: '#e8def8',
             }}
           >
-            <Icon name="person" size={18} color="#1d192b" />
+            <Icon name="person" size={18} color="#4a4458" />
           </View>
         )}
         onChange={next => q.set(next)}

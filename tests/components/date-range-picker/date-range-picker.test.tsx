@@ -46,8 +46,8 @@ const LIGHT = {
   onSurfaceVariant: '#49454fff',
   onPrimary: '#ffffffff',
   secondaryContainer: '#e8def8ff',
-  onSecondaryContainer: '#1d192bff',
-  onPrimaryContainer: '#21005dff',
+  onSecondaryContainer: '#4a4458ff',
+  onPrimaryContainer: '#4f378bff',
   disabledContent: '#1d1b2061', // on-surface @0.38
 }
 const DARK = {
@@ -180,7 +180,7 @@ test('token values: the leaves resolve to baseline roles inside a mounted app (p
 test('pure math: the state-layer composites pin withAlpha/blend on baseline data (src/foundation/theme/tokens/color.json) values', () => {
   // Band cell hover/focus: on-primary-container @8/10% over the opaque
   // secondary-container band (light scheme).
-  expect(blend('#e8def8', '#1d192b', 0.08)).toBe('#d8cee8')
+  expect(blend('#e8def8', '#4a4458', 0.08)).toBe('#dbd2eb')
   // Endpoint hover: on-primary @8% over primary — the same formula the
   // CDP probe documented on the button (rgb(115,94,171)).
   expect(blend('#6750a4', '#ffffff', 0.08)).toBe('#735eab')

@@ -51,7 +51,7 @@ const SEQUENCE = [
 
 const LIGHT = {
   primary: '#6750a4ff',
-  onPrimaryContainer: '#21005dff',
+  onPrimaryContainer: '#4f378bff',
   primaryContainer: '#eaddffff',
 }
 const DARK = {

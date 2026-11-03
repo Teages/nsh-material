@@ -50,7 +50,7 @@ const LIGHT = {
   onSurfaceVariant: '#49454fff',
   outline: '#79747eff',
   surfaceContainerHighest: '#e6e0e9ff',
-  onErrorContainer: '#410e0bff',
+  onErrorContainer: '#8c1d18ff',
   error: '#b3261eff',
 }
 const DARK = {

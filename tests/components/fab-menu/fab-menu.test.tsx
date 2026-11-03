@@ -38,7 +38,7 @@ import { expect, open, test } from 'nsh/test'
  * spans report `#rrggbbaa`.
  */
 const LIGHT = {
-  onPrimaryContainer: '#21005dff',
+  onPrimaryContainer: '#4f378bff',
   onSurface: '#1d1b20',
 }
 /** on-surface at the disabled opacities: 0.12 → …1f, 0.38 → …61. */

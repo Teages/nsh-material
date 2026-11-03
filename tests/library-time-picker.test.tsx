@@ -182,7 +182,7 @@ test('time input override: the timeInput namespace reaches real spans and the fi
   // The spec defaults: label-medium on-surface-variant headline, title-medium
   // tertiary-container segment, the 72dp field.
   expect(app.spanStyle('id:tpo-default >> text:Choose time').color).toBe('#49454fff')
-  expect(app.spanStyle('id:tpo-default-ampm-AM >> text:AM').color).toBe('#31111dff')
+  expect(app.spanStyle('id:tpo-default-ampm-AM >> text:AM').color).toBe('#633b48ff')
   expect(app.spanStyle('id:tpo-default-ampm-AM >> text:AM').fontSize).toBe(16)
   await app.waitFor('text:geometry default 216x137')
   // The overriding provider: BOTH the Text colors and the DERIVED type rows

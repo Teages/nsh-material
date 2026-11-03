@@ -3,7 +3,7 @@ import { expect, open, test } from 'nsh/test'
 const LIGHT = {
   onSurface: '#1d1b20ff',
   onSurfaceVariant: '#49454fff',
-  onTertiaryContainer: '#31111dff',
+  onTertiaryContainer: '#633b48ff',
   error: '#b3261eff',
 }
 const DARK = {
