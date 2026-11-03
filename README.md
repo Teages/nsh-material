@@ -87,7 +87,7 @@ Run it with `nsh dev` (see [Commands](#commands)).
 
 ## Theming
 
-The library is self-contained: values live in `src/foundation/tokens/` (system data, JSON) and in each family's typed `token-data.ts`, and reach your app through the `md.*` token tree, which is reactive to the system appearance and to the nearest provider.
+The library is self-contained: values live in `src/foundation/tokens/` (system data, JSON) and in each family's `tokens.ts`, and reach your app through the `md.*` token tree, which is reactive to the system appearance and to the nearest provider.
 
 | Data | File | Reached as |
 |---|---|---|
@@ -96,7 +96,7 @@ The library is self-contained: values live in `src/foundation/tokens/` (system d
 | Shape corners | `tokens/sys.json` | `md.sys.shape.corner.*` |
 | Elevation, motion, state, a11y | `tokens/sys.json`, `tokens/motion.json` | `elevationStyle()`, `spring()`/`duration()`, `STATE_LAYER_OPACITY`, `hitSlopForTarget()` |
 | Spacing scale (14 lengths) | `tokens/spacing.json` | `spacing("space200")` |
-| Component tokens | `src/components/<family>/token-data.ts` | `useCompTokens("button", BUTTON_TOKENS)` / `md.comp.button.*` |
+| Component tokens | `src/components/<family>/tokens.ts` | `useCompTokens("button", BUTTON_TOKENS)` / `md.comp.button.*` |
 
 Style with `style` objects built from those nodes — a token is a value, not a class name:
 
@@ -201,7 +201,7 @@ The official `md.sys.measurement.space*` scale (8dp base) ships as 14 lengths �
 
 - **Static tokens:** edit `src/foundation/tokens/color.json` (update **both the `light` and `dark` sets** so dark mode stays consistent), or leave the baseline and generate a scheme at runtime with `createColorScheme` + `MaterialThemeProvider` — all 34 roles are produced together, so the appearances stay in step.
 - **Shape, type, spacing:** edit `src/foundation/tokens/sys.json` / `spacing.json`. Components read these tokens, so one edit re-shapes or re-types every component.
-- **One value, one place.** A value belongs in the design data (foundation JSON, or a family's `token-data.ts`) with its source citation; nothing is restated in a component, a class or a second spelling.
+- **One value, one place.** A value lives in the foundation JSON or in its family's `tokens.ts`, and every other reader goes through the `md.*` tree. The pinned Material references (`.agents/skills/material-3/references/`) are its source; each file lists the reference paths it follows.
 
 ## Components
 
@@ -490,8 +490,7 @@ src/index.ts                     the one public entry — import from here
 src/foundation/                  theme resolution, theming, motion, shape, icon
 src/foundation/tokens/           foundation design data (sys, motion, spacing, shapes)
 src/components/<family>/         index.tsx (entry, re-exports ./tokens)
-                                 tokens.ts    the md.comp.* token tree
-                                 token-data.ts  the family's transcribed design data
+                                 tokens.ts    the md.comp.* token tree and its values
 src/color/                       vendored material-color-utilities
 
 tests/components/<family>/<family>*.test.tsx per-family suites (src/ has no tests)

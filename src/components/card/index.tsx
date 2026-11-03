@@ -1,47 +1,10 @@
 /**
- * MD3 Card for nsh, rebuilt on the token-data architecture (L1
- * ./token-data.ts + sys.json → L2 ../../foundation/theme.ts → this renderer;
- * ../button/index.tsx is the reference implementation this follows).
+ * MD3 Card: elevated, filled and outlined containers; `onPress` makes the
+ * card a press host (role="button", ripple, state styles).
  *
- * ── Where every value comes from ───────────────────────────────────────
- * The COLOR/dimension tables are component tokens in ./tokens.ts (md.comp.<variant>Card.*:
- * containers, state layers, the outlined per-state border and the disabled
- * rows — sources and androidx deltas cited there). This file keeps the
- * non-color data from ./token-data.ts: corner medium (12dp), 16dp side
- * paddings, the per-state elevation rows (rest at L0/L1/L0, lifting ONE
- * level on HOVER; focus/pressed/disabled stay at rest) and the outlined
- * 1dp border width. Every state style is built by ./styles from THAT state's
- * elevation row, so overriding `focus.container.elevation` (or the disabled
- * row) changes what focus/disabled draws, not only what the token tree reads.
- * - The hub ships THREE card sets (md.comp.filled/elevated/outlined-card,
- *   25/25/31 tokens); the hub defines NO Expressive card forms beyond the
- *   classic trio (guidelines name only the container-transform motion
- *   pattern).
- * - State-layer opacities are the md.sys.state alphas (the layer color is
- *   constant across states — no swapped pressed pairs here).
- *
- * ── Pressable vs static ───────────────────────────────────────────────
- * A card with `onPress` is a press host (accessibility.md: "a touch
- * ripple appears across the card"; "non-actionable cards don't ripple"):
- * role="button" + the single ripple strategy (Android native
- * android.ripple at on-surface @ the 10% pressed alpha, the ported
- * ./ripple ink elsewhere clipped by the card's own rounded frame), and
- * hover/focus as flat on-surface blends + the one-level hover elevation
- * lift on the element itself. A card without onPress is a static
- * surface — no role, no state styles, no ripple.
- *
- * ── Deviations (framework limits, recorded in card.json) ──────────────
- * - Elevation/hover/color transitions run as CSS transitions
- *   approximating the fast.effects spring (fab.tsx hover-elevation
- *   precedent); androidx springs elevation and SNAPS to the disabled
- *   level with no transition (its disabled level equals rest here).
- * - Children keep their own colors (no androidx contentColor
- *   propagation; recorded under notExposed.contentColor).
- *
- * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component
- * bodies (the body runs once per mount) — every token read lives in the
- * `colors` computed or inside a JSX expression, so theme and appearance
- * switches re-resolve.
+ * References (under .agents/skills/material-3/references/):
+ * - md3-reference-hub/docs/components/cards/{specs,accessibility}.md
+ * - androidx-material3/Card.kt
  */
 
 import type { GestureResponderEvent, JSX, PressEvent } from 'nsh'
@@ -54,7 +17,6 @@ import { useMaterialTheme } from '../../foundation/material-theme'
 import { createRipple } from '../../foundation/ripple'
 import { blend, springFrom, springTransition, withAlpha } from '../../foundation/theme'
 import { cardActiveStyle, cardDisabledStyle, cardFocusStyle, cardHoverStyle } from './styles'
-import { CARD_TOKEN_DATA as data } from './token-data'
 import {
   CARD_TOKEN_NAMES,
   CARD_TOKENS,
@@ -86,16 +48,13 @@ export interface CardProps {
   testID?: string
 }
 
-/** The geometry rows of ./token-data.ts: each length carries its citation. */
-const GEOMETRY = data.geometry
+const PADDING_H = 16
+/** The hub specifies left/right padding only; top/bottom reuse it. */
+const PADDING_V = 16
 
-/**
- * Android gets its pressed feedback from the native ripple (see the
- * header); other platforms render the ink.
- */
+/** Android draws the native ripple; other platforms render the ink. */
 const IS_ANDROID = platform.os === 'android'
 
-/** The card's enabled container / disabled selection. */
 /**
  * The containers of MD3: elevated, filled and outlined cards. Content
  * (children) is caller-owned; the card draws the hub's container, shape,
@@ -107,14 +66,6 @@ export function Card(props: CardProps) {
   const md = useMaterialTheme()
   const variant = props.variant ?? 'filled'
   const ripple = createRipple()
-  /**
-   * The three hub sets are SEPARATE component-token namespaces (the hub
-   * spells the variant as a prefix: `md.comp.filled-card`), so each is bound
-   * under its own name. Bound here, in the body, because a context lookup
-   * happens once; this is also why an UNREGISTERED card still renders: the
-   * defaults live in the component's definitions, not in the app's theme
-   * type.
-   */
   const tokens = {
     elevated: useCompTokens<CardTokenContract['elevated']>(
       CARD_TOKEN_NAMES.elevated,
@@ -129,12 +80,8 @@ export function Card(props: CardProps) {
       CARD_TOKENS.outlined as ComponentDefaults<CardVariantTokenContract>,
     ),
   } satisfies { [K in CardVariant]: unknown }
-  /** The variant's token group. */
   const t = tokens[variant]
 
-  // Only the values that are genuinely COMPUTED stay as accessors: the
-  // disabled selection and the M3 state-layer composites (`blend`/`withAlpha`).
-  // Every plain leaf below is read at its consuming JSX expression instead.
   const disabled = () => props.disabled === true
   const enabledContainer = () => t.container.color()
   const container = computed(() => {
@@ -153,10 +100,7 @@ export function Card(props: CardProps) {
   const pressedRipple = computed(() =>
     withAlpha(t.pressed.stateLayer.color(), t.pressed.stateLayer.opacity()),
   )
-  /**
-   * The disabled border, composited from its color + opacity tokens
-   * (`null` = draw no disabled border).
-   */
+  /** `null` color = no disabled border. */
   const disabledBorder = () => {
     const row = t.disabled.outline
     const color = row.color()
@@ -205,10 +149,10 @@ export function Card(props: CardProps) {
       style={[
         {
           borderRadius: t.container.shape(),
-          paddingLeft: GEOMETRY.paddingH.dp,
-          paddingRight: GEOMETRY.paddingH.dp,
-          paddingTop: GEOMETRY.paddingV.dp,
-          paddingBottom: GEOMETRY.paddingV.dp,
+          paddingLeft: PADDING_H,
+          paddingRight: PADDING_H,
+          paddingTop: PADDING_V,
+          paddingBottom: PADDING_V,
           backgroundColor: container(),
           borderWidth: t.outline.width(),
           borderColor: t.outline.color() ?? undefined,

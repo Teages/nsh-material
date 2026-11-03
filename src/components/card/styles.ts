@@ -1,27 +1,8 @@
 /**
- * The Card press-host's interaction styles, as PURE functions of the values
- * its token rows resolve to.
- *
- * A card with `onPress` renders four nsh state styles (`hoverStyle`,
- * `focusStyle`, `activeStyle`, `disabledStyle`). Each one owns its state's
- * ELEVATION row — not just the rest row: `md.comp.*-card.<state>.container
- * .elevation` is an addressable token per state, so a theme that overrides
- * (say) `focus.container.elevation` must change what focus draws. The rows are
- * the whole `md.sys.elevation.level*` value (dp + the nsh `boxShadow`
- * channel); `boxShadow: null` (level 0) is emitted as `"none"` so a state row
- * also CLEARS a shadow a higher-priority state left behind (a pressed/focus
- * card must not keep the hover lift).
- *
- * Keeping the mapping here (instead of inline in the component) makes the
- * state → row wiring directly assertable: the tests feed each builder a row
- * with a distinctive shadow and the real elevation rows, and the component
- * calls the same functions with the resolved token nodes. Reactivity stays at
- * the CALL SITE (`t.<state>.container.elevation()` is read inside the JSX
- * expression), so a theme/appearance switch still re-resolves.
- *
- * The border/container channels are omitted when absent (`undefined`), which
- * keeps the base style in charge for cards that have no outline / disabled
- * row (filled and elevated cards, the outlined card's kept container).
+ * The Card press-host's state styles, as pure functions of each state's own
+ * resolved token row. Level-0 rows emit `boxShadow: "none"` so a state clears
+ * the hover lift; absent border/container channels stay `undefined` so the
+ * base style keeps them.
  */
 
 import type { ViewStyle } from 'nsh'

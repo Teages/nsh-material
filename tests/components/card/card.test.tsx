@@ -3,12 +3,12 @@
  * enabled-reports-first rule (pressable cards count presses before any gating
  * test), disabled/static gating, the container/outline/state-layer/disabled
  * colors through fixture probes bound to the card token nodes, theme-switch
- * reactivity, the platform press-feedback branches (android native ripple vs
- * the ported ink) and field-wise token-data pins.
+ * reactivity and the platform press-feedback branches (android native ripple
+ * vs the ported ink).
  *
  * The DIVIDER has its own suite (`../divider/divider.test.tsx`) — it draws on
  * the same catalog screen, but its rows, resolver and inset helpers are pinned
- * there. This file only reads `./token-data.ts`.
+ * there.
  *
  * EVIDENCE BOUNDARY (same approach as radio.test.tsx): the
  * headless API reads TEXT spans only. Card containers, outlines, state
@@ -19,8 +19,8 @@
  * text:<probeID>` and carry the resolved values as the probe text's
  * COLOR — this engine build does not surface
  * spanStyle().backgroundColor. Resolvers are NEVER called from test
- * code (raw calls are unthemed); only their probe-rendered values and
- * the pure JSON data are asserted.
+ * code (raw calls are unthemed); only their probe-rendered values are
+ * asserted.
  */
 
 import type { AnimatedNode } from 'nsh'
@@ -36,11 +36,10 @@ import {
   cardFocusStyle,
   cardHoverStyle,
 } from '../../../src/components/card/styles'
-import { CARD_TOKEN_DATA as data } from '../../../src/components/card/token-data'
 import { CARD_TOKEN_NAMES, CARD_TOKENS } from '../../../src/components/card/tokens'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { tokenPath } from '../../../src/foundation/material-theme'
-import { blend, cornerRadius, elevationStyle, withAlpha } from '../../../src/foundation/theme'
+import { blend, elevationStyle, withAlpha } from '../../../src/foundation/theme'
 
 /**
  * Type-only: the REAL Card token table's app override surface, derived from
@@ -293,48 +292,6 @@ test('platform branches: android (native ripple) and web (ink) press, hover and 
   await web.hover('id:card-static-filled')
 })
 
-test('data pins: geometry (corner medium 12, 16dp paddings) and the elevation levels are transcribed field-wise', () => {
-  const geometry = data.geometry
-  expect(geometry.corner.shape).toBe('medium')
-  expect(geometry.corner.dp).toBe(12)
-  expect(cornerRadius('medium', 0)).toBe(12)
-  expect(geometry.paddingH.dp).toBe(16)
-  expect(geometry.paddingV.dp).toBe(16)
-  expect(geometry.gapBetweenCards.dpMax).toBe(8)
-
-  const variant = data.variant as Record<
-    'elevated' | 'filled' | 'outlined',
-    {
-      elevation: { rest: string, hover: string, focus: string, pressed: string, disabled: string }
-      outlineWidth: number
-    }
-  >
-  // Elevated rests at L1, lifts to L2 on hover, stays at L1 elsewhere
-  // (md.comp.elevated-card.container.elevation rows) — field-wise: the
-  // rows carry source annotations.
-  expect(variant.elevated.elevation.rest).toBe('level1')
-  expect(variant.elevated.elevation.hover).toBe('level2')
-  expect(variant.elevated.elevation.focus).toBe('level1')
-  expect(variant.elevated.elevation.pressed).toBe('level1')
-  expect(variant.elevated.elevation.disabled).toBe('level1')
-  // Filled/outlined rest at L0, lift to L1 on hover, stay at L0.
-  for (const name of ['filled', 'outlined'] as const) {
-    expect(variant[name].elevation.rest).toBe('level0')
-    expect(variant[name].elevation.hover).toBe('level1')
-    expect(variant[name].elevation.focus).toBe('level0')
-    expect(variant[name].elevation.pressed).toBe('level0')
-    expect(variant[name].elevation.disabled).toBe('level0')
-  }
-  // Elevation resolution: L0 is shadowless, L1 carries the dual
-  // key+ambient shadow (sys.json).
-  expect(elevationStyle('level0').boxShadow).toBeFalsy()
-  expect(elevationStyle('level1').boxShadow).toBeTruthy()
-  // The outlined border is 1dp.
-  expect(variant.outlined.outlineWidth).toBe(1)
-  expect(variant.filled.outlineWidth).toBe(0)
-  expect(variant.elevated.outlineWidth).toBe(0)
-})
-
 test('state styles consume each state\'s OWN elevation row (focus/disabled included)', () => {
   // Distinct fake rows: if a builder wired the wrong state (or rest) to a
   // style, the shadow below catches it. The component renders these same
@@ -427,7 +384,7 @@ test('the REAL card tables feed the state styles from the right elevation rows',
   )
 })
 
-test('data pins: the sets are spec-named component tokens (md.comp.<variant>Card.*), no JSON color columns', () => {
+test('the sets are spec-named component tokens (md.comp.<variant>Card.*)', () => {
   // The three hub sets are separate namespaces (the hub spells the variant as
   // a prefix), so each tree is built under its own component name.
   type VariantDefaults = ComponentDefaults<CardVariantTokenContract>
@@ -493,49 +450,6 @@ test('data pins: the sets are spec-named component tokens (md.comp.<variant>Card
   expect(typeof defaults.filled.container.color).toBe('function')
   expect(typeof defaults.outlined.hover.stateLayer.color).toBe('function')
   expect(disabledOf('filled').container.opacity).toBe(0.38)
-  // The JSON keeps the non-color columns only: containers/state layers/
-  // disabled rows are gone, while the elevation set and the outlined border
-  // width stay.
-  const raw = data.variant as Record<string, Record<string, unknown>>
-  for (const name of ['elevated', 'filled', 'outlined'] as const) {
-    expect('container' in raw[name]).toBe(false)
-    expect('stateLayer' in raw[name]).toBe(false)
-    expect('disabledContainer' in raw[name]).toBe(false)
-    expect('disabledOutline' in raw[name]).toBe(false)
-    expect('disabledOpacityFallback' in raw[name]).toBe(false)
-    expect(raw[name].outlineWidth).toBe(name === 'outlined'
-      ? 1
-      : 0)
-  }
-  expect('outline' in raw.elevated).toBe(false)
-  expect('outline' in raw.filled).toBe(false)
-  expect((raw.outlined.outline as { width: number }).width).toBe(1)
-})
-
-test('data pins: notExposed rows (icon, dragged, surface-tint deprecation, focus indicator, shadow color, content color) are recorded with sources', () => {
-  const notExposed = data.notExposed as unknown as Record<string, { source: string, whyNotExposed: string }>
-  // Icon rows: primary at 24dp in every set — no API slot (container).
-  expect(notExposed.iconRows.source).toContain('primary')
-  expect(notExposed.iconRows.source).toContain('24dp')
-  // Dragged elevations + the 0.16 dragged layer alpha.
-  expect(notExposed.draggedStates.source).toContain('level4')
-  expect(notExposed.draggedStates.source).toContain('0.16')
-  // The hub's own surface-tint deprecation, quoted.
-  expect(notExposed.surfaceTintRows.whyNotExposed).toContain('Deprecated')
-  // Focus indicator: values absent from both snapshots (checkbox
-  // precedent) — nsh renders the focus STATE LAYER only.
-  expect(notExposed.focusIndicator.whyNotExposed).toContain('NEITHER snapshot')
-  // Shadow color bakes black (sys.json shadowColorRole note).
-  expect(notExposed.shadowColor.whyNotExposed).toContain('black')
-  // androidx contentColor rows have no nsh slot (children own colors).
-  expect(notExposed.contentColor.whyNotExposed).toContain('children own their colors')
-
-  // behavior: the press-host rule (accessibility.md) and the hover-only
-  // elevation lift are recorded.
-  const behavior = data.behavior as Record<string, string>
-  expect(behavior.pressHost).toContain('don\'t ripple')
-  expect(behavior.elevationLift).toContain('HOVER')
-  expect(behavior.disabledElevationSnap).toContain('snapTo')
 })
 
 test('the app override surface accepts a native node on the animated border leaves only', () => {

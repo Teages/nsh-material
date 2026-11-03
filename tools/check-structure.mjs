@@ -175,10 +175,10 @@ for (const fam of list(COMPONENTS)) {
       }
     }
   }
-  // L1 component data is a TS data module now: plain values with a schema,
-  // not JSON. The family keeps ONE definition module (./token-data.ts).
+  // Component values live in ./tokens.ts. A family not yet migrated keeps a
+  // pure ./token-data.ts, held to the rules below until it is folded in.
   if (isFile(join(dir, 'tokens.json')))
-    fail(join(dir, 'tokens.json'), 'component design data lives in ./token-data.ts — JSON is retired for src/components')
+    fail(join(dir, 'tokens.json'), 'component values live in ./tokens.ts — JSON is retired for src/components')
   const dataModule = join(dir, 'token-data.ts')
   if (isFile(dataModule)) {
     const text = read(dataModule)
