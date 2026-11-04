@@ -551,10 +551,10 @@ packages/native-shell-material/
 
 That layout is a convention, not a check: keep the barrel one line per family,
 keep `tests/` mirroring `src/`, and keep the package.json publishing contract
-exact (`exports["."]` → `./src/index.ts`, `files: ["src"]`, and `sideEffects`
-listing only the test files — without it a themed Button consumer bundles
-~555 KB instead of ~165 KB, and with `false` the package's own tests report
-`0 tests`).
+exact (`exports["."]` → `./src/index.ts`, `files: ["src"]`, and
+`sideEffects: false` — nothing in `src/` has module-level side effects, and the
+flag is load-bearing: a themed-Button web probe builds 68.8 KB js / 73.7 KB
+bytecode with `false` versus 207.5 KB / 198.6 KB with `true`).
 
 ### Test layout
 

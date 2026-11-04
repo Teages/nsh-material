@@ -7,7 +7,7 @@ Guidance for coding agents working in this repository.
 This is a **pnpm workspace** with one published library and one nsh **app** that consumes it. `nsh` code is written in TypeScript/TSX, built and run by the `nsh` CLI. It compiles to QuickJS bytecode and runs on native hosts (AppKit on macOS, GTK on Linux, Win32 on Windows).
 
 - **Workspace:** `packages/*` plus `playground` (`pnpm-workspace.yaml`). The root `package.json` is the private app/tooling root and depends on the workspace package.
-- **Library:** `packages/native-shell-material` — published as **`@teages/native-shell-material`**, TSX source with **no build step** (nsh compiles it; `exports`, `files` and the `sideEffects` list in its `package.json` are the distribution contract — keep them exact).
+- **Library:** `packages/native-shell-material` — published as **`@teages/native-shell-material`**, TSX source with **no build step** (nsh compiles it; `exports`, `files` and `sideEffects` in its `package.json` are the distribution contract — keep them exact).
 - **Consumer app (catalog):** the workspace package `@teages/nsh-md3e-playground` in `playground/` — app source under `playground/src/` (its entry `playground/src/App.tsx` calls `mount(App)` and imports the library by its package name; `playground/src/nsh.json` sits beside it because the bundler reads the manifest next to the opened entry) and its tests under `playground/tests/`. The root `App.tsx` is only a forwarding stub to `playground/src/App` (the nsh toolchain resolves the entry next to the root `nsh.json`, so it must stay).
 - **Manifest:** `nsh.json` — app name, id (`com.example.nshmd3e`), version, build number. The library itself has no `nsh.json`: it is a module tree, not an app.
 - **Tests:** `*.spec.tsx` / `*.spec.ts` files — `describe`/`expect`/`test`
@@ -67,10 +67,11 @@ a component or the barrel, the vendored `color/` stays leaf-level, `tests/`
 mirrors `src/`, and `as unknown as` stays an interop-boundary assertion (a token
 tree is addressed with `componentNode()`/`columnsAt()`, never a cast). Keep the
 package's publishing contract exact too: `name`, `exports[".""]` →
-`./src/index.ts`, `files: ["src"]`, and `sideEffects` listing only the test
-files (without it the smallest real consumer — a themed Button — bundles
-~555 KB instead of ~165 KB; with it set to `false` the package's own tests
-report `0 tests`). Use `pnpm test <path>` / `-t` while iterating: the pool
+`./src/index.ts`, `files: ["src"]`, and `sideEffects: false` (nothing in `src/`
+has module-level side effects; the flag is load-bearing — a themed-Button web
+probe builds 68.8 KB js / 73.7 KB bytecode with `false` and 207.5 KB / 198.6 KB
+with `true` — and the suite is green with `false`, so there is no reason to
+list files it does not publish). Use `pnpm test <path>` / `-t` while iterating: the pool
 batches whatever Vitest hands it, and a narrower run is proportionally
 faster. Every test opens its app on the manual clock (`open(..., { clock: {} })`):
 animations then advance as fast as their frames render instead of at a real

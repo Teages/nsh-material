@@ -77,8 +77,10 @@ override individual leaves with `extendSys(lightSys, { shape: { corner: { medium
   images are duplicated into your bundle.
 * **No capabilities.** The library never touches the network, the clipboard or
   storage, so your `nsh.json` needs no `capabilities` entry for it.
-* **Tree-shakeable.** `sideEffects` lists only the test files, so a themed
-  Button app bundles ~165 KB of JS rather than the whole library.
+* **Tree-shakeable.** `sideEffects: false` — nothing in `src/` runs at import
+  time — so a themed Button app bundles ~69 KB of JS rather than ~208 KB
+  (measured with `nsh package … --target web`; the same probe builds ~208 KB
+  when the flag is `true`).
 
 Full documentation — token architecture, every component's props, accessibility
 notes and the known limitations — is in [`src/CONVENTIONS.md`](./src/CONVENTIONS.md)

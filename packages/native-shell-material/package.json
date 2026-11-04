@@ -2,7 +2,7 @@
   "name": "@teages/native-shell-material",
   "type": "module",
   "version": "0.1.0",
-  "description": "Material 3 Expressive component library for nsh apps \u2014 TSX source, no build step.",
+  "description": "Material 3 Expressive component library for nsh apps — TSX source, no build step.",
   "publishConfig": {
     "access": "public"
   },
@@ -11,10 +11,7 @@
     "url": "git+https://github.com/Teages/nsh-md3e.git",
     "directory": "packages/native-shell-material"
   },
-  "sideEffects": [
-    "**/*.test.ts",
-    "**/*.test.tsx"
-  ],
+  "sideEffects": false,
   "exports": {
     ".": {
       "types": "./src/index.ts",
