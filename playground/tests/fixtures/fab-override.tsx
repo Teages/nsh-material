@@ -1,6 +1,6 @@
 /**
  * Theme-override fixture for tests/components/fab/fab.test.tsx (the
- * list-override / navigation-bar-override precedent): the FAB family under an
+ * navigation-bar-override precedent): the FAB family under an
  * app theme that registers `fab` AND `extendedFab` and overrides
  *
  * - ONE column of the extended label TYPOGRAPHY row

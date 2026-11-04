@@ -1,6 +1,6 @@
 /**
  * Theme-override fixture for tests/components/date-picker/date-picker.test.tsx
- * (the chip-override / navigation-rail-override precedent): mounts the REAL
+ * (the navigation-rail-override precedent): mounts the REAL
  * `DatePicker` (docked set), `DatePickerDialog` (modal set) and
  * `DatePickerInputDialog` (`comp.dateInput.modal.*`) under an app theme that
  * registers `datePicker` and `dateInput` and overrides rows on BOTH

@@ -1,7 +1,7 @@
 /**
  * Theme-override fixture for
  * tests/components/button-group/button-group.test.tsx (the
- * navigation-rail-override / list-override precedent): the SAME connected
+ * navigation-rail-override precedent): the SAME connected
  * button group under the spec defaults and under an app theme that registers
  * `buttonGroup` and overrides the hub's geometry / shape / press rows.
  *

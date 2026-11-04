@@ -1,6 +1,6 @@
 /**
  * Theme-override fixture for tests/library-time-picker.test.tsx (the
- * text-field-override / search-bar-override precedent): the SAME real
+ * search-bar-override precedent): the SAME real
  * `TimeInput` under the spec defaults and under an app theme that registers
  * the INPUT hub namespace (`timeInput` — TIME_INPUT_TOKEN_NAME) with
  * distinctive values.

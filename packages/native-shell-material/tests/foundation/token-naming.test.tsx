@@ -605,6 +605,61 @@ for (const { family, namespaces } of MIGRATED) {
   })
 }
 
+/**
+ * Every `*.color` leaf of every registered set, as [path, declaredValue].
+ * The component definitions are the spec transcription; this walk is the one
+ * place their FORM is guarded, so a family test never has to probe a rendered
+ * color to prove a row stayed themeable.
+ */
+function colorLeaves(
+  defaults: Record<string, unknown>,
+  prefix: string[],
+): Array<[string, unknown]> {
+  const out: Array<[string, unknown]> = []
+  const walk = (group: Record<string, unknown>, path: string[]) => {
+    for (const key of Object.keys(group)) {
+      const value = group[key]
+      if (value !== null && typeof value === 'object' && !('derive' in value)) {
+        walk(value as Record<string, unknown>, [...path, key])
+        continue
+      }
+      if (key === 'color') {
+        out.push([
+          path.concat(key).join('.'),
+          value,
+        ])
+      }
+    }
+  }
+  walk(defaults, prefix)
+  return out
+}
+
+test('every color leaf is a live reference (or a derive/null), never a hard-coded hex', () => {
+  // The declaration IS the value: `colorRef('primary')` resolves through
+  // md.sys.color.primary. A transcribed `'#6750a4'` would pass every baseline
+  // probe (same light value) while silently dropping out of the theme — this
+  // form check is what keeps the row themable, and it replaces the per-family
+  // `kinds[...] === 'reference'` pins (2026-11-04 audit).
+  const offenders: string[] = []
+  for (const { family, namespaces } of MIGRATED) {
+    for (const [namespace, defaults] of namespaces) {
+      for (const [path, value] of colorLeaves(defaults, namespace.split('.'))) {
+        // `null` and the `transparent` keyword are the two intentional
+        // "no color" forms (scrollbar's resting track); everything else must
+        // read a role so a theme can retune it.
+        const live = value === null
+          || value === 'transparent'
+          || typeof value === 'function'
+          || (typeof value === 'object' && 'derive' in (value as object))
+        if (!live)
+          offenders.push(`${family}: ${path} = ${JSON.stringify(value)}`)
+      }
+    }
+  }
+  expect(offenders).toEqual([])
+})
+
 test('typography aggregate rows are DERIVATIONS over their column rows', () => {
   // The hub defines a TYPOGRAPHY row (`*.label-text.type`) as its five columns
   // (font/weight/size/tracking/line-height). A migrated family must keep that
