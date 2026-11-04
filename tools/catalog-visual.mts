@@ -34,6 +34,11 @@ import { tmpdir } from 'node:os'
 import { dirname, extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { inflateSync } from 'node:zlib'
+// The library's baseline scheme, imported as the module the renderer reads:
+// a moved/renamed token module is a type error here instead of an ENOENT at
+// capture time. Data modules carry no runtime imports, so Node can run this
+// file directly (type stripping).
+import { COLOR_LIGHT } from '../packages/native-shell-material/src/foundation/theme/tokens/color.ts'
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const OUT_DIR = join(REPO, '.nsh', 'out', 'nsh-md3e')
@@ -1563,10 +1568,7 @@ async function runTimePickerCaptures() {
  * color.
  */
 async function runPixelEvidence(url: string) {
-  const baseline = JSON.parse(
-    readFileSync(join(REPO, 'packages', 'native-shell-material', 'src', 'foundation', 'tokens', 'color.json'), 'utf8'),
-  )
-  const baselineLight = baseline.light
+  const baselineLight = COLOR_LIGHT
   // The Buttons catalog entry's literal comp-token override
   // (playground/src/entries/components/buttons.tsx OVERRIDDEN_FILL, 8-digit there
   // and 6-digit here because a decoded pixel has no alpha channel).

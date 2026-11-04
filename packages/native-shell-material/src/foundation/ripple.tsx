@@ -53,7 +53,7 @@ import type { Bounds, GestureResponderEvent, HoverEvent, JSX } from 'nsh'
 import { Animated, createAnimatedValue, Easing, signal, View } from 'nsh'
 import { timingTo } from './motion'
 
-/** The ink's peak opacity: the pressed state-layer alpha (sys.json state). */
+/** The ink's peak opacity: the pressed state-layer alpha (theme/tokens/sys SYS_STATE). */
 const PRESSED_ALPHA = 0.1
 /** Ink scale-up duration (ms), decelerating. */
 const ENTER_MS = 300

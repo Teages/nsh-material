@@ -1,7 +1,7 @@
 /**
  * Emphasized type — catalog entry.
  *
- * The library's token data (`src/foundation/theme/tokens/sys.json`) and `typeStyle()` do
+ * The library's token data (`src/foundation/theme/tokens/sys.ts`) and `typeStyle()` do
  * support the emphasized set, so this page renders all 15 emphasized roles
  * from it. A toggle compares the same specimen with the baseline row, which
  * makes the higher weight and tighter tracking visible instead of claimed.

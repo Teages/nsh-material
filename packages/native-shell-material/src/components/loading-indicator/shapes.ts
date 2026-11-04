@@ -13,7 +13,7 @@ import { buildShape, MATERIAL_SHAPES } from '../../foundation/shape'
  * The official indeterminate sequence as radius tables, in cycle order:
  * SoftBurst → Cookie9Sided → Pentagon → Pill → Sunny → Cookie4Sided →
  * Oval (wrapping back to SoftBurst). Constructions:
- * `foundation/tokens/material-shapes.json` (verbatim MaterialShapes.kt);
+ * `foundation/shape-data.ts` (verbatim MaterialShapes.kt);
  * sequence: androidx IndeterminateIndicatorPolygons.
  */
 const SHAPE_SEQUENCE = [

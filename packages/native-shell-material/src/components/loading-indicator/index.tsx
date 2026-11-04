@@ -133,7 +133,7 @@ const FOOTPRINT_MAX = 240
 
 /**
  * The morph cycle, in draw order (wraps back to SoftBurst): the OFFICIAL
- * seven-shape sequence — constructions src/foundation/tokens/material-shapes.json,
+ * seven-shape sequence — constructions src/foundation/shape-data.ts,
  * resolution shape.ts buildShape, sequence tokens …shapes.officialSequence
  * (the audit-era 4-shape approximation: tokens …shapes.appliedRetired).
  */
@@ -146,12 +146,12 @@ const SHAPE_COUNT = RADII.length // also the number of morphs per cycle
  * graphics.shapes circle factory's CIRCULAR silhouette (official KDoc:
  * "approximating the rounding of the shape around the underlying polygon
  * vertices"; the audit-era unrounded-decagon reading is RETIRED, tokens
- * loading-indicator.json …shapes.circle carries the correction record) —
+ * shape-data.ts …shapes.circle carries the construction) —
  * rotated 360/20 = 18° ('Rotating the circle gets us a smoother morphing
  * to the soft-burst shapes'): a no-op on the rotation-invariant radius
  * table, kept verbatim. Morphing into SoftBurst — ONE morph, NO wrap
  * (androidx morphSequence, circularSequence = false). The circle is not
- * a foundation-library row (material-shapes.json holds exactly the
+ * a foundation-library row (shape-data.ts holds exactly the
  * 7-cycle shapes) — its construction is resolved by buildShape kind
  * "circle" at module load.
  */

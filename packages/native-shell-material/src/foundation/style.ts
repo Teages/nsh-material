@@ -7,7 +7,7 @@
 
 import type { ViewStyle } from 'nsh'
 import type { SpringSpec } from './token/keys'
-import sys from './theme/tokens/sys.json'
+import { SYS_A11Y } from './theme/tokens/sys'
 
 /** Parses `#rgb`, `#rrggbb` or `#rrggbbaa` to [r, g, b, a]; null if not hex. */
 function parseHex(color: string): [number, number, number, number] | null {
@@ -206,14 +206,14 @@ export function stateLayerBackground(
 
 /**
  * The symmetric hitSlop that lifts a view's touch target to at least
- * minTouchTarget (sys.json a11y.minTouchTarget) — returns undefined when
+ * minTouchTarget (theme/tokens/sys SYS_A11Y) — returns undefined when
  * the view already meets it. Exported for unit tests; components should
  * pass the result straight to `hitSlop`.
  */
 export function hitSlopForTarget(
   width: number,
   height: number,
-  minTarget: number = sys.a11y.minTouchTarget,
+  minTarget: number = SYS_A11Y.minTouchTarget,
 ): number | undefined {
   const m = Math.min(width, height)
   return m >= minTarget

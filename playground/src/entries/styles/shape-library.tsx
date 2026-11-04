@@ -2,7 +2,7 @@
  * Shape library — catalog entry.
  *
  * The Material 3 shape library: all 35 androidx `MaterialShapes` public
- * constructions are vendored in `tokens/material-shapes.json` (verbatim
+ * constructions are vendored in `shape-data.ts` (verbatim
  * androidx numbers) and all 35 render here via `shape.ts` `buildShape` —
  * the 7 official LoadingIndicator cycle shapes first (stable indices 0-6),
  * then the 21 smoothing-0 library shapes (indices 7-27, unchanged), then the

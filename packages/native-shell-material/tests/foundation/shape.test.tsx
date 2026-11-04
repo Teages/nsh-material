@@ -1,6 +1,6 @@
 /**
  * Shape library tests — the 35 androidx `MaterialShapes` constructions
- * vendored in `src/foundation/tokens/material-shapes.json` and expanded by `shape.ts`.
+ * vendored in `src/foundation/shape-data.ts` and expanded by `shape.ts`.
  *
  * Coverage:
  * - the library pin (35 official names, all renderable),
@@ -525,15 +525,17 @@ test('library pin: all 35 official MaterialShapes are vendored and verified', ()
   expect(Object.keys(MATERIAL_SHAPES).length).toBe(35)
   expect(Object.keys(MATERIAL_SHAPE_BLOCKERS)).toEqual([])
 
-  // Every official name resolves to a verified vendored construction; the
-  // seven smoothing shapes carry the androidx.graphics.shapes citation.
+  // Every official name resolves to a vendored construction; `status` is
+  // absent unless a construction is blocked, and the seven smoothing shapes
+  // are expanded through the androidx.graphics.shapes corner cubics.
   for (const name of OFFICIAL_NAMES) {
     const def: MaterialShapeDef = MATERIAL_SHAPES[name]
     expect(def !== undefined).toBe(true)
-    expect(def.status === undefined || def.status === 'verified').toBe(true)
+    expect(def.status).toBe(undefined)
   }
   for (const name of SMOOTHED_NAMES) {
-    expect(MATERIAL_SHAPES[name].status).toBe('verified')
+    expect(MATERIAL_SHAPES[name].status).toBe(undefined)
+    expect(buildShape(MATERIAL_SHAPES[name]).length).toBe(VERTEX_COUNT)
   }
 })
 

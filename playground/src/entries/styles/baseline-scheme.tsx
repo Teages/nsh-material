@@ -2,7 +2,7 @@
  * Baseline scheme — catalog entry.
  *
  * The baseline palette is the library's static baseline scheme (its own design
- * data, src/foundation/theme/tokens/color.json) rendered in the active appearance.
+ * data, src/foundation/theme/tokens/color.ts) rendered in the active appearance.
  * Every swatch and readout is read through `useMaterialTheme().sys.color` (the
  * nearest scope: the app theme, or a surrounding provider), so the page never
  * reaches around the token system for a raw hex value.
@@ -21,7 +21,7 @@ const swatch = (role: RoleName): Swatch => ({ role, token: `md.sys.color.${role}
 
 /**
  * The baseline palette: every color role the baseline scheme defines, in the
- * data's own order — a role added to src/foundation/theme/tokens/color.json shows up
+ * data's own order — a role added to src/foundation/theme/tokens/color.ts shows up
  * here without touching this file.
  */
 const PALETTE: Swatch[] = ROLE_NAMES.map(role => swatch(role))

@@ -2,7 +2,7 @@
  * Spacing — catalog entry.
  *
  * The system spacing scale `md.sys.measurement.space*` is REAL design data
- * in this library: src/foundation/theme/tokens/spacing.json (the official table,
+ * in this library: src/foundation/theme/tokens/spacing.ts (the official table,
  * cited) → `spacing()`, a constant number of points that goes into a `style`.
  * Nothing here invents a size: every bar width, padding, gap and swatch below
  * reads a token.

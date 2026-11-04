@@ -3,8 +3,8 @@
  * by, spelled as the hub prints it.
  *
  * These are the contract, not a reading of the data: a theme layer is checked
- * AGAINST them (../theme/baseline assigns the JSON design data to these types,
- * so a key the data lacks fails the type check), and nothing here imports a
+ * AGAINST them (../theme/tokens declares its tables `satisfies` these types, so
+ * a key the data lacks fails the type check), and nothing here imports a
  * value. Adding a role or a scale step starts here.
  */
 

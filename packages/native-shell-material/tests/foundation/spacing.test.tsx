@@ -3,10 +3,10 @@
  * file and the `spacing()` helper.
  *
  * What is proven here:
- * 1. DATA — the scale in src/foundation/theme/tokens/spacing.json is the official one, value
+ * 1. DATA — the scale in src/foundation/theme/tokens/spacing.ts is the official one, value
  *    for value and in order, with the system token id each row transcribes
- *    (m3.material.io/styles/spacing/tokens, pinned mirror quoted in the
- *    JSON header: the 0x base + the 1x..9x multiples of 8dp + the nested
+ *    (m3.material.io/styles/spacing/tokens, pinned mirror referenced in that
+ *    module's header: the 0x base + the 1x..9x multiples of 8dp + the nested
  *    0.25x/0.5x/0.75x/1.25x units).
  * 2. REAL LAYOUT — `spacing()` drives styles the engine actually lays out:
  *    a token-sized view really measures that many points wide, and a padded
@@ -29,7 +29,7 @@ import type { SpacingToken } from '../../src/foundation/token/keys'
 
 import { describe, expect, open, test } from 'nsh/test'
 import { SPACING_TOKENS } from '../../src/foundation/theme/static'
-import data from '../../src/foundation/theme/tokens/spacing.json'
+import { SPACING_SCALE } from '../../src/foundation/theme/tokens/spacing'
 
 /**
  * The official scale, transcribed from the pinned hub page: `space0` (0dp),
@@ -70,10 +70,10 @@ describe('spacing token data', () => {
     expect(ALL_TOKENS_PINNED).toBe(true)
     expect(OFFICIAL.length).toBe(14)
 
-    const rows = data.tokens.map(row => [row.name, row.dp] as const)
+    const rows = SPACING_SCALE.map(row => [row.name, row.dp] as const)
     expect(rows).toEqual(OFFICIAL.map(([name, dp]) => [name, dp]))
 
-    for (const row of data.tokens) {
+    for (const row of SPACING_SCALE) {
       // The short name is the system token id minus its prefix: `space100`
       // is `md.sys.measurement.space100`, spelled as the hub prints it.
       const suffix = row.name.replace('space', '')
@@ -83,19 +83,18 @@ describe('spacing token data', () => {
       if (suffix !== '0')
         expect(row.multiplier).toBe(Number(suffix) / 100)
     }
-    // `space100` is the base the hub names explicitly.
-    expect(data.base).toContain('space100')
-    expect(data.tokens.find(row => row.name === 'space100')?.dp).toBe(8)
+    // `space100` is the base the hub names explicitly: 8dp, 1x.
+    expect(SPACING_SCALE.find(row => row.name === 'space100')?.dp).toBe(8)
   })
 
-  test('SPACING_TOKENS mirrors the JSON, in the hub\'s order, with distinct steps', () => {
-    expect(SPACING_TOKENS.map(row => row.name)).toEqual(data.tokens.map(row => row.name))
+  test('SPACING_TOKENS mirrors the scale data, in the hub\'s order, with distinct steps', () => {
+    expect(SPACING_TOKENS.map(row => row.name)).toEqual(SPACING_SCALE.map(row => row.name))
     expect(SPACING_TOKENS.map(row => row.dp)).toEqual(OFFICIAL.map(([, dp]) => dp))
     expect(SPACING_TOKENS.map(row => row.systemToken)).toEqual(
-      data.tokens.map(row => row.systemToken),
+      SPACING_SCALE.map(row => row.systemToken),
     )
     expect(SPACING_TOKENS.map(row => row.multiplier)).toEqual(
-      data.tokens.map(row => row.multiplier),
+      SPACING_SCALE.map(row => row.multiplier),
     )
     // Ascending, so a scale consumer (bar widths, gap ladders) stays sane.
     for (let i = 1; i < SPACING_TOKENS.length; i += 1) {

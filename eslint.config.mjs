@@ -49,14 +49,4 @@ export default antfu({
       },
     ],
   },
-}, {
-  // Foundation design data is hand-aligned for review, not linted as source.
-  files: ['packages/*/src/foundation/tokens/*.json'],
-  rules: {
-    'antfu/consistent-list-newline': 'off',
-    'jsonc/key-spacing': 'off',
-    'jsonc/object-curly-newline': 'off',
-    'jsonc/object-property-newline': 'off',
-    'style/no-multi-spaces': 'off',
-  },
 })

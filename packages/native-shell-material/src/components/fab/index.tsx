@@ -440,7 +440,7 @@ export function Fab(props: FabProps) {
  * radius tables on the shared 72-vertex grid (./shape): the circle is
  * the trivial r(θ) = 1 table; the cookie is the official 9-sided cookie —
  * LOADING_INDICATOR_SHAPES[1] (../loading-indicator's official sequence;
- * construction src/foundation/tokens/material-shapes.json `cookie9Sided`,
+ * construction src/foundation/shape-data.ts `cookie9Sided`,
  * verbatim androidx MaterialShapes.kt). Exported so the headless tests can pin
  * the geometry (they cannot read canvas pixels).
  */

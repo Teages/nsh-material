@@ -8,7 +8,7 @@
  * 16, tertiary +60°/24, neutral 6, neutral-variant 8, error 25°/84).
  *
  * PROVENANCE NOTE: this ladder is the reference layer, NOT the source of the
- * `sys.color.*` values in ../foundation/theme/tokens/color.json. Those are the
+ * `sys.color.*` values in ../foundation/theme/tokens/color. Those are the
  * published baseline role values, transcribed; the two agree exactly at the
  * tone-map anchors (`primary40` = `#6750a4`, `secondary40`, `secondary90`,
  * `onSurface`…) and can differ by ±1 elsewhere because the published values

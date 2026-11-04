@@ -13,7 +13,7 @@
  *
  * NOTE: the token values are only resolvable inside a mounted app (no scope
  * answers at module scope), so every value assertion goes through the fixture,
- * and the expected values come from src/foundation/theme/tokens/color.json.
+ * and the expected values come from src/foundation/theme/tokens/color.ts.
  */
 
 import type { TextStyle } from 'nsh'

@@ -33,7 +33,7 @@ import { componentTokenTree } from '../../../src/foundation/token/component-toke
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 /**
- * baseline data (src/foundation/theme/tokens/color.json) light values the
+ * baseline data (src/foundation/theme/tokens/color.ts) light values the
  * remaining resolver reads below pin to (spanStyle reports `#rrggbbaa`; the
  * baseline data stores 6-digit hex the engine normalizes).
  */

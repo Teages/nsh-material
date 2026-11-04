@@ -131,7 +131,7 @@ test('animated fab: the morph endpoints are the unit circle and the official Coo
   for (const r of ANIMATED_FAB_SHAPES.circle) expect(r).toBe(1)
   // The cookie endpoint IS the official sequence's Cookie9Sided (index 1 of
   // the loading-indicator cycle; construction
-  // src/foundation/tokens/material-shapes.json, verbatim MaterialShapes.kt).
+  // src/foundation/shape-data.ts, verbatim MaterialShapes.kt).
   expect(ANIMATED_FAB_SHAPES.cookie).toEqual(LOADING_INDICATOR_SHAPES[1])
   // Both endpoints sit on the shared 72-vertex grid, so the per-vertex
   // radius lerp bends edges and can never self-intersect.

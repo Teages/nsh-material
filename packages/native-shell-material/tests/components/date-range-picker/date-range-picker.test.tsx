@@ -30,7 +30,7 @@ import { blend, hitSlopForTarget, withAlpha } from '../../../src/foundation/styl
  */
 const JUNE_15_2025 = new Date(2025, 5, 15, 12)
 
-test('pure math: the state-layer composites pin withAlpha/blend on baseline data (src/foundation/theme/tokens/color.json) values', () => {
+test('pure math: the state-layer composites pin withAlpha/blend on baseline data (src/foundation/theme/tokens/color.ts) values', () => {
   // Band cell hover/focus: on-primary-container @8/10% over the opaque
   // secondary-container band (light scheme).
   expect(blend('#e8def8', '#4a4458', 0.08)).toBe('#dbd2eb')

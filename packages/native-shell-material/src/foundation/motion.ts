@@ -7,7 +7,7 @@
  * Sources:
  * - Springs: the pinned androidx tables — ExpressiveMotionTokens.kt (GM3's
  *   default scheme) and StandardMotionTokens.kt — carried by
- *   ./tokens/sys.json §motion.spring. The presets below are DERIVED from
+ *   ./theme/tokens/sys (SYS_SPRING). The presets below are DERIVED from
  *   that one source, never typed a second time; damping converts androidx's
  *   damping FRACTION ζ to nsh's coefficient c = ζ·2·√(k·m) with mass 1.
  * - Easings + durations: the vendored motion reference's §Easing and
@@ -42,7 +42,6 @@ import type { BaseTheme } from './token/material-theme'
 import { Animated, createMotion, reduceMotion } from 'nsh'
 import { springConfig } from './theme/static'
 import { durationFrom, easingFrom, springConfigFrom } from './token/read'
-import motionTokens from './tokens/motion.json'
 
 /** A spring without its target: spread it over a `toValue`. */
 export type SpringPreset = Omit<
@@ -52,7 +51,7 @@ export type SpringPreset = Omit<
 
 /**
  * The static baseline presets, derived from the ONE spring source
- * (`tokens/sys.json` motion.spring, itself pinned to androidx
+ * (`theme/tokens/sys` SYS_SPRING, itself pinned to androidx
  * ExpressiveMotionTokens.kt / StandardMotionTokens.kt). These are the values
  * OUTSIDE every theme scope; a component that animates inside a scope reads
  * [[springPresetFrom]] at its animation setup, so a `sys.motion.spring.*`
@@ -602,25 +601,40 @@ export function withDirection(
 }
 
 /**
- * The androidx shared-axis slide distance as a fraction of the content
- * width (MaterialTransitions.kt:159 `SlideFraction = 0.2f`) — read by demos
- * that measure their pane instead of using a fixed point distance.
+ * The androidx shared-axis slide distance as a fraction of the content width
+ * (`SlideFraction = 0.2f` in androidx-material3/MaterialTransitions.kt) — read by
+ * demos that measure their pane instead of using a fixed point distance.
  */
-export const SHARED_AXIS_SLIDE_FRACTION = motionTokens.sharedAxis.slideFraction
+export const SHARED_AXIS_SLIDE_FRACTION = 0.2
+
+/** The androidx shared-axis fallback distance in pt, for a pane that is not measured. */
+const SHARED_AXIS_SLIDE_DISTANCE = 30
+
+/** The androidx enter/exit scale floor (the transition starts/ends at this scale). */
+export const ENTER_EXIT_SCALE = 0.8
+
+/** The skeleton pulse's opacity floor (the loop always ends at 1). */
+const SKELETON_MIN_OPACITY = 0.45
 
 /**
  * Shared-axis X factory with an explicit direction and a measured slide
  * distance. The catalog measures its pane width and passes
- * `width × motionTokens.sharedAxis.slideFraction` so the motion is the
- * androidx fraction of the content (MaterialTransitions.kt:159, 71-86),
- * not a fixed point guess. The default 30 preserves the M2 preset's value.
+ * `width × SHARED_AXIS_SLIDE_FRACTION` so the motion is the androidx fraction
+ * of the content, not a fixed point guess; the unmeasured default preserves
+ * the M2 preset's 30pt.
  *
  * Timing: Emphasized Decelerate entering / Emphasized Accelerate exiting over
  * medium2 (300 ms) — the existing TRANSITION_SHARED_AXIS_X pairing.
+ *
+ * Not implemented (androidx forward/backward, recorded here because it has no
+ * home in the data any more): the outgoing content sits at z-index -10, the
+ * incoming content starts at scale 1.05 (+0.05 delta) and fades in over 90 ms
+ * after a 50 ms delay. nsh has no z-index or fade-delay channel, so only the
+ * slide is implemented.
  */
 export function sharedAxisX(
   direction: TransitionDirection,
-  distance: number = motionTokens.sharedAxis.slideDistance,
+  distance: number = SHARED_AXIS_SLIDE_DISTANCE,
 ): PageTransition {
   const forward: PageTransition = {
     direction: 'forward',
@@ -652,8 +666,9 @@ export function sharedAxisX(
  * Source: hub transition-patterns.md:158-172 — "Lateral transitions use a
  * sliding motion similar to a forward and backward pattern, but it does not
  * use a fade or parallax effect. Instead elements are grouped and slide in
- * unison, creating a strong peer relationship." Token data:
- * src/foundation/tokens/motion.json §lateral.
+ * unison, creating a strong peer relationship." The androidx duration is the
+ * same medium2 as the shared axis, and the distance is the measured content
+ * width (no fixed point distance exists).
  */
 export function lateralX(
   direction: TransitionDirection,
@@ -684,8 +699,8 @@ export function lateralX(
  * Decelerate over medium4 (400 ms), fading in while scaling up from 80 %.
  *
  * Sources: src/foundation/motion.ts ENTER_OVERLAY (§338 enter-screen pairing);
- * MaterialTransitions.kt:246 `InitialScale = 0.8f` (the androidx transition
- * scale; the hub gives enter/exit no numeric row). The hub
+ * androidx MaterialTransitions.kt `InitialScale = 0.8f` (the hub gives
+ * enter/exit no numeric row). The hub
  * (transition-patterns.md:190-249) describes scale as the iOS reading and
  * x/y expansion as Android's; nsh has no per-axis expand channel, so the
  * scale+fade form is the library's documented approximation.
@@ -695,7 +710,7 @@ export const TRANSITION_ENTER: import('nsh').MotionSpec = {
   easing: EASING_EMPHASIZED_DECELERATE,
   keyframes: {
     opacity: [0, 1],
-    scale: [motionTokens.enterExit.scale, 1],
+    scale: [ENTER_EXIT_SCALE, 1],
   },
 }
 
@@ -709,7 +724,7 @@ export const TRANSITION_EXIT: import('nsh').MotionSpec = {
   easing: EASING_EMPHASIZED_ACCELERATE,
   keyframes: {
     opacity: [1, 0],
-    scale: [1, motionTokens.enterExit.scale],
+    scale: [1, ENTER_EXIT_SCALE],
   },
 }
 
@@ -717,8 +732,11 @@ export const TRANSITION_EXIT: import('nsh').MotionSpec = {
  * Container transform timing: Emphasized over long2 (500 ms) — the hub's own
  * duration-table caption for "a card expanding into a full screen with a
  * 500ms duration and emphasized easing" (tokens-specs.md:133-137). The
- * wrapper in ./transition measures the start/end frames; see
- * src/foundation/tokens/motion.json §containerTransform for the exact approximation.
+ * wrapper in ./transition measures the start/end frames. The androidx content
+ * fade (90 ms after a 50 ms delay) is not part of it: the target content
+ * crossfades once the container arrives, which is the documented approximation
+ * (nsh's motion channels are opacity + transform only — no shared-element
+ * layout morph).
  */
 export const TRANSITION_CONTAINER = {
   duration: DURATION.long2,
@@ -730,15 +748,15 @@ export const TRANSITION_CONTAINER = {
  * extra-long4 (1000 ms). The hub (transition-patterns.md:261) asks for a
  * "subtle pulsing animation to indicate indeterminate progress" but publishes
  * no rows; the duration reuses the ambient extra-long4 token and the opacity
- * floor is recorded in src/foundation/tokens/motion.json §skeleton. The loop ENDS at 1,
- * so reduced motion lands on a visible static placeholder.
+ * floor is SKELETON_MIN_OPACITY. The loop ENDS at 1, so reduced motion lands on
+ * a visible static placeholder.
  */
 export const SKELETON_PULSE: import('nsh').MotionSpec = {
   duration: DURATION.extraLong4,
   easing: EASING_EMPHASIZED,
   iterations: 'infinite',
   keyframes: {
-    opacity: [1, motionTokens.skeleton.minOpacity, 1],
+    opacity: [1, SKELETON_MIN_OPACITY, 1],
   },
 }
 

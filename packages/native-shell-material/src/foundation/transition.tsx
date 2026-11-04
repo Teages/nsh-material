@@ -10,14 +10,14 @@
  * Sources:
  * - Patterns/behavior: .agents/skills/material-3/references/md3-reference-hub/
  *   docs/styles/motion/transitions/{transition-patterns,applying-transitions}.md
- * - Values: src/foundation/tokens/motion.json (hub token table + androidx
- *   MaterialTransitions.kt; per-row citations live in the JSON).
+ * - Values: src/foundation/motion.ts (hub token table + androidx
+ *   MaterialTransitions.kt; the reference paths are in its header).
  *
  * Approximations are stated where they exist:
  * - Container transform measures source/target frames and maps them with
  *   translate + scaleX/scaleY. nsh motions cannot animate layout, so the
  *   persistent element is a container (not a hero image/slot composition) and
- *   its content crossfades instead of morphing (see motion.json).
+ *   its content crossfades instead of morphing (see `TRANSITION_CONTAINER`).
  * - Enter/exit uses fade + scale; the hub's per-axis Android expansion has no
  *   nsh channel.
  */
@@ -37,6 +37,7 @@ import {
   DURATION,
   EASING_EMPHASIZED_ACCELERATE,
   EASING_EMPHASIZED_DECELERATE,
+  ENTER_EXIT_SCALE,
   SKELETON_PULSE,
   TRANSITION_CONTAINER,
   TRANSITION_ENTER,
@@ -44,7 +45,6 @@ import {
   withDirection,
 } from './motion'
 import { useMaterialTheme } from './token/material-theme'
-import motionTokens from './tokens/motion.json'
 
 /** The observable phase of a page/presence transition. */
 export type TransitionPhase = 'idle' | 'exiting' | 'entering'
@@ -173,7 +173,7 @@ export interface Presence {
 /** Create an enter/exit controller. Starts hidden (opacity 0, scale 0.8). */
 export function createPresence(): Presence {
   const element = createMotion({
-    initial: { opacity: 0, scale: motionTokens.enterExit.scale },
+    initial: { opacity: 0, scale: ENTER_EXIT_SCALE },
   })
   const phase = signal<PresencePhase>('hidden')
   const present = signal(false)
@@ -320,7 +320,7 @@ export type ContainerTransformPhase
  * Content fades in only after the container arrives (applying-transitions.md:127
  * "Fully fade out content before fading new content in").
  *
- * APPROXIMATE (recorded in src/foundation/tokens/motion.json §containerTransform): nsh
+ * APPROXIMATE (see `TRANSITION_CONTAINER` in src/foundation/motion.ts): nsh
  * cannot animate layout or morph arbitrary hero slots, so the shared element
  * is the measured CONTAINER; its content is a delayed crossfade, not a
  * shared-element morph.

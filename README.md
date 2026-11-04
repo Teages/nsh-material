@@ -94,15 +94,15 @@ Run it with `nsh dev` (see [Commands](#commands)).
 
 ## Theming
 
-The library is self-contained: values live in `src/foundation/theme/tokens/` (system data, JSON) and in each family's `tokens.ts`, and reach your app through the `md.*` token tree, which is reactive to the system appearance and to the nearest provider.
+The library is self-contained: values live in `src/foundation/theme/tokens/` (system data, typed TS modules that carry values only) and in each family's `tokens.ts`, and reach your app through the `md.*` token tree, which is reactive to the system appearance and to the nearest provider.
 
 | Data | File | Reached as |
 |---|---|---|
-| Color roles (34 × light/dark) | `tokens/color.json` | `md.sys.color.*` |
-| Typescale (size/line-height/weight/tracking) | `tokens/sys.json` | `md.sys.type.*` |
-| Shape corners | `tokens/sys.json` | `md.sys.shape.corner.*` |
-| Elevation, motion, state, a11y | `tokens/sys.json`, `tokens/motion.json` | `elevationStyle()`, `spring()`/`duration()`, `STATE_LAYER_OPACITY`, `hitSlopForTarget()` |
-| Spacing scale (14 lengths) | `tokens/spacing.json` | `spacing("space200")` |
+| Color roles (34 × light/dark) | `tokens/color.ts` | `md.sys.color.*` |
+| Typescale (size/line-height/weight/tracking) | `tokens/sys.ts` | `md.sys.type.*` |
+| Shape corners | `tokens/sys.ts` | `md.sys.shape.corner.*` |
+| Elevation, motion, state, a11y | `tokens/sys.ts`, `src/foundation/motion.ts` | `elevationStyle()`, `spring()`/`duration()`, `STATE_LAYER_OPACITY`, `hitSlopForTarget()` |
+| Spacing scale (14 lengths) | `tokens/spacing.ts` | `spacing("space200")` |
 | Component tokens | `src/components/<family>/tokens.ts` | `useCompTokens("button", BUTTON_TOKENS)` / `md.comp.button.*` |
 
 Style with `style` objects built from those nodes — a token is a value, not a class name:
@@ -160,7 +160,7 @@ const md = useMaterialTheme();
 <Text style={{ ...md.sys.type.bodyLarge(), color: md.ref.palette.primary40() }}>…</Text>
 ```
 
-`md.sys.color.*` reads the nearest provider's `system` layer (`lightSys` / `darkSys` are byte-identical to `src/foundation/theme/tokens/color.json`). `md.ref.palette.*` reads its `reference` layer. `md.sys.type.*` / `md.sys.shape.corner.*` come from `src/foundation/theme/tokens/sys.json`. Every node is callable, groups included: `md.sys.color()` and `md.ref.palette()` return the whole group as one object (the second line above already spreads a group read, `md.sys.type.bodyLarge()`).
+`md.sys.color.*` reads the nearest provider's `system` layer (`lightSys` / `darkSys` are byte-identical to the sets in `src/foundation/theme/tokens/color.ts`). `md.ref.palette.*` reads its `reference` layer. `md.sys.type.*` / `md.sys.shape.corner.*` come from `src/foundation/theme/tokens/sys.ts`. Every node is callable, groups included: `md.sys.color()` and `md.ref.palette()` return the whole group as one object (the second line above already spreads a group read, `md.sys.type.bodyLarge()`).
 
 **A provider never merges.** It hands down complete layers; to restyle part of an enclosing theme, read its layers and extend them — groups merge field by field, so one leaf changes without restating its siblings:
 
@@ -216,7 +216,7 @@ A token default is a literal (`56`), a **reference** (`(md: BaseTheme) => md.sys
 
 ### Shape corners (`md.sys.shape.corner.*`)
 
-`none` 0, `extraSmall` 4, `small` 8, `medium` 12, `large` 16, `largeIncreased` 20, `extraLarge` 28, `extraLargeIncreased` 32, `extraExtraLarge` 48; the container-relative pill is `cornerRadiusFrom(md, "full", minSide)` (or the stock `rounded-full` class). Components read these nodes from the provided theme, so `extendSys(lightSys, { shape: { corner: { medium: 16 } } })` (or editing `theme/tokens/sys.json`) re-shapes every component.
+`none` 0, `extraSmall` 4, `small` 8, `medium` 12, `large` 16, `largeIncreased` 20, `extraLarge` 28, `extraLargeIncreased` 32, `extraExtraLarge` 48; the container-relative pill is `cornerRadiusFrom(md, "full", minSide)` (or the stock `rounded-full` class). Components read these nodes from the provided theme, so `extendSys(lightSys, { shape: { corner: { medium: 16 } } })` (or editing `theme/tokens/sys.ts`) re-shapes every component.
 
 ### Typescale (`md.sys.type.*`)
 
@@ -228,9 +228,9 @@ The official `md.sys.measurement.space*` scale (8dp base) ships as 14 lengths �
 
 ### Re-seeding the scheme
 
-- **Static tokens:** edit `src/foundation/theme/tokens/color.json` (update **both the `light` and `dark` sets** so dark mode stays consistent), or leave the baseline and generate a scheme at runtime with `createColorScheme` + `MaterialThemeProvider` — all 34 roles are produced together, so the appearances stay in step.
-- **Shape, type, spacing:** edit `src/foundation/theme/tokens/sys.json` / `spacing.json`. Components read these tokens, so one edit re-shapes or re-types every component.
-- **One value, one place.** A value lives in the foundation JSON or in its family's `tokens.ts`, and every other reader goes through the `md.*` tree. The pinned Material references (`.agents/skills/material-3/references/`) are its source; each file lists the reference paths it follows.
+- **Static tokens:** edit `src/foundation/theme/tokens/color.ts` (update **both the `light` and `dark` sets** so dark mode stays consistent), or leave the baseline and generate a scheme at runtime with `createColorScheme` + `MaterialThemeProvider` — all 34 roles are produced together, so the appearances stay in step.
+- **Shape, type, spacing:** edit `src/foundation/theme/tokens/sys.ts` / `spacing.ts`. Components read these tokens, so one edit re-shapes or re-types every component.
+- **One value, one place.** A value lives in the foundation token module or in its family's `tokens.ts`, and every other reader goes through the `md.*` tree. The pinned Material references (`.agents/skills/material-3/references/`) are its source; each data module's header lists the reference paths it follows (paths only — re-read the upstream file when aligning, no transcription is duplicated here).
 
 ## Components
 
@@ -537,9 +537,8 @@ packages/native-shell-material/
   package.json                   name, exports, files, sideEffects — the publishing contract
   src/index.ts                   the one public entry — import from here
   src/foundation/token/          the token core: provider, md.* read chain, vocabulary, readers
-  src/foundation/theme/          the shipped baseline (+ tokens/*.json), extend tools, scheme generator
-  src/foundation/                style math, motion, shape, icon, transitions
-  src/foundation/tokens/         motion patterns and shape geometry
+  src/foundation/theme/          the shipped baseline (+ tokens/*.ts), extend tools, scheme generator
+  src/foundation/                style math, motion, shape(+shape-data.ts), icon, transitions
   src/components/<family>/       index.tsx (entry, re-exports ./tokens)
                                  tokens.ts    the md.comp.* token tree and its values
   src/color/                     vendored material-color-utilities

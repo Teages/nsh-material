@@ -11,13 +11,13 @@
  * (SoftBurst → Cookie9Sided → Pentagon → Pill → Sunny → Cookie4Sided →
  * Oval, closing back to SoftBurst — hub guidelines anatomy + androidx
  * `IndeterminateIndicatorPolygons`), transcribed verbatim from androidx
- * MaterialShapes.kt into src/foundation/tokens/material-shapes.json.
+ * MaterialShapes.kt into src/foundation/shape-data.ts.
  *
  * The full androidx MaterialShapes library (35 public vals) is vendored in
- * the same token file: `shapes` keeps the 7 indicator constructions
+ * the same data module: `shapes` keeps the 7 indicator constructions
  * (pinned by loading-indicator.test.tsx) and `libraryShapes` carries the
- * other 28. All 35 resolve today (MATERIAL_SHAPES reports all 35 with a
- * status): 28 use corner smoothing 0 and keep the byte-pinned tangent-arc
+ * other 28. All 35 resolve today: 28 use corner smoothing 0 and keep the
+ * byte-pinned tangent-arc
  * expansion, while 7 use smoothing != 0 and are expanded with the official
  * androidx.graphics.shapes corner-cubic parametrization transcribed below
  * from RoundedPolygon.kt (vendored authority:
@@ -66,22 +66,26 @@
  * ```
  */
 
-import materialShapesData from './tokens/material-shapes.json'
+import type {
+  CornerRounding,
+  MaterialShape,
+  MaterialShapeDef,
+  ProfilePoint,
+  ShapeTransform,
+} from './shape-data'
+import { MATERIAL_SHAPE_DATA } from './shape-data'
 
-/**
- * The L1 library (JSON values arrive widened; the schema is ours and
- * reviewed by tests). `shapes` holds the 7 indicator cycle constructions
- * (that key set is pinned by loading-indicator.test.tsx); `libraryShapes`
- * holds the other 28 androidx public shapes.
- */
-const SHAPE_DATA = materialShapesData as unknown as {
-  shapes: Record<string, MaterialShapeDef>
-  libraryShapes: Record<string, MaterialShapeDef>
-}
+export type {
+  CornerRounding,
+  MaterialShape,
+  MaterialShapeDef,
+  ProfilePoint,
+  ShapeTransform,
+} from './shape-data'
 
 /**
  * ALL 35 vendored Material shape constructions — the 7 LoadingIndicator
- * cycle shapes first (src/foundation/tokens/material-shapes.json `shapes`), then the other
+ * cycle shapes first (src/foundation/shape-data.ts `shapes`), then the other
  * 28 androidx public shapes in `MaterialShapes` declaration order
  * (`libraryShapes`). Consumers (the catalog shape library, tests) should
  * read this map instead of hardcoding names. All 35 entries are
@@ -89,8 +93,8 @@ const SHAPE_DATA = materialShapesData as unknown as {
  * empty safety net for a construction that cannot be expanded.
  */
 export const MATERIAL_SHAPES: Readonly<Record<string, MaterialShapeDef>> = {
-  ...SHAPE_DATA.shapes,
-  ...SHAPE_DATA.libraryShapes,
+  ...MATERIAL_SHAPE_DATA.shapes,
+  ...MATERIAL_SHAPE_DATA.libraryShapes,
 }
 
 /**
@@ -146,134 +150,6 @@ export type Shape = readonly number[]
  * shape's center at the origin.
  */
 export type Vertex = readonly [x: number, y: number]
-
-// ── L1-backed shape constructions (data lives in design data) ──────────
-
-/**
- * Corner rounding, verbatim androidx CornerRounding(radius, smoothing).
- * `smoothing` is part of the 35-shape library schema; every indicator
- * shape uses 0 (see src/foundation/tokens/material-shapes.json conventions.smoothing).
- */
-export interface CornerRounding {
-  readonly radius: number
-  readonly smoothing?: number
-}
-
-/**
- * One point of a customPolygon half-profile: absolute position in the
- * androidx construction space (y down, center (0.5, 0.5)) + optional
- * corner (absent = CornerRounding.Unrounded).
- */
-export interface ProfilePoint {
-  readonly x: number
-  readonly y: number
-  readonly corner?: CornerRounding
-}
-
-/**
- * A Material shape construction, transcribed 1:1 from MaterialShapes.kt
- * (see src/foundation/tokens/material-shapes.json for the per-shape citations).
- */
-export type MaterialShape
-  = | {
-    /**
-     * A bare n-gon skeleton on the unit circle — the UNDERLYING
-     * polygon of an explicit low-level construction (e.g.
-     * `RoundedPolygon.circle(n)`'s substrate; see kind "circle" for
-     * the factory's actual rounded output). Edges are straight lines;
-     * UNROUNDED unless a corner says otherwise. Vertex 0 at −90°,
-     * clockwise winding (y down). Unused by the 7 cycle shapes since
-     * the circle-factory correction (the Oval moved to kind
-     * "circle") — schema completeness for the 35-shape library.
-     */
-    readonly kind: 'polygon'
-    readonly numVertices: number
-    readonly rounding?: CornerRounding
-    readonly perVertexRounding?: readonly (CornerRounding | undefined)[]
-  }
-  | {
-    /**
-     * `RoundedPolygon.Companion.circle(...)` — the graphics.shapes
-     * circle factory: "Creates a circular shape, approximating the
-     * rounding of the shape around the underlying polygon vertices"
-     * (official API reference,
-     * developer.android.com/reference/kotlin/androidx/graphics/shapes/
-     * RoundedPolygon.Companion, page last updated 2026-06-24) — a
-     * CIRCULAR silhouette, NOT the bare polygon. Expanded to a dense
-     * unit-circle outline: the sampler reads back the all-ones radius
-     * table to polyline precision (~4e-5), and transforms still apply
-     * (the Oval is this kind scaled y·0.64 then rotated −45°).
-     */
-    readonly kind: 'circle'
-  }
-  | {
-    /**
-     * `RoundedPolygon.rectangle(width, height, …)` — corners at
-     * (±width/2, ±height/2), starting top-left, clockwise.
-     */
-    readonly kind: 'rectangle'
-    readonly width: number
-    readonly height: number
-    readonly rounding?: CornerRounding
-    readonly perVertexRounding?: readonly (CornerRounding | undefined)[]
-  }
-  | {
-    /**
-     * `RoundedPolygon.star(numVerticesPerRadius, innerRadius,
-     * rounding)` — 2·n vertices alternating outer (radius 1) and inner;
-     * outer vertex 0 at −90° [reconstruction — verify].
-     */
-    readonly kind: 'star'
-    readonly numVerticesPerRadius: number
-    readonly innerRadius: number
-    readonly rounding?: CornerRounding
-  }
-  | {
-    /**
-     * `customPolygon(points, reps, mirroring)` — the half-profile is
-     * repeated by rotation (and mirrored on alternating sections) about
-     * (0.5, 0.5); coincident seam duplicates are dropped.
-     */
-    readonly kind: 'custom'
-    readonly points: readonly ProfilePoint[]
-    readonly reps: number
-    readonly mirror: boolean
-  }
-  | {
-    /**
-     * Library alias, resolved against src/foundation/tokens/material-shapes.json
-     * (schema completeness for the 35-shape library; unused by the 7).
-     */
-    readonly kind: 'ref'
-    readonly name: string
-  }
-
-/**
- * Post-construction transform, verbatim androidx Matrix ops about the
- * shape's center (applied in field order: scale first, then rotate — the
- * Oval's chain order in MaterialShapes.kt).
- */
-export interface ShapeTransform {
-  readonly rotateDeg?: number
-  readonly scaleY?: number
-}
-
-/**
- * A full library entry: construction + optional transform + the
- * engineering grid phase (default 0 = verbatim).
- * `publicName` / `status` / `blocker` are library metadata: the androidx
- * public val name (e.g. "Cookie9Sided"), whether the construction resolves
- * (`status` is `"blocked"` only for a construction that cannot be expanded)
- * and, when blocked, the exact reason `buildShape` throws.
- */
-export interface MaterialShapeDef {
-  readonly shape: MaterialShape
-  readonly transform?: ShapeTransform | null
-  readonly gridPhaseDeg?: number
-  readonly publicName?: string
-  readonly status?: 'verified' | 'blocked'
-  readonly blocker?: string
-}
 
 // ── Expansion: construction → vertices → tangent-arc outline → grid ────
 
@@ -1056,7 +932,7 @@ function sampleOutlineRadii(
  * byte-pinned tangent-arc path when every corner is smoothing 0, and the
  * official androidx three-cubic smoothing path otherwise (buildShapeOutline).
  * Pure data-in/data-out; allocation-light, called once per shape per record
- * (see src/foundation/tokens/material-shapes.json for the constructions and their verbatim
+ * (see src/foundation/shape-data.ts for the constructions and their verbatim
  * citations).
  */
 export function buildShape(def: MaterialShapeDef, vertexCount: number = VERTEX_COUNT): Shape {

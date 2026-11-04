@@ -1,7 +1,7 @@
 /**
  * The baseline design data read directly, without a provided theme.
  *
- * These answer the SHIPPED baseline (./tokens/*.json, the same data
+ * These answer the SHIPPED baseline (./tokens/*.ts, the same data
  * ./baseline lays out as `lightSys` / `darkSys`), so they never follow an
  * app's theme. Components read the provided theme through ../token/read
  * (`typeStyleFrom`, `cornerRadiusFrom`, `springConfigFrom`, …); these are for
@@ -22,20 +22,23 @@ import type {
   TypeRole,
   TypeSet,
 } from '../token/keys'
+import type { SpacingTokenEntry } from './tokens/spacing'
 import { springConfigOf } from '../token/read'
-import data from './tokens/spacing.json'
-import sys from './tokens/sys.json'
+import { SPACING_SCALE } from './tokens/spacing'
+import { SYS_CORNER, SYS_DURATION, SYS_EASING, SYS_ELEVATION, SYS_SPRING, SYS_STATE, SYS_TYPESCALE } from './tokens/sys'
+
+export type { SpacingTokenEntry }
 
 /** The baseline radius of a corner token, in pt (see `cornerRadiusFrom`). */
 export function cornerRadius(corner: CornerToken | 'full', containerMinSide: number): number {
   if (corner === 'full')
     return containerMinSide / 2
-  return sys.shape.corner[corner]
+  return SYS_CORNER[corner]
 }
 
 /** The baseline style fragment for an elevation level (empty for level 0). */
 export function elevationStyle(level: ElevationLevel): ViewStyle {
-  const shadow = sys.elevation.levels[level].boxShadow
+  const shadow = SYS_ELEVATION[level].boxShadow
   return shadow
     ? { boxShadow: shadow }
     : {}
@@ -43,7 +46,7 @@ export function elevationStyle(level: ElevationLevel): ViewStyle {
 
 /** The baseline text style of a typescale role (size, line height, weight, tracking). */
 export function typeStyle(r: TypeRole, set: TypeSet = 'baseline'): TextStyle {
-  const row = sys.type[set][r]
+  const row = SYS_TYPESCALE[set][r]
   return {
     fontSize: row.size,
     lineHeight: row.lineHeight,
@@ -58,7 +61,7 @@ export function typeStyle(r: TypeRole, set: TypeSet = 'baseline'): TextStyle {
  * spec through `springConfig()` for Animated springs.
  */
 export function spring(name: SpringToken, scheme: 'expressive' | 'standard' = 'expressive'): SpringSpec {
-  return sys.motion.spring[scheme][name]
+  return SYS_SPRING[scheme][name]
 }
 
 /** The baseline spring of a motion token as an nsh spring config (see `springConfigOf`). */
@@ -76,44 +79,21 @@ type TimingFunction = NonNullable<ViewStyle['transitionTimingFunction']>
 /** The baseline easing path as a CSS `cubic-bezier()` string. */
 export function bezier(name: EasingPath): TimingFunction {
   const [set, part] = name.split('.') as [EasingToken, keyof EasingSet | undefined]
-  const [x1, y1, x2, y2] = sys.motion.easing[set][part ?? 'base']
+  const [x1, y1, x2, y2] = SYS_EASING[set][part ?? 'base']
   return `cubic-bezier(${x1}, ${y1}, ${x2}, ${y2})` as TimingFunction
 }
 
 /** A baseline duration token in milliseconds. */
 export function duration(name: DurationToken): number {
-  return sys.motion.duration[name]
+  return SYS_DURATION[name]
 }
 
 /** The baseline state-layer opacities. */
 export const STATE_LAYER_OPACITY: Readonly<Record<'hover' | 'focus' | 'pressed' | 'dragged', number>>
-  = sys.state.stateLayerOpacity
+  = SYS_STATE.stateLayerOpacity
 
-/** One row of the official spacing scale. */
-export interface SpacingTokenEntry {
-  /** The short token name (`space100`). */
-  readonly name: SpacingToken
-  /** The Material system token id (`md.sys.measurement.space100`). */
-  readonly systemToken: string
-  /** The value in dp (MD3 density is 1:1 here, so also pt). */
-  readonly dp: number
-  /** The value as a multiple of `space100` (8dp): 0.25, 0.5, … 9. */
-  readonly multiplier: number
-}
-
-/**
- * The system spacing scale, 0dp..72dp in the hub's order, from
- * ./tokens/spacing.json (SOURCE: m3.material.io/styles/spacing/tokens, pinned
- * under .agents/skills/material-3/references/md3-reference-hub/docs/styles/
- * spacing/tokens.md). Custom units are a product's own extension and are not
- * part of this scale.
- */
-export const SPACING_TOKENS: readonly SpacingTokenEntry[] = data.tokens.map(row => ({
-  name: row.name as SpacingToken,
-  systemToken: row.systemToken,
-  dp: row.dp,
-  multiplier: row.multiplier,
-}))
+/** The system spacing scale, 0dp..72dp in the hub's order (see ./tokens/spacing). */
+export const SPACING_TOKENS: readonly SpacingTokenEntry[] = SPACING_SCALE
 
 const SPACING_BY_NAME = new Map<string, number>(SPACING_TOKENS.map(t => [t.name, t.dp]))
 
