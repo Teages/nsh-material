@@ -59,7 +59,7 @@ test('scroll field: rows are centered on the box, and the visible window covers 
 })
 
 test('theme: the mounted field resolves container/content/selected and the 0.38 disabled rows', async () => {
-  const app = await open('./playground/tests/fixtures/scroll-field.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/scroll-field.tsx', { clock: {} })
   await app.waitFor('id:sf-colors')
   const light: Record<string, string> = BASELINE_COLOR.light
   /** The role's value as the component paints it (the baseline hex form). */
@@ -76,7 +76,7 @@ test('theme: the mounted field resolves container/content/selected and the 0.38 
 })
 
 test('scroll field interaction: drag moves by rows, tap selects, and the wheel wraps', async () => {
-  const app = await open('./playground/tests/fixtures/scroll-field.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/scroll-field.tsx', { clock: {} })
   await app.waitFor('id:sf-basic')
   expect(app.texts()).toContain('basic:3')
   await app.drag('id:sf-basic', { y: -60 })
@@ -93,7 +93,7 @@ test('scroll field interaction: drag moves by rows, tap selects, and the wheel w
 })
 
 test('scroll field interaction: hour/minute and value/unit fields report through onChange', async () => {
-  const app = await open('./playground/tests/fixtures/scroll-field.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/scroll-field.tsx', { clock: {} })
   await app.waitFor('id:sf-hour')
   expect(app.texts()).toContain('09:30')
   await app.drag('id:sf-hour', { y: -60 })
@@ -108,7 +108,7 @@ test('scroll field interaction: hour/minute and value/unit fields report through
 })
 
 test('scroll field interaction: disabled refuses, dynamic value re-renders', async () => {
-  const app = await open('./playground/tests/fixtures/scroll-field.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/scroll-field.tsx', { clock: {} })
   await app.waitFor('id:sf-disabled')
   expect(app.texts()).toContain('disabled:7')
   await app.drag('id:sf-disabled', { y: -60 })

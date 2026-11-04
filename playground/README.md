@@ -1,9 +1,9 @@
 # playground/
 
-The MD3 Expressive catalog app and the component-library test fixtures, as the
-workspace package `@teages/nsh-md3e-playground` (`pnpm-workspace.yaml`). Source
-and tests are split: `src/` is the app, `tests/` is everything that only tests
-open.
+The MD3 Expressive catalog app, as the private workspace package
+`@teages/nsh-md3e-playground` (`pnpm-workspace.yaml`). Source and tests are
+split: `src/` is the app, `tests/` is everything that only tests open. The
+component library's test fixtures are **not** here — they live with the library.
 
 ## The app (`src/`)
 
@@ -24,34 +24,36 @@ up from a test file to the nearest `nsh.json`/`App.tsx`), so it must stay there.
 
 ## Tests (`tests/`)
 
-`tests/<suite>.test.tsx` are the catalog's own suites: they `open('../src/App.tsx')`
-and drive the shell headlessly. The component library's tests stay in
-`packages/native-shell-material/tests/` and open the fixtures here.
+`tests/<suite>.spec.tsx` are the catalog's own suites: they
+`open('./playground/src/App.tsx')` and drive the shell headlessly.
 
-## Component fixtures (`tests/fixtures/`)
+The component library's own suites stay in
+`packages/native-shell-material/tests/` and open the fixtures that ship beside
+them (`packages/native-shell-material/tests/fixtures/`), so the library never
+needs this app to run its suite. This package keeps exactly one fixture,
+`tests/fixtures/catalog-theme.tsx`, which is about the catalog's theme
+switching.
 
-Each `tests/fixtures/<name>.tsx` (no `.demo` suffix) is a screen that one or
-more `*.test.tsx` files open with
-`open("../../../playground/tests/fixtures/<name>.tsx")` (paths are written
-relative to the test file; foundation tests sit one level shallower). They are
-not routes; the catalog has its own demo panels in `src/entries/`. Two fixtures
-are library-wide rather than per-family: `library.tsx` mounts the whole
-interactive library (opened by the `tests/library-*.test.tsx` suites and the
-time-picker suite), and `button-role.tsx` exercises the Button toggle-role
-regression (opened by `tests/components/button/button.test.tsx`).
+## `tests/fixtures/catalog-theme.tsx`
+
+A screen this package's own `catalog-theme.spec.tsx` opens with
+`open('./playground/tests/fixtures/catalog-theme.tsx')` (paths are
+repo-root-relative). It is not a route; the catalog has its own demo panels in
+`src/entries/`.
 
 ## Why fixtures/ has its own nsh.json
 
 The bundler reads the manifest **next to the opened entry** (`capabilities`,
 `appearance`, …), not the app root found by walking up, so each entry point
-needs a manifest beside it: the three files are the root's `nsh.json`,
-`src/nsh.json` and `tests/fixtures/nsh.json`.
+needs a manifest beside it: the four files are the root's `nsh.json`,
+`src/nsh.json`, `tests/fixtures/nsh.json` and the library's
+`packages/native-shell-material/tests/fixtures/nsh.json`.
 
 They carry **identity only** — `name`, `id`, `version`, `build`. A manifest
 describes an app, not its tokens: the library's values are its own design data
 (the package's `src/foundation/theme/tokens/*.ts` and `src/foundation/shape-data.ts`) resolved through the `md.*` token tree, so an
 entry cannot bundle with anything but the library's tokens and there is nothing
-to keep in sync between the three files. `tests/manifests.test.ts` holds that
+to keep in sync between the four files. `tests/manifests.spec.ts` holds that
 shape.
 
 Style demos read tokens into a `style`:

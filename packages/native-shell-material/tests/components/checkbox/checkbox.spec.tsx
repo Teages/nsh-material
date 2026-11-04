@@ -44,7 +44,7 @@ const LIGHT = {
 }
 
 test('toggle cycle: presses flip the boolean state and report through onChange', async () => {
-  const app = await open('./playground/tests/fixtures/checkbox.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/checkbox.tsx', { clock: {} })
   expect(app.texts()).toContain('sync: false')
   await app.press('id:cb-basic')
   await app.waitFor('text:sync: true')
@@ -53,7 +53,7 @@ test('toggle cycle: presses flip the boolean state and report through onChange',
 })
 
 test('mixed: pressing the indeterminate parent selects all (onChange(true))', async () => {
-  const app = await open('./playground/tests/fixtures/checkbox.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/checkbox.tsx', { clock: {} })
   expect(app.texts()).toContain('parent: mixed')
   await app.press('id:cb-parent')
   await app.waitFor('text:parent: true')
@@ -63,14 +63,14 @@ test('mixed: pressing the indeterminate parent selects all (onChange(true))', as
 })
 
 test('error rows are visual only: they still toggle', async () => {
-  const app = await open('./playground/tests/fixtures/checkbox.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/checkbox.tsx', { clock: {} })
   expect(app.texts()).toContain('error-unchecked: false')
   await app.press('id:cb-error-unchecked')
   await app.waitFor('text:error-unchecked: true')
 })
 
 test('disabled: presses are rejected in all three selection states', async () => {
-  const app = await open('./playground/tests/fixtures/checkbox.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/checkbox.tsx', { clock: {} })
   for (const id of ['disabled-unchecked', 'disabled-checked', 'disabled-mixed']) {
     await expect(() => app.press(`id:cb-${id}`)).rejects.toThrow()
     expect(app.enabled(`id:cb-${id}`)).toBe(false)
@@ -82,11 +82,11 @@ test('disabled: presses are rejected in all three selection states', async () =>
 })
 
 test('platform branches: android (native ripple) and web (ink) press and hover without error', async () => {
-  const android = await open('./playground/tests/fixtures/checkbox.tsx', { clock: {}, platform: 'android' })
+  const android = await open('./packages/native-shell-material/tests/fixtures/checkbox.tsx', { clock: {}, platform: 'android' })
   await android.press('id:cb-basic')
   await android.waitFor('text:sync: true')
 
-  const web = await open('./playground/tests/fixtures/checkbox.tsx', { clock: {}, platform: 'web' })
+  const web = await open('./packages/native-shell-material/tests/fixtures/checkbox.tsx', { clock: {}, platform: 'web' })
   await web.press('id:cb-parent')
   await web.waitFor('text:parent: true')
   // The hover + interaction-signal paths (state layer + outline swap)

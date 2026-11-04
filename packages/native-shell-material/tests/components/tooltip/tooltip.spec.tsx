@@ -6,7 +6,7 @@
  *
  * The RICH variant has its own suite next door
  * (`../rich-tooltip/rich-tooltip.spec.tsx`): both drive the same catalog
- * screen, `playground/tests/fixtures/tooltip.tsx`, but they are separate
+ * screen, `packages/native-shell-material/tests/fixtures/tooltip.tsx`, but they are separate
  * components with separate token sets — this file only touches `tt-*` ids and
  * the plain token set.
  *
@@ -34,7 +34,7 @@ import {
 /* ─── the plain tooltip: hover reveal + transient timing ─── */
 
 test('the plain tooltip reveals on hover and lingers 1.5s after the pointer leaves (web)', async () => {
-  const app = await open('./playground/tests/fixtures/tooltip.tsx', { platform: 'web', clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/tooltip.tsx', { platform: 'web', clock: {} })
   expect(app.shows('id:tt-plain-tooltip')).toBe(false)
   // Hub §Behavior: "hover on the parent element on desktop".
   await app.hover('id:tt-plain')
@@ -55,7 +55,7 @@ test('the plain tooltip reveals on hover and lingers 1.5s after the pointer leav
 })
 
 test('the plain tooltip auto-hides after the 1500ms transient duration (touch)', async () => {
-  const app = await open('./playground/tests/fixtures/tooltip.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/tooltip.tsx', { clock: {} })
   await app.longPress('id:tt-plain')
   await app.waitFor('id:tt-plain-tooltip')
   // No hover on a phone platform: the transient timer runs from the
@@ -198,7 +198,7 @@ test('the caret size is androidx caretSize (16×8) and its square is the renderi
 })
 
 test('the controlled plain tooltip shows and hides from open alone — no timer, no hover wiring', async () => {
-  const app = await open('./playground/tests/fixtures/tooltip.tsx', { platform: 'web', clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/tooltip.tsx', { platform: 'web', clock: {} })
   expect(app.shows('id:tt-manual-tooltip')).toBe(false)
   await app.press('id:tt-manual-toggle')
   await app.waitFor('id:tt-manual-tooltip')
@@ -220,7 +220,7 @@ test('the controlled plain tooltip shows and hides from open alone — no timer,
 })
 
 test('the caret mounts per placement and the default stays caret-less', async () => {
-  const app = await open('./playground/tests/fixtures/tooltip.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/tooltip.tsx', { clock: {} })
   // The pre-existing plain tooltip has no `caret` prop: pill without a
   // caret (androidx caretShape default null — backward compatible).
   await app.longPress('id:tt-plain')
@@ -238,7 +238,7 @@ test('the caret mounts per placement and the default stays caret-less', async ()
 })
 
 test('ONE plain tooltip instance follows every caret placement flip after mount', async () => {
-  const app = await open('./playground/tests/fixtures/tooltip.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/tooltip.tsx', { clock: {} })
   await app.longPress('id:tt-caret-cycle-tip')
   await app.waitFor('id:tt-caret-cycle-tip-caret')
   // above: caret at the pill's bottom edge — y = 24 (the fixed plain
@@ -267,10 +267,10 @@ test('ONE plain tooltip instance follows every caret placement flip after mount'
 /* The wrapper takes presses, so it is a Tab stop on macOS/web and the
  * framework delivers onFocus/onBlur to it (elements.md §Keyboard focus) —
  * androidx BasicTooltip's keyboardBehavior channel. The dedicated fixture
- * (`playground/tests/fixtures/tooltip-keyboard.tsx`) keeps the wrappers and the
+ * (`packages/native-shell-material/tests/fixtures/tooltip-keyboard.tsx`) keeps the wrappers and the
  * Inputs after them as the ONLY stops, so one Tab is one row. */
 test('the keyboard focus reveals the plain tooltip and the 1500ms transient still runs (macos)', async () => {
-  const app = await open('./playground/tests/fixtures/tooltip-keyboard.tsx', { platform: 'macos', clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/tooltip-keyboard.tsx', { platform: 'macos', clock: {} })
   expect(app.shows('id:kb-plain-tooltip')).toBe(false)
   // Tab reaches the WRAPPER (the row's first stop) and its focus reveals.
   await app.keyboard.press('tab')
@@ -289,7 +289,7 @@ test('the keyboard focus reveals the plain tooltip and the 1500ms transient stil
 })
 
 test('tabbing off the wrapper dismisses the focus reveal, and tabbing back is a fresh edge', async () => {
-  const app = await open('./playground/tests/fixtures/tooltip-keyboard.tsx', { platform: 'macos', clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/tooltip-keyboard.tsx', { platform: 'macos', clock: {} })
   // Row order: wrapper → its Input → … (the fixture keeps them adjacent, so
   // the next Tab is the blur the reveal must dismiss on: androidx's
   // `onFocusChanged` runs `state.dismiss()` when the focus that showed the
@@ -306,7 +306,7 @@ test('tabbing off the wrapper dismisses the focus reveal, and tabbing back is a 
 })
 
 test('the blur dismisses a focus reveal even while a resting pointer suspends the timer', async () => {
-  const app = await open('./playground/tests/fixtures/tooltip-keyboard.tsx', { platform: 'macos', clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/tooltip-keyboard.tsx', { platform: 'macos', clock: {} })
   // A resting pointer holds the pill up INDEFINITELY (the timer suspends —
   // behavior.reveal.desktop), so if the blur path were missing the pill
   // would still be up when this test asserts it gone.

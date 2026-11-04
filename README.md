@@ -529,9 +529,9 @@ playground/                      the catalog app workspace package (src/ + tests
   src/App.tsx, src/nsh.json      the app entry and the manifest the bundler reads beside it
   src/shell.tsx, src/registry/, src/entries/, src/ui/
                                  the adaptive chrome, the catalog data, the demo pages, page scaffolding
-  tests/<suite>.test.tsx         the catalog's own suites
-  tests/fixtures/<name>.tsx      the screens the component library's suites open
-  tests/fixtures/nsh.json        the fixtures' manifest (beside the opened entries)
+  tests/<suite>.spec.tsx         the catalog's own suites
+  tests/fixtures/catalog-theme.tsx, tests/fixtures/nsh.json
+                                 the catalog's one fixture and its manifest
 
 packages/native-shell-material/
   package.json                   name, exports, files, sideEffects — the publishing contract
@@ -542,9 +542,11 @@ packages/native-shell-material/
   src/components/<family>/       index.tsx (entry, re-exports ./tokens)
                                  tokens.ts    the md.comp.* token tree and its values
   src/color/                     vendored material-color-utilities
-  tests/components/<family>/<family>*.test.tsx per-family suites (src/ has no tests)
-  tests/foundation/<module>.test.tsx           foundation suites
-  tests/library-*.test.tsx                     cross-family integration suites
+  tests/components/<family>/<family>*.spec.tsx per-family suites (src/ has no tests)
+  tests/foundation/<module>.spec.tsx           foundation suites
+  tests/library-*.spec.tsx                     cross-family integration suites
+  tests/fixtures/<name>.tsx     the screens the suites open (one per family/screen)
+  tests/fixtures/nsh.json       the fixtures' manifest (beside the opened entries)
 ```
 
 That layout is a convention, not a check: keep the barrel one line per family,
@@ -558,24 +560,27 @@ listing only the test files — without it a themed Button consumer bundles
 
 - `packages/native-shell-material/tests/components/<family>/` — per-family
   suites (foundation suites sit in `tests/foundation/`); each opens the matching
-  `playground/tests/fixtures/<name>.tsx` screen (five levels up from the suite).
-- `packages/native-shell-material/tests/library-*.test.tsx` — cross-family integration suites split by area
+  `packages/native-shell-material/tests/fixtures/<name>.tsx` screen. Fixtures
+  belong to the library: they mount the components through its own entry
+  (`../../src/index`) and share one theme root, `tests/fixtures/test-theme.tsx`,
+  so the catalog app is not needed to run this package's suite.
+- `packages/native-shell-material/tests/library-*.spec.tsx` — cross-family integration suites split by area
   (picker boundaries, snackbar queue timing, overlay stacking, slider gestures,
-  keyboard/Escape routing); each opens `playground/tests/fixtures/library.tsx`, drives
+  keyboard/Escape routing); each opens `packages/native-shell-material/tests/fixtures/library.tsx`, drives
   controls via `fx-*` test IDs (`app.press("id:fx-button")`, `app.type(...)`)
   and asserts the controlled state echoed into caption texts. Independent of
   the catalog.
-- `playground/tests/app-*.test.tsx` — the catalog shell tests: launch on the
+- `playground/tests/app-*.spec.tsx` — the catalog shell tests: launch on the
   Components index,
   group headings, page-level and example-level placeholder counts for
   missing/partial entries, push/back navigation, section switching (including
   Styles › Motion), and the adaptive chrome. Entries and statuses are picked
   from the registry, not hardcoded.
-- `playground/tests/registry.test.ts` — pure registry/data invariants (unique ids,
+- `playground/tests/registry.spec.ts` — pure registry/data invariants (unique ids,
   non-empty example checklists, derived status and coverage).
-- `playground/tests/<section>-*.test.tsx` — per-section smoke tests that open every
+- `playground/tests/<section>-*.spec.tsx` — per-section smoke tests that open every
   entry of the section and check its demos and placeholders.
 
-Run all of them with `tools/test-par.mts` (alias `pnpm test`; parallel — bare
-`nsh test` runs every file serially), or one file at a time with
-`nsh test playground/tests/app-launch.test.tsx`.
+Run all of them with `pnpm test` (`vitest run` through the
+`@teages/vitest-native-shell` pool), or one file at a time with
+`pnpm test playground/tests/app-launch.spec.tsx` (`-t NAME` filters by name).

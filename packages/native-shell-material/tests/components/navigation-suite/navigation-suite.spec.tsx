@@ -32,7 +32,7 @@ test('resolver: the hub breakpoints select bar / rail / drawer', () => {
 })
 
 test('compact (390): the bottom bar is the only chrome and presses select', async () => {
-  const app = await open('./playground/tests/fixtures/navigation-suite.tsx', { clock: {}, width: 390, height: 800 })
+  const app = await open('./packages/native-shell-material/tests/fixtures/navigation-suite.tsx', { clock: {}, width: 390, height: 800 })
   expect(app.texts()).toContain('Presentation: bar')
   expect(app.shows('id:demo-nav-suite-bar')).toBe(true)
   expect(app.shows('id:demo-nav-suite-rail')).toBe(false)
@@ -48,7 +48,7 @@ test('compact (390): the bottom bar is the only chrome and presses select', asyn
 })
 
 test('medium (700): the rail is the only chrome and presses select', async () => {
-  const app = await open('./playground/tests/fixtures/navigation-suite.tsx', { clock: {}, width: 700, height: 800 })
+  const app = await open('./packages/native-shell-material/tests/fixtures/navigation-suite.tsx', { clock: {}, width: 700, height: 800 })
   expect(app.texts()).toContain('Presentation: rail')
   expect(app.shows('id:demo-nav-suite-rail')).toBe(true)
   expect(app.shows('id:demo-nav-suite-bar')).toBe(false)
@@ -59,7 +59,7 @@ test('medium (700): the rail is the only chrome and presses select', async () =>
 })
 
 test('expanded (900): the permanent drawer is the only chrome and presses select', async () => {
-  const app = await open('./playground/tests/fixtures/navigation-suite.tsx', { clock: {}, width: 900, height: 900 })
+  const app = await open('./packages/native-shell-material/tests/fixtures/navigation-suite.tsx', { clock: {}, width: 900, height: 900 })
   expect(app.texts()).toContain('Presentation: drawer')
   expect(app.shows('id:demo-nav-suite-drawer')).toBe(true)
   expect(app.shows('id:demo-nav-suite-bar')).toBe(false)
@@ -70,7 +70,7 @@ test('expanded (900): the permanent drawer is the only chrome and presses select
 })
 
 test('explicit layout override pins the bar even at an expanded width', async () => {
-  const app = await open('./playground/tests/fixtures/navigation-suite.tsx', { clock: {}, width: 900, height: 900 })
+  const app = await open('./packages/native-shell-material/tests/fixtures/navigation-suite.tsx', { clock: {}, width: 900, height: 900 })
   expect(app.shows('id:demo-nav-suite-drawer')).toBe(true)
 
   await app.press('id:demo-nav-suite-pin')
@@ -87,7 +87,7 @@ test('explicit layout override pins the bar even at an expanded width', async ()
 })
 
 test('a real viewport resize swaps the presentation through all three breakpoints', async () => {
-  const app = await open('./playground/tests/fixtures/navigation-suite.tsx', { clock: {}, width: 390, height: 800 })
+  const app = await open('./packages/native-shell-material/tests/fixtures/navigation-suite.tsx', { clock: {}, width: 390, height: 800 })
   expect(app.texts()).toContain('Presentation: bar')
 
   await app.setViewport(700, 800)

@@ -21,7 +21,7 @@ import { open } from 'nsh/test'
 import { describe, expect, test } from 'vitest'
 import { createColorScheme, useCompTokens } from '../../src/index'
 
-const FIXTURE = './playground/tests/fixtures/comp-tokens-direct.tsx'
+const FIXTURE = './packages/native-shell-material/tests/fixtures/comp-tokens-direct.tsx'
 const INNER = createColorScheme('#ff0000')
 const NEXT = createColorScheme('#00ff00')
 const OUTER = createColorScheme('#6750a4')

@@ -13,7 +13,7 @@ import { test } from 'vitest'
 // direction: the parent follows CHILD changes back into mixed.
 
 test('tri-state parent returns to mixed as children change', async () => {
-  const app = await open('./playground/tests/fixtures/library.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/library.tsx', { clock: {} })
   // Opens mixed (one pre-checked child); unchecking it leaves the parent off.
   await app.waitFor('text:Parent: mixed · Selected: 1/3')
   await app.press('id:fx-tristate-c2')

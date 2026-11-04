@@ -32,7 +32,7 @@ import { componentTokenTree } from '../../../src/foundation/token/component-toke
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 test('single-select: pressing moves the selection to exactly one id', async () => {
-  const app = await open('./playground/tests/fixtures/segmented-button.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/segmented-button.tsx', { clock: {} })
   expect(app.texts()).toContain('Plan: days')
   await app.press('id:seg-single-weeks')
   await app.waitFor('text:Plan: weeks')
@@ -41,7 +41,7 @@ test('single-select: pressing moves the selection to exactly one id', async () =
 })
 
 test('multiple: presses toggle ids in and out of the value array', async () => {
-  const app = await open('./playground/tests/fixtures/segmented-button.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/segmented-button.tsx', { clock: {} })
   expect(app.texts()).toContain('Filters: 0')
   await app.press('id:seg-multi-low')
   await app.waitFor('text:Filters: 1')
@@ -79,7 +79,7 @@ test('segmented button tokens: the unselected container color row is null (pure 
 })
 
 test('disabled: presses are swallowed and enabled siblings still report', async () => {
-  const app = await open('./playground/tests/fixtures/segmented-button.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/segmented-button.tsx', { clock: {} })
   expect(app.enabled('id:seg-disabled-days')).toBe(false)
   await expect(() => app.press('id:seg-disabled-days')).rejects.toThrow()
   expect(app.texts()).toContain('Pick: days')
@@ -91,7 +91,7 @@ test('disabled: presses are swallowed and enabled siblings still report', async 
 })
 
 test('icon contract: named icons render (Canvas) and the group stays pressable', async () => {
-  const app = await open('./playground/tests/fixtures/segmented-button.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/segmented-button.tsx', { clock: {} })
   // Icon slots with names draw on Canvas (unreadable by spanStyle) —
   // the contract check is that they render and presses still land.
   await app.press('id:seg-icon-night')
@@ -101,7 +101,7 @@ test('icon contract: named icons render (Canvas) and the group stays pressable',
 })
 
 test('presses: every group reports through onChange', async () => {
-  const app = await open('./playground/tests/fixtures/segmented-button.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/segmented-button.tsx', { clock: {} })
   await app.press('id:seg-sm-weeks')
   await app.waitFor('text:Scale: weeks')
   await app.press('id:seg-sm-months')
@@ -115,11 +115,11 @@ test('touch targets: the 40dp container lifts to 48 vertically (connected group 
 })
 
 test('platforms: android (native ripple) and web (ink) both render and press', async () => {
-  const android = await open('./playground/tests/fixtures/segmented-button.tsx', { clock: {}, platform: 'android' })
+  const android = await open('./packages/native-shell-material/tests/fixtures/segmented-button.tsx', { clock: {}, platform: 'android' })
   await android.press('id:seg-single-weeks')
   await android.waitFor('text:Plan: weeks')
 
-  const web = await open('./playground/tests/fixtures/segmented-button.tsx', { clock: {}, platform: 'web' })
+  const web = await open('./packages/native-shell-material/tests/fixtures/segmented-button.tsx', { clock: {}, platform: 'web' })
   await web.press('id:seg-single-months')
   await web.waitFor('text:Plan: months')
   await web.hover('id:seg-single-days') // hover state layer path must not throw

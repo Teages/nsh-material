@@ -16,7 +16,7 @@ import { expect, test } from 'vitest'
 // animation's duration.
 
 test('escape closes only the topmost of two stacked dialogs', async () => {
-  const app = await open('./playground/tests/fixtures/library.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/library.tsx', { clock: {} })
   await app.press('id:fx-nested-open')
   await app.waitFor('id:fx-nested-outer')
   // The outer dialog's confirm opens a second dialog WITHOUT closing the

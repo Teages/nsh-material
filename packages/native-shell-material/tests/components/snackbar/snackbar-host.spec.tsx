@@ -24,7 +24,7 @@
  * they are md.comp.snackbar.* definitions in ./tokens.ts, pinned by
  * shape (paths + default form) and resolved through the fixture's own
  * useCompTokens binding; behavior runs on the real components in
- * ./playground/tests/fixtures/snackbar.tsx (surfaces are root-hosted).
+ * ./packages/native-shell-material/tests/fixtures/snackbar.tsx (surfaces are root-hosted).
  */
 
 import { open } from 'nsh/test'
@@ -64,7 +64,7 @@ test('duration resolver: presets, explicit numbers and the androidx default rule
 /* ─── the host's controlled queue ─── */
 
 test('host: the first entry shows, the action auto-completes it, then the second appears', async () => {
-  const app = await open('./playground/tests/fixtures/snackbar.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/snackbar.tsx', { clock: {} })
   expect(app.texts()).toContain('A:0 D:0 last:none')
   await app.press('id:sh-two')
   await app.waitFor('text:First host toast')
@@ -81,7 +81,7 @@ test('host: the first entry shows, the action auto-completes it, then the second
 })
 
 test('host: the close affordance reports onDismiss alone; a clearable entry times out through onDismiss', async () => {
-  const app = await open('./playground/tests/fixtures/snackbar.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/snackbar.tsx', { clock: {} })
   await app.press('id:sh-action')
   await app.waitFor('text:Host uploaded')
   // The entry's close affordance (withDismissAction): onDismiss(id) once,
@@ -100,7 +100,7 @@ test('host: the close affordance reports onDismiss alone; a clearable entry time
 })
 
 test('host: clearing the queue while visible produces no late report (smoke)', async () => {
-  const app = await open('./playground/tests/fixtures/snackbar.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/snackbar.tsx', { clock: {} })
   await app.press('id:sh-clearable')
   await app.waitFor('text:Clearable toast')
   // Parent clears while the 1200 ms timer runs: the row unmounts and its

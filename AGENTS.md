@@ -99,17 +99,25 @@ fab/fab-menu/tabs/chip/carousel suites, and the policy unit tests in
 - **Components:** `View` (container/interactive, use `role="button"` + `onPress` for buttons) and `Text` (all text must be inside `Text`).
 - **Safe areas:** respect insets with `pt-[env(safe-area-inset-top)]` etc. at the root view.
 - **Tests:** `test`/`expect` come from `vitest`, `open` from `nsh/test` — use
-  `open("./playground/tests/fixtures/<name>.tsx", { clock: {} })` (manual
+  `open("./packages/native-shell-material/tests/fixtures/<name>.tsx", { clock: {} })` (manual
   clock, see Commands), then `app.texts()`, `app.press(label)` to drive the UI
-  headlessly. Component fixtures live in `playground/tests/fixtures/<name>.tsx`
-  (no `.demo` suffix); under the vitest pool a spec's `open()` paths resolve
-  against the **repo root** (the pool's generated boot file lives there), so
-  every suite writes them root-relative: `./playground/tests/fixtures/…`. The
-  library-wide integration fixture is `playground/tests/fixtures/library.tsx`,
+  headlessly. Component fixtures live with the library, in
+  `packages/native-shell-material/tests/fixtures/<name>.tsx` (no `.demo`
+  suffix): they are the library's test screens, so they mount its components
+  through its own entry (`../../src/index`) under one shared theme root,
+  `tests/fixtures/test-theme.tsx`, and the package's suite runs without the
+  catalog app. `playground/tests/fixtures/` keeps only the catalog's own
+  fixture (`catalog-theme.tsx`). Under the vitest pool a spec's `open()` paths
+  resolve against the **repo root** (the pool's generated boot file lives
+  there), so every suite writes them root-relative:
+  `./packages/native-shell-material/tests/fixtures/…`. The
+  library-wide integration fixture is
+  `packages/native-shell-material/tests/fixtures/library.tsx`,
   opened by the `tests/library-*.spec.tsx` suites and the time-picker suite.
   The bundler reads the manifest next to the opened entry, so
-  `playground/src/nsh.json` and `playground/tests/fixtures/nsh.json` exist
-  beside them; both manifests carry **identity only**
+  `playground/src/nsh.json`, `playground/tests/fixtures/nsh.json` and
+  `packages/native-shell-material/tests/fixtures/nsh.json` exist
+  beside them; they carry **identity only**
   (`name/id/version/build`, held by `playground/tests/manifests.spec.ts`),
   while the system design tokens live in
   `packages/native-shell-material/src/foundation/theme/tokens/*.ts` (values

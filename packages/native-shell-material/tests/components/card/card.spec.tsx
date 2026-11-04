@@ -140,7 +140,7 @@ function cardDefaultsTypeOnly() {
 }
 
 test('pressable cards report presses (enabled-reports-first): every variant\'s counter moves', async () => {
-  const app = await open('./playground/tests/fixtures/card.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/card.tsx', { clock: {} })
   // Fresh app: every counter at zero — the control actually reports.
   expect(app.texts()).toContain('elevated presses: 0')
   await app.press('id:card-elevated')
@@ -155,7 +155,7 @@ test('pressable cards report presses (enabled-reports-first): every variant\'s c
 })
 
 test('disabled + static cards take no presses (their counters/content stay put)', async () => {
-  const app = await open('./playground/tests/fixtures/card.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/card.tsx', { clock: {} })
   // The disabled card's counter is pinned at zero (the press rejects).
   expect(app.texts()).toContain('disabled presses: 0')
   expect(app.enabled('id:card-disabled')).toBe(false)
@@ -168,13 +168,13 @@ test('disabled + static cards take no presses (their counters/content stay put)'
 })
 
 test('platform branches: android (native ripple) and web (ink) press, hover and render without error', async () => {
-  const android = await open('./playground/tests/fixtures/card.tsx', { clock: {}, platform: 'android' })
+  const android = await open('./packages/native-shell-material/tests/fixtures/card.tsx', { clock: {}, platform: 'android' })
   await android.press('id:card-elevated')
   await android.waitFor('text:elevated presses: 1')
   await android.press('id:card-filled')
   await android.waitFor('text:filled presses: 1')
 
-  const web = await open('./playground/tests/fixtures/card.tsx', { clock: {}, platform: 'web' })
+  const web = await open('./packages/native-shell-material/tests/fixtures/card.tsx', { clock: {}, platform: 'web' })
   await web.press('id:card-outlined')
   await web.waitFor('text:outlined presses: 1')
   // The hover paths (state layer + elevation lift, press host only)

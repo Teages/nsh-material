@@ -22,7 +22,7 @@ import { open } from 'nsh/test'
 import { expect, test } from 'vitest'
 
 test('selection cycle: presses move the value and count; a re-press of the selected row is a no-op', async () => {
-  const app = await open('./playground/tests/fixtures/radio.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/radio.tsx', { clock: {} })
   expect(app.texts()).toContain('main value: home')
   expect(app.texts()).toContain('main picks: 0')
   // Selecting another option reports it and moves the value.
@@ -43,7 +43,7 @@ test('selection cycle: presses move the value and count; a re-press of the selec
 })
 
 test('disabled option: rejects presses, never enters the cycle (the counter cannot move)', async () => {
-  const app = await open('./playground/tests/fixtures/radio.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/radio.tsx', { clock: {} })
   await expect(() => app.press('id:rg-main-off')).rejects.toThrow()
   expect(app.enabled('id:rg-main-off')).toBe(false)
   // The rejected press left the counter at its fresh-app value.
@@ -55,7 +55,7 @@ test('disabled option: rejects presses, never enters the cycle (the counter cann
 })
 
 test('preset group: mounts selected without playing the dot entrance; still single-select', async () => {
-  const app = await open('./playground/tests/fixtures/radio.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/radio.tsx', { clock: {} })
   // Mounted with value "office" (the dot's animated values start from
   // the mount state — animation.md §Animated values).
   expect(app.texts()).toContain('preset value: office')
@@ -65,7 +65,7 @@ test('preset group: mounts selected without playing the dot entrance; still sing
 })
 
 test('bare radios: onChange reports EVERY press (the fixture toggles its own signal); disabled rejects', async () => {
-  const app = await open('./playground/tests/fixtures/radio.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/radio.tsx', { clock: {} })
   expect(app.texts()).toContain('preset-on checked: true')
   await app.press('id:radio-plain')
   await app.waitFor('text:plain checked: true')
@@ -82,13 +82,13 @@ test('bare radios: onChange reports EVERY press (the fixture toggles its own sig
 })
 
 test('platform branches: android (native ripple) and web (ink) press, select and hover without error', async () => {
-  const android = await open('./playground/tests/fixtures/radio.tsx', { clock: {}, platform: 'android' })
+  const android = await open('./packages/native-shell-material/tests/fixtures/radio.tsx', { clock: {}, platform: 'android' })
   await android.press('id:rg-main-office')
   await android.waitFor('text:main value: office')
   await android.press('id:radio-plain')
   await android.waitFor('text:plain checked: true')
 
-  const web = await open('./playground/tests/fixtures/radio.tsx', { clock: {}, platform: 'web' })
+  const web = await open('./packages/native-shell-material/tests/fixtures/radio.tsx', { clock: {}, platform: 'web' })
   await web.press('id:rg-main-office')
   await web.waitFor('text:main value: office')
   // The hover paths (row state layer + glyph interacted color, bare

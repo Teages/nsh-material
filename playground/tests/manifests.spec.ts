@@ -7,9 +7,10 @@
  *
  * What this pins:
  * 1. every manifest carries identity only (`name`, `id`, `version`, `build`)
- *    and nothing else. There are three manifests because the bundler reads the
- *    one NEXT TO the opened entry, so a key added to one of them would apply
- *    to some entries and not others — a drift the test turns into a red suite;
+ *    and nothing else. There is one manifest per opened entry directory
+ *    because the bundler reads the one NEXT TO the opened entry, so a key
+ *    added to one of them would apply to some entries and not others — a
+ *    drift the test turns into a red suite;
  * 2. the baseline scheme data (src/foundation/theme/tokens/color.ts) carries the
  *    same roles in both appearances, in the same order, all as hex — the
  *    invariant `RoleName`/`ROLE_NAMES` and the resolver both rely on;
@@ -21,6 +22,7 @@ import { BASELINE_COLOR, ROLE_NAMES } from '@teages/native-shell-material'
 
 import { describe, expect, test } from 'vitest'
 import rootManifest from '../../nsh.json'
+import libraryFixturesManifest from '../../packages/native-shell-material/tests/fixtures/nsh.json'
 import playgroundManifest from '../src/nsh.json'
 import fixturesManifest from './fixtures/nsh.json'
 
@@ -28,6 +30,7 @@ const MANIFESTS: [label: string, manifest: typeof rootManifest][] = [
   ['nsh.json (root)', rootManifest],
   ['playground/src/nsh.json', playgroundManifest],
   ['playground/tests/fixtures/nsh.json', fixturesManifest],
+  ['packages/native-shell-material/tests/fixtures/nsh.json', libraryFixturesManifest],
 ]
 
 /** The manifest's own keys, whatever its type says. */

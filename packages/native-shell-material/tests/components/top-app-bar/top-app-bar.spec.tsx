@@ -50,7 +50,7 @@ function captionNumber(texts: string[], prefix: string): number {
 }
 
 test('positive control first: the leading action is enabled and reports presses', async () => {
-  const app = await open('./playground/tests/fixtures/top-app-bar.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/top-app-bar.tsx', { clock: {} })
   // The enabled control reports BEFORE any visual/state probing (the
   // checkbox inert-component false-pass precedent).
   expect(app.enabled('id:tab-back')).toBe(true)
@@ -63,7 +63,7 @@ test('positive control first: the leading action is enabled and reports presses'
 })
 
 test('center-aligned: the merged configuration renders (title present)', async () => {
-  const app = await open('./playground/tests/fixtures/top-app-bar.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/top-app-bar.tsx', { clock: {} })
   // The hub merged the center-aligned variant into the small bar's
   // centered-text configuration; spanStyle cannot read textAlign, so the
   // headless check is presence (the alignment projection is reviewed with
@@ -75,7 +75,7 @@ test('center-aligned: the merged configuration renders (title present)', async (
 })
 
 test('flexible variants and the collapse: every bar measures and the large bar yields to the small height', async () => {
-  const app = await open('./playground/tests/fixtures/top-app-bar.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/top-app-bar.tsx', { clock: {} })
   // The four flexible captures are the wrappers' real onLayout bounds — the
   // heights themselves are declared rows in ./tokens.ts.
   for (const prefix of [
@@ -100,7 +100,7 @@ test('flexible variants and the collapse: every bar measures and the large bar y
 })
 
 test('adaptive actions: narrow width moves actions into the overflow menu and back', async () => {
-  const app = await open('./playground/tests/fixtures/top-app-bar.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/top-app-bar.tsx', { clock: {} })
   // Wide: all eight actions fit, so no overflow indicator (AppBarRow shows
   // the indicator only when visible < total).
   await app.setViewport(1000, 800)
@@ -131,7 +131,7 @@ test('adaptive actions: narrow width moves actions into the overflow menu and ba
 })
 
 test('enterAlways: the offset collapses the bar and any scroll-up re-enters it', async () => {
-  const app = await open('./playground/tests/fixtures/top-app-bar.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/top-app-bar.tsx', { clock: {} })
   // Both bars start expanded above a REAL Scroll (onScroll → scrollOffset).
   const pinnedAtRest = captionNumber(app.texts(), 'pinned frame:')
   const enterAtRest = captionNumber(app.texts(), 'enter frame:')
@@ -156,7 +156,7 @@ test('enterAlways: the offset collapses the bar and any scroll-up re-enters it',
 })
 
 test('custom two rows: the chrome row plus the caller\'s chip row (measured)', async () => {
-  const app = await open('./playground/tests/fixtures/top-app-bar.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/top-app-bar.tsx', { clock: {} })
   // The caller's row is part of the bar: the wrapper measures both rows (the
   // chrome row's own height is the declared row in ./tokens.ts).
   await app.waitUntil(() => (captionValue(app.texts(), 'two rows frame:') ?? 0) > 0)
@@ -166,11 +166,11 @@ test('custom two rows: the chrome row plus the caller\'s chip row (measured)', a
 })
 
 test('platforms: android (native ripple inside the slot buttons) and web (ink) render and press', async () => {
-  const android = await open('./playground/tests/fixtures/top-app-bar.tsx', { clock: {}, platform: 'android' })
+  const android = await open('./packages/native-shell-material/tests/fixtures/top-app-bar.tsx', { clock: {}, platform: 'android' })
   await android.press('id:tab-back')
   await android.waitFor('text:Presses: 1')
 
-  const web = await open('./playground/tests/fixtures/top-app-bar.tsx', { clock: {}, platform: 'web' })
+  const web = await open('./packages/native-shell-material/tests/fixtures/top-app-bar.tsx', { clock: {}, platform: 'web' })
   await web.press('id:tab-small-menu')
   await web.waitFor('text:Presses: 1')
   // The hover path (port ink origin tracking) must not throw on a bar.

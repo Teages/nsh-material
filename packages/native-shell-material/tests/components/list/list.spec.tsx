@@ -32,7 +32,7 @@ import { componentTokenTree } from '../../../src/foundation/token/component-toke
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 test('presses: an ENABLED row reports through onPress before anything else is asserted (false-pass guard)', async () => {
-  const app = await open('./playground/tests/fixtures/list.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/list.tsx', { clock: {} })
   await app.press('id:li-a')
   expect(app.texts()).toContain('picked: alpha')
   // the selection follows the press (li-b started selected)
@@ -43,7 +43,7 @@ test('presses: an ENABLED row reports through onPress before anything else is as
 })
 
 test('disabled: the enabled control reports first, disabled rows reject presses', async () => {
-  const app = await open('./playground/tests/fixtures/list.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/list.tsx', { clock: {} })
   // positive control: an enabled row of the SAME list reports
   await app.press('id:li-live')
   expect(app.texts()).toContain('picked: live')
@@ -67,7 +67,7 @@ test('lines: the row type follows the filled text slots (androidx ListItemType)'
 })
 
 test('additive slots: overline, trailing text and icon names render; segmented rows mount', async () => {
-  const app = await open('./playground/tests/fixtures/list.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/list.tsx', { clock: {} })
   // the three-line row renders all three text rows (overline + headline +
   // supporting); the trailing text and icon-name slots mount
   expect(app.texts()).toContain('Over')
@@ -81,7 +81,7 @@ test('additive slots: overline, trailing text and icon names render; segmented r
 })
 
 test('expand: the group toggles the folder and its rows report', async () => {
-  const app = await open('./playground/tests/fixtures/list.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/list.tsx', { clock: {} })
   // closed at rest: no child rows, the caption tracks the state
   expect(app.texts()).toContain('expand: closed')
   expect(app.shows('id:lx-docs')).toBe(false)
@@ -100,7 +100,7 @@ test('expand: the group toggles the folder and its rows report', async () => {
 })
 
 test('long-press: enters the selection mode with the row selected; taps toggle; emptying or the toolbar action exits', async () => {
-  const app = await open('./playground/tests/fixtures/list.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/list.tsx', { clock: {} })
   const mode = () => app.texts().find(t => t.startsWith('mode: '))!
   // at rest the mode is off and a plain tap is NOT a selection
   expect(mode()).toBe('mode: off · picked: none · tapped: none')
@@ -129,13 +129,13 @@ test('long-press: enters the selection mode with the row selected; taps toggle; 
 })
 
 test('swipe probe: a non-pressable row dismisses (mechanism isolation)', async () => {
-  const app = await open('./playground/tests/fixtures/list.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/list.tsx', { clock: {} })
   await app.drag('id:sw-naked', { x: -300 })
   await app.waitUntil(() => app.texts().some(t => t.includes('dismissed: naked')))
 }, 15000)
 
 test('swipe: a leftward drag dismisses the row; the blocked direction springs back (the row stays pressable at rest)', async () => {
-  const app = await open('./playground/tests/fixtures/list.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/list.tsx', { clock: {} })
   // positive control: the row is alive and hit-testable before anything
   await app.press('id:sw-row-bravo')
   expect(app.texts()).toContain('taps(bravo): 1')
@@ -170,7 +170,7 @@ test('swipe disabled contract: a frozen row never claims a FULL swipe — the ro
   // threshold against a frozen row: the binding guard must have denied
   // the gesture entirely. The reader values come from the component's
   // own offsetRef diagnostic (the UI-thread animated value).
-  const app = await open('./playground/tests/fixtures/list.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/list.tsx', { clock: {} })
   // positive control for the reader channel itself: at rest every row
   // reports 0 through its offsetRef
   await app.press('id:sw-read')

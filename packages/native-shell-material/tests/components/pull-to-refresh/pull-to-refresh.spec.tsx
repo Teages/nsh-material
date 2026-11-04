@@ -29,7 +29,7 @@ test('pull to refresh: progress and the convenience scale clamp at the threshold
 })
 
 test('pull to refresh: dragging past the top refreshes, and completion clears the state', async () => {
-  const app = await open('./playground/tests/fixtures/pull-to-refresh.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/pull-to-refresh.tsx', { clock: {} })
   await app.waitFor('id:pull-basic-caption')
   expect(app.texts()).toContain('basic:0 refreshing:no')
 
@@ -43,7 +43,7 @@ test('pull to refresh: dragging past the top refreshes, and completion clears th
 })
 
 test('pull to refresh: a custom indicator receives a nonzero pull value', async () => {
-  const app = await open('./playground/tests/fixtures/pull-to-refresh.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/pull-to-refresh.tsx', { clock: {} })
   await app.waitFor('id:pull-custom-caption')
   expect(app.texts()).toContain('pull:0')
 
@@ -59,7 +59,7 @@ test('pull to refresh: a custom indicator receives a nonzero pull value', async 
 })
 
 test('pull to refresh: the scaling demo\'s indicator receives the pull', async () => {
-  const app = await open('./playground/tests/fixtures/pull-to-refresh.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/pull-to-refresh.tsx', { clock: {} })
   await app.waitFor('id:pull-scale-caption')
   expect(app.texts()).toContain('pull:0')
   await app.drag('id:pull-scale-scroll', { y: 400 })
@@ -75,7 +75,7 @@ test('pull to refresh: the scaling demo\'s indicator receives the pull', async (
 })
 
 test('pull to refresh: refreshing already true refuses a second onRefresh', async () => {
-  const app = await open('./playground/tests/fixtures/pull-to-refresh.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/pull-to-refresh.tsx', { clock: {} })
   await app.waitFor('id:pull-busy-caption')
   expect(app.texts()).toContain('busy-calls:0')
   await app.drag('id:pull-busy-scroll', { y: 220 })
@@ -86,7 +86,7 @@ test('pull to refresh: refreshing already true refuses a second onRefresh', asyn
 })
 
 test('pull to refresh: disabled refuses refreshes and scrolling', async () => {
-  const app = await open('./playground/tests/fixtures/pull-to-refresh.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/pull-to-refresh.tsx', { clock: {} })
   await app.waitFor('id:pull-disabled-caption')
   expect(app.texts()).toContain('disabled-calls:0')
   await app.drag('id:pull-disabled-scroll', { y: 220 })

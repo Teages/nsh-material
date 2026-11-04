@@ -6,7 +6,7 @@
  * Evidence boundary: headless runs load no images, so these tests see the
  * routing, the generated SVG documents, the mounted sized views and the
  * reactive swap, not the drawn pixels or the tint;
- * `nsh test playground/tests/fixtures/icon.tsx --target macos` with a screenshot
+ * `nsh test packages/native-shell-material/tests/fixtures/icon.tsx --target macos` with a screenshot
  * step is the visual check.
  */
 
@@ -146,7 +146,7 @@ describe('iconifySvg', () => {
 })
 
 test('built-in and content icons mount side by side', async () => {
-  const app = await open('./playground/tests/fixtures/icon.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/icon.tsx', { clock: {} })
   for (const id of [
     'icon-builtin',
     'icon-svg',
@@ -161,7 +161,7 @@ test('built-in and content icons mount side by side', async () => {
 })
 
 test('one slot swaps between a built-in name and content', async () => {
-  const app = await open('./playground/tests/fixtures/icon.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/icon.tsx', { clock: {} })
   expect(app.texts()).toContain('builtin')
   await app.press('role:button[Swap]')
   expect(app.texts()).toContain('content')
@@ -172,13 +172,13 @@ test('one slot swaps between a built-in name and content', async () => {
 })
 
 test('component icon slots take both content forms', async () => {
-  const app = await open('./playground/tests/fixtures/icon.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/icon.tsx', { clock: {} })
   expect(app.shows('role:button[Home]')).toBe(true)
   expect(app.shows('role:button[Object]')).toBe(true)
 })
 
 test('a content icon never becomes the accessible name', async () => {
-  const app = await open('./playground/tests/fixtures/icon.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/icon.tsx', { clock: {} })
   expect(app.shows('label:action')).toBe(true)
   expect(app.shows('label:edit')).toBe(true)
   expect(app.shows('label:/<svg/')).toBe(false)

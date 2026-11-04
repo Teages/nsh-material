@@ -19,7 +19,7 @@
  * token-tree SHAPE and override addresses the component's resolver reads,
  * and the host families' action-row projection.
  *
- * The icon-button cases open playground/tests/fixtures/icon-button.tsx.
+ * The icon-button cases open packages/native-shell-material/tests/fixtures/icon-button.tsx.
  */
 
 import type { ComponentOverrideTree, ThemeSource } from '../../../src'
@@ -51,7 +51,7 @@ const BASE = createThemeSource({ reference: materialRef, system: lightSys })
  */
 
 test('variants: each variant\'s press lands on its OWN counter', async () => {
-  const app = await open('./playground/tests/fixtures/button.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/button.tsx', { clock: {} })
   const variants = [
     'filled',
     'tonal',
@@ -68,13 +68,13 @@ test('variants: each variant\'s press lands on its OWN counter', async () => {
 })
 
 test('disabled: presses are rejected', async () => {
-  const app = await open('./playground/tests/fixtures/button.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/button.tsx', { clock: {} })
   expect(app.enabled('id:b-disabled')).toBe(false)
   await expect(() => app.press('id:b-disabled')).rejects.toThrow()
 })
 
 test('loading: not pressable while loading, released after it ends', async () => {
-  const app = await open('./playground/tests/fixtures/button.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/button.tsx', { clock: {} })
   await expect(() => app.press('id:b-loading')).rejects.toThrow()
   await app.press('id:b-loading-off')
   await app.press('id:b-loading')
@@ -82,7 +82,7 @@ test('loading: not pressable while loading, released after it ends', async () =>
 })
 
 test('icon contract: name slots render and stay pressable', async () => {
-  const app = await open('./playground/tests/fixtures/button.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/button.tsx', { clock: {} })
   await app.press('id:b-icon-name')
   expect(app.texts()).toContain('1')
 })
@@ -117,18 +117,18 @@ test('geometry: rest corner resolves to half the height; fast.spatial approx is 
 
 test('keyboard: tab focuses the first button and return activates it (macos)', async () => {
   // Keyboard focus traversal is a macOS/web behavior (testing-and-trace.md).
-  const app = await open('./playground/tests/fixtures/button.tsx', { platform: 'macos', clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/button.tsx', { platform: 'macos', clock: {} })
   await app.keyboard.press('tab')
   await app.keyboard.press('enter')
   expect(app.texts()).toContain('1')
 })
 
 test('platform branches: android (ripple feedback) and web (state layer) both render and press', async () => {
-  const android = await open('./playground/tests/fixtures/button.tsx', { platform: 'android', clock: {} })
+  const android = await open('./packages/native-shell-material/tests/fixtures/button.tsx', { platform: 'android', clock: {} })
   await android.press('id:b-filled')
   expect(android.texts()).toContain('1')
 
-  const web = await open('./playground/tests/fixtures/button.tsx', { platform: 'web', clock: {} })
+  const web = await open('./packages/native-shell-material/tests/fixtures/button.tsx', { platform: 'web', clock: {} })
   await web.press('id:b-filled')
   expect(web.texts()).toContain('1')
   await web.hover('id:b-filled') // hover state layer path must not throw
@@ -220,11 +220,11 @@ test('toggle role: engagement follows optional selected across undefined (dedica
   // fixture drives the OPTIONAL boundary (undefined → false → true →
   // undefined) where a role frozen at mount desyncs from the reactive
   // checked state (button+checked, or a checkbox without checked).
-  // fixture: ../playground/tests/fixtures/button-role.tsx (a dedicated fixture, not
+  // fixture: ../packages/native-shell-material/tests/fixtures/button-role.tsx (a dedicated fixture, not
   // a frozen legacy demo); the aria-checked pairing is verified in the
   // real web DOM by tools/probe-buttons-a11y.mts — headless cannot read
   // the state.
-  const app = await open('./playground/tests/fixtures/button-role.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/button-role.tsx', { clock: {} })
   // Plain at mount (selected undefined): button semantics, no checkbox.
   expect(app.shows('role:button[Mode target]')).toBe(true)
   expect(app.shows('role:checkbox[Mode target]')).toBe(false)
@@ -253,7 +253,7 @@ test('toggle role: engagement follows optional selected across undefined (dedica
 // ─── IconButton (token-stack rebuild) ─────────────────────────────
 // The variant/content/state-layer colors are declared in
 // `./icon-button-tokens.ts`; behavior runs against the real IconButtons in
-// playground/tests/fixtures/icon-button.tsx.
+// packages/native-shell-material/tests/fixtures/icon-button.tsx.
 
 test('icon button resolver: transparent states carry no container or outline (pure data)', () => {
   // Only LITERAL leaves are read here: resolving a role reference or a derive()
@@ -303,7 +303,7 @@ test('icon button resolver: state icon rows equal their set\'s rest icon (all va
 })
 
 test('icon button toggle: press flips selected and reports', async () => {
-  const app = await open('./playground/tests/fixtures/icon-button.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/icon-button.tsx', { clock: {} })
   expect(app.texts()).toContain('Selected: no')
   await app.press('id:ib-toggle')
   await app.waitFor('text:Selected: yes')
@@ -314,7 +314,7 @@ test('icon button toggle: press flips selected and reports', async () => {
 })
 
 test('icon button disabled: presses are rejected', async () => {
-  const app = await open('./playground/tests/fixtures/icon-button.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/icon-button.tsx', { clock: {} })
   expect(app.enabled('id:ib-disabled')).toBe(false)
   await expect(() => app.press('id:ib-disabled')).rejects.toThrow()
   await expect(() => app.press('id:ib-disabled-selected')).rejects.toThrow()
@@ -322,25 +322,25 @@ test('icon button disabled: presses are rejected', async () => {
 })
 
 test('icon button icon contract: named icons render and the button stays pressable', async () => {
-  const app = await open('./playground/tests/fixtures/icon-button.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/icon-button.tsx', { clock: {} })
   await app.press('id:ib-filled')
   await app.press('id:ib-outlined-selected')
   expect(app.texts()).toContain('Taps: 2')
 })
 
 test('icon button accessibility: the accessibility label is surfaced and pressable', async () => {
-  const app = await open('./playground/tests/fixtures/icon-button.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/icon-button.tsx', { clock: {} })
   expect(app.shows('label:Add to favorites')).toBe(true)
   await app.press('label:Add to favorites')
   await app.waitFor('text:Selected: yes')
 })
 
 test('icon buttons: android (ripple) and web platforms render and press', async () => {
-  const android = await open('./playground/tests/fixtures/icon-button.tsx', { platform: 'android', clock: {} })
+  const android = await open('./packages/native-shell-material/tests/fixtures/icon-button.tsx', { platform: 'android', clock: {} })
   await android.press('id:ib-filled')
   expect(android.texts()).toContain('Taps: 1')
 
-  const web = await open('./playground/tests/fixtures/icon-button.tsx', { platform: 'web', clock: {} })
+  const web = await open('./packages/native-shell-material/tests/fixtures/icon-button.tsx', { platform: 'web', clock: {} })
   await web.press('id:ib-toggle')
   await web.waitFor('text:Selected: yes')
   await web.hover('id:ib-filled') // hover state layer path must not throw
@@ -400,7 +400,7 @@ test('icon button widths: sub-48dp narrow targets are lifted by hit-slop on BOTH
 })
 
 test('icon button sizes and widths: non-default configurations render and stay pressable', async () => {
-  const app = await open('./playground/tests/fixtures/icon-button.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/icon-button.tsx', { clock: {} })
   await app.press('id:ib-size-xs')
   await app.press('id:ib-size-lg')
   await app.press('id:ib-width-narrow')
@@ -409,7 +409,7 @@ test('icon button sizes and widths: non-default configurations render and stay p
 })
 
 test('icon button size/width: ONE instance re-resolves its frame when the props flip after mount', async () => {
-  const app = await open('./playground/tests/fixtures/icon-button.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/icon-button.tsx', { clock: {} })
   // The fixture's hugging wrapper reads the button's REAL rendered frame
   // (onLayout → caption text): the only headless observable of a View's
   // geometry. xs/narrow → 28x32, lg/wide → 128x96, sm/default → 40x40;

@@ -3,7 +3,7 @@
  * typeface-motion-probe.mts — focused REAL-HOST evidence for two chains that
  * headless `nsh/test` cannot read:
  *
- * 1. TYPEFACE. `playground/tests/fixtures/typeface-motion-probe.tsx` renders two
+ * 1. TYPEFACE. `packages/native-shell-material/tests/fixtures/typeface-motion-probe.tsx` renders two
  *    Texts whose styles are `md.sys.type.displayLarge()` (brand slot) and
  *    `md.sys.type.bodyLarge()` (plain slot), both forced to the same size /
  *    line height / tracking, so the only variable is the family the token
@@ -36,7 +36,7 @@
  * Output: artifacts/w16/typeface-motion-probe.json + before/after PNGs.
  * Exit 0 only when every check passes.
  *
- * Env: SKIP_BUILD=1 reuse `.nsh/out/nsh-md3e-fixtures`
+ * Env: SKIP_BUILD=1 reuse `.nsh/out/nsh-md3e-library-fixtures`
  *      CHROME_PATH=/path/to/chrome
  */
 
@@ -50,8 +50,8 @@ import { dirname, extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const ENTRY = 'playground/tests/fixtures/typeface-motion-probe.tsx'
-const OUT_DIR = join(REPO, '.nsh', 'out', 'nsh-md3e-fixtures')
+const ENTRY = 'packages/native-shell-material/tests/fixtures/typeface-motion-probe.tsx'
+const OUT_DIR = join(REPO, '.nsh', 'out', 'nsh-md3e-library-fixtures')
 const ARTIFACTS = join(REPO, 'artifacts', 'w16')
 const SKIP_BUILD = process.env.SKIP_BUILD === '1'
 
@@ -159,7 +159,7 @@ process.on('exit', () => {
 
 function packageWeb() {
   if (SKIP_BUILD) {
-    console.log('SKIP_BUILD=1 — reusing .nsh/out/nsh-md3e-fixtures')
+    console.log('SKIP_BUILD=1 — reusing .nsh/out/nsh-md3e-library-fixtures')
   }
   else {
     console.log(`packaging ${ENTRY} --target web …`)

@@ -20,7 +20,7 @@
 import { open } from 'nsh/test'
 import { expect, test } from 'vitest'
 
-const FIXTURE = './playground/tests/fixtures/library.tsx'
+const FIXTURE = './packages/native-shell-material/tests/fixtures/library.tsx'
 
 test('reduced motion: the control springs land their state', async () => {
   const app = await open(FIXTURE, { clock: {}, reducedMotion: true })

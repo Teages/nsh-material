@@ -74,7 +74,7 @@ test('arrangement resolver: start/center/end map to the flexbox main axis', () =
 })
 
 test('docked simple: the measured frame is the 64dp full-width bar and presses select', async () => {
-  const app = await open('./playground/tests/fixtures/floating-toolbar.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/floating-toolbar.tsx', { clock: {} })
   // onLayout caption: the host wrapper is 320 wide; the docked container
   // height is the md.comp.toolbar.docked.container.height token.
   await app.waitUntil(() =>
@@ -89,7 +89,7 @@ test('docked simple: the measured frame is the 64dp full-width bar and presses s
 })
 
 test('docked with FAB: the FAB sits inside the 64dp bar and reports presses', async () => {
-  const app = await open('./playground/tests/fixtures/floating-toolbar.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/floating-toolbar.tsx', { clock: {} })
   await app.waitUntil(() =>
     app.texts().some(t => t.startsWith('Docked FAB presses: 0 frame 320x64')),
   )
@@ -100,7 +100,7 @@ test('docked with FAB: the FAB sits inside the 64dp bar and reports presses', as
 })
 
 test('docked overflow: trailing actions leave the bar and stay reachable through the menu', async () => {
-  const app = await open('./playground/tests/fixtures/floating-toolbar.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/floating-toolbar.tsx', { clock: {} })
   // 250dp host: two 48dp actions + the trigger at the 32dp spacing
   // (32 padding + 2*48 + 2*32 + 48 = 240), so four of six actions hide.
   await app.waitUntil(() => app.texts().includes('Docked overflow hidden: 4'))
@@ -118,7 +118,7 @@ test('docked overflow: trailing actions leave the bar and stay reachable through
 })
 
 test('docked exit-always: scrolling down hides the bar and scrolling back re-enters it', async () => {
-  const app = await open('./playground/tests/fixtures/floating-toolbar.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/floating-toolbar.tsx', { clock: {} })
   expect(app.texts()).toContain('Docked visible: true offset 0')
   await app.scroll('id:dk-exit-scroll', 120)
   await app.waitUntil(() => app.texts().some(t => t.startsWith('Docked visible: false')))
@@ -128,7 +128,7 @@ test('docked exit-always: scrolling down hides the bar and scrolling back re-ent
 })
 
 test('docked arrangements: real first-item x frames follow start < center < end', async () => {
-  const app = await open('./playground/tests/fixtures/floating-toolbar.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/floating-toolbar.tsx', { clock: {} })
   await app.waitUntil(() => app.texts().some(t => /^Arrange x: \d+ \/ \d+ \/ \d+$/.test(t)))
   const caption = app.texts().find(t => t.startsWith('Arrange x: ')) ?? ''
   const [start, center, end] = caption
@@ -145,7 +145,7 @@ test('docked arrangements: real first-item x frames follow start < center < end'
 })
 
 test('docked vibrant: an unselected row of the vibrant bar selects', async () => {
-  const app = await open('./playground/tests/fixtures/floating-toolbar.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/floating-toolbar.tsx', { clock: {} })
   await app.press('id:dk-vibrant-v2')
   await app.waitUntil(() =>
     app.texts().some(t => t.startsWith('Docked frame ') && t.endsWith('selected v2')),
@@ -153,7 +153,7 @@ test('docked vibrant: an unselected row of the vibrant bar selects', async () =>
 })
 
 test('docked FAB reservation: real item + FAB frames stay inside the bar and overflow appears only when needed', async () => {
-  const app = await open('./playground/tests/fixtures/floating-toolbar.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/floating-toolbar.tsx', { clock: {} })
   const ids = ['r1', 'r2', 'r3', 'r4']
 
   // The capacity arithmetic reserves the FAB slot; the JSX render now
@@ -255,7 +255,7 @@ test('docked FAB reservation: real item + FAB frames stay inside the bar and ove
 })
 
 test('docked FAB slot measurement: a wider FAB recomputes the budget at the same bar width', async () => {
-  const app = await open('./playground/tests/fixtures/floating-toolbar.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/floating-toolbar.tsx', { clock: {} })
   // Put the FAB at the trailing edge so an over-budget FAB visibly crosses
   // the bar's right edge if the capacity is FAB-blind.
   await app.press('id:dk-rt-pos-toggle')

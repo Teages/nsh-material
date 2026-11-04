@@ -18,7 +18,7 @@ import { open } from 'nsh/test'
 import { expect, test } from 'vitest'
 
 test('badge: visibility rules (dot default, zero hides, showZero, forced dot, 99+ cap, wrapped toggle)', async () => {
-  const app = await open('./playground/tests/fixtures/chip.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/chip.tsx', { clock: {} })
   // Pill and cap render their counts as real text…
   expect(app.texts()).toContain('7')
   expect(app.texts()).toContain('99+')

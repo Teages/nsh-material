@@ -22,7 +22,7 @@ import { open } from 'nsh/test'
 import { expect, test } from 'vitest'
 
 test('presses: the enabled modal drawer reports every destination before anything else is asserted', async () => {
-  const app = await open('./playground/tests/fixtures/navigation-drawer.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/navigation-drawer.tsx', { clock: {} })
   await app.press('id:dx-open')
   await app.waitFor('id:mx-scrim')
   // Positive control first (checkbox false-pass precedent): each enabled
@@ -43,7 +43,7 @@ test('presses: the enabled modal drawer reports every destination before anythin
 })
 
 test('dismissal: the scrim tap and Escape both take the onDismiss path', async () => {
-  const app = await open('./playground/tests/fixtures/navigation-drawer.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/navigation-drawer.tsx', { clock: {} })
   // Scrim tap (the "outside press"):
   await app.press('id:dx-open')
   await app.waitFor('id:mx-scrim')
@@ -59,7 +59,7 @@ test('dismissal: the scrim tap and Escape both take the onDismiss path', async (
 })
 
 test('variants: the dismissible dock gates on open; the standard dock ignores it', async () => {
-  const app = await open('./playground/tests/fixtures/navigation-drawer.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/navigation-drawer.tsx', { clock: {} })
   // Dismissible: open-gated (the hub's dismissible STANDARD drawer —
   // opened/closed by a menu icon; the prior-build delta records the
   // rename). Open by default, toggle hides it, toggle brings it back.
@@ -76,7 +76,7 @@ test('variants: the dismissible dock gates on open; the standard dock ignores it
 })
 
 test('anatomy: headline row, section label, divider, element icon, badge and icon-less items all render', async () => {
-  const app = await open('./playground/tests/fixtures/navigation-drawer.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/navigation-drawer.tsx', { clock: {} })
   // Headline: the hub headline rows (the typescale is the declared row).
   expect(app.shows('id:dx-rich >> text:Mail')).toBe(true)
   // Section label + every entry type.
@@ -92,7 +92,7 @@ test('anatomy: headline row, section label, divider, element icon, badge and ico
 })
 
 test('dismissal: a leftward drag past the threshold closes the modal (pan-to-dismiss)', async () => {
-  const app = await open('./playground/tests/fixtures/navigation-drawer.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/navigation-drawer.tsx', { clock: {} })
   await app.press('id:dx-open')
   await app.waitFor('id:mx-scrim')
   // Drag the sheet toward its anchoring (left) edge past

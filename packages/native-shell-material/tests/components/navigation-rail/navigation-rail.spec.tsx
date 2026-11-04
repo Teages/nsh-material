@@ -108,7 +108,7 @@ function captionWidth(texts: string[], prefix: string): number | null {
 }
 
 test('presses: every enabled destination reports through onChange, each into its own counter', async () => {
-  const app = await open('./playground/tests/fixtures/navigation-rail.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/navigation-rail.tsx', { clock: {} })
   // Positive control first (checkbox false-pass precedent): each enabled
   // destination reports through onChange — its own per-section counter
   // leaves its resting 0 and the untouched ones stay there.
@@ -121,7 +121,7 @@ test('presses: every enabled destination reports through onChange, each into its
 })
 
 test('presses: each destination counts its own presses only', async () => {
-  const app = await open('./playground/tests/fixtures/navigation-rail.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/navigation-rail.tsx', { clock: {} })
   await app.press('id:r1-starred')
   await app.press('id:r1-starred')
   await app.press('id:r1-settings')
@@ -132,7 +132,7 @@ test('presses: each destination counts its own presses only', async () => {
 })
 
 test('expanded: presses land on the side-by-side item group', async () => {
-  const app = await open('./playground/tests/fixtures/navigation-rail.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/navigation-rail.tsx', { clock: {} })
   await app.press('id:r3-starred')
   expect(app.texts()).toContain('1')
   // Modal rail renders its destinations.
@@ -140,7 +140,7 @@ test('expanded: presses land on the side-by-side item group', async () => {
 })
 
 test('wide rail: the header FAB reports and the destinations under it still take presses', async () => {
-  const app = await open('./playground/tests/fixtures/navigation-rail.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/navigation-rail.tsx', { clock: {} })
   // Header slot (FAB) reports its own presses…
   await app.press('id:r2-fab')
   expect(app.texts()).toContain('1')
@@ -151,7 +151,7 @@ test('wide rail: the header FAB reports and the destinations under it still take
 })
 
 test('alwaysShowLabel=false: the labels stay mounted while unselected (the fade is runtime-verified)', async () => {
-  const app = await open('./playground/tests/fixtures/navigation-rail.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/navigation-rail.tsx', { clock: {} })
   // Headless text-span registration is not gated by opacity (fab-menu
   // precedent): the rail FADES the unselected labels (opacity 0, positions
   // kept) instead of unmounting them, so every span stays registered.
@@ -174,7 +174,7 @@ test('touch targets: the 80×64 item already meets the 48dp minimum (no hitSlop)
 })
 
 test('dismissible modal: the scrim and Escape walk onDismiss; a press inside the rail does not', async () => {
-  const app = await open('./playground/tests/fixtures/navigation-rail.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/navigation-rail.tsx', { clock: {} })
   // Wide viewport so the scrim's middle (what app.press targets) is not
   // under the docked 220–360dp rail.
   await app.setViewport(1000, 844)
@@ -205,7 +205,7 @@ test('dismissible modal: the scrim and Escape walk onDismiss; a press inside the
 })
 
 test('responsive: window-size-class changes switch the presentation reactively', async () => {
-  const app = await open('./playground/tests/fixtures/navigation-rail.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/navigation-rail.tsx', { clock: {} })
   // The default headless viewport is 390×844 → compact: the inline rail is
   // hidden. The caller's menu trigger opens the modal overlay instead.
   expect(app.shows('id:rc-inbox')).toBe(false)
@@ -229,7 +229,7 @@ test('responsive: window-size-class changes switch the presentation reactively',
 })
 
 test('arrangements: bottom is reachable and pins the destination group to the end; the header stays top', async () => {
-  const app = await open('./playground/tests/fixtures/navigation-rail.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/navigation-rail.tsx', { clock: {} })
   // The alignment row resolves top/center/bottom to the flexbox ends.
   expect(navigationRailJustifyContent('top')).toBe('flex-start')
   expect(navigationRailJustifyContent('center')).toBe('center')
@@ -245,7 +245,7 @@ test('arrangements: bottom is reachable and pins the destination group to the en
 })
 
 test('orientation: a collapsed variant with horizontal items still renders its destinations and takes presses', async () => {
-  const app = await open('./playground/tests/fixtures/navigation-rail.tsx', { clock: {} })
+  const app = await open('./packages/native-shell-material/tests/fixtures/navigation-rail.tsx', { clock: {} })
   // The collapsed-variant + orientation="horizontal" rail is the branch under
   // test (the old code derived "horizontal" from variant === "expanded"): it
   // must render the horizontal item set's destinations live, not a vertical
