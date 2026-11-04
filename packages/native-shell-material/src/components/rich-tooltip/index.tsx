@@ -380,10 +380,11 @@ const TEXT_ACTION_GAP = 16
  * the shown-effect below fades it in, so every appearance animates.
  */
 function RichTooltipPill(props: RichTooltipPillProps) {
-  // The alpha axis of androidx's tooltip pair (their FastEffects — the
-  // plain tooltip's citation applies here too; see createSpringFade).
+  // The full androidx tooltip pair: alpha on FastEffects, scale on
+  // FastSpatial — the plain tooltip's citation applies here too; see
+  // createSpringFade's `spatial` axis.
   const md = useMaterialTheme()
-  const pill = createSpringFade('fastEffects', md)
+  const pill = createSpringFade('fastEffects', md, { spatial: true })
   /**
    * The rich Tooltip's own component tokens (`md.comp.rich-tooltip.*` — the
    * `comp.richTooltip` namespace), bound to the nearest theme — so an
@@ -614,8 +615,8 @@ function RichTooltipActionRow(props: {
         setInteraction({ focus: false })
         props.onBlur()
       }}
-      onPressDown={() => {
-        ripple.touchProps.onPressDown()
+      onPressDown={(e) => {
+        ripple.touchProps.onPressDown(e)
         setInteraction({ pressed: true })
       }}
       onPressUp={() => {

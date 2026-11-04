@@ -387,8 +387,8 @@ function DrawerContent(props: NavigationDrawerProps) {
                   }}
                   onFocus={() => setInteraction({ focus: true })}
                   onBlur={() => setInteraction({ focus: false })}
-                  onPressDown={() => {
-                    ripple.touchProps.onPressDown()
+                  onPressDown={(e) => {
+                    ripple.touchProps.onPressDown(e)
                     setInteraction({ pressed: true })
                   }}
                   onPressUp={() => {

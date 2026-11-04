@@ -430,11 +430,11 @@ export function SegmentedButton(props: SegmentedButtonProps) {
                   focused.set(true)
               }}
               onBlur={() => focused.set(false)}
-              onPressDown={() => {
+              onPressDown={(e) => {
                 if (segDisabled())
                   return
                 pressed.set(true)
-                ripple.touchProps.onPressDown()
+                ripple.touchProps.onPressDown(e)
               }}
               onPressUp={() => {
                 pressed.set(false)

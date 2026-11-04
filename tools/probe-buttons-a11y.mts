@@ -1,34 +1,32 @@
 #!/usr/bin/env node
 /**
  * probe-buttons-a11y.mts — REAL Web DOM accessibility verification for the
- * Button toggle fix (the check the headless suite cannot run: the actual
+ * Button toggle semantics (the check the headless suite cannot run: the actual
  * ARIA attributes the nsh web runtime writes).
  *
- * The defect (found at acceptance of 795fa8d): a `Button` with
- * `accessibilityState.checked` still rendered `role="button"` — and the
- * web mapping writes checked as `aria-checked`, giving the INVALID
- * `role="button" aria-checked=…` combo (ARIA's button role has no checked
- * state; the W3C APG button pattern expresses toggles with
- * `aria-pressed`, which nsh v0.3.0 has no pressed state for). The fix:
- * an engaged toggle reports the `checkbox` role + checked — valid on
- * every platform mapping and androidx ToggleButton's own choice
- * (Role.Checkbox).
+ * History: a `Button` with `accessibilityState.checked` rendered
+ * `role="button" aria-checked=…` — the INVALID combo (ARIA's button role
+ * has no checked state; found at acceptance of 795fa8d). nsh 0.3.0 had no
+ * pressed state, so the library first reported the `checkbox` role +
+ * checked (androidx ToggleButton's Role.Checkbox). nsh ≥0.4 exposes
+ * `accessibilityState.pressed`, so the toggle now reports `role="button"`
+ * + `aria-pressed` — the W3C APG toggle-button pattern, valid on every
+ * platform mapping.
  *
  * This script packages App.tsx for the web target, serves the build,
  * launches a fresh headless Chrome and asserts IN THE LIVE DOM:
- *   1. the unselected toggle: role=checkbox, aria-checked="false",
- *      no aria-pressed (nsh v0.3.0 cannot set it; nothing may rely on it)
- *   2. pressing it flips aria-checked to "true" and back, role stable
- *   3. the resting-selected toggles: role=checkbox, aria-checked="true"
- *   4. plain buttons keep role="button" with NO aria-checked/aria-pressed
- *      (and no stray aria-selected) — normal semantics untouched
- *   5. keyboard activation still works for BOTH roles (focused element +
+ *   1. the unselected toggle: role=button, aria-pressed="false", no
+ *      aria-checked (the invalid combo stays dead)
+ *   2. pressing it flips aria-pressed to "true" and back, role stable
+ *   3. the resting-selected toggles: role=button, aria-pressed="true"
+ *   4. plain buttons keep role="button" with NO aria-checked and NO
+ *      aria-pressed (a non-toggle carries no pressed state; and no stray
+ *      aria-selected) — normal semantics untouched
+ *   5. keyboard activation still works for BOTH kinds (focused element +
  *      Enter presses; pressability is pressable-based, not role-based)
  *   6. page-wide: zero [role="button"][aria-checked] elements remain on
- *      the entry page (the invalid combo); zero [role="button"]
- *      [aria-pressed] too — not because that combo is invalid (it is the
- *      W3C APG toggle pattern), but because this checkbox implementation
- *      must not rely on the attribute nsh v0.3.0 cannot set
+ *      the entry page (the invalid combo); the toggles expose
+ *      [role="button"][aria-pressed] instead (the W3C APG pattern)
  *
  * Same lifecycle ownership as catalog-visual.mts: it packages, serves on
  * an ephemeral 127.0.0.1 port, launches its own headless Chrome with a
@@ -493,30 +491,30 @@ async function main() {
 
   console.log('\nButtons toggle a11y — live web DOM ([data-testid] elements):')
 
-  // 1. The unselected toggle: a checkbox that reports unchecked — and the
-  //    invalid button+aria-checked combo is gone.
+  // 1. The unselected toggle: a button reporting aria-pressed=false — the
+  //    invalid button+aria-checked combo stays gone.
   let a = await a11yOf('demo-buttons-toggle-filled')
-  check('unselected toggle: role=checkbox', a?.role === 'checkbox', a)
-  check('unselected toggle: aria-checked=false', a?.checked === 'false', a)
-  check('unselected toggle: no aria-pressed', a?.pressed === null, a)
+  check('unselected toggle: role=button', a?.role === 'button', a)
+  check('unselected toggle: aria-pressed=false', a?.pressed === 'false', a)
+  check('unselected toggle: no aria-checked', a?.checked === null, a)
   check('unselected toggle: no aria-selected', a?.selected === null, a)
 
-  // 2. Pressing flips aria-checked; the role stays a checkbox.
+  // 2. Pressing flips aria-pressed; the role stays a button.
   await clickTestId('demo-buttons-toggle-filled')
   a = await a11yOf('demo-buttons-toggle-filled')
-  check('after press: still role=checkbox', a?.role === 'checkbox', a)
-  check('after press: aria-checked=true', a?.checked === 'true', a)
+  check('after press: still role=button', a?.role === 'button', a)
+  check('after press: aria-pressed=true', a?.pressed === 'true', a)
   check('after press: state caption reads selected', (await pageText()).includes('Filled toggle: selected'), null)
   await clickTestId('demo-buttons-toggle-filled')
   a = await a11yOf('demo-buttons-toggle-filled')
-  check('after second press: aria-checked=false again', a?.checked === 'false', a)
+  check('after second press: aria-pressed=false again', a?.pressed === 'false', a)
   check('after second press: caption reads unselected', (await pageText()).includes('Filled toggle: unselected'), null)
 
-  // 3. The resting-selected toggles report checked.
+  // 3. The resting-selected toggles report pressed.
   a = await a11yOf('demo-buttons-toggle-filled-selected')
-  check('resting-selected toggle: role=checkbox + aria-checked=true', a?.role === 'checkbox' && a?.checked === 'true', a)
+  check('resting-selected toggle: role=button + aria-pressed=true', a?.role === 'button' && a?.pressed === 'true', a)
   a = await a11yOf('demo-buttons-toggle-outlined-selected')
-  check('resting-selected outlined toggle: role=checkbox + aria-checked=true', a?.role === 'checkbox' && a?.checked === 'true', a)
+  check('resting-selected outlined toggle: role=button + aria-pressed=true', a?.role === 'button' && a?.pressed === 'true', a)
 
   // 4. Plain buttons keep button semantics — no checked/pressed state.
   a = await a11yOf('demo-buttons-filled')
@@ -531,24 +529,23 @@ async function main() {
   //    pressable-based, not role-based).
   await pressEnterOn('demo-buttons-toggle-filled')
   a = await a11yOf('demo-buttons-toggle-filled')
-  check('keyboard Enter on focused toggle: aria-checked flips to true', a?.checked === 'true', a)
+  check('keyboard Enter on focused toggle: aria-pressed flips to true', a?.pressed === 'true', a)
   await pressEnterOn('demo-buttons-toggle-filled')
   a = await a11yOf('demo-buttons-toggle-filled')
-  check('keyboard Enter again: aria-checked back to false', a?.checked === 'false', a)
+  check('keyboard Enter again: aria-pressed back to false', a?.pressed === 'false', a)
   await pressEnterOn('demo-buttons-filled')
   check('keyboard Enter on plain button still presses it', (await pageText()).includes('Pressed: 1'), null)
 
   // 6. Page-wide: the invalid combos are gone from the whole entry page.
   const stray = await evalJs(`(() => ({
     buttonChecked: document.querySelectorAll('[role="button"][aria-checked]').length,
-    // Valid per the W3C APG toggle-button pattern — this checkbox
-    // implementation just never produces it (nothing may rely on it).
+    // The W3C APG toggle-button pattern — what the toggles now report.
     buttonPressed: document.querySelectorAll('[role="button"][aria-pressed]').length,
     checkboxes: document.querySelectorAll('[role="checkbox"]').length,
   }))()`)
   check('no [role=button][aria-checked] anywhere on the page (invalid combo)', stray.buttonChecked === 0, stray)
-  check('nothing relies on [role=button][aria-pressed] (unused by this implementation)', stray.buttonPressed === 0, stray)
-  check('the page exposes checkbox-role toggles', stray.checkboxes >= 6, stray)
+  check('the toggles expose [role=button][aria-pressed] (the W3C APG pattern)', stray.buttonPressed >= 6, stray)
+  check('no [role=checkbox] remain on the buttons page (toggles are buttons now)', stray.checkboxes === 0, stray)
 
   console.log(`\n${failed === 0
     ? 'PASS'

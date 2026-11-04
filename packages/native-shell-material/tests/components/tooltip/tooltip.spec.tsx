@@ -24,7 +24,6 @@ import { open } from 'nsh/test'
 import { expect, test } from 'vitest'
 import {
   TOOLTIP_CARET_HEIGHT,
-  TOOLTIP_CARET_SQUARE,
   TOOLTIP_CARET_WIDTH,
   TOOLTIP_TRANSIENT_MS,
   tooltipCaretGeometry,
@@ -49,8 +48,9 @@ test('the plain tooltip reveals on hover and lingers 1.5s after the pointer leav
   // dismisses on Exit immediately; the hub wins).
   await app.hover('id:tt-hover-away')
   // Manual clock: the linger timer only runs as the clock moves it —
-  // push past the 1.5s linger + the 200ms exit fade.
-  await app.clock!.runFor(1600)
+  // push past the 1.5s linger + the exit fades (the alpha spring is quick;
+  // the spatial scale axis settles ~250 ms).
+  await app.clock!.runFor(1800)
   await app.waitFor('id:tt-plain-tooltip', { state: 'gone', timeout: 3500 })
 })
 
@@ -59,11 +59,11 @@ test('the plain tooltip auto-hides after the 1500ms transient duration (touch)',
   await app.longPress('id:tt-plain')
   await app.waitFor('id:tt-plain-tooltip')
   // No hover on a phone platform: the transient timer runs from the
-  // reveal (1500ms) + the 200ms exit fade.
+  // reveal (1500ms) + the exit fades (alpha quick, spatial ~250 ms).
   await app.wait(300)
   expect(app.shows('id:tt-plain-tooltip')).toBe(true)
-  // Manual clock: push from reveal+300ms past the 1500ms transient + fade.
-  await app.clock!.runFor(1400)
+  // Manual clock: push from reveal+300ms past the 1500ms transient + fades.
+  await app.clock!.runFor(1600)
   await app.waitFor('id:tt-plain-tooltip', { state: 'gone', timeout: 3500 })
 })
 
@@ -96,50 +96,51 @@ function caretFrame(app: { texts: () => string[] }, id: string) {
 }
 
 test('caret geometry: the four placements pin the androidx 16×8 caret on the anchor-facing edge (pure resolvers)', () => {
-  // androidx TooltipDefaults.caretSize = DpSize(16.dp, 8.dp); the rotated
-  // square's diagonal is the 16 base, its half-diagonal the 8 protrusion.
+  // androidx TooltipDefaults.caretSize = DpSize(16.dp, 8.dp); the Canvas
+  // box hugs the pill edge from OUTSIDE it (base on the line, apex
+  // pointing at the anchor).
   expect(TOOLTIP_CARET_WIDTH).toBe(16)
   expect(TOOLTIP_CARET_HEIGHT).toBe(8)
-  expect(Math.abs(TOOLTIP_CARET_SQUARE - 16 / Math.SQRT2)).toBeLessThan(1e-9)
-  const half = TOOLTIP_CARET_SQUARE / 2
+  const half = TOOLTIP_CARET_WIDTH / 2
 
   // Above: caret on the pill's bottom edge, midpoint, apex down.
   const above = tooltipCaretGeometry('above')
   expect(above.edge).toBe('bottom')
-  expect(above.inset).toEqual({ left: '50%', bottom: -half })
+  expect(above.inset).toEqual({ left: '50%', bottom: -TOOLTIP_CARET_HEIGHT })
   expect(above.translate).toEqual({ x: -half, y: 0 })
 
-  // Below: mirrored to the top edge (the protruding top half).
+  // Below: mirrored to the top edge (apex up).
   const below = tooltipCaretGeometry('below')
   expect(below.edge).toBe('top')
-  expect(below.inset).toEqual({ left: '50%', top: -half })
+  expect(below.inset).toEqual({ left: '50%', top: -TOOLTIP_CARET_HEIGHT })
   expect(below.translate).toEqual({ x: -half, y: 0 })
 
   // Start: pill left of the anchor — caret on the TRAILING (right) edge,
   // vertically centered.
   const start = tooltipCaretGeometry('start')
   expect(start.edge).toBe('trailing')
-  expect(start.inset).toEqual({ top: '50%', right: -half })
+  expect(start.inset).toEqual({ top: '50%', right: -TOOLTIP_CARET_HEIGHT })
   expect(start.translate).toEqual({ x: 0, y: -half })
 
   // End: caret on the LEADING (left) edge.
   const end = tooltipCaretGeometry('end')
   expect(end.edge).toBe('leading')
-  expect(end.inset).toEqual({ top: '50%', left: -half })
+  expect(end.inset).toEqual({ top: '50%', left: -TOOLTIP_CARET_HEIGHT })
   expect(end.translate).toEqual({ x: 0, y: -half })
 
   for (const g of [above, below, start, end]) {
     expect(g.base).toBe(16)
     expect(g.protrusion).toBe(8)
-    expect(g.squareSide).toBe(TOOLTIP_CARET_SQUARE)
-    expect(g.rotationDeg).toBe(45)
+    // The renderer reads the box's orientation off `edge`: the base runs
+    // along the edge (the box is base×protrusion on a top/bottom edge,
+    // protrusion×base on a side edge).
   }
 
   // An absolute along-edge offset (the rich pill's anchor mid) moves the
   // caret center there — the box's left/top inset shifts back by half so
   // its CENTER lands on the offset, and the translate correction drops.
   const anchored = tooltipCaretGeometry('above', 24)
-  expect(anchored.inset).toEqual({ left: 24 - half, bottom: -half })
+  expect(anchored.inset).toEqual({ left: 24 - half, bottom: -TOOLTIP_CARET_HEIGHT })
   expect(anchored.translate).toEqual({ x: 0, y: 0 })
 })
 
@@ -187,16 +188,6 @@ test('caret placement: the pill frame follows the placement (pure resolvers)', (
   )
 })
 
-test('the caret size is androidx caretSize (16×8) and its square is the rendering half', () => {
-  // androidx TooltipDefaults.caretSize = DpSize(16.dp, 8.dp): the base across
-  // the pill edge and the protrusion pointing at the anchor.
-  expect(TOOLTIP_CARET_WIDTH).toBe(16)
-  expect(TOOLTIP_CARET_HEIGHT).toBe(8)
-  // The rotated square's side (16/√2) whose half-diagonal is the 8 protrusion.
-  expect(Math.abs(TOOLTIP_CARET_SQUARE * Math.SQRT2 - TOOLTIP_CARET_WIDTH)).toBeLessThan(1e-9)
-  expect(Math.abs(TOOLTIP_CARET_SQUARE / Math.SQRT2 - TOOLTIP_CARET_HEIGHT)).toBeLessThan(1e-9)
-})
-
 test('the controlled plain tooltip shows and hides from open alone — no timer, no hover wiring', async () => {
   const app = await open('./packages/native-shell-material/tests/fixtures/tooltip.tsx', { platform: 'web', clock: {} })
   expect(app.shows('id:tt-manual-tooltip')).toBe(false)
@@ -241,13 +232,13 @@ test('ONE plain tooltip instance follows every caret placement flip after mount'
   const app = await open('./packages/native-shell-material/tests/fixtures/tooltip.tsx', { clock: {} })
   await app.longPress('id:tt-caret-cycle-tip')
   await app.waitFor('id:tt-caret-cycle-tip-caret')
-  // above: caret at the pill's bottom edge — y = 24 (the fixed plain
-  // pill height) − square half 5.66 → 18.
-  expect(caretFrame(app, 'c-plain-caret').endsWith(',18')).toBe(true)
-  // below → the caret jumps to the TOP edge: y = −5.66 → −6. A body
-  // capture of the mount-time geometry would keep y at 18 here.
+  // above: the caret Canvas hugs the pill's bottom edge from outside —
+  // inset bottom −8, box 8 tall → origin y = the 24 pill height.
+  expect(caretFrame(app, 'c-plain-caret').endsWith(',24')).toBe(true)
+  // below → the caret jumps to the TOP edge: inset top −8 → y = −8. A
+  // body capture of the mount-time geometry would keep y at 24 here.
   await app.press('id:tt-caret-cycle')
-  await app.waitUntil(() => caretFrame(app, 'c-plain-caret').endsWith(',-6'))
+  await app.waitUntil(() => caretFrame(app, 'c-plain-caret').endsWith(',-8'))
   // start → the TRAILING edge, vertically centered: y = 12, x at the
   // pill's right (positive, past the label's width midpoint).
   await app.press('id:tt-caret-cycle')
@@ -278,10 +269,14 @@ test('the keyboard focus reveals the plain tooltip and the 1500ms transient stil
   expect(app.texts()).toContain('Copy settings')
   // androidx's show(PreventUserInput) is neither persistent nor UserInput:
   // it still goes through withTimeout(TooltipDuration) — the focus reveal
-  // keeps the 1.5s transient (only a resting pointer suspends it).
-  await app.clock!.runFor(1200)
+  // keeps the 1.5s transient (only a resting pointer suspends it). The
+  // shown assert sits well short of the deadline and the hide push well
+  // past it: the pill's oscillating spatial spring keeps the engine
+  // pumping frames through the polling steps, and their quiet windows
+  // leak a little app time — do not assert near the 1500 boundary.
+  await app.clock!.runFor(600)
   expect(app.shows('id:kb-plain-tooltip')).toBe(true)
-  await app.clock!.runFor(500)
+  await app.clock!.runFor(1500)
   await app.waitFor('id:kb-plain-tooltip', { state: 'gone', timeout: 3000 })
   // The focus never left the wrapper: a REVEAL needs a fresh focus edge,
   // not a re-render (androidx's receivedKeyboardFocus is edge-triggered).

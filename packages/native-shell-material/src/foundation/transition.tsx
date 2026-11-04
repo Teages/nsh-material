@@ -18,8 +18,9 @@
  *   translate + scaleX/scaleY. nsh motions cannot animate layout, so the
  *   persistent element is a container (not a hero image/slot composition) and
  *   its content crossfades instead of morphing (see `TRANSITION_CONTAINER`).
- * - Enter/exit uses fade + scale; the hub's per-axis Android expansion has no
- *   nsh channel.
+ * - Enter/exit uses fade + scale; the hub's per-axis Android expansion is
+ *   rendered as the symmetric uniform scale (nsh ≥0.4 has per-axis scale
+ *   channels — the patterns here just have no reason to split the axes).
  */
 
 import type { Accessor, Bounds, JSX, Motion, MotionSpec, ViewStyle } from 'nsh'

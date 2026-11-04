@@ -147,9 +147,10 @@ function springSettleMs(s: SpringSpec): number {
 
 /**
  * Approximates a spring with a CSS transition, for properties nsh
- * transitions can animate but AnimatedValue cannot bind (borderRadius,
- * backgrounds). The token data keeps the TRUE spring; this projection is
- * a documented deviation, NOT the spring itself:
+ * transitions can animate but AnimatedValue cannot bind (borderRadius —
+ * colors dropped off this list in 0.4: backgroundColor/borderColor/text
+ * color bind through an interpolation now). The token data keeps the TRUE
+ * spring; this projection is a documented deviation, NOT the spring itself:
  * - duration = the settle time ([[springSettleMs]]);
  * - overshoot m = e^(−ζπ/√(1−ζ²)) is folded into the first control
  *   point's y (easeOutBack-style: y1 = 1 + m·5.6, ≈1.56 at m = 0.10);

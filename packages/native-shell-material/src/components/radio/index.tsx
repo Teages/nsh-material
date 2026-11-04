@@ -8,7 +8,7 @@
  * - androidx-material3/tokens/RadioButtonTokens.kt
  */
 
-import type { GestureResponderEvent } from 'nsh'
+import type { GestureResponderEvent, PressEvent } from 'nsh'
 import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
 
 import type { RadioTokenContract } from './tokens'
@@ -302,11 +302,11 @@ export function Radio(props: RadioProps) {
     if (!props.disabled)
       ripple.touchProps.onTouchStart(e)
   }
-  const onPressDown = () => {
+  const onPressDown = (e: PressEvent) => {
     if (props.disabled)
       return
     pressed.set(true)
-    ripple.touchProps.onPressDown()
+    ripple.touchProps.onPressDown(e)
   }
   const onPressUp = () => {
     pressed.set(false)
@@ -490,11 +490,11 @@ export function RadioGroup(props: RadioGroupProps) {
             if (!disabled())
               ripple.touchProps.onTouchStart(e)
           }
-          const onPressDown = () => {
+          const onPressDown = (e: PressEvent) => {
             if (disabled())
               return
             pressed.set(true)
-            ripple.touchProps.onPressDown()
+            ripple.touchProps.onPressDown(e)
           }
           const onPressUp = () => {
             pressed.set(false)

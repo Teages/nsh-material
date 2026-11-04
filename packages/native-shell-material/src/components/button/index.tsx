@@ -82,7 +82,7 @@ export interface ButtonProps {
   /**
    * Toggle state: selected containers/colors and the inverted rest shape
    * per the MD3 Expressive toggle spec. Passing it at all makes the button
-   * a toggle (its accessibility state reports `checked`); the caller flips
+   * a toggle (its accessibility state reports `pressed`); the caller flips
    * it from `onPress` (controlled, like IconButton's contract). A toggle
    * uses the TOGGLE color rows — a toggle-filled button rests
    * surface-container/on-surface-variant, not primary/on-primary (hub
@@ -315,8 +315,8 @@ function LoadingSlot(props: { icon?: JSX.Element, spinner: JSX.Element }) {
  * root carries overflow:hidden so its (morphing) corner clips the ink.
  *
  * Toggle behavior (M3 Expressive): passing `selected` at all makes the
- * button a toggle — it reports `accessibilityState.checked` under the
- * `checkbox` role (see the body comment for why button+checked is not a
+ * button a toggle — it reports `accessibilityState.pressed` (nsh ≥0.4's
+ * `aria-pressed`; see the body comment for why button+checked is not a
  * valid combo), uses the variant's TOGGLE color rows (a toggle-filled
  * button rests surface-container/on-surface-variant, selected fills
  * primary), and inverts its resting shape (round → the per-size selected
@@ -408,34 +408,30 @@ export function Button(props: ButtonProps) {
     props.selected !== undefined
     && tokens[props.variant ?? 'filled'].toggle.on()
 
-  // Accessibility role: an engaged toggle reports `checkbox` +
-  // `accessibilityState.checked`, NOT `button` + checked — ARIA's button
-  // role supports no checked state (the W3C APG button pattern expresses
-  // toggles with `aria-pressed`, which nsh v0.3.0 has no pressed state
-  // for), and the web mapping renders button+checked as the invalid
-  // `role="button" aria-checked` combo. `checkbox` + checked is valid on
-  // every platform mapping (web role=checkbox + aria-checked, GTK
-  // Checked, AXCheckBox value, UIA Toggle pattern, Android checked state)
-  // and matches androidx's ToggleButton (Role.Checkbox). Plain buttons
-  // keep role="button" (and carry no checked state). The ternary lives
-  // in the JSX expression, not a body local: nsh runs component bodies
-  // once per mount, so a frozen `const` would desync the role from the
-  // (reactive) checked state when `selected` crosses the undefined
-  // boundary (undefined→false must swap the role, false→undefined must
-  // swap it back).
+  // Toggle semantics: an engaged toggle reports `accessibilityState.pressed`
+  // (nsh ≥0.4 maps it to ARIA's `aria-pressed` — the W3C APG toggle-button
+  // pattern), NOT `checked`: ARIA's button role supports no checked state,
+  // and `role="button" aria-checked` renders as the invalid web combo.
+  // (nsh 0.3.0 had no pressed state, so this library reported `checkbox` +
+  // checked instead — androidx's ToggleButton Role.Checkbox reading. The
+  // pressed state is the valid button mapping on every platform mapping,
+  // and the component sets no `pressedStyle`, so the state carries no
+  // visual side effect.) The expression stays inline in the JSX, not a
+  // body local: nsh runs component bodies once per mount, so a frozen
+  // `const` would desync the state from the (reactive) `selected` crossing
+  // the undefined boundary (undefined→false must add `pressed: false`,
+  // false→undefined must drop it).
 
   return (
     <View
-      role={engaged()
-        ? 'checkbox'
-        : 'button'}
+      role="button"
       disabled={props.disabled}
       onPress={props.loading ? undefined : props.onPress}
       accessibilityState={
         engaged() || props.loading || props.disabled
           ? {
               ...(engaged()
-                ? { checked: !!props.selected }
+                ? { pressed: !!props.selected }
                 : {}),
               ...(props.loading
                 ? { busy: true }
@@ -466,11 +462,11 @@ export function Button(props: ButtonProps) {
           focusedState.set(true)
       }}
       onBlur={() => focusedState.set(false)}
-      onPressDown={() => {
+      onPressDown={(e) => {
         if (props.disabled || props.loading)
           return
         pressedState.set(true)
-        ripple.touchProps.onPressDown()
+        ripple.touchProps.onPressDown(e)
       }}
       onPressUp={() => {
         pressedState.set(false)
@@ -638,7 +634,7 @@ export interface IconButtonProps {
   /**
    * Toggle state: selected containers/colors and the inverted rest shape
    * per the MD3 icon button spec. Passing it at all makes the button a
-   * toggle (its accessibility state reports `checked`); the caller flips
+   * toggle (its accessibility state reports `pressed`); the caller flips
    * it from `onPress` (controlled, like Button's contract).
    */
   selected?: boolean
@@ -763,7 +759,7 @@ export function iconButtonColors(
  * around the icon via the width's per-size leading/trailing spaces.
  *
  * Toggle behavior: passing `selected` at all makes the button a toggle —
- * it reports `accessibilityState.checked`, and the selected state swaps
+ * it reports `accessibilityState.pressed`, and the selected state swaps
  * the container/content/state-layer colors AND inverts the rest shape
  * (round full → the per-size selected.container.shape.round, per the
  * data's selectedShapeRound); pressed still wins with the shared pressed
@@ -878,7 +874,7 @@ export function IconButton(props: IconButtonProps) {
         props.selected !== undefined || props.disabled
           ? {
               ...(props.selected !== undefined
-                ? { checked: !!props.selected }
+                ? { pressed: !!props.selected }
                 : {}),
               ...(props.disabled
                 ? { disabled: true }
@@ -906,11 +902,11 @@ export function IconButton(props: IconButtonProps) {
           focusedState.set(true)
       }}
       onBlur={() => focusedState.set(false)}
-      onPressDown={() => {
+      onPressDown={(e) => {
         if (props.disabled)
           return
         pressedState.set(true)
-        ripple.touchProps.onPressDown()
+        ripple.touchProps.onPressDown(e)
       }}
       onPressUp={() => {
         pressedState.set(false)

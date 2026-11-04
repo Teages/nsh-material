@@ -294,9 +294,9 @@ export function SplitButton(props: SplitButtonProps) {
           }}
           onMouseMove={actionRipple.touchProps.onMouseMove}
           onMouseLeave={actionRipple.touchProps.onMouseLeave}
-          onPressDown={() => {
+          onPressDown={(e) => {
             if (!props.disabled)
-              actionRipple.touchProps.onPressDown()
+              actionRipple.touchProps.onPressDown(e)
           }}
           onPressUp={actionRipple.touchProps.onPressUp}
           onLayout={actionRipple.touchProps.onLayout}
@@ -407,9 +407,9 @@ export function SplitButton(props: SplitButtonProps) {
           }}
           onMouseMove={menuRipple.touchProps.onMouseMove}
           onMouseLeave={menuRipple.touchProps.onMouseLeave}
-          onPressDown={() => {
+          onPressDown={(e) => {
             if (!props.disabled)
-              menuRipple.touchProps.onPressDown()
+              menuRipple.touchProps.onPressDown(e)
           }}
           onPressUp={menuRipple.touchProps.onPressUp}
           onLayout={menuRipple.touchProps.onLayout}

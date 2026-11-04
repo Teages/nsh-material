@@ -574,9 +574,9 @@ export function FabMenu(props: FabMenuProps) {
                   }}
                   onMouseMove={rowRipple.touchProps.onMouseMove}
                   onMouseLeave={rowRipple.touchProps.onMouseLeave}
-                  onPressDown={() => {
+                  onPressDown={(e) => {
                     if (!rowDisabled())
-                      rowRipple.touchProps.onPressDown()
+                      rowRipple.touchProps.onPressDown(e)
                   }}
                   onPressUp={rowRipple.touchProps.onPressUp}
                   onLayout={rowRipple.touchProps.onLayout}
@@ -676,9 +676,9 @@ export function FabMenu(props: FabMenuProps) {
         }}
         onMouseMove={ripple.touchProps.onMouseMove}
         onMouseLeave={ripple.touchProps.onMouseLeave}
-        onPressDown={() => {
+        onPressDown={(e) => {
           if (!props.disabled) {
-            ripple.touchProps.onPressDown()
+            ripple.touchProps.onPressDown(e)
             void springTo(press.scale, FAB_PRESS_SCALE, springPresetFrom(md, 'fastSpatial'))
           }
         }}

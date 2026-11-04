@@ -409,9 +409,9 @@ export function Switch(props: SwitchProps) {
         ripple.touchProps.onMouseLeave()
         hovered.set(false)
       }}
-      onPressDown={() => {
+      onPressDown={(e) => {
         if (!props.disabled) {
-          ripple.touchProps.onPressDown()
+          ripple.touchProps.onPressDown(e)
           pressed.set(true)
           // Instant growth (androidx presses with SnapSpec).
           grow.set(tokens.pressed.handle.height() / restHandleSize(tokens, !!props.icons, !!props.checked))

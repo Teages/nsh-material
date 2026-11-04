@@ -586,10 +586,10 @@ export function ListItem(props: ListItemProps) {
       onBlur={() => {
         focused.set(false)
       }}
-      onPressDown={() => {
+      onPressDown={(e) => {
         if (!props.disabled) {
           pressed.set(true)
-          ripple.touchProps.onPressDown()
+          ripple.touchProps.onPressDown(e)
         }
       }}
       onPressUp={() => {

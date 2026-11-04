@@ -684,10 +684,10 @@ function TabCell(props: {
         if (!disabled())
           ripple.touchProps.onTouchStart(e)
       }}
-      onPressDown={() => {
+      onPressDown={(e) => {
         if (!disabled()) {
           pressed.set(true)
-          ripple.touchProps.onPressDown()
+          ripple.touchProps.onPressDown(e)
         }
       }}
       onPressUp={() => {

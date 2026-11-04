@@ -41,26 +41,26 @@ test('buttons: the filled toggle flips state and reports it in its caption', asy
   await app.waitFor('text:Filled toggle: unselected — selecting swaps the toggle colors and squares the resting corners.')
 })
 
-test('buttons: the toggle reports checkbox semantics, plain buttons stay buttons', async () => {
+test('buttons: the toggle reports button+pressed semantics, plain buttons stay buttons', async () => {
   const app = await openEntry('buttons')
-  // An engaged toggle is a checkbox to assistive technology (role +
-  // accessibilityState.checked) — never button+checked, which the web
-  // mapping renders as the invalid role="button" aria-checked combo
-  // (ARIA's button role has no checked state; the W3C APG button
-  // pattern's aria-pressed does not exist in nsh v0.3.0, so the valid
-  // combination is the androidx ToggleButton one, Role.Checkbox).
-  expect(app.shows('role:checkbox[Filled]')).toBe(true)
-  expect(app.shows('role:checkbox[Filled selected]')).toBe(true)
-  // Plain buttons keep BUTTON semantics: exactly one role=button is
-  // named "Filled" (the toggle no longer matches it).
-  expect(app.count('role:button[Filled]')).toBe(1)
+  // An engaged toggle is a BUTTON reporting accessibilityState.pressed
+  // (nsh ≥0.4 maps it to ARIA's aria-pressed — the W3C APG toggle-button
+  // pattern). Never button+checked: the web mapping renders that as the
+  // invalid role="button" aria-checked combo (ARIA's button role has no
+  // checked state; nsh 0.3.0 had no pressed state, so this library used
+  // to report the androidx ToggleButton checkbox reading instead).
+  expect(app.shows('role:button[Filled]')).toBe(true)
+  expect(app.shows('role:button[Filled selected]')).toBe(true)
+  expect(app.shows('role:checkbox[Filled]')).toBe(false)
+  expect(app.shows('role:checkbox[Filled selected]')).toBe(false)
   // The role is stable across the toggle — flipping the state never
-  // demotes the control to a plain button, and it still takes presses in
-  // both roles.
+  // changes the semantics, and the control still takes presses in both
+  // states (the attribute pairing itself is probe-read in the real web
+  // DOM by tools/probe-buttons-a11y.mts).
   await app.press('id:demo-buttons-toggle-filled')
   await app.waitFor('text:Filled toggle: selected — selecting swaps the toggle colors and squares the resting corners.')
-  expect(app.shows('role:checkbox[Filled]')).toBe(true)
-  expect(app.count('role:button[Filled]')).toBe(1)
+  expect(app.shows('role:button[Filled]')).toBe(true)
+  expect(app.shows('role:checkbox[Filled]')).toBe(false)
   await app.press('id:demo-buttons-toggle-filled')
   await app.waitFor('text:Filled toggle: unselected — selecting swaps the toggle colors and squares the resting corners.')
 })

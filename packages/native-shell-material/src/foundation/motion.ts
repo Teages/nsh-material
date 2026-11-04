@@ -39,7 +39,7 @@
 import type { AnimatedValue } from 'nsh'
 import type { BaseTheme } from './token/material-theme'
 
-import { Animated, createMotion, reduceMotion } from 'nsh'
+import { Animated, createAnimatedValue, createMotion, reduceMotion } from 'nsh'
 import { springConfig } from './theme/static'
 import { durationFrom, easingFrom, springConfigFrom } from './token/read'
 
@@ -257,6 +257,14 @@ export const EXIT_OVERLAY = {
  *   SnackbarHost.kt its snackbar opacity with FastEffects — again one
  *   spec per direction (stiffness 3800, dampingFraction 1.0).
  *
+ * `spatial: true` adds the paired SCALE axis the androidx effects ride on:
+ * Tooltip.kt scales its pill 0.8 ↔ 1 on the FastSpatial spring (k 1400 /
+ * ζ 0.9 standard, the expressive scheme's own fastSpatial row here)
+ * alongside the FastEffects alpha. Opt-in because the other consumers are
+ * full-screen scrims — a scaling scrim would pull its edges in while
+ * fading. The axis binds a bare AnimatedValue (not a second motion) so its
+ * style fragment carries no opacity to fight the fade's own.
+ *
  * Per the hub, opacity is an EFFECTS property: "Effects spring tokens are
  * used to animate properties such as color and opacity animations, where
  * there shouldn't be any overshoot." NOT the §338 enter/exit-screen
@@ -276,6 +284,7 @@ export const EXIT_OVERLAY = {
 export function createSpringFade(
   token: 'defaultEffects' | 'fastEffects',
   md: BaseTheme,
+  options?: { spatial?: boolean },
 ) {
   const motion = createMotion({
     initial: { opacity: 0 },
@@ -295,23 +304,54 @@ export function createSpringFade(
     toValue,
     ...spring(),
   })
+  // The paired spatial axis (androidx scales the tooltip 0.8 ↔ 1 on
+  // FastSpatial while the alpha runs on FastEffects). A bare value — a
+  // second motion's style would bind its own (rest) opacity over the
+  // fade's. Both springs resolve where the animation starts, like above.
+  const spatialScale = options?.spatial
+    ? createAnimatedValue(0.8)
+    : null
+  const animateSpatial = (toValue: number) => spatialScale
+    ? Animated.spring(spatialScale, {
+        toValue,
+        ...springConfigFrom(md, 'fastSpatial'),
+      })
+    : null
   return {
     /**
-     * Style fragment binding the animated opacity — spread it on the
-     * scrim View after its static styles.
+     * Style fragment binding the animated opacity (and the spatial scale
+     * when opted in) — spread it on the scrim View after its static
+     * styles.
      */
-    style: motion.style,
+    style: spatialScale
+      ? [
+          motion.style,
+          {
+            transform: [
+              { scale: spatialScale },
+            ],
+          },
+        ]
+      : motion.style,
     /** Fade the scrim in (spring to 1). */
     fadeIn(): void {
       animate(1).start()
+      animateSpatial(1)?.start()
     },
     /**
      * Fade the scrim out (spring to 0); resolves `{ finished: true }` when
-     * the fade finished, `{ finished: false }` if something stopped it (a
-     * re-open's fadeIn).
+     * every axis finished, `{ finished: false }` if something stopped it (a
+     * re-open's fadeIn). The spatial spring settles slower than the
+     * effects one, so this waits for both.
      */
     fadeOut(): Promise<{ finished: boolean }> {
-      return animate(0).start()
+      const alpha = animate(0).start()
+      const spatial = animateSpatial(0)?.start()
+      if (!spatial)
+        return alpha
+      return Promise.all([alpha, spatial]).then(
+        ([a, b]) => ({ finished: a.finished && b.finished }),
+      )
     },
   }
 }
@@ -628,11 +668,15 @@ const SKELETON_MIN_OPACITY = 0.45
  * Timing: Emphasized Decelerate entering / Emphasized Accelerate exiting over
  * medium2 (300 ms) — the existing TRANSITION_SHARED_AXIS_X pairing.
  *
- * Not implemented (androidx forward/backward, recorded here because it has no
- * home in the data any more): the outgoing content sits at z-index -10, the
- * incoming content starts at scale 1.05 (+0.05 delta) and fades in over 90 ms
- * after a 50 ms delay. nsh has no z-index or fade-delay channel, so only the
- * slide is implemented.
+ * The androidx incoming delta (+0.05 → the enter starts at scale 1.05) is
+ * implemented on the 0.4 scale channel. The other two androidx details stay
+ * unimplemented for STRUCTURAL reasons, not missing channels any more: the
+ * outgoing content's z-index -10 is meaningless under the sequential
+ * exit→swap→enter single-pane controller (./transition) — the two contents
+ * never coexist — and the incoming fade's 50 ms delay is absorbed by the same
+ * sequencing (the exit finishes before the enter starts, which is what the
+ * delay was for). The 90 ms fade ramp is folded into the spec's single
+ * opacity keyframe pair.
  */
 export function sharedAxisX(
   direction: TransitionDirection,
@@ -645,6 +689,7 @@ export function sharedAxisX(
       easing: EASING_EMPHASIZED_DECELERATE,
       keyframes: {
         opacity: [0, 1],
+        scale: [1.05, 1],
         translateX: [distance, 0],
       },
     },
@@ -704,8 +749,9 @@ export function lateralX(
  * androidx MaterialTransitions.kt `InitialScale = 0.8f` (the hub gives
  * enter/exit no numeric row). The hub
  * (transition-patterns.md:190-249) describes scale as the iOS reading and
- * x/y expansion as Android's; nsh has no per-axis expand channel, so the
- * scale+fade form is the library's documented approximation.
+ * x/y expansion as Android's; the symmetric uniform `scale` is the library's
+ * documented approximation (nsh ≥0.4 has per-axis `scaleX`/`scaleY` motion
+ * channels — this spec simply has no reason to differentiate the axes).
  */
 export const TRANSITION_ENTER: import('nsh').MotionSpec = {
   duration: DURATION.medium4,

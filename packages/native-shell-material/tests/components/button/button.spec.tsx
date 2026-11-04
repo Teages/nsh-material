@@ -215,32 +215,32 @@ test('toggle shapes: selected inverts the resting configuration per size', () =>
   expect(cornerRadius(BUTTON_SIZES.md.selectedShapeSquare, BUTTON_SIZES.md.height)).toBe(28)
 })
 
-test('toggle role: engagement follows optional selected across undefined (dedicated fixture)', async () => {
+test('toggle role: button semantics hold across optional selected (dedicated fixture)', async () => {
   // The catalog demos start at `false` and never cross undefined; this
   // fixture drives the OPTIONAL boundary (undefined → false → true →
-  // undefined) where a role frozen at mount desyncs from the reactive
-  // checked state (button+checked, or a checkbox without checked).
+  // undefined). nsh ≥0.4 exposes `accessibilityState.pressed` (ARIA's
+  // aria-pressed), so the toggle is a plain `role="button"` at EVERY step —
+  // the regression this pins is the 0.3-era `checkbox` role sneaking back.
   // fixture: ../packages/native-shell-material/tests/fixtures/button-role.tsx (a dedicated fixture, not
-  // a frozen legacy demo); the aria-checked pairing is verified in the
+  // a frozen legacy demo); the aria-pressed pairing is verified in the
   // real web DOM by tools/probe-buttons-a11y.mts — headless cannot read
   // the state.
   const app = await open('./packages/native-shell-material/tests/fixtures/button-role.tsx', { clock: {} })
   // Plain at mount (selected undefined): button semantics, no checkbox.
   expect(app.shows('role:button[Mode target]')).toBe(true)
   expect(app.shows('role:checkbox[Mode target]')).toBe(false)
-  // undefined → false: engages the toggle — the role must swap with it.
+  // undefined → false: engages the toggle — still a button (the pressed
+  // state is read in the DOM by the probe, not headlessly).
   await app.press('id:set-false')
   await app.waitFor('text:unchecked')
-  expect(app.shows('role:checkbox[Mode target]')).toBe(true)
-  expect(app.shows('role:button[Mode target]')).toBe(false)
-  // false → true: the role holds; the checked state flips (read in the
-  // DOM by the probe, not headlessly).
+  expect(app.shows('role:button[Mode target]')).toBe(true)
+  expect(app.shows('role:checkbox[Mode target]')).toBe(false)
+  // false → true: the role holds; the pressed state flips (probe-read).
   await app.press('id:set-true')
   await app.waitFor('text:checked')
-  expect(app.shows('role:checkbox[Mode target]')).toBe(true)
-  expect(app.shows('role:button[Mode target]')).toBe(false)
-  // true → undefined: back to plain — the role must swap BACK (a
-  // checkbox without checked would be the mirror desync).
+  expect(app.shows('role:button[Mode target]')).toBe(true)
+  expect(app.shows('role:checkbox[Mode target]')).toBe(false)
+  // true → undefined: back to plain — button semantics throughout.
   await app.press('id:set-undefined')
   await app.waitFor('text:plain')
   expect(app.shows('role:button[Mode target]')).toBe(true)
@@ -309,7 +309,7 @@ test('icon button toggle: press flips selected and reports', async () => {
   await app.waitFor('text:Selected: yes')
   await app.press('id:ib-toggle')
   await app.waitFor('text:Selected: no')
-  // `accessibilityState.checked` mirrors `selected` (unassertable headlessly —
+  // `accessibilityState.pressed` mirrors `selected` (unassertable headlessly —
   // the API exposes no state reader; verified by inspection of button.tsx).
 })
 

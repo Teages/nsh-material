@@ -723,9 +723,9 @@ export function TimeInput(props: TimeInputProps) {
         }}
         onMouseMove={ripple.touchProps.onMouseMove}
         onMouseLeave={ripple.touchProps.onMouseLeave}
-        onPressDown={() => {
+        onPressDown={(e) => {
           if (!props.disabled)
-            ripple.touchProps.onPressDown()
+            ripple.touchProps.onPressDown(e)
         }}
         onPressUp={ripple.touchProps.onPressUp}
         onLayout={ripple.touchProps.onLayout}
@@ -1063,9 +1063,9 @@ function PeriodSelector(props: {
         }}
         onMouseMove={ripple.touchProps.onMouseMove}
         onMouseLeave={ripple.touchProps.onMouseLeave}
-        onPressDown={() => {
+        onPressDown={(e) => {
           if (!props.disabled)
-            ripple.touchProps.onPressDown()
+            ripple.touchProps.onPressDown(e)
         }}
         onPressUp={ripple.touchProps.onPressUp}
         onLayout={ripple.touchProps.onLayout}

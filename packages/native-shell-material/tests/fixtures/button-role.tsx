@@ -4,18 +4,19 @@
  *
  * Exercises `selected` across the OPTIONAL boundary — undefined → false →
  * true → undefined — that the catalog demos (which start at `false` and
- * never go back) never cross. The role must stay in sync with the
- * reactive checked state at every step: nsh runs component bodies once
- * per mount, so a role computed into a body local freezes at the mount
- * value and desyncs from `accessibilityState` (button+checked, or a
- * checkbox without checked) the moment `selected` crosses undefined.
+ * never go back) never cross. The toggle is a plain `role="button"` at
+ * every step: nsh ≥0.4's `accessibilityState.pressed` (ARIA aria-pressed)
+ * carries the toggle state, and the regression this guards is the 0.3-era
+ * `checkbox` role returning. nsh runs component bodies once per mount, so
+ * a state computed into a body local freezes at the mount value and
+ * desyncs from `selected` the moment it crosses undefined.
  *
  * Lives in `tests/fixtures/` with the other test fixtures (the
  * fixtures' `nsh.json` resolves the app theme when the test opens it); it
  * is NOT part of the frozen legacy demo set — it exists only for this
- * headless role test, and the aria-checked pairing is verified in the
+ * headless role test, and the aria-pressed pairing is verified in the
  * REAL web DOM by tools/probe-buttons-a11y.mts (headless cannot read the
- * checked state).
+ * pressed state).
  */
 
 import { mount, signal, Text, View } from 'nsh'

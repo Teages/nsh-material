@@ -337,10 +337,10 @@ export function Fab(props: FabProps) {
       }}
       onFocus={() => focused.set(true)}
       onBlur={() => focused.set(false)}
-      onPressDown={() => {
+      onPressDown={(e) => {
         if (!props.disabled) {
           down.set(true)
-          ripple.touchProps.onPressDown()
+          ripple.touchProps.onPressDown(e)
           void springTo(press.scale, PRESS_SCALE, fabMotion(md).press)
         }
       }}

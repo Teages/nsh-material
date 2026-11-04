@@ -804,10 +804,10 @@ export function MenuItem(props: MenuItemProps) {
           ripple.touchProps.onTouchStart(e)
       }}
       onMouseMove={ripple.touchProps.onMouseMove}
-      onPressDown={() => {
+      onPressDown={(e) => {
         if (!props.disabled) {
           pressed.set(true)
-          ripple.touchProps.onPressDown()
+          ripple.touchProps.onPressDown(e)
         }
       }}
       onPressUp={() => {

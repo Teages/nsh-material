@@ -486,13 +486,13 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
                 ? `${props.testID}-${o().id}`
                 : o().id}
               hitSlop={axisSlop(s().height)}
-              onPressDown={() => {
+              onPressDown={(e) => {
                 // Disabled segments never take the expanded share.
                 setPressed(segDisabled()
                   ? null
                   : o().id)
                 if (!segDisabled())
-                  ripple.touchProps.onPressDown()
+                  ripple.touchProps.onPressDown(e)
               }}
               onTouchStart={(e) => {
                 if (!segDisabled())

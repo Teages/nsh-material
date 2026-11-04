@@ -262,11 +262,11 @@ function DockedItem(props: {
           focused.set(true)
       }}
       onBlur={() => focused.set(false)}
-      onPressDown={() => {
+      onPressDown={(e) => {
         if (props.disabled())
           return
         pressed.set(true)
-        ripple.touchProps.onPressDown()
+        ripple.touchProps.onPressDown(e)
       }}
       onPressUp={() => {
         pressed.set(false)

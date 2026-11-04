@@ -1132,10 +1132,10 @@ export function Chip(props: ChipProps) {
       onBlur={() => {
         focused.set(false)
       }}
-      onPressDown={() => {
+      onPressDown={(e) => {
         if (!props.disabled && props.onPress) {
           pressed.set(true)
-          ripple.touchProps.onPressDown()
+          ripple.touchProps.onPressDown(e)
         }
       }}
       onPressUp={() => {
@@ -1287,9 +1287,9 @@ export function Chip(props: ChipProps) {
               }}
               onMouseMove={deleteRipple.touchProps.onMouseMove}
               onMouseLeave={deleteRipple.touchProps.onMouseLeave}
-              onPressDown={() => {
+              onPressDown={(e) => {
                 if (!props.disabled)
-                  deleteRipple.touchProps.onPressDown()
+                  deleteRipple.touchProps.onPressDown(e)
               }}
               onPressUp={deleteRipple.touchProps.onPressUp}
               onLayout={deleteRipple.touchProps.onLayout}

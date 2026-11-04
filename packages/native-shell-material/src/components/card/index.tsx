@@ -117,9 +117,9 @@ export function Card(props: CardProps) {
     if (props.onPress && !props.disabled)
       ripple.touchProps.onTouchStart(e)
   }
-  const onPressDown = () => {
+  const onPressDown = (e: PressEvent) => {
     if (props.onPress && !props.disabled)
-      ripple.touchProps.onPressDown()
+      ripple.touchProps.onPressDown(e)
   }
 
   return (

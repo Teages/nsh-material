@@ -11,19 +11,22 @@
  * - androidx-material3/tokens/PlainTooltipTokens.kt
  *
  * nsh limits: the pill takes no texts/presses of its own beyond the label
- * (`pointerEvents="none"`), and there is no tooltip accessibility role and no
- * live-region announce primitive — the label rides `accessibilityLabel`
- * (androidx's snapshot carries the same announcement gap). The caret is an
- * androidx-only surface (the hub sets publish no caret rows): nsh has no
- * Canvas/Path on a View, so the 16×8 triangle is the protruding half of a
- * rotated square, and the pill's shadow keeps its rectangular outline.
+ * (`pointerEvents="none"`), and there is no tooltip accessibility ROLE —
+ * the label rides `accessibilityLabel`, and the show edge calls nsh's
+ * `announce()` (the live-region primitive 0.3 lacked; androidx's snapshot
+ * carries the same announcement gap — its Tooltip has no a11y action
+ * either). The caret is an androidx-only surface (the hub sets publish no
+ * caret rows): the 16×8 triangle draws on a 0.4 `Canvas` (under 0.3 it was
+ * the protruding half of a rotated square). The pill's shadow keeps its
+ * rectangular outline either way — wrapping the caret would mean
+ * redrawing the whole pill.
  */
 
 import type { Bounds, DimensionValue, JSX, ViewStyle } from 'nsh'
 import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { TooltipTokenContract } from './tokens'
-import { cleanup, effect, signal, Text, View } from 'nsh'
+import { announce, Canvas, cleanup, effect, signal, Text, View } from 'nsh'
 import { createSpringFade } from '../../foundation/motion'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -64,14 +67,6 @@ export const TOOLTIP_CARET_WIDTH = 16
 export const TOOLTIP_CARET_HEIGHT = 8
 
 /**
- * The square that RENDERS the caret (the nsh construction — no
- * Canvas/Path): rotated 45° about its center, its protruding half is the
- * 16×8 triangle. The diagonal = base → side = 16/√2; the half-diagonal =
- * 8 = the protrusion, exactly.
- */
-export const TOOLTIP_CARET_SQUARE = TOOLTIP_CARET_WIDTH / Math.SQRT2
-
-/**
  * Where the tooltip (and its caret) sits relative to the anchor — the
  * androidx TooltipAnchorPosition values the caret samples use. Start/end
  * map to LTR left/right (no layout-direction channel in nsh — data
@@ -81,8 +76,8 @@ export type TooltipCaretPlacement = 'above' | 'below' | 'start' | 'end'
 
 /**
  * One placement's resolved caret: the pill edge it rides, the triangle's
- * dimensions, and the rotated-square View's frame — pure, so tests pin
- * the geometry without a renderer.
+ * dimensions, and the 16×8 Canvas's frame — pure, so tests pin the
+ * geometry without a renderer.
  */
 export interface TooltipCaretGeometry {
   /**
@@ -98,16 +93,11 @@ export interface TooltipCaretGeometry {
   base: number
   protrusion: number
   /**
-   * The rotated square's side and angle (the rendering construction —
-   * the visible half is the triangle above).
-   */
-  squareSide: number
-  rotationDeg: number
-  /**
-   * The caret View's insets within the pill: the negative edge inset
-   * puts the square's center ON the edge line (half protruding); the
-   * along-edge axis is the "50%" percentage unless an absolute offset is
-   * known (the leading-aligned rich pill passes the anchor's mid).
+   * The caret Canvas's insets within the pill: the negative edge inset
+   * hugs the box to the edge line from OUTSIDE it (the base sits on the
+   * line, the apex protruding); the along-edge axis is the "50%"
+   * percentage unless an absolute offset is known (the leading-aligned
+   * rich pill passes the anchor's mid).
    */
   inset: {
     left?: DimensionValue
@@ -116,9 +106,9 @@ export interface TooltipCaretGeometry {
     bottom?: DimensionValue
   }
   /**
-   * Numeric translate corrections (points, before the rotation) that
-   * center the square when its along-edge inset is the "50%" percentage
-   * (a percentage inset places the box's EDGE, not its center).
+   * Numeric translate corrections (points) that center the box when its
+   * along-edge inset is the "50%" percentage (a percentage inset places
+   * the box's EDGE, not its center).
    */
   translate: { x: number, y: number }
 }
@@ -134,7 +124,7 @@ export function tooltipCaretGeometry(
   placement: TooltipCaretPlacement,
   alongEdge?: number,
 ): TooltipCaretGeometry {
-  const half = TOOLTIP_CARET_SQUARE / 2
+  const half = TOOLTIP_CARET_WIDTH / 2
   // The shared along-edge pair: a "50%" percentage inset plus the −half
   // translate that re-centers the box — or, with an absolute offset, the
   // box's left/top inset shifted back by half so its CENTER lands there.
@@ -147,29 +137,23 @@ export function tooltipCaretGeometry(
   switch (placement) {
     case 'below':
       // Tooltip below the anchor: caret on the top edge, apex up — the
-      // rotated square's protruding top half (androidx flips the same
-      // triangle with rotateX 180 when the pill lands below).
+      // triangle's base on the edge line, its box hugging it from above.
       return {
         edge: 'top',
         base: TOOLTIP_CARET_WIDTH,
         protrusion: TOOLTIP_CARET_HEIGHT,
-        squareSide: TOOLTIP_CARET_SQUARE,
-        rotationDeg: 45,
-        inset: { left: along().inset, top: -half },
+        inset: { left: along().inset, top: -TOOLTIP_CARET_HEIGHT },
         translate: { x: along().translate, y: 0 },
       }
     case 'start':
       // Pill at the anchor's start side (LTR: left): caret on its
       // trailing (right) edge, vertically centered (androidx layoutCaret:
-      // caretY = tooltipHeight/2, caretX = tooltipWidth, rotateZ ±90 —
-      // the same union shape).
+      // caretY = tooltipHeight/2, caretX = tooltipWidth).
       return {
         edge: 'trailing',
         base: TOOLTIP_CARET_WIDTH,
         protrusion: TOOLTIP_CARET_HEIGHT,
-        squareSide: TOOLTIP_CARET_SQUARE,
-        rotationDeg: 45,
-        inset: { top: along().inset, right: -half },
+        inset: { top: along().inset, right: -TOOLTIP_CARET_HEIGHT },
         translate: { x: 0, y: along().translate },
       }
     case 'end':
@@ -179,9 +163,7 @@ export function tooltipCaretGeometry(
         edge: 'leading',
         base: TOOLTIP_CARET_WIDTH,
         protrusion: TOOLTIP_CARET_HEIGHT,
-        squareSide: TOOLTIP_CARET_SQUARE,
-        rotationDeg: 45,
-        inset: { top: along().inset, left: -half },
+        inset: { top: along().inset, left: -TOOLTIP_CARET_HEIGHT },
         translate: { x: 0, y: along().translate },
       }
     default:
@@ -191,9 +173,7 @@ export function tooltipCaretGeometry(
         edge: 'bottom',
         base: TOOLTIP_CARET_WIDTH,
         protrusion: TOOLTIP_CARET_HEIGHT,
-        squareSide: TOOLTIP_CARET_SQUARE,
-        rotationDeg: 45,
-        inset: { left: along().inset, bottom: -half },
+        inset: { left: along().inset, bottom: -TOOLTIP_CARET_HEIGHT },
         translate: { x: along().translate, y: 0 },
       }
   }
@@ -449,8 +429,8 @@ function pillFrame(md: BaseTheme, tokens: ComponentTokenTree<TooltipTokenContrac
 export function TooltipCaret(props: {
   placement: TooltipCaretPlacement
   /**
-   * Painted into the square View's `backgroundColor` — animatable
-   * (`AnimatedColor`); the plain and rich pills hand their resolved
+   * Painted as the Canvas fill — animatable (`AnimatedColor`, the docs'
+   * animated-paint channel); the plain and rich pills hand their resolved
    * container color straight through.
    */
   color: AnimatedColor
@@ -463,22 +443,55 @@ export function TooltipCaret(props: {
   testID?: string
 }) {
   const g = () => tooltipCaretGeometry(props.placement, props.alongEdge)
+  // The box's orientation follows the edge: top/bottom edges run the base
+  // (16) along the width; side edges run it along the height.
+  const horizontal = () => g().edge === 'top' || g().edge === 'bottom'
   return (
-    <View
+    <Canvas
       testID={props.testID}
       onLayout={props.onLayout}
       style={{
         pointerEvents: 'none',
         position: 'absolute',
-        width: g().squareSide,
-        height: g().squareSide,
-        backgroundColor: props.color,
+        width: horizontal()
+          ? g().base
+          : g().protrusion,
+        height: horizontal()
+          ? g().protrusion
+          : g().base,
         ...g().inset,
         transform: [
           { translateX: g().translate.x },
           { translateY: g().translate.y },
-          { rotate: `${g().rotationDeg}deg` },
         ],
+      }}
+      draw={(cx, { width, height }) => {
+        // The triangle fills the box: its base spans the pill-facing side,
+        // its apex the opposite side's midpoint (pointing at the anchor).
+        cx.beginPath()
+        if (g().edge === 'top') {
+          cx.moveTo(0, height)
+          cx.lineTo(width, height)
+          cx.lineTo(width / 2, 0)
+        }
+        else if (g().edge === 'bottom') {
+          cx.moveTo(0, 0)
+          cx.lineTo(width, 0)
+          cx.lineTo(width / 2, height)
+        }
+        else if (g().edge === 'trailing') {
+          cx.moveTo(0, 0)
+          cx.lineTo(0, height)
+          cx.lineTo(width, height / 2)
+        }
+        else {
+          cx.moveTo(width, 0)
+          cx.lineTo(width, height)
+          cx.lineTo(0, height / 2)
+        }
+        cx.closePath()
+        cx.fillStyle = props.color
+        cx.fill()
       }}
     />
   )
@@ -490,10 +503,10 @@ export function TooltipCaret(props: {
  * in, so every appearance animates.
  */
 function TooltipPill(props: TooltipPillProps) {
-  // The alpha axis of androidx's tooltip pair (their FastEffects — see
-  // createSpringFade); their FastSpatial scale has no channel in nsh.
+  // The full androidx tooltip pair: alpha on FastEffects, scale 0.8 ↔ 1 on
+  // FastSpatial (Tooltip.kt) — see createSpringFade's `spatial` axis.
   const md = useMaterialTheme()
-  const pill = createSpringFade('fastEffects', md)
+  const pill = createSpringFade('fastEffects', md, { spatial: true })
   /**
    * The plain Tooltip's own component tokens (`md.comp.plain-tooltip.*` —
    * the `comp.plainTooltip` namespace), bound to the nearest theme. The pill
@@ -513,6 +526,13 @@ function TooltipPill(props: TooltipPillProps) {
     if (props.shown) {
       seq.n++
       pill.fadeIn()
+      // Announce the label on the show edge: the pill is
+      // `pointerEvents: 'none'` and the anchor carries no label, so this
+      // is the only delivery channel to a screen reader (nsh ≥0.4's
+      // live-region primitive; the focus/long-press reveals reach it
+      // exactly once — headless cannot observe announce, verified by
+      // inspection).
+      announce(props.label)
       return
     }
     const s = seq.n

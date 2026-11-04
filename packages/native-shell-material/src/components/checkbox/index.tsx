@@ -416,10 +416,10 @@ export function Checkbox(props: CheckboxProps) {
         if (!props.disabled)
           ripple.touchProps.onTouchStart(e)
       }}
-      onPressDown={() => {
+      onPressDown={(e) => {
         if (!props.disabled) {
           pressed.set(true)
-          ripple.touchProps.onPressDown()
+          ripple.touchProps.onPressDown(e)
         }
       }}
       onPressUp={() => {

@@ -352,9 +352,9 @@ export function SnackbarAction(props: {
       }}
       onFocus={() => focused.set(true)}
       onBlur={() => focused.set(false)}
-      onPressDown={() => {
+      onPressDown={(e) => {
         pressed.set(true)
-        ripple.touchProps.onPressDown()
+        ripple.touchProps.onPressDown(e)
       }}
       onPressUp={() => {
         pressed.set(false)
@@ -431,9 +431,9 @@ export function SnackbarDismissAction(props: {
       }}
       onFocus={() => focused.set(true)}
       onBlur={() => focused.set(false)}
-      onPressDown={() => {
+      onPressDown={(e) => {
         pressed.set(true)
-        ripple.touchProps.onPressDown()
+        ripple.touchProps.onPressDown(e)
       }}
       onPressUp={() => {
         pressed.set(false)

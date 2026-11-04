@@ -154,8 +154,8 @@ test('an explicitly timed rich tooltip hides on a wrapper tap and auto-hides', a
   // wait's ceiling stands clear of it).
   await app.longPress('id:rt-timed')
   await app.waitFor('id:rt-timed-tooltip')
-  // Manual clock: push past the explicit 600ms window.
-  await app.clock!.runFor(700)
+  // Manual clock: push past the explicit 600ms window + the exit fades.
+  await app.clock!.runFor(900)
   await app.waitFor('id:rt-timed-tooltip', { state: 'gone', timeout: 3000 })
 })
 
@@ -166,8 +166,9 @@ test('the transient rich tooltip reveals on hover and lingers (web)', async () =
   await app.waitFor('id:rt-transient-tooltip')
   // …and leaving starts the 1.5s linger.
   await app.hover('id:tt-hover-away')
-  // Manual clock: push past the 1.5s linger + the 200ms exit fade.
-  await app.clock!.runFor(1600)
+  // Manual clock: push past the 1.5s linger + the exit fades (the alpha
+  // spring is quick; the spatial scale axis settles ~250 ms).
+  await app.clock!.runFor(1800)
   await app.waitFor('id:rt-transient-tooltip', { state: 'gone', timeout: 3500 })
 })
 
@@ -321,16 +322,16 @@ test('the rich caret points at the anchor\'s center once measured, and follows a
   await app.longPress('id:rt-probe')
   await app.waitFor('id:rt-probe-caret')
   // The anchor (48dp tile) measured BEFORE the reveal: the caret's laid
-  // out x = anchorMid 24 − square half 5.66 → 18. The body-capture
+  // out x = anchorMid 24 − box half 8 → 16. The body-capture
   // regression (or a missing measurement) freezes it at the pill's
   // midpoint fallback: left 50% of the 280 pill = 140.
-  await app.waitUntil(() => caretFrame(app, 'c-rt-caret').startsWith('18,'))
+  await app.waitUntil(() => caretFrame(app, 'c-rt-caret').startsWith('16,'))
   // The anchor RESIZES at runtime (48 → 96 tile): anchor mid 48, caret
-  // x = 48 − 5.66 → 42 — the caret follows the async re-measurement.
+  // x = 48 − 8 → 40 — the caret follows the async re-measurement.
   await app.press('id:rt-probe-wide')
-  await app.waitUntil(() => caretFrame(app, 'c-rt-caret').startsWith('42,'))
+  await app.waitUntil(() => caretFrame(app, 'c-rt-caret').startsWith('40,'))
   await app.press('id:rt-probe-wide')
-  await app.waitUntil(() => caretFrame(app, 'c-rt-caret').startsWith('18,'))
+  await app.waitUntil(() => caretFrame(app, 'c-rt-caret').startsWith('16,'))
 })
 
 test('the controlled rich tooltip shows from open alone, acts, and dismisses by request (Escape/action)', async () => {
@@ -399,9 +400,13 @@ test('the keyboard focus reveals the transient rich tooltip and its 1500ms trans
   await app.keyboard.press('tab')
   await app.waitFor('id:kb-rich-tooltip')
   expect(app.texts()).toContain('Keyboard rich')
-  await app.clock!.runFor(1200)
+  // The shown assert sits well short of the 1500 deadline and the hide
+  // push well past it (see the plain tooltip's keyboard test: the
+  // spatial spring's frames leak a little app time through the polling
+  // steps — do not assert near the boundary).
+  await app.clock!.runFor(600)
   expect(app.shows('id:kb-rich-tooltip')).toBe(true)
-  await app.clock!.runFor(500)
+  await app.clock!.runFor(1500)
   await app.waitFor('id:kb-rich-tooltip', { state: 'gone', timeout: 3000 })
 })
 
