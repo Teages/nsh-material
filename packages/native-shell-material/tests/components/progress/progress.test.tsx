@@ -1,30 +1,25 @@
 /**
- * Targeted validation for the token-stack Progress rebuild: the
- * press-driven value cycle + indeterminate↔determinate mode flips (real
- * press hosts in the fixture — the indicators themselves are display-
- * only), the probes bound to the component's progress token nodes
- * (fixture probes), theme-switch reactivity, the platform branches, the
- * androidx-exact pure geometry helpers, and the token definitions
- * (field-wise).
+ * Progress — the press-driven value/mode cycle and the androidx draw math.
  *
- * EVIDENCE BOUNDARY: the headless API reads TEXT
- * spans only and the indicators render none (they draw on Canvas), so
- * every color assertion runs through fixture probes bound to the
- * component's own token nodes (playground/tests/fixtures/progress.tsx) — they verify the
- * bound leaves' values and reactivity, NOT that the real nodes
- * visually update. Probes carry every resolved value as the probe text's
- * COLOR — the headless engine does not populate span backgroundColor
- *. Probes are queried as
- * `id:<probeID> >> text:<probeID>` (a bare top-level Text testID
- * registers no span range — only nested texts do). The pure geometry
- * helpers carry no token reads, so test-code calls are safe (values ride
- * probes only; the resolver emits 8-digit hex).
+ * The active/track/stop colors and every size are DECLARED in `./tokens.ts`;
+ * their resolution is the token suite's contract (`tests/foundation/
+ * component-tokens.test.tsx`, `token-node.test.tsx`,
+ * `material-theme.test.tsx`) and the row ADDRESSES are guarded once,
+ * globally, by `tests/foundation/token-naming.test.tsx` — so this suite no
+ * longer replays `comp.progressIndicator.* → md.sys.* → #hex` through fixture
+ * probes (an indicator draws on Canvas and renders no span anyway).
+ *
+ * What is left is what a declaration cannot answer: the press-driven value
+ * cycle and the indeterminate↔determinate mode flips (real press hosts — the
+ * indicators are display-only), the platform branches, and the pure geometry
+ * helpers whose expectations come from an independent androidx derivation
+ * (`linearSegments`, `circularArcGeometry`, the wavy math, `clamp01`).
+ * Painted pixels stay with `tools/catalog-visual.mts`.
  */
 
 import { expect, open, test } from 'nsh/test'
 
 import { createThemeSource, lightSys, materialRef } from '../../../src'
-
 import {
   circularArcGeometry,
   clamp01,
@@ -40,24 +35,6 @@ import { tokenPath } from '../../../src/foundation/token/material-theme'
 
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
-
-/**
- * baseline data (src/foundation/theme/tokens/color.json) light/dark values the assertions below pin to (spanStyle
- * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
- * normalizes).
- */
-const LIGHT = {
-  primary: '#6750a4ff',
-  secondaryContainer: '#e8def8ff',
-}
-const DARK = {
-  primary: '#d0bcffff',
-  secondaryContainer: '#4a4458ff',
-}
-
-function probeStyle(app: { spanStyle: (sel: string) => { color: string } }, id: string) {
-  return app.spanStyle(`id:${id} >> text:${id}`).color
-}
 
 /**
  * Epsilon compare (the verified nsh/test Expectation surface has no
@@ -98,29 +75,6 @@ test('wavy modes: the determinate wavy bar and ring flip like the flat forms (on
   await app.waitFor('text:wavy-ring-mode: 60%')
 })
 
-test('resolver probes: the merged common set (active primary, track secondary-container, stop primary)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/progress.tsx', { clock: {} })
-  // md.comp.progress-indicator.{active-indicator,track,stop-indicator}.color
-  // = primary / secondary-container / primary (androidx v0_4_0 agrees) —
-  // the deprecated linear set's surface-container-highest track is
-  // superseded (the legacy change the merged set exists to make).
-  expect(probeStyle(app, 'probe-active')).toBe(LIGHT.primary)
-  expect(probeStyle(app, 'probe-track')).toBe(LIGHT.secondaryContainer)
-  expect(probeStyle(app, 'probe-stop')).toBe(LIGHT.primary)
-})
-
-test('theme switching: the resolver is reactive to the system appearance', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/progress.tsx', { clock: {} })
-  expect(probeStyle(app, 'probe-active')).toBe(LIGHT.primary)
-  expect(probeStyle(app, 'probe-track')).toBe(LIGHT.secondaryContainer)
-  await app.setColorScheme('dark')
-  await app.waitUntil(() => probeStyle(app, 'probe-active') === DARK.primary)
-  await app.waitUntil(() => probeStyle(app, 'probe-track') === DARK.secondaryContainer)
-  await app.waitUntil(() => probeStyle(app, 'probe-stop') === DARK.primary)
-  await app.setColorScheme('light')
-  await app.waitUntil(() => probeStyle(app, 'probe-active') === LIGHT.primary)
-})
-
 test('platform branches: android and web mount, press and flip without error', async () => {
   const android = await open('../../../../../playground/tests/fixtures/progress.tsx', { platform: 'android', clock: {} })
   await android.press('id:toggle-linear-mode')
@@ -134,6 +88,7 @@ test('platform branches: android and web mount, press and flip without error', a
 
 test('the linear rows (height 4 / wavy 10, thicknesses 4, stop 4, gap 4, trailing 0, waves 3·40/20) are token literals', () => {
   // md.comp.progress-indicator.linear.* (androidx LinearProgressIndicatorTokens v0_7_0 agrees).
+  // Declaration data, kept as the pinned transcription of the hub rows.
   const d = PROGRESS_TOKENS as unknown as {
     linear: {
       height: number
@@ -178,9 +133,9 @@ test('the circular rows (size 40 / wavy 48, thicknesses 4, space 4, waves 1.6·1
 })
 
 test('every non-deprecated hub row is addressable under md.comp.progress-indicator.*', () => {
-  // The definition's shape and paths are data; the VALUES are asserted
-  // through the fixture probes above (the evidence boundary: a token has no
-  // value at module scope, and raw resolver calls are unthemed).
+  // The definition's shape and paths are data (the VALUES are the
+  // declaration's, and the global walk in token-naming.test.tsx owns the
+  // address form).
   const tokens = componentTokenTree(PROGRESS_TOKENS, BASE, 'progressIndicator')
   expect(tokenPath(tokens.activeIndicator.color)).toBe('comp.progressIndicator.activeIndicator.color')
   expect(tokenPath(tokens.track.color)).toBe('comp.progressIndicator.track.color')

@@ -1,33 +1,27 @@
 /**
- * Targeted validation for the token-stack DateRangePicker rebuild:
- * the applied token data (the modal set's day-grid rows + the ONLY official
- * range rows, md.comp.date-picker.modal.range-selection.*), the
- * transcribed-NOT-applied blocks (modal surface chrome, docked set, year
- * and menu rows), the deprecated/hub-internal records, the pure blend math
- * the cell state layers resolve through, and — on the ROOT fixture's
- * fx-range mount — the a11y label contract and the spec-forced
- * typescale/color changes on the real spans.
+ * DateRangePicker — the a11y label contract and the pure math around it.
  *
- * EVIDENCE BOUNDARY: the headless API reads TEXT spans
- * only, so the component's resolved COLOR VALUES are asserted twice: on the
- * REAL spans of the root fixture (on-surface / on-primary / subhead) and on
- * the dedicated token-probe fixture's resolver probes
- * (playground/tests/fixtures/date-range-picker.tsx — band fill, state layers,
- * disabled @0.38 rows), which is the only place role/derive leaves resolve.
- * The pure composite formulas additionally pin withAlpha/blend on the baseline color data's
- * literal hex values (the button.test precedent). The RANGE STATE MACHINE
- * and the constraint gating are pinned by the root components.test boundary
- * suite and NOT duplicated. The enabled day press path is proven
- * positive-control-first inside the a11y test (the checkbox false-pass
- * precedent): every label assertion follows a press whose caption moved.
+ * The day-grid rows (the four cell states, the range band, the weekday and
+ * subhead columns) are DECLARED in `./tokens.ts`, and resolution is the token
+ * core's contract (`tests/foundation/component-tokens.test.tsx`,
+ * `material-theme.test.tsx`, `token-node.test.tsx`) while the row ADDRESSES
+ * are guarded once by `tests/foundation/token-naming.test.tsx` (it walks
+ * `comp.dateRangePicker.*`). So nothing here replays
+ * `comp.dateRangePicker.* → md.sys.* → #hex`, a typescale column, a scheme
+ * flip or a theme override. Painted pixels stay with
+ * `tools/catalog-visual.mts`.
+ *
+ * What is left is what a declaration cannot answer: the label strings a
+ * screen reader hears (full date + range role + `, today`, the weekday
+ * columnheaders, proven positive-control-first — the checkbox false-pass
+ * precedent) and the pure composite/hit-slop math, whose expectations are
+ * derived by hand rather than read off a token leaf. The RANGE STATE MACHINE
+ * and the constraint gating are pinned by the root boundary suite and NOT
+ * duplicated here.
  */
 
 import { expect, open, test } from 'nsh/test'
 
-import {
-  DATE_RANGE_PICKER_TOKEN_NAME,
-  DATE_RANGE_PICKER_TOKENS,
-} from '../../../src/components/date-range-picker/tokens'
 import { blend, hitSlopForTarget, withAlpha } from '../../../src/foundation/style'
 
 /**
@@ -35,147 +29,6 @@ import { blend, hitSlopForTarget, withAlpha } from '../../../src/foundation/styl
  * then reads 2025-06-15 in any timezone).
  */
 const JUNE_15_2025 = new Date(2025, 5, 15, 12)
-
-/**
- * baseline data (src/foundation/theme/tokens/color.json) values the assertions below pin to (spanStyle reports
- * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes).
- */
-const LIGHT = {
-  primary: '#6750a4ff',
-  onSurface: '#1d1b20ff',
-  onSurfaceVariant: '#49454fff',
-  onPrimary: '#ffffffff',
-  secondaryContainer: '#e8def8ff',
-  onSecondaryContainer: '#4a4458ff',
-  onPrimaryContainer: '#4f378bff',
-  disabledContent: '#1d1b2061', // on-surface @0.38
-}
-const DARK = {
-  primary: '#d0bcffff',
-  onSurface: '#e6e0e9ff',
-  onSurfaceVariant: '#cac4d0ff',
-  onPrimary: '#381e72ff',
-  secondaryContainer: '#4a4458ff',
-}
-
-test('token definitions: the color tables are md.comp.date-range-picker.* tokens whose paths are the override keys', () => {
-  const paths: string[] = []
-  const leafKinds: Record<string, string> = {}
-  const kind = (value: unknown): string =>
-    typeof value === 'function'
-      ? 'reference'
-      : value !== null && typeof value === 'object' && 'derive' in value
-        ? 'derive'
-        : 'literal'
-  const walk = (group: Record<string, unknown>, prefix: string[]) => {
-    for (const key of Object.keys(group)) {
-      const value = group[key]
-      if (value !== null && typeof value === 'object' && !('derive' in value)) {
-        walk(value as Record<string, unknown>, [...prefix, key])
-      }
-      else {
-        const path = prefix.concat(key).join('.')
-        paths.push(path)
-        leafKinds[path] = kind(value)
-      }
-    }
-  }
-  expect(DATE_RANGE_PICKER_TOKEN_NAME).toBe('dateRangePicker')
-  walk(DATE_RANGE_PICKER_TOKENS as Record<string, unknown>, [
-    'comp',
-    'dateRangePicker',
-  ])
-  // The calendar grid's cell states — the modal set's shared date rows, plus
-  // the range overrides; every state carries the hub's three interaction rows.
-  for (const state of [
-    'unselected',
-    'today',
-    'selected',
-    'inRange',
-  ]) {
-    expect(paths).toContain(`comp.dateRangePicker.date.${state}.labelText.color`)
-    for (const interaction of ['hover', 'focus', 'pressed']) {
-      expect(paths).toContain(
-        `comp.dateRangePicker.date.${state}.${interaction}.stateLayer.color`,
-      )
-    }
-  }
-  for (const interaction of ['hover', 'focus', 'pressed']) {
-    expect(paths).toContain(
-      `comp.dateRangePicker.date.${interaction}.stateLayer.opacity`,
-    )
-  }
-  expect(paths).toContain('comp.dateRangePicker.date.container.shape')
-  expect(paths).toContain('comp.dateRangePicker.date.container.width')
-  expect(paths).toContain('comp.dateRangePicker.date.labelText.type')
-  expect(paths).toContain('comp.dateRangePicker.date.today.container.outline.color')
-  expect(paths).toContain('comp.dateRangePicker.date.today.container.outline.width')
-  expect(paths).toContain('comp.dateRangePicker.date.selected.container.color')
-  expect(paths).toContain('comp.dateRangePicker.rangeSelection.activeIndicator.container.color')
-  expect(paths).toContain('comp.dateRangePicker.rangeSelection.activeIndicator.container.shape')
-  expect(paths).toContain('comp.dateRangePicker.rangeSelection.month.subhead.type')
-  expect(paths).toContain('comp.dateRangePicker.date.disabled.labelText.color')
-  expect(paths).toContain('comp.dateRangePicker.date.disabled.selectedContainer')
-  expect(paths).toContain('comp.dateRangePicker.date.disabled.selectedContent')
-  expect(paths).toContain('comp.dateRangePicker.weekdays.labelText.type')
-  expect(paths).toContain('comp.dateRangePicker.weekdays.labelText.color')
-  // The disabled rows are the androidx DisabledAlpha derivations (@0.38);
-  // everything else is a live role reference — no baked colors.
-  expect(leafKinds['comp.dateRangePicker.date.disabled.labelText.color']).toBe('derive')
-  expect(leafKinds['comp.dateRangePicker.date.disabled.selectedContainer']).toBe('derive')
-  expect(leafKinds['comp.dateRangePicker.date.disabled.selectedContent']).toBe('derive')
-  expect(leafKinds['comp.dateRangePicker.rangeSelection.activeIndicator.container.color']).toBe('reference')
-  expect(leafKinds['comp.dateRangePicker.rangeSelection.month.subhead.color']).toBe('reference')
-  expect(leafKinds['comp.dateRangePicker.date.labelText.type']).toBe('derive')
-  expect(leafKinds['comp.dateRangePicker.weekdays.labelText.type']).toBe('derive')
-  // Color leaves are references/derivations; the migrated geometry, shape
-  // and typography columns are addressable literals (the point of the
-  // migration) and `type` aggregates are derivations.
-  for (const path of paths) {
-    if (path.endsWith('.color') || path.endsWith('.font')) {
-      expect(['reference', 'derive']).toContain(leafKinds[path])
-    }
-  }
-})
-
-test('token values: the leaves resolve to baseline roles inside a mounted app (probe fixture)', async () => {
-  // The real cell fills/band/outline draw on Views (unreadable headlessly),
-  // so the fixture binds probes to the SAME resolver the component runs —
-  // role and derive leaves only resolve inside a mounted, themed app.
-  const app = await open('../../../../../playground/tests/fixtures/date-range-picker.tsx', { clock: {} })
-  const probe = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color
-  expect(probe('probe-weekdays')).toBe(LIGHT.onSurface)
-  expect(probe('probe-subhead')).toBe(LIGHT.onSurfaceVariant)
-  // Content precedence: selected > inRange > today > unselected.
-  expect(probe('probe-plain-label')).toBe(LIGHT.onSurface)
-  expect(probe('probe-plain-layer')).toBe(LIGHT.onSurfaceVariant)
-  expect(probe('probe-today-label')).toBe(LIGHT.primary)
-  expect(probe('probe-today-outline')).toBe(LIGHT.primary)
-  expect(probe('probe-selected-label')).toBe(LIGHT.onPrimary)
-  expect(probe('probe-selected-fill')).toBe(LIGHT.primary)
-  expect(probe('probe-in-range-label')).toBe(LIGHT.onSecondaryContainer)
-  expect(probe('probe-in-range-fill')).toBe(LIGHT.secondaryContainer)
-  // The in-range layer is the hub's on-primary-container row (distinct
-  // from its on-secondary-container label) — the pair recorded in the
-  // definition header.
-  expect(probe('probe-in-range-layer')).toBe(LIGHT.onPrimaryContainer)
-  // A band cell that is today keeps the today ring (androidx Day).
-  expect(probe('probe-in-range-today-outline')).toBe(LIGHT.primary)
-  expect(probe('probe-in-range-today-label')).toBe(LIGHT.onSecondaryContainer)
-  // Disabled: labels @0.38, the endpoint circle + label @0.38, the band
-  // stays full-alpha.
-  expect(probe('probe-disabled-label')).toBe(LIGHT.disabledContent)
-  expect(probe('probe-disabled-selected-fill')).toBe('#6750a461')
-  expect(probe('probe-disabled-selected-label')).toBe('#ffffff61')
-  expect(probe('probe-disabled-in-range-fill')).toBe(LIGHT.secondaryContainer)
-  // Reactive to the appearance.
-  await app.setColorScheme('dark')
-  await app.waitUntil(() => probe('probe-subhead') === DARK.onSurfaceVariant)
-  expect(probe('probe-plain-label')).toBe(DARK.onSurface)
-  expect(probe('probe-selected-fill')).toBe(DARK.primary)
-  expect(probe('probe-in-range-fill')).toBe(DARK.secondaryContainer)
-  await app.setColorScheme('light')
-})
 
 test('pure math: the state-layer composites pin withAlpha/blend on baseline data (src/foundation/theme/tokens/color.json) values', () => {
   // Band cell hover/focus: on-primary-container @8/10% over the opaque
@@ -230,71 +83,4 @@ test('a11y: day labels carry the full date, the range role hint and \', today\';
   expect(app.shows('label:November 5, 2026, start of selected range')).toBe(true)
   expect(app.shows('label:November 20, 2026, end of selected range')).toBe(true)
   expect(app.shows('label:November 12, 2026, in selected range')).toBe(true)
-})
-
-test('typescale + colors: the spec-forced body-large day grid, the title-small subhead and the dark scheme on the real spans', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/library.tsx', {
-    clock: { time: JUNE_15_2025 },
-  })
-  // Light scheme, real spans: the month subhead is TITLE-SMALL (14 — the
-  // legacy title-medium was 16), weekday letters and day numbers are
-  // BODY-LARGE (16 — legacy 12/14); plain day labels on-surface.
-  expect(app.spanStyle('id:fx-range >> text:June 2025').fontSize).toBe(14)
-  // The grid's two S letters share one style — nth=0 keeps it unambiguous.
-  expect(app.spanStyle('id:fx-range-grid >> text:S >> nth=0').fontSize).toBe(16)
-  const plainDay = app.spanStyle('id:fx-range-day-2025-06-16 >> text:16')
-  expect(plainDay.fontSize).toBe(16)
-  expect(plainDay.color).toBe(LIGHT.onSurface)
-  // Press today (June 15): the endpoint label flips to on-primary.
-  await app.press('id:fx-range-day-2025-06-15')
-  await app.waitFor('text:Range: 2025-06-15 → none')
-  expect(app.spanStyle('id:fx-range-day-2025-06-15 >> text:15').color).toBe(LIGHT.onPrimary)
-  // The subhead re-resolves per state: on-surface-variant light.
-  expect(app.spanStyle('id:fx-range >> text:June 2025').color).toBe(LIGHT.onSurfaceVariant)
-  // Dark scheme: the same spans re-resolve through the roles.
-  await app.setColorScheme('dark')
-  expect(app.spanStyle('id:fx-range >> text:June 2025').color).toBe(DARK.onSurfaceVariant)
-  expect(app.spanStyle('id:fx-range-day-2025-06-16 >> text:16').color).toBe(DARK.onSurface)
-  expect(app.spanStyle('id:fx-range-day-2025-06-15 >> text:15').color).toBe(DARK.onPrimary)
-})
-
-test('theme override reaches the REAL grid: cell geometry, day label, weekday and subhead', async () => {
-  // The override fixture mounts the REAL DateRangePicker twice: under the
-  // spec defaults and inside an app.Provider that registers `dateRangePicker`
-  // and overrides the hub rows. spanStyle reads the rendered day/weekday/
-  // month Text spans; the wrapper onLayout frames read the real grid width
-  // (7 x date.container.width). The cell fill/outline still draw on Views
-  // and remain UNVERIFIED by pixels — the outline width is read back through
-  // the same tree the component binds.
-  const app = await open('../../../../../playground/tests/fixtures/date-range-picker-override.tsx', {
-    clock: { time: JUNE_15_2025 },
-  })
-
-  // Defaults: body-large day number on-surface, body-large weekday
-  // on-surface, title-small subhead on-surface-variant.
-  const defaultDay = app.spanStyle('id:drp-default-day-2025-06-20 >> text:20')
-  expect(defaultDay.fontSize).toBe(16)
-  expect(defaultDay.color).toBe(LIGHT.onSurface)
-  expect(app.spanStyle('id:drp-default-grid >> text:S >> nth=0').color).toBe(LIGHT.onSurface)
-  expect(app.spanStyle('id:drp-default >> text:June 2025').color).toBe(LIGHT.onSurfaceVariant)
-
-  // The override reached the real consumers.
-  const overrideDay = app.spanStyle('id:drp-override-day-2025-06-20 >> text:20')
-  expect(overrideDay.fontSize).toBe(13)
-  expect(overrideDay.color).toBe('#004400ff')
-  expect(app.spanStyle('id:drp-override-grid >> text:S >> nth=0').color).toBe('#005500ff')
-  expect(app.spanStyle('id:drp-override >> text:June 2025').color).toBe('#006600ff')
-
-  // Geometry: the grid width is derived from date.container.width, so the
-  // 48dp override widens the real grid by 7 x 8 = 56.
-  const frameWidth = (value: string | undefined) =>
-    Number(value!.split(' ')[1].split('x')[0])
-  const defaultWidth = frameWidth(app.texts().find(t => t.startsWith('default ')))
-  const overrideWidth = frameWidth(app.texts().find(t => t.startsWith('override ')))
-  expect(defaultWidth).toBe(280)
-  expect(overrideWidth).toBe(336)
-  expect(app.texts()).toContain('48x48')
-  // The outline width row is bound by the same tree the cell reads.
-  expect(app.texts()).toContain('3')
-  expect(app.texts()).toContain('13px')
 })

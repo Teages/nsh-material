@@ -1,77 +1,33 @@
 /**
- * Targeted validation for the token-stack Slider rebuild: the
- * enabled control reporting FIRST (drag + center tap-seek with a change
- * counter pinning continuous vs single reports), the directional-drag
- * window, step-grid snapping including the non-divisible-range top,
- * range mode (nearest-end grab, slot-order reports, slot crossing),
- * disabled gating, the state colors through the exported `sliderColors`
- * resolver probes (fixture), theme-switch reactivity, the platform
- * branches, the token definitions (field-wise geometry / color / value
- * indicator).
+ * The Slider family's behavior half: the enabled control reporting FIRST
+ * (drag + center tap-seek with a change counter pinning continuous vs single
+ * reports), the directional-drag window, step-grid snapping including the
+ * non-divisible-range top, range mode (nearest-end grab, slot-order reports,
+ * slot crossing), disabled gating and the platform branches.
  *
  * SPLIT: the family's suite is two files so the runner can parallelize
- * them. This file owns the reporting/snapping/range/gating behavior and
- * the `sliderColors` resolver probes; slider-b.test.tsx owns the token
- * definitions, the Expressive centers/vertical orientations (including
- * the topToBottom flip) and the thumb/track render slots. No declaration
- * is repeated across the two files.
+ * them. This file owns the reporting/snapping/range/gating behavior and the
+ * platform branches; slider-b.test.tsx owns the token definitions, the
+ * Expressive centers/vertical orientations (including the topToBottom flip)
+ * and the thumb/track render slots. No declaration is repeated across the
+ * two files.
  *
- * EVIDENCE BOUNDARY (same approach as radio.test.tsx): the
- * headless API reads TEXT spans only. A slider renders NO text of its
- * own — track segments, handle bars, stops and gaps are View-drawn; the
- * value indicator mounts only while a drag is in flight — so every
- * color assertion runs through fixture probes bound to the component's
- * own `sliderColors` RESOLVER (playground/tests/fixtures/slider.tsx): they verify the
- * resolver's values and reactivity, NOT the rendered visuals.
- * The centered/vertical TRACK TOPOLOGIES (center-anchored fill, segment
- * gaps, end stops, the transposed layout) stay View-drawn — asserted by
- * inspection only; their VALUE MATH (axis mapping, mirroring, snapping,
- * reporting) is what the headless tests pin. Probes are queried as
- * `id:<probeID> >> text:<probeID>` (a bare top-level
- * Text testID registers no span range — only nested texts do) and carry
- * every resolved value as the probe text's COLOR — this engine build
- * does not surface spanStyle().backgroundColor. The handle narrowing
- * and the indicator's fade are Animated/snap visuals the headless API
- * cannot read — pinned through the token definitions (field-wise
- * assertions + the pure `sliderHandleWidth`/`sliderValueTextStyle`
- * helpers) + inspection, stated per test. Drag assertions use
- * clamp-drags (±400/800pt, far past the track) or the center tap-seek,
- * so asserted values are exact regardless of the headless screen width.
+ * COLORS are not probed here: the active/inactive track, handle, stop and
+ * value-indicator rows are DECLARED in `./tokens.ts`, and resolution is the
+ * token core's contract (`tests/foundation/component-tokens.test.tsx`,
+ * `material-theme.test.tsx`, `token-node.test.tsx`) while the row ADDRESSES
+ * are guarded once by `tests/foundation/token-naming.test.tsx`. A slider
+ * renders no text of its own (every segment is View-drawn), so painted
+ * pixels stay with `tools/catalog-visual.mts`.
+ *
+ * Drag assertions use clamp-drags (±400/800pt, far past the track) or the
+ * center tap-seek, so asserted values are exact regardless of the headless
+ * screen width. The centered/vertical TRACK TOPOLOGIES stay View-drawn;
+ * their VALUE MATH (axis mapping, mirroring, snapping, reporting) is what the
+ * headless tests pin.
  */
 
 import { expect, open, test } from 'nsh/test'
-
-import { withAlpha } from '../../../src/foundation/style'
-
-/**
- * baseline data (src/foundation/theme/tokens/color.json) light/dark values the assertions below pin to (spanStyle
- * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
- * normalizes).
- */
-const LIGHT = {
-  primary: '#6750a4ff',
-  onPrimary: '#ffffffff',
-  secondaryContainer: '#e8def8ff',
-  onSecondaryContainer: '#4a4458ff',
-  onSurface: '#1d1b20ff',
-  inverseSurface: '#322f35ff',
-  inverseOnSurface: '#f5eff7ff',
-}
-const DARK = {
-  primary: '#d0bcffff',
-  onPrimary: '#381e72ff',
-  secondaryContainer: '#4a4458ff',
-  onSecondaryContainer: '#e8def8ff',
-  onSurface: '#e6e0e9ff',
-  inverseSurface: '#e6e0e9ff',
-  inverseOnSurface: '#322f35ff',
-}
-
-/**
- * Disabled composites (withAlpha multiplies the alpha byte: 0.38 → …61,
- * 0.12 → …1f).
- */
-const off = (base: string, opacity: number) => withAlpha(base.slice(0, 7), opacity)
 
 /** Parses `"<id> picks: N"` out of the fixture's caption texts. */
 function picksOf(texts: string[], id: string): number {
@@ -162,92 +118,6 @@ test('disabled: rejects presses, reports enabled=false, and its value freezes (g
   await expect(() => app.press('id:slider-off')).rejects.toThrow()
   expect(app.texts()).toContain('off value: 40')
   expect(app.texts()).toContain('off picks: 0')
-})
-
-test('resolver probes: enabled rows (primary / secondary-container / on-primary / on-secondary-container / inverse indicator)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/slider.tsx', { clock: {} })
-  // md.comp.slider.active.track.color = primary; inactive =
-  // secondary-container; handle = primary.
-  expect(app.spanStyle('id:probe-en-activeTrack >> text:probe-en-activeTrack').color).toBe(
-    LIGHT.primary,
-  )
-  expect(app.spanStyle('id:probe-en-inactiveTrack >> text:probe-en-inactiveTrack').color).toBe(
-    LIGHT.secondaryContainer,
-  )
-  expect(app.spanStyle('id:probe-en-handle >> text:probe-en-handle').color).toBe(LIGHT.primary)
-  // Stops: active side on-primary, inactive side on-secondary-container
-  // (the hub's stop-indicator rows; androidx's swapped tick wiring and
-  // primary end-stop lose).
-  expect(app.spanStyle('id:probe-en-stopActive >> text:probe-en-stopActive').color).toBe(
-    LIGHT.onPrimary,
-  )
-  expect(app.spanStyle('id:probe-en-stopInactive >> text:probe-en-stopInactive').color).toBe(
-    LIGHT.onSecondaryContainer,
-  )
-  // The value indicator: inverse-surface pill, inverse-on-surface text
-  // (value-indicator.* — this VERIFIES the pre-rebuild guess).
-  expect(
-    app.spanStyle('id:probe-en-indicatorContainer >> text:probe-en-indicatorContainer').color,
-  ).toBe(LIGHT.inverseSurface)
-  expect(app.spanStyle('id:probe-en-indicatorText >> text:probe-en-indicatorText').color).toBe(
-    LIGHT.inverseOnSurface,
-  )
-})
-
-test('resolver probes: disabled rows (on-surface @0.38 tracks + handle, @0.12 inactive track; the current stop rows publish a color only)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/slider.tsx', { clock: {} })
-  expect(app.spanStyle('id:probe-off-activeTrack >> text:probe-off-activeTrack').color).toBe(
-    off(LIGHT.onSurface, 0.38),
-  )
-  expect(app.spanStyle('id:probe-off-inactiveTrack >> text:probe-off-inactiveTrack').color).toBe(
-    off(LIGHT.onSurface, 0.12),
-  )
-  expect(app.spanStyle('id:probe-off-handle >> text:probe-off-handle').color).toBe(
-    off(LIGHT.onSurface, 0.38),
-  )
-  // The current disabled stop rows are
-  // disabled.{active,inactive}.stop-indicator.container.color — a COLOR
-  // with no opacity row (the deprecated single-container 0.38 row is not
-  // applied). androidx's swapped tick wiring loses to these hub rows.
-  expect(app.spanStyle('id:probe-off-stopActive >> text:probe-off-stopActive').color).toBe(
-    LIGHT.inverseOnSurface,
-  )
-  expect(app.spanStyle('id:probe-off-stopInactive >> text:probe-off-stopInactive').color).toBe(
-    LIGHT.onSurface,
-  )
-})
-
-test('theme switching: the resolvers follow the system appearance (probes flip dark and back)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/slider.tsx', { clock: {} })
-  expect(app.spanStyle('id:probe-en-activeTrack >> text:probe-en-activeTrack').color).toBe(
-    LIGHT.primary,
-  )
-  await app.setColorScheme('dark')
-  await app.waitUntil(
-    () => app.spanStyle('id:probe-en-activeTrack >> text:probe-en-activeTrack').color === DARK.primary,
-  )
-  await app.waitUntil(
-    () =>
-      app.spanStyle('id:probe-en-inactiveTrack >> text:probe-en-inactiveTrack').color
-      === DARK.secondaryContainer,
-  )
-  await app.waitUntil(
-    () =>
-      app.spanStyle('id:probe-en-stopActive >> text:probe-en-stopActive').color
-      === DARK.onPrimary,
-  )
-  await app.waitUntil(
-    () => app.spanStyle('id:probe-off-handle >> text:probe-off-handle').color === off(DARK.onSurface, 0.38),
-  )
-  await app.waitUntil(
-    () =>
-      app.spanStyle('id:probe-en-indicatorText >> text:probe-en-indicatorText').color
-      === DARK.inverseOnSurface,
-  )
-  await app.setColorScheme('light')
-  await app.waitUntil(
-    () => app.spanStyle('id:probe-en-activeTrack >> text:probe-en-activeTrack').color === LIGHT.primary,
-  )
 })
 
 test('platform branches: android and web drag, seek and report without error (the slider has NO ripple branch — its pressed cue is the handle narrowing)', async () => {

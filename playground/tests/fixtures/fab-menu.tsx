@@ -15,8 +15,6 @@
  * top-level Text testID registers no span range — only nested texts do) and
  * carry every resolved value as the probe text's COLOR — the headless engine
  * does not populate span backgroundColor (verified dead mechanism).
- * The theme-OVERRIDE evidence lives in playground/fixtures/fab-menu-override.tsx
- * (real spans + the real anchor frame).
  */
 
 import type { ExtendedFabTokenContract, FabMenuItem, FabMenuTokenContract, FabSpecTokenContract, FabVariant } from '@teages/native-shell-material'

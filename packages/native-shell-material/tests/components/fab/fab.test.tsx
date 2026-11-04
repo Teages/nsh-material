@@ -1,24 +1,23 @@
 /**
- * Targeted validation for the token-stack FAB rebuild (beyond the legacy
- * classes): the hub's md.comp.fab.* / md.comp.extended-fab.* rows published as
- * component tokens in ./tokens.ts (the token paths ARE the override
- * addresses — `componentTokenTree` pins them), colorway CONTENT colors read
- * through the real label spans and the colorway CONTAINER/state-layer/
- * disabled/icon rows through fixture probes bound to the same tree, per-size
- * geometry/elevation/typography pinned against the token rows, the extended
- * form (label text + typescale, with and without an icon), disabled
- * gating/colors, the icon-name contract and presses, the controlled
- * expand/collapse, the AnimatedFab's morph geometry and the override fixture
- * (a column override reaching the REAL label span, plus the
- * geometry/state/elevation/focus-indicator rows). Theme values asserted here
- * come from src/foundation/theme/tokens/color.json — the test fails if either the
- * data pipeline or the baseline color data drifts.
+ * FAB — anatomy, state machine and the pure geometry the renderer consumes.
  *
- * EVIDENCE BOUNDARY: container colors are not carried by any span of the
- * real nodes (icon-only FABs draw no text; an extended FAB's span carries
- * the CONTENT color), so those assertions run through fixture probes bound
- * to the component's own token tree — verifying the token definitions'
- * resolved values, not the rendered nodes.
+ * `comp.fab.*` / `comp.extendedFab.*` are DECLARED in `./tokens.ts`; that
+ * declaration IS the specification, so no colorway content/container/
+ * state-layer color, no typescale and no scheme flip is re-checked here —
+ * resolution and app overrides are the token core's contract
+ * (`tests/foundation/component-tokens.test.tsx`,
+ * `comp-tokens-direct.test.tsx`, `material-theme.test.tsx`), the row
+ * ADDRESSES are walked once, globally, by
+ * `tests/foundation/token-naming.test.tsx`, and painted pixels stay with
+ * `tools/catalog-visual.mts`.
+ *
+ * What is left is what a declaration cannot answer: the extended form's
+ * anatomy (the label renders with and without an icon), the controlled
+ * expand/collapse state machine, the disabled gate, per-size presses, the
+ * AnimatedFab's shape endpoints and canvas-space draw points (the
+ * corner-clustering regression), the corner/elevation/shadow-color channel
+ * math, the color-set → API mapping, the declaration-level size/state-row
+ * pins the resolvers read, and the reduced-motion policy.
  */
 
 import { expect, open, test } from 'nsh/test'
@@ -44,32 +43,6 @@ import { tokenPath } from '../../../src/foundation/token/material-theme'
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
-/**
- * baseline data (src/foundation/theme/tokens/color.json) light values the assertions below pin to (spanStyle reports
- * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes).
- */
-const LIGHT = {
-  onPrimaryContainer: '#4f378bff',
-  onSecondaryContainer: '#4a4458ff',
-  onTertiaryContainer: '#633b48ff',
-  primaryContainer: '#eaddffff',
-  secondaryContainer: '#e8def8ff',
-  tertiaryContainer: '#ffd8e4ff',
-  surfaceContainerHigh: '#ece6f0ff',
-  primary: '#6750a4ff',
-  onSurface: '#1d1b20',
-}
-
-/**
- * on-surface at the md.sys.state disabled opacities (withAlpha rounds the
- * alpha byte): 0.12 → …1f, 0.38 → …61.
- */
-const DISABLED = { container: `${LIGHT.onSurface}1f`, content: `${LIGHT.onSurface}61` }
-
-function probe(app: { spanStyle: (id: string) => { color?: string } }, id: string) {
-  return app.spanStyle(`id:${id} >> text:${id}`).color
-}
-
 /** Every leaf path of a definition object, prefixed with its namespace. */
 function leafPaths(defaults: Record<string, unknown>, namespace: string[]): string[] {
   const paths: string[] = []
@@ -87,21 +60,6 @@ function leafPaths(defaults: Record<string, unknown>, namespace: string[]): stri
   walk(defaults, namespace)
   return paths
 }
-
-test('colorways: extended label colors follow the colorway content tokens', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/fab.tsx', { clock: {} })
-  // label-text.color = icon.color = state-layer color in every FAB set,
-  // so the span pins the whole color row per colorway.
-  const cases: Array<[id: string, label: string, color: string]> = [
-    ['primary', 'Create', LIGHT.onPrimaryContainer],
-    ['secondary', 'Share', LIGHT.onSecondaryContainer],
-    ['tertiary', 'Edit', LIGHT.onTertiaryContainer],
-    ['surface', 'Compose', LIGHT.primary],
-  ]
-  for (const [id, label, color] of cases) {
-    expect(app.spanStyle(`id:f-${id} >> text:${label}`).color).toBe(color)
-  }
-})
 
 test('sizes: the token tree pins the hub height/width/icon/shape rows per form', () => {
   const fab = componentTokenTree(FAB_SPEC_TOKENS, BASE, FAB_SPEC_TOKEN_NAME)
@@ -138,33 +96,16 @@ test('sizes: the token tree pins the hub height/width/icon/shape rows per form',
   expect(ext.large.labelText.weight()).toBe(400)
 })
 
-test('extended form: label shows, at the hub typescale (title-medium; headline-small on large)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/fab.tsx', { clock: {} })
-  expect(app.texts()).toContain('Create')
-  expect(app.texts()).toContain('Get started')
-  // md.comp.extended-fab.small.label-text = title-medium (16/24, w500)
-  const label = app.spanStyle('id:f-size-extended >> text:Create')
-  expect(label.fontSize).toBe(typeStyle('titleMedium').fontSize)
-  expect(label.fontSize).toBe(16)
-  expect(label.fontWeight).toBe(500)
-  // md.comp.extended-fab.large.label-text = headline-small (24/32, w400)
-  const largeLabel = app.spanStyle('id:f-size-large-labeled >> text:Get started')
-  expect(largeLabel.fontSize).toBe(24)
-  expect(largeLabel.fontWeight).toBe(400)
-})
-
 test('icon contract: a named icon renders and the FAB stays pressable', async () => {
   const app = await open('../../../../../playground/tests/fixtures/fab.tsx', { clock: {} })
   await app.press('id:f-icon-name')
   expect(app.texts()).toContain('1')
 })
 
-test('text-only extended form: no icon, the label carries the form alone', async () => {
+test('text-only extended form: the label renders and the form is pressable', async () => {
   const app = await open('../../../../../playground/tests/fixtures/fab.tsx', { clock: {} })
+  // No icon: the label alone carries the form.
   expect(app.texts()).toContain('Save draft')
-  // label-text.color = the colorway content token, identical to the
-  // icon-labeled form (md.comp.extended-fab.small.label-text.color).
-  expect(app.spanStyle('id:f-text-only >> text:Save draft').color).toBe(LIGHT.onPrimaryContainer)
   await app.press('id:f-text-only')
   // Its own counter went 0 → 1 — the only counter this test pressed.
   expect(app.texts().filter(t => t === '1').length).toBe(1)
@@ -278,13 +219,10 @@ test('presses: each size reports through onPress', async () => {
   expect(app.texts().filter(t => t === '1').length).toBe(3)
 })
 
-test('disabled: presses are rejected and the label shows the disabled token', async () => {
+test('disabled: presses are rejected', async () => {
   const app = await open('../../../../../playground/tests/fixtures/fab.tsx', { clock: {} })
-  await expect(() => app.press('id:f-disabled')).rejects.toThrow()
   expect(app.enabled('id:f-disabled')).toBe(false)
-  // on-surface (#1d1b20) at 0.38 alpha → #1d1b2061 (md.sys.state defaults;
-  // the hub FAB sets define no disabled rows)
-  expect(app.spanStyle('id:f-disabled >> text:Create').color).toBe(`${LIGHT.onSurface}61`)
+  await expect(() => app.press('id:f-disabled')).rejects.toThrow()
 })
 
 test('elevation rows: every applied color set rests at L3, hovers at L4 and stays L3 in focus/pressed', () => {
@@ -561,79 +499,6 @@ test('focus indicator: the baseline surface set publishes the sys rows; the defa
   const fab = componentTokenTree(FAB_SPEC_TOKENS, BASE, FAB_SPEC_TOKEN_NAME)
   // md.sys.state.focus-indicator.* are null in both snapshots → no ring.
   expect(fabFocusIndicator(fab.surface.focus.indicator)).toEqual({})
-})
-
-test('resolver probes: the color sets\' container/icon/state-layer rows, the extended sets and the disabled pair (evidence boundary: the token tree, not the nodes)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/fab.tsx', { clock: {} })
-  // md.comp.fab.(primary|secondary|tertiary)-container.container.color
-  expect(probe(app, 'probe-primary-container')).toBe(LIGHT.primaryContainer)
-  expect(probe(app, 'probe-secondary-container')).toBe(LIGHT.secondaryContainer)
-  expect(probe(app, 'probe-tertiary-container')).toBe(LIGHT.tertiaryContainer)
-  // md.comp.fab.surface.container.color = surface-container-high.
-  expect(probe(app, 'probe-surface-container')).toBe(LIGHT.surfaceContainerHigh)
-  // icon.color = state-layer.color in every state; the per-state icon rows
-  // resolve to the same content role.
-  expect(probe(app, 'probe-primary-icon')).toBe(LIGHT.onPrimaryContainer)
-  expect(probe(app, 'probe-primary-hover-icon')).toBe(LIGHT.onPrimaryContainer)
-  expect(probe(app, 'probe-primary-focus-icon')).toBe(LIGHT.onPrimaryContainer)
-  expect(probe(app, 'probe-primary-pressed-icon')).toBe(LIGHT.onPrimaryContainer)
-  expect(probe(app, 'probe-primary-state-layer')).toBe(LIGHT.onPrimaryContainer)
-  expect(probe(app, 'probe-surface-state-layer')).toBe(LIGHT.primary)
-  // container.shadow-color references the recorded scrim substitute.
-  expect(probe(app, 'probe-primary-shadow-color')).toBe('#000000ff')
-  // No disabled rows exist in the hub sets: the md.sys.state defaults.
-  expect(probe(app, 'probe-disabled-container')).toBe(DISABLED.container)
-  expect(probe(app, 'probe-disabled-content')).toBe(DISABLED.content)
-  // The SEPARATE extended-fab color sets.
-  expect(probe(app, 'probe-ext-primary-container')).toBe(LIGHT.primaryContainer)
-  expect(probe(app, 'probe-ext-primary-label')).toBe(LIGHT.onPrimaryContainer)
-  expect(probe(app, 'probe-ext-primary-icon')).toBe(LIGHT.onPrimaryContainer)
-  expect(probe(app, 'probe-ext-primary-hover-label')).toBe(LIGHT.onPrimaryContainer)
-  expect(probe(app, 'probe-ext-primary-shadow-color')).toBe('#000000ff')
-  expect(probe(app, 'probe-ext-tertiary-label')).toBe(LIGHT.onTertiaryContainer)
-  // The elevation/opacity/typography rows resolve through the same tree
-  // (level3/L4 shadow depths 6/8, the three sys opacities, the 16/8/16 spaces).
-  expect(app.texts()).toContain('6')
-  expect(app.texts()).toContain('8')
-  expect(app.texts()).toContain('0.08')
-  expect(app.texts()).toContain('0.1')
-  expect(app.texts()).toContain('16/8/16')
-})
-
-test('theme overrides: extended column/type, geometry, state, shadow-color, extended label color and focus-indicator rows reach their consumers', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/fab-override.tsx', { clock: {} })
-  // the derived aggregate sees the overridden extended label size …
-  expect(app.texts()).toContain('15')
-  // … and the REAL label span carries it while the untouched columns stay at
-  // their title-medium rows (24 line, w500).
-  const span = app.spanStyle('id:ov-fab >> text:Override label')
-  expect(span.fontSize).toBe(15)
-  expect(span.fontWeight).toBe(500)
-  // The labeled primary FAB paints its Text from comp.extendedFab.primaryContainer
-  // .labelText.color …
-  expect(span.color).toBe('#123456ff')
-  // … while the labeled surface form keeps comp.fab.surface colors (no hub
-  // extended surface set), so the extended override cannot leak into it.
-  const surface = app.spanStyle('id:ov-surface >> text:Surface label')
-  expect(surface.color).toBe(LIGHT.primary)
-  // the size row the fabMetrics resolver reads
-  expect(app.texts()).toContain('112')
-  // the interaction opacity + its withAlpha composition: on-primary-container
-  // #4f378b @0.2 = #4f378b33 (not the default 0.08 → #4f378b14)
-  expect(app.texts()).toContain('0.2')
-  expect(app.texts()).toContain('#4f378b33')
-  // the per-state icon row + the pressed layer color the ripple/ink takes
-  expect(app.texts()).toContain('#0000ff')
-  expect(app.texts()).toContain('#00ff00')
-  // the extended label color row
-  expect(app.texts()).toContain('#123456')
-  // the container shadow-color row + the composed boxShadow channel
-  expect(app.texts()).toContain('#ff0000')
-  expect(app.texts()).toContain(
-    shadowWithColor(elevationStyle('level3').boxShadow ?? null, '#ff0000'),
-  )
-  // the focus-indicator rows composed by fabFocusIndicator
-  expect(app.texts()).toContain('2 / 3')
 })
 
 test('reduced motion: the press springs land, and the labeled form still expands/collapses', async () => {

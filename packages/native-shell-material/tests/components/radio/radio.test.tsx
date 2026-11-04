@@ -1,55 +1,26 @@
 /**
- * Targeted validation for the token-stack Radio rebuild: the
- * RadioGroup selection cycle (press → onChange(id) → value moves; the
- * no-deselect re-press rule pinned by a change counter), per-option
- * disabled gating, bare-radio presses (onChange on every press — the
- * bare contract; the group enforces single-select), label colors and
- * typescale through the REAL spans, the glyph/state-layer/label colors
- * through the exported `radioColors` resolver probes, theme-switch
- * reactivity, the platform press-feedback branches (android native
- * ripple vs the ported ink).
+ * Radio — the RadioGroup selection model and the bare-radio contract.
  *
- * EVIDENCE BOUNDARY (same approach as fab-menu.test.tsx):
- * the headless API reads TEXT spans only. A group row's LABEL is the
- * real component's Text (the adjacent-label color; queried on the real
- * row testIDs), but the glyph (ring/dot) and the state layers are
- * View-drawn — no span carries them — so those assertions run through
- * fixture probes bound to `radioColors` and verify the RESOLVER's
- * values and reactivity, NOT the rendered visuals. Probes are
- * queried as `id:<probeID> >> text:<probeID>` (a bare top-level Text
- * testID registers no span range — only nested texts do) and carry the
- * resolved values as the probe text's COLOR — this engine build does
- * not surface spanStyle().backgroundColor. The dot's spring motion is
- * an Animated value the headless API cannot read — pinned through the
- * token DATA (JSON assertions, field-wise) + inspection, stated per
- * test.
+ * The glyph/state-layer/label colors are DECLARED in `./tokens.ts`; their
+ * resolution is the token suite's contract (`tests/foundation/
+ * component-tokens.test.tsx`, `token-node.test.tsx`,
+ * `material-theme.test.tsx`), the row ADDRESSES are guarded once, globally,
+ * by `tests/foundation/token-naming.test.tsx`, and overrides belong to that
+ * same core — so this suite no longer replays `comp.radioButton.* → md.sys.*
+ * → #hex` through `radioColors` fixture probes (the glyph and the state
+ * layers are View-drawn, so those probes never proved more than the
+ * resolver).
+ *
+ * What is left is what a declaration cannot answer: the group's press →
+ * onChange(id) → value cycle with its no-deselect re-press rule, per-option
+ * disabled gating, the bare radio's report-every-press contract, the
+ * platform press-feedback branches and the token tree's SHAPE (pure data,
+ * no theme read).
  */
 
 import { expect, open, test } from 'nsh/test'
 
 import { RADIO_TOKENS } from '../../../src/components/radio/tokens'
-import { withAlpha } from '../../../src/foundation/style'
-import { STATE_LAYER_OPACITY, typeStyle } from '../../../src/foundation/theme/static'
-
-/**
- * baseline data (src/foundation/theme/tokens/color.json) light/dark values the assertions below pin to (spanStyle
- * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
- * normalizes).
- */
-const LIGHT = {
-  primary: '#6750a4ff',
-  onSurface: '#1d1b20ff',
-  onSurfaceVariant: '#49454fff',
-}
-const DARK = { primary: '#d0bcffff', onSurface: '#e6e0e9ff', onSurfaceVariant: '#cac4d0ff' }
-
-/**
- * on-surface at the disabled glyph opacity (withAlpha rounds the alpha
- * byte: 0.38 → …61) and the state-layer composites (0.08 → …14,
- * 0.1 → …1a).
- */
-const DISABLED_GLYPH = `${LIGHT.onSurface.slice(0, 7)}61`
-const layer = (base: string, alpha: number) => withAlpha(base.slice(0, 7), alpha)
 
 test('selection cycle: presses move the value and count; a re-press of the selected row is a no-op', async () => {
   const app = await open('../../../../../playground/tests/fixtures/radio.tsx', { clock: {} })
@@ -111,117 +82,6 @@ test('bare radios: onChange reports EVERY press (the fixture toggles its own sig
   expect(app.texts()).toContain('off checked: false')
 })
 
-test('label colors + typescale: the real spans carry on-surface at body-large, selected or not, never dimmed while disabled', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/radio.tsx', { clock: {} })
-  // Hub Color section: the adjacent label is on-surface and "remains
-  // the same even if interacting" — selected and unselected rows equal.
-  expect(app.spanStyle('id:rg-main-home >> text:Home').color).toBe(LIGHT.onSurface)
-  expect(app.spanStyle('id:rg-main-office >> text:Office').color).toBe(LIGHT.onSurface)
-  // No disabled label row exists: the disabled option's label does NOT
-  // dim with its glyph (real span).
-  expect(app.spanStyle('id:rg-gated-off >> text:Not applicable').color).toBe(LIGHT.onSurface)
-  // body-large: 16pt / weight 400 (sys.json type.baseline).
-  const label = app.spanStyle('id:rg-main-home >> text:Home')
-  expect(label.fontSize).toBe(typeStyle('bodyLarge').fontSize)
-  expect(label.fontSize).toBe(16)
-  expect(label.fontWeight).toBe(400)
-})
-
-test('resolver probes: the glyph/state-layer/label colors follow the hub rows (evidence boundary: the RESOLVER, not the nodes)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/radio.tsx', { clock: {} })
-  // Selected glyph = primary in every state; its pressed layer is the
-  // set's asymmetric row: ON-SURFACE.
-  expect(app.spanStyle('id:probe-sel-icon >> text:probe-sel-icon').color).toBe(LIGHT.primary)
-  expect(app.spanStyle('id:probe-sel-hover-layer >> text:probe-sel-hover-layer').color).toBe(
-    layer(LIGHT.primary, STATE_LAYER_OPACITY.hover),
-  )
-  expect(app.spanStyle('id:probe-sel-focus-layer >> text:probe-sel-focus-layer').color).toBe(
-    layer(LIGHT.primary, STATE_LAYER_OPACITY.focus),
-  )
-  expect(app.spanStyle('id:probe-sel-pressed-base >> text:probe-sel-pressed-base').color).toBe(
-    LIGHT.onSurface,
-  )
-  expect(app.spanStyle('id:probe-sel-pressed-ripple >> text:probe-sel-pressed-ripple').color).toBe(
-    layer(LIGHT.onSurface, STATE_LAYER_OPACITY.pressed),
-  )
-  // Unselected glyph = on-surface-variant resting, darkening to
-  // on-surface under hover/focus; its pressed layer is PRIMARY.
-  expect(app.spanStyle('id:probe-unsel-icon >> text:probe-unsel-icon').color).toBe(
-    LIGHT.onSurfaceVariant,
-  )
-  expect(app.spanStyle('id:probe-unsel-interacted-icon >> text:probe-unsel-interacted-icon').color).toBe(
-    LIGHT.onSurface,
-  )
-  expect(app.spanStyle('id:probe-unsel-hover-layer >> text:probe-unsel-hover-layer').color).toBe(
-    layer(LIGHT.onSurface, STATE_LAYER_OPACITY.hover),
-  )
-  expect(app.spanStyle('id:probe-unsel-focus-layer >> text:probe-unsel-focus-layer').color).toBe(
-    layer(LIGHT.onSurface, STATE_LAYER_OPACITY.focus),
-  )
-  expect(app.spanStyle('id:probe-unsel-pressed-base >> text:probe-unsel-pressed-base').color).toBe(
-    LIGHT.primary,
-  )
-  expect(app.spanStyle('id:probe-unsel-pressed-ripple >> text:probe-unsel-pressed-ripple').color).toBe(
-    layer(LIGHT.primary, STATE_LAYER_OPACITY.pressed),
-  )
-  // Disabled glyph = on-surface @0.38 (selected or not; hub = androidx).
-  expect(app.spanStyle('id:probe-disabled-sel-icon >> text:probe-disabled-sel-icon').color).toBe(
-    DISABLED_GLYPH,
-  )
-  expect(app.spanStyle('id:probe-disabled-unsel-icon >> text:probe-disabled-unsel-icon').color).toBe(
-    DISABLED_GLYPH,
-  )
-  // The label resolves on-surface in every state (never dims).
-  expect(app.spanStyle('id:probe-label >> text:probe-label').color).toBe(LIGHT.onSurface)
-  expect(app.spanStyle('id:probe-disabled-label >> text:probe-disabled-label').color).toBe(
-    LIGHT.onSurface,
-  )
-})
-
-test('a theme override of a state row reaches the resolver (the provided theme, not just defaults)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/radio.tsx', { clock: {} })
-  // Base scope: the unselected pressed ripple = primary at the sys pressed
-  // opacity.
-  expect(app.spanStyle('id:probe-base-pressed >> text:probe-base-pressed').color).toBe(
-    layer(LIGHT.primary, STATE_LAYER_OPACITY.pressed),
-  )
-  // Nested provider override of
-  // `comp.radioButton.unselected.pressed.stateLayer.color` resolves through
-  // the same `useCompTokens` read the component performs.
-  expect(app.spanStyle('id:probe-ov-pressed >> text:probe-ov-pressed').color).toBe(
-    withAlpha('#00ff00', STATE_LAYER_OPACITY.pressed),
-  )
-})
-
-test('theme switching: the resolvers (and the real label spans) are reactive to the system appearance', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/radio.tsx', { clock: {} })
-  expect(app.spanStyle('id:probe-unsel-icon >> text:probe-unsel-icon').color).toBe(
-    LIGHT.onSurfaceVariant,
-  )
-  await app.setColorScheme('dark')
-  await app.waitUntil(
-    () => app.spanStyle('id:probe-unsel-icon >> text:probe-unsel-icon').color === DARK.onSurfaceVariant,
-  )
-  await app.waitUntil(
-    () => app.spanStyle('id:probe-sel-icon >> text:probe-sel-icon').color === DARK.primary,
-  )
-  await app.waitUntil(
-    () =>
-      app.spanStyle('id:probe-sel-hover-layer >> text:probe-sel-hover-layer').color
-      === layer(DARK.primary, STATE_LAYER_OPACITY.hover),
-  )
-  await app.waitUntil(
-    () => app.spanStyle('id:probe-unsel-pressed-ripple >> text:probe-unsel-pressed-ripple').color
-      === layer(DARK.primary, STATE_LAYER_OPACITY.pressed),
-  )
-  // The real label spans follow the theme's on-surface too.
-  await app.waitUntil(() => app.spanStyle('id:rg-main-home >> text:Home').color === DARK.onSurface)
-  await app.setColorScheme('light')
-  await app.waitUntil(
-    () => app.spanStyle('id:probe-sel-icon >> text:probe-sel-icon').color === LIGHT.primary,
-  )
-})
-
 test('platform branches: android (native ripple) and web (ink) press, select and hover without error', async () => {
   const android = await open('../../../../../playground/tests/fixtures/radio.tsx', { clock: {}, platform: 'android' })
   await android.press('id:rg-main-office')
@@ -240,8 +100,8 @@ test('platform branches: android (native ripple) and web (ink) press, select and
 
 test('token definitions: the color table is component tokens whose paths are the override keys', () => {
   // The definition is pure data — walkable without a mounted app (the
-  // component-tokens.test.tsx pattern). The RESOLVED values are probed in
-  // the fixture above; here the tree's SHAPE is pinned.
+  // component-tokens.test.tsx pattern). The RESOLVED VALUES are the
+  // declaration's; here only the tree's SHAPE is pinned.
   const paths: string[] = []
   const leafKinds: Record<string, string> = {}
   const kind = (value: unknown): string =>

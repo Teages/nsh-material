@@ -1,3 +1,21 @@
+/**
+ * TimePicker's DIAL surface (md.comp.time-picker: TimePicker,
+ * SwitchableTimePicker, TimeScroll, vibrant, uncontained; the dial-mode
+ * dialog). Fixture: playground/tests/fixtures/time-picker.tsx.
+ *
+ * Two layers, on purpose: PURE geometry pins (no app — the angle mapping,
+ * quantization, ring split and label sets must be right on their own) and
+ * REAL INTERACTIONS (press a number, drag the face, toggle the mode, scroll
+ * a wheel) whose results come back through the components' own captions.
+ *
+ * COLORS and typescales are not read here: the dial/container/display-label
+ * rows are DECLARED in the family's `tokens.ts` (+ the vibrant set's resolver
+ * rows), resolution is the token core's contract
+ * (`tests/foundation/component-tokens.test.tsx`, `material-theme.test.tsx`),
+ * the row ADDRESSES are guarded by `tests/foundation/token-naming.test.tsx`,
+ * and painted pixels stay with `tools/catalog-visual.mts`.
+ */
+
 import { expect, open, test } from 'nsh/test'
 import {
   DIAL_METRICS,
@@ -10,29 +28,8 @@ import {
   dialValueFromPoint,
 } from '../../../src/components/time-picker/index'
 
-/**
- * The ERROR text the rebuild renders while the visible pair is invalid —
- * the exact string tests/library-time-picker.test.tsx pins on the 12h face.
- */
+/** `expect` has no tolerance matcher: compare to 3 decimals. */
 const round3 = (n: number): number => Math.round(n * 1000) / 1000
-
-/**
- * baseline data (src/foundation/theme/tokens/color.json) values the dial assertions pin to (spanStyle reports
- * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes).
- */
-const DIAL_LIGHT = {
-  primary: '#6750a4ff',
-  onPrimary: '#ffffffff',
-  onSurface: '#1d1b20ff',
-  onPrimaryContainer: '#4f378bff',
-  onPrimaryVariant: '#49454fff',
-}
-const DIAL_DARK = {
-  primary: '#d0bcffff',
-  onPrimary: '#381e72ff',
-  onSurface: '#e6e0e9ff',
-  onPrimaryContainer: '#eaddffff',
-}
 
 test('dial geometry: the bearing is clockwise from 12 o\'clock in [0, 360)', () => {
   // The four cardinals: up 0, right 90, down 180, left 270.
@@ -263,74 +260,6 @@ test('dial a11y: numbers are labeled by value and total, disabled gates them', a
   expect(app.enabled('id:tp12-ampm-AM')).toBe(true)
 })
 
-test('dial colors (light): the selected number rides the handle, the rest on-surface', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/time-picker.tsx', { clock: {} })
-  // Seeded 09:30, hour phase: the outer 9 is the selected number.
-  await app.waitFor('id:tp-dial-hour-9')
-  expect(app.spanStyle('id:tp-dial-hour-9 >> text:9').color).toBe(DIAL_LIGHT.onPrimary)
-  expect(app.spanStyle('id:tp-dial-hour-7 >> text:7').color).toBe(DIAL_LIGHT.onSurface)
-  // The display row: the active (hour) field wears primary-container's label,
-  // the inactive minute field on-surface.
-  expect(app.spanStyle('id:tp-hour-field >> text:09').color).toBe(DIAL_LIGHT.onPrimaryContainer)
-  expect(app.spanStyle('id:tp-minute-field >> text:30').color).toBe(DIAL_LIGHT.onSurface)
-  // The 12h period column: selected half tertiary-container's label.
-  await app.waitFor('id:tp12-ampm-PM')
-  expect(app.spanStyle('id:tp12-ampm-PM >> text:PM').color).toBe('#633b48ff')
-  expect(app.spanStyle('id:tp12-ampm-AM >> text:AM').color).toBe(DIAL_LIGHT.onPrimaryVariant)
-})
-
-test('dial colors (dark): the same roles re-resolve through the theme', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/time-picker.tsx', { clock: {} })
-  await app.setColorScheme('dark')
-  await app.waitFor('id:tp-dial-hour-9')
-  expect(app.spanStyle('id:tp-dial-hour-9 >> text:9').color).toBe(DIAL_DARK.onPrimary)
-  expect(app.spanStyle('id:tp-dial-hour-7 >> text:7').color).toBe(DIAL_DARK.onSurface)
-  expect(app.spanStyle('id:tp-hour-field >> text:09').color).toBe(DIAL_DARK.onPrimaryContainer)
-})
-
-test('vibrant: the resolver swaps the container, the dial and the display-label rows', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/time-picker.tsx', { clock: {} })
-  // The standard set: surface-container-high card, surface-container-highest
-  // face, on-primary selected number, primary-container active display.
-  expect(app.spanStyle('id:probe-std-container >> text:probe-std-container').color).toBe('#ece6f0ff')
-  expect(app.spanStyle('id:probe-std-dial >> text:probe-std-dial').color).toBe('#e6e0e9ff')
-  expect(app.spanStyle('id:probe-std-dial-selected >> text:probe-std-dial-selected').color).toBe(
-    DIAL_LIGHT.onPrimary,
-  )
-  expect(app.spanStyle('id:probe-std-field >> text:probe-std-field').color).toBe('#e6e0e9ff')
-  expect(app.spanStyle('id:probe-std-field-focus >> text:probe-std-field-focus').color).toBe(
-    '#eaddffff',
-  )
-  // Vibrant: surface-container card, surface-container-lowest face, and the
-  // active display label in PRIMARY (not on-primary-container).
-  expect(app.spanStyle('id:probe-vib-container >> text:probe-vib-container').color).toBe('#f3edf7ff')
-  expect(app.spanStyle('id:probe-vib-dial >> text:probe-vib-dial').color).toBe('#ffffffff')
-  expect(app.spanStyle('id:probe-vib-dial-selected >> text:probe-vib-dial-selected').color).toBe(
-    DIAL_LIGHT.onPrimary,
-  )
-  expect(app.spanStyle('id:probe-vib-period-selected >> text:probe-vib-period-selected').color).toBe(
-    '#eaddffff',
-  )
-  expect(app.spanStyle('id:probe-vib-field >> text:probe-vib-field').color).toBe('#ffffffff')
-  expect(app.spanStyle('id:probe-vib-field-focus >> text:probe-vib-field-focus').color).toBe(
-    '#ffffffff',
-  )
-  expect(app.spanStyle('id:probe-vib-scroll >> text:probe-vib-scroll').color).toBe('#ffffffff')
-  expect(app.spanStyle('id:probe-vib-scroll-content >> text:probe-vib-scroll-content').color).toBe(
-    '#79747eff',
-  )
-  expect(app.spanStyle('id:probe-vib-scroll-selected >> text:probe-vib-scroll-selected').color).toBe(
-    DIAL_LIGHT.onSurface,
-  )
-  // The rendered vibrant dial: the ACTIVE display field is primary, the
-  // inactive one on-surface (the vibrant reading), and the selected number
-  // is still on-primary on the handle.
-  await app.waitFor('id:tpv-dial-hour-18-inner')
-  expect(app.spanStyle('id:tpv-hour-field >> text:18').color).toBe(DIAL_LIGHT.primary)
-  expect(app.spanStyle('id:tpv-minute-field >> text:45').color).toBe(DIAL_LIGHT.onSurface)
-  expect(app.spanStyle('id:tpv-dial-hour-18-inner >> text:18').color).toBe(DIAL_LIGHT.onPrimary)
-})
-
 test('vibrant: the input and the dial both report through onChange', async () => {
   const app = await open('../../../../../playground/tests/fixtures/time-picker.tsx', { clock: {} })
   await app.waitFor('id:tpv-dial-hour-6')
@@ -353,14 +282,4 @@ test('uncontained: the picker renders without the container rows', async () => {
   // pinned by the metrics case above (contained false, padding 0).
   expect(app.shows('id:tpu-dial-hour-11')).toBe(false)
   expect(app.shows('id:tpu-dial-minute-10')).toBe(true)
-})
-
-test('scroll picker: the wheel keeps the baseline displayLarge (TimeSelectorLabelTextFont)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/time-picker.tsx', { clock: {} })
-  await app.waitFor('id:tpscroll-hour')
-  // androidx TimePicker's TimeSelector uses DisplayLarge for both states —
-  // no emphasized branch — so the wheel opts out of ScrollField's default.
-  const selected = app.spanStyle('id:tpscroll-hour >> text:8')
-  expect(selected.fontSize).toBe(57)
-  expect(selected.fontWeight).toBe(400)
 })

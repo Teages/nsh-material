@@ -1,33 +1,21 @@
 /**
- * Targeted validation for the token-stack SplitButton rebuild: variant
- * content colors read on the real label spans and through the component's
- * own `splitButtonColors` resolver over the component token tree (fixture
- * probes), the token definitions' shape, the per-size typescale, the hub
- * size-set geometry (heights, trailing toggle width, inner-corner tokens),
- * the menu cycle (open → select closes + reports →
- * toggle closes), disabled gating, theme-switch reactivity, the
- * leading-icon contract, the icon-only leading action (label omitted) and
- * the platform press-feedback branches. Theme values asserted here come
- * from src/foundation/theme/tokens/color.json — the test fails if either the data pipeline or
- * the baseline color data drifts.
+ * SplitButton — the menu cycle, press reporting and gating.
  *
- * EVIDENCE BOUNDARY: the headless API reads TEXT
- * spans only. The action-label span IS the real component's Text (content
- * color; queried on the real `<testID>-action` segment), but
- * container/outline colors are NOT carried by any span of the
- * real nodes — those assertions run through fixture probes bound to
- * `splitButtonColors` over the tree the fixture binds
- * (`useCompTokens<ButtonTokenContract>("button", BUTTON_TOKENS)` —
- * md.comp.button.*, read one-way because the hub reuses the Button sets), and
- * therefore verify the RESOLVER's values and
- * reactivity, NOT the rendered visuals. Probes carry every resolved
- * value as the probe text's COLOR — the headless engine does not populate
- * span backgroundColor (verified dead mechanism), and a null
- * resolver row (outlined container) is asserted via the fixture's marker
- * caption. Geometry and behavior (menu, presses, gating) run against the
- * real component. The chevron's rotation and the per-corner morphs are
- * Animated/transition values the headless API cannot read — pinned
- * through the token-definition assertions + inspection, stated per test.
+ * Every color row (variant content/container/outline, the disabled pair) is
+ * DECLARED in `./tokens.ts` / the re-used `md.comp.button.*` set; their
+ * resolution is the token suite's contract (`tests/foundation/
+ * component-tokens.test.tsx`, `token-node.test.tsx`,
+ * `material-theme.test.tsx`), the row ADDRESSES are guarded once, globally,
+ * by `tests/foundation/token-naming.test.tsx`, and overrides are that same
+ * core's — so nothing here replays `comp.splitButton.* → md.sys.* → #hex`
+ * through fixture probes or the per-size typescale through label spans.
+ *
+ * What is left is what a declaration cannot answer: the action press count,
+ * the attached menu (open → select closes + reports → toggle closes),
+ * disabled gating on both segments, the leading-icon / icon-only branches,
+ * the platform press-feedback branches, the hub size-set geometry read
+ * through the shape scale (`cornerRadius`), the touch-target math and the
+ * androidx corner-morph spring.
  */
 
 import type { CornerToken } from '../../../src/foundation/token/keys'
@@ -38,85 +26,18 @@ import { SPLIT_BUTTON_TOKENS } from '../../../src/components/split-button/tokens
 import { hitSlopForTarget, springTransition } from '../../../src/foundation/style'
 import { bezier, cornerRadius, spring } from '../../../src/foundation/theme/static'
 
-/**
- * baseline data (src/foundation/theme/tokens/color.json) light/dark values the assertions below pin to (spanStyle
- * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
- * normalizes).
- */
-const LIGHT = {
-  primary: '#6750a4ff',
-  onPrimary: '#ffffffff',
-  secondaryContainer: '#e8def8ff',
-  onSecondaryContainer: '#4a4458ff',
-  surfaceContainerLow: '#f7f2faff',
-  onSurfaceVariant: '#49454fff',
-  outline: '#79747eff',
-  outlineVariant: '#cac4d0ff',
-  onSurface: '#1d1b20',
-}
-const DARK = { onPrimary: '#381e72ff' }
-
-/**
- * on-surface at the disabled opacities (withAlpha rounds the alpha
- * byte): 0.38 → …61, 0.10 → …1a.
- */
-const DISABLED = {
-  content: `${LIGHT.onSurface}61`,
-  container: `${LIGHT.onSurface}1a`,
-}
-
-test('variants: the action label carries the variant content token and presses count', async () => {
+test('variants: every leading action reports its press', async () => {
   const app = await open('../../../../../playground/tests/fixtures/split-button.tsx', { clock: {} })
-  const cases: Array<[id: string, label: string, color: string]> = [
-    ['filled', 'Save', LIGHT.onPrimary],
-    ['tonal', 'Share', LIGHT.onSecondaryContainer],
-    ['elevated', 'Create', LIGHT.primary],
-    ['outlined', 'Open', LIGHT.onSurfaceVariant],
-  ]
-  for (const [id, label, color] of cases) {
-    // The label span IS the real component's Text — queried on the real
-    // leading-segment testID (`<testID>-action`).
-    expect(app.spanStyle(`id:sb-${id}-action >> text:${label}`).color).toBe(color)
+  for (const id of [
+    'filled',
+    'tonal',
+    'elevated',
+    'outlined',
+  ]) {
+    // Each variant's leading segment (real `<testID>-action` row) counts
+    // its own presses; its content/container colors are the declaration's.
     await app.press(`id:sb-${id}-action`)
     await app.waitFor(`text:${id}:1`)
-  }
-})
-
-test('resolver probes: container/content/outline follow md.comp.button.* (evidence boundary: the RESOLVER, not the nodes)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/split-button.tsx', { clock: {} })
-  // Every resolved value rides the probe text's COLOR (the headless
-  // engine does not populate span backgroundColor — see the fixture
-  // header). Containers (opaque rows):
-  expect(app.spanStyle('id:probe-filled-container >> text:probe-filled-container').color).toBe(LIGHT.primary)
-  expect(app.spanStyle('id:probe-tonal-container >> text:probe-tonal-container').color).toBe(LIGHT.secondaryContainer)
-  expect(app.spanStyle('id:probe-elevated-container >> text:probe-elevated-container').color).toBe(LIGHT.surfaceContainerLow)
-  // Outlined rests transparent (container null — hub: no container
-  // token); a null color is not headlessly readable, so the same resolver
-  // call drives the fixture's marker caption.
-  expect(app.texts()).toContain('outlined container: null')
-  // Content colors (redundant with the label spans, kept for the matrix).
-  expect(app.spanStyle('id:probe-filled-content >> text:probe-filled-content').color).toBe(LIGHT.onPrimary)
-  expect(app.spanStyle('id:probe-outlined-content >> text:probe-outlined-content').color).toBe(LIGHT.onSurfaceVariant)
-  // The outlined border resolves to outline-variant (the hub token; the
-  // pre-rebuild build used outline — the rebuild corrects).
-  expect(app.spanStyle('id:probe-outlined-outline >> text:probe-outlined-outline').color).toBe(LIGHT.outlineVariant)
-})
-
-test('sizes: label typescale follows the cross-referenced button type tokens', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/split-button.tsx', { clock: {} })
-  // [label, expected fontSize, expected weight] — cross-ref from
-  // md.comp.button.(size) (button.json), see the JSON's behavior.crossRef.
-  const rows: Array<[string, number, number]> = [
-    ['SXS', 14, 500], // label-large
-    ['SSM', 14, 500], // label-large
-    ['SMD', 16, 500], // title-medium
-    ['SLG', 24, 400], // headline-small
-    ['SXL', 32, 400], // headline-large
-  ]
-  for (const [label, size, weight] of rows) {
-    const style = app.spanStyle(`text:${label}`)
-    expect(style.fontSize).toBe(size)
-    expect(style.fontWeight).toBe(weight)
   }
 })
 
@@ -142,7 +63,8 @@ test('geometry: the token definitions pin the hub size sets (heights, trailing t
     }
   >
   // Heights 32/40/56/96/136; the 2dp between-space of the hub layout is
-  // consumed as the real row gap (see the override test's measured frames).
+  // consumed as the real row gap (painted/measured evidence is
+  // `tools/catalog-visual.mts`'s).
   expect(sets.xsmall.container.height).toBe(32)
   expect(sets.small.container.height).toBe(40)
   expect(sets.medium.container.height).toBe(56)
@@ -218,30 +140,13 @@ test('menu: action press, open, select closes + reports, toggle closes', async (
   expect(app.texts()).toContain('Pick: offline')
 })
 
-test('disabled: both segments reject presses and the disabled tokens show', async () => {
+test('disabled: both segments reject presses and nothing reports', async () => {
   const app = await open('../../../../../playground/tests/fixtures/split-button.tsx', { clock: {} })
   await expect(() => app.press('id:sb-disabled-action')).rejects.toThrow()
   await expect(() => app.press('id:sb-disabled-menu')).rejects.toThrow()
+  expect(app.enabled('id:sb-disabled-action')).toBe(false)
   expect(app.texts()).toContain('disabled:0')
   expect(app.texts()).toContain('Pick: none')
-  // Content on-surface @38% (the label span — the real component's Text,
-  // on the real leading-segment testID).
-  expect(app.spanStyle('id:sb-disabled-action >> text:Disabled').color).toBe(DISABLED.content)
-  // Container on-surface @10% (resolver probe as a COLOR — evidence
-  // boundary in the header).
-  expect(app.spanStyle('id:probe-filled-disabled-container >> text:probe-filled-disabled-container').color).toBe(DISABLED.container)
-  // The outlined border stays outline-variant while disabled (hub token;
-  // full alpha — androidx dims it, recorded as a delta in the token file).
-  expect(app.spanStyle('id:probe-outlined-disabled-outline >> text:probe-outlined-disabled-outline').color).toBe(LIGHT.outlineVariant)
-})
-
-test('theme switching: the tokens are reactive to the system appearance', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/split-button.tsx', { clock: {} })
-  expect(app.spanStyle('id:sb-filled-action >> text:Save').color).toBe(LIGHT.onPrimary)
-  await app.setColorScheme('dark')
-  await app.waitUntil(() => app.spanStyle('id:sb-filled-action >> text:Save').color === DARK.onPrimary)
-  await app.setColorScheme('light')
-  await app.waitUntil(() => app.spanStyle('id:sb-filled-action >> text:Save').color === LIGHT.onPrimary)
 })
 
 test('icon contract: a named leading icon renders and the action stays pressable', async () => {
@@ -369,42 +274,4 @@ test('token definitions: the five size sets are component tokens whose paths are
   expect(def.xlarge.trailingButton.icon.size).toBe(50)
   expect(def.medium.innerCorner.cornerSize).toBe('extraSmall')
   expect(def.large.innerCorner.hovered.cornerSize).toBe('largeIncreased')
-})
-
-test('override: splitButton geometry and the reused button label row reach REAL consumers', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/split-button-override.tsx', { clock: {} })
-  await app.clock.runFor(300)
-  // The wrapper's onLayout frame: medium.container.height 56 → 72 on the
-  // REAL action/chevron row.
-  const frame = (prefix: string) =>
-    app
-      .texts()
-      .find(t => t.startsWith(prefix))!
-      .split(' ')[1]
-      .split('x')
-      .map(Number)
-  const [defaultWidth, defaultHeight] = frame('default ')
-  const [overrideWidth, overrideHeight] = frame('override ')
-  expect(defaultHeight).toBe(56)
-  expect(overrideHeight).toBe(72)
-  // The height-only override leaves the width unchanged.
-  expect(overrideWidth).toBe(defaultWidth)
-  // betweenSpace is the REAL row gap (androidx SplitButtonLayout's
-  // spacingPx): 0dp removes the spec's 2dp and 12dp adds 10 more, on the
-  // same label/height/border. These are measured frames, not token reads.
-  const [zeroWidth, zeroHeight] = frame('zero ')
-  const [wideWidth, wideHeight] = frame('wide ')
-  expect(defaultWidth - zeroWidth).toBe(2)
-  expect(wideWidth - defaultWidth).toBe(10)
-  expect(zeroHeight).toBe(56)
-  expect(wideHeight).toBe(56)
-  // The action label span is the REAL component's Text: the reused
-  // `button.filled.labelText.color` row (the split-button's one-way second
-  // binding) reaches it (on-primary default → the distinctive override).
-  expect(app.spanStyle('id:sbo-default-action >> text:Save').color).toBe(LIGHT.onPrimary)
-  expect(app.spanStyle('id:sbo-override-action >> text:Save').color).toBe('#00ff00ff')
-  // Both probes read the trees in the overriding scope under the same keys
-  // (`comp.splitButton` / `comp.button`).
-  expect(app.texts()).toContain('72')
-  expect(app.texts()).toContain('#00ff00ff')
 })

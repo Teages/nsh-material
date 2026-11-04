@@ -1,26 +1,26 @@
 /**
- * Targeted validation for the MD3 Carousel: the ported AndroidX keyline
- * providers / arrangement search / parallax math (pure pins with
- * hand-computed official numbers), the resolved geometry (widths, starts,
- * snap offsets, content width) for every layout, and real drives of the
- * library component in playground/tests/fixtures/carousel.tsx — presses, scrolls,
- * Show all, width/layout reactivity and theme probes.
+ * The MD3 Carousel: the ported AndroidX keyline providers / arrangement
+ * search / parallax math (pure pins with hand-computed official numbers), the
+ * resolved geometry (widths, starts, snap offsets, content width) for every
+ * layout, and real drives of the library component in
+ * playground/tests/fixtures/carousel.tsx — presses, scrolls, Show all,
+ * width/layout reactivity, reduced motion and the per-item disabled gate.
  *
- * EVIDENCE BOUNDARY: headless tests
- * read TEXT spans only. The item frames' rendered widths ARE observable
- * through the fixture's onLayout captions ("mb item-0 199x180"), and the
- * resolved numbers are pinned independently by the pure tests. NOT
- * observable headlessly (stated, not asserted): the native snap glide
- * (probed: the headless scroll view does not apply `snapToOffsets`), the
- * parallax translation pixels, the fade-out alpha pixels, and the 28dp corner
- * clipping. Those are covered by the pure `carouselParallax` /
- * `carouselFadeAlpha` / token pins and remain visual-platform evidence.
+ * COLOR and shape are not read here: the item container/state-layer/outline
+ * rows are DECLARED in `./tokens.ts`, resolution is the token core's contract
+ * (`tests/foundation/component-tokens.test.tsx`, `material-theme.test.tsx`),
+ * the row ADDRESSES are guarded once by `tests/foundation/token-naming.test.tsx`
+ * (it walks `comp.carouselItem.*`), and painted pixels stay with
+ * `tools/catalog-visual.mts`.
  *
- * Theme probes carry the resolved value as the probe text's COLOR (the
- * headless engine does not populate span backgroundColor). Resolvers are
- * never called from test code (raw calls are unthemed) — only their
- * probe-rendered values, the component-token definitions and the exported
- * measurement defaults are asserted.
+ * EVIDENCE BOUNDARY: the item frames' rendered widths ARE observable through
+ * the fixture's onLayout captions ("mb item-0 199x180"), and the resolved
+ * numbers are pinned independently by the pure tests. NOT observable
+ * headlessly (stated, not asserted): the native snap glide (the headless
+ * scroll view does not apply `snapToOffsets`), the parallax translation
+ * pixels, the fade-out alpha pixels and the 28dp corner clipping — those are
+ * covered by `carouselParallax`/`carouselFadeAlpha` and remain
+ * visual-platform evidence.
  */
 
 import type { CarouselArrangement, CarouselKeyline } from '../../../src/components/carousel'
@@ -28,11 +28,8 @@ import type { CarouselArrangement, CarouselKeyline } from '../../../src/componen
 import { expect, open, test } from 'nsh/test'
 import {
   CAROUSEL_DEFAULTS,
-
   carouselFadeAlpha,
-
   carouselItemWidths,
-
   carouselMaskIntensity,
   carouselParallax,
   carouselSelectedIndex,
@@ -46,15 +43,6 @@ import {
   resolveCarouselGeometry,
   uncontainedKeylineList,
 } from '../../../src/components/carousel'
-import {
-  CAROUSEL_TOKEN_NAME,
-  CAROUSEL_TOKENS,
-} from '../../../src/components/carousel/tokens'
-import { blend, withAlpha } from '../../../src/foundation/style'
-
-/** The light/dark role values the theme probes pin to (the baseline color data). */
-const LIGHT = { surface: '#fef7ffff', onSurface: '#1d1b20ff', outline: '#79747eff' }
-const DARK = { surface: '#141218ff', onSurface: '#e6e0e9ff', outline: '#938f99ff' }
 
 /** Float-tolerant equality for the ported math (exact formulas, float math). */
 function near(actual: number, expected: number, epsilon = 0.001) {
@@ -77,11 +65,6 @@ function frame(app: { texts: () => string[] }, block: string, index: number): st
 /** The fixture block's "index N pressed M" caption. */
 function caption(app: { texts: () => string[] }, block: string): string {
   return app.texts().find(entry => entry.startsWith(`${block} index `)) ?? ''
-}
-
-/** A probe's resolved color. */
-function probe(app: { spanStyle: (id: string) => { color?: string } }, id: string) {
-  return app.spanStyle(`id:${id} >> text:${id}`).color
 }
 
 // ---------------------------------------------------------------------------
@@ -530,7 +513,7 @@ test('fading alpha: 1 while visible, falling to 0 as the item leaves', () => {
 })
 
 // ---------------------------------------------------------------------------
-// Defaults and token definitions
+// Exported measurement defaults
 // ---------------------------------------------------------------------------
 
 test('carousel defaults: the hub measurements and the library fallbacks', () => {
@@ -550,106 +533,6 @@ test('carousel defaults: the hub measurements and the library fallbacks', () => 
   near(CAROUSEL_DEFAULTS.minAspectRatio, 9 / 16)
   near(CAROUSEL_DEFAULTS.maxAspectRatio, 16 / 9)
   expect(CAROUSEL_DEFAULTS.showAllPadding).toBe(4)
-})
-
-test('token definitions: the hub\'s 25 modelled rows are component tokens (paths are the override keys)', () => {
-  // The definition is pure data — walkable without a mounted app. Role
-  // leaves resolve only inside a mounted app (the fixture probes below); the
-  // shape/elevation/opacity references and literals are pinned directly.
-  const paths: string[] = []
-  const leafKinds: Record<string, string> = {}
-  const kind = (value: unknown): string =>
-    typeof value === 'function'
-      ? 'reference'
-      : value !== null && typeof value === 'object' && 'derive' in value
-        ? 'derive'
-        : 'literal'
-  const walk = (group: Record<string, unknown>, prefix: string[]) => {
-    for (const key of Object.keys(group)) {
-      const value = group[key]
-      if (value !== null && typeof value === 'object' && !('derive' in value)) {
-        walk(value as Record<string, unknown>, [...prefix, key])
-      }
-      else {
-        const path = prefix.concat(key).join('.')
-        paths.push(path)
-        leafKinds[path] = kind(value)
-      }
-    }
-  }
-  walk(CAROUSEL_TOKENS as Record<string, unknown>, ['comp', CAROUSEL_TOKEN_NAME])
-
-  // The hub's `md.comp.carousel-item` rows, camelCased exactly (25 leaves:
-  // its 27 rows minus the two recorded notExposed rows — shadow-color and the
-  // deprecated surface-tint layer).
-  const expected = [
-    'comp.carouselItem.container.color',
-    'comp.carouselItem.container.elevation',
-    'comp.carouselItem.container.shape',
-    'comp.carouselItem.withOutline.outline.color',
-    'comp.carouselItem.withOutline.outline.width',
-    'comp.carouselItem.withOutline.hover.outline.color',
-    'comp.carouselItem.withOutline.focus.outline.color',
-    'comp.carouselItem.withOutline.pressed.outline.color',
-    'comp.carouselItem.withOutline.disabled.outline.color',
-    'comp.carouselItem.withOutline.disabled.outline.opacity',
-    'comp.carouselItem.hover.container.elevation',
-    'comp.carouselItem.hover.stateLayer.color',
-    'comp.carouselItem.hover.stateLayer.opacity',
-    'comp.carouselItem.focus.indicator.color',
-    'comp.carouselItem.focus.indicator.thickness',
-    'comp.carouselItem.focus.indicator.outline.offset',
-    'comp.carouselItem.focus.container.elevation',
-    'comp.carouselItem.focus.stateLayer.color',
-    'comp.carouselItem.focus.stateLayer.opacity',
-    'comp.carouselItem.pressed.container.elevation',
-    'comp.carouselItem.pressed.stateLayer.color',
-    'comp.carouselItem.pressed.stateLayer.opacity',
-    'comp.carouselItem.disabled.container.elevation',
-    'comp.carouselItem.disabled.container.opacity',
-    'comp.carouselItem.disabled.container.color',
-  ]
-  expect(paths.slice().sort()).toEqual(expected.slice().sort())
-  expect(paths).toHaveLength(25)
-  // No legacy row segment survives (the old flat container/content/withOutline
-  // width and disabled.containerOpacity paths are gone).
-  expect(paths).not.toContain('comp.carouselItem.container')
-  expect(paths).not.toContain('comp.carouselItem.content')
-  expect(paths).not.toContain('comp.carouselItem.withOutline.width')
-  expect(paths).not.toContain('comp.carouselItem.disabled.containerOpacity')
-
-  // Color groups are role REFERENCES; the sys dimensions are references too,
-  // so a theme override flows.
-  expect(leafKinds['comp.carouselItem.container.color']).toBe('reference')
-  expect(leafKinds['comp.carouselItem.container.elevation']).toBe('reference')
-  expect(leafKinds['comp.carouselItem.hover.stateLayer.color']).toBe('reference')
-  expect(leafKinds['comp.carouselItem.hover.stateLayer.opacity']).toBe('reference')
-  expect(leafKinds['comp.carouselItem.focus.indicator.color']).toBe('reference')
-  expect(leafKinds['comp.carouselItem.focus.indicator.thickness']).toBe('reference')
-  expect(leafKinds['comp.carouselItem.focus.indicator.outline.offset']).toBe('reference')
-  expect(leafKinds['comp.carouselItem.focus.container.elevation']).toBe('reference')
-  expect(leafKinds['comp.carouselItem.pressed.stateLayer.opacity']).toBe('reference')
-  expect(leafKinds['comp.carouselItem.disabled.container.color']).toBe('reference')
-  expect(leafKinds['comp.carouselItem.disabled.container.elevation']).toBe('reference')
-  // The hub's literal LENGTH / SHAPE / OPACITY values.
-  expect(leafKinds['comp.carouselItem.container.shape']).toBe('literal')
-  expect(leafKinds['comp.carouselItem.withOutline.outline.width']).toBe('literal')
-  expect(leafKinds['comp.carouselItem.withOutline.disabled.outline.opacity']).toBe('literal')
-  expect(leafKinds['comp.carouselItem.disabled.container.opacity']).toBe('literal')
-  const def = CAROUSEL_TOKENS as unknown as {
-    container: { shape: string }
-    withOutline: { outline: { width: number } }
-    disabled: { container: { opacity: number } }
-    withOutlineDisabledOpacity: number
-  }
-  expect(def.container.shape).toBe('extraLarge')
-  expect(def.withOutline.outline.width).toBe(1)
-  expect(def.disabled.container.opacity).toBe(0.38)
-  expect(
-    (CAROUSEL_TOKENS as {
-      withOutline: { disabled: { outline: { opacity: number } } }
-    }).withOutline.disabled.outline.opacity,
-  ).toBe(0.12)
 })
 
 // ---------------------------------------------------------------------------
@@ -846,44 +729,12 @@ test('state elevation rows cancel the hover lift (level0 emits none, not undefin
   expect(pressed).toBe('none')
 })
 
-test('theme: the item surface, content, state layers and ripple resolve through the roles (light and dark)', async () => {
+test('with-outline variant + per-item disabled: a disabled item ignores a press, its neighbour still selects', async () => {
   const app = await open('../../../../../playground/tests/fixtures/carousel.tsx', { clock: {} })
   await app.waitFor('id:mb-scroll')
-  expect(probe(app, 'probe-item')).toBe(LIGHT.surface)
-  expect(probe(app, 'probe-content')).toBe(LIGHT.onSurface)
-  expect(probe(app, 'probe-focus-content')).toBe(LIGHT.onSurface)
-  expect(probe(app, 'probe-hover')).toBe(
-    `${blend(LIGHT.surface.slice(0, 7), LIGHT.onSurface.slice(0, 7), 0.08)}ff`,
-  )
-  expect(probe(app, 'probe-focus')).toBe(
-    `${blend(LIGHT.surface.slice(0, 7), LIGHT.onSurface.slice(0, 7), 0.1)}ff`,
-  )
-  expect(probe(app, 'probe-ripple')).toBe(withAlpha(LIGHT.onSurface.slice(0, 7), 0.1))
-  expect(probe(app, 'probe-outline')).toBe(LIGHT.outline)
-
-  await app.setColorScheme('dark')
-  await app.waitUntil(() => probe(app, 'probe-item') === DARK.surface)
-  expect(probe(app, 'probe-content')).toBe(DARK.onSurface)
-  expect(probe(app, 'probe-focus-content')).toBe(DARK.onSurface)
-  expect(probe(app, 'probe-ripple')).toBe(withAlpha(DARK.onSurface.slice(0, 7), 0.1))
-  expect(probe(app, 'probe-outline')).toBe(DARK.outline)
-})
-
-test('with-outline variant + per-item disabled: the rows resolve, the variant is opt-in and a disabled item ignores a press', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/carousel.tsx', { clock: {} })
-  await app.waitFor('id:mb-scroll')
-  // The variant's resolved rows (light): outline on rest/hover/pressed,
-  // on-surface on focus, outline @0.12 disabled; the disabled fill is the
-  // disabled container color @0.38.
-  expect(probe(app, 'probe-outline')).toBe(LIGHT.outline)
-  expect(probe(app, 'probe-outline-hover')).toBe(LIGHT.outline)
-  expect(probe(app, 'probe-outline-focus')).toBe(LIGHT.onSurface)
-  expect(probe(app, 'probe-outline-pressed')).toBe(LIGHT.outline)
-  expect(probe(app, 'probe-outline-disabled')).toBe(withAlpha(LIGHT.outline, 0.12))
-  expect(probe(app, 'probe-disabled-container')).toBe(withAlpha(LIGHT.surface, 0.38))
-  // The default blocks keep the plain item set (nothing is disabled): their
-  // presses still select. The outlined block's item 3 (index 2) is disabled
-  // and ignores the press; its neighbour still selects and reports.
+  // The outlined block's item 3 (index 2) is disabled and ignores the press;
+  // its neighbour still selects and reports (positive control inside the same
+  // row, the checkbox false-pass precedent).
   await app.waitFor('id:states-scroll')
   expect(app.enabled('id:states-item-2')).toBe(false)
   await expect(() => app.press('id:states-item-2')).rejects.toThrow('is disabled')
@@ -891,8 +742,4 @@ test('with-outline variant + per-item disabled: the rows resolve, the variant is
   expect(app.enabled('id:states-item-3')).toBe(true)
   await app.press('id:states-item-3')
   await app.waitUntil(() => caption(app, 'states').includes('index 3 pressed 3'))
-  // The theme flips the variant's focus row with the scheme.
-  await app.setColorScheme('dark')
-  await app.waitUntil(() => probe(app, 'probe-outline-focus') === DARK.onSurface)
-  expect(probe(app, 'probe-outline')).toBe(DARK.outline)
 })

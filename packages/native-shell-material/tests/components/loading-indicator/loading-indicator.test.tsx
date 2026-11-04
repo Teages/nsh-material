@@ -1,29 +1,22 @@
 /**
- * Targeted validation for the token-stack LoadingIndicator rebuild:
- * the variant flip and footprint cycle through the real component
- * (press-driven prop changes re-resolving), the containment colors
- * through fixture probes bound to the component's token nodes (fixture
- * probes), theme-switch reactivity, the platform branches, the token
- * definition pins, plus pure geometry pins over the official shape
- * expansion (shape.ts buildShape/LOADING_INDICATOR_SHAPES are headless-safe
- * pure functions) and over the determinate overload's frozen morph
- * (determinateShape/determinateRotationDegrees — the progress-driven
- * Circle → SoftBurst lerp and the −180°·progress rotation).
+ * LoadingIndicator — the variant/footprint/size prop paths and the shape
+ * geometry.
  *
- * EVIDENCE BOUNDARY: the headless API reads TEXT
- * spans only and the loading indicator renders none (its morph is a
- * Canvas) — every color assertion runs through fixture probes bound to
- * the component's own token nodes (playground/tests/fixtures/loading-indicator.tsx); they
- * verify the bound leaves' values and
- * reactivity, NOT that the real nodes visually update. Probes
- * carry every resolved value as the probe text's COLOR — the headless
- * engine does not populate span backgroundColor.
- * Probes are queried as `id:<probeID> >> text:<probeID>` (a bare
- * top-level Text testID registers no span range — only nested texts do).
- * The ANIMATION (morph interval, global spin) and the geometry (canvas
- * sizes, the 24–240 clamp) are engine-side values no span carries —
- * pinned through the token DATA (field-wise) + inspection, stated per
- * test (fab-menu precedent).
+ * The indicator/container colors are DECLARED in `./tokens.ts`; their
+ * resolution is the token suite's contract (`tests/foundation/
+ * component-tokens.test.tsx`, `token-node.test.tsx`,
+ * `material-theme.test.tsx`) and the row ADDRESSES are guarded once,
+ * globally, by `tests/foundation/token-naming.test.tsx` — so this suite no
+ * longer replays `comp.loadingIndicator.* → md.sys.* → #hex` through fixture
+ * probes (the morph is a Canvas: no span carries those colors).
+ *
+ * What is left is what a declaration cannot answer: the press-driven variant
+ * flip, footprint cycle and determinate-mode remount through the real
+ * component (same testID across the swap), the platform mount branches for
+ * the never-quiet infinite loops, and the pure geometry — the official shape
+ * expansion (`buildShape`/`LOADING_INDICATOR_SHAPES`), the determinate
+ * Circle → SoftBurst morph and the −180°·progress rotation, plus the token
+ * definition pins (field-wise data).
  */
 
 import type { Shape } from '../../../src/foundation/shape'
@@ -34,11 +27,6 @@ import { LOADING_INDICATOR_SHAPES } from '../../../src/components/loading-indica
 import { LOADING_INDICATOR_TOKENS } from '../../../src/components/loading-indicator/tokens'
 import { buildShape, MATERIAL_SHAPES, sampleMorph, toVertices } from '../../../src/foundation/shape'
 
-/**
- * baseline data (src/foundation/theme/tokens/color.json) light/dark values the assertions below pin to (spanStyle
- * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
- * normalizes).
- */
 const SEQUENCE = [
   'softBurst',
   'cookie9Sided',
@@ -48,21 +36,6 @@ const SEQUENCE = [
   'cookie4Sided',
   'oval',
 ] as const
-
-const LIGHT = {
-  primary: '#6750a4ff',
-  onPrimaryContainer: '#4f378bff',
-  primaryContainer: '#eaddffff',
-}
-const DARK = {
-  primary: '#d0bcffff',
-  onPrimaryContainer: '#eaddffff',
-  primaryContainer: '#4f378bff',
-}
-
-function probeStyle(app: { spanStyle: (sel: string) => { color: string } }, id: string) {
-  return app.spanStyle(`id:${id} >> text:${id}`).color
-}
 
 test('variant flip: a press swaps plain → contained and the indicator stays mounted (dynamic-update smoke)', async () => {
   // Manual clock: the indicator's morph/spin are infinite loops that
@@ -89,43 +62,12 @@ test('footprint cycle: a press re-renders a new requested size (dynamic-update s
   await app.waitFor('text:size: 96')
 })
 
-test('resolver probes: plain = primary indicator, no container; contained = on-primary-container on primary-container (evidence boundary: the bound token nodes)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/loading-indicator.tsx', { clock: {} }) // manual: infinite loops, see the variant-flip test
-  // Plain set: md.comp.loading-indicator.active-indicator.color = primary;
-  // NO container row (the Default configuration draws none).
-  expect(probeStyle(app, 'probe-indicator')).toBe(LIGHT.primary)
-  // Contained set: contained.active-indicator.color = on-primary-container
-  // on contained.container.color = primary-container (the guidelines'
-  // container-visible color-change rule).
-  expect(probeStyle(app, 'probe-contained-indicator')).toBe(LIGHT.onPrimaryContainer)
-  expect(probeStyle(app, 'probe-contained-container')).toBe(LIGHT.primaryContainer)
-  // `track` resolves null in BOTH sets (no hub row exists) — pinned in the
-  // token-definition test below.
-})
-
-test('theme switching: the resolver is reactive to the system appearance', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/loading-indicator.tsx', { clock: {} }) // manual: infinite loops, see the variant-flip test
-  expect(probeStyle(app, 'probe-indicator')).toBe(LIGHT.primary)
-  expect(probeStyle(app, 'probe-contained-container')).toBe(LIGHT.primaryContainer)
-  await app.setColorScheme('dark')
-  await app.waitUntil(() => probeStyle(app, 'probe-indicator') === DARK.primary)
-  await app.waitUntil(
-    () => probeStyle(app, 'probe-contained-indicator') === DARK.onPrimaryContainer,
-  )
-  await app.waitUntil(
-    () => probeStyle(app, 'probe-contained-container') === DARK.primaryContainer,
-  )
-  await app.setColorScheme('light')
-  await app.waitUntil(() => probeStyle(app, 'probe-indicator') === LIGHT.primary)
-})
-
 test('platform branches: android and web mount the looping canvases without error', async () => {
   // Display-only component: no press machinery on either platform; the
-  // infinite loops must mount, render probes and survive a variant flip.
+  // infinite loops must mount and survive a variant flip.
   for (const platform of ['android', 'web'] as const) {
     const app = await open('../../../../../playground/tests/fixtures/loading-indicator.tsx', { platform, clock: {} }) // manual: infinite loops, see the variant-flip test
     expect(app.shows('id:demo-indicator')).toBe(true)
-    expect(probeStyle(app, 'probe-contained-container')).toBe(LIGHT.primaryContainer)
     await app.press('id:variant-toggle')
     await app.waitFor('text:variant: contained')
     expect(app.shows('id:demo-indicator')).toBe(true)
@@ -134,8 +76,7 @@ test('platform branches: android and web mount the looping canvases without erro
 
 test('token definitions: all non-deprecated rows are component tokens under md.comp.loading-indicator.*', () => {
   // The definition is pure data — walkable without a mounted app; the
-  // RESOLVED values are probed through the fixture above (a role reference is
-  // only themed inside the app's own JSX).
+  // resolved values are the declaration's (resolved by the token suite).
   const paths: string[] = []
   const leafKinds: Record<string, string> = {}
   const kind = (value: unknown): string =>

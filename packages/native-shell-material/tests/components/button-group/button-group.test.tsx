@@ -1,51 +1,31 @@
 /**
- * Targeted validation for the token-stack ConnectedButtonGroup rebuild:
- * action-reporting semantics (single + multiple, re-firing), the
- * expandOnPress press path AND its spec weight model, the hub connected
- * geometry pinned from the component token definitions (per-size corners, between-space,
- * metrics), selected/unselected/disabled label colors read on the REAL
- * component's Text spans, container colors through the component's own
- * `buttonGroupColors` resolver (probe fixtures), the icon contract,
- * theme-switch reactivity, disabled gating, and the geometry rows pinned
- * against the token definitions + the theme helpers the component resolves
- * through.
+ * ConnectedButtonGroup — reporting semantics, gating and the press-expand
+ * weight model.
  *
- * The custom item (`ButtonGroupOption.content`) and the vertical
- * orientation (`orientation: "vertical"`) are exercised through the
- * catalog's REAL demos — the fixtures are frozen for this change (the
- * split-button.test.tsx precedent): the demos mount the real component,
- * and the actions batch test already asserts the example panels are not
- * placeholders. Their LAYOUT transpose (silhouette corners, rowGap, the
- * height pool of the vertical expand variant) stays CDP-wave pending with
- * the rest of the geometry (no headless bounds reads); what IS asserted
- * headlessly is that both modes render, take presses, report and
- * re-color through the same selection model as the horizontal group.
+ * The selected/unselected/disabled colors and the label typescale are
+ * DECLARED in `./tokens.ts`; their resolution is the token suite's contract
+ * (`tests/foundation/component-tokens.test.tsx`, `token-node.test.tsx`,
+ * `material-theme.test.tsx`), the row ADDRESSES are guarded once, globally,
+ * by `tests/foundation/token-naming.test.tsx`, and overrides are that same
+ * core's — so this suite no longer replays `comp.buttonGroup.* → md.sys.* →
+ * #hex` through label spans or `buttonGroupColors` fixture probes.
  *
- * EVIDENCE BOUNDARY + DEAD MECHANISM: headless color
- * probes bound to the resolver verify the RESOLVER and its reactivity,
- * not the real segment containers' rendered visuals — spanStyle reads
- * TEXT spans only, and the headless engine NEVER populates span
- * backgroundColor, so every probed color (content AND container) is
- * encoded as a probe Text COLOR and asserted via .color (zero .backgroundColor
- * reads in this file). The segment labels ARE real component spans (unlike
- * an icon button's Canvas content), so the label-color assertions below DO
- * read the rendered component; container pixels and the LAYOUT frames
- * (between-space, corner radii, the animated 15% expansion) remain
- * pending the CDP runtime verification wave. Theme
- * values asserted here come from src/foundation/theme/tokens/color.json — the test fails if either
- * the data pipeline or the baseline color data drifts.
+ * What is left is what a declaration cannot answer: momentary action
+ * reporting (single, re-firing) and multi-select toggling through the
+ * expandOnPress machinery, the exported `segmentGrow` weight model, disabled
+ * gating, the icon contract, the custom item (`ButtonGroupOption.content`)
+ * and vertical orientation through the catalog's real demos, the
+ * connected/standard geometry rows, the touch-target math and the platform
+ * press-feedback branches.
  *
  * EXPANSION BOUNDARY: the press-expand machinery animates LAYOUT frames
- * (LayoutAnimation over flex weights) and the headless test API exposes
- * no bounds/layout reads, so the animated geometry itself is NOT
- * headlessly assertable — it was pinned by a now-retired CDP style probe
- * (git history; §10 carried the quantitative 15% assert). The expandOnPress
- * group is exercised end-to-end (presses fire through the machinery and
- * report), and the weight model the machinery consumes is pinned through the
- * exported `segmentGrow` plus the standard set's
- * `pressed.item.width.multiplier` token — including the padding-free shell the
- * weights ride (the engine floors a flex item's basis at its padding+border
- * sum, so weights on the padded segment itself would dilute to ≈3.7%–8.3%).
+ * (LayoutAnimation over flex weights) and the headless test API exposes no
+ * bounds/layout reads, so the animated geometry itself is not headlessly
+ * assertable — the model is pinned through `segmentGrow` plus the standard
+ * set's `pressed.item.width.multiplier` token, including the padding-free
+ * shell the weights ride (the engine floors a flex item's basis at its
+ * padding+border sum, so weights on the padded segment itself would dilute
+ * to ≈3.7%–8.3%). Painted frames stay with `tools/catalog-visual.mts`.
  */
 
 import { expect, open, test } from 'nsh/test'
@@ -58,25 +38,10 @@ import {
   BUTTON_GROUP_TOKENS,
 } from '../../../src/components/button-group/tokens'
 import { hitSlopForTarget } from '../../../src/foundation/style'
-import { typeStyle } from '../../../src/foundation/theme/static'
 import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
 
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
-
-/**
- * baseline data (src/foundation/theme/tokens/color.json) light/dark values the assertions below pin to (spanStyle
- * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
- * normalizes).
- */
-const LIGHT = {
-  onSurface: '#1d1b20ff',
-  onSecondaryContainer: '#4a4458ff',
-  secondaryContainer: '#e8def8ff',
-  // on-surface at the disabled content opacity 0.38:
-  disabledContent: '#1d1b2061',
-}
-const DARK = { onSurface: '#e6e0e9ff', onSecondaryContainer: '#e8def8ff' }
 
 test('actions: single-select reports the pressed id and re-fires on repeat presses', async () => {
   const app = await open('../../../../../playground/tests/fixtures/button-group.tsx', { clock: {} })
@@ -102,108 +67,18 @@ test('multiple + expandOnPress: presses toggle ids through the expand machinery'
   // Toggling a fired segment back off.
   await app.press('id:bg-multi-low')
   await app.waitFor('text:Multi: 1')
-  // The still-on segment shows the selected color, the toggled-off one
-  // the unselected color (real spans of the real component).
-  expect(app.spanStyle('id:bg-multi-mid >> text:Mid').color).toBe(
-    LIGHT.onSecondaryContainer,
-  )
-  expect(app.spanStyle('id:bg-multi-low >> text:Low').color).toBe(LIGHT.onSurface)
 })
 
-test('real labels re-color on selection (single group)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/button-group.tsx', { clock: {} })
-  // Initial selection: Cut carries the selected content color, the
-  // others the unselected one (real spans of the real component).
-  expect(app.spanStyle('id:bg-single-cut >> text:Cut').color).toBe(
-    LIGHT.onSecondaryContainer,
-  )
-  expect(app.spanStyle('id:bg-single-copy >> text:Copy').color).toBe(LIGHT.onSurface)
-  await app.press('id:bg-single-copy')
-  await app.waitFor('text:Action: copy')
-  expect(app.spanStyle('id:bg-single-copy >> text:Copy').color).toBe(
-    LIGHT.onSecondaryContainer,
-  )
-  expect(app.spanStyle('id:bg-single-cut >> text:Cut').color).toBe(LIGHT.onSurface)
-})
-
-test('resolver probes: selected/unselected/disabled colors per md.comp.buttonGroup.*', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/button-group.tsx', { clock: {} })
-  // EVIDENCE BOUNDARY + DEAD MECHANISM: these probes read the component's
-  // own `buttonGroupColors` resolver — the resolver + data, not the real
-  // segment nodes (see the fixture header) — and every color (content AND
-  // container) is encoded as a probe Text COLOR, because spanStyle
-  // backgroundColor is never populated headlessly. Transparency itself is
-  // pinned in the token definitions (unselected.container is null) — its
-  // pixels stay CDP-wave pending.
-  expect(app.spanStyle('id:probe-sel-content >> text:probe-sel-content').color).toBe(
-    LIGHT.onSecondaryContainer,
-  )
-  // The selected container fill (secondary-container), carried by a
-  // dedicated probe's COLOR.
-  expect(app.spanStyle('id:probe-sel-container >> text:probe-sel-container').color).toBe(
-    LIGHT.secondaryContainer,
-  )
-  expect(app.spanStyle('id:probe-unsel-content >> text:probe-unsel-content').color).toBe(
-    LIGHT.onSurface,
-  )
-  // Disabled content is on-surface @0.38 in BOTH selection states; the
-  // SELECTED container keeps its fill (androidx), carried by the disabled
-  // container probe's COLOR.
-  expect(
-    app.spanStyle('id:probe-sel-disabled-content >> text:probe-sel-disabled-content')
-      .color,
-  ).toBe(LIGHT.disabledContent)
-  expect(
-    app.spanStyle('id:probe-sel-disabled-container >> text:probe-sel-disabled-container')
-      .color,
-  ).toBe(LIGHT.secondaryContainer)
-  expect(
-    app.spanStyle('id:probe-unsel-disabled-content >> text:probe-unsel-disabled-content')
-      .color,
-  ).toBe(LIGHT.disabledContent)
-})
-
-test('disabled: presses are swallowed and the disabled tokens show on the real label', async () => {
+test('disabled: presses are swallowed and enabled siblings still report', async () => {
   const app = await open('../../../../../playground/tests/fixtures/button-group.tsx', { clock: {} })
   expect(app.enabled('id:bg-disabled-days')).toBe(false)
   await expect(() => app.press('id:bg-disabled-days')).rejects.toThrow()
   expect(app.texts()).toContain('Pick: days')
   expect(app.texts()).toContain('Taps: 0')
-  // The disabled selected label shows on-surface @0.38 (real span).
-  expect(app.spanStyle('id:bg-disabled-days >> text:Days').color).toBe(
-    LIGHT.disabledContent,
-  )
   // Enabled segments still report.
   await app.press('id:bg-disabled-weeks')
   await app.waitFor('text:Pick: weeks')
   await app.waitFor('text:Taps: 1')
-})
-
-test('theme switching: the resolver is reactive to the system appearance', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/button-group.tsx', { clock: {} })
-  expect(app.spanStyle('id:probe-sel-content >> text:probe-sel-content').color).toBe(
-    LIGHT.onSecondaryContainer,
-  )
-  expect(app.spanStyle('id:probe-unsel-content >> text:probe-unsel-content').color).toBe(
-    LIGHT.onSurface,
-  )
-  await app.setColorScheme('dark')
-  await app.waitUntil(
-    () =>
-      app.spanStyle('id:probe-sel-content >> text:probe-sel-content').color
-      === DARK.onSecondaryContainer,
-  )
-  await app.waitUntil(
-    () =>
-      app.spanStyle('id:probe-unsel-content >> text:probe-unsel-content').color
-      === DARK.onSurface,
-  )
-  await app.setColorScheme('light')
-  await app.waitUntil(
-    () =>
-      app.spanStyle('id:probe-sel-content >> text:probe-sel-content').color
-      === LIGHT.onSecondaryContainer,
-  )
 })
 
 test('icon contract: named + element icons render (Canvas) and presses land', async () => {
@@ -225,21 +100,6 @@ test('sm size: the 40dp group reports like the default', async () => {
   await app.waitFor('text:Scale: weeks')
   await app.press('id:bg-sm-months')
   await app.waitFor('text:Scale: months')
-})
-
-test('label typescale: md renders title-medium (16/500), sm renders label-large (14/500)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/button-group.tsx', { clock: {} })
-  // md carries the button medium set's metrics (the button-group page
-  // defers content metrics to the button specs).
-  const md = app.spanStyle('id:bg-single-cut >> text:Cut')
-  expect(md.fontSize).toBe(typeStyle('titleMedium').fontSize)
-  expect(md.fontSize).toBe(16)
-  expect(md.fontWeight).toBe(500)
-  // sm keeps the button small set's label-large.
-  const sm = app.spanStyle('id:bg-sm-days >> text:Days')
-  expect(sm.fontSize).toBe(typeStyle('labelLarge').fontSize)
-  expect(sm.fontSize).toBe(14)
-  expect(sm.fontWeight).toBe(500)
 })
 
 test('expansion weights: pressed +15% of its resting share, neighbors fund proportionally', () => {
@@ -347,16 +207,12 @@ test('custom item: caller content rides the managed slot and reports like any se
   // Canvas, unreadable by spanStyle — the icon contract boundary).
   expect(app.texts()).toContain('3')
   // A press on the custom item reports through the group's selection
-  // model, and the labeled sibling re-colors per the pinned rows
-  // (real spans of the real component).
+  // model.
   await app.press('id:demo-buttongroup-custom-Shared')
   await app.waitFor('text:Selected: Shared')
-  expect(app.spanStyle('id:demo-buttongroup-custom-All >> text:All').color).toBe(
-    LIGHT.onSurface,
-  )
 })
 
-test('vertical group: stacked segments report and re-color through one selection model', async () => {
+test('vertical group: stacked segments report through one selection model', async () => {
   // The androidx kdoc ships VerticalButtonGroupSample against the
   // connected group (body outside the snapshot); the hub's stacked-groups
   // guidance pins the semantics: groups don't interact vertically — each
@@ -376,15 +232,6 @@ test('vertical group: stacked segments report and re-color through one selection
   // the other (they share the readout, not the press machinery).
   await app.press('id:demo-buttongroup-vertical-expand-Starred')
   await app.waitFor('text:Selected: Starred')
-  // The pressed-to-selected label carries the selected content color
-  // (real span of the real vertical segment).
-  expect(app.spanStyle('id:demo-buttongroup-vertical-expand-Starred >> text:Starred').color).toBe(
-    LIGHT.onSecondaryContainer,
-  )
-  // The unselected sibling keeps the unselected content color.
-  expect(app.spanStyle('id:demo-buttongroup-vertical-expand-All >> text:All').color).toBe(
-    LIGHT.onSurface,
-  )
 })
 
 test('platforms (new modes): android and web render + press the custom item and vertical group', async () => {

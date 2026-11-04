@@ -1,27 +1,20 @@
 /**
- * Targeted validation for the token-stack SegmentedButton rebuild:
- * selection semantics (single + multiple), selected/unselected label
- * colors read on the REAL component's Text spans, container/divider/
- * disabled colors through the component's own `segmentedButtonColors`
- * resolver over the component token tree (probe fixtures), the token
- * definitions' shape, theme-switch reactivity, disabled gating, the icon
- * contract, presses, and the theme helpers the component resolves through.
+ * SegmentedButton — selection semantics, gating and the token tree's shape.
  *
- * EVIDENCE BOUNDARY: headless color probes bound to
- * the resolver (over the component token tree bound in the fixture —
- * md.comp.segmented-button.*) verify the RESOLVER and its reactivity, not
- * the real segment containers' rendered visuals — spanStyle reads TEXT spans
- * only, and carries a span's COLOR (not its backgroundColor — the
- * engine does not populate it), so EVERY resolved
- * value is COLOR-ENCODED on the probe Text; the enabled unselected
- * container's null row is asserted in a pure-data case against the token
- * definition and a theme-less tree (the themed rows are probed themed).
- * The segment labels ARE real component spans (unlike an icon button's
- * Canvas content), so the label-color assertions below DO read the
- * rendered component; container/divider pixels remain pending the CDP
- * runtime verification wave. Theme values asserted
- * here come from src/foundation/theme/tokens/color.json — the test fails if either the data
- * pipeline or the baseline color data drifts.
+ * The selected/unselected/disabled tiers and the label typescale are
+ * DECLARED in `./tokens.ts`; their resolution is the token suite's contract
+ * (`tests/foundation/component-tokens.test.tsx`, `token-node.test.tsx`,
+ * `material-theme.test.tsx`), the row ADDRESSES are guarded once, globally,
+ * by `tests/foundation/token-naming.test.tsx`, and an override reaching the
+ * real segment is that same core's own test — so this suite no longer
+ * replays `comp.outlinedSegmentedButton.* → md.sys.* → #hex` through label
+ * spans or `segmentedButtonColors` fixture probes.
+ *
+ * What is left is what a declaration cannot answer: single- and multi-select
+ * through `onChange`, disabled gating (enabled siblings keep reporting), the
+ * icon contract, the unselected-container null row (a pure-data read, no
+ * theme), the hub geometry/state rows' presence, the touch-target math and
+ * the platform press-feedback branches.
  */
 
 import type { SegmentedButtonTokenContract } from '../../../src/components/segmented-button/tokens'
@@ -30,57 +23,20 @@ import type { ComponentTokenTree } from '../../../src/foundation/token/component
 import { expect, open, test } from 'nsh/test'
 import { createThemeSource, lightSys, materialRef } from '../../../src'
 import { segmentedButtonColors } from '../../../src/components/segmented-button'
-import {
-  SEGMENTED_BUTTON_TOKENS,
-
-} from '../../../src/components/segmented-button/tokens'
+import { SEGMENTED_BUTTON_TOKENS } from '../../../src/components/segmented-button/tokens'
 import { hitSlopForTarget } from '../../../src/foundation/style'
-import { typeStyle } from '../../../src/foundation/theme/static'
-import {
-
-  componentTokenTree,
-} from '../../../src/foundation/token/component-tokens'
+import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
 
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
-/**
- * baseline data (src/foundation/theme/tokens/color.json) light/dark values the assertions below pin to (spanStyle
- * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
- * normalizes).
- */
-const LIGHT = {
-  onSurface: '#1d1b20ff',
-  onSecondaryContainer: '#4a4458ff',
-  secondaryContainer: '#e8def8ff',
-  outline: '#79747eff',
-  // on-surface at the disabled content opacity 0.38:
-  disabledContent: '#1d1b2061',
-  // on-surface at the disabled outline opacity 0.12:
-  disabledOutline: '#1d1b201f',
-}
-const DARK = { onSurface: '#e6e0e9ff', onSecondaryContainer: '#e8def8ff' }
-
-test('single-select: pressing keeps one id and moves the selection (real labels re-color)', async () => {
+test('single-select: pressing moves the selection to exactly one id', async () => {
   const app = await open('../../../../../playground/tests/fixtures/segmented-button.tsx', { clock: {} })
   expect(app.texts()).toContain('Plan: days')
-  // Initial selection: Days carries the selected content color, the
-  // others the unselected one (real spans of the real component).
-  expect(app.spanStyle('id:seg-single-days >> text:Days').color).toBe(
-    LIGHT.onSecondaryContainer,
-  )
-  expect(app.spanStyle('id:seg-single-weeks >> text:Weeks').color).toBe(LIGHT.onSurface)
   await app.press('id:seg-single-weeks')
   await app.waitFor('text:Plan: weeks')
-  expect(app.spanStyle('id:seg-single-weeks >> text:Weeks').color).toBe(
-    LIGHT.onSecondaryContainer,
-  )
-  expect(app.spanStyle('id:seg-single-days >> text:Days').color).toBe(LIGHT.onSurface)
   await app.press('id:seg-single-months')
   await app.waitFor('text:Plan: months')
-  expect(app.spanStyle('id:seg-single-months >> text:Months').color).toBe(
-    LIGHT.onSecondaryContainer,
-  )
 })
 
 test('multiple: presses toggle ids in and out of the value array', async () => {
@@ -93,74 +49,6 @@ test('multiple: presses toggle ids in and out of the value array', async () => {
   // Toggling a selected segment off.
   await app.press('id:seg-multi-low')
   await app.waitFor('text:Filters: 1')
-  // The still-selected segment shows the selected color, the toggled-off
-  // one the unselected color (real spans).
-  expect(app.spanStyle('id:seg-multi-mid >> text:Mid').color).toBe(
-    LIGHT.onSecondaryContainer,
-  )
-  expect(app.spanStyle('id:seg-multi-low >> text:Low').color).toBe(LIGHT.onSurface)
-})
-
-test('theme override: the per-state label row paints the REAL segment on hover', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/segmented-button.tsx', { clock: {}, platform: 'macos' })
-  const label = () => app.spanStyle('id:seg-override-ov >> text:Overridden').color
-  expect(label()).not.toBe('#ff0000ff')
-  await app.hover('id:seg-override-ov')
-  await app.wait(100)
-  // The real Text takes selected.hover.labelText.color from the provider.
-  expect(label()).toBe('#ff0000ff')
-  // Focus/pressed resolve through the same tree the segment binds (the
-  // focused label needs an unbounded Tab walk in this multi-control fixture).
-  expect(app.spanStyle('id:probe-ov-focus-label >> text:probe-ov-focus-label').color).toBe(
-    '#00ff00ff',
-  )
-  expect(app.spanStyle('id:probe-ov-pressed-label >> text:probe-ov-pressed-label').color).toBe(
-    '#0000ffff',
-  )
-})
-
-test('resolver probes: selected/unselected/disabled rows of md.comp.outlinedSegmentedButton.*', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/segmented-button.tsx', { clock: {} })
-  // EVIDENCE BOUNDARY: these probes read the component's own
-  // `segmentedButtonColors` resolver — the resolver + data, not the real
-  // segment nodes (see the fixture header). All COLOR-ENCODED: the
-  // probe id names the resolver field its Text color carries.
-  expect(app.spanStyle('id:probe-sel-label >> text:probe-sel-label').color).toBe(
-    LIGHT.onSecondaryContainer,
-  )
-  // The selected container (opaque secondary-container fill).
-  expect(app.spanStyle('id:probe-sel-container >> text:probe-sel-container').color).toBe(
-    LIGHT.secondaryContainer,
-  )
-  expect(app.spanStyle('id:probe-unsel-label >> text:probe-unsel-label').color).toBe(
-    LIGHT.onSurface,
-  )
-  // The selected icon row repeats on-secondary-container (the spec's
-  // selected.with-icon.icon.color).
-  expect(app.spanStyle('id:probe-sel-icon >> text:probe-sel-icon').color).toBe(
-    LIGHT.onSecondaryContainer,
-  )
-  // The enabled border/segment divider rides the outline row.
-  expect(app.spanStyle('id:probe-outline >> text:probe-outline').color).toBe(LIGHT.outline)
-  // Disabled label and icon are on-surface @0.38 in BOTH selection states, the
-  // outline is on-surface @0.12, and the SELECTED container keeps its fill
-  // (androidx; see ./segmented-button/tokens.ts's disabled note).
-  expect(
-    app.spanStyle('id:probe-sel-disabled-label >> text:probe-sel-disabled-label')
-      .color,
-  ).toBe(LIGHT.disabledContent)
-  expect(
-    app.spanStyle('id:probe-sel-disabled-container >> text:probe-sel-disabled-container')
-      .color,
-  ).toBe(LIGHT.secondaryContainer)
-  expect(
-    app.spanStyle('id:probe-unsel-disabled-label >> text:probe-unsel-disabled-label')
-      .color,
-  ).toBe(LIGHT.disabledContent)
-  expect(
-    app.spanStyle('id:probe-disabled-outline >> text:probe-disabled-outline')
-      .color,
-  ).toBe(LIGHT.disabledOutline)
 })
 
 test('segmented button tokens: the unselected container color row is null (pure data)', () => {
@@ -173,8 +61,8 @@ test('segmented button tokens: the unselected container color row is null (pure 
   expect(unselected.container.color).toBeNull()
   // …and the leaves over a theme-less tree. Only the LITERAL leaves are read
   // here: any role reference or derive() needs a mounted app (no scope has a
-  // value outside one), so the themed rows are probed in the app tests above
-  // and below (including the opaque fills via the -container probes).
+  // value outside one), and the themed values are the declaration's, resolved
+  // by the token suite.
   const tokens: ComponentTokenTree<SegmentedButtonTokenContract> = componentTokenTree(
     SEGMENTED_BUTTON_TOKENS,
     BASE,
@@ -189,47 +77,16 @@ test('segmented button tokens: the unselected container color row is null (pure 
   expect(colors.labelOpacity).toBe(1)
 })
 
-test('disabled: presses are swallowed and the disabled tokens show on the real label', async () => {
+test('disabled: presses are swallowed and enabled siblings still report', async () => {
   const app = await open('../../../../../playground/tests/fixtures/segmented-button.tsx', { clock: {} })
   expect(app.enabled('id:seg-disabled-days')).toBe(false)
   await expect(() => app.press('id:seg-disabled-days')).rejects.toThrow()
   expect(app.texts()).toContain('Pick: days')
   expect(app.texts()).toContain('Taps: 0')
-  // The disabled selected label shows on-surface @0.38 (real span).
-  expect(app.spanStyle('id:seg-disabled-days >> text:Days').color).toBe(
-    LIGHT.disabledContent,
-  )
   // Enabled segments still report.
   await app.press('id:seg-disabled-weeks')
   await app.waitFor('text:Pick: weeks')
   await app.waitFor('text:Taps: 1')
-})
-
-test('theme switching: the resolver is reactive to the system appearance', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/segmented-button.tsx', { clock: {} })
-  expect(app.spanStyle('id:probe-sel-label >> text:probe-sel-label').color).toBe(
-    LIGHT.onSecondaryContainer,
-  )
-  expect(app.spanStyle('id:probe-unsel-label >> text:probe-unsel-label').color).toBe(
-    LIGHT.onSurface,
-  )
-  await app.setColorScheme('dark')
-  await app.waitUntil(
-    () =>
-      app.spanStyle('id:probe-sel-label >> text:probe-sel-label').color
-      === DARK.onSecondaryContainer,
-  )
-  await app.waitUntil(
-    () =>
-      app.spanStyle('id:probe-unsel-label >> text:probe-unsel-label').color
-      === DARK.onSurface,
-  )
-  await app.setColorScheme('light')
-  await app.waitUntil(
-    () =>
-      app.spanStyle('id:probe-sel-label >> text:probe-sel-label').color
-      === LIGHT.onSecondaryContainer,
-  )
 })
 
 test('icon contract: named icons render (Canvas) and the group stays pressable', async () => {
@@ -248,14 +105,6 @@ test('presses: every group reports through onChange', async () => {
   await app.waitFor('text:Scale: weeks')
   await app.press('id:seg-sm-months')
   await app.waitFor('text:Scale: months')
-})
-
-test('label typescale: segments render label-large (14/500) on the real spans', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/segmented-button.tsx', { clock: {} })
-  const label = app.spanStyle('id:seg-single-days >> text:Days')
-  expect(label.fontSize).toBe(typeStyle('labelLarge').fontSize)
-  expect(label.fontSize).toBe(14)
-  expect(label.fontWeight).toBe(500)
 })
 
 test('token definitions: the spec rows are the override keys', () => {

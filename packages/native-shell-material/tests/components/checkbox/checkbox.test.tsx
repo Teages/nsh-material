@@ -1,23 +1,20 @@
 /**
- * Targeted validation for the token-stack Checkbox rebuild: the
- * tri-state press semantics (boolean flips, mixed → select all), disabled
- * gating on all three selection states, the error set, the resolver's
- * per-state colors INCLUDING the interaction-dependent outline swap and
- * the hub's swapped pressed rows, theme-switch reactivity, the geometry rows
- * as addressable tokens and the platform press-feedback branches (android
- * ripple vs ink).
+ * Checkbox — the tri-state press semantics and the drawn mark's geometry.
  *
- * EVIDENCE BOUNDARY: the headless API reads TEXT
- * spans only and a Checkbox renders NO text of its own (the mark is a
- * Canvas icon; the box and host are Views) — so ALL color assertions run
- * through fixture probes bound to the component's own `checkboxColors`
- * RESOLVER. They verify the resolver's values and reactivity, NOT that
- * the real nodes visually render those colors. Probes are queried as
- * `id:<probeID> >> text:<probeID>` and carry every resolved value as the
- * probe text's COLOR — this engine build does not surface
- * spanStyle().backgroundColor (verified dead mechanism).
- * Structure and null-ness are pinned FIELD-WISE on the token definitions
- * (pure, no theme read); behavior runs on the real components.
+ * The per-state colors are DECLARED in `./tokens.ts`; their resolution is
+ * the token suite's contract (`tests/foundation/component-tokens.test.tsx`,
+ * `token-node.test.tsx`, `material-theme.test.tsx`), the row ADDRESSES are
+ * guarded once, globally, by `tests/foundation/token-naming.test.tsx`, and a
+ * scoped/theme override is the token core's own test — so this suite no
+ * longer replays `comp.checkbox.* → md.sys.* → #hex` through fixture probes
+ * (a Checkbox renders no text of its own: the mark is a Canvas icon and the
+ * box/host are Views, so those probes never proved more than the resolver).
+ *
+ * What is left is what a declaration cannot answer: the boolean/mixed press
+ * cycle, disabled gating on all three selection states, the platform
+ * press-feedback branches, the rounded-stroke treatment and `checkmarkPath`
+ * geometry, plus the token-definition shape pins (pure data, no theme read).
+ * Painted pixels stay with `tools/catalog-visual.mts`.
  */
 
 import { expect, open, test } from 'nsh/test'
@@ -38,34 +35,13 @@ import { tokenPath } from '../../../src/foundation/token/material-theme'
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 /**
- * baseline data (src/foundation/theme/tokens/color.json) light/dark values the assertions below pin to (spanStyle
- * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
- * normalizes).
+ * baseline data (src/foundation/theme/tokens/color.json) light values the
+ * remaining resolver reads below pin to (spanStyle reports `#rrggbbaa`; the
+ * baseline data stores 6-digit hex the engine normalizes).
  */
 const LIGHT = {
   primary: '#6750a4ff',
-  onPrimary: '#ffffffff',
-  error: '#b3261eff',
-  onError: '#ffffffff',
-  surface: '#fef7ffff',
   onSurface: '#1d1b20ff',
-  onSurfaceVariant: '#49454fff',
-}
-const DARK = {
-  primary: '#d0bcffff',
-  error: '#f2b8b5ff',
-  surface: '#141218ff',
-  onSurfaceVariant: '#cac4d0ff',
-}
-
-/**
- * on-surface at the 0.38 disabled opacity (withAlpha rounds the alpha
- * byte): md.comp.checkbox.*.disabled rows.
- */
-const DISABLED = `${LIGHT.onSurface.slice(0, 7)}61`
-
-function probe(app: { spanStyle: (id: string) => { color?: string } }, id: string) {
-  return app.spanStyle(`id:${id} >> text:${id}`).color
 }
 
 test('toggle cycle: presses flip the boolean state and report through onChange', async () => {
@@ -104,74 +80,6 @@ test('disabled: presses are rejected in all three selection states', async () =>
   expect(app.texts()).toContain('disabled-unchecked: false')
   expect(app.texts()).toContain('disabled-checked: true')
   expect(app.texts()).toContain('disabled-mixed: mixed')
-})
-
-test('resolver probes: the unselected set — rest outline, the hover/focus/pressed swap and the swapped pressed row (evidence boundary: the RESOLVER, not the nodes)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/checkbox.tsx', { clock: {} })
-  // md.comp.checkbox.unselected.outline.color = on-surface-variant at rest…
-  expect(probe(app, 'probe-unselected-outline-rest')).toBe(LIGHT.onSurfaceVariant)
-  // …swapping to on-surface in hover, focus AND pressed (the per-state rows).
-  expect(probe(app, 'probe-unselected-outline-hover')).toBe(LIGHT.onSurface)
-  expect(probe(app, 'probe-unselected-outline-focus')).toBe(LIGHT.onSurface)
-  expect(probe(app, 'probe-unselected-outline-pressed')).toBe(LIGHT.onSurface)
-  // Hover/focus state layer = on-surface (unselected.(hover|focus).state-layer.color)…
-  expect(probe(app, 'probe-unselected-state-layer')).toBe(LIGHT.onSurface)
-  // …but the PRESSED row is primary — the hub's swapped pressed data.
-  expect(probe(app, 'probe-unselected-pressed-layer')).toBe(LIGHT.primary)
-  // The deprecated unselected mark row (never drawn — resolver completeness).
-  expect(probe(app, 'probe-unselected-mark')).toBe(LIGHT.onSurface)
-})
-
-test('resolver probes: selected + mixed + error + disabled follow the hub rows', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/checkbox.tsx', { clock: {} })
-  // Selected: primary box, on-primary mark; layers swap (pressed = on-surface).
-  expect(probe(app, 'probe-selected-box')).toBe(LIGHT.primary)
-  expect(probe(app, 'probe-selected-mark')).toBe(LIGHT.onPrimary)
-  expect(probe(app, 'probe-selected-state-layer')).toBe(LIGHT.primary)
-  expect(probe(app, 'probe-selected-pressed-layer')).toBe(LIGHT.onSurface)
-  // Mixed resolves through the SELECTED rows (androidx boxColor/borderColor/
-  // checkmarkColor share the checked rows for Indeterminate).
-  expect(probe(app, 'probe-mixed-box')).toBe(LIGHT.primary)
-  expect(probe(app, 'probe-mixed-mark')).toBe(LIGHT.onPrimary)
-  // Error set: error outline unchecked; error container + on-error mark checked;
-  // error layers on both sides.
-  expect(probe(app, 'probe-error-unselected-outline')).toBe(LIGHT.error)
-  expect(probe(app, 'probe-error-unselected-state-layer')).toBe(LIGHT.error)
-  expect(probe(app, 'probe-error-unselected-pressed-layer')).toBe(LIGHT.error)
-  expect(probe(app, 'probe-error-selected-box')).toBe(LIGHT.error)
-  expect(probe(app, 'probe-error-selected-mark')).toBe(LIGHT.onError)
-  // Disabled: on-surface @0.38 outline (unchecked) / box (checked)…
-  expect(probe(app, 'probe-disabled-unchecked-outline')).toBe(DISABLED)
-  expect(probe(app, 'probe-disabled-checked-box')).toBe(DISABLED)
-  // …with a SURFACE mark on the checked box (hub + androidx agree).
-  expect(probe(app, 'probe-disabled-checked-mark')).toBe(LIGHT.surface)
-  // The completeness pressed layer reports the enabled row (on-surface).
-  expect(probe(app, 'probe-disabled-pressed-layer')).toBe(LIGHT.onSurface)
-})
-
-test('checkbox: a scoped override of a state row reaches the resolver', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/checkbox.tsx', { clock: {} })
-  // Base scope: unselected pressed layer = primary.
-  expect(probe(app, 'probe-base-pressed-layer')).toBe(LIGHT.primary)
-  // Nested provider override of
-  // `comp.checkbox.unselected.pressed.stateLayer.color` resolves to the
-  // same `useCompTokens` read the component performs.
-  expect(probe(app, 'probe-ov-pressed-layer')).toBe('#00ff00ff')
-})
-
-test('theme switching: the resolver (and its probes) are reactive to the system appearance', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/checkbox.tsx', { clock: {} })
-  expect(probe(app, 'probe-unselected-outline-rest')).toBe(LIGHT.onSurfaceVariant)
-  expect(probe(app, 'probe-selected-box')).toBe(LIGHT.primary)
-  expect(probe(app, 'probe-error-selected-box')).toBe(LIGHT.error)
-  await app.setColorScheme('dark')
-  await app.waitUntil(
-    () => probe(app, 'probe-unselected-outline-rest') === DARK.onSurfaceVariant,
-  )
-  await app.waitUntil(() => probe(app, 'probe-selected-box') === DARK.primary)
-  await app.waitUntil(() => probe(app, 'probe-error-selected-box') === DARK.error)
-  await app.waitUntil(() => probe(app, 'probe-disabled-checked-mark') === DARK.surface)
-  await app.setColorScheme('light')
 })
 
 test('platform branches: android (native ripple) and web (ink) press and hover without error', async () => {

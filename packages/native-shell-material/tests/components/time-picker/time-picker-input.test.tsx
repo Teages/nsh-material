@@ -1,112 +1,20 @@
+/**
+ * TimePicker's INPUT surface: the field-pair buffers, the 12h/24h face swap
+ * and the dialog's dismissal rules.
+ *
+ * COLORS and typescales are not read here: the separator, the AM/PM
+ * segments, the draft line and the error hint are DECLARED in the family's
+ * `tokens.ts` (+ the dialog set), resolution is the token core's contract
+ * (`tests/foundation/component-tokens.test.tsx`, `material-theme.test.tsx`),
+ * the row ADDRESSES are guarded by `tests/foundation/token-naming.test.tsx`,
+ * and painted pixels stay with `tools/catalog-visual.mts`.
+ *
+ * What is left is what a declaration cannot answer: the buffer re-seed on a
+ * 12h/24h flip, the stepper wrap across midnight, and the dialog surface's
+ * press swallowing + scrim dismissal (nothing commits on a dismissal).
+ */
+
 import { expect, open, test } from 'nsh/test'
-
-const LIGHT = {
-  onSurface: '#1d1b20ff',
-  onSurfaceVariant: '#49454fff',
-  onTertiaryContainer: '#633b48ff',
-  error: '#b3261eff',
-}
-const DARK = {
-  onSurface: '#e6e0e9ff',
-  onSurfaceVariant: '#cac4d0ff',
-  onTertiaryContainer: '#ffd8e4ff',
-  error: '#f2b8b5ff',
-}
-
-/**
- * The ERROR text the rebuild renders while the visible pair is invalid —
- * the exact string tests/library-time-picker.test.tsx pins on the 12h face.
- */
-const ERROR_12H = 'Enter a valid time: hour 1–12, minute 0–59.'
-
-/**
- * baseline data (src/foundation/theme/tokens/color.json) values the dial assertions pin to (spanStyle reports
- * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes).
- */
-test('spans (light): the separator, the selector halves, the draft line and the error hint carry the set\'s roles', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/library.tsx', { clock: {} })
-  // Seed the committed value while closed, open, flip to the 12h face —
-  // the segments render (the 24h input has none, hub guidelines).
-  await app.press('id:fx-timedialog-seed')
-  await app.press('id:fx-timedialog-open')
-  await app.waitFor('id:fx-timedialog')
-  await app.press('id:fx-timedialog-variant')
-  // AM selected: on-tertiary-container; PM unselected: on-surface-variant.
-  expect(app.spanStyle('id:fx-timedialog-input-ampm-AM >> text:AM').color).toBe(
-    LIGHT.onTertiaryContainer,
-  )
-  expect(app.spanStyle('id:fx-timedialog-input-ampm-PM >> text:PM').color).toBe(
-    LIGHT.onSurfaceVariant,
-  )
-  // The draft line rides the dialog set's supporting text (on-surface-variant).
-  expect(app.spanStyle('id:fx-timedialog-draft >> text:09:05 · 9:05 AM').color).toBe(
-    LIGHT.onSurfaceVariant,
-  )
-  // The separator is on-surface (the standalone input's own separator span).
-  expect(app.spanStyle('id:fx-timeinput-separator >> text::').color).toBe(LIGHT.onSurface)
-  // The invalid range hint rides the androidx error color.
-  await app.type('id:fx-timedialog-input-hour', '13')
-  expect(app.spanStyle(`id:fx-timedialog-input-error >> text:${ERROR_12H}`).color).toBe(
-    LIGHT.error,
-  )
-  await app.keyboard.press('escape')
-  await app.waitFor('id:fx-timedialog', { state: 'gone' })
-})
-
-test('typescale: display-large separator, title-medium segments, headline-small title, body-medium draft, body-small hint', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/library.tsx', { clock: {} })
-  await app.press('id:fx-timedialog-open')
-  await app.waitFor('id:fx-timedialog')
-  // The dialog title: headline-small (the md.comp.dialog headline row).
-  const title = app.spanStyle('id:fx-timedialog-headline >> text:Select time')
-  expect(title.fontSize).toBe(24)
-  expect(title.fontWeight).toBe(400)
-  // The draft line: body-medium.
-  const draft = app.spanStyle('id:fx-timedialog-draft >> text:No time selected')
-  expect(draft.fontSize).toBe(14)
-  expect(draft.fontWeight).toBe(400)
-  // The separator: display-large (the official ":" typography).
-  const separator = app.spanStyle('id:fx-timeinput-separator >> text::')
-  expect(separator.fontSize).toBe(57)
-  expect(separator.fontWeight).toBe(400)
-  await app.keyboard.press('escape')
-  await app.waitFor('id:fx-timedialog', { state: 'gone' })
-  // The segment labels: title-medium (needs the 12h face).
-  await app.press('id:fx-timedialog-open')
-  await app.waitFor('id:fx-timedialog')
-  await app.press('id:fx-timedialog-variant')
-  const segment = app.spanStyle('id:fx-timedialog-input-ampm-AM >> text:AM')
-  expect(segment.fontSize).toBe(16)
-  expect(segment.fontWeight).toBe(500)
-  // The invalid hint: body-small.
-  await app.type('id:fx-timedialog-input-hour', '13')
-  const hint = app.spanStyle(`id:fx-timedialog-input-error >> text:${ERROR_12H}`)
-  expect(hint.fontSize).toBe(12)
-  expect(hint.fontWeight).toBe(400)
-})
-
-test('appearance: dark scheme re-resolves the same spans', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/library.tsx', { clock: {} })
-  await app.setColorScheme('dark')
-  await app.press('id:fx-timedialog-seed')
-  await app.press('id:fx-timedialog-open')
-  await app.waitFor('id:fx-timedialog')
-  await app.press('id:fx-timedialog-variant')
-  expect(app.spanStyle('id:fx-timedialog-input-ampm-AM >> text:AM').color).toBe(
-    DARK.onTertiaryContainer,
-  )
-  expect(app.spanStyle('id:fx-timedialog-input-ampm-PM >> text:PM').color).toBe(
-    DARK.onSurfaceVariant,
-  )
-  expect(app.spanStyle('id:fx-timedialog-draft >> text:09:05 · 9:05 AM').color).toBe(
-    DARK.onSurfaceVariant,
-  )
-  expect(app.spanStyle('id:fx-timeinput-separator >> text::').color).toBe(DARK.onSurface)
-  await app.type('id:fx-timedialog-input-hour', '13')
-  expect(app.spanStyle(`id:fx-timedialog-input-error >> text:${ERROR_12H}`).color).toBe(
-    DARK.error,
-  )
-})
 
 test('12h face: a flip with a value re-seeds the buffers; the segments report through the draft', async () => {
   const app = await open('../../../../../playground/tests/fixtures/library.tsx', { clock: {} })
@@ -160,17 +68,3 @@ test('dialog surface: the card swallows presses; the scrim tap dismisses without
   await app.waitFor('id:fx-timedialog', { state: 'gone' })
   expect(app.texts()).toContain('Time committed: none')
 })
-
-// ---------------------------------------------------------------------------
-// The DIAL surface (md.comp.time-picker: TimePicker,
-// SwitchableTimePicker, TimeScroll, vibrant, uncontained; the dial-mode
-// dialog). Fixture: playground/tests/fixtures/time-picker.tsx.
-//
-// The suite has three layers, on purpose: PURE geometry pins (no app, the
-// angle mapping must be right on its own), DATA pins (the token JSON the
-// renderer resolves), and REAL INTERACTIONS (press a number, drag the face,
-// toggle the mode) whose results come back through the components' own
-// captions.
-// ---------------------------------------------------------------------------
-
-/** `expect` has no tolerance matcher: compare to 3 decimals. */
