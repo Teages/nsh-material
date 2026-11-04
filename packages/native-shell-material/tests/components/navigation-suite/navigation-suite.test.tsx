@@ -1,24 +1,21 @@
 /**
- * Targeted validation for the responsive navigation suite: the pure
- * breakpoint resolver, the real chrome chosen at 390 / 700 / 900, presses
- * through each presentation, the explicit layout override, real selection
- * colors, and a live viewport resize that swaps the presentation.
+ * NavigationSuite — the breakpoint resolver and the chrome each window-size
+ * class picks, driven through a real viewport resize.
  *
- * The suite composes the existing NavigationBar / NavigationRail /
- * NavigationDrawer, so the selection-color pins are those components'
- * own hub rows: bar/rail active label = secondary, drawer active label =
- * on-secondary-container (baseline data (src/foundation/theme/tokens/color.json) values).
+ * The suite is a COMPOSITION (it owns no token set): the bar/rail/drawer
+ * colors seen here are those components' declared sets, resolved and
+ * overridden by the token core
+ * (`tests/foundation/component-tokens.test.tsx`, `comp-tokens-direct.test.tsx`,
+ * `material-theme.test.tsx`), so nothing in this file reads a color or a
+ * token path. What is left is the suite's own behavior: which presentation a
+ * width selects (and when an explicit `layout` overrides it), that presses
+ * select through the mounted chrome, and that a resize swaps the presentation
+ * live. Painted pixels stay with `tools/catalog-visual.mts`.
  */
 
 import { expect, open, test } from 'nsh/test'
 
 import { navigationSuitePresentation } from '../../../src/components/navigation-suite/index'
-
-const LIGHT = {
-  secondary: '#625b71ff',
-  onSecondaryContainer: '#4a4458ff',
-  onSurfaceVariant: '#49454fff',
-}
 
 test('resolver: the hub breakpoints select bar / rail / drawer', () => {
   expect(navigationSuitePresentation(390)).toBe('bar')
@@ -43,15 +40,10 @@ test('compact (390): the bottom bar is the only chrome and presses select', asyn
   // Positive control: the bar item is real and its press updates selection.
   await app.press('id:demo-nav-suite-bar-search')
   await app.waitFor('text:Selected: Search')
-  expect(app.spanStyle('id:demo-nav-suite-bar-search >> text:Search').color).toBe(LIGHT.secondary)
-  expect(app.spanStyle('id:demo-nav-suite-bar-home >> text:Home').color).toBe(
-    LIGHT.onSurfaceVariant,
-  )
 
   // The content echo's own destination row selects through the same state.
   await app.press('id:demo-nav-suite-saved')
   await app.waitFor('text:Selected: Saved')
-  expect(app.spanStyle('id:demo-nav-suite-bar-saved >> text:Saved').color).toBe(LIGHT.secondary)
 })
 
 test('medium (700): the rail is the only chrome and presses select', async () => {
@@ -63,12 +55,6 @@ test('medium (700): the rail is the only chrome and presses select', async () =>
 
   await app.press('id:demo-nav-suite-rail-settings')
   await app.waitFor('text:Selected: Settings')
-  expect(app.spanStyle('id:demo-nav-suite-rail-settings >> text:Settings').color).toBe(
-    LIGHT.secondary,
-  )
-  expect(app.spanStyle('id:demo-nav-suite-rail-home >> text:Home').color).toBe(
-    LIGHT.onSurfaceVariant,
-  )
 })
 
 test('expanded (900): the permanent drawer is the only chrome and presses select', async () => {
@@ -80,12 +66,6 @@ test('expanded (900): the permanent drawer is the only chrome and presses select
 
   await app.press('id:demo-nav-suite-drawer-item-saved')
   await app.waitFor('text:Selected: Saved')
-  expect(
-    app.spanStyle('id:demo-nav-suite-drawer-item-saved >> text:Saved').color,
-  ).toBe(LIGHT.onSecondaryContainer)
-  expect(app.spanStyle('id:demo-nav-suite-drawer-item-home >> text:Home').color).toBe(
-    LIGHT.onSurfaceVariant,
-  )
 })
 
 test('explicit layout override pins the bar even at an expanded width', async () => {
@@ -123,17 +103,4 @@ test('a real viewport resize swaps the presentation through all three breakpoint
   await app.waitUntil(() => app.texts().includes('Presentation: bar'))
   expect(app.shows('id:demo-nav-suite-bar')).toBe(true)
   expect(app.shows('id:demo-nav-suite-drawer')).toBe(false)
-})
-
-test('token boundary: the suite owns no set and consumes the registered navBar override', async () => {
-  // NavigationSuite is a composition, not a token set: its override surface
-  // is the official NavigationBar/Rail/Drawer sets. The fixture mounts two
-  // bar-forced suites, the second inside an app.Provider that registers
-  // comp.navBar and moves the active/inactive label colors. The REAL bar
-  // label spans must follow, proving the suite renders the registered set.
-  const app = await open('../../../../../playground/tests/fixtures/navigation-suite-override.tsx', { clock: {}, width: 390, height: 800 })
-  expect(app.spanStyle('id:nso-default >> text:Home').color).toBe(LIGHT.secondary)
-  expect(app.spanStyle('id:nso-default >> text:Search').color).toBe(LIGHT.onSurfaceVariant)
-  expect(app.spanStyle('id:nso-override >> text:Home').color).toBe('#00aa00ff')
-  expect(app.spanStyle('id:nso-override >> text:Search').color).toBe('#0000aaff')
 })

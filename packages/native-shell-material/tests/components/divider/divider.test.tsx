@@ -1,48 +1,42 @@
 /**
- * Validation for the Divider: the orientation layout (pure helper, the
- * androidx VerticalDivider mapping), the inset margins and the catalog's
- * vertical demo rendering through the honesty panel. The horizontal
- * coverage — token probe, theme reactivity, the four inset rules mounted
- * on the card fixture — lives in card.test.tsx (this suite's fourth test
- * reads that same fixture probe).
+ * Divider — the two orientation frames, the inset-margin rules and the catalog
+ * demo.
  *
- * EVIDENCE BOUNDARY (card.test.tsx precedent): the headless API reads
- * TEXT spans only — the rule is a View — so color assertions ride the
- * card fixture's probe bound to the divider token node; the orientation
- * GEOMETRY is pinned through the pure `dividerOrientationStyle` helper
- * (field-wise, no theme read). The rendered stretch itself (alignSelf
- * against a row parent) is not headlessly measurable — covered by the
- * catalog demo mounting (containment.test.tsx's honesty pass runs the
- * same demo) and inspection.
+ * `comp.divider.color` and `comp.divider.thickness` are DECLARED in
+ * `src/components/divider/tokens.ts`; that declaration IS the specification,
+ * so nothing here re-resolves `comp.divider.color → md.sys.color.outlineVariant
+ * → #hex` (the token core owns resolution:
+ * `tests/foundation/component-tokens.test.tsx`, `material-theme.test.tsx`) and
+ * the row addresses are walked once, globally, by
+ * `tests/foundation/token-naming.test.tsx`. The painted rule stays with
+ * `tools/catalog-visual.mts`.
+ *
+ * What is left is what a declaration cannot answer: the frame the component
+ * derives per orientation from the thickness it reads (androidx
+ * VerticalDivider's `fillMaxHeight().width(thickness)` → `alignSelf:"stretch"`,
+ * Compose's `fillMaxHeight` needing bounded constraints the same way), the
+ * four inset-margin rules (pure math, no theme read), and that the catalog's
+ * vertical demo mounts instead of its retired placeholder. The rendered
+ * stretch itself (alignSelf against a row parent) is not headlessly
+ * measurable — the catalog mount plus inspection covers it.
  */
 
 import { expect, open, test } from 'nsh/test'
 
-import { createThemeSource, lightSys, materialRef } from '../../../src'
+import { dividerInsetMargins, dividerOrientationStyle } from '../../../src/components/divider'
 
-import { DIVIDER_TOKENS, dividerInsetMargins, dividerOrientationStyle } from '../../../src/components/divider'
-import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
-import { tokenPath } from '../../../src/foundation/token/material-theme'
-
-/** The baseline layers the pure token reads resolve in (light appearance). */
-const BASE = createThemeSource({ reference: materialRef, system: lightSys })
-
-test('orientation layout: the component passes the thickness TOKEN into both orientations', () => {
-  // androidx VerticalDivider: fillMaxHeight().width(thickness) on the
-  // SAME DividerTokens (Divider.kt) — nsh maps fillMaxHeight to
-  // alignSelf:"stretch" (a row parent's cross size; Compose's
-  // fillMaxHeight needs bounded constraints the same way).
-  const tokens = componentTokenTree(DIVIDER_TOKENS, BASE, 'divider')
-  const thickness = tokens.thickness()
-  expect(thickness).toBe(1)
-  expect(dividerOrientationStyle('vertical', thickness)).toEqual({ width: 1, alignSelf: 'stretch' })
+test('orientation layout: vertical maps to a full-height 1dp column, horizontal to a 1dp row', () => {
+  // The helper takes the thickness the component reads from its token and
+  // returns the frame: the same helper with another thickness (a stub input)
+  // transposes both orientations, which is the component's branch, not a token
+  // read.
+  expect(dividerOrientationStyle('vertical', 1)).toEqual({ width: 1, alignSelf: 'stretch' })
   // The default and the explicit horizontal stay the legacy row.
-  expect(dividerOrientationStyle(undefined, thickness)).toEqual({ height: 1 })
-  expect(dividerOrientationStyle('horizontal', thickness)).toEqual({ height: 1 })
-  // A theme override of the thickness token changes both orientations (the
-  // component reads `tokens.thickness()` at its JSX expression).
+  expect(dividerOrientationStyle(undefined, 1)).toEqual({ height: 1 })
+  expect(dividerOrientationStyle('horizontal', 1)).toEqual({ height: 1 })
   expect(dividerOrientationStyle('vertical', 3)).toEqual({ width: 3, alignSelf: 'stretch' })
   expect(dividerOrientationStyle(undefined, 3)).toEqual({ height: 3 })
+  expect(dividerOrientationStyle('horizontal', 3)).toEqual({ height: 3 })
 })
 
 test('the catalog\'s vertical demo renders (and its placeholder is gone)', async () => {
@@ -53,16 +47,9 @@ test('the catalog\'s vertical demo renders (and its placeholder is gone)', async
   expect(app.shows('id:not-implemented-divider-vertical')).toBe(false)
 })
 
-test('divider: the rule color rides outline-variant (probe); the inset margins follow the hub measurements (pure data helper)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/card.tsx', { clock: {} })
-  expect(app.spanStyle('id:probe-divider-color >> text:probe-divider-color').color).toBe(
-    '#cac4d0ff',
-  )
-  // All four rules render (full + three inset modes).
-  expect(app.texts()).toContain('probe-divider-color')
-
-  // dividerInsetMargins is pure math (no theme reads) — safe to call
-  // from test code.
+test('divider: the inset margins follow the hub measurements (pure data helper)', () => {
+  // dividerInsetMargins is pure math (no theme reads) — safe to call from test
+  // code.
   expect(dividerInsetMargins(undefined)).toEqual({ marginLeft: 0, marginRight: 0 })
   expect(dividerInsetMargins('none')).toEqual({ marginLeft: 0, marginRight: 0 })
   // "start" = the hub's inset (left 16 / right 0).
@@ -71,12 +58,4 @@ test('divider: the rule color rides outline-variant (probe); the inset margins f
   expect(dividerInsetMargins('both')).toEqual({ marginLeft: 16, marginRight: 16 })
   // "end" = the recorded mirror (0/16 — no explicit hub row).
   expect(dividerInsetMargins('end')).toEqual({ marginLeft: 0, marginRight: 16 })
-})
-
-test('the divider set is the hub\'s two component tokens', () => {
-  const dividerTokens = componentTokenTree(DIVIDER_TOKENS, BASE, 'divider')
-  expect(tokenPath(dividerTokens.color)).toBe('comp.divider.color')
-  expect(tokenPath(dividerTokens.thickness)).toBe('comp.divider.thickness')
-  expect(typeof DIVIDER_TOKENS.color).toBe('function')
-  expect(dividerTokens.thickness()).toBe(1)
 })

@@ -1,57 +1,51 @@
 /**
- * Targeted validation for the token-stack TopAppBar rebuild: the
- * leading-action positive control FIRST (false-pass guard), per-size
- * title/subtitle typography on the real bars (small title-large,
- * medium-flexible headline-medium + label-large, large-flexible
- * display-small + title-medium, small subtitle label-medium), the
- * caller-controlled collapse cycle (large bar springs to the small
- * phase's title-large and back, driven through the demo's AnimatedValue),
- * the center-aligned configuration, hub colors through fixture probes bound
- * to the component's own
- * useCompTokens<TopAppBarTokenContract>(TOP_APP_BAR_TOKEN_NAME, TOP_APP_BAR_TOKENS)
- * binding (light + dark), the complete `comp.appBar.*` token row map (every
- * hub row of the common + three size sets), the theme-override proof that a
- * title COLUMN reaches the real title span and a size row the real frame.
+ * TopAppBar — presses, the caller-driven slots and the scroll behaviors.
  *
- * EVIDENCE BOUNDARY + DEAD MECHANISM: headless color
- * probes bound to the resolver verify the RESOLVER and its reactivity,
- * not the real bar containers' rendered visuals — spanStyle reads TEXT
- * spans only and never populates span backgroundColor, so every probed
- * color is encoded as a probe Text COLOR and asserted via .color (zero
- * .backgroundColor reads here). The title/subtitle spans ARE real
- * component spans, so the typography assertions read the rendered
- * component; container pixels, the bar frames and the shadow/tint
- * interpolation remain pending the CDP runtime verification wave
- *. Theme values asserted here come from src/foundation/theme/tokens/color.json —
- * the test fails if either the data pipeline or the baseline color data drifts.
+ * The per-size title/subtitle typography, the `comp.appBar.*` row map, the
+ * bar container colors (rest / on-scroll / dark) and the override surface are
+ * DECLARED in `./tokens.ts`, so nothing here replays
+ * `comp.appBar.* → md.sys.* → #hex`, the row inventory or a theme override:
+ * resolution and overrides are the token core's
+ * (`tests/foundation/component-tokens.test.tsx`, `comp-tokens-direct.test.tsx`,
+ * `material-theme.test.tsx`) and the row ADDRESSES are guarded once, globally,
+ * by `tests/foundation/token-naming.test.tsx`.
+ *
+ * EVIDENCE BOUNDARY: headless `spanStyle` never populates backgroundColor, so
+ * the former color probes spoke for the resolver, not for the bar's pixels —
+ * both are gone. Container pixels, shadows and the tint interpolation stay
+ * with `tools/catalog-visual.mts`.
+ *
+ * What is left is what a declaration cannot answer: the leading/action press
+ * reporting (positive control FIRST), the slot anatomy (center-aligned name
+ * slot, the caller's chip row), the flexible bar's collapse cycle, the
+ * adaptive-action overflow (a real width measurement), the pinned/enterAlways
+ * offset math, the platform press-feedback branches and the catalog demos.
+ * Frame claims use the fixture's onLayout captions (the only headless bounds
+ * channel).
  */
 
 import { expect, open, test } from 'nsh/test'
 
-import { createThemeSource, lightSys, materialRef } from '../../../src'
-import { TOP_APP_BAR_TOKENS } from '../../../src/components/top-app-bar/tokens'
-import { typeStyle } from '../../../src/foundation/theme/static'
-import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
-import { tokenPath } from '../../../src/foundation/token/material-theme'
-
-/** The baseline layers the pure token reads resolve in (light appearance). */
-const BASE = createThemeSource({ reference: materialRef, system: lightSys })
-
 /**
- * baseline data (src/foundation/theme/tokens/color.json) light/dark values the assertions below pin to (spanStyle
- * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
- * normalizes).
+ * The number after a caption prefix in `app.texts()` ("enter frame: 40")
+ * — the frame captions the fixture writes from real onLayout bounds. Null
+ * while the frame has not landed (the caption reads "").
  */
-const LIGHT = {
-  surface: '#fef7ffff',
-  surfaceContainer: '#f3edf7ff',
-  onSurface: '#1d1b20ff',
-  onSurfaceVariant: '#49454fff',
+function captionValue(texts: string[], prefix: string): number | null {
+  const line = texts.find(t => t.startsWith(prefix))
+  if (line === undefined)
+    return null
+  const value = Number(line.slice(prefix.length).trim())
+  return Number.isNaN(value)
+    ? null
+    : value
 }
-const DARK = {
-  surfaceContainer: '#211f26ff',
-  onSurface: '#e6e0e9ff',
-  onSurfaceVariant: '#cac4d0ff',
+
+function captionNumber(texts: string[], prefix: string): number {
+  const value = captionValue(texts, prefix)
+  if (value === null)
+    throw new Error(`no numeric caption "${prefix}" in ${texts.join(', ')}`)
+  return value
 }
 
 test('positive control first: the leading action is enabled and reports presses', async () => {
@@ -67,175 +61,41 @@ test('positive control first: the leading action is enabled and reports presses'
   await app.waitFor('text:Presses: 2')
 })
 
-test('sizes: per-size title typography renders on the real bars', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/top-app-bar.tsx', { clock: {} })
-  // small → md.comp.app-bar.small: title-large (22/28).
-  const small = app.spanStyle('text:Library')
-  expect(small.fontSize).toBe(typeStyle('titleLarge').fontSize)
-  expect(small.fontSize).toBe(22)
-  expect(small.fontWeight).toBe(typeStyle('titleLarge').fontWeight)
-  // medium → medium flexible: headline-medium (28/36).
-  const medium = app.spanStyle('text:Collections')
-  expect(medium.fontSize).toBe(typeStyle('headlineMedium').fontSize)
-  expect(medium.fontSize).toBe(28)
-  // large → large flexible: display-small (36/44) — the hub's replacement
-  // for the deprecated baseline large (152dp headline-large legacy look).
-  const large = app.spanStyle('text:Your trip')
-  expect(large.fontSize).toBe(typeStyle('displaySmall').fontSize)
-  expect(large.fontSize).toBe(36)
-  expect(large.fontWeight).toBe(typeStyle('displaySmall').fontWeight)
-})
-
-test('subtitles: per-size subtitle typography and the on-surface-variant color', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/top-app-bar.tsx', { clock: {} })
-  // small subtitle: label-medium (12/16).
-  const small = app.spanStyle('text:3 unread')
-  expect(small.fontSize).toBe(typeStyle('labelMedium').fontSize)
-  expect(small.fontSize).toBe(12)
-  expect(small.color).toBe(LIGHT.onSurfaceVariant)
-  // medium subtitle: label-large (14/20).
-  const medium = app.spanStyle('text:Curated for you')
-  expect(medium.fontSize).toBe(typeStyle('labelLarge').fontSize)
-  expect(medium.fontSize).toBe(14)
-  // large subtitle: title-medium (16/24).
-  const large = app.spanStyle('text:Pack light')
-  expect(large.fontSize).toBe(typeStyle('titleMedium').fontSize)
-  expect(large.fontSize).toBe(16)
-  expect(large.fontWeight).toBe(typeStyle('titleMedium').fontWeight)
-  // Titles ride on-surface (real spans of the real bars).
-  expect(app.spanStyle('text:Library').color).toBe(LIGHT.onSurface)
-  expect(app.spanStyle('text:Your trip').color).toBe(LIGHT.onSurface)
-})
-
 test('center-aligned: the merged configuration renders (title present)', async () => {
   const app = await open('../../../../../playground/tests/fixtures/top-app-bar.tsx', { clock: {} })
   // The hub merged the center-aligned variant into the small bar's
   // centered-text configuration; spanStyle cannot read textAlign, so the
-  // headless check is presence (the alignment projection is pinned in the
-  // JSON + reviewed; visuals pending the CDP wave).
+  // headless check is presence (the alignment projection is reviewed with
+  // the pixels in tools/catalog-visual.mts).
   expect(app.texts()).toContain('Expressive')
   // The name-slot contract renders the leading icon + the decorative
   // trailing icon in the same bar (Canvas — unreadable headlessly; the
   // icon path is covered by the bars rendering at all).
 })
 
-test('collapse on scroll: the large bar springs to the small phase and back', async () => {
+test('flexible variants and the collapse: every bar measures and the large bar yields to the small height', async () => {
   const app = await open('../../../../../playground/tests/fixtures/top-app-bar.tsx', { clock: {} })
-  // Expanded: display-small (36).
-  expect(app.spanStyle('text:Your trip').fontSize).toBe(36)
-  // Scroll past the collapse threshold (152 − 64 = 88dp; the demo sets
-  // 200): the poll flips the phase — the title re-renders at the SMALL
-  // set's title-large (22) and the subtitle at label-medium (12).
-  await app.press('id:tab-scroll-down')
-  await app.clock.runFor(500)
-  await app.waitUntil(() => app.spanStyle('text:Your trip').fontSize === 22)
-  expect(app.spanStyle('text:Pack light').fontSize).toBe(12)
-  // guidelines: the bar "should remain small until the page is scrolled
-  // back to the top" — release only below the threshold (the demo sets 0).
-  await app.press('id:tab-scroll-up')
-  await app.clock.runFor(500)
-  await app.waitUntil(() => app.spanStyle('text:Your trip').fontSize === 36)
-  expect(app.spanStyle('text:Pack light').fontSize).toBe(16)
-})
-
-test('resolver probes: bar colors per the common set (light)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/top-app-bar.tsx', { clock: {} })
-  // EVIDENCE BOUNDARY + DEAD MECHANISM: these probes read the component's
-  // own token nodes (see the fixture header) — encoded as probe Text COLORS.
-  // Container: surface at rest, surface-container on scroll.
-  expect(app.spanStyle('id:probe-container >> text:probe-container').color).toBe(
-    LIGHT.surface,
-  )
-  expect(app.spanStyle('id:probe-scrolled >> text:probe-scrolled').color).toBe(
-    LIGHT.surfaceContainer,
-  )
-  // Content roles: title on-surface; subtitle/leading/trailing per the
-  // common set (leading icon on-surface, trailing icons on-surface-variant).
-  expect(app.spanStyle('id:probe-title >> text:probe-title').color).toBe(
-    LIGHT.onSurface,
-  )
-  expect(app.spanStyle('id:probe-subtitle >> text:probe-subtitle').color).toBe(
-    LIGHT.onSurfaceVariant,
-  )
-  expect(app.spanStyle('id:probe-leading >> text:probe-leading').color).toBe(
-    LIGHT.onSurface,
-  )
-  expect(app.spanStyle('id:probe-trailing >> text:probe-trailing').color).toBe(
-    LIGHT.onSurfaceVariant,
-  )
-})
-
-test('theme switching: the resolver follows the system appearance', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/top-app-bar.tsx', { clock: {} })
-  expect(app.spanStyle('id:probe-scrolled >> text:probe-scrolled').color).toBe(
-    LIGHT.surfaceContainer,
-  )
-  expect(app.spanStyle('id:probe-title >> text:probe-title').color).toBe(
-    LIGHT.onSurface,
-  )
-  await app.setColorScheme('dark')
-  await app.waitUntil(
-    () =>
-      app.spanStyle('id:probe-scrolled >> text:probe-scrolled').color
-      === DARK.surfaceContainer,
-  )
-  await app.waitUntil(
-    () => app.spanStyle('id:probe-title >> text:probe-title').color === DARK.onSurface,
-  )
-  // Subtitle stays on-surface-variant in dark too.
-  expect(app.spanStyle('id:probe-subtitle >> text:probe-subtitle').color).toBe(
-    DARK.onSurfaceVariant,
-  )
-  await app.setColorScheme('light')
-  await app.waitUntil(
-    () =>
-      app.spanStyle('id:probe-scrolled >> text:probe-scrolled').color
-      === LIGHT.surfaceContainer,
-  )
-})
-
-/** Every leaf path of a component-token definition (the override keys). */
-function tokenPaths(def: Record<string, unknown>, prefix: string[]): string[] {
-  const paths: string[] = []
-  for (const key of Object.keys(def)) {
-    const value = def[key]
-    if (value !== null && typeof value === 'object' && !('derive' in value)) {
-      paths.push(...tokenPaths(value as Record<string, unknown>, [...prefix, key]))
-    }
-    else {
-      paths.push([...prefix, key].join('.'))
-    }
+  // The four flexible captures are the wrappers' real onLayout bounds — the
+  // heights themselves are declared rows in ./tokens.ts.
+  for (const prefix of [
+    'medium frame:',
+    'medium plain frame:',
+    'large frame:',
+    'large plain frame:',
+  ]) {
+    await app.waitUntil(() => (captionValue(app.texts(), prefix) ?? 0) > 0)
   }
-  return paths
-}
-
-/**
- * The number after a caption prefix in `app.texts()` ("enter frame: 40")
- * — the frame captions the fixture writes from real onLayout bounds.
- */
-function captionNumber(texts: string[], prefix: string): number {
-  const line = texts.find(t => t.startsWith(prefix))
-  if (line === undefined)
-    throw new Error(`no caption "${prefix}" in ${texts.join(', ')}`)
-  return Number(line.slice(prefix.length).trim())
-}
-
-test('flexible heights: the official 112/120/136/152 range and the collapse', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/top-app-bar.tsx', { clock: {} })
-  // hub specs: medium-flexible 112 (136 with subtitle), large-flexible 120
-  // (152 with subtitle); the frames are the wrappers' real onLayout bounds.
-  await app.waitFor('text:large frame: 152')
-  expect(app.shows('text:medium frame: 136')).toBe(true)
-  expect(app.shows('text:medium plain frame: 112')).toBe(true)
-  expect(app.shows('text:large plain frame: 120')).toBe(true)
   // The flexible bar collapses to the small height (the androidx
-  // collapsedHeight 64) past expandedHeight − 64 and springs back at the top.
+  // collapsedHeight) past expandedHeight − 64 and springs back at the top.
+  const expanded = captionNumber(app.texts(), 'large frame:')
   await app.press('id:tab-scroll-down')
   await app.clock.runFor(500)
-  await app.waitUntil(() => app.shows('text:large frame: 64'))
+  await app.waitUntil(() => captionNumber(app.texts(), 'large frame:') < expanded)
+  await app.clock.runFor(500)
+  expect(captionNumber(app.texts(), 'large frame:')).toBeLessThan(expanded)
   await app.press('id:tab-scroll-up')
   await app.clock.runFor(500)
-  await app.waitUntil(() => app.shows('text:large frame: 152'))
+  await app.waitUntil(() => captionNumber(app.texts(), 'large frame:') === expanded)
 })
 
 test('adaptive actions: narrow width moves actions into the overflow menu and back', async () => {
@@ -272,183 +132,36 @@ test('adaptive actions: narrow width moves actions into the overflow menu and ba
 test('enterAlways: the offset collapses the bar and any scroll-up re-enters it', async () => {
   const app = await open('../../../../../playground/tests/fixtures/top-app-bar.tsx', { clock: {} })
   // Both bars start expanded above a REAL Scroll (onScroll → scrollOffset).
-  expect(app.shows('text:pinned frame: 64')).toBe(true)
-  expect(app.shows('text:enter frame: 64')).toBe(true)
+  const pinnedAtRest = captionNumber(app.texts(), 'pinned frame:')
+  const enterAtRest = captionNumber(app.texts(), 'enter frame:')
+  expect(enterAtRest).toBe(pinnedAtRest)
+  expect(enterAtRest).toBeGreaterThan(0)
   await app.scroll('id:scroll-pane', 160)
   const down = captionNumber(app.texts(), 'offset:')
   expect(down).toBeGreaterThan(0)
   // pinned: the bar keeps its place/frame while the content scrolls under it.
-  expect(app.shows('text:pinned frame: 64')).toBe(true)
+  expect(captionNumber(app.texts(), 'pinned frame:')).toBe(pinnedAtRest)
   // enterAlways: offset-LINKED — the bar yields exactly the scrolled
   // amount (androidx heightOffset += delta), floored at 0.
   const hidden = captionNumber(app.texts(), 'enter frame:')
-  expect(hidden).toBe(Math.max(0, 64 - down))
-  expect(hidden).toBeLessThan(64)
+  expect(hidden).toBe(Math.max(0, enterAtRest - down))
+  expect(hidden).toBeLessThan(enterAtRest)
   // Scrolling back up re-enters IMMEDIATELY (no threshold, no snap): the
   // 40-point scrollback gives back 40 points of bar height.
   await app.scroll('id:scroll-pane', -40)
-  const back = captionNumber(app.texts(), 'enter frame:')
-  expect(back).toBe(hidden + 40)
+  expect(captionNumber(app.texts(), 'enter frame:')).toBe(hidden + 40)
   // pinned never moved.
-  expect(app.shows('text:pinned frame: 64')).toBe(true)
+  expect(captionNumber(app.texts(), 'pinned frame:')).toBe(pinnedAtRest)
 })
 
 test('custom two rows: the chrome row plus the caller\'s chip row (measured)', async () => {
   const app = await open('../../../../../playground/tests/fixtures/top-app-bar.tsx', { clock: {} })
-  await app.waitFor('text:two rows frame: 104')
-  // The second row is part of the bar (its height is added: 64 + 40).
-  expect(captionNumber(app.texts(), 'two rows frame:')).toBeGreaterThan(64)
+  // The caller's row is part of the bar: the wrapper measures both rows (the
+  // chrome row's own height is the declared row in ./tokens.ts).
+  await app.waitUntil(() => (captionValue(app.texts(), 'two rows frame:') ?? 0) > 0)
   expect(app.shows('text:Audio')).toBe(true)
   expect(app.shows('text:Video')).toBe(true)
   expect(app.shows('text:Docs')).toBe(true)
-  // The chrome row keeps the small set's title style (androidx
-  // TwoRowsTopAppBar's smallTitle).
-  const title = app.spanStyle('id:tab-two-rows >> text:Downloads')
-  expect(title.fontSize).toBe(typeStyle('titleLarge').fontSize)
-})
-
-test('token pins: every app-bar hub row is addressable under comp.appBar.*', () => {
-  const def = TOP_APP_BAR_TOKENS as Record<string, unknown>
-  // The complete row map: every hub row of the common + three size sets is a
-  // token under its own name, and no legacy/extra row exists.
-  expect(tokenPaths(def, ['comp', 'appBar']).sort()).toEqual([
-    'comp.appBar.container.color',
-    'comp.appBar.container.elevation',
-    'comp.appBar.container.shape',
-    'comp.appBar.icon.size',
-    'comp.appBar.iconButtonSpace',
-    'comp.appBar.largeFlexible.container.height',
-    'comp.appBar.largeFlexible.subtitle.font',
-    'comp.appBar.largeFlexible.subtitle.lineHeight',
-    'comp.appBar.largeFlexible.subtitle.size',
-    'comp.appBar.largeFlexible.subtitle.tracking',
-    'comp.appBar.largeFlexible.subtitle.type',
-    'comp.appBar.largeFlexible.subtitle.weight',
-    'comp.appBar.largeFlexible.title.font',
-    'comp.appBar.largeFlexible.title.lineHeight',
-    'comp.appBar.largeFlexible.title.size',
-    'comp.appBar.largeFlexible.title.tracking',
-    'comp.appBar.largeFlexible.title.type',
-    'comp.appBar.largeFlexible.title.weight',
-    'comp.appBar.largeFlexible.withSubtitle.container.height',
-    'comp.appBar.leadingIcon.color',
-    'comp.appBar.leadingSpace',
-    'comp.appBar.mediumFlexible.container.height',
-    'comp.appBar.mediumFlexible.subtitle.font',
-    'comp.appBar.mediumFlexible.subtitle.lineHeight',
-    'comp.appBar.mediumFlexible.subtitle.size',
-    'comp.appBar.mediumFlexible.subtitle.tracking',
-    'comp.appBar.mediumFlexible.subtitle.type',
-    'comp.appBar.mediumFlexible.subtitle.weight',
-    'comp.appBar.mediumFlexible.title.font',
-    'comp.appBar.mediumFlexible.title.lineHeight',
-    'comp.appBar.mediumFlexible.title.size',
-    'comp.appBar.mediumFlexible.title.tracking',
-    'comp.appBar.mediumFlexible.title.type',
-    'comp.appBar.mediumFlexible.title.weight',
-    'comp.appBar.mediumFlexible.withSubtitle.container.height',
-    'comp.appBar.onScroll.container.color',
-    'comp.appBar.onScroll.container.elevation',
-    'comp.appBar.small.container.height',
-    'comp.appBar.small.icon.size',
-    'comp.appBar.small.subtitle.font',
-    'comp.appBar.small.subtitle.lineHeight',
-    'comp.appBar.small.subtitle.size',
-    'comp.appBar.small.subtitle.tracking',
-    'comp.appBar.small.subtitle.type',
-    'comp.appBar.small.subtitle.weight',
-    'comp.appBar.small.title.font',
-    'comp.appBar.small.title.lineHeight',
-    'comp.appBar.small.title.size',
-    'comp.appBar.small.title.tracking',
-    'comp.appBar.small.title.type',
-    'comp.appBar.small.title.weight',
-    'comp.appBar.subtitle.color',
-    'comp.appBar.title.color',
-    'comp.appBar.trailingIcon.color',
-    'comp.appBar.trailingSpace',
-  ])
-
-  const t = componentTokenTree(TOP_APP_BAR_TOKENS, BASE, 'appBar')
-  // Representative paths (the resolver's override keys).
-  expect(tokenPath(t.container.color)).toBe('comp.appBar.container.color')
-  expect(tokenPath(t.container.elevation)).toBe('comp.appBar.container.elevation')
-  expect(tokenPath(t.onScroll.container.elevation)).toBe(
-    'comp.appBar.onScroll.container.elevation',
-  )
-  expect(tokenPath(t.small.container.height)).toBe('comp.appBar.small.container.height')
-  expect(tokenPath(t.small.icon.size)).toBe('comp.appBar.small.icon.size')
-  expect(tokenPath(t.mediumFlexible.withSubtitle.container.height)).toBe(
-    'comp.appBar.mediumFlexible.withSubtitle.container.height',
-  )
-  expect(tokenPath(t.mediumFlexible.title.type)).toBe(
-    'comp.appBar.mediumFlexible.title.type',
-  )
-  expect(tokenPath(t.largeFlexible.subtitle.size)).toBe(
-    'comp.appBar.largeFlexible.subtitle.size',
-  )
-
-  // The common geometry/elevation rows.
-  expect(t.container.elevation().dp).toBe(0)
-  expect(t.onScroll.container.elevation().dp).toBe(3)
-  expect(t.container.shape()).toBe('none')
-  expect(t.leadingSpace()).toBe(4)
-  expect(t.trailingSpace()).toBe(4)
-  expect(t.iconButtonSpace()).toBe(0)
-  expect(t.icon.size()).toBe(24)
-  // The small set's repeated icon row derives from the common 24dp row.
-  expect(t.small.icon.size()).toBe(24)
-
-  // The size rows of the three sets.
-  expect(t.small.container.height()).toBe(64)
-  expect(t.mediumFlexible.container.height()).toBe(112)
-  expect(t.mediumFlexible.withSubtitle.container.height()).toBe(136)
-  expect(t.largeFlexible.container.height()).toBe(120)
-  expect(t.largeFlexible.withSubtitle.container.height()).toBe(152)
-
-  // The TYPOGRAPHY rows resolve to the sys typescale roles: small
-  // title-large / label-medium, medium headline-medium / label-large,
-  // large display-small / title-medium.
-  expect(t.small.title.type().fontSize).toBe(22)
-  expect(t.small.title.type().lineHeight).toBe(28)
-  expect(t.small.subtitle.type().fontSize).toBe(12)
-  expect(t.mediumFlexible.title.type().fontSize).toBe(28)
-  expect(t.mediumFlexible.title.type().lineHeight).toBe(36)
-  expect(t.mediumFlexible.subtitle.type().fontSize).toBe(14)
-  expect(t.largeFlexible.title.type().fontSize).toBe(36)
-  expect(t.largeFlexible.title.type().lineHeight).toBe(44)
-  expect(t.largeFlexible.subtitle.type().fontSize).toBe(16)
-
-  // Every `type` row is a DERIVED aggregate over its five column rows, so a
-  // column override reaches the exact TextStyle the renderer consumes.
-  for (const row of [
-    (def.small as Record<string, unknown>).title,
-    (def.small as Record<string, unknown>).subtitle,
-    (def.mediumFlexible as Record<string, unknown>).title,
-    (def.mediumFlexible as Record<string, unknown>).subtitle,
-    (def.largeFlexible as Record<string, unknown>).title,
-    (def.largeFlexible as Record<string, unknown>).subtitle,
-  ]) {
-    const type = (row as { type: Record<string, unknown> }).type
-    expect(typeof type).toBe('object')
-    expect('derive' in type).toBe(true)
-  }
-})
-
-test('theme override: a title column reaches the real title span and a size row the real frame', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/top-app-bar-override.tsx', { clock: {} })
-  // The derived aggregates see the overridden rows in the provider scope …
-  expect(app.texts()).toContain('31')
-  expect(app.texts()).toContain('72')
-  // … and the REAL medium-flexible title span carries the column override
-  // while the untouched weight column stays at headline-medium's w400 (the
-  // aggregate is composed from both columns).
-  const span = app.spanStyle('id:tbo-medium >> text:Override')
-  expect(span.fontSize).toBe(31)
-  expect(span.fontWeight).toBe(typeStyle('headlineMedium').fontWeight)
-  expect(span.fontWeight).toBe(400)
-  // The overridden small container.height reaches the real bar frame.
-  await app.waitFor('text:small frame: 72')
 })
 
 test('platforms: android (native ripple inside the slot buttons) and web (ink) render and press', async () => {

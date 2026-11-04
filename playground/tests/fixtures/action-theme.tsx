@@ -1,6 +1,6 @@
 /**
  * Host-action projection fixture for the dialog and side-sheet suites
- * (`tests/components/dialog/dialog.test.tsx`,
+ * (`tests/components/dialog/dialog-interactions.test.tsx`,
  * `tests/components/side-sheet/side-sheet.test.tsx`).
  *
  * WHAT IT PROVES: the hosts publish their OWN action rows

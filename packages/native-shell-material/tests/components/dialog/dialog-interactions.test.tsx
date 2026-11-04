@@ -2,31 +2,24 @@
  * INTERACTION evidence for the dialog family: the enabled action press paths
  * with counters (positive control FIRST), the two dismissal paths (scrim tap /
  * Escape — the latter also while a form field holds the keyboard focus) plus
- * the card's press-swallow, the alert role's label, and the anatomy dialog
+ * the card's press-swallow, the alert role's label, the anatomy dialog
  * (icon NAME slot, divider, form slot, a DISABLED confirming action that
- * refuses presses).
+ * refuses presses) and the full-screen surface's header chrome plus its
+ * save/close/Escape routing on the fixture's own event log.
  *
- * The token side — the md.comp.dialog / md.comp.full-screen-dialog rows, the
- * typescale aggregates, the resolver probes and the dark scheme — lives in
- * dialog.test.tsx; the full-screen dismissal/commit paths live in
- * dialog-fullscreen.test.tsx. Values asserted here come from
- * src/foundation/theme/tokens/color.json.
+ * The declared side — `md.comp.dialog.*` / `md.comp.full-screen-dialog.*`
+ * colors, typescale columns, container shapes and the androidx scrim alpha —
+ * IS the specification in `src/components/dialog/tokens.ts`: resolution is the
+ * token core's contract (`tests/foundation/component-tokens.test.tsx`,
+ * `material-theme.test.tsx`), the row ADDRESSES are walked once, globally, by
+ * `tests/foundation/token-naming.test.tsx`, and painted pixels stay with
+ * `tools/catalog-visual.mts`. So nothing here probes a color. The catalog
+ * app's own full-screen open/save/close path lives in
+ * dialog-fullscreen.test.tsx.
  */
 
 import { expect, open, test } from 'nsh/test'
 
-/**
- * baseline data (src/foundation/theme/tokens/color.json) values the assertions below pin to (spanStyle reports
- * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes).
- */
-const LIGHT = {
-  container: '#ece6f0ff',
-  scrim: '#00000052',
-  icon: '#625b71ff',
-  headline: '#1d1b20ff',
-  supporting: '#49454fff',
-  action: '#6750a4ff',
-}
 test('presses: the enabled actions report first (positive control), then close the dialog', async () => {
   const app = await open('../../../../../playground/tests/fixtures/dialog.tsx', { clock: {} })
   await app.press('id:dx-open')
@@ -106,7 +99,7 @@ test('anatomy: icon NAME slot, divider, form slot — and the DISABLED confirmin
   // divider sits above the actions; the form TextField takes input.
   expect(app.shows('id:ax-icon')).toBe(true)
   expect(app.shows('id:ax-divider')).toBe(true)
-  expect(app.spanStyle('id:ax-headline >> text:Delete project?').color).toBe(LIGHT.headline)
+  expect(app.texts()).toContain('Delete project?')
   await app.type('id:ax-field', 'Road trip')
   expect(app.value('id:ax-field')).toBe('Road trip')
   // The hub guidelines disable CONFIRMING actions until a choice is made
@@ -119,4 +112,29 @@ test('anatomy: icon NAME slot, divider, form slot — and the DISABLED confirmin
   await app.press('id:ax-dismiss')
   expect(app.texts()).toContain('anatomy-open|anatomy-dismiss-action')
   await app.waitFor('id:ax', { state: 'gone' })
+})
+
+test('full-screen: header chrome, the save action commits and both dismissal paths route the event log', async () => {
+  const app = await open('../../../../../playground/tests/fixtures/dialog.tsx', { clock: {} })
+  await app.press('id:dx-full-open')
+  await app.waitFor('id:fx')
+  // The header chrome exists (the close icon, the divider rule).
+  expect(app.shows('id:fx-header')).toBe(true)
+  expect(app.shows('label:Close')).toBe(true)
+  expect(app.shows('id:fx-divider')).toBe(true)
+  // The header action commits and closes.
+  await app.press('id:fx-confirm')
+  await app.waitFor('id:fx', { state: 'gone' })
+  expect(app.texts()).toContain('full-open|full-save')
+  // The close icon dismisses.
+  await app.press('id:dx-full-open')
+  await app.waitFor('id:fx')
+  await app.press('id:fx-close')
+  await app.waitFor('id:fx', { state: 'gone' })
+  // Escape dismisses too (when:"always").
+  await app.press('id:dx-full-open')
+  await app.waitFor('id:fx')
+  await app.keyboard.press('escape')
+  await app.waitFor('id:fx', { state: 'gone' })
+  expect(app.texts()).toContain('full-open|full-save|full-open|full-dismiss|full-open|full-dismiss')
 })

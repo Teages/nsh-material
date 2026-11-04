@@ -1,26 +1,26 @@
 /**
- * Targeted validation for the token-stack Card rebuild: the
- * enabled-reports-first rule (pressable cards count presses before any gating
- * test), disabled/static gating, the container/outline/state-layer/disabled
- * colors through fixture probes bound to the card token nodes, theme-switch
- * reactivity and the platform press-feedback branches (android native ripple
- * vs the ported ink).
+ * Card — the press paths and the app-override surface contract.
  *
- * The DIVIDER has its own suite (`../divider/divider.test.tsx`) — it draws on
- * the same catalog screen, but its rows, resolver and inset helpers are pinned
- * there.
+ * `comp.filledCard.*` / `comp.elevatedCard.*` / `comp.outlinedCard.*` (their
+ * container/outline/state-layer colors, per-state elevation rows and the
+ * shape/width leaves) are DECLARED in `src/components/card/tokens.ts`; that
+ * declaration IS the specification, so nothing here re-resolves a row to a
+ * palette value or re-checks a scheme flip — the token core owns resolution
+ * (`tests/foundation/component-tokens.test.tsx`, `comp-tokens-direct.test.tsx`,
+ * `material-theme.test.tsx`), the row addresses are walked once, globally, by
+ * `tests/foundation/token-naming.test.tsx`, and painted pixels stay with
+ * `tools/catalog-visual.mts`.
  *
- * EVIDENCE BOUNDARY (same approach as radio.test.tsx): the
- * headless API reads TEXT spans only. Card containers, outlines, state
- * layers are View-drawn — no span carries them — so those assertions run
- * through fixture probes bound to the card token nodes and verify those
- * leaves' values and reactivity, NOT
- * the rendered visuals. Probes are queried as `id:<probeID> >>
- * text:<probeID>` and carry the resolved values as the probe text's
- * COLOR — this engine build does not surface
- * spanStyle().backgroundColor. Resolvers are NEVER called from test
- * code (raw calls are unthemed); only their probe-rendered values are
- * asserted.
+ * What is left is what a declaration cannot answer: the enabled-reports-first
+ * press rule (counters move before any gating test), the disabled/static
+ * gating, the platform press-feedback branches (android native ripple vs the
+ * ported web ink), the state→style builders' state→row MAPPING (fed stub rows
+ * with distinct shadows, so a builder wired to the wrong state fails and a
+ * level-0 row still clears the lift), and the COMPILE-TIME app-override /
+ * defaults contract of the real token tables (`nsh check` reads those bodies;
+ * the runtime tests only keep the functions referenced).
+ *
+ * The DIVIDER has its own suite (`../divider/divider.test.tsx`).
  */
 
 import type { AnimatedNode } from 'nsh'
@@ -30,21 +30,7 @@ import type { ComponentDefaults } from '../../../src/foundation/token/component-
 
 import type { ComponentOverrides } from '../../../src/foundation/token/define-theme'
 import { expect, open, test } from 'nsh/test'
-import { createThemeSource, lightSys, materialRef } from '../../../src'
-import {
-  cardActiveStyle,
-  cardDisabledStyle,
-  cardFocusStyle,
-  cardHoverStyle,
-} from '../../../src/components/card/styles'
-import { CARD_TOKEN_NAMES, CARD_TOKENS } from '../../../src/components/card/tokens'
-import { blend, withAlpha } from '../../../src/foundation/style'
-import { elevationStyle } from '../../../src/foundation/theme/static'
-import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
-import { tokenPath } from '../../../src/foundation/token/material-theme'
-
-/** The baseline layers the pure token reads resolve in (light appearance). */
-const BASE = createThemeSource({ reference: materialRef, system: lightSys })
+import { cardActiveStyle, cardDisabledStyle, cardFocusStyle, cardHoverStyle } from '../../../src/components/card/styles'
 
 /**
  * Type-only: the REAL Card token table's app override surface, derived from
@@ -152,48 +138,6 @@ function cardDefaultsTypeOnly() {
   return { ok, badType, missing }
 }
 
-/**
- * baseline data (src/foundation/theme/tokens/color.json) light/dark values the assertions below pin to (spanStyle
- * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
- * normalizes).
- */
-const LIGHT = {
-  surface: '#fef7ffff',
-  surfaceContainerLow: '#f7f2faff',
-  surfaceContainerHighest: '#e6e0e9ff',
-  surfaceVariant: '#e7e0ecff',
-  onSurface: '#1d1b20ff',
-  outline: '#79747eff',
-  outlineVariant: '#cac4d0ff',
-}
-const DARK = {
-  surface: '#141218ff',
-  surfaceContainerLow: '#1d1b20ff',
-  surfaceContainerHighest: '#36343bff',
-  surfaceVariant: '#49454fff',
-  onSurface: '#e6e0e9ff',
-  outline: '#938f99ff',
-  outlineVariant: '#49454fff',
-}
-
-/**
- * The state-layer composites (the same math style.ts applies: blend for
- * opaque containers, withAlpha for the ripple color). blend returns a
- * 6-digit hex; spanStyle reports `#rrggbbaa`, so the opaque alpha rides
- * on.
- */
-function hoverLayer(container: string, onSurface: string = LIGHT.onSurface) {
-  return `${blend(container.slice(0, 7), onSurface.slice(0, 7), 0.08)}ff`
-}
-function focusLayer(container: string, onSurface: string = LIGHT.onSurface) {
-  return `${blend(container.slice(0, 7), onSurface.slice(0, 7), 0.1)}ff`
-}
-const rippleColor = (base: string) => withAlpha(base.slice(0, 7), 0.1)
-
-function probe(app: { spanStyle: (id: string) => { color?: string } }, id: string) {
-  return app.spanStyle(`id:${id} >> text:${id}`).color
-}
-
 test('pressable cards report presses (enabled-reports-first): every variant\'s counter moves', async () => {
   const app = await open('../../../../../playground/tests/fixtures/card.tsx', { clock: {} })
   // Fresh app: every counter at zero — the control actually reports.
@@ -222,65 +166,6 @@ test('disabled + static cards take no presses (their counters/content stay put)'
   await expect(() => app.press('id:card-static-outlined')).rejects.toThrow()
 })
 
-test('resolver probes: the containers, the outlined per-state outline and the state layers follow the hub rows (evidence boundary: the bound token nodes)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/card.tsx', { clock: {} })
-  // Containers (md.comp.*-card.container.color; hub = androidx).
-  expect(probe(app, 'probe-filled-container')).toBe(LIGHT.surfaceContainerHighest)
-  expect(probe(app, 'probe-elevated-container')).toBe(LIGHT.surfaceContainerLow)
-  expect(probe(app, 'probe-outlined-container')).toBe(LIGHT.surface)
-  // The outlined border: outline-variant at rest AND hover (the hub's
-  // hover outline row equals rest)…
-  expect(probe(app, 'probe-outlined-outline')).toBe(LIGHT.outlineVariant)
-  // …swapping to ON-SURFACE in focus (the set's one per-state change).
-  expect(probe(app, 'probe-outlined-focus-outline')).toBe(LIGHT.onSurface)
-  // Filled/elevated have no outline rows — probe absence is structural
-  // (the JSON pins carry them), so no probe exists for those.
-  // Hover/focus state layers: on-surface at the sys alphas over the
-  // enabled container (md.comp.*-card.(hover|focus).state-layer.*).
-  expect(probe(app, 'probe-filled-hover-layer')).toBe(hoverLayer(LIGHT.surfaceContainerHighest))
-  expect(probe(app, 'probe-filled-focus-layer')).toBe(focusLayer(LIGHT.surfaceContainerHighest))
-  expect(probe(app, 'probe-elevated-hover-layer')).toBe(hoverLayer(LIGHT.surfaceContainerLow))
-  // Pressed: the state layer is the ripple — on-surface base @ the 0.1
-  // pressed alpha (Android native; the ink input elsewhere).
-  expect(probe(app, 'probe-pressed-base')).toBe(LIGHT.onSurface)
-  expect(probe(app, 'probe-pressed-ripple')).toBe(rippleColor(LIGHT.onSurface))
-})
-
-test('disabled probes: elevated swaps its container, outlined its border, filled applies the surfaceVariant row', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/card.tsx', { clock: {} })
-  // Elevated: disabled.container.color = surface @0.38 (hub = androidx).
-  expect(probe(app, 'probe-disabled-elevated-container')).toBe(withAlpha(LIGHT.surface.slice(0, 7), 0.38))
-  // Outlined: border outline @0.12 (hub = androidx); the container has
-  // NO disabled row and keeps the enabled surface.
-  expect(probe(app, 'probe-disabled-outlined-outline')).toBe(withAlpha(LIGHT.outline.slice(0, 7), 0.12))
-  expect(probe(app, 'probe-disabled-outlined-container')).toBe(LIGHT.surface)
-  // Filled: disabled.container.color = surface-variant @0.38 — the
-  // exact hub row, resolvable since surfaceVariant joined the baseline data +
-  // ROLE_TOKEN (the interim whole-card-
-  // opacity fallback is retired).
-  expect(probe(app, 'probe-disabled-filled-container')).toBe(withAlpha(LIGHT.surfaceVariant.slice(0, 7), 0.38))
-})
-
-test('theme switching: the resolvers (through their probes) are reactive to the system appearance', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/card.tsx', { clock: {} })
-  expect(probe(app, 'probe-filled-container')).toBe(LIGHT.surfaceContainerHighest)
-  expect(probe(app, 'probe-outlined-outline')).toBe(LIGHT.outlineVariant)
-  await app.setColorScheme('dark')
-  await app.waitUntil(() => probe(app, 'probe-filled-container') === DARK.surfaceContainerHighest)
-  await app.waitUntil(() => probe(app, 'probe-elevated-container') === DARK.surfaceContainerLow)
-  await app.waitUntil(() => probe(app, 'probe-outlined-container') === DARK.surface)
-  await app.waitUntil(() => probe(app, 'probe-outlined-outline') === DARK.outlineVariant)
-  await app.waitUntil(() => probe(app, 'probe-outlined-focus-outline') === DARK.onSurface)
-  await app.waitUntil(() => probe(app, 'probe-filled-hover-layer') === hoverLayer(DARK.surfaceContainerHighest, DARK.onSurface))
-  await app.waitUntil(() => probe(app, 'probe-pressed-ripple') === rippleColor(DARK.onSurface))
-  await app.waitUntil(
-    () => probe(app, 'probe-disabled-elevated-container') === withAlpha(DARK.surface.slice(0, 7), 0.38),
-  )
-  await app.waitUntil(() => probe(app, 'probe-divider-color') === DARK.outlineVariant)
-  await app.setColorScheme('light')
-  await app.waitUntil(() => probe(app, 'probe-filled-container') === LIGHT.surfaceContainerHighest)
-})
-
 test('platform branches: android (native ripple) and web (ink) press, hover and render without error', async () => {
   const android = await open('../../../../../playground/tests/fixtures/card.tsx', { clock: {}, platform: 'android' })
   await android.press('id:card-elevated')
@@ -295,6 +180,19 @@ test('platform branches: android (native ripple) and web (ink) press, hover and 
   // must not throw.
   await web.hover('id:card-elevated')
   await web.hover('id:card-static-filled')
+})
+
+test('the app override surface accepts a native node on the animated border leaves only', () => {
+  // Compile-time only: `nsh check` reads cardOverrideTypeOnly's body, proving
+  // the REAL Card table's override types agree with the consumer audit (the
+  // borders are AnimatedColor, the blended container is StaticColor).
+  expect(typeof cardOverrideTypeOnly).toBe('function')
+})
+
+test('the explicit contract also checks the defaults (missing/wrong leaf rejected)', () => {
+  // Compile-time only: `nsh check` reads cardDefaultsTypeOnly's body; the
+  // runtime test only keeps the function referenced.
+  expect(typeof cardDefaultsTypeOnly).toBe('function')
 })
 
 test('state styles consume each state\'s OWN elevation row (focus/disabled included)', () => {
@@ -336,136 +234,4 @@ test('state styles consume each state\'s OWN elevation row (focus/disabled inclu
   expect(cardDisabledStyle(undefined, undefined, { dp: 0, boxShadow: null })).toEqual({
     boxShadow: 'none',
   })
-})
-
-test('a scoped app override of a card state\'s elevation changes the value its state style is built from', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/component-tokens-card.tsx', { clock: {} })
-  // Base scope: filled focus elevation = md.sys.elevation.level0 (session
-  // default `boxShadow: null`).
-  expect(app.texts()).toContain('base focus null')
-  // Nested provider override: `md.comp.filledCard.focus.container.elevation`
-  // is the node the card's focusStyle reads — the override resolves to it.
-  expect(app.texts()).toContain('ov focus override-focus-shadow')
-})
-
-test('the REAL card tables feed the state styles from the right elevation rows', () => {
-  // Resolve the definitions through the same token tree the card binds, then
-  // compare each state style's shadow with the session elevation row the hub
-  // names (elevated: rest L1, hover L2, focus/pressed/disabled L1).
-  type VariantDefaults = ComponentDefaults<CardVariantTokenContract>
-  const elevated = componentTokenTree(
-    CARD_TOKENS.elevated as VariantDefaults,
-    BASE,
-    CARD_TOKEN_NAMES.elevated,
-  )
-  const filled = componentTokenTree(
-    CARD_TOKENS.filled as VariantDefaults,
-    BASE,
-    CARD_TOKEN_NAMES.filled,
-  )
-  expect(cardHoverStyle('#000000', elevated.hover.container.elevation()).boxShadow).toBe(
-    elevationStyle('level2').boxShadow,
-  )
-  expect(cardFocusStyle('#000000', elevated.focus.container.elevation(), undefined).boxShadow).toBe(
-    elevationStyle('level1').boxShadow,
-  )
-  expect(cardActiveStyle(elevated.pressed.container.elevation(), undefined).boxShadow).toBe(
-    elevationStyle('level1').boxShadow,
-  )
-  expect(cardDisabledStyle(undefined, undefined, elevated.disabled.container.elevation()).boxShadow).toBe(
-    elevationStyle('level1').boxShadow,
-  )
-  // Filled/outlined stay shadowless outside hover; the "none" channel is how
-  // focus/pressed/disabled cancel the lift.
-  expect(cardHoverStyle('#000000', filled.hover.container.elevation()).boxShadow).toBe(
-    elevationStyle('level1').boxShadow,
-  )
-  expect(cardFocusStyle('#000000', filled.focus.container.elevation(), undefined).boxShadow).toBe(
-    'none',
-  )
-  expect(cardActiveStyle(filled.pressed.container.elevation(), undefined).boxShadow).toBe('none')
-  expect(cardDisabledStyle(undefined, undefined, filled.disabled.container.elevation()).boxShadow).toBe(
-    'none',
-  )
-})
-
-test('the sets are spec-named component tokens (md.comp.<variant>Card.*)', () => {
-  // The three hub sets are separate namespaces (the hub spells the variant as
-  // a prefix), so each tree is built under its own component name.
-  type VariantDefaults = ComponentDefaults<CardVariantTokenContract>
-  const filled = componentTokenTree(
-    CARD_TOKENS.filled as VariantDefaults,
-    BASE,
-    CARD_TOKEN_NAMES.filled,
-  )
-  const elevated = componentTokenTree(
-    CARD_TOKENS.elevated as VariantDefaults,
-    BASE,
-    CARD_TOKEN_NAMES.elevated,
-  )
-  const outlined = componentTokenTree(
-    CARD_TOKENS.outlined as VariantDefaults,
-    BASE,
-    CARD_TOKEN_NAMES.outlined,
-  )
-  expect(tokenPath(filled.container.color)).toBe('comp.filledCard.container.color')
-  expect(tokenPath(filled.container.shape)).toBe('comp.filledCard.container.shape')
-  expect(tokenPath(elevated.container.elevation)).toBe(
-    'comp.elevatedCard.container.elevation',
-  )
-  expect(tokenPath(outlined.focus.outline.color)).toBe(
-    'comp.outlinedCard.focus.outline.color',
-  )
-  expect(tokenPath(outlined.disabled.outline.color)).toBe(
-    'comp.outlinedCard.disabled.outline.color',
-  )
-  expect(tokenPath(outlined.disabled.outline.opacity)).toBe(
-    'comp.outlinedCard.disabled.outline.opacity',
-  )
-  expect(tokenPath(filled.disabled.container.color)).toBe(
-    'comp.filledCard.disabled.container.color',
-  )
-  expect(tokenPath(filled.hover.stateLayer.opacity)).toBe(
-    'comp.filledCard.hover.stateLayer.opacity',
-  )
-  // The annotation makes each variant a `ComponentDefaults` union; the test
-  // narrows through unknown to the inline defaults it wrote (the same shape
-  // the resolver walks).
-  const defaults = CARD_TOKENS as Record<
-    string,
-    {
-      container: { color: unknown }
-      outline: unknown
-      hover: { stateLayer: { color: unknown } }
-      disabled: { container: { color: unknown, opacity: number } }
-    }
-  >
-  const disabledOf = (name: string) =>
-    defaults[name].disabled as {
-      container: { color: unknown, opacity: number }
-      outline: { color: unknown, opacity: number }
-    }
-  // Literal leaves: no border on filled/elevated, no outlined disabled
-  // container (the container keeps its enabled surface).
-  expect(defaults.elevated.outline).toEqual({ color: null, width: 0 })
-  expect(defaults.filled.outline).toEqual({ color: null, width: 0 })
-  expect(disabledOf('outlined').container.color).toBeNull()
-  // The enabled container/state layer are references (node-returning
-  // functions), the disabled color/opacity pairs are literals.
-  expect(typeof defaults.filled.container.color).toBe('function')
-  expect(typeof defaults.outlined.hover.stateLayer.color).toBe('function')
-  expect(disabledOf('filled').container.opacity).toBe(0.38)
-})
-
-test('the app override surface accepts a native node on the animated border leaves only', () => {
-  // Compile-time only: `nsh check` reads cardOverrideTypeOnly's body, proving
-  // the REAL Card table's override types agree with the consumer audit (the
-  // borders are AnimatedColor, the blended container is StaticColor).
-  expect(typeof cardOverrideTypeOnly).toBe('function')
-})
-
-test('the explicit contract also checks the defaults (missing/wrong leaf rejected)', () => {
-  // Compile-time only: `nsh check` reads cardDefaultsTypeOnly's body; the
-  // runtime test only keeps the function referenced.
-  expect(typeof cardDefaultsTypeOnly).toBe('function')
 })

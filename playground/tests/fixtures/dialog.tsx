@@ -1,6 +1,7 @@
 /**
- * Test fixture for tests/components/dialog/dialog.test.tsx + the two
- * behavior suites in the same folder — a screen exercising the token-stack
+ * Test fixture for the dialog behavior suites
+ * (tests/components/dialog/dialog-interactions.test.tsx + dialog-fullscreen.test.tsx)
+ * — a screen exercising the token-stack
  * dialog rebuild: the basic card (headline/supporting text/confirm + dismiss),
  * the dismiss+confirm press paths with counters, the dismissal paths (scrim
  * tap, Escape, the card's press-swallow), the anatomy dialog (icon NAME slot,

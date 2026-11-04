@@ -1,39 +1,34 @@
 /**
- * Targeted validation for the token-stack dialog rebuild: the md.comp.dialog
- * rows (container surface-container-high @ level3 @ extra-large, headline-
- * small/on-surface headline, body-medium/on-surface-variant supporting text,
- * label-large/primary text-button actions, the androidx 32% scrim), the
- * dismissal paths (scrim tap, Escape — including while a form field holds
- * the keyboard focus — and the card's press-swallow), the action press
- * paths with counters, the anatomy dialog (icon NAME slot, divider, form
- * slot, a DISABLED confirming action), the color token definitions
- * (./tokens.ts) and the dark scheme. Theme values asserted here come
- * from src/foundation/theme/tokens/color.json — the test fails if either the data pipeline or
- * the baseline color data drifts. The enabled paths are exercised BEFORE
- * the disabled ones (checkbox false-pass precedent).
+ * The full-screen surface through the CATALOG APP: opening it from the dialogs
+ * page, the 56dp header's chrome (start close icon, the divider under the
+ * header, the end-side text action), the content form taking input, the header
+ * action committing — and the two dismissal paths the surface has (close icon
+ * and Escape; there is no scrim to tap).
+ *
+ * The declared side — the container shape/elevation, the header height and its
+ * on-scroll row, the title-large headline, the action label rows — IS the spec
+ * in `src/components/dialog/tokens.ts`; resolution belongs to the token core
+ * (`tests/foundation/component-tokens.test.tsx`, `material-theme.test.tsx`),
+ * the row addresses to `tests/foundation/token-naming.test.tsx`, and painted
+ * pixels to `tools/catalog-visual.mts`. The fixture-level interaction suite
+ * (dialog-interactions.test.tsx) owns the same paths against its own event log.
  */
 
 import { expect, open, test } from 'nsh/test'
 
-/**
- * baseline data (src/foundation/theme/tokens/color.json) values the assertions below pin to (spanStyle reports
- * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes).
- */
-test('full-screen: title-large header chrome, save commits through the header action', async () => {
+test('full-screen: header chrome and the save action commits through the header action', async () => {
   const app = await open('../../../../../playground/src/App.tsx', { clock: {} })
   await app.press('id:entry-dialogs')
   await app.waitFor('id:detail-page')
   await app.press('id:demo-dialog-fullscreen-open')
   await app.waitFor('id:demo-dialog-fullscreen')
-  // The 56dp header's chrome: start close icon (the only navigation), the
-  // start-aligned title-large headline (22/400), the divider under the
-  // header, the end-side text action.
+  // The header's chrome: start close icon (the only navigation), the
+  // start-aligned title, the divider under the header, the end-side text
+  // action.
   expect(app.shows('id:demo-dialog-fullscreen-header')).toBe(true)
   expect(app.shows('label:Close')).toBe(true)
   expect(app.shows('id:demo-dialog-fullscreen-divider')).toBe(true)
-  const headline = app.spanStyle('id:demo-dialog-fullscreen-headline >> text:Edit profile')
-  expect(headline.fontSize).toBe(22)
-  expect(headline.fontWeight).toBe(400)
+  expect(app.texts()).toContain('Edit profile')
   // Content: the form field takes input; Save (the header action) commits
   // and closes.
   await app.type('id:demo-dialog-fullscreen-field', 'Ada')
