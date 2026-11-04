@@ -21,6 +21,7 @@ import type {
 import type { ToolbarItemInteraction, ToolbarResolvedItemColors, ToolbarTokenContract } from './tokens'
 import { effect, LayoutAnimation, platform, Scroll, signal, Text, View } from 'nsh'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
+import { layoutAnimationAllowed } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { springLayout, springTransition } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -493,7 +494,8 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
     if (expanded === prevExpanded)
       return
     prevExpanded = expanded
-    LayoutAnimation.configureNext(expandLayoutSpring(md))
+    if (layoutAnimationAllowed())
+      LayoutAnimation.configureNext(expandLayoutSpring(md))
   })
 
   const capacity = () =>

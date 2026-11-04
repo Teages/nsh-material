@@ -21,7 +21,7 @@ import type { FilledTextFieldTokenContract, OutlinedTextFieldTokenContract } fro
 import { Canvas, computed, createAnimatedValue, effect, signal, Text, View } from 'nsh'
 import { Input } from 'nsh/base'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
-import { springPresetFrom } from '../../foundation/motion'
+import { noTransitionWhenReduced, springPresetFrom, springTo } from '../../foundation/motion'
 import { hitSlopForTarget, springTransition, stateLayerBackground, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -736,9 +736,13 @@ export function TextField(props: TextFieldProps) {
   effect(() => {
     if (props.label == null)
       return
-    t.spring(floating()
-      ? 1
-      : 0, springPresetFrom(md, 'fastEffects'))
+    void springTo(
+      t,
+      floating()
+        ? 1
+        : 0,
+      springPresetFrom(md, 'fastEffects'),
+    )
   })
   // Idle → floating: the label starts +12px down (centered in the 56dp
   // box) and rises to STRADDLE the border line: −16 puts its body-small
@@ -934,6 +938,8 @@ export function TextField(props: TextFieldProps) {
                   backgroundColor: colors().indicator ?? undefined,
                   transitionProperty: 'backgroundColor, height',
                   ...springTransition(springFrom(md, 'fastEffects'), bezierFrom(md, 'standard')),
+                  // The active-indicator underline grows in height — spatial.
+                  ...noTransitionWhenReduced(),
                 }}
               />
             )}

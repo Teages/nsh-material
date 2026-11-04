@@ -26,6 +26,7 @@ import {
   View,
 } from 'nsh'
 import { Icon } from '../../foundation/icon'
+import { springTo } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { hitSlopForTarget, shadowWithColor, stateLayerBackground, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -87,26 +88,22 @@ export function createSnackbarMotion(
         toValue: 1,
         ...spec('fastEffects'),
       }).start()
-      Animated.spring(pill.translateY, {
-        toValue: 0,
-        ...spec('fastSpatial'),
-      }).start()
+      // The rise is spatial; under reduced motion it lands at rest at once
+      // while the opacity fade still plays (foundation/motion's policy).
+      void springTo(pill.translateY, 0, spec('fastSpatial'))
     },
     /**
      * Drop + fade out; resolves when BOTH springs settle (await it
      * before unmounting) or `false` if something stopped them.
      */
     exit(): Promise<boolean> {
-      return Animated.parallel([
+      return Promise.all([
         Animated.spring(pill.opacity, {
           toValue: 0,
           ...spec('fastEffects'),
-        }),
-        Animated.spring(pill.translateY, {
-          toValue: SLIDE,
-          ...spec('fastSpatial'),
-        }),
-      ]).start()
+        }).start(),
+        springTo(pill.translateY, SLIDE, spec('fastSpatial')),
+      ]).then(([faded, dropped]) => faded && dropped)
     },
   }
 }

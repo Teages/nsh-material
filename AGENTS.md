@@ -76,6 +76,15 @@ on an auto-dismiss, a poll that flips a phase), move the clock explicitly with
 not advance the app's time and the step sits until its timeout. Only tests that
 assert real-time behaviour itself open on the system clock.
 
+Reduced motion is a product feature, not a test accelerator: the manual clock
+already renders frames as fast as the engine can, while every step pays the
+fixed 100 ms quiet window (measured: 4.6–4.7 s both ways over a dialog's
+80-step open/close bench, <1%). Opening suites with `reducedMotion: true`
+would also stop exercising the animated exit→unmount paths. Its coverage
+lives in `tests/library-reduced-motion.test.tsx`, the reduced tests in the
+fab/fab-menu/tabs/chip/carousel suites, and the policy unit tests in
+`tests/foundation/motion.test.tsx`.
+
 ## Framework Conventions
 
 - **State:** use `signal()` from `nsh`; read with `count()`, update with `count.update(fn)`. No React — `signal`, `mount`, `View`, `Text` are the core API.
@@ -86,6 +95,7 @@ assert real-time behaviour itself open on the system clock.
 opens them relative to its folder (`packages/native-shell-material/tests/components/<family>/` is 5 levels below the repo root, so
 `../../../../../playground/tests/fixtures/…`; `tests/foundation/` is 4 levels, so `../../../../playground/tests/fixtures/…`;
 `tests/library-*.test.tsx` is 3 levels, so `../../../playground/tests/fixtures/…`). The library-wide integration fixture is `playground/tests/fixtures/library.tsx`, opened by the `tests/library-*.test.tsx` suites and the time-picker suite. The bundler reads the manifest next to the opened entry, so `playground/src/nsh.json` and `playground/tests/fixtures/nsh.json` exist beside them; both manifests carry **identity only** (`name/id/version/build`, held by `playground/tests/manifests.test.ts`), while the system design tokens live in `packages/native-shell-material/src/foundation/theme/tokens/*.json` and each family's component values live in its `tokens.ts`. Catalog app tests live under `playground/tests/`; the component library's tests mirror its source under `packages/native-shell-material/tests/`.
+- **Reduced motion:** animate with `springTo`/`timingTo` (they land at once under `reduceMotion()`), guard `LayoutAnimation` with `layoutAnimationAllowed()`, and spread `noTransitionWhenReduced()` after spatial/shape style transitions. Opacity/color fades and essential progress loops keep playing; `createMotion` lands itself through nsh. The policy is documented at the top of `foundation/motion.ts`.
 
 ## Git
 

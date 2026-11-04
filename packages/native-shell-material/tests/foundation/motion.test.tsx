@@ -43,7 +43,7 @@ import {
   TRANSITION_SHARED_AXIS_X,
   withDirection,
 } from '../../src'
-import { EASING_EMPHASIZED } from '../../src/foundation/motion'
+import { EASING_EMPHASIZED, layoutAnimationAllowed, noTransitionWhenReduced, springTo, timingTo } from '../../src/foundation/motion'
 import { springLayout, springTransition } from '../../src/foundation/style'
 import { bezier, spring } from '../../src/foundation/theme/static'
 import { bezierFrom, springFrom } from '../../src/foundation/token/read'
@@ -468,4 +468,70 @@ test('springLayout: the theme spring as a LayoutAnimation phase, in step with sp
     }),
   }))
   expect(springLayout(springFrom(stiffer, 'fastSpatial'))).toEqual({ duration: 140, springDamping: 0.9 })
+})
+
+/**
+ * A recording stand-in for an AnimatedValue: the reduced-motion helpers only
+ * need `set` plus the channel method, so the policy is pinned without an app
+ * (the fixture-level coverage lives in tests/library-reduced-motion.test.tsx).
+ */
+function motionTarget(springResult = true, timingResult = true) {
+  const calls = { set: [] as number[], spring: [] as number[], timing: [] as number[] }
+  return {
+    calls,
+    target: {
+      set(value: number) {
+        calls.set.push(value)
+      },
+      spring(to: number) {
+        calls.spring.push(to)
+        return Promise.resolve(springResult)
+      },
+      timing(to: number) {
+        calls.timing.push(to)
+        return Promise.resolve(timingResult)
+      },
+    },
+  }
+}
+
+describe('reduced motion policy', () => {
+  test('springTo lands at its end at once when reduced', async () => {
+    const { calls, target } = motionTarget()
+    expect(await springTo(target, 4, SPRING_FAST_SPATIAL, true)).toBe(true)
+    expect(calls.set).toEqual([4])
+    expect(calls.spring).toEqual([])
+  })
+
+  test('springTo runs the spring when motion is allowed', async () => {
+    const { calls, target } = motionTarget()
+    expect(await springTo(target, 4, SPRING_FAST_SPATIAL, false)).toBe(true)
+    expect(calls.spring).toEqual([4])
+    expect(calls.set).toEqual([])
+  })
+
+  test('springTo reports a stopped spring, so an exit cannot unmount early', async () => {
+    const { target } = motionTarget(false)
+    expect(await springTo(target, 4, SPRING_FAST_SPATIAL, false)).toBe(false)
+  })
+
+  test('timingTo mirrors springTo: a reduced entrance/exit resolves at once', async () => {
+    const { calls, target } = motionTarget()
+    expect(await timingTo(target, 0, { duration: 200 }, true)).toBe(true)
+    expect(calls.set).toEqual([0])
+    expect(calls.timing).toEqual([])
+    expect(await timingTo(target, 1, { duration: 200 }, false)).toBe(true)
+    expect(calls.timing).toEqual([1])
+    expect(await timingTo(target, 2, { duration: 200 }, false)).toBe(true)
+  })
+
+  test('spatial style transitions drop to zero duration only when reduced', () => {
+    expect(noTransitionWhenReduced(true)).toEqual({ transitionDuration: 0 })
+    expect(noTransitionWhenReduced(false)).toEqual({})
+  })
+
+  test('layout animations are allowed only when motion is', () => {
+    expect(layoutAnimationAllowed(true)).toBe(false)
+    expect(layoutAnimationAllowed(false)).toBe(true)
+  })
 })

@@ -34,9 +34,9 @@ import type {
   FabSpecTokenContract,
   FabVariantToken,
 } from './tokens'
-import { Animated, Canvas, computed, createAnimatedValue, createMotion, effect, LayoutAnimation, platform, signal, Text, View } from 'nsh'
+import { Canvas, computed, createAnimatedValue, createMotion, effect, LayoutAnimation, platform, signal, Text, View } from 'nsh'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
-import { springPresetFrom } from '../../foundation/motion'
+import { layoutAnimationAllowed, noTransitionWhenReduced, springPresetFrom, springTo } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { toVertices, VERTEX_COUNT } from '../../foundation/shape'
 import { blend, hitSlopForTarget, shadowWithColor, springLayout, springTransition, withAlpha } from '../../foundation/style'
@@ -253,7 +253,8 @@ export function Fab(props: FabProps) {
     if (expanded === undefined || expanded === prevExpanded)
       return
     prevExpanded = expanded
-    LayoutAnimation.configureNext(expandLayoutSpring(md))
+    if (layoutAnimationAllowed())
+      LayoutAnimation.configureNext(expandLayoutSpring(md))
   })
 
   // Reactive resolution: fab-menu switches size (and label) dynamically,
@@ -340,20 +341,14 @@ export function Fab(props: FabProps) {
         if (!props.disabled) {
           down.set(true)
           ripple.touchProps.onPressDown()
-          Animated.spring(press.scale, {
-            toValue: PRESS_SCALE,
-            ...fabMotion(md).press,
-          }).start()
+          void springTo(press.scale, PRESS_SCALE, fabMotion(md).press)
         }
       }}
       onPressUp={() => {
         down.set(false)
         ripple.touchProps.onPressUp()
         if (!props.disabled) {
-          Animated.spring(press.scale, {
-            toValue: 1,
-            ...fabMotion(md).press,
-          }).start()
+          void springTo(press.scale, 1, fabMotion(md).press)
         }
       }}
       onLayout={ripple.touchProps.onLayout}
@@ -385,6 +380,8 @@ export function Fab(props: FabProps) {
           alignSelf: 'flex-start',
           transitionProperty: 'backgroundColor, boxShadow, borderRadius',
           ...springTransition(springFrom(md, 'fastEffects'), bezierFrom(md, 'standard')),
+          // The silhouette's corner radius is a shape morph.
+          ...noTransitionWhenReduced(),
           overflow: 'hidden',
         },
         press.style,
@@ -530,12 +527,13 @@ export function AnimatedFab(props: AnimatedFabProps) {
   // endpoint, so no clamping).
   const morph = createAnimatedValue(0)
   effect(() => {
-    Animated.spring(morph, {
-      toValue: props.shape === 'cookie'
+    void springTo(
+      morph,
+      props.shape === 'cookie'
         ? 1
         : 0,
-      ...fabMotion(md).morph,
-    }).start()
+      fabMotion(md).morph,
+    )
   })
 
   const set = () =>
@@ -569,18 +567,12 @@ export function AnimatedFab(props: AnimatedFabProps) {
       testID={props.testID}
       onPressDown={() => {
         if (!props.disabled) {
-          Animated.spring(press.scale, {
-            toValue: PRESS_SCALE,
-            ...fabMotion(md).press,
-          }).start()
+          void springTo(press.scale, PRESS_SCALE, fabMotion(md).press)
         }
       }}
       onPressUp={() => {
         if (!props.disabled) {
-          Animated.spring(press.scale, {
-            toValue: 1,
-            ...fabMotion(md).press,
-          }).start()
+          void springTo(press.scale, 1, fabMotion(md).press)
         }
       }}
       class={props.class}

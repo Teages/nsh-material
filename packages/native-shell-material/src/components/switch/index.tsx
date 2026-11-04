@@ -16,7 +16,7 @@ import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { SwitchTokenContract } from './tokens'
 import { computed, createAnimatedValue, effect, platform, signal, View } from 'nsh'
 import { Icon } from '../../foundation/icon'
-import { springPresetFrom } from '../../foundation/motion'
+import { noTransitionWhenReduced, springPresetFrom, springTo } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { blend, hitSlopForTarget, springTransition, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -334,9 +334,13 @@ export function Switch(props: SwitchProps) {
     : 0)
   effect(() => {
     const motion = switchMotion(md)
-    x.spring(props.checked
-      ? travelWith(tokens, !!props.icons)
-      : 0, motion.toggle)
+    void springTo(
+      x,
+      props.checked
+        ? travelWith(tokens, !!props.icons)
+        : 0,
+      motion.toggle,
+    )
   })
 
   // The press growth (androidx: SnapSpec while pressed, FastSpatial on
@@ -416,8 +420,9 @@ export function Switch(props: SwitchProps) {
       onPressUp={() => {
         ripple.touchProps.onPressUp()
         pressed.set(false)
-        // The release glides back (androidx springs with FastSpatial).
-        grow.spring(1, switchMotion(md).toggle)
+        // The release glides back (androidx springs with FastSpatial);
+        // reduced motion lands the handle at its rest size at once.
+        void springTo(grow, 1, switchMotion(md).toggle)
       }}
       onLayout={ripple.touchProps.onLayout}
       onFocus={() => focused.set(true)}
@@ -480,6 +485,8 @@ export function Switch(props: SwitchProps) {
           ],
           transitionProperty: 'width, height, backgroundColor',
           ...springTransition(springFrom(md, 'fastSpatial'), bezierFrom(md, 'standard')),
+          // The handle's pressed size is a spatial size morph.
+          ...noTransitionWhenReduced(),
         }}
       >
         {/* On/off icons — resident absolute layers (no layout footprint;

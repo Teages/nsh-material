@@ -14,10 +14,20 @@
  *   node tools/test-par.mts --filter NAME [JOBS]
  *   NSH_TEST_JOBS=16 node tools/test-par.mts
  *
- * Measured on this machine (10 cores), whole suite (114 files, 1046 tests):
+ * Measured on this machine (10 cores), whole suite (115 files, 1072 tests):
  *   tools/test-par.mts      ~21s  (default = min(16, 1.6 × cores))
  *   tools/test-par.mts 8    ~39s
  *   bare `nsh test`         runs the same files serially and is much slower
+ *
+ * REDUCED MOTION IS NOT A TEST ACCELERATOR (measured 2026-11-04): a dialog's
+ * open/close cycles cost 4.6-4.7 s with motion and 4.6-4.7 s with
+ * `open(..., { reducedMotion: true })` (and a fully snapped scrim), versus
+ * 4.4 s for the same steps over a plain conditional View — the fixed quiet
+ * window below dominates every step. The suite therefore keeps motion ON
+ * (which the component tests need anyway: exits that wait for a spring gate
+ * unmounting); reduced motion has its own coverage in
+ * tests/library-reduced-motion.test.tsx, the family suites and the policy
+ * unit tests in tests/foundation/motion.test.tsx.
  *
  * Both lanes are mostly *waiting*, so jobs above the core count pay off: the
  * suite needs ~67s of CPU but ~300s of wall time per lane (each of the ~2000

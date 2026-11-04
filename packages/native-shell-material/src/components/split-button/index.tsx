@@ -15,8 +15,9 @@ import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/c
 import type { ButtonTokenContract } from '../button/tokens'
 import type { MenuAlign } from '../menu'
 import type { SplitButtonTokenContract } from './tokens'
-import { Animated, createMotion, effect, platform, signal, Text, View } from 'nsh'
+import { createMotion, effect, platform, signal, Text, View } from 'nsh'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
+import { noTransitionWhenReduced, springTo } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { hitSlopForTarget, springTransition, stateLayerBackground, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -209,16 +210,14 @@ export function SplitButton(props: SplitButtonProps) {
   effect(() => {
     const spec = springConfigFrom(md, 'fastSpatial', 'standard')
     const opened = open()
-    Animated.spring(chevron.rotate, {
-      toValue: opened ? 180 : 0,
-      ...spec,
-    }).start()
-    Animated.spring(chevron.translateX, {
-      toValue: opened
+    void springTo(chevron.rotate, opened ? 180 : 0, spec)
+    void springTo(
+      chevron.translateX,
+      opened
         ? 0
         : -MENU_ICON_OFFSET[props.size ?? 'md'],
-      ...spec,
-    }).start()
+      spec,
+    )
   })
 
   // Reactive closures, called inside JSX expressions only (a component body
@@ -255,8 +254,11 @@ export function SplitButton(props: SplitButtonProps) {
    * The corner morph's transition: androidx animates it with DefaultEffects
    * (SplitButton.kt defaultAnimationSpec); the hub publishes no motion row.
    */
-  const morph = () =>
-    springTransition(springFrom(md, 'defaultEffects'), bezierFrom(md, 'standard'))
+  const morph = () => ({
+    ...springTransition(springFrom(md, 'defaultEffects'), bezierFrom(md, 'standard')),
+    // A corner morph is spatial: land it at once under reduced motion.
+    ...noTransitionWhenReduced(),
+  })
   /** The disabled container color; undefined for the transparent rows. */
   const disabledContainerBg = (): string | undefined =>
     colors().container ?? undefined

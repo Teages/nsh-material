@@ -103,3 +103,18 @@ test('icon contract: a named item icon renders and the row stays pressable', asy
   await app.press('id:fm-icons-item-post')
   await app.waitFor('text:Pick: post')
 })
+
+test('reduced motion: the menu still opens, lands every row and reports a press', async () => {
+  // The reduced entrance drops the spatial rise and its stagger (only the
+  // short opacity fade remains); rows must still mount, stay pressable and
+  // close the menu.
+  const app = await open('../../../../../playground/tests/fixtures/fab-menu.tsx', { clock: {}, reducedMotion: true })
+  await app.press('id:fm-primary-fab')
+  await app.waitFor('id:fm-primary-menu')
+  await app.waitFor('id:fm-primary-item-post')
+  expect(app.shows('id:fm-primary-item-story')).toBe(true)
+  await app.press('id:fm-primary-item-story')
+  await app.waitFor('text:Pick: story')
+  await app.waitFor('id:fm-primary-menu', { state: 'gone' })
+  expect(app.texts()).toContain('primary open: false')
+})

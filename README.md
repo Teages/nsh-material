@@ -446,6 +446,8 @@ Touch targets: interactive roots are at least 40 pt (`Checkbox`, `Radio`, `Switc
 
 Keyboard: overlay close paths (`Dialog`, `BottomSheet`, `Menu`, `FabMenu`, `SearchView`) call `Keyboard.dismiss()`, so a software keyboard never lingers over the revealed content. (`Tooltip`, `RichTooltip` and `Snackbar` involve no keyboard handling.)
 
+Reduced motion: the components follow the platform flag (`reduceMotion()` from `nsh` — iOS Reduce Motion / Android Remove animations) per the MD3 guidance ("subtle fades instead of intense sliding or scaling", no parallax or shape morphing). **Spatial** motion — panel slides, knob/check travel, scale/rotate, layout animations and border-radius/shape transitions — lands at its end at once; short **opacity fades and color transitions** keep playing, and **essential indicators** (indeterminate progress, loading loops) keep running because they carry meaning. `createMotion` entrances/exits already land themselves through nsh. The policy primitives live in `src/foundation/motion.ts` (`springTo`/`timingTo`, `noTransitionWhenReduced`, `layoutAnimationAllowed`); tests exercise it with `open(fixture, { clock: {}, reducedMotion: true })`.
+
 **Known gap:** roles and states are set, but the library has not been verified with actual screen readers on every host platform.
 
 ## Limitations

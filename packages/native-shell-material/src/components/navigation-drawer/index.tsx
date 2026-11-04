@@ -22,6 +22,7 @@ import {
   enterOverlayFrom,
   exitOverlayFrom,
   springPresetFrom,
+  springTo,
   SWIPE_DISMISS_DISTANCE,
   SWIPE_DISMISS_VELOCITY,
 } from '../../foundation/motion'
@@ -670,7 +671,7 @@ function DrawerOverlay(props: DrawerOverlayProps) {
   // on the default spatial spring with the release velocity.
   const panEnd = (e: import('nsh').PanEvent) => {
     const settle = () =>
-      panel.translateX.spring(0, {
+      springTo(panel.translateX, 0, {
         ...springPresetFrom(md, 'defaultSpatial'),
         velocity: e.velocityX,
       })

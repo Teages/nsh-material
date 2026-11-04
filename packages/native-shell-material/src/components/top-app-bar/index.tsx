@@ -16,6 +16,7 @@ import type { IconSource } from '../../foundation/icon'
 import type { TopAppBarTokenContract } from './tokens'
 import { cleanup, effect, LayoutAnimation, signal, Text, View } from 'nsh'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
+import { layoutAnimationAllowed } from '../../foundation/motion'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom, cornerRadiusFrom, durationFrom } from '../../foundation/token/read'
@@ -378,8 +379,10 @@ export function TopAppBar(props: TopAppBarProps) {
             // CSS can't morph continuously between the two phases (the
             // height and the title styles swap in one commit), so the
             // switch is a phase flip: configure the spring for the NEXT
-            // commit (animation.md §LayoutAnimation), then flip.
-            LayoutAnimation.spring()
+            // commit (animation.md §LayoutAnimation), then flip. Reduced
+            // motion flips without the layout spring.
+            if (layoutAnimationAllowed())
+              LayoutAnimation.spring()
             collapsed.set(next)
           }
         }
@@ -450,7 +453,8 @@ export function TopAppBar(props: TopAppBarProps) {
       return
     const next = offset >= expandedHeightOf(collapsingSize) - chromeHeight()
     if (next !== collapsed()) {
-      LayoutAnimation.spring()
+      if (layoutAnimationAllowed())
+        LayoutAnimation.spring()
       collapsed.set(next)
     }
   })

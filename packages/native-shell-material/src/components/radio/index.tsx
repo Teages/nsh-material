@@ -13,7 +13,7 @@ import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/c
 
 import type { RadioTokenContract } from './tokens'
 import { createAnimatedValue, effect, platform, signal, Text, View } from 'nsh'
-import { exitOverlayFrom, springPresetFrom } from '../../foundation/motion'
+import { exitOverlayFrom, springPresetFrom, springTo, timingTo } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { hitSlopForTarget, springTransition, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -155,11 +155,11 @@ function RadioGlyph(props: {
   const dotOpacity = createAnimatedValue(props.selected ? 1 : 0)
   effect(() => {
     if (props.selected) {
-      dotScale.spring(1, springPresetFrom(md, 'fastEffects'))
+      void springTo(dotScale, 1, springPresetFrom(md, 'fastEffects'))
       dotOpacity.spring(1, springPresetFrom(md, 'fastEffects'))
     }
     else {
-      dotScale.timing(0, exitOverlayFrom(md))
+      void timingTo(dotScale, 0, exitOverlayFrom(md))
       dotOpacity.timing(0, exitOverlayFrom(md))
     }
   })

@@ -18,9 +18,9 @@ import type { ElevationRow } from '../../foundation/token/material-theme'
 import type { FabVariant } from '../fab'
 import type { ExtendedFabTokenContract, FabSpecTokenContract } from '../fab/tokens'
 import type { FabMenuTokenContract } from './tokens'
-import { Animated, cleanup, computed, createMotion, effect, Keyboard, keymap, platform, Text, View } from 'nsh'
+import { Animated, cleanup, computed, createMotion, effect, Keyboard, keymap, platform, reduceMotion, Text, View } from 'nsh'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
-import { springPresetFrom } from '../../foundation/motion'
+import { noTransitionWhenReduced, springPresetFrom, springTo } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { blend, hitSlopForTarget, shadowWithColor, springTransition, withAlpha } from '../../foundation/style'
 
@@ -341,12 +341,13 @@ export function FabMenu(props: FabMenuProps) {
   // −135° while closed — which draws exactly the add/plus cross — and springs
   // to 0° (the close sign) while open, the fast-spatial spring both ways.
   effect(() => {
-    Animated.spring(icon.rotate, {
-      toValue: props.open
+    void springTo(
+      icon.rotate,
+      props.open
         ? 0
         : -135,
-      ...springPresetFrom(md, 'fastSpatial'),
-    }).start()
+      springPresetFrom(md, 'fastSpatial'),
+    )
   })
 
   // Escape closes while open — binding scoped to the open state (effect +
@@ -511,6 +512,12 @@ export function FabMenu(props: FabMenuProps) {
               // official FastSpatial spring — both strictly cosmetic
               // (opacity/translate only, never the rows' presence).
               effect(() => {
+                const reduced = reduceMotion()
+                const i = index()
+                // The rise is spatial: land it at rest at once when reduced;
+                // the opacity fade below still plays (foundation/motion).
+                if (reduced)
+                  motion.translateY.set(0)
                 const enter = Animated.parallel([
                   // The official per-item alpha spring (FastEffects).
                   Animated.spring(motion.opacity, {
@@ -519,14 +526,19 @@ export function FabMenu(props: FabMenuProps) {
                   }),
                   // The official per-item width spring (FastSpatial),
                   // rendered as the rise (see header §stagger).
-                  Animated.spring(motion.translateY, {
-                    toValue: 0,
-                    ...springPresetFrom(md, 'fastSpatial'),
-                  }),
+                  ...(reduced
+                    ? []
+                    : [
+                        Animated.spring(motion.translateY, {
+                          toValue: 0,
+                          ...springPresetFrom(md, 'fastSpatial'),
+                        }),
+                      ]),
                 ])
-                const i = index()
+                // A reduced-motion entrance is not staggered: there is no
+                // spatial flight left to stagger, only a short fade.
                 const delayed
-                  = i > 0
+                  = !reduced && i > 0
                     ? Animated.sequence([
                         Animated.delay(i * STAGGER_MS),
                         enter,
@@ -667,19 +679,13 @@ export function FabMenu(props: FabMenuProps) {
         onPressDown={() => {
           if (!props.disabled) {
             ripple.touchProps.onPressDown()
-            Animated.spring(press.scale, {
-              toValue: FAB_PRESS_SCALE,
-              ...springPresetFrom(md, 'fastSpatial'),
-            }).start()
+            void springTo(press.scale, FAB_PRESS_SCALE, springPresetFrom(md, 'fastSpatial'))
           }
         }}
         onPressUp={() => {
           ripple.touchProps.onPressUp()
           if (!props.disabled) {
-            Animated.spring(press.scale, {
-              toValue: 1,
-              ...springPresetFrom(md, 'fastSpatial'),
-            }).start()
+            void springTo(press.scale, 1, springPresetFrom(md, 'fastSpatial'))
           }
         }}
         onLayout={ripple.touchProps.onLayout}
@@ -754,6 +760,8 @@ export function FabMenu(props: FabMenuProps) {
             // spring.
             transitionProperty: 'backgroundColor, boxShadow, borderRadius',
             ...springTransition(springFrom(md, 'fastEffects'), bezierFrom(md, 'standard')),
+            // The labeled anchor's corner radius is a shape morph.
+            ...noTransitionWhenReduced(),
             overflow: 'hidden',
           },
           press.style,

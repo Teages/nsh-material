@@ -27,11 +27,12 @@ import {
   createMotion,
   effect,
   platform,
+  reduceMotion,
   signal,
   View,
 } from 'nsh'
 import { Icon } from '../../foundation/icon'
-import { exitOverlayFrom, springPresetFrom } from '../../foundation/motion'
+import { exitOverlayFrom, springPresetFrom, springTo, timingTo } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { hitSlopForTarget, springTransition, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -327,11 +328,11 @@ export function Checkbox(props: CheckboxProps) {
   effect(() => {
     if (markShown()) {
       const motion = checkboxMotion(md)
-      checkScale.spring(1, motion.check)
+      void springTo(checkScale, 1, motion.check)
       checkOpacity.spring(1, motion.check)
     }
     else {
-      checkScale.timing(0, exitOverlayFrom(md))
+      void timingTo(checkScale, 0, exitOverlayFrom(md))
       checkOpacity.timing(0, exitOverlayFrom(md))
     }
   })
@@ -340,16 +341,22 @@ export function Checkbox(props: CheckboxProps) {
     if (props.disabled)
       return
     // Expressive pop: quick squash to 85%, then a springy return (the legacy
-    // character; no hub or androidx token defines it).
-    void pop.scale
-      .keyframes([1, 0.85], {
-        duration: durationFrom(md, 'short2'),
-        easing: easingFrom(md, 'standard'),
-      })
-      .then((finished) => {
-        if (finished)
-          pop.scale.spring(1, checkboxMotion(md).pop)
-      })
+    // character; no hub or androidx token defines it). Both halves are
+    // spatial, so reduced motion rests the mark at 1 without the squash.
+    if (reduceMotion()) {
+      pop.scale.set(1)
+    }
+    else {
+      void pop.scale
+        .keyframes([1, 0.85], {
+          duration: durationFrom(md, 'short2'),
+          easing: easingFrom(md, 'standard'),
+        })
+        .then((finished) => {
+          if (finished)
+            void springTo(pop.scale, 1, checkboxMotion(md).pop)
+        })
+    }
     // Tri-state rule: mixed → select all; boolean → flip. (Reads
     // `props.checked` at press time, so it is always current.)
     props.onChange?.(props.checked === 'mixed'

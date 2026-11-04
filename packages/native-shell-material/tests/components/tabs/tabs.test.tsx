@@ -479,3 +479,13 @@ test('custom indicator: the slot replaces the default bar and follows the select
   // The pill is still the caller's element after the selection moved.
   expect(app.shows('id:demo-tabs-custom-indicator')).toBe(true)
 })
+
+test('reduced motion: selection still moves and the indicator bar still resolves', async () => {
+  // The indicator jumps instead of springing and the pre-measure fallback
+  // skips its LayoutAnimation; the selection contract is unchanged.
+  const app = await open('../../../../../playground/tests/fixtures/tabs.tsx', { clock: {}, reducedMotion: true })
+  expect(app.texts()).toContain('icon: home')
+  await app.press('id:tb-favorites')
+  await app.waitFor('text:icon: favorites')
+  expect(app.shows('id:tb')).toBe(true)
+})

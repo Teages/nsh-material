@@ -43,7 +43,7 @@ import {
   View,
 } from 'nsh'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
-import { springPresetFrom } from '../../foundation/motion'
+import { layoutAnimationAllowed, springPresetFrom, springTo } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { blend, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -861,7 +861,9 @@ export function Tabs(props: TabsProps) {
         : primaryIndicatorLength(bounds.size.width)
     barWidth.set(width)
     if (placed) {
-      x.spring(target, springPresetFrom(md, 'defaultSpatial')) // interrupts the running spring, keeping its velocity
+      // Retargets a running spring (keeps its velocity); reduced motion
+      // jumps the indicator to the selected tab at once.
+      void springTo(x, target, springPresetFrom(md, 'defaultSpatial'))
     }
     else {
       placed = true
@@ -875,7 +877,7 @@ export function Tabs(props: TabsProps) {
   // sliding bar doesn't need it, and a custom indicator owns its own
   // motion entirely (nothing of the default machinery remounts).
   const select = (id: string) => {
-    if (!props.indicator && layouts()[id] === undefined)
+    if (!props.indicator && layouts()[id] === undefined && layoutAnimationAllowed())
       LayoutAnimation.spring()
     props.onChange?.(id)
   }

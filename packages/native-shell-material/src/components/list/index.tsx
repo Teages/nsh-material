@@ -17,8 +17,9 @@ import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/c
 import type { SpringToken } from '../../foundation/token/keys'
 import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { ListTokenContract } from './tokens'
-import { computed, createAnimatedValue, effect, LayoutAnimation, PanResponder, platform, signal, Text, View } from 'nsh'
+import { computed, createAnimatedValue, effect, LayoutAnimation, PanResponder, platform, reduceMotion, signal, Text, View } from 'nsh'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
+import { layoutAnimationAllowed, noTransitionWhenReduced, springTo } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { blend, springTransition, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -134,13 +135,16 @@ const IS_ANDROID = platform.os === 'android'
  * The row's color/shape transition, projected from the reading scope's
  * spring row (the ListItem passes its bound theme).
  */
-function shapeTransition(md: BaseTheme): Pick<
+function shapeTransition(md: BaseTheme, reduced: boolean = reduceMotion()): Pick<
   ViewStyle,
   'transitionProperty' | 'transitionDuration' | 'transitionTimingFunction'
 > {
   return {
     transitionProperty: 'backgroundColor, borderRadius',
     ...springTransition(springFrom(md, PRESS_SPRING), bezierFrom(md, 'standard')),
+    // The radius half is a shape morph; the chip precedent zeroes the whole
+    // mixed transition under reduced motion (the color snaps with it).
+    ...noTransitionWhenReduced(reduced),
   }
 }
 /**
@@ -773,7 +777,8 @@ export function ListExpandGroup(props: ListExpandGroupProps) {
     if (value === announced)
       return
     announced = value
-    LayoutAnimation.configureNext(EXPAND_LAYOUT_SPRING)
+    if (layoutAnimationAllowed())
+      LayoutAnimation.configureNext(EXPAND_LAYOUT_SPRING)
   })
   const toggle = () => {
     const next = !expanded()
@@ -928,7 +933,7 @@ export function SwipeToDismiss(props: SwipeToDismissProps) {
     // motion (the drawer's enter/exit spring precedent), not a press
     // shape-morph — an approximation of androidx's anchoredDraggable fling
     // spring, whose parameters are not in the pinned snapshot.
-    void x.spring(to, {
+    void springTo(x, to, {
       velocity,
       ...springConfigFrom(md, 'defaultSpatial'),
     }).then((finished) => {

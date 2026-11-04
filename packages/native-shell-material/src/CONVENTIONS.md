@@ -225,6 +225,16 @@ manual clock is the test. A JSX style that spreads
 expression — never hoist it to a body const. The static `SPRING_*` presets
 are the baseline for code outside the tree; components never import them.
 
+**Reduced motion is a policy, not a per-component choice.** Animation sites
+use `springTo` / `timingTo` (they land at the target at once when
+`reduceMotion()` is on), guard `LayoutAnimation` with
+`layoutAnimationAllowed()`, and spread `noTransitionWhenReduced()` after any
+SPATIAL/shape style transition (border radius, width/height, transform).
+Opacity/color fades keep playing (the spec's reduced-motion substitute), and
+essential indicators (indeterminate progress, loading loops) keep running.
+`createMotion` already lands itself through nsh. See the header of
+`foundation/motion.ts` for the full policy.
+
 **Components read the provided theme, never the baseline data.**
 `theme/static.ts` (`cornerRadius`, `typeStyle`, `elevationStyle`,
 `STATE_LAYER_OPACITY`, `bezier`, `duration`, `spring`, `springConfig`,

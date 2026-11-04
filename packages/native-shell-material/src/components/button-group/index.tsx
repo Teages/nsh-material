@@ -19,6 +19,7 @@ import type { ComponentTokenTree } from '../../foundation/token/component-tokens
 import type { ButtonGroupTokenContract } from './tokens'
 import { computed, LayoutAnimation, platform, signal, Text, View } from 'nsh'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
+import { layoutAnimationAllowed, noTransitionWhenReduced } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { hitSlopForTarget, springTransition, stateLayerBackground, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -342,7 +343,8 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
   const setPressed = (id: string | null) => {
     if (!expand())
       return
-    LayoutAnimation.configureNext(pressLayoutSpring())
+    if (layoutAnimationAllowed())
+      LayoutAnimation.configureNext(pressLayoutSpring())
     pressed.set(id)
   }
 
@@ -463,7 +465,11 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
            * already resolved `full` to half this size row's height.
            */
           const outer = () => s().outerCorner
-          const morph = () => springTransition(s().pressSpring, bezierFrom(md, 'standard'))
+          const morph = () => ({
+            ...springTransition(s().pressSpring, bezierFrom(md, 'standard')),
+            // The held segment's corner radius/width morph is spatial.
+            ...noTransitionWhenReduced(),
+          })
 
           // The press host (visual segment). In expand mode it is wrapped
           // in the weight shell below; the testID stays here so probes and

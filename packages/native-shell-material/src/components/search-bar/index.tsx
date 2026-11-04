@@ -23,6 +23,7 @@ import type { SearchBarTokenContract } from './tokens'
 import { effect, LayoutAnimation, platform, signal, View } from 'nsh'
 import { Input } from 'nsh/base'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
+import { layoutAnimationAllowed } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { blend, springTransition, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -263,7 +264,7 @@ export function SearchBar(props: SearchBarProps) {
       return
     prevFocused = now
     // md.comp.search-bar.contained.motion.spring = the sys fast-spatial row.
-    if (contained)
+    if (contained && layoutAnimationAllowed())
       LayoutAnimation.configureNext(morphLayoutSpring(md, tokens.contained.motion.spring()))
   })
 

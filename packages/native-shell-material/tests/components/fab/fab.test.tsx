@@ -635,3 +635,15 @@ test('theme overrides: extended column/type, geometry, state, shadow-color, exte
   // the focus-indicator rows composed by fabFocusIndicator
   expect(app.texts()).toContain('2 / 3')
 })
+
+test('reduced motion: the press springs land, and the labeled form still expands/collapses', async () => {
+  // The press scale and the AnimatedFab's shape spring land at once; the
+  // width/padding LayoutAnimation is skipped. State must still change.
+  const app = await open('../../../../../playground/tests/fixtures/fab.tsx', { clock: {}, reducedMotion: true })
+  await app.press('id:f-expand-collapse')
+  await app.waitFor('text:collapsed')
+  await app.press('id:f-expand-collapse')
+  await app.waitFor('text:expanded')
+  await app.press('id:f-animated')
+  expect(app.texts().filter(t => t === '1').length).toBe(1)
+})

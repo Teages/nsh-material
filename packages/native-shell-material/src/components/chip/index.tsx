@@ -32,7 +32,7 @@ import type { BaseTheme, ElevationRow } from '../../foundation/token/material-th
 import type { AssistChipTokenContract, ChipContainerTokenContract, FilterChipTokenContract, InputChipTokenContract, SuggestionChipTokenContract } from './tokens'
 import { computed, createAnimatedValue, effect, platform, reduceMotion, signal, Text, View } from 'nsh'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
-import { exitOverlayFrom, springPresetFrom } from '../../foundation/motion'
+import { exitOverlayFrom, springPresetFrom, springTo, timingTo } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { blend, hitSlopForTarget, springTransition, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -931,11 +931,11 @@ export function Chip(props: ChipProps) {
   const checkOpacity = createAnimatedValue(props.selected ? 1 : 0)
   effect(() => {
     if (props.selected) {
-      checkScale.spring(1, springPresetFrom(md, 'fastEffects'))
+      void springTo(checkScale, 1, springPresetFrom(md, 'fastEffects'))
       checkOpacity.spring(1, springPresetFrom(md, 'fastEffects'))
     }
     else {
-      checkScale.timing(0, exitOverlayFrom(md))
+      void timingTo(checkScale, 0, exitOverlayFrom(md))
       checkOpacity.timing(0, exitOverlayFrom(md))
     }
   })

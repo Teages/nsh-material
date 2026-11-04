@@ -22,6 +22,7 @@ import {
   effect,
   Keyboard,
   keymap,
+  reduceMotion,
   signal,
   View,
 } from 'nsh'
@@ -29,8 +30,10 @@ import {
   createSpringFade,
   exitOverlayFrom,
   springPresetFrom,
+  springTo,
   SWIPE_DISMISS_DISTANCE,
   SWIPE_DISMISS_VELOCITY,
+  timingTo,
 } from '../../foundation/motion'
 import { hitSlopForTarget, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -205,8 +208,12 @@ export function BottomSheet(props: BottomSheetProps) {
   effect(() => {
     if (!modal() || !props.open)
       return
-    y.set(OFFSCREEN)
-    y.spring(0, springPresetFrom(md, 'defaultSpatial'))
+    // The entrance is a vertical slide: reduced motion starts it at rest
+    // (the scrim's opacity fade still plays — foundation/motion's policy).
+    y.set(reduceMotion()
+      ? 0
+      : OFFSCREEN)
+    void springTo(y, 0, springPresetFrom(md, 'defaultSpatial'))
     mounted.set(true)
   })
 
@@ -331,7 +338,7 @@ function SheetSurface(props: SheetSurfaceProps) {
   // no competing animation starts here. Anything less springs back to rest
   // with the release velocity.
   const panEnd = (e: import('nsh').PanEvent) => {
-    const settle = () => props.y.spring(0, {
+    const settle = () => springTo(props.y, 0, {
       ...springPresetFrom(md, 'defaultSpatial'),
       velocity: e.velocityY,
     })
@@ -355,7 +362,7 @@ function SheetSurface(props: SheetSurfaceProps) {
     const s = seq.n
     void (async () => {
       await Promise.all([
-        props.y.timing(OFFSCREEN, exitOverlayFrom(md)),
+        timingTo(props.y, OFFSCREEN, exitOverlayFrom(md)),
         scrim.fadeOut(),
       ])
       // Only the latest exit unmounts, and only while still closed.

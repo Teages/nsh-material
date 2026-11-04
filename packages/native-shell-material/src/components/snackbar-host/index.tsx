@@ -155,8 +155,10 @@ import {
 import {
   exitOverlayFrom,
   springPresetFrom,
+  springTo,
   SWIPE_DISMISS_DISTANCE,
   SWIPE_DISMISS_VELOCITY,
+  timingTo,
 } from '../../foundation/motion'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -362,7 +364,7 @@ function SnackbarHostEntry(props: {
   const panEnd = (e: import('nsh').PanEvent) => {
     if (reported)
       return
-    const settle = () => x.spring(0, {
+    const settle = () => springTo(x, 0, {
       ...springPresetFrom(md, 'defaultSpatial'),
       velocity: e.velocityX,
     })
@@ -384,7 +386,7 @@ function SnackbarHostEntry(props: {
         ? -rowWidth
         : rowWidth
     void (async () => {
-      await x.timing(target, exitOverlayFrom(md))
+      await timingTo(x, target, exitOverlayFrom(md))
       props.onDepart?.(entry, true)
       props.onDismiss?.(entry.id)
     })()

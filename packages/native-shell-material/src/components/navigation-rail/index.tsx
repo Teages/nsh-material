@@ -24,6 +24,7 @@ import {
   windowSize,
 } from 'nsh'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
+import { noTransitionWhenReduced } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { springTransition, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -702,6 +703,8 @@ function NavigationRailSurface(props: SurfaceProps) {
                             ],
                             transitionProperty: 'transform',
                             ...springTransition(springFrom(md, 'fastSpatial'), bezierFrom(md, 'standard')),
+                            // The indicator's width morph is spatial.
+                            ...noTransitionWhenReduced(),
                           }}
                         >
                           <View

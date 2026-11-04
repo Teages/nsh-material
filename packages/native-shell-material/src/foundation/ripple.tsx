@@ -31,6 +31,9 @@
  * release. EVERY press restarts the ink at its own origin — a new press
  * stops the running animations first, and a finishing fade only resets
  * the scale when no newer press owns the values (rapid-click safe).
+ * Reduced motion drops the EXPANSION (the scale lands at its end at once —
+ * Android's animator-scale-0 behaviour) and keeps the short alpha fade
+ * (foundation/motion's policy).
  *
  * CLIPPING is the host's job: give the host `overflow: "hidden"` (its
  * borderRadius — animated or not — then clips the ink); this element
@@ -48,6 +51,7 @@
 
 import type { Bounds, GestureResponderEvent, HoverEvent, JSX } from 'nsh'
 import { Animated, createAnimatedValue, Easing, signal, View } from 'nsh'
+import { timingTo } from './motion'
 
 /** The ink's peak opacity: the pressed state-layer alpha (sys.json state). */
 const PRESSED_ALPHA = 0.1
@@ -113,11 +117,10 @@ export function createRipple(): RippleApi {
     // animation) so every press visibly expands from its own origin.
     scale.set(0)
     alpha.stop()
-    Animated.timing(scale, {
-      toValue: 1,
+    void timingTo(scale, 1, {
       duration: ENTER_MS,
       easing: Easing.out(Easing.cubic),
-    }).start()
+    })
     Animated.timing(alpha, {
       toValue: PRESSED_ALPHA,
       duration: ENTER_MS / 4,

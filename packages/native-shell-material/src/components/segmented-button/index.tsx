@@ -15,7 +15,7 @@ import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/c
 import type { SegmentedButtonTokenContract } from './tokens'
 import { createAnimatedValue, effect, platform, signal, Text, View } from 'nsh'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
-import { exitOverlayFrom, springPresetFrom } from '../../foundation/motion'
+import { exitOverlayFrom, springPresetFrom, springTo, timingTo } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { hitSlopForTarget, springTransition, stateLayerBackground, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -239,11 +239,11 @@ function SegmentLead(props: {
   const checkOpacity = createAnimatedValue(props.selected ? 1 : 0)
   effect(() => {
     if (props.selected) {
-      checkScale.spring(1, springPresetFrom(md, 'fastEffects'))
+      void springTo(checkScale, 1, springPresetFrom(md, 'fastEffects'))
       checkOpacity.spring(1, springPresetFrom(md, 'fastEffects'))
     }
     else {
-      checkScale.timing(0, exitOverlayFrom(md))
+      void timingTo(checkScale, 0, exitOverlayFrom(md))
       checkOpacity.timing(0, exitOverlayFrom(md))
     }
   })

@@ -25,6 +25,7 @@ import type { IconButtonInteractionContract, IconButtonTokenContract } from './i
 import type { ButtonDisabledContract, ButtonSizeTokenContract, ButtonStateSetContract, ButtonToggleStateContract, ButtonTokenContract } from './tokens'
 import { computed, platform, signal, Text, View } from 'nsh'
 import { Icon, iconData, iconName, isIconifyIcon, isIconSource } from '../../foundation/icon'
+import { noTransitionWhenReduced } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { blend, hitSlopForTarget, springTransition, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -511,6 +512,9 @@ export function Button(props: ButtonProps) {
             sz.pressed.container.cornerSize.motion.spring(),
             bezierFrom(md, 'standard'),
           ),
+          // The pressed corner size is a shape morph: land it at once when
+          // the user asked for less motion (color snaps with it).
+          ...noTransitionWhenReduced(),
           overflow: 'hidden',
         },
         props.style,
@@ -937,6 +941,7 @@ export function IconButton(props: IconButtonProps) {
             geo().s.pressed.container.cornerSize.motion.spring(),
             bezierFrom(md, 'standard'),
           ),
+          ...noTransitionWhenReduced(),
           overflow: 'hidden',
         },
         props.style,

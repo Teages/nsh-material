@@ -15,7 +15,7 @@ import type { AnimatedColor, ComponentTokenTree, StaticColor } from '../../found
 import type { NavigationBarTokenContract } from './tokens'
 import { computed, createAnimatedValue, effect, platform, Text, View } from 'nsh'
 import { Icon, iconData, iconName } from '../../foundation/icon'
-import { springPresetFrom } from '../../foundation/motion'
+import { springPresetFrom, springTo } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { blend, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -253,7 +253,8 @@ function NavigationBarItemCell(props: {
     : 0)
   effect(() => {
     const on = active()
-    expand.spring(on ? 1 : 0, springPresetFrom(md, 'fastSpatial'))
+    // The pill's width is spatial (scaleX); the icon swap is an opacity fade.
+    void springTo(expand, on ? 1 : 0, springPresetFrom(md, 'fastSpatial'))
     appear.spring(on ? 1 : 0, springPresetFrom(md, 'fastEffects'))
   })
 

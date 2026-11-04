@@ -14,6 +14,7 @@ import type { FloatingToolbarItem, FloatingToolbarOverflowState } from './shared
 import type { ToolbarItemInteraction, ToolbarResolvedItemColors, ToolbarTokenContract } from './tokens'
 import { effect, platform, signal, View } from 'nsh'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
+import { noTransitionWhenReduced } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { springTransition } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -583,6 +584,9 @@ export function DockedToolbar(props: DockedToolbarProps) {
           ],
           transitionProperty: 'transform',
           ...springTransition(springFrom(md, 'fastSpatial'), bezierFrom(md, 'standard')),
+          // Hiding/showing the dock slides it: spatial, so it lands at once
+          // when the user asked for less motion.
+          ...noTransitionWhenReduced(),
         },
         props.style,
       ]}

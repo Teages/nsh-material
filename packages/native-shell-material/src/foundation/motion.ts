@@ -15,14 +15,31 @@
  *
  * Usage inside a component (nsh `AnimatedValue.spring(to, options)`):
  *   const md = useMaterialTheme();
- *   x.spring(target, springPresetFrom(md, "fastSpatial"));
+ *   springTo(x, target, springPresetFrom(md, "fastSpatial"));
  * so a `md.sys.motion.spring.*` override reaches the actual animation. The
  * static SPRING_* presets are the baseline for code outside any scope.
+ *
+ * REDUCED MOTION (nsh `reduceMotion()`; MD3 applying-transitions.md:55-59 —
+ * "subtle fades instead of intense sliding or scaling", no parallax or shape
+ * morphing). Every animation in the library follows one policy:
+ * - SPATIAL motion — translate/scale/rotate channels, layout animations and
+ *   shape (border-radius) transitions — lands at its end at once. Use
+ *   [[springTo]] / [[timingTo]] instead of `value.spring`/`value.timing`,
+ *   [[layoutAnimationAllowed]] before `LayoutAnimation`, and
+ *   [[noTransitionWhenReduced]] in style transitions.
+ * - OPACITY fades and color transitions keep playing: a short fade IS the
+ *   spec's reduced-motion substitute, and it carries no vestibular motion.
+ * - ESSENTIAL indicators (indeterminate progress, loading loops) keep
+ *   playing — they carry meaning, not decoration (animation.md §Reduced
+ *   motion: `ignoreReduceMotion` exists for them).
+ * `createMotion` already lands its motions at their end when reduced
+ * (nsh does this itself), so overlay panels built on it need no guard.
  */
 
+import type { AnimatedValue } from 'nsh'
 import type { BaseTheme } from './token/material-theme'
 
-import { Animated, createMotion } from 'nsh'
+import { Animated, createMotion, reduceMotion } from 'nsh'
 import { springConfig } from './theme/static'
 import { durationFrom, easingFrom, springConfigFrom } from './token/read'
 import motionTokens from './tokens/motion.json'
@@ -75,6 +92,80 @@ export function springPresetFrom(
   scheme: 'expressive' | 'standard' = 'expressive',
 ): SpringPreset {
   return springConfigFrom(md, name, scheme)
+}
+
+/**
+ * The timing [[timingTo]] takes (nsh's AnimatedValue.timing options).
+ */
+export interface TimingOptions {
+  duration?: number
+  easing?: Easing
+  delay?: number
+}
+
+/**
+ * Spring an animated value to `toValue`, or jump there at once when the user
+ * asked for less motion. Returns the same promise shape as `value.spring`
+ * (`true` = finished, `false` = stopped), so an exit that awaits it still
+ * unmounts on the reduced path. Call it where the animation starts (inside
+ * the effect/handler): the `reduceMotion()` read is then reactive.
+ *
+ * The parameter is the structural slice the helper needs (`set` + `spring`),
+ * so a test can pass a recording stub. Pass `reduced` explicitly only from
+ * tests; components use the default.
+ */
+export function springTo(
+  value: Pick<AnimatedValue, 'set' | 'spring'>,
+  toValue: number,
+  config: SpringPreset,
+  reduced: boolean = reduceMotion(),
+): Promise<boolean> {
+  if (reduced) {
+    value.set(toValue)
+    return Promise.resolve(true)
+  }
+  return value.spring(toValue, config)
+}
+
+/**
+ * The `timing` twin of [[springTo]]: land at `toValue` at once under reduced
+ * motion, otherwise run the duration/easing.
+ */
+export function timingTo(
+  value: Pick<AnimatedValue, 'set' | 'timing'>,
+  toValue: number,
+  options: TimingOptions,
+  reduced: boolean = reduceMotion(),
+): Promise<boolean> {
+  if (reduced) {
+    value.set(toValue)
+    return Promise.resolve(true)
+  }
+  return value.timing(toValue, options)
+}
+
+/**
+ * A style-transition fragment for SPATIAL/shape properties (border radius,
+ * size, margin): zero duration when the user asked for less motion, nothing
+ * otherwise. Spread it after the transition values:
+ * `...springTransition(...), ...noTransitionWhenReduced()`.
+ */
+export function noTransitionWhenReduced(
+  reduced: boolean = reduceMotion(),
+): { transitionDuration?: number } {
+  return reduced
+    ? { transitionDuration: 0 }
+    : {}
+}
+
+/**
+ * Whether the next commit's layout changes may animate. Guard
+ * `LayoutAnimation.configureNext` / `LayoutAnimation.spring` with it.
+ */
+export function layoutAnimationAllowed(
+  reduced: boolean = reduceMotion(),
+): boolean {
+  return !reduced
 }
 
 /** The easing type nsh accepts for timings and transitions. */
