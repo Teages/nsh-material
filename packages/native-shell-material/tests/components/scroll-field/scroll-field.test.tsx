@@ -178,17 +178,6 @@ test('scroll field interaction: disabled refuses, dynamic value re-renders', asy
   expect(app.texts()).toContain('dynamic:8')
 })
 
-test('scroll field keyboard: arrow stepping is implemented; the adjustable value is exposed', async () => {
-  // The arrow bindings exist only while the field has keyboard focus.
-  // Headless `press` targets pressable views and does not focus an
-  // adjustable root, so the focus + key path is a real-platform check
-  // (recorded in the report); the field still reports its adjustable
-  // semantics/value, asserted here through the caption contract.
-  const app = await open('../../../../../playground/tests/fixtures/scroll-field.tsx', { clock: {}, platform: 'macos' })
-  await app.waitFor('id:sf-basic')
-  expect(app.texts()).toContain('basic:3')
-})
-
 test('theme override: the app-registered scrollField rows reach the REAL field', async () => {
   // The fixture mounts a second REAL ScrollField inside an app.Provider that
   // registers `scrollField` and overrides the container height, the

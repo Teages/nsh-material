@@ -1,16 +1,16 @@
 /**
- * Targeted validation for the token-stack dialog rebuild: the md.comp.dialog
- * rows (container surface-container-high @ level3 @ extra-large, headline-
- * small/on-surface headline, body-medium/on-surface-variant supporting text,
- * label-large/primary text-button actions, the androidx 32% scrim), the
- * dismissal paths (scrim tap, Escape — including while a form field holds
- * the keyboard focus — and the card's press-swallow), the action press
- * paths with counters, the anatomy dialog (icon NAME slot, divider, form
- * slot, a DISABLED confirming action), the color token definitions
- * (./tokens.ts) and the dark scheme. Theme values asserted here come
- * from src/foundation/theme/tokens/color.json — the test fails if either the data pipeline or
- * the baseline color data drifts. The enabled paths are exercised BEFORE
- * the disabled ones (checkbox false-pass precedent).
+ * INTERACTION evidence for the dialog family: the enabled action press paths
+ * with counters (positive control FIRST), the two dismissal paths (scrim tap /
+ * Escape — the latter also while a form field holds the keyboard focus) plus
+ * the card's press-swallow, the alert role's label, and the anatomy dialog
+ * (icon NAME slot, divider, form slot, a DISABLED confirming action that
+ * refuses presses).
+ *
+ * The token side — the md.comp.dialog / md.comp.full-screen-dialog rows, the
+ * typescale aggregates, the resolver probes and the dark scheme — lives in
+ * dialog.test.tsx; the full-screen dismissal/commit paths live in
+ * dialog-fullscreen.test.tsx. Values asserted here come from
+ * src/foundation/theme/tokens/color.json.
  */
 
 import { expect, open, test } from 'nsh/test'
@@ -65,6 +65,15 @@ test('dismissal: the scrim tap and Escape walk onDismiss; the card swallows pres
   expect(app.texts()).toContain('open|dismiss|open|dismiss')
   await app.waitFor('id:mx', { state: 'gone' })
   expect(app.shows('id:mx-scrim')).toBe(false)
+  // A REMOUNTED scrim still dismisses: this third cycle goes through the
+  // scrim again (not Escape), so a press handler that only survived the
+  // first mount would leave the reopened overlay dead while Escape kept
+  // working.
+  await app.press('id:dx-open')
+  await app.waitFor('id:mx')
+  await app.press('id:mx-scrim')
+  await app.waitFor('id:mx', { state: 'gone' })
+  expect(app.texts()).toContain('open|dismiss|open|dismiss|open|dismiss')
 })
 
 test('a11y: the overlay reports the alert role labeled with the headline; Escape fires while a form field holds the focus', async () => {
@@ -110,15 +119,4 @@ test('anatomy: icon NAME slot, divider, form slot — and the DISABLED confirmin
   await app.press('id:ax-dismiss')
   expect(app.texts()).toContain('anatomy-open|anatomy-dismiss-action')
   await app.waitFor('id:ax', { state: 'gone' })
-})
-
-test('cycle: close + reopen replays the entrance (the overlay remounts fresh per open)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/dialog.tsx', { clock: {} })
-  for (let i = 0; i < 2; i++) {
-    await app.press('id:dx-open')
-    await app.waitFor('id:mx')
-    await app.press('id:mx-scrim')
-    await app.waitFor('id:mx', { state: 'gone' })
-  }
-  expect(app.texts()).toContain('open|dismiss|open|dismiss')
 })

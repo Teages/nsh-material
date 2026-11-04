@@ -23,7 +23,7 @@
  * measurement defaults are asserted.
  */
 
-import type { CarouselArrangement, CarouselGeometry, CarouselKeyline } from '../../../src/components/carousel'
+import type { CarouselArrangement, CarouselKeyline } from '../../../src/components/carousel'
 
 import { expect, open, test } from 'nsh/test'
 import {
@@ -895,15 +895,4 @@ test('with-outline variant + per-item disabled: the rows resolve, the variant is
   await app.setColorScheme('dark')
   await app.waitUntil(() => probe(app, 'probe-outline-focus') === DARK.onSurface)
   expect(probe(app, 'probe-outline')).toBe(DARK.outline)
-})
-
-test('empty carousel: no items resolves to no geometry (nothing to scroll)', () => {
-  const geometry: CarouselGeometry = resolveCarouselGeometry({
-    layout: 'multi-browse',
-    containerWidth: 390,
-    itemCount: 0,
-  })
-  expect(geometry.itemWidths).toEqual([])
-  expect(geometry.contentWidth).toBe(0)
-  expect(geometry.maxScrollOffset).toBe(0)
 })

@@ -7,9 +7,11 @@
  * reopen semantics, the hub's focused-search flow (an entry bar's focus
  * opens the view), the explicit trailing element, the docked and divided
  * layouts, the md.comp.search-view colors through fixture probes bound to
- * the component's bound token nodes, theme-switch reactivity,
- * the platform branches, and the token definitions (including the rows
- * consumed from the search-bar set by reference).
+ * the component's bound token nodes, the platform branches, and the token
+ * definitions (including the rows consumed from the search-bar set by
+ * reference). Scheme reactivity is NOT re-tested here: the definition walk
+ * below pins those rows as `reference` leaves, and the consumed bar rows'
+ * appearance flip is search-bar.test.tsx's.
  *
  * EVIDENCE BOUNDARY (same approach as search-bar): the view
  * hosts a REAL text input, so text-bearing behavior is driven directly
@@ -45,14 +47,6 @@ const LIGHT = {
   onSurface: '#1d1b20ff',
   onSurfaceVariant: '#49454fff',
   outline: '#79747eff',
-  scrim: '#000000',
-}
-const DARK = {
-  surfaceContainerHigh: '#2b2930ff',
-  surfaceContainerLow: '#1d1b20ff',
-  onSurface: '#e6e0e9ff',
-  onSurfaceVariant: '#cac4d0ff',
-  outline: '#938f99ff',
   scrim: '#000000',
 }
 
@@ -237,48 +231,6 @@ test('resolver probes: the md.comp.search-view color rows (container / backgroun
   )
 })
 
-test('theme switching: the resolver follows the system appearance (probes flip dark and back)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/search-view.tsx', { clock: {} })
-  await app.setColorScheme('dark')
-  await app.waitUntil(
-    () =>
-      app.spanStyle('id:probe-container >> text:probe-container').color
-      === DARK.surfaceContainerHigh,
-  )
-  await app.waitUntil(
-    () =>
-      app.spanStyle('id:probe-background >> text:probe-background').color
-      === DARK.surfaceContainerLow,
-  )
-  await app.waitUntil(
-    () => app.spanStyle('id:probe-divider >> text:probe-divider').color === DARK.outline,
-  )
-  await app.waitUntil(
-    () => app.spanStyle('id:probe-header-input >> text:probe-header-input').color === DARK.onSurface,
-  )
-  await app.waitUntil(
-    () =>
-      app.spanStyle('id:probe-header-supporting >> text:probe-header-supporting').color
-      === DARK.onSurfaceVariant,
-  )
-  await app.waitUntil(
-    () =>
-      app.spanStyle('id:probe-header-leading >> text:probe-header-leading').color
-      === DARK.onSurface,
-  )
-  await app.waitUntil(
-    () =>
-      app.spanStyle('id:probe-header-trailing >> text:probe-header-trailing').color
-      === DARK.onSurfaceVariant,
-  )
-  await app.setColorScheme('light')
-  await app.waitUntil(
-    () =>
-      app.spanStyle('id:probe-container >> text:probe-container').color
-      === LIGHT.surfaceContainerHigh,
-  )
-})
-
 test('platform branches: android and web open, type and close without error (the actions ripple, the surface does not)', async () => {
   const android = await open('../../../../../playground/tests/fixtures/search-view.tsx', { clock: {}, platform: 'android' })
   await android.press('id:fs-open')
@@ -379,6 +331,13 @@ test('token definitions: every hub row is an addressable token leaf', () => {
   expect(kinds['comp.searchView.contained.docked.bar.shape']).toBe('literal')
   expect(kinds['comp.searchView.header.inputText.type']).toBe('derive')
   expect(kinds['comp.searchView.header.supportingText.type']).toBe('derive')
+  // The header's own color rows stay ROLE references too (a hard-coded hex
+  // here would still pass the light probes — the same value at one scheme —
+  // so the kind is what keeps the row themable).
+  expect(kinds['comp.searchView.header.inputText.color']).toBe('reference')
+  expect(kinds['comp.searchView.header.supportingText.color']).toBe('reference')
+  expect(kinds['comp.searchView.header.leadingIcon.color']).toBe('reference')
+  expect(kinds['comp.searchView.header.trailingIcon.color']).toBe('reference')
   expect(kinds['comp.searchView.scrim.color']).toBe('reference')
   expect(kinds['comp.searchView.scrim.opacity']).toBe('literal')
 

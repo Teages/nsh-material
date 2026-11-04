@@ -1,19 +1,21 @@
 /**
- * Headless tests for the MD3 Expressive interactive components.
+ * Cross-family integration: the slider gesture model that needs THIS fixture's
+ * shape — a non-zero min with a step grid that overruns the max, the
+ * gesture-claim direction rules, and the keyboard walk (the headless API cannot
+ * SET focus, so the keyboard tests need the fixture's tab order).
  *
  * Each test opens `../playground/tests/fixtures/library.tsx` (relative to this
- * file — `open` resolves entries against the test file, so `nsh test`
- * works from the repo root), drives one component with `fx-*` test IDs
- * and asserts the controlled state the fixture echoes into caption
- * texts.
+ * file — `open` resolves entries against the test file, so `nsh test` works
+ * from the repo root) and asserts the controlled state the fixture echoes into
+ * caption texts.
  *
- * SCOPE — this suite keeps only coverage the per-family suites do not
- * duplicate: the date/time picker boundaries, the snackbar host's queue
- * timing and unmount silence, the Escape-closes-only-the-top-overlay
- * stacking rule, the slider gesture-direction/keyboard/non-zero-min
- * behaviors, the child-driven tri-state recompute, and the rich tooltip's
- * mid-show policy flips. Plain toggles, echoes and open/close round-trips
- * live with their families (src/*.test.tsx).
+ * The rest of the former monolithic library.test.tsx lives one file per
+ * contract: library-date-picker / -date-range-picker / -time-picker (picker
+ * boundaries), library-snackbar (host queue timing), library-escape (Escape
+ * closes only the topmost overlay), library-keyboard (tabs arrows),
+ * library-tristate (child-driven recompute) and library-tooltip (mid-show policy
+ * flips). Plain toggles, echoes and open/close round-trips live with their
+ * families (tests/components/<family>).
  */
 
 import { expect, open, test } from 'nsh/test'

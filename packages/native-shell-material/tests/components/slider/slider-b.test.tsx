@@ -15,6 +15,12 @@
  * render slots (the fixture's caller TEXT reads the live slot state —
  * the one headless-readable surface a slot adds).
  *
+ * SPLIT: the family's suite is two files so the runner can parallelize
+ * them. slider-a.test.tsx owns the reporting/snapping/range/gating
+ * behavior and the `sliderColors` resolver probes; this file owns the
+ * token definitions, the Expressive centers/vertical orientations and
+ * the slots. No declaration is repeated across the two files.
+ *
  * EVIDENCE BOUNDARY (same approach as radio.test.tsx): the
  * headless API reads TEXT spans only. A slider renders NO text of its
  * own — track segments, handle bars, stops and gaps are View-drawn; the
@@ -68,6 +74,14 @@ const BASE = createThemeSource({ reference: materialRef, system: lightSys })
  * 0.12 → …1f).
  */
 /** Parses `"<id> picks: N"` out of the fixture's caption texts. */
+function picksOf(texts: string[], id: string): number {
+  const prefix = `${id} picks: `
+  const line = texts.find(t => t.startsWith(prefix))
+  return line
+    ? parseInt(line.slice(prefix.length), 10)
+    : -1
+}
+
 /** The one caption line with the given prefix (for window regexes). */
 function lineOf(texts: string[], prefix: string): string | undefined {
   return texts.find(t => t.startsWith(prefix))
@@ -100,6 +114,7 @@ test('track slot: replaces the whole default track, receives live state, and the
   expect(app.texts()).toContain('track:10')
   await app.drag('id:slider-slot-track', { x: 400, y: 0 })
   await app.waitFor('text:track:100')
+  // The slot's caller TEXT sees the live state, and the controlled value agrees.
   expect(app.texts()).toContain('slot-track value: 100')
   // A tap still seeks under a custom track (the root owns the gestures).
   await app.press('id:slider-slot-track')
@@ -334,7 +349,7 @@ test('token definitions: every current md.comp.slider row is a component token l
   expect(leafKinds['comp.slider.valueIndicator.label.labelText.size']).toBe('reference')
 })
 
-test('centered variant: the fill grows from the middle — clamp-drags reach both ends of a ±range and the center tap lands on the axis value', async () => {
+test('centered variant: the fill grows from the middle — clamp-drags reach both ends of a ±range, the center tap lands on the axis value, and the drags report continuously', async () => {
   const app = await open('../../../../../playground/tests/fixtures/slider.tsx', { clock: {} })
   expect(app.texts()).toContain('centered value: -25')
   // The centered TOPOLOGY is View-drawn (evidence boundary — inspected,
@@ -349,6 +364,8 @@ test('centered variant: the fill grows from the middle — clamp-drags reach bot
   // centered fill grows from.
   await app.press('id:slider-centered')
   await app.waitFor('text:centered value: 0')
+  // Clamp-drags report continuously (the value never sticks at an end).
+  expect(picksOf(app.texts(), 'centered')).toBeGreaterThanOrEqual(2)
 })
 
 test('vertical orientation: drags transpose — up increases with the hub\'s zero-at-bottom default, clamps both ends, and a tap seeks', async () => {
@@ -364,6 +381,7 @@ test('vertical orientation: drags transpose — up increases with the hub\'s zer
   // path (pagePosition.y through the same measured seek).
   await app.press('id:slider-vertical')
   await app.waitFor('text:vertical value: 50')
+  expect(picksOf(app.texts(), 'vertical')).toBeGreaterThanOrEqual(2)
 })
 
 test('topToBottom flips the vertical axis (androidx VerticalSlider\'s default direction): up DECREASES toward the top-mounted min', async () => {
@@ -397,17 +415,6 @@ test('thumb render slot: replaces the default bar, receives LIVE state (the frac
   // is the live one, rebuilt per evaluation (not a mount-time snapshot).
   await app.drag('id:slider-slot-thumb', { x: -400, y: 0 })
   await app.waitFor('text:thumb:0')
-})
-
-test('track render slot: replaces the whole default track layer, receives live state, and the slider keeps its gestures', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/slider.tsx', { clock: {} })
-  expect(app.texts()).toContain('track:10')
-  await app.drag('id:slider-slot-track', { x: 400, y: 0 })
-  await app.waitFor('text:track:100')
-  // The slotted slider still seeks (the root keeps the gestures; only the
-  // track layer was replaced — androidx's track-slot contract).
-  await app.press('id:slider-slot-track')
-  await app.waitFor('text:track:50')
 })
 
 test('thumb+track slots compose the exported default bar (SliderThumb): both slot states stay live', async () => {

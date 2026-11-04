@@ -1,9 +1,10 @@
 /**
  * Validation for the Divider: the orientation layout (pure helper, the
- * androidx VerticalDivider mapping), the inset margins, the catalog's
- * vertical demo rendering through the honesty panel, and a horizontal
- * regression smoke on the card fixture (the deeper horizontal coverage —
- * token probes, theme reactivity — lives in card.test.tsx).
+ * androidx VerticalDivider mapping), the inset margins and the catalog's
+ * vertical demo rendering through the honesty panel. The horizontal
+ * coverage — token probe, theme reactivity, the four inset rules mounted
+ * on the card fixture — lives in card.test.tsx (this suite's fourth test
+ * reads that same fixture probe).
  *
  * EVIDENCE BOUNDARY (card.test.tsx precedent): the headless API reads
  * TEXT spans only — the rule is a View — so color assertions ride the
@@ -50,17 +51,6 @@ test('the catalog\'s vertical demo renders (and its placeholder is gone)', async
   await app.waitFor('id:detail-page')
   expect(app.shows('id:demo-divider-vertical')).toBe(true)
   expect(app.shows('id:not-implemented-divider-vertical')).toBe(false)
-})
-
-test('horizontal regression smoke: the card fixture\'s rules + token probe are untouched', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/card.tsx', { clock: {} })
-  // The probe (divider color → outline-variant) and the four rules still
-  // render after the orientation change (light smoke — the deep pins are
-  // card.test.tsx's).
-  expect(app.texts()).toContain('probe-divider-color')
-  expect(app.spanStyle('id:probe-divider-color >> text:probe-divider-color').color).toBe(
-    '#cac4d0ff',
-  )
 })
 
 test('divider: the rule color rides outline-variant (probe); the inset margins follow the hub measurements (pure data helper)', async () => {

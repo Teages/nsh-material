@@ -1,7 +1,9 @@
 /**
- * Cross-family integration: the snackbar host's controlled queue and the
- * Escape-closes-only-the-top-overlay rule, through the shared library fixture
- * (moved from the former monolithic library.test.tsx).
+ * Cross-family integration: the Escape-closes-only-the-top-overlay rule — two
+ * stacked dialogs, one binding each — through the shared library fixture
+ * (moved from the former monolithic library.test.tsx). The snackbar host's
+ * queue lives in library-snackbar.test.tsx; library-keyboard.test.tsx owns the
+ * tabs arrow walk.
  */
 
 import { expect, open, test } from 'nsh/test'

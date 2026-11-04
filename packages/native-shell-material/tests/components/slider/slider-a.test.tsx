@@ -7,13 +7,14 @@
  * disabled gating, the state colors through the exported `sliderColors`
  * resolver probes (fixture), theme-switch reactivity, the platform
  * branches, the token definitions (field-wise geometry / color / value
- * indicator), and the 2026-10-30 Expressive gaps —
- * the centered variant (clamp-drags to both ends of a positive-and-
- * negative range, center tap on 0), the vertical orientation (axis
- * transposed drags + taps, the hub's zero-at-bottom default, the
- * topToBottom flip, the vertical centered variant) and the thumb/track
- * render slots (the fixture's caller TEXT reads the live slot state —
- * the one headless-readable surface a slot adds).
+ * indicator).
+ *
+ * SPLIT: the family's suite is two files so the runner can parallelize
+ * them. This file owns the reporting/snapping/range/gating behavior and
+ * the `sliderColors` resolver probes; slider-b.test.tsx owns the token
+ * definitions, the Expressive centers/vertical orientations (including
+ * the topToBottom flip) and the thumb/track render slots. No declaration
+ * is repeated across the two files.
  *
  * EVIDENCE BOUNDARY (same approach as radio.test.tsx): the
  * headless API reads TEXT spans only. A slider renders NO text of its
@@ -263,67 +264,4 @@ test('platform branches: android and web drag, seek and report without error (th
   // enter/exit fade is an Animated visual, asserted via the token DATA —
   // not gated here).
   await web.drag('id:slider-labeled', { x: 200, y: 0 })
-})
-
-test('centered variant: the fill grows from the middle — clamp-drags reach both ends of a positive-and-negative range and the center tap lands on 0', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/slider.tsx', { clock: {} })
-  expect(app.texts()).toContain('centered value: -25')
-  await app.drag('id:slider-centered', { x: 400, y: 0 })
-  await app.waitFor('text:centered value: 50')
-  await app.drag('id:slider-centered', { x: -400, y: 0 })
-  await app.waitFor('text:centered value: -50')
-  // The center tap-seek lands on the range midpoint — the center axis the
-  // centered fill grows from (the TOPOLOGY itself is View-drawn: asserted
-  // by inspection per the header's evidence boundary).
-  await app.press('id:slider-centered')
-  await app.waitFor('text:centered value: 0')
-  expect(picksOf(app.texts(), 'centered')).toBeGreaterThanOrEqual(2)
-})
-
-test('vertical orientation: up increases with the hub\'s zero-at-bottom default, clamps both ends, and the tap seeks to the middle', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/slider.tsx', { clock: {} })
-  expect(app.texts()).toContain('vertical value: 30')
-  // Screen up = max (bottom = min — the hub's vertical slider); the
-  // vertical claim must win OUTSIDE a Scroll (the fixture's vertical
-  // block; a vertical drag inside one would scroll — slider.tsx header).
-  await app.drag('id:slider-vertical', { x: 0, y: -400 })
-  await app.waitFor('text:vertical value: 100')
-  await app.drag('id:slider-vertical', { x: 0, y: 400 })
-  await app.waitFor('text:vertical value: 0')
-  // A tap seeks to the vertical middle (50 on 0..100) — the same measured
-  // path a horizontal tap uses, transposed.
-  await app.press('id:slider-vertical')
-  await app.waitFor('text:vertical value: 50')
-  expect(picksOf(app.texts(), 'vertical')).toBeGreaterThanOrEqual(2)
-})
-
-test('topToBottom flips the vertical axis (androidx VerticalSlider\'s default): up DECREASES toward min', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/slider.tsx', { clock: {} })
-  expect(app.texts()).toContain('vertical-ttb value: 30')
-  await app.drag('id:slider-vertical-ttb', { x: 0, y: -400 })
-  await app.waitFor('text:vertical-ttb value: 0')
-  await app.drag('id:slider-vertical-ttb', { x: 0, y: 400 })
-  await app.waitFor('text:vertical-ttb value: 100')
-})
-
-test('vertical centered: the fill grows from the middle of the vertical axis — up to max, down to min, tap to 0', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/slider.tsx', { clock: {} })
-  expect(app.texts()).toContain('vertical-centered value: 0')
-  await app.drag('id:slider-vertical-centered', { x: 0, y: -400 })
-  await app.waitFor('text:vertical-centered value: 50')
-  await app.drag('id:slider-vertical-centered', { x: 0, y: 400 })
-  await app.waitFor('text:vertical-centered value: -50')
-  await app.press('id:slider-vertical-centered')
-  await app.waitFor('text:vertical-centered value: 0')
-})
-
-test('thumb slot: replaces the default bar and receives live state — the caller\'s text follows the drag, and reports continue', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/slider.tsx', { clock: {} })
-  // The slot's caller TEXT renders the state fraction the component
-  // passes (androidx: the lambda receives the SliderState) — the one
-  // headless-readable surface a slot adds.
-  expect(app.texts()).toContain('thumb:10')
-  await app.drag('id:slider-slot-thumb', { x: 400, y: 0 })
-  await app.waitFor('text:thumb:100')
-  expect(app.texts()).toContain('slot-thumb value: 100')
 })

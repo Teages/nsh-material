@@ -557,17 +557,11 @@ test('expansion: every one of the 35 constructions yields a 72-vertex radius tab
   }
 })
 
-test('formerly blocked: smoothing != 0 constructions now expand instead of throwing', () => {
-  for (const name of SMOOTHED_NAMES) {
-    const def = MATERIAL_SHAPES[name]
-    expect(def.status).toBe('verified')
-    const table = buildShape(def)
-    expect(table.length).toBe(VERTEX_COUNT)
-    expect(Math.max(...table)).toBe(1)
-    for (const radius of table) expect(Number.isFinite(radius) && radius > 0).toBe(true)
-  }
+test('two smoothing values expand NON-uniformly (not as a radial fallback)', () => {
   // Slanted is the first shape with two different smoothing values: its
-  // outline is now a real cubic expansion, not a radial fallback.
+  // radius table must vary between adjacent samples — a fallback that
+  // collapsed every construction to one radius would keep the table
+  // constant and still pass the all-35 expansion invariants above.
   const slanted = buildShape(MATERIAL_SHAPES.slanted)
   expect(slanted.some((radius, i) => Math.abs(radius - slanted[(i + 1) % 72]) > 1e-3)).toBe(true)
 })

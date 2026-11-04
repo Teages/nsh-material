@@ -1,7 +1,9 @@
 /**
- * Cross-family integration: the snackbar host's controlled queue and the
- * Escape-closes-only-the-top-overlay rule, through the shared library fixture
- * (moved from the former monolithic library.test.tsx).
+ * Cross-family integration: the snackbar host's controlled queue — entry
+ * timers starting at visibility, action auto-complete, clear-while-visible
+ * silence — through the shared library fixture (moved from the former
+ * monolithic library.test.tsx). The Escape stacking rule lives in
+ * library-escape.test.tsx.
  */
 
 import { expect, open, test } from 'nsh/test'
