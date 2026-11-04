@@ -20,7 +20,10 @@ This is a **pnpm workspace** with one published library and one nsh **app** that
   They run through **`@teages/vitest-native-shell`**
   (`packages/vitest-native-shell/`), a Vitest custom pool whose execution
   engine is nsh's QuickJS runtime: the Vitest CLI, reporters, watch mode and
-  `-t` filtering stay native, nsh executes. Vitest is pinned to the 4.x line
+  `-t` filtering stay native, nsh executes. The config declares two
+  **projects**, `library` (`packages/*/tests`) and `playground`
+  (`playground/tests`), sharing that pool, so each side runs and fails on its
+  own (`pnpm test:library` / `pnpm test:playground`). Vitest is pinned to the 4.x line
   (`@vitest/runner` publishes `startTests` and the task utilities; vitest 5
   inlined the package — move up when v5 exposes the API again; see the package
   README).
@@ -51,7 +54,9 @@ The library has **no runtime npm dependencies**: imports like `nsh` and `nsh/tes
 pnpm lint           # ESLint (antfu config); `pnpm lint:fix` to autofix
 pnpm install        # links the workspace package; `nsh` itself needs no node_modules
 nsh check           # type check (TypeScript 7 native compiler, downloaded on first use)
-pnpm test           # vitest run: the whole suite through the nsh pool
+pnpm test           # vitest run: both projects through the nsh pool
+pnpm test:library   # only the library's suite (71 files)
+pnpm test:playground # only the catalog app's suite (38 files)
 pnpm test <path>    # one spec file while iterating; `pnpm test -t NAME` filters by name
 nsh dev             # run with hot reload on this system's native host
 nsh build           # bundle and compile to QuickJS bytecode

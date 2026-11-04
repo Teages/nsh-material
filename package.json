@@ -18,7 +18,9 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "typecheck:tools": "tsc -p tools/tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:library": "vitest run --project library",
+    "test:playground": "vitest run --project playground"
   },
   "devDependencies": {
     "@antfu/eslint-config": "^10.0.0",

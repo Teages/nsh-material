@@ -589,6 +589,14 @@ bytecode with `false` versus 207.5 KB / 198.6 KB with `true`).
   catalog PAGE; the component contracts they once re-used the page for live in
   the library's own fixtures.
 
-Run all of them with `pnpm test` (`vitest run` through the
-`@teages/vitest-native-shell` pool), or one file at a time with
-`pnpm test playground/tests/app-launch.spec.tsx` (`-t NAME` filters by name).
+`vitest.config.ts` declares one **project per owner of the tests** — `library`
+(71 files) and `playground` (38 files) — so the two suites run, filter and fail
+independently while sharing the `@teages/vitest-native-shell` pool:
+
+```sh
+pnpm test                      # both projects
+pnpm test:library              # vitest run --project library
+pnpm test:playground           # vitest run --project playground
+pnpm test <path>               # one spec file while iterating
+pnpm test -t NAME              # filter by test name (across projects)
+```

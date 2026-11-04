@@ -19,6 +19,40 @@ export default defineConfig({
 })
 ```
 
+## Projects
+
+Vitest's `test.projects` works unchanged: put the pool (and `root`) at the top
+level and let each project inherit it (`extends: true`) with its own `include`,
+then run one side with `vitest --project <name>`. Every worker generates its own
+boot file — the name is hashed from the request's file set plus a per-request
+salt, and the JUnit side file is the boot's name plus `.xml` — so two projects
+(or two workers of one project) running `nsh test` at the same time never read
+each other's boot:
+
+```ts
+export default defineConfig({
+  test: {
+    pool: nshPool({ root: import.meta.dirname }),
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'app',
+          include: ['tests/**/*.spec.tsx']
+        }
+      },
+      {
+        extends: true,
+        test: {
+          name: 'lib',
+          include: ['packages/*/tests/**/*.spec.tsx']
+        }
+      },
+    ],
+  },
+})
+```
+
 ```sh
 vitest run            # once, CI exit code
 vitest -t "counts"    # name filter (a rerun of exactly the matching tests)
