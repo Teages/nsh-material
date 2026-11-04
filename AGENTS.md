@@ -21,8 +21,8 @@ This is a **pnpm workspace** with one published library and one nsh **app** that
   (`packages/vitest-native-shell/`), a Vitest custom pool whose execution
   engine is nsh's QuickJS runtime: the Vitest CLI, reporters, watch mode and
   `-t` filtering stay native, nsh executes. Vitest is pinned at `5.1.0` (the
-  pool's runner imports a versioned internal chunk — see the package README
-  before upgrading).
+  pool discovers vitest's internal runner chunk and vendors its task
+  utilities — see the package README before upgrading).
 - **Library layout:** `packages/native-shell-material/src/index.ts` is the only
   public entry — the catalog app imports the package specifier, never a
   component file (tests are the one exception: they pin internals by relative

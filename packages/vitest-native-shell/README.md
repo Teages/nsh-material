@@ -63,13 +63,16 @@ from (`~/projects/nsh-test`, `ROUTE-C.md`).
 - Results arrive once per file (not streamed per test); error stacks point at
   the QuickJS bundle (`bundle.js:LINE:COL`).
 - `collect` (as in `vitest list`) runs the tests: nsh has no collect-only mode.
-- Generated files are removed after every run; `stop()` sweeps leftovers of
-  cancelled or crashed runs (the boot in the app root, its junit side file and
-  `nsh`'s entry artifact in `.nsh/test/`).
-- **Pinned to vitest 5.1.0**: `src/worker/runner.ts` imports the internal
-  `dist/chunks/run.*.js` (for `startTests`), and `src/node/task-utils.ts`
-  vendors that version's task utilities. The vendored copy and the import path
-  are the two things to revisit on a vitest upgrade.
+- Generated files are removed after every run; `stop()` sweeps only the boots
+  its own worker generated (a directory scan would race vitest's per-file
+  worker isolation); `.gitignore` covers a boot leaked by a hard-killed CLI.
+- **Pinned to vitest 5.1.0.** Vitest ships no public export for `startTests`;
+  the pool discovers its internal runner chunk (`dist/chunks/run.*.js`) at run
+  time and the generated boot passes the module to the in-VM runner, which
+  checks the minified `s` export is still a function. A vitest upgrade that
+  changes that chunk's name or shape — or the task utilities vendored in
+  `src/node/task-utils.ts` — fails loudly with a message pointing back here;
+  start by diffing against the new `node_modules/vitest/dist`.
 
 ## Files
 
