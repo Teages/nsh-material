@@ -13,9 +13,11 @@
 //
 // Everything here runs inside nsh: no Node — module loading uses the chunks
 // `nsh`'s bundler makes for each `import()` (what a Vitest worker's module
-// runner fetches from the Vite server). Vitest's runner chunk is injected by
-// the boot (see `../node/boot.ts`): this VM cannot resolve modules at runtime
-// and no vitest export carries `startTests` publicly.
+// runner fetches from the Vite server). `startTests` is a named export of the
+// published `@vitest/runner` package — the same one `@cloudflare/vitest-pool-workers`
+// builds on (vitest 5 dropped the package, which is why the pool pins the 4.x
+// line; move up when v5 exposes the API again).
+import { startTests } from '@vitest/runner'
 import { test } from 'nsh/test'
 import { TestRunner } from 'vitest'
 
@@ -207,13 +209,6 @@ function specLines(file: any): { ok: boolean, lines: string[] } {
 export interface StartBootOptions {
   /** Vitest's `-t`: only tests whose full name matches run (`testNamePattern`). */
   testNamePattern?: { source: string, flags: string }
-  /**
-   * Vitest's internal runner chunk (`dist/chunks/run.*.js`, its `s` export is
-   * `startTests` — minified names, no public export carries it). Discovered by
-   * the Node-side boot generator, which imports it here and passes the module;
-   * this VM cannot resolve modules at runtime.
-   */
-  runChunk: unknown
 }
 
 /**
@@ -227,16 +222,9 @@ export interface StartBootOptions {
  */
 export async function startBoot(
   specs: Record<string, () => Promise<unknown>>,
-  options: StartBootOptions,
+  options: StartBootOptions = {},
 ): Promise<void> {
-  const { testNamePattern, runChunk } = options
-  const startTests = (runChunk as { s?: unknown }).s
-  if (typeof startTests !== 'function') {
-    throw new TypeError(
-      'the injected vitest runner chunk has no `s` (startTests) export'
-      + ' — vitest\'s internals changed; revisit @teages/vitest-native-shell (see its README)',
-    )
-  }
+  const { testNamePattern } = options
   const names = Object.keys(specs)
   const config = workerConfig('.', 'nsh')
   const global = globalThis as any

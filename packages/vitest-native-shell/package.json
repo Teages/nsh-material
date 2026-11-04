@@ -6,6 +6,7 @@
   "description": "Run Vitest's CLI with nsh's QuickJS runtime as the execution pool.",
   "keywords": ["vitest", "vitest-pool", "nsh", "quickjs"],
   "devDependencies": {
-    "vitest": "5.1.0"
+    "@vitest/runner": "4.1.12",
+    "vitest": "4.1.12"
   }
 }

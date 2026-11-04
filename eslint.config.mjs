@@ -25,14 +25,11 @@ export default antfu({
     'pnpm/yaml-enforce-settings': 'off',
   },
 }, {
-  // The vitest-nsh pool: its whole job is the pinned internal vitest runner
-  // chunk (`startTests`), console capture for the reporters' channel, regexes
-  // over machine-generated junit XML and spawning nsh — the rules those trip
-  // describe the mechanism, not accidents.
+  // The vitest-nsh pool: its job is capturing the tests' console output for
+  // the reporters' channel, regexes over machine-generated junit XML and
+  // spawning nsh — the rules those trip describe the mechanism, not accidents.
   files: ['packages/vitest-native-shell/**/*.ts'],
   rules: {
-    'antfu/no-import-dist': 'off',
-    'antfu/no-import-node-modules-by-path': 'off',
     'no-console': 'off',
     'node/prefer-global/process': 'off',
     'regexp/no-super-linear-backtracking': 'off',

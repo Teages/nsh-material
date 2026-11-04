@@ -66,13 +66,14 @@ from (`~/projects/nsh-test`, `ROUTE-C.md`).
 - Generated files are removed after every run; `stop()` sweeps only the boots
   its own worker generated (a directory scan would race vitest's per-file
   worker isolation); `.gitignore` covers a boot leaked by a hard-killed CLI.
-- **Pinned to vitest 5.1.0.** Vitest ships no public export for `startTests`;
-  the pool discovers its internal runner chunk (`dist/chunks/run.*.js`) at run
-  time and the generated boot passes the module to the in-VM runner, which
-  checks the minified `s` export is still a function. A vitest upgrade that
-  changes that chunk's name or shape — or the task utilities vendored in
-  `src/node/task-utils.ts` — fails loudly with a message pointing back here;
-  start by diffing against the new `node_modules/vitest/dist`.
+- **Pinned to the vitest 4.x line** (`vitest` + `@vitest/runner` 4.1.12, vite 8
+  works): `startTests` and the task utilities come from `@vitest/runner` /
+  `@vitest/runner/utils` — named exports of a published package, the same one
+  `@cloudflare/vitest-pool-workers` builds on. (`@vitest/runner` must be a
+  direct devDependency: pnpm's isolated `node_modules` otherwise hides it from
+  the nsh bundler.) Vitest 5 inlined the package into its dist chunks, so the
+  pool stays on 4.x until v5 exposes the API again; only
+  `convertTasksToEvents` is vendored, in `src/node/task-utils.ts`.
 
 ## Files
 
