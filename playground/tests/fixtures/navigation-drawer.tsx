@@ -14,9 +14,8 @@
  * subtree).
  */
 
-import type { NavigationDrawerEntry, NavigationDrawerTokenContract } from '@teages/native-shell-material'
-import type { JSX, TextStyle } from 'nsh'
-import { Badge, Button, NAVIGATION_DRAWER_TOKEN_NAME, NAVIGATION_DRAWER_TOKENS, NavigationDrawer, navigationDrawerItemColors, useCompTokens } from '@teages/native-shell-material'
+import type { NavigationDrawerEntry } from '@teages/native-shell-material'
+import { Badge, Button, NavigationDrawer } from '@teages/native-shell-material'
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../../src/baseline-theme'
 
@@ -42,41 +41,6 @@ function Count(props: { id: string, counts: () => Record<string, number> }) {
     <Text testID={`c-${props.id}`} style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
       {props.counts()[props.id] ?? 0}
     </Text>
-  )
-}
-
-/**
- * Probe Texts bound to the colors resolver (light-scheme pins; the real
- * drawer spans cover the reactive theme-switch assertions).
- */
-function ProbeRow(props: { id: string, selected: boolean, state?: 'hover' | 'focus' | 'pressed' }) {
-  // The drawer's own token tree, bound as the drawer binds it.
-  const tokens = useCompTokens<NavigationDrawerTokenContract>(
-    NAVIGATION_DRAWER_TOKEN_NAME,
-    NAVIGATION_DRAWER_TOKENS,
-  )
-  const c = () =>
-    navigationDrawerItemColors({ selected: props.selected, state: props.state }, tokens)
-  const probe = (slot: string, color: () => TextStyle['color']): JSX.Element => (
-    <View testID={`p-${props.id}-${slot}`}>
-      <Text style={{
-        fontSize: 14,
-        lineHeight: 20,
-        color: color(),
-      }}
-      >{`p-${props.id}-${slot}`}
-      </Text>
-    </View>
-  )
-  return (
-    <View style={{ flexDirection: 'row', columnGap: 8 }}>
-      {probe('icon', () => c().icon)}
-      {probe('label', () => c().label)}
-      {probe('indicator', () => c().indicator)}
-      {probe('hover', () => c().hover)}
-      {probe('focus', () => c().focus)}
-      {probe('pressed', () => c().pressed)}
-    </View>
   )
 }
 
@@ -188,8 +152,6 @@ function NavigationDrawerDemoApp() {
               color rows (see the header's evidence boundary). */}
           <Caption>Item colors</Caption>
           <View style={{ flexDirection: 'column', rowGap: 8 }}>
-            <ProbeRow id="s" selected />
-            <ProbeRow id="u" selected={false} />
           </View>
         </View>
       </Scroll>

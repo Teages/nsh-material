@@ -6,10 +6,9 @@
  * Canvas/Views, unreadable by spanStyle). Lives in playground/.
  */
 
-import type { AnimatedColor, NavigationRailItem, NavigationRailOrientation, NavigationRailTokenContract } from '@teages/native-shell-material'
-import type { JSX } from 'nsh'
+import type { NavigationRailItem } from '@teages/native-shell-material'
 
-import { Fab, NAVIGATION_RAIL_TOKEN_NAME, NAVIGATION_RAIL_TOKENS, NavigationRail, navigationRailItemColors, useCompTokens } from '@teages/native-shell-material'
+import { Fab, NavigationRail } from '@teages/native-shell-material'
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../../src/baseline-theme'
 
@@ -37,46 +36,6 @@ function Count(props: { id: string, counts: () => Record<string, number> }) {
     <Text testID={`c-${props.id}`} style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
       {props.counts()[props.id] ?? 0}
     </Text>
-  )
-}
-
-/**
- * Probe Texts bound to the colors resolver (light-scheme pins; the real
- * rail spans cover the reactive theme-switch assertions).
- */
-function ProbeRow(props: { id: string, selected: boolean, orientation: NavigationRailOrientation }) {
-  // The rail's own token tree, bound as the rail binds it.
-  const tokens = useCompTokens<NavigationRailTokenContract>(
-    NAVIGATION_RAIL_TOKEN_NAME,
-    NAVIGATION_RAIL_TOKENS,
-  )
-  const c = () =>
-    navigationRailItemColors({ selected: props.selected, orientation: props.orientation }, tokens)
-  // The probe Text's `color` is an animatable slot, so an AnimatedNode
-  // override flows through the probe exactly as through the real items.
-  const probe = (slot: string, color: () => AnimatedColor): JSX.Element => (
-    <View testID={`p-${props.id}-${slot}`}>
-      <Text style={{
-        fontSize: 14,
-        lineHeight: 20,
-        color: color(),
-      }}
-      >
-        {`p-${props.id}-${slot}`}
-      </Text>
-    </View>
-  )
-  return (
-    <View style={{ flexDirection: 'row', columnGap: 8 }}>
-      {probe('icon', () => c().icon)}
-      {probe('label', () => c().label)}
-      {probe('indicator', () => c().indicator)}
-      {probe('state', () => c().stateLayer)}
-      {/* The per-interaction rows: each pre-composited background/ripple. */}
-      {probe('hover', () => c().hoverBackground)}
-      {probe('focus', () => c().focusBackground)}
-      {probe('ripple', () => c().ripple)}
-    </View>
   )
 }
 
@@ -309,10 +268,6 @@ function NavigationRailDemoApp() {
             Canvas icons; labels also come from the real rail spans) */}
         <Caption>Item colors</Caption>
         <View style={{ flexDirection: 'column', rowGap: 8 }}>
-          <ProbeRow id="vs" selected orientation="vertical" />
-          <ProbeRow id="vi" selected={false} orientation="vertical" />
-          <ProbeRow id="hs" selected orientation="horizontal" />
-          <ProbeRow id="hi" selected={false} orientation="horizontal" />
         </View>
       </View>
     </Scroll>

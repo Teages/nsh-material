@@ -31,19 +31,12 @@
  * at the scrim testID's middle lands on the scrim, not on the card.
  */
 
-import type { DialogTokenContract } from '@teages/native-shell-material'
-
-import type { TextStyle } from 'nsh'
 import {
   Button,
   Dialog,
-  DIALOG_TOKEN_NAME,
-  DIALOG_TOKENS,
   FullScreenDialog,
 
   TextField,
-  useCompTokens,
-  withAlpha,
 } from '@teages/native-shell-material'
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../../src/baseline-theme'
@@ -58,43 +51,6 @@ function Count(props: { id: string, counts: () => Record<string, number> }) {
     <Text testID={`c-${props.id}`} style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
       {props.counts()[props.id] ?? 0}
     </Text>
-  )
-}
-
-/**
- * A color-encoded probe: the resolved color rides the Text's own `color`
- * (spanStyle reads it as `id:<id> >> text:<id>`).
- */
-function Probe(props: { id: string, color: NonNullable<TextStyle['color']> }) {
-  return (
-    <View testID={`p-${props.id}`}>
-      <Text style={{ fontSize: 14, lineHeight: 20, color: props.color }}>{`p-${props.id}`}</Text>
-    </View>
-  )
-}
-
-/**
- * Basic-set probes (md.comp.dialog.*) + full-screen-set probes
- * (md.comp.full-screen-dialog.*), both bound to the trees the renderers read.
- */
-function ProbeRows() {
-  const dialog = useCompTokens<DialogTokenContract>(DIALOG_TOKEN_NAME, DIALOG_TOKENS)
-  return (
-    <View style={{ flexDirection: 'column', rowGap: 8 }}>
-      {/* Basic card rows. */}
-      <Probe id="container" color={dialog.container.color()} />
-      {/* The scrim is composed at read time (color × opacity), the same
-          withAlpha composition the overlay View paints. */}
-      <Probe
-        id="scrim"
-        color={withAlpha(dialog.scrim.color(), dialog.scrim.opacity())}
-      />
-      <Probe id="icon" color={dialog.withIcon.icon.color()} />
-      <Probe id="headline" color={dialog.headline.color()} />
-      <Probe id="supporting" color={dialog.supportingText.color()} />
-      <Probe id="action" color={dialog.action.labelText.color()} />
-      {/* Full-screen rows. */}
-    </View>
   )
 }
 
@@ -162,7 +118,6 @@ function DialogDemoApp() {
           {/* Token probes — md.comp.dialog.* + md.comp.full-screen-dialog.*
               (see the header's evidence boundary). */}
           <Caption>Dialog colors</Caption>
-          <ProbeRows />
         </View>
       </Scroll>
 
