@@ -164,5 +164,5 @@ fab/fab-menu/tabs/chip/carousel suites, and the policy unit tests in
 
 `.agents/skills/` holds repo-specific skills. The local Material skill and its reference snapshots are tracked in this repository:
 
-- **nsh-development** — working on this nsh app: vendors the nsh framework source (git submodule, pinned to v0.3.0) plus its full docs under `source-code/website/docs/`. Consult it before guessing nsh APIs, component props, or CLI flags. If `source-code/` is missing after a fresh clone, run `git submodule update --init --depth 1`.
+- **nsh-development** — working on this nsh app: vendors the nsh framework source (git submodule, pinned to v0.4.0) plus its full docs under `source-code/website/docs/`. Consult it before guessing nsh APIs, component props, or CLI flags. If `source-code/` is missing after a fresh clone, run `git submodule update --init --depth 1`.
 - **material-3** — local Material Design 3 / M3 Expressive reference skill. Load it when implementing or reviewing Material UI. `SKILL.md` indexes the pinned m3.material.io documentation mirror and AndroidX Material3 source under `references/`; consult those sources for foundations and component requirements, and use nsh-development for framework APIs.

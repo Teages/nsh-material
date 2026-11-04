@@ -9,7 +9,7 @@ Your pre-trained knowledge of **nsh** is likely missing or outdated — it is a 
 
 ## Source of Truth: `source-code/`
 
-This skill vendors the nsh repository as a **git submodule** of the app repo, pinned to tag **v0.3.0**, at `source-code/` (shallow clone, detached HEAD). All paths below resolve against the skill directory.
+This skill vendors the nsh repository as a **git submodule** of the app repo, pinned to tag **v0.4.0**, at `source-code/` (shallow clone, detached HEAD). All paths below resolve against the skill directory.
 
 If `source-code/` is empty (fresh clone without submodule init):
 
