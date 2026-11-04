@@ -16,9 +16,9 @@
  * Behavior (toggle cycles, gating) runs on the REAL components below.
  */
 
-import type { AnimatedColor, CheckboxTokenContract } from '@teages/native-shell-material'
+import type { CheckboxTokenContract } from '@teages/native-shell-material'
 
-import { Checkbox, CHECKBOX_TOKENS, checkboxColors, createColorScheme, defineMaterialTheme, schemeTheme, useCompTokens } from '@teages/native-shell-material'
+import { Checkbox, CHECKBOX_TOKENS, createColorScheme, defineMaterialTheme, schemeTheme } from '@teages/native-shell-material'
 import { colorScheme, mount, Scroll, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../../src/baseline-theme'
 
@@ -29,29 +29,6 @@ import { BaselineTheme } from '../../src/baseline-theme'
 const checkboxApp = defineMaterialTheme<{ checkbox: CheckboxTokenContract }>({
   comp: { checkbox: CHECKBOX_TOKENS },
 })
-
-/**
- * A resolver probe bound in ITS OWN theme scope (so a provider override is
- * visible to the `useCompTokens` read).
- */
-function ScopedPressedProbe(props: { id: string }) {
-  const tokens = useCompTokens<CheckboxTokenContract>('checkbox', CHECKBOX_TOKENS)
-  return <Probe id={props.id} color={checkboxColors({ interaction: 'pressed' }, tokens).pressedLayer} />
-}
-
-/**
- * A text probe for one resolved color (spanStyle reads it via
- * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
- * span backgroundColor is a dead mechanism headlessly). AnimatedColor leaves
- * (box/outline) ride the same slot — a Text `color` accepts an AnimatedNode.
- */
-function Probe(props: { id: string, color: AnimatedColor | string | null }) {
-  return (
-    <View testID={props.id}>
-      <Text style={{ fontSize: 12, lineHeight: 16, color: props.color ?? undefined }}>{props.id}</Text>
-    </View>
-  )
-}
 
 /**
  * One interactive checkbox with its own state and a caption (prefixed
@@ -119,7 +96,6 @@ function CheckboxDemoApp() {
         {/* Scoped override of the unselected pressed layer: the base scope and
             a nested provider each bind their own `useCompTokens`, so the
             resolver read differs only by the scope. */}
-        <ScopedPressedProbe id="probe-base-pressed-layer" />
         <checkboxApp.Provider
           reference={schemeTheme(createColorScheme('#6750a4'), colorScheme() === 'dark'
             ? 'dark'
@@ -137,7 +113,6 @@ function CheckboxDemoApp() {
             },
           }}
         >
-          <ScopedPressedProbe id="probe-ov-pressed-layer" />
         </checkboxApp.Provider>
       </View>
     </Scroll>

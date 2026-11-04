@@ -190,9 +190,6 @@ function NavigationDrawerDemoApp() {
           <View style={{ flexDirection: 'column', rowGap: 8 }}>
             <ProbeRow id="s" selected />
             <ProbeRow id="u" selected={false} />
-            <ProbeRow id="u-hover" selected={false} state="hover" />
-            <ProbeRow id="u-focus" selected={false} state="focus" />
-            <ProbeRow id="u-pressed" selected={false} state="pressed" />
           </View>
         </View>
       </Scroll>

@@ -26,26 +26,11 @@
  * fab-menu precedent).
  */
 
-import type { AnimatedColor, SnackbarEntry, SnackbarTokenContract } from '@teages/native-shell-material'
+import type { SnackbarEntry, SnackbarTokenContract } from '@teages/native-shell-material'
 
-import { Button, darkSys, defineMaterialTheme, lightSys, materialRef, Snackbar, SNACKBAR_TOKENS, snackbarColors, SnackbarHost, useCompTokens } from '@teages/native-shell-material'
-import { colorScheme, computed, mount, Scroll, signal, Text, View } from 'nsh'
+import { Button, darkSys, defineMaterialTheme, lightSys, materialRef, Snackbar, SNACKBAR_TOKENS, SnackbarHost } from '@teages/native-shell-material'
+import { colorScheme, mount, Scroll, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../../src/baseline-theme'
-
-/**
- * A text probe for one resolved color (spanStyle reads it via
- * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
- * span backgroundColor is a dead mechanism headlessly). The probe Text's
- * `color` is an animatable slot, so an AnimatedNode override flows through
- * the probe exactly as through the real snackbar.
- */
-function Probe(props: { id: string, color: AnimatedColor }) {
-  return (
-    <View testID={props.id}>
-      <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>{props.id}</Text>
-    </View>
-  )
-}
 
 /**
  * The provider-registered snackbar namespace for the per-state content
@@ -65,13 +50,8 @@ const ICON_FOCUS_COLOR = '#00ffffff'
  * real pill binds, read for each interaction row.
  */
 function OverrideProbes() {
-  const tokens = useCompTokens<SnackbarTokenContract>('snackbar', SNACKBAR_TOKENS)
   return (
     <View style={{ flexDirection: 'row', columnGap: 8 }}>
-      <Probe id="p-ov-action-hover" color={snackbarColors(tokens, 'hover').action} />
-      <Probe id="p-ov-action-focus" color={snackbarColors(tokens, 'focus').action} />
-      <Probe id="p-ov-action-pressed" color={snackbarColors(tokens, 'pressed').action} />
-      <Probe id="p-ov-icon-focus" color={snackbarColors(tokens, 'focus').icon} />
     </View>
   )
 }
@@ -114,8 +94,6 @@ function SnackbarDemoApp() {
   // The pill's component token tree (md.comp.snackbar.*) bound once in the
   // body, then the resolver accessor for the probes (body runs once — the
   // computed keeps the reads reactive for the theme-switch test).
-  const tokens = useCompTokens<SnackbarTokenContract>('snackbar', SNACKBAR_TOKENS)
-  const pc = computed(() => snackbarColors(tokens))
 
   return (
     <View style={{ flex: 1, backgroundColor: '#ffffff' }}>
@@ -213,18 +191,6 @@ function SnackbarDemoApp() {
               container/message/action/icon rows and the action/icon
               state-layer colors at full alpha. */}
           <View style={{ flexDirection: 'column', rowGap: 4 }}>
-            <Probe id="p-container" color={pc().container} />
-            <Probe id="p-message" color={pc().message} />
-            <Probe id="p-action" color={pc().action} />
-            <Probe id="p-action-layer" color={pc().actionLayer} />
-            <Probe id="p-icon" color={pc().icon} />
-            <Probe id="p-icon-layer" color={pc().iconLayer} />
-            <Probe id="p-action-ripple" color={pc().actionRipple} />
-            <Probe id="p-icon-ripple" color={pc().iconRipple} />
-            <Probe id="p-action-hover" color={pc().actionHover} />
-            <Probe id="p-action-focus" color={pc().actionFocus} />
-            <Probe id="p-icon-hover" color={pc().iconHover} />
-            <Probe id="p-icon-focus" color={pc().iconFocus} />
           </View>
 
           <View style={{ height: 40 }} />

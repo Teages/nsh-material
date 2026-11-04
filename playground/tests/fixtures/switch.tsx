@@ -90,15 +90,6 @@ const switchApp = defineMaterialTheme<{ switch: SwitchTokenContract }>({
   comp: { switch: SWITCH_TOKENS },
 })
 
-/**
- * A resolver probe bound in ITS OWN theme scope (so a provider override is
- * visible to the `useCompTokens` read).
- */
-function ScopedHoverProbe(props: { id: string }) {
-  const tokens = useCompTokens<SwitchTokenContract>('switch', SWITCH_TOKENS)
-  return <Probe id={props.id} color={switchColors({ checked: false, hovered: true }, tokens).handle} />
-}
-
 function SwitchDemoApp() {
   const tokens = useCompTokens<SwitchTokenContract>('switch', SWITCH_TOKENS)
   return (
@@ -146,7 +137,6 @@ function SwitchDemoApp() {
         {/* Scoped override of the unselected hover handle: the base scope
             and a nested provider each bind their own `useCompTokens`, so the
             resolver read differs only by the scope. */}
-        <ScopedHoverProbe id="probe-base-hover-handle" />
         <switchApp.Provider
           reference={schemeTheme(createColorScheme('#6750a4'), colorScheme() === 'dark'
             ? 'dark'
@@ -164,7 +154,6 @@ function SwitchDemoApp() {
             },
           }}
         >
-          <ScopedHoverProbe id="probe-ov-hover-handle" />
         </switchApp.Provider>
       </View>
     </Scroll>

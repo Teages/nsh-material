@@ -31,7 +31,7 @@
  * at the scrim testID's middle lands on the scrim, not on the card.
  */
 
-import type { DialogTokenContract, FullScreenDialogTokenContract } from '@teages/native-shell-material'
+import type { DialogTokenContract } from '@teages/native-shell-material'
 
 import type { TextStyle } from 'nsh'
 import {
@@ -39,9 +39,6 @@ import {
   Dialog,
   DIALOG_TOKEN_NAME,
   DIALOG_TOKENS,
-
-  FULL_SCREEN_DIALOG_TOKEN_NAME,
-  FULL_SCREEN_DIALOG_TOKENS,
   FullScreenDialog,
 
   TextField,
@@ -82,10 +79,6 @@ function Probe(props: { id: string, color: NonNullable<TextStyle['color']> }) {
  */
 function ProbeRows() {
   const dialog = useCompTokens<DialogTokenContract>(DIALOG_TOKEN_NAME, DIALOG_TOKENS)
-  const full = useCompTokens<FullScreenDialogTokenContract>(
-    FULL_SCREEN_DIALOG_TOKEN_NAME,
-    FULL_SCREEN_DIALOG_TOKENS,
-  )
   return (
     <View style={{ flexDirection: 'column', rowGap: 8 }}>
       {/* Basic card rows. */}
@@ -101,12 +94,6 @@ function ProbeRows() {
       <Probe id="supporting" color={dialog.supportingText.color()} />
       <Probe id="action" color={dialog.action.labelText.color()} />
       {/* Full-screen rows. */}
-      <Probe id="fs-container" color={full.container.color()} />
-      <Probe id="fs-header" color={full.header.container.color()} />
-      <Probe id="fs-icon" color={full.header.icon.color()} />
-      <Probe id="fs-headline" color={full.header.headline.color()} />
-      <Probe id="fs-action" color={full.header.action.labelText.color()} />
-      <Probe id="fs-on-scroll" color={full.header.onScroll.container.color()} />
     </View>
   )
 }

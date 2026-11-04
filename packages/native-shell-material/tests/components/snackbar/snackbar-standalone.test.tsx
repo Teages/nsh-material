@@ -111,3 +111,20 @@ test('custom content (children): caller content replaces the default body inside
 })
 
 /* ─── duration resolver (pure — no UI) ─── */
+
+test('platform branches: android (native ripple) and web (ink) open, act and dismiss without error', async () => {
+  const android = await open('../../../../../playground/tests/fixtures/snackbar.tsx', { clock: {}, platform: 'android' })
+  await android.press('id:sb-open-basic')
+  await android.waitFor('id:sb-basic')
+  await android.press('id:sb-basic-action')
+  await android.waitFor('text:action:1 dismiss:0')
+
+  const web = await open('../../../../../playground/tests/fixtures/snackbar.tsx', { clock: {}, platform: 'web' })
+  await web.press('id:sb-open-dismiss')
+  await web.waitFor('id:sb-dismiss')
+  // The hover path (state layers + ink origin tracking) must not throw.
+  await web.hover('id:sb-dismiss-dismiss')
+  await web.press('id:sb-dismiss-dismiss')
+  await web.waitFor('id:sb-dismiss', { state: 'gone' })
+  await web.waitFor('text:action:0 dismiss:1')
+})

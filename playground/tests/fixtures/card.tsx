@@ -1,10 +1,7 @@
 /**
  * Test fixture for tests/components/card/card.test.tsx — mirrors playground/fixtures/radio.tsx: a
  * screen exercising the rebuilt Card (pressable cards with press counters,
- * static cards, disabled cards) and Divider (full + inset rules), plus the
- * container/outline/state-layer/disabled color rules through the exported
- * card token nodes (card colours + state-layer composites) and the divider
- * token node.
+ * static cards, disabled cards) and Divider (full + inset rules).
  *
  * Colours and typography are DECLARED in the component's `tokens.ts` and
  * resolved by the token suite; this fixture renders behavior only (no probe

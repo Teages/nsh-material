@@ -18,9 +18,8 @@
  */
 
 import type { RadioGroupOption, RadioTokenContract } from '@teages/native-shell-material'
-import type { TextStyle } from 'nsh'
 
-import { createColorScheme, defineMaterialTheme, Radio, RADIO_TOKENS, radioColors, RadioGroup, schemeTheme, useCompTokens } from '@teages/native-shell-material'
+import { createColorScheme, defineMaterialTheme, Radio, RADIO_TOKENS, RadioGroup, schemeTheme } from '@teages/native-shell-material'
 import { colorScheme, mount, Scroll, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../../src/baseline-theme'
 
@@ -32,28 +31,6 @@ import { BaselineTheme } from '../../src/baseline-theme'
 const radioApp = defineMaterialTheme<{ radioButton: RadioTokenContract }>({
   comp: { radioButton: RADIO_TOKENS },
 })
-
-/**
- * A resolver probe bound in ITS OWN theme scope (so a provider override is
- * visible to the `useCompTokens` read).
- */
-function ScopedPressedProbe(props: { id: string }) {
-  const tokens = useCompTokens<RadioTokenContract>('radioButton', RADIO_TOKENS)
-  return <Probe id={props.id} color={radioColors({ interaction: 'pressed' }, tokens).pressedRipple} />
-}
-
-/**
- * A text probe for one resolved color (spanStyle reads it via
- * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
- * span backgroundColor is a dead mechanism headlessly).
- */
-function Probe(props: { id: string, color: TextStyle['color'] }) {
-  return (
-    <View testID={props.id}>
-      <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>{props.id}</Text>
-    </View>
-  )
-}
 
 /** The demo options: two selectable + one per-option disabled row. */
 const PLAN_OPTIONS: RadioGroupOption[] = [
@@ -146,7 +123,6 @@ function RadioDemoApp() {
         {/* Scoped override of the unselected pressed state-layer color:
             the base scope and a nested provider each bind their own
             `useCompTokens`, so the resolver read differs only by scope. */}
-        <ScopedPressedProbe id="probe-base-pressed" />
         <radioApp.Provider
           reference={schemeTheme(createColorScheme('#6750a4'), colorScheme() === 'dark'
             ? 'dark'
@@ -164,7 +140,6 @@ function RadioDemoApp() {
             },
           }}
         >
-          <ScopedPressedProbe id="probe-ov-pressed" />
         </radioApp.Provider>
       </View>
     </Scroll>

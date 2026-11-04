@@ -27,7 +27,7 @@
 
 import type { IconButtonTokenContract, IconButtonVariant } from '@teages/native-shell-material'
 
-import { createColorScheme, defineMaterialTheme, ICON_BUTTON_TOKENS, IconButton, iconButtonColors, schemeTheme, useCompTokens } from '@teages/native-shell-material'
+import { createColorScheme, defineMaterialTheme, ICON_BUTTON_TOKENS, IconButton, schemeTheme } from '@teages/native-shell-material'
 import { colorScheme, mount, Scroll, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../../src/baseline-theme'
 
@@ -39,35 +39,6 @@ import { BaselineTheme } from '../../src/baseline-theme'
 const iconButtonApp = defineMaterialTheme<{ iconButton: IconButtonTokenContract }>({
   comp: { iconButton: ICON_BUTTON_TOKENS },
 })
-
-/**
- * A resolver probe bound in ITS OWN theme scope (so a provider override is
- * visible to the `useCompTokens` read).
- */
-function ScopedPressedProbe(props: { id: string, variant: IconButtonVariant, selected?: boolean }) {
-  const tokens = useCompTokens<IconButtonTokenContract>('iconButton', ICON_BUTTON_TOKENS)
-  return (
-    <Probe
-      id={props.id}
-      color={iconButtonColors(props.variant, { selected: props.selected }, tokens).pressed.color}
-    />
-  )
-}
-
-/**
- * A text probe for one resolved color, ENCODED IN THE SPAN's `color`
- * (spanStyle reads it via `id:<id> >> text:<id>`; this engine build does not
- * surface a span backgroundColor — see the header).
- */
-function Probe(props: { id: string, color: string }) {
-  return (
-    <View testID={props.id}>
-      <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>
-        {props.id}
-      </Text>
-    </View>
-  )
-}
 
 /** A static (non-toggle) icon button with a named icon and testID. */
 function Row(props: {
@@ -236,7 +207,6 @@ function IconButtonDemoApp() {
             each bind their own `useCompTokens`, so the resolver read differs
             only by the scope (the same read the IconButton performs). */}
         <View style={{ flexDirection: 'row', columnGap: 8 }}>
-          <ScopedPressedProbe id="probe-base-pressed-layer" variant="filled" selected />
           <iconButtonApp.Provider
             reference={schemeTheme(createColorScheme('#6750a4'), colorScheme() === 'dark'
               ? 'dark'
@@ -256,7 +226,6 @@ function IconButtonDemoApp() {
               },
             }}
           >
-            <ScopedPressedProbe id="probe-ov-pressed-layer" variant="filled" selected />
           </iconButtonApp.Provider>
         </View>
       </View>

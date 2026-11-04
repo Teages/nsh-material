@@ -58,84 +58,17 @@ function TokenProbes() {
   const t = useCompTokens<SideSheetTokenContract>(SIDE_SHEET_TOKEN_NAME, SIDE_SHEET_TOKENS)
   return (
     <View style={{ flexDirection: 'column', rowGap: 4 }}>
-      <ColorProbe id="std-container" color={() => t.docked.standard.container.color()} />
-      <ColorProbe id="modal-container" color={() => t.docked.modal.container.color()} />
       <ColorProbe id="headline" color={() => t.docked.headline.color()} />
       <ColorProbe id="divider" color={() => t.docked.divider.color()} />
-      <ColorProbe
-        id="action-hover-label"
-        color={() => t.docked.action.hover.labelText.color()}
-      />
-      <ColorProbe
-        id="action-hover-layer"
-        color={() => t.docked.action.hover.stateLayer.color()}
-      />
-      <ColorProbe
-        id="action-focus-label"
-        color={() => t.docked.action.focus.labelText.color()}
-      />
-      <ColorProbe
-        id="action-focus-layer"
-        color={() => t.docked.action.focus.stateLayer.color()}
-      />
-      <ColorProbe
-        id="action-pressed-label"
-        color={() => t.docked.action.pressed.labelText.color()}
-      />
-      <ColorProbe
-        id="action-pressed-layer"
-        color={() => t.docked.action.pressed.stateLayer.color()}
-      />
       {/* The modal scrim: color + opacity composed exactly like the renderer
           (the extension has no hub row). */}
       <ColorProbe
         id="scrim"
         color={() => withAlpha(t.docked.modal.scrim.color(), t.docked.modal.scrim.opacity())}
       />
-      <ColorProbe id="focus-color" color={() => t.docked.focus.indicator.color()} />
-      <ValueProbe id="container-metrics" text={() => `${t.docked.container.width()}x${t.docked.container.height()}`} />
-      <ValueProbe
-        id="container-shape"
-        text={() => `${t.docked.container.shape()}/${t.docked.modal.container.shape()}/${t.detached.container.shape()}`}
-      />
       <ValueProbe
         id="elevation"
         text={() => `${t.docked.standard.container.elevation().dp}/${t.docked.modal.container.elevation().dp}`}
-      />
-      <ValueProbe
-        id="headline-columns"
-        text={() => {
-          const h = t.docked.headline
-          return [
-            h.font() ?? 'null',
-            h.size(),
-            h.lineHeight(),
-            h.tracking(),
-            h.weight(),
-          ].join('/')
-        }}
-      />
-      <ValueProbe
-        id="headline-type"
-        text={() => {
-          const type = t.docked.headline.type()
-          return [
-            type.fontSize,
-            type.lineHeight,
-            type.fontWeight,
-            type.letterSpacing,
-          ].join('/')
-        }}
-      />
-      <ValueProbe
-        id="state-opacity"
-        text={() =>
-          `${t.docked.action.hover.stateLayer.opacity()}/${t.docked.action.focus.stateLayer.opacity()}/${t.docked.action.pressed.stateLayer.opacity()}`}
-      />
-      <ValueProbe id="scrim-opacity" text={() => `${t.docked.modal.scrim.opacity()}`} />
-      <ValueProbe
-        id="focus-null"
-        text={() => `${t.docked.focus.indicator.thickness()}:${t.docked.focus.indicator.outline.offset()}`}
       />
     </View>
   )

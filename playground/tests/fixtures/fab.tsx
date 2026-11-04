@@ -5,9 +5,9 @@
  * expand/collapse and the AnimatedFab shape morph). Lives in playground/.
  */
 
-import type { ExtendedFabTokenContract, FabIcon, FabSize, FabSpecTokenContract, FabVariant } from '@teages/native-shell-material'
+import type { FabIcon, FabSize, FabVariant } from '@teages/native-shell-material'
 
-import { AnimatedFab, EXTENDED_FAB_TOKEN_NAME, EXTENDED_FAB_TOKENS, Fab, FAB_SPEC_TOKEN_NAME, FAB_SPEC_TOKENS, useCompTokens } from '@teages/native-shell-material'
+import { AnimatedFab, Fab } from '@teages/native-shell-material'
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../../src/baseline-theme'
 
@@ -18,18 +18,6 @@ import { BaselineTheme } from '../../src/baseline-theme'
  * an icon-only FAB are not carried by any span of the real nodes — these probes
  * bind the component's own token tree instead (fab-menu/checkbox precedent).
  */
-/**
- * A numeric/structured token read the headless engine can assert as TEXT (the
- * color probes above carry their value in the span COLOR; geometry, elevation
- * and typography rows are not colors).
- */
-function ValueProbe(props: { id: string, value: string }) {
-  return (
-    <Text testID={props.id} style={{ fontSize: 12, lineHeight: 16, color: '#000000' }}>
-      {props.value}
-    </Text>
-  )
-}
 
 function Counter(props: {
   id: string
@@ -121,11 +109,6 @@ function FabDemoApp() {
   // The component token tree (md.comp.fab.*) the probes below read — the
   // leaves are read inside the JSX expressions, so a theme switch re-resolves
   // them (bodies run once).
-  const tokens = useCompTokens<FabSpecTokenContract>(FAB_SPEC_TOKEN_NAME, FAB_SPEC_TOKENS)
-  const extended = useCompTokens<ExtendedFabTokenContract>(
-    EXTENDED_FAB_TOKEN_NAME,
-    EXTENDED_FAB_TOKENS,
-  )
   return (
     <Scroll style={{ flex: 1, backgroundColor: '#ffffff' }}>
       <View style={{ flexDirection: 'column', rowGap: 12, padding: 16 }}>
@@ -166,15 +149,6 @@ function FabDemoApp() {
 
         {/* md.comp.fab.* LENGTH / ELEVATION / TYPOGRAPHY rows (numeric reads
             ride the text; the color probes above carry colors). */}
-        <ValueProbe id="probe-primary-rest-elevation" value={`${tokens.primaryContainer.container.elevation().dp}`} />
-        <ValueProbe id="probe-primary-hover-elevation" value={`${tokens.primaryContainer.hovered.container.elevation().dp}`} />
-        <ValueProbe id="probe-primary-focus-elevation" value={`${tokens.primaryContainer.focused.container.elevation().dp}`} />
-        <ValueProbe id="probe-primary-pressed-elevation" value={`${tokens.primaryContainer.pressed.container.elevation().dp}`} />
-        <ValueProbe id="probe-primary-hover-opacity" value={`${tokens.primaryContainer.hovered.stateLayer.opacity()}`} />
-        <ValueProbe id="probe-primary-focus-opacity" value={`${tokens.primaryContainer.focused.stateLayer.opacity()}`} />
-        <ValueProbe id="probe-primary-pressed-opacity" value={`${tokens.primaryContainer.pressed.stateLayer.opacity()}`} />
-        <ValueProbe id="probe-extended-label-size" value={`${extended.small.labelText.type().fontSize}`} />
-        <ValueProbe id="probe-extended-spaces" value={`${extended.small.leadingSpace()}/${extended.small.iconLabelSpace()}/${extended.small.trailingSpace()}`} />
       </View>
     </Scroll>
   )

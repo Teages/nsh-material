@@ -30,24 +30,9 @@
 import type { RichTooltipTokenContract, TooltipCaretPlacement, TooltipTokenContract } from '@teages/native-shell-material'
 import type { JSX, TextStyle } from 'nsh'
 
-import { Button, darkSys, defineMaterialTheme, lightSys, materialRef, RICH_TOOLTIP_TOKENS, RichTooltip, stateLayerBackground, Tooltip, TOOLTIP_TOKENS, useCompTokens, useMaterialTheme, withAlpha } from '@teages/native-shell-material'
+import { Button, darkSys, defineMaterialTheme, lightSys, materialRef, RICH_TOOLTIP_TOKENS, RichTooltip, Tooltip, TOOLTIP_TOKENS, useCompTokens, useMaterialTheme } from '@teages/native-shell-material'
 import { colorScheme, mount, Scroll, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../../src/baseline-theme'
-
-/**
- * A text probe for one resolved color (spanStyle reads it via
- * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
- * span backgroundColor is a dead mechanism headlessly). Typed as the
- * consuming `TextStyle["color"]` — the resolvers may hand through an
- * `AnimatedNode` theme override.
- */
-function Probe(props: { id: string, color: TextStyle['color'] }) {
-  return (
-    <View testID={props.id}>
-      <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>{props.id}</Text>
-    </View>
-  )
-}
 
 /**
  * The hub's `*.type` TYPOGRAPHY row as one caption: the fields spanStyle does
@@ -214,9 +199,6 @@ function TooltipDemoApp() {
   const richTokens = useCompTokens<RichTooltipTokenContract>('richTooltip', RICH_TOOLTIP_TOKENS)
   // The per-state action rows are separate leaves now — the probes carry each
   // one so a per-state color/opacity override is observable (see the README).
-  const richHover = richTokens.action.hover.stateLayer
-  const richFocus = richTokens.action.focus.stateLayer
-  const richPressed = richTokens.action.pressed.stateLayer
 
   return (
     <View style={{ flex: 1, backgroundColor: '#ffffff' }}>
@@ -274,43 +256,8 @@ function TooltipDemoApp() {
               rows, and the action's per-state label + state-layer rows at full
               alpha (every published color leaf has its probe). */}
           <View style={{ flexDirection: 'column', rowGap: 4 }}>
-            <Probe id="p-plain-container" color={plainTokens.container.color()} />
-            <Probe id="p-plain-text" color={plainTokens.supportingText.color()} />
-            <Probe id="p-rich-container" color={richTokens.container.color()} />
-            <Probe id="p-rich-headline" color={richTokens.subhead.color()} />
-            <Probe id="p-rich-body" color={richTokens.supportingText.color()} />
-            <Probe id="p-rich-action" color={richTokens.action.labelText.color()} />
-            <Probe id="p-rich-label-hover" color={richTokens.action.hover.labelText.color()} />
-            <Probe id="p-rich-label-focus" color={richTokens.action.focus.labelText.color()} />
-            <Probe id="p-rich-label-pressed" color={richTokens.action.pressed.labelText.color()} />
-            <Probe id="p-rich-layer" color={richHover.color()} />
-            <Probe
-              id="p-rich-layer-focus"
-              color={richFocus.color()}
-            />
-            <Probe id="p-rich-layer-pressed" color={richPressed.color()} />
             {/* The composites: the pressed ink alpha and the hover/focus
                 layers blended from each state's OWN color + opacity rows. */}
-            <Probe
-              id="p-rich-ripple"
-              color={withAlpha(richPressed.color(), richPressed.opacity())}
-            />
-            <Probe
-              id="p-rich-hover"
-              color={stateLayerBackground(
-                richTokens.container.color(),
-                richHover.color(),
-                richHover.opacity(),
-              )}
-            />
-            <Probe
-              id="p-rich-focus"
-              color={stateLayerBackground(
-                richTokens.container.color(),
-                richFocus.color(),
-                richFocus.opacity(),
-              )}
-            />
           </View>
 
           {/* ── The typography aggregate rows (hub `*.type` = its five

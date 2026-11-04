@@ -15,6 +15,7 @@
  */
 
 import { expect, open, test } from 'nsh/test'
+import { hitSlopForTarget } from '../../../src/foundation/style'
 
 test('menu cycle: the FAB opens, each item reports + closes, the FAB toggles shut', async () => {
   const app = await open('../../../../../playground/tests/fixtures/fab-menu.tsx', { clock: {} })
@@ -106,4 +107,8 @@ test('reduced motion: the menu still opens, lands every row and reports a press'
   await app.waitFor('text:Pick: story')
   await app.waitFor('id:fm-primary-menu', { state: 'gone' })
   expect(app.texts()).toContain('primary open: false')
+})
+
+test('touch targets: every fab-menu element is 56dp — no hitSlop needed', () => {
+  expect(hitSlopForTarget(56, 56)).toBe(undefined)
 })

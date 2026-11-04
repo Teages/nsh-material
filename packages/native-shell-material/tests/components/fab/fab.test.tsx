@@ -323,62 +323,6 @@ test('fabColorSources: icon-only reads comp.fab.<set>; labeled reads comp.extend
   expect(surfaceLabel.label.color()).toBe('#6750a4')
 })
 
-test('token definition kinds: enabled rows are references, the disabled pair and the type aggregate are derivations', () => {
-  const kinds = (defaults: Record<string, unknown>, namespace: string[]) => {
-    const out: Record<string, string> = {}
-    const walk = (group: Record<string, unknown>, prefix: string[]) => {
-      for (const key of Object.keys(group)) {
-        const value = group[key]
-        if (value !== null && typeof value === 'object' && !('derive' in value)) {
-          walk(value as Record<string, unknown>, [...prefix, key])
-        }
-        else {
-          out[prefix.concat(key).join('.')]
-            = typeof value === 'function'
-              ? 'reference'
-              : value !== null && typeof value === 'object' && 'derive' in value
-                ? 'derive'
-                : 'literal'
-        }
-      }
-    }
-    walk(defaults, namespace)
-    return out
-  }
-  const fab = kinds(FAB_SPEC_TOKENS as Record<string, unknown>, ['comp', 'fab'])
-  const ext = kinds(EXTENDED_FAB_TOKENS as Record<string, unknown>, [
-    'comp',
-    'extendedFab',
-  ])
-  // live role references
-  expect(fab['comp.fab.primaryContainer.container.color']).toBe('reference')
-  expect(fab['comp.fab.primaryContainer.container.shadowColor']).toBe('reference')
-  expect(fab['comp.fab.primaryContainer.container.elevation']).toBe('reference')
-  expect(fab['comp.fab.primaryContainer.hovered.icon.color']).toBe('reference')
-  expect(fab['comp.fab.primaryContainer.hovered.stateLayer.opacity']).toBe('reference')
-  expect(fab['comp.fab.surface.focus.indicator.color']).toBe('reference')
-  expect(ext['comp.extendedFab.primaryContainer.labelText.color']).toBe('reference')
-  expect(ext['comp.extendedFab.primaryContainer.container.shadowColor']).toBe('reference')
-  // the md.sys.state disabled derivation (no hub disabled rows)
-  expect(fab['comp.fab.primaryContainer.disabledContainer']).toBe('derive')
-  expect(fab['comp.fab.primaryContainer.disabledContent']).toBe('derive')
-  // the TYPOGRAPHY aggregate is a derivation over its columns; the columns
-  // stay addressable references.
-  expect(ext['comp.extendedFab.small.labelText.type']).toBe('derive')
-  expect(ext['comp.extendedFab.large.labelText.type']).toBe('derive')
-  for (const path of [
-    'comp.extendedFab.small.labelText.font',
-    'comp.extendedFab.small.labelText.size',
-    'comp.extendedFab.small.labelText.lineHeight',
-    'comp.extendedFab.small.labelText.tracking',
-    'comp.extendedFab.small.labelText.weight',
-  ]) {
-    expect(ext[path]).toBe('reference')
-  }
-  // md.comp.fab has NO label-text row (only the extended-fab sets do)
-  expect(Object.keys(fab).some(path => path.includes('.labelText.'))).toBe(false)
-})
-
 test('focus indicator: the baseline surface set publishes the sys rows; the default is no ring', () => {
   const fab = componentTokenTree(FAB_SPEC_TOKENS, BASE, FAB_SPEC_TOKEN_NAME)
   // md.sys.state.focus-indicator.* are null in both snapshots → no ring.

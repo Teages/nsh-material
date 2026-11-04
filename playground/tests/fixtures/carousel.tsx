@@ -1,6 +1,7 @@
 /**
  * Test fixture for tests/components/carousel/carousel.test.tsx — the library's Carousel mounted in
- * every layout, plus probes for the parts the headless API cannot see.
+ * every layout, with the frames the headless API cannot see exposed as
+ * onLayout captions.
  *
  * EVIDENCE BOUNDARY: `nsh/test` reads
  * text spans only — the rendered item frames, their 28dp corner clipping, the

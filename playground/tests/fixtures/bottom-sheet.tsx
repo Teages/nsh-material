@@ -3,10 +3,9 @@
  * rebuilt bottom sheet across the modal (scrim overlay + docked sheet) and
  * standard (inline dock, open ignored) variants, the drag handle (labeled
  * button, default close on modal), the dismissal paths (scrim / Escape / drag /
- * handle), the dragHandle={false} anatomy and probe Texts bound to
- * the sheet's own token nodes (the card, handle and scrim draw on Views,
- * unreadable by
- * spanStyle). Lives in playground/.
+ * handle) and the dragHandle={false} anatomy. The sheet's colours are
+ * DECLARED in its `tokens.ts` and resolved by the token suite; painted
+ * pixels stay with `tools/catalog-visual.mts`. Lives in playground/.
  *
  * ROOT-HOSTED MODAL (same approach as playground/fixtures/navigation-drawer.tsx):
  * the modal sheets mount as SIBLINGS of the Scroll, directly under the app root
