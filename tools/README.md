@@ -123,23 +123,16 @@ unverified. The report records that boundary explicitly.
 
 ---
 
-## test-par.mts — parallel headless suite
+## The suite gate is `pnpm test` — Vitest via the nsh pool
 
-`test-par.mts` runs every `*.test.ts(x)` file in parallel workers and fails if
-any file fails; it prints the file/test totals and wall time (currently ~21s on
-this machine, with jobs defaulting to 1.6 × cores capped at 16 — the lanes are
-mostly waiting on the engine's 100 ms settle window, so oversubscribing the
-cores pays until CPU starvation makes a settle expire too early). Logs land in
-`artifacts/test-par/` (never `.nsh/`: each `nsh test` refreshes that generated
-directory, so concurrent jobs would delete each other's logs). This is the
-repo's required full-suite gate (see AGENTS.md); use `nsh test <file>` /
-`nsh test <file> --filter NAME` for single-file iteration instead of bare
-`nsh test`. `pnpm test` is the same runner; both paths gate on the layout
-check.
-
-Count a run by summing each per-file line with the `tests?` regex: some files
-run exactly ONE test (`✓ 1 test:`), so a plural-only `tests` regex undercounts.
-Logs land in `artifacts/test-par/`.
+`test-par.mts` (the former hand-rolled parallel `nsh test` wrapper, deleted
+2026-11-04, recoverable from git history) is superseded by `pnpm test`:
+Vitest runs every `*.spec.ts(x)` through `@teages/vitest-native-shell`, which
+generates a boot file per batch and executes it with `nsh test` in parallel
+workers, while the Vitest CLI keeps the reporters, `-t` filtering, watch mode
+and CI exit codes. The engine's settle-window notes still apply (the manual
+clock and the mostly-waiting lanes are why worker oversubscription pays);
+`artifacts/test-par/` is no longer written.
 
 ---
 

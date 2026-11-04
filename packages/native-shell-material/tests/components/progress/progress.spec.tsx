@@ -1,0 +1,257 @@
+/**
+ * Progress — the press-driven value/mode cycle and the androidx draw math.
+ *
+ * The active/track/stop colors and every size are DECLARED in `./tokens.ts`;
+ * their resolution is the token suite's contract (`tests/foundation/
+ * component-tokens.spec.tsx`, `token-node.spec.tsx`,
+ * `material-theme.spec.tsx`) and the row ADDRESSES are guarded once,
+ * globally, by `tests/foundation/token-naming.spec.tsx` — so this suite no
+ * longer replays `comp.progressIndicator.* → md.sys.* → #hex` through fixture
+ * probes (an indicator draws on Canvas and renders no span anyway).
+ *
+ * What is left is what a declaration cannot answer: the press-driven value
+ * cycle and the indeterminate↔determinate mode flips (real press hosts — the
+ * indicators are display-only), the platform branches, and the pure geometry
+ * helpers whose expectations come from an independent androidx derivation
+ * (`linearSegments`, `circularArcGeometry`, the wavy math, `clamp01`).
+ * Painted pixels stay with `tools/catalog-visual.mts`.
+ */
+
+import { open } from 'nsh/test'
+import { expect, test } from 'vitest'
+
+import {
+  circularArcGeometry,
+  clamp01,
+  linearSegments,
+  wavyArcGate,
+  wavyArcTopology,
+  wavyLinearGeometry,
+  wavyRingGeometry,
+} from '../../../src/components/progress'
+import { PROGRESS_TOKENS } from '../../../src/components/progress/tokens'
+
+/**
+ * Epsilon compare (the verified nsh/test Expectation surface has no
+ * closeTo matcher — toBe/toEqual/toContain/comparators only): |a − b| ≤ eps.
+ */
+function closeTo(actual: number, expected: number, eps = 1e-9): boolean {
+  return Math.abs(actual - expected) <= eps
+}
+
+test('value cycle: a press re-renders the determinate linear bar live (dynamic-update smoke)', async () => {
+  const app = await open('./playground/tests/fixtures/progress.tsx', { clock: {} })
+  expect(app.texts()).toContain('linear-det: 25%')
+  // One dynamic step proves the value prop drives the bar; the rest of
+  // the demo's cycle (and its 100→0 wrap, demo-owned state) adds only
+  // capped-press wall time, so it is not walked here. The numeric policy
+  // (NaN/infinite clamps) is pinned by the pure `clamp policy` test.
+  await app.press('id:cycle-linear-det')
+  await app.waitFor('text:linear-det: 60%')
+})
+
+test('mode flips: value defined ↔ undefined remounts the internals live (one flip each, linear + circular)', async () => {
+  const app = await open('./playground/tests/fixtures/progress.tsx', { clock: {} })
+  expect(app.texts()).toContain('linear-mode: determinate')
+  await app.press('id:toggle-linear-mode')
+  await app.waitFor('text:linear-mode: indeterminate')
+  expect(app.texts()).toContain('circular-mode: determinate')
+  await app.press('id:toggle-circular-mode')
+  await app.waitFor('text:circular-mode: indeterminate')
+})
+
+test('wavy modes: the determinate wavy bar and ring flip like the flat forms (one flip each)', async () => {
+  const app = await open('./playground/tests/fixtures/progress.tsx', { clock: {} })
+  expect(app.texts()).toContain('wavy-linear-mode: indeterminate')
+  await app.press('id:toggle-wavy-linear-mode')
+  await app.waitFor('text:wavy-linear-mode: 50%')
+  expect(app.texts()).toContain('wavy-ring-mode: indeterminate')
+  await app.press('id:toggle-wavy-ring-mode')
+  await app.waitFor('text:wavy-ring-mode: 60%')
+})
+
+test('platform branches: android and web mount, press and flip without error', async () => {
+  const android = await open('./playground/tests/fixtures/progress.tsx', { platform: 'android', clock: {} })
+  await android.press('id:toggle-linear-mode')
+  await android.waitFor('text:linear-mode: indeterminate')
+  const web = await open('./playground/tests/fixtures/progress.tsx', { platform: 'web', clock: {} })
+  await web.press('id:toggle-circular-mode')
+  await web.waitFor('text:circular-mode: indeterminate')
+  await web.press('id:cycle-linear-det')
+  await web.waitFor('text:linear-det: 60%')
+})
+
+test('the linear rows (height 4 / wavy 10, thicknesses 4, stop 4, gap 4, trailing 0, waves 3·40/20) are token literals', () => {
+  // md.comp.progress-indicator.linear.* (androidx LinearProgressIndicatorTokens v0_7_0 agrees).
+  // Declaration data, kept as the pinned transcription of the hub rows.
+  const d = PROGRESS_TOKENS as unknown as {
+    linear: {
+      height: number
+      withWave: { height: number }
+      activeIndicator: { thickness: number, wave: { amplitude: number, wavelength: number } }
+      track: { thickness: number }
+      stopIndicator: { size: number, trailingSpace: number }
+      trackActiveIndicatorSpace: number
+      indeterminate: { activeIndicator: { wave: { wavelength: number } } }
+    }
+  }
+  expect(d.linear.height).toBe(4)
+  expect(d.linear.withWave.height).toBe(10)
+  expect(d.linear.activeIndicator.thickness).toBe(4)
+  expect(d.linear.track.thickness).toBe(4)
+  expect(d.linear.stopIndicator.size).toBe(4)
+  expect(d.linear.trackActiveIndicatorSpace).toBe(4)
+  expect(d.linear.stopIndicator.trailingSpace).toBe(0)
+  expect(d.linear.activeIndicator.wave.amplitude).toBe(3)
+  expect(d.linear.activeIndicator.wave.wavelength).toBe(40)
+  expect(d.linear.indeterminate.activeIndicator.wave.wavelength).toBe(20)
+})
+
+test('the circular rows (size 40 / wavy 48, thicknesses 4, space 4, waves 1.6·15) are token literals', () => {
+  // md.comp.progress-indicator.circular.* (androidx CircularProgressIndicatorTokens v0_7_0 agrees).
+  const d = PROGRESS_TOKENS as unknown as {
+    circular: {
+      size: number
+      withWave: { size: number }
+      activeIndicator: { thickness: number, wave: { amplitude: number, wavelength: number } }
+      track: { thickness: number }
+      trackActiveIndicatorSpace: number
+    }
+  }
+  expect(d.circular.size).toBe(40)
+  expect(d.circular.withWave.size).toBe(48)
+  expect(d.circular.activeIndicator.thickness).toBe(4)
+  expect(d.circular.track.thickness).toBe(4)
+  expect(d.circular.trackActiveIndicatorSpace).toBe(4)
+  expect(d.circular.activeIndicator.wave.amplitude).toBe(1.6)
+  expect(d.circular.activeIndicator.wave.wavelength).toBe(15)
+})
+
+test('geometry helpers: the linear gap/stop math is androidx-exact (round caps, gap+stroke, track follows the head)', () => {
+  // 240 wide (androidx LinearIndicatorWidth), 4 high, stop on.
+  const g = linearSegments(240, 0.25, 4, true)
+  expect(g.barStart).toBe(2)
+  expect(g.barEnd).toBe(238)
+  expect(g.frac).toBe(0.25)
+  // adjustedGapSize = gapSize + strokeWidth = 8 → fraction of the width.
+  expect(closeTo(g.gapFraction, 8 / 240)).toBe(true)
+  expect(g.activeStart).toBe(2)
+  expect(closeTo(g.activeEnd, 2 + 236 * 0.25)).toBe(true)
+  // androidx trackStartFraction = progress + min(progress, gapFraction).
+  expect(closeTo(g.trackStart, 2 + 236 * (0.25 + Math.min(0.25, 8 / 240)))).toBe(true)
+  // The stop dot: 4dp at the trailing end, 0 trailing space.
+  expect(g.stopCenterX).toBe(238)
+  expect(g.stopRadius).toBe(2)
+  // Before the head clears the gap the track hugs the start (androidx
+  // min(progress, gap) term → 0 at progress 0).
+  const zero = linearSegments(240, 0, 4, true)
+  expect(closeTo(zero.trackStart, 2)).toBe(true)
+  // Past ~95% the track clamps before the stop dot (never under it).
+  const late = linearSegments(240, 0.95, 4, true)
+  expect(late.trackStart).toBeLessThanOrEqual(late.stopCenterX - late.stopRadius - 4)
+  // Without the stop dot the clamp is the bar end only.
+  const noStop = linearSegments(240, 0.95, 4, false)
+  expect(noStop.trackStart).toBeLessThanOrEqual(noStop.barEnd)
+})
+
+test('geometry helpers: the token rows are parameters, so an override reaches the draw math', () => {
+  // The renderer passes the resolved md.comp.progress-indicator.* rows; the
+  // pure helper must consume them instead of re-reading its own defaults.
+  const themed = linearSegments(240, 0.25, 4, true, {
+    gap: 12,
+    stopSize: 8,
+    trailingSpace: 6,
+  })
+  expect(closeTo(themed.gapFraction, (12 + 4) / 240)).toBe(true)
+  expect(themed.stopRadius).toBe(4)
+  expect(themed.stopCenterX).toBe(240 - 4 - 6)
+  expect(themed.trackStart).toBeLessThanOrEqual(themed.stopCenterX - themed.stopRadius - 12)
+  // A wider circular gap retreats both track ends further.
+  const base = circularArcGeometry(40, 0.25, 4)
+  const wider = circularArcGeometry(40, 0.25, 4, 12)
+  expect(wider.trackStartDeg).toBeGreaterThan(base.trackStartDeg)
+  expect(wider.trackSweepDeg).toBeLessThan(base.trackSweepDeg)
+})
+
+test('geometry helpers: the circular gap sweep is androidx-exact (270° start, gap+stroke sweep, both track ends retreat)', () => {
+  const a = circularArcGeometry(40, 0.25, 4)
+  expect(a.radius).toBe(18)
+  expect(a.center).toBe(20)
+  expect(a.startDeg).toBe(270)
+  expect(a.sweepDeg).toBe(90)
+  // gapSweep = (gap + stroke)/(π·diameter)·360°.
+  const gapDeg = ((4 + 4) / (Math.PI * 40)) * 360
+  expect(closeTo(a.trackStartDeg, 270 + 90 + Math.min(90, gapDeg))).toBe(true)
+  expect(closeTo(a.trackSweepDeg, 360 - 90 - Math.min(90, gapDeg) * 2)).toBe(true)
+  // Full circle: no track remains.
+  const full = circularArcGeometry(40, 1, 4)
+  expect(full.trackSweepDeg).toBeLessThanOrEqual(0)
+  // Zero: the full track (the gap term vanishes with the sweep).
+  const zero = circularArcGeometry(40, 0, 4)
+  expect(zero.trackStartDeg).toBe(270)
+  expect(closeTo(zero.trackSweepDeg, 360)).toBe(true)
+})
+
+test('geometry helpers: wavy defaults resolve from the token rows; the invalid-input policy holds', () => {
+  // Indeterminate wavy linear: height 10, amplitude 3, wavelength 20,
+  // stroke min(4, 10 − 6) = 4.
+  const indet = wavyLinearGeometry(undefined, undefined, undefined, false)
+  expect(indet.height).toBe(10)
+  expect(indet.amplitude).toBe(3)
+  expect(indet.wavelength).toBe(20)
+  expect(indet.stroke).toBe(4)
+  // Determinate wavelength row: 40.
+  expect(wavyLinearGeometry(undefined, undefined, undefined, true).wavelength).toBe(40)
+  // Wavy ring: size 48, stroke 4, amplitude 1.6, radius 20.4, waves =
+  // round(2π·20.4 / 15) = 9 (the legacy fixed 7 becomes a derivation).
+  const ring = wavyRingGeometry(undefined, undefined, undefined, undefined, undefined)
+  expect(ring.size).toBe(48)
+  expect(ring.strokeWidth).toBe(4)
+  expect(ring.amplitude).toBe(1.6)
+  expect(closeTo(ring.radius, 20.4)).toBe(true)
+  expect(ring.waves).toBe(9)
+  // An explicit `waves` override stays (clamped 3..24); a NaN input takes
+  // the documented default.
+  expect(wavyRingGeometry(undefined, undefined, undefined, 7, undefined).waves).toBe(7)
+  expect(wavyRingGeometry(Number.NaN, Number.NaN, Number.NaN, Number.NaN, Number.NaN)).toEqual({
+    size: 48,
+    strokeWidth: 4,
+    amplitude: 1.6,
+    radius: 20.4,
+    waves: 9,
+  })
+  // The wavy-linear amplitude clamp keeps the wave inside the bar.
+  expect(wavyLinearGeometry(10, 99, undefined, false).amplitude).toBe(4) // h/2 − 1
+  expect(wavyLinearGeometry(10, Number.NaN, undefined, false).amplitude).toBe(3)
+})
+
+test('wavy arc topology: the sample grid + boundary gate are the draw\'s exact spec', () => {
+  // 9 waves (the default wavelength derivation) → 72 samples, 8 per wave,
+  // the boundary fade ≈ 2.5 samples of arc length.
+  const t = wavyArcTopology(9)
+  expect(t.samples).toBe(72)
+  expect(t.samplesPerWave).toBe(8)
+  expect(closeTo(t.fadeTurns, 2.5 / 72)).toBe(true)
+  // The gate (pure spec of the draw's sub/div/interpolate globalAlpha
+  // chain): 0 beyond the arc end, 1 one fade in, linear between.
+  expect(wavyArcGate(0.87, 0.5, t.fadeTurns)).toBe(1)
+  expect(wavyArcGate(0.1, 0.2, t.fadeTurns)).toBe(0)
+  expect(closeTo(wavyArcGate(0.3, 0.3, t.fadeTurns), 0)).toBe(true)
+  expect(closeTo(wavyArcGate(0.3, 0.3 - t.fadeTurns / 2, t.fadeTurns), 0.5)).toBe(true)
+  expect(closeTo(wavyArcGate(0.3, 0.3 - t.fadeTurns, t.fadeTurns), 1)).toBe(true)
+  // The wrap seam (d just under 1 turn) is always gated off — the arc
+  // progress peaks at 0.87 (motion.circularIndeterminate.progressMax).
+  expect(wavyArcGate(0.87, 0.99, t.fadeTurns)).toBe(0)
+  // A non-integer/override wave count rounds through the same grid.
+  expect(wavyArcTopology(7).samples).toBe(56)
+  expect(wavyArcTopology(9.6).samples).toBe(80)
+})
+
+test('clamp policy: NaN reports 0, infinite values coerce (androidx progressBarRangeInfo)', () => {
+  expect(clamp01(Number.NaN)).toBe(0)
+  expect(clamp01(-0.5)).toBe(0)
+  expect(clamp01(0.42)).toBe(0.42)
+  expect(clamp01(1.5)).toBe(1)
+  expect(clamp01(Number.POSITIVE_INFINITY)).toBe(1)
+  expect(clamp01(Number.NEGATIVE_INFINITY)).toBe(0)
+})

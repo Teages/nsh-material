@@ -1,5 +1,5 @@
 {
   "extends": "./.nsh/tsconfig.json",
   "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": ["artifacts/**"]
+  "exclude": ["artifacts/**", "vitest.config.ts", "packages/vitest-native-shell/src/node"]
 }

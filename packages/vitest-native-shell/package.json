@@ -1,0 +1,11 @@
+{
+  "name": "@teages/vitest-native-shell",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Run Vitest's CLI with nsh's QuickJS runtime as the execution pool.",
+  "keywords": ["vitest", "vitest-pool", "nsh", "quickjs"],
+  "devDependencies": {
+    "vitest": "5.1.0"
+  }
+}

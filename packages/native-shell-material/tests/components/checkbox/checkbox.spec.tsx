@@ -1,0 +1,242 @@
+/**
+ * Checkbox — the tri-state press semantics and the drawn mark's geometry.
+ *
+ * The per-state colors are DECLARED in `./tokens.ts`; their resolution is
+ * the token suite's contract (`tests/foundation/component-tokens.spec.tsx`,
+ * `token-node.spec.tsx`, `material-theme.spec.tsx`), the row ADDRESSES are
+ * guarded once, globally, by `tests/foundation/token-naming.spec.tsx`, and a
+ * scoped/theme override is the token core's own test — so this suite no
+ * longer replays `comp.checkbox.* → md.sys.* → #hex` through fixture probes
+ * (a Checkbox renders no text of its own: the mark is a Canvas icon and the
+ * box/host are Views, so those probes never proved more than the resolver).
+ *
+ * What is left is what a declaration cannot answer: the boolean/mixed press
+ * cycle, disabled gating on all three selection states, the platform
+ * press-feedback branches, the rounded-stroke treatment and `checkmarkPath`
+ * geometry, plus the token-definition shape pins (pure data, no theme read).
+ * Painted pixels stay with `tools/catalog-visual.mts`.
+ */
+
+import { open } from 'nsh/test'
+import { expect, test } from 'vitest'
+
+import { createThemeSource, lightSys, materialRef } from '../../../src'
+import {
+  CHECKBOX_ROUNDED_STROKES,
+  checkboxColors,
+  checkmarkPath,
+} from '../../../src/components/checkbox'
+import { CHECKBOX_TOKENS } from '../../../src/components/checkbox/tokens'
+import { STATE_LAYER_OPACITY } from '../../../src/foundation/theme/static'
+import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
+
+/** The baseline layers the pure token reads resolve in (light appearance). */
+const BASE = createThemeSource({ reference: materialRef, system: lightSys })
+
+/**
+ * baseline data (src/foundation/theme/tokens/color.ts) light values the
+ * remaining resolver reads below pin to (spanStyle reports `#rrggbbaa`; the
+ * baseline data stores 6-digit hex the engine normalizes).
+ */
+const LIGHT = {
+  primary: '#6750a4ff',
+  onSurface: '#1d1b20ff',
+}
+
+test('toggle cycle: presses flip the boolean state and report through onChange', async () => {
+  const app = await open('./playground/tests/fixtures/checkbox.tsx', { clock: {} })
+  expect(app.texts()).toContain('sync: false')
+  await app.press('id:cb-basic')
+  await app.waitFor('text:sync: true')
+  await app.press('id:cb-basic')
+  await app.waitFor('text:sync: false')
+})
+
+test('mixed: pressing the indeterminate parent selects all (onChange(true))', async () => {
+  const app = await open('./playground/tests/fixtures/checkbox.tsx', { clock: {} })
+  expect(app.texts()).toContain('parent: mixed')
+  await app.press('id:cb-parent')
+  await app.waitFor('text:parent: true')
+  // From there it behaves like a boolean checkbox (flip back).
+  await app.press('id:cb-parent')
+  await app.waitFor('text:parent: false')
+})
+
+test('error rows are visual only: they still toggle', async () => {
+  const app = await open('./playground/tests/fixtures/checkbox.tsx', { clock: {} })
+  expect(app.texts()).toContain('error-unchecked: false')
+  await app.press('id:cb-error-unchecked')
+  await app.waitFor('text:error-unchecked: true')
+})
+
+test('disabled: presses are rejected in all three selection states', async () => {
+  const app = await open('./playground/tests/fixtures/checkbox.tsx', { clock: {} })
+  for (const id of ['disabled-unchecked', 'disabled-checked', 'disabled-mixed']) {
+    await expect(() => app.press(`id:cb-${id}`)).rejects.toThrow()
+    expect(app.enabled(`id:cb-${id}`)).toBe(false)
+  }
+  // The captions never moved.
+  expect(app.texts()).toContain('disabled-unchecked: false')
+  expect(app.texts()).toContain('disabled-checked: true')
+  expect(app.texts()).toContain('disabled-mixed: mixed')
+})
+
+test('platform branches: android (native ripple) and web (ink) press and hover without error', async () => {
+  const android = await open('./playground/tests/fixtures/checkbox.tsx', { clock: {}, platform: 'android' })
+  await android.press('id:cb-basic')
+  await android.waitFor('text:sync: true')
+
+  const web = await open('./playground/tests/fixtures/checkbox.tsx', { clock: {}, platform: 'web' })
+  await web.press('id:cb-parent')
+  await web.waitFor('text:parent: true')
+  // The hover + interaction-signal paths (state layer + outline swap)
+  // must not throw.
+  await web.hover('id:cb-basic')
+  await web.hover('id:cb-error-unchecked')
+})
+
+test('token shapes: no mixed group, error sets carry no disabled rows, disabled rows no layers', () => {
+  // Mixed renders through the SELECTED rows (androidx boxColor/borderColor/
+  // checkmarkColor share the checked rows for Indeterminate), so the tree
+  // has no `mixed` group to drift from them.
+  const def = CHECKBOX_TOKENS as Record<string, any>
+  expect(def.mixed).toBe(undefined)
+  // Disabled wins over error and its rows color no layers (the engine skips
+  // hover/focus/active while disabled) — they live on the selection sets.
+  expect(Object.keys(def.error)).toEqual([
+    'unselected',
+    'selected',
+    'hover',
+    'focus',
+    'pressed',
+  ])
+  expect(def.error.unselected.disabled).toBe(undefined)
+  expect(def.error.selected.disabled).toBe(undefined)
+  for (const row of [def.unselected.disabled, def.selected.disabled]) {
+    expect(row.stateLayer).toBe(undefined)
+    expect(Object.keys(row).sort()).toEqual(['container', 'icon', 'outline'])
+  }
+})
+
+test('token shapes: every set is structurally complete (pure data, no theme context)', () => {
+  const isLeaf = (value: unknown): boolean =>
+    typeof value === 'function'
+    || (value !== null && typeof value === 'object' && 'derive' in value)
+  const def = CHECKBOX_TOKENS as Record<string, any>
+  const sets = [
+    def.unselected,
+    def.selected,
+    def.error.unselected,
+    def.error.selected,
+  ]
+  for (const set of sets) {
+    // Rest row.
+    expect(set.container.color === null || isLeaf(set.container.color)).toBe(true)
+    expect(set.outline.color === null || isLeaf(set.outline.color)).toBe(true)
+    expect([0, 2]).toContain(set.outline.width)
+    expect(isLeaf(set.icon.color)).toBe(true)
+    // Interaction rows: all four slots each.
+    for (const state of ['hover', 'focus', 'pressed']) {
+      const row = set[state]
+      expect(isLeaf(row.stateLayer.color)).toBe(true)
+      expect(isLeaf(row.stateLayer.opacity)).toBe(true)
+      expect(row.container.color === null || isLeaf(row.container.color)).toBe(true)
+      expect(row.outline.color === null || isLeaf(row.outline.color)).toBe(true)
+      expect([0, 2]).toContain(row.outline.width)
+      expect(isLeaf(row.icon.color)).toBe(true)
+    }
+  }
+  for (const row of [def.unselected.disabled, def.selected.disabled]) {
+    expect(row.container.color === null || isLeaf(row.container.color)).toBe(true)
+    expect(row.container.opacity).toBe(0.38)
+    expect(row.outline.color === null || isLeaf(row.outline.color)).toBe(true)
+    expect([0, 2]).toContain(row.outline.width)
+    expect(isLeaf(row.icon.color)).toBe(true)
+    expect(typeof row.icon.opacity).toBe('number')
+  }
+  // The deprecated top-level disabled icon rows are gone.
+  expect(def.disabled).toBe(undefined)
+})
+
+test('resolver: the state-layer opacities are the sys tokens, not constants', () => {
+  const tokens = componentTokenTree(CHECKBOX_TOKENS, BASE, 'checkbox')
+  const hover = checkboxColors({ interaction: 'hover' }, tokens)
+  const focus = checkboxColors({ interaction: 'focus' }, tokens)
+  const pressed = checkboxColors({ interaction: 'pressed' }, tokens)
+  expect(hover.stateLayerOpacity).toBe(STATE_LAYER_OPACITY.hover)
+  expect(focus.stateLayerOpacity).toBe(STATE_LAYER_OPACITY.focus)
+  expect(pressed.pressedLayerOpacity).toBe(STATE_LAYER_OPACITY.pressed)
+  // A theme override of a state row changes the resolver output (the same
+  // read the component's `computed` performs).
+  expect(pressed.pressedLayer).toBe(LIGHT.primary.slice(0, 7))
+  expect(checkboxColors({ checked: true, interaction: 'pressed' }, tokens).pressedLayer).toBe(
+    LIGHT.onSurface.slice(0, 7),
+  )
+})
+
+test('rounded strokes: the Expressive treatment constants are pinned field-wise (androidx Checkbox.kt)', () => {
+  // The hub snapshot ships no stroke rows (only the 2dp container corner),
+  // so the treatment cites the androidx source: CheckboxDefaults.StrokeWidth
+  // = 2dp; the rounded-strokes samples stroke with StrokeCap.Round +
+  // StrokeJoin.Round; the path is drawCheck's styling-fix fractions.
+  expect(CHECKBOX_ROUNDED_STROKES.strokeWidth).toBe(2)
+  expect(CHECKBOX_ROUNDED_STROKES.cap).toBe('round')
+  expect(CHECKBOX_ROUNDED_STROKES.join).toBe('round')
+  expect(CHECKBOX_ROUNDED_STROKES.path.leftX).toBe(0.25)
+  expect(CHECKBOX_ROUNDED_STROKES.path.leftY).toBe(0.5)
+  expect(CHECKBOX_ROUNDED_STROKES.path.crossX).toBe(0.4)
+  expect(CHECKBOX_ROUNDED_STROKES.path.crossY).toBe(0.65)
+  expect(CHECKBOX_ROUNDED_STROKES.path.rightX).toBe(0.75)
+  expect(CHECKBOX_ROUNDED_STROKES.path.rightY).toBe(0.3)
+})
+
+test('rounded strokes: checkmarkPath draws the check and the gravitated dash (drawCheck geometry)', () => {
+  // The check at icon size 18 — fractions × 18 (the doubles are the IEEE
+  // products, asserted literally).
+  expect(checkmarkPath(18, 0)).toEqual([
+    { x: 4.5, y: 9 },
+    { x: 7.2, y: 11.700000000000001 },
+    { x: 13.5, y: 5.3999999999999995 },
+  ])
+  // Gravitation 1 (mixed): the cross point lerps to the exact center and
+  // both end Ys to the vertical center while the end Xs stay pinned
+  // ("gravitate only Y for end") — a centered 9dp dash (the 25%..75% row),
+  // drawn round-ended through the stroke.
+  expect(checkmarkPath(18, 1)).toEqual([
+    { x: 4.5, y: 9 },
+    { x: 9, y: 9 },
+    { x: 13.5, y: 9 },
+  ])
+})
+
+test('rounded strokes: the Canvas mark mounts only on the rounded branch and the box still toggles', async () => {
+  // Driven through the catalog app (the fixtures sit outside this task's
+  // file budget; playground/tests/selection-honesty-a.spec.tsx is the pattern): the entry
+  // page renders every example panel at once. The mark branches carry
+  // `-mark-icon` / `-mark-canvas` testIDs — Canvas marks render no text,
+  // so structural presence IS the branch evidence here.
+  const app = await open('./playground/src/App.tsx', { clock: {} })
+  await app.press('id:entry-checkbox')
+  await app.waitFor('id:detail-page')
+  expect(app.shows('id:demo-checkbox-basic-mark-icon')).toBe(true)
+  expect(app.shows('id:demo-checkbox-basic-mark-canvas')).toBe(false)
+  expect(app.shows('id:demo-checkbox-rounded-sync-mark-canvas')).toBe(true)
+  expect(app.shows('id:demo-checkbox-rounded-sync-mark-icon')).toBe(false)
+  // The treatment is visual only: the rounded box toggles like any other…
+  // (the two ids share no prefix relation — the id: selector prefix-matches,
+  // so "rounded" would press BOTH rows at once).
+  await app.press('id:demo-checkbox-rounded-sync')
+  await app.waitFor('text:Sync: checked · Select all: mixed — 2dp rounded strokes.')
+  // …and the tri-state row follows the hub press rule: mixed selects all
+  // (onChange(true)), then the box is a plain boolean flip — it never
+  // returns to mixed without a remount (the parent derives nothing here).
+  await app.press('id:demo-checkbox-rounded-parent')
+  await app.waitFor('text:Sync: checked · Select all: on — 2dp rounded strokes.')
+  await app.press('id:demo-checkbox-rounded-parent')
+  await app.waitFor('text:Sync: checked · Select all: off — 2dp rounded strokes.')
+  await app.press('id:demo-checkbox-rounded-parent')
+  await app.waitFor('text:Sync: checked · Select all: on — 2dp rounded strokes.')
+  // The mark Canvas stays resident across the whole cycle — at mount the
+  // parent was MIXED, so the round-ended dash drew through this same node.
+  expect(app.shows('id:demo-checkbox-rounded-sync-mark-canvas')).toBe(true)
+})

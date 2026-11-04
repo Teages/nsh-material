@@ -1,0 +1,343 @@
+/**
+ * FAB — anatomy, state machine and the pure geometry the renderer consumes.
+ *
+ * `comp.fab.*` / `comp.extendedFab.*` are DECLARED in `./tokens.ts`; that
+ * declaration IS the specification, so no colorway content/container/
+ * state-layer color, no typescale and no scheme flip is re-checked here —
+ * resolution and app overrides are the token core's contract
+ * (`tests/foundation/component-tokens.spec.tsx`,
+ * `comp-tokens-direct.spec.tsx`, `material-theme.spec.tsx`), the row
+ * ADDRESSES are walked once, globally, by
+ * `tests/foundation/token-naming.spec.tsx`, and painted pixels stay with
+ * `tools/catalog-visual.mts`.
+ *
+ * What is left is what a declaration cannot answer: the extended form's
+ * anatomy (the label renders with and without an icon), the controlled
+ * expand/collapse state machine, the disabled gate, per-size presses, the
+ * AnimatedFab's shape endpoints and canvas-space draw points (the
+ * corner-clustering regression), the corner/elevation/shadow-color channel
+ * math, the color-set → API mapping, the declaration-level size/state-row
+ * pins the resolvers read, and the reduced-motion policy.
+ */
+
+import { open } from 'nsh/test'
+import { expect, test } from 'vitest'
+
+import { createThemeSource, lightSys, materialRef } from '../../../src'
+import { ANIMATED_FAB_SHAPES, animatedFabPoints } from '../../../src/components/fab'
+import {
+  EXTENDED_FAB_TOKEN_NAME,
+  EXTENDED_FAB_TOKENS,
+  FAB_COLOR_SET,
+  FAB_SPEC_TOKEN_NAME,
+  FAB_SPEC_TOKENS,
+  fabColorSources,
+  fabFocusIndicator,
+} from '../../../src/components/fab/tokens'
+import { LOADING_INDICATOR_SHAPES } from '../../../src/components/loading-indicator'
+import { VERTEX_COUNT } from '../../../src/foundation/shape'
+import { shadowWithColor } from '../../../src/foundation/style'
+import { cornerRadius, elevationStyle, typeStyle } from '../../../src/foundation/theme/static'
+import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
+
+/** The baseline layers the pure token reads resolve in (light appearance). */
+const BASE = createThemeSource({ reference: materialRef, system: lightSys })
+
+/** Every leaf path of a definition object, prefixed with its namespace. */
+function leafPaths(defaults: Record<string, unknown>, namespace: string[]): string[] {
+  const paths: string[] = []
+  const walk = (group: Record<string, unknown>, prefix: string[]) => {
+    for (const key of Object.keys(group)) {
+      const value = group[key]
+      if (value !== null && typeof value === 'object' && !('derive' in value)) {
+        walk(value as Record<string, unknown>, [...prefix, key])
+      }
+      else {
+        paths.push(prefix.concat(key).join('.'))
+      }
+    }
+  }
+  walk(defaults, namespace)
+  return paths
+}
+
+test('sizes: the token tree pins the hub height/width/icon/shape rows per form', () => {
+  const fab = componentTokenTree(FAB_SPEC_TOKENS, BASE, FAB_SPEC_TOKEN_NAME)
+  // regular = the hub's 56dp FAB / large — md.comp.fab.{container,large}.*
+  // (the hub's deprecated 40dp small set is not published)
+  expect(fab.container.height()).toBe(56)
+  expect(fab.container.width()).toBe(56)
+  expect(fab.icon.size()).toBe(24)
+  expect(fab.large.container.height()).toBe(96)
+  expect(fab.large.container.width()).toBe(96)
+  expect(fab.large.icon.size()).toBe(36)
+  // corner radii resolve through the shape scale: 16 / 28
+  expect(cornerRadius(fab.container.shape(), fab.container.height())).toBe(16)
+  expect(cornerRadius(fab.large.container.shape(), fab.large.container.height())).toBe(28)
+  // the labeled forms: md.comp.extended-fab.small (56dp) and .large (96dp)
+  const ext = componentTokenTree(EXTENDED_FAB_TOKENS, BASE, EXTENDED_FAB_TOKEN_NAME)
+  expect(ext.small.container.height()).toBe(56)
+  expect(ext.small.icon.size()).toBe(24)
+  expect(ext.large.container.height()).toBe(96)
+  expect(ext.large.icon.size()).toBe(36)
+  expect(cornerRadius(ext.small.container.shape(), ext.small.container.height())).toBe(16)
+  expect(cornerRadius(ext.large.container.shape(), ext.large.container.height())).toBe(28)
+  // the per-size spaces (16/8/16 small, 28/16/28 large)
+  expect(ext.small.leadingSpace()).toBe(16)
+  expect(ext.small.iconLabelSpace()).toBe(8)
+  expect(ext.small.trailingSpace()).toBe(16)
+  expect(ext.large.leadingSpace()).toBe(28)
+  expect(ext.large.iconLabelSpace()).toBe(16)
+  expect(ext.large.trailingSpace()).toBe(28)
+  // The hub's label TYPOGRAPHY rows, resolved to the real typescale columns.
+  expect(ext.small.labelText.size()).toBe(typeStyle('titleMedium').fontSize)
+  expect(ext.small.labelText.weight()).toBe(500)
+  expect(ext.large.labelText.size()).toBe(typeStyle('headlineSmall').fontSize)
+  expect(ext.large.labelText.weight()).toBe(400)
+})
+
+test('icon contract: a named icon renders and the FAB stays pressable', async () => {
+  const app = await open('./playground/tests/fixtures/fab.tsx', { clock: {} })
+  await app.press('id:f-icon-name')
+  expect(app.texts()).toContain('1')
+})
+
+test('text-only extended form: the label renders and the form is pressable', async () => {
+  const app = await open('./playground/tests/fixtures/fab.tsx', { clock: {} })
+  // No icon: the label alone carries the form.
+  expect(app.texts()).toContain('Save draft')
+  await app.press('id:f-text-only')
+  // Its own counter went 0 → 1 — the only counter this test pressed.
+  expect(app.texts().filter(t => t === '1').length).toBe(1)
+})
+
+test('expand/collapse: the controlled expanded prop swaps icon-only ↔ labeled', async () => {
+  const app = await open('./playground/tests/fixtures/fab.tsx', { clock: {} })
+  // Expanded: the label is on screen and the state text agrees.
+  expect(app.texts()).toContain('Send')
+  expect(app.texts()).toContain('expanded')
+  await app.press('id:f-expand-collapse')
+  await app.waitFor('text:collapsed')
+  // Collapsed: the label unmounts (androidx drops it once fully
+  // collapsed); the FAB itself stays pressable.
+  expect(app.texts()).not.toContain('Send')
+  await app.press('id:f-expand-collapse')
+  await app.waitFor('text:expanded')
+  expect(app.texts()).toContain('Send')
+})
+
+test('animated fab: the morph endpoints are the unit circle and the official Cookie9Sided', () => {
+  // The circle endpoint is the trivial r(θ) = 1 table on the shared grid.
+  expect(ANIMATED_FAB_SHAPES.circle.length).toBe(VERTEX_COUNT)
+  for (const r of ANIMATED_FAB_SHAPES.circle) expect(r).toBe(1)
+  // The cookie endpoint IS the official sequence's Cookie9Sided (index 1 of
+  // the loading-indicator cycle; construction
+  // src/foundation/shape-data.ts, verbatim MaterialShapes.kt).
+  expect(ANIMATED_FAB_SHAPES.cookie).toEqual(LOADING_INDICATOR_SHAPES[1])
+  // Both endpoints sit on the shared 72-vertex grid, so the per-vertex
+  // radius lerp bends edges and can never self-intersect.
+  expect(ANIMATED_FAB_SHAPES.cookie.length).toBe(VERTEX_COUNT)
+})
+
+test('animated fab: presses land through the canvas-drawn container', async () => {
+  const app = await open('./playground/tests/fixtures/fab.tsx', { clock: {} })
+  await app.press('id:f-animated')
+  await app.press('id:f-animated')
+  // Two presses landed (each toggles the silhouette: circle → cookie →
+  // circle — the rendered shape itself is canvas pixels, verified by the
+  // geometry pins above, not by headless reads).
+  expect(app.texts()).toContain('2')
+})
+
+test('animated fab: the draw points fill the canvas, centered — not corner-clustered', () => {
+  // The draw-origin regression pin: the canvas points of BOTH endpoints
+  // must be canvas-space coordinates. Points left in shape space
+  // (centered on the origin: negative AND positive) draw the silhouette
+  // in the top-left corner, clipped — exactly the bug this test exists
+  // to catch (the earlier radius-table pins could not).
+  const CANVAS = 56 // SIZES.medium — the component's footprint
+  for (const shape of ['circle', 'cookie'] as const) {
+    const pts = animatedFabPoints(shape, CANVAS)
+    expect(pts.length).toBe(VERTEX_COUNT)
+    const xs = pts.map(p => p[0])
+    const ys = pts.map(p => p[1])
+    for (const [x, y] of pts) {
+      // Fully inside the canvas (the half-point inset keeps the
+      // anti-aliased edge in).
+      expect(x).toBeGreaterThanOrEqual(0)
+      expect(x).toBeLessThanOrEqual(CANVAS)
+      expect(y).toBeGreaterThanOrEqual(0)
+      expect(y).toBeLessThanOrEqual(CANVAS)
+    }
+    // Centered: the silhouette straddles the canvas middle on BOTH
+    // axes — a corner draw (the regression) has min ≈ max on some axis.
+    expect(Math.min(...xs)).toBeLessThan(CANVAS / 2)
+    expect(Math.max(...xs)).toBeGreaterThan(CANVAS / 2)
+    expect(Math.min(...ys)).toBeLessThan(CANVAS / 2)
+    expect(Math.max(...ys)).toBeGreaterThan(CANVAS / 2)
+  }
+  // The circle reaches the canvas edge on every extreme (radius table 1
+  // scaled with the half-point inset: ≈0.5) and its midpoints are the
+  // canvas center exactly.
+  const circle = animatedFabPoints('circle', CANVAS)
+  const cxs = circle.map(p => p[0])
+  const cys = circle.map(p => p[1])
+  expect(Math.abs(Math.min(...cxs) - 0.5) < 0.05).toBe(true)
+  expect(Math.abs(Math.max(...cxs) - (CANVAS - 0.5)) < 0.05).toBe(true)
+  expect(Math.abs(Math.min(...cys) - 0.5) < 0.05).toBe(true)
+  expect(Math.abs(Math.max(...cys) - (CANVAS - 0.5)) < 0.05).toBe(true)
+  // The cookie's own symmetry (construction-true, not an assumption):
+  // after its −90° construction rotation the 9-tooth star mirrors about
+  // the HORIZONTAL axis only (teeth at 20°/60°/…/340°, a valley on the
+  // +x ray — so the x extremes are deliberately asymmetric), and any
+  // translate offset would break the mirror. Grid index i sits at i·5°,
+  // so the mirror of i is (VERTEX_COUNT − i) % VERTEX_COUNT: same x,
+  // negated y. Tolerance 0.05pt: the tangent-arc corners are
+  // discretized per corner, so mirrored arc polylines differ by the
+  // chord sagitta (~0.02pt) — two orders below the 0.5pt inset a real
+  // offset would shift it by.
+  const cookie = animatedFabPoints('cookie', CANVAS)
+  for (let i = 0; i < VERTEX_COUNT; i++) {
+    const m = cookie[(VERTEX_COUNT - i) % VERTEX_COUNT]
+    expect(Math.abs(m[0] - cookie[i][0]) < 0.05).toBe(true)
+    // Canvas space: the mirror maps y → CANVAS − y (measured dy is
+    // exact); 0.05pt tolerates the per-corner arc discretization —
+    // two orders below the 0.5pt inset a real offset would shift by.
+    expect(Math.abs(m[1] - (CANVAS - cookie[i][1])) < 0.05).toBe(true)
+  }
+  const kys = cookie.map(p => p[1])
+  expect(Math.abs((Math.min(...kys) + Math.max(...kys)) / 2 - CANVAS / 2) < 0.5).toBe(true)
+})
+
+test('presses: each size reports through onPress', async () => {
+  const app = await open('./playground/tests/fixtures/fab.tsx', { clock: {} })
+  await app.press('id:f-size-medium')
+  await app.press('id:f-size-large')
+  await app.press('id:f-size-extended')
+  // each Counter increments only its own count — three "1"s means every
+  // size's press landed on its own FAB
+  expect(app.texts().filter(t => t === '1').length).toBe(3)
+})
+
+test('disabled: presses are rejected', async () => {
+  const app = await open('./playground/tests/fixtures/fab.tsx', { clock: {} })
+  expect(app.enabled('id:f-disabled')).toBe(false)
+  await expect(() => app.press('id:f-disabled')).rejects.toThrow()
+})
+
+test('elevation rows: every applied color set rests at L3, hovers at L4 and stays L3 in focus/pressed', () => {
+  const fab = componentTokenTree(FAB_SPEC_TOKENS, BASE, FAB_SPEC_TOKEN_NAME)
+  for (const variant of [
+    'primary',
+    'secondary',
+    'tertiary',
+    'surface',
+  ] as const) {
+    const set = fab[FAB_COLOR_SET[variant]]
+    // md.comp.fab.<set>.container.elevation = md.sys.elevation.level3 (the dp
+    // is the elevation's shadow depth, 6 — the sys row's own value).
+    expect(set.container.elevation().dp).toBe(6)
+    expect(set.container.elevation().boxShadow).toBe(elevationStyle('level3').boxShadow)
+    // <hovered>.container.elevation = level4; focused/pressed stay level3.
+    expect(set.hovered.container.elevation().dp).toBe(8)
+    expect(set.hovered.container.elevation().boxShadow).toBe(elevationStyle('level4').boxShadow)
+    expect(set.focused.container.elevation().boxShadow).toBe(elevationStyle('level3').boxShadow)
+    expect(set.pressed.container.elevation().boxShadow).toBe(elevationStyle('level3').boxShadow)
+  }
+})
+
+test('state rows: per-state opacities are the sys rows; every state-layer/icon color is the content role', () => {
+  const fab = componentTokenTree(FAB_SPEC_TOKENS, BASE, FAB_SPEC_TOKEN_NAME)
+  for (const variant of [
+    'primary',
+    'secondary',
+    'tertiary',
+    'surface',
+  ] as const) {
+    const set = fab[FAB_COLOR_SET[variant]]
+    // md.sys.state.<hover|focus|pressed>.state-layer-opacity
+    expect(set.hovered.stateLayer.opacity()).toBe(0.08)
+    expect(set.focused.stateLayer.opacity()).toBe(0.1)
+    expect(set.pressed.stateLayer.opacity()).toBe(0.1)
+    // "the state layer color is the same as the icon color" (hub States), and
+    // each per-state icon row is its own addressable leaf.
+    for (const state of ['hovered', 'focused', 'pressed'] as const) {
+      expect(set[state].stateLayer.color()).toBe(set.icon.color())
+      expect(set[state].icon.color()).toBe(set.icon.color())
+    }
+  }
+})
+
+test('variant mapping: the API names mean the hub *-container sets, not the plain color sets', () => {
+  expect(FAB_COLOR_SET).toEqual({
+    primary: 'primaryContainer',
+    secondary: 'secondaryContainer',
+    tertiary: 'tertiaryContainer',
+    surface: 'surface',
+  })
+  // No comp.fab.primary/secondary/tertiary plain set is exposed.
+  const leaves = leafPaths(FAB_SPEC_TOKENS as Record<string, unknown>, ['comp', 'fab'])
+  for (const fake of ['primary', 'secondary', 'tertiary']) {
+    expect(leaves.some(path => path.startsWith(`comp.fab.${fake}.`))).toBe(false)
+  }
+})
+
+test('shadow-color: every applied set publishes the scrim substitute, re-tinted through shadowWithColor', () => {
+  const fab = componentTokenTree(FAB_SPEC_TOKENS, BASE, FAB_SPEC_TOKEN_NAME)
+  const ext = componentTokenTree(EXTENDED_FAB_TOKENS, BASE, EXTENDED_FAB_TOKEN_NAME)
+  for (const variant of [
+    'primary',
+    'secondary',
+    'tertiary',
+    'surface',
+  ] as const) {
+    // Hub container.shadow-color = md.sys.color.shadow; scrim is the recorded
+    // role substitute (the value the sys elevation strings bake in).
+    expect(fab[FAB_COLOR_SET[variant]].container.shadowColor()).toBe('#000000')
+  }
+  for (const set of ['primaryContainer', 'secondaryContainer', 'tertiaryContainer'] as const) {
+    expect(ext[set].container.shadowColor()).toBe('#000000')
+  }
+  // The renderer's channel: the baked shadow re-tinted with the row's color.
+  const shadow = fab.primaryContainer.container.elevation().boxShadow
+  expect(shadowWithColor(shadow, '#000000')).toContain('rgba(0, 0, 0')
+  expect(shadowWithColor(shadow, '#ff0000')).toContain('rgba(255, 0, 0')
+})
+
+test('fabColorSources: icon-only reads comp.fab.<set>; labeled reads comp.extendedFab.<set>; surface+label keeps comp.fab.surface', () => {
+  const fab = componentTokenTree(FAB_SPEC_TOKENS, BASE, FAB_SPEC_TOKEN_NAME)
+  const ext = componentTokenTree(EXTENDED_FAB_TOKENS, BASE, EXTENDED_FAB_TOKEN_NAME)
+  const iconOnly = fabColorSources(fab, ext, 'primary', false)
+  expect(iconOnly.container.color()).toBe('#eaddff')
+  expect(iconOnly.icon.color()).toBe('#4f378b')
+  const labeled = fabColorSources(fab, ext, 'primary', true)
+  expect(labeled.container.color()).toBe('#eaddff')
+  expect(labeled.icon.color()).toBe('#4f378b')
+  expect(labeled.label.color()).toBe('#4f378b')
+  expect(labeled.hovered.label.color()).toBe('#4f378b')
+  expect(labeled.hovered.icon.color()).toBe('#4f378b')
+  // No extended-fab surface set: the labeled surface form keeps the fab
+  // surface colors and its icon.color doubles as the label color.
+  const surfaceLabel = fabColorSources(fab, ext, 'surface', true)
+  expect(surfaceLabel.container.color()).toBe('#ece6f0')
+  expect(surfaceLabel.icon.color()).toBe('#6750a4')
+  expect(surfaceLabel.label.color()).toBe('#6750a4')
+})
+
+test('focus indicator: the baseline surface set publishes the sys rows; the default is no ring', () => {
+  const fab = componentTokenTree(FAB_SPEC_TOKENS, BASE, FAB_SPEC_TOKEN_NAME)
+  // md.sys.state.focus-indicator.* are null in both snapshots → no ring.
+  expect(fabFocusIndicator(fab.surface.focus.indicator)).toEqual({})
+})
+
+test('reduced motion: the press springs land, and the labeled form still expands/collapses', async () => {
+  // The press scale and the AnimatedFab's shape spring land at once; the
+  // width/padding LayoutAnimation is skipped. State must still change.
+  const app = await open('./playground/tests/fixtures/fab.tsx', { clock: {}, reducedMotion: true })
+  await app.press('id:f-expand-collapse')
+  await app.waitFor('text:collapsed')
+  await app.press('id:f-expand-collapse')
+  await app.waitFor('text:expanded')
+  await app.press('id:f-animated')
+  expect(app.texts().filter(t => t === '1').length).toBe(1)
+})

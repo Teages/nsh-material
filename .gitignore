@@ -3,3 +3,4 @@ target/
 .zcode/
 artifacts/
 node_modules/
+__vitest_boot_*
