@@ -84,7 +84,7 @@ function DynamicGeometryProbe() {
   return (
     <View style={{ flexDirection: 'column', alignItems: 'flex-start', rowGap: 4 }}>
       <View
-        onLayout={e => frame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)}
+        onLayout={({ bounds: b }) => frame.set(`${Math.round(b.size.width)}x${Math.round(b.size.height)}`)}
       >
         {/* phase() reads INSIDE the JSX expressions — a body-level capture
             would freeze the probe at phase 0 (bodies run once). */}

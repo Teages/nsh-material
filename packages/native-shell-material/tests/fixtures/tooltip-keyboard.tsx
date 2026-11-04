@@ -60,7 +60,7 @@ function FocusSink(props: { id: string, placeholder: string }) {
     <Input
       testID={props.id}
       value={typed()}
-      onChange={text => typed.set(text)}
+      onChange={({ value }) => typed.set(value)}
       placeholder={props.placeholder}
       style={{ height: 40, fontSize: 12, lineHeight: 16 }}
     />

@@ -13,7 +13,7 @@
  * asserts a window (51..60) that holds for any plausible fixture width ≥ 300pt.
  */
 
-import type { YNode } from 'nsh'
+import type { ViewRef } from 'nsh'
 import type { SliderOrientation, SliderSize, SliderTokenContract } from '../../src/index'
 
 import { effect, mount, Scroll, signal, Text, View } from 'nsh'
@@ -104,9 +104,9 @@ function InsetIconProbe(props: { id: string }) {
   const frame = signal('')
   return (
     <View
-      onLayout={e =>
+      onLayout={({ bounds: b }) =>
         frame.set(
-          `${Math.round(e.size.width)}x${Math.round(e.size.height)}@${Math.round(e.origin.x)},${Math.round(e.origin.y)}`,
+          `${Math.round(b.size.width)}x${Math.round(b.size.height)}@${Math.round(b.origin.x)},${Math.round(b.origin.y)}`,
         )}
       style={{
         width: 24,
@@ -178,7 +178,7 @@ function FlipRow() {
   const value = signal(50)
   const frame = signal('measuring')
   const pos = signal('measuring')
-  let anchor: YNode | undefined
+  let anchor: ViewRef | undefined
   const seq = { n: 0 }
   effect(() => {
     orientation()
@@ -219,7 +219,7 @@ function FlipRow() {
             >
               <SliderThumb
                 state={s}
-                onLayout={b => frame.set(`${Math.round(b.size.width)}x${Math.round(b.size.height)}`)}
+                onLayout={({ bounds: b }) => frame.set(`${Math.round(b.size.width)}x${Math.round(b.size.height)}`)}
               />
             </View>
           )}

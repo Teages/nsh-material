@@ -310,8 +310,8 @@ function DayCell(props: {
         if (enabled())
           ripple.touchProps.onTouchStart(e)
       }}
-      onHoverMove={ripple.touchProps.onHoverMove}
-      onHoverOut={ripple.touchProps.onHoverOut}
+      onMouseMove={ripple.touchProps.onMouseMove}
+      onMouseLeave={ripple.touchProps.onMouseLeave}
       onPressDown={() => {
         if (enabled())
           ripple.touchProps.onPressDown()

@@ -129,7 +129,7 @@ export interface TopAppBarProps {
    * Reports the bar's real frame (the same measurement the adaptive
    * actions use; headless tests read frames through it).
    */
-  onLayout?: (bounds: Bounds) => void
+  onLayout?: (e: { bounds: Bounds }) => void
   /**
    * "small" 64 (default), "medium" 112/136 or "large" 120/152 high —
    * the hub's small / medium-flexible / large-flexible sets.
@@ -586,7 +586,7 @@ export function TopAppBar(props: TopAppBarProps) {
               style={{ flexDirection: 'row', alignItems: 'center' }}
               onLayout={
                 props.adaptiveActions
-                  ? bounds => recordActionWidth(index, bounds.size.width)
+                  ? ({ bounds }) => recordActionWidth(index, bounds.size.width)
                   : undefined
               }
             >
@@ -656,7 +656,7 @@ export function TopAppBar(props: TopAppBarProps) {
     return (
       <View
         style={{ flexDirection: 'row', alignItems: 'center' }}
-        onLayout={bounds => leadingWidth.set(bounds.size.width)}
+        onLayout={({ bounds }) => leadingWidth.set(bounds.size.width)}
       >
         {slot}
       </View>
@@ -693,9 +693,6 @@ export function TopAppBar(props: TopAppBarProps) {
         }}
       >
         <Text
-          numberOfLines={collapsed() || (props.size ?? 'small') === 'small'
-            ? 1
-            : undefined}
           style={[
             // The small set's title row when collapsed, the size's own
             // title TYPOGRAPHY row otherwise.
@@ -705,6 +702,9 @@ export function TopAppBar(props: TopAppBarProps) {
             {
               color: tokens.title.color(),
               textAlign: props.centerAligned ? 'center' : undefined,
+              numberOfLines: collapsed() || (props.size ?? 'small') === 'small'
+                ? 1
+                : undefined,
             },
           ]}
         >
@@ -713,9 +713,6 @@ export function TopAppBar(props: TopAppBarProps) {
         {props.subtitle !== undefined
           ? (
               <Text
-                numberOfLines={collapsed() || (props.size ?? 'small') === 'small'
-                  ? 1
-                  : undefined}
                 style={[
                   subtitleType(collapsed()
                     ? 'small'
@@ -723,6 +720,9 @@ export function TopAppBar(props: TopAppBarProps) {
                   {
                     color: tokens.subtitle.color(),
                     textAlign: props.centerAligned ? 'center' : undefined,
+                    numberOfLines: collapsed() || (props.size ?? 'small') === 'small'
+                      ? 1
+                      : undefined,
                   },
                 ]}
               >
@@ -802,11 +802,11 @@ export function TopAppBar(props: TopAppBarProps) {
       testID={props.testID}
       role="header"
       class={props.class}
-      onLayout={(bounds) => {
+      onLayout={({ bounds }) => {
         // The bar's real width feeds the adaptive-actions measure loop;
         // the caller's onLayout sees the same frame (measurement hook).
         barWidth.set(bounds.size.width)
-        props.onLayout?.(bounds)
+        props.onLayout?.({ bounds })
       }}
       style={[
         {
@@ -837,7 +837,7 @@ export function TopAppBar(props: TopAppBarProps) {
         : twoRows()}
       {props.secondRow !== undefined
         ? (
-            <View onLayout={bounds => secondRowHeight.set(bounds.size.height)}>
+            <View onLayout={({ bounds }) => secondRowHeight.set(bounds.size.height)}>
               {props.secondRow}
             </View>
           )

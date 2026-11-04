@@ -94,7 +94,7 @@ test('host: the close affordance reports onDismiss alone; a clearable entry time
   // row exits.
   await app.press('id:sh-clearable')
   await app.waitFor('text:Clearable toast')
-  await app.clock.runFor(1300)
+  await app.clock!.runFor(1300)
   await app.waitFor('text:Clearable toast', { state: 'gone' })
   expect(app.texts()).toContain('A:0 D:2 last:clr')
 })

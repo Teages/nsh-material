@@ -92,7 +92,7 @@ export interface FloatingToolbarProps {
    * Reports the real toolbar frame (`onLayout`) — headless geometry
    * evidence for the overflow/scroll tests.
    */
-  onLayout?: (bounds: Bounds) => void
+  onLayout?: (e: { bounds: Bounds }) => void
   /**
    * Reports the resolved overflow state whenever the measured capacity,
    * item count or mode changes: how many actions are hidden behind the
@@ -274,14 +274,14 @@ function FloatingToolbarRow(props: {
         if (!props.disabled())
           ripple.touchProps.onTouchStart(e)
       }}
-      onHoverMove={ripple.touchProps.onHoverMove}
-      onHoverIn={() => {
+      onMouseMove={ripple.touchProps.onMouseMove}
+      onMouseEnter={() => {
         if (!props.disabled())
           hovered.set(true)
       }}
-      onHoverOut={() => {
+      onMouseLeave={() => {
         hovered.set(false)
-        ripple.touchProps.onHoverOut()
+        ripple.touchProps.onMouseLeave()
       }}
       onFocus={() => {
         if (!props.disabled())
@@ -412,8 +412,8 @@ function FloatingToolbarOverflowTrigger(props: {
         testID={`${props.testID}-button`}
         onPress={() => open.set(!open())}
         onTouchStart={ripple.touchProps.onTouchStart}
-        onHoverMove={ripple.touchProps.onHoverMove}
-        onHoverOut={ripple.touchProps.onHoverOut}
+        onMouseMove={ripple.touchProps.onMouseMove}
+        onMouseLeave={ripple.touchProps.onMouseLeave}
         onPressDown={ripple.touchProps.onPressDown}
         onPressUp={ripple.touchProps.onPressUp}
         onLayout={ripple.touchProps.onLayout}
@@ -566,11 +566,11 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
       role="toolbar"
       testID={props.testID}
       class={props.class}
-      onLayout={(bounds) => {
+      onLayout={({ bounds }) => {
         measuredMain.set(horiz()
           ? bounds.size.width
           : bounds.size.height)
-        props.onLayout?.(bounds)
+        props.onLayout?.({ bounds })
       }}
       style={[
         {

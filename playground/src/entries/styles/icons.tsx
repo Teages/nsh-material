@@ -83,8 +83,8 @@ function IconSetDemo() {
                 style={{
                   ...typeStyleFrom(md, 'labelSmall'),
                   color: md.sys.color.onSurfaceVariant(),
+                  numberOfLines: 1,
                 }}
-                numberOfLines={1}
               >
                 {name()}
               </Text>

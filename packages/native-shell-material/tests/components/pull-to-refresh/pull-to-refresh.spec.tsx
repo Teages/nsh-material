@@ -51,7 +51,7 @@ test('pull to refresh: a custom indicator receives a nonzero pull value', async 
   expect(app.texts()).toContain('custom:1 refreshing:yes')
   // The custom indicator's own readout of the AnimatedValue it received:
   // refreshing holds pullValue at the 80dp threshold.
-  await app.clock.runFor(60)
+  await app.clock!.runFor(60)
   const customPeak = app.texts().filter(t => t.startsWith('pull:'))
   expect(customPeak.some(t => t !== 'pull:0')).toBe(true)
   await app.press('id:pull-custom-finish')
@@ -67,7 +67,7 @@ test('pull to refresh: the scaling demo\'s indicator receives the pull', async (
   // The scaling indicator binds its transform to the same pull value; the
   // readout proves the value reached the threshold (the rendered scale
   // factor itself is not readable headlessly — pure-helper pinned above).
-  await app.clock.runFor(60)
+  await app.clock!.runFor(60)
   const scalePeak = app.texts().filter(t => t.startsWith('pull:'))
   expect(scalePeak.some(t => t !== 'pull:0')).toBe(true)
   await app.press('id:pull-scale-finish')

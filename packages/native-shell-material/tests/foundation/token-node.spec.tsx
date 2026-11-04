@@ -266,7 +266,7 @@ describe('token nodes: native animation leaves', () => {
     const first = Number(app.texts().find(text => text.startsWith('frame '))?.slice(6))
     expect(first).toBeGreaterThan(0.3)
     expect(first).toBeLessThan(0.7)
-    await app.clock.runFor(600)
+    await app.clock!.runFor(600)
     await app.waitUntil(() => app.texts().includes('frame 1.00'))
     expect(app.texts()).toContain('frame 1.00')
   })

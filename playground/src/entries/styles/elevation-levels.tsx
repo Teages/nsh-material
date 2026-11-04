@@ -130,8 +130,8 @@ function SurfaceTonalDemo() {
                 style={{
                   ...typeStyleFrom(md, 'labelSmall'),
                   color: md.sys.color.onSurfaceVariant(),
+                  numberOfLines: 2,
                 }}
-                numberOfLines={2}
               >
                 {row().label}
               </Text>

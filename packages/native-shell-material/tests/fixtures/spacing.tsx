@@ -53,7 +53,7 @@ function ScopedBar() {
           width: spacingFrom(md, 'space400'),
           backgroundColor: md.sys.color.primary(),
         }}
-        onLayout={bounds => width.set(Math.round(bounds.size.width))}
+        onLayout={({ bounds: b }) => width.set(Math.round(b.size.width))}
       />
       <Text testID="sp-scoped-400-caption">{`sp-scoped-400 ${width()}`}</Text>
     </>
@@ -82,7 +82,7 @@ function SpacingFixtureApp() {
           width: spacing('space400'),
           backgroundColor: md.sys.color.primary(),
         }}
-        onLayout={bounds => bar400.set(Math.round(bounds.size.width))}
+        onLayout={({ bounds: b }) => bar400.set(Math.round(b.size.width))}
       />
       <Text testID="sp-bar-400-caption">{`sp-bar-400 ${bar400()}`}</Text>
 
@@ -95,7 +95,7 @@ function SpacingFixtureApp() {
           width: spacing('space200'),
           backgroundColor: md.sys.color.primary(),
         }}
-        onLayout={bounds => bar200.set(Math.round(bounds.size.width))}
+        onLayout={({ bounds: b }) => bar200.set(Math.round(b.size.width))}
       />
       <Text testID="sp-bar-200-caption">{`sp-bar-200 ${bar200()}`}</Text>
 
@@ -107,11 +107,11 @@ function SpacingFixtureApp() {
           style={{
             padding: spacing('space100'),
           }}
-          onLayout={bounds => padded.set(Math.round(bounds.size.width))}
+          onLayout={({ bounds: b }) => padded.set(Math.round(b.size.width))}
         >
           <Text style={typeStyleFrom(md, 'labelMedium')}>x</Text>
         </View>
-        <View testID="sp-pad-0" onLayout={bounds => plain.set(Math.round(bounds.size.width))}>
+        <View testID="sp-pad-0" onLayout={({ bounds: b }) => plain.set(Math.round(b.size.width))}>
           <Text style={typeStyleFrom(md, 'labelMedium')}>x</Text>
         </View>
       </View>
@@ -125,7 +125,7 @@ function SpacingFixtureApp() {
           width: spacing('space600'),
           backgroundColor: md.sys.color.primary(),
         }}
-        onLayout={bounds => helperBar.set(Math.round(bounds.size.width))}
+        onLayout={({ bounds: b }) => helperBar.set(Math.round(b.size.width))}
       />
       <Text testID="sp-style-600-caption">{`sp-style-600 ${helperBar()}`}</Text>
 
@@ -138,7 +138,7 @@ function SpacingFixtureApp() {
           width: spacing(PICK[picked()]),
           backgroundColor: md.sys.color.primary(),
         }}
-        onLayout={bounds => toggledBar.set(Math.round(bounds.size.width))}
+        onLayout={({ bounds: b }) => toggledBar.set(Math.round(b.size.width))}
       />
       <Text testID="sp-toggle-caption">{`sp-toggle ${toggledBar()}`}</Text>
       <Button

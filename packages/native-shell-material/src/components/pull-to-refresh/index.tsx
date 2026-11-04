@@ -141,11 +141,11 @@ export function PullToRefresh(props: PullToRefreshProps) {
       {custom()
         ? (
             <View
-              pointerEvents="none"
               testID={props.testID !== undefined
                 ? `${props.testID}-indicator`
                 : undefined}
               style={{
+                pointerEvents: 'none',
                 position: 'absolute',
                 top: 0,
                 left: 0,

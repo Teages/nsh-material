@@ -129,8 +129,8 @@ export function Card(props: CardProps) {
       disabled={props.disabled}
       onPress={props.disabled ? undefined : props.onPress}
       onTouchStart={props.onPress ? onTouchStart : undefined}
-      onHoverMove={props.onPress ? ripple.touchProps.onHoverMove : undefined}
-      onHoverOut={props.onPress ? ripple.touchProps.onHoverOut : undefined}
+      onMouseMove={props.onPress ? ripple.touchProps.onMouseMove : undefined}
+      onMouseLeave={props.onPress ? ripple.touchProps.onMouseLeave : undefined}
       onPressDown={props.onPress ? onPressDown : undefined}
       onPressUp={props.onPress ? ripple.touchProps.onPressUp : undefined}
       onLayout={props.onPress ? ripple.touchProps.onLayout : undefined}

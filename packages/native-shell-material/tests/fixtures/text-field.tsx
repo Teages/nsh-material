@@ -113,7 +113,7 @@ function MeasuredLabel(props: { id: string, text: string }) {
     <View style={{ flexDirection: 'row', columnGap: 6, alignItems: 'center' }}>
       <Text
         style={{ fontSize: 12, lineHeight: 16 }}
-        onLayout={b => w.set(b.size.width)}
+        onLayout={({ bounds: b }) => w.set(b.size.width)}
       >
         {props.text}
       </Text>
@@ -153,7 +153,7 @@ function TextFieldDemoApp() {
                 testID="tf-basic"
                 label="Name"
                 value={value()}
-                onChange={set}
+                onChange={({ value }) => set(value)}
                 supportingText="Pick something short"
               />
               {/* The floating rest mirrors the component's rule
@@ -180,7 +180,7 @@ function TextFieldDemoApp() {
               leadingIcon="mail"
               trailingIcon="search"
               value={value()}
-              onChange={set}
+              onChange={({ value }) => set(value)}
             />
           )}
         />
@@ -190,7 +190,7 @@ function TextFieldDemoApp() {
             testID="tf-error"
             label="Username"
             value={errValue()}
-            onChange={next => errValue.set(next)}
+            onChange={({ value }) => errValue.set(value)}
             error={err()}
             supportingText="Error message lands here"
           />
@@ -215,14 +215,14 @@ function TextFieldDemoApp() {
               maxChars={12}
               supportingText="Price"
               value={value()}
-              onChange={set}
+              onChange={({ value }) => set(value)}
             />
           )}
         />
         <FieldRow
           id="multiline"
           render={(value, set) => (
-            <TextField testID="tf-multiline" label="Bio" multiline value={value()} onChange={set} />
+            <TextField testID="tf-multiline" label="Bio" multiline value={value()} onChange={({ value }) => set(value)} />
           )}
         />
 

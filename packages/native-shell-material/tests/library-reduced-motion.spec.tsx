@@ -75,7 +75,7 @@ test('reduced motion: overlays open, dismiss and resolve their exits', async () 
   // then takes the exit, which must resolve and unmount.
   await app.press('id:fx-snackbar-open')
   await app.waitFor('text:Photo archived')
-  await app.clock.runFor(600)
+  await app.clock!.runFor(600)
   await app.waitFor('text:Photo archived', { state: 'gone' })
   await app.waitFor('text:Snack: closed')
   expect(app.shows('id:fx-snackbar')).toBe(false)

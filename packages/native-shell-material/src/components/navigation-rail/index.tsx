@@ -8,7 +8,7 @@
  * - androidx-material3/tokens/{NavigationRailCollapsed,NavigationRailExpanded,NavigationRailVerticalItem,NavigationRailHorizontalItem}Tokens.kt
  */
 
-import type { JSX } from 'nsh'
+import type { Bounds, JSX } from 'nsh'
 import type { IconSource } from '../../foundation/icon'
 
 import type { AnimatedColor, ComponentTokenTree, StaticColor } from '../../foundation/token/component-tokens'
@@ -161,7 +161,7 @@ export interface NavigationRailProps {
    * (the standard measurement hook; the headless suite's only geometry
    * observable — used by the responsive/orientation tests).
    */
-  onLayout?: (frame: { origin: { x: number, y: number }, size: { width: number, height: number } }) => void
+  onLayout?: (e: { bounds: Bounds }) => void
 }
 
 /**
@@ -554,8 +554,8 @@ function NavigationRailSurface(props: SurfaceProps) {
                   : item().id}
                 onPress={() => rail.onChange?.(item().id)}
                 onTouchStart={ripple.touchProps.onTouchStart}
-                onHoverMove={ripple.touchProps.onHoverMove}
-                onHoverOut={ripple.touchProps.onHoverOut}
+                onMouseMove={ripple.touchProps.onMouseMove}
+                onMouseLeave={ripple.touchProps.onMouseLeave}
                 onPressDown={ripple.touchProps.onPressDown}
                 onPressUp={ripple.touchProps.onPressUp}
                 onLayout={ripple.touchProps.onLayout}
@@ -680,9 +680,9 @@ function NavigationRailSurface(props: SurfaceProps) {
                         }}
                       >
                         <View
-                          pointerEvents="none"
                           accessibilityElementsHidden
                           style={{
+                            pointerEvents: 'none',
                             position: 'absolute',
                             left: 0,
                             top: 0,

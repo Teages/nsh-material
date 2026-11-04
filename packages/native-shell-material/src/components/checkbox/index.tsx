@@ -396,15 +396,15 @@ export function Checkbox(props: CheckboxProps) {
       hitSlop={hitSlopForTarget(tokens.stateLayer.size(), tokens.stateLayer.size())}
       testID={props.testID}
       onPress={props.disabled ? undefined : toggle}
-      onHoverIn={() => {
+      onMouseEnter={() => {
         if (!props.disabled)
           hovered.set(true)
       }}
-      onHoverOut={() => {
+      onMouseLeave={() => {
         hovered.set(false)
-        ripple.touchProps.onHoverOut()
+        ripple.touchProps.onMouseLeave()
       }}
-      onHoverMove={ripple.touchProps.onHoverMove}
+      onMouseMove={ripple.touchProps.onMouseMove}
       onFocus={() => {
         if (!props.disabled)
           focused.set(true)

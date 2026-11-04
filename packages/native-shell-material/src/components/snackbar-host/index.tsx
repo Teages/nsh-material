@@ -366,13 +366,13 @@ function SnackbarHostEntry(props: {
       return
     const settle = () => springTo(x, 0, {
       ...springPresetFrom(md, 'defaultSpatial'),
-      velocity: e.velocityX,
+      velocity: e.velocity.x,
     })
     if (e.cancelled)
       return settle()
-    const at = e.valueX ?? 0
+    const at = e.value?.x ?? 0
     const dragged = rowWidth > 0 && Math.abs(at) > rowWidth * SWIPE_DISMISS_DISTANCE
-    if (!dragged && Math.abs(e.velocityX) <= SWIPE_DISMISS_VELOCITY)
+    if (!dragged && Math.abs(e.velocity.x) <= SWIPE_DISMISS_VELOCITY)
       return settle()
     reported = true
     const entry = untracked(() => props.entry)
@@ -380,8 +380,8 @@ function SnackbarHostEntry(props: {
     // follows the release velocity, a slow deliberate drag follows where
     // the finger left the row (default leftward when both are zero).
     const target
-      = (Math.abs(e.velocityX) > SWIPE_DISMISS_VELOCITY
-        ? e.velocityX
+      = (Math.abs(e.velocity.x) > SWIPE_DISMISS_VELOCITY
+        ? e.velocity.x
         : at) < 0
         ? -rowWidth
         : rowWidth
@@ -426,7 +426,7 @@ function SnackbarHostEntry(props: {
         : {
             pan: { x },
             onPanEnd: panEnd,
-            onLayout: (bounds: import('nsh').Bounds) => {
+            onLayout: ({ bounds }: { bounds: import('nsh').Bounds }) => {
               rowWidth = bounds.size.width
             },
           })}

@@ -340,12 +340,12 @@ function SheetSurface(props: SheetSurfaceProps) {
   const panEnd = (e: import('nsh').PanEvent) => {
     const settle = () => springTo(props.y, 0, {
       ...springPresetFrom(md, 'defaultSpatial'),
-      velocity: e.velocityY,
+      velocity: e.velocity.y,
     })
     if (e.cancelled)
       return settle()
-    const dragged = sheetHeight > 0 && (e.valueY ?? 0) > sheetHeight * SWIPE_DISMISS_DISTANCE
-    if (dragged || e.velocityY > SWIPE_DISMISS_VELOCITY) {
+    const dragged = sheetHeight > 0 && (e.value?.y ?? 0) > sheetHeight * SWIPE_DISMISS_DISTANCE
+    if (dragged || e.velocity.y > SWIPE_DISMISS_VELOCITY) {
       Keyboard.dismiss()
       props.onDismiss?.()
       return
@@ -403,7 +403,7 @@ function SheetSurface(props: SheetSurfaceProps) {
         // grab mid-animation takes over from where the animation is.
         pan={{ y: props.y }}
         onPanEnd={panEnd}
-        onLayout={(bounds) => {
+        onLayout={({ bounds }) => {
           sheetHeight = bounds.size.height
         }}
         class={props.class}

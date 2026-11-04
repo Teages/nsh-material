@@ -105,9 +105,10 @@ export interface TimingOptions {
 /**
  * Spring an animated value to `toValue`, or jump there at once when the user
  * asked for less motion. Returns the same promise shape as `value.spring`
- * (`true` = finished, `false` = stopped), so an exit that awaits it still
- * unmounts on the reduced path. Call it where the animation starts (inside
- * the effect/handler): the `reduceMotion()` read is then reactive.
+ * (`{ finished: true }` = finished, `{ finished: false }` = stopped), so an
+ * exit that awaits it still unmounts on the reduced path. Call it where the
+ * animation starts (inside the effect/handler): the `reduceMotion()` read is
+ * then reactive.
  *
  * The parameter is the structural slice the helper needs (`set` + `spring`),
  * so a test can pass a recording stub. Pass `reduced` explicitly only from
@@ -118,10 +119,10 @@ export function springTo(
   toValue: number,
   config: SpringPreset,
   reduced: boolean = reduceMotion(),
-): Promise<boolean> {
+): Promise<{ finished: boolean }> {
   if (reduced) {
     value.set(toValue)
-    return Promise.resolve(true)
+    return Promise.resolve({ finished: true })
   }
   return value.spring(toValue, config)
 }
@@ -135,10 +136,10 @@ export function timingTo(
   toValue: number,
   options: TimingOptions,
   reduced: boolean = reduceMotion(),
-): Promise<boolean> {
+): Promise<{ finished: boolean }> {
   if (reduced) {
     value.set(toValue)
-    return Promise.resolve(true)
+    return Promise.resolve({ finished: true })
   }
   return value.timing(toValue, options)
 }
@@ -305,10 +306,11 @@ export function createSpringFade(
       animate(1).start()
     },
     /**
-     * Fade the scrim out (spring to 0); resolves `true` when the fade
-     * finished, `false` if something stopped it (a re-open's fadeIn).
+     * Fade the scrim out (spring to 0); resolves `{ finished: true }` when
+     * the fade finished, `{ finished: false }` if something stopped it (a
+     * re-open's fadeIn).
      */
-    fadeOut(): Promise<boolean> {
+    fadeOut(): Promise<{ finished: boolean }> {
       return animate(0).start()
     },
   }

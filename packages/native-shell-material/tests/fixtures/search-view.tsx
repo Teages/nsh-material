@@ -134,7 +134,7 @@ function FullScreenSurface(props: { s: FullScreenState }) {
       open={s.open()}
       onOpenChange={o => s.open.set(o)}
       query={s.q()}
-      onChange={next => s.q.set(next)}
+      onChange={({ value }) => s.q.set(value)}
       placeholder="Search planets"
       onSubmit={query => s.submitted.set(query)}
       onFocusChange={f => s.focused.set(f)}
@@ -196,7 +196,7 @@ function DockedSurface(props: { s: DockedState }) {
       open={s.open()}
       onOpenChange={o => s.open.set(o)}
       query={s.q()}
-      onChange={next => s.q.set(next)}
+      onChange={({ value }) => s.q.set(value)}
       placeholder="Docked planets"
       results={(
         <List>
@@ -246,7 +246,7 @@ function DividedSurface(props: { s: DividedState }) {
       open={s.open()}
       onOpenChange={o => s.open.set(o)}
       query={s.q()}
-      onChange={next => s.q.set(next)}
+      onChange={({ value }) => s.q.set(value)}
       placeholder="Divided planets"
     />
   )
@@ -299,7 +299,7 @@ function PairingSurface(props: { s: PairingState }) {
       open={s.open()}
       onOpenChange={o => s.open.set(o)}
       query={s.q()}
-      onChange={next => s.q.set(next)}
+      onChange={({ value }) => s.q.set(value)}
       placeholder="Paired search"
     />
   )

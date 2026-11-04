@@ -570,14 +570,14 @@ export function ListItem(props: ListItemProps) {
         if (!props.disabled)
           ripple.touchProps.onTouchStart(e)
       }}
-      onHoverIn={() => {
+      onMouseEnter={() => {
         if (interactive())
           hovered.set(true)
       }}
-      onHoverMove={ripple.touchProps.onHoverMove}
-      onHoverOut={() => {
+      onMouseMove={ripple.touchProps.onMouseMove}
+      onMouseLeave={() => {
         hovered.set(false)
-        ripple.touchProps.onHoverOut()
+        ripple.touchProps.onMouseLeave()
       }}
       onFocus={() => {
         if (interactive())
@@ -692,9 +692,8 @@ export function ListItem(props: ListItemProps) {
           <Text
             style={[
               tokens.listItem.supportingText.type(),
-              { color: colors().supporting },
+              { color: colors().supporting, numberOfLines: 1 },
             ]}
-            numberOfLines={1}
           >
             {props.supporting}
           </Text>
@@ -985,9 +984,9 @@ export function SwipeToDismiss(props: SwipeToDismissProps) {
         reset()
         return
       }
-      // vx is points/ms (the responder gesture); the projection and the
-      // spring velocity are points/s.
-      const velocity = g.vx * 1000
+      // vx is points/s (the responder gesture, nsh 0.4); the projection
+      // and the spring velocity share the unit.
+      const velocity = g.vx
       const projected = g.dx + velocity * 0.2
       const projectedDirection: SwipeDismissDirection | null
         = projected > 0
@@ -1033,12 +1032,12 @@ export function SwipeToDismiss(props: SwipeToDismissProps) {
         borderRadius: cornerRadiusFrom(md, tokens.listItem.container.expressive.shape(), 0),
         overflow: 'hidden',
       }}
-      onLayout={b => width.set(b.size.width)}
+      onLayout={({ bounds: b }) => width.set(b.size.width)}
     >
       <If when={props.background != null}>
         <View
-          pointerEvents="none"
           style={{
+            pointerEvents: 'none',
             position: 'absolute',
             top: 0,
             left: 0,

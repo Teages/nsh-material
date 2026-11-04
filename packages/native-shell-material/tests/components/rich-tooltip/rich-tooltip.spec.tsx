@@ -155,7 +155,7 @@ test('an explicitly timed rich tooltip hides on a wrapper tap and auto-hides', a
   await app.longPress('id:rt-timed')
   await app.waitFor('id:rt-timed-tooltip')
   // Manual clock: push past the explicit 600ms window.
-  await app.clock.runFor(700)
+  await app.clock!.runFor(700)
   await app.waitFor('id:rt-timed-tooltip', { state: 'gone', timeout: 3000 })
 })
 
@@ -167,7 +167,7 @@ test('the transient rich tooltip reveals on hover and lingers (web)', async () =
   // …and leaving starts the 1.5s linger.
   await app.hover('id:tt-hover-away')
   // Manual clock: push past the 1.5s linger + the 200ms exit fade.
-  await app.clock.runFor(1600)
+  await app.clock!.runFor(1600)
   await app.waitFor('id:rt-transient-tooltip', { state: 'gone', timeout: 3500 })
 })
 
@@ -399,9 +399,9 @@ test('the keyboard focus reveals the transient rich tooltip and its 1500ms trans
   await app.keyboard.press('tab')
   await app.waitFor('id:kb-rich-tooltip')
   expect(app.texts()).toContain('Keyboard rich')
-  await app.clock.runFor(1200)
+  await app.clock!.runFor(1200)
   expect(app.shows('id:kb-rich-tooltip')).toBe(true)
-  await app.clock.runFor(500)
+  await app.clock!.runFor(500)
   await app.waitFor('id:kb-rich-tooltip', { state: 'gone', timeout: 3000 })
 })
 
@@ -428,7 +428,7 @@ test('the keyboard focus reveals a PERSISTENT rich tooltip, which outlives the t
   expect(app.texts()).toContain('Keyboard persistent rich')
   // PERSISTENT: no auto-hide timer at all — pushed well past the 1500ms
   // transient it is still up (a timer regression hides it under the clock).
-  await app.clock.runFor(3000)
+  await app.clock!.runFor(3000)
   expect(app.shows('id:kb-rich-pin-tooltip')).toBe(true)
   // The blur dismisses it (androidx: receivedKeyboardFocus && isVisible &&
   // !isFocused → dismiss) — but only once focus leaves the tooltip PAIR. Tab

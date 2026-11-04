@@ -305,7 +305,13 @@ function NavigationBarItemCell(props: {
         }}
       >
         {icon}
-        <View pointerEvents="none" style={{ position: 'absolute', top: 0, right: 0 }}>
+        <View style={{
+          pointerEvents: 'none',
+          position: 'absolute',
+          top: 0,
+          right: 0,
+        }}
+        >
           {item().badge}
         </View>
       </View>
@@ -337,8 +343,8 @@ function NavigationBarItemCell(props: {
         if (!disabled())
           ripple.touchProps.onTouchStart(e)
       }}
-      onHoverMove={ripple.touchProps.onHoverMove}
-      onHoverOut={ripple.touchProps.onHoverOut}
+      onMouseMove={ripple.touchProps.onMouseMove}
+      onMouseLeave={ripple.touchProps.onMouseLeave}
       onPressDown={() => {
         if (!disabled())
           ripple.touchProps.onPressDown()
@@ -390,8 +396,8 @@ function NavigationBarItemCell(props: {
             full pill frame under either absolute-box semantics. */
             <View style={{ position: 'relative', flexDirection: 'row', alignItems: 'center' }}>
               <View
-                pointerEvents="none"
                 style={{
+                  pointerEvents: 'none',
                   position: 'absolute',
                   top: 0,
                   left: 0,
@@ -445,8 +451,8 @@ function NavigationBarItemCell(props: {
                 }}
               >
                 <View
-                  pointerEvents="none"
                   style={{
+                    pointerEvents: 'none',
                     position: 'absolute',
                     top: 0,
                     left: 0,

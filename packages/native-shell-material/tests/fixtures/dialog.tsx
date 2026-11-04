@@ -190,7 +190,7 @@ function DialogDemoApp() {
             variant="outlined"
             label="Project name"
             value={name()}
-            onChange={next => name.set(next)}
+            onChange={({ value }) => name.set(value)}
             testID="ax-field"
           />
         )}
@@ -240,7 +240,7 @@ function DialogDemoApp() {
           variant="outlined"
           label="Display name"
           value={name()}
-          onChange={next => name.set(next)}
+          onChange={({ value }) => name.set(value)}
           testID="fx-field"
         />
         <Text style={{ fontSize: 12, lineHeight: 16, color: '#000000' }}>

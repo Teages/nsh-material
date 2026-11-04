@@ -164,8 +164,8 @@ function ShapeLibraryDemo() {
                 style={{
                   ...typeStyleFrom(md, 'labelSmall'),
                   color: md.sys.color.onSurfaceVariant(),
+                  numberOfLines: 2,
                 }}
-                numberOfLines={2}
               >
                 {shape().label}
               </Text>

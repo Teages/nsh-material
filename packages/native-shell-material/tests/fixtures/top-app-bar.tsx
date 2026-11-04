@@ -28,8 +28,8 @@ import { BaselineTheme } from './test-theme'
 function FrameProbe(props: { id: string, onFrame: (size: string) => void, children: any }) {
   return (
     <View
-      onLayout={e =>
-        props.onFrame(`${Math.round(e.size.height)}`)}
+      onLayout={({ bounds: b }) =>
+        props.onFrame(`${Math.round(b.size.height)}`)}
     >
       {props.children}
     </View>

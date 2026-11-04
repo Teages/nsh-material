@@ -99,7 +99,7 @@ export interface RichTooltipProps {
    * Observes the caret's REAL rendered frame within the pill (the
    * headless-evidence channel — the plain tooltip's prop doc applies).
    */
-  caretOnLayout?: (bounds: Bounds) => void
+  caretOnLayout?: (e: { bounds: Bounds }) => void
   /**
    * `"longpress"` (default) reveals on long press (and, when transient,
    * on hover) with the persistence matrix; `"controlled"` shows while
@@ -244,13 +244,13 @@ export function RichTooltip(props: RichTooltipProps) {
       testID={props.testID}
       class={`relative ${props.class ?? ''}`}
       style={props.style}
-      onLayout={bounds => anchorMid.set(bounds.size.width / 2)}
+      onLayout={({ bounds }) => anchorMid.set(bounds.size.width / 2)}
       onLongPress={
         props.trigger === 'controlled'
           ? undefined
           : () => visible.set(true)
       }
-      onHoverIn={
+      onMouseEnter={
         props.trigger === 'controlled'
           ? undefined
           : () => {
@@ -261,7 +261,7 @@ export function RichTooltip(props: RichTooltipProps) {
                 visible.set(true)
             }
       }
-      onHoverOut={props.trigger === 'controlled'
+      onMouseLeave={props.trigger === 'controlled'
         ? undefined
         : () => hovering.set(false)}
       // Keyboard focus reveal (header §Reveal): the wrapper is a Tab stop
@@ -450,7 +450,7 @@ function RichTooltipPill(props: RichTooltipPillProps) {
           ? `${props.headline}, ${props.text}`
           : props.text
       }
-      onLayout={bounds => halfHeight.set(bounds.size.height / 2)}
+      onLayout={({ bounds }) => halfHeight.set(bounds.size.height / 2)}
       // Explicit fixed width, not the official max-width-320 intrinsic
       // sizing: an absolute pill's auto width collapses to the anchor's box,
       // and a definite width is what makes the body wrap at the panel's own
@@ -552,7 +552,7 @@ function RichTooltipPill(props: RichTooltipPillProps) {
  * resting label color and `action.<state>.labelText.color` the per-state ones
  * (all primary in the hub's values, but separate leaves a theme may
  * differentiate). nsh's `Text` has no hover/focus style of its own, so the
- * state is tracked here — the same onHoverIn/onHoverOut, onFocus/onBlur and
+ * state is tracked here — the same onMouseEnter/onMouseLeave, onFocus/onBlur and
  * onPressDown/onPressUp edges that drive the layer backgrounds — and the label
  * reads the matching row. Precedence follows M3's: pressed > focused >
  * hovered > rest.
@@ -600,10 +600,10 @@ function RichTooltipActionRow(props: {
       testID={props.testID}
       onPress={props.onPress}
       onTouchStart={ripple.touchProps.onTouchStart}
-      onHoverIn={() => setInteraction({ hover: true })}
-      onHoverMove={ripple.touchProps.onHoverMove}
-      onHoverOut={() => {
-        ripple.touchProps.onHoverOut()
+      onMouseEnter={() => setInteraction({ hover: true })}
+      onMouseMove={ripple.touchProps.onMouseMove}
+      onMouseLeave={() => {
+        ripple.touchProps.onMouseLeave()
         setInteraction({ hover: false })
       }}
       onFocus={() => {

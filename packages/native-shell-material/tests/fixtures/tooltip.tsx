@@ -40,7 +40,7 @@ import { BaselineTheme } from './test-theme'
  * component's Text consumes is readable without a renderer (the
  * token-columns fixture's helper).
  */
-function typeCaption(style: TextStyle): string {
+function typeCaption(style: Pick<TextStyle, 'fontSize' | 'lineHeight' | 'fontWeight' | 'letterSpacing'>): string {
   return `${style.fontSize}/${style.lineHeight}/${style.fontWeight}/${style.letterSpacing}`
 }
 
@@ -124,7 +124,7 @@ function RichCaretProbe() {
         caret={placement()}
         text="Rich caret probe"
         testID="rt-probe"
-        caretOnLayout={b =>
+        caretOnLayout={({ bounds: b }) =>
           frame.set(`c-rt-caret:${Math.round(b.origin.x)},${Math.round(b.origin.y)}`)}
       >
         <View
@@ -166,7 +166,7 @@ function PlainCaretCycleProbe() {
         label="Caret cycle"
         caret={placement()}
         testID="tt-caret-cycle-tip"
-        caretOnLayout={b =>
+        caretOnLayout={({ bounds: b }) =>
           frame.set(`c-plain-caret:${Math.round(b.origin.x)},${Math.round(b.origin.y)}`)}
       >
         <Tile id="tt-caret-cycle-tile" glyph="S" />

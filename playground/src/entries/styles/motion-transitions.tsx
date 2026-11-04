@@ -418,7 +418,7 @@ function ForwardBackwardDemo() {
       </Text>
       <View
         class="overflow-hidden border"
-        onLayout={bounds => paneWidth.set(bounds.size.width)}
+        onLayout={({ bounds }) => paneWidth.set(bounds.size.width)}
         style={[
           {
             borderRadius: md.sys.shape.corner.large(),
@@ -564,7 +564,7 @@ function LateralDemo() {
       </View>
       <View
         class="overflow-hidden border"
-        onLayout={bounds => paneWidth.set(bounds.size.width)}
+        onLayout={({ bounds }) => paneWidth.set(bounds.size.width)}
         style={[
           {
             borderRadius: md.sys.shape.corner.large(),

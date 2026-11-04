@@ -21,7 +21,7 @@
  *   ("the slider handle shrinks in width and the value appears").
  */
 
-import type { Bounds, JSX, YNode } from 'nsh'
+import type { Bounds, JSX, ViewRef } from 'nsh'
 import type { IconSource } from '../../foundation/icon'
 import type { AnimatedColor } from '../../foundation/token/component-tokens'
 
@@ -240,7 +240,7 @@ export function Slider(props: SliderProps) {
   // track, so the color section's on-primary role is applied. Reading sys
   // directly keeps the invented row out of the token namespace.
   const md = useMaterialTheme()
-  let track: YNode | undefined
+  let track: ViewRef | undefined
   // Gesture state, kept in plain closures: measured once per drag on grant,
   // then reused for every move — per axis (a slider renders on ONE axis;
   // the measure fills both, the seek reads the active one).
@@ -724,8 +724,8 @@ export function Slider(props: SliderProps) {
     return vertical()
       ? (
           <View
-            pointerEvents="none"
             style={{
+              pointerEvents: 'none',
               position: 'absolute',
               top: `${yFracOf(end) * 100}%`,
               marginTop: -restHandleWidth() / 2,
@@ -741,8 +741,8 @@ export function Slider(props: SliderProps) {
         )
       : (
           <View
-            pointerEvents="none"
             style={{
+              pointerEvents: 'none',
               position: 'absolute',
               left: `${frac * 100}%`,
               marginLeft: -restHandleWidth() / 2,
@@ -822,16 +822,16 @@ export function Slider(props: SliderProps) {
           : hitSlopForTarget(sizeRow().handle, sizeRow().handle)
       }
       class={props.class}
-      onLayout={(b: Bounds) => axisLength.set(vertical()
+      onLayout={({ bounds: b }) => axisLength.set(vertical()
         ? b.size.height
         : b.size.width)}
       onFocus={() => focused.set(true)}
       onBlur={() => focused.set(false)}
-      onHoverIn={() => {
+      onMouseEnter={() => {
         if (!props.disabled)
           hovered.set(true)
       }}
-      onHoverOut={() => hovered.set(false)}
+      onMouseLeave={() => hovered.set(false)}
       onPress={(e) => {
         // A tap seeks to where it landed (the same measured path a drag uses).
         if (e)
@@ -856,8 +856,8 @@ export function Slider(props: SliderProps) {
       {trackSlot() !== undefined
         ? (
             <View
-              pointerEvents="none"
               style={{
+                pointerEvents: 'none',
                 position: 'absolute',
                 top: 0,
                 left: 0,
@@ -902,8 +902,8 @@ export function Slider(props: SliderProps) {
             }}
           >
             <View
-              pointerEvents="none"
               style={{
+                pointerEvents: 'none',
                 position: 'absolute',
                 left: sizeRow().trackCornerLeading - stopSize() / 2,
                 top: (sizeRow().inactiveTrack - stopSize()) / 2,
@@ -981,8 +981,8 @@ export function Slider(props: SliderProps) {
             }}
           >
             <View
-              pointerEvents="none"
               style={{
+                pointerEvents: 'none',
                 position: 'absolute',
                 right: sizeRow().trackCornerTrailing - stopSize() / 2,
                 top: (sizeRow().inactiveTrack - stopSize()) / 2,
@@ -1024,8 +1024,8 @@ export function Slider(props: SliderProps) {
             }}
           >
             <View
-              pointerEvents="none"
               style={{
+                pointerEvents: 'none',
                 position: 'absolute',
                 top: sizeRow().trackCornerLeading - stopSize() / 2,
                 left: (sizeRow().inactiveTrack - stopSize()) / 2,
@@ -1096,8 +1096,8 @@ export function Slider(props: SliderProps) {
             }}
           >
             <View
-              pointerEvents="none"
               style={{
+                pointerEvents: 'none',
                 position: 'absolute',
                 bottom: sizeRow().trackCornerTrailing - stopSize() / 2,
                 left: (sizeRow().inactiveTrack - stopSize()) / 2,
@@ -1119,8 +1119,8 @@ export function Slider(props: SliderProps) {
           with the direction). */}
       <If when={trackSlot() === undefined && props.stops === true}>
         <View
-          pointerEvents="none"
           style={{
+            pointerEvents: 'none',
             position: 'absolute',
             top: 0,
             left: 0,
@@ -1168,9 +1168,9 @@ export function Slider(props: SliderProps) {
           per value — the horizontal build pins it the same way). */}
       <If when={trackSlot() === undefined && insetIconSpec() !== undefined}>
         <View
-          pointerEvents="none"
-          style={
-            vertical()
+          style={{
+            pointerEvents: 'none',
+            ...(vertical()
               ? {
                   position: 'absolute',
                   left: 0,
@@ -1186,8 +1186,8 @@ export function Slider(props: SliderProps) {
                   top: trackTop(),
                   height: sizeRow().track,
                   justifyContent: 'center',
-                }
-          }
+                }),
+          }}
         >
           {renderInsetIcon(insetIconSpec())}
         </View>
@@ -1312,9 +1312,9 @@ function Handle(props: {
   return (
     <View
       disabled={props.disabled}
-      pointerEvents="none"
-      style={
-        props.vertical === true
+      style={{
+        pointerEvents: 'none',
+        ...(props.vertical === true
           ? {
               position: 'absolute',
               top: `${(props.yFrac ?? 0) * 100}%`,
@@ -1333,8 +1333,8 @@ function Handle(props: {
               marginLeft: -props.width / 2,
               left: `${props.frac * 100}%`,
               alignItems: 'center',
-            }
-      }
+            }),
+      }}
     >
       <View
         style={
@@ -1376,7 +1376,7 @@ export function SliderThumb(props: {
    * Standard container observation, forwarded to the bar (native-components
    * `onLayout` rule) — headless tests pin the bar's real laid-out frame.
    */
-  onLayout?: (bounds: Bounds) => void
+  onLayout?: (e: { bounds: Bounds }) => void
 }) {
   const md = useMaterialTheme()
   const tokens = useCompTokens<SliderTokenContract>('slider', SLIDER_TOKENS)
@@ -1404,10 +1404,10 @@ export function SliderThumb(props: {
   // axis; components run once, styles re-evaluate).
   return (
     <View
-      pointerEvents="none"
       onLayout={props.onLayout}
-      style={
-        props.state.orientation === 'vertical'
+      style={{
+        pointerEvents: 'none',
+        ...(props.state.orientation === 'vertical'
           ? {
               width: row().handle,
               height: narrow(),
@@ -1419,8 +1419,8 @@ export function SliderThumb(props: {
               height: '100%',
               borderRadius: cornerRadiusFrom(md, tokens.handle.shape(), restWidth()),
               backgroundColor: colors().handle,
-            }
-      }
+            }),
+      }}
     />
   )
 }
@@ -1515,9 +1515,9 @@ function ValueIndicator(props: ValueIndicatorProps) {
     // value-indicator.active.bottom-space); `pointerEvents="none"` so the
     // bubble never intercepts the drag (badge.tsx precedent).
     <View
-      pointerEvents="none"
       testID={props.testID}
       style={{
+        pointerEvents: 'none',
         position: 'absolute',
         bottom: '100%',
         left: `${props.pct}%`,

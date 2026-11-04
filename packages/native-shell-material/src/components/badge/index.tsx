@@ -88,9 +88,9 @@ export function Badge(props: BadgeProps) {
             isDot()
               ? (
                   <View
-                    pointerEvents="none"
                     style={[
                       {
+                        pointerEvents: 'none',
                         width: tokens.size(),
                         height: tokens.size(),
                         borderRadius: cornerRadiusFrom(md, tokens.shape(), tokens.size()),
@@ -104,9 +104,9 @@ export function Badge(props: BadgeProps) {
                 )
               : (
                   <View
-                    pointerEvents="none"
                     style={[
                       {
+                        pointerEvents: 'none',
                         height: tokens.large.size(),
                         minWidth: ONE_DIGIT_MIN_WIDTH,
                         borderRadius: cornerRadiusFrom(md, tokens.large.shape(), tokens.large.size()),

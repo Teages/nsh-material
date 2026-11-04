@@ -17,9 +17,9 @@
  * 1. the touch position (`onTouchStart` — engine-verified to report
  *    host-relative coordinates even when the finger is over a child
  *    label);
- * 2. the last hover position inside the host (`onHoverMove` — payload
+ * 2. the last hover position inside the host (`onMouseMove` — payload
  *    `{ position }` is host-local and properly bridged on every
- *    platform; cleared when the mouse leaves via `onHoverOut`);
+ *    platform; cleared when the mouse leaves via `onMouseLeave`);
  * 3. the host's center (keyboard activation, programmatic presses).
  *
  *
@@ -49,7 +49,7 @@
  *   </View>
  */
 
-import type { Bounds, GestureResponderEvent, HoverEvent, JSX } from 'nsh'
+import type { Bounds, GestureResponderEvent, JSX, MouseEvent } from 'nsh'
 import { Animated, createAnimatedValue, Easing, signal, View } from 'nsh'
 import { timingTo } from './motion'
 
@@ -72,14 +72,14 @@ export interface RippleApi {
      * fires no touch events there; the mouse must be over the host for a
      * click anyway).
      */
-    onHoverMove: (e: HoverEvent) => void
-    onHoverOut: () => void
+    onMouseMove: (e: MouseEvent) => void
+    onMouseLeave: () => void
     /** A press began (touchless origin: last mouse position, else center). */
     onPressDown: () => void
     /** The press ended (released, moved away or cancelled): fade the ink. */
     onPressUp: () => void
     /** Tracks the host's size for the cover radius and center fallback. */
-    onLayout: (bounds: Bounds) => void
+    onLayout: (e: { bounds: Bounds }) => void
   }
   /**
    * The ink overlay element — render it as the FIRST child of the host,
@@ -147,8 +147,8 @@ export function createRipple(): RippleApi {
   return {
     touchProps: {
       onTouchStart: e => start(e.locationX, e.locationY),
-      onHoverMove: e => mouseAt.set({ x: e.position.x, y: e.position.y }),
-      onHoverOut: () => mouseAt.set(null),
+      onMouseMove: e => mouseAt.set({ x: e.position.x, y: e.position.y }),
+      onMouseLeave: () => mouseAt.set(null),
       onPressDown: () => {
         const m = mouseAt()
         if (m) {
@@ -160,7 +160,7 @@ export function createRipple(): RippleApi {
         }
       },
       onPressUp: fade,
-      onLayout: bounds => size.set({ width: bounds.size.width, height: bounds.size.height }),
+      onLayout: ({ bounds }) => size.set({ width: bounds.size.width, height: bounds.size.height }),
     },
     ink: (color) => {
       // Cover radius: the farthest corner of the host from the origin. All
@@ -178,8 +178,8 @@ export function createRipple(): RippleApi {
       return (
         <View
           accessibilityElementsHidden
-          pointerEvents="none"
           style={{
+            pointerEvents: 'none',
             position: 'absolute',
             left: x - r,
             top: y - r,

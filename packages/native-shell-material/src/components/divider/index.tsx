@@ -50,7 +50,7 @@ export interface DividerProps {
    * Reports the rule's real frame (geometry evidence for embedding
    * components; the thickness override is observable through it).
    */
-  onLayout?: (bounds: Bounds) => void
+  onLayout?: (e: { bounds: Bounds }) => void
   testID?: string
 }
 

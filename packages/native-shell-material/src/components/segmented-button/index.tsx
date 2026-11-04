@@ -416,14 +416,14 @@ export function SegmentedButton(props: SegmentedButtonProps) {
                 if (!segDisabled())
                   ripple.touchProps.onTouchStart(e)
               }}
-              onHoverMove={ripple.touchProps.onHoverMove}
-              onHoverIn={() => {
+              onMouseMove={ripple.touchProps.onMouseMove}
+              onMouseEnter={() => {
                 if (!segDisabled())
                   hovered.set(true)
               }}
-              onHoverOut={() => {
+              onMouseLeave={() => {
                 hovered.set(false)
-                ripple.touchProps.onHoverOut()
+                ripple.touchProps.onMouseLeave()
               }}
               onFocus={() => {
                 if (!segDisabled())

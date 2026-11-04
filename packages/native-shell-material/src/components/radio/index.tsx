@@ -292,11 +292,11 @@ export function Radio(props: RadioProps) {
 
   /**
    * The ripple handlers composed with the hover tracking (ripple's
-   * onHoverOut must still run — it clears the ink origin).
+   * onMouseLeave must still run — it clears the ink origin).
    */
-  const onHoverOut = () => {
+  const onMouseLeave = () => {
     hovered.set(false)
-    ripple.touchProps.onHoverOut()
+    ripple.touchProps.onMouseLeave()
   }
   const onTouchStart = (e: GestureResponderEvent) => {
     if (!props.disabled)
@@ -326,9 +326,9 @@ export function Radio(props: RadioProps) {
           props.onChange?.()
       }}
       onTouchStart={onTouchStart}
-      onHoverIn={() => hovered.set(true)}
-      onHoverOut={onHoverOut}
-      onHoverMove={ripple.touchProps.onHoverMove}
+      onMouseEnter={() => hovered.set(true)}
+      onMouseLeave={onMouseLeave}
+      onMouseMove={ripple.touchProps.onMouseMove}
       onFocus={() => focused.set(true)}
       onBlur={() => focused.set(false)}
       onPressDown={onPressDown}
@@ -482,9 +482,9 @@ export function RadioGroup(props: RadioGroupProps) {
                 : undefined
           }
 
-          const onHoverOut = () => {
+          const onMouseLeave = () => {
             hovered.set(false)
-            ripple.touchProps.onHoverOut()
+            ripple.touchProps.onMouseLeave()
           }
           const onTouchStart = (e: GestureResponderEvent) => {
             if (!disabled())
@@ -522,9 +522,9 @@ export function RadioGroup(props: RadioGroupProps) {
                 props.onChange?.(o().id)
               }}
               onTouchStart={onTouchStart}
-              onHoverIn={() => hovered.set(true)}
-              onHoverOut={onHoverOut}
-              onHoverMove={ripple.touchProps.onHoverMove}
+              onMouseEnter={() => hovered.set(true)}
+              onMouseLeave={onMouseLeave}
+              onMouseMove={ripple.touchProps.onMouseMove}
               onFocus={() => focused.set(true)}
               onBlur={() => focused.set(false)}
               onPressDown={onPressDown}

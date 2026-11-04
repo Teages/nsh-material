@@ -22,8 +22,8 @@ import {
 import { BaselineTheme } from './test-theme'
 
 /** a "x,y wxh" frame caption (origin is in the scroll viewport box). */
-function frameText(frame: Bounds): string {
-  return `${Math.round(frame.origin.x)},${Math.round(frame.origin.y)} ${Math.round(frame.size.width)}x${Math.round(frame.size.height)}`
+function frameText(frame: { bounds: Bounds }): string {
+  return `${Math.round(frame.bounds.origin.x)},${Math.round(frame.bounds.origin.y)} ${Math.round(frame.bounds.size.width)}x${Math.round(frame.bounds.size.height)}`
 }
 
 function Caption(props: { testID: string, children?: unknown }) {

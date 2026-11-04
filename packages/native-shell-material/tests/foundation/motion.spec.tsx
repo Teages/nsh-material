@@ -232,11 +232,11 @@ function motionTarget(springResult = true, timingResult = true) {
       },
       spring(to: number) {
         calls.spring.push(to)
-        return Promise.resolve(springResult)
+        return Promise.resolve({ finished: springResult })
       },
       timing(to: number) {
         calls.timing.push(to)
-        return Promise.resolve(timingResult)
+        return Promise.resolve({ finished: timingResult })
       },
     },
   }
@@ -245,31 +245,31 @@ function motionTarget(springResult = true, timingResult = true) {
 describe('reduced motion policy', () => {
   test('springTo lands at its end at once when reduced', async () => {
     const { calls, target } = motionTarget()
-    expect(await springTo(target, 4, SPRING_FAST_SPATIAL, true)).toBe(true)
+    expect((await springTo(target, 4, SPRING_FAST_SPATIAL, true)).finished).toBe(true)
     expect(calls.set).toEqual([4])
     expect(calls.spring).toEqual([])
   })
 
   test('springTo runs the spring when motion is allowed', async () => {
     const { calls, target } = motionTarget()
-    expect(await springTo(target, 4, SPRING_FAST_SPATIAL, false)).toBe(true)
+    expect((await springTo(target, 4, SPRING_FAST_SPATIAL, false)).finished).toBe(true)
     expect(calls.spring).toEqual([4])
     expect(calls.set).toEqual([])
   })
 
   test('springTo reports a stopped spring, so an exit cannot unmount early', async () => {
     const { target } = motionTarget(false)
-    expect(await springTo(target, 4, SPRING_FAST_SPATIAL, false)).toBe(false)
+    expect((await springTo(target, 4, SPRING_FAST_SPATIAL, false)).finished).toBe(false)
   })
 
   test('timingTo mirrors springTo: a reduced entrance/exit resolves at once', async () => {
     const { calls, target } = motionTarget()
-    expect(await timingTo(target, 0, { duration: 200 }, true)).toBe(true)
+    expect((await timingTo(target, 0, { duration: 200 }, true)).finished).toBe(true)
     expect(calls.set).toEqual([0])
     expect(calls.timing).toEqual([])
-    expect(await timingTo(target, 1, { duration: 200 }, false)).toBe(true)
+    expect((await timingTo(target, 1, { duration: 200 }, false)).finished).toBe(true)
     expect(calls.timing).toEqual([1])
-    expect(await timingTo(target, 2, { duration: 200 }, false)).toBe(true)
+    expect((await timingTo(target, 2, { duration: 200 }, false)).finished).toBe(true)
   })
 
   test('spatial style transitions drop to zero duration only when reduced', () => {

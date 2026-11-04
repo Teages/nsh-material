@@ -277,7 +277,7 @@ export interface TooltipProps {
    * the reactivity probes bind this, the icon-button hugging-wrapper
    * precedent). Omitted = the caret reports nothing.
    */
-  caretOnLayout?: (bounds: Bounds) => void
+  caretOnLayout?: (e: { bounds: Bounds }) => void
   testID?: string
   /** Extra classes for the wrapper, merged after the component's own. */
   class?: string
@@ -340,7 +340,7 @@ export function Tooltip(props: TooltipProps) {
           ? undefined
           : () => visible.set(true)
       }
-      onHoverIn={
+      onMouseEnter={
         props.trigger === 'controlled'
           ? undefined
           : () => {
@@ -351,7 +351,7 @@ export function Tooltip(props: TooltipProps) {
               visible.set(true)
             }
       }
-      onHoverOut={props.trigger === 'controlled'
+      onMouseLeave={props.trigger === 'controlled'
         ? undefined
         : () => hovering.set(false)}
       // Keyboard focus (header §REVEAL): the wrapper is a Tab stop because
@@ -459,16 +459,16 @@ export function TooltipCaret(props: {
    * leading-aligned rich pill; undefined = the edge's midpoint).
    */
   alongEdge?: number
-  onLayout?: (bounds: Bounds) => void
+  onLayout?: (e: { bounds: Bounds }) => void
   testID?: string
 }) {
   const g = () => tooltipCaretGeometry(props.placement, props.alongEdge)
   return (
     <View
-      pointerEvents="none"
       testID={props.testID}
       onLayout={props.onLayout}
       style={{
+        pointerEvents: 'none',
         position: 'absolute',
         width: g().squareSide,
         height: g().squareSide,
@@ -526,7 +526,6 @@ function TooltipPill(props: TooltipPillProps) {
 
   return (
     <View
-      pointerEvents="none"
       accessibilityLabel={props.label}
       testID={props.testID
         ? `${props.testID}-tooltip`
@@ -544,6 +543,7 @@ function TooltipPill(props: TooltipPillProps) {
         props.placement.style,
         pillFrame(md, tokens),
         {
+          pointerEvents: 'none',
           backgroundColor: tokens.container.color(),
         },
       ]}

@@ -15,7 +15,7 @@
  * rows render on its interactive children; clearing keeps the input focused.
  */
 
-import type { JSX, YNode } from 'nsh'
+import type { InputRef, JSX } from 'nsh'
 import type { IconSource } from '../../foundation/icon'
 import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { SearchBarTokenContract } from './tokens'
@@ -51,7 +51,7 @@ export interface SearchBarProps {
   /** The controlled query text. */
   value: string
   /** Called with the next text on every edit (and with "" on clear). */
-  onChange?: (next: string) => void
+  onChange?: (e: { value: string }) => void
   /**
    * The hinted search text — the set's supporting-text rows
    * (on-surface-variant, body-large); doubles as the accessibility label
@@ -256,7 +256,7 @@ export function SearchBar(props: SearchBarProps) {
   const hovered = signal(false)
   // The clear affordance's re-focus target (imperative node, the
   // time-picker/search-view ref precedent).
-  let input: YNode | null = null
+  let input: InputRef | null = null
   let prevFocused = false
   effect(() => {
     const now = focused()
@@ -386,8 +386,8 @@ export function SearchBar(props: SearchBarProps) {
       // picks `hover.supportingText.color` while the pointer rests here. The
       // pressed row stays without a bar-level press (the root is not
       // pressable; presses belong to the input) and is recorded as such.
-      onHoverIn={() => hovered.set(true)}
-      onHoverOut={() => hovered.set(false)}
+      onMouseEnter={() => hovered.set(true)}
+      onMouseLeave={() => hovered.set(false)}
     >
       {/* Leading icon: the non-functional search (or the caller's slot) in
           its 48dp target; the input sits iconLabelGap away. */}
@@ -426,7 +426,7 @@ export function SearchBar(props: SearchBarProps) {
           props.onFocusChange?.(false)
         }}
         onSubmit={e => props.onSubmit?.(e.text)}
-        ref={(node: YNode) => {
+        ref={(node: InputRef) => {
           input = node
         }}
         testID={props.testID != null
@@ -462,7 +462,7 @@ export function SearchBar(props: SearchBarProps) {
           pressedOpacity={tokens.pressed.stateLayer.opacity()}
           accessibilityLabel="Clear search"
           onPress={() => {
-            props.onChange?.('')
+            props.onChange?.({ value: '' })
             // Clear keeps input focus: the user continues typing after the
             // affordance.
             input?.focus()

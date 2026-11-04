@@ -127,8 +127,8 @@ function ItemContent(props: {
               color: md.sys.color[props.item.foreground](),
               fontSize: 16,
               fontWeight: '700',
+              numberOfLines: 1,
             }}
-            numberOfLines={1}
           >
             {props.item.label}
           </Text>
@@ -136,8 +136,8 @@ function ItemContent(props: {
             style={{
               color: md.sys.color[props.item.foreground](),
               fontSize: 12,
+              numberOfLines: 1,
             }}
-            numberOfLines={1}
           >
             {props.item.description}
           </Text>

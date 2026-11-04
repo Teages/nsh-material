@@ -150,7 +150,7 @@ test('scroll area: a real scroll updates offset and shows the fading scrollbar',
   expect(scrolled).toContain('visible:yes')
 
   // 400ms idle + 250ms fade: the scrollbar's effective visibility flips off.
-  await app.clock.runFor(700)
+  await app.clock!.runFor(700)
   const faded = captionText(app.texts(), 'offset:')
   expect(faded).toContain('visible:no')
 })

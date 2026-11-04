@@ -1115,13 +1115,13 @@ export function Chip(props: ChipProps) {
         if (!props.disabled && props.onPress)
           ripple.touchProps.onTouchStart(e)
       }}
-      onHoverMove={props.onPress ? ripple.touchProps.onHoverMove : undefined}
-      onHoverOut={() => {
+      onMouseMove={props.onPress ? ripple.touchProps.onMouseMove : undefined}
+      onMouseLeave={() => {
         hovered.set(false)
         if (props.onPress)
-          ripple.touchProps.onHoverOut()
+          ripple.touchProps.onMouseLeave()
       }}
-      onHoverIn={() => {
+      onMouseEnter={() => {
         if (!props.disabled && props.onPress)
           hovered.set(true)
       }}
@@ -1285,8 +1285,8 @@ export function Chip(props: ChipProps) {
                 if (!props.disabled)
                   deleteRipple.touchProps.onTouchStart(e)
               }}
-              onHoverMove={deleteRipple.touchProps.onHoverMove}
-              onHoverOut={deleteRipple.touchProps.onHoverOut}
+              onMouseMove={deleteRipple.touchProps.onMouseMove}
+              onMouseLeave={deleteRipple.touchProps.onMouseLeave}
               onPressDown={() => {
                 if (!props.disabled)
                   deleteRipple.touchProps.onPressDown()

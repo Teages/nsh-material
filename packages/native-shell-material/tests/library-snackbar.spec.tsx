@@ -27,7 +27,7 @@ test('a queued entry\'s timer starts when it becomes visible', async () => {
   await app.press('id:fx-snackhost-queue2')
   await app.waitFor('text:Alpha toast')
   // A auto-dismisses ≈0.9 s after ITS visibility; the fixture removes it.
-  await app.clock.runFor(1000)
+  await app.clock!.runFor(1000)
   await app.waitFor('text:Alpha toast', { state: 'gone' })
   expect(app.texts()).toContain('Host: on · A:0 D:1 · Last: a')
   // B is visible from here and its clock starts NOW. Stand well past the
@@ -36,7 +36,7 @@ test('a queued entry\'s timer starts when it becomes visible', async () => {
   await app.wait(2200)
   expect(app.shows('text:Beta toast')).toBe(true)
   // B then auto-dismisses ≈2.6 s after ITS visibility — reported as b.
-  await app.clock.runFor(600)
+  await app.clock!.runFor(600)
   await app.waitFor('text:Beta toast', { state: 'gone' })
   expect(app.texts()).toContain('Host: on · A:0 D:2 · Last: b')
 })

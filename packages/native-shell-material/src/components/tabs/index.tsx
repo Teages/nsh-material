@@ -586,8 +586,8 @@ function TabCell(props: {
       >
         {icon}
         <View
-          pointerEvents="none"
           style={{
+            pointerEvents: 'none',
             position: 'absolute',
             top: -badgeStackedOverlap,
             right: -badgeStackedOverlap,
@@ -622,9 +622,9 @@ function TabCell(props: {
     props.active() && props.selectedWithoutLayout() && !props.customIndicator()
       ? (
           <View
-            pointerEvents="none"
             testID={`${props.testID}-indicator`}
             style={{
+              pointerEvents: 'none',
               position: 'absolute',
               bottom: 0,
               left: variant() === 'secondary'
@@ -664,15 +664,15 @@ function TabCell(props: {
       onPress={disabled()
         ? undefined
         : () => props.onSelect(tab().id)}
-      onHoverIn={() => {
+      onMouseEnter={() => {
         if (!disabled())
           hovered.set(true)
       }}
-      onHoverOut={() => {
+      onMouseLeave={() => {
         hovered.set(false)
-        ripple.touchProps.onHoverOut()
+        ripple.touchProps.onMouseLeave()
       }}
-      onHoverMove={ripple.touchProps.onHoverMove}
+      onMouseMove={ripple.touchProps.onMouseMove}
       onFocus={() => {
         if (!disabled())
           focused.set(true)
@@ -694,9 +694,9 @@ function TabCell(props: {
         pressed.set(false)
         ripple.touchProps.onPressUp()
       }}
-      onLayout={(bounds) => {
+      onLayout={({ bounds }) => {
         props.reportLayout(tab().id, bounds)
-        ripple.touchProps.onLayout(bounds)
+        ripple.touchProps.onLayout({ bounds })
       }}
       android={{
         ripple: {
@@ -758,7 +758,7 @@ function TabCell(props: {
         : labelText(true)}
       {leading() && tab().badge !== undefined
         ? (
-            <View pointerEvents="none" style={{ marginLeft: badgeInlineGap }}>
+            <View style={{ pointerEvents: 'none', marginLeft: badgeInlineGap }}>
               {tab().badge}
             </View>
           )
@@ -767,7 +767,7 @@ function TabCell(props: {
           its badge rides inline after the label (the 4dp gap). */}
       {!leading() && tab().icon === undefined && tab().badge !== undefined
         ? (
-            <View pointerEvents="none" style={{ marginLeft: badgeInlineGap }}>
+            <View style={{ pointerEvents: 'none', marginLeft: badgeInlineGap }}>
               {tab().badge}
             </View>
           )
@@ -1017,11 +1017,11 @@ export function Tabs(props: TabsProps) {
       {!props.indicator && selectedHasLayout()
         ? (
             <View
-              pointerEvents="none"
               testID={props.testID
                 ? `${props.testID}-default-indicator`
                 : undefined}
               style={{
+                pointerEvents: 'none',
                 position: 'absolute',
                 bottom: 0,
                 left: 0,
@@ -1060,8 +1060,8 @@ export function Tabs(props: TabsProps) {
       {props.indicator
         ? (
             <View
-              pointerEvents="none"
               style={{
+                pointerEvents: 'none',
                 position: 'absolute',
                 top: 0,
                 left: 0,

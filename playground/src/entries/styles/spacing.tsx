@@ -84,7 +84,7 @@ function SpacingDemo() {
   // The measured frames (onLayout → caption). One record keeps the demo to a
   // single signal; each row writes only its own entry.
   const widths = signal<Record<string, number>>({})
-  const measure = (name: string) => (bounds: Bounds) =>
+  const measure = (name: string) => ({ bounds }: { bounds: Bounds }) =>
     widths.update(seen => ({
       ...seen,
       [name]: Math.round(bounds.size.width),

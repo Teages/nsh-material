@@ -218,7 +218,7 @@ function FloatingToolbarDemoApp() {
             onChange={id => scrollSelected.set(id)}
             overflow="menu"
             maxSize={200}
-            onLayout={b => frameH.set(`${b.size.width}x${b.size.height}`)}
+            onLayout={({ bounds: b }) => frameH.set(`${b.size.width}x${b.size.height}`)}
             onOverflowChange={s => hiddenH.set(s.hidden)}
             testID="ft-overflow-h"
           />
@@ -250,7 +250,7 @@ function FloatingToolbarDemoApp() {
             onChange={id => scrollSelected.set(id)}
             overflow="menu"
             maxSize={150}
-            onLayout={b => frameV.set(`${b.size.width}x${b.size.height}`)}
+            onLayout={({ bounds: b }) => frameV.set(`${b.size.width}x${b.size.height}`)}
             onOverflowChange={s => hiddenV.set(s.hidden)}
             testID="ft-overflow-v"
           />
@@ -283,7 +283,7 @@ function FloatingToolbarDemoApp() {
             onChange={id => scrollSelected.set(id)}
             overflow="scroll"
             maxSize={180}
-            onLayout={b => frameScrollH.set(`${b.size.width}x${b.size.height}`)}
+            onLayout={({ bounds: b }) => frameScrollH.set(`${b.size.width}x${b.size.height}`)}
             testID="ft-scroll-h"
           />
         </View>
@@ -315,7 +315,7 @@ function FloatingToolbarDemoApp() {
             onChange={id => scrollSelected.set(id)}
             overflow="scroll"
             maxSize={150}
-            onLayout={b => frameScrollV.set(`${b.size.width}x${b.size.height}`)}
+            onLayout={({ bounds: b }) => frameScrollV.set(`${b.size.width}x${b.size.height}`)}
             testID="ft-scroll-v"
           />
         </View>
@@ -333,7 +333,7 @@ function FloatingToolbarDemoApp() {
             ]}
             value={dockedSelection()}
             onChange={id => dockedSelection.set(id)}
-            onLayout={b => dockedFrame.set(`${b.size.width}x${b.size.height}`)}
+            onLayout={({ bounds: b }) => dockedFrame.set(`${b.size.width}x${b.size.height}`)}
             onOverflowChange={s => dockedSimpleHidden.set(s.hidden)}
             testID="dk-simple"
           />
@@ -355,7 +355,7 @@ function FloatingToolbarDemoApp() {
                 testID="dk-fab-action"
               />
             )}
-            onLayout={b => dockedFabFrame.set(`${b.size.width}x${b.size.height}`)}
+            onLayout={({ bounds: b }) => dockedFabFrame.set(`${b.size.width}x${b.size.height}`)}
             testID="dk-fab"
           />
         </View>
@@ -600,7 +600,7 @@ function FloatingToolbarDemoApp() {
                 : undefined
             }
             fabPosition={rtFabPos()}
-            onLayout={b => rtFrame.set(`${b.size.width}x${b.size.height}`)}
+            onLayout={({ bounds: b }) => rtFrame.set(`${b.size.width}x${b.size.height}`)}
             onItemLayout={(id, b) =>
               rtFrames.update(current => ({
                 ...current,

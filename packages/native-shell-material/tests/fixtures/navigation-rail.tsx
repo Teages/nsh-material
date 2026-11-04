@@ -166,7 +166,7 @@ function NavigationRailDemoApp() {
         <Caption>Orientation horizontal (collapsed variant)</Caption>
         <View style={{ flexDirection: 'row', height: 300, columnGap: 16 }}>
           <View
-            onLayout={e => horizontalFrame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)}
+            onLayout={({ bounds: b }) => horizontalFrame.set(`${Math.round(b.size.width)}x${Math.round(b.size.height)}`)}
           >
             <NavigationRail
               items={ITEMS}
@@ -228,8 +228,8 @@ function NavigationRailDemoApp() {
               responsiveDismissals.update(n => n + 1)
               responsiveOpen.set(false)
             }}
-            onLayout={e =>
-              responsiveFrame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)}
+            onLayout={({ bounds: b }) =>
+              responsiveFrame.set(`${Math.round(b.size.width)}x${Math.round(b.size.height)}`)}
             testID="rc"
           />
           <View style={{ flexDirection: 'column', rowGap: 8 }}>

@@ -166,8 +166,8 @@ function SchemeColumnBody(props: {
                   style={{
                     ...typeStyleFrom(md, 'labelSmall'),
                     color: md.sys.color.onSurface(),
+                    numberOfLines: 1,
                   }}
-                  numberOfLines={1}
                 >
                   {swatch().token}
                 </Text>
@@ -176,8 +176,8 @@ function SchemeColumnBody(props: {
                     ...typeStyleFrom(md, 'labelSmall'),
                     color: md.sys.color.onSurfaceVariant(),
                     opacity: 0.6,
+                    numberOfLines: 1,
                   }}
-                  numberOfLines={1}
                 >
                   {`role: ${swatch().role}`}
                 </Text>
@@ -186,8 +186,8 @@ function SchemeColumnBody(props: {
                     ...typeStyleFrom(md, 'labelSmall'),
                     color: md.sys.color.onSurfaceVariant(),
                     opacity: 0.6,
+                    numberOfLines: 1,
                   }}
-                  numberOfLines={1}
                 >
                   {md.sys.color[swatch().role]()}
                 </Text>

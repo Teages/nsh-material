@@ -325,15 +325,15 @@ export function Fab(props: FabProps) {
         if (!props.disabled)
           ripple.touchProps.onTouchStart(e)
       }}
-      onHoverMove={(e) => {
+      onMouseMove={(e) => {
         if (!hovered())
           hovered.set(true)
-        ripple.touchProps.onHoverMove(e)
+        ripple.touchProps.onMouseMove(e)
       }}
-      onHoverOut={() => {
+      onMouseLeave={() => {
         if (hovered())
           hovered.set(false)
-        ripple.touchProps.onHoverOut()
+        ripple.touchProps.onMouseLeave()
       }}
       onFocus={() => focused.set(true)}
       onBlur={() => focused.set(false)}

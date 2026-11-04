@@ -49,7 +49,7 @@ function MainRow() {
         testID="bar"
         value={q()}
         placeholder="Search messages"
-        onChange={(next) => {
+        onChange={({ value: next }) => {
           if (next === '')
             clears.set(clears() + 1)
           q.set(next)
@@ -85,7 +85,7 @@ function TrailingRow() {
         placeholder="Voice search"
         trailingIcon="more-vert"
         onTrailingIconPress={() => actions.set(actions() + 1)}
-        onChange={next => q.set(next)}
+        onChange={({ value }) => q.set(value)}
       />
       <Caption id="caption-trailing-query" text={`trailing-query:${q()}`} />
       <Caption id="caption-actions" text={`actions:${actions()}`} />
@@ -119,7 +119,7 @@ function AvatarRow() {
             <Icon name="person" size={18} color="#4a4458" />
           </View>
         )}
-        onChange={next => q.set(next)}
+        onChange={({ value }) => q.set(value)}
       />
       <Caption id="caption-avatar-query" text={`avatar-query:${q()}`} />
     </View>
@@ -136,7 +136,7 @@ function DividedRow() {
         variant="divided"
         value={q()}
         placeholder="Divided baseline"
-        onChange={next => q.set(next)}
+        onChange={({ value }) => q.set(value)}
       />
       <Caption id="caption-divided-query" text={`divided-query:${q()}`} />
     </View>

@@ -30,7 +30,7 @@ function FilledDemo() {
         label="Name"
         accessibilityLabel="Name"
         value={name()}
-        onChange={next => name.set(next)}
+        onChange={({ value }) => name.set(value)}
         supportingText="A filled field with a floating label"
         testID="demo-textfield-filled"
       />
@@ -55,7 +55,7 @@ function OutlinedDemo() {
         label="Name"
         accessibilityLabel="Name"
         value={name()}
-        onChange={next => name.set(next)}
+        onChange={({ value }) => name.set(value)}
         supportingText="An outlined field with a floating label"
         testID="demo-textfield-outlined"
       />
@@ -81,7 +81,7 @@ function IconsDemo() {
         label="Email"
         accessibilityLabel="Email"
         value={email()}
-        onChange={next => email.set(next)}
+        onChange={({ value }) => email.set(value)}
         leadingIcon={<Icon name="mail" size={24} color={md.sys.color.onSurfaceVariant()} />}
         trailingIcon={(
           <Icon
@@ -145,7 +145,7 @@ function PrefixAndSuffixDemo() {
         label="Rent"
         accessibilityLabel="Rent"
         value={rent()}
-        onChange={next => rent.set(next)}
+        onChange={({ value }) => rent.set(value)}
         prefix="$"
         suffix=" USD"
         supportingText="Prefix and suffix ride the input-text color rows"
@@ -156,7 +156,7 @@ function PrefixAndSuffixDemo() {
         label="Username"
         accessibilityLabel="Username"
         value={domain()}
-        onChange={next => domain.set(next)}
+        onChange={({ value }) => domain.set(value)}
         suffix="@example.com"
         supportingText="A static suffix"
         testID="demo-textfield-suffix"
@@ -199,7 +199,7 @@ function ErrorDemo() {
         label="Email"
         accessibilityLabel="Email"
         value={email()}
-        onChange={next => email.set(next)}
+        onChange={({ value }) => email.set(value)}
         error={invalid()}
         supportingText={invalid()
           ? 'Enter a valid email address'
@@ -211,7 +211,7 @@ function ErrorDemo() {
         label="Email"
         accessibilityLabel="Email"
         value={email()}
-        onChange={next => email.set(next)}
+        onChange={({ value }) => email.set(value)}
         error={invalid()}
         supportingText={invalid()
           ? 'Enter a valid email address'
@@ -244,7 +244,7 @@ function PasswordDemo() {
         label="Password"
         accessibilityLabel="Password"
         value={password()}
-        onChange={next => password.set(next)}
+        onChange={({ value }) => password.set(value)}
         visible={revealed()}
         onVisibleChange={next => revealed.set(next)}
         supportingText="The entry stays masked until the toggle reveals it"
@@ -274,7 +274,7 @@ function MultiLineDemo() {
         label="Note"
         accessibilityLabel="Note"
         value={note()}
-        onChange={next => note.set(next)}
+        onChange={({ value }) => note.set(value)}
         multiline
         supportingText="The container grows past its 56dp minimum"
         testID="demo-textfield-multiline-outlined"
@@ -284,7 +284,7 @@ function MultiLineDemo() {
         label="Note"
         accessibilityLabel="Note"
         value={note()}
-        onChange={next => note.set(next)}
+        onChange={({ value }) => note.set(value)}
         multiline
         supportingText="A filled multi-line field"
         testID="demo-textfield-multiline-filled"
@@ -302,7 +302,7 @@ function CharacterCounterDemo() {
         label="Caption"
         accessibilityLabel="Caption"
         value={caption()}
-        onChange={next => caption.set(next)}
+        onChange={({ value }) => caption.set(value)}
         maxChars={40}
         supportingText="A character counter sits after the supporting text"
         testID="demo-textfield-counter-outlined"
@@ -312,7 +312,7 @@ function CharacterCounterDemo() {
         label="Caption"
         accessibilityLabel="Caption"
         value={caption()}
-        onChange={next => caption.set(next)}
+        onChange={({ value }) => caption.set(value)}
         maxChars={40}
         testID="demo-textfield-counter-filled"
       />
@@ -333,7 +333,7 @@ function ConnectedFieldsDemo() {
             label: 'Amount',
             accessibilityLabel: 'Amount',
             value: amount(),
-            onChange: next => amount.set(next),
+            onChange: ({ value }) => amount.set(value),
             prefix: '$',
             testID: 'demo-textfield-connected-amount',
           },
@@ -341,7 +341,7 @@ function ConnectedFieldsDemo() {
             label: 'Currency',
             accessibilityLabel: 'Currency',
             value: code(),
-            onChange: next => code.set(next),
+            onChange: ({ value }) => code.set(value),
             suffix: ' USD',
             testID: 'demo-textfield-connected-currency',
           },

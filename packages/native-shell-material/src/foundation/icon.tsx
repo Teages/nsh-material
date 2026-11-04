@@ -709,8 +709,8 @@ export function Icon(props: IconProps) {
           testID={props.testID}
           class={`shrink-0 ${props.class ?? ''}`}
           src={source().uri}
-          resizeMode="contain"
           style={{
+            objectFit: 'contain',
             width: props.size ?? 24,
             height: props.size ?? 24,
             tintColor: source().tinted

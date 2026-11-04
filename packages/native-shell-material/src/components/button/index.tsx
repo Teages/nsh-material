@@ -348,7 +348,7 @@ export function Button(props: ButtonProps) {
   /**
    * The live interaction for the label/icon content rows. nsh gives no
    * press-cancel callback, but `onPressUp` IS "the press ended: released,
-   * moved away or cancelled" (ops.rs), and `onHoverOut` / `onBlur` end the
+   * moved away or cancelled" (ops.rs), and `onMouseLeave` / `onBlur` end the
    * other two, so no signal can stick past its state.
    */
   const hoveredState = signal(false)
@@ -452,14 +452,14 @@ export function Button(props: ButtonProps) {
         if (!props.disabled && !props.loading)
           ripple.touchProps.onTouchStart(e)
       }}
-      onHoverMove={ripple.touchProps.onHoverMove}
-      onHoverIn={() => {
+      onMouseMove={ripple.touchProps.onMouseMove}
+      onMouseEnter={() => {
         if (!props.disabled && !props.loading)
           hoveredState.set(true)
       }}
-      onHoverOut={() => {
+      onMouseLeave={() => {
         hoveredState.set(false)
-        ripple.touchProps.onHoverOut()
+        ripple.touchProps.onMouseLeave()
       }}
       onFocus={() => {
         if (!props.disabled && !props.loading)
@@ -814,7 +814,7 @@ export function IconButton(props: IconButtonProps) {
   /**
    * The live interaction for the icon content row. `onPressUp` is "the
    * press ended: released, moved away or cancelled" (nsh ops.rs), and
-   * `onHoverOut` / `onBlur` end the other two, so no signal sticks past its
+   * `onMouseLeave` / `onBlur` end the other two, so no signal sticks past its
    * state. Disabled presses never set them (the resolver also reads the
    * disabled row first).
    */
@@ -892,14 +892,14 @@ export function IconButton(props: IconButtonProps) {
         if (!props.disabled)
           ripple.touchProps.onTouchStart(e)
       }}
-      onHoverMove={ripple.touchProps.onHoverMove}
-      onHoverIn={() => {
+      onMouseMove={ripple.touchProps.onMouseMove}
+      onMouseEnter={() => {
         if (!props.disabled)
           hoveredState.set(true)
       }}
-      onHoverOut={() => {
+      onMouseLeave={() => {
         hoveredState.set(false)
-        ripple.touchProps.onHoverOut()
+        ripple.touchProps.onMouseLeave()
       }}
       onFocus={() => {
         if (!props.disabled)

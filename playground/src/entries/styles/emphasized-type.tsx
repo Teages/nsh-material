@@ -88,8 +88,8 @@ function EmphasizedTypeDemo() {
                   ? 'emphasized'
                   : 'baseline'),
                 color: md.sys.color.onSurface(),
+                numberOfLines: 1,
               }}
-              numberOfLines={1}
             >
               Material you
             </Text>

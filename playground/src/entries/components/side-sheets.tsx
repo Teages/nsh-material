@@ -90,7 +90,7 @@ function StandardSideSheetDemo() {
       <View
         style={{ alignSelf: 'stretch' }}
         testID="demo-side-sheet-standard-host"
-        onLayout={frame => hostHeight.set(Math.round(frame.size.height))}
+        onLayout={({ bounds: frame }) => hostHeight.set(Math.round(frame.size.height))}
       >
         <SideSheet
           variant="standard"
@@ -119,7 +119,7 @@ function StandardSideSheetDemo() {
         >
           <View
             testID="demo-side-sheet-standard-body"
-            onLayout={frame =>
+            onLayout={({ bounds: frame }) =>
               bodyFrame.set(`Body ${Math.round(frame.size.width)}x${Math.round(frame.size.height)}`)}
             class="flex-col gap-2"
           >

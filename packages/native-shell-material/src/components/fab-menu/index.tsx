@@ -572,8 +572,8 @@ export function FabMenu(props: FabMenuProps) {
                     if (!rowDisabled())
                       rowRipple.touchProps.onTouchStart(e)
                   }}
-                  onHoverMove={rowRipple.touchProps.onHoverMove}
-                  onHoverOut={rowRipple.touchProps.onHoverOut}
+                  onMouseMove={rowRipple.touchProps.onMouseMove}
+                  onMouseLeave={rowRipple.touchProps.onMouseLeave}
                   onPressDown={() => {
                     if (!rowDisabled())
                       rowRipple.touchProps.onPressDown()
@@ -674,8 +674,8 @@ export function FabMenu(props: FabMenuProps) {
           if (!props.disabled)
             ripple.touchProps.onTouchStart(e)
         }}
-        onHoverMove={ripple.touchProps.onHoverMove}
-        onHoverOut={ripple.touchProps.onHoverOut}
+        onMouseMove={ripple.touchProps.onMouseMove}
+        onMouseLeave={ripple.touchProps.onMouseLeave}
         onPressDown={() => {
           if (!props.disabled) {
             ripple.touchProps.onPressDown()

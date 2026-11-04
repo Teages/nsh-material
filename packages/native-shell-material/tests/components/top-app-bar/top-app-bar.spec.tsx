@@ -90,12 +90,12 @@ test('flexible variants and the collapse: every bar measures and the large bar y
   // collapsedHeight) past expandedHeight − 64 and springs back at the top.
   const expanded = captionNumber(app.texts(), 'large frame:')
   await app.press('id:tab-scroll-down')
-  await app.clock.runFor(500)
+  await app.clock!.runFor(500)
   await app.waitUntil(() => captionNumber(app.texts(), 'large frame:') < expanded)
-  await app.clock.runFor(500)
+  await app.clock!.runFor(500)
   expect(captionNumber(app.texts(), 'large frame:')).toBeLessThan(expanded)
   await app.press('id:tab-scroll-up')
-  await app.clock.runFor(500)
+  await app.clock!.runFor(500)
   await app.waitUntil(() => captionNumber(app.texts(), 'large frame:') === expanded)
 })
 

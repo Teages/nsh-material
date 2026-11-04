@@ -169,7 +169,7 @@ function CustomContentDialogDemo() {
             variant="outlined"
             label="Display name"
             value={name()}
-            onChange={next => name.set(next)}
+            onChange={({ value }) => name.set(value)}
             testID="demo-dialog-custom-field"
           />
         )}
@@ -246,7 +246,7 @@ function FullScreenDialogDemo() {
             variant="outlined"
             label="Display name"
             value={name()}
-            onChange={next => name.set(next)}
+            onChange={({ value }) => name.set(value)}
             testID="demo-dialog-fullscreen-field"
           />
           <Text style={{

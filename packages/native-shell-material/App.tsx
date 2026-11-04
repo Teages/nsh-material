@@ -454,7 +454,7 @@ function DemoApp() {
             variant="outlined"
             label="Task name"
             value={draft()}
-            onChange={next => draft.set(next)}
+            onChange={({ value }) => draft.set(value)}
             autoFocus
             testID="new-task-field"
           />

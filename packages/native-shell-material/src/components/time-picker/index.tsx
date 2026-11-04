@@ -194,7 +194,7 @@
  * dialog.json ruling). The dial's semantics are in DIAL ANATOMY above.
  */
 
-import type { CanvasRenderingContext2D, TextStyle, YNode } from 'nsh'
+import type { CanvasRenderingContext2D, InputRef, TextStyle } from 'nsh'
 import type { TimingPairing } from '../../foundation/motion'
 import type { AmPm } from '../../foundation/time'
 import type { StaticColor } from '../../foundation/token/component-tokens'
@@ -369,7 +369,7 @@ export function TimeInput(props: TimeInputProps) {
   const mmFocused = signal(false)
   let lastEmitted: string | undefined = normalizeTime(props.value)
   let lastVariant: TimePickerVariant | undefined = props.variant
-  let mmNode: YNode | null = null // return-key focus chain: hh → mm
+  let mmNode: InputRef | null = null // return-key focus chain: hh → mm
 
   /**
    * Fill the buffers from a normalized (or `undefined`) value, converting
@@ -598,7 +598,7 @@ export function TimeInput(props: TimeInputProps) {
     onFocusChange: (next: boolean) => void
     blur: () => void
     submit?: () => void
-    ref?: (node: YNode) => void
+    ref?: (node: InputRef) => void
     placeholder: string
     a11y: () => string
     testID: string | undefined
@@ -636,7 +636,7 @@ export function TimeInput(props: TimeInputProps) {
         <Input
           ref={opts.ref}
           value={opts.text()}
-          onChange={opts.onDigit}
+          onChange={({ value }) => opts.onDigit(value)}
           onFocus={() => opts.onFocusChange(true)}
           onBlur={opts.blur}
           onSubmit={opts.submit}
@@ -721,8 +721,8 @@ export function TimeInput(props: TimeInputProps) {
           if (!props.disabled)
             ripple.touchProps.onTouchStart(e)
         }}
-        onHoverMove={ripple.touchProps.onHoverMove}
-        onHoverOut={ripple.touchProps.onHoverOut}
+        onMouseMove={ripple.touchProps.onMouseMove}
+        onMouseLeave={ripple.touchProps.onMouseLeave}
         onPressDown={() => {
           if (!props.disabled)
             ripple.touchProps.onPressDown()
@@ -885,7 +885,7 @@ export function TimeInput(props: TimeInputProps) {
           focused: () => mmFocused(),
           onFocusChange: next => mmFocused.set(next),
           blur: blurMinute,
-          ref: (node: YNode) => {
+          ref: (node: InputRef) => {
             mmNode = node
           },
           placeholder: 'mm',
@@ -1061,8 +1061,8 @@ function PeriodSelector(props: {
           if (!props.disabled)
             ripple.touchProps.onTouchStart(e)
         }}
-        onHoverMove={ripple.touchProps.onHoverMove}
-        onHoverOut={ripple.touchProps.onHoverOut}
+        onMouseMove={ripple.touchProps.onMouseMove}
+        onMouseLeave={ripple.touchProps.onMouseLeave}
         onPressDown={() => {
           if (!props.disabled)
             ripple.touchProps.onPressDown()

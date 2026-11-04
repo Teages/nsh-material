@@ -103,7 +103,7 @@ export function createSnackbarMotion(
           ...spec('fastEffects'),
         }).start(),
         springTo(pill.translateY, SLIDE, spec('fastSpatial')),
-      ]).then(([faded, dropped]) => faded && dropped)
+      ]).then(([{ finished: faded }, { finished: dropped }]) => faded && dropped)
     },
   }
 }
@@ -321,7 +321,7 @@ export function SnackbarAction(props: {
   /**
    * The live interaction for the hub's per-state action label row. The
    * engine has no press-cancel callback, but `onPressUp` is the end of the
-   * press (release/move-away/cancel) and `onHoverOut`/`onBlur` end the other
+   * press (release/move-away/cancel) and `onMouseLeave`/`onBlur` end the other
    * two, so no signal sticks past its state.
    */
   const hovered = signal(false)
@@ -344,11 +344,11 @@ export function SnackbarAction(props: {
       onPress={props.onPress}
       testID={props.testID}
       onTouchStart={ripple.touchProps.onTouchStart}
-      onHoverMove={ripple.touchProps.onHoverMove}
-      onHoverIn={() => hovered.set(true)}
-      onHoverOut={() => {
+      onMouseMove={ripple.touchProps.onMouseMove}
+      onMouseEnter={() => hovered.set(true)}
+      onMouseLeave={() => {
         hovered.set(false)
-        ripple.touchProps.onHoverOut()
+        ripple.touchProps.onMouseLeave()
       }}
       onFocus={() => focused.set(true)}
       onBlur={() => focused.set(false)}
@@ -423,11 +423,11 @@ export function SnackbarDismissAction(props: {
       onPress={props.onPress}
       testID={props.testID}
       onTouchStart={ripple.touchProps.onTouchStart}
-      onHoverMove={ripple.touchProps.onHoverMove}
-      onHoverIn={() => hovered.set(true)}
-      onHoverOut={() => {
+      onMouseMove={ripple.touchProps.onMouseMove}
+      onMouseEnter={() => hovered.set(true)}
+      onMouseLeave={() => {
         hovered.set(false)
-        ripple.touchProps.onHoverOut()
+        ripple.touchProps.onMouseLeave()
       }}
       onFocus={() => focused.set(true)}
       onBlur={() => focused.set(false)}

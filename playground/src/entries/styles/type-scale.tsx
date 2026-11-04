@@ -48,8 +48,8 @@ function TypeScaleDemo() {
               style={{
                 ...typeStyleFrom(md, row().role),
                 color: md.sys.color.onSurface(),
+                numberOfLines: 1,
               }}
-              numberOfLines={1}
             >
               Material you
             </Text>

@@ -206,13 +206,31 @@ function treeFor<D extends object>(
 /**
  * The token tree of one definition in a given theme source — the same nodes
  * `useCompTokens` returns under a provider with that source.
+ *
+ * The return type keeps BOTH calling conventions typed (no overloads: the
+ * contract-keyed shape must not win resolution over the plain one — reverse
+ * inference through `ComponentDefaults<C>`'s conditional template degrades a
+ * bare literal's keys to `unknown`):
+ *
+ * - a definition declared as `ComponentDefaults<C>` (how exported token
+ *   definitions are annotated) matches the template with `C` recovered whole,
+ *   so the tree is keyed by the CONTRACT `C` (the same contract-keyed shape
+ *   [[useCompTokens]] gives its callers);
+ * - an un-annotated literal fails the template match and keeps its own keys
+ *   (`TokenTree<literal>`), leaves fully typed exactly as a plain `TokenTree<D>`
+ *   would key them.
+ *
+ * Declaration only — the runtime nodes are the same either way.
  */
 export function componentTokenTree<D extends object>(
   defaults: D,
   source: ThemeSource,
   name: string,
-): TokenTree<D> {
-  return treeFor(defaults, source, name)
+): TokenTree<[D] extends [ComponentDefaults<infer C>] ? C : D> {
+  // The resolver builds one runtime tree; the contract-or-own keying above is
+  // a declaration-layer choice no generic relation can prove, so the body
+  // goes through the same seam [[useCompTokens]]'s implementation does.
+  return treeFor(defaults, source, name) as TokenTree<never>
 }
 
 /**

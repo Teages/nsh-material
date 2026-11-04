@@ -82,7 +82,7 @@ export interface SearchViewProps {
   /** The controlled query text. */
   query: string
   /** Called with the next text on every edit (and with "" on clear). */
-  onChange?: (next: string) => void
+  onChange?: (e: { value: string }) => void
   /** Shown while the query is empty (the header's supporting-text rows). */
   placeholder?: string
   /**
@@ -579,7 +579,7 @@ function SearchSurface(props: SearchSurfaceProps) {
                 iconSize={barTokens.icon.size()}
                 color={tokens.header.trailingIcon.color()}
                 accessibilityLabel="Clear search"
-                onPress={() => props.onChange?.('')}
+                onPress={() => props.onChange?.({ value: '' })}
                 testID={baseID() != null
                   ? `${baseID()}-clear`
                   : undefined}

@@ -51,7 +51,7 @@ function SearchBarDemo() {
     <View class="flex-col gap-4">
       <SearchBar
         value={query()}
-        onChange={next => query.set(next)}
+        onChange={({ value }) => query.set(value)}
         placeholder="Search planets"
         testID="demo-search-bar"
       />
@@ -132,7 +132,7 @@ function SearchViewDemo(props: { layout: 'fullScreen' | 'docked', testID: string
         onOpenChange={next => open.set(next)}
         layout={props.layout}
         query={query()}
-        onChange={next => query.set(next)}
+        onChange={({ value }) => query.set(value)}
         placeholder="Search planets"
         results={(
           <View class="flex-col">

@@ -215,8 +215,8 @@ function DayCell(props: {
         if (props.enabled)
           ripple.touchProps.onTouchStart(e)
       }}
-      onHoverMove={ripple.touchProps.onHoverMove}
-      onHoverOut={ripple.touchProps.onHoverOut}
+      onMouseMove={ripple.touchProps.onMouseMove}
+      onMouseLeave={ripple.touchProps.onMouseLeave}
       onPressDown={() => {
         if (props.enabled)
           ripple.touchProps.onPressDown()
@@ -1454,7 +1454,7 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
             accessibilityLabel="Date, MM/DD/YYYY"
             placeholder="MM/DD/YYYY"
             value={text()}
-            onChange={raw => text.set(raw)}
+            onChange={({ value: raw }) => text.set(raw)}
             error={errorText() != null}
             supportingText={errorText()}
             testID={props.testID

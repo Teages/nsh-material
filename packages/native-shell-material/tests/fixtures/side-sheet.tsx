@@ -194,7 +194,7 @@ function SideSheetDemoApp() {
               open
               headline="Runtime header"
               leadingIcon={runtimeIcon()}
-              onHeaderLayout={frame =>
+              onHeaderLayout={({ bounds: frame }) =>
                 runtimeHeader.set(`header:${frame.origin.x}x${frame.size.width}`)}
               testID="ss-rt"
             >

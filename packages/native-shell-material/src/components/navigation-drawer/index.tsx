@@ -77,7 +77,7 @@ export interface NavigationDrawerDivider {
   /** Optional test id for the actual standalone Divider rule. */
   testID?: string
   /** Reports the actual rule's frame (geometry evidence). */
-  onLayout?: (bounds: Bounds) => void
+  onLayout?: (e: { bounds: Bounds }) => void
 }
 /**
  * A subhead grouping label (hub anatomy "Section label (optional)";
@@ -269,11 +269,11 @@ function DrawerContent(props: NavigationDrawerProps) {
               }}
             >
               <Text
-                numberOfLines={1}
                 style={[
                   tokens.headline.type(),
                   {
                     color: tokens.headline.color(),
+                    numberOfLines: 1,
                   },
                 ]}
               >
@@ -320,11 +320,11 @@ function DrawerContent(props: NavigationDrawerProps) {
                         }}
                       >
                         <Text
-                          numberOfLines={1}
                           style={[
                             tokens.headline.type(),
                             {
                               color: tokens.headline.color(),
+                              numberOfLines: 1,
                             },
                           ]}
                         >
@@ -379,10 +379,10 @@ function DrawerContent(props: NavigationDrawerProps) {
                     props.onChange?.(it().id)
                   }}
                   onTouchStart={ripple.touchProps.onTouchStart}
-                  onHoverIn={() => setInteraction({ hover: true })}
-                  onHoverMove={ripple.touchProps.onHoverMove}
-                  onHoverOut={() => {
-                    ripple.touchProps.onHoverOut()
+                  onMouseEnter={() => setInteraction({ hover: true })}
+                  onMouseMove={ripple.touchProps.onMouseMove}
+                  onMouseLeave={() => {
+                    ripple.touchProps.onMouseLeave()
                     setInteraction({ hover: false })
                   }}
                   onFocus={() => setInteraction({ focus: true })}
@@ -473,7 +473,6 @@ function DrawerContent(props: NavigationDrawerProps) {
                       active.labelText.weight row (label-large prominent);
                       single line, truncates (hub label guidelines). */}
                   <Text
-                    numberOfLines={1}
                     style={[
                       tokens.labelText.type(),
                       {
@@ -484,6 +483,7 @@ function DrawerContent(props: NavigationDrawerProps) {
                           : {}),
                         color: colors().label,
                         flexShrink: 1,
+                        numberOfLines: 1,
                       },
                     ]}
                   >
@@ -673,12 +673,12 @@ function DrawerOverlay(props: DrawerOverlayProps) {
     const settle = () =>
       springTo(panel.translateX, 0, {
         ...springPresetFrom(md, 'defaultSpatial'),
-        velocity: e.velocityX,
+        velocity: e.velocity.x,
       })
     if (e.cancelled)
       return settle()
-    const dragged = (e.valueX ?? 0) < -w * SWIPE_DISMISS_DISTANCE
-    if (dragged || e.velocityX < -SWIPE_DISMISS_VELOCITY) {
+    const dragged = (e.value?.x ?? 0) < -w * SWIPE_DISMISS_DISTANCE
+    if (dragged || e.velocity.x < -SWIPE_DISMISS_VELOCITY) {
       Keyboard.dismiss()
       props.onDismiss?.()
       return

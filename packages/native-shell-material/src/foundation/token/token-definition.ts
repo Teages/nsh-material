@@ -170,7 +170,18 @@ export type ResolvedDefault<V> = V extends Derive<infer T>
       : V extends AnimatedNode
         ? V
         : V extends object
-          ? { readonly [K in keyof V]: ResolvedDefault<V[K]> }
+          // An object-compatible PRIMITIVE passes through whole: nsh 0.4's
+          // style types carry `(string & {})` union members (TextStyle's
+          // `fontVariant`, LayoutStyle's `flex`, Canvas's
+          // `fontVariantNumeric`), and mapping one homomorphically turns
+          // String's method table into the value type — a readonly
+          // method-object that is no longer assignable to the declared
+          // `(string & {})` slot. Every real group reaches this branch as a
+          // single object member (the outer conditional has already
+          // distributed unions), so the guard only ever catches these.
+          ? [V] extends [string | number | bigint | boolean | symbol]
+              ? V
+              : { readonly [K in keyof V]: ResolvedDefault<V[K]> }
           : V
 
 /** A plain object (not an array, not `null`). */

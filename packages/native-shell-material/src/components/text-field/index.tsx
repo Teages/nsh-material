@@ -11,7 +11,7 @@
  * - androidx-material3/tokens/{Filled,Outlined}TextFieldTokens.kt
  */
 
-import type { CanvasRenderingContext2D, JSX, TextStyle, YNode } from 'nsh'
+import type { CanvasRenderingContext2D, InputRef, JSX, TextStyle } from 'nsh'
 import type { IconSource } from '../../foundation/icon'
 import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
 
@@ -123,7 +123,7 @@ export interface TextFieldProps {
   /** The controlled text. */
   value: string
   /** Called with the next text on every edit. */
-  onChange?: (next: string) => void
+  onChange?: (e: { value: string }) => void
   /** Shown while the input is empty (overrides the idle label). */
   placeholder?: string
   /**
@@ -195,7 +195,7 @@ export interface TextFieldProps {
    * `node.blur()` (jsx-and-components.md §Refs) — to focus the field
    * programmatically.
    */
-  inputRef?: (node: YNode) => void
+  inputRef?: (node: InputRef) => void
   /**
    * Focuses the field natively when it first appears (the base `Input`'s
    * `autoFocus`, forwarded).
@@ -811,11 +811,11 @@ export function TextField(props: TextFieldProps) {
         testID={props.testID != null
           ? `${props.testID}-field`
           : undefined}
-        onHoverIn={() => {
+        onMouseEnter={() => {
           if (!props.disabled)
             hovered.set(true)
         }}
-        onHoverOut={() => hovered.set(false)}
+        onMouseLeave={() => hovered.set(false)}
         style={[
           {
             position: 'relative',
@@ -871,8 +871,8 @@ export function TextField(props: TextFieldProps) {
         // squares its seam-side corners (its neighbor's mirror edge
         // overlaps it into the one divider stroke).
               <Canvas
-                pointerEvents="none"
                 style={{
+                  pointerEvents: 'none',
                   position: 'absolute',
                   top: 0,
                   left: 0,
@@ -928,8 +928,8 @@ export function TextField(props: TextFieldProps) {
         // recolors WITHOUT thickening (androidx thickness rule). The
         // bottom-anchored absolute line's height change moves no layout.
               <View
-                pointerEvents="none"
                 style={{
+                  pointerEvents: 'none',
                   position: 'absolute',
                   bottom: 0,
                   left: 0,
@@ -964,7 +964,7 @@ export function TextField(props: TextFieldProps) {
                 }}
               >
                 <Text
-                  onLayout={b => labelWidth.set(b.size.width)}
+                  onLayout={({ bounds: b }) => labelWidth.set(b.size.width)}
                   style={[
                     labelTextStyle(),
                     { color: colors().label },
@@ -1246,11 +1246,11 @@ export function SecureTextField(props: SecureTextFieldProps) {
             iconSize(),
             48,
           )}
-          onHoverIn={() => {
+          onMouseEnter={() => {
             if (!props.disabled)
               hovered.set(true)
           }}
-          onHoverOut={() => hovered.set(false)}
+          onMouseLeave={() => hovered.set(false)}
           style={{
             width: iconSize(),
             height: iconSize(),

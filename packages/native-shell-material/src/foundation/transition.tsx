@@ -104,11 +104,11 @@ export function createPageTransition(): PageTransitionController {
     direction.set(dir)
     const run = withDirection(preset, dir)
     phase.set('exiting')
-    // play() resolves `false` when stopped or replaced (animation.md
-    // §Animated values; Rust AnimationEnd: "false when it was stopped or
-    // replaced"). A cancelled exit must NOT swap or enter, even if stop()
-    // raced the generation bump.
-    const exited = await pane.play({ ...run.exit })
+    // play() resolves `{ finished: false }` when stopped or replaced
+    // (animation.md §Animated values; Rust AnimationEnd: "false when it was
+    // stopped or replaced"). A cancelled exit must NOT swap or enter, even
+    // if stop() raced the generation bump.
+    const { finished: exited } = await pane.play({ ...run.exit })
     if (!exited || disposed || mine !== generation) {
       if (mine === generation)
         phase.set('idle')
@@ -116,7 +116,7 @@ export function createPageTransition(): PageTransitionController {
     }
     swap()
     phase.set('entering')
-    const entered = await pane.play({ ...run.enter })
+    const { finished: entered } = await pane.play({ ...run.enter })
     if (!entered || disposed || mine !== generation) {
       if (mine === generation)
         phase.set('idle')
@@ -191,7 +191,7 @@ export function createPresence(): Presence {
     present.set(true)
     // A re-enter during an exit resumes from the current frame (no reset snap).
     phase.set('entering')
-    const finished = await element.play({ ...TRANSITION_ENTER })
+    const { finished } = await element.play({ ...TRANSITION_ENTER })
     if (disposed || mine !== generation)
       return false
     if (finished)
@@ -204,7 +204,7 @@ export function createPresence(): Presence {
       return false
     const mine = ++generation
     phase.set('exiting')
-    const finished = await element.play({ ...TRANSITION_EXIT })
+    const { finished } = await element.play({ ...TRANSITION_EXIT })
     if (disposed || mine !== generation)
       return false
     if (finished) {
@@ -464,7 +464,7 @@ export function ContainerTransform(props: ContainerTransformProps) {
         : undefined}
       >
         <View
-          onLayout={bounds => sourceFrame.set(bounds)}
+          onLayout={({ bounds }) => sourceFrame.set(bounds)}
           testID={props.testID
             ? `${props.testID}-source-frame`
             : undefined}
@@ -476,12 +476,12 @@ export function ContainerTransform(props: ContainerTransformProps) {
         testID={props.testID
           ? `${props.testID}-target`
           : undefined}
-        pointerEvents={props.expanded()
-          ? 'auto'
-          : 'none'}
-        onLayout={bounds => targetFrame.set(bounds)}
+        onLayout={({ bounds }) => targetFrame.set(bounds)}
         style={[
           {
+            pointerEvents: props.expanded()
+              ? 'auto'
+              : 'none',
             position: 'absolute',
             left: 0,
             top: 0,

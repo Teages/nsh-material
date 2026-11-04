@@ -15,7 +15,7 @@
  * alpha are bound natively and stay visual evidence.
  */
 
-import type { AnimatedNode, Bounds, JSX, ViewStyle, YNode } from 'nsh'
+import type { AnimatedNode, Bounds, JSX, Point, ScrollRef, ViewStyle } from 'nsh'
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 
 import type { BaseTheme, ElevationRow } from '../../foundation/token/material-theme'
@@ -782,8 +782,8 @@ function CarouselItemFrame(props: {
       disabled={props.disabled}
       onPress={props.onPress}
       onTouchStart={ripple.touchProps.onTouchStart}
-      onHoverMove={ripple.touchProps.onHoverMove}
-      onHoverOut={ripple.touchProps.onHoverOut}
+      onMouseMove={ripple.touchProps.onMouseMove}
+      onMouseLeave={ripple.touchProps.onMouseLeave}
       onPressDown={ripple.touchProps.onPressDown}
       onPressUp={ripple.touchProps.onPressUp}
       onLayout={ripple.touchProps.onLayout}
@@ -888,7 +888,7 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
    * scroll-linked effects.
    */
   const scrollOffset = createAnimatedValue(0)
-  let scroller: YNode | undefined
+  let scroller: ScrollRef | undefined
 
   const itemHeight = () => props.itemHeight ?? CAROUSEL_DEFAULTS.itemHeight
   const layout = () => props.layout
@@ -946,7 +946,7 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
     moveTo(focal, false)
   })
 
-  const measure = (bounds: Bounds) => {
+  const measure = ({ bounds }: { bounds: Bounds }) => {
     const width = Math.round(bounds.size.width)
     const firstMeasurement = measuredWidth() === 0
     if (width === measuredWidth())
@@ -963,9 +963,9 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
     moveTo(initial, false)
   }
 
-  const settle = (event: { x: number }) => {
+  const settle = (event: { offset: Point }) => {
     const current = geometry()
-    const next = carouselSelectedIndex(current, event.x)
+    const next = carouselSelectedIndex(current, event.offset.x)
     if (next === selectedIndex())
       return
     selectedIndex.set(next)
@@ -973,7 +973,7 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
     // new focal item's keyline offset (the real platforms also snap there).
     const updated = geometry()
     const target = updated.itemSnapOffsets[next]
-    if (updated.snapping && target !== undefined && Math.abs(target - event.x) > 0.5) {
+    if (updated.snapping && target !== undefined && Math.abs(target - event.offset.x) > 0.5) {
       scroller?.scrollTo({ x: target, animated: true })
     }
   }
@@ -1085,7 +1085,7 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
             scrollValue={scrollOffset}
             onScroll={event => trackFreeScroll(event.offset.x)}
             onScrollEnd={settle}
-            ref={(node: YNode) => {
+            ref={(node: ScrollRef) => {
               scroller = node
             }}
             style={{ width: '100%', height: '100%' }}

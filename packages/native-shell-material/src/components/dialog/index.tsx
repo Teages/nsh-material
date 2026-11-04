@@ -91,7 +91,7 @@ export interface DialogProps {
    */
   divider?: boolean
   /** Reports the actual divider rule's frame (geometry evidence). */
-  onDividerLayout?: (bounds: Bounds) => void
+  onDividerLayout?: (e: { bounds: Bounds }) => void
   /** The primary action (rightmost — closest to the trailing edge). */
   confirm?: DialogAction
   /** The cancel action, left of `confirm`. */
@@ -559,7 +559,7 @@ export interface FullScreenDialogProps {
    */
   divider?: boolean
   /** Reports the actual divider rule's frame (geometry evidence). */
-  onDividerLayout?: (bounds: Bounds) => void
+  onDividerLayout?: (e: { bounds: Bounds }) => void
   testID?: string
   /** Extra classes for the surface, merged after the component's own. */
   class?: string
@@ -779,11 +779,11 @@ function FullScreenSurface(props: FullScreenSurfaceProps) {
                 style={{ flex: 1, justifyContent: 'center' }}
               >
                 <Text
-                  numberOfLines={1}
                   style={[
                     tokens.header.headline.type(),
                     {
                       color: tokens.header.headline.color(),
+                      numberOfLines: 1,
                     },
                   ]}
                 >

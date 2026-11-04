@@ -11,7 +11,7 @@
  * 32% modal scrim comes from androidx (ScrimDefaults).
  */
 
-import type { JSX } from 'nsh'
+import type { Bounds, JSX } from 'nsh'
 import type { IconSource } from '../../foundation/icon'
 
 import type { TimingPairing } from '../../foundation/motion'
@@ -88,10 +88,7 @@ export interface SideSheetProps {
    * tests can observe the icon-insert/remove padding shift (no bounds reads
    * exist in nsh/test — CONVENTIONS engine ruling 3).
    */
-  onHeaderLayout?: (frame: {
-    origin: { x: number, y: number }
-    size: { width: number, height: number }
-  }) => void
+  onHeaderLayout?: (e: { bounds: Bounds }) => void
   /**
    * Layout-only classes for the caller (visual overrides go through
    * `style`, which merges after the component's own styles).
@@ -274,11 +271,11 @@ function SideSheetContent(props: SideSheetProps) {
                   style={{ flex: 1, minWidth: 0, paddingBottom: HEADLINE_SPACE_BELOW }}
                 >
                   <Text
-                    numberOfLines={1}
                     style={[
                       tokens.docked.headline.type(),
                       {
                         color: tokens.docked.headline.color(),
+                        numberOfLines: 1,
                       },
                     ]}
                   >

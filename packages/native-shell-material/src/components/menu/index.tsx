@@ -105,7 +105,7 @@ export interface MenuProps {
    */
   maxHeight?: number
   /** Reports the panel's real frame (headless geometry evidence). */
-  onLayout?: (bounds: Bounds) => void
+  onLayout?: (e: { bounds: Bounds }) => void
 }
 
 export interface MenuItemProps {
@@ -149,9 +149,9 @@ export interface MenuItemProps {
   /** testID for the submenu panel (default `${testID}-submenu`). */
   submenuTestID?: string
   /** Reports this row's real frame (headless geometry evidence). */
-  onLayout?: (bounds: Bounds) => void
+  onLayout?: (e: { bounds: Bounds }) => void
   /** Reports the submenu panel's real frame relative to this row. */
-  onSubmenuLayout?: (bounds: Bounds) => void
+  onSubmenuLayout?: (e: { bounds: Bounds }) => void
   testID?: string
   /** Extra classes, merged after the component's own. */
   class?: string
@@ -167,7 +167,7 @@ export interface MenuItemProps {
 export interface MenuDividerProps {
   testID?: string
   /** Reports the actual rule's frame (the standalone Divider's geometry). */
-  onLayout?: (bounds: Bounds) => void
+  onLayout?: (e: { bounds: Bounds }) => void
   /** Extra classes, merged after the component's own. */
   class?: string
   /** Style passthrough (applied to the spacing wrapper). */
@@ -784,14 +784,14 @@ export function MenuItem(props: MenuItemProps) {
               props.onPress?.()
             }
       }
-      onHoverIn={() => {
+      onMouseEnter={() => {
         if (!props.disabled)
           hovered.set(true)
         focusRow()
       }}
-      onHoverOut={() => {
+      onMouseLeave={() => {
         hovered.set(false)
-        ripple.touchProps.onHoverOut()
+        ripple.touchProps.onMouseLeave()
       }}
       onFocus={() => {
         if (!props.disabled)
@@ -803,7 +803,7 @@ export function MenuItem(props: MenuItemProps) {
         if (!props.disabled)
           ripple.touchProps.onTouchStart(e)
       }}
-      onHoverMove={ripple.touchProps.onHoverMove}
+      onMouseMove={ripple.touchProps.onMouseMove}
       onPressDown={() => {
         if (!props.disabled) {
           pressed.set(true)
@@ -814,9 +814,9 @@ export function MenuItem(props: MenuItemProps) {
         pressed.set(false)
         ripple.touchProps.onPressUp()
       }}
-      onLayout={(bounds) => {
-        ripple.touchProps.onLayout(bounds)
-        props.onLayout?.(bounds)
+      onLayout={({ bounds }) => {
+        ripple.touchProps.onLayout({ bounds })
+        props.onLayout?.({ bounds })
       }}
       android={{
         ripple: {
@@ -880,10 +880,9 @@ export function MenuItem(props: MenuItemProps) {
           (on-secondary-container selected, 38% disabled); single line,
           truncates. */}
       <Text
-        numberOfLines={1}
         style={[
           listTokens.listItem.labelText.type(),
-          { color: colors().label, flexShrink: 1 },
+          { color: colors().label, flexShrink: 1, numberOfLines: 1 },
         ]}
       >
         {props.label}
@@ -891,10 +890,9 @@ export function MenuItem(props: MenuItemProps) {
       {props.trailingText != null
         ? (
             <Text
-              numberOfLines={1}
               style={[
                 tokens.trailingText.type(),
-                { color: colors().trailingText, flexShrink: 0 },
+                { color: colors().trailingText, flexShrink: 0, numberOfLines: 1 },
               ]}
             >
               {props.trailingText}
@@ -1223,7 +1221,7 @@ export function AutocompleteField(props: AutocompleteFieldProps) {
           value={props.value}
           trailingIcon="expand-more"
           disabled={props.disabled}
-          onChange={(next) => {
+          onChange={({ value: next }) => {
             props.onChange(next)
             if (!props.disabled)
               open.set(true)
@@ -1343,7 +1341,7 @@ export function MultiAutocompleteField(props: MultiAutocompleteFieldProps) {
           value={query()}
           trailingIcon="expand-more"
           disabled={props.disabled}
-          onChange={(next) => {
+          onChange={({ value: next }) => {
             query.set(next)
             if (!props.disabled)
               open.set(true)

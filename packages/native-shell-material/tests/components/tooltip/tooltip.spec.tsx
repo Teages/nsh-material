@@ -50,7 +50,7 @@ test('the plain tooltip reveals on hover and lingers 1.5s after the pointer leav
   await app.hover('id:tt-hover-away')
   // Manual clock: the linger timer only runs as the clock moves it —
   // push past the 1.5s linger + the 200ms exit fade.
-  await app.clock.runFor(1600)
+  await app.clock!.runFor(1600)
   await app.waitFor('id:tt-plain-tooltip', { state: 'gone', timeout: 3500 })
 })
 
@@ -63,7 +63,7 @@ test('the plain tooltip auto-hides after the 1500ms transient duration (touch)',
   await app.wait(300)
   expect(app.shows('id:tt-plain-tooltip')).toBe(true)
   // Manual clock: push from reveal+300ms past the 1500ms transient + fade.
-  await app.clock.runFor(1400)
+  await app.clock!.runFor(1400)
   await app.waitFor('id:tt-plain-tooltip', { state: 'gone', timeout: 3500 })
 })
 
@@ -208,7 +208,7 @@ test('the controlled plain tooltip shows and hides from open alone — no timer,
   // default, the tooltip is still up (a timer regression hides it under
   // the clock).
   await app.wait(600)
-  await app.clock.runFor(1400)
+  await app.clock!.runFor(1400)
   expect(app.shows('id:tt-manual-tooltip')).toBe(true)
   await app.press('id:tt-manual-toggle')
   await app.waitFor('id:tt-manual-tooltip', { state: 'gone' })
@@ -279,9 +279,9 @@ test('the keyboard focus reveals the plain tooltip and the 1500ms transient stil
   // androidx's show(PreventUserInput) is neither persistent nor UserInput:
   // it still goes through withTimeout(TooltipDuration) — the focus reveal
   // keeps the 1.5s transient (only a resting pointer suspends it).
-  await app.clock.runFor(1200)
+  await app.clock!.runFor(1200)
   expect(app.shows('id:kb-plain-tooltip')).toBe(true)
-  await app.clock.runFor(500)
+  await app.clock!.runFor(500)
   await app.waitFor('id:kb-plain-tooltip', { state: 'gone', timeout: 3000 })
   // The focus never left the wrapper: a REVEAL needs a fresh focus edge,
   // not a re-render (androidx's receivedKeyboardFocus is edge-triggered).

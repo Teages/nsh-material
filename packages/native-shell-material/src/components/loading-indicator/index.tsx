@@ -315,7 +315,7 @@ function MorphingIndicator(props: LoadingIndicatorProps) {
     // `cycling` is flipped by the cleanup above, not inside the loop body.
     // eslint-disable-next-line no-unmodified-loop-condition
     while (cycling) {
-      const finished = await pending
+      const { finished } = await pending
       if (!cycling || !finished)
         break
       // Restart FIRST, step the accumulator SECOND — both synchronous in

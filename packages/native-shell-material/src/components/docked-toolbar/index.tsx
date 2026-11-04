@@ -83,7 +83,7 @@ export interface DockedToolbarProps {
   /** Reports the resolved overflow state (same shape as FloatingToolbar). */
   onOverflowChange?: (state: FloatingToolbarOverflowState) => void
   /** Reports the real root frame (headless geometry evidence). */
-  onLayout?: (bounds: Bounds) => void
+  onLayout?: (e: { bounds: Bounds }) => void
   /** Reports each item's real frame (arrangement evidence). */
   onItemLayout?: (id: string, bounds: Bounds) => void
   /**
@@ -248,14 +248,14 @@ function DockedItem(props: {
         if (!props.disabled())
           ripple.touchProps.onTouchStart(e)
       }}
-      onHoverMove={ripple.touchProps.onHoverMove}
-      onHoverIn={() => {
+      onMouseMove={ripple.touchProps.onMouseMove}
+      onMouseEnter={() => {
         if (!props.disabled())
           hovered.set(true)
       }}
-      onHoverOut={() => {
+      onMouseLeave={() => {
         hovered.set(false)
-        ripple.touchProps.onHoverOut()
+        ripple.touchProps.onMouseLeave()
       }}
       onFocus={() => {
         if (!props.disabled())
@@ -272,8 +272,8 @@ function DockedItem(props: {
         pressed.set(false)
         ripple.touchProps.onPressUp()
       }}
-      onLayout={(bounds) => {
-        ripple.touchProps.onLayout(bounds)
+      onLayout={({ bounds }) => {
+        ripple.touchProps.onLayout({ bounds })
         props.onItemLayout?.(props.item().id, bounds)
       }}
       android={{
@@ -353,8 +353,8 @@ function DockedOverflowTrigger(props: {
         testID={`${props.testID}-button`}
         onPress={() => open.set(!open())}
         onTouchStart={ripple.touchProps.onTouchStart}
-        onHoverMove={ripple.touchProps.onHoverMove}
-        onHoverOut={ripple.touchProps.onHoverOut}
+        onMouseMove={ripple.touchProps.onMouseMove}
+        onMouseLeave={ripple.touchProps.onMouseLeave}
         onPressDown={ripple.touchProps.onPressDown}
         onPressUp={ripple.touchProps.onPressUp}
         onLayout={ripple.touchProps.onLayout}
@@ -517,7 +517,7 @@ export function DockedToolbar(props: DockedToolbarProps) {
   // Only the FAB wrapper reports here, and it exists only while `props.fab`
   // does: re-reading the JSX prop in a callback would build the element
   // outside the render pass, where no theme is in reach.
-  const handleFabLayout = (bounds: Bounds) => {
+  const handleFabLayout = ({ bounds }: { bounds: Bounds }) => {
     fabSlotWidth.set(bounds.size.width)
     props.onFabLayout?.(bounds)
   }
@@ -549,9 +549,9 @@ export function DockedToolbar(props: DockedToolbarProps) {
       role="toolbar"
       testID={props.testID}
       class={props.class}
-      onLayout={(bounds) => {
+      onLayout={({ bounds }) => {
         measuredWidth.set(bounds.size.width)
-        props.onLayout?.(bounds)
+        props.onLayout?.({ bounds })
       }}
       style={[
         {

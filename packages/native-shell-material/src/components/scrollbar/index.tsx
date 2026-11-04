@@ -188,12 +188,12 @@ export interface ScrollbarProps {
    * Reports the thumb's REAL laid-out frame (relative to the scroll
    * viewport box) — observational only.
    */
-  onThumbLayout?: (frame: Bounds) => void
+  onThumbLayout?: (e: { bounds: Bounds }) => void
   /**
    * Reports the track's REAL laid-out frame when a track color draws it —
    * observational only.
    */
-  onTrackLayout?: (frame: Bounds) => void
+  onTrackLayout?: (e: { bounds: Bounds }) => void
   testID?: string
   class?: string
   style?: any
@@ -234,7 +234,6 @@ export function Scrollbar(props: ScrollbarProps) {
 
   return (
     <View
-      pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       testID={geometry() === null
@@ -243,6 +242,7 @@ export function Scrollbar(props: ScrollbarProps) {
       class={props.class}
       style={[
         {
+          pointerEvents: 'none',
           position: 'absolute',
           top: 0,
           left: 0,
@@ -257,8 +257,8 @@ export function Scrollbar(props: ScrollbarProps) {
         ? null
         : (
             <View
-              pointerEvents="none"
               style={{
+                pointerEvents: 'none',
                 position: 'absolute',
                 top: 0,
                 left: 0,
@@ -335,9 +335,9 @@ export interface ScrollAreaProps extends ScrollProps {
   trackColor?: AnimatedColor
   scrollbarTestID?: string
   /** Reports the thumb's REAL laid-out frame (forwarded to Scrollbar). */
-  onThumbLayout?: (frame: Bounds) => void
+  onThumbLayout?: (e: { bounds: Bounds }) => void
   /** Reports the track's REAL laid-out frame (forwarded to Scrollbar). */
-  onTrackLayout?: (frame: Bounds) => void
+  onTrackLayout?: (e: { bounds: Bounds }) => void
   /**
    * Called whenever the scrollbar's effective visibility flips (a real
    * state callback usable by callers — the demos echo it in a caption).
@@ -448,7 +448,7 @@ export function ScrollArea(props: ScrollAreaProps) {
     <View
       testID={props.testID}
       class={props.class}
-      onLayout={(b) => {
+      onLayout={({ bounds: b }) => {
         const vertical = orientation() === 'vertical'
         const v = vertical ? b.size.height : b.size.width
         const cross = vertical ? b.size.width : b.size.height
@@ -498,7 +498,7 @@ export function ScrollArea(props: ScrollAreaProps) {
         style={{ flex: 1 }}
       >
         <View
-          onLayout={(b) => {
+          onLayout={({ bounds: b }) => {
             const c = orientation() === 'vertical'
               ? b.size.height
               : b.size.width

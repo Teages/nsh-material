@@ -592,7 +592,7 @@ export function FixtureApp() {
             label="Name"
             value={name()}
             testID="fx-textfield"
-            onChange={next => name.set(next)}
+            onChange={({ value }) => name.set(value)}
           />
           <Text testID="fx-textfield-caption">Echo: {name()}</Text>
 
@@ -1113,7 +1113,7 @@ export function FixtureApp() {
             variant="outlined"
             label="Name"
             value={formName()}
-            onChange={next => formName.set(next)}
+            onChange={({ value }) => formName.set(value)}
             autoFocus
             testID="fx-formdialog-field"
           />
@@ -1224,7 +1224,7 @@ export function FixtureApp() {
         open={svOpen()}
         onOpenChange={o => svOpen.set(o)}
         query={svQuery()}
-        onChange={next => svQuery.set(next)}
+        onChange={({ value }) => svQuery.set(value)}
         placeholder="Search planets"
         onSubmit={q => svSubmitted.set(q)}
         results={(

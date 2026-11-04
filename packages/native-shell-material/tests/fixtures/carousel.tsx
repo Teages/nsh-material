@@ -83,10 +83,10 @@ function ItemContent(props: {
   const md = useMaterialTheme()
   return (
     <View
-      onLayout={bounds =>
+      onLayout={({ bounds: b }) =>
         props.measured(
           props.item.id,
-          `${Math.round(bounds.size.width)}x${Math.round(bounds.size.height)}`,
+          `${Math.round(b.size.width)}x${Math.round(b.size.height)}`,
         )}
       style={{
         width: '100%',

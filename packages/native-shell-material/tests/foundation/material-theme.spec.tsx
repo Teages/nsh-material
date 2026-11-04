@@ -1202,7 +1202,7 @@ describe('a mounted easing patch drives a real transition', () => {
 
     // Run the REAL native timing transition with the provided curve.
     await app.press('id:fx-ease-run')
-    await app.clock.runFor(320)
+    await app.clock!.runFor(320)
     await app.waitUntil(() => !app.texts().includes('sample running'))
     const fast = app.texts().find(text => text.startsWith('sample '))!
 
@@ -1213,7 +1213,7 @@ describe('a mounted easing patch drives a real transition', () => {
       app.texts().includes('bezier cubic-bezier(0.3, 0, 1, 1)'),
     )
     await app.press('id:fx-ease-run')
-    await app.clock.runFor(320)
+    await app.clock!.runFor(320)
     await app.waitUntil(() => !app.texts().includes('sample running'))
     const slow = app.texts().find(text => text.startsWith('sample '))!
 

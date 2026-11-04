@@ -61,8 +61,8 @@ function CascadingDemo() {
           <MenuItem
             label="Line spacing"
             testID="mx-cascade-spacing"
-            onLayout={b => rowW.set(b.size.width)}
-            onSubmenuLayout={b => subX.set(b.origin.x)}
+            onLayout={({ bounds: b }) => rowW.set(b.size.width)}
+            onSubmenuLayout={({ bounds: b }) => subX.set(b.origin.x)}
             submenuTestID="mx-cascade-sub"
             submenu={(
               <>
@@ -147,7 +147,7 @@ function ScrollableDemo() {
           onDismiss={() => open.set(false)}
           scrollable
           testID="mx-scroll"
-          onLayout={b => height.set(b.size.height)}
+          onLayout={({ bounds: b }) => height.set(b.size.height)}
         >
           {SCROLL_OPTIONS.map((option, index) => (
             <MenuItem

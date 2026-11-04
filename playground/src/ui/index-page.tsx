@@ -54,8 +54,8 @@ function EntryRow(props: {
             style={{
               ...typeStyleFrom(md, 'labelSmall'),
               color: md.sys.color.onSurfaceVariant(),
+              numberOfLines: 1,
             }}
-            numberOfLines={1}
           >
             {coverageLabel(props.entry)}
           </Text>

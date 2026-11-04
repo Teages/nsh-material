@@ -400,13 +400,13 @@ export function Switch(props: SwitchProps) {
         if (!props.disabled)
           ripple.touchProps.onTouchStart(e)
       }}
-      onHoverMove={(e) => {
-        ripple.touchProps.onHoverMove(e)
+      onMouseMove={(e) => {
+        ripple.touchProps.onMouseMove(e)
         if (!hovered())
           hovered.set(true)
       }}
-      onHoverOut={() => {
-        ripple.touchProps.onHoverOut()
+      onMouseLeave={() => {
+        ripple.touchProps.onMouseLeave()
         hovered.set(false)
       }}
       onPressDown={() => {
