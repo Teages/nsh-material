@@ -28,7 +28,7 @@ import { expect, open, test } from 'nsh/test'
  * body-large List row instead of the overridden 15pt).
  */
 test('registered comp.list override reaches the Menu label aggregate and real span', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/menu-override.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/menu-override.tsx', { clock: {} })
   await app.waitFor('id:mo-menu')
   // The aggregate the resolver reports …
   expect(app.texts()).toContain('15')
@@ -44,7 +44,7 @@ test('registered comp.list override reaches the Menu label aggregate and real sp
  * addressable (the row's own aggregation rule: an assignment wins the leaf).
  */
 test('a direct type override wins over the column-derived aggregate', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/menu-override.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/menu-override.tsx', { clock: {} })
   await app.waitFor('id:mo-menu')
   const trailing = app.spanStyle('id:mo-row >> text:F2')
   expect(trailing.fontSize).toBe(18)
@@ -55,7 +55,7 @@ test('a direct type override wins over the column-derived aggregate', async () =
 })
 
 test('per-state opacity and icon-content rows reach the component resolvers', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/menu-override.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/menu-override.tsx', { clock: {} })
   await app.waitFor('id:mo-menu')
   // on-surface #1d1b20 @ the overridden 0.2 → #1d1b2033 (the default 0.08
   // would be #1d1b2014).
@@ -65,7 +65,7 @@ test('per-state opacity and icon-content rows reach the component resolvers', as
 })
 
 test('the house trailing projection and the wired focus indication are live', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/menu-override.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/menu-override.tsx', { clock: {} })
   await app.waitFor('id:mo-menu')
   // comp.menu.trailingText.color is the Menu-owned projection, not a
   // deleted list-item row.

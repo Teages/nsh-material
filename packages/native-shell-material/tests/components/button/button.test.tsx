@@ -713,9 +713,7 @@ test('size tokens: sys overrides reach the button through the references', () =>
 })
 
 test('theme override: the per-state content rows repaint the REAL Button label on hover/focus, and the pressed row resolves', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/button-state-override.tsx', {
-    platform: 'macos',
-  })
+  const app = await open('../../../../../playground/tests/fixtures/button-state-override.tsx', { clock: {}, platform: 'macos' })
   const label = () => app.spanStyle('id:b-state >> text:State').color
   // The resting label is not the overridden hover color.
   expect(label()).not.toBe('#ff0000ff')
@@ -737,9 +735,7 @@ test('theme override: the per-state content rows repaint the REAL Button label o
 })
 
 test('theme override: the icon-button per-state icon rows reach the resolver the renderer consumes', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/icon-button-state-override.tsx', {
-    platform: 'macos',
-  })
+  const app = await open('../../../../../playground/tests/fixtures/icon-button-state-override.tsx', { clock: {}, platform: 'macos' })
   const probe = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color
   // The resting row keeps the spec icon color; only the interaction rows are
   // overridden.

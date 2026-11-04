@@ -145,7 +145,7 @@ test('dial geometry: the label sets are 12 outer hours, 12 inner hours (24h) and
 })
 
 test('dial interaction: pressing a number reports it and advances hour -> minute', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/time-picker.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/time-picker.tsx', { clock: {} })
   // Seeded 09:30, hour phase. The hour numbers are all there (12 outer + 12
   // inner on the 24h clock), each its own 48x48 target.
   await app.waitFor('id:tp-dial-hour-7')
@@ -173,7 +173,7 @@ test('dial interaction: pressing a number reports it and advances hour -> minute
 })
 
 test('dial interaction: a drag maps the bearing on the minute phase', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/time-picker.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/time-picker.tsx', { clock: {} })
   await app.waitFor('id:tpdrag-dial')
   // The drag starts at the middle of the face and ends 80dp away: the
   // resulting bearing is the value, quadrant by quadrant.
@@ -188,7 +188,7 @@ test('dial interaction: a drag maps the bearing on the minute phase', async () =
 })
 
 test('dial interaction: 12h numbers keep the period, and the AM/PM column moves it', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/time-picker.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/time-picker.tsx', { clock: {} })
   // Seeded 21:05 — the 12h face shows 9 and the PM half is checked.
   await app.waitFor('id:tp12-dial-hour-9')
   await app.press('id:tp12-dial-hour-7')
@@ -200,7 +200,7 @@ test('dial interaction: 12h numbers keep the period, and the AM/PM column moves 
 })
 
 test('dial interaction: value + phase survive the switchable\'s mode swap', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/time-picker.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/time-picker.tsx', { clock: {} })
   await app.waitFor('id:tps-clock-dial-hour-7')
   expect(app.texts()).toContain('Value: 09:30 · Mode: dial')
   await app.press('id:tps-clock-dial-hour-7')
@@ -222,7 +222,7 @@ test('dial interaction: value + phase survive the switchable\'s mode swap', asyn
 })
 
 test('dial interaction: the scroll field reports the wheel it lands on', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/time-picker.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/time-picker.tsx', { clock: {} })
   await app.waitFor('id:tpscroll-hour')
   expect(app.texts()).toContain('Value: 08:20')
   // One row is 52dp: a 60dp drag moves the wheel by one hour.
@@ -237,7 +237,7 @@ test('dial interaction: the scroll field reports the wheel it lands on', async (
 })
 
 test('dial interaction: the dialog hosts the dial when asked and never commits nothing', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/time-picker.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/time-picker.tsx', { clock: {} })
   expect(app.texts()).toContain('Committed: none')
   await app.press('id:tpdialog-open')
   await app.waitFor('id:tpdialog')
@@ -252,7 +252,7 @@ test('dial interaction: the dialog hosts the dial when asked and never commits n
 })
 
 test('dial a11y: numbers are labeled by value and total, disabled gates them', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/time-picker.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/time-picker.tsx', { clock: {} })
   expect(app.shows('label:Hour 7 of 24')).toBe(true)
   expect(app.shows('label:Hour 19 of 24')).toBe(true)
   // The disabled dial keeps its numbers rendered but inert.
@@ -264,7 +264,7 @@ test('dial a11y: numbers are labeled by value and total, disabled gates them', a
 })
 
 test('dial colors (light): the selected number rides the handle, the rest on-surface', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/time-picker.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/time-picker.tsx', { clock: {} })
   // Seeded 09:30, hour phase: the outer 9 is the selected number.
   await app.waitFor('id:tp-dial-hour-9')
   expect(app.spanStyle('id:tp-dial-hour-9 >> text:9').color).toBe(DIAL_LIGHT.onPrimary)
@@ -280,7 +280,7 @@ test('dial colors (light): the selected number rides the handle, the rest on-sur
 })
 
 test('dial colors (dark): the same roles re-resolve through the theme', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/time-picker.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/time-picker.tsx', { clock: {} })
   await app.setColorScheme('dark')
   await app.waitFor('id:tp-dial-hour-9')
   expect(app.spanStyle('id:tp-dial-hour-9 >> text:9').color).toBe(DIAL_DARK.onPrimary)
@@ -289,7 +289,7 @@ test('dial colors (dark): the same roles re-resolve through the theme', async ()
 })
 
 test('vibrant: the resolver swaps the container, the dial and the display-label rows', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/time-picker.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/time-picker.tsx', { clock: {} })
   // The standard set: surface-container-high card, surface-container-highest
   // face, on-primary selected number, primary-container active display.
   expect(app.spanStyle('id:probe-std-container >> text:probe-std-container').color).toBe('#ece6f0ff')
@@ -332,7 +332,7 @@ test('vibrant: the resolver swaps the container, the dial and the display-label 
 })
 
 test('vibrant: the input and the dial both report through onChange', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/time-picker.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/time-picker.tsx', { clock: {} })
   await app.waitFor('id:tpv-dial-hour-6')
   await app.press('id:tpv-dial-hour-6')
   await app.waitFor('text:Value: 06:45')
@@ -344,7 +344,7 @@ test('vibrant: the input and the dial both report through onChange', async () =>
 })
 
 test('uncontained: the picker renders without the container rows', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/time-picker.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/time-picker.tsx', { clock: {} })
   // The uncontained dial is live (no card around it) and still reports.
   await app.waitFor('id:tpu-dial-hour-11')
   await app.press('id:tpu-dial-hour-11')
@@ -356,7 +356,7 @@ test('uncontained: the picker renders without the container rows', async () => {
 })
 
 test('scroll picker: the wheel keeps the baseline displayLarge (TimeSelectorLabelTextFont)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/time-picker.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/time-picker.tsx', { clock: {} })
   await app.waitFor('id:tpscroll-hour')
   // androidx TimePicker's TimeSelector uses DisplayLarge for both states —
   // no emphasized branch — so the wheel opts out of ScrollField's default.

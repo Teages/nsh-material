@@ -117,7 +117,7 @@ const DARK = {
 }
 
 test('presses: the enabled rail reports every destination before anything else is asserted', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/navigation-rail.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/navigation-rail.tsx', { clock: {} })
   // Positive control first (checkbox false-pass precedent): an enabled
   // destination reports through onChange (its per-section counter
   // increments) and the selection colors follow the presses.
@@ -131,7 +131,7 @@ test('presses: the enabled rail reports every destination before anything else i
 })
 
 test('presses: each destination counts its own presses only', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/navigation-rail.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/navigation-rail.tsx', { clock: {} })
   await app.press('id:r1-starred')
   await app.press('id:r1-starred')
   await app.press('id:r1-settings')
@@ -146,7 +146,7 @@ test('presses: each destination counts its own presses only', async () => {
 })
 
 test('colors: the expressive rows — active label secondary, on-secondary-container state layers, secondary-container indicator', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/navigation-rail.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/navigation-rail.tsx', { clock: {} })
   // Resolver probes (icons/indicators are Canvas/Views — span-unreadable).
   expect(app.spanStyle('id:p-vs-icon >> text:p-vs-icon').color).toBe(LIGHT.onSecondaryContainer)
   expect(app.spanStyle('id:p-vs-label >> text:p-vs-label').color).toBe(LIGHT.secondary)
@@ -167,7 +167,7 @@ test('colors: the expressive rows — active label secondary, on-secondary-conta
 })
 
 test('colors: the per-interaction rows compose at their OWN token opacities', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/navigation-rail.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/navigation-rail.tsx', { clock: {} })
   // The hub prints the opacity row once per interaction state; both selection
   // states read it while each keeps its own color leaf.
   // active: on-secondary-container #4a4458 @ hover 0.08 / focus 0.10 /
@@ -182,7 +182,7 @@ test('colors: the per-interaction rows compose at their OWN token opacities', as
 })
 
 test('typescale: vertical items use label-medium, expanded items label-large', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/navigation-rail.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/navigation-rail.tsx', { clock: {} })
   const vertical = app.spanStyle('id:r1-inbox >> text:Inbox')
   expect(vertical.fontSize).toBe(12)
   expect(vertical.fontWeight).toBe(500)
@@ -192,7 +192,7 @@ test('typescale: vertical items use label-medium, expanded items label-large', a
 })
 
 test('appearance: dark scheme re-resolves the reactive spans', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/navigation-rail.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/navigation-rail.tsx', { clock: {} })
   await app.setColorScheme('dark')
   expect(app.spanStyle('id:r1-inbox >> text:Inbox').color).toBe(DARK.secondary)
   expect(app.spanStyle('id:r1-starred >> text:Starred').color).toBe(DARK.onSurfaceVariant)
@@ -204,7 +204,7 @@ test('appearance: dark scheme re-resolves the reactive spans', async () => {
 })
 
 test('expanded: presses land and the modal container tokens pin', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/navigation-rail.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/navigation-rail.tsx', { clock: {} })
   await app.press('id:r3-starred')
   expect(app.texts()).toContain('1')
   expect(app.spanStyle('id:r3-starred >> text:Starred').color).toBe(LIGHT.onSecondaryContainer)
@@ -225,7 +225,7 @@ test('expanded: presses land and the modal container tokens pin', async () => {
 })
 
 test('wide rail: 96dp container pin, the header FAB works, item presses land past the header', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/navigation-rail.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/navigation-rail.tsx', { clock: {} })
   const t = railTokens()
   expect(t.collapsed.container.width()).toBe(96)
   expect(t.collapsed.narrow.container.width()).toBe(80)
@@ -238,7 +238,7 @@ test('wide rail: 96dp container pin, the header FAB works, item presses land pas
 })
 
 test('alwaysShowLabel=false: labels still resolve per state (the fade is runtime-verified)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/navigation-rail.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/navigation-rail.tsx', { clock: {} })
   // Headless text-span registration is not gated by opacity (fab-menu
   // precedent), so presence holds; colors still follow selection.
   expect(app.texts()).toContain('Settings')
@@ -374,7 +374,7 @@ test('touch targets: the 80×64 item already meets the 48dp minimum (no hitSlop)
 })
 
 test('dismissible modal: the scrim and Escape walk onDismiss; a press inside the rail does not', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/navigation-rail.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/navigation-rail.tsx', { clock: {} })
   // Wide viewport so the scrim's middle (what app.press targets) is not
   // under the docked 220–360dp rail.
   await app.setViewport(1000, 844)
@@ -406,7 +406,7 @@ test('dismissible modal: the scrim and Escape walk onDismiss; a press inside the
 })
 
 test('responsive: window-size-class changes switch the presentation reactively', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/navigation-rail.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/navigation-rail.tsx', { clock: {} })
   // The default headless viewport is 390×844 → compact: the inline rail is
   // hidden. The caller's menu trigger opens the modal overlay instead.
   expect(app.shows('id:rc-inbox')).toBe(false)
@@ -439,7 +439,7 @@ test('responsive: window-size-class changes switch the presentation reactively',
 })
 
 test('arrangements: bottom is reachable and pins the destination group to the end; the header stays top', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/navigation-rail.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/navigation-rail.tsx', { clock: {} })
   // The alignment row resolves top/center/bottom to the flexbox ends.
   expect(navigationRailJustifyContent('top')).toBe('flex-start')
   expect(navigationRailJustifyContent('center')).toBe('center')
@@ -455,7 +455,7 @@ test('arrangements: bottom is reachable and pins the destination group to the en
 })
 
 test('orientation: horizontal items take the horizontal set and the expanded container on a collapsed variant', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/navigation-rail.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/navigation-rail.tsx', { clock: {} })
   // token rows (specs.md item.horizontal): 56dp indicator, 16/16 full-width
   // spaces, 8dp icon-label space, label-large.
   const t = railTokens()
@@ -480,7 +480,7 @@ test('orientation: horizontal items take the horizontal set and the expanded con
 })
 
 test('override: a derived label aggregate, a container row and a state row reach REAL consumers', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/navigation-rail-override.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/navigation-rail-override.tsx', { clock: {} })
   // The derived aggregate sees the overridden size column …
   expect(app.texts()).toContain('17')
   // … and the REAL label span carries it while the untouched columns stay at

@@ -195,7 +195,7 @@ function probe(app: { spanStyle: (id: string) => { color?: string } }, id: strin
 }
 
 test('pressable cards report presses (enabled-reports-first): every variant\'s counter moves', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/card.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/card.tsx', { clock: {} })
   // Fresh app: every counter at zero — the control actually reports.
   expect(app.texts()).toContain('elevated presses: 0')
   await app.press('id:card-elevated')
@@ -210,7 +210,7 @@ test('pressable cards report presses (enabled-reports-first): every variant\'s c
 })
 
 test('disabled + static cards take no presses (their counters/content stay put)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/card.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/card.tsx', { clock: {} })
   // The disabled card's counter is pinned at zero (the press rejects).
   expect(app.texts()).toContain('disabled presses: 0')
   expect(app.enabled('id:card-disabled')).toBe(false)
@@ -223,7 +223,7 @@ test('disabled + static cards take no presses (their counters/content stay put)'
 })
 
 test('resolver probes: the containers, the outlined per-state outline and the state layers follow the hub rows (evidence boundary: the bound token nodes)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/card.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/card.tsx', { clock: {} })
   // Containers (md.comp.*-card.container.color; hub = androidx).
   expect(probe(app, 'probe-filled-container')).toBe(LIGHT.surfaceContainerHighest)
   expect(probe(app, 'probe-elevated-container')).toBe(LIGHT.surfaceContainerLow)
@@ -247,7 +247,7 @@ test('resolver probes: the containers, the outlined per-state outline and the st
 })
 
 test('disabled probes: elevated swaps its container, outlined its border, filled applies the surfaceVariant row', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/card.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/card.tsx', { clock: {} })
   // Elevated: disabled.container.color = surface @0.38 (hub = androidx).
   expect(probe(app, 'probe-disabled-elevated-container')).toBe(withAlpha(LIGHT.surface.slice(0, 7), 0.38))
   // Outlined: border outline @0.12 (hub = androidx); the container has
@@ -262,7 +262,7 @@ test('disabled probes: elevated swaps its container, outlined its border, filled
 })
 
 test('theme switching: the resolvers (through their probes) are reactive to the system appearance', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/card.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/card.tsx', { clock: {} })
   expect(probe(app, 'probe-filled-container')).toBe(LIGHT.surfaceContainerHighest)
   expect(probe(app, 'probe-outlined-outline')).toBe(LIGHT.outlineVariant)
   await app.setColorScheme('dark')
@@ -282,13 +282,13 @@ test('theme switching: the resolvers (through their probes) are reactive to the 
 })
 
 test('platform branches: android (native ripple) and web (ink) press, hover and render without error', async () => {
-  const android = await open('../../../../../playground/tests/fixtures/card.tsx', { platform: 'android' })
+  const android = await open('../../../../../playground/tests/fixtures/card.tsx', { clock: {}, platform: 'android' })
   await android.press('id:card-elevated')
   await android.waitFor('text:elevated presses: 1')
   await android.press('id:card-filled')
   await android.waitFor('text:filled presses: 1')
 
-  const web = await open('../../../../../playground/tests/fixtures/card.tsx', { platform: 'web' })
+  const web = await open('../../../../../playground/tests/fixtures/card.tsx', { clock: {}, platform: 'web' })
   await web.press('id:card-outlined')
   await web.waitFor('text:outlined presses: 1')
   // The hover paths (state layer + elevation lift, press host only)
@@ -339,7 +339,7 @@ test('state styles consume each state\'s OWN elevation row (focus/disabled inclu
 })
 
 test('a scoped app override of a card state\'s elevation changes the value its state style is built from', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/component-tokens-card.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/component-tokens-card.tsx', { clock: {} })
   // Base scope: filled focus elevation = md.sys.elevation.level0 (session
   // default `boxShadow: null`).
   expect(app.texts()).toContain('base focus null')

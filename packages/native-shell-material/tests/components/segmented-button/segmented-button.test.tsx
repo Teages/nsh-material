@@ -62,7 +62,7 @@ const LIGHT = {
 const DARK = { onSurface: '#e6e0e9ff', onSecondaryContainer: '#e8def8ff' }
 
 test('single-select: pressing keeps one id and moves the selection (real labels re-color)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/segmented-button.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/segmented-button.tsx', { clock: {} })
   expect(app.texts()).toContain('Plan: days')
   // Initial selection: Days carries the selected content color, the
   // others the unselected one (real spans of the real component).
@@ -84,7 +84,7 @@ test('single-select: pressing keeps one id and moves the selection (real labels 
 })
 
 test('multiple: presses toggle ids in and out of the value array', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/segmented-button.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/segmented-button.tsx', { clock: {} })
   expect(app.texts()).toContain('Filters: 0')
   await app.press('id:seg-multi-low')
   await app.waitFor('text:Filters: 1')
@@ -102,9 +102,7 @@ test('multiple: presses toggle ids in and out of the value array', async () => {
 })
 
 test('theme override: the per-state label row paints the REAL segment on hover', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/segmented-button.tsx', {
-    platform: 'macos',
-  })
+  const app = await open('../../../../../playground/tests/fixtures/segmented-button.tsx', { clock: {}, platform: 'macos' })
   const label = () => app.spanStyle('id:seg-override-ov >> text:Overridden').color
   expect(label()).not.toBe('#ff0000ff')
   await app.hover('id:seg-override-ov')
@@ -122,7 +120,7 @@ test('theme override: the per-state label row paints the REAL segment on hover',
 })
 
 test('resolver probes: selected/unselected/disabled rows of md.comp.outlinedSegmentedButton.*', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/segmented-button.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/segmented-button.tsx', { clock: {} })
   // EVIDENCE BOUNDARY: these probes read the component's own
   // `segmentedButtonColors` resolver — the resolver + data, not the real
   // segment nodes (see the fixture header). All COLOR-ENCODED: the
@@ -192,7 +190,7 @@ test('segmented button tokens: the unselected container color row is null (pure 
 })
 
 test('disabled: presses are swallowed and the disabled tokens show on the real label', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/segmented-button.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/segmented-button.tsx', { clock: {} })
   expect(app.enabled('id:seg-disabled-days')).toBe(false)
   await expect(() => app.press('id:seg-disabled-days')).rejects.toThrow()
   expect(app.texts()).toContain('Pick: days')
@@ -208,7 +206,7 @@ test('disabled: presses are swallowed and the disabled tokens show on the real l
 })
 
 test('theme switching: the resolver is reactive to the system appearance', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/segmented-button.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/segmented-button.tsx', { clock: {} })
   expect(app.spanStyle('id:probe-sel-label >> text:probe-sel-label').color).toBe(
     LIGHT.onSecondaryContainer,
   )
@@ -235,7 +233,7 @@ test('theme switching: the resolver is reactive to the system appearance', async
 })
 
 test('icon contract: named icons render (Canvas) and the group stays pressable', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/segmented-button.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/segmented-button.tsx', { clock: {} })
   // Icon slots with names draw on Canvas (unreadable by spanStyle) —
   // the contract check is that they render and presses still land.
   await app.press('id:seg-icon-night')
@@ -245,7 +243,7 @@ test('icon contract: named icons render (Canvas) and the group stays pressable',
 })
 
 test('presses: every group reports through onChange', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/segmented-button.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/segmented-button.tsx', { clock: {} })
   await app.press('id:seg-sm-weeks')
   await app.waitFor('text:Scale: weeks')
   await app.press('id:seg-sm-months')
@@ -253,7 +251,7 @@ test('presses: every group reports through onChange', async () => {
 })
 
 test('label typescale: segments render label-large (14/500) on the real spans', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/segmented-button.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/segmented-button.tsx', { clock: {} })
   const label = app.spanStyle('id:seg-single-days >> text:Days')
   expect(label.fontSize).toBe(typeStyle('labelLarge').fontSize)
   expect(label.fontSize).toBe(14)
@@ -391,11 +389,11 @@ test('touch targets: the 40dp container lifts to 48 vertically (connected group 
 })
 
 test('platforms: android (native ripple) and web (ink) both render and press', async () => {
-  const android = await open('../../../../../playground/tests/fixtures/segmented-button.tsx', { platform: 'android' })
+  const android = await open('../../../../../playground/tests/fixtures/segmented-button.tsx', { clock: {}, platform: 'android' })
   await android.press('id:seg-single-weeks')
   await android.waitFor('text:Plan: weeks')
 
-  const web = await open('../../../../../playground/tests/fixtures/segmented-button.tsx', { platform: 'web' })
+  const web = await open('../../../../../playground/tests/fixtures/segmented-button.tsx', { clock: {}, platform: 'web' })
   await web.press('id:seg-single-months')
   await web.waitFor('text:Plan: months')
   await web.hover('id:seg-single-days') // hover state layer path must not throw

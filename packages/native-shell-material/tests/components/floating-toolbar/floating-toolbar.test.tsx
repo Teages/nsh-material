@@ -59,7 +59,7 @@ const DARK = {
 }
 
 test('expand/collapse cycle: controlled prop reveals and removes the labels', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/floating-toolbar.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/floating-toolbar.tsx', { clock: {} })
   // Collapsed: the icons-only pill — no label spans in the tree.
   expect(app.texts()).toContain('Expanded: false')
   expect(app.texts()).not.toContain('Share')
@@ -77,7 +77,7 @@ test('expand/collapse cycle: controlled prop reveals and removes the labels', as
 })
 
 test('item presses report through onChange (selection) and onItemPress (count)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/floating-toolbar.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/floating-toolbar.tsx', { clock: {} })
   expect(app.texts()).toContain('Selected: share')
   expect(app.texts()).toContain('Presses: 0')
   await app.press('id:ft-main-edit')
@@ -91,7 +91,7 @@ test('item presses report through onChange (selection) and onItemPress (count)',
 })
 
 test('selected pill: real labels re-color per the standard set', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/floating-toolbar.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/floating-toolbar.tsx', { clock: {} })
   await app.press('id:ft-expand')
   await app.waitFor('text:Share')
   // The selected item's label is on-secondary-container, the others
@@ -113,7 +113,7 @@ test('selected pill: real labels re-color per the standard set', async () => {
 })
 
 test('disabled gating: presses are swallowed and the disabled tokens show', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/floating-toolbar.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/floating-toolbar.tsx', { clock: {} })
   await app.press('id:ft-expand')
   await app.waitFor('text:Copy')
   // The disabled item is not pressable...
@@ -135,7 +135,7 @@ test('disabled gating: presses are swallowed and the disabled tokens show', asyn
 })
 
 test('vertical direction: presses land and selection reports', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/floating-toolbar.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/floating-toolbar.tsx', { clock: {} })
   expect(app.texts()).toContain('V: like')
   await app.press('id:ft-v-star')
   await app.waitFor('text:V: star')
@@ -146,7 +146,7 @@ test('vertical direction: presses land and selection reports', async () => {
 })
 
 test('resolver probes: selected/unselected/disabled colors per the shared toolbar token set', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/floating-toolbar.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/floating-toolbar.tsx', { clock: {} })
   // EVIDENCE BOUNDARY + DEAD MECHANISM: these probes read the
   // component's own `floatingToolbarColors` resolver — the resolver +
   // data, not the real item nodes (see the fixture header) — and every
@@ -204,7 +204,7 @@ test('resolver probes: selected/unselected/disabled colors per the shared toolba
 })
 
 test('theme switching: the resolver is reactive to the system appearance', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/floating-toolbar.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/floating-toolbar.tsx', { clock: {} })
   expect(app.spanStyle('id:probe-sel-content >> text:probe-sel-content').color).toBe(
     LIGHT.onSecondaryContainer,
   )
@@ -231,7 +231,7 @@ test('theme switching: the resolver is reactive to the system appearance', async
 })
 
 test('icon contract: named + element icons render (Canvas) and presses land', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/floating-toolbar.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/floating-toolbar.tsx', { clock: {} })
   // Icon slots draw on Canvas (unreadable by spanStyle) — the contract
   // check is that they render (named AND the caller-built element) and
   // presses still land.
@@ -244,7 +244,7 @@ test('icon contract: named + element icons render (Canvas) and presses land', as
 })
 
 test('label typescale: expanded labels render label-md (12/500)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/floating-toolbar.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/floating-toolbar.tsx', { clock: {} })
   await app.press('id:ft-expand')
   await app.waitFor('text:Share')
   const s = app.spanStyle('id:ft-main-share >> text:Share')
@@ -357,7 +357,7 @@ test('overflow capacity: the measured run decides how many trailing actions move
 })
 
 test('floating overflow horizontal: measured frame clamps, hidden actions stay reachable through the menu', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/floating-toolbar.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/floating-toolbar.tsx', { clock: {} })
   // Real onLayout frame caption (not a prop): the 200dp maxSize leaves
   // two of five actions visible + the 48dp trigger; the pill hugs that
   // content (168 = 16 padding + 2*48 + 2*4 gaps + 48 trigger) and stays
@@ -384,7 +384,7 @@ test('floating overflow horizontal: measured frame clamps, hidden actions stay r
 })
 
 test('floating overflow vertical: the short container hides the trailing actions but keeps them pressable', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/floating-toolbar.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/floating-toolbar.tsx', { clock: {} })
   // 150dp available: one 48dp action + 48dp trigger (48 + 4 + 48 + 16 =
   // 116 high), 64 wide.
   await app.waitUntil(() =>
@@ -403,7 +403,7 @@ test('floating overflow vertical: the short container hides the trailing actions
 })
 
 test('floating scroll horizontal: content exceeds the measured run and the native Scroll reveals the last action', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/floating-toolbar.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/floating-toolbar.tsx', { clock: {} })
   await app.waitUntil(() => app.texts().some(t => t.startsWith('Scroll H frame ')))
   const frame = app.texts().find(t => t.startsWith('Scroll H frame ')) ?? ''
   expect(frame.includes('x64')).toBe(true)
@@ -417,7 +417,7 @@ test('floating scroll horizontal: content exceeds the measured run and the nativ
 })
 
 test('floating scroll vertical: the short run scrolls and exposes the last action', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/floating-toolbar.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/floating-toolbar.tsx', { clock: {} })
   await app.waitUntil(() => app.texts().some(t => t.startsWith('Scroll V frame ')))
   const frame = app.texts().find(t => t.startsWith('Scroll V frame ')) ?? ''
   expect(frame.startsWith('Scroll V frame 64x')).toBe(true)
@@ -429,11 +429,11 @@ test('floating scroll vertical: the short run scrolls and exposes the last actio
 })
 
 test('platforms: android (native ripple) and web (ink) both render and press', async () => {
-  const android = await open('../../../../../playground/tests/fixtures/floating-toolbar.tsx', { platform: 'android' })
+  const android = await open('../../../../../playground/tests/fixtures/floating-toolbar.tsx', { clock: {}, platform: 'android' })
   await android.press('id:ft-main-edit')
   await android.waitFor('text:Selected: edit')
 
-  const web = await open('../../../../../playground/tests/fixtures/floating-toolbar.tsx', { platform: 'web' })
+  const web = await open('../../../../../playground/tests/fixtures/floating-toolbar.tsx', { clock: {}, platform: 'web' })
   await web.press('id:ft-main-del')
   await web.waitFor('text:Selected: del')
   await web.hover('id:ft-main-share') // hover state layer path must not throw

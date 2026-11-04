@@ -9,7 +9,7 @@ import { expect, open, test } from 'nsh/test'
 import { backToIndex, ENTRIES, openEntry } from '../src/containment-helpers'
 
 test('every containment example renders a demo exactly when it has one', async () => {
-  const app = await open('../src/App.tsx')
+  const app = await open('../src/App.tsx', { clock: {} })
 
   for (const entry of ENTRIES) {
     await openEntry(app, entry.id)

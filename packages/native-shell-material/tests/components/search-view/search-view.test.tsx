@@ -57,7 +57,7 @@ const DARK = {
 }
 
 test('closed renders nothing; opening mounts the surface; typing echoes; the clear affordance appears, clears and disappears', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/search-view.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/search-view.tsx', { clock: {} })
   // The KEPT pre-rebuild contract: false renders nothing.
   expect(app.shows('id:fs')).toBe(false)
   expect(app.shows('id:fs-input')).toBe(false)
@@ -77,7 +77,7 @@ test('closed renders nothing; opening mounts the surface; typing echoes; the cle
 })
 
 test('submit reports and the view STAYS open; the post-submit blur does not close (the input text remains visible, but not in focus)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/search-view.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/search-view.tsx', { clock: {} })
   await app.press('id:fs-open')
   await app.waitFor('id:fs')
   await app.type('id:fs-input', 'Mars')
@@ -94,7 +94,7 @@ test('submit reports and the view STAYS open; the post-submit blur does not clos
 })
 
 test('the back affordance closes (through Keyboard.dismiss) and a reopen keeps the caller-owned query', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/search-view.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/search-view.tsx', { clock: {} })
   await app.press('id:fs-open')
   await app.waitFor('id:fs')
   await app.type('id:fs-input', 'Ma')
@@ -110,7 +110,7 @@ test('the back affordance closes (through Keyboard.dismiss) and a reopen keeps t
 })
 
 test('escape closes while the input holds focus, and the binding re-binds per open', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/search-view.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/search-view.tsx', { clock: {} })
   await app.press('id:fs-open')
   await app.waitFor('id:fs')
   await app.type('id:fs-input', 'Ma')
@@ -125,7 +125,7 @@ test('escape closes while the input holds focus, and the binding re-binds per op
 })
 
 test('results items press (the app supplies the container\'s content)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/search-view.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/search-view.tsx', { clock: {} })
   await app.press('id:fs-open')
   await app.waitFor('id:fs')
   await app.type('id:fs-input', 'ma')
@@ -135,7 +135,7 @@ test('results items press (the app supplies the container\'s content)', async ()
 })
 
 test('the docked layout: the scrim press and the back affordance both close; popup results press', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/search-view.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/search-view.tsx', { clock: {} })
   expect(app.shows('id:dk')).toBe(false)
   await app.press('id:dk-open')
   await app.waitFor('id:dk')
@@ -155,7 +155,7 @@ test('the docked layout: the scrim press and the back affordance both close; pop
 })
 
 test('the divided (baseline) style stays live: flat header rows, the clear affordance, back closes', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/search-view.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/search-view.tsx', { clock: {} })
   // The divided anatomy qualifies its IDs (dv-bar/dv-input/dv-back/
   // dv-clear — the header root is dv-bar, the analog of contained's bare
   // SearchBar testID); the pre-rebuild bare `id:dv` node no longer exists
@@ -174,7 +174,7 @@ test('the divided (baseline) style stays live: flat header rows, the clear affor
 })
 
 test('the hub\'s focused-search flow: the entry bar\'s focus opens the view; the view\'s back closes it', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/search-view.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/search-view.tsx', { clock: {} })
   expect(app.shows('id:pair')).toBe(false)
   // Selecting the entry point (typing focuses its input) opens focused
   // search: "When a search entry point is selected, it opens focused
@@ -193,7 +193,7 @@ test('the hub\'s focused-search flow: the entry bar\'s focus opens the view; the
 })
 
 test('an explicit trailing element replaces the default clear affordance and owns its press', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/search-view.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/search-view.tsx', { clock: {} })
   await app.press('id:tx-open')
   await app.waitFor('id:tx')
   // The element fully replaces the auto-clear (no clear affordance).
@@ -205,7 +205,7 @@ test('an explicit trailing element replaces the default clear affordance and own
 })
 
 test('resolver probes: the md.comp.search-view color rows (container / background / divider / scrim / header text + icons)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/search-view.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/search-view.tsx', { clock: {} })
   // container.color = surface-container-high (the bar stage / docked
   // panels); contained.background = surface-container-low (the
   // full-screen surface behind the bar, contained style).
@@ -238,7 +238,7 @@ test('resolver probes: the md.comp.search-view color rows (container / backgroun
 })
 
 test('theme switching: the resolver follows the system appearance (probes flip dark and back)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/search-view.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/search-view.tsx', { clock: {} })
   await app.setColorScheme('dark')
   await app.waitUntil(
     () =>
@@ -280,7 +280,7 @@ test('theme switching: the resolver follows the system appearance (probes flip d
 })
 
 test('platform branches: android and web open, type and close without error (the actions ripple, the surface does not)', async () => {
-  const android = await open('../../../../../playground/tests/fixtures/search-view.tsx', { platform: 'android' })
+  const android = await open('../../../../../playground/tests/fixtures/search-view.tsx', { clock: {}, platform: 'android' })
   await android.press('id:fs-open')
   await android.waitFor('id:fs')
   await android.type('id:fs-input', 'go')
@@ -288,7 +288,7 @@ test('platform branches: android and web open, type and close without error (the
   await android.press('id:fs-back')
   await android.waitFor('id:fs', { state: 'gone' })
 
-  const web = await open('../../../../../playground/tests/fixtures/search-view.tsx', { platform: 'web' })
+  const web = await open('../../../../../playground/tests/fixtures/search-view.tsx', { clock: {}, platform: 'web' })
   await web.press('id:fs-open')
   await web.waitFor('id:fs')
   await web.type('id:fs-input', 'go')

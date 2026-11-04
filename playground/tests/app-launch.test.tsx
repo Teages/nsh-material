@@ -31,7 +31,7 @@ function firstWith(section: (typeof SECTIONS)[number]['id'], status: 'missing' |
 }
 
 test('launch lands on the Components index with its groups', async () => {
-  const app = await open('../src/App.tsx')
+  const app = await open('../src/App.tsx', { clock: {} })
   const texts = app.texts()
   // The bottom bar's three destinations.
   expect(app.shows('id:nav-components')).toBe(true)
@@ -60,7 +60,7 @@ test('the components section has fully graduated — no missing entry, no page p
   expect(entriesOf('components').some(entry => computeStatus(entry) === 'missing')).toBe(false)
 
   const entry = entriesOf('components')[0]
-  const app = await open('../src/App.tsx')
+  const app = await open('../src/App.tsx', { clock: {} })
   await app.press(`id:entry-${entry.id}`)
   await app.waitFor('id:detail-page')
   expect(app.shows('id:index-page')).toBe(false)
@@ -77,7 +77,7 @@ test('a migrated entry shows placeholders only where a demo is missing', async (
   const entry = firstWith('components', 'partial') ?? firstWith('components', 'ready')
   if (!entry)
     return // no demos landed yet in this phase
-  const app = await open('../src/App.tsx')
+  const app = await open('../src/App.tsx', { clock: {} })
 
   await app.press(`id:entry-${entry.id}`)
   await app.waitFor('id:detail-page')

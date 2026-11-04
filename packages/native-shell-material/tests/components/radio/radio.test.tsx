@@ -52,7 +52,7 @@ const DISABLED_GLYPH = `${LIGHT.onSurface.slice(0, 7)}61`
 const layer = (base: string, alpha: number) => withAlpha(base.slice(0, 7), alpha)
 
 test('selection cycle: presses move the value and count; a re-press of the selected row is a no-op', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/radio.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/radio.tsx', { clock: {} })
   expect(app.texts()).toContain('main value: home')
   expect(app.texts()).toContain('main picks: 0')
   // Selecting another option reports it and moves the value.
@@ -73,7 +73,7 @@ test('selection cycle: presses move the value and count; a re-press of the selec
 })
 
 test('disabled option: rejects presses, never enters the cycle (the counter cannot move)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/radio.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/radio.tsx', { clock: {} })
   await expect(() => app.press('id:rg-main-off')).rejects.toThrow()
   expect(app.enabled('id:rg-main-off')).toBe(false)
   // The rejected press left the counter at its fresh-app value.
@@ -85,7 +85,7 @@ test('disabled option: rejects presses, never enters the cycle (the counter cann
 })
 
 test('preset group: mounts selected without playing the dot entrance; still single-select', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/radio.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/radio.tsx', { clock: {} })
   // Mounted with value "office" (the dot's animated values start from
   // the mount state — animation.md §Animated values).
   expect(app.texts()).toContain('preset value: office')
@@ -95,7 +95,7 @@ test('preset group: mounts selected without playing the dot entrance; still sing
 })
 
 test('bare radios: onChange reports EVERY press (the fixture toggles its own signal); disabled rejects', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/radio.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/radio.tsx', { clock: {} })
   expect(app.texts()).toContain('preset-on checked: true')
   await app.press('id:radio-plain')
   await app.waitFor('text:plain checked: true')
@@ -112,7 +112,7 @@ test('bare radios: onChange reports EVERY press (the fixture toggles its own sig
 })
 
 test('label colors + typescale: the real spans carry on-surface at body-large, selected or not, never dimmed while disabled', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/radio.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/radio.tsx', { clock: {} })
   // Hub Color section: the adjacent label is on-surface and "remains
   // the same even if interacting" — selected and unselected rows equal.
   expect(app.spanStyle('id:rg-main-home >> text:Home').color).toBe(LIGHT.onSurface)
@@ -128,7 +128,7 @@ test('label colors + typescale: the real spans carry on-surface at body-large, s
 })
 
 test('resolver probes: the glyph/state-layer/label colors follow the hub rows (evidence boundary: the RESOLVER, not the nodes)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/radio.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/radio.tsx', { clock: {} })
   // Selected glyph = primary in every state; its pressed layer is the
   // set's asymmetric row: ON-SURFACE.
   expect(app.spanStyle('id:probe-sel-icon >> text:probe-sel-icon').color).toBe(LIGHT.primary)
@@ -179,7 +179,7 @@ test('resolver probes: the glyph/state-layer/label colors follow the hub rows (e
 })
 
 test('a theme override of a state row reaches the resolver (the provided theme, not just defaults)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/radio.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/radio.tsx', { clock: {} })
   // Base scope: the unselected pressed ripple = primary at the sys pressed
   // opacity.
   expect(app.spanStyle('id:probe-base-pressed >> text:probe-base-pressed').color).toBe(
@@ -194,7 +194,7 @@ test('a theme override of a state row reaches the resolver (the provided theme, 
 })
 
 test('theme switching: the resolvers (and the real label spans) are reactive to the system appearance', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/radio.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/radio.tsx', { clock: {} })
   expect(app.spanStyle('id:probe-unsel-icon >> text:probe-unsel-icon').color).toBe(
     LIGHT.onSurfaceVariant,
   )
@@ -223,13 +223,13 @@ test('theme switching: the resolvers (and the real label spans) are reactive to 
 })
 
 test('platform branches: android (native ripple) and web (ink) press, select and hover without error', async () => {
-  const android = await open('../../../../../playground/tests/fixtures/radio.tsx', { platform: 'android' })
+  const android = await open('../../../../../playground/tests/fixtures/radio.tsx', { clock: {}, platform: 'android' })
   await android.press('id:rg-main-office')
   await android.waitFor('text:main value: office')
   await android.press('id:radio-plain')
   await android.waitFor('text:plain checked: true')
 
-  const web = await open('../../../../../playground/tests/fixtures/radio.tsx', { platform: 'web' })
+  const web = await open('../../../../../playground/tests/fixtures/radio.tsx', { clock: {}, platform: 'web' })
   await web.press('id:rg-main-office')
   await web.waitFor('text:main value: office')
   // The hover paths (row state layer + glyph interacted color, bare

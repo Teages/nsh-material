@@ -45,7 +45,7 @@ test('orientation layout: the component passes the thickness TOKEN into both ori
 })
 
 test('the catalog\'s vertical demo renders (and its placeholder is gone)', async () => {
-  const app = await open('../../../../../playground/src/App.tsx')
+  const app = await open('../../../../../playground/src/App.tsx', { clock: {} })
   await app.press('id:entry-divider')
   await app.waitFor('id:detail-page')
   expect(app.shows('id:demo-divider-vertical')).toBe(true)
@@ -53,7 +53,7 @@ test('the catalog\'s vertical demo renders (and its placeholder is gone)', async
 })
 
 test('horizontal regression smoke: the card fixture\'s rules + token probe are untouched', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/card.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/card.tsx', { clock: {} })
   // The probe (divider color → outline-variant) and the four rules still
   // render after the orientation change (light smoke — the deep pins are
   // card.test.tsx's).
@@ -64,7 +64,7 @@ test('horizontal regression smoke: the card fixture\'s rules + token probe are u
 })
 
 test('divider: the rule color rides outline-variant (probe); the inset margins follow the hub measurements (pure data helper)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/card.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/card.tsx', { clock: {} })
   expect(app.spanStyle('id:probe-divider-color >> text:probe-divider-color').color).toBe(
     '#cac4d0ff',
   )

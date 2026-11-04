@@ -26,7 +26,7 @@ const ENTRIES = [
 
 /** Opens the Foundations index in the medium shell (rail + index page). */
 async function openFoundations(width = 700, height = 800) {
-  const app = await open('../src/App.tsx', { width, height })
+  const app = await open('../src/App.tsx', { clock: {}, width, height })
   await app.press('id:rail-foundations')
   await app.waitFor('id:index-page')
   return app

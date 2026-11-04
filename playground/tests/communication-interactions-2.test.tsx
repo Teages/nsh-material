@@ -7,7 +7,7 @@
 import { open, test } from 'nsh/test'
 
 test('communication interactions (2/3)', async () => {
-  const app = await open('../src/App.tsx')
+  const app = await open('../src/App.tsx', { clock: {} })
 
   // Progress: advance the determinate value.
   await app.press('id:entry-progress-indicators')

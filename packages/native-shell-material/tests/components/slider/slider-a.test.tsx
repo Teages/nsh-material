@@ -95,7 +95,7 @@ function lineOf(texts: string[], prefix: string): string | undefined {
  * fixture's measure() probe).
  */
 test('enabled control reports FIRST: a clamp-drag walks the value with MANY reports; a center tap seeks 50 with EXACTLY one; a short drag lands in the directional window', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/slider.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/slider.tsx', { clock: {} })
   expect(app.texts()).toContain('main value: 10')
   // A drag far past the right end clamps to the max — and the counter
   // proves the CONTINUOUS reporting (a multi-frame drag reports per move;
@@ -119,7 +119,7 @@ test('enabled control reports FIRST: a clamp-drag walks the value with MANY repo
 })
 
 test('step-grid snapping: min 0 / max 10 / step 3 clamps-drags to 0 and tops out at 9 — never the off-grid max', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/slider.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/slider.tsx', { clock: {} })
   expect(app.texts()).toContain('step value: 3')
   // Drag far left: the seek clamps to the first grid point.
   await app.drag('id:slider-step', { x: -400, y: 0 })
@@ -133,7 +133,7 @@ test('step-grid snapping: min 0 / max 10 / step 3 clamps-drags to 0 and tops out
 })
 
 test('range mode: an exact tie takes slot 0 and HOLDS it; the report stays in slot order and slots may CROSS', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/slider.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/slider.tsx', { clock: {} })
   expect(app.texts()).toContain('range range: 80..80')
   // Both handles mount on 80, so a grab ANYWHERE ties nearestEnd exactly
   // (d0 == d1 ⇒ slot 0) and holds it for the whole gesture — the claim
@@ -151,7 +151,7 @@ test('range mode: an exact tie takes slot 0 and HOLDS it; the report stays in sl
 })
 
 test('disabled: rejects presses, reports enabled=false, and its value freezes (gating asserted AFTER the enabled rows report)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/slider.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/slider.tsx', { clock: {} })
   // The enabled rows of this same fixture report (the inert-control
   // lesson: gating tests are meaningless against an inert component).
   await app.drag('id:slider-main', { x: 400, y: 0 })
@@ -164,7 +164,7 @@ test('disabled: rejects presses, reports enabled=false, and its value freezes (g
 })
 
 test('resolver probes: enabled rows (primary / secondary-container / on-primary / on-secondary-container / inverse indicator)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/slider.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/slider.tsx', { clock: {} })
   // md.comp.slider.active.track.color = primary; inactive =
   // secondary-container; handle = primary.
   expect(app.spanStyle('id:probe-en-activeTrack >> text:probe-en-activeTrack').color).toBe(
@@ -194,7 +194,7 @@ test('resolver probes: enabled rows (primary / secondary-container / on-primary 
 })
 
 test('resolver probes: disabled rows (on-surface @0.38 tracks + handle, @0.12 inactive track; the current stop rows publish a color only)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/slider.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/slider.tsx', { clock: {} })
   expect(app.spanStyle('id:probe-off-activeTrack >> text:probe-off-activeTrack').color).toBe(
     off(LIGHT.onSurface, 0.38),
   )
@@ -217,7 +217,7 @@ test('resolver probes: disabled rows (on-surface @0.38 tracks + handle, @0.12 in
 })
 
 test('theme switching: the resolvers follow the system appearance (probes flip dark and back)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/slider.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/slider.tsx', { clock: {} })
   expect(app.spanStyle('id:probe-en-activeTrack >> text:probe-en-activeTrack').color).toBe(
     LIGHT.primary,
   )
@@ -250,13 +250,13 @@ test('theme switching: the resolvers follow the system appearance (probes flip d
 })
 
 test('platform branches: android and web drag, seek and report without error (the slider has NO ripple branch — its pressed cue is the handle narrowing)', async () => {
-  const android = await open('../../../../../playground/tests/fixtures/slider.tsx', { platform: 'android' })
+  const android = await open('../../../../../playground/tests/fixtures/slider.tsx', { clock: {}, platform: 'android' })
   await android.drag('id:slider-main', { x: 400, y: 0 })
   await android.waitFor('text:main value: 100')
   await android.press('id:slider-main')
   await android.waitFor('text:main value: 50')
 
-  const web = await open('../../../../../playground/tests/fixtures/slider.tsx', { platform: 'web' })
+  const web = await open('../../../../../playground/tests/fixtures/slider.tsx', { clock: {}, platform: 'web' })
   await web.drag('id:slider-main', { x: 400, y: 0 })
   await web.waitFor('text:main value: 100')
   // The labeled row's drag mounts the transient value indicator (its
@@ -266,7 +266,7 @@ test('platform branches: android and web drag, seek and report without error (th
 })
 
 test('centered variant: the fill grows from the middle — clamp-drags reach both ends of a positive-and-negative range and the center tap lands on 0', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/slider.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/slider.tsx', { clock: {} })
   expect(app.texts()).toContain('centered value: -25')
   await app.drag('id:slider-centered', { x: 400, y: 0 })
   await app.waitFor('text:centered value: 50')
@@ -281,7 +281,7 @@ test('centered variant: the fill grows from the middle — clamp-drags reach bot
 })
 
 test('vertical orientation: up increases with the hub\'s zero-at-bottom default, clamps both ends, and the tap seeks to the middle', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/slider.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/slider.tsx', { clock: {} })
   expect(app.texts()).toContain('vertical value: 30')
   // Screen up = max (bottom = min — the hub's vertical slider); the
   // vertical claim must win OUTSIDE a Scroll (the fixture's vertical
@@ -298,7 +298,7 @@ test('vertical orientation: up increases with the hub\'s zero-at-bottom default,
 })
 
 test('topToBottom flips the vertical axis (androidx VerticalSlider\'s default): up DECREASES toward min', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/slider.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/slider.tsx', { clock: {} })
   expect(app.texts()).toContain('vertical-ttb value: 30')
   await app.drag('id:slider-vertical-ttb', { x: 0, y: -400 })
   await app.waitFor('text:vertical-ttb value: 0')
@@ -307,7 +307,7 @@ test('topToBottom flips the vertical axis (androidx VerticalSlider\'s default): 
 })
 
 test('vertical centered: the fill grows from the middle of the vertical axis — up to max, down to min, tap to 0', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/slider.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/slider.tsx', { clock: {} })
   expect(app.texts()).toContain('vertical-centered value: 0')
   await app.drag('id:slider-vertical-centered', { x: 0, y: -400 })
   await app.waitFor('text:vertical-centered value: 50')
@@ -318,7 +318,7 @@ test('vertical centered: the fill grows from the middle of the vertical axis —
 })
 
 test('thumb slot: replaces the default bar and receives live state — the caller\'s text follows the drag, and reports continue', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/slider.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/slider.tsx', { clock: {} })
   // The slot's caller TEXT renders the state fraction the component
   // passes (androidx: the lambda receives the SliderState) — the one
   // headless-readable surface a slot adds.

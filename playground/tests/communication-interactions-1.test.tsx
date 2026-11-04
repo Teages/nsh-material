@@ -7,7 +7,7 @@
 import { open, test } from 'nsh/test'
 
 test('communication interactions (1/3)', async () => {
-  const app = await open('../src/App.tsx')
+  const app = await open('../src/App.tsx', { clock: {} })
 
   // Badges: clear and restore the count.
   await app.press('id:entry-badges')

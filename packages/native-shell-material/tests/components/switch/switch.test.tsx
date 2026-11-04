@@ -69,7 +69,7 @@ function probeStyle(app: { spanStyle: (sel: string) => { color: string } }, id: 
 }
 
 test('toggle cycle: presses report onChange(true) then onChange(false)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/switch.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/switch.tsx', { clock: {} })
   expect(app.texts()).toContain('plain: off')
   await app.press('id:sw-plain')
   await app.waitFor('text:plain: on')
@@ -83,7 +83,7 @@ test('toggle cycle: presses report onChange(true) then onChange(false)', async (
 })
 
 test('icons contract: the icon configuration toggles like the plain one', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/switch.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/switch.tsx', { clock: {} })
   await app.press('id:sw-icons')
   await app.waitFor('text:icons: on')
   await app.press('id:sw-icons')
@@ -94,14 +94,14 @@ test('icons contract: the icon configuration toggles like the plain one', async 
 })
 
 test('disabled: presses rejected, onChange never fires, resolver shows the disabled rows', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/switch.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/switch.tsx', { clock: {} })
   await expect(() => app.press('id:sw-locked')).rejects.toThrow()
   expect(app.enabled('id:sw-locked')).toBe(false)
   expect(app.texts()).toContain('locked: on')
 })
 
 test('resolver probes: enabled rest colors follow the hub rows (evidence boundary: the RESOLVER, not the nodes)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/switch.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/switch.tsx', { clock: {} })
   // Selected: track primary, NO outline, handle on-primary, icon primary,
   // state layer primary (the layer = the track color — the set's own
   // no-op; the handle carries the selected feedback).
@@ -119,7 +119,7 @@ test('resolver probes: enabled rest colors follow the hub rows (evidence boundar
 })
 
 test('resolver probes: disabled rows are per selected/unselected (selected handle surface @1, unselected on-surface @0.38)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/switch.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/switch.tsx', { clock: {} })
   // Selected disabled: track on-surface @0.12, handle
   // surface @1, icon on-surface @0.38 (no outline — pinned in the
   // color data-pins test below; the resolver's null carries no probe).
@@ -136,7 +136,7 @@ test('resolver probes: disabled rows are per selected/unselected (selected handl
 })
 
 test('resolver probes: hover/focus/pressed handle colors per state; pressed state layers', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/switch.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/switch.tsx', { clock: {} })
   // Selected interaction states swap the handle to primary-container.
   expect(probeStyle(app, 'probe-hover-on-handle')).toBe(LIGHT.primaryContainer)
   expect(probeStyle(app, 'probe-focus-on-handle')).toBe(LIGHT.primaryContainer)
@@ -151,7 +151,7 @@ test('resolver probes: hover/focus/pressed handle colors per state; pressed stat
 })
 
 test('a theme override of a state row reaches the resolver (the provided theme, not just defaults)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/switch.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/switch.tsx', { clock: {} })
   // Base scope: the unselected hover handle = on-surface-variant.
   expect(probeStyle(app, 'probe-base-hover-handle')).toBe(LIGHT.onSurfaceVariant)
   // Nested provider override of `comp.switch.unselected.hover.handle.color`
@@ -160,7 +160,7 @@ test('a theme override of a state row reaches the resolver (the provided theme, 
 })
 
 test('theme switching: the resolver is reactive to the system appearance', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/switch.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/switch.tsx', { clock: {} })
   expect(probeStyle(app, 'probe-on-track')).toBe(LIGHT.primary)
   expect(probeStyle(app, 'probe-off-outline')).toBe(LIGHT.outline)
   await app.setColorScheme('dark')
@@ -172,10 +172,10 @@ test('theme switching: the resolver is reactive to the system appearance', async
 })
 
 test('platform branches: android (native ripple) and web (ink) press and hover without error', async () => {
-  const android = await open('../../../../../playground/tests/fixtures/switch.tsx', { platform: 'android' })
+  const android = await open('../../../../../playground/tests/fixtures/switch.tsx', { clock: {}, platform: 'android' })
   await android.press('id:sw-plain')
   await android.waitFor('text:plain: on')
-  const web = await open('../../../../../playground/tests/fixtures/switch.tsx', { platform: 'web' })
+  const web = await open('../../../../../playground/tests/fixtures/switch.tsx', { clock: {}, platform: 'web' })
   await web.press('id:sw-plain')
   await web.waitFor('text:plain: on')
   // The hover signal path (child handle colors) must not throw.

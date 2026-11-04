@@ -11,7 +11,7 @@
 import { expect, open, test } from 'nsh/test'
 
 test('Menu and NavigationDrawer rules consume the registered comp.divider thickness', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/divider-consumers.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/divider-consumers.tsx', { clock: {} })
   await app.waitFor('id:d-menu')
   await app.waitFor('text:menu-5')
   expect(app.shows('id:d-menu-divider')).toBe(true)
@@ -25,7 +25,7 @@ test('Menu and NavigationDrawer rules consume the registered comp.divider thickn
 })
 
 test('Dialog and FullScreenDialog rules consume the same registered comp.divider leaves', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/divider-consumers.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/divider-consumers.tsx', { clock: {} })
   await app.press('id:d-open')
   await app.waitFor('id:d-dialog')
   await app.waitFor('text:dialog-5')

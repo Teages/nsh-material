@@ -43,8 +43,9 @@ The library has **no runtime npm dependencies**: imports like `nsh` and `nsh/tes
 pnpm lint           # ESLint (antfu config); `pnpm lint:fix` to autofix
 pnpm install        # links the workspace package; `nsh` itself needs no node_modules
 nsh check           # type check (TypeScript 7 native compiler, downloaded on first use)
-pnpm test           # tools/test-par.mts: the parallel headless runner (~92s at 8 jobs;
-                    # it prints the file/test totals and wall time)
+pnpm test           # tools/test-par.mts: the parallel headless runner (~21s on 10 cores;
+                    # jobs default to 1.6 × cores, capped at 16; it prints the file/test
+                    # totals and wall time)
 nsh test <file>     # run one test file while iterating; --filter NAME narrows to named tests
 nsh dev             # run with hot reload on this system's native host
 nsh build           # bundle and compile to QuickJS bytecode
@@ -64,10 +65,16 @@ package's publishing contract exact too: `name`, `exports[".""]` →
 files (without it the smallest real consumer — a themed Button — bundles
 ~555 KB instead of ~165 KB; with it set to `false` the package's own tests
 report `0 tests`). Use `nsh test` directly only for a single file or `--filter`
-iteration: bare `nsh test` runs every file serially and is much slower. Tests
-opening animation-heavy demos (infinite loops, ripples, timers) use the manual
-clock (`open(..., { clock: {} })` + `app.clock.runFor`) so steps don't burn the
-engine's 2s settle-per-step; follow that pattern in new tests.
+iteration: bare `nsh test` runs every file serially and is much slower. Every
+test opens its app on the manual clock (`open(..., { clock: {} })`): animations
+then advance as fast as their frames render instead of at a real 60 Hz, which
+cut the suite from ~91s to ~21s (a press costs ~115 ms — the engine's 100 ms
+quiet window plus work — instead of ~400 ms). Keep that default in new tests.
+When an assertion waits for what a *timer* does (`waitFor(..., { state: 'gone' })`
+on an auto-dismiss, a poll that flips a phase), move the clock explicitly with
+`await app.clock.runFor(ms)` first: under a manual clock a `waitFor` window does
+not advance the app's time and the step sits until its timeout. Only tests that
+assert real-time behaviour itself open on the system clock.
 
 ## Framework Conventions
 
@@ -75,7 +82,7 @@ engine's 2s settle-per-step; follow that pattern in new tests.
 - **Styling:** Tailwind-like utility classes via the `class` prop for layout/chrome (`flex-row`, `p-4`, `rounded-full`, `pt-[env(safe-area-inset-top)]`), and `style` objects for everything visual. Color/shape/type/spacing values come from the token data through `md.*` nodes and `spacing()` — `style={{ backgroundColor: md.sys.color.surface() }}`, `style={{ ...md.sys.type.bodyLarge() }}`.
 - **Components:** `View` (container/interactive, use `role="button"` + `onPress` for buttons) and `Text` (all text must be inside `Text`).
 - **Safe areas:** respect insets with `pt-[env(safe-area-inset-top)]` etc. at the root view.
-- **Tests:** use `open("./App.tsx")` from `nsh/test`, then `app.texts()`, `app.press(label)` to drive the UI headlessly. Component fixtures live in `playground/tests/fixtures/<name>.tsx` (no `.demo` suffix); a family test
+- **Tests:** use `open("./App.tsx", { clock: {} })` from `nsh/test` (manual clock, see Commands), then `app.texts()`, `app.press(label)` to drive the UI headlessly. Component fixtures live in `playground/tests/fixtures/<name>.tsx` (no `.demo` suffix); a family test
 opens them relative to its folder (`packages/native-shell-material/tests/components/<family>/` is 5 levels below the repo root, so
 `../../../../../playground/tests/fixtures/…`; `tests/foundation/` is 4 levels, so `../../../../playground/tests/fixtures/…`;
 `tests/library-*.test.tsx` is 3 levels, so `../../../playground/tests/fixtures/…`). The library-wide integration fixture is `playground/tests/fixtures/library.tsx`, opened by the `tests/library-*.test.tsx` suites and the time-picker suite. The bundler reads the manifest next to the opened entry, so `playground/src/nsh.json` and `playground/tests/fixtures/nsh.json` exist beside them; both manifests carry **identity only** (`name/id/version/build`, held by `playground/tests/manifests.test.ts`), while the system design tokens live in `packages/native-shell-material/src/foundation/theme/tokens/*.json` and each family's component values live in its `tokens.ts`. Catalog app tests live under `playground/tests/`; the component library's tests mirror its source under `packages/native-shell-material/tests/`.

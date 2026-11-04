@@ -142,7 +142,7 @@ test('token values: the leaves resolve to baseline roles inside a mounted app (p
   // The real cell fills/band/outline draw on Views (unreadable headlessly),
   // so the fixture binds probes to the SAME resolver the component runs —
   // role and derive leaves only resolve inside a mounted, themed app.
-  const app = await open('../../../../../playground/tests/fixtures/date-range-picker.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/date-range-picker.tsx', { clock: {} })
   const probe = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color
   expect(probe('probe-weekdays')).toBe(LIGHT.onSurface)
   expect(probe('probe-subhead')).toBe(LIGHT.onSurfaceVariant)

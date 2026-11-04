@@ -126,8 +126,10 @@ unverified. The report records that boundary explicitly.
 ## test-par.mts — parallel headless suite
 
 `test-par.mts` runs every `*.test.ts(x)` file in parallel workers and fails if
-any file fails; it prints the file/test totals and wall time (currently ~90s at
-8 jobs on this machine). Logs land in
+any file fails; it prints the file/test totals and wall time (currently ~21s on
+this machine, with jobs defaulting to 1.6 × cores capped at 16 — the lanes are
+mostly waiting on the engine's 100 ms settle window, so oversubscribing the
+cores pays until CPU starvation makes a settle expire too early). Logs land in
 `artifacts/test-par/` (never `.nsh/`: each `nsh test` refreshes that generated
 directory, so concurrent jobs would delete each other's logs). This is the
 repo's required full-suite gate (see AGENTS.md); use `nsh test <file>` /

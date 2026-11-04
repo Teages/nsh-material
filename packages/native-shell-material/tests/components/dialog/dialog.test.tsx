@@ -350,7 +350,7 @@ test('typography: each type aggregate is composed of exactly its five columns', 
 })
 
 test('real spans: headline-small, body-medium, the full-screen title-large', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/dialog.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/dialog.tsx', { clock: {} })
   await app.press('id:dx-open')
   await app.waitFor('id:mx')
   const headline = app.spanStyle('id:mx-headline >> text:Reset settings?')
@@ -375,7 +375,7 @@ test('real spans: headline-small, body-medium, the full-screen title-large', asy
 })
 
 test('colors: resolver probes (evidence boundary) and the real spans agree', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/dialog.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/dialog.tsx', { clock: {} })
   // The basic card's rows via the bound token nodes — the card and scrim draw
   // on Views, unreadable by spanStyle.
   expect(app.spanStyle('id:p-container >> text:p-container').color).toBe(LIGHT.container)
@@ -408,7 +408,7 @@ test('colors: resolver probes (evidence boundary) and the real spans agree', asy
 })
 
 test('appearance: the dark scheme re-resolves both sets', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/dialog.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/dialog.tsx', { clock: {} })
   await app.setColorScheme('dark')
   expect(app.spanStyle('id:p-container >> text:p-container').color).toBe(DARK.container)
   expect(app.spanStyle('id:p-scrim >> text:p-scrim').color).toBe(DARK.scrim)
@@ -441,7 +441,7 @@ test('the card shape resolves through the container token (extra-large = 28)', (
 })
 
 test('full-screen behavior: close icon, divider, save action and Escape', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/dialog.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/dialog.tsx', { clock: {} })
   await app.press('id:dx-full-open')
   await app.waitFor('id:fx')
   // The header chrome exists (the close icon, the divider rule).

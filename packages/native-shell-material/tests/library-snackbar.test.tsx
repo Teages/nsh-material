@@ -8,28 +8,24 @@ import { expect, open, test } from 'nsh/test'
 
 // --- SnackbarHost (controlled queue) ------------------------------------------
 //
-// These run on the SYSTEM clock (no `clock` option — the default): the
-// fixture's host entries carry short real durations. The timing test's
-// margins assume ordinary timer scheduling (well under a second of jitter);
-// the smoke-labeled tests assert CALLBACK SILENCE over a poll window on
-// that clock — not internal timer handles, which the harness does not
-// expose.
+// These open on the manual clock (`clock: {}`): the fixture's host entries
+// carry short durations, and the timing test moves the clock explicitly
+// (`clock.runFor`) instead of waiting out real timers. The smoke-labeled
+// tests assert CALLBACK SILENCE over a poll window (`wait`) — not internal
+// timer handles, which the harness does not expose.
 
 test('a queued entry\'s timer starts when it becomes visible', async () => {
-  const app = await open('../../../playground/tests/fixtures/library.tsx')
-  // TIMING ASSUMPTION (system clock): A (0.9 s) auto-dismisses ≈0.9 s after
-  // it becomes visible; B (2.6 s) only becomes visible at A's dismissal and
-  // its timer must start THERE. Had B's timer started when it was queued
-  // (t≈0), B would vanish ≈2.6 s in. The visibility assertion below stands
-  // at (A's dismissal + 2.2 s) ≥ 3.1 s from the queue press — ≥0.5 s past
-  // the wrong-behavior mark — while B's correct dismissal (its visibility +
-  // 2.6 s) is always a fixed 0.4 s later than that point. Both sides of the
-  // discrimination keep slack under ordinary scheduling jitter; a slower
-  // machine only widens the wrong-behavior side.
+  const app = await open('../../../playground/tests/fixtures/library.tsx', { clock: {} })
+  // TIMING: A (0.9 s) auto-dismisses 0.9 s after it becomes visible; B
+  // (2.6 s) only becomes visible at A's dismissal and its timer must start
+  // THERE. Had B's timer started when it was queued (t≈0), B would already
+  // be gone at the 3.1 s mark. The clock is moved step by step, so both
+  // sides of that discrimination are exact, not scheduling-dependent.
   await app.press('id:fx-snackhost-queue2')
   await app.waitFor('text:Alpha toast')
   // A auto-dismisses ≈0.9 s after ITS visibility; the fixture removes it.
-  await app.waitFor('text:Alpha toast', { state: 'gone', timeout: 8000 })
+  await app.clock.runFor(1000)
+  await app.waitFor('text:Alpha toast', { state: 'gone' })
   expect(app.texts()).toContain('Host: on · A:0 D:1 · Last: a')
   // B is visible from here and its clock starts NOW. Stand well past the
   // 2.6 s mark, where a queue-time timer would already have killed it.
@@ -37,12 +33,13 @@ test('a queued entry\'s timer starts when it becomes visible', async () => {
   await app.wait(2200)
   expect(app.shows('text:Beta toast')).toBe(true)
   // B then auto-dismisses ≈2.6 s after ITS visibility — reported as b.
-  await app.waitFor('text:Beta toast', { state: 'gone', timeout: 8000 })
+  await app.clock.runFor(600)
+  await app.waitFor('text:Beta toast', { state: 'gone' })
   expect(app.texts()).toContain('Host: on · A:0 D:2 · Last: b')
 })
 
 test('an action press reports action and dismissal once, for the pressed entry', async () => {
-  const app = await open('../../../playground/tests/fixtures/library.tsx')
+  const app = await open('../../../playground/tests/fixtures/library.tsx', { clock: {} })
   await app.press('id:fx-snackhost-queue-action')
   await app.waitFor('text:Uploaded')
   // The fixture's onAction REPLACES the queue synchronously (the realistic
@@ -67,7 +64,7 @@ test('an action press reports action and dismissal once, for the pressed entry',
 // across a poll window (2 s) that outlasts the entry's whole 1.2 s duration.
 
 test('clearing the queue while visible produces no late onDismiss', async () => {
-  const app = await open('../../../playground/tests/fixtures/library.tsx')
+  const app = await open('../../../playground/tests/fixtures/library.tsx', { clock: {} })
   await app.press('id:fx-snackhost-queue-short')
   await app.waitFor('text:Short toast')
   // Parent clears while the entry is visible (its 1.2 s timer is running):
@@ -84,7 +81,7 @@ test('clearing the queue while visible produces no late onDismiss', async () => 
 // counts across a poll window that outlasts the entry's duration.
 
 test('unmounting the host produces no further callbacks', async () => {
-  const app = await open('../../../playground/tests/fixtures/library.tsx')
+  const app = await open('../../../playground/tests/fixtures/library.tsx', { clock: {} })
   await app.press('id:fx-snackhost-queue-short')
   await app.waitFor('text:Short toast')
   // Toggle the whole host subtree off mid-flight.

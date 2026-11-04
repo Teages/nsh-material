@@ -8,7 +8,7 @@ import { expect, open, test } from 'nsh/test'
 import { backToIndex, openEntry } from '../src/containment-helpers'
 
 test('the interactive containment demos respond to presses', async () => {
-  const app = await open('../src/App.tsx')
+  const app = await open('../src/App.tsx', { clock: {} })
 
   // Bottom sheets: open the modal sheet and choose a row.
   await openEntry(app, 'bottom-sheets')

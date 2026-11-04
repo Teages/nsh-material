@@ -9,7 +9,7 @@ import { expect, open, test } from 'nsh/test'
 import { entriesOf } from '../src/registry'
 
 test('every Foundations entry opens from its index', async () => {
-  const app = await open('../src/App.tsx', { width: 1200, height: 900 })
+  const app = await open('../src/App.tsx', { clock: {}, width: 1200, height: 900 })
   await app.press('id:rail-foundations')
   await app.waitFor('id:index-page')
   for (const entry of entriesOf('foundations')) {

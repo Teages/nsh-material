@@ -17,7 +17,7 @@ import { expect, open, test } from 'nsh/test'
 // mid-show re-reads in BOTH directions.)
 
 test('an explicit autoHideMs hides the rich tooltip even with an action', async () => {
-  const app = await open('../../../playground/tests/fixtures/library.tsx')
+  const app = await open('../../../playground/tests/fixtures/library.tsx', { clock: {} })
   // Action first: the reveal is the persistent actionable tooltip.
   await app.press('fx-rt-dynamic-give-action')
   await app.longPress('id:fx-rt-dynamic')
@@ -29,11 +29,12 @@ test('an explicit autoHideMs hides the rich tooltip even with an action', async 
   // beats persistence — the effect re-runs (action present but autoHideMs
   // no longer null) and hides at ~600 ms.
   await app.press('fx-rt-dynamic-autohide')
-  await app.waitFor('id:fx-rt-dynamic-tooltip', { state: 'gone', timeout: 1000 })
+  await app.clock.runFor(700)
+  await app.waitFor('id:fx-rt-dynamic-tooltip', { state: 'gone' })
 })
 
 test('removing the action mid-show starts the plain auto-hide timer', async () => {
-  const app = await open('../../../playground/tests/fixtures/library.tsx')
+  const app = await open('../../../playground/tests/fixtures/library.tsx', { clock: {} })
   await app.press('fx-rt-dynamic-give-action')
   await app.longPress('id:fx-rt-dynamic')
   await app.waitFor('id:fx-rt-dynamic-action')

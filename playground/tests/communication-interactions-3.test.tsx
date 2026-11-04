@@ -7,7 +7,7 @@
 import { open, test } from 'nsh/test'
 
 test('communication interactions (3/3)', async () => {
-  const app = await open('../src/App.tsx')
+  const app = await open('../src/App.tsx', { clock: {} })
 
   // Search: typing filters the list, and the focused view opens.
   await app.press('id:entry-search')

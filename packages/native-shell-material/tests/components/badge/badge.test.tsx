@@ -44,7 +44,7 @@ function tokenPaths(def: Record<string, unknown>, prefix: string[]): string[] {
 }
 
 test('badge: visibility rules (dot default, zero hides, showZero, forced dot, 99+ cap, wrapped toggle)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/chip.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/chip.tsx', { clock: {} })
   // Pill and cap render their counts as real text…
   expect(app.texts()).toContain('7')
   expect(app.texts()).toContain('99+')
@@ -63,7 +63,7 @@ test('badge: visibility rules (dot default, zero hides, showZero, forced dot, 99
 })
 
 test('badge colors + typescale: the pill\'s text is a real on-error label-small span; the dot color rides the token probes', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/chip.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/chip.tsx', { clock: {} })
   const pill = app.spanStyle('id:badge-pill >> text:7')
   expect(pill.color).toBe(LIGHT.onError)
   // label-small: 11pt / weight 500 (sys.json type.baseline).

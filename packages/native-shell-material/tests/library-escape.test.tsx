@@ -6,17 +6,14 @@
 
 import { expect, open, test } from 'nsh/test'
 
-// --- SnackbarHost (controlled queue) ------------------------------------------
-//
-// These run on the SYSTEM clock (no `clock` option — the default): the
-// fixture's host entries carry short real durations. The timing test's
-// margins assume ordinary timer scheduling (well under a second of jitter);
-// the smoke-labeled tests assert CALLBACK SILENCE over a poll window on
-// that clock — not internal timer handles, which the harness does not
-// expose.
+// The Escape-closes-only-the-topmost rule, on the shared library fixture.
+// The app opens on the manual clock (`clock: {}`), as every suite does:
+// dialog and sheet transitions finish as their frames render instead of at
+// real time, so each step costs the driver's quiet window rather than an
+// animation's duration.
 
 test('escape closes only the topmost of two stacked dialogs', async () => {
-  const app = await open('../../../playground/tests/fixtures/library.tsx')
+  const app = await open('../../../playground/tests/fixtures/library.tsx', { clock: {} })
   await app.press('id:fx-nested-open')
   await app.waitFor('id:fx-nested-outer')
   // The outer dialog's confirm opens a second dialog WITHOUT closing the

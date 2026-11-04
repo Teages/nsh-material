@@ -12,11 +12,25 @@
  * Usage:
  *   node tools/test-par.mts [JOBS]
  *   node tools/test-par.mts --filter NAME [JOBS]
- *   NSH_TEST_JOBS=8 node tools/test-par.mts
+ *   NSH_TEST_JOBS=16 node tools/test-par.mts
  *
- * Measured on this machine (10 cores), whole suite:
- *   tools/test-par.mts 8    ~92s  (default; floor = largest single file)
- *   bare `nsh test`      runs the same files serially and is much slower
+ * Measured on this machine (10 cores), whole suite (114 files, 1046 tests):
+ *   tools/test-par.mts      ~21s  (default = min(16, 1.6 × cores))
+ *   tools/test-par.mts 8    ~39s
+ *   bare `nsh test`         runs the same files serially and is much slower
+ *
+ * Both lanes are mostly *waiting*, so jobs above the core count pay off: the
+ * suite needs ~67s of CPU but ~300s of wall time per lane (each of the ~2000
+ * settling steps waits the engine's 100 ms quiet window, see below). Do not go
+ * past ~1.6 × cores: the quiet window is a wall-clock check, and under CPU
+ * starvation a step can time out before the app's next batch arrives (a
+ * 24-job run on 10 cores flaked once in a dark-scheme color assertion).
+ *
+ * Tests open their app on the manual clock (`open(..., { clock: {} })`), so
+ * animations advance as fast as their frames render instead of at a real
+ * 60 Hz: a press costs ~115 ms (100 ms quiet + work) instead of ~400 ms, and
+ * the suite's CPU drops from ~360 s to ~65 s. Only the driver's quiet window
+ * (QUIET = 100 ms in nsh-testing) stays real time.
  *
  * Logs per file land in artifacts/test-par/ (gitignored). NOT under .nsh/:
  * every `nsh test` process refreshes that generated directory, so concurrent
@@ -26,14 +40,18 @@
  */
 import { spawn } from 'node:child_process'
 import { closeSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { availableParallelism } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 process.chdir(ROOT)
 
+// 1.6 × cores, capped at 16: see the header for why the cap exists.
+const DEFAULT_JOBS = Math.min(16, Math.max(4, Math.round(availableParallelism() * 1.6)))
+
 const args = process.argv.slice(2)
-let jobs = Number(process.env.NSH_TEST_JOBS ?? 8)
+let jobs = Number(process.env.NSH_TEST_JOBS ?? DEFAULT_JOBS)
 let filter = ''
 for (let i = 0; i < args.length; i++) {
   const a = args[i]

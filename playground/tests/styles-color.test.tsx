@@ -17,7 +17,7 @@ import { expect, open, test } from 'nsh/test'
 
 /** Opens one Styles entry's detail page in the medium (rail) layout. */
 async function openEntry(id: string) {
-  const app = await open('../src/App.tsx', { width: 700, height: 900 })
+  const app = await open('../src/App.tsx', { clock: {}, width: 700, height: 900 })
   await app.press('id:rail-styles')
   await app.press(`id:entry-${id}`)
   await app.waitFor('id:detail-page')

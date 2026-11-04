@@ -14,7 +14,7 @@ import { entry as pullToRefresh } from '../src/entries/components/pull-to-refres
 import { computeStatus } from '../src/model'
 
 test('pull to refresh: every example ships a real demo and the demo reacts', async () => {
-  const app = await open('../src/App.tsx')
+  const app = await open('../src/App.tsx', { clock: {} })
   await app.press('id:entry-pull-to-refresh')
   await app.waitFor('id:detail-page')
   // All four examples mount the real PullToRefresh — the entry reads

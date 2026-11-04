@@ -199,7 +199,7 @@ test('token values: the leaves resolve to baseline roles inside a mounted app (p
   // The real card/day fills draw on Views (unreadable headlessly), so the
   // fixture binds probes to the SAME resolvers the component runs — role
   // and derive leaves only resolve inside a mounted, themed app.
-  const app = await open('../../../../../playground/tests/fixtures/date-picker.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/date-picker.tsx', { clock: {} })
   const probe = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color
   // Surface rows: surface-container-high card, the @0.32 scrim, the
   // on-surface-variant month label / headline / supporting text, the

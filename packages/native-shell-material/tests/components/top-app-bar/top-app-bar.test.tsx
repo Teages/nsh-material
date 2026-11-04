@@ -55,7 +55,7 @@ const DARK = {
 }
 
 test('positive control first: the leading action is enabled and reports presses', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/top-app-bar.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/top-app-bar.tsx', { clock: {} })
   // The enabled control reports BEFORE any visual/state probing (the
   // checkbox inert-component false-pass precedent).
   expect(app.enabled('id:tab-back')).toBe(true)
@@ -68,7 +68,7 @@ test('positive control first: the leading action is enabled and reports presses'
 })
 
 test('sizes: per-size title typography renders on the real bars', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/top-app-bar.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/top-app-bar.tsx', { clock: {} })
   // small → md.comp.app-bar.small: title-large (22/28).
   const small = app.spanStyle('text:Library')
   expect(small.fontSize).toBe(typeStyle('titleLarge').fontSize)
@@ -87,7 +87,7 @@ test('sizes: per-size title typography renders on the real bars', async () => {
 })
 
 test('subtitles: per-size subtitle typography and the on-surface-variant color', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/top-app-bar.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/top-app-bar.tsx', { clock: {} })
   // small subtitle: label-medium (12/16).
   const small = app.spanStyle('text:3 unread')
   expect(small.fontSize).toBe(typeStyle('labelMedium').fontSize)
@@ -108,7 +108,7 @@ test('subtitles: per-size subtitle typography and the on-surface-variant color',
 })
 
 test('center-aligned: the merged configuration renders (title present)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/top-app-bar.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/top-app-bar.tsx', { clock: {} })
   // The hub merged the center-aligned variant into the small bar's
   // centered-text configuration; spanStyle cannot read textAlign, so the
   // headless check is presence (the alignment projection is pinned in the
@@ -120,24 +120,26 @@ test('center-aligned: the merged configuration renders (title present)', async (
 })
 
 test('collapse on scroll: the large bar springs to the small phase and back', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/top-app-bar.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/top-app-bar.tsx', { clock: {} })
   // Expanded: display-small (36).
   expect(app.spanStyle('text:Your trip').fontSize).toBe(36)
   // Scroll past the collapse threshold (152 − 64 = 88dp; the demo sets
   // 200): the poll flips the phase — the title re-renders at the SMALL
   // set's title-large (22) and the subtitle at label-medium (12).
   await app.press('id:tab-scroll-down')
+  await app.clock.runFor(500)
   await app.waitUntil(() => app.spanStyle('text:Your trip').fontSize === 22)
   expect(app.spanStyle('text:Pack light').fontSize).toBe(12)
   // guidelines: the bar "should remain small until the page is scrolled
   // back to the top" — release only below the threshold (the demo sets 0).
   await app.press('id:tab-scroll-up')
+  await app.clock.runFor(500)
   await app.waitUntil(() => app.spanStyle('text:Your trip').fontSize === 36)
   expect(app.spanStyle('text:Pack light').fontSize).toBe(16)
 })
 
 test('resolver probes: bar colors per the common set (light)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/top-app-bar.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/top-app-bar.tsx', { clock: {} })
   // EVIDENCE BOUNDARY + DEAD MECHANISM: these probes read the component's
   // own token nodes (see the fixture header) — encoded as probe Text COLORS.
   // Container: surface at rest, surface-container on scroll.
@@ -164,7 +166,7 @@ test('resolver probes: bar colors per the common set (light)', async () => {
 })
 
 test('theme switching: the resolver follows the system appearance', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/top-app-bar.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/top-app-bar.tsx', { clock: {} })
   expect(app.spanStyle('id:probe-scrolled >> text:probe-scrolled').color).toBe(
     LIGHT.surfaceContainer,
   )
@@ -219,7 +221,7 @@ function captionNumber(texts: string[], prefix: string): number {
 }
 
 test('flexible heights: the official 112/120/136/152 range and the collapse', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/top-app-bar.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/top-app-bar.tsx', { clock: {} })
   // hub specs: medium-flexible 112 (136 with subtitle), large-flexible 120
   // (152 with subtitle); the frames are the wrappers' real onLayout bounds.
   await app.waitFor('text:large frame: 152')
@@ -229,13 +231,15 @@ test('flexible heights: the official 112/120/136/152 range and the collapse', as
   // The flexible bar collapses to the small height (the androidx
   // collapsedHeight 64) past expandedHeight − 64 and springs back at the top.
   await app.press('id:tab-scroll-down')
+  await app.clock.runFor(500)
   await app.waitUntil(() => app.shows('text:large frame: 64'))
   await app.press('id:tab-scroll-up')
+  await app.clock.runFor(500)
   await app.waitUntil(() => app.shows('text:large frame: 152'))
 })
 
 test('adaptive actions: narrow width moves actions into the overflow menu and back', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/top-app-bar.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/top-app-bar.tsx', { clock: {} })
   // Wide: all eight actions fit, so no overflow indicator (AppBarRow shows
   // the indicator only when visible < total).
   await app.setViewport(1000, 800)
@@ -266,7 +270,7 @@ test('adaptive actions: narrow width moves actions into the overflow menu and ba
 })
 
 test('enterAlways: the offset collapses the bar and any scroll-up re-enters it', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/top-app-bar.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/top-app-bar.tsx', { clock: {} })
   // Both bars start expanded above a REAL Scroll (onScroll → scrollOffset).
   expect(app.shows('text:pinned frame: 64')).toBe(true)
   expect(app.shows('text:enter frame: 64')).toBe(true)
@@ -290,7 +294,7 @@ test('enterAlways: the offset collapses the bar and any scroll-up re-enters it',
 })
 
 test('custom two rows: the chrome row plus the caller\'s chip row (measured)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/top-app-bar.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/top-app-bar.tsx', { clock: {} })
   await app.waitFor('text:two rows frame: 104')
   // The second row is part of the bar (its height is added: 64 + 40).
   expect(captionNumber(app.texts(), 'two rows frame:')).toBeGreaterThan(64)
@@ -432,7 +436,7 @@ test('token pins: every app-bar hub row is addressable under comp.appBar.*', () 
 })
 
 test('theme override: a title column reaches the real title span and a size row the real frame', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/top-app-bar-override.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/top-app-bar-override.tsx', { clock: {} })
   // The derived aggregates see the overridden rows in the provider scope …
   expect(app.texts()).toContain('31')
   expect(app.texts()).toContain('72')
@@ -448,11 +452,11 @@ test('theme override: a title column reaches the real title span and a size row 
 })
 
 test('platforms: android (native ripple inside the slot buttons) and web (ink) render and press', async () => {
-  const android = await open('../../../../../playground/tests/fixtures/top-app-bar.tsx', { platform: 'android' })
+  const android = await open('../../../../../playground/tests/fixtures/top-app-bar.tsx', { clock: {}, platform: 'android' })
   await android.press('id:tab-back')
   await android.waitFor('text:Presses: 1')
 
-  const web = await open('../../../../../playground/tests/fixtures/top-app-bar.tsx', { platform: 'web' })
+  const web = await open('../../../../../playground/tests/fixtures/top-app-bar.tsx', { clock: {}, platform: 'web' })
   await web.press('id:tab-small-menu')
   await web.waitFor('text:Presses: 1')
   // The hover path (port ink origin tracking) must not throw on a bar.
@@ -460,7 +464,7 @@ test('platforms: android (native ripple inside the slot buttons) and web (ink) r
 })
 
 test('catalog demos: the six scroll-behavior rows render real bars and respond', async () => {
-  const app = await open('../../../../../playground/src/App.tsx')
+  const app = await open('../../../../../playground/src/App.tsx', { clock: {} })
   await app.press('id:entry-app-bars')
   await app.waitFor('id:detail-page')
   // Every app-bars example now has a Demo (the six scroll-behavior rows included).

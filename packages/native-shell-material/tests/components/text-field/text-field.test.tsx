@@ -76,7 +76,7 @@ function probe(app: { spanStyle: (id: string) => { color?: string } }, id: strin
 }
 
 test('typing: the field echoes the text and floats the label (populated = the hub\'s label-text.populated rows)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/text-field.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/text-field.tsx', { clock: {} })
   expect(app.texts()).toContain('echo-basic: ')
   expect(app.texts()).toContain('floating: no')
   await app.type('id:tf-basic-input', 'Ada')
@@ -85,7 +85,7 @@ test('typing: the field echoes the text and floats the label (populated = the hu
 })
 
 test('error toggle: the reactive resolver probes follow the REAL field\'s prop, and edits still work while in error', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/text-field.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/text-field.tsx', { clock: {} })
   expect(app.texts()).toContain('error: false')
   expect(probe(app, 'probe-reactive-rest-label')).toBe(LIGHT.onSurfaceVariant)
   await app.press('id:toggle-error')
@@ -100,7 +100,7 @@ test('error toggle: the reactive resolver probes follow the REAL field\'s prop, 
 })
 
 test('disabled: the input is not enabled and edits are rejected', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/text-field.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/text-field.tsx', { clock: {} })
   expect(app.enabled('id:tf-disabled-input')).toBe(false)
   await expect(() => app.type('id:tf-disabled-input', 'x')).rejects.toThrow()
   // The caption never moved.
@@ -108,7 +108,7 @@ test('disabled: the input is not enabled and edits are rejected', async () => {
 })
 
 test('counter: the character counter is display-only — input past maxChars is NOT capped, the counter reads \'n / max\'', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/text-field.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/text-field.tsx', { clock: {} })
   expect(app.texts()).toContain('0 / 12')
   const twenty = 'abcdefghijklmnopqrst'
   await app.type('id:tf-counter-input', twenty)
@@ -120,13 +120,13 @@ test('counter: the character counter is display-only — input past maxChars is 
 })
 
 test('prefix/suffix render beside the input (the hub\'s input-text.prefix/suffix rows)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/text-field.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/text-field.tsx', { clock: {} })
   expect(app.texts()).toContain('$')
   expect(app.texts()).toContain('.00')
 })
 
 test('multiline: the growing configuration accepts text (the nsh Input primitive)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/text-field.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/text-field.tsx', { clock: {} })
   await app.type('id:tf-multiline-input', 'hello')
   await app.waitFor('text:echo-multiline: hello')
 })
@@ -137,7 +137,7 @@ test('password field: the catalog demo types, echoes, and the toggle\'s accessib
   // primitive's masked channel — engine-side bullets (crates/nsh-engine
   // components tests cover the masking itself; the headless API cannot
   // read the masked glyphs).
-  const app = await open('../../../../../playground/src/App.tsx')
+  const app = await open('../../../../../playground/src/App.tsx', { clock: {} })
   await app.press('id:entry-text-fields')
   await app.waitFor('id:detail-page')
   // The example panel renders the demo — no "Not implemented" slot.
@@ -158,7 +158,7 @@ test('password field: the catalog demo types, echoes, and the toggle\'s accessib
 })
 
 test('connected fields: the catalog demo types into both joined parts under the shared outline', async () => {
-  const app = await open('../../../../../playground/src/App.tsx')
+  const app = await open('../../../../../playground/src/App.tsx', { clock: {} })
   await app.press('id:entry-text-fields')
   await app.waitFor('id:detail-page')
   expect(app.shows('id:example-text-fields-connected-fields')).toBe(true)
@@ -171,7 +171,7 @@ test('connected fields: the catalog demo types into both joined parts under the 
 })
 
 test('notch measurement: the onLayout advance width of a label text reports headlessly (the primitive that sizes the outlined notch)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/text-field.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/text-field.tsx', { clock: {} })
   // The probe text 'Name' at body-small must measure to a non-zero width.
   expect(
     app.texts().some(t => t.startsWith('probe-label-width: ') && !t.endsWith(': 0')),
@@ -233,7 +233,7 @@ test('connected corners: the per-position radii the joined fields draw (outer co
 })
 
 test('resolver probes: the outlined rest set — transparent container, on-surface outline, on-surface-variant content, primary caret (evidence boundary: the RESOLVER, not the nodes)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/text-field.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/text-field.tsx', { clock: {} })
   expect(probe(app, 'probe-outlined-rest-outline')).toBe(LIGHT.outline)
   expect(probe(app, 'probe-outlined-rest-label')).toBe(LIGHT.onSurfaceVariant)
   expect(probe(app, 'probe-outlined-rest-input')).toBe(LIGHT.onSurface)
@@ -247,7 +247,7 @@ test('resolver probes: the outlined rest set — transparent container, on-surfa
 })
 
 test('resolver probes: the outlined interaction + error + disabled rows — the hover retint (label AND outline to on-surface), the 3dp focus ring, the on-error-container hover group, the 0.12/0.38 disabled rows', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/text-field.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/text-field.tsx', { clock: {} })
   // Hover: outline + label darken to on-surface (genuine variant data —
   // the filled hover label stays on-surface-variant).
   expect(probe(app, 'probe-outlined-hover-outline')).toBe(LIGHT.onSurface)
@@ -275,7 +275,7 @@ test('resolver probes: the outlined interaction + error + disabled rows — the 
 })
 
 test('resolver probes: the outlined ring width rides the interaction rows (androidx thickness rule: focus-only thickening — the ring renders spec − 1 over the 1px container border)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/text-field.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/text-field.tsx', { clock: {} })
   expect(app.texts()).toContain('probe-outlined-rest-ring: 0')
   expect(app.texts()).toContain('probe-outlined-focus-ring: 2')
   expect(app.texts()).toContain('probe-outlined-error-ring: 0')
@@ -283,7 +283,7 @@ test('resolver probes: the outlined ring width rides the interaction rows (andro
 })
 
 test('resolver probes: the filled set — surface-container-highest container, on-surface-variant indicator, the hub-only hover state layer, the error groups, the 0.04/0.38 disabled rows', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/text-field.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/text-field.tsx', { clock: {} })
   // Rest: the container fill + on-surface-variant indicator; the hub only
   // publishes state-layer rows for hover (and error.hover), so rest has none.
   expect(probe(app, 'probe-filled-rest-container')).toBe(LIGHT.surfaceContainerHighest)
@@ -316,7 +316,7 @@ test('resolver probes: the filled set — surface-container-highest container, o
 })
 
 test('resolver probes: the filled indicator height follows the interaction rows (1dp rest/hover/error/disabled, 2dp focused — the androidx thickness rule)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/text-field.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/text-field.tsx', { clock: {} })
   expect(app.texts()).toContain('probe-filled-rest-height: 1')
   expect(app.texts()).toContain('probe-filled-hover-height: 1')
   expect(app.texts()).toContain('probe-filled-focus-height: 2')
@@ -325,7 +325,7 @@ test('resolver probes: the filled indicator height follows the interaction rows 
 })
 
 test('theme switching: the resolver (and its probes) are reactive to the system appearance', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/text-field.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/text-field.tsx', { clock: {} })
   expect(probe(app, 'probe-outlined-rest-outline')).toBe(LIGHT.outline)
   expect(probe(app, 'probe-filled-rest-container')).toBe(LIGHT.surfaceContainerHighest)
   expect(probe(app, 'probe-filled-disabled-container')).toBe(DISABLED_04)
@@ -340,11 +340,11 @@ test('theme switching: the resolver (and its probes) are reactive to the system 
 })
 
 test('platform branches: android and web open, type and hover without error', async () => {
-  const android = await open('../../../../../playground/tests/fixtures/text-field.tsx', { platform: 'android' })
+  const android = await open('../../../../../playground/tests/fixtures/text-field.tsx', { clock: {}, platform: 'android' })
   await android.type('id:tf-basic-input', 'ok')
   await android.waitFor('text:echo-basic: ok')
 
-  const web = await open('../../../../../playground/tests/fixtures/text-field.tsx', { platform: 'web' })
+  const web = await open('../../../../../playground/tests/fixtures/text-field.tsx', { clock: {}, platform: 'web' })
   await web.type('id:tf-filled-input', 'ok')
   await web.waitFor('text:echo-filled: ok')
   // The hover paths (the filled pre-blended state layer + the outlined

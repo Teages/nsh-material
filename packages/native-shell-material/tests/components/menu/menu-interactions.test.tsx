@@ -38,7 +38,7 @@ const LIGHT = {
   disabledContent: '#1d1b2061',
 }
 test('presses: an enabled item reports and closes before anything else is asserted', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/menu.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/menu.tsx', { clock: {} })
   expect(app.shows('id:mx-sort')).toBe(false)
   // Open → the panel and its rows show.
   await app.press('id:dx-sort-open')
@@ -58,7 +58,7 @@ test('presses: an enabled item reports and closes before anything else is assert
 })
 
 test('dismissal: the catcher tap and Escape both take the onDismiss path', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/menu.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/menu.tsx', { clock: {} })
   // Outside press (the invisible catcher 64pt beyond the anchor — hub
   // a11y: "Tapping … outside of the menu" closes it):
   await app.press('id:dx-sort-open')
@@ -76,7 +76,7 @@ test('dismissal: the catcher tap and Escape both take the onDismiss path', async
 })
 
 test('align top: the panel opens above the trigger and its rows report', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/menu.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/menu.tsx', { clock: {} })
   // The choice trigger sits well below the scroll content origin (the
   // SCROLL-CLIP rule) so the upward-hanging panel shows headlessly.
   await app.press('id:dx-choice-open')
@@ -92,7 +92,7 @@ test('align top: the panel opens above the trigger and its rows report', async (
 })
 
 test('item states: the disabled row rejects presses; selection fills move (real spans)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/menu.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/menu.tsx', { clock: {} })
   await app.press('id:dx-sort-open')
   await app.waitFor('id:mx-sort')
   // Disabled (hub a11y: disabled items receive focus but aren't
@@ -117,7 +117,7 @@ test('item states: the disabled row rejects presses; selection fills move (real 
 })
 
 test('typescale: the migrated list label is body-large; the trailing projection stays label-large', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/menu.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/menu.tsx', { clock: {} })
   await app.press('id:dx-sort-open')
   await app.waitFor('id:mx-sort')
   // The deprecated md.comp.menu.list-item.label-text row redirects to the
@@ -137,7 +137,7 @@ test('typescale: the migrated list label is body-large; the trailing projection 
 })
 
 test('anatomy: the divider, the trailing slots and the disabled/icon rows render', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/menu.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/menu.tsx', { clock: {} })
   await app.press('id:dx-sort-open')
   await app.waitFor('id:mx-sort')
   // The divider entry (1dp, between the selection group and the actions).

@@ -89,7 +89,7 @@ function leafPaths(defaults: Record<string, unknown>, namespace: string[]): stri
 }
 
 test('colorways: extended label colors follow the colorway content tokens', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/fab.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/fab.tsx', { clock: {} })
   // label-text.color = icon.color = state-layer color in every FAB set,
   // so the span pins the whole color row per colorway.
   const cases: Array<[id: string, label: string, color: string]> = [
@@ -139,7 +139,7 @@ test('sizes: the token tree pins the hub height/width/icon/shape rows per form',
 })
 
 test('extended form: label shows, at the hub typescale (title-medium; headline-small on large)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/fab.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/fab.tsx', { clock: {} })
   expect(app.texts()).toContain('Create')
   expect(app.texts()).toContain('Get started')
   // md.comp.extended-fab.small.label-text = title-medium (16/24, w500)
@@ -154,13 +154,13 @@ test('extended form: label shows, at the hub typescale (title-medium; headline-s
 })
 
 test('icon contract: a named icon renders and the FAB stays pressable', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/fab.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/fab.tsx', { clock: {} })
   await app.press('id:f-icon-name')
   expect(app.texts()).toContain('1')
 })
 
 test('text-only extended form: no icon, the label carries the form alone', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/fab.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/fab.tsx', { clock: {} })
   expect(app.texts()).toContain('Save draft')
   // label-text.color = the colorway content token, identical to the
   // icon-labeled form (md.comp.extended-fab.small.label-text.color).
@@ -171,7 +171,7 @@ test('text-only extended form: no icon, the label carries the form alone', async
 })
 
 test('expand/collapse: the controlled expanded prop swaps icon-only ↔ labeled', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/fab.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/fab.tsx', { clock: {} })
   // Expanded: the label is on screen and the state text agrees.
   expect(app.texts()).toContain('Send')
   expect(app.texts()).toContain('expanded')
@@ -199,7 +199,7 @@ test('animated fab: the morph endpoints are the unit circle and the official Coo
 })
 
 test('animated fab: presses land through the canvas-drawn container', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/fab.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/fab.tsx', { clock: {} })
   await app.press('id:f-animated')
   await app.press('id:f-animated')
   // Two presses landed (each toggles the silhouette: circle → cookie →
@@ -269,7 +269,7 @@ test('animated fab: the draw points fill the canvas, centered — not corner-clu
 })
 
 test('presses: each size reports through onPress', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/fab.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/fab.tsx', { clock: {} })
   await app.press('id:f-size-medium')
   await app.press('id:f-size-large')
   await app.press('id:f-size-extended')
@@ -279,7 +279,7 @@ test('presses: each size reports through onPress', async () => {
 })
 
 test('disabled: presses are rejected and the label shows the disabled token', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/fab.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/fab.tsx', { clock: {} })
   await expect(() => app.press('id:f-disabled')).rejects.toThrow()
   expect(app.enabled('id:f-disabled')).toBe(false)
   // on-surface (#1d1b20) at 0.38 alpha → #1d1b2061 (md.sys.state defaults;
@@ -564,7 +564,7 @@ test('focus indicator: the baseline surface set publishes the sys rows; the defa
 })
 
 test('resolver probes: the color sets\' container/icon/state-layer rows, the extended sets and the disabled pair (evidence boundary: the token tree, not the nodes)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/fab.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/fab.tsx', { clock: {} })
   // md.comp.fab.(primary|secondary|tertiary)-container.container.color
   expect(probe(app, 'probe-primary-container')).toBe(LIGHT.primaryContainer)
   expect(probe(app, 'probe-secondary-container')).toBe(LIGHT.secondaryContainer)
@@ -601,7 +601,7 @@ test('resolver probes: the color sets\' container/icon/state-layer rows, the ext
 })
 
 test('theme overrides: extended column/type, geometry, state, shadow-color, extended label color and focus-indicator rows reach their consumers', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/fab-override.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/fab-override.tsx', { clock: {} })
   // the derived aggregate sees the overridden extended label size …
   expect(app.texts()).toContain('15')
   // … and the REAL label span carries it while the untouched columns stay at

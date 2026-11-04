@@ -52,7 +52,7 @@ const DARK = { primaryContainer: '#4f378bff', onPrimaryContainer: '#eaddffff' }
 const DISABLED = { container: `${LIGHT.onSurface}1f`, content: `${LIGHT.onSurface}61` }
 
 test('anchor colors: the closed label carries the colorway content token (real span)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/fab-menu.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/fab-menu.tsx', { clock: {} })
   expect(app.spanStyle('id:fm-primary-fab >> text:Create').color).toBe(LIGHT.onPrimaryContainer)
   expect(app.spanStyle('id:fm-secondary-fab >> text:Share').color).toBe(LIGHT.onSecondaryContainer)
   expect(app.spanStyle('id:fm-tertiary-fab >> text:Edit').color).toBe(LIGHT.onTertiaryContainer)
@@ -61,7 +61,7 @@ test('anchor colors: the closed label carries the colorway content token (real s
 })
 
 test('item colors + typescale: the label span carries the set content token at title-medium (real span)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/fab-menu.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/fab-menu.tsx', { clock: {} })
   await app.press('id:fm-primary-fab')
   await app.waitFor('id:fm-primary-menu')
   // comp.fabMenu.primaryContainer.listItem.labelText.color =
@@ -84,7 +84,7 @@ test('item colors + typescale: the label span carries the set content token at t
 })
 
 test('resolver probes: anchor closed/open/disabled + item containers follow the hub sets (evidence boundary: the RESOLVER, not the nodes)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/fab-menu.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/fab-menu.tsx', { clock: {} })
   // Closed anchor = the FAB colorway containers (../fab's token rows).
   expect(app.spanStyle('id:probe-primary-anchor-closed-container >> text:probe-primary-anchor-closed-container').color).toBe(LIGHT.primaryContainer)
   expect(app.spanStyle('id:probe-secondary-anchor-closed-container >> text:probe-secondary-anchor-closed-container').color).toBe(LIGHT.secondaryContainer)
@@ -114,7 +114,7 @@ test('resolver probes: anchor closed/open/disabled + item containers follow the 
 })
 
 test('theme switching: the resolvers (and the real spans) are reactive to the system appearance', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/fab-menu.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/fab-menu.tsx', { clock: {} })
   expect(app.spanStyle('id:fm-primary-fab >> text:Create').color).toBe(LIGHT.onPrimaryContainer)
   await app.setColorScheme('dark')
   await app.waitUntil(
@@ -129,7 +129,7 @@ test('theme switching: the resolvers (and the real spans) are reactive to the sy
 })
 
 test('resolver probes: the state layer rides the content color in the item and close-button sets', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/fab-menu.tsx')
+  const app = await open('../../../../../playground/tests/fixtures/fab-menu.tsx', { clock: {} })
   const color = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color
   // The hub state rule: icon.color = label-text.color and the state layer
   // repeats it in every set (comp.fabMenu.<set>.closeButton / <set>Container.
