@@ -1,221 +1,26 @@
 /**
- * Targeted validation for the token-stack Snackbar + SnackbarHost rebuild
- * (md.comp.snackbar): the dismissal paths on the real components
- * (action press that must NOT auto-dismiss the standalone, numeric and
- * preset durations, Escape, the close affordance), the host's controlled
- * queue (first-entry visibility, action auto-completion ordering, the
- * close affordance's report, parent-driven clears, timer→onDismiss→
- * removal), the custom-content slot (`children` replacing the default
- * body — driven through the catalog's custom demo, since fixtures are
- * frozen for that change), the resolver's inverse-family colors INCLUDING the hub's
- * inverse-primary action state layers, theme-switch reactivity, token pins
- * and the platform press-feedback branches (android ripple vs ink).
+ * Snackbar (md.comp.snackbar) — the standalone dismissal paths on the real
+ * components (action press that must NOT auto-dismiss, Escape, the close
+ * affordance), the custom-content slot (`children` replacing the default body —
+ * driven through the catalog's custom demo), the token DEFINITION shape (row
+ * paths and default form, pure data) and the platform press-feedback branches
+ * (android ripple vs ink).
  *
- * EVIDENCE BOUNDARY: the headless API reads TEXT
- * spans only — the pill is a View, the close icon a Canvas — so ALL color
- * assertions run through fixture probes bound to the component's own
- * `snackbarColors` RESOLVER (checkbox.test.tsx precedent). They verify the
- * resolver's values and reactivity, NOT that the real nodes visually
- * render those colors. Probes are queried as
- * `id:<probeID> >> text:<probeID>` and carry every resolved value as the
- * probe text's COLOR — the headless engine does not populate span
- * backgroundColor. Structure and durations are pinned FIELD-WISE on the
- * JSON data (pure, no theme read) — the COLOR rows are no longer in the JSON:
- * they are md.comp.snackbar.* definitions in ./tokens.ts, pinned by
- * shape (paths + default form) and resolved through the fixture's own
- * useCompTokens binding; behavior runs on the real components in
- * ./playground/tests/fixtures/snackbar.tsx (surfaces are root-hosted).
+ * The INVERSE-family colors (container inverse-surface, message/icon
+ * inverse-on-surface, action inverse-primary) and their light/dark resolution
+ * are DECLARED in `./tokens.ts`: the token core owns resolution and overrides
+ * (`tests/foundation/component-tokens.test.tsx`, `material-theme.test.tsx`),
+ * the addresses are guarded by `tests/foundation/token-naming.test.tsx`, and the
+ * painted pixels stay with `tools/catalog-visual.mts`. Behavior runs on the real
+ * components in `./playground/tests/fixtures/snackbar.tsx` (surfaces are
+ * root-hosted).
  */
 
-import { expect, open, test } from 'nsh/test'
-
-import { createThemeSource, lightSys, materialRef } from '../../../src'
-import { SNACKBAR_TOKENS } from '../../../src/components/snackbar/tokens'
-import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
-import { tokenPath } from '../../../src/foundation/token/material-theme'
-
-/** The baseline layers the pure token reads resolve in (light appearance). */
-const BASE = createThemeSource({ reference: materialRef, system: lightSys })
-
-/**
- * baseline data (src/foundation/theme/tokens/color.json) light/dark values the assertions below pin to (spanStyle
- * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
- * normalizes): the snackbar renders the INVERSE family exclusively.
- */
-const LIGHT = {
-  inverseSurface: '#322f35ff',
-  inverseOnSurface: '#f5eff7ff',
-  inversePrimary: '#d0bcffff',
-}
-const DARK = {
-  inverseSurface: '#e6e0e9ff',
-  inverseOnSurface: '#322f35ff',
-  inversePrimary: '#6750a4ff',
-}
-
-/**
- * Independent flat source-over composite (the resolver's state-layer
- * blend semantics: layer at `a` over the opaque container) — written out
- * here so the probes verify the VALUES, not the implementation.
- */
-function mix(container: string, layer: string, a: number) {
-  const px = (h: string, i: number) => Number.parseInt(h.slice(i, i + 2), 16)
-  const ch = (i: number) =>
-    Math.round(px(layer, i) * a + px(container, i) * (1 - a))
-      .toString(16)
-      .padStart(2, '0')
-  return `#${ch(1)}${ch(3)}${ch(5)}ff`
-}
-
-/** Layer color at the pressed state-layer alpha (0.1 → `1a` on ff). */
-const pressed = (layer: string) => `${layer.slice(0, 7)}1a`
-
-function probe(app: { spanStyle: (id: string) => { color?: string } }, id: string) {
-  return app.spanStyle(`id:${id} >> text:${id}`).color
-}
-
-/** Every leaf path of a component-token definition (the override keys). */
-function tokenPaths(def: Record<string, unknown>, prefix: string[]): string[] {
-  const paths: string[] = []
-  for (const key of Object.keys(def)) {
-    const value = def[key]
-    if (value !== null && typeof value === 'object' && !('derive' in value)) {
-      paths.push(...tokenPaths(value as Record<string, unknown>, [...prefix, key]))
-    }
-    else {
-      paths.push([...prefix, key].join('.'))
-    }
-  }
-  return paths
-}
+import { open, test } from 'nsh/test'
 
 /* ─── positive controls FIRST (the checkbox unwired-onPress precedent) ─── */
 
-test('resolver probes: the inverse-family rows light — container, message, action, icon and the ink colors', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/snackbar.tsx', { clock: {} })
-  // md.comp.snackbar.container.color = md.sys.color.inverse-surface.
-  expect(probe(app, 'p-container')).toBe(LIGHT.inverseSurface)
-  // supporting-text.color = md.sys.color.inverse-on-surface.
-  expect(probe(app, 'p-message')).toBe(LIGHT.inverseOnSurface)
-  // action.label-text.color = md.sys.color.inverse-primary (all states).
-  expect(probe(app, 'p-action')).toBe(LIGHT.inversePrimary)
-  // action.state-layer.color is ALSO inverse-primary — the hub's row the
-  // pre-rebuild build got wrong (it layered inverse-on-surface).
-  expect(probe(app, 'p-action-layer')).toBe(LIGHT.inversePrimary)
-  // icon.color and icon.state-layer.color = inverse-on-surface.
-  expect(probe(app, 'p-icon')).toBe(LIGHT.inverseOnSurface)
-  expect(probe(app, 'p-icon-layer')).toBe(LIGHT.inverseOnSurface)
-  // The ink/ripple colors: the layers at the pressed alpha (0.1 → 1a).
-  expect(probe(app, 'p-action-ripple')).toBe(pressed(LIGHT.inversePrimary))
-  expect(probe(app, 'p-icon-ripple')).toBe(pressed(LIGHT.inverseOnSurface))
-})
-
-test('resolver probes: the hover/focus state-layer blends over the inverse-surface pill', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/snackbar.tsx', { clock: {} })
-  // action.hover @0.08 / action.focus @0.10 (sys.state opacities).
-  expect(probe(app, 'p-action-hover')).toBe(
-    mix(LIGHT.inverseSurface, LIGHT.inversePrimary, 0.08),
-  )
-  expect(probe(app, 'p-action-focus')).toBe(
-    mix(LIGHT.inverseSurface, LIGHT.inversePrimary, 0.1),
-  )
-  // icon.hover/focus blend inverse-on-surface over the same container.
-  expect(probe(app, 'p-icon-hover')).toBe(
-    mix(LIGHT.inverseSurface, LIGHT.inverseOnSurface, 0.08),
-  )
-  expect(probe(app, 'p-icon-focus')).toBe(
-    mix(LIGHT.inverseSurface, LIGHT.inverseOnSurface, 0.1),
-  )
-})
-
-test('theme switching: the resolver (and its probes) follow the system appearance', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/snackbar.tsx', { clock: {} })
-  expect(probe(app, 'p-container')).toBe(LIGHT.inverseSurface)
-  expect(probe(app, 'p-action')).toBe(LIGHT.inversePrimary)
-  await app.setColorScheme('dark')
-  await app.waitUntil(() => probe(app, 'p-container') === DARK.inverseSurface)
-  await app.waitUntil(() => probe(app, 'p-message') === DARK.inverseOnSurface)
-  await app.waitUntil(() => probe(app, 'p-action') === DARK.inversePrimary)
-  await app.waitUntil(() => probe(app, 'p-action-layer') === DARK.inversePrimary)
-  await app.setColorScheme('light')
-})
-
 /* ─── token pins (pure definitions, no theme read) ─── */
-
-test('token pins: the snackbar rows are md.comp.snackbar.* references', () => {
-  const def = SNACKBAR_TOKENS as Record<string, any>
-  // Every row the resolver reads is a token, under the hub's own paths.
-  const paths = tokenPaths(def, ['comp', 'snackbar'])
-  expect(paths.sort()).toEqual([
-    'comp.snackbar.action.focus.labelText.color',
-    'comp.snackbar.action.focus.stateLayer.color',
-    'comp.snackbar.action.focus.stateLayer.opacity',
-    'comp.snackbar.action.hover.labelText.color',
-    'comp.snackbar.action.hover.stateLayer.color',
-    'comp.snackbar.action.hover.stateLayer.opacity',
-    'comp.snackbar.action.labelText.color',
-    'comp.snackbar.action.labelText.font',
-    'comp.snackbar.action.labelText.lineHeight',
-    'comp.snackbar.action.labelText.size',
-    'comp.snackbar.action.labelText.tracking',
-    'comp.snackbar.action.labelText.type',
-    'comp.snackbar.action.labelText.weight',
-    'comp.snackbar.action.pressed.labelText.color',
-    'comp.snackbar.action.pressed.stateLayer.color',
-    'comp.snackbar.action.pressed.stateLayer.opacity',
-    'comp.snackbar.container.color',
-    'comp.snackbar.container.elevation',
-    'comp.snackbar.container.shadowColor',
-    'comp.snackbar.container.shape',
-    'comp.snackbar.icon.color',
-    'comp.snackbar.icon.focus.icon.color',
-    'comp.snackbar.icon.focus.stateLayer.color',
-    'comp.snackbar.icon.focus.stateLayer.opacity',
-    'comp.snackbar.icon.hover.icon.color',
-    'comp.snackbar.icon.hover.stateLayer.color',
-    'comp.snackbar.icon.hover.stateLayer.opacity',
-    'comp.snackbar.icon.pressed.icon.color',
-    'comp.snackbar.icon.pressed.stateLayer.color',
-    'comp.snackbar.icon.pressed.stateLayer.opacity',
-    'comp.snackbar.icon.size',
-    'comp.snackbar.supportingText.color',
-    'comp.snackbar.supportingText.font',
-    'comp.snackbar.supportingText.lineHeight',
-    'comp.snackbar.supportingText.size',
-    'comp.snackbar.supportingText.tracking',
-    'comp.snackbar.supportingText.type',
-    'comp.snackbar.supportingText.weight',
-    'comp.snackbar.withSingleLine.container.height',
-    'comp.snackbar.withTwoLines.container.height',
-  ])
-  // Each leaf is a REFERENCE — a function returning the token NODE (a live
-  // reference resolved in the reading scope), never a baked value. The VALUES
-  // are asserted through the fixture probes above (a token has no value at
-  // module scope).
-  const leaves = [
-    def.container.color,
-    def.supportingText.color,
-    def.action.labelText.color,
-    def.action.hover.stateLayer.color,
-    def.action.focus.stateLayer.color,
-    def.action.pressed.stateLayer.color,
-    def.icon.color,
-    def.icon.hover.stateLayer.color,
-    def.icon.focus.stateLayer.color,
-    def.icon.pressed.stateLayer.color,
-  ]
-  for (const leaf of leaves) expect(typeof leaf).toBe('function')
-  // The token tree exposes the same paths the component reads.
-  const tree = componentTokenTree(SNACKBAR_TOKENS, BASE, 'snackbar')
-  expect(tokenPath(tree.container.color)).toBe('comp.snackbar.container.color')
-  expect(tokenPath(tree.action.pressed.stateLayer.color)).toBe(
-    'comp.snackbar.action.pressed.stateLayer.color',
-  )
-  expect(tokenPath(tree.icon.color)).toBe('comp.snackbar.icon.color')
-  // The height rows resolve to the hub's 48/68dp.
-  expect(tree.withSingleLine.container.height()).toBe(48)
-  expect(tree.withTwoLines.container.height()).toBe(68)
-})
 
 /* ─── platform branches (checkbox precedent) ─── */
 

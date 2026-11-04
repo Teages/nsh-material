@@ -1,26 +1,21 @@
 /**
- * Targeted validation for the token-stack SearchBar rebuild: the
- * live input rows report FIRST (controlled typing, the default clear
- * affordance appearing/declining/clearing, submit + the focus report,
- * the explicit-trailing replacement of the auto-clear, the avatar,
- * divided and legacy-hint rows), the md.comp.search-bar colors through
- * fixture probes bound to the component's search-bar token nodes, theme-switch
- * reactivity, the platform branches, and the token definitions
- * (container / state layers / focus morph / slots / motion / typescale).
+ * SearchBar — the live input rows report FIRST (controlled typing, the default
+ * clear affordance appearing/declining/clearing, submit + the focus report, the
+ * explicit-trailing replacement of the auto-clear, the avatar, divided and
+ * legacy-hint rows), the platform branches, the container-height override's
+ * measured frame, the assertion of WHICH placeholder row the pointer picks, and
+ * the token definitions' shape (container / state layers / focus morph / slots /
+ * motion / typescale).
  *
- * EVIDENCE BOUNDARY (same approach as slider/progress): the
- * bar hosts a REAL text input, so text-bearing behavior is driven
- * directly (type/submit/press) and pinned via captions and app.value —
- * but the headless engine exposes NO bounds reads (CONVENTIONS engine
- * ruling 3), so the container geometry, the margin morph 24↔12 and the
- * rendered state layers are pinned through the token DEFINITIONS
- * (+ the pure theme helpers) and ride the CDP runtime verification wave.
- * Color assertions run through
- * fixture probes bound to the component's own search-bar token nodes
- * and token tree (src/components/search-bar/tokens.ts; playground/tests/fixtures/search-bar.tsx):
- * they verify the bound leaves' values and reactivity, NOT the rendered
- * visuals. Probes are queried as `id:<probeID> >> text:<probeID>` (a bare
- * top-level Text testID registers no span range — only nested texts do).
+ * EVIDENCE BOUNDARY: the bar hosts a REAL text input, so text-bearing behavior
+ * is driven directly (type/submit/press) and pinned via captions and app.value.
+ * The md.comp.search-bar color rows are DECLARED in
+ * `src/components/search-bar/tokens.ts`, so their resolution — light, dark or
+ * themed — is the token core's contract
+ * (`tests/foundation/component-tokens.test.tsx`, `material-theme.test.tsx`) and
+ * the row addresses are guarded by `tests/foundation/token-naming.test.tsx`;
+ * the container geometry, the margin morph 24↔12 and the rendered state layers
+ * stay with `tools/catalog-visual.mts`.
  */
 
 import { expect, open, test } from 'nsh/test'
@@ -36,31 +31,8 @@ import { componentTokenTree } from '../../../src/foundation/token/component-toke
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
-/**
- * baseline data (src/foundation/theme/tokens/color.json) light/dark values the assertions below pin to (spanStyle
- * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
- * normalizes).
- */
-const LIGHT = {
-  surfaceContainerHigh: '#ece6f0ff',
-  onSurface: '#1d1b20ff',
-  onSurfaceVariant: '#49454fff',
-  secondary: '#625b71ff',
-}
-const DARK = {
-  surfaceContainerHigh: '#2b2930ff',
-  onSurface: '#e6e0e9ff',
-  onSurfaceVariant: '#cac4d0ff',
-  secondary: '#ccc2dcff',
-}
-
-/**
- * The hovered container: the 8% on-surface hover layer pre-composited
- * into the surface-container-high fill (flat blend). Hand-derived from
- * the baseline data (src/foundation/theme/tokens/color.json) values (onSurface 8% over containerHigh).
- */
-const LIGHT_HOVER = '#dbd6dfff'
-const DARK_HOVER = '#3a383fff'
+/** The baseline supporting-text role the un-overridden placeholder resolves to. */
+const ON_SURFACE_VARIANT = '#49454f'
 
 test('controlled value FIRST: typing reports, the clear affordance appears, clears to "" and disappears', async () => {
   const app = await open('../../../../../playground/tests/fixtures/search-bar.tsx', { clock: {} })
@@ -128,67 +100,6 @@ test('avatar and divided rows stay live; the avatar slot mounts its 48dp target'
   // behavior contract).
   await app.type('id:bar-divided-input', 'xy')
   await app.waitFor('text:divided-query:xy')
-})
-
-test('resolver probes: the md.comp.search-bar color rows (container / hover layer / icons / input / placeholder / focus indicator)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/search-bar.tsx', { clock: {} })
-  // container.color = surface-container-high; the hovered blend = the
-  // on-surface hover state layer at 0.08 pre-composited into the fill.
-  expect(app.spanStyle('id:probe-container >> text:probe-container').color).toBe(
-    LIGHT.surfaceContainerHigh,
-  )
-  expect(app.spanStyle('id:probe-container-hover >> text:probe-container-hover').color).toBe(
-    LIGHT_HOVER,
-  )
-  // leading-icon.color = ON-SURFACE (prior-build delta: the pre-rebuild build
-  // drew on-surface-variant; hub + androidx pin on-surface).
-  expect(app.spanStyle('id:probe-leading >> text:probe-leading').color).toBe(LIGHT.onSurface)
-  // trailing-icon.color = on-surface-variant (the action state layers ride
-  // this content color).
-  expect(app.spanStyle('id:probe-trailing >> text:probe-trailing').color).toBe(
-    LIGHT.onSurfaceVariant,
-  )
-  // input-text.color = on-surface; the placeholder carries the
-  // supporting-text row (on-surface-variant).
-  expect(app.spanStyle('id:probe-input >> text:probe-input').color).toBe(LIGHT.onSurface)
-  expect(app.spanStyle('id:probe-placeholder >> text:probe-placeholder').color).toBe(
-    LIGHT.onSurfaceVariant,
-  )
-  // The focus INDICATOR token (secondary) — transcribed, not applied to the
-  // render (the sys thickness/offset values are unpublished).
-  expect(app.spanStyle('id:probe-focus-indicator >> text:probe-focus-indicator').color).toBe(
-    LIGHT.secondary,
-  )
-})
-
-test('theme switching: the resolver follows the system appearance (probes flip dark and back)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/search-bar.tsx', { clock: {} })
-  expect(app.spanStyle('id:probe-container >> text:probe-container').color).toBe(
-    LIGHT.surfaceContainerHigh,
-  )
-  await app.setColorScheme('dark')
-  await app.waitUntil(
-    () => app.spanStyle('id:probe-container >> text:probe-container').color === DARK.surfaceContainerHigh,
-  )
-  await app.waitUntil(
-    () => app.spanStyle('id:probe-container-hover >> text:probe-container-hover').color === DARK_HOVER,
-  )
-  await app.waitUntil(
-    () => app.spanStyle('id:probe-leading >> text:probe-leading').color === DARK.onSurface,
-  )
-  await app.waitUntil(
-    () => app.spanStyle('id:probe-trailing >> text:probe-trailing').color === DARK.onSurfaceVariant,
-  )
-  await app.waitUntil(
-    () => app.spanStyle('id:probe-placeholder >> text:probe-placeholder').color === DARK.onSurfaceVariant,
-  )
-  await app.waitUntil(
-    () => app.spanStyle('id:probe-focus-indicator >> text:probe-focus-indicator').color === DARK.secondary,
-  )
-  await app.setColorScheme('light')
-  await app.waitUntil(
-    () => app.spanStyle('id:probe-container >> text:probe-container').color === LIGHT.surfaceContainerHigh,
-  )
 })
 
 test('platform branches: android and web type, clear and press without error (the bar renders no ripple of its own — the actions do)', async () => {
@@ -431,5 +342,5 @@ test('the placeholder follows hover.supportingText.color while hovered, and supp
   expect(searchBarPlaceholderColor(baseline, true)).toBe(
     searchBarPlaceholderColor(baseline, false),
   )
-  expect(searchBarPlaceholderColor(baseline, false)).toBe(LIGHT.onSurfaceVariant.replace('ff', ''))
+  expect(searchBarPlaceholderColor(baseline, false)).toBe(ON_SURFACE_VARIANT)
 })

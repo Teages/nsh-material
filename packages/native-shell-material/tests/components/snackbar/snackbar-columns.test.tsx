@@ -1,22 +1,22 @@
 /**
- * Snackbar: the typography aggregate contract (a column override reaches the
- * rendered span and the `type` object), and the two container rows that were
- * published but unread before this milestone — `with-two-lines.container.height`
- * (selected by the measured line count) and `container.shadow-color` (re-tints
- * the elevation's baked shadow).
+ * Snackbar — the container builder's row SELECTION: which height row the
+ * measured line count picks (`with-two-lines` vs `with-single-line`) and what
+ * `container.shadow-color` does to the elevation's baked shadow. Both are
+ * pinned on the exported `snackbarContainerStyle` builder — the function the
+ * standalone pill and the host row both call — with a stub token tree, so no
+ * theme is read.
  *
- * EVIDENCE BOUNDARY: `spanStyle` reports color/fontSize/fontWeight only, so
- * line-height/tracking are pinned through the fixture's caption of the SAME
- * aggregate object the Text consumes; the two container rows are pinned on the
- * exported `snackbarContainerStyle` builder (the function both the standalone
- * pill and the host row call).
+ * The typography columns/aggregate and the color rows are DECLARED in
+ * `./tokens.ts`; a column or aggregate override reaching its consumer is the
+ * token core's contract (`tests/foundation/component-tokens.test.tsx`,
+ * `comp-tokens-direct.test.tsx`).
  */
 
 import type { SnackbarColors } from '../../../src/components/snackbar'
 
 import type { SnackbarTokenContract } from '../../../src/components/snackbar/tokens'
 import type { ComponentTokenTree } from '../../../src/foundation/token/component-tokens'
-import { expect, open, test } from 'nsh/test'
+import { expect, test } from 'nsh/test'
 import { createThemeSource, lightSys, materialRef, themeOf } from '../../../src'
 import {
   snackbarContainerStyle,
@@ -24,24 +24,6 @@ import {
 
 /** The baseline theme the builder's radius is read from (tests may use it). */
 const BASELINE = themeOf(createThemeSource({ reference: materialRef, system: lightSys }))
-
-test('typography columns: label-text / supporting-text overrides reach the rendered spans and the type aggregates', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/token-columns.tsx', { clock: {} })
-  // Baseline: action label-large 14/20/w500/0.1, supporting body-medium
-  // 14/20/w400/0.2 — the real spans inside the pill.
-  const baseMessage = app.spanStyle('id:tc-snack-base >> text:hello')
-  expect(baseMessage.fontSize).toBe(14)
-  expect(baseMessage.fontWeight).toBe(400)
-  expect(app.texts()).toContain('action 14/20/500/0.1')
-  expect(app.texts()).toContain('supporting 14/20/400/0.2')
-  // Column overrides: both the sizes/weights on the spans and the full
-  // aggregates (line-height/tracking) follow.
-  const ovMessage = app.spanStyle('id:tc-snack-ov >> text:hello')
-  expect(ovMessage.fontSize).toBe(17)
-  expect(ovMessage.fontWeight).toBe(600)
-  expect(app.texts()).toContain('action 18/26/700/0.5')
-  expect(app.texts()).toContain('supporting 17/25/600/0.25')
-})
 
 /** A minimal token tree for the container builder: only the rows it reads. */
 function stubTokens(shadowColor: string): ComponentTokenTree<SnackbarTokenContract> {

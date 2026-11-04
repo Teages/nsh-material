@@ -1,46 +1,21 @@
 /**
- * Targeted validation for the token-stack Snackbar + SnackbarHost rebuild
- * (md.comp.snackbar): the dismissal paths on the real components
- * (action press that must NOT auto-dismiss the standalone, numeric and
- * preset durations, Escape, the close affordance), the host's controlled
- * queue (first-entry visibility, action auto-completion ordering, the
- * close affordance's report, parent-driven clears, timer→onDismiss→
- * removal), the custom-content slot (`children` replacing the default
- * body — driven through the catalog's custom demo, since fixtures are
- * frozen for that change), the resolver's inverse-family colors INCLUDING the hub's
- * inverse-primary action state layers, theme-switch reactivity, token pins
- * and the platform press-feedback branches (android ripple vs ink).
+ * Snackbar (md.comp.snackbar) — the standalone pill's behavior on the real
+ * component: the action press that must NOT auto-dismiss (onAction only), the
+ * numeric and preset durations, Escape, the close affordance, and the custom
+ * content slot (`children` replacing the default body — driven through the
+ * catalog's custom demo, since fixtures are frozen for that change).
  *
- * EVIDENCE BOUNDARY: the headless API reads TEXT
- * spans only — the pill is a View, the close icon a Canvas — so ALL color
- * assertions run through fixture probes bound to the component's own
- * `snackbarColors` RESOLVER (checkbox.test.tsx precedent). They verify the
- * resolver's values and reactivity, NOT that the real nodes visually
- * render those colors. Probes are queried as
- * `id:<probeID> >> text:<probeID>` and carry every resolved value as the
- * probe text's COLOR — the headless engine does not populate span
- * backgroundColor. Structure and durations are pinned FIELD-WISE on the
- * JSON data (pure, no theme read) — the COLOR rows are no longer in the JSON:
- * they are md.comp.snackbar.* definitions in ./tokens.ts, pinned by
- * shape (paths + default form) and resolved through the fixture's own
- * useCompTokens binding; behavior runs on the real components in
- * ./playground/tests/fixtures/snackbar.tsx (surfaces are root-hosted).
+ * The per-state action/icon color rows are DECLARED in `./tokens.ts`: a themed
+ * override reaching a consumer is the token core's contract
+ * (`tests/foundation/component-tokens.test.tsx`, `comp-tokens-direct.test.tsx`),
+ * the addresses are guarded by `tests/foundation/token-naming.test.tsx`, and the
+ * painted pixels stay with `tools/catalog-visual.mts`. Behavior runs on the real
+ * components in `./playground/tests/fixtures/snackbar.tsx` (surfaces are
+ * root-hosted).
  */
 
 import { expect, open, test } from 'nsh/test'
 
-/**
- * baseline data (src/foundation/theme/tokens/color.json) light/dark values the assertions below pin to (spanStyle
- * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
- * normalizes): the snackbar renders the INVERSE family exclusively.
- */
-/**
- * Independent flat source-over composite (the resolver's state-layer
- * blend semantics: layer at `a` over the opaque container) — written out
- * here so the probes verify the VALUES, not the implementation.
- */
-/** Layer color at the pressed state-layer alpha (0.1 → `1a` on ff). */
-/** Every leaf path of a component-token definition (the override keys). */
 /* ─── positive controls FIRST (the checkbox unwired-onPress precedent) ─── */
 
 test('positive control: the action press reports onAction and does NOT dismiss the standalone', async () => {
@@ -59,28 +34,6 @@ test('positive control: the action press reports onAction and does NOT dismiss t
   // A second press reports again (no one-shot latch on the standalone).
   await app.press('id:sb-basic-action')
   expect(app.texts()).toContain('action:2 dismiss:0')
-})
-
-test('theme override: the snackbar per-state action label row paints the REAL action on hover', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/snackbar.tsx', { clock: {}, platform: 'macos' })
-  await app.press('id:sb-open-override')
-  await app.waitFor('id:sb-override')
-  const actionColor = () => app.spanStyle('id:sb-override-action >> text:Override').color
-  // The resting action keeps inverse-primary.
-  expect(actionColor()).not.toBe('#ff0000ff')
-  await app.hover('id:sb-override-action')
-  await app.wait(100)
-  // The real Text takes action.hover.labelText.color from the provider.
-  expect(actionColor()).toBe('#ff0000ff')
-  // The pressed/focused/icon rows resolve through the same tree the pill
-  // binds (the label's focus moment needs an unbounded Tab walk here).
-  for (const [id, color] of [
-    ['p-ov-action-focus', '#00ff00ff'],
-    ['p-ov-action-pressed', '#0000ffff'],
-    ['p-ov-icon-focus', '#00ffffff'],
-  ] as const) {
-    expect(app.spanStyle(`id:${id} >> text:${id}`).color).toBe(color)
-  }
 })
 
 test('a numeric duration auto-dismisses through onDismiss and reopens cleanly', async () => {

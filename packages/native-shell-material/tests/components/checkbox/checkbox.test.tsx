@@ -26,10 +26,8 @@ import {
   checkmarkPath,
 } from '../../../src/components/checkbox'
 import { CHECKBOX_TOKENS } from '../../../src/components/checkbox/tokens'
-import { hitSlopForTarget } from '../../../src/foundation/style'
 import { STATE_LAYER_OPACITY } from '../../../src/foundation/theme/static'
 import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
-import { tokenPath } from '../../../src/foundation/token/material-theme'
 
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
@@ -94,110 +92,6 @@ test('platform branches: android (native ripple) and web (ink) press and hover w
   // must not throw.
   await web.hover('id:cb-basic')
   await web.hover('id:cb-error-unchecked')
-})
-
-test('geometry: the 18dp box, 18dp icon and 40dp corner-full layer are addressable tokens', () => {
-  // md.comp.checkbox.container.* — 18dp at corner 2dp (androidx ContainerSize/
-  // Shape); md.comp.checkbox.icon.size = 18dp; the state layer is 40dp
-  // corner-full (a 20pt radius).
-  const tokens = componentTokenTree(CHECKBOX_TOKENS, BASE, 'checkbox')
-  expect(tokenPath(tokens.container.size)).toBe('comp.checkbox.container.size')
-  expect(tokenPath(tokens.container.shape)).toBe('comp.checkbox.container.shape')
-  expect(tokenPath(tokens.icon.size)).toBe('comp.checkbox.icon.size')
-  expect(tokenPath(tokens.stateLayer.shape)).toBe('comp.checkbox.stateLayer.shape')
-  expect(tokens.container.width()).toBe(18)
-  expect(tokens.container.height()).toBe(18)
-  expect(tokens.container.size()).toBe(18)
-  expect(tokens.container.shape()).toBe(2)
-  expect(tokens.icon.size()).toBe(18)
-  expect(tokens.stateLayer.size()).toBe(40)
-  expect(tokens.stateLayer.shape()).toBe(20)
-  // The 40dp host lifts to the 48dp target with a symmetric 4pt hitSlop.
-  expect(tokens.stateLayer.size()).toBe(40)
-  expect(hitSlopForTarget(40, 40)).toBe(4)
-})
-
-test('token definitions: the color tables follow the hub\'s row names', () => {
-  // The definition is pure data — walkable without a mounted app (the
-  // component-tokens.test.tsx pattern).
-  const paths: string[] = []
-  const leafKinds: Record<string, string> = {}
-  const kind = (value: unknown): string =>
-    typeof value === 'function'
-      ? 'reference'
-      : value !== null && typeof value === 'object' && 'derive' in value
-        ? 'derive'
-        : 'literal'
-  const walk = (group: Record<string, unknown>, prefix: string[]) => {
-    for (const key of Object.keys(group)) {
-      const value = group[key]
-      if (value !== null && typeof value === 'object' && !('derive' in value)) {
-        walk(value as Record<string, unknown>, [...prefix, key])
-      }
-      else {
-        const path = prefix.concat(key).join('.')
-        paths.push(path)
-        leafKinds[path] = kind(value)
-      }
-    }
-  }
-  walk(CHECKBOX_TOKENS as Record<string, unknown>, ['comp', 'checkbox'])
-  // Enabled rows: the rest leaves are DIRECT (the hub's `outline.color` /
-  // `outline.width`), interactions are nested hover/focus/pressed groups.
-  expect(paths).toContain('comp.checkbox.unselected.outline.color')
-  expect(paths).toContain('comp.checkbox.unselected.outline.width')
-  expect(paths).toContain('comp.checkbox.unselected.hover.outline.color')
-  expect(paths).toContain('comp.checkbox.unselected.focus.outline.width')
-  expect(paths).toContain('comp.checkbox.unselected.pressed.stateLayer.color')
-  expect(paths).toContain('comp.checkbox.unselected.pressed.stateLayer.opacity')
-  expect(paths).toContain('comp.checkbox.selected.hover.container.color')
-  expect(paths).toContain('comp.checkbox.selected.icon.color')
-  // Error rows are a sub-namespace of the selection sets, and the shared
-  // error layer rows stay at the error level.
-  expect(paths).toContain('comp.checkbox.error.unselected.outline.color')
-  expect(paths).toContain('comp.checkbox.error.selected.container.color')
-  expect(paths).toContain('comp.checkbox.error.hover.stateLayer.opacity')
-  // Disabled rows follow the hub's `unselected.disabled.*` /
-  // `selected.disabled.*` nesting. The deprecated top-level
-  // `disabled.{unselected,selected}.icon.*` rows are not published.
-  expect(paths).toContain('comp.checkbox.unselected.disabled.outline.color')
-  expect(paths).toContain('comp.checkbox.selected.disabled.container.color')
-  expect(paths).toContain('comp.checkbox.selected.disabled.container.opacity')
-  expect(paths.includes('comp.checkbox.disabled.selected.icon.color')).toBe(false)
-  // No legacy names survive.
-  for (const legacy of [
-    'comp.checkbox.errorUnselected',
-    'comp.checkbox.errorSelected',
-    'comp.checkbox.unselected.content',
-    'comp.checkbox.unselected.stateLayer',
-    'comp.checkbox.unselected.pressedLayer',
-    'comp.checkbox.unselected.outlineWidth',
-    'comp.checkbox.disabled.checked',
-  ]) {
-    expect(paths.includes(legacy)).toBe(false)
-  }
-  // Null containers/outlines stay literals; the composed disabled rows are
-  // derivations; colors are role references; opacities are references to
-  // md.sys.state.*.stateLayerOpacity (never copied numbers).
-  expect(leafKinds['comp.checkbox.unselected.container.color']).toBe('literal')
-  expect(leafKinds['comp.checkbox.selected.outline.color']).toBe('literal')
-  expect(leafKinds['comp.checkbox.selected.container.color']).toBe('reference')
-  expect(leafKinds['comp.checkbox.selected.disabled.container.color']).toBe('reference')
-  expect(leafKinds['comp.checkbox.unselected.disabled.outline.color']).toBe('derive')
-  expect(leafKinds['comp.checkbox.selected.hover.stateLayer.opacity']).toBe('reference')
-  // Widths: 2dp while an outline is drawn, 0 when it is not.
-  const def = CHECKBOX_TOKENS as {
-    unselected: { outline: { width: number } }
-    selected: { outline: { width: number } }
-    unselected_disabled?: unknown
-  }
-  expect(def.unselected.outline.width).toBe(2)
-  expect(def.selected.outline.width).toBe(0)
-  // The hub's disabled selected outline width is 0.
-  expect(
-    (CHECKBOX_TOKENS as { selected: { disabled: { outline: { width: number } } } })
-      .selected.disabled.outline.width,
-  ).toBe(0)
 })
 
 test('token shapes: no mixed group, error sets carry no disabled rows, disabled rows no layers', () => {

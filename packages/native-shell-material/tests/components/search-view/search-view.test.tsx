@@ -1,32 +1,22 @@
 /**
- * Targeted validation for the token-stack SearchView rebuild: the
- * kept overlay contract (closed renders nothing, open the focused-search
- * surface), the embedded SearchBar header's live rows (typing, the default
- * clear affordance, submit-then-blur with the view staying open), the
- * close paths (back affordance, docked scrim, Escape) and their
- * reopen semantics, the hub's focused-search flow (an entry bar's focus
- * opens the view), the explicit trailing element, the docked and divided
- * layouts, the md.comp.search-view colors through fixture probes bound to
- * the component's bound token nodes, the platform branches, and the token
- * definitions (including the rows consumed from the search-bar set by
- * reference). Scheme reactivity is NOT re-tested here: the definition walk
- * below pins those rows as `reference` leaves, and the consumed bar rows'
- * appearance flip is search-bar.test.tsx's.
+ * SearchView — the kept overlay contract (closed renders nothing, open the
+ * focused-search surface), the embedded SearchBar header's live rows (typing,
+ * the default clear affordance, submit-then-blur with the view staying open),
+ * the close paths (back affordance, docked scrim, Escape) and their reopen
+ * semantics, the hub's focused-search flow (an entry bar's focus opens the
+ * view), the explicit trailing element, the docked and divided layouts, the
+ * header-height override's measured viewport, the platform branches, and the
+ * token set's DEFINITION shape (including the rows consumed from the search-bar
+ * set by reference).
  *
- * EVIDENCE BOUNDARY (same approach as search-bar): the view
- * hosts a REAL text input, so text-bearing behavior is driven directly
- * (type/submit/press) and pinned via captions and app.value — but the
- * headless engine exposes NO bounds reads (CONVENTIONS engine ruling 3),
- * so the container geometry, the stage margins and the shapes are pinned
- * through the token DEFINITIONS (+ the pure theme helpers) and ride the CDP
- * runtime verification wave. Color assertions run through fixture probes
- * bound to
- * the component's own token tree
- * (src/components/search-view/tokens.ts; playground/tests/fixtures/search-view.tsx): they verify the
- * resolver's values and reactivity, NOT the rendered visuals. Probes are
- * queried as `id:<probeID> >> text:<probeID>` (a bare top-level Text
- * testID registers no span range — only nested texts do). No ambiguous color getter in
- * test code; NO toBeCloseTo on this surface — epsilons are spelled out.
+ * The md.comp.search-view color rows are DECLARED in
+ * `src/components/search-view/tokens.ts`, so their resolution — light, dark or
+ * themed — is the token core's contract
+ * (`tests/foundation/component-tokens.test.tsx`, `material-theme.test.tsx`) and
+ * the row addresses are guarded by `tests/foundation/token-naming.test.tsx`;
+ * the container geometry, the stage margins and the shapes stay with
+ * `tools/catalog-visual.mts`. No ambiguous color getter in test code; NO
+ * toBeCloseTo on this surface — epsilons are spelled out.
  */
 
 import { expect, open, test } from 'nsh/test'
@@ -35,20 +25,6 @@ import { SEARCH_VIEW_TOKENS } from '../../../src/components/search-view/tokens'
 import { DURATION, ENTER_OVERLAY, EXIT_OVERLAY } from '../../../src/foundation/motion'
 import { withAlpha } from '../../../src/foundation/style'
 import { cornerRadius, typeStyle } from '../../../src/foundation/theme/static'
-
-/**
- * baseline data (src/foundation/theme/tokens/color.json) light/dark values the assertions below pin to (spanStyle
- * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
- * normalizes).
- */
-const LIGHT = {
-  surfaceContainerHigh: '#ece6f0ff',
-  surfaceContainerLow: '#f7f2faff',
-  onSurface: '#1d1b20ff',
-  onSurfaceVariant: '#49454fff',
-  outline: '#79747eff',
-  scrim: '#000000',
-}
 
 test('closed renders nothing; opening mounts the surface; typing echoes; the clear affordance appears, clears and disappears', async () => {
   const app = await open('../../../../../playground/tests/fixtures/search-view.tsx', { clock: {} })
@@ -196,39 +172,6 @@ test('an explicit trailing element replaces the default clear affordance and own
   await app.waitFor('text:tx actions:1')
   await app.press('id:tx-mic')
   await app.waitFor('text:tx actions:2')
-})
-
-test('resolver probes: the md.comp.search-view color rows (container / background / divider / scrim / header text + icons)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/search-view.tsx', { clock: {} })
-  // container.color = surface-container-high (the bar stage / docked
-  // panels); contained.background = surface-container-low (the
-  // full-screen surface behind the bar, contained style).
-  expect(app.spanStyle('id:probe-container >> text:probe-container').color).toBe(
-    LIGHT.surfaceContainerHigh,
-  )
-  expect(app.spanStyle('id:probe-background >> text:probe-background').color).toBe(
-    LIGHT.surfaceContainerLow,
-  )
-  // divider.color = outline; scrim = scrim @ 0.32 (withAlpha's 8-bit
-  // rounding: 0.32 × 255 = 81.6 → 82 = 0x52).
-  expect(app.spanStyle('id:probe-divider >> text:probe-divider').color).toBe(LIGHT.outline)
-  expect(app.spanStyle('id:probe-scrim >> text:probe-scrim').color).toBe(
-    withAlpha(LIGHT.scrim, 0.32),
-  )
-  // Header rows: input on-surface, supporting text on-surface-variant,
-  // leading icon on-surface, trailing icon on-surface-variant.
-  expect(app.spanStyle('id:probe-header-input >> text:probe-header-input').color).toBe(
-    LIGHT.onSurface,
-  )
-  expect(app.spanStyle('id:probe-header-supporting >> text:probe-header-supporting').color).toBe(
-    LIGHT.onSurfaceVariant,
-  )
-  expect(app.spanStyle('id:probe-header-leading >> text:probe-header-leading').color).toBe(
-    LIGHT.onSurface,
-  )
-  expect(app.spanStyle('id:probe-header-trailing >> text:probe-header-trailing').color).toBe(
-    LIGHT.onSurfaceVariant,
-  )
 })
 
 test('platform branches: android and web open, type and close without error (the actions ripple, the surface does not)', async () => {

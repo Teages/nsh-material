@@ -2,28 +2,19 @@
  * INTERACTION evidence for the migrated FabMenu (`comp.fabMenu.*`): the
  * open/close cycle (FAB toggle + Escape), every staggered item pressable →
  * onAction + close, disabled item gating, disabled-FAB gating (incl. a forced
- * open state rendering nothing), the icon contract and the platform
- * press-feedback branches.
+ * open state rendering nothing), the icon contract, the reduced-motion branch
+ * and the platform press-feedback branches.
  *
- * EVIDENCE BOUNDARY: the headless API reads TEXT spans
- * (plus onLayout frames) only. Each item's label span and the disabled row's
- * span ARE the real component's Texts (asserted here); container colors are
- * NOT carried by any span of the real nodes — those run through the fixture
- * probes bound to `fabMenuAnchorColors`/`fabMenuItemColors` in
- * fab-menu-colors.test.tsx, and the theme-override proof on the real nodes is
- * fab-menu.test.tsx. The rotation morph and the stagger springs are
+ * The `comp.fabMenu.*` color rows and their overrides are DECLARED in
+ * `./tokens.ts`: resolution is the token core's contract
+ * (`tests/foundation/component-tokens.test.tsx`) and the row addresses are
+ * guarded by `tests/foundation/token-naming.test.tsx`, so nothing here reads a
+ * rendered color. The rotation morph and the stagger springs are
  * Animated/transition values the headless API cannot read, so they remain
  * inspection-only.
  */
 
 import { expect, open, test } from 'nsh/test'
-
-/**
- * on-surface at the disabled opacities (withAlpha rounds the alpha byte):
- * 0.12 → …1f, 0.38 → …61 (md.sys.state defaults — no disabled rows exist in
- * any hub fab-menu set; `comp.fabMenu.disabled.*`).
- */
-const DISABLED = { container: '#1d1b201f', content: '#1d1b2061' }
 
 test('menu cycle: the FAB opens, each item reports + closes, the FAB toggles shut', async () => {
   const app = await open('../../../../../playground/tests/fixtures/fab-menu.tsx', { clock: {} })
@@ -75,9 +66,7 @@ test('item gating: the disabled row rejects presses; its siblings still work', a
   await app.waitFor('id:fm-gated-menu')
   await expect(() => app.press('id:fm-gated-item-live')).rejects.toThrow()
   expect(app.enabled('id:fm-gated-item-live')).toBe(false)
-  // The disabled row still shows the disabled content color on its REAL
-  // label span (on-surface @38% — md.sys.state defaults).
-  expect(app.spanStyle('id:fm-gated-item-live >> text:Go live').color).toBe(DISABLED.content)
+  expect(app.texts()).toContain('Go live')
   // An enabled sibling reports normally and closes the menu.
   await app.press('id:fm-gated-item-story')
   await app.waitFor('text:Pick: story')

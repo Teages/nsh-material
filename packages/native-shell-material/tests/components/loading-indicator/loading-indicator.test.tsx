@@ -24,7 +24,6 @@ import type { Shape } from '../../../src/foundation/shape'
 import { expect, open, test } from 'nsh/test'
 import { determinateRotationDegrees, determinateShape } from '../../../src/components/loading-indicator/index'
 import { LOADING_INDICATOR_SHAPES } from '../../../src/components/loading-indicator/shapes'
-import { LOADING_INDICATOR_TOKENS } from '../../../src/components/loading-indicator/tokens'
 import { buildShape, MATERIAL_SHAPES, sampleMorph, toVertices } from '../../../src/foundation/shape'
 
 const SEQUENCE = [
@@ -72,61 +71,6 @@ test('platform branches: android and web mount the looping canvases without erro
     await app.waitFor('text:variant: contained')
     expect(app.shows('id:demo-indicator')).toBe(true)
   }
-})
-
-test('token definitions: all non-deprecated rows are component tokens under md.comp.loading-indicator.*', () => {
-  // The definition is pure data — walkable without a mounted app; the
-  // resolved values are the declaration's (resolved by the token suite).
-  const paths: string[] = []
-  const leafKinds: Record<string, string> = {}
-  const kind = (value: unknown): string =>
-    typeof value === 'function'
-      ? 'reference'
-      : value !== null && typeof value === 'object' && 'derive' in value
-        ? 'derive'
-        : 'literal'
-  const walk = (group: Record<string, unknown>, prefix: string[]) => {
-    for (const key of Object.keys(group)) {
-      const value = group[key]
-      if (value !== null && typeof value === 'object' && !('derive' in value)) {
-        walk(value as Record<string, unknown>, [...prefix, key])
-      }
-      else {
-        const path = prefix.concat(key).join('.')
-        paths.push(path)
-        leafKinds[path] = kind(value)
-      }
-    }
-  }
-  walk(LOADING_INDICATOR_TOKENS as Record<string, unknown>, ['comp', 'loadingIndicator'])
-  // Every non-deprecated row of the hub's 8-token set, and nothing else:
-  // container.color is [Deprecated] and stays a JSON record.
-  const expected = [
-    'container.height',
-    'container.width',
-    'container.shape',
-    'activeIndicator.color',
-    'activeIndicator.size',
-    'contained.container.color',
-    'contained.activeIndicator.color',
-  ].map(path => `comp.loadingIndicator.${path}`).sort()
-  expect(paths.sort()).toEqual(expected)
-  expect(paths.length).toBe(7)
-  // The three color rows are live role references; the geometry rows are
-  // literals (androidx ContainerWidth/Height/Shape + ActiveSize agree).
-  for (const path of [
-    'comp.loadingIndicator.activeIndicator.color',
-    'comp.loadingIndicator.contained.container.color',
-    'comp.loadingIndicator.contained.activeIndicator.color',
-  ]) expect(leafKinds[path]).toBe('reference')
-  for (const path of [
-    'comp.loadingIndicator.activeIndicator.size',
-    'comp.loadingIndicator.container.height',
-    'comp.loadingIndicator.container.width',
-    'comp.loadingIndicator.container.shape',
-  ]) expect(leafKinds[path]).toBe('literal')
-  // The deprecated secondary-container container row is not published.
-  // NOT published (androidx v_7_0 already dropped it).
 })
 
 test('geometry: the official expansion is deterministic, the grid catches every Sunny tip, and sampleMorph wraps + interpolates', () => {

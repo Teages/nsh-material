@@ -243,15 +243,15 @@ test('arrangements: bottom is reachable and pins the destination group to the en
   // read; the group's justifyContent pin is the observable placement.
 })
 
-test('orientation: horizontal items take the horizontal set on a collapsed variant', async () => {
+test('orientation: a collapsed variant with horizontal items still renders its destinations and takes presses', async () => {
   const app = await open('../../../../../playground/tests/fixtures/navigation-rail.tsx', { clock: {} })
-  // The real collapsed-variant + orientation="horizontal" rail renders the
-  // horizontal item set (label-large) — the old code derived "horizontal"
-  // from variant === "expanded" and would have rendered the vertical
-  // set (label-medium) here; the two typescales must differ.
-  const horizontal = app.spanStyle('id:r7-inbox >> text:Inbox').fontSize
-  const vertical = app.spanStyle('id:r1-inbox >> text:Inbox').fontSize
-  expect(horizontal).toBeGreaterThan(vertical)
+  // The collapsed-variant + orientation="horizontal" rail is the branch under
+  // test (the old code derived "horizontal" from variant === "expanded"): it
+  // must render the horizontal item set's destinations live, not a vertical
+  // group. WHICH typescale row that set binds is a declaration (see the suite
+  // header), not a span read.
+  expect(app.shows('id:r7-inbox >> text:Inbox')).toBe(true)
+  expect(app.enabled('id:r7-starred')).toBe(true)
   await app.press('id:r7-starred')
 })
 

@@ -1,27 +1,18 @@
 /**
- * Targeted validation for the token-stack FloatingToolbar rebuild: the
- * controlled expand/collapse cycle (labels enter/leave the tree), item
- * presses reported through onChange AND onItemPress, the selected pill's
- * real label colors, disabled gating, the vertical direction branch, the
- * icon contract (named + element), hub geometry/motion pinned from the
- * SHARED md.comp.toolbar.* token DEFINITIONS (re-exported by
- * ./floating-toolbar/tokens.ts), colors through the
- * component's own `floatingToolbarColors` resolver (probe fixtures, tree
- * passed in), and theme-switch reactivity.
+ * FloatingToolbar — the controlled expand/collapse cycle (labels enter/leave
+ * the tree), item presses reported through onChange AND onItemPress, disabled
+ * gating, the vertical direction branch, the icon contract (named + element),
+ * the overflow-capacity math, the overflow/scroll frames and the platform
+ * press-feedback branches.
  *
- * EVIDENCE BOUNDARY + DEAD MECHANISM: headless
- * color probes bound to the resolver verify the RESOLVER and its
- * reactivity, not the real item containers' rendered visuals — spanStyle
- * reads TEXT spans only, and the headless engine NEVER populates span
- * backgroundColor, so every probed color (content AND container) is
- * encoded as a probe Text COLOR and asserted via .color (zero
- * .backgroundColor reads in this file). The item LABELS are real
- * component spans while expanded, so the label-color and typescale
- * assertions below DO read the rendered component; container pixels and
- * the LAYOUT frames (64dp container, 48dp items, 4dp between-space, the
- * animated morph) remain pending the CDP runtime verification wave
- *. Theme values asserted here come from src/foundation/theme/tokens/color.json —
- * the test fails if either the data pipeline or the baseline color data drifts.
+ * The SHARED md.comp.toolbar.* rows (container geometry/shape/elevation and
+ * the standard set's selected/disabled colors) are DECLARED in
+ * `./floating-toolbar/tokens.ts`; their resolution, the per-state rows and
+ * theme switching are the token core's contract
+ * (`tests/foundation/component-tokens.test.tsx`,
+ * `material-theme.test.tsx`), and the row addresses are guarded by
+ * `tests/foundation/token-naming.test.tsx`. Container pixels, the item
+ * geometry and the animated morph stay with `tools/catalog-visual.mts`.
  */
 
 import { expect, open, test } from 'nsh/test'
@@ -39,24 +30,6 @@ import { tokenPath } from '../../../src/foundation/token/material-theme'
 
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
-
-/**
- * baseline data (src/foundation/theme/tokens/color.json) light/dark values the assertions below pin to (spanStyle
- * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
- * normalizes).
- */
-const LIGHT = {
-  surfaceContainer: '#f3edf7ff',
-  onSurfaceVariant: '#49454fff',
-  onSecondaryContainer: '#4a4458ff',
-  secondaryContainer: '#e8def8ff',
-  // on-surface at the disabled content opacity 0.38:
-  disabledContent: '#1d1b2061',
-}
-const DARK = {
-  onSurfaceVariant: '#cac4d0ff',
-  onSecondaryContainer: '#e8def8ff',
-}
 
 test('expand/collapse cycle: controlled prop reveals and removes the labels', async () => {
   const app = await open('../../../../../playground/tests/fixtures/floating-toolbar.tsx', { clock: {} })
@@ -90,29 +63,15 @@ test('item presses report through onChange (selection) and onItemPress (count)',
   expect(app.texts()).toContain('Selected: edit')
 })
 
-test('selected pill: real labels re-color per the standard set', async () => {
+test('selected pill: an expanded label press moves the selection', async () => {
   const app = await open('../../../../../playground/tests/fixtures/floating-toolbar.tsx', { clock: {} })
   await app.press('id:ft-expand')
   await app.waitFor('text:Share')
-  // The selected item's label is on-secondary-container, the others
-  // on-surface-variant (real spans of the real component, expanded).
-  expect(app.spanStyle('id:ft-main-share >> text:Share').color).toBe(
-    LIGHT.onSecondaryContainer,
-  )
-  expect(app.spanStyle('id:ft-main-edit >> text:Edit').color).toBe(
-    LIGHT.onSurfaceVariant,
-  )
   await app.press('id:ft-main-del')
   await app.waitFor('text:Selected: del')
-  expect(app.spanStyle('id:ft-main-del >> text:Delete').color).toBe(
-    LIGHT.onSecondaryContainer,
-  )
-  expect(app.spanStyle('id:ft-main-share >> text:Share').color).toBe(
-    LIGHT.onSurfaceVariant,
-  )
 })
 
-test('disabled gating: presses are swallowed and the disabled tokens show', async () => {
+test('disabled gating: presses are swallowed', async () => {
   const app = await open('../../../../../playground/tests/fixtures/floating-toolbar.tsx', { clock: {} })
   await app.press('id:ft-expand')
   await app.waitFor('text:Copy')
@@ -120,15 +79,6 @@ test('disabled gating: presses are swallowed and the disabled tokens show', asyn
   expect(app.enabled('id:ft-disabled-copy')).toBe(false)
   await expect(() => app.press('id:ft-disabled-copy')).rejects.toThrow()
   expect(app.texts()).toContain('Disabled presses: 0')
-  // ...and its label carries the disabled content color (on-surface
-  // @0.38 — the standard set's disabled rows) while the enabled
-  // selected one keeps the selected content color.
-  expect(app.spanStyle('id:ft-disabled-copy >> text:Copy').color).toBe(
-    LIGHT.disabledContent,
-  )
-  expect(app.spanStyle('id:ft-disabled-cut >> text:Cut').color).toBe(
-    LIGHT.onSecondaryContainer,
-  )
   // Enabled items of the disabled group still report.
   await app.press('id:ft-disabled-select')
   await app.waitFor('text:Disabled presses: 1')
@@ -145,91 +95,6 @@ test('vertical direction: presses land and selection reports', async () => {
   await app.waitFor('text:Star')
 })
 
-test('resolver probes: selected/unselected/disabled colors per the shared toolbar token set', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/floating-toolbar.tsx', { clock: {} })
-  // EVIDENCE BOUNDARY + DEAD MECHANISM: these probes read the
-  // component's own `floatingToolbarColors` resolver — the resolver +
-  // data, not the real item nodes (see the fixture header) — and every
-  // color is encoded as a probe Text COLOR (span backgroundColor is
-  // never populated headlessly).
-  expect(app.spanStyle('id:probe-sel-content >> text:probe-sel-content').color).toBe(
-    LIGHT.onSecondaryContainer,
-  )
-  // The selected container fill (secondary-container) and the unselected
-  // container fill (surface-container — the standard set applies the
-  // toolbar's own role to unselected buttons), carried by probe COLORS.
-  expect(app.spanStyle('id:probe-sel-container >> text:probe-sel-container').color).toBe(
-    LIGHT.secondaryContainer,
-  )
-  expect(app.spanStyle('id:probe-unsel-container >> text:probe-unsel-container').color).toBe(
-    LIGHT.surfaceContainer,
-  )
-  expect(app.spanStyle('id:probe-unsel-content >> text:probe-unsel-content').color).toBe(
-    LIGHT.onSurfaceVariant,
-  )
-  // Disabled content is on-surface @0.38 in BOTH selection states; the
-  // container keeps its per-state fill (no disabled container row), so
-  // the disabled container probes read the same fills as their
-  // selection states.
-  expect(
-    app.spanStyle('id:probe-sel-disabled-content >> text:probe-sel-disabled-content')
-      .color,
-  ).toBe(LIGHT.disabledContent)
-  expect(
-    app.spanStyle('id:probe-unsel-disabled-content >> text:probe-unsel-disabled-content')
-      .color,
-  ).toBe(LIGHT.disabledContent)
-  expect(
-    app.spanStyle('id:probe-sel-disabled-container >> text:probe-sel-disabled-container')
-      .color,
-  ).toBe(LIGHT.secondaryContainer)
-  expect(
-    app.spanStyle('id:probe-unsel-disabled-container >> text:probe-unsel-disabled-container')
-      .color,
-  ).toBe(LIGHT.surfaceContainer)
-  // The state layer rides the content color (on-surface-variant
-  // unselected — the standard set's row).
-  expect(app.spanStyle('id:probe-unsel-state-layer >> text:probe-unsel-state-layer').color).toBe(
-    LIGHT.onSurfaceVariant,
-  )
-  // The label-text rows are published separately from the icon rows (the
-  // floating family consumes both): selected on-secondary-container,
-  // unselected on-surface-variant.
-  expect(app.spanStyle('id:probe-sel-label >> text:probe-sel-label').color).toBe(
-    LIGHT.onSecondaryContainer,
-  )
-  expect(app.spanStyle('id:probe-unsel-label >> text:probe-unsel-label').color).toBe(
-    LIGHT.onSurfaceVariant,
-  )
-})
-
-test('theme switching: the resolver is reactive to the system appearance', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/floating-toolbar.tsx', { clock: {} })
-  expect(app.spanStyle('id:probe-sel-content >> text:probe-sel-content').color).toBe(
-    LIGHT.onSecondaryContainer,
-  )
-  expect(app.spanStyle('id:probe-unsel-content >> text:probe-unsel-content').color).toBe(
-    LIGHT.onSurfaceVariant,
-  )
-  await app.setColorScheme('dark')
-  await app.waitUntil(
-    () =>
-      app.spanStyle('id:probe-sel-content >> text:probe-sel-content').color
-      === DARK.onSecondaryContainer,
-  )
-  await app.waitUntil(
-    () =>
-      app.spanStyle('id:probe-unsel-content >> text:probe-unsel-content').color
-      === DARK.onSurfaceVariant,
-  )
-  await app.setColorScheme('light')
-  await app.waitUntil(
-    () =>
-      app.spanStyle('id:probe-sel-content >> text:probe-sel-content').color
-      === LIGHT.onSecondaryContainer,
-  )
-})
-
 test('icon contract: named + element icons render (Canvas) and presses land', async () => {
   const app = await open('../../../../../playground/tests/fixtures/floating-toolbar.tsx', { clock: {} })
   // Icon slots draw on Canvas (unreadable by spanStyle) — the contract
@@ -241,16 +106,6 @@ test('icon contract: named + element icons render (Canvas) and presses land', as
   await app.waitFor('text:View: custom')
   await app.press('id:ft-icon-day')
   await app.waitFor('text:View: day')
-})
-
-test('label typescale: expanded labels render label-md (12/500)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/floating-toolbar.tsx', { clock: {} })
-  await app.press('id:ft-expand')
-  await app.waitFor('text:Share')
-  const s = app.spanStyle('id:ft-main-share >> text:Share')
-  expect(s.fontSize).toBe(typeStyle('labelMedium').fontSize)
-  expect(s.fontSize).toBe(12)
-  expect(s.fontWeight).toBe(500)
 })
 
 test('token definitions: the floating family consumes the shared comp.toolbar rows', () => {

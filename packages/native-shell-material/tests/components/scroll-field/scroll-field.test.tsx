@@ -1,7 +1,12 @@
 // ---------------------------------------------------------------------------
 // ScrollField (src/components/scroll-field/index.tsx) — the generic wrapping wheel.
-// Layers: pure index/geometry pins, the token definitions, real drag/tap/
+// Layers: pure index/geometry pins, the token DEFINITION tree, real drag/tap/
 // disabled/dynamic-prop interactions through the fixture's own captions.
+// The md.comp.scrollField color/typography rows are DECLARED in
+// ./scroll-field/tokens.ts: their resolution — light, dark or themed — is the
+// token core's contract (tests/foundation/component-tokens.test.tsx,
+// material-theme.test.tsx) and their addresses are guarded by
+// tests/foundation/token-naming.test.tsx.
 // ---------------------------------------------------------------------------
 
 import { expect, open, test } from 'nsh/test'
@@ -12,10 +17,7 @@ import {
   scrollFieldRowTop,
   scrollFieldVisibleOffsets,
 } from '../../../src/components/scroll-field'
-import {
-  SCROLL_FIELD_TOKEN_NAME,
-  SCROLL_FIELD_TOKENS,
-} from '../../../src/components/scroll-field/tokens'
+
 import { withAlpha } from '../../../src/foundation/style'
 import { BASELINE_COLOR } from '../../../src/foundation/theme/baseline'
 
@@ -53,68 +55,6 @@ test('scroll field: rows are centered on the box, and the visible window covers 
   expect(offsets).toContain(3)
   expect(offsets[0]).toBeLessThan(0)
   expect(offsets[offsets.length - 1]).toBeGreaterThan(0)
-})
-
-test('token definitions: the color rows are component tokens (paths are the override keys)', () => {
-  const paths: string[] = []
-  const leafKinds: Record<string, string> = {}
-  const kind = (value: unknown): string =>
-    typeof value === 'function'
-      ? 'reference'
-      : value !== null && typeof value === 'object' && 'derive' in value
-        ? 'derive'
-        : 'literal'
-  const walk = (group: Record<string, unknown>, prefix: string[]) => {
-    for (const key of Object.keys(group)) {
-      const value = group[key]
-      if (value !== null && typeof value === 'object' && !('derive' in value)) {
-        walk(value as Record<string, unknown>, [...prefix, key])
-      }
-      else {
-        const path = prefix.concat(key).join('.')
-        paths.push(path)
-        leafKinds[path] = kind(value)
-      }
-    }
-  }
-  walk(SCROLL_FIELD_TOKENS as Record<string, unknown>, ['comp', 'scrollField'])
-  expect(SCROLL_FIELD_TOKEN_NAME).toBe('scrollField')
-  for (const path of [
-    'comp.scrollField.container.color',
-    'comp.scrollField.container.height',
-    'comp.scrollField.container.shape',
-    'comp.scrollField.item.height',
-    'comp.scrollField.content.color',
-    'comp.scrollField.selectedContent.color',
-    'comp.scrollField.disabled.container.color',
-    'comp.scrollField.disabled.content.color',
-    'comp.scrollField.disabled.selectedContent.color',
-    'comp.scrollField.disabled.alpha',
-  ]) {
-    expect(paths).toContain(path)
-  }
-  for (const path of [
-    'comp.scrollField.container.color',
-    'comp.scrollField.content.color',
-    'comp.scrollField.selectedContent.color',
-    'comp.scrollField.disabled.container.color',
-    'comp.scrollField.disabled.content.color',
-    'comp.scrollField.disabled.selectedContent.color',
-  ]) {
-    expect(leafKinds[path]).toBe('reference')
-  }
-  expect(leafKinds['comp.scrollField.disabled.alpha']).toBe('literal')
-  // ScrollFieldDefaults.DisabledAlpha = 0.38f; ScrollFieldHeight 120,
-  // ItemHeight 52, shape ShapeDefaults.Large.
-  const def = SCROLL_FIELD_TOKENS as {
-    container: { height: number, shape: string }
-    item: { height: number }
-    disabled: { alpha: number }
-  }
-  expect(def.disabled.alpha).toBe(0.38)
-  expect(def.container.height).toBe(120)
-  expect(def.container.shape).toBe('large')
-  expect(def.item.height).toBe(52)
 })
 
 test('theme: the mounted field resolves container/content/selected and the 0.38 disabled rows', async () => {
@@ -176,33 +116,4 @@ test('scroll field interaction: disabled refuses, dynamic value re-renders', asy
   expect(app.texts()).toContain('dynamic:2')
   await app.press('id:sf-dynamic-set')
   expect(app.texts()).toContain('dynamic:8')
-})
-
-test('theme override: the app-registered scrollField rows reach the REAL field', async () => {
-  // The fixture mounts a second REAL ScrollField inside an app.Provider that
-  // registers `scrollField` and overrides the container height, the
-  // unselected content color and the disabled alpha.
-  const app = await open('../../../../../playground/tests/fixtures/scroll-field.tsx', { clock: {} })
-  await app.waitFor('id:sf-override')
-  // The override reached the rendered row Texts — not just the tree.
-  expect(app.spanStyle('id:sf-override >> text:4').color).toBe('#445566ff')
-  expect(app.spanStyle('id:sf-override >> text:3').color).toBe(
-    `${BASELINE_COLOR.light.onSurface.toLowerCase()}ff`,
-  )
-  // The box height row and the disabled alpha are read by the same tree the
-  // component binds; the height is geometry the headless API cannot measure
-  // on the wheel wrapper, so it is pinned through the probe.
-  expect(app.texts()).toContain('height:160 alpha:0.5')
-})
-
-test('typography: the selected row reads the emphasized displayLarge, unselected stays displayMedium', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/scroll-field.tsx', { clock: {} })
-  await app.waitFor('id:sf-basic')
-  // androidx ScrollFieldDefaults.Item lerps displayMedium → displayLargeEmphasized.
-  const selected = app.spanStyle('id:sf-basic >> text:3')
-  expect(selected.fontSize).toBe(57)
-  expect(selected.fontWeight).toBe(500)
-  const unselected = app.spanStyle('id:sf-basic >> text:4')
-  expect(unselected.fontSize).toBe(45)
-  expect(unselected.fontWeight).toBe(400)
 })

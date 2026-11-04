@@ -32,7 +32,6 @@ import { createThemeSource, extendRef, extendSys, lightSys, materialRef } from '
 import { iconButtonColors, textActionThemeOverrides } from '../../../src/components/button'
 import { ICON_BUTTON_TOKENS } from '../../../src/components/button/icon-button-tokens'
 import {
-  BUTTON_SIZE_TOKENS,
   BUTTON_SIZES,
   BUTTON_TOKENS,
   BUTTON_VARIANTS,
@@ -40,7 +39,6 @@ import {
 import { blend, hitSlopForTarget, springTransition, withAlpha } from '../../../src/foundation/style'
 import { bezier, cornerRadius, spring } from '../../../src/foundation/theme/static'
 import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
-import { tokenPath } from '../../../src/foundation/token/material-theme'
 
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
@@ -351,41 +349,6 @@ test('icon buttons: android (ripple) and web platforms render and press', async 
 // Geometry reads as pure token math (the headless API reads TEXT spans, not
 // View frames).
 
-test('icon button size tokens: spec addressees and the size rows', () => {
-  const tokens: ComponentTokenTree<IconButtonTokenContract> = componentTokenTree(
-    ICON_BUTTON_TOKENS,
-    BASE,
-    'iconButton',
-  )
-  // `comp.iconButton.<size>.*` is the hub's md.comp.icon-button.<size>.*.
-  expect(tokenPath(tokens.medium.container.height)).toBe('comp.iconButton.medium.container.height')
-  expect(tokenPath(tokens.medium.pressed.container.cornerSize.motion.spring.stiffness)).toBe(
-    'comp.iconButton.medium.pressed.container.cornerSize.motion.spring.stiffness',
-  )
-  expect(tokenPath(tokens.large.outlined.outline.width)).toBe(
-    'comp.iconButton.large.outlined.outline.width',
-  )
-  expect(tokens.small.container.height()).toBe(40)
-  expect(tokens.small.icon.size()).toBe(24)
-  expect(tokens.xlarge.container.height()).toBe(136)
-  // `full` = half the row's height; named corners resolve through
-  // md.sys.shape.corner.* (medium 12, large 16, extraLarge 28).
-  expect(tokens.small.container.shape.round()).toBe(20)
-  expect(tokens.medium.container.shape.square()).toBe(16)
-  expect(tokens.large.container.shape.square()).toBe(28)
-  expect(tokens.medium.selected.container.shape.round()).toBe(16)
-  expect(tokens.medium.pressed.container.shape()).toBe(12)
-  // The pressed spring is the spec's fast.spatial pair (live sys references).
-  expect(tokens.medium.pressed.container.cornerSize.motion.spring()).toEqual(
-    spring('fastSpatial'),
-  )
-  // Width configurations and stroke widths are per-size tokens.
-  expect(tokens.medium.narrow.leadingSpace()).toBe(12)
-  expect(tokens.medium.default.leadingSpace()).toBe(16)
-  expect(tokens.medium.wide.trailingSpace()).toBe(24)
-  expect(tokens.xlarge.outlined.outline.width()).toBe(3)
-})
-
 test('icon button sizes: the five hub size sets ride the Button scale names', () => {
   const t = componentTokenTree(ICON_BUTTON_TOKENS, BASE, 'iconButton')
   // md.comp.icon-button.(xsmall|small|medium|large|xlarge).container.height
@@ -474,39 +437,6 @@ function themeSource(patch: {
     components: patch.comp ?? null,
   })
 }
-
-test('size tokens: md.comp.button.<size>.* are spec-addressed and nsh-native', () => {
-  const tree = componentTokenTree(BUTTON_TOKENS, BASE, 'button')
-  // The override addresses follow the hub's size rows (xsmall…xlarge), while
-  // the public `size` prop keeps its xs…xl spelling.
-  expect(BUTTON_SIZE_TOKENS.md).toBe('medium')
-  expect(tokenPath(tree.medium.container.height)).toBe('comp.button.medium.container.height')
-  expect(tokenPath(tree.large.labelText)).toBe('comp.button.large.labelText')
-  // LENGTH rows are pt numbers and match the size table (one value source).
-  expect(tree.medium.container.height()).toBe(BUTTON_SIZES.md.height)
-  expect(tree.medium.leadingSpace()).toBe(BUTTON_SIZES.md.leadingSpace)
-  expect(tree.medium.trailingSpace()).toBe(BUTTON_SIZES.md.trailingSpace)
-  expect(tree.medium.iconLabelSpace()).toBe(BUTTON_SIZES.md.iconLabelSpace)
-  expect(tree.medium.icon.size()).toBe(BUTTON_SIZES.md.iconSize)
-  expect(tree.medium.outlined.outline.width()).toBe(BUTTON_SIZES.md.outlineWidth)
-  expect(tree.xlarge.container.height()).toBe(BUTTON_SIZES.xl.height)
-  // SHAPE rows are resolved borderRadius numbers (nsh's channel), not names.
-  expect(tree.medium.container.shape.round()).toBe(BUTTON_SIZES.md.height / 2)
-  expect(tree.medium.container.shape.square()).toBe(16) // sys.shape.corner.large
-  expect(tree.medium.selected.container.shape.round()).toBe(16)
-  expect(tree.medium.selected.container.shape.square()).toBe(BUTTON_SIZES.md.height / 2)
-  expect(tree.medium.pressed.container.shape()).toBe(12) // sys.shape.corner.medium
-  // TYPOGRAPHY is the whole nsh TextStyle of the size's type role.
-  expect(tree.medium.labelText().fontSize).toBe(16)
-  expect(tree.medium.labelText().lineHeight).toBe(24)
-  expect(tree.medium.labelText().fontWeight).toBe(500)
-  // The pressed-corner spring keeps the token's damping FRACTION; the
-  // channel conversion stays in springTransition/springConfig.
-  expect(tree.medium.pressed.container.cornerSize.motion.spring()).toEqual({
-    stiffness: 800,
-    damping: 0.6,
-  })
-})
 
 test('size tokens: sys overrides reach the button through the references', () => {
   const tree = componentTokenTree(

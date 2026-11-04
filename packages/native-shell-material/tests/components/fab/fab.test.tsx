@@ -38,7 +38,6 @@ import { VERTEX_COUNT } from '../../../src/foundation/shape'
 import { shadowWithColor } from '../../../src/foundation/style'
 import { cornerRadius, elevationStyle, typeStyle } from '../../../src/foundation/theme/static'
 import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
-import { tokenPath } from '../../../src/foundation/token/material-theme'
 
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
@@ -268,38 +267,6 @@ test('state rows: per-state opacities are the sys rows; every state-layer/icon c
   }
 })
 
-test('extended-fab color sets: the labeled form owns the SEPARATE 20-row tree', () => {
-  const fab = componentTokenTree(FAB_SPEC_TOKENS, BASE, FAB_SPEC_TOKEN_NAME)
-  const ext = componentTokenTree(EXTENDED_FAB_TOKENS, BASE, EXTENDED_FAB_TOKEN_NAME)
-  for (const set of ['primaryContainer', 'secondaryContainer', 'tertiaryContainer'] as const) {
-    const row = ext[set]
-    // the container role vs the on-* content role (the extended sets publish
-    // both; the label and every state layer ride the content role).
-    expect(row.container.color()).not.toBe(row.icon.color())
-    expect(row.labelText.color()).toBe(row.icon.color())
-    for (const state of ['hovered', 'focused', 'pressed'] as const) {
-      expect(row[state].labelText.color()).toBe(row.labelText.color())
-      expect(row[state].icon.color()).toBe(row.icon.color())
-      expect(row[state].stateLayer.color()).toBe(row.labelText.color())
-      expect(row[state].stateLayer.opacity()).toBe(
-        fab[FAB_COLOR_SET.primary][state].stateLayer.opacity(),
-      )
-    }
-  }
-  // 3 container rows + labelText + icon + 3 states × (elevation + layer
-  // color/opacity + label + icon) = 20 leaves per set.
-  const leaves = leafPaths(EXTENDED_FAB_TOKENS as Record<string, unknown>, [
-    'comp',
-    'extendedFab',
-  ])
-  for (const set of ['primaryContainer', 'secondaryContainer', 'tertiaryContainer']) {
-    expect(leaves.filter(path => path.startsWith(`comp.extendedFab.${set}.`)).length).toBe(20)
-  }
-  // The hub publishes NO md.comp.extended-fab.surface set (the labeled surface
-  // form keeps the comp.fab.surface colors — the JSON records the delta).
-  expect(leaves.some(path => path.startsWith('comp.extendedFab.surface.'))).toBe(false)
-})
-
 test('variant mapping: the API names mean the hub *-container sets, not the plain color sets', () => {
   expect(FAB_COLOR_SET).toEqual({
     primary: 'primaryContainer',
@@ -354,89 +321,6 @@ test('fabColorSources: icon-only reads comp.fab.<set>; labeled reads comp.extend
   expect(surfaceLabel.container.color()).toBe('#ece6f0')
   expect(surfaceLabel.icon.color()).toBe('#6750a4')
   expect(surfaceLabel.label.color()).toBe('#6750a4')
-})
-
-test('token definitions: the hub row paths ARE the override addresses', () => {
-  const fab = componentTokenTree(FAB_SPEC_TOKENS, BASE, FAB_SPEC_TOKEN_NAME)
-  const ext = componentTokenTree(EXTENDED_FAB_TOKENS, BASE, EXTENDED_FAB_TOKEN_NAME)
-  // size sets: comp.fab.{container,icon,large}
-  expect(tokenPath(fab.container.height)).toBe('comp.fab.container.height')
-  expect(tokenPath(fab.container.width)).toBe('comp.fab.container.width')
-  expect(tokenPath(fab.container.shape)).toBe('comp.fab.container.shape')
-  expect(tokenPath(fab.icon.size)).toBe('comp.fab.icon.size')
-  expect(tokenPath(fab.large.icon.size)).toBe('comp.fab.large.icon.size')
-  // color sets: comp.fab.<set>.{container,icon,states}
-  expect(tokenPath(fab.primaryContainer.container.color)).toBe(
-    'comp.fab.primaryContainer.container.color',
-  )
-  expect(tokenPath(fab.primaryContainer.container.shadowColor)).toBe(
-    'comp.fab.primaryContainer.container.shadowColor',
-  )
-  expect(tokenPath(fab.primaryContainer.container.elevation)).toBe(
-    'comp.fab.primaryContainer.container.elevation',
-  )
-  expect(tokenPath(fab.primaryContainer.icon.color)).toBe(
-    'comp.fab.primaryContainer.icon.color',
-  )
-  expect(tokenPath(fab.primaryContainer.hovered.icon.color)).toBe(
-    'comp.fab.primaryContainer.hovered.icon.color',
-  )
-  expect(tokenPath(fab.primaryContainer.hovered.container.elevation)).toBe(
-    'comp.fab.primaryContainer.hovered.container.elevation',
-  )
-  expect(tokenPath(fab.primaryContainer.hovered.stateLayer.color)).toBe(
-    'comp.fab.primaryContainer.hovered.stateLayer.color',
-  )
-  expect(tokenPath(fab.primaryContainer.hovered.stateLayer.opacity)).toBe(
-    'comp.fab.primaryContainer.hovered.stateLayer.opacity',
-  )
-  expect(tokenPath(fab.surface.focused.stateLayer.opacity)).toBe(
-    'comp.fab.surface.focused.stateLayer.opacity',
-  )
-  expect(tokenPath(fab.surface.pressed.stateLayer.opacity)).toBe(
-    'comp.fab.surface.pressed.stateLayer.opacity',
-  )
-  // the baseline surface focus-indicator rows
-  expect(tokenPath(fab.surface.focus.indicator.color)).toBe(
-    'comp.fab.surface.focus.indicator.color',
-  )
-  expect(tokenPath(fab.surface.focus.indicator.thickness)).toBe(
-    'comp.fab.surface.focus.indicator.thickness',
-  )
-  expect(tokenPath(fab.surface.focus.indicator.outline.offset)).toBe(
-    'comp.fab.surface.focus.indicator.outline.offset',
-  )
-  // the extended-fab size sets: comp.extendedFab.{small,large}
-  expect(tokenPath(ext.small.container.height)).toBe('comp.extendedFab.small.container.height')
-  expect(tokenPath(ext.small.container.shape)).toBe('comp.extendedFab.small.container.shape')
-  expect(tokenPath(ext.small.icon.size)).toBe('comp.extendedFab.small.icon.size')
-  expect(tokenPath(ext.small.leadingSpace)).toBe('comp.extendedFab.small.leadingSpace')
-  expect(tokenPath(ext.small.iconLabelSpace)).toBe('comp.extendedFab.small.iconLabelSpace')
-  expect(tokenPath(ext.small.trailingSpace)).toBe('comp.extendedFab.small.trailingSpace')
-  expect(tokenPath(ext.small.labelText.font)).toBe('comp.extendedFab.small.labelText.font')
-  expect(tokenPath(ext.small.labelText.size)).toBe('comp.extendedFab.small.labelText.size')
-  expect(tokenPath(ext.small.labelText.lineHeight)).toBe(
-    'comp.extendedFab.small.labelText.lineHeight',
-  )
-  expect(tokenPath(ext.small.labelText.tracking)).toBe(
-    'comp.extendedFab.small.labelText.tracking',
-  )
-  expect(tokenPath(ext.small.labelText.weight)).toBe('comp.extendedFab.small.labelText.weight')
-  expect(tokenPath(ext.small.labelText.type)).toBe('comp.extendedFab.small.labelText.type')
-  expect(tokenPath(ext.large.labelText.type)).toBe('comp.extendedFab.large.labelText.type')
-  // the extended-fab COLOR sets: comp.extendedFab.<…-container>.*
-  expect(tokenPath(ext.primaryContainer.container.color)).toBe(
-    'comp.extendedFab.primaryContainer.container.color',
-  )
-  expect(tokenPath(ext.primaryContainer.container.shadowColor)).toBe(
-    'comp.extendedFab.primaryContainer.container.shadowColor',
-  )
-  expect(tokenPath(ext.primaryContainer.labelText.color)).toBe(
-    'comp.extendedFab.primaryContainer.labelText.color',
-  )
-  expect(tokenPath(ext.primaryContainer.hovered.labelText.color)).toBe(
-    'comp.extendedFab.primaryContainer.hovered.labelText.color',
-  )
 })
 
 test('token definition kinds: enabled rows are references, the disabled pair and the type aggregate are derivations', () => {

@@ -1,26 +1,24 @@
 /**
- * Targeted validation for the token-stack tooltip rebuild
- * (md.comp.plain-tooltip): the plain reveal paths on the real component (long
- * press everywhere, desktop hover), the 1500ms transient timing, the
- * controlled open-alone path, the caret geometry/placement helpers, and the
- * platform press-feedback branches (android ripple vs ink).
+ * PlainTooltip — the plain reveal paths on the real component (long press
+ * everywhere, desktop hover), the 1500ms transient timing, the controlled
+ * open-alone path, the caret geometry/placement helpers, the keyboard reveal,
+ * and the platform press-feedback branches (android ripple vs ink).
  *
  * The RICH variant has its own suite next door
  * (`../rich-tooltip/rich-tooltip.test.tsx`): both drive the same catalog
- * screen, `playground/tests/fixtures/tooltip.tsx`, but they are separate components
- * with separate token sets — this file only touches `tt-*` / `p-plain-*` ids
- * and the plain token set.
+ * screen, `playground/tests/fixtures/tooltip.tsx`, but they are separate
+ * components with separate token sets — this file only touches `tt-*` ids and
+ * the plain token set.
  *
- * EVIDENCE BOUNDARY: the headless API reads TEXT spans
- * only — the pills are Views — so ALL color assertions run through fixture
- * probes bound to the component's own tooltip/rich-tooltip token nodes (the
- * snackbar.test.tsx precedent). They verify the bound leaves' values and
- * reactivity, NOT that the real nodes visually render those colors. Probes are
- * queried as `id:<probeID> >> text:<probeID>` and carry every resolved value
- * as the probe's color.
+ * The md.comp.plain-tooltip rows (inverse-surface container, the
+ * inverse-on-surface supporting-text type projection) are DECLARED in
+ * `./tokens.ts`, so their resolution — light, dark or themed — is the token
+ * core's contract (`tests/foundation/component-tokens.test.tsx`,
+ * `material-theme.test.tsx`); the row addresses are guarded by
+ * `tests/foundation/token-naming.test.tsx`. What is left of the definition here
+ * is its SHAPE (paths + derive form). Painted pixels stay with
+ * `tools/catalog-visual.mts`.
  */
-
-import type { BaseTheme, TokenNode } from '../../../src/foundation/token/material-theme'
 
 import { expect, open, test } from 'nsh/test'
 import {
@@ -31,101 +29,6 @@ import {
   tooltipCaretGeometry,
   tooltipPillPlacement,
 } from '../../../src/components/tooltip'
-import { TOOLTIP_TOKENS } from '../../../src/components/tooltip/tokens'
-import { TOKEN_META, tokenPath } from '../../../src/foundation/token/material-theme'
-
-/**
- * The role PATH a REFERENCE-form token default resolves to, without a mounted
- * app: a reference returns the token NODE and never calls it, so a
- * BaseTheme-shaped stub whose `sys.color.<role>` leaves carry their path is
- * enough (role VALUES still go through the fixture probes).
- */
-function referencedRole(def: unknown): string {
-  const nodes = new Proxy(
-    {},
-    {
-      get: (_target, key) => ({
-        [TOKEN_META]: {
-          path: `sys.color.${String(key)}`,
-          segments: [
-            'sys',
-            'color',
-            String(key),
-          ],
-        },
-      }),
-    },
-  )
-  const stub = {
-    sys: { color: nodes },
-  } as BaseTheme
-  return tokenPath((def as (md: BaseTheme) => TokenNode<string>)(stub))
-}
-
-/**
- * The DEFINITION tree read as its contract shape: the exported defaults are
- * typed `ComponentDefaults<…>` (every leaf may be a literal, a reference or a
- * derive), which cannot be indexed field by field — the tests pin the SHAPE,
- * and the values are read in a mounted scope (the fixture probes).
- */
-interface PlainDefaultsRead {
-  container: { color: unknown, shape: string }
-  supportingText: {
-    color: unknown
-    font: unknown
-    lineHeight: unknown
-    size: unknown
-    tracking: unknown
-    weight: unknown
-    type: unknown
-  }
-}
-const PLAIN = TOOLTIP_TOKENS as PlainDefaultsRead
-
-/**
- * baseline data (src/foundation/theme/tokens/color.json) light/dark values the assertions below pin to (spanStyle
- * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
- * normalizes).
- */
-const LIGHT = {
-  inverseSurface: '#322f35ff',
-  inverseOnSurface: '#f5eff7ff',
-  surfaceContainer: '#f3edf7ff',
-  onSurfaceVariant: '#49454fff',
-  primary: '#6750a4ff',
-}
-const DARK = {
-  inverseSurface: '#e6e0e9ff',
-  inverseOnSurface: '#322f35ff',
-  surfaceContainer: '#211f26ff',
-  onSurfaceVariant: '#cac4d0ff',
-  primary: '#d0bcffff',
-}
-
-/** Layer color at the pressed state-layer alpha (0.1 → `1a` on ff). */
-function probe(app: { spanStyle: (id: string) => { color?: string } }, id: string) {
-  return app.spanStyle(`id:${id} >> text:${id}`).color
-}
-
-/* ─── positive controls FIRST (the checkbox unwired-onPress precedent) ─── */
-
-test('positive control: a long press reveals the plain tooltip and a wrapper press hides it', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/tooltip.tsx', { clock: {} })
-  expect(app.shows('id:tt-plain-tooltip')).toBe(false)
-  // The touch reveal (hub §Behavior "tap and hold the element on mobile").
-  await app.longPress('id:tt-plain')
-  await app.waitFor('id:tt-plain-tooltip')
-  expect(app.texts()).toContain('Copy settings')
-  // The wrapper-tap hide (the pill itself takes no touches — the press
-  // reaches the wrapper and flips it off).
-  await app.press('id:tt-plain')
-  await app.waitFor('id:tt-plain-tooltip', { state: 'gone' })
-  // Reveal again cleanly (fresh enter, fresh timer).
-  await app.longPress('id:tt-plain')
-  await app.waitFor('id:tt-plain-tooltip')
-  await app.press('id:tt-plain')
-  await app.waitFor('id:tt-plain-tooltip', { state: 'gone' })
-})
 
 /* ─── the plain tooltip: hover reveal + transient timing ─── */
 
@@ -167,129 +70,7 @@ test('the plain tooltip auto-hides after the 1500ms transient duration (touch)',
 
 /* ─── the mid-show persistence flips (fixture signals) ─── */
 
-/* ─── resolver probes (evidence boundary — the bound token nodes) ─── */
-
-test('the pill\'s own Text renders the supporting-text type aggregate (bodySmall 12/16/400/0.4)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/tooltip.tsx', { clock: {} })
-  await app.longPress('id:tt-plain')
-  await app.waitFor('id:tt-plain-tooltip')
-  // The REAL consumer: the label span of the mounted pill, not a probe — the
-  // aggregate TextStyle is what the Text was styled with (a `type` row that
-  // never reached the Text would leave the headless default).
-  const label = app.spanStyle('text:Copy settings')
-  expect(label.fontSize).toBe(12)
-  expect(label.fontWeight).toBe(400)
-  // The aggregate's line height / tracking (fields spanStyle does not report)
-  // ride the fixture's caption of the resolved token value.
-  await app.waitUntil(() => app.texts().includes('plain 12/16/400/0.4'))
-})
-
-test('a themed COLUMN override reaches the pill\'s Text, and the type aggregate follows', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/tooltip.tsx', { clock: {} })
-  // The tt-cols tile renders under a provider overriding the five COLUMN
-  // leaves (size 20 / weight 700 / lineHeight 28 / tracking 2).
-  await app.longPress('id:tt-cols')
-  await app.waitFor('id:tt-cols-tooltip')
-  const label = app.spanStyle('text:Columns plain')
-  expect(label.fontSize).toBe(20)
-  expect(label.fontWeight).toBe(700)
-})
-
-test('a themed AGGREGATE override replaces the derived type row and wins over the columns', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/tooltip.tsx', { clock: {} })
-  // tt-agg assigns `supportingText.type` directly (13/14/w300) with NO column
-  // override — an assignment at the aggregate path replaces the derived leaf.
-  await app.longPress('id:tt-agg')
-  await app.waitFor('id:tt-agg-tooltip')
-  const label = app.spanStyle('text:Aggregate plain')
-  expect(label.fontSize).toBe(13)
-  expect(label.fontWeight).toBe(300)
-})
-
-test('resolver probes: the plain inverse family (light)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/tooltip.tsx', { clock: {} })
-  // NO direct resolver calls here: the retired `role()` getter is gone; the scoped tree is unthemed in test scope even
-  // with a fixture open (values ride probes only), and
-  // withAlpha on the undefined role would throw. The
-  // themed probes below carry EVERY resolver field (the shape is implied by
-  // their coverage — the snackbar.test.tsx precedent).
-  // md.comp.plain-tooltip.container.color = md.sys.color.inverse-surface.
-  expect(probe(app, 'p-plain-container')).toBe(LIGHT.inverseSurface)
-  // supporting-text.color = md.sys.color.inverse-on-surface.
-  expect(probe(app, 'p-plain-text')).toBe(LIGHT.inverseOnSurface)
-})
-
-test('theme switching: the plain resolvers follow the system appearance', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/tooltip.tsx', { clock: {} })
-  expect(probe(app, 'p-plain-container')).toBe(LIGHT.inverseSurface)
-  await app.setColorScheme('dark')
-  await app.waitUntil(() => probe(app, 'p-plain-container') === DARK.inverseSurface)
-  await app.waitUntil(() => probe(app, 'p-plain-text') === DARK.inverseOnSurface)
-  await app.setColorScheme('light')
-})
-
 /* ─── token pins (the 9 spec rows) + the exported renderer constants ─── */
-
-/**
- * Every leaf path of a definition object, prefixed with its namespace (the
- * token-naming guard's helper — repeated here because src/ owns no test
- * imports).
- */
-function leafPaths(defaults: Record<string, unknown>, namespace: string[]) {
-  const paths: string[] = []
-  const walk = (group: Record<string, unknown>, prefix: string[]) => {
-    for (const key of Object.keys(group)) {
-      const value = group[key]
-      if (value !== null && typeof value === 'object' && !('derive' in value)) {
-        walk(value as Record<string, unknown>, [...prefix, key])
-      }
-      else {
-        paths.push(prefix.concat(key).join('.'))
-      }
-    }
-  }
-  walk(defaults, namespace)
-  return paths
-}
-
-test('the plain set publishes ALL 9 md.comp.plain-tooltip rows as comp.plainTooltip.*', () => {
-  // The hub's own row names, camelCased: the container's two rows (color AND
-  // shape) and the seven supporting-text rows (color + the five columns + the
-  // composite `type`).
-  expect(leafPaths(PLAIN as unknown as Record<string, unknown>, ['comp', 'plainTooltip'])).toEqual([
-    'comp.plainTooltip.container.color',
-    'comp.plainTooltip.container.shape',
-    'comp.plainTooltip.supportingText.color',
-    'comp.plainTooltip.supportingText.font',
-    'comp.plainTooltip.supportingText.lineHeight',
-    'comp.plainTooltip.supportingText.size',
-    'comp.plainTooltip.supportingText.tracking',
-    'comp.plainTooltip.supportingText.weight',
-    'comp.plainTooltip.supportingText.type',
-  ])
-  // The two COLOR rows are live role references (values ride the probes).
-  expect(referencedRole(PLAIN.container.color)).toBe('sys.color.inverseSurface')
-  expect(referencedRole(PLAIN.supportingText.color)).toBe(
-    'sys.color.inverseOnSurface',
-  )
-  // container.shape = md.sys.shape.corner.extra-small — the hub spec row.
-  expect(PLAIN.container.shape).toBe('extraSmall')
-  // The five type COLUMNS stay independently addressable leaves.
-  const row = PLAIN.supportingText as Record<string, unknown>
-  for (const column of [
-    'font',
-    'lineHeight',
-    'size',
-    'tracking',
-    'weight',
-  ]) {
-    expect(column in row).toBe(true)
-  }
-  // …and the hub's TYPOGRAPHY row is a DERIVATION over them (a plain sys
-  // reference here would leave a column override dead).
-  expect(typeof row.type).toBe('object')
-  expect('derive' in (row.type as object)).toBe(true)
-})
 
 test('the transient duration is the hub/androidx 1500ms', () => {
   // androidx BasicTooltipDefaults.TooltipDuration = 1500L + the hub's

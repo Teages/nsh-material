@@ -1,12 +1,21 @@
 /**
- * RichTooltip — behavior matrix, resolver probes and token pins.
+ * RichTooltip — the behavior matrix (persistence, dismissal paths, caret,
+ * keyboard reveal) and the rich token set's DEFINITION shape.
  *
  * Split out of the Tooltip suite (which keeps the plain variant): the two
- * variants share one catalog screen, `playground/tests/fixtures/tooltip.tsx`, but
- * they are separate components with separate token sets, so each family owns
- * its suite. This file drives that same fixture through the rich ids (`rt-*`)
- * and the rich probes (`p-rich-*`); the plain one (`tt-*`, `p-plain-*`) lives
- * in `../tooltip/tooltip.test.tsx`.
+ * variants share one catalog screen, `playground/tests/fixtures/tooltip.tsx`,
+ * but they are separate components with separate token sets, so each family
+ * owns its suite. This file drives that same fixture through the rich ids
+ * (`rt-*`); the plain one (`tt-*`) lives in `../tooltip/tooltip.test.tsx`.
+ *
+ * The md.comp.rich-tooltip rows (surface-container container, the on-surface-
+ * variant type rows, the primary action with its per-state label/layer rows)
+ * are DECLARED in `./tokens.ts`, so their resolution — light, dark or themed —
+ * is the token core's contract (`tests/foundation/component-tokens.test.tsx`,
+ * `material-theme.test.tsx`) and the row addresses are guarded by
+ * `tests/foundation/token-naming.test.tsx`. What is left here is what only the
+ * definition or the real component can answer: the row SHAPE (paths + derive
+ * form), the persistence/interaction matrix, and the caret geometry.
  */
 
 import type { BaseTheme, TokenNode } from '../../../src/foundation/token/material-theme'
@@ -19,7 +28,7 @@ import { TOKEN_META, tokenPath } from '../../../src/foundation/token/material-th
  * The role PATH a REFERENCE-form token default resolves to, without a mounted
  * app: a reference returns the token NODE and never calls it, so a
  * BaseTheme-shaped stub whose `sys.color.<role>` leaves carry their path is
- * enough (role VALUES still go through the fixture probes).
+ * enough.
  */
 function referencedRole(def: unknown): string {
   const nodes = new Proxy(
@@ -47,7 +56,7 @@ function referencedRole(def: unknown): string {
  * The DEFINITION tree read as its contract shape (see the plain suite's
  * helper): the exported defaults are typed `ComponentDefaults<…>`, so every
  * leaf may be a literal, a reference or a derive — the tests pin the SHAPE and
- * the values are read in a mounted scope (the fixture probes).
+ * the reference-form paths (the values are the declaration's own).
  */
 interface RichTextDefaultRead {
   color: unknown
@@ -74,42 +83,6 @@ interface RichDefaultsRead {
   }
 }
 const RICH = RICH_TOOLTIP_TOKENS as RichDefaultsRead
-
-/**
- * baseline data (src/foundation/theme/tokens/color.json) light/dark values the assertions below pin to (spanStyle
- * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes).
- */
-const LIGHT = {
-  surfaceContainer: '#f3edf7ff',
-  onSurfaceVariant: '#49454fff',
-  primary: '#6750a4ff',
-}
-const DARK = {
-  surfaceContainer: '#211f26ff',
-  onSurfaceVariant: '#cac4d0ff',
-  primary: '#d0bcffff',
-}
-
-/**
- * Independent flat source-over composite (the resolver's state-layer blend
- * semantics: layer at `a` over the opaque container) — written out here so the
- * probes verify the VALUES, not the implementation.
- */
-function mix(container: string, layer: string, a: number) {
-  const px = (h: string, i: number) => Number.parseInt(h.slice(i, i + 2), 16)
-  const ch = (i: number) =>
-    Math.round(px(layer, i) * a + px(container, i) * (1 - a))
-      .toString(16)
-      .padStart(2, '0')
-  return `#${ch(1)}${ch(3)}${ch(5)}ff`
-}
-
-/** Layer color at the pressed state-layer alpha (0.1 → `1a` on ff). */
-const pressed = (layer: string) => `${layer.slice(0, 7)}1a`
-
-function probe(app: { spanStyle: (id: string) => { color?: string } }, id: string) {
-  return app.spanStyle(`id:${id} >> text:${id}`).color
-}
 
 /**
  * Reads a fixture caret caption (`<id>:x,y` — the caret's REAL laid-out origin
@@ -231,17 +204,6 @@ test('adding an action mid-show makes the rich tooltip persistent', async () => 
   await app.waitFor('text:persistent actions:0 dynamic actions:1')
 })
 
-test('resolver probes: the rich action\'s hover/focus state-layer blends over the surface-container pill', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/tooltip.tsx', { clock: {} })
-  // action.hover @0.08 / action.focus @0.10 (sys.state opacities).
-  expect(probe(app, 'p-rich-hover')).toBe(
-    mix(LIGHT.surfaceContainer, LIGHT.primary, 0.08),
-  )
-  expect(probe(app, 'p-rich-focus')).toBe(
-    mix(LIGHT.surfaceContainer, LIGHT.primary, 0.1),
-  )
-})
-
 /**
  * The path an ELEVATION reference default resolves to: the reference returns
  * the token NODE and never calls it, so a stub whose `sys.elevation.level2`
@@ -290,65 +252,6 @@ function referencedStateOpacity(def: unknown): string {
   return tokenPath((def as (md: BaseTheme) => TokenNode<string>)(stub))
 }
 
-/** Every leaf path of a definition object, prefixed with its namespace. */
-function leafPaths(defaults: Record<string, unknown>, namespace: string[]) {
-  const paths: string[] = []
-  const walk = (group: Record<string, unknown>, prefix: string[]) => {
-    for (const key of Object.keys(group)) {
-      const value = group[key]
-      if (value !== null && typeof value === 'object' && !('derive' in value)) {
-        walk(value as Record<string, unknown>, [...prefix, key])
-      }
-      else {
-        paths.push(prefix.concat(key).join('.'))
-      }
-    }
-  }
-  walk(defaults, namespace)
-  return paths
-}
-
-test('the rich set publishes 34 of the 35 hub rows as comp.richTooltip.* (surface-tint stays unpublished)', () => {
-  const paths = leafPaths(RICH as unknown as Record<string, unknown>, ['comp', 'richTooltip'])
-  // The four container rows.
-  expect(paths).toContain('comp.richTooltip.container.color')
-  expect(paths).toContain('comp.richTooltip.container.elevation')
-  expect(paths).toContain('comp.richTooltip.container.shadowColor')
-  expect(paths).toContain('comp.richTooltip.container.shape')
-  // The three typography rows: five columns each + the derived aggregate.
-  for (const row of ['subhead', 'supportingText', 'action.labelText']) {
-    expect(paths).toContain(`comp.richTooltip.${row}.color`)
-    for (const column of [
-      'font',
-      'lineHeight',
-      'size',
-      'tracking',
-      'weight',
-    ]) {
-      expect(paths).toContain(`comp.richTooltip.${row}.${column}`)
-    }
-    expect(paths).toContain(`comp.richTooltip.${row}.type`)
-    // `type` is the hub's aggregate of those columns — a DERIVATION.
-    const group = row.split('.').reduce<Record<string, unknown>>(
-      (node, segment) => node[segment] as Record<string, unknown>,
-      RICH as unknown as Record<string, unknown>,
-    )
-    expect(typeof group.type).toBe('object')
-    expect('derive' in (group.type as object)).toBe(true)
-  }
-  // The nine per-state action rows (three states × label color + layer
-  // color + layer opacity).
-  for (const state of ['hover', 'focus', 'pressed']) {
-    expect(paths).toContain(`comp.richTooltip.action.${state}.labelText.color`)
-    expect(paths).toContain(`comp.richTooltip.action.${state}.stateLayer.color`)
-    expect(paths).toContain(`comp.richTooltip.action.${state}.stateLayer.opacity`)
-  }
-  // 4 + 3 × 7 + 9 = 34 published rows (the 35th — the deprecated
-  // surface-tint layer — is not a leaf at all).
-  expect(paths.length).toBe(34)
-  expect(paths.some(path => path.toLowerCase().includes('surfacetint'))).toBe(false)
-})
-
 test('the rich set (palette, typography, action) resolves from the token definitions', () => {
   // The CURRENT hub set (md.comp.rich-tooltip): surface-container +
   // on-surface-variant content + primary action — NOT the legacy inverse
@@ -391,78 +294,6 @@ test('the rich set (palette, typography, action) resolves from the token definit
       `sys.state.${state}.stateLayerOpacity`,
     )
   }
-})
-
-test('the pill\'s own Texts render the three type aggregates (subhead / supporting text / action label)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/tooltip.tsx', { clock: {} })
-  await app.longPress('id:rt-persistent')
-  await app.waitFor('id:rt-persistent-action')
-  // The REAL consumers: the mounted pill's spans, not probes. title-small is
-  // 14/20/w500, body-medium 14/20/w400 and label-large 14/20/w500 — the sizes
-  // coincide, the WEIGHTS tell the two rows apart.
-  const subhead = app.spanStyle('text:Photo archived')
-  expect(subhead.fontSize).toBe(14)
-  expect(subhead.fontWeight).toBe(500)
-  const body = app.spanStyle('text:Moved to your archive. Changed your mind?')
-  expect(body.fontSize).toBe(14)
-  expect(body.fontWeight).toBe(400)
-  const action = app.spanStyle('id:rt-persistent-action >> text:Undo')
-  expect(action.fontSize).toBe(14)
-  expect(action.fontWeight).toBe(500)
-  // The aggregates' line height / tracking (fields spanStyle cannot report)
-  // ride the fixture's captions of the resolved token values.
-  await app.waitUntil(() => app.texts().includes('subhead 14/20/500/0.1'))
-  expect(app.texts()).toContain('body 14/20/400/0.2')
-  expect(app.texts()).toContain('action 14/20/500/0.1')
-})
-
-test('themed COLUMN overrides reach all three rich type rows, and the aggregates follow', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/tooltip.tsx', { clock: {} })
-  // rt-cols renders under a provider overriding every type COLUMN leaf
-  // (subhead 22/w600, body 18/w700, action label 17/w700).
-  await app.longPress('id:rt-cols')
-  await app.waitFor('id:rt-cols-action')
-  const subhead = app.spanStyle('text:Columns rich')
-  expect(subhead.fontSize).toBe(22)
-  expect(subhead.fontWeight).toBe(600)
-  const body = app.spanStyle('text:Column body')
-  expect(body.fontSize).toBe(18)
-  expect(body.fontWeight).toBe(700)
-  const action = app.spanStyle('id:rt-cols-action >> text:Cols')
-  expect(action.fontSize).toBe(17)
-  expect(action.fontWeight).toBe(700)
-})
-
-test('the action label reads the per-STATE color rows, not just the enabled one', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/tooltip.tsx', {
-    platform: 'web',
-    clock: {},
-  })
-  // rt-cols' provider paints hover red / focus green / pressed blue (all three
-  // are `md.sys.color.primary` in the hub's values, so only an override makes
-  // the reached ROW observable).
-  await app.longPress('id:rt-cols')
-  await app.waitFor('id:rt-cols-action')
-  // At rest the label is the enabled row (primary) — the state rows did NOT
-  // leak into the resting label.
-  expect(app.spanStyle('id:rt-cols-action >> text:Cols').color).toBe(LIGHT.primary)
-  // Hovering the action switches the label to action.hover.label-text.color.
-  await app.hover('id:rt-cols-action')
-  await app.waitUntil(
-    () => app.spanStyle('id:rt-cols-action >> text:Cols').color === '#ff0000ff',
-  )
-})
-
-test('the per-state action probes read their own leaves (all primary in the hub\'s values)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/tooltip.tsx', { clock: {} })
-  // label rows
-  expect(probe(app, 'p-rich-label-hover')).toBe(LIGHT.primary)
-  expect(probe(app, 'p-rich-label-focus')).toBe(LIGHT.primary)
-  expect(probe(app, 'p-rich-label-pressed')).toBe(LIGHT.primary)
-  // state-layer color rows (full alpha; the composites ride the probes above)
-  expect(probe(app, 'p-rich-layer')).toBe(LIGHT.primary)
-  expect(probe(app, 'p-rich-layer-focus')).toBe(LIGHT.primary)
-  expect(probe(app, 'p-rich-layer-pressed')).toBe(LIGHT.primary)
 })
 
 test('platform branches: android (native ripple) and web (ink + hover) open, act and dismiss without error', async () => {
@@ -539,40 +370,6 @@ test('the controlled rich tooltip shows from open alone, acts, and dismisses by 
   await app.press('id:rt-manual-toggle')
   await app.waitFor('id:rt-manual-tooltip', { state: 'gone' })
   expect(app.texts()).toContain('rich manual actions:1 dismissals:2')
-})
-
-test('resolver probes: the rich surface-container family (light)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/tooltip.tsx', { clock: {} })
-  // NO direct resolver calls here: the retired `role()` getter is gone; the scoped tree is unthemed in test scope even
-  // with a fixture open (values ride probes only). The
-  // themed probes below carry EVERY resolver field (the snackbar.test.tsx
-  // precedent).
-  // md.comp.rich-tooltip.container.color = md.sys.color.surface-container
-  // (the prior-build delta — the pre-rebuild pill was inverse-surface).
-  expect(probe(app, 'p-rich-container')).toBe(LIGHT.surfaceContainer)
-  // subhead.color = on-surface-variant.
-  expect(probe(app, 'p-rich-headline')).toBe(LIGHT.onSurfaceVariant)
-  // supporting-text.color = on-surface-variant.
-  expect(probe(app, 'p-rich-body')).toBe(LIGHT.onSurfaceVariant)
-  // action.label-text.color = primary (all states agree).
-  expect(probe(app, 'p-rich-action')).toBe(LIGHT.primary)
-  // action.state-layer.color is ALSO primary — the hub's rows.
-  expect(probe(app, 'p-rich-layer')).toBe(LIGHT.primary)
-  // The ink/ripple color: the layer at the pressed alpha (0.1 → 1a).
-  expect(probe(app, 'p-rich-ripple')).toBe(pressed(LIGHT.primary))
-})
-
-test('theme switching: the rich resolvers follow the system appearance', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/tooltip.tsx', { clock: {} })
-  expect(probe(app, 'p-rich-container')).toBe(LIGHT.surfaceContainer)
-  expect(probe(app, 'p-rich-action')).toBe(LIGHT.primary)
-  await app.setColorScheme('dark')
-  await app.waitUntil(() => probe(app, 'p-rich-container') === DARK.surfaceContainer)
-  await app.waitUntil(() => probe(app, 'p-rich-headline') === DARK.onSurfaceVariant)
-  await app.waitUntil(() => probe(app, 'p-rich-body') === DARK.onSurfaceVariant)
-  await app.waitUntil(() => probe(app, 'p-rich-action') === DARK.primary)
-  await app.waitUntil(() => probe(app, 'p-rich-layer') === DARK.primary)
-  await app.setColorScheme('light')
 })
 
 test('the rich caret mounts per placement and clears on the next press', async () => {

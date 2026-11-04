@@ -9,10 +9,7 @@
 import { expect, open, test } from 'nsh/test'
 
 import { scrollbarThumbGeometry } from '../../../src/components/scrollbar'
-import {
-  SCROLLBAR_TOKEN_NAME,
-  SCROLLBAR_TOKENS,
-} from '../../../src/components/scrollbar/tokens'
+
 import { withAlpha } from '../../../src/foundation/style'
 import { BASELINE_COLOR } from '../../../src/foundation/theme/baseline'
 
@@ -119,70 +116,6 @@ test('scrollbar geometry: horizontal orientation puts the track at the bottom ed
   // Horizontal end edge is the viewport HEIGHT (100), not its width (300).
   expect(g.crossStart).toBe(96)
   expect(g.trackLength).toBe(296)
-})
-
-test('token definitions: the thumb color/opacity and the transparent track are component tokens', () => {
-  const paths: string[] = []
-  const leafKinds: Record<string, string> = {}
-  const kind = (value: unknown): string =>
-    typeof value === 'function'
-      ? 'reference'
-      : value !== null && typeof value === 'object' && 'derive' in value
-        ? 'derive'
-        : 'literal'
-  const walk = (group: Record<string, unknown>, prefix: string[]) => {
-    for (const key of Object.keys(group)) {
-      const value = group[key]
-      if (value !== null && typeof value === 'object' && !('derive' in value)) {
-        walk(value as Record<string, unknown>, [...prefix, key])
-      }
-      else {
-        const path = prefix.concat(key).join('.')
-        paths.push(path)
-        leafKinds[path] = kind(value)
-      }
-    }
-  }
-  expect(SCROLLBAR_TOKEN_NAME).toBe('scrollbar')
-  walk(SCROLLBAR_TOKENS as Record<string, unknown>, ['comp', 'scrollbar'])
-  for (const path of [
-    'comp.scrollbar.thumb.color',
-    'comp.scrollbar.thumb.opacity',
-    'comp.scrollbar.thumb.thickness',
-    'comp.scrollbar.thumb.minLength',
-    'comp.scrollbar.thumb.maxLengthFraction',
-    'comp.scrollbar.thumb.mainAxisInset',
-    'comp.scrollbar.thumb.crossAxisInset',
-    'comp.scrollbar.track.color',
-    'comp.scrollbar.fade.durationMillis',
-    'comp.scrollbar.fade.delayMillis',
-  ]) {
-    expect(paths).toContain(path)
-  }
-  expect(leafKinds['comp.scrollbar.thumb.color']).toBe('reference')
-  expect(leafKinds['comp.scrollbar.thumb.opacity']).toBe('literal')
-  expect(leafKinds['comp.scrollbar.track.color']).toBe('literal')
-  const def = SCROLLBAR_TOKENS as {
-    thumb: {
-      opacity: number
-      thickness: number
-      minLength: number
-      maxLengthFraction: number
-      mainAxisInset: number
-      crossAxisInset: number
-    }
-    track: { color: string }
-    fade: { durationMillis: number, delayMillis: number }
-  }
-  expect(def.thumb.opacity).toBe(0.7)
-  expect(def.thumb.thickness).toBe(4)
-  expect(def.thumb.minLength).toBe(24)
-  expect(def.thumb.maxLengthFraction).toBe(0.9)
-  expect(def.thumb.mainAxisInset).toBe(2)
-  expect(def.thumb.crossAxisInset).toBe(0)
-  expect(def.track.color).toBe('transparent')
-  expect(def.fade.durationMillis).toBe(250)
-  expect(def.fade.delayMillis).toBe(400)
 })
 
 test('theme: the mounted scrollbar resolves outline @0.7 and the transparent track', async () => {

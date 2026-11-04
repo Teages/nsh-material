@@ -19,7 +19,6 @@
 
 import { expect, open, test } from 'nsh/test'
 
-import { createThemeSource, lightSys, materialRef } from '../../../src'
 import {
   circularArcGeometry,
   clamp01,
@@ -30,11 +29,6 @@ import {
   wavyRingGeometry,
 } from '../../../src/components/progress'
 import { PROGRESS_TOKENS } from '../../../src/components/progress/tokens'
-import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
-import { tokenPath } from '../../../src/foundation/token/material-theme'
-
-/** The baseline layers the pure token reads resolve in (light appearance). */
-const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 /**
  * Epsilon compare (the verified nsh/test Expectation surface has no
@@ -130,69 +124,6 @@ test('the circular rows (size 40 / wavy 48, thicknesses 4, space 4, waves 1.6·1
   expect(d.circular.trackActiveIndicatorSpace).toBe(4)
   expect(d.circular.activeIndicator.wave.amplitude).toBe(1.6)
   expect(d.circular.activeIndicator.wave.wavelength).toBe(15)
-})
-
-test('every non-deprecated hub row is addressable under md.comp.progress-indicator.*', () => {
-  // The definition's shape and paths are data (the VALUES are the
-  // declaration's, and the global walk in token-naming.test.tsx owns the
-  // address form).
-  const tokens = componentTokenTree(PROGRESS_TOKENS, BASE, 'progressIndicator')
-  expect(tokenPath(tokens.activeIndicator.color)).toBe('comp.progressIndicator.activeIndicator.color')
-  expect(tokenPath(tokens.track.color)).toBe('comp.progressIndicator.track.color')
-  expect(tokenPath(tokens.stopIndicator.color)).toBe('comp.progressIndicator.stopIndicator.color')
-  expect(tokenPath(tokens.linear.height)).toBe('comp.progressIndicator.linear.height')
-  expect(tokenPath(tokens.linear.withWave.height)).toBe('comp.progressIndicator.linear.withWave.height')
-  expect(tokenPath(tokens.circular.withWave.size)).toBe('comp.progressIndicator.circular.withWave.size')
-
-  const paths: string[] = []
-  const walk = (group: Record<string, unknown>, prefix: string[]) => {
-    for (const key of Object.keys(group)) {
-      const value = group[key]
-      if (value !== null && typeof value === 'object' && !('derive' in value)) {
-        walk(value as Record<string, unknown>, [...prefix, key])
-      }
-      else {
-        paths.push(prefix.concat(key).join('.'))
-      }
-    }
-  }
-  walk(PROGRESS_TOKENS as Record<string, unknown>, ['comp', 'progressIndicator'])
-  const expected = [
-    'activeIndicator.color',
-    'activeIndicator.shape',
-    'track.color',
-    'track.shape',
-    'stopIndicator.color',
-    'stopIndicator.shape',
-    'linear.height',
-    'linear.withWave.height',
-    'linear.activeIndicator.thickness',
-    'linear.activeIndicator.wave.amplitude',
-    'linear.activeIndicator.wave.wavelength',
-    'linear.track.thickness',
-    'linear.stopIndicator.size',
-    'linear.stopIndicator.trailingSpace',
-    'linear.trackActiveIndicatorSpace',
-    'linear.indeterminate.activeIndicator.wave.wavelength',
-    'circular.size',
-    'circular.withWave.size',
-    'circular.activeIndicator.thickness',
-    'circular.activeIndicator.wave.amplitude',
-    'circular.activeIndicator.wave.wavelength',
-    'circular.track.thickness',
-    'circular.trackActiveIndicatorSpace',
-  ].map(path => `comp.progressIndicator.${path}`).sort()
-  expect(paths.sort()).toEqual(expected)
-  expect(paths.length).toBe(23)
-  // md.sys.shape.corner.full ×3 (drawn as round caps/joins, not radii).
-  const shapes = PROGRESS_TOKENS as {
-    activeIndicator: { shape: string }
-    track: { shape: string }
-    stopIndicator: { shape: string }
-  }
-  expect(shapes.activeIndicator.shape).toBe('full')
-  expect(shapes.track.shape).toBe('full')
-  expect(shapes.stopIndicator.shape).toBe('full')
 })
 
 test('geometry helpers: the linear gap/stop math is androidx-exact (round caps, gap+stroke, track follows the head)', () => {

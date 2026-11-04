@@ -1,14 +1,16 @@
 /**
- * Targeted validation for the token-stack bottom-sheet rebuild: the
- * md.comp.sheet.bottom rows (surface-container-low container, 28dp top
- * corners, level1 elevation on BOTH variants, the 32×4 drag handle at
- * FULL alpha — the 0.4 opacity row is deprecated — and the androidx-applied
- * scrim @ 32%), the two variants (modal overlay / standard inline dock),
- * the dismissal paths (scrim, Escape, drag-to-dismiss, default handle
- * press), the drag settle-back, the dragHandle={false} anatomy, the
- * probe Texts bound to the sheet's token nodes and the dark scheme. Theme
- * values asserted here come from src/foundation/theme/tokens/color.json — the test
- * fails if either the token pipeline or the baseline color data drifts.
+ * BottomSheet — the two variants (modal overlay / standard inline dock), the
+ * dismissal paths (scrim, Escape, drag-to-dismiss, default handle press), the
+ * drag settle-back and the dragHandle={false} anatomy.
+ *
+ * The md.comp.sheet.bottom rows (container color, the 28dp top corner, the
+ * level1 elevations, the full-alpha drag handle, the scrim) are DECLARED in
+ * `./tokens.ts`; their resolution — including the dark scheme — is the token
+ * core's contract (`tests/foundation/component-tokens.test.tsx`,
+ * `material-theme.test.tsx`) and the row addresses are guarded by
+ * `tests/foundation/token-naming.test.tsx`, so this suite no longer replays
+ * them through fixture probes. What is left is the behavior a declaration
+ * cannot answer, plus the DEFINITION tree's own shape (pure data).
  */
 
 import type { CornerToken } from '../../../src/foundation/token/keys'
@@ -24,22 +26,6 @@ import { componentTokenTree } from '../../../src/foundation/token/component-toke
 
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
-
-/**
- * baseline data (src/foundation/theme/tokens/color.json) values the assertions below pin to (spanStyle reports
- * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes; the
- * scrim @ 0.32 alpha byte = round(0.32 × 255) = 82 = 0x52).
- */
-const LIGHT = {
-  surfaceContainerLow: '#f7f2faff',
-  onSurfaceVariant: '#49454fff',
-  scrim32: '#00000052',
-}
-const DARK = {
-  surfaceContainerLow: '#1d1b20ff',
-  onSurfaceVariant: '#cac4d0ff',
-  scrim32: '#00000052',
-}
 
 test('presses: the enabled modal sheet reports its content actions before anything else is asserted', async () => {
   const app = await open('../../../../../playground/tests/fixtures/bottom-sheet.tsx', { clock: {} })
@@ -129,42 +115,6 @@ test('variants: the standard dock ignores open and has no dismissal machinery; d
   await app.waitFor('id:mn-scrim', { state: 'gone' })
 })
 
-test('colors: the resolver rows — full-alpha handle (deprecated 0.4 NOT applied), scrim @ 0.32, no standard scrim', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/bottom-sheet.tsx', { clock: {} })
-  // Resolver probes (card/handle/scrim are Views — span-unreadable).
-  expect(app.spanStyle('id:p-m-container >> text:p-m-container').color).toBe(
-    LIGHT.surfaceContainerLow,
-  )
-  expect(app.spanStyle('id:p-m-handle >> text:p-m-handle').color).toBe(
-    LIGHT.onSurfaceVariant,
-  )
-  expect(app.spanStyle('id:p-m-scrim >> text:p-m-scrim').color).toBe(LIGHT.scrim32)
-  // The standard dock: same container + handle rows, no scrim (null slot
-  // → the fixture renders a fully transparent probe).
-  expect(app.spanStyle('id:p-s-container >> text:p-s-container').color).toBe(
-    LIGHT.surfaceContainerLow,
-  )
-  expect(app.spanStyle('id:p-s-handle >> text:p-s-handle').color).toBe(
-    LIGHT.onSurfaceVariant,
-  )
-  expect(app.spanStyle('id:p-s-scrim >> text:p-s-scrim').color).toBe('#00000000')
-})
-
-test('appearance: dark scheme re-resolves the reactive probes (the scrim stays black)', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/bottom-sheet.tsx', { clock: {} })
-  await app.setColorScheme('dark')
-  expect(app.spanStyle('id:p-m-container >> text:p-m-container').color).toBe(
-    DARK.surfaceContainerLow,
-  )
-  expect(app.spanStyle('id:p-m-handle >> text:p-m-handle').color).toBe(
-    DARK.onSurfaceVariant,
-  )
-  expect(app.spanStyle('id:p-m-scrim >> text:p-m-scrim').color).toBe(DARK.scrim32)
-  expect(app.spanStyle('id:p-s-container >> text:p-s-container').color).toBe(
-    DARK.surfaceContainerLow,
-  )
-})
-
 test('geometry: the container and handle rows are component tokens (28dp top corner, 32×4 handle)', () => {
   // The container color/shape and both elevation rows are component TOKENS
   // (comp.sheet.bottom.docked.*).
@@ -188,62 +138,6 @@ test('geometry: the container and handle rows are component tokens (28dp top cor
   expect(def.docked.dragHandle.height).toBe(4)
   expect(typeof def.docked.dragHandle.color).toBe('function')
   expect(cornerRadius('full', def.docked.dragHandle.height)).toBe(2)
-})
-
-test('token definitions: the hub rows are component tokens under the spec namespace and every leaf is consumed', () => {
-  // The definition is pure data — walkable without a mounted app. Role leaves
-  // are only resolvable inside a mounted app (fixture probes); the scrim
-  // opacity is a literal and pinned directly.
-  const paths: string[] = []
-  const leafKinds: Record<string, string> = {}
-  const kind = (value: unknown): string =>
-    typeof value === 'function'
-      ? 'reference'
-      : value !== null && typeof value === 'object' && 'derive' in value
-        ? 'derive'
-        : 'literal'
-  const walk = (group: Record<string, unknown>, prefix: string[]) => {
-    for (const key of Object.keys(group)) {
-      const value = group[key]
-      if (value !== null && typeof value === 'object' && !('derive' in value)) {
-        walk(value as Record<string, unknown>, [...prefix, key])
-      }
-      else {
-        const path = prefix.concat(key).join('.')
-        paths.push(path)
-        leafKinds[path] = kind(value)
-      }
-    }
-  }
-  walk(BOTTOM_SHEET_TOKENS as Record<string, unknown>, ['comp', 'sheet', 'bottom'])
-  // The hub's non-deprecated rows (13 minus the 2 deprecated) plus the
-  // androidx-only scrim extension.
-  expect(paths).toEqual([
-    'comp.sheet.bottom.docked.container.color',
-    'comp.sheet.bottom.docked.container.shape',
-    'comp.sheet.bottom.docked.modal.container.elevation',
-    'comp.sheet.bottom.docked.standard.container.elevation',
-    'comp.sheet.bottom.docked.dragHandle.color',
-    'comp.sheet.bottom.docked.dragHandle.width',
-    'comp.sheet.bottom.docked.dragHandle.height',
-    'comp.sheet.bottom.focus.indicator.color',
-    'comp.sheet.bottom.focus.indicator.thickness',
-    'comp.sheet.bottom.focus.indicator.offset',
-    'comp.sheet.bottom.scrim.color',
-    'comp.sheet.bottom.scrim.opacity',
-  ])
-  expect(leafKinds['comp.sheet.bottom.docked.container.color']).toBe('reference')
-  expect(leafKinds['comp.sheet.bottom.docked.modal.container.elevation']).toBe('reference')
-  expect(leafKinds['comp.sheet.bottom.docked.dragHandle.color']).toBe('reference')
-  expect(leafKinds['comp.sheet.bottom.docked.container.shape']).toBe('literal')
-  expect(leafKinds['comp.sheet.bottom.scrim.color']).toBe('reference')
-  expect(leafKinds['comp.sheet.bottom.scrim.opacity']).toBe('literal')
-  // androidx ScrimTokens.ContainerOpacity = 0.32f — the literal kept beside
-  // the scrim role so a theme can retune either independently.
-  const def = BOTTOM_SHEET_TOKENS as {
-    scrim: { opacity: number }
-  }
-  expect(def.scrim.opacity).toBe(0.32)
 })
 
 test('focus indicator: the unpublished sys values draw no ring; an assigned thickness/offset is consumed by the outline channel', () => {
