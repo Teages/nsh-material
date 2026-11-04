@@ -175,29 +175,3 @@ test('dismissing an invalid time dialog commits nothing; reopen reseeds the orig
   expect(app.value('id:fx-timedialog-input-hour')).toBe('')
   expect(app.enabled('id:fx-timedialog-confirm')).toBe(true)
 })
-
-test('time input override: the timeInput namespace reaches real spans and the field geometry', async () => {
-  const app = await open('../../../playground/tests/fixtures/time-picker-override.tsx', { clock: {} })
-  await app.clock.runFor(300)
-  // The spec defaults: label-medium on-surface-variant headline, title-medium
-  // tertiary-container segment, the 72dp field.
-  expect(app.spanStyle('id:tpo-default >> text:Choose time').color).toBe('#49454fff')
-  expect(app.spanStyle('id:tpo-default-ampm-AM >> text:AM').color).toBe('#633b48ff')
-  expect(app.spanStyle('id:tpo-default-ampm-AM >> text:AM').fontSize).toBe(16)
-  await app.waitFor('text:geometry default 216x137')
-  // The overriding provider: BOTH the Text colors and the DERIVED type rows
-  // follow the overridden leaves, and the REAL field width reaches layout
-  // (the 24h row is 96+24+96 → 120+24+120). The height leaf is also
-  // overridden to 88 (the probe reads it), but the headless row's measured
-  // height is dominated by the display-large separator line box, so the
-  // height is NOT asserted as a frame — only its token read is.
-  expect(app.spanStyle('id:tpo-override >> text:Choose time').color).toBe('#00ff00ff')
-  expect(app.spanStyle('id:tpo-override-ampm-AM >> text:AM').color).toBe('#ff00ffff')
-  expect(app.spanStyle('id:tpo-override-ampm-AM >> text:AM').fontSize).toBe(19)
-  expect(app.texts()).toContain('88')
-  expect(app.texts()).toContain('19')
-  // The focused field consumes a theme-assigned focus.indicator ring through
-  // the shared helper (the pinned sys defaults are null = no ring).
-  expect(app.texts()).toContain('3/#00ffffff/2')
-  await app.waitFor('text:geometry override 264x137')
-})

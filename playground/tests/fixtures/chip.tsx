@@ -4,34 +4,20 @@
  * elevation, disabled and delete states, plus the badge rows (dot / pill / cap /
  * visibility).
  *
- * EVIDENCE BOUNDARY (same approach as playground/fixtures/checkbox.tsx): the
- * headless API reads TEXT spans only and does not surface container colors —
- * chip CONTAINERS, state layers and the Canvas icons are View/Canvas-drawn.
- * Color assertions therefore run through fixture probes bound to the component's
- * own `chipColors` state resolver and the badge token nodes (chip LABELS are
- * real spans and
- * assert on the components themselves). That verifies the resolvers' values and
- * reactivity, NOT that the real nodes visually render those colors. Probes are queried
- * as `id:<probeID> >> text:<probeID>` (a bare top-level Text testID registers no
- * span range — only nested texts do) and carry every resolved value as the probe
- * text's COLOR. Behavior (press cycles, delete routing, gating, visibility) runs
- * on the REAL components below.
+ * Colours and typography are DECLARED in the component's `tokens.ts` and
+ * resolved by the token suite; this fixture renders behavior only (no probe
+ * Texts). Painted pixels stay with `tools/catalog-visual.mts`.
  */
 
-import type { AssistChipTokenContract, BadgeTokenContract, ChipTokenTrees, FilterChipTokenContract, InputChipTokenContract, SuggestionChipTokenContract } from '@teages/native-shell-material'
-import type { TextStyle } from 'nsh'
+import type { AssistChipTokenContract, ChipTokenTrees, FilterChipTokenContract, InputChipTokenContract, SuggestionChipTokenContract } from '@teages/native-shell-material'
 
 import {
   ASSIST_CHIP_TOKEN_NAME,
   ASSIST_CHIP_TOKENS,
 
   Badge,
-  BADGE_TOKENS,
-
-  blend,
   Chip,
   CHIP_SHAPES,
-  chipColors,
   chipContainer,
   chipIconSize,
   chipShape,
@@ -41,8 +27,6 @@ import {
 
   INPUT_CHIP_TOKEN_NAME,
   INPUT_CHIP_TOKENS,
-
-  STATE_LAYER_OPACITY,
   SUGGESTION_CHIP_TOKEN_NAME,
   SUGGESTION_CHIP_TOKENS,
 
@@ -59,14 +43,6 @@ import { BaselineTheme } from '../../src/baseline-theme'
  * consuming `TextStyle["color"]` — the resolvers may hand through an
  * `AnimatedNode` theme override.
  */
-function Probe(props: { id: string, color: TextStyle['color'] }) {
-  return (
-    <View testID={props.id}>
-      <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>{props.id}</Text>
-    </View>
-  )
-}
-
 /** A caption prefixed with its row id so assertions cannot cross rows. */
 function Caption(props: { id: string, text: string }) {
   return (
@@ -88,10 +64,8 @@ function ChipDemoApp() {
       SUGGESTION_CHIP_TOKENS,
     ),
   }
-  const badgeTokens = useCompTokens<BadgeTokenContract>('badge', BADGE_TOKENS)
   // The reading scope the shape ladder resolves its corner tokens in.
   const md = useMaterialTheme()
-  const c = (state: Parameters<typeof chipColors>[0]) => chipColors(state, trees)
   const filterContainer = chipContainer(trees, 'filter')
   const inputContainer = chipContainer(trees, 'input')
   // The 18dp icon rows the captions/geometry read (assist + input families).
@@ -246,125 +220,22 @@ function ChipDemoApp() {
         />
 
         {/* ── Resolver probes — the assist/suggestion sets ───────────── */}
-        <Probe id="probe-assist-container" color={c({ variant: 'assist' }).container ?? 'transparent'} />
-        <Probe id="probe-assist-outline-rest" color={c({ variant: 'assist' }).outline ?? 'transparent'} />
-        <Probe
-          id="probe-assist-outline-focus"
-          color={c({ variant: 'assist', interaction: 'focus' }).outline ?? 'transparent'}
-        />
-        <Probe id="probe-assist-state-layer" color={c({ variant: 'assist' }).stateLayer} />
-        <Probe id="probe-assist-pressed-layer" color={c({ variant: 'assist' }).pressedLayer} />
-        <Probe
-          id="probe-assist-elevated-container"
-          color={c({ variant: 'assist', elevated: true }).container ?? 'transparent'}
-        />
-        <Probe id="probe-assist-lead-icon" color={c({ variant: 'assist' }).leadingIcon} />
-        <Probe id="probe-assist-trailing" color={c({ variant: 'assist' }).trailingIcon} />
         {/* The recorded borrow: a selected assist chip resolves the FILTER
             selected rows (secondary-container / on-secondary-container). */}
-        <Probe
-          id="probe-assist-selected-container"
-          color={c({ variant: 'assist', selected: true }).container ?? 'transparent'}
-        />
-        <Probe
-          id="probe-assist-selected-lead-icon"
-          color={c({ variant: 'assist', selected: true }).leadingIcon}
-        />
-        <Probe id="probe-suggestion-state-layer" color={c({ variant: 'suggestion' }).stateLayer} />
-        <Probe id="probe-suggestion-pressed-layer" color={c({ variant: 'suggestion' }).pressedLayer} />
-        <Probe id="probe-suggestion-trailing" color={c({ variant: 'suggestion' }).trailingIcon} />
 
         {/* ── Resolver probes — the filter set (incl. the swapped
             pressed rows) ────────────────────────────────────────────── */}
-        <Probe id="probe-filter-container" color={c({ variant: 'filter' }).container ?? 'transparent'} />
-        <Probe id="probe-filter-outline-rest" color={c({ variant: 'filter' }).outline ?? 'transparent'} />
-        <Probe id="probe-filter-state-layer" color={c({ variant: 'filter' }).stateLayer} />
-        <Probe id="probe-filter-pressed-layer" color={c({ variant: 'filter' }).pressedLayer} />
-        <Probe id="probe-filter-lead-icon" color={c({ variant: 'filter' }).leadingIcon} />
-        <Probe id="probe-filter-trailing" color={c({ variant: 'filter' }).trailingIcon} />
-        <Probe
-          id="probe-filter-selected-container"
-          color={c({ variant: 'filter', selected: true }).container ?? 'transparent'}
-        />
-        <Probe
-          id="probe-filter-selected-state-layer"
-          color={c({ variant: 'filter', selected: true }).stateLayer}
-        />
-        <Probe
-          id="probe-filter-selected-pressed-layer"
-          color={c({ variant: 'filter', selected: true }).pressedLayer}
-        />
-        <Probe
-          id="probe-filter-selected-lead-icon"
-          color={c({ variant: 'filter', selected: true }).leadingIcon}
-        />
-        <Probe
-          id="probe-filter-selected-trailing"
-          color={c({ variant: 'filter', selected: true }).trailingIcon}
-        />
         {/* The selected chip's flat HOVER composite (state layer over the
             secondary-container fill — what the host's hoverStyle paints). */}
-        <Probe
-          id="probe-filter-selected-hover-bg"
-          color={blend(
-            c({ variant: 'filter', selected: true }).container ?? '#000000',
-            c({ variant: 'filter', selected: true }).stateLayer,
-            STATE_LAYER_OPACITY.hover,
-          )}
-        />
 
         {/* ── Resolver probes — the input set (its own selected rows) ── */}
-        <Probe id="probe-input-outline-rest" color={c({ variant: 'input' }).outline ?? 'transparent'} />
-        <Probe id="probe-input-state-layer" color={c({ variant: 'input' }).stateLayer} />
-        <Probe
-          id="probe-input-selected-container"
-          color={c({ variant: 'input', selected: true }).container ?? 'transparent'}
-        />
-        <Probe
-          id="probe-input-selected-lead-icon"
-          color={c({ variant: 'input', selected: true }).leadingIcon}
-        />
-        <Probe
-          id="probe-input-selected-trailing"
-          color={c({ variant: 'input', selected: true }).trailingIcon}
-        />
 
         {/* ── Resolver probes — the disabled rows ────────────────────── */}
-        <Probe id="probe-disabled-label" color={c({ variant: 'assist', disabled: true }).label} />
-        <Probe
-          id="probe-disabled-outline"
-          color={c({ variant: 'assist', disabled: true }).outline ?? 'transparent'}
-        />
-        <Probe
-          id="probe-disabled-lead-icon"
-          color={c({ variant: 'assist', disabled: true }).leadingIcon}
-        />
-        <Probe
-          id="probe-disabled-filter-selected-container"
-          color={c({ variant: 'filter', selected: true, disabled: true }).container ?? 'transparent'}
-        />
-        <Probe
-          id="probe-disabled-elevated-container"
-          color={c({ variant: 'assist', elevated: true, disabled: true }).container ?? 'transparent'}
-        />
-        <Probe
-          id="probe-disabled-input-trailing"
-          color={c({ variant: 'input', disabled: true }).trailingIcon}
-        />
-        <Probe
-          id="probe-disabled-filter-trailing"
-          color={c({ variant: 'filter', disabled: true }).trailingIcon}
-        />
 
         {/* ── Badge probes + rows ────────────────────────────────────── */}
         {/* Token geometry read through the same trees the component binds:
             the 32dp container, the 18dp icon rows. */}
         <Caption id="geometry" text={`h ${chipContainer(trees, 'assist').height} · assist icon ${assistIcon} · input icon ${inputIcon}`} />
-
-        <Probe id="probe-badge-container" color={badgeTokens.color()} />
-        <Probe id="probe-badge-pill-container" color={badgeTokens.large.color()} />
-        <Probe id="probe-badge-content" color={badgeTokens.large.labelText.color()} />
-        <Probe id="probe-badge-label-color" color={badgeTokens.large.labelText.color()} />
 
         <View style={{ flexDirection: 'row', columnGap: 16, alignItems: 'center' }}>
           {/* Standalone: dot (no count), pill, 0 hidden, showZero, cap. */}

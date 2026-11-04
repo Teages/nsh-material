@@ -5,22 +5,15 @@
  * default clear affordance, submit and the focus report, plus the exported
  * search-bar token nodes (the hover fill is the real blend).
  *
- * Unlike the drawing-only components (slider/progress), the search bar hosts a
- * REAL text input, so the live behavior rows are driven directly (type / submit
- * / press the clear) and pinned through caption texts. The COLOR assertions
- * still run through resolver probes bound to the component's own
- * the search-bar token nodes (fixture precedent)
- * (md.comp.search-bar.*, useCompTokens): they verify the resolver's values
- * and reactivity, NOT the rendered visuals — container fills, state layers and
- * the margin morph are pending the CDP runtime verification wave
- *.
+ * Colours and typography are DECLARED in the component's `tokens.ts` and
+ * resolved by the token suite; this fixture renders behavior only (no probe
+ * Texts). Painted pixels stay with `tools/catalog-visual.mts`.
  *
  * Plain rows in flow — no upward overlays, so the scroll-clip rule needs
  * no spacer.
  */
 
-import type { AnimatedColor, SearchBarTokenContract } from '@teages/native-shell-material'
-import { blend, Icon, SEARCH_BAR_TOKENS, SearchBar, useCompTokens } from '@teages/native-shell-material'
+import { Icon, SearchBar } from '@teages/native-shell-material'
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../../src/baseline-theme'
 
@@ -31,14 +24,6 @@ import { BaselineTheme } from '../../src/baseline-theme'
  * `color` is an animatable slot, so an AnimatedNode override flows through
  * the probe exactly as through the real bar.
  */
-function Probe(props: { id: string, color: AnimatedColor }) {
-  return (
-    <View testID={props.id}>
-      <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>{props.id}</Text>
-    </View>
-  )
-}
-
 /** A caption line (exact-match friendly: no trailing spaces). */
 function Caption(props: { id: string, text: string }) {
   return (
@@ -159,7 +144,6 @@ function DividedRow() {
 }
 
 function SearchBarDemoApp() {
-  const tokens = useCompTokens<SearchBarTokenContract>('search-bar', SEARCH_BAR_TOKENS)
   return (
     <Scroll style={{ flex: 1, backgroundColor: '#ffffff' }}>
       <View style={{ flexDirection: 'column', rowGap: 18, padding: 16 }}>
@@ -171,20 +155,6 @@ function SearchBarDemoApp() {
         {/* Resolver probes — md.comp.search-bar's color rows (the hover
             state layer pre-composited into the fill; the focus-indicator
             color is the transcribed token, not applied — see the data). */}
-        <Probe id="probe-container" color={tokens.container.color()} />
-        <Probe
-          id="probe-container-hover"
-          color={blend(
-            tokens.container.color(),
-            tokens.hover.stateLayer.color(),
-            tokens.hover.stateLayer.opacity(),
-          )}
-        />
-        <Probe id="probe-leading" color={tokens.leadingIcon.color()} />
-        <Probe id="probe-trailing" color={tokens.trailingIcon.color()} />
-        <Probe id="probe-input" color={tokens.inputText.color()} />
-        <Probe id="probe-placeholder" color={tokens.supportingText.color()} />
-        <Probe id="probe-focus-indicator" color={tokens.focus.indicator.color()} />
       </View>
     </Scroll>
   )

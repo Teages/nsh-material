@@ -18,14 +18,6 @@ import { BaselineTheme } from '../../src/baseline-theme'
  * an icon-only FAB are not carried by any span of the real nodes — these probes
  * bind the component's own token tree instead (fab-menu/checkbox precedent).
  */
-function Probe(props: { id: string, color: string }) {
-  return (
-    <View testID={props.id}>
-      <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>{props.id}</Text>
-    </View>
-  )
-}
-
 /**
  * A numeric/structured token read the headless engine can assert as TEXT (the
  * color probes above carry their value in the span COLOR; geometry, elevation
@@ -169,27 +161,8 @@ function FabDemoApp() {
         {/* Resolver probes — the color sets' container/icon/state-layer rows
             and the shared disabled pair (the label spans above carry the
             labeled form's comp.extendedFab content rows). */}
-        <Probe id="probe-primary-container" color={tokens.primaryContainer.container.color()} />
-        <Probe id="probe-secondary-container" color={tokens.secondaryContainer.container.color()} />
-        <Probe id="probe-tertiary-container" color={tokens.tertiaryContainer.container.color()} />
-        <Probe id="probe-surface-container" color={tokens.surface.container.color()} />
-        <Probe id="probe-primary-icon" color={tokens.primaryContainer.icon.color()} />
-        <Probe id="probe-primary-hover-icon" color={tokens.primaryContainer.hovered.icon.color()} />
-        <Probe id="probe-primary-focus-icon" color={tokens.primaryContainer.focused.icon.color()} />
-        <Probe id="probe-primary-pressed-icon" color={tokens.primaryContainer.pressed.icon.color()} />
-        <Probe id="probe-primary-state-layer" color={tokens.primaryContainer.pressed.stateLayer.color()} />
-        <Probe id="probe-surface-state-layer" color={tokens.surface.pressed.stateLayer.color()} />
-        <Probe id="probe-primary-shadow-color" color={tokens.primaryContainer.container.shadowColor()} />
-        <Probe id="probe-disabled-container" color={tokens.primaryContainer.disabledContainer()} />
-        <Probe id="probe-disabled-content" color={tokens.primaryContainer.disabledContent()} />
 
         {/* The SEPARATE md.comp.extended-fab color sets (labeled form). */}
-        <Probe id="probe-ext-primary-container" color={extended.primaryContainer.container.color()} />
-        <Probe id="probe-ext-primary-label" color={extended.primaryContainer.labelText.color()} />
-        <Probe id="probe-ext-primary-icon" color={extended.primaryContainer.icon.color()} />
-        <Probe id="probe-ext-primary-hover-label" color={extended.primaryContainer.hovered.labelText.color()} />
-        <Probe id="probe-ext-primary-shadow-color" color={extended.primaryContainer.container.shadowColor()} />
-        <Probe id="probe-ext-tertiary-label" color={extended.tertiaryContainer.labelText.color()} />
 
         {/* md.comp.fab.* LENGTH / ELEVATION / TYPOGRAPHY rows (numeric reads
             ride the text; the color probes above carry colors). */}

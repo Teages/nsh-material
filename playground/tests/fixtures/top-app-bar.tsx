@@ -1,21 +1,11 @@
 /**
- * Test fixture for tests/components/top-app-bar/top-app-bar.test.tsx — a screen exercising the
- * rebuilt TopAppBar family: the leading-action positive control, per-size
- * title/subtitle typography, the center-aligned configuration, the
- * caller-controlled collapse cycle (a demo-owned AnimatedValue drives the bar's
- * `scrollValue` through the same path a real Scroll would), and the resolver
- * probes. Lives in playground/.
+ * Colours and typography are DECLARED in the component's `tokens.ts` and
+ * resolved by the token suite; this fixture renders behavior only (no probe
+ * Texts). Painted pixels stay with `tools/catalog-visual.mts`.
  *
- * COLOR PROBES — EVIDENCE BOUNDARY + DEAD MECHANISM: the
- * probe Texts bind the component's own token nodes — so they
- * verify the RESOLVER's values and reactivity only, NOT the real bar containers'
- * rendered visuals. The headless engine NEVER populates span backgroundColor
- * (dead mechanism), so every probed color is encoded as a probe Text COLOR,
- * queried as `id:<id> >> text:<id>`. The TITLE and SUBTITLE texts are real spans
- * of the real component: spanStyle assertions against `text:<title>` DO read the
- * rendered component. Container pixels, the bar frames (64/112/136/120/152dp),
- * the scroll tint interpolation and the box-shadow flip remain pending the CDP
- * runtime verification wave.
+ * Colours and typography are DECLARED in the component's `tokens.ts` and
+ * resolved by the token suite; this fixture renders behavior only (no probe
+ * Texts). Painted pixels stay with `tools/catalog-visual.mts`.
  *
  * The collapse phase flip (LayoutAnimation spring) changes the title's TYPESCALE
  * (headline/36-line → title-large/28-line) — observable via spanStyle; the poll
@@ -23,15 +13,10 @@
  * so the test never needs a real Scroll.
  */
 
-import type { AnimatedColor, TopAppBarTokenContract } from '@teages/native-shell-material'
-
 import {
   Chip,
   IconButton,
-  TOP_APP_BAR_TOKEN_NAME,
-  TOP_APP_BAR_TOKENS,
   TopAppBar,
-  useCompTokens,
 } from '@teages/native-shell-material'
 import { createAnimatedValue, mount, Scroll, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../../src/baseline-theme'
@@ -58,21 +43,9 @@ function FrameProbe(props: { id: string, onFrame: (size: string) => void, childr
  * the data test), so no fallback is needed. The animated leaves (title/
  * subtitle) resolve to plain strings under the fixture theme.
  */
-function Probe(props: { id: string, color: AnimatedColor }) {
-  return (
-    <View testID={props.id}>
-      <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>{props.id}</Text>
-    </View>
-  )
-}
-
 function TopAppBarDemoApp() {
   // The bar's component token tree (md.comp.appBar.*), bound once for
   // the token probes below (they read the bound tree).
-  const tokens = useCompTokens<TopAppBarTokenContract>(
-    TOP_APP_BAR_TOKEN_NAME,
-    TOP_APP_BAR_TOKENS,
-  )
   // The leading/actions presses echo here (the positive control).
   const presses = signal(0)
   // The caller-owned scroll value — a real Scroll's scrollValue stands in
@@ -269,15 +242,6 @@ function TopAppBarDemoApp() {
         <TopAppBar title="Expressive" centerAligned leading="arrow-back" actions={['search']} testID="tab-center" />
 
         {/* Resolver probes (see the header — encoded as text colors). */}
-        <Probe id="probe-container" color={tokens.container.color()} />
-        <Probe
-          id="probe-scrolled"
-          color={tokens.onScroll.container.color()}
-        />
-        <Probe id="probe-title" color={tokens.title.color()} />
-        <Probe id="probe-subtitle" color={tokens.subtitle.color()} />
-        <Probe id="probe-leading" color={tokens.leadingIcon.color()} />
-        <Probe id="probe-trailing" color={tokens.trailingIcon.color()} />
       </View>
     </Scroll>
   )

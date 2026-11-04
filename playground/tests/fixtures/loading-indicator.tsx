@@ -7,29 +7,14 @@
  * the optional `progress` prop's static Circle → SoftBurst impl plus the
  * mode flip on one shared slot.
  *
- * EVIDENCE BOUNDARY (same approach as switch/slider demo): the
- * headless API reads TEXT spans only and the indicator renders none (the morph
- * is Canvas) — color assertions run through resolver probes bound to the
- * component's own token nodes, which verify those leaves' values
- * and reactivity, NOT the rendered visuals. Probes are queried as `id:<probeID> >>
- * text:<probeID>` (a bare top-level Text testID registers no span range — only
- * nested texts do) and carry every resolved value as the probe text's COLOR —
- * the headless engine does not populate span backgroundColor
- * (verified dead mechanism). The ANIMATION (morph interval, spin)
- * and the geometry (canvas sizes, clamp) are engine-side values no span carries
- * — pinned through the token DATA (data assertions, field-wise) + inspection,
- * stated per test (fab-menu precedent). Plain rows in flow — no upward-opening
- * overlays, so the scroll-clip rule needs no spacer.
+ * Colours and typography are DECLARED in the component's `tokens.ts` and
+ * resolved by the token suite; this fixture renders behavior only (no probe
+ * Texts). Painted pixels stay with `tools/catalog-visual.mts`.
  */
-
-import type { LoadingIndicatorTokenContract } from '@teages/native-shell-material'
-import type { TextStyle } from 'nsh'
 
 import {
   ContainedLoadingIndicator,
-  LOADING_INDICATOR_TOKENS,
   LoadingIndicator,
-  useCompTokens,
 } from '@teages/native-shell-material'
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../../src/baseline-theme'
@@ -41,14 +26,6 @@ import { BaselineTheme } from '../../src/baseline-theme'
  * consuming `TextStyle["color"]` slot, so a resolved token that carries an
  * AnimatedNode binds unchanged.
  */
-function Probe(props: { id: string, color: TextStyle['color'] }) {
-  return (
-    <View testID={props.id}>
-      <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>{props.id}</Text>
-    </View>
-  )
-}
-
 /**
  * One caption line (plain black — the value under test is the STRING,
  * never the style).
@@ -87,7 +64,6 @@ function LoadingIndicatorDemoApp() {
   // leaves are read inside the JSX attribute expressions below (a body-level
   // resolved color would freeze at mount — reactivity.md: bodies run once);
   // the theme-switch test rides these.
-  const tokens = useCompTokens<LoadingIndicatorTokenContract>('loadingIndicator', LOADING_INDICATOR_TOKENS)
   return (
     <Scroll style={{ flex: 1, backgroundColor: '#ffffff' }}>
       <View style={{ flexDirection: 'column', rowGap: 14, padding: 16 }}>
@@ -149,9 +125,6 @@ function LoadingIndicatorDemoApp() {
             evidence boundary): every resolved value rides the probe
             text's COLOR. `track` resolves to null in both sets (no
             hub row exists) — pinned in the design data test, no probe. */}
-        <Probe id="probe-indicator" color={tokens.activeIndicator.color()} />
-        <Probe id="probe-contained-indicator" color={tokens.contained.activeIndicator.color()} />
-        <Probe id="probe-contained-container" color={tokens.contained.container.color()} />
 
         {/* Determinate rows (the androidx determinate overload — the
             optional `progress` prop): the morph freezes AT the value (no

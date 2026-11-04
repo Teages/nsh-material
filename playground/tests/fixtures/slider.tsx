@@ -1,28 +1,11 @@
 /**
- * Test fixture for the tests/components/slider/ suites — mirrors playground/fixtures/radio.tsx: a
- * screen exercising the rebuilt Slider — drag/seek value cycles with change
- * COUNTERS, step-grid snapping (including the non-divisible-range top), range
- * mode with slot-crossing, disabled gating, the labeled value indicator, the
- * five Expressive sizes, the stops configuration, the inset icon, the
- * centered variant, the thumb/track render slots (their TEXT reads the live
- * slot state), and the resolver probes. The VERTICAL rows live OUTSIDE the
- * Scroll: a vertical slider claims vertical intent, which the surrounding
- * Scroll would otherwise win (slider.tsx header note) — horizontal rows stay
- * inside it.
+ * Colours and typography are DECLARED in the component's `tokens.ts` and
+ * resolved by the token suite; this fixture renders behavior only (no probe
+ * Texts). Painted pixels stay with `tools/catalog-visual.mts`.
  *
- * EVIDENCE BOUNDARY (same approach as playground/fixtures/radio.tsx): the
- * headless API reads TEXT spans only, and the slider's track, handle, stops and
- * gap segments are View-drawn — no span carries them — so color assertions run
- * through fixture probes bound to the component's own `sliderColors` RESOLVER
- * and verify the RESOLVER's values and reactivity, NOT the rendered visuals
- *. Probes
- * are queried as `id:<probeID> >> text:<probeID>` (a bare top-level Text testID
- * registers no span range — only nested texts do) and carry every resolved value
- * as the probe text's COLOR — the headless engine does not populate
- * spanStyle().backgroundColor (verified dead mechanism). The one
- * headless-readable surface the new slots add: caller content inside a slot may
- * render TEXT, so the slot state itself (fraction, and through it the value)
- * is pinned directly.
+ * Colours and typography are DECLARED in the component's `tokens.ts` and
+ * resolved by the token suite; this fixture renders behavior only (no probe
+ * Texts). Painted pixels stay with `tools/catalog-visual.mts`.
  *
  * GEOMETRY NOTE: every drag assertion uses clamping drags (±400/800pt, far past
  * the track) or the center tap-seek, so the asserted values are exact regardless
@@ -31,7 +14,7 @@
  */
 
 import type { SliderOrientation, SliderSize, SliderTokenContract } from '@teages/native-shell-material'
-import type { TextStyle, YNode } from 'nsh'
+import type { YNode } from 'nsh'
 
 import { Slider, SLIDER_TOKENS, sliderColors, SliderThumb, useCompTokens } from '@teages/native-shell-material'
 import { effect, mount, Scroll, signal, Text, View } from 'nsh'
@@ -42,14 +25,6 @@ import { BaselineTheme } from '../../src/baseline-theme'
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
  * span backgroundColor is a dead mechanism headlessly).
  */
-function Probe(props: { id: string, color: TextStyle['color'] }) {
-  return (
-    <View testID={props.id}>
-      <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>{props.id}</Text>
-    </View>
-  )
-}
-
 /**
  * One caption line (plain black — the value under test is the STRING,
  * never the style).
@@ -430,18 +405,6 @@ function SliderDemoApp() {
           {/* Resolver probes — enabled and disabled rows (see the header's
               evidence boundary): every resolved value rides the probe
               text's COLOR. */}
-          <Probe id="probe-en-activeTrack" color={sc().activeTrack} />
-          <Probe id="probe-en-inactiveTrack" color={sc().inactiveTrack} />
-          <Probe id="probe-en-handle" color={sc().handle} />
-          <Probe id="probe-en-stopActive" color={sc().stopActive} />
-          <Probe id="probe-en-stopInactive" color={sc().stopInactive} />
-          <Probe id="probe-en-indicatorContainer" color={sc().valueIndicatorContainer} />
-          <Probe id="probe-en-indicatorText" color={sc().valueIndicatorText} />
-          <Probe id="probe-off-activeTrack" color={sc({ disabled: true }).activeTrack} />
-          <Probe id="probe-off-inactiveTrack" color={sc({ disabled: true }).inactiveTrack} />
-          <Probe id="probe-off-handle" color={sc({ disabled: true }).handle} />
-          <Probe id="probe-off-stopActive" color={sc({ disabled: true }).stopActive} />
-          <Probe id="probe-off-stopInactive" color={sc({ disabled: true }).stopInactive} />
         </View>
       </Scroll>
 

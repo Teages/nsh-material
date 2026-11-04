@@ -115,8 +115,6 @@ function BareRow(props: { id: string, disabled?: boolean, initial?: boolean }) {
 }
 
 function RadioDemoApp() {
-  const radioTokens = useCompTokens<RadioTokenContract>('radioButton', RADIO_TOKENS)
-  const rc = (state: Parameters<typeof radioColors>[0]) => radioColors(state, radioTokens)
   return (
     <Scroll style={{ flex: 1, backgroundColor: '#ffffff' }}>
       <View style={{ flexDirection: 'column', rowGap: 14, padding: 16 }}>
@@ -144,22 +142,6 @@ function RadioDemoApp() {
             probe text's COLOR. Selection-aware pressed layers, the
             unselected interacted (hover/focus) icon rows, the disabled
             glyph and the never-dimming label. */}
-        <Probe id="probe-sel-icon" color={rc({ selected: true }).icon} />
-        <Probe id="probe-sel-hover-layer" color={rc({ selected: true }).hoverLayer} />
-        <Probe id="probe-sel-focus-layer" color={rc({ selected: true }).focusLayer} />
-        <Probe id="probe-sel-pressed-base" color={rc({ selected: true }).pressedBase} />
-        <Probe id="probe-sel-pressed-ripple" color={rc({ selected: true }).pressedRipple} />
-        <Probe id="probe-unsel-icon" color={rc({}).icon} />
-        <Probe id="probe-unsel-interacted-icon" color={rc({ interaction: 'focus' }).icon} />
-        <Probe id="probe-sel-pressed-icon" color={rc({ selected: true, interaction: 'pressed' }).icon} />
-        <Probe id="probe-unsel-hover-layer" color={rc({}).hoverLayer} />
-        <Probe id="probe-unsel-focus-layer" color={rc({}).focusLayer} />
-        <Probe id="probe-unsel-pressed-base" color={rc({}).pressedBase} />
-        <Probe id="probe-unsel-pressed-ripple" color={rc({}).pressedRipple} />
-        <Probe id="probe-disabled-sel-icon" color={rc({ selected: true, disabled: true }).icon} />
-        <Probe id="probe-disabled-unsel-icon" color={rc({ disabled: true }).icon} />
-        <Probe id="probe-label" color={rc({}).label} />
-        <Probe id="probe-disabled-label" color={rc({ disabled: true }).label} />
 
         {/* Scoped override of the unselected pressed state-layer color:
             the base scope and a nested provider each bind their own

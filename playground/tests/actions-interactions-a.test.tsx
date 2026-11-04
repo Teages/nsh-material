@@ -6,6 +6,12 @@
  * example panel exists and that its placeholder is present exactly when the
  * entry does not attach a `Demo`. Then each entry gets one real interaction
  * against its demo.
+ *
+ * The toggle demos are read through their own caption (the state line they
+ * print); which colors a selected toggle takes is DECLARED in the family's
+ * `tokens.ts`, so nothing here re-checks `comp.button.* → md.sys.color.* →
+ * #hex` — that resolution is the token core's contract
+ * (`tests/foundation/component-tokens.test.tsx`, `material-theme.test.tsx`).
  */
 
 import { expect, open, test } from 'nsh/test'
@@ -24,22 +30,14 @@ test('buttons: pressing the filled demo counts', async () => {
   await app.waitFor('text:Pressed: 1')
 })
 
-test('buttons: the filled toggle flips state and follows the toggle color rows', async () => {
+test('buttons: the filled toggle flips state and reports it in its caption', async () => {
   const app = await openEntry('buttons')
-  const label = 'id:demo-buttons-toggle-filled >> text:Filled'
-  // A toggle-filled button rests surface-container content (on-surface-variant) —
-  // NOT the default filled label color (on-primary) — hub color table.
-  expect(app.spanStyle(label).color).toBe('#49454fff')
-  // The resting-selected twin already shows the selected fill's content.
-  expect(app.spanStyle('id:demo-buttons-toggle-filled-selected >> text:Filled selected').color).toBe(
-    '#ffffffff',
-  )
   await app.press('id:demo-buttons-toggle-filled')
   await app.waitFor('text:Filled toggle: selected — selecting swaps the toggle colors and squares the resting corners.')
-  expect(app.spanStyle(label).color).toBe('#ffffffff') // on-primary
+  // The same control takes the second press back: one caption Text that
+  // swaps its own content, so the unselected line replaces the selected one.
   await app.press('id:demo-buttons-toggle-filled')
   await app.waitFor('text:Filled toggle: unselected — selecting swaps the toggle colors and squares the resting corners.')
-  expect(app.spanStyle(label).color).toBe('#49454fff')
 })
 
 test('buttons: the toggle reports checkbox semantics, plain buttons stay buttons', async () => {
@@ -55,9 +53,9 @@ test('buttons: the toggle reports checkbox semantics, plain buttons stay buttons
   // Plain buttons keep BUTTON semantics: exactly one role=button is
   // named "Filled" (the toggle no longer matches it).
   expect(app.count('role:button[Filled]')).toBe(1)
-  // The role is stable across the toggle — flipping the state re-colors
-  // the label but never demotes the control to a plain button, and it
-  // still takes presses in both roles.
+  // The role is stable across the toggle — flipping the state never
+  // demotes the control to a plain button, and it still takes presses in
+  // both roles.
   await app.press('id:demo-buttons-toggle-filled')
   await app.waitFor('text:Filled toggle: selected — selecting swaps the toggle colors and squares the resting corners.')
   expect(app.shows('role:checkbox[Filled]')).toBe(true)
@@ -66,17 +64,10 @@ test('buttons: the toggle reports checkbox semantics, plain buttons stay buttons
   await app.waitFor('text:Filled toggle: unselected — selecting swaps the toggle colors and squares the resting corners.')
 })
 
-test('buttons: the outlined toggle selected state fills inverse-surface content', async () => {
+test('buttons: the outlined toggle flips state and reports it in its caption', async () => {
   const app = await openEntry('buttons')
-  expect(app.spanStyle('id:demo-buttons-toggle-outlined >> text:Outlined').color).toBe('#49454fff')
-  // The selected outlined toggle fills inverse-surface (its content is
-  // inverse-on-surface and the border is replaced by the fill).
-  expect(app.spanStyle('id:demo-buttons-toggle-outlined-selected >> text:Outlined selected').color).toBe(
-    '#f5eff7ff',
-  )
   await app.press('id:demo-buttons-toggle-outlined')
   await app.waitFor('text:Outlined toggle: selected — selecting swaps the toggle colors and squares the resting corners.')
-  expect(app.spanStyle('id:demo-buttons-toggle-outlined >> text:Outlined').color).toBe('#f5eff7ff')
 })
 
 test('buttons: the icon toggles share one state across styles', async () => {

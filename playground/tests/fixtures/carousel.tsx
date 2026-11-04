@@ -16,7 +16,7 @@
  */
 
 import type { CarouselItemContext, CarouselLayout, CarouselTokenContract, RoleName } from '@teages/native-shell-material'
-import type { JSX, TextStyle } from 'nsh'
+import type { JSX } from 'nsh'
 
 import { Carousel, CAROUSEL_TOKEN_NAME, CAROUSEL_TOKENS, carouselColors, useCompTokens, useMaterialTheme } from '@teages/native-shell-material'
 import { mount, Scroll, signal, Text, View } from 'nsh'
@@ -123,16 +123,6 @@ function ItemContent(props: {
  * A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR.
  */
-function Probe(props: { id: string, color: TextStyle['color'] }) {
-  return (
-    <View testID={props.id}>
-      <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>
-        {props.id}
-      </Text>
-    </View>
-  )
-}
-
 /**
  * A carousel whose layout and alignment flip AFTER mount: the component must
  * re-resolve its geometry and re-anchor the focal item, not freeze the
@@ -346,18 +336,6 @@ function CarouselFixture() {
     }}
     >
       <View style={{ flexDirection: 'column', rowGap: 14, padding: 0 }}>
-        <Probe id="probe-item" color={carouselColors(md, tokens).item} />
-        <Probe id="probe-content" color={carouselColors(md, tokens).hoverContent} />
-        <Probe id="probe-focus-content" color={carouselColors(md, tokens).focusContent} />
-        <Probe id="probe-hover" color={carouselColors(md, tokens).hoverLayer} />
-        <Probe id="probe-focus" color={carouselColors(md, tokens).focusLayer} />
-        <Probe id="probe-ripple" color={carouselColors(md, tokens).pressedRipple} />
-        <Probe id="probe-outline" color={carouselColors(md, tokens).outline} />
-        <Probe id="probe-outline-hover" color={carouselColors(md, tokens).outlineHover} />
-        <Probe id="probe-outline-focus" color={carouselColors(md, tokens).outlineFocus} />
-        <Probe id="probe-outline-pressed" color={carouselColors(md, tokens).outlinePressed} />
-        <Probe id="probe-outline-disabled" color={carouselColors(md, tokens).outlineDisabled} />
-        <Probe id="probe-disabled-container" color={carouselColors(md, tokens).disabledContainer} />
         {/* The state ELEVATION rows as text (the shadow channel has no span
             field): hover is the lifting level1 row, focus/pressed are level0
             emitted as "none" so they cancel a hover lift. */}

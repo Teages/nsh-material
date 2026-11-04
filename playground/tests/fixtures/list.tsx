@@ -5,30 +5,12 @@
  * disabled treatments, the segmented variant, the interaction machinery and
  * the expand group / long-press selection mode / swipe-to-dismiss rows.
  *
- * EVIDENCE BOUNDARY (same approach as playground/fixtures/navigation-bar.tsx
- *): the headless API reads TEXT spans only, and the rows' containers,
- * state layers and icons are Views/Canvas — every color assertion therefore runs
- * through resolver probes bound to the component's own `listItemColors`
- * RESOLVER — the fixture binds the `LIST_TOKENS` tree in its body and passes it
- * in, the same required parameter List/ListItem pass. That verifies the
- * resolver's VALUES and REACTIVITY, not that the
- * real nodes visually render those colors. The REAL text spans (headlines,
- * supporting, overline, trailing text) ARE readable — their color/size/weight
- * assertions run on the real components. Probes are queried as `id:<probeID> >>
- * text:<probeID>` (a bare top-level Text testID registers no span range — only
- * nested texts do) and carry every resolved value as the probe text's COLOR —
- * the headless engine does not populate span backgroundColor
- * (verified dead mechanism). Behavior (presses, selection, gating)
- * runs on the REAL components below. The sections sit in ONE outer vertical
- * Scroll (the navigation-drawer/search-view fixture precedent): the headless
- * 390×844 viewport resolves selectors only on screen or inside scrollable
- * content, and the probe wall + three lists exceed the fold. Nothing opens
- * upward, so the scroll-clip fixture rule does not apply.
+ * Colours and typography are DECLARED in the component's `tokens.ts` and
+ * resolved by the token suite; this fixture renders behavior only (no probe
+ * Texts). Painted pixels stay with `tools/catalog-visual.mts`.
  */
 
-import type { AnimatedColor, ListTokenContract } from '@teages/native-shell-material'
-
-import { List, LIST_TOKENS, listExpandColors, ListExpandGroup, ListItem, listItemColors, SwipeToDismiss, useCompTokens } from '@teages/native-shell-material'
+import { List, ListExpandGroup, ListItem, SwipeToDismiss } from '@teages/native-shell-material'
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../../src/baseline-theme'
 
@@ -39,14 +21,6 @@ import { BaselineTheme } from '../../src/baseline-theme'
  * text/container leaves are the family's animated slots (a theme override
  * may hand the resolver an AnimatedNode).
  */
-function Probe(props: { id: string, color: string | AnimatedColor }) {
-  return (
-    <View testID={props.id}>
-      <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>{props.id}</Text>
-    </View>
-  )
-}
-
 /**
  * The long-press selection mode (hub docs/foundations/interaction/
  * selection.md §Entering and exiting selection mode): a long press selects
@@ -256,13 +230,6 @@ function ExpandDemo(props: { onPick?: (what: string) => void }) {
 }
 
 function DemoApp() {
-  // The component token tree the probes resolve through: bound here in the
-  // body (a context read belongs in a component body) and passed to the
-  // exported resolvers — exactly what List/ListItem/ListExpandGroup do.
-  const tokens = useCompTokens<ListTokenContract>('list', LIST_TOKENS)
-  const itemColors = (state: { selected?: boolean, disabled?: boolean }) =>
-    listItemColors(state, tokens)
-  const expandColors = (state: { expanded?: boolean }) => listExpandColors(state, tokens)
   const picked = signal('none')
   const sel = signal('b')
 
@@ -280,49 +247,14 @@ function DemoApp() {
 
           {/* Resolver probes — the ENABLED unselected rows (see the header's
             evidence boundary): the hub's enabled color rows. */}
-          <Probe id="probe-container" color={itemColors({ selected: false }).container} />
-          <Probe id="probe-headline" color={itemColors({ selected: false }).headline} />
-          <Probe id="probe-supporting" color={itemColors({ selected: false }).supporting} />
-          <Probe id="probe-overline" color={itemColors({ selected: false }).overline} />
-          <Probe id="probe-leading-icon" color={itemColors({ selected: false }).leadingIcon} />
-          <Probe id="probe-trailing-icon" color={itemColors({ selected: false }).trailingIcon} />
-          <Probe id="probe-trailing-text" color={itemColors({ selected: false }).trailingText} />
-          <Probe id="probe-state-layer" color={itemColors({ selected: false }).stateLayer} />
-          <Probe id="probe-ripple" color={itemColors({ selected: false }).ripple} />
-          <Probe id="probe-hover" color={itemColors({ selected: false }).hoverBackground} />
-          <Probe id="probe-focus" color={itemColors({ selected: false }).focusBackground} />
 
           {/* Resolver probes — the SELECTED rows (secondary-container fill,
             on-secondary-container content; the state layer stays
             on-surface for selected rows too). */}
-          <Probe id="probe-sel-container" color={itemColors({ selected: true }).container} />
-          <Probe id="probe-sel-headline" color={itemColors({ selected: true }).headline} />
-          <Probe id="probe-sel-supporting" color={itemColors({ selected: true }).supporting} />
-          <Probe id="probe-sel-leading-icon" color={itemColors({ selected: true }).leadingIcon} />
-          <Probe id="probe-sel-trailing-icon" color={itemColors({ selected: true }).trailingIcon} />
-          <Probe id="probe-sel-ripple" color={itemColors({ selected: true }).ripple} />
-          <Probe id="probe-sel-hover" color={itemColors({ selected: true }).hoverBackground} />
-          <Probe id="probe-sel-focus" color={itemColors({ selected: true }).focusBackground} />
 
           {/* Resolver probes — the DISABLED rows (content on-surface @0.38;
             a selected disabled row paints the translucent on-surface
             container; an unselected one keeps the surface container). */}
-          <Probe
-            id="probe-dis-headline"
-            color={itemColors({ selected: false, disabled: true }).headline}
-          />
-          <Probe
-            id="probe-dis-container"
-            color={itemColors({ selected: false, disabled: true }).container}
-          />
-          <Probe
-            id="probe-dis-sel-container"
-            color={itemColors({ selected: true, disabled: true }).container}
-          />
-          <Probe
-            id="probe-dis-sel-headline"
-            color={itemColors({ selected: true, disabled: true }).headline}
-          />
 
           {/* The REAL rows — one/two/three-line layouts, icon-name slots,
             trailing text, selection following presses. */}
@@ -394,16 +326,6 @@ function DemoApp() {
 
           {/* Resolver probes — the md.comp.list.expand chip (collapsed /
             expanded containers, icon, the group container). */}
-          <Probe
-            id="probe-exp-chip-collapsed"
-            color={expandColors({ expanded: false }).chipContainer}
-          />
-          <Probe id="probe-exp-chip-icon" color={expandColors({ expanded: false }).chipIcon} />
-          <Probe id="probe-exp-item" color={expandColors({ expanded: false }).itemContainer} />
-          <Probe
-            id="probe-exp-chip-expanded"
-            color={expandColors({ expanded: true }).chipContainer}
-          />
 
           {/* The expand group, the long-press selection mode, the
             swipe-to-dismiss rows. */}

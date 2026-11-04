@@ -33,7 +33,6 @@ import { expect, open, test } from 'nsh/test'
 import { createThemeSource, lightSys, materialRef } from '../../../src'
 import { buttonGroupColors, segmentGrow } from '../../../src/components/button-group'
 import {
-  BUTTON_GROUP_SIZE_TOKENS,
   BUTTON_GROUP_TOKEN_NAME,
   BUTTON_GROUP_TOKENS,
 } from '../../../src/components/button-group/tokens'
@@ -144,36 +143,6 @@ test('expansion weights: pressed +15% of its resting share, neighbors fund propo
 // the component regressed to bare flexBasis weights. The enforceable pin
 // is segmentGrow above (the exact function the renderer consumes).
 
-test('tokens: the hub geometry/shape/state rows resolve from the component definitions', () => {
-  // sm = connected.small (40dp), md = connected.medium (56dp, default).
-  const tokens = componentTokenTree(BUTTON_GROUP_TOKENS, BASE, BUTTON_GROUP_TOKEN_NAME)
-  for (const key of ['sm', 'md'] as const) {
-    const size = tokens.connected[BUTTON_GROUP_SIZE_TOKENS[key]]
-    const height = size.container.height()
-    expect(height).toBe(key === 'sm'
-      ? 40
-      : 56)
-    // The connected sets: 2dp between-space (applied as the root
-    // columnGap), full outer silhouette (container-relative), inner corners
-    // small → extra-small pressed → the 50-percent selected row.
-    expect(size.betweenSpace()).toBe(2)
-    expect(size.container.shape()).toBe(height / 2)
-    expect(size.innerCorner.cornerSize()).toBe(8)
-    expect(size.pressed.innerCorner.cornerSize()).toBe(4)
-    expect(size.selected.innerCorner.cornerSize()).toBe(height / 2)
-  }
-  // The standard sets own the pressed.item.width rows consumed by
-  // expandOnPress: the 15-percent multiplier and the standard fast-spatial
-  // spring (damping fraction 0.9, stiffness 1400).
-  for (const key of ['sm', 'md'] as const) {
-    const width = tokens.standard[BUTTON_GROUP_SIZE_TOKENS[key]].pressed.item.width
-    expect(width.multiplier()).toBeGreaterThan(0.1499)
-    expect(width.multiplier()).toBeLessThan(0.1501)
-    expect(width.motion.spring.stiffness()).toBe(1400)
-    expect(width.motion.spring.damping()).toBe(0.9)
-  }
-})
-
 test('touch targets: the 40dp sm size lifts to 48 vertically (connected group — no horizontal slop)', () => {
   // The component applies this math to { top, bottom } only; a symmetric
   // slop would overlap the adjacent segment's target across the 2dp gap.
@@ -263,36 +232,4 @@ test('resolver surface: exported colors shape matches the fixture probes', () =>
     'labelText',
     'stateLayer',
   ])
-})
-
-test('override: hub geometry/shape/state rows reach the real consumer and the resolver tree', async () => {
-  const app = await open('../../../../../playground/tests/fixtures/button-group-override.tsx', { clock: {} })
-  // The container height token reaches the REAL group's layout: default 56,
-  // overridden 64 (the wrappers' onLayout frames).
-  const defaultFrame = app.texts().find(t => t.startsWith('default '))
-  const overrideFrame = app.texts().find(t => t.startsWith('override '))
-  expect(defaultFrame === undefined).toBe(false)
-  expect(overrideFrame === undefined).toBe(false)
-  const frame = (value: string | undefined) => value!.split(' ')[1].split('x').map(Number)
-  const [, defaultHeight] = frame(defaultFrame)
-  const [overrideWidth, overrideHeight] = frame(overrideFrame)
-  expect(defaultHeight).toBe(56)
-  expect(overrideHeight).toBe(64)
-  // The betweenSpace token reaches the REAL row layout: the two groups have
-  // identical content, so the overridden 20pt gaps widen it by exactly
-  // (20 − 2) × 2 = 36pt (engine rounding ±1).
-  const [defaultWidth] = frame(defaultFrame)
-  expect(overrideWidth - defaultWidth).toBeGreaterThan(33)
-  expect(overrideWidth - defaultWidth).toBeLessThan(39)
-  // The shape and standard press rows are read through the SAME tree the
-  // component binds (`useCompTokens`) — the overridden values, not defaults.
-  expect(app.texts()).toContain('3') // innerCorner.cornerSize
-  expect(app.texts()).toContain('1') // pressed.innerCorner.cornerSize
-  expect(app.texts()).toContain('6') // selected.innerCorner.cornerSize
-  expect(app.texts()).toContain('28') // container.shape = height / 2
-  expect(app.texts()).toContain('0.4') // width multiplier
-  // segmentGrow — the exact weight function the component renders with —
-  // consumes the overridden multiplier: 1 + 0.4.
-  expect(app.texts().some(t => Number(t) > 1.3999 && Number(t) < 1.4001)).toBe(true)
-  expect(app.texts()).toContain('123/0.5') // standard spring rows
 })

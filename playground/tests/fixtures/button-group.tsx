@@ -4,20 +4,9 @@
  * multiple), the expandOnPress press-expand mode, sizes, the disabled state, the
  * icon contract (named + element) and presses. Lives in playground/.
  *
- * COLOR PROBES — EVIDENCE BOUNDARY + DEAD MECHANISM: the
- * probe Texts bind `buttonGroupColors` — the component's own resolver, over the
- * component TOKEN TREE this page binds (`useCompTokens<ButtonGroupTokenContract>(BUTTON_GROUP_TOKEN_NAME, BUTTON_GROUP_TOKENS)`,
- * the same md.comp.buttonGroup.* tree the component reads) — so they verify
- * the RESOLVER's values and reactivity only, NOT the real segment containers'
- * rendered visuals. The headless engine NEVER populates span
- * backgroundColor (dead mechanism), so EVERY probed color — content AND
- * container — is encoded as a probe Text COLOR: probe-sel- container carries the
- * selected container fill as its text color, probe- sel-disabled-container the
- * selected disabled fill, and so on. The segment LABELS are real Text spans of
- * the real component: spanStyle assertions against `id:<segment> >>
- * text:<label>` DO read the rendered component; container pixels and the layout
- * frames (between-space, corner radii, the 15% expansion) remain pending the CDP
- * runtime verification wave.
+ * Colours and typography are DECLARED in the component's `tokens.ts` and
+ * resolved by the token suite; this fixture renders behavior only (no probe
+ * Texts). Painted pixels stay with `tools/catalog-visual.mts`.
  *
  * The press-expand machinery (LayoutAnimation over flex weights) and the
  * geometry have no headless observation point (the test API exposes no
@@ -26,15 +15,14 @@
  * through the exported `segmentGrow`, and the hub geometry values are pinned
  * from the component token definitions by the tokens test.
  *
- * MECHANICS: spanStyle reads TEXT spans, and a bare top-level `<Text testID>`
- * registers no span range (only NESTED texts do), so each probe is a View
- * carrying the testID around a Text whose literal content is the probe id —
- * queried as `id:<id> >> text:<id>` (the button tests' proven mechanism).
+ * Colours and typography are DECLARED in the component's `tokens.ts` and
+ * resolved by the token suite; this fixture renders behavior only (no probe
+ * Texts). Painted pixels stay with `tools/catalog-visual.mts`.
  */
 
-import type { ButtonGroupOption, ButtonGroupTokenContract } from '@teages/native-shell-material'
+import type { ButtonGroupOption } from '@teages/native-shell-material'
 
-import { BUTTON_GROUP_TOKEN_NAME, BUTTON_GROUP_TOKENS, buttonGroupColors, ConnectedButtonGroup, Icon, useCompTokens } from '@teages/native-shell-material'
+import { ConnectedButtonGroup, Icon } from '@teages/native-shell-material'
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../../src/baseline-theme'
 
@@ -46,29 +34,7 @@ import { BaselineTheme } from '../../src/baseline-theme'
  * is typed nullable — every probed container row is a non-null fill by
  * data (pinned by the data test), so the fallback never renders.
  */
-function Probe(props: { id: string, color: string }) {
-  return (
-    <View testID={props.id}>
-      <Text
-        style={{
-          fontSize: 12,
-          lineHeight: 16,
-          color: props.color,
-        }}
-      >
-        {props.id}
-      </Text>
-    </View>
-  )
-}
-
 function ButtonGroupDemoApp() {
-  // The component token tree the probes resolve through (the component binds
-  // the same tree in its own body — md.comp.buttonGroup.*).
-  const tokens = useCompTokens<ButtonGroupTokenContract>(BUTTON_GROUP_TOKEN_NAME, BUTTON_GROUP_TOKENS)
-  const c = (state: { selected?: boolean, disabled?: boolean }) =>
-    buttonGroupColors(state, tokens)
-
   // Single group (md, the default): each press re-fires the action and
   // reports it — the echo shows the last-fired id.
   const action = signal('cut')
@@ -195,26 +161,8 @@ function ButtonGroupDemoApp() {
             fills, each as a probe Text COLOR. All reads are inline JSX
             expressions so the probes stay reactive across theme switches. */}
         <View style={{ flexDirection: 'row', columnGap: 8 }}>
-          <Probe id="probe-sel-content" color={c({ selected: true }).labelText} />
-          <Probe
-            id="probe-sel-container"
-            color={c({ selected: true }).container ?? '#000000'}
-          />
-          <Probe id="probe-unsel-content" color={c({}).labelText} />
         </View>
         <View style={{ flexDirection: 'row', columnGap: 8 }}>
-          <Probe
-            id="probe-sel-disabled-content"
-            color={c({ selected: true, disabled: true }).labelText}
-          />
-          <Probe
-            id="probe-sel-disabled-container"
-            color={c({ selected: true, disabled: true }).container ?? '#000000'}
-          />
-          <Probe
-            id="probe-unsel-disabled-content"
-            color={c({ disabled: true }).labelText}
-          />
         </View>
       </View>
     </Scroll>

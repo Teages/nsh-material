@@ -21,7 +21,7 @@
  * HOST flipping the signal the field and its probes read.
  */
 
-import type { AnimatedColor, FilledTextFieldTokenContract, OutlinedTextFieldTokenContract, TextFieldColorState, TextFieldTokenSet, TextFieldVariant } from '@teages/native-shell-material'
+import type { FilledTextFieldTokenContract, OutlinedTextFieldTokenContract, TextFieldColorState, TextFieldTokenSet, TextFieldVariant } from '@teages/native-shell-material'
 import type { JSX } from 'nsh'
 
 import {
@@ -47,14 +47,6 @@ import { BaselineTheme } from '../../src/baseline-theme'
  * leaves (label/input/prefix/suffix/supporting/indicator) ride the same
  * slot — a Text `color` accepts an AnimatedNode.
  */
-function Probe(props: { id: string, color: AnimatedColor | string | null }) {
-  return (
-    <View testID={props.id}>
-      <Text style={{ fontSize: 12, lineHeight: 16, color: props.color ?? undefined }}>{props.id}</Text>
-    </View>
-  )
-}
-
 /**
  * A value probe for a numeric resolver output (ring width, indicator
  * height); the number rides the TEXT as `<id>: <n>` so assertions cannot
@@ -236,144 +228,49 @@ function TextFieldDemoApp() {
 
         {/* ── Resolver probes — the outlined set (rest rows; the hub's
             outlined set has NO state layer and a transparent container) ── */}
-        <Probe id="probe-outlined-rest-outline" color={c('outlined', {}).outline ?? 'transparent'} />
-        <Probe id="probe-outlined-rest-label" color={c('outlined', {}).label} />
-        <Probe id="probe-outlined-rest-input" color={c('outlined', {}).input} />
-        <Probe id="probe-outlined-rest-placeholder" color={c('outlined', {}).placeholder} />
-        <Probe id="probe-outlined-rest-prefix" color={c('outlined', {}).prefix} />
-        <Probe id="probe-outlined-rest-suffix" color={c('outlined', {}).suffix} />
-        <Probe id="probe-outlined-rest-leading-icon" color={c('outlined', {}).leadingIcon} />
-        <Probe id="probe-outlined-rest-trailing-icon" color={c('outlined', {}).trailingIcon} />
-        <Probe id="probe-outlined-rest-supporting" color={c('outlined', {}).supporting} />
-        <Probe id="probe-outlined-rest-caret" color={c('outlined', {}).caret} />
         <Num id="probe-outlined-rest-ring" value={c('outlined', {}).outlineWidth - 1} />
 
         {/* Outlined hover: the outline AND the label darken to on-surface
             (genuine variant data — the filled hover label stays
             on-surface-variant); no state-layer row exists. */}
-        <Probe id="probe-outlined-hover-outline" color={c('outlined', { hovered: true }).outline ?? 'transparent'} />
-        <Probe id="probe-outlined-hover-label" color={c('outlined', { hovered: true }).label} />
         {/* Outlined focus: primary outline at 3dp (the hub row that beats
             androidx's 2dp) + primary label. */}
-        <Probe id="probe-outlined-focus-outline" color={c('outlined', { focused: true }).outline ?? 'transparent'} />
-        <Probe id="probe-outlined-focus-label" color={c('outlined', { focused: true }).label} />
         <Num id="probe-outlined-focus-ring" value={c('outlined', { focused: true }).outlineWidth - 1} />
         {/* Outlined error: error outline/label/trailing icon/supporting;
             the width follows the interaction rows (1dp unfocused — the
             androidx thickness rule). */}
-        <Probe id="probe-outlined-error-outline" color={c('outlined', { error: true }).outline ?? 'transparent'} />
-        <Probe id="probe-outlined-error-label" color={c('outlined', { error: true }).label} />
-        <Probe id="probe-outlined-error-trailing-icon" color={c('outlined', { error: true }).trailingIcon} />
-        <Probe id="probe-outlined-error-supporting" color={c('outlined', { error: true }).supporting} />
         <Num id="probe-outlined-error-ring" value={c('outlined', { error: true }).outlineWidth - 1} />
         {/* Error + focus: 3dp error ring, error caret. */}
-        <Probe
-          id="probe-outlined-error-focus-outline"
-          color={c('outlined', { error: true, focused: true }).outline ?? 'transparent'}
-        />
-        <Probe id="probe-outlined-error-focus-caret" color={c('outlined', { error: true, focused: true }).caret} />
         <Num
           id="probe-outlined-error-focus-ring"
           value={c('outlined', { error: true, focused: true }).outlineWidth - 1}
         />
         {/* Error + hover: the on-error-container group (outline, label,
             trailing icon). */}
-        <Probe
-          id="probe-outlined-error-hover-outline"
-          color={c('outlined', { error: true, hovered: true }).outline ?? 'transparent'}
-        />
-        <Probe
-          id="probe-outlined-error-hover-label"
-          color={c('outlined', { error: true, hovered: true }).label}
-        />
-        <Probe
-          id="probe-outlined-error-hover-trailing-icon"
-          color={c('outlined', { error: true, hovered: true }).trailingIcon}
-        />
         {/* Outlined disabled: on-surface @0.12 outline, @0.38 content. */}
-        <Probe
-          id="probe-outlined-disabled-outline"
-          color={c('outlined', { disabled: true }).outline ?? 'transparent'}
-        />
-        <Probe id="probe-outlined-disabled-label" color={c('outlined', { disabled: true }).label} />
-        <Probe id="probe-outlined-disabled-input" color={c('outlined', { disabled: true }).input} />
-        <Probe
-          id="probe-outlined-disabled-supporting"
-          color={c('outlined', { disabled: true }).supporting}
-        />
 
         {/* ── Resolver probes — the filled set (container + indicator +
             the hover state layer, which exists ONLY in the hub — androidx
             has no filled state-layer rows) ── */}
-        <Probe id="probe-filled-rest-container" color={c('filled', {}).container ?? 'transparent'} />
-        <Probe id="probe-filled-rest-indicator" color={c('filled', {}).indicator ?? 'transparent'} />
-        <Probe id="probe-filled-rest-label" color={c('filled', {}).label} />
-        <Probe id="probe-filled-rest-state-layer" color={c('filled', {}).stateLayer ?? 'transparent'} />
-        <Probe id="probe-filled-rest-caret" color={c('filled', {}).caret} />
         <Num id="probe-filled-rest-height" value={c('filled', {}).indicatorHeight} />
         {/* Filled hover: the indicator recolors to on-surface at 1dp; the
             layer rides hoverStyle (pre-blended on the container). */}
-        <Probe id="probe-filled-hover-indicator" color={c('filled', { hovered: true }).indicator ?? 'transparent'} />
-        <Probe
-          id="probe-filled-hover-state-layer"
-          color={c('filled', { hovered: true }).stateLayer ?? 'transparent'}
-        />
         <Num id="probe-filled-hover-height" value={c('filled', { hovered: true }).indicatorHeight} />
         {/* Filled focus: primary indicator at 2dp, primary label. */}
-        <Probe id="probe-filled-focus-indicator" color={c('filled', { focused: true }).indicator ?? 'transparent'} />
-        <Probe id="probe-filled-focus-label" color={c('filled', { focused: true }).label} />
         <Num id="probe-filled-focus-height" value={c('filled', { focused: true }).indicatorHeight} />
         {/* Filled error: error indicator/label/trailing icon/supporting;
             1dp unfocused (androidx thickness rule — the legacy build drew
             2px regardless). */}
-        <Probe id="probe-filled-error-indicator" color={c('filled', { error: true }).indicator ?? 'transparent'} />
-        <Probe id="probe-filled-error-label" color={c('filled', { error: true }).label} />
-        <Probe id="probe-filled-error-trailing-icon" color={c('filled', { error: true }).trailingIcon} />
-        <Probe id="probe-filled-error-supporting" color={c('filled', { error: true }).supporting} />
         <Num id="probe-filled-error-height" value={c('filled', { error: true }).indicatorHeight} />
         {/* Error + hover: on-error-container group. Error + focus: the
             error caret row. */}
-        <Probe
-          id="probe-filled-error-hover-indicator"
-          color={c('filled', { error: true, hovered: true }).indicator ?? 'transparent'}
-        />
-        <Probe
-          id="probe-filled-error-hover-label"
-          color={c('filled', { error: true, hovered: true }).label}
-        />
-        <Probe
-          id="probe-filled-error-focus-caret"
-          color={c('filled', { error: true, focused: true }).caret}
-        />
         {/* Filled disabled: on-surface @0.04 container, @0.38 indicator
             and content (NOT the legacy sys-generic 12%). */}
-        <Probe
-          id="probe-filled-disabled-container"
-          color={c('filled', { disabled: true }).container ?? 'transparent'}
-        />
-        <Probe
-          id="probe-filled-disabled-indicator"
-          color={c('filled', { disabled: true }).indicator ?? 'transparent'}
-        />
-        <Probe id="probe-filled-disabled-label" color={c('filled', { disabled: true }).label} />
-        <Probe id="probe-filled-disabled-input" color={c('filled', { disabled: true }).input} />
         <Num id="probe-filled-disabled-height" value={c('filled', { disabled: true }).indicatorHeight} />
 
         {/* ── Reactive probes: the error toggle above drives these through
             the REAL field's prop (flipping proves the resolver read is
             live, not frozen at mount). */}
-        <Probe
-          id="probe-reactive-rest-label"
-          color={c('outlined', {
-            error: err(),
-          }).label}
-        />
-        <Probe
-          id="probe-reactive-error-trailing"
-          color={c('outlined', {
-            error: err(),
-          }).trailingIcon}
-        />
 
         {/* ── The notch's measurement primitive: the onLayout advance
             width of a body-small label text (the same read the outlined

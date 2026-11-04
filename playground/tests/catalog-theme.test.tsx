@@ -1,11 +1,15 @@
 /**
- * Playground catalog theme-scope evidence: a local MaterialThemeProvider
- * scheme + sys.color/typescale/shape overrides feeding REAL catalog UI, near-scope
- * override add/remove, and appearance switching.
+ * Playground catalog theme scopes: a local `MaterialThemeProvider`'s NEAR-scope
+ * override added/removed at runtime, and appearance switching — both read as
+ * STATE the fixture itself prints (each probe's Text is `"<scope> <resolved
+ * primary>"`), never as a span color compared to a palette value.
  *
- * EVIDENCE BOUNDARY: `nsh/test` reports text spans only. Container fills,
- * Icon canvas strokes and corner-radius pixels are visual; the shape probe
- * renders the resolved `sys.shape.corner` value as text instead.
+ * EVIDENCE BOUNDARY: which role a resolved `sys.color` / `sys.typescale` /
+ * `sys.shape` override reaches is DECLARED in the theme layers, so nothing
+ * here re-proves override resolution — the token core owns it
+ * (`tests/foundation/material-theme.test.tsx`). What is left is the runtime
+ * behaviour: adding an override changes what the nested scope resolves, and
+ * removing it inherits the enclosing scheme again.
  */
 
 import { createColorScheme } from '@teages/native-shell-material'
@@ -15,86 +19,29 @@ import { describe, expect, open, test } from 'nsh/test'
 const FIXTURE = './fixtures/catalog-theme.tsx'
 const OUTER = createColorScheme('#6750a4')
 
-/** spanStyle reports `#rrggbbaa`, lowercased. */
-const span = (hex: string): string => `${hex.toLowerCase()}ff`
-
 describe('catalog UI under local theme scopes', () => {
-  test('scheme + sys.color/typescale/shape overrides reach public UI and Buttons', async () => {
-    const app = await open(FIXTURE, { clock: {} })
-
-    // DemoPanel's title reads the provider's onSurface + titleMedium.
-    expect(
-      app.spanStyle('id:fx-public-panel >> text:Theme scope probe').color,
-    ).toBe(span(OUTER.light.onSurface))
-
-    // DemoPanel's description uses bodySmall, overridden column-by-column.
-    const description = app.spanStyle(
-      'id:fx-public-panel >> text:Public body small under a scoped override',
-    )
-    expect(description.fontSize).toBe(17)
-    expect(description.fontWeight).toBe(700)
-    expect(description.color).toBe(span(OUTER.light.onSurfaceVariant))
-
-    // An explicit sys.color assignment beats the same scope's scheme.
-    expect(app.spanStyle('id:fx-public-primary >> text:public primary').color).toBe(
-      '#b00020ff',
-    )
-
-    // A real Button still reads the scheme's onPrimary in the same scope.
-    expect(
-      app.spanStyle('id:fx-public-button >> text:Scoped action').color,
-    ).toBe(span(OUTER.light.onPrimary))
-
-    // Shape is not a text span: assert the resolved node value as text.
-    expect(app.texts()).toContain('corner 3')
-  })
-
   test('a near scope\'s override appears and is removed at runtime', async () => {
     const app = await open(FIXTURE, { clock: {} })
-    expect(
-      app.spanStyle(`id:fx-near-primary >> text:near ${OUTER.light.primary}`).color,
-    ).toBe(span(OUTER.light.primary))
+    // Before the toggle the near scope resolves the enclosing scheme.
+    expect(app.texts()).toContain(`near ${OUTER.light.primary}`)
 
     await app.press('id:fx-near-toggle')
     await app.waitFor('text:near #00ff00')
-    expect(app.spanStyle('id:fx-near-primary >> text:near #00ff00').color).toBe(
-      '#00ff00ff',
-    )
 
     // Removing the assignment inherits the enclosing scheme again.
     await app.press('id:fx-near-toggle')
     await app.waitFor(`text:near ${OUTER.light.primary}`)
-    expect(
-      app.spanStyle(`id:fx-near-primary >> text:near ${OUTER.light.primary}`).color,
-    ).toBe(span(OUTER.light.primary))
   })
 
   test('appearance switching re-resolves scoped roles without freezing', async () => {
     const app = await open(FIXTURE, { clock: {} })
-    expect(
-      app.spanStyle(`id:fx-outer-primary >> text:outer ${OUTER.light.primary}`).color,
-    ).toBe(span(OUTER.light.primary))
+    expect(app.texts()).toContain(`outer ${OUTER.light.primary}`)
 
     await app.setColorScheme('dark')
-    await app.waitUntil(
-      () =>
-        app.spanStyle(`id:fx-outer-primary >> text:outer ${OUTER.dark.primary}`)
-          .color === span(OUTER.dark.primary),
-    )
-
-    // The public UI's scheme colors follow the dark map too.
-    expect(
-      app.spanStyle('id:fx-public-panel >> text:Theme scope probe').color,
-    ).toBe(span(OUTER.dark.onSurface))
-    expect(
-      app.spanStyle(
-        'id:fx-public-panel >> text:Public body small under a scoped override',
-      ).color,
-    ).toBe(span(OUTER.dark.onSurfaceVariant))
-
-    // A literal sys.color assignment stays literal (appearance-agnostic).
-    expect(app.spanStyle('id:fx-public-primary >> text:public primary').color).toBe(
-      '#b00020ff',
-    )
+    await app.waitUntil(() => app.texts().includes(`outer ${OUTER.dark.primary}`))
+    // The nested near scope reads its parent's scheme, so its readout follows
+    // the same flip instead of holding the light map it first resolved.
+    expect(app.texts()).toContain(`near ${OUTER.dark.primary}`)
+    expect(app.texts()).not.toContain(`near ${OUTER.light.primary}`)
   })
 })

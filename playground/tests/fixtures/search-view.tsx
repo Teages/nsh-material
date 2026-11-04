@@ -1,10 +1,7 @@
 /**
- * Test fixture for tests/components/search-view/search-view.test.tsx — mirrors
- * playground/fixtures/search-bar.tsx: a screen exercising the rebuilt search view across
- * the full-screen (default) and docked layouts, the divided (baseline) style,
- * the hub's focused-search flow (an entry SearchBar whose focus opens the view),
- * the explicit trailing element replacing the default clear affordance, submit +
- * the focus report, and probes bound to the search-view token nodes.
+ * Colours and typography are DECLARED in the component's `tokens.ts` and
+ * resolved by the token suite; this fixture renders behavior only (no probe
+ * Texts). Painted pixels stay with `tools/catalog-visual.mts`.
  *
  * ROOT-HOSTED SURFACES (library.tsx's overlay pattern): the
  * SearchView surfaces mount as SIBLINGS of the Scroll, directly under the app
@@ -20,18 +17,12 @@
  * the captions + triggers; only the surface host moved, so every interactive
  * assertion is unchanged.
  *
- * The view hosts a REAL text input, so the live behavior rows are driven
- * directly (type / submit / press the back affordance, the clear and the scrim)
- * and pinned through caption texts. The COLOR assertions run through resolver
- * probes bound to the component's own token tree
- * (md.comp.search-view.*, useCompTokens): they verify the resolver's values
- * and reactivity, NOT the rendered visuals — container fills, the divider, the
- * scrim and the shapes are pending the CDP runtime verification wave
- *.
+ * Colours and typography are DECLARED in the component's `tokens.ts` and
+ * resolved by the token suite; this fixture renders behavior only (no probe
+ * Texts). Painted pixels stay with `tools/catalog-visual.mts`.
  */
 
-import type { AnimatedColor, SearchViewTokenContract } from '@teages/native-shell-material'
-import { Button, Icon, List, ListItem, SEARCH_VIEW_TOKENS, SearchBar, SearchView, useCompTokens, withAlpha } from '@teages/native-shell-material'
+import { Button, Icon, List, ListItem, SearchBar, SearchView } from '@teages/native-shell-material'
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../../src/baseline-theme'
 
@@ -42,14 +33,6 @@ import { BaselineTheme } from '../../src/baseline-theme'
  * Text's `color` is an animatable slot, so an AnimatedNode override flows
  * through the probe exactly as through the real views.
  */
-function Probe(props: { id: string, color: AnimatedColor }) {
-  return (
-    <View testID={props.id}>
-      <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>{props.id}</Text>
-    </View>
-  )
-}
-
 /** A caption line (exact-match friendly: no trailing spaces). */
 function Caption(props: { id: string, text: string }) {
   return (
@@ -378,7 +361,6 @@ function TrailingSurface(props: { s: TrailingState }) {
 }
 
 function SearchViewDemoApp() {
-  const tokens = useCompTokens<SearchViewTokenContract>('search-view', SEARCH_VIEW_TOKENS)
   // Per-row state: the in-flow controls and the root-hosted surfaces share
   // one record per mount (see the header's root-host ruling).
   const fs = fullScreenState()
@@ -405,14 +387,6 @@ function SearchViewDemoApp() {
           {/* Resolver probes — md.comp.search-view's color rows (see the
               header's evidence boundary): every resolved value rides the
               probe text's COLOR. */}
-          <Probe id="probe-container" color={tokens.container.color()} />
-          <Probe id="probe-background" color={tokens.contained.background.color()} />
-          <Probe id="probe-divider" color={tokens.divider.color()} />
-          <Probe id="probe-scrim" color={withAlpha(tokens.scrim.color(), tokens.scrim.opacity())} />
-          <Probe id="probe-header-input" color={tokens.header.inputText.color()} />
-          <Probe id="probe-header-supporting" color={tokens.header.supportingText.color()} />
-          <Probe id="probe-header-leading" color={tokens.header.leadingIcon.color()} />
-          <Probe id="probe-header-trailing" color={tokens.header.trailingIcon.color()} />
         </View>
       </Scroll>
 

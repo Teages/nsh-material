@@ -16,7 +16,7 @@
  * Behavior (toggle cycles, gating) runs on the REAL components below.
  */
 
-import type { AnimatedColor, CheckboxColorState, CheckboxTokenContract } from '@teages/native-shell-material'
+import type { AnimatedColor, CheckboxTokenContract } from '@teages/native-shell-material'
 
 import { Checkbox, CHECKBOX_TOKENS, checkboxColors, createColorScheme, defineMaterialTheme, schemeTheme, useCompTokens } from '@teages/native-shell-material'
 import { colorScheme, mount, Scroll, signal, Text, View } from 'nsh'
@@ -86,12 +86,6 @@ function StateRow(props: {
 }
 
 function CheckboxDemoApp() {
-  const tokens = useCompTokens<CheckboxTokenContract>('checkbox', CHECKBOX_TOKENS)
-  const c = (state: CheckboxColorState) => checkboxColors(state, tokens)
-  /** Resolver convenience: the unselected outline across interactions. */
-  const outlineFor = (interaction: CheckboxColorState['interaction']): AnimatedColor =>
-    c({ checked: false, interaction }).outline ?? 'transparent'
-
   return (
     <Scroll style={{ flex: 1, backgroundColor: '#ffffff' }}>
       <View style={{ flexDirection: 'column', rowGap: 12, padding: 16 }}>
@@ -112,61 +106,15 @@ function CheckboxDemoApp() {
             boundary): the rest outline is on-surface-variant and swaps to
             on-surface in hover/focus/pressed; the PRESSED ripple row is
             primary (the hub's swapped pressed data). */}
-        <Probe id="probe-unselected-outline-rest" color={outlineFor('rest')} />
-        <Probe id="probe-unselected-outline-hover" color={outlineFor('hover')} />
-        <Probe id="probe-unselected-outline-focus" color={outlineFor('focus')} />
-        <Probe id="probe-unselected-outline-pressed" color={outlineFor('pressed')} />
-        <Probe id="probe-unselected-mark" color={c({ checked: false }).mark} />
-        <Probe id="probe-unselected-state-layer" color={c({ checked: false }).stateLayer} />
-        <Probe id="probe-unselected-pressed-layer" color={c({ checked: false }).pressedLayer} />
 
         {/* Resolver probes — the selected + mixed sets (mixed resolves
             through the selected rows: androidx evidence) */}
-        <Probe id="probe-selected-box" color={c({ checked: true }).box ?? 'transparent'} />
-        <Probe id="probe-selected-mark" color={c({ checked: true }).mark} />
-        <Probe id="probe-selected-state-layer" color={c({ checked: true }).stateLayer} />
-        <Probe id="probe-selected-pressed-layer" color={c({ checked: true }).pressedLayer} />
-        <Probe id="probe-mixed-box" color={c({ checked: 'mixed' }).box ?? 'transparent'} />
-        <Probe id="probe-mixed-mark" color={c({ checked: 'mixed' }).mark} />
 
         {/* Resolver probes — the error sets (unchecked outline + layers,
             checked container + on-error mark) */}
-        <Probe
-          id="probe-error-unselected-outline"
-          color={c({ checked: false, error: true }).outline ?? 'transparent'}
-        />
-        <Probe
-          id="probe-error-unselected-state-layer"
-          color={c({ checked: false, error: true }).stateLayer}
-        />
-        <Probe
-          id="probe-error-unselected-pressed-layer"
-          color={c({ checked: false, error: true }).pressedLayer}
-        />
-        <Probe
-          id="probe-error-selected-box"
-          color={c({ checked: true, error: true }).box ?? 'transparent'}
-        />
-        <Probe
-          id="probe-error-selected-mark"
-          color={c({ checked: true, error: true }).mark}
-        />
 
         {/* Resolver probes — the disabled rows (on-surface @0.38 outline /
             box, SURFACE checked mark, pressed layer for completeness) */}
-        <Probe
-          id="probe-disabled-unchecked-outline"
-          color={c({ checked: false, disabled: true }).outline ?? 'transparent'}
-        />
-        <Probe
-          id="probe-disabled-checked-box"
-          color={c({ checked: true, disabled: true }).box ?? 'transparent'}
-        />
-        <Probe id="probe-disabled-checked-mark" color={c({ checked: true, disabled: true }).mark} />
-        <Probe
-          id="probe-disabled-pressed-layer"
-          color={c({ checked: true, disabled: true }).pressedLayer}
-        />
 
         {/* Scoped override of the unselected pressed layer: the base scope and
             a nested provider each bind their own `useCompTokens`, so the

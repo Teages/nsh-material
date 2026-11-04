@@ -23,7 +23,7 @@
  * marker caption bound to the same resolver call.
  */
 
-import type { AnimatedColor, ButtonTokenContract, SplitButtonSize, SplitButtonVariant } from '@teages/native-shell-material'
+import type { ButtonTokenContract, SplitButtonSize, SplitButtonVariant } from '@teages/native-shell-material'
 
 import { BUTTON_TOKENS, SplitButton, splitButtonColors, useCompTokens } from '@teages/native-shell-material'
 import { mount, Scroll, signal, Text, View } from 'nsh'
@@ -41,16 +41,6 @@ const ITEMS = [
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the
  * header — span backgroundColor is a dead mechanism headlessly).
  */
-function Probe(props: { id: string, color: string | AnimatedColor | null }) {
-  return (
-    <View testID={props.id}>
-      <Text style={{ fontSize: 12, lineHeight: 16, color: props.color ?? undefined }}>
-        {props.id}
-      </Text>
-    </View>
-  )
-}
-
 /**
  * One split button with its own action counter and menu-pick echo
  * (captions are prefixed with the id so assertions cannot cross rows).
@@ -132,14 +122,6 @@ function SplitButtonDemoApp() {
 
         {/* Resolver probes — enabled rows (see the header's evidence
             boundary): every resolved value rides the probe text's COLOR. */}
-        <Probe id="probe-filled-container" color={c('filled').container} />
-        <Probe id="probe-tonal-container" color={c('tonal').container} />
-        <Probe id="probe-elevated-container" color={c('elevated').container} />
-        <Probe id="probe-filled-content" color={c('filled').content} />
-        <Probe id="probe-tonal-content" color={c('tonal').content} />
-        <Probe id="probe-elevated-content" color={c('elevated').content} />
-        <Probe id="probe-outlined-content" color={c('outlined').content} />
-        <Probe id="probe-outlined-outline" color={c('outlined').outline} />
         {/* The outlined variant's container row is NULL (no container
             token): a null color is not headlessly observable, so the same
             resolver call drives this marker caption instead. */}
@@ -150,15 +132,6 @@ function SplitButtonDemoApp() {
         </Text>
 
         {/* Resolver probes — disabled rows (the disabled token set) */}
-        <Probe
-          id="probe-filled-disabled-container"
-          color={c('filled', { disabled: true }).container}
-        />
-        <Probe id="probe-filled-disabled-content" color={c('filled', { disabled: true }).content} />
-        <Probe
-          id="probe-outlined-disabled-outline"
-          color={c('outlined', { disabled: true }).outline}
-        />
       </View>
     </Scroll>
   )

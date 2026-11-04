@@ -138,9 +138,6 @@ function IconButtonDemoApp() {
   const taps = signal(0)
   const selected = signal(false)
   const bump = () => taps.update(c => c + 1)
-  const tokens = useCompTokens<IconButtonTokenContract>('iconButton', ICON_BUTTON_TOKENS)
-  const colors = (v: IconButtonVariant, state?: { selected?: boolean, disabled?: boolean }) =>
-    iconButtonColors(v, state ?? {}, tokens)
 
   return (
     <Scroll style={{ flex: 1, backgroundColor: '#ffffff' }}>
@@ -179,12 +176,6 @@ function IconButtonDemoApp() {
           {/* Bound to the same `selected` signal the toggle displays: the
               resolver's colors must flip with it (resolver reactivity —
               not the IconButton's own node, see the header). */}
-          <Probe
-            id="probe-toggle-content"
-            color={colors('filled', {
-              selected: selected(),
-            }).content}
-          />
         </View>
 
         {/* Disabled (unselected + selected): presses must be gated. */}
@@ -218,29 +209,12 @@ function IconButtonDemoApp() {
             selected per variant. The transparent states' null containers
             are proven by the pure resolver test in button.test.tsx. */}
         <View style={{ flexDirection: 'row', columnGap: 8 }}>
-          <Probe id="probe-standard-content" color={colors('standard').content} />
-          <Probe id="probe-filled-content" color={colors('filled').content} />
-          <Probe id="probe-tonal-content" color={colors('tonal').content} />
-          <Probe id="probe-outlined-content" color={colors('outlined').content} />
-          <Probe id="probe-tinted-content" color={colors('tinted').content} />
-          <Probe id="probe-standard-sel-content" color={colors('standard', { selected: true }).content} />
-          <Probe id="probe-filled-sel-content" color={colors('filled', { selected: true }).content} />
-          <Probe id="probe-tonal-sel-content" color={colors('tonal', { selected: true }).content} />
-          <Probe id="probe-outlined-sel-content" color={colors('outlined', { selected: true }).content} />
-          <Probe id="probe-tinted-sel-content" color={colors('tinted', { selected: true }).content} />
         </View>
 
         {/* Container probes — the resolved CONTAINER color encoded in
             the span's `color` (see the header; these states all have a
             container per the token data). */}
         <View style={{ flexDirection: 'row', columnGap: 8 }}>
-          <Probe id="probe-filled-container" color={colors('filled').container ?? ''} />
-          <Probe id="probe-tonal-container" color={colors('tonal').container ?? ''} />
-          <Probe id="probe-tinted-container" color={colors('tinted').container ?? ''} />
-          <Probe id="probe-filled-sel-container" color={colors('filled', { selected: true }).container ?? ''} />
-          <Probe id="probe-tonal-sel-container" color={colors('tonal', { selected: true }).container ?? ''} />
-          <Probe id="probe-outlined-sel-container" color={colors('outlined', { selected: true }).container ?? ''} />
-          <Probe id="probe-tinted-sel-container" color={colors('tinted', { selected: true }).container ?? ''} />
         </View>
 
         {/* Disabled probes: filled (content + container), the standard
@@ -248,38 +222,12 @@ function IconButtonDemoApp() {
             JSON's standard.sourceNote), and the outlined toggle's
             selected disabled container — all color-encoded. */}
         <View style={{ flexDirection: 'row', columnGap: 8 }}>
-          <Probe
-            id="probe-filled-disabled-content"
-            color={colors('filled', { disabled: true }).content}
-          />
-          <Probe
-            id="probe-filled-disabled-container"
-            color={colors('filled', { disabled: true }).container ?? ''}
-          />
-          <Probe
-            id="probe-tinted-disabled-container"
-            color={colors('tinted', { disabled: true }).container ?? ''}
-          />
-          <Probe
-            id="probe-outlined-sel-disabled-container"
-            color={colors('outlined', { selected: true, disabled: true }).container ?? ''}
-          />
         </View>
 
         {/* Interaction-row probes: the state-layer COLOR per state and toggle
             row (the opacity rides the resolver's returned opacity — pinned as
             pure token math in button.test.tsx). */}
         <View style={{ flexDirection: 'row', columnGap: 8 }}>
-          <Probe id="probe-filled-hover-layer" color={colors('filled').hovered.color} />
-          <Probe id="probe-filled-focus-layer" color={colors('filled').focused.color} />
-          <Probe
-            id="probe-filled-sel-hover-layer"
-            color={colors('filled', { selected: true }).hovered.color}
-          />
-          <Probe
-            id="probe-outlined-sel-pressed-layer"
-            color={colors('outlined', { selected: true }).pressed.color}
-          />
         </View>
 
         {/* Scoped override of one state row: the base scope and a nested

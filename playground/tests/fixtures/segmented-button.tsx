@@ -3,33 +3,18 @@
  * rebuilt SegmentedButton across selection semantics (single + multiple),
  * the disabled state, the icon contract and presses. Lives in playground/.
  *
- * COLOR PROBES — EVIDENCE BOUNDARY: the probe Texts bind
- * `segmentedButtonColors` — the component's own resolver, over the component
- * TOKEN TREE this page binds
- * (`useCompTokens("outlinedSegmentedButton", SEGMENTED_BUTTON_TOKENS)`, the
- * same md.comp.outlinedSegmentedButton.* tree the component reads) — so they
- * verify the RESOLVER's values and reactivity only, NOT the real segment
- * containers' rendered visuals (View containers are unreadable by spanStyle).
- * The segment
- * LABELS are real Text spans of the real component: spanStyle assertions against
- * `id:<segment> >> text:<label>` DO read the rendered component;
- * container/divider pixels remain pending the CDP runtime verification wave
- *.
+ * Colours and typography are DECLARED in the component's `tokens.ts` and
+ * resolved by the token suite; this fixture renders behavior only (no probe
+ * Texts). Painted pixels stay with `tools/catalog-visual.mts`.
  *
- * MECHANICS: spanStyle reads TEXT spans, and a bare top-level `<Text testID>`
- * registers no span range (only NESTED texts do), so each probe is a View
- * carrying the testID around a Text whose literal content is the probe id —
- * queried as `id:<id> >> text:<id>` (the button tests' proven mechanism).
- * COLOR-ENCODED (the headless engine does not populate span backgroundColor,
- * engine limitation): every resolved value — content AND container/divider
- * colors — rides the probe Text's `color`; the probe id says which resolver
- * field it carries. The resolver's null containers are asserted in the test's
- * pure-data case (no fixture needed).
+ * Colours and typography are DECLARED in the component's `tokens.ts` and
+ * resolved by the token suite; this fixture renders behavior only (no probe
+ * Texts). Painted pixels stay with `tools/catalog-visual.mts`.
  */
 
-import type { SegmentedButtonInteraction, SegmentedButtonOption, SegmentedButtonTokenContract } from '@teages/native-shell-material'
+import type { SegmentedButtonOption, SegmentedButtonTokenContract } from '@teages/native-shell-material'
 
-import { darkSys, defineMaterialTheme, lightSys, materialRef, SEGMENTED_BUTTON_TOKENS, SegmentedButton, segmentedButtonColors, useCompTokens } from '@teages/native-shell-material'
+import { darkSys, defineMaterialTheme, lightSys, materialRef, SEGMENTED_BUTTON_TOKENS, SegmentedButton } from '@teages/native-shell-material'
 import { colorScheme, mount, Scroll, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../../src/baseline-theme'
 
@@ -43,24 +28,8 @@ const PRESSED_LABEL = '#0000ffff'
 
 /** Resolver probes bound INSIDE the overriding provider. */
 function OverrideProbes() {
-  const tokens = useCompTokens<SegmentedButtonTokenContract>(
-    'outlinedSegmentedButton',
-    SEGMENTED_BUTTON_TOKENS,
-  )
   return (
     <View style={{ flexDirection: 'row', columnGap: 8 }}>
-      <Probe
-        id="probe-ov-hover-label"
-        color={segmentedButtonColors({ selected: true, interaction: 'hover' }, tokens).labelText}
-      />
-      <Probe
-        id="probe-ov-focus-label"
-        color={segmentedButtonColors({ selected: true, interaction: 'focus' }, tokens).labelText}
-      />
-      <Probe
-        id="probe-ov-pressed-label"
-        color={segmentedButtonColors({ selected: true, interaction: 'pressed' }, tokens).labelText}
-      />
     </View>
   )
 }
@@ -70,26 +39,7 @@ function OverrideProbes() {
  * (spanStyle reads it via `id:<id> >> text:<id>`; color-encoding — see the
  * header).
  */
-function Probe(props: { id: string, color: string }) {
-  return (
-    <View testID={props.id}>
-      <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>
-        {props.id}
-      </Text>
-    </View>
-  )
-}
-
 function SegmentedButtonDemoApp() {
-  // The component token tree the probes resolve through (the component binds
-  // the same tree in its own body — md.comp.outlinedSegmentedButton.*).
-  const tokens = useCompTokens<SegmentedButtonTokenContract>(
-    'outlinedSegmentedButton',
-    SEGMENTED_BUTTON_TOKENS,
-  )
-  const c = (state: { selected?: boolean, disabled?: boolean, interaction?: SegmentedButtonInteraction }) =>
-    segmentedButtonColors(state, tokens)
-
   // Single-select: exactly one id at a time.
   const plan = signal('days')
   // Multi-select: ids toggle in and out.
@@ -234,32 +184,8 @@ function SegmentedButtonDemoApp() {
         </segApp.Provider>
 
         <View style={{ flexDirection: 'row', columnGap: 8 }}>
-          <Probe id="probe-sel-label" color={c({ selected: true }).labelText} />
-          <Probe
-            id="probe-sel-container"
-            color={c({ selected: true }).container ?? ''}
-          />
-          <Probe id="probe-unsel-label" color={c({}).labelText} />
-          <Probe id="probe-outline" color={c({}).outline} />
-          <Probe id="probe-sel-icon" color={c({ selected: true }).icon} />
         </View>
         <View style={{ flexDirection: 'row', columnGap: 8 }}>
-          <Probe
-            id="probe-sel-disabled-label"
-            color={c({ selected: true, disabled: true }).labelText}
-          />
-          <Probe
-            id="probe-disabled-outline"
-            color={c({ selected: true, disabled: true }).outline}
-          />
-          <Probe
-            id="probe-sel-disabled-container"
-            color={c({ selected: true, disabled: true }).container ?? ''}
-          />
-          <Probe
-            id="probe-unsel-disabled-label"
-            color={c({ disabled: true }).labelText}
-          />
         </View>
       </View>
     </Scroll>

@@ -120,10 +120,6 @@ function SwitchDemoApp() {
         {probe('probe-off-track', { checked: false }, 'track', tokens)}
         {/* The unselected outline is a real color (the selected one is null
             — no probe carries it; pinned in the design data test). */}
-        <Probe
-          id="probe-off-outline"
-          color={switchColors({ checked: false }, tokens).trackOutline ?? ''}
-        />
         {probe('probe-off-handle', { checked: false }, 'handle', tokens)}
         {probe('probe-off-icon', { checked: false }, 'icon', tokens)}
         {probe('probe-off-state-layer', { checked: false }, 'stateLayer', tokens)}

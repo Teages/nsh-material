@@ -1,12 +1,7 @@
 /**
- * Test fixture for tests/components/side-sheet/side-sheet.test.tsx — standard (inline, open-gated)
- * and modal (scrim overlay) side sheets, their always-present close
- * affordance, leading icon, bottom actions (enabled + disabled), a width
- * override, and probe Texts bound to the md.comp.sheet.side token tree
- * (registration name "sheet.side"; the docks and scrim are Views, unreadable
- * by spanStyle). The probes also cover the rows the renderer cannot consume
- * (divider/action/focus/detached) so their override addresses resolve. Lives
- * in playground/.
+ * Colours and typography are DECLARED in the component's `tokens.ts` and
+ * resolved by the token suite; this fixture renders behavior only (no probe
+ * Texts). Painted pixels stay with `tools/catalog-visual.mts`.
  *
  * ROOT-HOSTED MODAL (playground/fixtures/bottom-sheet.tsx precedent): the
  * modal sheet mounts as a SIBLING of the Scroll under the app root; the

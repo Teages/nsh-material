@@ -4,18 +4,9 @@
  * (onChange + onItemPress), selection pills, the disabled gate, the vertical
  * direction, the icon contract and presses. Lives in playground/.
  *
- * COLOR PROBES — EVIDENCE BOUNDARY + DEAD MECHANISM: the
- * probe Texts bind `floatingToolbarColors` / `dockedToolbarColors` — the
- * components' own resolvers, fed the component token trees bound here — so
- * they verify the RESOLVER's values and reactivity only, NOT the real item
- * containers' rendered visuals. The headless engine NEVER populates span
- * backgroundColor (dead mechanism), so EVERY probed color — content AND
- * container — is encoded as a probe Text COLOR, queried as `id:<id> >>
- * text:<id>`. The item LABELS are real Text spans of the real component (while
- * expanded): spanStyle assertions against `id:<item> >> text:<label>` DO read
- * the rendered component. Container pixels, the layout frames (64dp container,
- * 48dp items, between-space) and the animated morph remain pending the CDP
- * runtime verification wave.
+ * Colours and typography are DECLARED in the component's `tokens.ts` and
+ * resolved by the token suite; this fixture renders behavior only (no probe
+ * Texts). Painted pixels stay with `tools/catalog-visual.mts`.
  *
  * The expand morph (LayoutAnimation) has no headless observation point (the test
  * API exposes no bounds/layout reads): the cycle below is exercised END-TO-END
@@ -23,20 +14,14 @@
  * projection is pinned from floating-toolbar.json by the data test.
  */
 
-import type { FloatingToolbarItem, ToolbarTokenContract } from '@teages/native-shell-material'
+import type { FloatingToolbarItem } from '@teages/native-shell-material'
 
 import {
   DockedToolbar,
-  dockedToolbarColors,
   Fab,
   FloatingToolbar,
-  floatingToolbarColors,
 
   Icon,
-  TOOLBAR_TOKEN_NAME,
-  TOOLBAR_TOKENS,
-
-  useCompTokens,
 } from '@teages/native-shell-material'
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../../src/baseline-theme'
@@ -49,26 +34,9 @@ import { BaselineTheme } from '../../src/baseline-theme'
  * row here resolves to a fill by data (pinned by the data test), so the fallback
  * never renders.
  */
-function Probe(props: { id: string, color: string }) {
-  return (
-    <View testID={props.id}>
-      <Text
-        style={{
-          fontSize: 12,
-          lineHeight: 16,
-          color: props.color,
-        }}
-      >
-        {props.id}
-      </Text>
-    </View>
-  )
-}
-
 function FloatingToolbarDemoApp() {
   // The component token tree the probes read (the resolvers take the tree the
   // components bind: the shared md.comp.toolbar.* namespace).
-  const tokens = useCompTokens<ToolbarTokenContract>(TOOLBAR_TOKEN_NAME, TOOLBAR_TOKENS)
   // The controlled expanded flag — the demo toggle flips it (the same
   // path a scroll-direction signal would drive).
   const expanded = signal(false)
@@ -219,44 +187,9 @@ function FloatingToolbarDemoApp() {
             fills, each as a probe Text COLOR. All reads are inline JSX
             expressions so the probes stay reactive across theme switches. */}
         <View style={{ flexDirection: 'row', columnGap: 8 }}>
-          <Probe
-            id="probe-sel-content"
-            color={floatingToolbarColors({ selected: true }, tokens).content}
-          />
-          <Probe
-            id="probe-sel-container"
-            color={floatingToolbarColors({ selected: true }, tokens).container}
-          />
-          <Probe id="probe-unsel-content" color={floatingToolbarColors({}, tokens).content} />
-          <Probe
-            id="probe-unsel-container"
-            color={floatingToolbarColors({}, tokens).container}
-          />
           {/* The label-text row is read separately from the icon row. */}
-          <Probe id="probe-sel-label" color={floatingToolbarColors({ selected: true }, tokens).label} />
-          <Probe id="probe-unsel-label" color={floatingToolbarColors({}, tokens).label} />
         </View>
         <View style={{ flexDirection: 'row', columnGap: 8 }}>
-          <Probe
-            id="probe-sel-disabled-content"
-            color={floatingToolbarColors({ selected: true, disabled: true }, tokens).content}
-          />
-          <Probe
-            id="probe-unsel-disabled-content"
-            color={floatingToolbarColors({ disabled: true }, tokens).content}
-          />
-          <Probe
-            id="probe-sel-disabled-container"
-            color={floatingToolbarColors({ selected: true, disabled: true }, tokens).container}
-          />
-          <Probe
-            id="probe-unsel-disabled-container"
-            color={floatingToolbarColors({ disabled: true }, tokens).container}
-          />
-          <Probe
-            id="probe-unsel-state-layer"
-            color={floatingToolbarColors({}, tokens).stateLayer}
-          />
         </View>
 
         {/* ── overflow / scroll / docked evidence ───────────── */}
@@ -684,26 +617,6 @@ function FloatingToolbarDemoApp() {
         </View>
 
         <View style={{ flexDirection: 'row', columnGap: 8 }}>
-          <Probe
-            id="probe-dk-vibrant-container"
-            color={dockedToolbarColors({ variant: 'vibrant' }, tokens).container}
-          />
-          <Probe
-            id="probe-dk-vibrant-content"
-            color={dockedToolbarColors({ variant: 'vibrant' }, tokens).content}
-          />
-          <Probe
-            id="probe-dk-vibrant-selected-container"
-            color={dockedToolbarColors({ variant: 'vibrant', selected: true }, tokens).container}
-          />
-          <Probe
-            id="probe-dk-vibrant-selected-content"
-            color={dockedToolbarColors({ variant: 'vibrant', selected: true }, tokens).content}
-          />
-          <Probe
-            id="probe-dk-container"
-            color={dockedToolbarColors({}, tokens).container}
-          />
         </View>
       </View>
     </Scroll>

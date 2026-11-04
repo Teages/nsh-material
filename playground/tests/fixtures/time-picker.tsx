@@ -9,34 +9,17 @@
  * committed value (and the dial's phase / the switchable's mode) so the
  * headless tests can assert what the components reported.
  *
- * COLOR PROBES — EVIDENCE BOUNDARY (the repo's probe ruling): the probe
- * Texts bind `timePickerColors()` — the components' OWN resolver — so they
- * verify the resolver's values and its reactivity, NOT the rendered View
- * pixels (Views are unreadable by spanStyle). The DIAL NUMBERS, the display
- * fields and the AM/PM labels are real Text spans of the real components,
- * so `spanStyle` assertions on those DO read the rendered dial; the face's
- * circle/handle/track are Canvas and stay a visual-check item (the
- * artifacts/catalog PNGs).
+ * Colours and typography are DECLARED in the component's `tokens.ts` and
+ * resolved by the token suite; this fixture renders behavior only (no probe
+ * Texts). Painted pixels stay with `tools/catalog-visual.mts`.
  */
-
-import type {
-  AnimatedColor,
-  TimeInputTokenContract,
-  TimePickerTokenContract,
-} from '@teages/native-shell-material'
 
 import {
   SwitchableTimePicker,
-  TIME_INPUT_TOKEN_NAME,
-  TIME_INPUT_TOKENS,
-  TIME_PICKER_TOKEN_NAME,
-  TIME_PICKER_TOKENS,
   TimeInput,
   TimePicker,
-  timePickerColors,
   TimePickerDialog,
   TimeScroll,
-  useCompTokens,
 } from '@teages/native-shell-material'
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../../src/baseline-theme'
@@ -45,14 +28,6 @@ import { BaselineTheme } from '../../src/baseline-theme'
  * The probe Text's `color` is an animatable slot, so an AnimatedNode
  * override flows through the probe exactly as through the real labels.
  */
-function Probe(props: { id: string, color: AnimatedColor }) {
-  return (
-    <View testID={props.id}>
-      <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>{props.id}</Text>
-    </View>
-  )
-}
-
 function Caption(props: { testID: string, children?: unknown }) {
   return (
     <View testID={props.testID}>
@@ -62,14 +37,6 @@ function Caption(props: { testID: string, children?: unknown }) {
 }
 
 function TimePickerFixture() {
-  const tokens = useCompTokens<TimePickerTokenContract>(
-    TIME_PICKER_TOKEN_NAME,
-    TIME_PICKER_TOKENS,
-  )
-  const inputTokens = useCompTokens<TimeInputTokenContract>(
-    TIME_INPUT_TOKEN_NAME,
-    TIME_INPUT_TOKENS,
-  )
   // The 24-hour dial: committed value + the phase it reported.
   const dialTime = signal<string | undefined>('09:30')
   const dialPhase = signal('hour')
@@ -89,9 +56,6 @@ function TimePickerFixture() {
   // The dial-mode dialog.
   const dialogOpen = signal(false)
   const dialogCommitted = signal<string | undefined>(undefined)
-
-  const std = timePickerColors({ picker: tokens, input: inputTokens })
-  const vib = timePickerColors({ picker: tokens, input: inputTokens }, { vibrant: true })
 
   return (
     <Scroll class="flex-1">
@@ -209,25 +173,6 @@ function TimePickerFixture() {
           testID="tpdialog"
         />
         {/* ── resolver probes (color-encoded) ──────────────────────────── */}
-        <Probe id="probe-std-container" color={std.container} />
-        <Probe id="probe-std-dial" color={std.dial} />
-        <Probe id="probe-std-dial-selected" color={std.dialSelected} />
-        <Probe id="probe-std-dial-unselected" color={std.dialUnselected} />
-        <Probe id="probe-std-period-selected" color={std.periodSelectedContainer} />
-        <Probe id="probe-std-field" color={std.inputFieldContainer} />
-        <Probe id="probe-std-field-focus" color={std.inputFieldFocusContainer} />
-        <Probe id="probe-std-field-label" color={std.inputFieldLabel} />
-        <Probe id="probe-vib-container" color={vib.container} />
-        <Probe id="probe-vib-dial" color={vib.dial} />
-        <Probe id="probe-vib-dial-selected" color={vib.dialSelected} />
-        <Probe id="probe-vib-dial-unselected" color={vib.dialUnselected} />
-        <Probe id="probe-vib-period-selected" color={vib.periodSelectedContainer} />
-        <Probe id="probe-vib-field" color={vib.inputFieldContainer} />
-        <Probe id="probe-vib-field-focus" color={vib.inputFieldFocusContainer} />
-        <Probe id="probe-vib-field-label" color={vib.inputFieldLabel} />
-        <Probe id="probe-vib-scroll" color={vib.scrollContainer} />
-        <Probe id="probe-vib-scroll-content" color={vib.scrollContent} />
-        <Probe id="probe-vib-scroll-selected" color={vib.scrollSelectedContent} />
       </View>
     </Scroll>
   )

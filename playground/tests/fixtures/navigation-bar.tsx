@@ -1,35 +1,16 @@
 /**
- * Test fixture for tests/components/navigation-bar/navigation-bar.test.tsx — mirrors the other
- * playground component fixtures: the rebuilt NavigationBar across selection, the
- * active icon pair, labels, badges, per-item disabled/alwaysShowLabel and the
- * interaction machinery. The short-bar wave adds the horizontal-item
- * (iconPosition "start") bar on the centered arrangement and its resolver
- * probes.
+ * Colours and typography are DECLARED in the component's `tokens.ts` and
+ * resolved by the token suite; this fixture renders behavior only (no probe
+ * Texts). Painted pixels stay with `tools/catalog-visual.mts`.
  *
- * EVIDENCE BOUNDARY (same approach as playground/fixtures/checkbox.tsx): the
- * headless API reads TEXT spans only, and the bar's pill, container and icons
- * are Views/Canvas — every color assertion therefore runs through resolver
- * probes bound to the component's own `navigationBarItemColors` RESOLVER. That
- * verifies the resolver's VALUES and REACTIVITY, not that the real nodes
- * visually render those colors. The LABEL spans of the real bars ARE readable — their
- * color/size/weight assertions run on the real components. Probes are queried as
- * `id:<probeID> >> text:<probeID>` (a bare top-level Text testID registers no
- * span range — only nested texts do) and carry every resolved value as the probe
- * text's COLOR — the headless engine does not populate span backgroundColor
- * (verified dead mechanism). Behavior (selection, gating, label
- * visibility) runs on the REAL components below. No Scroll anywhere — nothing
- * opens upward, so the scroll-clip fixture rule does not apply.
+ * Colours and typography are DECLARED in the component's `tokens.ts` and
+ * resolved by the token suite; this fixture renders behavior only (no probe
+ * Texts). Painted pixels stay with `tools/catalog-visual.mts`.
  */
-
-import type { AnimatedColor, NavigationBarTokenContract } from '@teages/native-shell-material'
 
 import {
   Badge,
-  NAVIGATION_BAR_TOKEN_NAME,
-  NAVIGATION_BAR_TOKENS,
   NavigationBar,
-  navigationBarItemColors,
-  useCompTokens,
 } from '@teages/native-shell-material'
 import { mount, signal, Text, View } from 'nsh'
 import { BaselineTheme } from '../../src/baseline-theme'
@@ -41,23 +22,7 @@ import { BaselineTheme } from '../../src/baseline-theme'
  * `color` is an animatable slot, so an AnimatedNode override flows through
  * the probe exactly as through the real items.
  */
-function Probe(props: { id: string, color: AnimatedColor }) {
-  return (
-    <View testID={props.id}>
-      <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>{props.id}</Text>
-    </View>
-  )
-}
-
 function DemoApp() {
-  // The bar's own token tree, bound in this fixture body exactly as the
-  // component binds it (the probes then read the same resolved values).
-  const tokens = useCompTokens<NavigationBarTokenContract>(
-    NAVIGATION_BAR_TOKEN_NAME,
-    NAVIGATION_BAR_TOKENS,
-  )
-  const itemColors = (state: Parameters<typeof navigationBarItemColors>[0]) =>
-    navigationBarItemColors(state, tokens)
   const value = signal('home')
   const five = signal('one')
   const horizontal = signal('inbox')
@@ -84,47 +49,14 @@ function DemoApp() {
 
         {/* Resolver probes — enabled states (see the header's evidence
             boundary): the flexible set's colors. */}
-        <Probe id="probe-active-indicator" color={itemColors({ selected: true }).indicator} />
-        <Probe id="probe-active-icon" color={itemColors({ selected: true }).icon} />
-        <Probe id="probe-active-label" color={itemColors({ selected: true }).label} />
-        <Probe id="probe-inactive-icon" color={itemColors({ selected: false }).icon} />
-        <Probe id="probe-inactive-label" color={itemColors({ selected: false }).label} />
-        <Probe id="probe-state-layer" color={itemColors({ selected: true }).stateLayer} />
-        <Probe id="probe-ripple" color={itemColors({ selected: true }).ripple} />
-        <Probe
-          id="probe-hover-background"
-          color={itemColors({ selected: true }).hoverBackground}
-        />
-        <Probe
-          id="probe-focus-background"
-          color={itemColors({ selected: true }).focusBackground}
-        />
 
         {/* Resolver probes — the START-icon (horizontal) item's label:
             androidx selectedTextColorStartIconPosition resolves a selected
             start label to the ACTIVE ICON color (on-secondary-container). */}
-        <Probe
-          id="probe-start-active-label"
-          color={itemColors({ selected: true, iconPositionStart: true }).label}
-        />
-        <Probe
-          id="probe-start-inactive-label"
-          color={itemColors({ selected: false, iconPositionStart: true }).label}
-        />
 
         {/* Resolver probes — the disabled treatment (androidx: the
             inactive content colors at 0.38, indicator undimmed even on a
             selected disabled item) */}
-        <Probe id="probe-disabled-icon" color={itemColors({ selected: false, disabled: true }).icon} />
-        <Probe id="probe-disabled-label" color={itemColors({ selected: false, disabled: true }).label} />
-        <Probe
-          id="probe-disabled-selected-indicator"
-          color={itemColors({ selected: true, disabled: true }).indicator}
-        />
-        <Probe
-          id="probe-disabled-selected-icon"
-          color={itemColors({ selected: true, disabled: true }).icon}
-        />
       </View>
 
       {/* The primary fixture: 4 destinations, the active icon pair on

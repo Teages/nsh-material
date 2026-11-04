@@ -1,35 +1,24 @@
 /**
- * Test fixture for tests/components/progress/progress.test.tsx — mirrors playground/fixtures/switch.tsx: a
- * screen exercising the rebuilt progress indicators across determinate values,
- * the indeterminate↔determinate mode flips, the wavy forms and the hub's `shape`
- * configuration, plus probes bound to the progress token nodes.
+ * Colours and typography are DECLARED in the component's `tokens.ts` and
+ * resolved by the token suite; this fixture renders behavior only (no probe
+ * Texts). Painted pixels stay with `tools/catalog-visual.mts`.
  *
  * The indicators are display-only (no press machinery): the interactive rows
  * here are plain press HOSTS (role="button" Views) flipping signals the
  * indicators read — that also proves the flip paths remount the internals (value
  * defined ↔ undefined) without error.
  *
- * EVIDENCE BOUNDARY (same approach as playground/fixtures/switch.tsx): the
- * headless API reads TEXT spans only and the indicators render none (they draw
- * on Canvas) — color assertions run through resolver probes bound to the
- * component's own token nodes, which verify those leaves' values and
- * reactivity, NOT that the real nodes visually update. Probes are queried as
- * `id:<probeID> >> text:<probeID>` (a bare top-level Text testID registers no
- * span range — only nested texts do) and carry every resolved value as the probe
- * text's COLOR — the headless engine does not populate span backgroundColor
- * (verified dead mechanism). Plain rows in flow — no upward
- * overlays, so the scroll-clip rule needs no spacer.
+ * Colours and typography are DECLARED in the component's `tokens.ts` and
+ * resolved by the token suite; this fixture renders behavior only (no probe
+ * Texts). Painted pixels stay with `tools/catalog-visual.mts`.
  */
 
-import type { ProgressTokenContract } from '@teages/native-shell-material'
-import type { JSX, TextStyle } from 'nsh'
+import type { JSX } from 'nsh'
 
 import {
   CircularProgress,
   CircularWavyProgress,
   LinearProgress,
-  PROGRESS_TOKENS,
-  useCompTokens,
   WavyLinearProgress,
 } from '@teages/native-shell-material'
 import { mount, Scroll, signal, Text, View } from 'nsh'
@@ -42,14 +31,6 @@ import { BaselineTheme } from '../../src/baseline-theme'
  * consuming `TextStyle["color"]` slot, so a resolved token that carries an
  * AnimatedNode binds unchanged.
  */
-function Probe(props: { id: string, color: TextStyle['color'] }) {
-  return (
-    <View testID={props.id}>
-      <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>{props.id}</Text>
-    </View>
-  )
-}
-
 /**
  * A press host: a plain button-shaped View that flips its signal (the
  * indicators themselves take no presses).
@@ -130,7 +111,6 @@ function ModeRow(props: {
 function ProgressDemoApp() {
   // The indicators' own token tree, bound in this fixture body exactly as the
   // components bind it (the probes then read the same resolved values).
-  const tokens = useCompTokens<ProgressTokenContract>('progressIndicator', PROGRESS_TOKENS)
   return (
     <Scroll style={{ flex: 1, backgroundColor: '#ffffff' }}>
       <View style={{ flexDirection: 'column', rowGap: 18, padding: 16 }}>
@@ -174,9 +154,6 @@ function ProgressDemoApp() {
 
         {/* Resolver probes — the merged common color set (active
             indicator / track / stop indicator per the hub rows) */}
-        <Probe id="probe-active" color={tokens.activeIndicator.color()} />
-        <Probe id="probe-track" color={tokens.track.color()} />
-        <Probe id="probe-stop" color={tokens.stopIndicator.color()} />
       </View>
     </Scroll>
   )
