@@ -210,33 +210,22 @@ test('rounded strokes: checkmarkPath draws the check and the gravitated dash (dr
 })
 
 test('rounded strokes: the Canvas mark mounts only on the rounded branch and the box still toggles', async () => {
-  // Driven through the catalog app (the fixtures sit outside this task's
-  // file budget; playground/tests/selection-honesty-a.spec.tsx is the pattern): the entry
-  // page renders every example panel at once. The mark branches carry
-  // `-mark-icon` / `-mark-canvas` testIDs — Canvas marks render no text,
-  // so structural presence IS the branch evidence here.
-  const app = await open('./playground/src/App.tsx', { clock: {} })
-  await app.press('id:entry-checkbox')
-  await app.waitFor('id:detail-page')
-  expect(app.shows('id:demo-checkbox-basic-mark-icon')).toBe(true)
-  expect(app.shows('id:demo-checkbox-basic-mark-canvas')).toBe(false)
-  expect(app.shows('id:demo-checkbox-rounded-sync-mark-canvas')).toBe(true)
-  expect(app.shows('id:demo-checkbox-rounded-sync-mark-icon')).toBe(false)
+  // The mark branches carry `-mark-icon` / `-mark-canvas` testIDs — Canvas
+  // marks render no text, so structural presence IS the branch evidence here.
+  // The tri-state press rule is the parent row's business (the suite's own
+  // tri-state tests), so this test keeps the branch + the plain toggle.
+  const app = await open('./packages/native-shell-material/tests/fixtures/checkbox.tsx', { clock: {} })
+  expect(app.shows('id:cb-basic-mark-icon')).toBe(true)
+  expect(app.shows('id:cb-basic-mark-canvas')).toBe(false)
+  expect(app.shows('id:cb-rounded-mark-canvas')).toBe(true)
+  expect(app.shows('id:cb-rounded-mark-icon')).toBe(false)
   // The treatment is visual only: the rounded box toggles like any other…
   // (the two ids share no prefix relation — the id: selector prefix-matches,
   // so "rounded" would press BOTH rows at once).
-  await app.press('id:demo-checkbox-rounded-sync')
-  await app.waitFor('text:Sync: checked · Select all: mixed — 2dp rounded strokes.')
-  // …and the tri-state row follows the hub press rule: mixed selects all
-  // (onChange(true)), then the box is a plain boolean flip — it never
-  // returns to mixed without a remount (the parent derives nothing here).
-  await app.press('id:demo-checkbox-rounded-parent')
-  await app.waitFor('text:Sync: checked · Select all: on — 2dp rounded strokes.')
-  await app.press('id:demo-checkbox-rounded-parent')
-  await app.waitFor('text:Sync: checked · Select all: off — 2dp rounded strokes.')
-  await app.press('id:demo-checkbox-rounded-parent')
-  await app.waitFor('text:Sync: checked · Select all: on — 2dp rounded strokes.')
-  // The mark Canvas stays resident across the whole cycle — at mount the
-  // parent was MIXED, so the round-ended dash drew through this same node.
-  expect(app.shows('id:demo-checkbox-rounded-sync-mark-canvas')).toBe(true)
+  await app.press('id:cb-rounded')
+  await app.waitFor('text:rounded: true')
+  // …and the Canvas stays the mark across the toggle.
+  expect(app.shows('id:cb-rounded-mark-canvas')).toBe(true)
+  // The mixed row draws its round-ended dash through the same Canvas branch.
+  expect(app.shows('id:cb-rounded-mixed-mark-canvas')).toBe(true)
 })

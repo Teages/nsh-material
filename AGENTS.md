@@ -126,6 +126,15 @@ fab/fab-menu/tabs/chip/carousel suites, and the policy unit tests in
   each family's component values live in its `tokens.ts`. Catalog app tests
   live under `playground/tests/`; the component library's tests mirror its
   source under `packages/native-shell-material/tests/`.
+- **Page vs component (2026-11-04):** the library's suite never opens
+  `./playground/src/App.tsx`. A test that asserts a catalog PAGE (`entry-*`,
+  `detail-page`, `example-*` panels, `*-catalog-*` demo captions) belongs in
+  `playground/tests/` (`component-demos.spec.tsx`,
+  `styles-motion-transitions.spec.tsx`, the `*-catalog.spec.tsx` suites); a
+  test that asserts a COMPONENT belongs in the library's suite driving its own
+  fixture. Reusing a catalog page as a stand-in fixture is what this split
+  removed — when a variant has no fixture row, add the row to
+  `tests/fixtures/<family>.tsx` instead of opening the app.
 - **Reduced motion:** animate with `springTo`/`timingTo` (they land at once under `reduceMotion()`), guard `LayoutAnimation` with `layoutAnimationAllowed()`, and spread `noTransitionWhenReduced()` after spatial/shape style transitions. Opacity/color fades and essential progress loops keep playing; `createMotion` lands itself through nsh. The policy is documented at the top of `foundation/motion.ts`.
 - **Test ownership (audited 2026-11-04):** one declaration per contract. A suite split for parallelism (`slider-a`/`slider-b`, `dialog-*`, `menu-*`, `snackbar-*`, `fab-menu-*`, the `playground` batch splits) must not repeat a declaration in the other half — two halves re-testing the same fixture/actions are a duplicate, not coverage.
 - **Never test the wiring (user directive 2026-11-04):** `comp.x.row → md.sys.color.y → md.ref.palette.y40 → #hex` is a pure declaration resolution, and the declarative `tokens.ts` / theme layers ARE the spec. No family test may probe a rendered color/type/geometry to re-prove a row resolves to its declared role, and no per-family `*-override.tsx` fixture may re-prove that an override wins — the token core owns both (`tests/foundation/component-tokens.spec.tsx`, `comp-tokens-direct.spec.tsx`, `material-theme.spec.tsx`, `token-node.spec.tsx`). Scheme flips (`appearance:` / `theme switching:`) and per-family token path/leaf-kind inventories are the same replay: the global walks in `tests/foundation/token-naming.spec.tsx` own the row addresses and the form rule (every `*.color` leaf must be a role reference, a `derive`, `null` or `transparent`). What a family suite keeps is what a declaration cannot answer: interactions, gating, state machines, anatomy/slots, a11y strings, event ordering, the pure math whose expectation comes from an independent derivation, and the RULE that picks a declared row (the slot → line-count derivation stays; the line-count → height-row table does not — trust the comp declaration). Painted pixels are `tools/catalog-visual.mts`'s job; the renderer-side "does this component read its token tree" is review plus the no-literal-colour lint, not a probe.

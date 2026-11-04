@@ -49,6 +49,12 @@ function ButtonGroupDemoApp() {
   // Disabled gating: the first segment is selected AND disabled.
   const pick = signal('days')
   const taps = signal(0)
+  // The hub's mixed common layout: labeled + icon-only + a caller element
+  // replacing the icon/label slots (androidx `ButtonGroupScope.customItem`).
+  const custom = signal('All')
+  // Vertical stacks: the resting hug stack and the definite-height expand
+  // pool share ONE readout (they never share press machinery).
+  const vertical = signal('All')
 
   const scaleOptions: ButtonGroupOption[] = [
     { id: 'days', label: 'Days' },
@@ -155,6 +161,73 @@ function ButtonGroupDemoApp() {
         </Text>
         <Text testID="c-pick" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
           {`Pick: ${pick()}`}
+        </Text>
+
+        {/* Custom item: the caller element (icon + count) rides the managed
+            slot — the group keeps the press host, silhouette, selection fill
+            and expansion around it (the caller owns its content color). */}
+        <ConnectedButtonGroup
+          options={[
+            { id: 'All', label: 'All', icon: 'image' },
+            { id: 'Starred', icon: 'star' },
+            {
+              id: 'Shared',
+              content: (
+                <View style={{ flexDirection: 'row', columnGap: 4, alignItems: 'center' }}>
+                  <Icon name="share" size={20} color="#000000" />
+                  <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+                    3
+                  </Text>
+                </View>
+              ),
+            },
+          ]}
+          value={[
+            custom(),
+          ]}
+          testID="bg-custom"
+          onChange={next => custom.set(next[0] ?? '')}
+        />
+        <Text testID="c-custom" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+          {`Custom: ${custom()}`}
+        </Text>
+
+        {/* Vertical stacks (androidx `VerticalButtonGroupSample`; the hub's
+            stacked-groups guidance): each segment stays its own press host.
+            The expand pool takes the definite 172dp caller height (3 × 56dp
+            segments + 2 × 2dp gaps). */}
+        <View style={{ flexDirection: 'row', columnGap: 24, alignItems: 'flex-start' }}>
+          <ConnectedButtonGroup
+            options={[
+              { id: 'All', label: 'All', icon: 'image' },
+              { id: 'Starred', label: 'Starred', icon: 'star' },
+              { id: 'Shared', label: 'Shared', icon: 'share' },
+            ]}
+            value={[
+              vertical(),
+            ]}
+            orientation="vertical"
+            testID="bg-vertical"
+            onChange={next => vertical.set(next[0] ?? '')}
+          />
+          <ConnectedButtonGroup
+            options={[
+              { id: 'All', label: 'All', icon: 'image' },
+              { id: 'Starred', label: 'Starred', icon: 'star' },
+              { id: 'Shared', label: 'Shared', icon: 'share' },
+            ]}
+            value={[
+              vertical(),
+            ]}
+            orientation="vertical"
+            expandOnPress
+            style={{ height: 172 }}
+            testID="bg-vertical-expand"
+            onChange={next => vertical.set(next[0] ?? '')}
+          />
+        </View>
+        <Text testID="c-vertical" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+          {`Vertical: ${vertical()}`}
         </Text>
 
         {/* Resolver probes (see the header): content colors AND container

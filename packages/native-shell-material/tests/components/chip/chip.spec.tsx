@@ -123,32 +123,6 @@ test('input chip delete: the ✕ fires onDelete WITHOUT the chip\'s onPress (inn
   await app.waitFor('text:input: taps 1 · removed 2')
 })
 
-test('trailing icon slot: the catalog\'s filter-with-trailing-icon demo renders (no placeholder) and the whole chip still carries the press', async () => {
-  // The real-component surface is the catalog entry: the demo chip carries a
-  // static trailing "close" while the compact-window ruling keeps the
-  // secondary action on the whole-chip press.
-  const app = await open('./playground/src/App.tsx', { clock: {} })
-  await app.press('id:entry-chips')
-  await app.waitFor('id:detail-page')
-  // The example panel renders the demo — no "Not implemented" slot.
-  expect(app.shows('id:example-chips-filter-with-trailing-icon')).toBe(true)
-  expect(app.shows('id:not-implemented-chips-filter-with-trailing-icon')).toBe(false)
-  // The chip body toggles selection with the trailing icon mounted (the
-  // static slot takes no presses — the caption flips through the demo's own
-  // caption text).
-  expect(app.texts()).toContain(
-    'Trailing remove icon: selected — the slot rides on-secondary-container',
-  )
-  await app.press('id:demo-chip-filter-trailing')
-  await app.waitFor(
-    'text:Trailing remove icon: unselected — on-surface-variant',
-  )
-  await app.press('id:demo-chip-filter-trailing')
-  await app.waitFor(
-    'text:Trailing remove icon: selected — the slot rides on-secondary-container',
-  )
-})
-
 test('disabled chips reject presses across the sets (including the disabled ✕)', async () => {
   const app = await open('./packages/native-shell-material/tests/fixtures/chip.tsx', { clock: {} })
   for (const id of [
@@ -275,19 +249,6 @@ test('corner morph fixture: real filter/input chips report the target ladder on 
   expect(app.texts()).toContain('morph-input: unselected radius 12')
   await app.press('id:chip-morph-input')
   await app.waitFor('text:morph-input: selected radius 16')
-})
-
-test('corner morph demo: the catalog chip toggles unselected -> selected -> unselected', async () => {
-  const app = await open('./playground/src/App.tsx', { clock: {} })
-  await app.press('id:entry-chips')
-  await app.waitFor('id:detail-page')
-  expect(app.shows('id:example-chips-corner-morphing')).toBe(true)
-  expect(app.shows('id:not-implemented-chips-corner-morphing')).toBe(false)
-  expect(app.texts()).toContain('Corner morph: unselected · target 12dp · pressed 8dp')
-  await app.press('id:demo-chip-corner-morph')
-  await app.waitFor('text:Corner morph: selected · target 16dp · pressed 8dp')
-  await app.press('id:demo-chip-corner-morph')
-  await app.waitFor('text:Corner morph: unselected · target 12dp · pressed 8dp')
 })
 
 test('hit slop: a 32dp chip lifts +8 and the 18dp ✕ lifts to the hub\'s 48dp target (+15)', () => {

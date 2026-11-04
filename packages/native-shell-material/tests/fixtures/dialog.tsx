@@ -61,6 +61,8 @@ function DialogDemoApp() {
   const counts = signal<Record<string, number>>({})
   const events = signal<string[]>([])
   const name = signal('')
+  // What the header action committed (the Escape/close paths never set it).
+  const saved = signal('')
   const bump = (id: string) => counts.update(c => ({ ...c, [id]: (c[id] ?? 0) + 1 }))
   const log = (msg: string) => events.update(e => [...e, msg])
 
@@ -125,6 +127,14 @@ function DialogDemoApp() {
         {events().length
           ? events().join('|')
           : 'no events'}
+      </Text>
+
+      {/* What the full-screen header action committed (the close and Escape
+          paths never set it) — page-level, so it survives the surface. */}
+      <Text testID="fx-result" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+        {saved() === ''
+          ? 'Saved: none'
+          : `Saved: ${saved()}`}
       </Text>
 
       {/* The basic dialog, root-hosted as a SIBLING of the Scroll: the
@@ -219,6 +229,7 @@ function DialogDemoApp() {
         confirm={{
           label: 'Save',
           onPress: () => {
+            saved.set(name())
             fullOpen.set(false)
             log('full-save')
           },

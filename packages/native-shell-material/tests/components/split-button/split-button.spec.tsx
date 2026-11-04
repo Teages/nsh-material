@@ -157,29 +157,21 @@ test('icon contract: a named leading icon renders and the action stays pressable
 })
 
 test('icon-only: the label-less leading action reports presses and keeps the menu arm', async () => {
-  // The icon-only branch has no fixture probe (fixtures are frozen for
-  // this change) — the catalog's icon-only demo drives the REAL
-  // component: label omitted, icon kept (hub anatomy: the leading button
-  // is "icon, label text, or both"). NOTE: accessibilityLabel surfaces
-  // through `label:` queries on fixture pages (button.spec.tsx "Add to
-  // favorites") but NOT on catalog detail pages — the same component's
-  // literal "More options" label fails shows()/waitFor() there too
-  // (observed engine limitation, recorded; the icon-only action's name
-  // rides actionAccessibilityLabel = "Save document").
-  const app = await open('./playground/src/App.tsx', { clock: {} })
-  await app.press('id:entry-split-button')
-  await app.waitFor('id:detail-page')
-  // The component renders only suffixed ids (`<testID>-action` etc. —
-  // the wrapper View takes no testID), so probe the leading segment.
-  expect(app.shows('id:demo-splitbutton-icon-action')).toBe(true)
+  // Label omitted, icon kept (hub anatomy: the leading button is "icon, label
+  // text, or both"); the caller's `actionAccessibilityLabel` names the action.
+  const app = await open('./packages/native-shell-material/tests/fixtures/split-button.tsx', { clock: {} })
+  // The component renders only suffixed ids (`<testID>-action` etc. — the
+  // wrapper View takes no testID), so probe the leading segment.
+  expect(app.shows('id:sb-icononly-action')).toBe(true)
+  expect(app.shows('label:Save document')).toBe(true)
   // The icon-only action reports like any leading action.
-  await app.press('id:demo-splitbutton-icon-action')
-  await app.waitFor('text:Action pressed: 1')
+  await app.press('id:sb-icononly-action')
+  await app.waitFor('text:icon-only:1')
   // The trailing chevron arm opens the attached menu unchanged.
-  await app.press('id:demo-splitbutton-icon-menu')
-  await app.waitFor('id:demo-splitbutton-icon-panel')
-  await app.press('id:demo-splitbutton-icon-item-draft')
-  await app.waitFor('id:demo-splitbutton-icon-panel', { state: 'gone' })
+  await app.press('id:sb-icononly-menu')
+  await app.waitFor('id:sb-icononly-panel')
+  await app.press('id:sb-icononly-item-draft')
+  await app.waitFor('id:sb-icononly-panel', { state: 'gone' })
 })
 
 test('platform branches: android (native ripple) and web (ink) render, press and open the menu', async () => {

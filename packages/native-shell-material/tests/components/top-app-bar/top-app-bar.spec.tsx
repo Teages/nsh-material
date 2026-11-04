@@ -176,32 +176,3 @@ test('platforms: android (native ripple inside the slot buttons) and web (ink) r
   // The hover path (port ink origin tracking) must not throw on a bar.
   await web.hover('id:tab-small')
 })
-
-test('catalog demos: the six scroll-behavior rows render real bars and respond', async () => {
-  const app = await open('./playground/src/App.tsx', { clock: {} })
-  await app.press('id:entry-app-bars')
-  await app.waitFor('id:detail-page')
-  // Every app-bars example now has a Demo (the six scroll-behavior rows included).
-  for (const id of [
-    'adaptive-actions',
-    'pinned-on-scroll',
-    'enter-always',
-    'medium-flexible',
-    'large-flexible',
-    'custom-two-rows',
-  ]) {
-    expect(app.shows(`id:not-implemented-app-bars-${id}`)).toBe(false)
-  }
-  // Adaptive actions: the demo's 240-wide panel runs out of room, so the
-  // overflow indicator is real and its menu reports the chosen action.
-  await app.press('id:demo-appbar-adaptive-overflow')
-  await app.waitFor('id:demo-appbar-adaptive-overflow-panel')
-  await app.press('id:demo-appbar-adaptive-overflow-item-8')
-  await app.waitFor('text:Overflow choice: Camera')
-  // Enter-always: a real drag over the demo's scroll moves the caller offset.
-  await app.scroll('id:demo-appbar-enter-scroll', 80)
-  await app.waitFor('text:/Scrolled [1-9][0-9]* pt/')
-  // Custom two rows: the chip row shares the bar and selects.
-  await app.press('id:demo-appbar-two-rows-video')
-  await app.waitFor('text:Showing Video')
-})

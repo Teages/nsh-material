@@ -78,6 +78,7 @@ function Row(props: {
 
 function SplitButtonDemoApp() {
   const taps = signal(0)
+  const iconOnlyTaps = signal(0)
   // The component token tree the probes resolve through (the component binds
   // the same tree in its own body — md.comp.split-button.*).
   // The hub's split-button Color section reuses md.comp.button.<variant>.* —
@@ -114,6 +115,22 @@ function SplitButtonDemoApp() {
           />
           <Text testID="c-icon" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
             {taps()}
+          </Text>
+        </View>
+
+        {/* Icon-only: the label is omitted and the icon carries the action —
+            the caller's `actionAccessibilityLabel` keeps it named (hub
+            anatomy: the leading button is "icon, label text, or both") */}
+        <View style={{ flexDirection: 'row', columnGap: 8, alignItems: 'center' }}>
+          <SplitButton
+            icon="edit"
+            actionAccessibilityLabel="Save document"
+            items={ITEMS}
+            testID="sb-icononly"
+            onAction={() => iconOnlyTaps.update(n => n + 1)}
+          />
+          <Text testID="c-icononly" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+            {`icon-only:${iconOnlyTaps()}`}
           </Text>
         </View>
 

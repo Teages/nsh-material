@@ -40,6 +40,7 @@ function StateRow(props: {
   initial?: boolean | 'mixed'
   error?: boolean
   disabled?: boolean
+  roundedStrokes?: boolean
 }) {
   const checked = signal<boolean | 'mixed'>(props.initial ?? false)
   return (
@@ -49,6 +50,7 @@ function StateRow(props: {
         onChange={next => checked.set(next)}
         error={props.error}
         disabled={props.disabled}
+        roundedStrokes={props.roundedStrokes}
         accessibilityLabel={props.label}
         testID={`cb-${props.id}`}
       />
@@ -69,6 +71,11 @@ function CheckboxDemoApp() {
         {/* Tri-state behavior on REAL components (captions track state) */}
         <StateRow id="basic" label="sync" />
         <StateRow id="parent" label="parent" initial="mixed" />
+
+        {/* Rounded strokes (the hub's 2dp round-cap mark): the Canvas branch
+            replaces the procedural icon mark, in every selection state. */}
+        <StateRow id="rounded" label="rounded" roundedStrokes />
+        <StateRow id="rounded-mixed" label="rounded-mixed" initial="mixed" roundedStrokes />
 
         {/* Error set: visual only — the rows still toggle */}
         <StateRow id="error-unchecked" label="error-unchecked" error />

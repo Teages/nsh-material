@@ -25,7 +25,11 @@ up from a test file to the nearest `nsh.json`/`App.tsx`), so it must stay there.
 ## Tests (`tests/`)
 
 `tests/<suite>.spec.tsx` are the catalog's own suites: they
-`open('./playground/src/App.tsx')` and drive the shell headlessly.
+`open('./playground/src/App.tsx')` and drive the shell headlessly. That
+includes the PAGE-level component coverage (`component-demos.spec.tsx` for the
+entry demo panels, `styles-motion-transitions.spec.tsx` for the Styles ›
+Motion › Transitions page): the catalog page is this package's subject, so the
+library never opens it.
 
 The component library's own suites stay in
 `packages/native-shell-material/tests/` and open the fixtures that ship beside

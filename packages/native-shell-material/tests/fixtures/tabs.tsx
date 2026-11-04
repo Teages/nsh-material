@@ -24,6 +24,31 @@ import { BaselineTheme } from './test-theme'
  * (indicator) resolve to plain strings under the fixture theme; the closing
  * divider is the standalone component, probed in the divider suite.
  */
+/**
+ * The custom indicator's pill (fixture-local, color-free behavior evidence):
+ * the two mount paths carry distinct ids so the suite pins WHICH branch ran.
+ */
+function Pill(props: { testID: string, left?: number, width?: number, flex?: number }) {
+  return (
+    <View
+      testID={props.testID}
+      style={{
+        height: 4,
+        borderRadius: 999,
+        backgroundColor: '#000000',
+        ...(props.flex !== undefined
+          ? { flex: props.flex }
+          : {
+              position: 'absolute',
+              bottom: 0,
+              left: props.left,
+              width: props.width,
+            }),
+      }}
+    />
+  )
+}
+
 function DemoApp() {
   const iconRow = signal('home')
   const textRow = signal('one')
@@ -31,6 +56,7 @@ function DemoApp() {
   const scrollRow = signal('chocolate')
   const leadingRow = signal('map')
   const badgeRow = signal('mail')
+  const customRow = signal('favorites')
   const gate = signal('enabled-tab')
 
   return (
@@ -74,6 +100,9 @@ function DemoApp() {
           </Text>
           <Text testID="status-gate" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
             {`gate: ${gate()}`}
+          </Text>
+          <Text testID="status-custom" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+            {`custom: ${customRow()}`}
           </Text>
 
           {/* Primary with icons — the 64dp icon-and-label row height; the
@@ -171,6 +200,50 @@ function DemoApp() {
             value={badgeRow()}
             onChange={id => badgeRow.set(id)}
             testID="tb2"
+          />
+
+          {/* Custom indicator slot (androidx `indicator`): the caller's pill
+            replaces the default bar; the measured branch runs once the row
+            reports its first layout, and the pre-layout fallback stays off. */}
+          <Tabs
+            items={[
+              { id: 'favorites', label: 'Favorites' },
+              { id: 'music', label: 'Music' },
+              { id: 'playlists', label: 'Playlists' },
+            ]}
+            value={customRow()}
+            onChange={id => customRow.set(id)}
+            testID="tc"
+            indicator={({ selectedIndex, tabPositions }) => {
+              const pos = tabPositions.find(p => p.id === customRow())
+              if (pos !== undefined) {
+                return (
+                  <Pill
+                    testID="tc-indicator"
+                    left={pos.x + pos.width / 4}
+                    width={pos.width / 2}
+                  />
+                )
+              }
+              // Unmeasured first frame: distribute by slot so the marker
+              // still renders (the recorded pre-layout branch).
+              return (
+                <View
+                  style={{
+                    position: 'absolute',
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    height: 4,
+                    flexDirection: 'row',
+                  }}
+                >
+                  <View style={{ flex: selectedIndex }} />
+                  <Pill testID="tc-indicator-fallback" flex={1} />
+                  <View style={{ flex: 2 - selectedIndex }} />
+                </View>
+              )
+            }}
           />
 
           {/* Disabled gating: the ENABLED item of the SAME row is the

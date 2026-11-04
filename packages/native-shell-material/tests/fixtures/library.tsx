@@ -33,6 +33,7 @@ import {
   ConnectedButtonGroup,
   DatePicker,
   DatePickerDialog,
+  DatePickerInputDialog,
   DateRangePicker,
   Dialog,
   formatLongISO,
@@ -239,6 +240,12 @@ export function FixtureApp() {
       ? 'Committed: none'
       : `Committed: ${isoOf(d)}`
   }
+
+  // Date input dialog (fx-dateinput): the typed modal, constrained to
+  // 2024–2030 with Jan 12 2026 disabled so every validator branch is
+  // reachable; it seeds from the committed 2026-01-15.
+  const dinputOpen = signal(false)
+  const committedI = signal<string | undefined>('2026-01-15')
 
   // --- SnackbarHost (fx-snackhost): a controlled queue the tests drive ----
   //
@@ -890,6 +897,12 @@ export function FixtureApp() {
         />
         <Button
           variant="tonal"
+          label="Type a date"
+          testID="fx-dateinput-open"
+          onPress={() => dinputOpen.set(true)}
+        />
+        <Button
+          variant="tonal"
           label="Drawer"
           testID="fx-drawer-open"
           onPress={() => drawerOpen.set(true)}
@@ -1243,6 +1256,24 @@ export function FixtureApp() {
         testID="fx-datedialog"
       />
 
+      {/* Date INPUT dialog (md.comp.date-input.modal): typed MM/DD/YYYY entry
+          into the header's draft, committed through the confirm action. */}
+      <DatePickerInputDialog
+        open={dinputOpen()}
+        onDismiss={() => dinputOpen.set(false)}
+        value={committedI()}
+        onChange={iso => committedI.set(iso)}
+        min="2024-01-01"
+        max="2030-12-31"
+        disabledDates={['2026-01-12']}
+        headline="Select date"
+        confirm={{
+          label: 'OK',
+          onPress: () => dinputOpen.set(false),
+        }}
+        testID="fx-dateinput"
+      />
+
       {/* Time dialog: draft + confirm, gated by the inner buffers' validity
           (confirm disables while they're invalid — the VISIBLE-BUFFER
           VALIDITY and DRAFT + CONFIRM POLICY headers in time-picker.tsx). */}
@@ -1283,6 +1314,7 @@ export function FixtureApp() {
           is a test fixture, not a showcase page. */}
       <View class="absolute left-2 top-2 z-[60]">
         <Text testID="fx-datedialog-caption">{captionD()}</Text>
+        <Text testID="fx-dateinput-caption">{`Committed: ${committedI() ?? 'none'}`}</Text>
       </View>
       <View class="absolute right-2 top-2 z-[60]">
         <Button

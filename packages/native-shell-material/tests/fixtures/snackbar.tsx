@@ -74,6 +74,7 @@ function SnackbarDemoApp() {
   const dismissOpen = signal(false)
   const escOpen = signal(false)
   const overrideOpen = signal(false)
+  const customOpen = signal(false)
 
   // ── Host: the parent owns the queue (the host only reports); onDismiss
   //    removes, onAction counts. Mirrors library.tsx's fx-snackhost block.
@@ -137,6 +138,11 @@ function SnackbarDemoApp() {
                 id="sb-open-override"
                 label="Per-state override snackbar"
                 onPress={() => overrideOpen.set(true)}
+              />
+              <Trigger
+                id="sb-open-custom"
+                label="Custom content snackbar"
+                onPress={() => customOpen.set(true)}
               />
             </View>
           </View>
@@ -290,6 +296,30 @@ function SnackbarDemoApp() {
         />
         <OverrideProbes />
       </snackbarApp.Provider>
+
+      {/* Custom content: the caller's children REPLACE the default body
+          inside the spec surface (androidx SnackbarHost's `snackbar` slot). */}
+      <Snackbar
+        open={customOpen()}
+        duration="indefinite"
+        onDismiss={() => customOpen.set(false)}
+        testID="sb-custom"
+      >
+        <View style={{ flexDirection: 'row', columnGap: 12, alignItems: 'center' }}>
+          <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+            Upload complete
+          </Text>
+          <View
+            role="button"
+            testID="sb-custom-undo"
+            onPress={() => customOpen.set(false)}
+          >
+            <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+              Undo
+            </Text>
+          </View>
+        </View>
+      </Snackbar>
 
       <SnackbarHost
         queue={queue()}

@@ -21,7 +21,6 @@
  * measurable — the catalog mount plus inspection covers it.
  */
 
-import { open } from 'nsh/test'
 import { expect, test } from 'vitest'
 
 import { dividerInsetMargins, dividerOrientationStyle } from '../../../src/components/divider'
@@ -38,14 +37,6 @@ test('orientation layout: vertical maps to a full-height 1dp column, horizontal 
   expect(dividerOrientationStyle('vertical', 3)).toEqual({ width: 3, alignSelf: 'stretch' })
   expect(dividerOrientationStyle(undefined, 3)).toEqual({ height: 3 })
   expect(dividerOrientationStyle('horizontal', 3)).toEqual({ height: 3 })
-})
-
-test('the catalog\'s vertical demo renders (and its placeholder is gone)', async () => {
-  const app = await open('./playground/src/App.tsx', { clock: {} })
-  await app.press('id:entry-divider')
-  await app.waitFor('id:detail-page')
-  expect(app.shows('id:demo-divider-vertical')).toBe(true)
-  expect(app.shows('id:not-implemented-divider-vertical')).toBe(false)
 })
 
 test('divider: the inset margins follow the hub measurements (pure data helper)', () => {

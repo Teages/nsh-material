@@ -580,6 +580,14 @@ bytecode with `false` versus 207.5 KB / 198.6 KB with `true`).
   non-empty example checklists, derived status and coverage).
 - `playground/tests/<section>-*.spec.tsx` — per-section smoke tests that open every
   entry of the section and check its demos and placeholders.
+- `playground/tests/component-demos.spec.tsx` and
+  `playground/tests/styles-motion-transitions.spec.tsx` — the page-level
+  component coverage: an entry's example panel renders (no "Not implemented"
+  placeholder) and the real demo responds (chip trailing icon + corner morph,
+  divider vertical, text-field password + connected fields, the six app-bar
+  scroll-behavior rows, the motion-transitions controllers). These assert the
+  catalog PAGE; the component contracts they once re-used the page for live in
+  the library's own fixtures.
 
 Run all of them with `pnpm test` (`vitest run` through the
 `@teages/vitest-native-shell` pool), or one file at a time with

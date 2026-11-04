@@ -163,62 +163,48 @@ test('platforms: android (native ripple) and web (ink) both render and press', a
 })
 
 test('custom item: caller content rides the managed slot and reports like any segment', async () => {
-  // Fixtures are frozen for this change — the catalog's custom-item demo
-  // drives the REAL component (mixed common layout per the hub specs:
-  // labeled + icon-only + a caller element replacing the icon/label
-  // slots; androidx ButtonGroupScope.customItem is the content model).
-  const app = await open('./playground/src/App.tsx', { clock: {} })
-  await app.press('id:entry-button-groups')
-  await app.waitFor('id:detail-page')
-  // The demo renders, not the placeholder.
-  expect(app.shows('id:example-button-groups-custom-item')).toBe(true)
-  expect(app.shows('id:not-implemented-button-groups-custom-item')).toBe(false)
+  // Mixed common layout per the hub specs: labeled + icon-only + a caller
+  // element replacing the icon/label slots (androidx
+  // ButtonGroupScope.customItem is the content model).
+  const app = await open('./packages/native-shell-material/tests/fixtures/button-group.tsx', { clock: {} })
   // The custom element's caller-owned Text renders (its icon draws on
   // Canvas, unreadable by spanStyle — the icon contract boundary).
   expect(app.texts()).toContain('3')
-  // A press on the custom item reports through the group's selection
-  // model.
-  await app.press('id:demo-buttongroup-custom-Shared')
-  await app.waitFor('text:Selected: Shared')
+  // A press on the custom item reports through the group's selection model.
+  await app.press('id:bg-custom-Shared')
+  await app.waitFor('text:Custom: Shared')
 })
 
 test('vertical group: stacked segments report through one selection model', async () => {
-  // The androidx kdoc ships VerticalButtonGroupSample against the
-  // connected group (body outside the snapshot); the hub's stacked-groups
-  // guidance pins the semantics: groups don't interact vertically — each
-  // segment stays its own press host. Both variants here (the resting
-  // hug stack and the definite-height expand pool) mount the real
-  // component with orientation: "vertical".
-  const app = await open('./playground/src/App.tsx', { clock: {} })
-  await app.press('id:entry-button-groups')
-  await app.waitFor('id:detail-page')
-  expect(app.shows('id:example-button-groups-vertical-group')).toBe(true)
-  expect(app.shows('id:not-implemented-button-groups-vertical-group')).toBe(false)
+  // The androidx kdoc ships VerticalButtonGroupSample against the connected
+  // group (body outside the snapshot); the hub's stacked-groups guidance
+  // pins the semantics: groups don't interact vertically — each segment
+  // stays its own press host. Both variants here (the resting hug stack and
+  // the definite-height expand pool) mount the real component with
+  // orientation: "vertical".
+  const app = await open('./packages/native-shell-material/tests/fixtures/button-group.tsx', { clock: {} })
   // The resting stack reports...
-  await app.press('id:demo-buttongroup-vertical-Shared')
-  await app.waitFor('text:Selected: Shared')
+  await app.press('id:bg-vertical-Shared')
+  await app.waitFor('text:Vertical: Shared')
   // ...and the expand pool reports through the SAME selection signal —
-  // pressing across the two stacked groups never wires one press into
-  // the other (they share the readout, not the press machinery).
-  await app.press('id:demo-buttongroup-vertical-expand-Starred')
-  await app.waitFor('text:Selected: Starred')
+  // pressing across the two stacked groups never wires one press into the
+  // other (they share the readout, not the press machinery).
+  await app.press('id:bg-vertical-expand-Starred')
+  await app.waitFor('text:Vertical: Starred')
 })
 
 test('platforms (new modes): android and web render + press the custom item and vertical group', async () => {
-  const android = await open('./playground/src/App.tsx', { clock: {}, platform: 'android' })
-  await android.press('id:entry-button-groups')
-  await android.waitFor('id:detail-page')
-  await android.press('id:demo-buttongroup-custom-Shared')
-  await android.waitFor('text:Selected: Shared')
-  await android.press('id:demo-buttongroup-vertical-expand-Starred')
-  await android.waitFor('text:Selected: Starred')
+  const FIXTURE = './packages/native-shell-material/tests/fixtures/button-group.tsx'
+  const android = await open(FIXTURE, { clock: {}, platform: 'android' })
+  await android.press('id:bg-custom-Shared')
+  await android.waitFor('text:Custom: Shared')
+  await android.press('id:bg-vertical-expand-Starred')
+  await android.waitFor('text:Vertical: Starred')
 
-  const web = await open('./playground/src/App.tsx', { clock: {}, platform: 'web' })
-  await web.press('id:entry-button-groups')
-  await web.waitFor('id:detail-page')
-  await web.press('id:demo-buttongroup-vertical-Shared')
-  await web.waitFor('text:Selected: Shared')
-  await web.hover('id:demo-buttongroup-custom-All') // hover state layer path must not throw
+  const web = await open(FIXTURE, { clock: {}, platform: 'web' })
+  await web.press('id:bg-vertical-Shared')
+  await web.waitFor('text:Vertical: Shared')
+  await web.hover('id:bg-custom-All') // hover state layer path must not throw
 })
 
 // The resolver stays import-consistent with the fixture's probes (the
