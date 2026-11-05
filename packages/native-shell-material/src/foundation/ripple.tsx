@@ -8,15 +8,17 @@
  * RippleDrawable — the expressive patterned style is the platform default
  * since API 36). nsh exposes the native ripple only through `android.ripple`,
  * so this module reproduces the wave everywhere else with ONE animated
- * progress value and a GPU shader that derives every visual from it: the
- * soft-wave tier of AOSP's RippleShader (no sparkle/turbulence noise yet —
- * a later tier can add it without touching the events or the animation).
+ * progress value plus a noise-phase value, and a GPU shader that derives
+ * every visual from them: the full patterned ripple of AOSP's
+ * RippleShader (soft wave + sparkle/turbulence noise).
  *
  * References (AOSP, API 36–37.2 — identical for this tier):
  * - graphics/drawable/RippleAnimationSession.java — enter 450 ms on
  *   fast-out-slow-in (0.4, 0, 0.2, 1) to progress 0.5 and hold; exit
  *   0.5 → 1 over 375 ms linear, delayed by the enter remainder (a tap
- *   lasts ~825 ms); the 7 s noise loop drives the not-yet-ported sparkle.
+ *   lasts ~825 ms); the noise loop advances 1 phase unit per 214 ms and
+ *   only matters while the sparkle layer is visible (progress < 0.5), so
+ *   the driver stops with the enter.
  * - graphics/drawable/RippleShader.java — progress mapping: the center
  *   migrates from the touch to the bounds center (saturate(p × 2)); the
  *   radius grows 2.3 × half-diagonal × p; the alpha rises over p 0–0.13
@@ -35,12 +37,13 @@
  *    any backend that reports no position).
  *
  * REDUCED MOTION: the expansion lands at once (progress set to 0.5) and
- * the exit fade keeps playing (foundation/motion's policy).
+ * the exit fade keeps playing (foundation/motion's policy); the noise
+ * phase freezes at its seed (a decorative loop, not essential feedback).
  *
- * MOUNT: the shader layer mounts with the first press and stays. An idle
- * layer is static — its uniforms change only while a press animates — so
- * nothing repaints while idle; there is no idle cost to reclaim by
- * unmounting.
+ * NOISE PHASE: an animated UNIFORM reseeded per press, not `nsh.time` —
+ * a shader reading `nsh.time` is marked animated and redraws every frame
+ * for its whole life, while the uniform only invalidates while the enter
+ * animates (an idle or held layer is static, so nothing repaints).
  *
  * CLIPPING is the host's job: give the host `overflow: "hidden"` (its
  * borderRadius — animated or not — then clips the ink); this layer never
@@ -73,16 +76,24 @@ const EXIT_MS = 375
 const STANDARD = Easing.bezier(0.4, 0, 0.2, 1)
 
 /**
- * The soft wave (AOSP RippleShader, sparkle/turbulence tier not ported):
- * everything is a function of `progress`. `touch` and `half_diag` are in
- * view px; the output is straight alpha over the host's own paint.
+ * The full patterned ripple (AOSP RippleShader): the wave from ONE progress
+ * value, plus the sparkle/turbulence noise layer driven by a separate phase
+ * value. `touch` and `half_diag` are in view px; the output is straight
+ * alpha over the host's own paint.
  */
 const WAVE_WGSL = /* wgsl */ `
+const PI: f32 = 3.14159265358979;
+
 struct Uniforms {
   touch: vec2f,
   progress: f32,
+  phase: f32,
   half_diag: f32,
   tint: vec4f,
+}
+
+fn sub_progress(start: f32, end: f32, p: f32) -> f32 {
+  return clamp((p - start) / (end - start), 0.0, 1.0);
 }
 
 fn soft_circle(p: vec2f, xy: vec2f, radius: f32, blur: f32) -> f32 {
@@ -91,20 +102,111 @@ fn soft_circle(p: vec2f, xy: vec2f, radius: f32, blur: f32) -> f32 {
   return 1.0 - smoothstep(1.0 - blur_half, 1.0 + blur_half, d / radius);
 }
 
+// AOSP triangleNoise.
+fn triangle_noise(n: vec2f) -> f32 {
+  var m = fract(n * vec2f(5.3987, 5.4421));
+  m = m + dot(m.yx, m.xy + vec2f(21.5351, 14.3137));
+  let xy = m.x * m.y;
+  return fract(xy * 95.4307) + fract(xy * 75.04961) - 1.0;
+}
+
+fn band(v: f32, l: f32, h: f32) -> f32 {
+  return step(l, v) * (1.0 - step(h, v));
+}
+
+// AOSP sparkles: four 0.05-wide bands of triangle noise twinkling with the
+// phase (only deltas matter; the per-press seed gives the variety).
+fn sparkles(uv: vec2f, t: f32, sparkle_alpha: f32) -> f32 {
+  let n = triangle_noise(uv);
+  var s = 0.0;
+  for (var i = 0.0; i < 4.0; i += 1.0) {
+    let l = i * 0.1;
+    let h = l + 0.05;
+    let o = sin(PI * (t + 0.35 * i));
+    s = s + band(n + o, l, h);
+  }
+  return saturate(s) * sparkle_alpha;
+}
+
+// GLSL mod (sign follows y) — WGSL's % follows x and would break the
+// negative coords the rotation produces.
+fn mod_glsl(x: vec2f, y: vec2f) -> vec2f {
+  return x - y * floor(x / y);
+}
+
+fn soft_ring(p: vec2f, xy: vec2f, radius: f32, progress: f32, blur: f32) -> f32 {
+  let thickness = 0.05 * radius;
+  let current = radius * progress;
+  let outer = soft_circle(p, xy, current + thickness, blur);
+  let inner = soft_circle(p, xy, max(current - thickness, 0.0), blur);
+  return saturate(outer - inner);
+}
+
+fn rotate2d(rad: vec2f) -> mat2x2<f32> {
+  return mat2x2<f32>(rad.x, -rad.y, rad.y, rad.x);
+}
+
+fn circle_grid(resolution: vec2f, coord_in: vec2f, center: vec2f, rotation: vec2f, cell: f32) -> f32 {
+  var coord = rotate2d(rotation) * (center - coord_in) + center;
+  coord = mod_glsl(coord, vec2f(cell)) / resolution;
+  let normal_radius = cell / resolution.y * 0.5;
+  let radius = 0.65 * normal_radius;
+  return soft_circle(coord, vec2f(normal_radius), radius, radius * 50.0);
+}
+
+// AOSP turbulence: three rotated circle grids summed into a modulation
+// field (the centers/rotations drift with the phase; the math lives in the
+// caller so this stays a pure function of the grids).
+fn turbulence(uv: vec2f, tc1: vec2f, tc2: vec2f, tc3: vec2f, tr1: vec2f, tr2: vec2f, tr3: vec2f) -> f32 {
+  let scale = vec2f(0.8);
+  let p = uv * scale;
+  let g1 = circle_grid(scale, p, tc1, tr1, 0.17);
+  let g2 = circle_grid(scale, p, tc2, tr2, 0.2);
+  let g3 = circle_grid(scale, p, tc3, tr3, 0.275);
+  let v = (g1 * g1 + g2 - g3) * 0.5;
+  return saturate(0.45 + 0.8 * v);
+}
+
 fn shade(uv: vec2f) -> vec4f {
   let px = uv * nsh.size;
   let bounds_center = nsh.size * 0.5;
   let p = max(uniforms.progress, 0.0001);
   // The wave center migrates from the touch to the bounds center.
   let c = mix(uniforms.touch, bounds_center, saturate(p * 2.0));
-  // Radius = 2.3 x half-diagonal x progress.
-  let r = 2.3 * uniforms.half_diag * p;
-  // Alpha rises over p 0..0.13, decays over p 0.4..1.0.
-  let fade_in = min(p / 0.13, 1.0);
-  let fade_out = clamp((p - 0.4) / 0.6, 0.0, 1.0);
-  let fade = min(fade_in, 1.0 - fade_out);
-  let wave_alpha = clamp(soft_circle(px, c, r, 1.0) * fade * uniforms.tint.a, 0.0, 1.0);
-  return vec4f(uniforms.tint.rgb, wave_alpha);
+  let max_radius = 2.3 * uniforms.half_diag;
+
+  let fade_in = sub_progress(0.0, 0.13, p);
+  let scale_in = sub_progress(0.0, 1.0, p);
+  let fade_out_noise = sub_progress(0.4, 0.5, p);
+  let fade_out_ripple = sub_progress(0.4, 1.0, p);
+
+  // The noise layer: sparkles in a leading ring, modulated by the
+  // turbulence field. Phase advances 32.71 AOSP units per 7 s; the caller
+  // reseeds it per press.
+  let ring = soft_ring(px, c, max_radius, scale_in, 1.0);
+  let noise_alpha = min(fade_in, 1.0 - fade_out_noise);
+  let noise_scale = vec2f(2.1) / nsh.size;
+  let density_uv = uv - mod_glsl(uv, noise_scale);
+  let scale = 1.5;
+  let tc1 = vec2f(scale * 0.5 + uniforms.phase * 0.01 * cos(scale * 0.55), scale * 0.5 + uniforms.phase * 0.01 * sin(scale * 0.55));
+  let tc2 = vec2f(scale * 0.2 + uniforms.phase * -0.0066 * cos(scale * 0.45), scale * 0.2 + uniforms.phase * -0.0066 * sin(scale * 0.45));
+  let tc3 = vec2f(scale + uniforms.phase * -0.0066 * cos(scale * 0.35), scale + uniforms.phase * -0.0066 * sin(scale * 0.35));
+  let tr1 = vec2f(cos(uniforms.phase * PI * 0.0078125 + 1.7 * PI), sin(uniforms.phase * PI * 0.0078125 + 1.7 * PI));
+  let tr2 = vec2f(cos(uniforms.phase * PI * -0.0078125 + 2.0 * PI), sin(uniforms.phase * PI * -0.0078125 + 2.0 * PI));
+  let tr3 = vec2f(cos(uniforms.phase * PI * 0.0078125 + 2.75 * PI), sin(uniforms.phase * PI * 0.0078125 + 2.75 * PI));
+  let turb = turbulence(uv, tc1, tc2, tc3, tr1, tr2, tr3);
+  // The sparkle color: AOSP DEFAULT_EFFECT_COLOR 0x8dffffff.
+  let sparkle_alpha = sparkles(density_uv, uniforms.phase * 0.001, 0x8d / 255.0) * ring * noise_alpha * turb;
+
+  let fade = min(fade_in, 1.0 - fade_out_ripple);
+  let wave_alpha = soft_circle(px, c, max_radius * scale_in, 1.0) * fade * uniforms.tint.a;
+
+  // AOSP mixes PREMULTIPLIED wave and sparkle colors; the engine wants
+  // straight alpha, so un-premultiply the mix (guarding a_out 0).
+  let a_out = mix(wave_alpha, 0x8d / 255.0, sparkle_alpha);
+  let rgb_premul = uniforms.tint.rgb * wave_alpha * (1.0 - sparkle_alpha) + vec3f(1.0) * (0x8d / 255.0) * sparkle_alpha;
+  let rgb_out = rgb_premul / max(a_out, 0.0001);
+  return vec4f(rgb_out, a_out);
 }
 `
 
@@ -151,6 +253,10 @@ export function createRipple(): RippleApi {
   const mounted = signal(false)
   // The single driver: 0 → 0.5 on press (hold), 0.5 → 1 on release.
   const progress = createAnimatedValue(0)
+  // The sparkle/turbulence phase (AOSP noisePhase): reseeded per press,
+  // advanced at the AOSP rate (32.71 units per 7 s) as an animated
+  // uniform — see the header for why this is not `nsh.time`.
+  const phase = createAnimatedValue(0)
   let enterAt = 0
   // Increments on every press: a pending exit timeout from an older press
   // must not fire its fade into the newer one.
@@ -172,6 +278,14 @@ export function createRipple(): RippleApi {
     // enter/exit, so every press visibly expands from its own origin.
     progress.set(0)
     void timingTo(progress, 0.5, { duration: ENTER_MS, easing: STANDARD })
+    // Reseed the noise and advance it through the enter window only (the
+    // AOSP rate is 1 phase unit per 214 ms): the sparkle layer is invisible
+    // past progress 0.5, so a longer loop would just repaint a dead layer
+    // while held. Frozen under reduced motion (decorative).
+    const seed = Date.now() % 100_000
+    phase.set(seed)
+    if (!reduceMotion())
+      void Animated.timing(phase, { toValue: seed + ENTER_MS / 214, duration: ENTER_MS, easing: Easing.linear }).start()
   }
 
   const fade = () => {
@@ -228,6 +342,7 @@ export function createRipple(): RippleApi {
           uniforms={{
             touch: [x, y],
             progress,
+            phase,
             half_diag: Math.hypot(s.width, s.height) / 2,
             tint: withAlpha(color, PRESSED_ALPHA),
           }}
