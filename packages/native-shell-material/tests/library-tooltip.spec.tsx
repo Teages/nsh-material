@@ -45,8 +45,13 @@ test('removing the action mid-show starts the plain auto-hide timer', async () =
   await app.press('fx-rt-dynamic-give-action')
   await app.waitFor('id:fx-rt-dynamic-action', { state: 'gone' })
   // Still up well past any brief window (the plain default is 3 s)…
-  await app.wait(1200)
+  // — advanced on the CLOCK, not in real time: the expressive ink's exit
+  // animates through this window and leaks app time with every frame (the
+  // keyboard-reveal suite sets this precedent), so a real-time wait would
+  // race the timer instead of testing it.
+  await app.clock!.runFor(600)
   expect(app.shows('id:fx-rt-dynamic-tooltip')).toBe(true)
   // …and gone when that timer runs out.
-  await app.waitFor('id:fx-rt-dynamic-tooltip', { state: 'gone', timeout: 3500 })
+  await app.clock!.runFor(3000)
+  expect(app.shows('id:fx-rt-dynamic-tooltip')).toBe(false)
 })

@@ -229,9 +229,17 @@ test('the caret mounts per placement and the default stays caret-less', async ()
 })
 
 test('ONE plain tooltip instance follows every caret placement flip after mount', async () => {
-  const app = await open('./tests/fixtures/tooltip.tsx', { clock: {} })
+  // web: a desktop — the hover below suspends the transient, and the ink
+  // under test is this platform's.
+  const app = await open('./tests/fixtures/tooltip.tsx', { clock: {}, platform: 'web' })
   await app.longPress('id:tt-caret-cycle-tip')
   await app.waitFor('id:tt-caret-cycle-tip-caret')
+  // The expressive ink's exit pumps more app-time per press than the old
+  // ink, so the 1.5 s transient would expire mid-test while the clock
+  // races through the press frames. A resting pointer suspends the
+  // auto-hide (the hub's hover rule), and this test is about GEOMETRY,
+  // not timing.
+  await app.hover('id:tt-caret-cycle-tip')
   // above: the caret Canvas hugs the pill's bottom edge from outside —
   // inset bottom −8, box 8 tall → origin y = the 24 pill height.
   expect(caretFrame(app, 'c-plain-caret').endsWith(',24')).toBe(true)
