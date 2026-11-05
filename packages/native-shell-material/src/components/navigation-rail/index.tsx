@@ -10,21 +10,24 @@
 
 import type { Bounds, JSX } from 'nsh'
 import type { IconSource } from '../../foundation/icon'
+import type { TimingPairing } from '../../foundation/motion'
 
 import type { AnimatedColor, ComponentTokenTree, StaticColor } from '../../foundation/token/component-tokens'
 import type { NavigationRailTokenContract } from './tokens'
 import {
   cleanup,
+  createMotion,
   effect,
   Keyboard,
   keymap,
   platform,
+  signal,
   Text,
   View,
   windowSize,
 } from 'nsh'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
-import { noTransitionWhenReduced } from '../../foundation/motion'
+import { createSpringFade, enterOverlayFrom, exitOverlayFrom, noTransitionWhenReduced } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { springTransition, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -329,6 +332,12 @@ export function NavigationRail(props: NavigationRailProps) {
   const overlayEnabled = () => dismissible || (responsive && windowClass() === 'compact')
   const overlay = () => overlayEnabled() && open()
   const inline = () => !overlayEnabled() && (!responsive || windowClass() !== 'compact')
+  // The overlay stays mounted through its exit (see the `<If>` below).
+  const overlayMounted = signal(false)
+  effect(() => {
+    if (overlay())
+      overlayMounted.set(true)
+  })
   const expandedInline = () =>
     responsive
       ? windowClass() === 'expanded'
@@ -340,8 +349,17 @@ export function NavigationRail(props: NavigationRailProps) {
 
   return (
     <>
-      <If when={overlay()}>
-        <NavigationRailOverlay {...props} />
+      {/* The modal overlay mounts when its presentation appears and stays
+          mounted until its exit finishes (the overlay reports via
+          `onExited`) — the unmount decision lives with the motions, so a
+          dismiss always animates out (navigation-drawer's modal
+          bookkeeping). */}
+      <If when={overlayMounted()}>
+        <NavigationRailOverlay
+          {...props}
+          shown={overlay()}
+          onExited={() => overlayMounted.set(false)}
+        />
       </If>
       <If when={inline() && !expandedInline()}>
         <NavigationRailSurface
@@ -369,6 +387,8 @@ interface SurfaceProps {
   modalSurface?: boolean
   /** The overlay presentation (absolute dock above the scrim). */
   overlay?: boolean
+  /** The slide motion's animated style (the overlay's panel enter/exit). */
+  panelStyle?: any
 }
 
 /**
@@ -478,6 +498,7 @@ function NavigationRailSurface(props: SurfaceProps) {
                 zIndex: 50,
               }
             : {}),
+          ...props.panelStyle,
           alignSelf: 'stretch',
           paddingTop: expandedContainer
             ? tokens.expanded.topSpace()
@@ -769,13 +790,23 @@ function NavigationRailSurface(props: SurfaceProps) {
 }
 
 /**
- * The dismissible modal overlay: scrim + the expanded modal rail.
- * Mounted only while open (the presenting `<If>` unmounts it on close),
- * so the Escape binding lives exactly as long as the modal does. The
- * scrim is androidx's ScrimDefaults (scrim @ 32%, the drawer/dialog
- * precedent); the hub nav-rail sets define no scrim row.
+ * The dismissible modal overlay: scrim + the expanded modal rail. Mounted
+ * when the presentation appears and kept through the exit (the presenter's
+ * `overlayMounted`; the overlay reports via `onExited`), so the Escape
+ * binding lives exactly as long as the modal does and a dismiss always
+ * animates out. The motions mirror navigation-drawer's modal: the scrim
+ * fades on one default-effects spring (androidx's ScrimDefaults, scrim @
+ * 32%; the hub nav-rail sets define no scrim row) and the surface slides
+ * in from the start edge on the enter/exit screen pairings — a re-show
+ * during an exit re-targets the scrim spring and replays the slide's
+ * keyframes from rest (the drawer's approximation).
  */
-function NavigationRailOverlay(props: NavigationRailProps) {
+function NavigationRailOverlay(props: NavigationRailProps & {
+  /** The presentation phase (the presenter's `overlay()`); drives both motions. */
+  shown: boolean
+  /** Reports the finished exit (the presenter unmounts then). */
+  onExited: () => void
+}) {
   /**
    * The rail's own component tokens (md.comp.navRail.*) — the scrim color is
    * the androidx-extension leaf (scrim @ 0.32).
@@ -784,6 +815,50 @@ function NavigationRailOverlay(props: NavigationRailProps) {
     NAVIGATION_RAIL_TOKEN_NAME,
     NAVIGATION_RAIL_TOKENS,
   )
+  // The reading scope for the scrim and slide pairings.
+  const md = useMaterialTheme()
+  // The scrim: one opacity spring on the default-effects token (see
+  // createSpringFade; NOT the enter/exit screen pairings, which snap an
+  // opacity) — fadeIn/fadeOut re-target an in-flight fade smoothly.
+  const scrim = createSpringFade('defaultEffects', md)
+  // The surface's slide: the modal dock stretches between the expanded
+  // container's width rows, so the widest one parks it fully off the
+  // start edge (the drawer's frozen-width approximation).
+  const w = tokens.expanded.container.width.maximum()
+  const panel = createMotion({
+    enter: railPanelEnter(enterOverlayFrom(md), w),
+  })
+
+  // Exit bookkeeping (dialog.tsx's): `exiting` marks an exit in flight (a
+  // re-show replays the slide); `seq` invalidates stale exits — only the
+  // LATEST exit may report the unmount. The scrim's fadeIn re-targets an
+  // in-flight fade-out on one spring.
+  let exiting = false
+  const seq = { n: 0 }
+  effect(() => {
+    if (props.shown) {
+      seq.n++
+      scrim.fadeIn()
+      if (exiting) {
+        exiting = false
+        void panel.play(railPanelEnter(enterOverlayFrom(md), w))
+      }
+      return
+    }
+    exiting = true
+    const s = seq.n
+    void (async () => {
+      // Start the slide where the channel really is (0 for a plain close).
+      const from = await panel.translateX.getValue()
+      await Promise.all([
+        panel.play(railPanelExit(exitOverlayFrom(md), w, from)),
+        scrim.fadeOut(),
+      ])
+      // Only the latest exit unmounts, and only while still dismissed.
+      if (s === seq.n && !props.shown)
+        props.onExited()
+    })()
+  })
   // Escape closes the modal — the same path as the scrim tap. `when:
   // "always"` keeps it alive while a field holds the keyboard focus
   // (drawer/dialog precedent). The binding is scoped to this overlay's
@@ -808,21 +883,66 @@ function NavigationRailOverlay(props: NavigationRailProps) {
           : undefined}
         role="button"
         accessibilityLabel="Dismiss navigation rail"
-        style={{
-          position: 'absolute',
-          left: 0,
-          top: 0,
-          right: 0,
-          bottom: 0,
-          zIndex: 49,
-          backgroundColor: tokens.scrim.color(),
-        }}
+        style={[
+          {
+            position: 'absolute',
+            left: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+            zIndex: 49,
+            backgroundColor: tokens.scrim.color(),
+          },
+          scrim.style,
+        ]}
         onPress={() => {
           Keyboard.dismiss()
           props.onDismiss?.()
         }}
       />
-      <NavigationRailSurface rail={props} variant="expanded" modalSurface overlay />
+      <NavigationRailSurface
+        rail={props}
+        variant="expanded"
+        modalSurface
+        overlay
+        panelStyle={panel.style}
+      />
     </>
   )
+}
+
+/**
+ * The overlay surface's slide-in: from off the start edge to rest, at the
+ * enter screen pairing's timing (navigation-drawer's modal slide; the rail
+ * docks at `left: 0`, so the park is the negative width).
+ */
+function railPanelEnter(timing: TimingPairing, width: number): import('nsh').MotionSpec {
+  return {
+    duration: timing.duration,
+    easing: timing.easing,
+    keyframes: {
+      translateX: [
+        -width,
+        0,
+      ],
+    },
+  }
+}
+
+/**
+ * The overlay surface's slide-out: back past the start edge, starting from
+ * `from` — a re-show may have left the channel part-way (0 = the resting
+ * dock, the plain-dismiss case).
+ */
+function railPanelExit(timing: TimingPairing, width: number, from = 0): import('nsh').MotionSpec {
+  return {
+    duration: timing.duration,
+    easing: timing.easing,
+    keyframes: {
+      translateX: [
+        from,
+        -width,
+      ],
+    },
+  }
 }

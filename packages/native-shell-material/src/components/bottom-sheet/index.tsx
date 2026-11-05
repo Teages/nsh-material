@@ -24,6 +24,7 @@ import {
   keymap,
   reduceMotion,
   signal,
+  untracked,
   View,
 } from 'nsh'
 import {
@@ -202,17 +203,20 @@ export function BottomSheet(props: BottomSheetProps) {
     cleanup(unbind)
   })
 
-  // The sheet enters from below whenever it opens: parked off-screen, then
+  // The sheet enters from below on a FRESH open: parked off-screen, then
   // sprung up. (No park on close — the exit's timing animation ends at the
-  // park position, and a re-open re-parks first anyway.)
+  // park position.) A re-open DURING the exit does not re-park: reversing
+  // from where the interrupted slide sits, not with a jump to off-screen.
   effect(() => {
     if (!modal() || !props.open)
       return
     // The entrance is a vertical slide: reduced motion starts it at rest
     // (the scrim's opacity fade still plays — foundation/motion's policy).
-    y.set(reduceMotion()
-      ? 0
-      : OFFSCREEN)
+    if (!untracked(() => mounted())) {
+      y.set(reduceMotion()
+        ? 0
+        : OFFSCREEN)
+    }
     void springTo(y, 0, springPresetFrom(md, 'defaultSpatial'))
     mounted.set(true)
   })
