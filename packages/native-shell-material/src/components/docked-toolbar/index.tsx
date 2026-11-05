@@ -7,7 +7,7 @@
  * - androidx-material3/AppBar.kt (FlexibleBottomAppBar, BottomAppBarDefaults)
  */
 
-import type { Bounds, JSX } from 'nsh'
+import type { Bounds, JSX, ViewRef } from 'nsh'
 
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { FloatingToolbarItem, FloatingToolbarOverflowState } from './shared'
@@ -335,6 +335,8 @@ function DockedOverflowTrigger(props: {
 }) {
   const open = signal(false)
   const ripple = createRipple()
+  /** The item cell: the overflow menu's overlay anchor. */
+  let cell: ViewRef | undefined
   /** The trigger's own component tokens (md.comp.toolbar.*). */
   const tokens = useCompTokens<ToolbarTokenContract>(TOOLBAR_TOKEN_NAME, TOOLBAR_TOKENS)
   const colors = () => dockedToolbarColors({
@@ -343,6 +345,7 @@ function DockedOverflowTrigger(props: {
   return (
     <View
       testID={props.testID}
+      ref={node => (cell = node)}
       style={{ position: 'relative', width: ITEM_CELL, height: ITEM_CELL }}
     >
       <View
@@ -378,6 +381,7 @@ function DockedOverflowTrigger(props: {
         <Icon name="more-vert" size={ITEM_ICON_SIZE} color={colors().content} />
       </View>
       <Menu
+        anchor={cell}
         open={open()}
         onDismiss={() => open.set(false)}
         align="top"

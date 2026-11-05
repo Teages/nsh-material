@@ -16,7 +16,7 @@
  * - androidx-material3/FloatingActionButtonMenu.kt
  */
 
-import type { JSX } from 'nsh'
+import type { JSX, ViewRef } from 'nsh'
 import type { IconSource } from '../../foundation/icon'
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 
@@ -24,7 +24,7 @@ import type { ElevationRow } from '../../foundation/token/material-theme'
 import type { FabVariant } from '../fab'
 import type { ExtendedFabTokenContract, FabSpecTokenContract } from '../fab/tokens'
 import type { FabMenuTokenContract } from './tokens'
-import { Animated, cleanup, computed, createMotion, effect, Keyboard, keymap, platform, reduceMotion, signal, Text, View } from 'nsh'
+import { Animated, cleanup, computed, createMotion, effect, Keyboard, Overlay, platform, reduceMotion, signal, Text, View } from 'nsh'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { noTransitionWhenReduced, springPresetFrom, springTo } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
@@ -357,17 +357,9 @@ export function FabMenu(props: FabMenuProps) {
     )
   })
 
-  // Escape closes while open — binding scoped to the open state (effect +
-  // cleanup; menu.tsx's "always" pattern), keyboard dismissed first.
-  effect(() => {
-    if (!props.open || props.disabled)
-      return
-    const unbind = keymap.bind('escape', () => {
-      Keyboard.dismiss()
-      props.onChange?.(false)
-    })
-    cleanup(unbind)
-  })
+  // Escape closes while open — through the Overlay's `onCancel` above (the
+  // engine routes Escape and the Android back button to the top overlay),
+  // so no keymap binding here.
 
   // Exit bookkeeping (menu.tsx's): the column mounts when the menu becomes
   // visible and stays mounted until the rows' leave stagger lands — the
@@ -490,10 +482,13 @@ export function FabMenu(props: FabMenuProps) {
       : (anchorColors().label ?? anchorColors().content)
   // The extended form's label typescale (icon-only forms carry no label).
   const labelTypeStyle = computed(() => closed().type ?? undefined)
+  /** The wrapper view: the menu column's Overlay anchor. */
+  let host: ViewRef | undefined
 
   return (
     <View
       testID={props.testID}
+      ref={node => (host = node)}
       class={props.class}
       style={[
         { position: 'relative', alignSelf: 'flex-start' },
@@ -501,228 +496,240 @@ export function FabMenu(props: FabMenuProps) {
       ]}
     >
       <If when={mounted()}>
-        <View
-          role="menu"
-          testID={props.testID
-            ? `${props.testID}-menu`
-            : undefined}
-          style={{
-            // Hangs ABOVE the anchor, right-aligned (androidx default
-            // horizontalAlignment = Alignment.End; hub: trailing edge).
-            position: 'absolute',
-            bottom: '100%',
-            right: 0,
-            zIndex: 10,
-            alignItems: 'flex-end',
-            rowGap: tokens.menuItem.betweenSpace(),
-            marginBottom: tokens.closeButton.betweenSpace(),
+        {/* The menu column rides the native Overlay: above all other content
+            (an in-place column would paint under later siblings), hanging
+            ABOVE the anchor, right-aligned (androidx default
+            horizontalAlignment = Alignment.End; hub: trailing edge), moved
+            below when there is no room above; Escape and the Android back
+            button close it before they reach what is underneath. */}
+        <Overlay
+          anchor={host}
+          placement="top"
+          align="end"
+          offset={tokens.closeButton.betweenSpace()}
+          onCancel={() => {
+            if (props.open && !props.disabled) {
+              Keyboard.dismiss()
+              props.onChange?.(false)
+            }
           }}
         >
-          <Each of={props.items} key={item => item.id}>
-            {(item, index) => {
+          <View
+            role="menu"
+            testID={props.testID
+              ? `${props.testID}-menu`
+              : undefined}
+            style={{
+              alignItems: 'flex-end',
+              rowGap: tokens.menuItem.betweenSpace(),
+            }}
+          >
+            <Each of={props.items} key={item => item.id}>
+              {(item, index) => {
               // Per-row state — runs once per row; rows persist across
               // prop changes, so the ripple instance and the entrance
               // animation values live for the row's lifetime.
-              const rowRipple = createRipple()
-              const motion = createMotion({
-                initial: { opacity: 0, translateY: ITEM_ENTER_RISE },
-              })
-              const rowDisabled = () => props.itemDisabled?.(item().id) ?? false
-              const colors = () =>
-                fabMenuItemColors(
-                  {
-                    disabled: rowDisabled(),
-                    variant: props.fabVariant,
-                  },
-                  tokens,
-                )
-              // The row's own color set (`comp.fabMenu.<set>-container`).
-              const set = () =>
-                tokens[LIST_SET_FOR_VARIANT[props.fabVariant ?? 'primary']].listItem
-              const shadowOf = (row: ElevationRow) => rowShadow(row, set().container.shadowColor())
-              /**
-               * The flat state-layer composite for hover/focus (theme
-               * helper: the opaque container gets a pre-blended
-               * background).
-               */
-              const layered = (alpha: number): string =>
-                blend(colors().container, colors().stateLayer, alpha)
+                const rowRipple = createRipple()
+                const motion = createMotion({
+                  initial: { opacity: 0, translateY: ITEM_ENTER_RISE },
+                })
+                const rowDisabled = () => props.itemDisabled?.(item().id) ?? false
+                const colors = () =>
+                  fabMenuItemColors(
+                    {
+                      disabled: rowDisabled(),
+                      variant: props.fabVariant,
+                    },
+                    tokens,
+                  )
+                // The row's own color set (`comp.fabMenu.<set>-container`).
+                const set = () =>
+                  tokens[LIST_SET_FOR_VARIANT[props.fabVariant ?? 'primary']].listItem
+                const shadowOf = (row: ElevationRow) => rowShadow(row, set().container.shadowColor())
+                /**
+                 * The flat state-layer composite for hover/focus (theme
+                 * helper: the opaque container gets a pre-blended
+                 * background).
+                 */
+                const layered = (alpha: number): string =>
+                  blend(colors().container, colors().stateLayer, alpha)
 
-              // One retargeting motion per row (androidx's persistent-
-              // Animatable pattern): this effect owns the row's whole
-              // animation tree and re-runs on each open↔close flip, stopping
-              // the previous tree — so an interruption can never leave a
-              // pending entrance fighting the leave. Entering staggers
-              // bottom-first (the reveal line rises past the anchor-adjacent
-              // row first), leaving counts down top-first (the anchor-adjacent
-              // rows stay longest, the bottom row lands last and reports the
-              // unmount). The phase's head start (phaseAt) shrinks the delay,
-              // so an interrupted phase reverses from the reveal line's
-              // current position instead of replaying it; the springs start
-              // from the held values, so a mid-fade row reverses where it
-              // is. Reduced motion staggers and flies nothing: the fade
-              // retargets and the rise jumps.
-              effect(() => {
-                const reduced = reduceMotion()
-                const i = index()
-                const entering = !exiting()
-                const n = props.items.length
-                const s = exitSeq
-                // The reveal line's travel in this phase, clamped to one
-                // full sweep: a steady phase replays the whole stagger, an
-                // interrupted one only its remainder.
-                const head = Math.max(0, Math.min(Date.now() - phaseAt, (n - 1) * STAGGER_MS))
-                const delay = reduced
-                  ? 0
-                  : Math.max(
-                      0,
-                      (entering
-                        ? n - 1 - i
-                        : i) * STAGGER_MS - head,
-                    )
-                // The rise/fall is spatial: jump it into place when reduced;
-                // the opacity fade below still plays (foundation/motion).
-                if (reduced)
-                  motion.translateY.set(entering ? 0 : ITEM_ENTER_RISE)
-                const move = Animated.parallel([
+                // One retargeting motion per row (androidx's persistent-
+                // Animatable pattern): this effect owns the row's whole
+                // animation tree and re-runs on each open↔close flip, stopping
+                // the previous tree — so an interruption can never leave a
+                // pending entrance fighting the leave. Entering staggers
+                // bottom-first (the reveal line rises past the anchor-adjacent
+                // row first), leaving counts down top-first (the anchor-adjacent
+                // rows stay longest, the bottom row lands last and reports the
+                // unmount). The phase's head start (phaseAt) shrinks the delay,
+                // so an interrupted phase reverses from the reveal line's
+                // current position instead of replaying it; the springs start
+                // from the held values, so a mid-fade row reverses where it
+                // is. Reduced motion staggers and flies nothing: the fade
+                // retargets and the rise jumps.
+                effect(() => {
+                  const reduced = reduceMotion()
+                  const i = index()
+                  const entering = !exiting()
+                  const n = props.items.length
+                  const s = exitSeq
+                  // The reveal line's travel in this phase, clamped to one
+                  // full sweep: a steady phase replays the whole stagger, an
+                  // interrupted one only its remainder.
+                  const head = Math.max(0, Math.min(Date.now() - phaseAt, (n - 1) * STAGGER_MS))
+                  const delay = reduced
+                    ? 0
+                    : Math.max(
+                        0,
+                        (entering
+                          ? n - 1 - i
+                          : i) * STAGGER_MS - head,
+                      )
+                  // The rise/fall is spatial: jump it into place when reduced;
+                  // the opacity fade below still plays (foundation/motion).
+                  if (reduced)
+                    motion.translateY.set(entering ? 0 : ITEM_ENTER_RISE)
+                  const move = Animated.parallel([
                   // The official per-item alpha spring (FastEffects) both
                   // ways.
-                  Animated.spring(motion.opacity, {
-                    toValue: entering ? 1 : 0,
-                    ...springPresetFrom(md, 'fastEffects'),
-                  }),
-                  // The official per-item width spring (FastSpatial),
-                  // rendered as the rise/fall (see header §stagger).
-                  ...(reduced
-                    ? []
-                    : [
-                        Animated.spring(motion.translateY, {
-                          toValue: entering ? 0 : ITEM_ENTER_RISE,
-                          ...springPresetFrom(md, 'fastSpatial'),
-                        }),
-                      ]),
-                ])
-                const animated = delay > 0
-                  ? Animated.sequence([
-                      Animated.delay(delay),
-                      move,
-                    ])
-                  : move
-                void animated.start().then(({ finished }) => {
+                    Animated.spring(motion.opacity, {
+                      toValue: entering ? 1 : 0,
+                      ...springPresetFrom(md, 'fastEffects'),
+                    }),
+                    // The official per-item width spring (FastSpatial),
+                    // rendered as the rise/fall (see header §stagger).
+                    ...(reduced
+                      ? []
+                      : [
+                          Animated.spring(motion.translateY, {
+                            toValue: entering ? 0 : ITEM_ENTER_RISE,
+                            ...springPresetFrom(md, 'fastSpatial'),
+                          }),
+                        ]),
+                  ])
+                  const animated = delay > 0
+                    ? Animated.sequence([
+                        Animated.delay(delay),
+                        move,
+                      ])
+                    : move
+                  void animated.start().then(({ finished }) => {
                   // The leave reports the unmount: only the bottom row (the
                   // stagger's last, both ways) and only for the latest
                   // phase — a re-open invalidates the in-flight leave.
-                  if (!entering && finished && s === exitSeq && i === n - 1)
-                    reportExit(s)
+                    if (!entering && finished && s === exitSeq && i === n - 1)
+                      reportExit(s)
+                  })
+                  cleanup(() => animated.stop())
                 })
-                cleanup(() => animated.stop())
-              })
 
-              return (
-                <View
-                  role="menuitem"
-                  accessibilityLabel={item().label}
-                  accessibilityState={{
-                    disabled: rowDisabled(),
-                  }}
-                  testID={props.testID
-                    ? `${props.testID}-item-${item().id}`
-                    : undefined}
-                  disabled={rowDisabled()}
-                  onPress={
-                    rowDisabled()
-                      ? undefined
-                      : () => {
-                          Keyboard.dismiss()
-                          props.onAction?.(item().id)
-                          props.onChange?.(false)
-                        }
-                  }
-                  onTouchStart={(e) => {
-                    if (!rowDisabled())
-                      rowRipple.touchProps.onTouchStart(e)
-                  }}
-                  onPressDown={(e) => {
-                    if (!rowDisabled())
-                      rowRipple.touchProps.onPressDown(e)
-                  }}
-                  onPressUp={rowRipple.touchProps.onPressUp}
-                  onLayout={rowRipple.touchProps.onLayout}
-                  android={{
-                    ripple: {
-                      color: withAlpha(
-                        colors().stateLayer,
-                        set().pressed.stateLayer.opacity(),
-                      ),
-                      foreground: true,
-                    },
-                  }}
-                  style={[
-                    {
+                return (
+                  <View
+                    role="menuitem"
+                    accessibilityLabel={item().label}
+                    accessibilityState={{
+                      disabled: rowDisabled(),
+                    }}
+                    testID={props.testID
+                      ? `${props.testID}-item-${item().id}`
+                      : undefined}
+                    disabled={rowDisabled()}
+                    onPress={
+                      rowDisabled()
+                        ? undefined
+                        : () => {
+                            Keyboard.dismiss()
+                            props.onAction?.(item().id)
+                            props.onChange?.(false)
+                          }
+                    }
+                    onTouchStart={(e) => {
+                      if (!rowDisabled())
+                        rowRipple.touchProps.onTouchStart(e)
+                    }}
+                    onPressDown={(e) => {
+                      if (!rowDisabled())
+                        rowRipple.touchProps.onPressDown(e)
+                    }}
+                    onPressUp={rowRipple.touchProps.onPressUp}
+                    onLayout={rowRipple.touchProps.onLayout}
+                    android={{
+                      ripple: {
+                        color: withAlpha(
+                          colors().stateLayer,
+                          set().pressed.stateLayer.opacity(),
+                        ),
+                        foreground: true,
+                      },
+                    }}
+                    style={[
+                      {
                       // comp.fabMenu.menuItem.* — the common rows.
-                      height: tokens.menuItem.container.height(),
-                      minWidth: FAB_MENU_MIN_WIDTH,
-                      paddingLeft: tokens.menuItem.leadingSpace(),
-                      paddingRight: tokens.menuItem.trailingSpace(),
-                      columnGap: tokens.menuItem.iconLabelSpace(),
-                      borderRadius: cornerRadiusFrom(
-                        md,
-                        tokens.menuItem.container.shape(),
-                        tokens.menuItem.container.height(),
-                      ),
-                      backgroundColor: colors().container,
-                      // md.comp.fab-menu.menu-item.container.elevation (L0 at
-                      // rest) re-tinted with the set's shadow-color row.
-                      ...shadowOf(tokens.menuItem.container.elevation()),
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      transitionProperty: 'backgroundColor, boxShadow',
-                      ...springTransition(springFrom(md, 'fastEffects'), bezierFrom(md, 'standard')),
-                      // Clips this row's ink to its own rounded frame.
-                      overflow: 'hidden',
-                    },
-                    motion.style,
-                  ]}
-                  activeStyle={shadowOf(set().pressed.container.elevation())}
-                  hoverStyle={{
+                        height: tokens.menuItem.container.height(),
+                        minWidth: FAB_MENU_MIN_WIDTH,
+                        paddingLeft: tokens.menuItem.leadingSpace(),
+                        paddingRight: tokens.menuItem.trailingSpace(),
+                        columnGap: tokens.menuItem.iconLabelSpace(),
+                        borderRadius: cornerRadiusFrom(
+                          md,
+                          tokens.menuItem.container.shape(),
+                          tokens.menuItem.container.height(),
+                        ),
+                        backgroundColor: colors().container,
+                        // md.comp.fab-menu.menu-item.container.elevation (L0 at
+                        // rest) re-tinted with the set's shadow-color row.
+                        ...shadowOf(tokens.menuItem.container.elevation()),
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        transitionProperty: 'backgroundColor, boxShadow',
+                        ...springTransition(springFrom(md, 'fastEffects'), bezierFrom(md, 'standard')),
+                        // Clips this row's ink to its own rounded frame.
+                        overflow: 'hidden',
+                      },
+                      motion.style,
+                    ]}
+                    activeStyle={shadowOf(set().pressed.container.elevation())}
+                    hoverStyle={{
                     // The set's own sys opacity row (hover 0.08), not a
                     // renderer constant.
-                    backgroundColor: layered(set().hovered.stateLayer.opacity()),
-                    ...shadowOf(set().hovered.container.elevation()),
-                  }}
-                  focusStyle={{
-                    backgroundColor: layered(set().focused.stateLayer.opacity()),
-                    ...shadowOf(set().focused.container.elevation()),
-                  }}
-                >
-                  {/* The pressed ink (non-Android): clipped by this row's
-                   * own frame; color = the set's content color. */}
-                  {IS_ANDROID
-                    ? null
-                    : rowRipple.ink(colors().stateLayer)}
-                  {renderItemIcon(
-                    item().icon,
-                    tokens.menuItem.icon.size(),
-                    colors().content,
-                    rowDisabled() && typeof item().icon !== 'string'
-                      ? FAB_MENU_DISABLED_CONTENT_OPACITY
-                      : null,
-                  )}
-                  {/* label-text: the hub's five columns + the DERIVED `type`
-                   * aggregate, and the set's own label-text.color row. */}
-                  <Text
-                    style={[
-                      tokens.menuItem.labelText.type(),
-                      { color: colors().label ?? colors().content },
-                    ]}
+                      backgroundColor: layered(set().hovered.stateLayer.opacity()),
+                      ...shadowOf(set().hovered.container.elevation()),
+                    }}
+                    focusStyle={{
+                      backgroundColor: layered(set().focused.stateLayer.opacity()),
+                      ...shadowOf(set().focused.container.elevation()),
+                    }}
                   >
-                    {item().label}
-                  </Text>
-                </View>
-              )
-            }}
-          </Each>
-        </View>
+                    {/* The pressed ink (non-Android): clipped by this row's
+                   * own frame; color = the set's content color. */}
+                    {IS_ANDROID
+                      ? null
+                      : rowRipple.ink(colors().stateLayer)}
+                    {renderItemIcon(
+                      item().icon,
+                      tokens.menuItem.icon.size(),
+                      colors().content,
+                      rowDisabled() && typeof item().icon !== 'string'
+                        ? FAB_MENU_DISABLED_CONTENT_OPACITY
+                        : null,
+                    )}
+                    {/* label-text: the hub's five columns + the DERIVED `type`
+                   * aggregate, and the set's own label-text.color row. */}
+                    <Text
+                      style={[
+                        tokens.menuItem.labelText.type(),
+                        { color: colors().label ?? colors().content },
+                      ]}
+                    >
+                      {item().label}
+                    </Text>
+                  </View>
+                )
+              }}
+            </Each>
+          </View>
+        </Overlay>
       </If>
       {/* The anchor: ONE persistent host for the FAB ↔ close-button
        * transform (see header §anchor). */}

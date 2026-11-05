@@ -14,13 +14,16 @@
  * - androidx-material3/MenuDefaults.kt
  * - androidx-material3/tokens/MenuTokens.kt
  *
- * nsh limits: the panel is absolutely positioned against the caller's
- * `relative` parent, so there is no popup window — no edge-aware repositioning
- * and no window-wide outside catcher (it covers the anchor ±64pt). Up/Down/
- * Enter inside a menu or its field forms stay the framework's focus machinery.
+ * Anchoring: with an `anchor` view the panel shows through the native
+ * `<Overlay>` — above all other content, moved to the side with room, an
+ * outside press anywhere in the window dismisses (androidx's Popup). Without
+ * one the panel stays absolutely positioned against the caller's `relative`
+ * parent (the legacy in-place mode: no paint-order escape, the outside
+ * catcher covers the anchor ±64pt). Up/Down/Enter inside a menu or its field
+ * forms stay the framework's focus machinery.
  */
 
-import type { Bounds, JSX, ViewStyle } from 'nsh'
+import type { Bounds, JSX, ViewRef, ViewStyle } from 'nsh'
 import type { IconName, IconSource } from '../../foundation/icon'
 import type { TimingPairing } from '../../foundation/motion'
 import type {
@@ -39,6 +42,7 @@ import {
   effect,
   Keyboard,
   keymap,
+  Overlay,
   platform,
   Scroll,
   signal,
@@ -84,6 +88,20 @@ export interface MenuProps {
   onDismiss?: () => void
   /** The trigger's edge the panel hangs from (default `"bottom"` = below). */
   align?: MenuAlign
+  /**
+   * The trigger view the panel hangs from. GIVEN, the panel shows through
+   * the native `<Overlay>`: in front of all other content (the hub's "menus
+   * temporarily appear in front of all other permanent UI elements"), moved
+   * to the side with room when the asked-for one would cut it off
+   * (guidelines: "If a menu is in a position to be cut off, it should
+   * automatically reposition"), following the trigger as it moves, and
+   * dismissed by an outside press anywhere in the window. OMITTED, the
+   * panel stays absolutely positioned against the caller's `relative`
+   * parent — the legacy in-place mode, whose panel cannot escape later
+   * siblings' paint order and whose outside catcher only reaches 64pt
+   * beyond the anchor.
+   */
+  anchor?: ViewRef
   /** The `MenuItem`s (and optional `MenuDivider`s). */
   children?: JSX.Element
   testID?: string
@@ -489,13 +507,18 @@ export function Menu(props: MenuProps) {
 
   // Escape closes while open — the same path as the catcher tap. Binding
   // is scoped to `open` (effect + cleanup unbind on close and on unmount).
+  // ANCHORED MODE does not bind here: the panel's Overlay takes Escape and
+  // the Android back button through its `onCancel` (the engine routes them
+  // to the TOP overlay first, so a menu under a dialog never steals the
+  // key, and back closes the menu before it navigates). The keymap stays
+  // for the legacy in-place mode, which has no overlay to receive them.
   // when:"always": the DEFAULT would drop Escape while a surface under the
   // menu holds the keyboard focus — keymap.rs `edits_text` treats every
   // non-typing key as one that input may use (the dialog/drawer/menu
   // overlays all bind the same way). Stacked bindings: nsh runs only the
   // NEWEST per Escape — the topmost overlay closes first.
   effect(() => {
-    if (!props.open)
+    if (!props.open || props.anchor != null)
       return
     const unbind = keymap.bind(
       'escape',
@@ -538,13 +561,18 @@ function MenuSurface(props: MenuSurfaceProps) {
   const md = useMaterialTheme()
   // Scale about the edge that touches the anchor: a panel hanging BELOW
   // the trigger ("bottom") grows from its top edge; one hanging ABOVE
-  // ("top") grows from its bottom edge.
+  // ("top") grows from its bottom edge. The core may flip the asked-for
+  // side when it lacks room (overlay mode's `onPosition`), so the origin
+  // follows the PLACED side.
   const origin = () => (props.align === 'top'
     ? 'bottom'
     : 'top')
   const panel = createMotion({
     enter: panelEnter(enterOverlayFrom(md)),
   })
+  // The placement the core actually used (overlay mode only; null until the
+  // first placement, when it equals the asked-for side).
+  const placed = signal<'top' | 'bottom' | 'left' | 'right' | null>(null)
   // The open cascading submenu (at most one). Submenus are absolutely
   // positioned descendants of their row, so the panel drops its clipping
   // WHILE one is open — otherwise the side panel would be cut off at the
@@ -594,22 +622,156 @@ function MenuSurface(props: MenuSurfaceProps) {
     })()
   })
 
+  // The outside-press dismissal (hub a11y: "Tapping … outside of the menu")
+  // with the keyboard-first dismissal path: the panel, the field or nothing
+  // may hold focus when the press or Escape lands.
+  const dismiss = () => {
+    Keyboard.dismiss()
+    props.onDismiss?.()
+  }
+
+  // The panel: the container rows (surface-container fill, extra-small
+  // corners, level-2 shadow re-tinted from container.shadowColor), 112–280
+  // wide, 8dp vertical content padding (the widths are the hub's
+  // measurements). A scrolling menu caps its height at
+  // the androidx-derived window budget and puts the entries in a real
+  // Scroll (persistent native indicator); submenu panels escape the clip
+  // while open. The in-place mode alone carries the anchor offsets and the
+  // sibling z-order; the overlay mode is placed by the core against the
+  // anchor view.
+  const panelView = (
+    <MenuContext.Provider value={menuContext}>
+      <View
+        role="menu"
+        testID={props.testID}
+        class={props.class}
+        onLayout={props.onLayout}
+        style={[
+          {
+            minWidth: CONTAINER_MIN_WIDTH,
+            maxWidth: CONTAINER_MAX_WIDTH,
+            paddingTop: CONTAINER_PADDING_V,
+            paddingBottom: CONTAINER_PADDING_V,
+            borderRadius: cornerRadiusFrom(md, tokens.container.shape(), CONTAINER_MIN_WIDTH),
+            backgroundColor: tokens.container.color(),
+            // md.comp.menu.container.elevation (level 2) re-tinted from
+            // md.comp.menu.container.shadow-color.
+            boxShadow:
+              shadowWithColor(
+                tokens.container.elevation().boxShadow,
+                tokens.container.shadowColor(),
+              ) ?? undefined,
+            flexDirection: 'column',
+            alignItems: 'stretch',
+            overflow: submenuPath().length > 0
+              ? 'visible'
+              : 'hidden',
+            ...(props.scrollable
+              ? { maxHeight: props.maxHeight ?? menuMaxHeight(windowSize().height) }
+              : {}),
+            ...(props.anchor
+              ? {}
+              : {
+                  position: 'absolute',
+                  left: 0,
+                  zIndex: 20,
+                  ...(props.align === 'top'
+                    ? { bottom: '100%', marginBottom: ANCHOR_GAP }
+                    : { top: '100%', marginTop: ANCHOR_GAP }),
+                }),
+          },
+          panel.style,
+          {
+            transformOrigin: placed() == null
+              ? origin()
+              : placed() === 'top'
+                ? 'bottom'
+                : 'top',
+          },
+          props.style,
+        ]}
+      >
+        {props.scrollable
+          ? (
+              <Scroll scrollbar style={{ flexShrink: 1 }}>
+                {props.children}
+              </Scroll>
+            )
+          : (
+              props.children
+            )}
+      </View>
+    </MenuContext.Provider>
+  )
+
+  // The anchored mode: the panel's native view joins the root view above
+  // every sibling subtree (androidx renders the dropdown "in a separate
+  // window, on top of other content"; the hub: menus appear in front of all
+  // other permanent UI elements), flipped to the side with room, and an
+  // outside press anywhere dismisses. Touch screens: the outside press must
+  // only dismiss (nsh-base Popover's backdrop), so a full-window catcher
+  // sits under the panel; on the desktops `onPressOutside` closes it and
+  // the press goes on to what is under the pointer.
+  if (props.anchor) {
+    return (
+      <>
+        {!platform.desktop && (
+          <Overlay
+            testID={props.testID
+              ? `${props.testID}-catch`
+              : undefined}
+            focusable={false}
+            onPress={() => {
+              if (props.open)
+                dismiss()
+            }}
+            style={{
+              position: 'absolute',
+              left: 0,
+              top: 0,
+              right: 0,
+              bottom: 0,
+            }}
+          />
+        )}
+        <Overlay
+          anchor={props.anchor}
+          placement={props.align === 'top'
+            ? 'top'
+            : 'bottom'}
+          align="start"
+          offset={ANCHOR_GAP}
+          onPosition={e => placed.set(e.placement)}
+          onPressOutside={() => {
+            if (props.open)
+              dismiss()
+          }}
+          // Escape and the Android back button, topmost overlay first: back
+          // closes the menu instead of navigating under it.
+          onCancel={() => {
+            if (props.open)
+              dismiss()
+          }}
+        >
+          {panelView}
+        </Overlay>
+      </>
+    )
+  }
+
+  // The legacy in-place mode: the outside-press catcher is an invisible
+  // press host 64pt beyond the anchor on every side — the farthest a
+  // window-wide catcher can reach from inside the anchor's relative parent
+  // (notExposed.outsidePress). No ripple: a dismiss tapper, like the Dialog
+  // scrim.
   return (
     <>
-      {/* The outside-press catcher (hub a11y dismissal: "Tapping … outside
-          of the menu"): an invisible press host 64pt beyond the anchor on
-          every side — the farthest a window-wide catcher can reach from
-          inside the anchor's relative parent (notExposed.outsidePress).
-          No ripple: a dismiss tapper, like the Dialog scrim. */}
       <View
         testID={props.testID
           ? `${props.testID}-catch`
           : undefined}
         focusable={false}
-        onPress={() => {
-          Keyboard.dismiss()
-          props.onDismiss?.()
-        }}
+        onPress={dismiss}
         style={{
           position: 'absolute',
           left: -64,
@@ -619,67 +781,7 @@ function MenuSurface(props: MenuSurfaceProps) {
           zIndex: 10,
         }}
       />
-      {/* The panel: the container rows (surface-container fill, extra-small
-          corners, level-2 shadow re-tinted from container.shadowColor),
-          112–280 wide, 8dp vertical content padding (the widths are the hub's
-          measurements). A scrolling menu caps its height at
-          the androidx-derived window budget and puts the entries in a real
-          Scroll (persistent native indicator); submenu panels escape the clip
-          while open. */}
-      <MenuContext.Provider value={menuContext}>
-        <View
-          role="menu"
-          testID={props.testID}
-          class={props.class}
-          onLayout={props.onLayout}
-          style={[
-            {
-              position: 'absolute',
-              left: 0,
-              zIndex: 20,
-              minWidth: CONTAINER_MIN_WIDTH,
-              maxWidth: CONTAINER_MAX_WIDTH,
-              paddingTop: CONTAINER_PADDING_V,
-              paddingBottom: CONTAINER_PADDING_V,
-              borderRadius: cornerRadiusFrom(md, tokens.container.shape(), CONTAINER_MIN_WIDTH),
-              backgroundColor: tokens.container.color(),
-              // md.comp.menu.container.elevation (level 2) re-tinted from
-              // md.comp.menu.container.shadow-color.
-              boxShadow:
-                shadowWithColor(
-                  tokens.container.elevation().boxShadow,
-                  tokens.container.shadowColor(),
-                ) ?? undefined,
-              flexDirection: 'column',
-              alignItems: 'stretch',
-              overflow: submenuPath().length > 0
-                ? 'visible'
-                : 'hidden',
-              ...(props.scrollable
-                ? { maxHeight: props.maxHeight ?? menuMaxHeight(windowSize().height) }
-                : {}),
-              ...(props.align === 'top'
-                ? { bottom: '100%', marginBottom: ANCHOR_GAP }
-                : { top: '100%', marginTop: ANCHOR_GAP }),
-            },
-            panel.style,
-            {
-              transformOrigin: origin(),
-            },
-            props.style,
-          ]}
-        >
-          {props.scrollable
-            ? (
-                <Scroll scrollbar style={{ flexShrink: 1 }}>
-                  {props.children}
-                </Scroll>
-              )
-            : (
-                props.children
-              )}
-        </View>
-      </MenuContext.Provider>
+      {panelView}
     </>
   )
 }
@@ -1061,6 +1163,8 @@ export interface ExposedDropdownProps {
 /** The exposed dropdown: a read-only field + a value menu. */
 export function ExposedDropdown(props: ExposedDropdownProps) {
   const open = signal(false)
+  /** The wrapper view: the options menu's overlay anchor. */
+  let host: ViewRef | undefined
   /**
    * The trigger is a text field: its colors are the TEXT FIELD family's own
    * token rows (`comp.outlinedTextField.*`). The menu set publishes
@@ -1083,7 +1187,11 @@ export function ExposedDropdown(props: ExposedDropdownProps) {
   const fill = () => md.sys.color.surface()
   const options = () => props.options
   return (
-    <View class={`relative self-stretch ${props.class ?? ''}`} style={props.style}>
+    <View
+      ref={node => (host = node)}
+      class={`relative self-stretch ${props.class ?? ''}`}
+      style={props.style}
+    >
       {/* A genuinely read-only field trigger: the framework Input's
           `readonly` channel (website/docs/forms-and-keyboard.md line 183:
           "The user can select and copy the text but not change it") keeps
@@ -1154,6 +1262,7 @@ export function ExposedDropdown(props: ExposedDropdownProps) {
         <Icon name="expand-more" size={24} color={field.trailingIcon.color()} />
       </View>
       <Menu
+        anchor={host}
         open={open()}
         onDismiss={() => open.set(false)}
         testID={props.menuTestID ?? (props.testID
@@ -1204,9 +1313,15 @@ export interface AutocompleteFieldProps {
 /** The editable exposed dropdown: typing filters the menu (autocomplete). */
 export function AutocompleteField(props: AutocompleteFieldProps) {
   const open = signal(false)
+  /** The wrapper view: the options menu's overlay anchor. */
+  let host: ViewRef | undefined
   const filtered = () => filterMenuOptions(props.options, props.value)
   return (
-    <View class={`relative self-stretch ${props.class ?? ''}`} style={props.style}>
+    <View
+      ref={node => (host = node)}
+      class={`relative self-stretch ${props.class ?? ''}`}
+      style={props.style}
+    >
       <View
         role="combobox"
         accessibilityLabel={props.label}
@@ -1237,6 +1352,7 @@ export function AutocompleteField(props: AutocompleteFieldProps) {
         />
       </View>
       <Menu
+        anchor={host}
         open={open()}
         onDismiss={() => open.set(false)}
         testID={props.menuTestID ?? (props.testID
@@ -1289,6 +1405,8 @@ export interface MultiAutocompleteFieldProps {
 export function MultiAutocompleteField(props: MultiAutocompleteFieldProps) {
   const open = signal(false)
   const query = signal('')
+  /** The wrapper view: the options menu's overlay anchor. */
+  let host: ViewRef | undefined
   const filtered = () => filterMenuOptions(props.options, query())
   const toggle = (option: string) => {
     const current = props.values
@@ -1299,7 +1417,11 @@ export function MultiAutocompleteField(props: MultiAutocompleteFieldProps) {
     )
   }
   return (
-    <View class={`relative self-stretch ${props.class ?? ''}`} style={props.style}>
+    <View
+      ref={node => (host = node)}
+      class={`relative self-stretch ${props.class ?? ''}`}
+      style={props.style}
+    >
       {props.values.length > 0
         ? (
             <View
@@ -1357,6 +1479,7 @@ export function MultiAutocompleteField(props: MultiAutocompleteFieldProps) {
         />
       </View>
       <Menu
+        anchor={host}
         open={open()}
         onDismiss={() => open.set(false)}
         testID={props.menuTestID ?? (props.testID

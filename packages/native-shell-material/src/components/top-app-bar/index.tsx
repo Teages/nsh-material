@@ -10,7 +10,7 @@
  * - androidx-material3/tokens/AppBar{,Small,Medium,Large,MediumFlexible,LargeFlexible}Tokens.kt
  */
 
-import type { Bounds, JSX } from 'nsh'
+import type { Bounds, JSX, Signal, ViewRef } from 'nsh'
 import type { IconSource } from '../../foundation/icon'
 
 import type { TopAppBarTokenContract } from './tokens'
@@ -201,6 +201,66 @@ function renderSlot(
     : (
         spec
       )
+}
+
+/**
+ * The overflow actions host: the more-options IconButton and its attached
+ * menu in one anchored view — the menu's Overlay anchor (the panel shows
+ * above the page content instead of under the bar's later siblings).
+ */
+function OverflowActions(props: {
+  testID?: string
+  overflowOpen: Signal<boolean>
+  list: TopAppBarIcon[]
+  count: number
+  actionLabel: (action: TopAppBarIcon, index: number) => string
+  onActionPress?: (index: number) => void
+}) {
+  /** The host view: the overflow menu's overlay anchor. */
+  let host: ViewRef | undefined
+  return (
+    <View
+      ref={node => (host = node)}
+      style={{ position: 'relative', flexDirection: 'row', alignItems: 'center' }}
+    >
+      <IconButton
+        variant="standard"
+        icon="more-vert"
+        accessibilityLabel="More options"
+        onPress={() => props.overflowOpen.update(open => !open)}
+        testID={props.testID
+          ? `${props.testID}-overflow`
+          : undefined}
+      />
+      <Menu
+        anchor={host}
+        open={props.overflowOpen()}
+        onDismiss={() => props.overflowOpen.set(false)}
+        testID={props.testID
+          ? `${props.testID}-overflow-panel`
+          : undefined}
+      >
+        {props.list.slice(props.count).map((action, offset) => {
+          const index = props.count + offset
+          return (
+            <MenuItem
+              label={props.actionLabel(action, index)}
+              icon={action as IconSource | JSX.Element}
+              onPress={() => {
+                props.overflowOpen.set(false)
+                props.onActionPress?.(index)
+              }}
+              testID={
+                props.testID
+                  ? `${props.testID}-overflow-item-${index}`
+                  : undefined
+              }
+            />
+          )
+        })}
+      </Menu>
+    </View>
+  )
 }
 
 /**
@@ -596,43 +656,7 @@ export function TopAppBar(props: TopAppBarProps) {
         })}
         {overflowed > 0
           ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <IconButton
-                  variant="standard"
-                  icon="more-vert"
-                  accessibilityLabel="More options"
-                  onPress={() => overflowOpen.update(open => !open)}
-                  testID={props.testID
-                    ? `${props.testID}-overflow`
-                    : undefined}
-                />
-                <Menu
-                  open={overflowOpen()}
-                  onDismiss={() => overflowOpen.set(false)}
-                  testID={props.testID
-                    ? `${props.testID}-overflow-panel`
-                    : undefined}
-                >
-                  {list.slice(count).map((action, offset) => {
-                    const index = count + offset
-                    return (
-                      <MenuItem
-                        label={actionLabel(action, index)}
-                        icon={action as IconSource | JSX.Element}
-                        onPress={() => {
-                          overflowOpen.set(false)
-                          props.onActionPress?.(index)
-                        }}
-                        testID={
-                          props.testID
-                            ? `${props.testID}-overflow-item-${index}`
-                            : undefined
-                        }
-                      />
-                    )
-                  })}
-                </Menu>
-              </View>
+              <OverflowActions testID={props.testID} overflowOpen={overflowOpen} list={list} count={count} actionLabel={actionLabel} onActionPress={props.onActionPress} />
             )
           : null}
       </View>

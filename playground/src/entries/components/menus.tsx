@@ -8,7 +8,7 @@
  * field-triggered forms on the same menu.
  */
 
-import type { JSX } from 'nsh'
+import type { JSX, ViewRef } from 'nsh'
 import type { Entry } from '../../model'
 
 import {
@@ -43,6 +43,8 @@ function BasicMenuDemo() {
   const md = useMaterialTheme()
   const open = signal(false)
   const pick = signal('List view')
+  /** The trigger's wrapper: the menu's overlay anchor. */
+  let host: ViewRef | undefined
   return (
     <View
       class="relative h-96 self-stretch overflow-hidden border"
@@ -58,14 +60,22 @@ function BasicMenuDemo() {
         }}
         >Sort by: {pick()}
         </Text>
-        <View class="relative">
+        <View
+          class="relative"
+          ref={node => (host = node)}
+        >
           <Button
             variant="outlined"
             label="Open menu"
             onPress={() => open.set(true)}
             testID="demo-menu-open"
           />
-          <Menu open={open()} onDismiss={() => open.set(false)} testID="demo-menu">
+          <Menu
+            anchor={host}
+            open={open()}
+            onDismiss={() => open.set(false)}
+            testID="demo-menu"
+          >
             <MenuItem
               label="List view"
               selected={pick() === 'List view'}
@@ -105,6 +115,8 @@ function GroupedMenuDemo() {
   const md = useMaterialTheme()
   const open = signal(false)
   const pick = signal('Rename')
+  /** The trigger's wrapper: the menu's overlay anchor. */
+  let host: ViewRef | undefined
   return (
     <View
       class="relative h-96 self-stretch overflow-hidden border"
@@ -120,14 +132,22 @@ function GroupedMenuDemo() {
         }}
         >Last action: {pick()}
         </Text>
-        <View class="relative">
+        <View
+          class="relative"
+          ref={node => (host = node)}
+        >
           <Button
             variant="tonal"
             label="Open grouped menu"
             onPress={() => open.set(true)}
             testID="demo-menu-grouped-open"
           />
-          <Menu open={open()} onDismiss={() => open.set(false)} testID="demo-menu-grouped">
+          <Menu
+            anchor={host}
+            open={open()}
+            onDismiss={() => open.set(false)}
+            testID="demo-menu-grouped"
+          >
             <MenuItem
               label="Cut"
               trailingText="⌘X"
@@ -186,6 +206,8 @@ function CascadingMenuDemo() {
   const md = useMaterialTheme()
   const open = signal(false)
   const pick = signal('1.2')
+  /** The trigger's wrapper: the menu's overlay anchor. */
+  let host: ViewRef | undefined
   return (
     <View
       class="relative h-96 self-stretch overflow-visible border"
@@ -201,14 +223,22 @@ function CascadingMenuDemo() {
         }}
         >Line spacing: {pick()}
         </Text>
-        <View class="relative">
+        <View
+          class="relative"
+          ref={node => (host = node)}
+        >
           <Button
             variant="outlined"
             label="Open cascading menu"
             onPress={() => open.set(true)}
             testID="demo-menu-cascade-open"
           />
-          <Menu open={open()} onDismiss={() => open.set(false)} testID="demo-menu-cascade">
+          <Menu
+            anchor={host}
+            open={open()}
+            onDismiss={() => open.set(false)}
+            testID="demo-menu-cascade"
+          >
             <MenuItem
               label="Line spacing"
               testID="demo-menu-cascade-spacing"
@@ -261,6 +291,8 @@ function ScrollableMenuDemo() {
   const md = useMaterialTheme()
   const open = signal(false)
   const pick = signal('Typeface 01')
+  /** The trigger's wrapper: the menu's overlay anchor. */
+  let host: ViewRef | undefined
   return (
     <View
       class="relative h-96 self-stretch overflow-visible border"
@@ -276,7 +308,10 @@ function ScrollableMenuDemo() {
         }}
         >Font: {pick()}
         </Text>
-        <View class="relative">
+        <View
+          class="relative"
+          ref={node => (host = node)}
+        >
           <Button
             variant="tonal"
             label="Open scrollable menu"
@@ -284,6 +319,7 @@ function ScrollableMenuDemo() {
             testID="demo-menu-scroll-open"
           />
           <Menu
+            anchor={host}
             open={open()}
             onDismiss={() => open.set(false)}
             scrollable

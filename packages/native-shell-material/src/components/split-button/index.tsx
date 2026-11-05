@@ -8,7 +8,7 @@
  * - androidx-material3/tokens/SplitButton{XSmall,Small,Medium,Large,XLarge}Tokens.kt
  */
 
-import type { JSX, ViewStyle } from 'nsh'
+import type { JSX, ViewRef, ViewStyle } from 'nsh'
 import type { IconSource } from '../../foundation/icon'
 
 import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
@@ -194,6 +194,8 @@ export function SplitButton(props: SplitButtonProps) {
   const open = signal(false)
   const actionRipple = createRipple()
   const menuRipple = createRipple()
+  /** The wrapper view: the attached menu's overlay anchor. */
+  let wrapper: ViewRef | undefined
   /** The hub size-set geometry (comp.splitButton.<size>.*). */
   const tokens = useCompTokens<SplitButtonTokenContract>(SPLIT_BUTTON_TOKEN_NAME, SPLIT_BUTTON_TOKENS)
   /** The Button family's color/state/elevation rows, read one-way (no cycle). */
@@ -264,7 +266,11 @@ export function SplitButton(props: SplitButtonProps) {
     colors().container ?? undefined
 
   return (
-    <View class={`relative self-start ${props.class ?? ''}`} style={props.style}>
+    <View
+      ref={node => (wrapper = node)}
+      class={`relative self-start ${props.class ?? ''}`}
+      style={props.style}
+    >
       {/* SplitButtonLayout: two independent buttons `between-space` apart, each
           with its own outer pill corners, inner-corner morph, border and
           elevation — no shared frame, no divider. */}
@@ -480,8 +486,13 @@ export function SplitButton(props: SplitButtonProps) {
         </View>
       </View>
 
-      {/* Attached menu, anchored to the wrapper; selecting closes and reports. */}
+      {/* Attached menu, anchored to the wrapper; selecting closes and reports.
+          The anchor mounts the panel through the native Overlay: above all
+          other content (the hub: menus appear in front of all other permanent
+          UI elements), moved to the side with room when one would cut it
+          off, and dismissed from anywhere outside. */}
       <Menu
+        anchor={wrapper}
         open={open()}
         onDismiss={() => open.set(false)}
         align={props.menuAlign}

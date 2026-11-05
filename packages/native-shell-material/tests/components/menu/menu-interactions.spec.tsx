@@ -1,9 +1,9 @@
 /**
  * Menu — the interaction half of the suite: the open/press/close cycle with an
- * ENABLED positive control first, the dismissal paths (outside-press catcher /
- * Escape / item press — the caller owns open), both align values, disabled
- * gating with selection moving between rows, and the trailing-slot + divider
- * anatomy.
+ * ENABLED positive control first, the dismissal paths (outside press — the
+ * in-place catcher and the anchored Overlay's onPressOutside — Escape, item
+ * press; the caller owns open), both align values, disabled gating with
+ * selection moving between rows, and the trailing-slot + divider anatomy.
  *
  * The md.comp.menu.* rows — the panel fill, the selected fill, the per-state
  * layers and the label/trailing typescales — are DECLARED in `./tokens.ts`, so
@@ -54,6 +54,37 @@ test('dismissal: the catcher tap and Escape both take the onDismiss path', async
   await app.keyboard.press('escape')
   expect(app.texts()).toContain('open|dismiss|open|dismiss')
   await app.waitFor('id:mx-sort', { state: 'gone' })
+})
+
+test('anchored mode: an outside press dismisses and goes through to what it hit', async () => {
+  const app = await open('./tests/fixtures/menu.tsx', { clock: {} })
+  // The anchor mounts the panel through the native Overlay — in front of
+  // all other content (unreadable headlessly; the CDP probe owns paint
+  // order), so the dismiss contract is what a span can see: the outside
+  // press (anywhere in the window, not the ±64 catcher) takes the
+  // onDismiss path AND, on the desktops, continues to the button it
+  // landed on (nsh-base Popover's semantics; the two events' order is
+  // the engine's dispatch detail, not the contract).
+  await app.press('id:dx-anchored-open')
+  await app.waitFor('id:mx-anchored')
+  // Escape closes through the Overlay's onCancel (the engine routes Escape
+  // and the Android back button to the TOP overlay — back closes the menu
+  // before it navigates under it).
+  await app.keyboard.press('escape')
+  await app.waitFor('id:mx-anchored', { state: 'gone' })
+  expect(app.texts()).toContain('open-anchored|dismiss-anchored')
+  // Re-open: the outside press (anywhere in the window, not the ±64
+  // catcher) takes the onDismiss path AND, on the desktops, continues to
+  // the button it landed on (nsh-base Popover's semantics; the two
+  // events' order is the engine's dispatch detail, not the contract).
+  await app.press('id:dx-anchored-open')
+  await app.waitFor('id:mx-anchored')
+  await app.press('id:dx-outside')
+  const events = app.texts().find(t => t.includes('open-anchored')) ?? ''
+  expect(events).toContain('open-anchored')
+  expect(events).toContain('dismiss-anchored')
+  expect(events).toContain('outside')
+  await app.waitFor('id:mx-anchored', { state: 'gone' })
 })
 
 test('align top: the panel opens above the trigger and its rows report', async () => {

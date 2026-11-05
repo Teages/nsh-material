@@ -16,6 +16,7 @@
  * vertical Scroll's content above the scroll content origin.
  */
 
+import type { ViewRef } from 'nsh'
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { Button, Menu, MenuDivider, MenuItem } from '../../src/index'
 import { BaselineTheme } from './test-theme'
@@ -29,6 +30,8 @@ function MenuDemoApp() {
   const sortPick = signal('List view')
   const choiceOpen = signal(false)
   const choice = signal('—')
+  const anchoredOpen = signal(false)
+  let anchored: ViewRef | undefined
   const events = signal<string[]>([])
   const log = (msg: string) => events.update(e => [...e, msg])
 
@@ -150,6 +153,53 @@ function MenuDemoApp() {
               </Menu>
             </View>
             <Caption>{`Choice: ${choice()}`}</Caption>
+          </View>
+
+          {/* 3 — anchored mode (the Overlay): the panel shows above all
+              other content and an outside press anywhere dismisses it; on
+              the desktops the press also goes on to what it landed on
+              (the second button logs that). The ref is read when the
+              surface first mounts (on open), by then set. */}
+          <Caption>Anchored menu (Overlay mode)</Caption>
+          <View style={{ flexDirection: 'row', columnGap: 16, alignItems: 'center' }}>
+            <View
+              class="relative"
+              ref={(node: ViewRef) => (anchored = node)}
+            >
+              <Button
+                variant="outlined"
+                label="Open anchored"
+                testID="dx-anchored-open"
+                onPress={() => {
+                  anchoredOpen.set(true)
+                  log('open-anchored')
+                }}
+              />
+              <Menu
+                anchor={anchored}
+                open={anchoredOpen()}
+                onDismiss={() => {
+                  anchoredOpen.set(false)
+                  log('dismiss-anchored')
+                }}
+                testID="mx-anchored"
+              >
+                <MenuItem
+                  label="Anchored A"
+                  testID="mx-anchored-a"
+                  onPress={() => {
+                    anchoredOpen.set(false)
+                    log('a-anchored')
+                  }}
+                />
+              </Menu>
+            </View>
+            <Button
+              variant="text"
+              label="Outside"
+              testID="dx-outside"
+              onPress={() => log('outside')}
+            />
           </View>
 
           {/* Colors resolver probes — the md.comp.menu token rows (see the
