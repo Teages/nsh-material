@@ -344,11 +344,9 @@ export function SnackbarAction(props: {
       onPress={props.onPress}
       testID={props.testID}
       onTouchStart={ripple.touchProps.onTouchStart}
-      onMouseMove={ripple.touchProps.onMouseMove}
       onMouseEnter={() => hovered.set(true)}
       onMouseLeave={() => {
         hovered.set(false)
-        ripple.touchProps.onMouseLeave()
       }}
       onFocus={() => focused.set(true)}
       onBlur={() => focused.set(false)}
@@ -423,11 +421,9 @@ export function SnackbarDismissAction(props: {
       onPress={props.onPress}
       testID={props.testID}
       onTouchStart={ripple.touchProps.onTouchStart}
-      onMouseMove={ripple.touchProps.onMouseMove}
       onMouseEnter={() => hovered.set(true)}
       onMouseLeave={() => {
         hovered.set(false)
-        ripple.touchProps.onMouseLeave()
       }}
       onFocus={() => focused.set(true)}
       onBlur={() => focused.set(false)}

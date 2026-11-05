@@ -448,14 +448,12 @@ export function Button(props: ButtonProps) {
         if (!props.disabled && !props.loading)
           ripple.touchProps.onTouchStart(e)
       }}
-      onMouseMove={ripple.touchProps.onMouseMove}
       onMouseEnter={() => {
         if (!props.disabled && !props.loading)
           hoveredState.set(true)
       }}
       onMouseLeave={() => {
         hoveredState.set(false)
-        ripple.touchProps.onMouseLeave()
       }}
       onFocus={() => {
         if (!props.disabled && !props.loading)
@@ -888,14 +886,12 @@ export function IconButton(props: IconButtonProps) {
         if (!props.disabled)
           ripple.touchProps.onTouchStart(e)
       }}
-      onMouseMove={ripple.touchProps.onMouseMove}
       onMouseEnter={() => {
         if (!props.disabled)
           hoveredState.set(true)
       }}
       onMouseLeave={() => {
         hoveredState.set(false)
-        ripple.touchProps.onMouseLeave()
       }}
       onFocus={() => {
         if (!props.disabled)

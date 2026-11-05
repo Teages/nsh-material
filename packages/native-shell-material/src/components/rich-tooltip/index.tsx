@@ -602,9 +602,7 @@ function RichTooltipActionRow(props: {
       onPress={props.onPress}
       onTouchStart={ripple.touchProps.onTouchStart}
       onMouseEnter={() => setInteraction({ hover: true })}
-      onMouseMove={ripple.touchProps.onMouseMove}
       onMouseLeave={() => {
-        ripple.touchProps.onMouseLeave()
         setInteraction({ hover: false })
       }}
       onFocus={() => {

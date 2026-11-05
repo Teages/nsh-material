@@ -498,8 +498,6 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
                 if (!segDisabled())
                   ripple.touchProps.onTouchStart(e)
               }}
-              onMouseMove={ripple.touchProps.onMouseMove}
-              onMouseLeave={ripple.touchProps.onMouseLeave}
               onPressUp={() => {
                 setPressed(null)
                 if (!segDisabled())

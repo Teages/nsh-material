@@ -274,14 +274,12 @@ function FloatingToolbarRow(props: {
         if (!props.disabled())
           ripple.touchProps.onTouchStart(e)
       }}
-      onMouseMove={ripple.touchProps.onMouseMove}
       onMouseEnter={() => {
         if (!props.disabled())
           hovered.set(true)
       }}
       onMouseLeave={() => {
         hovered.set(false)
-        ripple.touchProps.onMouseLeave()
       }}
       onFocus={() => {
         if (!props.disabled())
@@ -412,8 +410,6 @@ function FloatingToolbarOverflowTrigger(props: {
         testID={`${props.testID}-button`}
         onPress={() => open.set(!open())}
         onTouchStart={ripple.touchProps.onTouchStart}
-        onMouseMove={ripple.touchProps.onMouseMove}
-        onMouseLeave={ripple.touchProps.onMouseLeave}
         onPressDown={ripple.touchProps.onPressDown}
         onPressUp={ripple.touchProps.onPressUp}
         onLayout={ripple.touchProps.onLayout}

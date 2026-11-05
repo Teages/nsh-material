@@ -670,9 +670,7 @@ function TabCell(props: {
       }}
       onMouseLeave={() => {
         hovered.set(false)
-        ripple.touchProps.onMouseLeave()
       }}
-      onMouseMove={ripple.touchProps.onMouseMove}
       onFocus={() => {
         if (!disabled())
           focused.set(true)

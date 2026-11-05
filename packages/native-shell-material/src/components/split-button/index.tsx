@@ -292,8 +292,6 @@ export function SplitButton(props: SplitButtonProps) {
             if (!props.disabled)
               actionRipple.touchProps.onTouchStart(e)
           }}
-          onMouseMove={actionRipple.touchProps.onMouseMove}
-          onMouseLeave={actionRipple.touchProps.onMouseLeave}
           onPressDown={(e) => {
             if (!props.disabled)
               actionRipple.touchProps.onPressDown(e)
@@ -405,8 +403,6 @@ export function SplitButton(props: SplitButtonProps) {
             if (!props.disabled)
               menuRipple.touchProps.onTouchStart(e)
           }}
-          onMouseMove={menuRipple.touchProps.onMouseMove}
-          onMouseLeave={menuRipple.touchProps.onMouseLeave}
           onPressDown={(e) => {
             if (!props.disabled)
               menuRipple.touchProps.onPressDown(e)

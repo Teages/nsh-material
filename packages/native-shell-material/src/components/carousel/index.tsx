@@ -782,8 +782,6 @@ function CarouselItemFrame(props: {
       disabled={props.disabled}
       onPress={props.onPress}
       onTouchStart={ripple.touchProps.onTouchStart}
-      onMouseMove={ripple.touchProps.onMouseMove}
-      onMouseLeave={ripple.touchProps.onMouseLeave}
       onPressDown={ripple.touchProps.onPressDown}
       onPressUp={ripple.touchProps.onPressUp}
       onLayout={ripple.touchProps.onLayout}

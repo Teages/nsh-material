@@ -380,9 +380,7 @@ function DrawerContent(props: NavigationDrawerProps) {
                   }}
                   onTouchStart={ripple.touchProps.onTouchStart}
                   onMouseEnter={() => setInteraction({ hover: true })}
-                  onMouseMove={ripple.touchProps.onMouseMove}
                   onMouseLeave={() => {
-                    ripple.touchProps.onMouseLeave()
                     setInteraction({ hover: false })
                   }}
                   onFocus={() => setInteraction({ focus: true })}

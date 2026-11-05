@@ -574,10 +574,8 @@ export function ListItem(props: ListItemProps) {
         if (interactive())
           hovered.set(true)
       }}
-      onMouseMove={ripple.touchProps.onMouseMove}
       onMouseLeave={() => {
         hovered.set(false)
-        ripple.touchProps.onMouseLeave()
       }}
       onFocus={() => {
         if (interactive())

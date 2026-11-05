@@ -402,9 +402,7 @@ export function Checkbox(props: CheckboxProps) {
       }}
       onMouseLeave={() => {
         hovered.set(false)
-        ripple.touchProps.onMouseLeave()
       }}
-      onMouseMove={ripple.touchProps.onMouseMove}
       onFocus={() => {
         if (!props.disabled)
           focused.set(true)

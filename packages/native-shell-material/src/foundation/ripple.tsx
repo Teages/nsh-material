@@ -17,13 +17,9 @@
  *    label);
  * 2. the press point itself (`onPressDown`'s PressEvent.position — nsh
  *    0.4 carries the pointer position on every View press handler, "on
- *    backends that know it"); a backend that reports no position falls
- *    through to the next;
- * 3. the last hover position inside the host (`onMouseMove` — payload
- *    `{ position }` is host-local and properly bridged on every
- *    platform; cleared when the mouse leaves via `onMouseLeave`) — the
- *    0.3-era primary for a mouse press, now only the fallback;
- * 4. the host's center (keyboard activation, programmatic presses).
+ *    backends that know it"; a mouse press lands here);
+ * 3. the host's center (keyboard activation, programmatic presses, and
+ *    any backend that reports no position).
  *
  * Timing follows the material-web ripple's shape (approximation, not a
  * transcribed token — no public numeric spec exists in either snapshot):
@@ -50,7 +46,7 @@
  *   </View>
  */
 
-import type { Bounds, GestureResponderEvent, JSX, MouseEvent, PressEvent } from 'nsh'
+import type { Bounds, GestureResponderEvent, JSX, PressEvent } from 'nsh'
 import { Animated, createAnimatedValue, Easing, signal, View } from 'nsh'
 import { timingTo } from './motion'
 
@@ -63,18 +59,12 @@ const EXIT_MS = 375
 
 export interface RippleApi {
   /**
-   * Spread onto the pressable host view (they own onLayout, hover and
-   * touch tracking; compose with the host's own handlers by wrapping).
+   * Spread onto the pressable host view (they own onLayout and touch
+   * tracking; the host's hover/focus state layers are its OWN
+   * onMouseEnter/onFocus handlers, not these; compose by wrapping).
    */
   touchProps: {
     onTouchStart: (e: GestureResponderEvent) => void
-    /**
-     * Hover tracking for the ink origin on desktops and web (a real mouse
-     * fires no touch events there; the mouse must be over the host for a
-     * click anyway).
-     */
-    onMouseMove: (e: MouseEvent) => void
-    onMouseLeave: () => void
     /**
      * A press began, with the pointer position where the backend reports
      * it (the touch path has usually started the ink already; the press
@@ -105,9 +95,6 @@ export function createRipple(): RippleApi {
   const origin = signal<{ x: number, y: number } | null>(null)
   // The host's last measured size (for the cover radius and center).
   const size = signal<{ width: number, height: number }>({ width: 48, height: 48 })
-  // The last mouse position inside the host, null once it left — the
-  // origin fallback for a press whose backend reports no position.
-  const mouseAt = signal<{ x: number, y: number } | null>(null)
   // Whether a press currently owns the animation values — a finishing fade
   // must not collapse a newer press's ink (rapid clicks).
   const pressing = signal(false)
@@ -153,27 +140,16 @@ export function createRipple(): RippleApi {
   return {
     touchProps: {
       onTouchStart: e => start(e.locationX, e.locationY),
-      onMouseMove: e => mouseAt.set({ x: e.position.x, y: e.position.y }),
-      onMouseLeave: () => mouseAt.set(null),
       onPressDown: (e) => {
-        // The press point beats the hover tracking (it is where the
-        // pointer WAS, not where it last passed). `position` is typed
-        // non-optional but documented "on backends that know it", so a
-        // missing one still falls through to the hover position, then
-        // the center.
+        // `position` is typed non-optional but documented "on backends
+        // that know it", so a missing one falls through to the center.
         const at = e.position
         if (at) {
           start(at.x, at.y)
         }
         else {
-          const m = mouseAt()
-          if (m) {
-            start(m.x, m.y)
-          }
-          else {
-            const s = size()
-            start(s.width / 2, s.height / 2)
-          }
+          const s = size()
+          start(s.width / 2, s.height / 2)
         }
       },
       onPressUp: fade,

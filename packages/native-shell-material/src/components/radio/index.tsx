@@ -296,7 +296,6 @@ export function Radio(props: RadioProps) {
    */
   const onMouseLeave = () => {
     hovered.set(false)
-    ripple.touchProps.onMouseLeave()
   }
   const onTouchStart = (e: GestureResponderEvent) => {
     if (!props.disabled)
@@ -328,7 +327,6 @@ export function Radio(props: RadioProps) {
       onTouchStart={onTouchStart}
       onMouseEnter={() => hovered.set(true)}
       onMouseLeave={onMouseLeave}
-      onMouseMove={ripple.touchProps.onMouseMove}
       onFocus={() => focused.set(true)}
       onBlur={() => focused.set(false)}
       onPressDown={onPressDown}
@@ -484,7 +482,6 @@ export function RadioGroup(props: RadioGroupProps) {
 
           const onMouseLeave = () => {
             hovered.set(false)
-            ripple.touchProps.onMouseLeave()
           }
           const onTouchStart = (e: GestureResponderEvent) => {
             if (!disabled())
@@ -524,7 +521,6 @@ export function RadioGroup(props: RadioGroupProps) {
               onTouchStart={onTouchStart}
               onMouseEnter={() => hovered.set(true)}
               onMouseLeave={onMouseLeave}
-              onMouseMove={ripple.touchProps.onMouseMove}
               onFocus={() => focused.set(true)}
               onBlur={() => focused.set(false)}
               onPressDown={onPressDown}

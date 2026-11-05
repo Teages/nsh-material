@@ -343,8 +343,6 @@ function NavigationBarItemCell(props: {
         if (!disabled())
           ripple.touchProps.onTouchStart(e)
       }}
-      onMouseMove={ripple.touchProps.onMouseMove}
-      onMouseLeave={ripple.touchProps.onMouseLeave}
       onPressDown={(e) => {
         if (!disabled())
           ripple.touchProps.onPressDown(e)

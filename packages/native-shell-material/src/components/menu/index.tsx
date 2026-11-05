@@ -791,7 +791,6 @@ export function MenuItem(props: MenuItemProps) {
       }}
       onMouseLeave={() => {
         hovered.set(false)
-        ripple.touchProps.onMouseLeave()
       }}
       onFocus={() => {
         if (!props.disabled)
@@ -803,7 +802,6 @@ export function MenuItem(props: MenuItemProps) {
         if (!props.disabled)
           ripple.touchProps.onTouchStart(e)
       }}
-      onMouseMove={ripple.touchProps.onMouseMove}
       onPressDown={(e) => {
         if (!props.disabled) {
           pressed.set(true)
