@@ -20,7 +20,7 @@ import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { SideSheetTokenContract } from './tokens'
 import { cleanup, createMotion, effect, Keyboard, keymap, Scroll, signal, Text, View } from 'nsh'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
-import { createSpringFade, enterOverlayFrom, exitOverlayFrom } from '../../foundation/motion'
+import { createSpringFade, enterOverlayFrom, exitOverlayFrom, specFromCurrent } from '../../foundation/motion'
 import { withAlpha } from '../../foundation/style'
 import { extendComponents } from '../../foundation/theme/extend'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -400,8 +400,9 @@ function SideSheetContent(props: SideSheetProps) {
 
 /**
  * The modal overlay: 32% scrim + the sheet docked to the trailing edge,
- * mounted fresh per open so the entrance replays. Mirrors the drawer's
- * exit bookkeeping (seq-guarded unmount; a re-open mid-exit replays).
+ * mounted fresh per open so the entrance plays. Mirrors the drawer's
+ * exit bookkeeping (seq-guarded unmount; a re-open mid-exit a re-open then reverses from the held progress,
+ * specFromCurrent).
  */
 function SideSheetOverlay(props: SideSheetProps & { onExited: () => void }) {
   const tokens = useCompTokens<SideSheetTokenContract>(SIDE_SHEET_TOKEN_NAME, SIDE_SHEET_TOKENS)
@@ -432,7 +433,7 @@ function SideSheetOverlay(props: SideSheetProps & { onExited: () => void }) {
   })
 
   // Exit bookkeeping (dialog/drawer precedent): `exiting` marks an exit in
-  // flight (a re-open replays the entrance); `seq` invalidates stale exits
+  // flight (a re-open then reverses from the held progress); `seq` invalidates stale exits
   // so only the LATEST exit may report the unmount.
   let exiting = false
   const seq = { n: 0 }
@@ -442,16 +443,17 @@ function SideSheetOverlay(props: SideSheetProps & { onExited: () => void }) {
       scrim.fadeIn()
       if (exiting) {
         exiting = false
-        void panel.play(panelEnter(enterOverlayFrom(md), w()))
+        void (async () => {
+          panel.play(await specFromCurrent(panel, panelEnter(enterOverlayFrom(md), w())))
+        })()
       }
       return
     }
     exiting = true
     const s = seq.n
     void (async () => {
-      const from = await panel.translateX.getValue()
       await Promise.all([
-        panel.play(panelExit(exitOverlayFrom(md), w(), from)),
+        panel.play(await specFromCurrent(panel, panelExit(exitOverlayFrom(md), w()))),
         scrim.fadeOut(),
       ])
       if (s === seq.n && !open())
@@ -528,13 +530,13 @@ function panelEnter(timing: TimingPairing, width: number): import('nsh').MotionS
   }
 }
 
-function panelExit(timing: TimingPairing, width: number, from = 0): import('nsh').MotionSpec {
+function panelExit(timing: TimingPairing, width: number): import('nsh').MotionSpec {
   return {
     duration: timing.duration,
     easing: timing.easing,
     keyframes: {
       translateX: [
-        from,
+        0,
         offscreen(width),
       ],
     },

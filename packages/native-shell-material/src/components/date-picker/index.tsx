@@ -43,7 +43,7 @@ import {
   WEEKDAY_LETTERS,
   WEEKDAY_NAMES,
 } from '../../foundation/calendar'
-import { createSpringFade, enterOverlayFrom, exitOverlayFrom } from '../../foundation/motion'
+import { createSpringFade, enterOverlayFrom, exitOverlayFrom, specFromCurrent } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 
 import { blend, hitSlopForTarget, springTransition, withAlpha } from '../../foundation/style'
@@ -722,7 +722,7 @@ function DialogSurface(props: DialogSurfaceProps) {
   })
 
   // Exit bookkeeping (the Dialog pattern): `exiting` marks an exit in
-  // flight (a re-open then replays the entrances, interrupting it); `seq`
+  // flight (a re-open then reverses from the held progress, specFromCurrent); `seq`
   // invalidates stale exits — only the LATEST exit may report the unmount.
   let exiting = false
   const seq = { n: 0 }
@@ -732,7 +732,9 @@ function DialogSurface(props: DialogSurfaceProps) {
       scrim.fadeIn() // re-targets an in-flight exit smoothly (one spring)
       if (exiting) {
         exiting = false
-        void card.play(cardEnter(enterOverlayFrom(md)))
+        void (async () => {
+          card.play(await specFromCurrent(card, cardEnter(enterOverlayFrom(md))))
+        })()
       }
       return
     }
@@ -741,7 +743,7 @@ function DialogSurface(props: DialogSurfaceProps) {
     void (async () => {
       await Promise.all([
         scrim.fadeOut(),
-        card.play(cardExit(exitOverlayFrom(md))),
+        card.play(await specFromCurrent(card, cardExit(exitOverlayFrom(md)))),
       ])
       // Only the latest exit unmounts, and only while still closed.
       if (s === seq.n && !props.open)
@@ -1189,7 +1191,9 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
       scrim.fadeIn() // re-targets an in-flight exit smoothly (one spring)
       if (exiting) {
         exiting = false
-        void card.play(cardEnter(enterOverlayFrom(md)))
+        void (async () => {
+          card.play(await specFromCurrent(card, cardEnter(enterOverlayFrom(md))))
+        })()
       }
       return
     }
@@ -1198,7 +1202,7 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
     void (async () => {
       await Promise.all([
         scrim.fadeOut(),
-        card.play(cardExit(exitOverlayFrom(md))),
+        card.play(await specFromCurrent(card, cardExit(exitOverlayFrom(md)))),
       ])
       if (s === seq.n && !props.open)
         props.onExited()

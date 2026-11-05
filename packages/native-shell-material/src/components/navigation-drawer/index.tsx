@@ -21,6 +21,7 @@ import {
   createSpringFade,
   enterOverlayFrom,
   exitOverlayFrom,
+  specFromCurrent,
   springPresetFrom,
   springTo,
   SWIPE_DISMISS_DISTANCE,
@@ -685,7 +686,8 @@ function DrawerOverlay(props: DrawerOverlayProps) {
   }
 
   // Exit bookkeeping (dialog.tsx's): `exiting` marks an exit in flight (a
-  // re-open then replays the entrances); `seq` invalidates stale exits —
+  // re-open then reverses from the held progress, specFromCurrent);
+  // `seq` invalidates stale exits —
   // only the LATEST exit may report the unmount.
   let exiting = false
   const seq = { n: 0 }
@@ -695,19 +697,20 @@ function DrawerOverlay(props: DrawerOverlayProps) {
       scrim.fadeIn() // re-targets an in-flight exit smoothly (one spring)
       if (exiting) {
         exiting = false
-        void panel.play(panelEnter(enterOverlayFrom(md), w))
+        void (async () => {
+          panel.play(await specFromCurrent(panel, panelEnter(enterOverlayFrom(md), w)))
+        })()
       }
       return
     }
     exiting = true
     const s = seq.n
     void (async () => {
-      // Start the exit where the channel really is: a drag-to-close may
-      // have left translateX part-way, and the keyframes would otherwise
-      // jump it back to rest before sliding out. A plain close reads 0.
-      const from = await panel.translateX.getValue()
+      // The exit starts where the channels really are: a drag-to-close may
+      // have left translateX part-way, and a close during the enter holds
+      // partial progress — specFromCurrent reverses it instead of jumping.
       await Promise.all([
-        panel.play(panelExit(exitOverlayFrom(md), w, from)),
+        panel.play(await specFromCurrent(panel, panelExit(exitOverlayFrom(md), w))),
         scrim.fadeOut(),
       ])
       // Only the latest exit unmounts, and only while still closed.
@@ -803,17 +806,16 @@ function panelEnter(timing: TimingPairing, width: number): import('nsh').MotionS
 
 /**
  * The panel's exit: back out to the off-screen park, at the exit
- * pairing's timing. `from` is the translateX value to start from — a
- * drag-to-close may have left the channel part-way (0 = the resting
- * panel, the plain-close case).
+ * pairing's timing. The start frame rides `specFromCurrent` (a
+ * drag-to-close may leave translateX part-way; the resting panel reads 0).
  */
-function panelExit(timing: TimingPairing, width: number, from = 0): import('nsh').MotionSpec {
+function panelExit(timing: TimingPairing, width: number): import('nsh').MotionSpec {
   return {
     duration: timing.duration,
     easing: timing.easing,
     keyframes: {
       translateX: [
-        from,
+        0,
         offscreen(width),
       ],
     },

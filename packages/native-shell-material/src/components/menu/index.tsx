@@ -48,7 +48,7 @@ import {
 } from 'nsh'
 import { Input } from 'nsh/base'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
-import { enterOverlayFrom, exitOverlayFrom } from '../../foundation/motion'
+import { enterOverlayFrom, exitOverlayFrom, specFromCurrent } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { blend, shadowWithColor, springTransition, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -568,7 +568,8 @@ function MenuSurface(props: MenuSurfaceProps) {
   }
 
   // Exit bookkeeping (dialog.tsx's): `exiting` marks an exit in flight (a
-  // re-open then replays the entrance); `seq` invalidates stale exits —
+  // re-open then reverses from the held progress, specFromCurrent);
+  // `seq` invalidates stale exits —
   // only the LATEST exit may report the unmount.
   let exiting = false
   const seq = { n: 0 }
@@ -577,14 +578,16 @@ function MenuSurface(props: MenuSurfaceProps) {
       seq.n++
       if (exiting) {
         exiting = false
-        void panel.play(panelEnter(enterOverlayFrom(md)))
+        void (async () => {
+          panel.play(await specFromCurrent(panel, panelEnter(enterOverlayFrom(md))))
+        })()
       }
       return
     }
     exiting = true
     const s = seq.n
     void (async () => {
-      await panel.play(panelExit(exitOverlayFrom(md)))
+      await panel.play(await specFromCurrent(panel, panelExit(exitOverlayFrom(md))))
       // Only the latest exit unmounts, and only while still closed.
       if (s === seq.n && !props.open)
         props.onExited()

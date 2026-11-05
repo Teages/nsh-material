@@ -30,7 +30,7 @@ import type { SliderInteraction, SliderSize } from './data'
 import type { SliderTokenContract } from './tokens'
 import { cleanup, createMotion, effect, keymap, PanResponder, signal, Text, View } from 'nsh'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
-import { enterTransientFrom, exitOverlayFrom } from '../../foundation/motion'
+import { enterTransientFrom, exitOverlayFrom, specFromCurrent } from '../../foundation/motion'
 import { hitSlopForTarget } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -1460,6 +1460,20 @@ interface ValueIndicatorProps {
  * extra-small corner are the pre-rebuild values (no active token row sizes
  * the container).
  */
+/**
+ * The pill's enter motion (the createMotion `enter` and a re-grab's replay
+ * share it): opacity 0→1 with a 4pt rise. A re-grab during the fade
+ * reverses from the held progress (specFromCurrent).
+ */
+function pillEnter(): import('nsh').MotionSpec {
+  return {
+    keyframes: {
+      opacity: [0, 1],
+      translateY: [4, 0],
+    },
+  }
+}
+
 function ValueIndicator(props: ValueIndicatorProps) {
   const tokens = useCompTokens<SliderTokenContract>('slider', SLIDER_TOKENS)
   // The reading scope: the enter/exit pairings are read at each animation
@@ -1467,19 +1481,14 @@ function ValueIndicator(props: ValueIndicatorProps) {
   const md = useMaterialTheme()
   const colors = () => sliderColors({}, tokens)
   const pill = createMotion({
-    // A motion of our own: opacity 0→1 with a 4pt rise (motion.ts channels
-    // only — no new timing values; the transient enter pairing supplies both).
-    enter: {
-      keyframes: {
-        opacity: [0, 1],
-        translateY: [4, 0],
-      },
-    },
+    // A motion of our own (pillEnter below): opacity 0→1 with a 4pt rise —
+    // no new timing values; the transient enter pairing supplies both.
+    enter: pillEnter(),
     ...enterTransientFrom(md),
   })
 
   // Exit bookkeeping (tooltip.tsx's): `exiting` marks a fade-out in flight
-  // (a re-grab then replays the enter); `seq` invalidates stale fades —
+  // (a re-open then reverses from the held progress); `seq` invalidates stale fades —
   // only the LATEST may report the unmount.
   let exiting = false
   const seq = { n: 0 }
@@ -1488,22 +1497,27 @@ function ValueIndicator(props: ValueIndicatorProps) {
       seq.n++
       if (exiting) {
         exiting = false
-        void pill.play(
-          {
-            keyframes: {
-              opacity: [0, 1],
-              translateY: [4, 0],
-            },
-          },
-          enterTransientFrom(md),
-        )
+        void (async () => {
+          pill.play(
+            await specFromCurrent(pill, pillEnter()),
+            enterTransientFrom(md),
+          )
+        })()
       }
       return
     }
     exiting = true
     const s = seq.n
     void (async () => {
-      await pill.play('fadeOut', exitOverlayFrom(md))
+      // The fadeOut preset spelled out (opacity 1→0), so the exit starts
+      // where the channels really are: a release during the enter reverses
+      // the held progress instead of jumping to rest.
+      await pill.play(await specFromCurrent(pill, {
+        ...exitOverlayFrom(md),
+        keyframes: {
+          opacity: [1, 0],
+        },
+      }))
       // Only the latest fade unmounts, and only while still hidden.
       if (s === seq.n && !props.shown)
         props.onExited()

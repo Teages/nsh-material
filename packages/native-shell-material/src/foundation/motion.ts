@@ -405,6 +405,41 @@ export function enterTransientFrom(md: BaseTheme): TimingPairing {
 }
 
 /**
+ * Rewrite a keyframe motion so every channel STARTS where the view really
+ * is: each channel's first keyframe becomes its current value (a UI-thread
+ * read, hence the promise). An overlay interrupted mid-flight then reverses
+ * from the progress it holds — androidx retargeting its persistent
+ * animatables — instead of jumping to the spec's first frame; a settled
+ * overlay reads its rest values and plays the spec unchanged. Frame-list
+ * specs (not the channel-map shape the overlays build) pass through.
+ *
+ * Await it where the motion plays:
+ * `void (async () => { panel.play(await specFromCurrent(panel, panelEnter(...))) })()`.
+ * A phase flip between the read and the play is self-correcting: the newer
+ * effect run interrupts this play with its own.
+ */
+export async function specFromCurrent(
+  motion: import('nsh').Motion,
+  spec: import('nsh').MotionSpec,
+): Promise<import('nsh').MotionSpec> {
+  const keyframes = spec.keyframes
+  if (Array.isArray(keyframes))
+    return spec
+  const channels = Object.keys(keyframes) as import('nsh').MotionChannel[]
+  const starts = await Promise.all(
+    channels.map(channel => motion[channel].getValue()),
+  )
+  const rewritten = { ...keyframes }
+  channels.forEach((channel, c) => {
+    rewritten[channel] = [
+      starts[c],
+      ...(keyframes[channel]?.slice(1) ?? []),
+    ]
+  })
+  return { ...spec, keyframes: rewritten }
+}
+
+/**
  * Gesture-dismiss thresholds, shared by the drag/swipe-to-dismiss gestures
  * (bottom sheet drag-down, snackbar row swipe, modal drawer swipe-close).
  *

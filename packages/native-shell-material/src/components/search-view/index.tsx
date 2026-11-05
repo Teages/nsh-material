@@ -37,7 +37,7 @@ import {
 } from 'nsh'
 import { Input } from 'nsh/base'
 import { Icon, iconData, iconName } from '../../foundation/icon'
-import { enterOverlayFrom, exitOverlayFrom } from '../../foundation/motion'
+import { enterOverlayFrom, exitOverlayFrom, specFromCurrent } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -355,7 +355,8 @@ type SearchSurfaceProps = SearchViewProps & {
  * Mounted fresh per open (SearchView's `<If>` re-creates it), so the
  * `enter` motion — which plays when `createMotion` runs, i.e. when this
  * body runs — animates every opening; a re-open that interrupts an exit
- * replays it from the flip effect instead.
+ * reverses from the held progress (specFromCurrent) from the flip effect
+ * instead.
  */
 function SearchSurface(props: SearchSurfaceProps) {
   // Mount-enter (dialog.tsx's overlay-exact pattern): the surface mounts fresh
@@ -385,8 +386,8 @@ function SearchSurface(props: SearchSurfaceProps) {
     SEARCH_BAR_TOKENS,
   )
 
-  // Exit bookkeeping (dialog.tsx): `exiting` marks an exit in flight (a
-  // re-open then replays the entrance, interrupting it); `seq` invalidates
+  // Exit bookkeeping (dialog.tsx): `exiting` marks an exit in flight (a re-open then reverses from the held progress,
+  // specFromCurrent); `seq` invalidates
   // stale exits — only the LATEST exit may report the unmount.
   let exiting = false
   const seq = { n: 0 }
@@ -395,14 +396,16 @@ function SearchSurface(props: SearchSurfaceProps) {
       seq.n++
       if (exiting) {
         exiting = false
-        void surface.play(surfaceEnter(enterOverlayFrom(md)))
+        void (async () => {
+          surface.play(await specFromCurrent(surface, surfaceEnter(enterOverlayFrom(md))))
+        })()
       }
       return
     }
     exiting = true
     const s = seq.n
     void (async () => {
-      await surface.play(surfaceExit(exitOverlayFrom(md)))
+      await surface.play(await specFromCurrent(surface, surfaceExit(exitOverlayFrom(md))))
       // Only the latest exit unmounts, and only while still closed.
       if (s === seq.n && !props.open)
         props.onExited()

@@ -17,7 +17,7 @@ import type { TimingPairing } from '../../foundation/motion'
 import type { DialogTokenContract, FullScreenDialogTokenContract } from './tokens'
 import { cleanup, createMotion, effect, Keyboard, keymap, signal, Text, View } from 'nsh'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
-import { createSpringFade, enterOverlayFrom, exitOverlayFrom } from '../../foundation/motion'
+import { createSpringFade, enterOverlayFrom, exitOverlayFrom, specFromCurrent } from '../../foundation/motion'
 import { withAlpha } from '../../foundation/style'
 import { extendComponents } from '../../foundation/theme/extend'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -237,8 +237,8 @@ function DialogOverlay(props: DialogOverlayProps) {
     enter: cardEnter(enterOverlayFrom(md)),
   })
 
-  // Exit bookkeeping: `exiting` marks an exit in flight (a re-open then
-  // replays the entrances, interrupting it); `seq` invalidates stale exits —
+  // Exit bookkeeping: `exiting` marks an exit in flight (a re-open then reverses from the held progress,
+  // specFromCurrent); `seq` invalidates stale exits —
   // only the LATEST exit may report the unmount, so a late-resolving
   // interrupted exit (superseded by a re-open → close) can never unmount a
   // newly-playing one.
@@ -250,16 +250,22 @@ function DialogOverlay(props: DialogOverlayProps) {
       scrim.fadeIn() // re-targets an in-flight exit smoothly (one spring)
       if (exiting) {
         exiting = false
-        void card.play(cardEnter(enterOverlayFrom(md)))
+        // The re-enter reverses from the held progress (a re-open during
+        // the exit), not from the spec's first frame.
+        void (async () => {
+          card.play(await specFromCurrent(card, cardEnter(enterOverlayFrom(md))))
+        })()
       }
       return
     }
     exiting = true
     const s = seq.n
     void (async () => {
+      // The exit starts where the channels really are: a close during the
+      // enter reverses the held progress instead of jumping to rest.
       await Promise.all([
         scrim.fadeOut(),
-        card.play(cardExit(exitOverlayFrom(md))),
+        card.play(await specFromCurrent(card, cardExit(exitOverlayFrom(md)))),
       ])
       // Only the latest exit unmounts, and only while still closed.
       if (s === seq.n && !props.open)
@@ -689,14 +695,16 @@ function FullScreenSurface(props: FullScreenSurfaceProps) {
       seq.n++
       if (exiting) {
         exiting = false
-        void surface.play(surfaceEnter(enterOverlayFrom(md)))
+        void (async () => {
+          surface.play(await specFromCurrent(surface, surfaceEnter(enterOverlayFrom(md))))
+        })()
       }
       return
     }
     exiting = true
     const s = seq.n
     void (async () => {
-      await surface.play(surfaceExit(exitOverlayFrom(md)))
+      await surface.play(await specFromCurrent(surface, surfaceExit(exitOverlayFrom(md))))
       // Only the latest exit unmounts, and only while still closed.
       if (s === seq.n && !props.open)
         props.onExited()
