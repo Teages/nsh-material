@@ -185,7 +185,10 @@ fn shade(uv: vec2f) -> vec4f {
   // reseeds it per press.
   let ring = soft_ring(px, c, max_radius, scale_in, 1.0);
   let noise_alpha = min(fade_in, 1.0 - fade_out_noise);
-  let noise_scale = vec2f(2.1) / nsh.size;
+  // AOSP builds the sparkle cells from PHYSICAL pixels (bounds.width() is
+  // px), so the grain is 2.1 device px on every screen; nsh.size is points,
+  // hence the /nsh.scale. Coarser cells read as a heavier, blobbier grain.
+  let noise_scale = vec2f(2.1 / nsh.scale) / nsh.size;
   let density_uv = uv - mod_glsl(uv, noise_scale);
   let scale = 1.5;
   let tc1 = vec2f(scale * 0.5 + uniforms.phase * 0.01 * cos(scale * 0.55), scale * 0.5 + uniforms.phase * 0.01 * sin(scale * 0.55));
