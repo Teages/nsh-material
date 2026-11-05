@@ -5,23 +5,54 @@
  * pressable control so the count can be cleared and restored.
  */
 
+import type { IconName } from '@teages/native-shell-material'
+import type { JSX } from 'nsh'
+
 import type { Entry } from '../../model'
 
-import { Badge, Button, Icon, IconButton, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
+import {
+  Badge,
+  BadgeSlot,
+  Button,
+  Icon,
+  IconButton,
+  typeStyleFrom,
+  useMaterialTheme,
+} from '@teages/native-shell-material'
 import { signal, Text, View } from 'nsh'
+
+/**
+ * The badge-on-an-icon pattern the navigation chrome itself uses
+ * (`NavigationBarItem.badge`, `TabItem.badge`): a 24dp relative box around
+ * the icon and the badge family's `BadgeSlot` on its top-trailing corner. The
+ * hub's measurement rows pin a badge to the ICON — never to a tap target
+ * around it, which would float the badge away from the glyph.
+ */
+function BadgedIcon(props: { name: IconName, color: string, badge: JSX.Element }) {
+  return (
+    <View style={{ position: 'relative' }}>
+      <Icon name={props.name} size={24} color={props.color} />
+      <BadgeSlot>{props.badge}</BadgeSlot>
+    </View>
+  )
+}
 
 function SmallDotDemo() {
   const md = useMaterialTheme()
   return (
     <View class="flex-row flex-wrap items-center gap-6">
       <View class="items-center gap-2">
-        <Badge dot testID="demo-badge-dot">
-          <IconButton
-            variant="standard"
-            icon={<Icon name="mail" size={24} color={md.sys.color.onSurfaceVariant()} />}
-            testID="demo-badge-dot-icon"
-          />
-        </Badge>
+        <IconButton
+          variant="standard"
+          icon={(
+            <BadgedIcon
+              name="mail"
+              color={md.sys.color.onSurfaceVariant()}
+              badge={<Badge dot testID="demo-badge-dot" />}
+            />
+          )}
+          testID="demo-badge-dot-icon"
+        />
         <Text style={{
           ...typeStyleFrom(md, 'labelMedium'),
           color: md.sys.color.onSurfaceVariant(),
@@ -48,12 +79,16 @@ function LargeWithCountDemo() {
   return (
     <View class="flex-col items-start gap-3">
       <View class="flex-row flex-wrap items-center gap-4">
-        <Badge count={count()} testID="demo-badge-count">
-          <IconButton
-            variant="standard"
-            icon={<Icon name="bell" size={24} color={md.sys.color.onSurfaceVariant()} />}
-          />
-        </Badge>
+        <IconButton
+          variant="standard"
+          icon={(
+            <BadgedIcon
+              name="bell"
+              color={md.sys.color.onSurfaceVariant()}
+              badge={<Badge count={count()} testID="demo-badge-count" />}
+            />
+          )}
+        />
         <Text style={{
           ...typeStyleFrom(md, 'bodyMedium'),
           color: md.sys.color.onSurfaceVariant(),
@@ -82,12 +117,16 @@ function MaxCountOverflowDemo() {
   const md = useMaterialTheme()
   return (
     <View class="flex-row flex-wrap items-center gap-4">
-      <Badge count={120} testID="demo-badge-overflow">
-        <IconButton
-          variant="standard"
-          icon={<Icon name="person" size={24} color={md.sys.color.onSurfaceVariant()} />}
+      {/* A plain 48dp icon box: the "99+" pill hangs past the icon's trailing
+          edge, and a host that clips its content (IconButton's ripple bound)
+          would cut it — a wide pill needs a host that does not. */}
+      <View class="h-12 w-12 items-center justify-center">
+        <BadgedIcon
+          name="person"
+          color={md.sys.color.onSurfaceVariant()}
+          badge={<Badge count={120} testID="demo-badge-overflow" />}
         />
-      </Badge>
+      </View>
       <Text style={{
         ...typeStyleFrom(md, 'bodyMedium'),
         color: md.sys.color.onSurfaceVariant(),
@@ -111,16 +150,20 @@ function OnNavigationItemDemo() {
         }}
       >
         <View class="w-20 flex-col items-center gap-1">
-          <Badge count={inbox()} testID="demo-badge-nav">
-            <View
-              class="h-8 w-16 items-center justify-center rounded-full"
-              style={{
-                backgroundColor: md.sys.color.secondaryContainer(),
-              }}
-            >
-              <Icon name="mail" size={24} color={md.sys.color.onSecondaryContainer()} />
-            </View>
-          </Badge>
+          {/* The badge rides the ICON, which in turn rides the 64×32 active
+              indicator: the indicator is not its anchor. */}
+          <View
+            class="h-8 w-16 items-center justify-center rounded-full"
+            style={{
+              backgroundColor: md.sys.color.secondaryContainer(),
+            }}
+          >
+            <BadgedIcon
+              name="mail"
+              color={md.sys.color.onSecondaryContainer()}
+              badge={<Badge count={inbox()} testID="demo-badge-nav" />}
+            />
+          </View>
           <Text style={{
             ...typeStyleFrom(md, 'labelMedium'),
             color: md.sys.color.onSurface(),

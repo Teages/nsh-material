@@ -35,3 +35,22 @@ test('badge: visibility rules (dot default, zero hides, showZero, forced dot, 99
   await app.press('id:badge-anchor')
   await app.waitFor('text:bell: count 3')
 })
+
+test('badge: a host-pinned badge follows its count', async () => {
+  const app = await open('./tests/fixtures/chip.tsx', { clock: {} })
+  // The pin slot holds a live badge: its count renders…
+  expect(app.texts()).toContain('pinned: count 42')
+  expect(app.texts()).toContain('42')
+  // …and clearing it EMPTIES the slot. The fixture's only other `0` is the
+  // showZero probe, so a second one here is a box that outlived its count (the
+  // component body runs once, so a box decided there would still be drawn).
+  const zeros = app.texts().filter(t => t === '0')
+  expect(zeros).toHaveLength(1)
+  await app.press('id:badge-pinned-toggle')
+  await app.waitFor('text:pinned: count 0')
+  expect(app.texts().filter(t => t === '0')).toHaveLength(1)
+  expect(app.texts()).not.toContain('42')
+  await app.press('id:badge-pinned-toggle')
+  await app.waitFor('text:pinned: count 42')
+  expect(app.texts()).toContain('42')
+})

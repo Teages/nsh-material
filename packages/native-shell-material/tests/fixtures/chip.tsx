@@ -17,6 +17,7 @@ import {
   ASSIST_CHIP_TOKENS,
 
   Badge,
+  BadgeSlot,
   Chip,
   CHIP_SHAPES,
   chipContainer,
@@ -81,8 +82,10 @@ function ChipDemoApp() {
   const inputTaps = signal(0)
   const removed = signal(0)
   const elementTaps = signal(0)
-  // Badge visibility demo: the anchor press clears/restores the count.
+  // Badge visibility demos: each press clears/restores the count — one through
+  // a wrapped anchor, one through a host's pin slot.
   const bellCount = signal(3)
+  const pinnedCount = signal(42)
 
   return (
     <Scroll style={{ flex: 1, backgroundColor: '#ffffff' }}>
@@ -263,6 +266,24 @@ function ChipDemoApp() {
           </Badge>
         </View>
         <Caption id="bell" text={`count ${bellCount()}`} />
+        {/* Pinned by a host slot (the navigation chrome's own placement): the
+            count is live, so a cleared badge must empty the slot. */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 16 }}>
+          <View style={{ position: 'relative', width: 24, height: 24 }}>
+            <BadgeSlot>
+              <Badge count={pinnedCount()} testID="badge-pinned" />
+            </BadgeSlot>
+          </View>
+          <View
+            role="button"
+            testID="badge-pinned-toggle"
+            onPress={() => pinnedCount.update(n => (n > 0
+              ? 0
+              : 42))}
+          >
+            <Text>pinned: count {pinnedCount()}</Text>
+          </View>
+        </View>
       </View>
     </Scroll>
   )

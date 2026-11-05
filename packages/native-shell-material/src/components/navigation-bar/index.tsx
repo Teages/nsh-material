@@ -21,6 +21,7 @@ import { blend, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { cornerRadiusFrom } from '../../foundation/token/read'
+import { BadgeSlot } from '../badge'
 import {
   NAVIGATION_BAR_TOKEN_NAME,
   NAVIGATION_BAR_TOKENS,
@@ -278,7 +279,8 @@ function NavigationBarItemCell(props: {
 
   /**
    * The icon pair with its badge anchor: a 24dp relative box centered in
-   * the indicator slot; the badge pins to its top-trailing corner.
+   * the indicator slot, holding the badge family's pin slot on its
+   * top-trailing corner (the hub's §Measurements insets).
    */
   const iconBox = () => {
     const source = () => active()
@@ -305,15 +307,7 @@ function NavigationBarItemCell(props: {
         }}
       >
         {icon}
-        <View style={{
-          pointerEvents: 'none',
-          position: 'absolute',
-          top: 0,
-          right: 0,
-        }}
-        >
-          {item().badge}
-        </View>
+        <BadgeSlot>{item().badge}</BadgeSlot>
       </View>
     )
   }

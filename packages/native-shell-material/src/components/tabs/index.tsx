@@ -48,6 +48,7 @@ import { createRipple } from '../../foundation/ripple'
 import { blend, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { BadgeSlot } from '../badge'
 import { Divider } from '../divider'
 import {
   PRIMARY_NAVIGATION_TAB_TOKENS,
@@ -195,8 +196,6 @@ const scrollableMinTabWidth = 90
 /** The scrollable row's leading edge offset (hub guidelines; androidx agrees). */
 const scrollableEdgePadding = 52
 const badgeInlineGap = 4
-/** The badge protrudes 6dp past the icon's top-trailing corner per edge. */
-const badgeStackedOverlap = 6
 /**
  * Neither hub set nor androidx defines a disabled row: the treatment projects
  * the md.sys disabled content opacity onto the rest content colors.
@@ -563,8 +562,8 @@ function TabCell(props: {
 
   /**
    * The icon slot. In leading composition a badge rides the row (the 4dp
-   * label gap above); stacked, it overlaps the icon's top-trailing corner
-   * with the hub's 6dp protrusion per edge (§Measurements).
+   * label gap above); stacked, it pins to the icon's top-trailing corner
+   * through the badge family's slot (the hub's §Measurements insets).
    */
   const iconSlot = () => {
     const icon = renderIconSlot(tab().icon, iconSize(), colors().icon)
@@ -585,16 +584,7 @@ function TabCell(props: {
         }}
       >
         {icon}
-        <View
-          style={{
-            pointerEvents: 'none',
-            position: 'absolute',
-            top: -badgeStackedOverlap,
-            right: -badgeStackedOverlap,
-          }}
-        >
-          {tab().badge}
-        </View>
+        <BadgeSlot>{tab().badge}</BadgeSlot>
       </View>
     )
   }
