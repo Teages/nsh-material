@@ -9,7 +9,7 @@ import { expect, test } from 'vitest'
 import { backToIndex, openEntry } from '../src/containment-helpers'
 
 test('the interactive containment demos respond to presses', async () => {
-  const app = await open('./playground/src/App.tsx', { clock: {} })
+  const app = await open('./App.tsx', { clock: {} })
 
   // Bottom sheets: open the modal sheet and choose a row.
   await openEntry(app, 'bottom-sheets')

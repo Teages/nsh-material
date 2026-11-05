@@ -163,7 +163,7 @@ describe('scoped spring fades', () => {
   }
 
   test('a mounted fade resolves the spring at setup, not at mount', async () => {
-    const app = await open('./packages/native-shell-material/tests/fixtures/spring-fade-scope.tsx', { clock: {} })
+    const app = await open('./tests/fixtures/spring-fade-scope.tsx', { clock: {} })
     expect(app.texts()).toContain('override off')
 
     // First fade on the baseline defaultEffects spring (1600, critical).

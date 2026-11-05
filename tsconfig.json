@@ -1,5 +1,16 @@
 {
-  "extends": "./.nsh/tsconfig.json",
-  "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": ["artifacts/**", "vitest.config.ts", "packages/vitest-native-shell/src/node"]
+  "compilerOptions": {
+    "target": "esnext",
+    "lib": ["esnext"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "strict": true,
+    "declaration": true,
+    "noEmit": true,
+    "stripInternal": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true
+  },
+  "include": ["tools", "*.ts"]
 }

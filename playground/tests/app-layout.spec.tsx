@@ -25,7 +25,7 @@ const COMPONENTS = entriesOf('components')
 
 /** The first entry of a section whose status matches, or undefined. */
 test('expanded shows the list-detail columns and restores the last entry', async () => {
-  const app = await open('./playground/src/App.tsx', { clock: {}, width: 1024, height: 800 })
+  const app = await open('./App.tsx', { clock: {}, width: 1024, height: 800 })
   // Expanded chrome: rail destinations, no bottom bar, two columns.
   expect(app.shows('id:rail-components')).toBe(true)
   expect(app.shows('id:nav-components')).toBe(false)
@@ -55,7 +55,7 @@ test('expanded shows the list-detail columns and restores the last entry', async
 })
 
 test('the medium layout uses the rail and still pushes and pops', async () => {
-  const app = await open('./playground/src/App.tsx', { clock: {}, width: 700, height: 900 })
+  const app = await open('./App.tsx', { clock: {}, width: 700, height: 900 })
   expect(app.shows('id:rail-components')).toBe(true)
   expect(app.shows('id:nav-components')).toBe(false)
   expect(app.shows('id:index-column')).toBe(false)
@@ -71,7 +71,7 @@ test('the medium layout uses the rail and still pushes and pops', async () => {
 })
 
 test('fade through swaps one pane: detail and index appear exactly once', async () => {
-  const app = await open('./playground/src/App.tsx', { clock: {} })
+  const app = await open('./App.tsx', { clock: {} })
   const entry = COMPONENTS[0]
 
   await app.press(`id:entry-${entry.id}`)

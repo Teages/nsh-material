@@ -83,7 +83,7 @@ function shapeOf(state: Omit<Parameters<typeof chipShape>[1], 'md'>) {
 }
 
 test('press cycle: assist and suggestion chips report every press (the controls report before any gating test)', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/chip.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/chip.tsx', { clock: {} })
   expect(app.texts()).toContain('assist: taps 0')
   expect(app.texts()).toContain('suggestion: taps 0')
   await app.press('id:chip-assist')
@@ -95,7 +95,7 @@ test('press cycle: assist and suggestion chips report every press (the controls 
 })
 
 test('filter chip: presses toggle the selection (bare and name-icon rows)', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/chip.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/chip.tsx', { clock: {} })
   expect(app.texts()).toContain('filter: selected false')
   await app.press('id:chip-filter')
   await app.waitFor('text:filter: selected true')
@@ -111,7 +111,7 @@ test('filter chip: presses toggle the selection (bare and name-icon rows)', asyn
 })
 
 test('input chip delete: the ✕ fires onDelete WITHOUT the chip\'s onPress (innermost pressable wins)', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/chip.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/chip.tsx', { clock: {} })
   expect(app.texts()).toContain('input: taps 0 · removed 0')
   // The chip body reports its own press…
   await app.press('id:chip-input')
@@ -124,7 +124,7 @@ test('input chip delete: the ✕ fires onDelete WITHOUT the chip\'s onPress (inn
 })
 
 test('disabled chips reject presses across the sets (including the disabled ✕)', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/chip.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/chip.tsx', { clock: {} })
   for (const id of [
     'chip-off-assist',
     'chip-off-filter',
@@ -140,13 +140,13 @@ test('disabled chips reject presses across the sets (including the disabled ✕)
 })
 
 test('platform branches: android (native ripple) and web (ink) press, delete and hover without error', async () => {
-  const android = await open('./packages/native-shell-material/tests/fixtures/chip.tsx', { clock: {}, platform: 'android' })
+  const android = await open('./tests/fixtures/chip.tsx', { clock: {}, platform: 'android' })
   await android.press('id:chip-filter')
   await android.waitFor('text:filter: selected true')
   await android.press('id:chip-input-delete')
   await android.waitFor('text:input: taps 0 · removed 1')
 
-  const web = await open('./packages/native-shell-material/tests/fixtures/chip.tsx', { clock: {}, platform: 'web' })
+  const web = await open('./tests/fixtures/chip.tsx', { clock: {}, platform: 'web' })
   await web.press('id:chip-assist')
   await web.waitFor('text:assist: taps 1')
   await web.press('id:chip-input-delete')
@@ -240,7 +240,7 @@ test('shape motion: borderRadius joins the SHAPE transition on fastSpatial; redu
 })
 
 test('corner morph fixture: real filter/input chips report the target ladder on presses', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/chip.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/chip.tsx', { clock: {} })
   expect(app.texts()).toContain('morph-filter: unselected radius 12')
   await app.press('id:chip-morph-filter')
   await app.waitFor('text:morph-filter: selected radius 16')

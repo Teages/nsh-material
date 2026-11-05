@@ -19,7 +19,7 @@ test('trailing icon slot: the catalog\'s filter-with-trailing-icon demo renders 
   // The real-component surface is the catalog entry: the demo chip carries a
   // static trailing "close" while the compact-window ruling keeps the
   // secondary action on the whole-chip press.
-  const app = await open('./playground/src/App.tsx', { clock: {} })
+  const app = await open('./App.tsx', { clock: {} })
   await app.press('id:entry-chips')
   await app.waitFor('id:detail-page')
   // The example panel renders the demo — no "Not implemented" slot.
@@ -42,7 +42,7 @@ test('trailing icon slot: the catalog\'s filter-with-trailing-icon demo renders 
 })
 
 test('corner morph demo: the catalog chip toggles unselected -> selected -> unselected', async () => {
-  const app = await open('./playground/src/App.tsx', { clock: {} })
+  const app = await open('./App.tsx', { clock: {} })
   await app.press('id:entry-chips')
   await app.waitFor('id:detail-page')
   expect(app.shows('id:example-chips-corner-morphing')).toBe(true)
@@ -55,7 +55,7 @@ test('corner morph demo: the catalog chip toggles unselected -> selected -> unse
 })
 
 test('the catalog\'s vertical demo renders (and its placeholder is gone)', async () => {
-  const app = await open('./playground/src/App.tsx', { clock: {} })
+  const app = await open('./App.tsx', { clock: {} })
   await app.press('id:entry-divider')
   await app.waitFor('id:detail-page')
   expect(app.shows('id:demo-divider-vertical')).toBe(true)
@@ -67,7 +67,7 @@ test('password field: the catalog demo types, echoes, and the toggle\'s accessib
   // Input primitive's masked channel — engine-side bullets (crates/nsh-engine
   // components tests cover the masking itself; the headless API cannot read
   // the masked glyphs).
-  const app = await open('./playground/src/App.tsx', { clock: {} })
+  const app = await open('./App.tsx', { clock: {} })
   await app.press('id:entry-text-fields')
   await app.waitFor('id:detail-page')
   // The example panel renders the demo — no "Not implemented" slot.
@@ -88,7 +88,7 @@ test('password field: the catalog demo types, echoes, and the toggle\'s accessib
 })
 
 test('connected fields: the catalog demo types into both joined parts under the shared outline', async () => {
-  const app = await open('./playground/src/App.tsx', { clock: {} })
+  const app = await open('./App.tsx', { clock: {} })
   await app.press('id:entry-text-fields')
   await app.waitFor('id:detail-page')
   expect(app.shows('id:example-text-fields-connected-fields')).toBe(true)
@@ -101,7 +101,7 @@ test('connected fields: the catalog demo types into both joined parts under the 
 })
 
 test('catalog demos: the six scroll-behavior rows render real bars and respond', async () => {
-  const app = await open('./playground/src/App.tsx', { clock: {} })
+  const app = await open('./App.tsx', { clock: {} })
   await app.press('id:entry-app-bars')
   await app.waitFor('id:detail-page')
   // Every app-bars example now has a Demo (the six scroll-behavior rows included).

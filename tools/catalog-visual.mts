@@ -3,7 +3,7 @@
  * catalog-visual.mts — reproducible visual evidence for the CURRENT catalog.
  *
  * Owns every process end to end:
- *   1. packages App.tsx for the web target (unless SKIP_BUILD=1),
+ *   1. packages `playground/App.tsx` for the web target (unless SKIP_BUILD=1),
  *   2. serves `.nsh/out/nsh-md3e` on an ephemeral 127.0.0.1 port,
  *   3. launches a fresh headless Chrome with a temporary profile,
  *   4. drives the app over CDP at deterministic widths + schemes,
@@ -174,10 +174,10 @@ function packageWeb() {
     console.log('SKIP_BUILD=1 — reusing the existing packaged web build')
   }
   else {
-    console.log('packaging App.tsx --target web …')
+    console.log('packaging playground/App.tsx --target web …')
     const r = spawnSync('nsh', [
       'package',
-      'App.tsx',
+      'playground/App.tsx',
       '--target',
       'web',
     ], { cwd: REPO, stdio: 'inherit' })

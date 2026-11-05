@@ -18,7 +18,7 @@ import { expect, test } from 'vitest'
 // buffer sitting in its field across a segment press.
 
 test('time input steps exactly one minute with hostile minuteStep values', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/library.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/library.tsx', { clock: {} })
   expect(app.texts()).toContain('Time: none · Valid: yes · Step: default')
   // NaN step: the clamp policy takes it to 1 — the stepper moves exactly
   // one minute and nothing formats a "NaN:NaN" draft.
@@ -41,7 +41,7 @@ test('time input steps exactly one minute with hostile minuteStep values', async
 })
 
 test('time dialog: the 12h face gates confirm on the visible hour and revalidates', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/library.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/library.tsx', { clock: {} })
   await app.press('id:fx-timedialog-open')
   await app.waitFor('id:fx-timedialog')
   await app.waitFor('text:No time selected')
@@ -80,7 +80,7 @@ test('time dialog: the 12h face gates confirm on the visible hour and revalidate
 })
 
 test('time dialog: an out-of-range minute disables confirm over the stale draft', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/library.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/library.tsx', { clock: {} })
   // Seed the committed value while the dialog is closed; opening drafts it.
   await app.press('id:fx-timedialog-seed')
   await app.press('id:fx-timedialog-open')
@@ -112,7 +112,7 @@ test('time dialog: an out-of-range minute disables confirm over the stale draft'
 })
 
 test('time dialog: a half-filled pair disables confirm until a quick pick reseeds', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/library.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/library.tsx', { clock: {} })
   await app.press('id:fx-timedialog-open')
   await app.waitFor('id:fx-timedialog')
   // A parsing hour over an empty minute is HALF-FILLED — invalid even
@@ -130,7 +130,7 @@ test('time dialog: a half-filled pair disables confirm until a quick pick reseed
 })
 
 test('an external value change mid-edit reseeds the buffers and recomputes validity', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/library.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/library.tsx', { clock: {} })
   // Half-filled hour: the clear semantics already emitted undefined, so
   // the echo reads none-and-invalid.
   await app.type('id:fx-timeinput-hour', '2')
@@ -145,7 +145,7 @@ test('an external value change mid-edit reseeds the buffers and recomputes valid
 })
 
 test('a disabled time input refuses typing and stepper presses', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/library.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/library.tsx', { clock: {} })
   expect(app.texts()).toContain('Frozen time: 09:05 · 0')
   expect(app.enabled('id:fx-timedisabled-hour')).toBe(false)
   // The fields are not editable and the steppers refuse presses — nothing
@@ -157,7 +157,7 @@ test('a disabled time input refuses typing and stepper presses', async () => {
 })
 
 test('dismissing an invalid time dialog commits nothing; reopen reseeds the original', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/library.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/library.tsx', { clock: {} })
   await app.press('id:fx-timedialog-open')
   await app.waitFor('id:fx-timedialog')
   // Sit on an invalid hour buffer ("25"): confirm is disabled, and Escape

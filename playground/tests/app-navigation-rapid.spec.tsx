@@ -27,7 +27,7 @@ const COMPONENTS = entriesOf('components')
 test('rapid index selections converge on the last requested entry', async () => {
   // Expanded: the index column stays mounted, so both selections can fire
   // while the first fade through is still running.
-  const app = await open('./playground/src/App.tsx', { clock: {}, width: 1200, height: 900 })
+  const app = await open('./App.tsx', { clock: {}, width: 1200, height: 900 })
   const first = COMPONENTS[0]
   const second = COMPONENTS.find(entry => entry.id !== first.id) ?? first
 

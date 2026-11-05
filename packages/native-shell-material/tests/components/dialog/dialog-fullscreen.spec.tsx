@@ -16,7 +16,7 @@
 import { open } from 'nsh/test'
 import { expect, test } from 'vitest'
 
-const FIXTURE = './packages/native-shell-material/tests/fixtures/dialog.tsx'
+const FIXTURE = './tests/fixtures/dialog.tsx'
 
 test('full-screen: header chrome and the save action commits through the header action', async () => {
   const app = await open(FIXTURE, { clock: {} })

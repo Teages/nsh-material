@@ -24,7 +24,7 @@ import { componentTokenTree } from '../../../src/foundation/token/component-toke
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 test('toggle cycle: presses report onChange(true) then onChange(false)', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/switch.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/switch.tsx', { clock: {} })
   expect(app.texts()).toContain('plain: off')
   await app.press('id:sw-plain')
   await app.waitFor('text:plain: on')
@@ -38,7 +38,7 @@ test('toggle cycle: presses report onChange(true) then onChange(false)', async (
 })
 
 test('icons contract: the icon configuration toggles like the plain one', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/switch.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/switch.tsx', { clock: {} })
   await app.press('id:sw-icons')
   await app.waitFor('text:icons: on')
   await app.press('id:sw-icons')
@@ -49,17 +49,17 @@ test('icons contract: the icon configuration toggles like the plain one', async 
 })
 
 test('disabled: presses rejected and onChange never fires', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/switch.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/switch.tsx', { clock: {} })
   await expect(() => app.press('id:sw-locked')).rejects.toThrow()
   expect(app.enabled('id:sw-locked')).toBe(false)
   expect(app.texts()).toContain('locked: on')
 })
 
 test('platform branches: android (native ripple) and web (ink) press and hover without error', async () => {
-  const android = await open('./packages/native-shell-material/tests/fixtures/switch.tsx', { clock: {}, platform: 'android' })
+  const android = await open('./tests/fixtures/switch.tsx', { clock: {}, platform: 'android' })
   await android.press('id:sw-plain')
   await android.waitFor('text:plain: on')
-  const web = await open('./packages/native-shell-material/tests/fixtures/switch.tsx', { clock: {}, platform: 'web' })
+  const web = await open('./tests/fixtures/switch.tsx', { clock: {}, platform: 'web' })
   await web.press('id:sw-plain')
   await web.waitFor('text:plain: on')
   // The hover signal path (child handle colors) must not throw.

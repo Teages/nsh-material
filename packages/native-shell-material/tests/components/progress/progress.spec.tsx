@@ -40,7 +40,7 @@ function closeTo(actual: number, expected: number, eps = 1e-9): boolean {
 }
 
 test('value cycle: a press re-renders the determinate linear bar live (dynamic-update smoke)', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/progress.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/progress.tsx', { clock: {} })
   expect(app.texts()).toContain('linear-det: 25%')
   // One dynamic step proves the value prop drives the bar; the rest of
   // the demo's cycle (and its 100→0 wrap, demo-owned state) adds only
@@ -51,7 +51,7 @@ test('value cycle: a press re-renders the determinate linear bar live (dynamic-u
 })
 
 test('mode flips: value defined ↔ undefined remounts the internals live (one flip each, linear + circular)', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/progress.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/progress.tsx', { clock: {} })
   expect(app.texts()).toContain('linear-mode: determinate')
   await app.press('id:toggle-linear-mode')
   await app.waitFor('text:linear-mode: indeterminate')
@@ -61,7 +61,7 @@ test('mode flips: value defined ↔ undefined remounts the internals live (one f
 })
 
 test('wavy modes: the determinate wavy bar and ring flip like the flat forms (one flip each)', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/progress.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/progress.tsx', { clock: {} })
   expect(app.texts()).toContain('wavy-linear-mode: indeterminate')
   await app.press('id:toggle-wavy-linear-mode')
   await app.waitFor('text:wavy-linear-mode: 50%')
@@ -71,10 +71,10 @@ test('wavy modes: the determinate wavy bar and ring flip like the flat forms (on
 })
 
 test('platform branches: android and web mount, press and flip without error', async () => {
-  const android = await open('./packages/native-shell-material/tests/fixtures/progress.tsx', { platform: 'android', clock: {} })
+  const android = await open('./tests/fixtures/progress.tsx', { platform: 'android', clock: {} })
   await android.press('id:toggle-linear-mode')
   await android.waitFor('text:linear-mode: indeterminate')
-  const web = await open('./packages/native-shell-material/tests/fixtures/progress.tsx', { platform: 'web', clock: {} })
+  const web = await open('./tests/fixtures/progress.tsx', { platform: 'web', clock: {} })
   await web.press('id:toggle-circular-mode')
   await web.waitFor('text:circular-mode: indeterminate')
   await web.press('id:cycle-linear-det')

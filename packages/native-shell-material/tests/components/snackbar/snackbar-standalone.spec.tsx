@@ -20,7 +20,7 @@ import { expect, test } from 'vitest'
 /* ─── positive controls FIRST (the checkbox unwired-onPress precedent) ─── */
 
 test('positive control: the action press reports onAction and does NOT dismiss the standalone', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/snackbar.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/snackbar.tsx', { clock: {} })
   expect(app.texts()).toContain('action:0 dismiss:0')
   await app.press('id:sb-open-basic')
   await app.waitFor('id:sb-basic')
@@ -38,7 +38,7 @@ test('positive control: the action press reports onAction and does NOT dismiss t
 })
 
 test('a numeric duration auto-dismisses through onDismiss and reopens cleanly', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/snackbar.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/snackbar.tsx', { clock: {} })
   await app.press('id:sb-open-timed')
   // The demo's 300 ms pill can complete its whole lifecycle (enter,
   // timer, exit) before the headless show-poll lands — wait for the
@@ -52,7 +52,7 @@ test('a numeric duration auto-dismisses through onDismiss and reopens cleanly', 
 })
 
 test('duration presets: an indefinite snackbar does not auto-dismiss while its action goes unpressed', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/snackbar.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/snackbar.tsx', { clock: {} })
   await app.press('id:sb-open-indef')
   await app.waitFor('id:sb-indef')
   // A poll window that would expose any short-default regression mapped
@@ -68,7 +68,7 @@ test('duration presets: an indefinite snackbar does not auto-dismiss while its a
 })
 
 test('the close affordance (withDismissAction) dismisses once through onDismiss', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/snackbar.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/snackbar.tsx', { clock: {} })
   await app.press('id:sb-open-dismiss')
   await app.waitFor('id:sb-dismiss')
   // The hub icon rows / androidx withDismissAction: the trailing close
@@ -79,7 +79,7 @@ test('the close affordance (withDismissAction) dismisses once through onDismiss'
 })
 
 test('Escape dismisses an open snackbar (hub keyboard table)', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/snackbar.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/snackbar.tsx', { clock: {} })
   await app.press('id:sb-open-esc')
   await app.waitFor('id:sb-esc')
   await app.keyboard.press('escape')
@@ -91,7 +91,7 @@ test('Escape dismisses an open snackbar (hub keyboard table)', async () => {
 
 test('custom content (children): caller content replaces the default body inside the spec surface', async () => {
   // The pill opens on mount (indefinite), so the branch executes headlessly.
-  const app = await open('./packages/native-shell-material/tests/fixtures/snackbar.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/snackbar.tsx', { clock: {} })
   await app.press('id:sb-open-custom')
   await app.waitFor('id:sb-custom')
   // The caller content renders inside the pill (androidx SnackbarHost's
@@ -111,13 +111,13 @@ test('custom content (children): caller content replaces the default body inside
 /* ─── duration resolver (pure — no UI) ─── */
 
 test('platform branches: android (native ripple) and web (ink) open, act and dismiss without error', async () => {
-  const android = await open('./packages/native-shell-material/tests/fixtures/snackbar.tsx', { clock: {}, platform: 'android' })
+  const android = await open('./tests/fixtures/snackbar.tsx', { clock: {}, platform: 'android' })
   await android.press('id:sb-open-basic')
   await android.waitFor('id:sb-basic')
   await android.press('id:sb-basic-action')
   await android.waitFor('text:action:1 dismiss:0')
 
-  const web = await open('./packages/native-shell-material/tests/fixtures/snackbar.tsx', { clock: {}, platform: 'web' })
+  const web = await open('./tests/fixtures/snackbar.tsx', { clock: {}, platform: 'web' })
   await web.press('id:sb-open-dismiss')
   await web.waitFor('id:sb-dismiss')
   // The hover path (state layers + ink origin tracking) must not throw.

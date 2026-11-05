@@ -38,7 +38,7 @@ const ENTRIES: Entry[] = [
 
 /** Opens a Selection entry's detail page in the compact shell. */
 async function openEntry(id: string) {
-  const app = await open('./playground/src/App.tsx', { clock: {} })
+  const app = await open('./App.tsx', { clock: {} })
   await app.press(`id:entry-${id}`)
   await app.waitFor('id:detail-page')
   return app

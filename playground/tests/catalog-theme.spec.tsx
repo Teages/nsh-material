@@ -17,7 +17,7 @@ import { createColorScheme } from '@teages/native-shell-material'
 import { open } from 'nsh/test'
 import { describe, expect, test } from 'vitest'
 
-const FIXTURE = './playground/tests/fixtures/catalog-theme.tsx'
+const FIXTURE = './tests/fixtures/catalog-theme.tsx'
 const OUTER = createColorScheme('#6750a4')
 
 describe('catalog UI under local theme scopes', () => {

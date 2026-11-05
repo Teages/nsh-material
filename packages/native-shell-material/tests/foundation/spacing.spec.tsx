@@ -64,7 +64,7 @@ const OFFICIAL = [
 type UnpinnedToken = Exclude<SpacingToken, (typeof OFFICIAL)[number][0]>
 const ALL_TOKENS_PINNED: [UnpinnedToken] extends [never] ? true : false = true
 
-const FIXTURE = './packages/native-shell-material/tests/fixtures/spacing.tsx'
+const FIXTURE = './tests/fixtures/spacing.tsx'
 
 describe('spacing token data', () => {
   test('the token table is the official scale, value for value and in order', () => {

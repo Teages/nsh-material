@@ -104,7 +104,7 @@ from (`~/projects/nsh-test`, `ROUTE-C.md`).
   works): `startTests` and the task utilities come from `@vitest/runner` /
   `@vitest/runner/utils` — named exports of a published package, the same one
   `@cloudflare/vitest-pool-workers` builds on. (`@vitest/runner` must be a
-  direct devDependency: pnpm's isolated `node_modules` otherwise hides it from
+  direct dependency: pnpm's isolated `node_modules` otherwise hides it from
   the nsh bundler.) Vitest 5 inlined the package into its dist chunks, so the
   pool stays on 4.x until v5 exposes the API again; only
   `convertTasksToEvents` is vendored, in `src/node/task-utils.ts`.

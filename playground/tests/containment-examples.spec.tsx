@@ -10,7 +10,7 @@ import { expect, test } from 'vitest'
 import { backToIndex, ENTRIES, openEntry } from '../src/containment-helpers'
 
 test('every containment example renders a demo exactly when it has one', async () => {
-  const app = await open('./playground/src/App.tsx', { clock: {} })
+  const app = await open('./App.tsx', { clock: {} })
 
   for (const entry of ENTRIES) {
     await openEntry(app, entry.id)

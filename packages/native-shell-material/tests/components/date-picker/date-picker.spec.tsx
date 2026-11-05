@@ -30,7 +30,7 @@ import { expect, test } from 'vitest'
 const JUNE_15_2025 = new Date(2025, 5, 15, 12) // local noon, pinned clock
 
 test('docked: the today cell is an enabled press target that reports through onChange', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/library.tsx', {
+  const app = await open('./tests/fixtures/library.tsx', {
     clock: { time: JUNE_15_2025 },
   })
   // Today (June 15), unselected: a rendered cell and a live control.
@@ -46,7 +46,7 @@ test('docked: the today cell is an enabled press target that reports through onC
 })
 
 test('gating after the enabled proof: disabled days and outside-month labels are inert', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/library.tsx', {
+  const app = await open('./tests/fixtures/library.tsx', {
     clock: { time: JUNE_15_2025 },
   })
   // Enabled control first on THIS picker: the max day reports.
@@ -64,7 +64,7 @@ test('gating after the enabled proof: disabled days and outside-month labels are
 })
 
 test('modal anatomy: supporting text, headline draft, divider — and Escape dismisses', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/library.tsx', {
+  const app = await open('./tests/fixtures/library.tsx', {
     clock: { time: JUNE_15_2025 },
   })
   await app.press('id:fx-datedialog-open')
@@ -99,7 +99,7 @@ test('modal anatomy: supporting text, headline draft, divider — and Escape dis
 // ---------------------------------------------------------------------------
 
 async function openDateInput() {
-  const app = await open('./packages/native-shell-material/tests/fixtures/library.tsx', {
+  const app = await open('./tests/fixtures/library.tsx', {
     clock: { time: JUNE_15_2025 },
   })
   await app.press('id:fx-dateinput-open')

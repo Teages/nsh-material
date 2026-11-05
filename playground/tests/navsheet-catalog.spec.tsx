@@ -20,7 +20,7 @@ test('side sheets and navigation suite are ready entries', () => {
 })
 
 test('side sheets: both demos mount the real component and respond', async () => {
-  const app = await open('./playground/src/App.tsx', { clock: {}, width: 700, height: 900 })
+  const app = await open('./App.tsx', { clock: {}, width: 700, height: 900 })
   await app.press('id:rail-components')
   await app.waitFor('id:index-page')
   await app.press('id:entry-side-sheets')
@@ -100,7 +100,7 @@ test('side sheets: both demos mount the real component and respond', async () =>
 })
 
 test('navigation suite: the demo swaps chrome and selection inside the catalog', async () => {
-  const app = await open('./playground/src/App.tsx', { clock: {}, width: 700, height: 900 })
+  const app = await open('./App.tsx', { clock: {}, width: 700, height: 900 })
   await app.press('id:rail-foundations')
   await app.waitFor('id:index-page')
   await app.press('id:entry-navigation-suite')

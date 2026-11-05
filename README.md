@@ -26,7 +26,7 @@ everything from the package specifier:
 import { Button, Card, Icon, SPRING_FAST_SPATIAL } from '@teages/native-shell-material'
 ```
 
-Requires the nsh CLI 0.3 line; this repository vendors nsh v0.3.0 as the
+Requires the nsh CLI 0.4 line; this repository vendors nsh v0.4.0 as the
 `nsh-development` skill's submodule. The catalog app in `playground/` imports
 the package by name too, so it consumes exactly what npm users get.
 
@@ -472,20 +472,21 @@ Honest list — things the library does not do:
 From the repo root (per `AGENTS.md`):
 
 ```sh
-nsh check          # type check (TypeScript 7 native compiler)
-tools/test-par.mts  # full headless suite in parallel (prints the totals)
-                   # (`pnpm test` is the same runner)
+pnpm typecheck     # root tsc + per-package nsh check (TypeScript 7 native compiler)
+pnpm test          # the full suite: Vitest CLI, nsh's QuickJS runtime as the pool
 pnpm --filter @teages/native-shell-material publish   # release the library
-nsh test <file>    # one test file while iterating
-nsh dev            # run with hot reload on this system's native host
-nsh build    # bundle and compile to QuickJS bytecode
-nsh run      # run in a development host (--target for mobile/desktop/browser)
+pnpm test <file>   # one spec file while iterating
+nsh dev            # inside a package directory (playground/, packages/native-shell-material/)
+nsh build          # bundle and compile to QuickJS bytecode
+nsh run            # run in a development host (--target for mobile/desktop/browser)
 ```
 
 ### Running the catalog app
 
-`nsh dev` launches `App.tsx`, a thin `mount(App)` entry pointing at
-`playground/src/shell.tsx`. The app is an m3.material.io-shaped catalog: the
+From `playground/` (or `pnpm --filter @teages/nsh-md3e-playground dev`),
+`nsh dev` launches `App.tsx` — the `mount(App)` entry beside
+`playground/nsh.json` — pointing at `src/shell.tsx`. The app is an
+m3.material.io-shaped catalog: the
 registry is the single source of truth for navigation, index pages, detail
 pages, coverage counts and placeholders.
 
@@ -517,16 +518,18 @@ pages, coverage counts and placeholders.
 ### Layout
 
 A pnpm workspace: the published library is `packages/native-shell-material`,
-the catalog app that consumes it is the `playground` workspace package, and the
-repository root is the app shell (entry stub + `nsh.json`) plus the tooling.
+the catalog app that consumes it is the `playground` workspace package — a
+self-contained nsh app (entry + manifest at its root) — and the repository
+root is tooling only.
 
 ```
-package.json                     private workspace/tooling root (depends on the package)
+package.json                     private workspace/tooling root (depends on the workspace packages)
 pnpm-workspace.yaml              packages/* and playground
-App.tsx, nsh.json                the catalog app's entry stub and manifest
-playground/                      the catalog app workspace package (src/ + tests/)
+vitest.config.ts                 wires the per-package Vitest projects
+playground/                      the catalog app workspace package (entry + src/ + tests/)
   package.json                   @teages/nsh-md3e-playground, private
-  src/App.tsx, src/nsh.json      the app entry and the manifest the bundler reads beside it
+  App.tsx, nsh.json              the app entry and the manifest the bundler reads beside it
+  vitest.config.ts               this package's Vitest project (pool root: this directory)
   src/shell.tsx, src/registry/, src/entries/, src/ui/
                                  the adaptive chrome, the catalog data, the demo pages, page scaffolding
   tests/<suite>.spec.tsx         the catalog's own suites
@@ -535,6 +538,8 @@ playground/                      the catalog app workspace package (src/ + tests
 
 packages/native-shell-material/
   package.json                   name, exports, files, sideEffects — the publishing contract
+  App.tsx                        the unpublished example app (the package's nsh dev / nsh check anchor)
+  vitest.config.ts               this package's Vitest project (pool root: this directory)
   src/index.ts                   the one public entry — import from here
   src/foundation/token/          the token core: provider, md.* read chain, vocabulary, readers
   src/foundation/theme/          the shipped baseline (+ tokens/*.ts), extend tools, scheme generator
@@ -552,9 +557,10 @@ packages/native-shell-material/
 That layout is a convention, not a check: keep the barrel one line per family,
 keep `tests/` mirroring `src/`, and keep the package.json publishing contract
 exact (`exports["."]` → `./src/index.ts`, `files: ["src"]`, and
-`sideEffects: false` — nothing in `src/` has module-level side effects, and the
-flag is load-bearing: a themed-Button web probe builds 68.8 KB js / 73.7 KB
-bytecode with `false` versus 207.5 KB / 198.6 KB with `true`).
+`sideEffects: ["*.test.ts"]` — nothing in `src/` has module-level side
+effects, so the package stays side-effect-free for tree-shaking: a
+themed-Button web probe builds 68.8 KB js / 73.7 KB bytecode versus
+207.5 KB / 198.6 KB when marked side-effectful).
 
 ### Test layout
 
@@ -589,14 +595,18 @@ bytecode with `false` versus 207.5 KB / 198.6 KB with `true`).
   catalog PAGE; the component contracts they once re-used the page for live in
   the library's own fixtures.
 
-`vitest.config.ts` declares one **project per owner of the tests** — `library`
-(71 files) and `playground` (38 files) — so the two suites run, filter and fail
-independently while sharing the `@teages/vitest-native-shell` pool:
+Each test-owning package declares its own **project** in its
+`vitest.config.ts` — `native-shell-material` (71 files) and `playground`
+(38 files) — wired up by the root `vitest.config.ts`
+(`projects: ['packages/*', 'playground']`). A project's pool anchors at its
+own package directory, so its specs' `open()` paths are package-relative
+(`./tests/fixtures/…` from the library, `./App.tsx` from the playground), and
+the two suites run, filter and fail independently:
 
 ```sh
 pnpm test                      # both projects
-pnpm test:library              # vitest run --project library
-pnpm test:playground           # vitest run --project playground
+pnpm test --project native-shell-material   # only the library's suite
+pnpm test --project playground              # only the catalog app's suite
 pnpm test <path>               # one spec file while iterating
 pnpm test -t NAME              # filter by test name (across projects)
 ```

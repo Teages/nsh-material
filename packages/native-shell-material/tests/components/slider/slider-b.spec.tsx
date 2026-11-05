@@ -111,7 +111,7 @@ function posOf(texts: string[]): { x: number, y: number } | undefined {
 }
 
 test('track slot: replaces the whole default track, receives live state, and the root keeps the gestures', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/slider.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/slider.tsx', { clock: {} })
   expect(app.texts()).toContain('track:10')
   await app.drag('id:slider-slot-track', { x: 400, y: 0 })
   await app.waitFor('text:track:100')
@@ -123,7 +123,7 @@ test('track slot: replaces the whole default track, receives live state, and the
 })
 
 test('runtime orientation flip on ONE mounted instance: the thumb bar\'s laid-out frame swaps to the vertical geometry, the anchor\'s y rides the value up the axis, and it flips back — while vertical, a horizontal drag cannot claim', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/slider.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/slider.tsx', { clock: {} })
   expect(app.texts()).toContain('flip value: 50')
   // Horizontal: the mounted SliderThumb bar lays out 4 wide × handle (44)
   // tall — a REAL frame observation on the instance itself.
@@ -232,7 +232,7 @@ test('the five Expressive size sets + common geometry are token leaves', () => {
 })
 
 test('centered variant: the fill grows from the middle — clamp-drags reach both ends of a ±range, the center tap lands on the axis value, and the drags report continuously', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/slider.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/slider.tsx', { clock: {} })
   expect(app.texts()).toContain('centered value: -25')
   // The centered TOPOLOGY is View-drawn (evidence boundary — inspected,
   // not headless-readable); the behavior pins: the ±50 range seeks through
@@ -251,7 +251,7 @@ test('centered variant: the fill grows from the middle — clamp-drags reach bot
 })
 
 test('vertical orientation: drags transpose — up increases with the hub\'s zero-at-bottom default, clamps both ends, and a tap seeks', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/slider.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/slider.tsx', { clock: {} })
   expect(app.texts()).toContain('vertical value: 30')
   // Up = max (bottom = min — the guidelines' "Zero is at the bottom";
   // androidx's topToBottom default true is the flipped one).
@@ -267,7 +267,7 @@ test('vertical orientation: drags transpose — up increases with the hub\'s zer
 })
 
 test('topToBottom flips the vertical axis (androidx VerticalSlider\'s default direction): up DECREASES toward the top-mounted min', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/slider.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/slider.tsx', { clock: {} })
   expect(app.texts()).toContain('vertical-ttb value: 30')
   await app.drag('id:slider-vertical-ttb', { x: 0, y: -400 })
   await app.waitFor('text:vertical-ttb value: 0')
@@ -276,7 +276,7 @@ test('topToBottom flips the vertical axis (androidx VerticalSlider\'s default di
 })
 
 test('vertical centered: the fill grows from the middle of the vertical axis — clamps both ends and the center tap lands on the axis value', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/slider.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/slider.tsx', { clock: {} })
   expect(app.texts()).toContain('vertical-centered value: 0')
   await app.drag('id:slider-vertical-centered', { x: 0, y: -400 })
   await app.waitFor('text:vertical-centered value: 50')
@@ -287,7 +287,7 @@ test('vertical centered: the fill grows from the middle of the vertical axis —
 })
 
 test('thumb render slot: replaces the default bar, receives LIVE state (the fraction text follows drags), and the drag host stays ours', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/slider.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/slider.tsx', { clock: {} })
   expect(app.texts()).toContain('thumb:10')
   expect(app.texts()).toContain('slot-thumb value: 10')
   await app.drag('id:slider-slot-thumb', { x: 400, y: 0 })
@@ -300,7 +300,7 @@ test('thumb render slot: replaces the default bar, receives LIVE state (the frac
 })
 
 test('thumb+track slots compose the exported default bar (SliderThumb): both slot states stay live', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/slider.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/slider.tsx', { clock: {} })
   expect(app.texts()).toContain('both:10')
   await app.drag('id:slider-slot-both', { x: 400, y: 0 })
   await app.waitFor('text:both:100')
@@ -344,7 +344,7 @@ test('the inset icon reaches the rendered track, and the size / centered gating 
   // REAL slot geometry — its 24×24 box and, through origin.y, the size
   // row's track height centering it ((56−24)/2 = 16 on l, (96−24)/2 = 36 on
   // xl). The caption text inside the element is composited in the track.
-  const app = await open('./packages/native-shell-material/tests/fixtures/slider.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/slider.tsx', { clock: {} })
   // l: 56dp track → the icon is centered at y=16.
   await app.waitFor('text:24x24@0,16')
   expect(app.shows('id:inset-l-label')).toBe(true)

@@ -52,7 +52,7 @@ function bareTrees(): TabsTokenTrees {
 }
 
 test('selection: an ENABLED tab reports through onPress before any disabled test (false-pass guard)', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/tabs.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/tabs.tsx', { clock: {} })
   expect(app.texts()).toContain('icon: home')
   await app.press('id:tb-favorites')
   expect(app.texts()).toContain('icon: favorites')
@@ -61,7 +61,7 @@ test('selection: an ENABLED tab reports through onPress before any disabled test
 })
 
 test('disabled: the positive control reports first, the disabled tab rejects presses', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/tabs.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/tabs.tsx', { clock: {} })
   // positive control: an enabled tab of the SAME row reports
   await app.press('id:tg-enabled-tab')
   expect(app.texts()).toContain('gate: enabled-tab')
@@ -72,7 +72,7 @@ test('disabled: the positive control reports first, the disabled tab rejects pre
 })
 
 test('scrollable: every tab renders and selection reports through the Scroll', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/tabs.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/tabs.tsx', { clock: {} })
   expect(app.texts()).toContain('Chocolate')
   expect(app.texts()).toContain('Pistachio')
   expect(app.texts()).toContain('scroll: chocolate')
@@ -81,7 +81,7 @@ test('scrollable: every tab renders and selection reports through the Scroll', a
 })
 
 test('leading composition and badge slots render and stay pressable', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/tabs.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/tabs.tsx', { clock: {} })
   // the LeadingIconTab rows press and report like stacked ones
   expect(app.texts()).toContain('leading: map')
   await app.press('id:tl-list')
@@ -117,7 +117,7 @@ test('custom indicator: the slot replaces the default bar and follows the select
   // Headless engines lay out (onLayout fires — the inline fallback never
   // mounts here), so the DEFAULT rows show the sliding bar while the slot's
   // measured branch is what runs.
-  const app = await open('./packages/native-shell-material/tests/fixtures/tabs.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/tabs.tsx', { clock: {} })
   // A default row mounts its sliding bar…
   expect(app.shows('id:tt-default-indicator')).toBe(true)
   // …the custom slot suppresses it and mounts the caller's MEASURED pill
@@ -135,7 +135,7 @@ test('custom indicator: the slot replaces the default bar and follows the select
 test('reduced motion: selection still moves and the indicator bar still resolves', async () => {
   // The indicator jumps instead of springing and the pre-measure fallback
   // skips its LayoutAnimation; the selection contract is unchanged.
-  const app = await open('./packages/native-shell-material/tests/fixtures/tabs.tsx', { clock: {}, reducedMotion: true })
+  const app = await open('./tests/fixtures/tabs.tsx', { clock: {}, reducedMotion: true })
   expect(app.texts()).toContain('icon: home')
   await app.press('id:tb-favorites')
   await app.waitFor('text:icon: favorites')

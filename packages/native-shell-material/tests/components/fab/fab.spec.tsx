@@ -97,13 +97,13 @@ test('sizes: the token tree pins the hub height/width/icon/shape rows per form',
 })
 
 test('icon contract: a named icon renders and the FAB stays pressable', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/fab.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/fab.tsx', { clock: {} })
   await app.press('id:f-icon-name')
   expect(app.texts()).toContain('1')
 })
 
 test('text-only extended form: the label renders and the form is pressable', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/fab.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/fab.tsx', { clock: {} })
   // No icon: the label alone carries the form.
   expect(app.texts()).toContain('Save draft')
   await app.press('id:f-text-only')
@@ -112,7 +112,7 @@ test('text-only extended form: the label renders and the form is pressable', asy
 })
 
 test('expand/collapse: the controlled expanded prop swaps icon-only ↔ labeled', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/fab.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/fab.tsx', { clock: {} })
   // Expanded: the label is on screen and the state text agrees.
   expect(app.texts()).toContain('Send')
   expect(app.texts()).toContain('expanded')
@@ -140,7 +140,7 @@ test('animated fab: the morph endpoints are the unit circle and the official Coo
 })
 
 test('animated fab: presses land through the canvas-drawn container', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/fab.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/fab.tsx', { clock: {} })
   await app.press('id:f-animated')
   await app.press('id:f-animated')
   // Two presses landed (each toggles the silhouette: circle → cookie →
@@ -210,7 +210,7 @@ test('animated fab: the draw points fill the canvas, centered — not corner-clu
 })
 
 test('presses: each size reports through onPress', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/fab.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/fab.tsx', { clock: {} })
   await app.press('id:f-size-medium')
   await app.press('id:f-size-large')
   await app.press('id:f-size-extended')
@@ -220,7 +220,7 @@ test('presses: each size reports through onPress', async () => {
 })
 
 test('disabled: presses are rejected', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/fab.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/fab.tsx', { clock: {} })
   expect(app.enabled('id:f-disabled')).toBe(false)
   await expect(() => app.press('id:f-disabled')).rejects.toThrow()
 })
@@ -333,7 +333,7 @@ test('focus indicator: the baseline surface set publishes the sys rows; the defa
 test('reduced motion: the press springs land, and the labeled form still expands/collapses', async () => {
   // The press scale and the AnimatedFab's shape spring land at once; the
   // width/padding LayoutAnimation is skipped. State must still change.
-  const app = await open('./packages/native-shell-material/tests/fixtures/fab.tsx', { clock: {}, reducedMotion: true })
+  const app = await open('./tests/fixtures/fab.tsx', { clock: {}, reducedMotion: true })
   await app.press('id:f-expand-collapse')
   await app.waitFor('text:collapsed')
   await app.press('id:f-expand-collapse')

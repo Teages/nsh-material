@@ -42,7 +42,7 @@ test('variant flip: a press swaps plain → contained and the indicator stays mo
   // never let the engine's quiet window (100 ms without animation, 2 s
   // cap) settle — every step would burn its 2 s SETTLE on the system
   // clock. Frozen time asserts the same texts/probes instantly.
-  const app = await open('./packages/native-shell-material/tests/fixtures/loading-indicator.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/loading-indicator.tsx', { clock: {} })
   expect(app.texts()).toContain('variant: plain')
   expect(app.shows('id:demo-indicator')).toBe(true)
   await app.press('id:variant-toggle')
@@ -53,7 +53,7 @@ test('variant flip: a press swaps plain → contained and the indicator stays mo
 })
 
 test('footprint cycle: a press re-renders a new requested size (dynamic-update smoke)', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/loading-indicator.tsx', { clock: {} }) // manual: infinite loops, see the variant-flip test
+  const app = await open('./tests/fixtures/loading-indicator.tsx', { clock: {} }) // manual: infinite loops, see the variant-flip test
   expect(app.texts()).toContain('size: 48')
   // One dynamic step proves the size prop drives the render. The rest of
   // the demo's cycle only echoed the REQUESTED size (the 24–240 clamp is
@@ -66,7 +66,7 @@ test('platform branches: android and web mount the looping canvases without erro
   // Display-only component: no press machinery on either platform; the
   // infinite loops must mount and survive a variant flip.
   for (const platform of ['android', 'web'] as const) {
-    const app = await open('./packages/native-shell-material/tests/fixtures/loading-indicator.tsx', { platform, clock: {} }) // manual: infinite loops, see the variant-flip test
+    const app = await open('./tests/fixtures/loading-indicator.tsx', { platform, clock: {} }) // manual: infinite loops, see the variant-flip test
     expect(app.shows('id:demo-indicator')).toBe(true)
     await app.press('id:variant-toggle')
     await app.waitFor('text:variant: contained')
@@ -190,7 +190,7 @@ test('determinate mode: the static impl mounts (no timeline exists to settle), t
   // −180°·progress rotation are pinned by the pure tests above (the
   // headless API reads TEXT spans; canvases carry none — the
   // evidence-boundary pattern, stated per test).
-  const app = await open('./packages/native-shell-material/tests/fixtures/loading-indicator.tsx', { clock: {} }) // manual: infinite loops elsewhere
+  const app = await open('./tests/fixtures/loading-indicator.tsx', { clock: {} }) // manual: infinite loops elsewhere
   expect(app.shows('id:demo-determinate')).toBe(true)
   expect(app.shows('id:demo-determinate-contained')).toBe(true)
   // One shared slot flips progress ↔ undefined: the JSX-expression

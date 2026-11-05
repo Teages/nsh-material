@@ -120,7 +120,7 @@ test('scrollbar geometry: horizontal orientation puts the track at the bottom ed
 })
 
 test('theme: the mounted scrollbar resolves outline @0.7 and the transparent track', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/scrollbar.tsx', { clock: {}, height: 2000 })
+  const app = await open('./tests/fixtures/scrollbar.tsx', { clock: {}, height: 2000 })
   await app.waitFor('id:sb-colors')
   const light: Record<string, string> = BASELINE_COLOR.light
   const outline = `${light.outline.toLowerCase()}ff`
@@ -134,7 +134,7 @@ function captionText(texts: string[], prefix: string): string | undefined {
 }
 
 test('scroll area: a real scroll updates offset and shows the fading scrollbar', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/scrollbar.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/scrollbar.tsx', { clock: {} })
   await app.waitFor('id:sb-caption')
   const before = captionText(app.texts(), 'offset:')
   expect(before !== undefined).toBe(true)
@@ -156,7 +156,7 @@ test('scroll area: a real scroll updates offset and shows the fading scrollbar',
 })
 
 test('scroll area: no scrollbar while the content fits, and scrolling cannot move it', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/scrollbar.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/scrollbar.tsx', { clock: {} })
   await app.waitFor('id:sb-short-caption')
   expect(app.shows('id:sb-short-bar')).toBe(false)
   expect(captionText(app.texts(), 'offset:0 visible:no') !== undefined).toBe(true)
@@ -168,7 +168,7 @@ test('scroll area: no scrollbar while the content fits, and scrolling cannot mov
 })
 
 test('scroll area: horizontal scrolling tracks the x offset and shows its own bar', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/scrollbar.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/scrollbar.tsx', { clock: {} })
   await app.waitFor('id:sb-horizontal-caption')
   expect(captionText(app.texts(), 'offset:0 visible:no') !== undefined).toBe(true)
   await app.scroll('id:sb-horizontal', 400)
@@ -189,7 +189,7 @@ async function waitFrame(app: Awaited<ReturnType<typeof open>>, testID: string, 
 test('scroll area real frames: non-square vertical viewport puts thumb/track on the true right edge', async () => {
   // Tall viewport so the frame probe rows appended below the fade rows are
   // on screen (real layout of the same fixture; their own boxes stay fixed).
-  const app = await open('./packages/native-shell-material/tests/fixtures/scrollbar.tsx', { clock: {}, height: 2000 })
+  const app = await open('./tests/fixtures/scrollbar.tsx', { clock: {}, height: 2000 })
   const thumb = await waitFrame(app, 'sb-frame-v-thumb', 'vthumb:')
   const track = await waitFrame(app, 'sb-frame-v-track', 'vtrack:')
   // 300 wide × 200 tall viewport: right = 300 - 0 - 4 = 296.
@@ -204,7 +204,7 @@ test('scroll area real frames: non-square vertical viewport puts thumb/track on 
 })
 
 test('scroll area real frames: non-square horizontal viewport puts thumb/track on the true bottom edge', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/scrollbar.tsx', { clock: {}, height: 2000 })
+  const app = await open('./tests/fixtures/scrollbar.tsx', { clock: {}, height: 2000 })
   const thumb = await waitFrame(app, 'sb-frame-h-thumb', 'hthumb:')
   const track = await waitFrame(app, 'sb-frame-h-track', 'htrack:')
   // 300 wide × 100 tall viewport: top = 100 - 0 - 4 = 96.
@@ -219,7 +219,7 @@ test('scroll area real frames: non-square horizontal viewport puts thumb/track o
 })
 
 test('scroll area real frames: resizing the SAME mounted instance moves the cross-axis end edge', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/scrollbar.tsx', { clock: {}, height: 2000 })
+  const app = await open('./tests/fixtures/scrollbar.tsx', { clock: {}, height: 2000 })
   const before = await waitFrame(app, 'sb-frame-v-thumb', 'vthumb:')
   expect(before.x + before.width).toBe(300)
   const beforeTrack = await waitFrame(app, 'sb-frame-v-track', 'vtrack:')

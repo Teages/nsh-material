@@ -6,10 +6,10 @@ Guidance for coding agents working in this repository.
 
 This is a **pnpm workspace** with one published library and one nsh **app** that consumes it. `nsh` code is written in TypeScript/TSX, built and run by the `nsh` CLI. It compiles to QuickJS bytecode and runs on native hosts (AppKit on macOS, GTK on Linux, Win32 on Windows).
 
-- **Workspace:** `packages/*` plus `playground` (`pnpm-workspace.yaml`). The root `package.json` is the private app/tooling root and depends on the workspace package.
+- **Workspace:** `packages/*` plus `playground` (`pnpm-workspace.yaml`). The root `package.json` is the private tooling root and depends on the workspace packages.
 - **Library:** `packages/native-shell-material` — published as **`@teages/native-shell-material`**, TSX source with **no build step** (nsh compiles it; `exports`, `files` and `sideEffects` in its `package.json` are the distribution contract — keep them exact).
-- **Consumer app (catalog):** the workspace package `@teages/nsh-md3e-playground` in `playground/` — app source under `playground/src/` (its entry `playground/src/App.tsx` calls `mount(App)` and imports the library by its package name; `playground/src/nsh.json` sits beside it because the bundler reads the manifest next to the opened entry) and its tests under `playground/tests/`. The root `App.tsx` is only a forwarding stub to `playground/src/App` (the nsh toolchain resolves the entry next to the root `nsh.json`, so it must stay).
-- **Manifest:** `nsh.json` — app name, id (`com.example.nshmd3e`), version, build number. The library itself has no `nsh.json`: it is a module tree, not an app.
+- **Consumer app (catalog):** the workspace package `@teages/nsh-md3e-playground` in `playground/` — a self-contained nsh app whose root is the package directory: entry `playground/App.tsx` calls `mount(App)` with `playground/nsh.json` beside it (the bundler reads the manifest next to the opened entry), app source under `playground/src/` (shell, registry, entries, ui) and tests under `playground/tests/`. The repo root has no `App.tsx` and no `nsh.json` — it is tooling only.
+- **Manifests:** every opened entry carries an identity-only `nsh.json` (`name`, `id`, `version`, `build`) beside it, because the bundler reads the one next to the opened entry: `playground/nsh.json` (the catalog app, id `com.example.nshmd3e`), plus `playground/tests/fixtures/nsh.json` and `packages/native-shell-material/tests/fixtures/nsh.json` for the two fixtures' apps. The library itself has no `nsh.json` — it is a module tree, not an app; its unpublished example app `packages/native-shell-material/App.tsx` runs without one and anchors the package's `nsh dev` / `nsh check`.
 - **Tests:** `*.spec.tsx` / `*.spec.ts` files — `describe`/`expect`/`test`
   imported from `vitest`, `open` from `nsh/test` — all under
   `packages/native-shell-material/tests/`, which mirrors that package's `src/`
@@ -20,10 +20,13 @@ This is a **pnpm workspace** with one published library and one nsh **app** that
   They run through **`@teages/vitest-native-shell`**
   (`packages/vitest-native-shell/`), a Vitest custom pool whose execution
   engine is nsh's QuickJS runtime: the Vitest CLI, reporters, watch mode and
-  `-t` filtering stay native, nsh executes. The config declares two
-  **projects**, `library` (`packages/*/tests`) and `playground`
-  (`playground/tests`), sharing that pool, so each side runs and fails on its
-  own (`pnpm test:library` / `pnpm test:playground`). Vitest is pinned to the 4.x line
+  `-t` filtering stay native, nsh executes. Each test-owning package declares
+  its own `vitest.config.ts` **project** (`native-shell-material`,
+  `playground`), wired up by the root config (`projects: ['packages/*',
+  'playground']`). A project's pool anchors at its own package directory —
+  the pool's boot file lives there — so each side runs and fails on its own
+  (`pnpm test --project native-shell-material` / `pnpm test --project
+  playground`). Vitest is pinned to the 4.x line
   (`@vitest/runner` publishes `startTests` and the task utilities; vitest 5
   inlined the package — move up when v5 exposes the API again; see the package
   README).
@@ -52,18 +55,20 @@ The library has **no runtime npm dependencies**: imports like `nsh` and `nsh/tes
 
 ```sh
 pnpm lint           # ESLint (antfu config); `pnpm lint:fix` to autofix
-pnpm install        # links the workspace package; `nsh` itself needs no node_modules
-nsh check           # type check (TypeScript 7 native compiler, downloaded on first use)
-pnpm test           # vitest run: both projects through the nsh pool
-pnpm test:library   # only the library's suite (71 files)
-pnpm test:playground # only the catalog app's suite (38 files)
+pnpm install        # links the workspace packages; `nsh` itself needs no node_modules
+pnpm typecheck      # root tsc (tools, vitest configs) + per-package `nsh check`, recursive
+pnpm test           # vitest run: every project through its own nsh pool
+pnpm test --project native-shell-material   # only the library's suite (71 files)
+pnpm test --project playground              # only the catalog app's suite (38 files)
 pnpm test <path>    # one spec file while iterating; `pnpm test -t NAME` filters by name
-nsh dev             # run with hot reload on this system's native host
+nsh dev             # run with hot reload — inside a package directory
+                    # (playground/, packages/native-shell-material/) or pass the
+                    # entry: nsh dev playground/App.tsx
 nsh build           # bundle and compile to QuickJS bytecode
 nsh run             # run in a development host (use --target for mobile/desktop/browser)
 ```
 
-Always run `nsh check` and `pnpm test` after changes and ensure both pass
+Always run `pnpm typecheck` and `pnpm test` after changes and ensure both pass
 before committing. The layout rules the suite assumes are conventions, not
 checks: the barrel exports every family and public foundation module exactly
 once with unique names, component families depend on each other one way only,
@@ -72,11 +77,11 @@ a component or the barrel, the vendored `color/` stays leaf-level, `tests/`
 mirrors `src/`, and `as unknown as` stays an interop-boundary assertion (a token
 tree is addressed with `componentNode()`/`columnsAt()`, never a cast). Keep the
 package's publishing contract exact too: `name`, `exports[".""]` →
-`./src/index.ts`, `files: ["src"]`, and `sideEffects: false` (nothing in `src/`
-has module-level side effects; the flag is load-bearing — a themed-Button web
-probe builds 68.8 KB js / 73.7 KB bytecode with `false` and 207.5 KB / 198.6 KB
-with `true` — and the suite is green with `false`, so there is no reason to
-list files it does not publish). Use `pnpm test <path>` / `-t` while iterating: the pool
+`./src/index.ts`, `files: ["src"]`, and `sideEffects: ["*.test.ts"]` (nothing
+in `src/` has module-level side effects, so the package must stay
+side-effect-free for tree-shaking — a themed-Button web probe builds 68.8 KB
+js / 73.7 KB bytecode side-effect-free and 207.5 KB / 198.6 KB marked
+side-effectful). Use `pnpm test <path>` / `-t` while iterating: the pool
 batches whatever Vitest hands it, and a narrower run is proportionally
 faster. Every test opens its app on the manual clock (`open(..., { clock: {} })`):
 animations then advance as fast as their frames render instead of at a real
@@ -105,26 +110,27 @@ fab/fab-menu/tabs/chip/carousel suites, and the policy unit tests in
 - **Components:** `View` (container/interactive, use `role="button"` + `onPress` for buttons) and `Text` (all text must be inside `Text`).
 - **Safe areas:** respect insets with `pt-[env(safe-area-inset-top)]` etc. at the root view.
 - **Tests:** `test`/`expect` come from `vitest`, `open` from `nsh/test` — use
-  `open("./packages/native-shell-material/tests/fixtures/<name>.tsx", { clock: {} })` (manual
-  clock, see Commands), then `app.texts()`, `app.press(label)` to drive the UI
-  headlessly. Component fixtures live with the library, in
+  `open("./tests/fixtures/<name>.tsx", { clock: {} })` from a library suite
+  (manual clock, see Commands), then `app.texts()`, `app.press(label)` to
+  drive the UI headlessly. Component fixtures live with the library, in
   `packages/native-shell-material/tests/fixtures/<name>.tsx` (no `.demo`
   suffix): they are the library's test screens, so they mount its components
   through its own entry (`../../src/index`) under one shared theme root,
   `tests/fixtures/test-theme.tsx`, and the package's suite runs without the
   catalog app. `playground/tests/fixtures/` keeps only the catalog's own
   fixture (`catalog-theme.tsx`). Under the vitest pool a spec's `open()` paths
-  resolve against the **repo root** (the pool's generated boot file lives
-  there), so every suite writes them root-relative:
-  `./packages/native-shell-material/tests/fixtures/…`. The
+  resolve against the **boot file's directory**, and each project's pool
+  writes that boot into its own package directory — so paths are
+  package-relative: `./tests/fixtures/…` from a library suite, `./App.tsx`
+  from a playground suite. The
   library-wide integration fixture is
   `packages/native-shell-material/tests/fixtures/library.tsx`,
   opened by the `tests/library-*.spec.tsx` suites and the time-picker suite.
   The bundler reads the manifest next to the opened entry, so
-  `playground/src/nsh.json`, `playground/tests/fixtures/nsh.json` and
+  `playground/nsh.json`, `playground/tests/fixtures/nsh.json` and
   `packages/native-shell-material/tests/fixtures/nsh.json` exist
-  beside them; they carry **identity only**
-  (`name/id/version/build`, held by `playground/tests/manifests.spec.ts`),
+  beside their entries; they carry **identity only**
+  (`name/id/version/build`),
   while the system design tokens live in
   `packages/native-shell-material/src/foundation/theme/tokens/*.ts` (values
   only; provenance is an upstream reference path in each module's header) and
@@ -132,7 +138,7 @@ fab/fab-menu/tabs/chip/carousel suites, and the policy unit tests in
   live under `playground/tests/`; the component library's tests mirror its
   source under `packages/native-shell-material/tests/`.
 - **Page vs component (2026-11-04):** the library's suite never opens
-  `./playground/src/App.tsx`. A test that asserts a catalog PAGE (`entry-*`,
+  the catalog app entry (`playground/App.tsx`). A test that asserts a catalog PAGE (`entry-*`,
   `detail-page`, `example-*` panels, `*-catalog-*` demo captions) belongs in
   `playground/tests/` (`component-demos.spec.tsx`,
   `styles-motion-transitions.spec.tsx`, the `*-catalog.spec.tsx` suites); a
@@ -148,8 +154,8 @@ fab/fab-menu/tabs/chip/carousel suites, and the policy unit tests in
 
 - Commits: short imperative subject line, no trailing period.
 - `.nsh/`, `target/`, `.zcode/` and `artifacts/` stay out of version control. `artifacts/` is on-demand visual evidence (`node tools/catalog-visual.mts`); the conformance baseline is the pinned Google spec (`.agents/skills/material-3/`) plus the headless suite, not committed screenshots. `tools/` holds the on-demand checks (`catalog-visual.mts`, `probe-buttons-a11y.mts`, `typeface-motion-probe.mts`); the suite gate is `pnpm test` (Vitest via `@teages/vitest-native-shell` — the former `test-par.mts` runner is retired). Retired per-milestone probes survive only in git history, and their durable CDP lessons are summarised in `tools/README.md`.
-- Releasing the library: bump `version` in `packages/native-shell-material/package.json`, then `pnpm --filter @teages/native-shell-material publish`. The root `nsh.json` version/build is the catalog app's own and is bumped only when asked.
-- Bump `version` / `build` in `nsh.json` only when asked (the catalog app's manifest; the library's version lives in its own `package.json`).
+- Releasing the library: bump `version` in `packages/native-shell-material/package.json`, then `pnpm --filter @teages/native-shell-material publish`.
+- Bump `version` / `build` in `playground/nsh.json` only when asked (the catalog app's manifest; the library's version lives in its own `package.json`).
 - Commit at each verified refactor milestone (user directive 2026-10-31):
   the coordinating agent owns architecture and designates ONE worker-fast
   agent for commits and verification (max 3 fast agents concurrent; Git

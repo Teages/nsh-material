@@ -18,7 +18,7 @@ import { open } from 'nsh/test'
 import { expect, test } from 'vitest'
 
 test('12h face: a flip with a value re-seeds the buffers; the segments report through the draft', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/library.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/library.tsx', { clock: {} })
   await app.press('id:fx-timedialog-seed')
   await app.press('id:fx-timedialog-open')
   await app.waitFor('id:fx-timedialog')
@@ -41,7 +41,7 @@ test('12h face: a flip with a value re-seeds the buffers; the segments report th
 })
 
 test('steppers wrap across midnight: 00:01 → 00:00 → 23:59', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/library.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/library.tsx', { clock: {} })
   // Seed one minute past midnight, then step back over the boundary.
   await app.press('id:fx-timeinput-step-up')
   await app.waitFor('text:Time: 00:01 · Valid: yes · Step: default')
@@ -55,7 +55,7 @@ test('steppers wrap across midnight: 00:01 → 00:00 → 23:59', async () => {
 })
 
 test('dialog surface: the card swallows presses; the scrim tap dismisses without committing', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/library.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/library.tsx', { clock: {} })
   await app.press('id:fx-timedialog-open')
   await app.waitFor('id:fx-timedialog')
   // The card is a non-interactive container that swallows presses so they

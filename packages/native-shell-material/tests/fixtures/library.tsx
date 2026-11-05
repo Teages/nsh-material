@@ -5,7 +5,7 @@
  * `fx-*` test IDs and echoes every controlled state into a caption
  * `<Text>`, so `nsh/test` can drive a press/type and assert the state
  * changed. Opened by the `tests/library-*.spec.tsx` suites and the picker family suites
- * via `open('./packages/native-shell-material/tests/fixtures/library.tsx')`; it
+ * via `open('./tests/fixtures/library.tsx')`; it
  * calls `mount()`
  * exactly like `App.tsx` (that is how `open` starts an entry). Imports go
  * through the barrel (`../../src/index`) so the tests exercise the public

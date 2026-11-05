@@ -95,10 +95,10 @@ The paths in this document are relative to the **package** root,
 `packages/native-shell-material/`; the catalog app is the `playground` workspace package.
 
 1. **`src/`** — the library itself: an M3 Expressive component library in TSX for the nsh framework (native, no React, no npm; imports resolve through the nsh toolchain: `import { View, Text, signal } from "nsh"`). It is published as `@teages/native-shell-material`, TSX source and no build step.
-2. **Playground app** — the `playground` workspace package (`@teages/nsh-md3e-playground`): `playground/src/App.tsx` (entry; the root `App.tsx` is a stub) with `playground/src/shell.tsx` + `playground/src/entries/` renders every component, adaptive (navigation rail on wide windows / bottom navigation bar on phones), follows system light/dark. Its tests and fixtures live in `playground/tests/`. It imports the package by name, so it is a consumer of exactly what npm users get.
+2. **Playground app** — the `playground` workspace package (`@teages/nsh-md3e-playground`): `playground/App.tsx` (entry, with `playground/nsh.json` beside it) and `playground/src/shell.tsx` + `playground/src/entries/` render every component, adaptive (navigation rail on wide windows / bottom navigation bar on phones), follows system light/dark. Its tests and fixtures live in `playground/tests/`. It imports the package by name, so it is a consumer of exactly what npm users get.
 3. **Tests** — `App.test.tsx` + component tests driven headlessly via `nsh/test`; they live under `tests/` (mirroring `src/`), never beside the source.
 
-Validation commands: `nsh check` (type check), `tools/test-par.mts` / `pnpm test` (headless tests, parallel). **Only the coordinator and explicitly authorized workers run nsh CLI commands** (parallel `nsh` runs corrupt the `.nsh/` build dir).
+Validation commands: `pnpm typecheck` (type check), `pnpm test` (headless tests). **Only the coordinator and explicitly authorized workers run nsh CLI commands** (parallel `nsh` runs corrupt the `.nsh/` build dir).
 
 ## Authoritative references (read before writing code)
 

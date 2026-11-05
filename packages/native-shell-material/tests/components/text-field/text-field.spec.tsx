@@ -25,7 +25,7 @@ import {
 } from '../../../src/components/text-field'
 
 test('typing: the field echoes the text and floats the label', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/text-field.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/text-field.tsx', { clock: {} })
   expect(app.texts()).toContain('echo-basic: ')
   expect(app.texts()).toContain('floating: no')
   await app.type('id:tf-basic-input', 'Ada')
@@ -34,7 +34,7 @@ test('typing: the field echoes the text and floats the label', async () => {
 })
 
 test('error toggle: the real field follows the error prop, and edits still work while in error', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/text-field.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/text-field.tsx', { clock: {} })
   expect(app.texts()).toContain('error: false')
   await app.press('id:toggle-error')
   await app.waitFor('text:error: true')
@@ -46,7 +46,7 @@ test('error toggle: the real field follows the error prop, and edits still work 
 })
 
 test('disabled: the input is not enabled and edits are rejected', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/text-field.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/text-field.tsx', { clock: {} })
   expect(app.enabled('id:tf-disabled-input')).toBe(false)
   await expect(() => app.type('id:tf-disabled-input', 'x')).rejects.toThrow()
   // The caption never moved.
@@ -54,7 +54,7 @@ test('disabled: the input is not enabled and edits are rejected', async () => {
 })
 
 test('counter: the character counter is display-only — input past maxChars is NOT capped, the counter reads \'n / max\'', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/text-field.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/text-field.tsx', { clock: {} })
   expect(app.texts()).toContain('0 / 12')
   const twenty = 'abcdefghijklmnopqrst'
   await app.type('id:tf-counter-input', twenty)
@@ -63,19 +63,19 @@ test('counter: the character counter is display-only — input past maxChars is 
 })
 
 test('prefix/suffix render beside the input', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/text-field.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/text-field.tsx', { clock: {} })
   expect(app.texts()).toContain('$')
   expect(app.texts()).toContain('.00')
 })
 
 test('multiline: the growing configuration accepts text (the nsh Input primitive)', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/text-field.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/text-field.tsx', { clock: {} })
   await app.type('id:tf-multiline-input', 'hello')
   await app.waitFor('text:echo-multiline: hello')
 })
 
 test('notch measurement: the onLayout advance width of a label text reports headlessly (the primitive that sizes the outlined notch)', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/text-field.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/text-field.tsx', { clock: {} })
   // The probe text 'Name' at body-small must measure to a non-zero width.
   expect(
     app.texts().some(t => t.startsWith('probe-label-width: ') && !t.endsWith(': 0')),
@@ -137,11 +137,11 @@ test('connected corners: the per-position radii the joined fields draw (outer co
 })
 
 test('platform branches: android and web open, type and hover without error', async () => {
-  const android = await open('./packages/native-shell-material/tests/fixtures/text-field.tsx', { clock: {}, platform: 'android' })
+  const android = await open('./tests/fixtures/text-field.tsx', { clock: {}, platform: 'android' })
   await android.type('id:tf-basic-input', 'ok')
   await android.waitFor('text:echo-basic: ok')
 
-  const web = await open('./packages/native-shell-material/tests/fixtures/text-field.tsx', { clock: {}, platform: 'web' })
+  const web = await open('./tests/fixtures/text-field.tsx', { clock: {}, platform: 'web' })
   await web.type('id:tf-filled-input', 'ok')
   await web.waitFor('text:echo-filled: ok')
   // The hover paths (the filled pre-blended state layer + the outlined

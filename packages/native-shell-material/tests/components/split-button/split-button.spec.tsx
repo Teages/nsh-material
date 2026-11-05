@@ -28,7 +28,7 @@ import { hitSlopForTarget, springTransition } from '../../../src/foundation/styl
 import { bezier, cornerRadius, spring } from '../../../src/foundation/theme/static'
 
 test('variants: every leading action reports its press', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/split-button.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/split-button.tsx', { clock: {} })
   for (const id of [
     'filled',
     'tonal',
@@ -118,7 +118,7 @@ test('touch targets: hitSlop lifts the sub-48dp segments to the 48dp minimum', (
 })
 
 test('menu: action press, open, select closes + reports, toggle closes', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/split-button.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/split-button.tsx', { clock: {} })
   // The trailing toggle's fixed accessibility label (hub a11y: label the
   // button to clearly indicate that there are more options).
   expect(app.shows('label:More options')).toBe(true)
@@ -142,7 +142,7 @@ test('menu: action press, open, select closes + reports, toggle closes', async (
 })
 
 test('disabled: both segments reject presses and nothing reports', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/split-button.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/split-button.tsx', { clock: {} })
   await expect(() => app.press('id:sb-disabled-action')).rejects.toThrow()
   await expect(() => app.press('id:sb-disabled-menu')).rejects.toThrow()
   expect(app.enabled('id:sb-disabled-action')).toBe(false)
@@ -151,7 +151,7 @@ test('disabled: both segments reject presses and nothing reports', async () => {
 })
 
 test('icon contract: a named leading icon renders and the action stays pressable', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/split-button.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/split-button.tsx', { clock: {} })
   await app.press('id:sb-icon-action')
   await app.waitFor('text:1')
 })
@@ -159,7 +159,7 @@ test('icon contract: a named leading icon renders and the action stays pressable
 test('icon-only: the label-less leading action reports presses and keeps the menu arm', async () => {
   // Label omitted, icon kept (hub anatomy: the leading button is "icon, label
   // text, or both"); the caller's `actionAccessibilityLabel` names the action.
-  const app = await open('./packages/native-shell-material/tests/fixtures/split-button.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/split-button.tsx', { clock: {} })
   // The component renders only suffixed ids (`<testID>-action` etc. — the
   // wrapper View takes no testID), so probe the leading segment.
   expect(app.shows('id:sb-icononly-action')).toBe(true)
@@ -175,13 +175,13 @@ test('icon-only: the label-less leading action reports presses and keeps the men
 })
 
 test('platform branches: android (native ripple) and web (ink) render, press and open the menu', async () => {
-  const android = await open('./packages/native-shell-material/tests/fixtures/split-button.tsx', { clock: {}, platform: 'android' })
+  const android = await open('./tests/fixtures/split-button.tsx', { clock: {}, platform: 'android' })
   await android.press('id:sb-filled-action')
   await android.waitFor('text:filled:1')
   await android.press('id:sb-filled-menu')
   await android.waitFor('id:sb-filled-panel')
 
-  const web = await open('./packages/native-shell-material/tests/fixtures/split-button.tsx', { clock: {}, platform: 'web' })
+  const web = await open('./tests/fixtures/split-button.tsx', { clock: {}, platform: 'web' })
   await web.press('id:sb-filled-action')
   await web.waitFor('text:filled:1')
   await web.hover('id:sb-filled-action') // hover state layer path must not throw

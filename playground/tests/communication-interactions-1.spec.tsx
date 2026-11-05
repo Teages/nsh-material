@@ -8,7 +8,7 @@ import { open } from 'nsh/test'
 import { test } from 'vitest'
 
 test('communication interactions (1/3)', async () => {
-  const app = await open('./playground/src/App.tsx', { clock: {} })
+  const app = await open('./App.tsx', { clock: {} })
 
   // Badges: clear and restore the count.
   await app.press('id:entry-badges')

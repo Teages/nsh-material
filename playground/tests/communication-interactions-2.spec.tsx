@@ -8,7 +8,7 @@ import { open } from 'nsh/test'
 import { test } from 'vitest'
 
 test('communication interactions (2/3)', async () => {
-  const app = await open('./playground/src/App.tsx', { clock: {} })
+  const app = await open('./App.tsx', { clock: {} })
 
   // Progress: advance the determinate value.
   await app.press('id:entry-progress-indicators')

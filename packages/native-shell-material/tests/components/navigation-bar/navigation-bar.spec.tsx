@@ -22,7 +22,7 @@ import { expect, test } from 'vitest'
 import { navigationBarCenteredArrangement } from '../../../src/components/navigation-bar'
 
 test('selection: an ENABLED item reports through onPress before any disabled test (false-pass guard)', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/navigation-bar.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/navigation-bar.tsx', { clock: {} })
   expect(app.texts()).toContain('main: home')
   await app.press('id:nb-search')
   expect(app.texts()).toContain('main: search')
@@ -31,7 +31,7 @@ test('selection: an ENABLED item reports through onPress before any disabled tes
 })
 
 test('disabled: the positive control reports first, the disabled item rejects presses', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/navigation-bar.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/navigation-bar.tsx', { clock: {} })
   // positive control: an enabled item of the SAME bar reports
   await app.press('id:nb5-two')
   expect(app.texts()).toContain('five: two')
@@ -42,14 +42,14 @@ test('disabled: the positive control reports first, the disabled item rejects pr
 })
 
 test('badge slot: a badge element renders inside the item (icon anatomy position)', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/navigation-bar.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/navigation-bar.tsx', { clock: {} })
   // the badge is a caller element (md.comp.badge.* via ./badge) — its
   // count text is a real span on the bar
   expect(app.texts()).toContain('3')
 })
 
 test('alwaysShowLabel=false: the unselected label unmounts and mounts on selection', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/navigation-bar.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/navigation-bar.tsx', { clock: {} })
   // "Four" starts unselected (the bar's value is "one") — no label
   expect(app.texts()).not.toContain('Four')
   await app.press('id:nb5-four')
@@ -72,7 +72,7 @@ test('short bar: the centered arrangement matches the androidx group widths', ()
 })
 
 test('short bar: horizontal items always display their labels (the ShortNavigationBarItem contract)', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/navigation-bar.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/navigation-bar.tsx', { clock: {} })
   // start items always display labels (the ShortNavigationBarItem
   // contract — the fixture passes no alwaysShowLabel overrides): every
   // horizontal label is a real span before and after selection

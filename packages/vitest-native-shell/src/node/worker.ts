@@ -10,6 +10,7 @@
 // The JUnit report is the fallback channel: it is only parsed when no result
 // payload arrived (the boot itself failed), and it is what decides between a
 // passing run and a crash the runner could not report.
+import type { TaskResult } from '@vitest/runner'
 import { spawn } from 'node:child_process'
 import { EventEmitter } from 'node:events'
 import { readFile } from 'node:fs/promises'
@@ -24,6 +25,9 @@ interface WorkerRequest {
   type: 'start' | 'stop' | 'run' | 'collect' | 'cancel'
   context?: {
     files: { filepath: string, testNamePattern?: RegExp, testLocations?: number[] }[]
+    // Vitest's `-t` also rides in the serialized config (a `configOverride`
+    // merge); the pool worker runs in-process, so the RegExp survives.
+    config?: { testNamePattern?: RegExp }
   }
 }
 
@@ -138,7 +142,7 @@ function resultFor(node: ProjectedNode): Record<string, unknown> {
   const duration = tests.reduce((sum, test) => sum + (test.result?.duration ?? 0), 0)
   if (result?.state === 'fail')
     return { ...result, duration }
-  const states = tests.map(test => projectedResult(test).state as string)
+  const states = tests.map(test => projectedResult(test)?.state as string)
   const state = states.length === 0
     ? node.mode === 'skip'
       ? 'skip'
@@ -156,7 +160,9 @@ function buildFileTask(projected: ProjectedNode, root: string, projectName: stri
   const filepath = resolve(root, projected.filepath ?? '')
   const file = createFileTask(filepath, root, projectName, pool, 'client')
   file.mode = 'run'
-  file.result = resultFor(projected)
+  // The projection carries the same shape Vitest's runner writes; the tree
+  // rebuild is the interop boundary (see `buildSuite` below).
+  file.result = resultFor(projected) as unknown as TaskResult
   const buildSuite = (node: ProjectedNode, parent: any): any => {
     if (node.type === 'test') {
       return {

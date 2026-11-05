@@ -28,7 +28,7 @@ import { describe, expect, test } from 'vitest'
 
 /** Opens one Styles entry's detail page in the medium (rail) layout. */
 async function openEntry(id: string, colorScheme: 'light' | 'dark' = 'light') {
-  const app = await open('./playground/src/App.tsx', {
+  const app = await open('./App.tsx', {
     clock: {},
     width: 700,
     height: 900,

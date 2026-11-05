@@ -24,7 +24,7 @@ import { expect, test } from 'vitest'
 import { sideSheetWidth } from '../../../src/components/side-sheet'
 
 test('standard: the inline dock is gated by open and the close affordance dismisses it', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/side-sheet.tsx', { clock: {}, width: 900, height: 1400 })
+  const app = await open('./tests/fixtures/side-sheet.tsx', { clock: {}, width: 900, height: 1400 })
   // Positive control FIRST: a real press on the enabled Apply action updates
   // the content echo, proving the dock is mounted and interactive.
   expect(app.shows('id:ss-std-body')).toBe(true)
@@ -48,7 +48,7 @@ test('standard: the inline dock is gated by open and the close affordance dismis
 })
 
 test('modal: opens above the scrim and dismisses via scrim, Escape and close', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/side-sheet.tsx', { clock: {}, width: 900, height: 1400 })
+  const app = await open('./tests/fixtures/side-sheet.tsx', { clock: {}, width: 900, height: 1400 })
   await app.press('id:ss-modal-open')
   await app.waitFor('id:ss-modal-scrim')
   expect(app.shows('id:ss-modal-body')).toBe(true)
@@ -75,7 +75,7 @@ test('modal: opens above the scrim and dismisses via scrim, Escape and close', a
 })
 
 test('anatomy: headline, leading icon, close and bottom actions render; disabled actions are inert', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/side-sheet.tsx', { clock: {}, width: 900, height: 1400 })
+  const app = await open('./tests/fixtures/side-sheet.tsx', { clock: {}, width: 900, height: 1400 })
   expect(app.shows('id:ss-std-headline')).toBe(true)
   expect(app.shows('id:ss-std-icon')).toBe(true)
   expect(app.shows('id:ss-std-close')).toBe(true)
@@ -107,7 +107,7 @@ test('anatomy: headline, leading icon, close and bottom actions render; disabled
 })
 
 test('reactive leadingIcon: one mounted sheet gains/loses the icon and re-resolves the 16/24 header start', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/side-sheet.tsx', { clock: {}, width: 900, height: 1400 })
+  const app = await open('./tests/fixtures/side-sheet.tsx', { clock: {}, width: 900, height: 1400 })
   // Same mounted instance throughout: the runtime sheet is always open and
   // never remounted; only its leadingIcon prop signal changes.
   expect(app.shows('id:ss-rt-body')).toBe(true)

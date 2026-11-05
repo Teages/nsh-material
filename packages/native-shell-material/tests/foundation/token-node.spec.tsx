@@ -27,8 +27,8 @@ import { componentTokenTree, createColorScheme, createThemeSource, defineMateria
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
-const FIXTURE = './packages/native-shell-material/tests/fixtures/token-node.tsx'
-const ANIMATED_FIXTURE = './packages/native-shell-material/tests/fixtures/token-animated.tsx'
+const FIXTURE = './tests/fixtures/token-node.tsx'
+const ANIMATED_FIXTURE = './tests/fixtures/token-animated.tsx'
 const INNER = createColorScheme('#ff0000')
 const OUTER = createColorScheme('#6750a4')
 const NEXT = createColorScheme('#00ff00')

@@ -19,7 +19,7 @@ import { expect, test } from 'vitest'
 import { hitSlopForTarget } from '../../../src/foundation/style'
 
 test('menu cycle: the FAB opens, each item reports + closes, the FAB toggles shut', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/fab-menu.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/fab-menu.tsx', { clock: {} })
   expect(app.shows('id:fm-primary-menu')).toBe(false)
   // The FAB press opens the menu (staggered rows all present).
   await app.press('id:fm-primary-fab')
@@ -43,7 +43,7 @@ test('menu cycle: the FAB opens, each item reports + closes, the FAB toggles shu
 })
 
 test('escape: closes the open menu (keyboard dismissed first — no crash)', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/fab-menu.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/fab-menu.tsx', { clock: {} })
   await app.press('id:fm-secondary-fab')
   await app.waitFor('id:fm-secondary-menu')
   await app.keyboard.press('escape')
@@ -52,7 +52,7 @@ test('escape: closes the open menu (keyboard dismissed first — no crash)', asy
 })
 
 test('staggered items: every row is pressable and reports its own id (per open cycle)', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/fab-menu.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/fab-menu.tsx', { clock: {} })
   for (const id of ['post', 'story', 'live']) {
     await app.press('id:fm-tertiary-fab')
     await app.waitFor('id:fm-tertiary-menu')
@@ -63,7 +63,7 @@ test('staggered items: every row is pressable and reports its own id (per open c
 })
 
 test('item gating: the disabled row rejects presses; its siblings still work', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/fab-menu.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/fab-menu.tsx', { clock: {} })
   await app.press('id:fm-gated-fab')
   await app.waitFor('id:fm-gated-menu')
   await expect(() => app.press('id:fm-gated-item-live')).rejects.toThrow()
@@ -76,7 +76,7 @@ test('item gating: the disabled row rejects presses; its siblings still work', a
 })
 
 test('disabled FAB: presses rejected; a forced open state renders no menu', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/fab-menu.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/fab-menu.tsx', { clock: {} })
   await expect(() => app.press('id:fm-disabled-fab')).rejects.toThrow()
   expect(app.enabled('id:fm-disabled-fab')).toBe(false)
   expect(app.shows('id:fm-disabled-menu')).toBe(false)
@@ -88,7 +88,7 @@ test('disabled FAB: presses rejected; a forced open state renders no menu', asyn
 })
 
 test('icon contract: a named item icon renders and the row stays pressable', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/fab-menu.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/fab-menu.tsx', { clock: {} })
   await app.press('id:fm-icons-fab')
   await app.waitFor('id:fm-icons-menu')
   await app.press('id:fm-icons-item-post')
@@ -99,7 +99,7 @@ test('reduced motion: the menu still opens, lands every row and reports a press'
   // The reduced entrance drops the spatial rise and its stagger (only the
   // short opacity fade remains); rows must still mount, stay pressable and
   // close the menu.
-  const app = await open('./packages/native-shell-material/tests/fixtures/fab-menu.tsx', { clock: {}, reducedMotion: true })
+  const app = await open('./tests/fixtures/fab-menu.tsx', { clock: {}, reducedMotion: true })
   await app.press('id:fm-primary-fab')
   await app.waitFor('id:fm-primary-menu')
   await app.waitFor('id:fm-primary-item-post')

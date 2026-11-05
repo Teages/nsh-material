@@ -17,13 +17,12 @@
   "scripts": {
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "typecheck:tools": "tsc -p tools/tsconfig.json",
-    "test": "vitest run",
-    "test:library": "vitest run --project library",
-    "test:playground": "vitest run --project playground"
+    "typecheck": "tsc --noEmit && pnpm -r typecheck",
+    "test": "vitest run"
   },
   "devDependencies": {
     "@antfu/eslint-config": "^10.0.0",
+    "@teages/vitest-native-shell": "workspace:*",
     "@types/node": "^26.6.6",
     "@typescript/native": "npm:typescript@^7.0.2",
     "eslint": "^10.14.0",

@@ -26,7 +26,7 @@ import { describe, expect, test } from 'vitest'
 
 /** Opens the catalog's Motion → Transitions page on a manual clock. */
 async function openTransitions() {
-  const app = await open('./playground/src/App.tsx', {
+  const app = await open('./App.tsx', {
     width: 700,
     height: 900,
     clock: {},

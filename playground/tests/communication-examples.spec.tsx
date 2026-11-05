@@ -32,7 +32,7 @@ const ENTRIES = [
 ]
 
 test('every example matches its demo/placeholder reality', async () => {
-  const app = await open('./playground/src/App.tsx', { clock: {} })
+  const app = await open('./App.tsx', { clock: {} })
   for (const entry of ENTRIES) {
     await app.press(`id:entry-${entry.id}`)
     await app.waitFor('id:detail-page')

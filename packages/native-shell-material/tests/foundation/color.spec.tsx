@@ -254,7 +254,7 @@ describe('the provided scheme layers', () => {
   const baseOnPrimary = (`${BASELINE_COLOR.light.onPrimary}ff`).toLowerCase()
 
   test('components follow the provided scheme; the baseline provider reads the baseline', async () => {
-    const app = await open('./packages/native-shell-material/tests/fixtures/color-scheme.tsx', { clock: {} })
+    const app = await open('./tests/fixtures/color-scheme.tsx', { clock: {} })
     expect(app.spanStyle('id:fx-scoped-button >> text:scoped').color).toBe(
       `${scoped.light.onPrimary}ff`,
     )
@@ -276,7 +276,7 @@ describe('the provided scheme layers', () => {
   })
 
   test('changing the provided layers re-resolves consumers in place', async () => {
-    const app = await open('./packages/native-shell-material/tests/fixtures/color-scheme.tsx', { clock: {} })
+    const app = await open('./tests/fixtures/color-scheme.tsx', { clock: {} })
     const next = createColorScheme('#00ff00')
     expect(app.texts()).not.toContain('Source #00ff00')
     await app.press('id:fx-set-source')
@@ -293,7 +293,7 @@ describe('the provided scheme layers', () => {
   })
 
   test('a provider that re-provides the baseline layers reads them, wherever it sits', async () => {
-    const app = await open('./packages/native-shell-material/tests/fixtures/color-scheme.tsx', { clock: {} })
+    const app = await open('./tests/fixtures/color-scheme.tsx', { clock: {} })
     // The toggled provider starts with the inner red scheme.
     expect(app.spanStyle('id:fx-nullable-button >> text:nullable').color).toBe(
       `${inner.light.onPrimary}ff`,
@@ -309,7 +309,7 @@ describe('the provided scheme layers', () => {
   })
 
   test('dark appearance reads the scheme\'s dark role map', async () => {
-    const app = await open('./packages/native-shell-material/tests/fixtures/color-scheme.tsx', {
+    const app = await open('./tests/fixtures/color-scheme.tsx', {
       clock: {},
       colorScheme: 'dark',
     })

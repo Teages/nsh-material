@@ -18,7 +18,7 @@ import { expect, test } from 'vitest'
 // timer handles, which the harness does not expose.
 
 test('a queued entry\'s timer starts when it becomes visible', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/library.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/library.tsx', { clock: {} })
   // TIMING: A (0.9 s) auto-dismisses 0.9 s after it becomes visible; B
   // (2.6 s) only becomes visible at A's dismissal and its timer must start
   // THERE. Had B's timer started when it was queued (t≈0), B would already
@@ -42,7 +42,7 @@ test('a queued entry\'s timer starts when it becomes visible', async () => {
 })
 
 test('an action press reports action and dismissal once, for the pressed entry', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/library.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/library.tsx', { clock: {} })
   await app.press('id:fx-snackhost-queue-action')
   await app.waitFor('text:Uploaded')
   // The fixture's onAction REPLACES the queue synchronously (the realistic
@@ -67,7 +67,7 @@ test('an action press reports action and dismissal once, for the pressed entry',
 // across a poll window (2 s) that outlasts the entry's whole 1.2 s duration.
 
 test('clearing the queue while visible produces no late onDismiss', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/library.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/library.tsx', { clock: {} })
   await app.press('id:fx-snackhost-queue-short')
   await app.waitFor('text:Short toast')
   // Parent clears while the entry is visible (its 1.2 s timer is running):
@@ -84,7 +84,7 @@ test('clearing the queue while visible produces no late onDismiss', async () => 
 // counts across a poll window that outlasts the entry's duration.
 
 test('unmounting the host produces no further callbacks', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/library.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/library.tsx', { clock: {} })
   await app.press('id:fx-snackhost-queue-short')
   await app.waitFor('text:Short toast')
   // Toggle the whole host subtree off mid-flight.

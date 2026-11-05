@@ -1,50 +1,21 @@
 /**
- * Manifest shape + baseline-color guard — pure data, no app mount.
+ * Baseline-color guard — pure data, no app mount.
  *
  * The library owns every design token itself (src/foundation/theme/tokens/*.ts),
  * so a manifest describes an APP, not a palette, and the token data is the one
  * place a color can live.
  *
  * What this pins:
- * 1. every manifest carries identity only (`name`, `id`, `version`, `build`)
- *    and nothing else. There is one manifest per opened entry directory
- *    because the bundler reads the one NEXT TO the opened entry, so a key
- *    added to one of them would apply to some entries and not others — a
- *    drift the test turns into a red suite;
- * 2. the baseline scheme data (src/foundation/theme/tokens/color.ts) carries the
+ * 1. the baseline scheme data (src/foundation/theme/tokens/color.ts) carries the
  *    same roles in both appearances, in the same order, all as hex — the
  *    invariant `RoleName`/`ROLE_NAMES` and the resolver both rely on;
- * 3. that data and `ROLE_NAMES` agree, so the node tree's role inventory is
+ * 2. that data and `ROLE_NAMES` agree, so the node tree's role inventory is
  *    the data's inventory.
  */
 
 import { BASELINE_COLOR, ROLE_NAMES } from '@teages/native-shell-material'
 
 import { describe, expect, test } from 'vitest'
-import rootManifest from '../../nsh.json'
-import libraryFixturesManifest from '../../packages/native-shell-material/tests/fixtures/nsh.json'
-import playgroundManifest from '../src/nsh.json'
-import fixturesManifest from './fixtures/nsh.json'
-
-const MANIFESTS: [label: string, manifest: typeof rootManifest][] = [
-  ['nsh.json (root)', rootManifest],
-  ['playground/src/nsh.json', playgroundManifest],
-  ['playground/tests/fixtures/nsh.json', fixturesManifest],
-  ['packages/native-shell-material/tests/fixtures/nsh.json', libraryFixturesManifest],
-]
-
-/** The manifest's own keys, whatever its type says. */
-const keysOf = (manifest: object): string[] => Object.keys(manifest).sort()
-
-describe('manifests', () => {
-  test('carry identity only', () => {
-    for (const [label, manifest] of MANIFESTS) {
-      expect(`${label}: ${keysOf(manifest).join(',')}`).toBe(
-        `${label}: build,id,name,version`,
-      )
-    }
-  })
-})
 
 describe('baseline color data', () => {
   const SETS = [

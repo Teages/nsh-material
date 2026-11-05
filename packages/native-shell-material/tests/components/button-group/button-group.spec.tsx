@@ -44,7 +44,7 @@ import { componentTokenTree } from '../../../src/foundation/token/component-toke
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 test('actions: single-select reports the pressed id and re-fires on repeat presses', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/button-group.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/button-group.tsx', { clock: {} })
   expect(app.texts()).toContain('Action: cut')
   await app.press('id:bg-single-copy')
   await app.waitFor('text:Action: copy')
@@ -58,7 +58,7 @@ test('actions: single-select reports the pressed id and re-fires on repeat press
 })
 
 test('multiple + expandOnPress: presses toggle ids through the expand machinery', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/button-group.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/button-group.tsx', { clock: {} })
   expect(app.texts()).toContain('Multi: 0')
   await app.press('id:bg-multi-low')
   await app.waitFor('text:Multi: 1')
@@ -70,7 +70,7 @@ test('multiple + expandOnPress: presses toggle ids through the expand machinery'
 })
 
 test('disabled: presses are swallowed and enabled siblings still report', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/button-group.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/button-group.tsx', { clock: {} })
   expect(app.enabled('id:bg-disabled-days')).toBe(false)
   await expect(() => app.press('id:bg-disabled-days')).rejects.toThrow()
   expect(app.texts()).toContain('Pick: days')
@@ -82,7 +82,7 @@ test('disabled: presses are swallowed and enabled siblings still report', async 
 })
 
 test('icon contract: named + element icons render (Canvas) and presses land', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/button-group.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/button-group.tsx', { clock: {} })
   // Icon slots draw on Canvas (unreadable by spanStyle) — the contract
   // check is that they render (named AND the caller-built element) and
   // presses still land.
@@ -95,7 +95,7 @@ test('icon contract: named + element icons render (Canvas) and presses land', as
 })
 
 test('sm size: the 40dp group reports like the default', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/button-group.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/button-group.tsx', { clock: {} })
   await app.press('id:bg-sm-weeks')
   await app.waitFor('text:Scale: weeks')
   await app.press('id:bg-sm-months')
@@ -152,11 +152,11 @@ test('touch targets: the 40dp sm size lifts to 48 vertically (connected group �
 })
 
 test('platforms: android (native ripple) and web (ink) both render and press', async () => {
-  const android = await open('./packages/native-shell-material/tests/fixtures/button-group.tsx', { clock: {}, platform: 'android' })
+  const android = await open('./tests/fixtures/button-group.tsx', { clock: {}, platform: 'android' })
   await android.press('id:bg-single-copy')
   await android.waitFor('text:Action: copy')
 
-  const web = await open('./packages/native-shell-material/tests/fixtures/button-group.tsx', { clock: {}, platform: 'web' })
+  const web = await open('./tests/fixtures/button-group.tsx', { clock: {}, platform: 'web' })
   await web.press('id:bg-single-paste')
   await web.waitFor('text:Action: paste')
   await web.hover('id:bg-single-cut') // hover state layer path must not throw
@@ -166,7 +166,7 @@ test('custom item: caller content rides the managed slot and reports like any se
   // Mixed common layout per the hub specs: labeled + icon-only + a caller
   // element replacing the icon/label slots (androidx
   // ButtonGroupScope.customItem is the content model).
-  const app = await open('./packages/native-shell-material/tests/fixtures/button-group.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/button-group.tsx', { clock: {} })
   // The custom element's caller-owned Text renders (its icon draws on
   // Canvas, unreadable by spanStyle — the icon contract boundary).
   expect(app.texts()).toContain('3')
@@ -182,7 +182,7 @@ test('vertical group: stacked segments report through one selection model', asyn
   // stays its own press host. Both variants here (the resting hug stack and
   // the definite-height expand pool) mount the real component with
   // orientation: "vertical".
-  const app = await open('./packages/native-shell-material/tests/fixtures/button-group.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/button-group.tsx', { clock: {} })
   // The resting stack reports...
   await app.press('id:bg-vertical-Shared')
   await app.waitFor('text:Vertical: Shared')
@@ -194,7 +194,7 @@ test('vertical group: stacked segments report through one selection model', asyn
 })
 
 test('platforms (new modes): android and web render + press the custom item and vertical group', async () => {
-  const FIXTURE = './packages/native-shell-material/tests/fixtures/button-group.tsx'
+  const FIXTURE = './tests/fixtures/button-group.tsx'
   const android = await open(FIXTURE, { clock: {}, platform: 'android' })
   await android.press('id:bg-custom-Shared')
   await android.waitFor('text:Custom: Shared')

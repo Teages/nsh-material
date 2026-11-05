@@ -42,7 +42,7 @@ const HALF = TRACK / 2 // the drag's landing point, and 50% of every range
 const pointsFor = (fraction: number) => Math.round(fraction * TRACK) - HALF
 
 test('slider with a non-zero min snaps to the last in-range step', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/library.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/library.tsx', { clock: {} })
   expect(app.texts()).toContain('Offset: 20')
   // 20–80 by 7: 20, 27, … 76 are in range; the step grid's next value (83)
   // is not, so a seek to the very end reports 76 — the nearest step to 80
@@ -57,7 +57,7 @@ test('slider with a non-zero min snaps to the last in-range step', async () => {
 })
 
 test('a mostly vertical drag starting on the slider never seeks', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/library.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/library.tsx', { clock: {} })
   expect(app.texts()).toContain('Drag: 0')
   // 4pt across is under the 6pt claim threshold and 160pt down is far from
   // horizontal intent: the slider must not claim, so nothing seeks — the
@@ -71,7 +71,7 @@ test('a mostly vertical drag starting on the slider never seeks', async () => {
 })
 
 test('a drag with horizontal intent claims and follows', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/library.tsx', { clock: {} })
+  const app = await open('./tests/fixtures/library.tsx', { clock: {} })
   expect(app.texts()).toContain('Drag: 0')
   // 40pt right vs 8pt down: horizontal intent dominates, the slider claims
   // and keeps the touch. The grant (the first claim) seeks to where the
@@ -82,7 +82,7 @@ test('a drag with horizontal intent claims and follows', async () => {
 })
 
 test('slider keyboard: arrows step and home/end anchor while focused', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/library.tsx', { clock: {}, platform: 'macos' })
+  const app = await open('./tests/fixtures/library.tsx', { clock: {}, platform: 'macos' })
   expect(app.texts()).toContain('Level: 20')
   // First Tab stop in the fixture (tree order): the fx-slider root.
   await app.keyboard.press('tab')
@@ -97,7 +97,7 @@ test('slider keyboard: arrows step and home/end anchor while focused', async () 
 })
 
 test('slider keyboard respects the step grid and stays on it', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/library.tsx', { clock: {}, platform: 'macos' })
+  const app = await open('./tests/fixtures/library.tsx', { clock: {}, platform: 'macos' })
   // The capped slider's range is NOT on the step grid (min 0 max 10 step
   // 6 — in-range steps 0 and 6 only), exercising clampStep on every key.
   // It is the third Tab stop: fx-slider, fx-slider-drag, fx-slider-capped.
@@ -114,7 +114,7 @@ test('slider keyboard respects the step grid and stays on it', async () => {
 })
 
 test('slider keyboard does nothing while disabled', async () => {
-  const app = await open('./packages/native-shell-material/tests/fixtures/library.tsx', { clock: {}, platform: 'macos' })
+  const app = await open('./tests/fixtures/library.tsx', { clock: {}, platform: 'macos' })
   // Fifth stop: the disabled slider (fx-slider, drag, capped, offset).
   for (let i = 0; i < 5; i++) await app.keyboard.press('tab')
   await app.keyboard.press('end')

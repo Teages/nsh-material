@@ -57,7 +57,7 @@ test('pure math: the 48dp target lifts the 40dp cell vertically only', () => {
 test('a11y: day labels carry the full date, the range role hint and \', today\'; weekday headers are labeled', async () => {
   // The root fixture's fx-range mount, clock pinned to June 15 2025 so
   // todayISO() (the initial month + the today suffix) is deterministic.
-  const app = await open('./packages/native-shell-material/tests/fixtures/library.tsx', {
+  const app = await open('./tests/fixtures/library.tsx', {
     clock: { time: JUNE_15_2025 },
   })
   expect(app.texts()).toContain('Range: none → none')

@@ -1,11 +1,11 @@
 # tools/ — verification & test tooling
 
-`tools/*.mts` is type-checked with `pnpm typecheck:tools` (`tsc -p tools/tsconfig.json`, Node 26 types).
+`tools/*.mts` is type-checked by the root `tsconfig.json` (`pnpm typecheck`, Node 26 types).
 
 ## catalog-visual.mts — current acceptance evidence
 
 `catalog-visual.mts` produces reproducible visual evidence for the **current**
-catalog (`App.tsx` → `playground/src/shell.tsx`). It owns its processes end to
+catalog (`playground/App.tsx` → `playground/src/shell.tsx`). It owns its processes end to
 end: packages the web target, serves `.nsh/out/nsh-md3e` on an ephemeral
 127.0.0.1 port, launches a fresh headless system Chrome with a temporary
 profile, and drives the app over CDP at fixed widths and color schemes.
@@ -77,7 +77,7 @@ node tools/probe-buttons-a11y.mts   # SKIP_BUILD=1 reuses the packaged build
 Env overrides:
 
 - `SKIP_BUILD=1` — reuse the existing packaged web build instead of running
-  `nsh package App.tsx --target web`.
+  `nsh package playground/App.tsx --target web`.
 - `CHROME_PATH=/path/to/chrome` — use a specific Chrome/Chromium binary.
 
 The script cleans up after itself on success, failure, SIGINT and SIGTERM:

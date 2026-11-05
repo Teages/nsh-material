@@ -10,7 +10,7 @@ import { expect, test } from 'vitest'
 import { entriesOf } from '../src/registry'
 
 test('every Foundations entry opens from its index', async () => {
-  const app = await open('./playground/src/App.tsx', { clock: {}, width: 1200, height: 900 })
+  const app = await open('./App.tsx', { clock: {}, width: 1200, height: 900 })
   await app.press('id:rail-foundations')
   await app.waitFor('id:index-page')
   for (const entry of entriesOf('foundations')) {

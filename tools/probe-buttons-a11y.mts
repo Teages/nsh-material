@@ -13,7 +13,7 @@
  * + `aria-pressed` — the W3C APG toggle-button pattern, valid on every
  * platform mapping.
  *
- * This script packages App.tsx for the web target, serves the build,
+ * This script packages `playground/App.tsx` for the web target, serves the build,
  * launches a fresh headless Chrome and asserts IN THE LIVE DOM:
  *   1. the unselected toggle: role=button, aria-pressed="false", no
  *      aria-checked (the invalid combo stays dead)
@@ -145,10 +145,10 @@ function packageWeb() {
     console.log('SKIP_BUILD=1 — reusing the existing packaged web build')
   }
   else {
-    console.log('packaging App.tsx --target web …')
+    console.log('packaging playground/App.tsx --target web …')
     const r = spawnSync('nsh', [
       'package',
-      'App.tsx',
+      'playground/App.tsx',
       '--target',
       'web',
     ], { cwd: REPO, stdio: 'inherit' })

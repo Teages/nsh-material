@@ -18,7 +18,7 @@ import { entry } from '../src/entries/components/carousel'
 import { computeStatus } from '../src/model'
 
 async function openCarouselPage() {
-  const app = await open('./playground/src/App.tsx', { clock: {} })
+  const app = await open('./App.tsx', { clock: {} })
   await app.press('id:entry-carousel')
   await app.waitFor('id:detail-page')
   return app

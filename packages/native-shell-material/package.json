@@ -11,7 +11,9 @@
     "url": "git+https://github.com/Teages/nsh-md3e.git",
     "directory": "packages/native-shell-material"
   },
-  "sideEffects": false,
+  "sideEffects": [
+    "*.test.ts"
+  ],
   "exports": {
     ".": {
       "types": "./src/index.ts",
@@ -20,5 +22,10 @@
   },
   "files": [
     "src"
-  ]
+  ],
+  "scripts": {
+    "dev": "nsh dev",
+    "dev:web": "nsh run --target web",
+    "typecheck": "nsh check"
+  }
 }

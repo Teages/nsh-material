@@ -52,7 +52,7 @@ const ENTRIES: Entry[] = [
 
 /** Opens one Styles entry's detail page in the medium (rail) layout. */
 test('every Styles example matches its demo/placeholder reality', async () => {
-  const app = await open('./playground/src/App.tsx', { clock: {}, width: 700, height: 900 })
+  const app = await open('./App.tsx', { clock: {}, width: 700, height: 900 })
   await app.press('id:rail-styles')
   for (const entry of ENTRIES) {
     await app.press(`id:entry-${entry.id}`)
