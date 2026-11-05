@@ -9,9 +9,12 @@
  * `./tokens.ts`: resolution is the token core's contract
  * (`tests/foundation/component-tokens.spec.tsx`) and the row addresses are
  * guarded by `tests/foundation/token-naming.spec.tsx`, so nothing here reads a
- * rendered color. The rotation morph and the stagger springs are
- * Animated/transition values the headless API cannot read, so they remain
- * inspection-only.
+ * rendered color. The rotation morph and the stagger springs — the entrance's
+ * and the close leave's alike — are Animated/transition values the headless
+ * API cannot read (a step waits out a self-terminating animation, so the
+ * leave is never observable mid-flight), so they remain inspection-only; the
+ * cycle tests still gate the leave's completion, since the column unmounts
+ * only when it lands.
  */
 
 import { open } from 'nsh/test'

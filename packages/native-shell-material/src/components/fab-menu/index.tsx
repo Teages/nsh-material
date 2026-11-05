@@ -3,7 +3,13 @@
  * button over a vertical column of 56dp `-container` rows. The open anchor and
  * each row are their own press host, and the entrance stagger is cosmetic
  * (opacity/translate only). The hub's fab-menu pages define no motion tokens,
- * so the stagger and toggle springs follow androidx's motion scheme.
+ * so the stagger and toggle springs follow androidx's motion scheme — both
+ * ways: the entrance reveals bottom-first (the count rising past the
+ * anchor-adjacent row first) and the close counts down (rows un-reveal
+ * top-first, the anchor-adjacent rows stay longest); an interrupted phase
+ * reverses from the reveal line's current position (androidx retargets its
+ * count from the current value), and the column stays mounted until the
+ * leave lands (menu.tsx's exit bookkeeping).
  *
  * References (under .agents/skills/material-3/references/):
  * - md3-reference-hub/docs/components/fab-menu/{specs,guidelines,accessibility}.md
@@ -18,7 +24,7 @@ import type { ElevationRow } from '../../foundation/token/material-theme'
 import type { FabVariant } from '../fab'
 import type { ExtendedFabTokenContract, FabSpecTokenContract } from '../fab/tokens'
 import type { FabMenuTokenContract } from './tokens'
-import { Animated, cleanup, computed, createMotion, effect, Keyboard, keymap, platform, reduceMotion, Text, View } from 'nsh'
+import { Animated, cleanup, computed, createMotion, effect, Keyboard, keymap, platform, reduceMotion, signal, Text, View } from 'nsh'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { noTransitionWhenReduced, springPresetFrom, springTo } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
@@ -170,13 +176,14 @@ function rowShadow(row: ElevationRow, shadowColor: string): { boxShadow?: string
 const IS_ANDROID = platform.os === 'android'
 
 /**
- * Delay between successive item entrances — an approximation of the official
- * SlowEffects count spring.
+ * Stagger unit between successive item reveals — an approximation of the
+ * official SlowEffects count spring, driven both ways (entrance bottom-first,
+ * exit top-first); an interrupted phase subtracts the phase's head start.
  */
 const STAGGER_MS = 40
 /**
- * The entrance rise, rendered in place of the official width expansion
- * (AnimatedValue cannot bind width; the rows hug their content).
+ * The entrance rise / exit fall, rendered in place of the official width
+ * expansion (AnimatedValue cannot bind width; the rows hug their content).
  */
 const ITEM_ENTER_RISE = 12
 
@@ -362,6 +369,41 @@ export function FabMenu(props: FabMenuProps) {
     cleanup(unbind)
   })
 
+  // Exit bookkeeping (menu.tsx's): the column mounts when the menu becomes
+  // visible and stays mounted until the rows' leave stagger lands — the
+  // unmount decision lives with the motions, so a close always animates out.
+  // `exitSeq` invalidates stale leaves (only the LATEST leave may unmount);
+  // `phaseAt` timestamps each open↔close flip so an interrupted phase
+  // reverses from the reveal line's current position (androidx's count
+  // retargeting from its current value) instead of replaying.
+  const mounted = signal(false)
+  const exiting = signal(false)
+  let exitSeq = 0
+  let phaseAt = 0
+  effect(() => {
+    phaseAt = Date.now()
+    if (props.open && !props.disabled) {
+      exitSeq++
+      exiting.set(false)
+      mounted.set(true)
+      return
+    }
+    if (!mounted())
+      return
+    // No rows: nothing plays (or reports) the leave — unmount at once.
+    if (props.items.length === 0) {
+      exiting.set(false)
+      mounted.set(false)
+      return
+    }
+    exiting.set(true)
+  })
+  /** The last row's leave reports here (see the per-row effect below). */
+  const reportExit = (s: number) => {
+    if (s === exitSeq)
+      mounted.set(false)
+  }
+
   // Reactive resolution (the body runs once): the closed anchor's FAB metrics
   // flip with the label (a LABELED closed anchor reads md.comp.extended-fab's
   // size sets, a bare one the regular comp.fab row); the color/elevation rows
@@ -458,7 +500,7 @@ export function FabMenu(props: FabMenuProps) {
         props.style,
       ]}
     >
-      <If when={props.open && !props.disabled}>
+      <If when={mounted()}>
         <View
           role="menu"
           testID={props.testID
@@ -506,46 +548,74 @@ export function FabMenu(props: FabMenuProps) {
               const layered = (alpha: number): string =>
                 blend(colors().container, colors().stateLayer, alpha)
 
-              // Staggered entrance, played once on mount (mount = open;
-              // unmount cleanup stops a mid-flight animation). The alpha is
-              // the official FastEffects spring; the rise keeps the
-              // official FastSpatial spring — both strictly cosmetic
-              // (opacity/translate only, never the rows' presence).
+              // One retargeting motion per row (androidx's persistent-
+              // Animatable pattern): this effect owns the row's whole
+              // animation tree and re-runs on each open↔close flip, stopping
+              // the previous tree — so an interruption can never leave a
+              // pending entrance fighting the leave. Entering staggers
+              // bottom-first (the reveal line rises past the anchor-adjacent
+              // row first), leaving counts down top-first (the anchor-adjacent
+              // rows stay longest, the bottom row lands last and reports the
+              // unmount). The phase's head start (phaseAt) shrinks the delay,
+              // so an interrupted phase reverses from the reveal line's
+              // current position instead of replaying it; the springs start
+              // from the held values, so a mid-fade row reverses where it
+              // is. Reduced motion staggers and flies nothing: the fade
+              // retargets and the rise jumps.
               effect(() => {
                 const reduced = reduceMotion()
                 const i = index()
-                // The rise is spatial: land it at rest at once when reduced;
+                const entering = !exiting()
+                const n = props.items.length
+                const s = exitSeq
+                // The reveal line's travel in this phase, clamped to one
+                // full sweep: a steady phase replays the whole stagger, an
+                // interrupted one only its remainder.
+                const head = Math.max(0, Math.min(Date.now() - phaseAt, (n - 1) * STAGGER_MS))
+                const delay = reduced
+                  ? 0
+                  : Math.max(
+                      0,
+                      (entering
+                        ? n - 1 - i
+                        : i) * STAGGER_MS - head,
+                    )
+                // The rise/fall is spatial: jump it into place when reduced;
                 // the opacity fade below still plays (foundation/motion).
                 if (reduced)
-                  motion.translateY.set(0)
-                const enter = Animated.parallel([
-                  // The official per-item alpha spring (FastEffects).
+                  motion.translateY.set(entering ? 0 : ITEM_ENTER_RISE)
+                const move = Animated.parallel([
+                  // The official per-item alpha spring (FastEffects) both
+                  // ways.
                   Animated.spring(motion.opacity, {
-                    toValue: 1,
+                    toValue: entering ? 1 : 0,
                     ...springPresetFrom(md, 'fastEffects'),
                   }),
                   // The official per-item width spring (FastSpatial),
-                  // rendered as the rise (see header §stagger).
+                  // rendered as the rise/fall (see header §stagger).
                   ...(reduced
                     ? []
                     : [
                         Animated.spring(motion.translateY, {
-                          toValue: 0,
+                          toValue: entering ? 0 : ITEM_ENTER_RISE,
                           ...springPresetFrom(md, 'fastSpatial'),
                         }),
                       ]),
                 ])
-                // A reduced-motion entrance is not staggered: there is no
-                // spatial flight left to stagger, only a short fade.
-                const delayed
-                  = !reduced && i > 0
-                    ? Animated.sequence([
-                        Animated.delay(i * STAGGER_MS),
-                        enter,
-                      ])
-                    : enter
-                delayed.start()
-                cleanup(() => delayed.stop())
+                const animated = delay > 0
+                  ? Animated.sequence([
+                      Animated.delay(delay),
+                      move,
+                    ])
+                  : move
+                void animated.start().then(({ finished }) => {
+                  // The leave reports the unmount: only the bottom row (the
+                  // stagger's last, both ways) and only for the latest
+                  // phase — a re-open invalidates the in-flight leave.
+                  if (!entering && finished && s === exitSeq && i === n - 1)
+                    reportExit(s)
+                })
+                cleanup(() => animated.stop())
               })
 
               return (
