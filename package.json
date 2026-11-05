@@ -18,7 +18,8 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "typecheck": "tsc --noEmit && pnpm -r typecheck",
-    "test": "vitest run"
+    "test": "vitest run",
+    "dev": "pnpm -C playground dev"
   },
   "devDependencies": {
     "@antfu/eslint-config": "^10.0.0",
