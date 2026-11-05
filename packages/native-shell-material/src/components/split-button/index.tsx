@@ -264,6 +264,23 @@ export function SplitButton(props: SplitButtonProps) {
   /** The disabled container color; undefined for the transparent rows. */
   const disabledContainerBg = (): string | undefined =>
     colors().container ?? undefined
+  /**
+   * The trailing toggle's hovered/focused inner corners — omitted while the
+   * menu is open so the selected (full) corners hold: androidx gives hover
+   * and focus no shape and ranks pressed > checked (SplitButton.kt
+   * shapeByInteraction), while nsh resolves hover/focus AFTER checked, so
+   * the state rows must leave the radii unset for checkedStyle to win.
+   */
+  const hoverCorners = () =>
+    open()
+      ? []
+      : [
+          segmentRadii(
+            'trailing',
+            outerRadius(),
+            cornerRadiusFrom(md, s().innerCorner.hovered.cornerSize(), height()),
+          ),
+        ]
 
   return (
     <View
@@ -444,21 +461,13 @@ export function SplitButton(props: SplitButtonProps) {
             ),
           ]}
           hoverStyle={[
-            segmentRadii(
-              'trailing',
-              outerRadius(),
-              cornerRadiusFrom(md, s().innerCorner.hovered.cornerSize(), height()),
-            ),
+            ...hoverCorners(),
             {
               backgroundColor: layerBg(stateLayerOpacityFrom(md, 'hover')),
             },
           ]}
           focusStyle={[
-            segmentRadii(
-              'trailing',
-              outerRadius(),
-              cornerRadiusFrom(md, s().innerCorner.hovered.cornerSize(), height()),
-            ),
+            ...hoverCorners(),
             {
               backgroundColor: layerBg(stateLayerOpacityFrom(md, 'focus')),
             },
