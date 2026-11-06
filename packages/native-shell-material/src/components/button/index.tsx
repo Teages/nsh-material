@@ -21,7 +21,12 @@
  * in-flight press feedback. The label rides the container's color clock (same
  * press-spring settle duration) on the settle projection, so a toggle flip
  * moves container and content together instead of snapping the content color
- * against a still-animating container — the contrast-inversion flash.
+ * against a still-animating container — the contrast-inversion flash. On
+ * Android the container itself settles too (same monotonic projection): the
+ * Android engine lerps transition colors unclamped, so the spring
+ * projection's overshoot lobe wraps out-of-range channels into garbage
+ * frames (the one-frame toggle flash); engines that clamp (Rust core, web)
+ * keep the overshooting shape morph.
  */
 
 import type { JSX } from 'nsh'
@@ -533,10 +538,29 @@ export function Button(props: ButtonProps) {
             ? { width: '100%' }
             : {}),
           transitionProperty: 'backgroundColor, borderRadius, borderColor',
-          ...springTransition(
-            sz.pressed.container.cornerSize.motion.spring(),
-            bezierFrom(md, 'standard'),
-          ),
+          // One curve per view covers both the colors and the corner morph.
+          // The spring projection folds fastSpatial's overshoot into its
+          // bezier (y peaks ≈1.09); Android's transition engine lerps colors
+          // WITHOUT the clamp the Rust core applies (nsh-core transition.rs
+          // clamps the progress and each channel), so the overshoot lobe
+          // wraps out-of-range channels into garbage frames — the Android
+          // toggle flash: deselecting tonal lerps secondary →
+          // secondaryContainer and its blue channel wraps past 255 to ~0
+          // (a yellow frame), filled/elevated wrap red → cyan, outlined
+          // wraps alpha → white/black. Android therefore settles the whole
+          // transition on the monotonic curve (same settle duration, no
+          // overshoot), which also keeps the label below riding the same
+          // clock; elsewhere the engine clamps colors, so the shape morph
+          // keeps its bounce.
+          ...(IS_ANDROID
+            ? settleTransition(
+                sz.pressed.container.cornerSize.motion.spring(),
+                bezierFrom(md, 'standard'),
+              )
+            : springTransition(
+                sz.pressed.container.cornerSize.motion.spring(),
+                bezierFrom(md, 'standard'),
+              )),
           // The pressed corner size is a shape morph: land it at once when
           // the user asked for less motion (color snaps with it).
           ...noTransitionWhenReduced(),
@@ -997,10 +1021,18 @@ export function IconButton(props: IconButtonProps) {
           alignItems: 'center',
           justifyContent: 'center',
           transitionProperty: 'backgroundColor, borderRadius, borderColor',
-          ...springTransition(
-            geo().s.pressed.container.cornerSize.motion.spring(),
-            bezierFrom(md, 'standard'),
-          ),
+          // Android settles instead of the overshoot bezier — Button's
+          // rationale above (the engine's unclamped color lerp wraps the
+          // overshoot lobe into garbage frames on a toggle flip).
+          ...(IS_ANDROID
+            ? settleTransition(
+                geo().s.pressed.container.cornerSize.motion.spring(),
+                bezierFrom(md, 'standard'),
+              )
+            : springTransition(
+                geo().s.pressed.container.cornerSize.motion.spring(),
+                bezierFrom(md, 'standard'),
+              )),
           ...noTransitionWhenReduced(),
           overflow: 'hidden',
         },
