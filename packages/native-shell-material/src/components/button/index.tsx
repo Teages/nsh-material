@@ -7,13 +7,21 @@
  * References (under .agents/skills/material-3/references/):
  * - md3-reference-hub/docs/components/buttons/{specs,guidelines}.md
  * - androidx-material3/ToggleButton.kt
+ * - androidx-material3/Ripple.kt
  * - androidx-material3/tokens/{Filled,FilledTonal,Elevated,Outlined,Text}ButtonTokens.kt
  *
  * Single press-feedback strategy: nsh applies `activeStyle` on every platform
  * and also draws `android.ripple` on Android, so layering both would double the
  * pressed feedback. On Android the pressed feedback is the ripple alone and
  * `activeStyle` carries only the shape morph; on other platforms the pressed
- * state layer is flat. Hover/focus layers stay on every platform.
+ * state layer is flat. Hover/focus layers stay on every platform. The
+ * ripple/ink color is captured once per press (androidx evaluates its ripple
+ * color at press start, Ripple.kt `calculateColor`) so the toggle flip — which
+ * lands while Android's native ripple is still fading — cannot recolor the
+ * in-flight press feedback. The label rides the container's color clock (same
+ * press-spring settle duration) on the settle projection, so a toggle flip
+ * moves container and content together instead of snapping the content color
+ * against a still-animating container — the contrast-inversion flash.
  */
 
 import type { JSX } from 'nsh'
@@ -27,7 +35,7 @@ import { computed, platform, signal, Text, View } from 'nsh'
 import { Icon, iconData, iconName, isIconifyIcon, isIconSource } from '../../foundation/icon'
 import { noTransitionWhenReduced } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
-import { blend, hitSlopForTarget, springTransition, withAlpha } from '../../foundation/style'
+import { blend, hitSlopForTarget, settleTransition, springTransition, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom } from '../../foundation/token/read'
@@ -382,6 +390,26 @@ export function Button(props: ButtonProps) {
   )
 
   /**
+   * The pressed state layer, captured when a press begins. androidx evaluates
+   * its ripple color once per press, at press start (Ripple.kt
+   * `calculateColor` reads LocalContentColor then), and a running ripple
+   * never recolors — Android's native ripple keeps fading after release,
+   * exactly when the toggle flip lands, and a live `colors().pressed`
+   * binding would repaint that fading ripple in the new state's layer color.
+   * The ink shader takes the same frozen layer so the platforms stay
+   * symmetric. Recaptured on every press (touch start covers the native
+   * ripple's own ACTION_DOWN start), so a state or theme change between
+   * presses applies from the next one.
+   */
+  const rippleLayer = signal<ButtonStateLayer>({
+    color: colors().pressed.color,
+    opacity: colors().pressed.opacity,
+  })
+  /** Reads the live layer once — the press handlers' capture step. */
+  const captureRippleLayer = () =>
+    rippleLayer.set({ color: colors().pressed.color, opacity: colors().pressed.opacity })
+
+  /**
    * The flat state-layer composite for hover/focus over the CURRENT
    * toggle state's container (theme helper: a null container gets the
    * layer color at alpha, an opaque one a pre-blended background). Reads
@@ -445,8 +473,10 @@ export function Button(props: ButtonProps) {
       hitSlop={hitSlopForTarget(sz.container.height(), sz.container.height())}
       testID={props.testID}
       onTouchStart={(e) => {
-        if (!props.disabled && !props.loading)
+        if (!props.disabled && !props.loading) {
+          captureRippleLayer()
           ripple.touchProps.onTouchStart(e)
+        }
       }}
       onMouseEnter={() => {
         if (!props.disabled && !props.loading)
@@ -463,6 +493,7 @@ export function Button(props: ButtonProps) {
       onPressDown={(e) => {
         if (props.disabled || props.loading)
           return
+        captureRippleLayer()
         pressedState.set(true)
         ripple.touchProps.onPressDown(e)
       }}
@@ -473,7 +504,7 @@ export function Button(props: ButtonProps) {
       onLayout={ripple.touchProps.onLayout}
       android={{
         ripple: {
-          color: withAlpha(colors().pressed.color, colors().pressed.opacity),
+          color: withAlpha(rippleLayer().color, rippleLayer().opacity),
           foreground: true,
         },
       }}
@@ -530,11 +561,12 @@ export function Button(props: ButtonProps) {
       }}
     >
       {/* The pressed ink (non-Android): clipped by this view's own rounded,
-       morphing frame (overflow:hidden above); color = the state layer's
-       content color, selection-aware. */}
+       morphing frame (overflow:hidden above); color = the press-time state
+       layer (frozen per press, see rippleLayer — same recolor hazard as the
+       native ripple). */}
       {IS_ANDROID
         ? null
-        : ripple.ink(colors().pressed.color)}
+        : ripple.ink(rippleLayer().color)}
       {props.loading
         ? (
             <LoadingSlot
@@ -558,7 +590,26 @@ export function Button(props: ButtonProps) {
           ? (
               <Text style={[
                 sz.labelText(),
-                { color: colors().labelText },
+                {
+                  color: colors().labelText,
+                  // The label rides the container's own color clock (same
+                  // press-spring settle duration, started by the same commit):
+                  // the toggle flip changes container AND content at once, and
+                  // a content color that snaps while the container still
+                  // animates inverts the contrast for the transition's first
+                  // frames — white on surface-container, then dark on primary.
+                  // That desync was the toggle flash. The curve is the settle
+                  // projection (settleTransition), NOT the container's
+                  // overshoot curve: the engine does not clamp interpolated
+                  // color channels, so an overshoot past the near-white
+                  // on-primary endpoint wraps the label to black mid-curve.
+                  transitionProperty: 'color',
+                  ...settleTransition(
+                    sz.pressed.container.cornerSize.motion.spring(),
+                    bezierFrom(md, 'standard'),
+                  ),
+                  ...noTransitionWhenReduced(),
+                },
               ]}
               >{props.label}
               </Text>
@@ -836,6 +887,20 @@ export function IconButton(props: IconButtonProps) {
   )
 
   /**
+   * The pressed state layer frozen at press start — Button's `rippleLayer`
+   * rationale applies verbatim (androidx Ripple.kt's per-press color
+   * evaluation): the toggle flip lands while the native ripple (or the ink)
+   * is still fading, and a live binding would recolor the in-flight press
+   * feedback at that moment.
+   */
+  const rippleLayer = signal<IconButtonStateLayerValues>({
+    color: colors().pressed.color,
+    opacity: colors().pressed.opacity,
+  })
+  const captureRippleLayer = () =>
+    rippleLayer.set({ color: colors().pressed.color, opacity: colors().pressed.opacity })
+
+  /**
    * The flat state-layer composite for one interaction row (theme helper: a
    * null container gets the layer color at its alpha, an opaque one a
    * pre-blended background). Reads `colors()` → reactive to selection; the
@@ -883,8 +948,10 @@ export function IconButton(props: IconButtonProps) {
       hitSlop={hitSlopForTarget(geo().width, geo().s.container.height())}
       testID={props.testID}
       onTouchStart={(e) => {
-        if (!props.disabled)
+        if (!props.disabled) {
+          captureRippleLayer()
           ripple.touchProps.onTouchStart(e)
+        }
       }}
       onMouseEnter={() => {
         if (!props.disabled)
@@ -901,6 +968,7 @@ export function IconButton(props: IconButtonProps) {
       onPressDown={(e) => {
         if (props.disabled)
           return
+        captureRippleLayer()
         pressedState.set(true)
         ripple.touchProps.onPressDown(e)
       }}
@@ -911,7 +979,7 @@ export function IconButton(props: IconButtonProps) {
       onLayout={ripple.touchProps.onLayout}
       android={{
         ripple: {
-          color: withAlpha(colors().pressed.color, colors().pressed.opacity),
+          color: withAlpha(rippleLayer().color, rippleLayer().opacity),
           foreground: true,
         },
       }}
@@ -949,11 +1017,11 @@ export function IconButton(props: IconButtonProps) {
       }}
     >
       {/* The pressed ink (non-Android): clipped by this view's own rounded,
-       morphing frame (overflow:hidden above); color = the pressed
-       state-layer color, selection-aware. */}
+       morphing frame (overflow:hidden above); color = the press-time state
+       layer (frozen per press, see rippleLayer). */}
       {IS_ANDROID
         ? null
-        : ripple.ink(colors().pressed.color)}
+        : ripple.ink(rippleLayer().color)}
       {renderIconSlot(props.icon, geo().s.icon.size(), colors().content)}
     </View>
   )

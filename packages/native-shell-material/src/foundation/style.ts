@@ -174,6 +174,27 @@ export function springTransition(s: SpringSpec, settle: TimingFunction): Pick<
 }
 
 /**
+ * The same spring-to-CSS-transition projection as [[springTransition]], but
+ * ALWAYS on the settle curve — the spring's duration without the overshoot
+ * lobe. For properties that must land exactly on their endpoints: the engine
+ * does not clamp interpolated color channels, so an overshooting transition
+ * that passes a near-white or near-black endpoint wraps the channel (a label
+ * fading to on-primary flashes black mid-curve). A companion color that must
+ * track an overshooting sibling (the Button label riding the container's
+ * press-spring clock) takes this: same duration, monotonic curve, endpoints
+ * exact.
+ */
+export function settleTransition(s: SpringSpec, settle: TimingFunction): Pick<
+  Required<ViewStyle>,
+  'transitionDuration' | 'transitionTimingFunction'
+> {
+  return {
+    transitionDuration: springSettleMs(s),
+    transitionTimingFunction: settle,
+  }
+}
+
+/**
  * A spring as the two numbers a LayoutAnimation spring phase takes (frames
  * that AnimatedValue cannot bind: width, height, padding). nsh's layout
  * spring is a damping fraction plus a duration: the fraction is the token's
