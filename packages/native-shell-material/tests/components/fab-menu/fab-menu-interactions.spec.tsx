@@ -54,6 +54,36 @@ test('escape: closes the open menu (keyboard dismissed first — no crash)', asy
   expect(app.texts()).toContain('secondary open: false')
 })
 
+test('outside press: dismisses the open menu and (desktop) goes through to what it hit', async () => {
+  const app = await open('./tests/fixtures/fab-menu.tsx', { clock: {} })
+  await app.press('id:fm-primary-fab')
+  await app.waitFor('id:fm-primary-menu')
+  // The press lands on the fixture's outside probe: the anchored overlay
+  // reports it (outside the column AND the anchor) and closes; on the
+  // desktops the same press continues to the probe (its counter ticks —
+  // touch screens mount the catcher instead and swallow it).
+  await app.press('id:fm-outside')
+  await app.waitFor('id:fm-primary-menu', { state: 'gone' })
+  expect(app.texts()).toContain('primary open: false')
+  expect(app.texts()).toContain('outside hits: 1')
+})
+
+test('rapid toggle: a re-open issued during the leave stagger re-enters at once', async () => {
+  // The close request only starts the staggered leave (the column unmounts
+  // when it lands): the FAB must stay pressable through that window — the
+  // next press re-opens immediately instead of waiting the leave out.
+  const app = await open('./tests/fixtures/fab-menu.tsx', { clock: {} })
+  await app.press('id:fm-primary-fab')
+  await app.waitFor('id:fm-primary-menu')
+  await app.press('id:fm-primary-fab')
+  await app.press('id:fm-primary-fab')
+  await app.waitFor('id:fm-primary-menu')
+  expect(app.texts()).toContain('primary open: true')
+  // And the re-opened menu still takes its presses.
+  await app.press('id:fm-primary-item-story')
+  await app.waitFor('text:Pick: story')
+})
+
 test('staggered items: every row is pressable and reports its own id (per open cycle)', async () => {
   const app = await open('./tests/fixtures/fab-menu.tsx', { clock: {} })
   for (const id of ['post', 'story', 'live']) {

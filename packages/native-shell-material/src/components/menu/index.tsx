@@ -53,6 +53,7 @@ import {
 import { Input } from 'nsh/base'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { enterOverlayFrom, exitOverlayFrom, specFromCurrent } from '../../foundation/motion'
+import { OutsideCatcher } from '../../foundation/outside-catcher'
 import { createRipple } from '../../foundation/ripple'
 import { blend, shadowWithColor, springTransition, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -709,29 +710,23 @@ function MenuSurface(props: MenuSurfaceProps) {
   // window, on top of other content"; the hub: menus appear in front of all
   // other permanent UI elements), flipped to the side with room, and an
   // outside press anywhere dismisses. Touch screens: the outside press must
-  // only dismiss (nsh-base Popover's backdrop), so a full-window catcher
-  // sits under the panel; on the desktops `onPressOutside` closes it and
-  // the press goes on to what is under the pointer.
+  // only dismiss (nsh-base Popover's backdrop), so the anchor-exempting
+  // catcher (foundation/outside-catcher) sits under the panel — a press on
+  // the trigger stays the trigger's own toggle, every other outside press
+  // dismisses and reaches nothing; on the desktops `onPressOutside` closes
+  // it and the press goes on to what is under the pointer. Gated on `open`,
+  // not the mount window: a catcher riding the panel's exit would swallow
+  // the trigger's next press (a rapid toggle stuck closed until the exit
+  // lands).
   if (props.anchor) {
     return (
       <>
-        {!platform.desktop && (
-          <Overlay
-            testID={props.testID
-              ? `${props.testID}-catch`
-              : undefined}
-            focusable={false}
-            onPress={() => {
-              if (props.open)
-                dismiss()
-            }}
-            style={{
-              position: 'absolute',
-              left: 0,
-              top: 0,
-              right: 0,
-              bottom: 0,
-            }}
+        {!platform.desktop && props.open && (
+          <OutsideCatcher
+            anchor={props.anchor}
+            placed={() => placed()}
+            onDismiss={dismiss}
+            testID={props.testID}
           />
         )}
         <Overlay

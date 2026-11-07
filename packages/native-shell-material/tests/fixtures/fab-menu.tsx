@@ -100,6 +100,27 @@ function ForcedRow(props: { id: string }) {
   )
 }
 
+/**
+ * The outside-press probe: a pressable view outside every menu column —
+ * the anchored dismissal's target; on the desktops the same press goes on
+ * to land here (the counter proves the pass-through).
+ */
+function OutsideProbe() {
+  const hits = signal(0)
+  return (
+    <View style={{ flexDirection: 'row', columnGap: 8, alignItems: 'center' }}>
+      <View testID="fm-outside" role="button" onPress={() => hits.update(n => n + 1)}>
+        <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+          Outside
+        </Text>
+      </View>
+      <Text testID="outside-hits" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+        {`outside hits: ${hits()}`}
+      </Text>
+    </View>
+  )
+}
+
 function FabMenuDemoApp() {
   return (
     <Scroll style={{ flex: 1, backgroundColor: '#ffffff' }}>
@@ -110,6 +131,8 @@ function FabMenuDemoApp() {
             fixtures need ≥184dp of content above the first anchor
             (16 padding + this spacer). */}
         <View style={{ height: 200 }} />
+        {/* Outside-press probe (above the menus' anchors, always on screen) */}
+        <OutsideProbe />
         {/* Color configurations (extended anchors, so the label span is a
             real content-color probe; the set pairing follows fabVariant) */}
         <Row id="primary" variant="primary" label="Create" />
