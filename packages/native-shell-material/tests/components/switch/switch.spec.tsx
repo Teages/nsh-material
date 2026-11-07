@@ -66,12 +66,13 @@ test('platform branches: android (native ripple) and web (ink) press and hover w
   await web.hover('id:sw-plain')
 })
 
-test('travel: the handle offset is androidx\'s checked offset minus the OFF-state rest inset', () => {
+test('travel: the handle offset is androidx\'s checked offset minus the box\'s rest inset', () => {
   // The one derived number the component computes (a pure function over the
-  // declared 52dp track / 16dp rest handle, not a token read): the token
-  // values themselves are the declaration's.
-  expect(travel(false)).toBe(16)
-  expect(travel(true)).toBe(20)
+  // declared 52dp track and the constant 24dp handle box, not a token read):
+  // the token values themselves are the declaration's. The box is the
+  // selected/with-icon rest size, so the slide is 24 − (32 − 24)/2 = 20 for
+  // every configuration; the unselected rest shrinks about the box center.
+  expect(travel()).toBe(20)
 })
 
 test('focus indicator: the unpublished sys values draw no ring; assigned thickness/offset wire the nsh outline channel', () => {

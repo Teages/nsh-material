@@ -16,7 +16,7 @@ import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { SwitchTokenContract } from './tokens'
 import { computed, createAnimatedValue, effect, platform, signal, View } from 'nsh'
 import { Icon } from '../../foundation/icon'
-import { noTransitionWhenReduced, springPresetFrom, springTo } from '../../foundation/motion'
+import { springPresetFrom, springTo } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { blend, hitSlopForTarget, springTransition, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -62,10 +62,17 @@ export interface SwitchProps {
 }
 
 const TRACK_HEIGHT = 32
-/** The handle per state; with-icon handles take the 24dp size in both states. */
-const HANDLE_UNSELECTED = 16
-const HANDLE_SELECTED = 24
-const HANDLE_WITH_ICON = 24
+/**
+ * The handle's LAYOUT box: the selected/with-icon rest diameter (24dp) —
+ * the largest rest size. nsh AnimatedValues cannot bind width/height, so the
+ * box stays constant and every visual diameter (16dp unselected rest, 24dp
+ * selected/with-icon rest, 28dp pressed) is this box times ONE scale
+ * AnimatedValue — androidx ThumbNode's single size Animatable (pressed >
+ * checked > unchecked targets, SnapSpec while pressed, the spring
+ * otherwise). Two animating sizes multiplied together are what made the
+ * release grow past the official 28dp maximum.
+ */
+const HANDLE_BOX = 24
 /** androidx maxBound: (52 − 24) − 4 = 24 in the track's coordinates. */
 const CHECKED_OFFSET = 24
 
@@ -209,13 +216,15 @@ function restHandleSize(
 }
 
 /**
- * The pre-token default sizes, kept for the exported `travel()` geometry
- * pin (tests call it without a scope).
+ * The scale that renders `diameter` out of the constant handle box: the
+ * unselected rest 16/24, the pressed 28/24, or 1 for the box-sized rests.
  */
-function defaultRestHandleSize(icons: boolean, checked: boolean): number {
-  if (icons)
-    return HANDLE_WITH_ICON
-  return checked ? HANDLE_SELECTED : HANDLE_UNSELECTED
+function scaleFor(
+  tokens: ComponentTokenTree<SwitchTokenContract>,
+  icons: boolean,
+  diameter: number,
+): number {
+  return diameter / restHandleSize(tokens, icons, true)
 }
 
 /** The track's rest inset for a handle size (androidx thumbPaddingStart). */
@@ -224,26 +233,24 @@ function restInset(tokens: ComponentTokenTree<SwitchTokenContract>, handleSize: 
 }
 
 /**
- * The handle's travel: checked offset − the OFF-state rest inset (16
- * plain, 20 with-icon). Keyed to the OFF size — the size the handle's
- * margin is fixed to — so the springing translateX alone lands the grown
- * ON handle on the checked geometry (24..48, right edge inset 4): plain
- * left edge 8 + 16 = 24 ✓, with-icon 4 + 20 = 24 ✓. Keying it to the ON
- * inset instead leaves the plain checked handle at 28..52 — flush into
- * the track's right rounded edge (clipped bulge) and 2dp past it when
- * press-grown. Exported for the headless geometry pins (the
- * switchColors evidence-boundary pattern).
+ * The handle's travel: androidx's checked offset minus the rest inset of
+ * the constant 24dp box (24 − 4 = 20), so the springing translateX lands
+ * the box on the checked geometry (24..48, right edge inset 4): the
+ * unselected rest shrinks about the box's own center (8 + (24−16)/2 = left
+ * edge 8 ✓) and the pressed size grows about it (4 − (28−24)/2 = left
+ * edge 2 ✓). Exported for the headless geometry pins (the switchColors
+ * evidence-boundary pattern).
  */
-export function travel(icons: boolean): number {
-  return CHECKED_OFFSET - (TRACK_HEIGHT - defaultRestHandleSize(icons, false)) / 2
+export function travel(): number {
+  return CHECKED_OFFSET - (TRACK_HEIGHT - HANDLE_BOX) / 2
 }
 
 /**
- * Scope-aware travel: the same androidx offset math over the token tree the
+ * Scope-aware travel: the same offset math over the token tree the
  * component bound, so themed handle/track sizes move the handle correctly.
  */
 function travelWith(tokens: ComponentTokenTree<SwitchTokenContract>, icons: boolean): number {
-  return CHECKED_OFFSET - restInset(tokens, restHandleSize(tokens, icons, false))
+  return CHECKED_OFFSET - restInset(tokens, restHandleSize(tokens, icons, true))
 }
 
 /**
@@ -253,9 +260,12 @@ function travelWith(tokens: ComponentTokenTree<SwitchTokenContract>, icons: bool
  * The track IS the press host — role="switch" (its accessibility role),
  * hitSlop-lifted to the 48dp target, overflow hidden so the pressed ink
  * clips to the track's own rounded frame. The handle renders inside it as
- * a vertically-centered child whose translateX springs between the
- * androidx-derived offsets; its press growth is a center-origin scale that
- * reproduces the official pressed geometry exactly.
+ * a constant 24dp slot whose translateX springs between the
+ * androidx-derived offsets; every visual diameter — the 16dp unselected
+ * rest, the 24dp selected/with-icon rest and the 28dp press — is that box
+ * times ONE center-origin scale (androidx's single size Animatable), so
+ * no pair of animations ever fights over the size and the handle never
+ * exceeds the official 28dp pressed maximum.
  */
 /**
  * The hub's `focus.indicator.*` ring as an nsh OUTLINE (the native channel for
@@ -332,22 +342,32 @@ export function Switch(props: SwitchProps) {
   const x = createAnimatedValue(props.checked
     ? travelWith(tokens, !!props.icons)
     : 0)
+  // The handle's visual diameter — the constant box times ONE scale, the
+  // single size owner (androidx's sizeAnim: pressed 28 > checked/with-icon
+  // 24 > unselected 16; SnapSpec while pressed, the spring otherwise).
+  // Mounted at its rest scale, so nothing moves on mount.
+  const handleScale = createAnimatedValue(
+    scaleFor(tokens, !!props.icons, restHandleSize(tokens, !!props.icons, !!props.checked)),
+  )
   effect(() => {
     const motion = switchMotion(md)
+    const target = props.checked
+      ? travelWith(tokens, !!props.icons)
+      : 0
+    if (pressed()) {
+      // androidx keeps the pressed geometry while the finger is down
+      // (ThumbNode: pressed size target 28, offset snapped to the pressed
+      // bound): a value flip under the finger only re-snaps the slide.
+      x.set(target)
+      return
+    }
+    void springTo(x, target, motion.toggle)
     void springTo(
-      x,
-      props.checked
-        ? travelWith(tokens, !!props.icons)
-        : 0,
+      handleScale,
+      scaleFor(tokens, !!props.icons, restHandleSize(tokens, !!props.icons, !!props.checked)),
       motion.toggle,
     )
   })
-
-  // The press growth (androidx: SnapSpec while pressed, FastSpatial on
-  // release) as a center-origin scale — 28/16 = 1.75 off, 28/24 ≈ 1.167
-  // on — which lands the grown handle exactly on the official pressed
-  // geometry (off 2..30, on 22..50 in track coordinates).
-  const grow = createAnimatedValue(1)
 
   // The on/off icon crossfade: resident layers trading places on the
   // fast-effects spring; both fade out while disabled or without icons.
@@ -411,16 +431,23 @@ export function Switch(props: SwitchProps) {
         if (!props.disabled) {
           ripple.touchProps.onPressDown(e)
           pressed.set(true)
-          // Instant growth (androidx presses with SnapSpec).
-          grow.set(tokens.pressed.handle.height() / restHandleSize(tokens, !!props.icons, !!props.checked))
+          // androidx presses with SnapSpec: the pressed size and the
+          // pressed offset land at once (ThumbNode's pressed measure
+          // targets). The center-origin scale reproduces the pressed
+          // bounds from the rest position: off 2..30, on 22..50 in track
+          // coordinates.
+          x.set(props.checked
+            ? travelWith(tokens, !!props.icons)
+            : 0)
+          handleScale.set(scaleFor(tokens, !!props.icons, tokens.pressed.handle.height()))
         }
       }}
       onPressUp={() => {
         ripple.touchProps.onPressUp()
         pressed.set(false)
         // The release glides back (androidx springs with FastSpatial);
-        // reduced motion lands the handle at its rest size at once.
-        void springTo(grow, 1, switchMotion(md).toggle)
+        // the pressed-aware effect above owns both springs, and reduced
+        // motion lands them at once.
       }}
       onLayout={ripple.touchProps.onLayout}
       onFocus={() => focused.set(true)}
@@ -464,33 +491,49 @@ export function Switch(props: SwitchProps) {
       {IS_ANDROID
         ? null
         : ripple.ink(colors().stateLayer)}
+      {/* The handle slot: the constant 24dp box the slide owns —
+          marginLeft = restInset(box) − outlineWidth in border-box
+          coordinates; the springing translateX moves the circle and the
+          icons together (checked offset lands the RIGHT edge per androidx
+          ThumbNode: box left edge 4 + travel 20 = 24). A constant box is
+          what lets ONE scale own every visual diameter (HANDLE_BOX). */}
       <View
         accessibilityElementsHidden
         style={{
-          // restInset(OFF-state handle size) − outlineWidth in border-box
-          // coordinates — keyed to the OFF size so a toggle slides the
-          // handle purely via the springing translateX (no margin jump);
-          // the checked offset lands the RIGHT edge per androidx
-          // ThumbNode (the 16dp handle insets 8, the 24dp one 4).
-          marginLeft: restInset(tokens, restHandleSize(tokens, !!props.icons, false)) - tokens.track.outline.width(),
-          width: restHandleSize(tokens, !!props.icons, !!props.checked),
-          height: restHandleSize(tokens, !!props.icons, !!props.checked),
-          borderRadius: cornerRadiusFrom(md, tokens.handle.shape(), restHandleSize(tokens, !!props.icons, !!props.checked)),
-          backgroundColor: colors().handle,
+          marginLeft: restInset(tokens, restHandleSize(tokens, !!props.icons, true)) - tokens.track.outline.width(),
+          width: restHandleSize(tokens, !!props.icons, true),
+          height: restHandleSize(tokens, !!props.icons, true),
           transform: [
             { translateX: x },
-            { scale: grow },
           ],
-          transitionProperty: 'width, height, backgroundColor',
-          ...springTransition(springFrom(md, 'fastSpatial'), bezierFrom(md, 'standard')),
-          // The handle's pressed size is a spatial size morph.
-          ...noTransitionWhenReduced(),
         }}
       >
+        {/* The handle circle, inset 0 in the slot: the center-origin scale
+            spreads every diameter about the slot's center — 16/24
+            unselected rest, 24 selected rest, 28 pressed — landing the
+            official rest insets (8) and pressed bounds (off 2..30, on
+            22..50 in track coordinates) exactly. */}
+        <View
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            borderRadius: cornerRadiusFrom(md, tokens.handle.shape(), restHandleSize(tokens, !!props.icons, true)),
+            backgroundColor: colors().handle,
+            transform: [
+              { scale: handleScale },
+            ],
+            transitionProperty: 'backgroundColor',
+            ...springTransition(springFrom(md, 'fastSpatial'), bezierFrom(md, 'standard')),
+          }}
+        />
         {/* On/off icons — resident absolute layers (no layout footprint;
-            each centers in the current handle) trading places on the
-            fast-effects spring; both fade while disabled or without
-            icons. Decorative (hidden from accessibility). */}
+            each centers in the slot, so the scale never resizes the glyph
+            — androidx keeps the icon 16dp at every handle size), trading
+            places on the fast-effects spring; both fade while disabled or
+            without icons. Decorative (hidden from accessibility). */}
         <View
           accessibilityElementsHidden
           style={{
