@@ -121,7 +121,7 @@ function ProgressDemoApp() {
           onLabel="indeterminate"
           offLabel="determinate"
           on={() => <LinearProgress testID="linear-mode" />}
-          off={() => <LinearProgress value={0.42} testID="linear-mode" />}
+          off={() => <LinearProgress value={0.42} accessibilityLabel="Loading news article" testID="linear-mode" />}
         />
         <ModeRow
           id="circular-mode"
@@ -134,7 +134,7 @@ function ProgressDemoApp() {
           id="wavy-linear-mode"
           onLabel="50%"
           offLabel="indeterminate"
-          on={() => <WavyLinearProgress value={0.5} testID="wavy-linear-mode" />}
+          on={() => <WavyLinearProgress value={0.5} accessibilityLabel="Refreshing page" testID="wavy-linear-mode" />}
           off={() => <WavyLinearProgress testID="wavy-linear-mode" />}
         />
         <ModeRow

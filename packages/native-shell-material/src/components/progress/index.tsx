@@ -4,7 +4,7 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/progress-indicators/
- *   {specs,guidelines,accessibility}.md
+ *   {overview,specs,guidelines,accessibility}.md
  * - .agents/skills/material-3/references/androidx-material3/
  *   {ProgressIndicator,WavyProgressIndicator}.kt
  * - .agents/skills/material-3/references/androidx-material3/tokens/
@@ -15,8 +15,9 @@
  * envelope, wave speed).
  *
  * Display-only: no press machinery, no ripple. Every form carries
- * role="progressbar" with accessibilityValue 0..100 on determinate ones;
- * labels default "Loading".
+ * role="progressbar" with accessibilityValue 0..100 on determinate ones and
+ * accessibilityState busy on indeterminate ones (the platform's
+ * "indeterminate range" semantic); labels default "Loading".
  *
  * `value` clamps into 0..1 (NaN/±Infinity report 0, androidx
  * progressBarRangeInfo semantics); the wavy geometry props take the documented
@@ -118,6 +119,12 @@ export interface LinearProgressProps {
   class?: string
   style?: any
 }
+
+// UNIMPLEMENTED(behavior): per-instance track removal/color for an embedded
+// flat linear bar — .agents/skills/material-design/references/components/progress-indicators/accessibility.md
+// "The track should be removed." (WavyLinearProgress / CircularProgress
+// expose trackColor; the flat linear form draws the themed track
+// unconditionally).
 
 export interface CircularProgressProps {
   /** Progress from 0 to 1; leave out for the indeterminate animation. */
@@ -618,6 +625,7 @@ function IndeterminateLinear(props: ImplProps & { height?: number }) {
       testID={props.testID}
       role="progressbar"
       accessibilityLabel={props.accessibilityLabel ?? 'Loading'}
+      accessibilityState={{ busy: true }}
       class={`w-full ${props.class ?? ''}`}
       style={{
         height: height(),
@@ -770,6 +778,7 @@ function IndeterminateRing(props: ImplProps & { size?: number, strokeWidth?: num
       testID={props.testID}
       role="progressbar"
       accessibilityLabel={props.accessibilityLabel ?? 'Loading'}
+      accessibilityState={{ busy: true }}
       class={`shrink-0 ${props.class ?? ''}`}
       style={{
         width: size(),
@@ -946,6 +955,7 @@ function IndeterminateWavyLinear(
       testID={props.testID}
       role="progressbar"
       accessibilityLabel={props.accessibilityLabel ?? 'Loading'}
+      accessibilityState={{ busy: true }}
       class={`w-full ${props.class ?? ''}`}
       style={{
         height: height(),
@@ -1141,6 +1151,7 @@ function IndeterminateWavyRing(
       testID={props.testID}
       role="progressbar"
       accessibilityLabel={props.accessibilityLabel ?? 'Loading'}
+      accessibilityState={{ busy: true }}
       class={`shrink-0 ${props.class ?? ''}`}
       style={{ width: geo().size, height: geo().size, ...props.style }}
       draw={(cx, { width }) => {
