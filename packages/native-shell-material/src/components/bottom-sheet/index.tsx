@@ -423,7 +423,10 @@ function SheetSurface(props: SheetSurfaceProps) {
             zIndex: 50,
             width: '100%',
             maxWidth: MAX_WIDTH,
-            alignSelf: 'center',
+            // Both insets are 0, so equal auto margins are what centers the
+            // capped sheet: alignSelf does not reach an out-of-flow box.
+            marginLeft: 'auto',
+            marginRight: 'auto',
             maxHeight: MAX_HEIGHT,
             ...containerStyle(md, tokens, tokens.docked.modal.container.elevation()),
             ...contentInsets(),
