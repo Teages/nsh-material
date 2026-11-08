@@ -64,6 +64,37 @@ function StateRow(props: {
   )
 }
 
+/**
+ * The label-carrying row (`label`): the whole 48dp row is the control, so a
+ * press on the LABEL toggles it (the hub's "select either the text label or
+ * the checkbox"). The caption lives outside the row and only reports state.
+ */
+function LabeledRow(props: {
+  id: string
+  label: string
+  initial?: boolean | 'mixed'
+  disabled?: boolean
+}) {
+  const checked = signal<boolean | 'mixed'>(props.initial ?? false)
+  return (
+    <View style={{ flexDirection: 'column' }}>
+      <Checkbox
+        checked={checked()}
+        onChange={next => checked.set(next)}
+        label={props.label}
+        disabled={props.disabled}
+        testID={`cbl-${props.id}`}
+      />
+      <Text
+        testID={`label-caption-${props.id}`}
+        style={{ fontSize: 12, lineHeight: 16, color: '#000000' }}
+      >
+        {`label-${props.id}: ${checked()}`}
+      </Text>
+    </View>
+  )
+}
+
 function CheckboxDemoApp() {
   return (
     <Scroll style={{ flex: 1, backgroundColor: '#ffffff' }}>
@@ -85,6 +116,11 @@ function CheckboxDemoApp() {
         <StateRow id="disabled-unchecked" label="disabled-unchecked" disabled />
         <StateRow id="disabled-checked" label="disabled-checked" disabled initial />
         <StateRow id="disabled-mixed" label="disabled-mixed" disabled initial="mixed" />
+
+        {/* Labelled rows: the row IS the control (label press included) */}
+        <LabeledRow id="sync" label="Label sync" />
+        <LabeledRow id="mixed" label="Label mixed" initial="mixed" />
+        <LabeledRow id="off" label="Label off" disabled />
 
         {/* Resolver probes — the unselected set (see the header's evidence
             boundary): the rest outline is on-surface-variant and swaps to

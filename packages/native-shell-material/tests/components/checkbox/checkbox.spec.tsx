@@ -81,6 +81,34 @@ test('disabled: presses are rejected in all three selection states', async () =>
   expect(app.texts()).toContain('disabled-mixed: mixed')
 })
 
+test('labelled row: one checkbox element, and the label is part of the target', async () => {
+  const app = await open('./tests/fixtures/checkbox.tsx', { clock: {} })
+  // One control for the row: the 18dp box inside it is not a second stop.
+  expect(app.count('role:checkbox[Label sync]')).toBe(1)
+  expect(app.texts()).toContain('label-sync: false')
+  // The hub: "Users should be able to select either the text label or the
+  // checkbox to select an option" — the label press reaches the row.
+  await app.press('text:Label sync')
+  await app.waitFor('text:label-sync: true')
+  await app.press('role:checkbox[Label sync]')
+  await app.waitFor('text:label-sync: false')
+})
+
+test('labelled row: an indeterminate row selects all from its label too', async () => {
+  const app = await open('./tests/fixtures/checkbox.tsx', { clock: {} })
+  expect(app.texts()).toContain('label-mixed: mixed')
+  await app.press('text:Label mixed')
+  await app.waitFor('text:label-mixed: true')
+})
+
+test('labelled row: disabled rejects the label press and reports a disabled state', async () => {
+  const app = await open('./tests/fixtures/checkbox.tsx', { clock: {} })
+  expect(app.count('role:checkbox[Label off]')).toBe(1)
+  expect(app.enabled('role:checkbox[Label off]')).toBe(false)
+  await expect(() => app.press('text:Label off')).rejects.toThrow()
+  expect(app.texts()).toContain('label-off: false')
+})
+
 test('platform branches: android (native ripple) and web (ink) press and hover without error', async () => {
   const android = await open('./tests/fixtures/checkbox.tsx', { clock: {}, platform: 'android' })
   await android.press('id:cb-basic')
