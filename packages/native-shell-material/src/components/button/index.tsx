@@ -4,11 +4,12 @@
  * the press morph come from the component tokens in ./tokens.ts; the icon
  * button's own `md.comp.icon-button.*` sets live in ./icon-button-tokens.ts.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/buttons/{specs,guidelines}.md
- * - androidx-material3/ToggleButton.kt
- * - androidx-material3/Ripple.kt
- * - androidx-material3/tokens/{Filled,FilledTonal,Elevated,Outlined,Text}ButtonTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/buttons/{specs,guidelines}.md
+ * - .agents/skills/material-3/references/androidx-material3/ToggleButton.kt
+ * - .agents/skills/material-3/references/androidx-material3/Ripple.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   {Filled,FilledTonal,Elevated,Outlined,Text}ButtonTokens.kt
  *
  * Single press-feedback strategy: nsh applies `activeStyle` on every platform
  * and also draws `android.ripple` on Android, so layering both would double the

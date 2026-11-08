@@ -3,7 +3,7 @@
  * `md.sys.color.*` answers when no scope assigns the role.
  *
  * Reference:
- * - .agents/skills/material-3/references/md3-reference-hub/docs/styles/color/
+ * - .agents/skills/material-design/references/styles/color/
  *   (the baseline role tables; the light/dark static baseline page)
  * - .agents/skills/material-3/references/androidx-material3/tokens/ColorSchemeKeyTokens.kt
  *   and MaterialTheme.kt (lightColorScheme / darkColorScheme)

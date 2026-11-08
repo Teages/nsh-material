@@ -4,10 +4,12 @@
  * optional swipe-to-dismiss) and `ListExpandGroup` (the folder-like expand
  * interaction).
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/lists/{specs,guidelines,accessibility}.md
- * - androidx-material3/{ListItem,ListItemDefaults,SwipeToDismissBox}.kt
- * - androidx-material3/tokens/ListTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/lists/
+ *   {specs,guidelines,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/
+ *   {ListItem,ListItemDefaults,SwipeToDismissBox}.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/ListTokens.kt
  */
 
 import type { JSX, LayoutAnimationConfig, PressEvent, ViewStyle } from 'nsh'

@@ -4,10 +4,10 @@
  * and the supporting text's color plus its five type columns and their `type`
  * aggregate.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/tooltips/specs.md
- * - androidx-material3/Tooltip.kt
- * - androidx-material3/tokens/PlainTooltipTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/tooltips/specs.md
+ * - .agents/skills/material-3/references/androidx-material3/Tooltip.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/PlainTooltipTokens.kt
  *
  * The `type` aggregate is composed from the five column leaves at read time, so
  * a column override reaches the exact TextStyle the pill's Text gets (a direct

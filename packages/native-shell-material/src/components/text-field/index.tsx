@@ -4,11 +4,14 @@
  * namespaces carry the rows — `comp.filledTextField.*` and
  * `comp.outlinedTextField.*`.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/text-fields/{specs,guidelines,accessibility}.md
- * - androidx-material3/{TextField,OutlinedTextField,SecureTextField}.kt
- * - androidx-material3/internal/TextFieldImpl.kt
- * - androidx-material3/tokens/{Filled,Outlined}TextFieldTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/text-fields/
+ *   {specs,guidelines,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/
+ *   {TextField,OutlinedTextField,SecureTextField}.kt
+ * - .agents/skills/material-3/references/androidx-material3/internal/TextFieldImpl.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   {Filled,Outlined}TextFieldTokens.kt
  */
 
 import type { CanvasRenderingContext2D, InputRef, JSX, TextStyle } from 'nsh'

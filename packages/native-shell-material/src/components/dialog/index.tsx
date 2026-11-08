@@ -3,11 +3,12 @@
  * headline, supporting text, form slot, divider and up to two text actions) and
  * `FullScreenDialog` (a full-bleed surface with a pinned 56dp header).
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/dialogs/{specs,guidelines,accessibility}.md
- * - androidx-material3/AlertDialog.kt
- * - androidx-material3/tokens/{Dialog,Scrim}Tokens.kt
- * - androidx-material3/Scrim.kt
+ * References:
+ * - .agents/skills/material-design/references/components/dialogs/
+ *   {specs,guidelines,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/AlertDialog.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/{Dialog,Scrim}Tokens.kt
+ * - .agents/skills/material-3/references/androidx-material3/Scrim.kt
  */
 
 import type { Bounds, JSX } from 'nsh'

@@ -4,10 +4,13 @@
  * `TimeScroll` (the Expressive scrolling fields) and `TimePickerDialog` (a modal
  * draft + confirm around either mode).
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/time-pickers/{specs,guidelines,accessibility}.md
- * - androidx-material3/{TimePicker,TimePickerDialog,ScrollField}.kt
- * - androidx-material3/tokens/{TimePicker,TimeInput}Tokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/time-pickers/
+ *   {specs,guidelines,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/
+ *   {TimePicker,TimePickerDialog,ScrollField}.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   {TimePicker,TimeInput}Tokens.kt
  *
  * ## HONESTY — what is implemented (read before use)
  *

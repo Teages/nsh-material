@@ -5,11 +5,13 @@
  * deprecated the merged TabRow). The row closes with the standalone Divider and
  * carries one sliding active indicator.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/tabs/{specs,guidelines,accessibility}.md
- * - androidx-material3/Tab.kt
- * - androidx-material3/TabRow.kt
- * - androidx-material3/tokens/{Primary,Secondary}NavigationTabTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/tabs/
+ *   {specs,guidelines,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/Tab.kt
+ * - .agents/skills/material-3/references/androidx-material3/TabRow.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   {Primary,Secondary}NavigationTabTokens.kt
  *
  * The hub's `divider.*` rows redirect to the standalone Divider component
  * (`comp.divider.*`), so no tabs-local divider token exists. Neither set

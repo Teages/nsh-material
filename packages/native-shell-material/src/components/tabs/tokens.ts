@@ -4,11 +4,12 @@
  * `comp.secondaryNavigationTab.*`, see TABS_TOKEN_NAMES). The `variant` prop
  * picks which tree the renderer reads.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/tabs/specs.md
- * - androidx-material3/Tab.kt
- * - androidx-material3/TabRow.kt
- * - androidx-material3/tokens/{Primary,Secondary}NavigationTabTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/tabs/specs.md
+ * - .agents/skills/material-3/references/androidx-material3/Tab.kt
+ * - .agents/skills/material-3/references/androidx-material3/TabRow.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   {Primary,Secondary}NavigationTabTokens.kt
  *
  * The primary set's inactive PRESSED layer is primary while hover/focus are
  * on-surface (the swapped pressed pair the checkbox/radio rebuilds applied);

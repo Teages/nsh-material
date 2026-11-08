@@ -2,10 +2,13 @@
  * The Navigation bar's component tokens: the hub's `md.comp.nav-bar` common set
  * plus its vertical and horizontal item sets (namespace `comp.navBar`).
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/navigation-bar/{specs,guidelines,accessibility}.md
- * - androidx-material3/{NavigationBar.kt,ShortNavigationBar.kt,NavigationItem.kt}
- * - androidx-material3/tokens/{NavigationBar,NavigationBarVerticalItem,NavigationBarHorizontalItem}Tokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/navigation-bar/
+ *   {specs,guidelines,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/
+ *   {NavigationBar.kt,ShortNavigationBar.kt,NavigationItem.kt}
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   {NavigationBar,NavigationBarVerticalItem,NavigationBarHorizontalItem}Tokens.kt
  *
  * Override paths (hub row names, multi-word ids camelCased):
  *

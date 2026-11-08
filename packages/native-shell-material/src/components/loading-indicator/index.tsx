@@ -3,10 +3,12 @@
  * Material shapes, a quarter-turn per morph plus a global spin) and the
  * determinate progress form, plus the contained variants.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/loading-indicator/{specs,guidelines,accessibility}.md
- * - androidx-material3/LoadingIndicator.kt
- * - androidx-material3/tokens/LoadingIndicatorTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/loading-indicator/
+ *   {specs,guidelines,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/LoadingIndicator.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   LoadingIndicatorTokens.kt
  */
 
 import type { KeyframeValue } from 'nsh'

@@ -3,10 +3,12 @@
  * docked popup and the full-screen expansion, in the contained (embedded
  * SearchBar header) and divided (flat header + divider) styles.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/search/{specs,guidelines,overview,accessibility}.md
- * - androidx-material3/SearchBar.kt
- * - androidx-material3/tokens/{SearchView,Scrim}Tokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/search/
+ *   {specs,guidelines,overview,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/SearchBar.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   {SearchView,Scrim}Tokens.kt
  *
  * The unfocused entry pill is SearchBar (../search-bar/index.tsx); this file
  * owns `md.comp.search-view` and embeds the bar for the contained header.

@@ -2,10 +2,11 @@
  * MD3 Divider: a 1dp outline-variant rule, horizontal or vertical, with the
  * hub's inset modes.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/divider/{specs,overview,guidelines}.md
- * - androidx-material3/Divider.kt
- * - androidx-material3/tokens/DividerTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/divider/
+ *   {specs,overview,guidelines}.md
+ * - .agents/skills/material-3/references/androidx-material3/Divider.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/DividerTokens.kt
  */
 
 import type { Bounds, ViewStyle } from 'nsh'

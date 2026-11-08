@@ -2,10 +2,10 @@
  * The Checkbox's component tokens (`md.comp.checkbox.*`): the hub's per-state
  * rows as references/derivations, plus the box/icon/state-layer geometry.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/checkbox/specs.md
- * - androidx-material3/Checkbox.kt
- * - androidx-material3/tokens/CheckboxTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/checkbox/specs.md
+ * - .agents/skills/material-3/references/androidx-material3/Checkbox.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/CheckboxTokens.kt
  *
  * The pressed state layers are SWAPPED vs hover/focus (an unchecked press
  * layers primary — the color the box becomes — a checked press on-surface):

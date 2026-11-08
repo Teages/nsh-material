@@ -1,10 +1,12 @@
 /**
  * The Navigation drawer's component tokens (`comp.navigationDrawer.*`).
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/navigation-drawer/{specs,guidelines,accessibility}.md
- * - androidx-material3/NavigationDrawer.kt
- * - androidx-material3/tokens/NavigationDrawerTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/navigation-drawer/
+ *   {specs,guidelines,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/NavigationDrawer.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   NavigationDrawerTokens.kt
  *
  * Override paths:
  *

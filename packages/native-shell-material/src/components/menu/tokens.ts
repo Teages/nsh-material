@@ -3,10 +3,10 @@
  * `comp.menu.*`): the container rows, the focus-indicator trio and the house
  * trailing-text projection.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/menus/specs.md
- * - androidx-material3/Menu.kt
- * - androidx-material3/tokens/MenuTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/menus/specs.md
+ * - .agents/skills/material-3/references/androidx-material3/Menu.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/MenuTokens.kt
  *
  * The baseline set's nested `list-item.*` and `divider.*` rows are deprecated in
  * favor of the standalone components: the renderer reads `comp.list.listItem.*`

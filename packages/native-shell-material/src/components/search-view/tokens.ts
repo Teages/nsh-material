@@ -2,10 +2,12 @@
  * The SearchView's component tokens — the hub's `md.comp.search-view` set,
  * namespace `comp.searchView.*`.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/search/{specs,guidelines,overview,accessibility}.md
- * - androidx-material3/SearchBar.kt
- * - androidx-material3/tokens/{SearchView,Scrim}Tokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/search/
+ *   {specs,guidelines,overview,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/SearchBar.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   {SearchView,Scrim}Tokens.kt
  *
  * The hub ships the search family as TWO independent token sets; this file owns
  * `md.comp.search-view` ("For baseline search view and expressive search when

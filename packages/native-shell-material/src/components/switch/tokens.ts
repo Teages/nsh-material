@@ -3,10 +3,10 @@
  * row names (multi-word ids camelCased, `state-layer` → `stateLayer`,
  * `with-icon` → `withIcon`).
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/switch/specs.md
- * - androidx-material3/Switch.kt
- * - androidx-material3/tokens/SwitchTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/switch/specs.md
+ * - .agents/skills/material-3/references/androidx-material3/Switch.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/SwitchTokens.kt
  *
  * Override paths:
  *

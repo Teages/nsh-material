@@ -2,10 +2,11 @@
  * MD3 snackbar: a brief inverse-surface pill with an optional text action and
  * close affordance, anchored near the bottom edge.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/snackbar/{specs,guidelines,accessibility}.md
- * - androidx-material3/{Snackbar.kt,SnackbarHost.kt}
- * - androidx-material3/tokens/SnackbarTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/snackbar/
+ *   {specs,guidelines,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/{Snackbar.kt,SnackbarHost.kt}
+ * - .agents/skills/material-3/references/androidx-material3/tokens/SnackbarTokens.kt
  */
 
 import type { JSX, ViewStyle } from 'nsh'

@@ -3,10 +3,11 @@
  * corner-full container with leading/trailing icon slots, an optional avatar
  * and the contained style's 24→12dp focus margin morph.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/search/{specs,guidelines,overview,accessibility}.md
- * - androidx-material3/SearchBar.kt
- * - androidx-material3/tokens/SearchBarTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/search/
+ *   {specs,guidelines,overview,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/SearchBar.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/SearchBarTokens.kt
  *
  * The focused docked / full-screen surfaces belong to SearchView
  * (../search-view/index.tsx), which owns `md.comp.search-view`.

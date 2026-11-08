@@ -4,11 +4,12 @@
  * wrapped content. Reveal on long press, hover and keyboard focus; the
  * transient pill hides 1.5s after the pointer leaves.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/tooltips/{specs,guidelines,accessibility}.md
- * - androidx-material3/Tooltip.kt
- * - androidx-material3/internal/BasicTooltip.kt
- * - androidx-material3/tokens/PlainTooltipTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/tooltips/
+ *   {specs,guidelines,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/Tooltip.kt
+ * - .agents/skills/material-3/references/androidx-material3/internal/BasicTooltip.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/PlainTooltipTokens.kt
  *
  * nsh limits: the pill takes no texts/presses of its own beyond the label
  * (`pointerEvents="none"`), and there is no tooltip accessibility ROLE —

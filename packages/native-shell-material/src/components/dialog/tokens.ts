@@ -7,10 +7,10 @@
  * five columns with the `type` aggregate derived from them, and every
  * state-layer opacity its `md.sys.state.<state>` row.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/dialogs/specs.md
- * - androidx-material3/AlertDialog.kt
- * - androidx-material3/tokens/{Dialog,Scrim}Tokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/dialogs/specs.md
+ * - .agents/skills/material-3/references/androidx-material3/AlertDialog.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/{Dialog,Scrim}Tokens.kt
  *
  * Override paths (the hub's tables, multi-word ids camelCased):
  *

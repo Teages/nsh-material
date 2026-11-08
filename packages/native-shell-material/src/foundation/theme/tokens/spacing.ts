@@ -1,7 +1,7 @@
 /**
  * MD3 system spacing scale (`md.sys.measurement.space*`).
  *
- * Reference: .agents/skills/material-3/references/md3-reference-hub/docs/styles/spacing/
+ * Reference: .agents/skills/material-design/references/styles/spacing/
  *
  * The system scale is linear on `space100` (8dp = 1x): 0x and the 1x..9x
  * multiples, plus the nested 0.25x/0.5x/0.75x/1.25x units the hub keeps for

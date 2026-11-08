@@ -11,7 +11,9 @@ Coordinator plan + shared contract for all worker agents. Read this file fully b
 >    each family's `tokens.ts` (its `md.comp.*` values). A value is written
 >    where it is read — a token leaf in `tokens.ts`, a renderer-only length
 >    as a named constant in the file that uses it. The source of truth is the
->    pinned Material reference (`.agents/skills/material-3/references/`):
+>    pinned Material references (the m3.material.io pages in
+>    `.agents/skills/material-design/references/` and the AndroidX source in
+>    `.agents/skills/material-3/references/androidx-material3/`):
 >    each file header lists the paths it follows, and a value is checked
 >    against them on demand. Color VALUES live in
 >    `src/foundation/theme/tokens/color.ts` (the light+dark baseline scheme,
@@ -104,7 +106,7 @@ Validation commands: `pnpm typecheck` (type check), `pnpm test` (headless tests)
 
 - nsh docs (vendored): `.agents/skills/nsh-development/source-code/website/docs/` — read `jsx-and-components.md`, `styling.md`, `tailwind.md`, `reactivity.md`, and the doc matching your task (`animation.md`, `canvas.md`, `touch-and-gestures.md`, `forms-and-keyboard.md`, `lists.md`, `testing-and-trace.md`).
 - Exact TypeScript surface of nsh exports: `.nsh/types/nsh/*.d.ts` (index.d.ts, base.d.ts, types.d.ts).
-- MD3 specs: `.agents/skills/material-3/SKILL.md` + `references/md3-reference-hub/docs/` (components, styles, foundations) and `references/androidx-material3/` for implementation evidence. These are written for Compose/web — map tokens to the nsh classes defined below.
+- MD3 specs: `.agents/skills/material-design/references/` (components, styles, foundations; `.agents/skills/material-design/SKILL.md` says which page answers what) and `.agents/skills/material-3/` — its `SKILL.md` plus `references/androidx-material3/` — for implementation evidence. These are written for Compose/web — map tokens to the nsh classes defined below.
 
 ## Token contract (implemented in `src/foundation/token/`)
 
@@ -152,7 +154,7 @@ provenance prose is not repeated in code.
 (`theme/tokens/color.ts`, `spacing.ts`, `sys.ts`, and `shape-data.ts`) hold
 numbers and strings the code reads, and nothing else: no prose fields, no
 per-row citations, no `$comment`. Their header carries the upstream reference
-**paths** (`.agents/skills/material-3/references/…`) and nothing more — when a
+**paths** (`.agents/skills/<skill>/references/…`) and nothing more — when a
 value has to be re-aligned, re-read the upstream file and redraw the
 conclusion instead of trusting a transcription. A "why" that the references
 leave open (an approximation, a divergence, a null that must stay null) is a
@@ -345,7 +347,7 @@ duplicated, never in a second spelling, never a hex literal in a renderer.
 - One folder per component family under `src/components/<family>/` (`index.tsx` is the family entry; it re-exports `./tokens` and any split-out modules). Named exports: component + its props type (`Button`, `ButtonProps`).
 - Components are plain functions taking a single `props` object. **Never destructure props in the parameter list** (breaks reactivity — see jsx-and-components.md). Read `props.x` where used; defaults as `props.variant ?? "filled"` evaluated in JSX.
 - Standard prop names: `variant`, `size`, `disabled`, `selected`, `checked`, `value`, `onPress`, `onChange`, `icon?: JSX.Element` (any element; typically `<Icon name="…"/>`), `testID?: string`, plus `class?: string` and `style?: any` passthrough that the component merges AFTER its own classes (`class={\`own classes ${props.class ?? ""}\`}`) so callers can override.
-- Interactive roots: `role="button"` on the pressable `View`; `disabled` gates `onPress`; pressed/hover/focus feedback is the ink ripple or an element-level state style (`hoverStyle`/`focusStyle` + `stateLayerBackground`), never a separate overlay child — follow each component's states in `references/md3-reference-hub/docs/components/`.
+- Interactive roots: `role="button"` on the pressable `View`; `disabled` gates `onPress`; pressed/hover/focus feedback is the ink ripple or an element-level state style (`hoverStyle`/`focusStyle` + `stateLayerBackground`), never a separate overlay child — follow each component's states in `.agents/skills/material-design/references/components/`.
 - Visual values come from `md.*` tokens, the `token/read.ts` readers and the `style.ts` math only. Never hardcode hex outside `src/foundation/theme/tokens/color.ts` and Icon geometry. Text only inside `<Text>`; text styles via `typeStyleFrom(md, role)` (or the static `typeStyle(role)` outside a scope).
 - Springs/motion via `createMotion` / `Animated` from `nsh`; shared presets live in `src/foundation/motion.ts` — import from there, never redefine spring constants.
 - Icons: only via `src/foundation/icon.tsx` (`<Icon name="…" size={24}/>`), which draws procedural stroke icons on `Canvas` (see its header docs). Never bundle fonts, never fetch network assets.

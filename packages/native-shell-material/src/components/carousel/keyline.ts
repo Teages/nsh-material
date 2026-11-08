@@ -3,9 +3,11 @@
  * AndroidX `KeylineList` / arrangement-search port), split out so the ported
  * maths stays free of the renderer, the ripple and the theme layer.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/carousel/{specs,guidelines,accessibility}.md
- * - androidx-material3/carousel/{Carousel,Keylines,KeylineList,Arrangement,CarouselParallaxScrollEffect}.kt
+ * References:
+ * - .agents/skills/material-design/references/components/carousel/
+ *   {specs,guidelines,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/carousel/
+ *   {Carousel,Keylines,KeylineList,Arrangement,CarouselParallaxScrollEffect}.kt
  */
 
 /** The provider defaults (also the defaults of the exported pure helpers). */

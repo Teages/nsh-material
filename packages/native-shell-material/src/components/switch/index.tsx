@@ -2,10 +2,11 @@
  * MD3 switch: a 52×32 full-round track with a spring-animated handle, icons in
  * both handles, and the hub's per-state track/handle colors.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/switch/{specs,guidelines,accessibility}.md
- * - androidx-material3/Switch.kt
- * - androidx-material3/tokens/SwitchTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/switch/
+ *   {specs,guidelines,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/Switch.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/SwitchTokens.kt
  */
 
 import type { ViewStyle } from 'nsh'

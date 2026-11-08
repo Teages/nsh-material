@@ -2,10 +2,12 @@
  * MD3 Expressive navigation drawer: the modal / standard / dismissible sheet of
  * destinations, with headline, sections, an active-indicator pill and badges.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/navigation-drawer/{specs,guidelines,accessibility}.md
- * - androidx-material3/NavigationDrawer.kt
- * - androidx-material3/tokens/NavigationDrawerTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/navigation-drawer/
+ *   {specs,guidelines,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/NavigationDrawer.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   NavigationDrawerTokens.kt
  */
 
 import type { Bounds, JSX } from 'nsh'

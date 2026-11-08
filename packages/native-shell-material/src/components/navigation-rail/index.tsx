@@ -2,10 +2,13 @@
  * MD3 Expressive navigation rail: the collapsed/expanded (and wide) destination
  * rail, vertical or horizontal items, with an optional dismissible modal.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/navigation-rail/{specs,guidelines,accessibility}.md
- * - androidx-material3/{NavigationRail.kt,WideNavigationRail.kt}
- * - androidx-material3/tokens/{NavigationRailCollapsed,NavigationRailExpanded,NavigationRailVerticalItem,NavigationRailHorizontalItem}Tokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/navigation-rail/
+ *   {specs,guidelines,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/
+ *   {NavigationRail.kt,WideNavigationRail.kt}
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   {NavigationRailCollapsed,NavigationRailExpanded,NavigationRailVerticalItem,NavigationRailHorizontalItem}Tokens.kt
  */
 
 import type { Bounds, JSX } from 'nsh'

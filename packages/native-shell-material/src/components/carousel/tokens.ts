@@ -2,9 +2,9 @@
  * The Carousel item's component tokens (`md.comp.carousel-item.*` →
  * `comp.carouselItem.*`), plus the opt-in with-outline and disabled rows.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/carousel/specs.md
- * - androidx-material3/carousel/Carousel.kt
+ * References:
+ * - .agents/skills/material-design/references/components/carousel/specs.md
+ * - .agents/skills/material-3/references/androidx-material3/carousel/Carousel.kt
  *
  * The pinned snapshots vendor the androidx geometry but not its
  * `tokens/CarouselItemTokens.kt`, so the hub table is authoritative. Pressed

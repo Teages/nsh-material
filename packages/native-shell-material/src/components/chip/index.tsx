@@ -3,11 +3,13 @@
  * each its own component-token namespace, with an optional leading icon, a
  * selected check, a trailing ✕ and the opt-in Expressive shape ladder.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/chips/{specs,guidelines,overview,accessibility}.md
- * - androidx-material3/Chip.kt
- * - androidx-material3/tokens/{Assist,Filter,Input,Suggestion}ChipTokens.kt
- * - androidx-material3/tokens/ChipsTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/chips/
+ *   {specs,guidelines,overview,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/Chip.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   {Assist,Filter,Input,Suggestion}ChipTokens.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/ChipsTokens.kt
  *
  * nsh choices the references leave open:
  * - `selected` on assist/suggestion has no rows of its own: the legacy "styles

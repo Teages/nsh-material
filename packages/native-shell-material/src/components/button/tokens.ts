@@ -2,11 +2,12 @@
  * The Button family's component tokens (`md.comp.button.*`): the five variant
  * color tables (with their toggle sets) and the five Expressive size rows.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/buttons/specs.md
- * - androidx-material3/tokens/ButtonTokens.kt
- * - androidx-material3/tokens/{Filled,FilledTonal,Elevated,Outlined,Text}ButtonTokens.kt
- * - androidx-material3/ToggleButton.kt
+ * References:
+ * - .agents/skills/material-design/references/components/buttons/specs.md
+ * - .agents/skills/material-3/references/androidx-material3/tokens/BaselineButtonTokens.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   {Filled,FilledTonal,Elevated,Outlined,Text}ButtonTokens.kt
+ * - .agents/skills/material-3/references/androidx-material3/ToggleButton.kt
  *
  * The hub wins on conflicts with androidx: the disabled content is on-surface
  * @0.38 (androidx uses on-surface-variant), the text label is primary (androidx

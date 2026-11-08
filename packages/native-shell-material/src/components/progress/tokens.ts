@@ -1,10 +1,13 @@
 /**
  * The Progress indicators' component tokens (`md.comp.progress-indicator.*`).
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/progress-indicators/{specs,guidelines,accessibility}.md
- * - androidx-material3/tokens/{ProgressIndicator,LinearProgressIndicator,CircularProgressIndicator}Tokens.kt
- * - androidx-material3/{ProgressIndicator,WavyProgressIndicator}.kt
+ * References:
+ * - .agents/skills/material-design/references/components/progress-indicators/
+ *   {specs,guidelines,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   {ProgressIndicator,LinearProgressIndicator,CircularProgressIndicator}Tokens.kt
+ * - .agents/skills/material-3/references/androidx-material3/
+ *   {ProgressIndicator,WavyProgressIndicator}.kt
  *
  * One row set is shared by linear and circular, flat and wavy, determinate and
  * indeterminate. Every row keeps the hub's own name (multi-word ids camelCased:

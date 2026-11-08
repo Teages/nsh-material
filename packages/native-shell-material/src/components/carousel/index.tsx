@@ -4,9 +4,11 @@
  * `fading` extension, resolved from a line-for-line port of the AndroidX
  * keyline providers and arrangement search (./keyline).
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/carousel/{specs,guidelines,accessibility}.md
- * - androidx-material3/carousel/{Carousel,Keylines,KeylineList,Arrangement,CarouselParallaxScrollEffect}.kt
+ * References:
+ * - .agents/skills/material-design/references/components/carousel/
+ *   {specs,guidelines,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/carousel/
+ *   {Carousel,Keylines,KeylineList,Arrangement,CarouselParallaxScrollEffect}.kt
  *
  * nsh limits: the native Scroll cannot re-layout or mask an item per frame, so
  * the official keyline WIDTHS are re-assigned around the selected item when a

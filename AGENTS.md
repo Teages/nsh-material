@@ -153,7 +153,7 @@ fab/fab-menu/tabs/chip/carousel suites, and the policy unit tests in
 ## Git
 
 - Commits: short imperative subject line, no trailing period.
-- `.nsh/`, `target/`, `.zcode/` and `artifacts/` stay out of version control. `artifacts/` is on-demand visual evidence (`node tools/catalog-visual.mts`); the conformance baseline is the pinned Google spec (`.agents/skills/material-3/`) plus the headless suite, not committed screenshots. `tools/` holds the on-demand checks (`catalog-visual.mts`, `probe-buttons-a11y.mts`, `typeface-motion-probe.mts`); the suite gate is `pnpm test` (Vitest via `@teages/vitest-native-shell` — the former `test-par.mts` runner is retired). Retired per-milestone probes survive only in git history, and their durable CDP lessons are summarised in `tools/README.md`.
+- `.nsh/`, `target/`, `.zcode/` and `artifacts/` stay out of version control. `artifacts/` is on-demand visual evidence (`node tools/catalog-visual.mts`); the conformance baseline is the pinned Google spec (`.agents/skills/material-design/` pages plus the AndroidX source under `.agents/skills/material-3/`) plus the headless suite, not committed screenshots. `tools/` holds the on-demand checks (`catalog-visual.mts`, `probe-buttons-a11y.mts`, `typeface-motion-probe.mts`); the suite gate is `pnpm test` (Vitest via `@teages/vitest-native-shell` — the former `test-par.mts` runner is retired). Retired per-milestone probes survive only in git history, and their durable CDP lessons are summarised in `tools/README.md`.
 - Releasing the library: bump `version` in `packages/native-shell-material/package.json`, then `pnpm --filter @teages/native-shell-material publish`.
 - Bump `version` / `build` in `playground/nsh.json` only when asked (the catalog app's manifest; the library's version lives in its own `package.json`).
 - Commit at each verified refactor milestone (user directive 2026-10-31):
@@ -168,7 +168,16 @@ fab/fab-menu/tabs/chip/carousel suites, and the policy unit tests in
 
 ## Project Skills
 
-`.agents/skills/` holds repo-specific skills. The local Material skill and its reference snapshots are tracked in this repository:
+`.agents/skills/` holds repo-specific skills. The Material references are split between two of them: the design pages come from a skills-CLI install, the AndroidX source is vendored here.
 
 - **nsh-development** — working on this nsh app: vendors the nsh framework source (git submodule, pinned to v0.4.0) plus its full docs under `source-code/website/docs/`. Consult it before guessing nsh APIs, component props, or CLI flags. If `source-code/` is missing after a fresh clone, run `git submodule update --init --depth 1`.
-- **material-3** — local Material Design 3 / M3 Expressive reference skill. Load it when implementing or reviewing Material UI. `SKILL.md` indexes the pinned m3.material.io documentation mirror and AndroidX Material3 source under `references/`; consult those sources for foundations and component requirements, and use nsh-development for framework APIs.
+- **material-3** — Material Design 3 / M3 Expressive implementation reference: the vendored AndroidX Material3 (and `androidx-graphics-shapes`) source under `references/`, plus `SKILL.md`'s component conventions and the mapping from page requirements to those sources. Load it when implementing or reviewing Material UI, and use nsh-development for framework APIs.
+- **material-design** — the m3.material.io design pages (the “hub” the code comments name), from
+  [`Teages/material-docs`](https://github.com/Teages/material-docs), with local page
+  images and the `develop/` platform pages. It is **not vendored**:
+  `skills-lock.json` pins the source commit and content hash, and the skill content in
+  `.agents/skills/material-design/` is gitignored. After a fresh clone run
+  `pnpx skills experimental_install` (add `--frozen-lockfile` in CI) to restore it
+  at the pinned commit; `pnpx skills update` moves the pin forward. The CLI
+  authenticates private sources through your git credential helper, `gh`, SSH, or
+  `GITHUB_TOKEN`/`GH_TOKEN`.

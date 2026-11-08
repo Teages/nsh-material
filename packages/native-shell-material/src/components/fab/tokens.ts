@@ -3,11 +3,12 @@
  * → `comp.fab.*` (registration key "fab") and `md.comp.extended-fab.*` →
  * `comp.extendedFab.*` (registration key "extendedFab").
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/floating-action-button/specs.md
- * - md3-reference-hub/docs/components/extended-fab/specs.md
- * - androidx-material3/FloatingActionButton.kt
- * - androidx-material3/tokens/{Fab,ExtendedFab}*Tokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/floating-action-button/specs.md
+ * - .agents/skills/material-design/references/components/extended-fab/specs.md
+ * - .agents/skills/material-3/references/androidx-material3/FloatingActionButton.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   {Fab,ExtendedFab}*Tokens.kt
  *
  * The API's `variant` prop predates the Expressive rename: `primary` /
  * `secondary` / `tertiary` mean the hub's `*-container` color sets and

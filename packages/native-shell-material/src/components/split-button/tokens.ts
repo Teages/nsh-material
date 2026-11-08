@@ -5,10 +5,11 @@
  * — so colors, state layers and elevation are read one-way from
  * `md.comp.button.*` (`../button/tokens.ts`).
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/split-button/specs.md
- * - androidx-material3/SplitButton.kt
- * - androidx-material3/tokens/SplitButton{XSmall,Small,Medium,Large,XLarge}Tokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/split-button/specs.md
+ * - .agents/skills/material-3/references/androidx-material3/SplitButton.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   SplitButton{XSmall,Small,Medium,Large,XLarge}Tokens.kt
  *
  * Override paths (the hub's rows, multi-word ids camelCased):
  *

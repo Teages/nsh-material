@@ -3,11 +3,12 @@
  * extends the plain variant. The action is pressable while shown, and an
  * actionable tooltip with no `autoHideMs` is persistent instead of transient.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/tooltips/{specs,guidelines,accessibility}.md
- * - androidx-material3/Tooltip.kt
- * - androidx-material3/internal/BasicTooltip.kt
- * - androidx-material3/tokens/RichTooltipTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/tooltips/
+ *   {specs,guidelines,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/Tooltip.kt
+ * - .agents/skills/material-3/references/androidx-material3/internal/BasicTooltip.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/RichTooltipTokens.kt
  *
  * nsh limits: the pill is a FIXED 280pt width — absolutely-positioned children
  * are measured against the anchor's box, so an auto-width pill would collapse

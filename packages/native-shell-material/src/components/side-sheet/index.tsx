@@ -3,9 +3,10 @@
  * docked to the trailing edge with a headline, an always-present close
  * affordance and optional bottom actions.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/side-sheets/{specs,guidelines,accessibility,overview}.md
- * - androidx-material3/Scrim.kt
+ * References:
+ * - .agents/skills/material-design/references/components/side-sheets/
+ *   {specs,guidelines,accessibility,overview}.md
+ * - .agents/skills/material-3/references/androidx-material3/Scrim.kt
  *
  * Compose has no SideSheet implementation in the pinned snapshot: only the
  * 32% modal scrim comes from androidx (ScrimDefaults).

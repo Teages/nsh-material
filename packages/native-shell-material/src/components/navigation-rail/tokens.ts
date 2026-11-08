@@ -2,10 +2,13 @@
  * The Navigation rail's component tokens (`comp.navRail.*`): the collapsed,
  * expanded and wide container sets plus the vertical and horizontal items.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/navigation-rail/{specs,guidelines,accessibility}.md
- * - androidx-material3/{NavigationRail.kt,WideNavigationRail.kt}
- * - androidx-material3/tokens/{NavigationRailCollapsed,NavigationRailExpanded,NavigationRailVerticalItem,NavigationRailHorizontalItem}Tokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/navigation-rail/
+ *   {specs,guidelines,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/
+ *   {NavigationRail.kt,WideNavigationRail.kt}
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   {NavigationRailCollapsed,NavigationRailExpanded,NavigationRailVerticalItem,NavigationRailHorizontalItem}Tokens.kt
  *
  * Override paths:
  *

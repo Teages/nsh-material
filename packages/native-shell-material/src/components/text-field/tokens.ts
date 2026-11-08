@@ -11,10 +11,12 @@
  * lengths are plain numbers and state-layer opacities reference
  * `md.sys.state.<state>.stateLayerOpacity`.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/text-fields/specs.md
- * - androidx-material3/{TextField,OutlinedTextField}.kt
- * - androidx-material3/tokens/{Filled,Outlined}TextFieldTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/text-fields/specs.md
+ * - .agents/skills/material-3/references/androidx-material3/
+ *   {TextField,OutlinedTextField}.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   {Filled,Outlined}TextFieldTokens.kt
  *
  * ## Rows (the hub's tables, multi-word ids camelCased)
  *

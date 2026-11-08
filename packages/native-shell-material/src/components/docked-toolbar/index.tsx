@@ -2,9 +2,10 @@
  * MD3 docked toolbar: a bottom bar of icon actions with an optional attached
  * FAB, a MoreVert overflow and a scroll exit behavior.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/toolbars/{specs,guidelines,accessibility}.md
- * - androidx-material3/AppBar.kt (FlexibleBottomAppBar, BottomAppBarDefaults)
+ * References:
+ * - .agents/skills/material-design/references/components/toolbars/
+ *   {specs,guidelines,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/AppBar.kt (FlexibleBottomAppBar, BottomAppBarDefaults)
  */
 
 import type { Bounds, JSX, ViewRef } from 'nsh'

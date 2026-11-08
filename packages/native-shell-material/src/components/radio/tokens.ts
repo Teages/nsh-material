@@ -2,10 +2,10 @@
  * The Radio's component tokens (`md.comp.radio-button.*`), following the hub's
  * own row names (multi-word ids camelCased).
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/radio-button/specs.md
- * - androidx-material3/RadioButton.kt
- * - androidx-material3/tokens/RadioButtonTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/radio-button/specs.md
+ * - .agents/skills/material-3/references/androidx-material3/RadioButton.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/RadioButtonTokens.kt
  *
  * Override paths:
  *

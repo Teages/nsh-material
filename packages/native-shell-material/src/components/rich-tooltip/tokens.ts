@@ -4,10 +4,10 @@
  * the three typography groups (each with its five columns and their composed
  * `type` aggregate) and the action's per-state rows.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/tooltips/specs.md
- * - androidx-material3/Tooltip.kt
- * - androidx-material3/tokens/RichTooltipTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/tooltips/specs.md
+ * - .agents/skills/material-3/references/androidx-material3/Tooltip.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/RichTooltipTokens.kt
  *
  * The 35th row, `container.surface-tint-layer.color`, is hub-DEPRECATED and
  * deliberately not published — surfaces use the container role directly, so a

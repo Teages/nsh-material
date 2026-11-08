@@ -8,10 +8,10 @@
  * pill that outgrows the room around the anchor; give a wide pill a host that
  * lets it hang.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/badges/{specs,guidelines}.md
- * - androidx-material3/Badge.kt
- * - androidx-material3/tokens/BadgeTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/badges/{specs,guidelines}.md
+ * - .agents/skills/material-3/references/androidx-material3/Badge.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/BadgeTokens.kt
  */
 
 import type { JSX, ViewStyle } from 'nsh'

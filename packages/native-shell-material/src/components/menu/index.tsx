@@ -8,11 +8,12 @@
  * `cascading-menu-indicator.*` rows in favor of them. The Expressive
  * `md.comp.menus` family is a different component shape and is not applied.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/menus/{specs,guidelines,accessibility}.md
- * - androidx-material3/Menu.kt
- * - androidx-material3/MenuDefaults.kt
- * - androidx-material3/tokens/MenuTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/menus/
+ *   {specs,guidelines,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/Menu.kt
+ * - .agents/skills/material-3/references/androidx-material3/MenuDefaults.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/MenuTokens.kt
  *
  * Anchoring: with an `anchor` view the panel shows through the native
  * `<Overlay>` — above all other content, moved to the side with room, an

@@ -2,9 +2,10 @@
  * The Side sheet's component tokens — the hub's ONE set `md.comp.sheet.side`
  * (`comp.sheet.side.*`).
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/side-sheets/{specs,guidelines,overview,accessibility}.md
- * - androidx-material3/Scrim.kt
+ * References:
+ * - .agents/skills/material-design/references/components/side-sheets/
+ *   {specs,guidelines,overview,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/Scrim.kt
  *
  * The hub spells the namespace as nested segments, so the registration name is
  * the two-segment string `"sheet.side"` (`SIDE_SHEET_TOKEN_NAME`) — the same

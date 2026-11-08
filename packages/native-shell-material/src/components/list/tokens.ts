@@ -6,10 +6,10 @@
  * camelCase (`list-item` → `listItem`, `trailing-supporting-text` →
  * `trailingSupportingText`).
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/lists/specs.md
- * - androidx-material3/{ListItem,ListItemDefaults}.kt
- * - androidx-material3/tokens/ListTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/lists/specs.md
+ * - .agents/skills/material-3/references/androidx-material3/{ListItem,ListItemDefaults}.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/ListTokens.kt
  *
  * ## Rows (the hub's tables, multi-word ids camelCased)
  *

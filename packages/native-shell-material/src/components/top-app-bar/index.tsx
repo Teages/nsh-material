@@ -4,10 +4,12 @@
  * `.small`, `.medium-flexible` and `.large-flexible`, and this file keeps the
  * legacy top-app-bar name/API on top of them.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/app-bars/{specs,guidelines,overview,accessibility}.md
- * - androidx-material3/AppBar.kt
- * - androidx-material3/tokens/AppBar{,Small,Medium,Large,MediumFlexible,LargeFlexible}Tokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/app-bars/
+ *   {specs,guidelines,overview,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/AppBar.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   AppBar{,Small,Medium,Large,MediumFlexible,LargeFlexible}Tokens.kt
  */
 
 import type { Bounds, JSX, Signal, ViewRef } from 'nsh'

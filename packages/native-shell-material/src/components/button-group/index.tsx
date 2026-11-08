@@ -4,12 +4,14 @@
  * the end segments, the inner-corner morph on the facing edges) with an
  * optional `expandOnPress` width interaction.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/button-groups/{specs,accessibility}.md
- * - md3-reference-hub/docs/components/buttons/specs.md
- * - md3-reference-hub/docs/components/segmented-buttons/specs.md
- * - androidx-material3/ButtonGroup.kt
- * - androidx-material3/tokens/OutlinedSegmentedButtonTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/button-groups/
+ *   {specs,accessibility}.md
+ * - .agents/skills/material-design/references/components/buttons/specs.md
+ * - .agents/skills/material-design/references/components/segmented-buttons/specs.md
+ * - .agents/skills/material-3/references/androidx-material3/ButtonGroup.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   OutlinedSegmentedButtonTokens.kt
  */
 
 import type { JSX, ViewStyle } from 'nsh'

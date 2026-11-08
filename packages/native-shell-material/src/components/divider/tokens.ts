@@ -1,10 +1,10 @@
 /**
  * The Divider's component tokens (`md.comp.divider.*`).
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/divider/specs.md
- * - androidx-material3/Divider.kt
- * - androidx-material3/tokens/DividerTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/divider/specs.md
+ * - .agents/skills/material-3/references/androidx-material3/Divider.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/DividerTokens.kt
  *
  * Override paths:
  *

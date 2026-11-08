@@ -3,11 +3,12 @@
  * `comp.buttonGroup.*`): the connected sets' geometry/shape rows for the two
  * exposed sizes and the standard sets' pressed-width rows.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/button-groups/specs.md
- * - md3-reference-hub/docs/components/segmented-buttons/specs.md
- * - androidx-material3/ButtonGroup.kt
- * - androidx-material3/tokens/OutlinedSegmentedButtonTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/button-groups/specs.md
+ * - .agents/skills/material-design/references/components/segmented-buttons/specs.md
+ * - .agents/skills/material-3/references/androidx-material3/ButtonGroup.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   OutlinedSegmentedButtonTokens.kt
  *
  * The hub publishes no button-group color rows ("Button groups have no color
  * properties"), so the color leaves below project the replaced segmented-button

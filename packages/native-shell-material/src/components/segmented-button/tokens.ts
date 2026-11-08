@@ -2,10 +2,11 @@
  * The Segmented Button's component tokens
  * (`md.comp.outlinedSegmentedButton.*`).
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/segmented-buttons/specs.md
- * - androidx-material3/SegmentedButton.kt
- * - androidx-material3/tokens/OutlinedSegmentedButtonTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/segmented-buttons/specs.md
+ * - .agents/skills/material-3/references/androidx-material3/SegmentedButton.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   OutlinedSegmentedButtonTokens.kt
  *
  * The hub ships ONE token set, `md.comp.outlined-segmented-button`; the
  * registration name camelCases the multi-word namespace the same way

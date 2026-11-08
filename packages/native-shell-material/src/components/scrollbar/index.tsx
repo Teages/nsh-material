@@ -5,8 +5,8 @@
  * has no scrollbar page, so the contract is androidx's
  * `NonInteractiveScrollbarDefaults`.
  *
- * References (under .agents/skills/material-3/references/):
- * - androidx-material3/Scrollbar.kt
+ * References:
+ * - .agents/skills/material-3/references/androidx-material3/Scrollbar.kt
  */
 
 import type { AnimatedNode, Bounds, ScrollEvent, ScrollProps } from 'nsh'

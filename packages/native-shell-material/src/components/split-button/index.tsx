@@ -2,10 +2,12 @@
  * MD3 Expressive split button: a leading action and a trailing menu toggle as
  * two independent press hosts, separated by the size set's between-space.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/split-button/{specs,guidelines,accessibility}.md
- * - androidx-material3/SplitButton.kt
- * - androidx-material3/tokens/SplitButton{XSmall,Small,Medium,Large,XLarge}Tokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/split-button/
+ *   {specs,guidelines,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/SplitButton.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   SplitButton{XSmall,Small,Medium,Large,XLarge}Tokens.kt
  */
 
 import type { JSX, ViewRef, ViewStyle } from 'nsh'

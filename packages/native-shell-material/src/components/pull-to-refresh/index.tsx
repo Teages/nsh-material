@@ -5,8 +5,8 @@
  * has no page for it (catalog-only); the semantics are androidx's
  * `PullToRefreshDefaults`.
  *
- * References (under .agents/skills/material-3/references/):
- * - androidx-material3/pulltorefresh/PullToRefresh.kt
+ * References:
+ * - .agents/skills/material-3/references/androidx-material3/pulltorefresh/PullToRefresh.kt
  */
 
 import type { AnimatedValue, ScrollEvent, ScrollProps } from 'nsh'

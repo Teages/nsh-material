@@ -3,10 +3,11 @@
  * hub variants plus the component-owned `tinted` variant, and the five hub size
  * sets, all in the hub's one namespace (`comp.iconButton.*`).
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/icon-buttons/specs.md
- * - androidx-material3/IconButton.kt
- * - androidx-material3/tokens/{Standard,Filled,FilledTonal,Outlined}IconButtonTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/icon-buttons/specs.md
+ * - .agents/skills/material-3/references/androidx-material3/IconButton.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   {Standard,Filled,FilledTonal,Outlined}IconButtonTokens.kt
  *
  * Override paths:
  *

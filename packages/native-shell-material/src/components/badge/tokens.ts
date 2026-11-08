@@ -2,10 +2,10 @@
  * The Badge's component tokens (`md.comp.badge.*`), following the hub's row
  * names (multi-word ids camelCased, `label-text` → `labelText`).
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/badges/specs.md
- * - androidx-material3/Badge.kt
- * - androidx-material3/tokens/BadgeTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/badges/specs.md
+ * - .agents/skills/material-3/references/androidx-material3/Badge.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/BadgeTokens.kt
  *
  * Override paths:
  *

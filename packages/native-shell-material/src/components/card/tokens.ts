@@ -2,9 +2,10 @@
  * The Card family's component tokens: one namespace per hub set
  * (`md.comp.filled-card` → `filledCard`, see CARD_TOKEN_NAMES).
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/cards/specs.md
- * - androidx-material3/tokens/{Filled,Elevated,Outlined}CardTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/cards/specs.md
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   {Filled,Elevated,Outlined}CardTokens.kt
  *
  * Override paths:
  *

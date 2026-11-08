@@ -2,8 +2,8 @@
  * The Scroll Field's component tokens — registration key `scrollField`,
  * namespace `comp.scrollField.*`.
  *
- * References (under .agents/skills/material-3/references/):
- * - androidx-material3/ScrollField.kt
+ * References:
+ * - .agents/skills/material-3/references/androidx-material3/ScrollField.kt
  *
  * m3.material.io has no scroll-field page, so there is no
  * `md.comp.scroll-field` hub namespace: the rows are the androidx

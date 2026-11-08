@@ -5,10 +5,13 @@
  * `comp.datePicker.docked.*`, `comp.datePicker.modal.*` and the separate
  * `comp.dateInput.modal.*` — so the sets stay independently overridable.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/date-pickers/{specs,guidelines,accessibility}.md
- * - androidx-material3/{DatePicker,DatePickerDialog,DateInput}.kt
- * - androidx-material3/tokens/{DatePickerModal,DateInputModal}Tokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/date-pickers/
+ *   {specs,guidelines,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/
+ *   {DatePicker,DatePickerDialog,DateInput}.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   {DatePickerModal,DateInputModal}Tokens.kt
  */
 
 import type { Signal } from 'nsh'

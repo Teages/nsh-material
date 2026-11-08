@@ -8,8 +8,8 @@
  * data; this file owns the state machines around it.
  *
  * Sources:
- * - Patterns/behavior: .agents/skills/material-3/references/md3-reference-hub/
- *   docs/styles/motion/transitions/{transition-patterns,applying-transitions}.md
+ * - Patterns/behavior: .agents/skills/material-design/references/styles/motion/
+ *   transitions/{transition-patterns,applying-transitions}.md
  * - Values: src/foundation/motion.ts (hub token table + androidx
  *   MaterialTransitions.kt; the reference paths are in its header).
  *

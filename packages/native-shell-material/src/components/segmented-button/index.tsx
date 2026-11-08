@@ -2,10 +2,11 @@
  * MD3 Expressive segmented buttons: a connected group of selectable segments
  * (single- or multi-select), each its own press host with a resident check.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/segmented-buttons/specs.md
- * - androidx-material3/SegmentedButton.kt
- * - androidx-material3/tokens/OutlinedSegmentedButtonTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/segmented-buttons/specs.md
+ * - .agents/skills/material-3/references/androidx-material3/SegmentedButton.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   OutlinedSegmentedButtonTokens.kt
  */
 
 import type { JSX, ViewStyle } from 'nsh'

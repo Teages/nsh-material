@@ -2,9 +2,9 @@
  * MD3 Card: elevated, filled and outlined containers; `onPress` makes the
  * card a press host (role="button", ripple, state styles).
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/cards/{specs,accessibility}.md
- * - androidx-material3/Card.kt
+ * References:
+ * - .agents/skills/material-design/references/components/cards/{specs,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/Card.kt
  */
 
 import type { GestureResponderEvent, JSX, PressEvent } from 'nsh'

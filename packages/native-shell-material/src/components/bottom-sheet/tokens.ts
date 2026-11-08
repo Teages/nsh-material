@@ -1,10 +1,13 @@
 /**
  * The Bottom Sheet's component tokens (`md.comp.sheet.bottom.*`).
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/bottom-sheets/{specs,guidelines,overview,accessibility}.md
- * - androidx-material3/{ModalBottomSheet,BottomSheet,SheetDefaults}.kt
- * - androidx-material3/tokens/{SheetBottom,Scrim}Tokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/bottom-sheets/
+ *   {specs,guidelines,overview,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/
+ *   {ModalBottomSheet,BottomSheet,SheetDefaults}.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   {SheetBottom,Scrim}Tokens.kt
  *
  * The hub ships ONE set covering both variants ("Besides this [the scrim], both
  * variants of bottom sheets have the same specs").

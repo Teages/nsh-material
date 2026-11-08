@@ -10,10 +10,11 @@
  * Multi-word hub segments camelCase (`time-selector` → `timeSelector`,
  * `label-text` → `labelText`, `24h-vertical` → `24hVertical`).
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/time-pickers/specs.md
- * - androidx-material3/{TimePicker,ScrollField}.kt
- * - androidx-material3/tokens/{TimePicker,TimeInput}Tokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/time-pickers/specs.md
+ * - .agents/skills/material-3/references/androidx-material3/{TimePicker,ScrollField}.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   {TimePicker,TimeInput}Tokens.kt
  *
  * ## Dial rows (md.comp.time-picker, verbatim)
  *

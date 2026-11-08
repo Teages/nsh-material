@@ -6,9 +6,10 @@
  * `comp.progressIndicator.*` rows in; the constants below are the standalone
  * defaults for callers that omit them (same numbers as the token rows).
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/progress-indicators/specs.md
- * - androidx-material3/{ProgressIndicator,WavyProgressIndicator}.kt
+ * References:
+ * - .agents/skills/material-design/references/components/progress-indicators/specs.md
+ * - .agents/skills/material-3/references/androidx-material3/
+ *   {ProgressIndicator,WavyProgressIndicator}.kt
  */
 
 export interface LinearMotionLine {

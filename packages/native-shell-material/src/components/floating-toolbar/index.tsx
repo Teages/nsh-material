@@ -3,10 +3,11 @@
  * items' labels when the caller-controlled `expanded` flips, with an optional
  * trailing overflow menu or an opt-in scroll mode.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/toolbars/{specs,guidelines,accessibility}.md
- * - androidx-material3/FloatingToolbar.kt
- * - androidx-material3/tokens/FloatingToolbarTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/toolbars/
+ *   {specs,guidelines,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/FloatingToolbar.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/FloatingToolbarTokens.kt
  */
 
 import type { Bounds, JSX, ViewRef } from 'nsh'

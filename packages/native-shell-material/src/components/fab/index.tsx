@@ -3,11 +3,13 @@
  * expand/collapse form and `AnimatedFab` (the shape-morphing example). Sizes,
  * geometry and colors are component tokens in ./tokens.ts.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/floating-action-button/{specs,guidelines}.md
- * - md3-reference-hub/docs/components/extended-fab/{specs,guidelines}.md
- * - androidx-material3/FloatingActionButton.kt
- * - androidx-material3/tokens/{Fab,ExtendedFab}*Tokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/floating-action-button/
+ *   {specs,guidelines}.md
+ * - .agents/skills/material-design/references/components/extended-fab/{specs,guidelines}.md
+ * - .agents/skills/material-3/references/androidx-material3/FloatingActionButton.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   {Fab,ExtendedFab}*Tokens.kt
  *
  * Single press-feedback strategy: nsh applies `activeStyle` on every platform
  * and also draws `android.ripple` on Android, so the pressed indication is the

@@ -2,11 +2,13 @@
  * The Chip family's component tokens — the hub prints FOUR component sets, so
  * the family owns FOUR namespaces.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/chips/{specs,guidelines,overview,accessibility}.md
- * - androidx-material3/Chip.kt
- * - androidx-material3/tokens/{Assist,Filter,Input,Suggestion}ChipTokens.kt
- * - androidx-material3/tokens/ChipsTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/chips/
+ *   {specs,guidelines,overview,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/Chip.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   {Assist,Filter,Input,Suggestion}ChipTokens.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/ChipsTokens.kt
  *
  *   md.comp.assist-chip      → `comp.assistChip`      (registration key "assistChip")
  *   md.comp.filter-chip      → `comp.filterChip`      (registration key "filterChip")

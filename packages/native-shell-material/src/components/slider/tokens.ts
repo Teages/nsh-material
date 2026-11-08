@@ -4,10 +4,11 @@
  * `md.comp.slider.{xsmall,small,medium,large,xlarge}`, namespace
  * `comp.slider.*`.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/sliders/{specs,guidelines,overview,accessibility}.md
- * - androidx-material3/Slider.kt
- * - androidx-material3/tokens/SliderTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/sliders/
+ *   {specs,guidelines,overview,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/Slider.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/SliderTokens.kt
  *
  * The six hub sets compose into ONE tree: `md.comp.slider` → `comp.slider.*`,
  * and the size sets are CHILDREN (`comp.slider.medium.*`, never a synthetic

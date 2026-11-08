@@ -11,9 +11,10 @@
  * count from the current value), and the column stays mounted until the
  * leave lands (menu.tsx's exit bookkeeping).
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/fab-menu/{specs,guidelines,accessibility}.md
- * - androidx-material3/FloatingActionButtonMenu.kt
+ * References:
+ * - .agents/skills/material-design/references/components/fab-menu/
+ *   {specs,guidelines,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/FloatingActionButtonMenu.kt
  */
 
 import type { JSX, ViewRef } from 'nsh'

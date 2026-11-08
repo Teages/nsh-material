@@ -2,10 +2,13 @@
  * MD3 Navigation bar: the Expressive flexible (short) bar — vertical items with
  * an active indicator, plus the horizontal item and centered arrangement.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/navigation-bar/{specs,guidelines,accessibility}.md
- * - androidx-material3/{NavigationBar.kt,ShortNavigationBar.kt,NavigationItem.kt}
- * - androidx-material3/tokens/{NavigationBar,NavigationBarVerticalItem,NavigationBarHorizontalItem}Tokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/navigation-bar/
+ *   {specs,guidelines,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/
+ *   {NavigationBar.kt,ShortNavigationBar.kt,NavigationItem.kt}
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   {NavigationBar,NavigationBarVerticalItem,NavigationBarHorizontalItem}Tokens.kt
  */
 
 import type { JSX } from 'nsh'

@@ -2,10 +2,13 @@
  * The toolbar component tokens: the docked (`comp.toolbar.docked.*`) and
  * floating (`comp.toolbar.floating.*`) sets, shared by both toolbar families.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/toolbars/{specs,guidelines,accessibility}.md
- * - androidx-material3/{DockedToolbar.kt,FloatingToolbar.kt}
- * - androidx-material3/tokens/{DockedToolbarTokens.kt,FloatingToolbarTokens.kt}
+ * References:
+ * - .agents/skills/material-design/references/components/toolbars/
+ *   {specs,guidelines,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/
+ *   {DockedToolbar.kt,FloatingToolbar.kt}
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   {DockedToolbarTokens.kt,FloatingToolbarTokens.kt}
  *
  * Override paths:
  *

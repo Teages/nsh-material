@@ -2,10 +2,13 @@
  * MD3 date range picker: the inline grid of the modal range selection — a
  * 7×6 day grid with endpoint circles, the in-range band and a today outline.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/date-pickers/{specs,guidelines,accessibility}.md
- * - androidx-material3/{DateRangePicker.kt,DatePicker.kt}
- * - androidx-material3/tokens/DateRangePickerTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/date-pickers/
+ *   {specs,guidelines,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/
+ *   {DateRangePicker.kt,DatePicker.kt}
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   DatePickerModalTokens.kt
  */
 
 import type { AnimatedColor, ComponentTokenTree, StaticColor } from '../../foundation/token/component-tokens'

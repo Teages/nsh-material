@@ -5,10 +5,11 @@
  * `large` → `.large-flexible`; the deprecated baseline `.medium`/`.large` sets
  * are not published.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/app-bars/specs.md
- * - androidx-material3/AppBar.kt
- * - androidx-material3/tokens/AppBar{,Small,Medium,Large,MediumFlexible,LargeFlexible}Tokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/app-bars/specs.md
+ * - .agents/skills/material-3/references/androidx-material3/AppBar.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   AppBar{,Small,Medium,Large,MediumFlexible,LargeFlexible}Tokens.kt
  *
  * ## Rows (the hub's tables, multi-word ids camelCased)
  *

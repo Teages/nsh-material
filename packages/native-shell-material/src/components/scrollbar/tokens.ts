@@ -3,8 +3,8 @@
  * scrollbar page (catalog-only), so every row is androidx's
  * `NonInteractiveScrollbarDefaults`.
  *
- * References (under .agents/skills/material-3/references/):
- * - androidx-material3/Scrollbar.kt
+ * References:
+ * - .agents/skills/material-3/references/androidx-material3/Scrollbar.kt
  *
  * Override paths:
  *

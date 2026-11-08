@@ -2,10 +2,11 @@
  * MD3 Expressive radio button + radio group: a 20dp glyph with its state layer
  * and touch target, single-select group rows that are the press host.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/radio-button/{specs,accessibility}.md
- * - androidx-material3/RadioButton.kt
- * - androidx-material3/tokens/RadioButtonTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/radio-button/
+ *   {specs,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/RadioButton.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/RadioButtonTokens.kt
  */
 
 import type { GestureResponderEvent, PressEvent } from 'nsh'

@@ -4,10 +4,10 @@
  * with hitSlop). Boolean and `"mixed"` states, an optional error set, and the
  * androidx Expressive `roundedStrokes` check.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/checkbox/{specs,accessibility}.md
- * - androidx-material3/Checkbox.kt
- * - androidx-material3/tokens/CheckboxTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/checkbox/{specs,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/Checkbox.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/CheckboxTokens.kt
  *
  * The default mark renders through ./icon's procedural check (1.5dp round at
  * 18) instead of androidx's 2dp square-cap stroke — icon.tsx is not owned by

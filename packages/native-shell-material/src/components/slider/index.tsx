@@ -3,10 +3,11 @@
  * horizontal or vertical, with an optional inset icon, a value indicator and
  * the `thumb`/`track` render slots.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/sliders/{specs,guidelines,overview,accessibility}.md
- * - androidx-material3/Slider.kt
- * - androidx-material3/tokens/SliderTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/sliders/
+ *   {specs,guidelines,overview,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/Slider.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/SliderTokens.kt
  *
  * nsh choices the references leave open:
  * - The drag is DIRECTION-LOCKED (`|dx| >= 6 && |dx| > |dy|`): the slider

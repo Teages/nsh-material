@@ -2,8 +2,8 @@
  * MD3 Expressive scroll field: the generic wrapping wheel picker — a centered
  * option list that wraps endlessly, selected by tap, drag or arrow key.
  *
- * References (under .agents/skills/material-3/references/):
- * - androidx-material3/ScrollField.kt
+ * References:
+ * - .agents/skills/material-3/references/androidx-material3/ScrollField.kt
  *
  * m3.material.io has no scroll-field page (catalog-only), so androidx is the
  * only specification.

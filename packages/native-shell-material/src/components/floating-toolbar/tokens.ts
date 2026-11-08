@@ -6,10 +6,10 @@
  * re-exports that tree. The renderer consumes the `floating.*`,
  * `floating.fab.*` and `standard.*` rows.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/toolbars/specs.md
- * - androidx-material3/FloatingToolbar.kt
- * - androidx-material3/tokens/FloatingToolbarTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/toolbars/specs.md
+ * - .agents/skills/material-3/references/androidx-material3/FloatingToolbar.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/FloatingToolbarTokens.kt
  */
 
 export * from '../docked-toolbar/tokens'

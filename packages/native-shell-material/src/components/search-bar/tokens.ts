@@ -2,10 +2,11 @@
  * The SearchBar's component tokens — the hub's `md.comp.search-bar` set,
  * namespace `comp.searchBar.*`.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/search/{specs,guidelines,overview,accessibility}.md
- * - androidx-material3/SearchBar.kt
- * - androidx-material3/tokens/SearchBarTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/search/
+ *   {specs,guidelines,overview,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/SearchBar.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/SearchBarTokens.kt
  *
  * The hub ships the search family as ONE component with two STYLES (Contained /
  * Divided) but TWO independent token SETS: this file owns `md.comp.search-bar`

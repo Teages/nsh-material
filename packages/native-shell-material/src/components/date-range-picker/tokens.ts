@@ -4,10 +4,11 @@
  * `md.comp.date-picker.modal.{range-selection,date,weekdays}.*` and are
  * published here under the family's own namespace with the hub's row names.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/date-pickers/specs.md
- * - androidx-material3/{DatePicker.kt,DateRangePicker.kt}
- * - androidx-material3/tokens/DatePickerModalTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/date-pickers/specs.md
+ * - .agents/skills/material-3/references/androidx-material3/
+ *   {DatePicker.kt,DateRangePicker.kt}
+ * - .agents/skills/material-3/references/androidx-material3/tokens/DatePickerModalTokens.kt
  *
  * Override paths:
  *

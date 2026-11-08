@@ -2,10 +2,13 @@
  * MD3 progress indicators: linear and circular, flat and wavy, determinate and
  * indeterminate — the hub's merged `md.comp.progress-indicator` set.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/progress-indicators/{specs,guidelines,accessibility}.md
- * - androidx-material3/{ProgressIndicator,WavyProgressIndicator}.kt
- * - androidx-material3/tokens/{ProgressIndicator,LinearProgressIndicator,CircularProgressIndicator}Tokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/progress-indicators/
+ *   {specs,guidelines,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/
+ *   {ProgressIndicator,WavyProgressIndicator}.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   {ProgressIndicator,LinearProgressIndicator,CircularProgressIndicator}Tokens.kt
  *
  * The hub tables set the rows; androidx supplies the behavior evidence they
  * leave silent (draw math, indeterminate choreography, wavy amplitude

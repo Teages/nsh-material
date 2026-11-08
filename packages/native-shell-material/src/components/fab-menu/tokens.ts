@@ -3,10 +3,10 @@
  * one common set (close button + menu item) plus six color sets — three plain
  * close-button sets and three `-container` list-item sets.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/fab-menu/specs.md
- * - androidx-material3/FloatingActionButtonMenu.kt
- * - androidx-material3/tokens/FabMenuBaselineTokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/fab-menu/specs.md
+ * - .agents/skills/material-3/references/androidx-material3/FloatingActionButtonMenu.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/FabMenuBaselineTokens.kt
  *
  * The sets publish no disabled rows, so `disabled.*` is the md.sys.state
  * default (on-surface @0.12 / @0.38) shared by the anchor and the rows. Every

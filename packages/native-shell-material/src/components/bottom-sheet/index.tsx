@@ -2,10 +2,13 @@
  * MD3 bottom sheets: one container row set for both variants — a modal scrim
  * overlay and a standard inline dock, each with a draggable 32×4 handle.
  *
- * References (under .agents/skills/material-3/references/):
- * - md3-reference-hub/docs/components/bottom-sheets/{specs,guidelines,accessibility,overview}.md
- * - androidx-material3/{ModalBottomSheet,BottomSheet,SheetDefaults}.kt
- * - androidx-material3/tokens/{SheetBottom,Scrim}Tokens.kt
+ * References:
+ * - .agents/skills/material-design/references/components/bottom-sheets/
+ *   {specs,guidelines,accessibility,overview}.md
+ * - .agents/skills/material-3/references/androidx-material3/
+ *   {ModalBottomSheet,BottomSheet,SheetDefaults}.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   {SheetBottom,Scrim}Tokens.kt
  *
  * No detents: nsh exposes no window-height signal, no nested-scroll hand-off
  * between an inner Scroll and the sheet drag, and no multi-anchor settle, so
