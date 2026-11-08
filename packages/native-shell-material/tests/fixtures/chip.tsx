@@ -246,7 +246,7 @@ function ChipDemoApp() {
           <Badge count={7} testID="badge-pill" />
           <Badge count={0} testID="badge-zero" />
           <Badge count={0} showZero testID="badge-show-zero" />
-          <Badge count={5} dot testID="badge-forced-dot" />
+          <Badge count={5} dot accessibilityLabel="5 unread alerts" testID="badge-forced-dot" />
           <Badge count={150} testID="badge-cap" />
           {/* Wrapped: the anchor press clears/restores the count. */}
           <Badge count={bellCount()} testID="badge-wrapped">

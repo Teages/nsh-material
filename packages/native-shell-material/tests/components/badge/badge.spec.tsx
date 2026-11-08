@@ -10,8 +10,10 @@
  * already enumerates every `comp.badge.*` leaf — the former per-family
  * inventory here was that same list, twice).
  *
- * What is left is the part no declaration can answer: what renders, and what
- * a press does. Painted pixels stay with `tools/catalog-visual.mts`.
+ * What is left is the part no declaration can answer: what renders, what a
+ * press does, and the badge's own spoken label (dot → "New notification",
+ * count → its number, a caller label winning). Painted pixels stay with
+ * `tools/catalog-visual.mts`.
  */
 
 import { open } from 'nsh/test'
@@ -34,6 +36,18 @@ test('badge: visibility rules (dot default, zero hides, showZero, forced dot, 99
   expect(app.texts()).not.toContain('3')
   await app.press('id:badge-anchor')
   await app.waitFor('text:bell: count 3')
+})
+
+test('badge: a11y labels (dot announces New notification, count reads its number, custom label wins)', async () => {
+  const app = await open('./tests/fixtures/chip.tsx', { clock: {} })
+  // The badge is its own "text" element: the dot has no visible label, so
+  // its default carries the hub's exact phrase; a count is read as its
+  // number, and a caller label overrides both.
+  expect(app.shows('role:text[New notification]')).toBe(true)
+  expect(app.shows('role:text[7]')).toBe(true)
+  expect(app.shows('role:text[5 unread alerts]')).toBe(true)
+  // A hidden zero badge contributes nothing; showZero's pill reads 0.
+  expect(app.shows('role:text[0]')).toBe(true)
 })
 
 test('badge: a host-pinned badge follows its count', async () => {

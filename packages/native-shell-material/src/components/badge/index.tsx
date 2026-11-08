@@ -9,7 +9,7 @@
  * lets it hang.
  *
  * References:
- * - .agents/skills/material-design/references/components/badges/{specs,guidelines}.md
+ * - .agents/skills/material-design/references/components/badges/{overview,specs,guidelines,accessibility}.md
  * - .agents/skills/material-3/references/androidx-material3/Badge.kt
  * - .agents/skills/material-3/references/androidx-material3/tokens/BadgeTokens.kt
  */
@@ -29,6 +29,13 @@ export * from './tokens'
 export interface BadgeProps {
   /** Count shown in a pill (capped at "99+"); leave out for a dot. */
   count?: number
+  /**
+   * Spoken when the badge is its own accessibility element. Defaults to the
+   * visible count ("7", "99+") or "New notification" for a dot. A host that
+   * is ONE accessibility element (NavigationBarItem, TabItem) must compose
+   * this text into its own label instead — see the host note above.
+   */
+  accessibilityLabel?: string
   /** Show the pill even when the count is 0. */
   showZero?: boolean
   /** Force the 6dp dot regardless of `count`. */
@@ -77,7 +84,11 @@ const LARGE_VERTICAL_OFFSET = 14
 const LABEL_HORIZONTAL_PADDING = 4
 /** androidx `BadgeTokens.LargeSize`: the pill's one-digit box, its minimum. */
 const LARGE_MIN_SIZE = 16
-/** The hub's max-character-count pill width (16×34dp): the widest pill. */
+/**
+ * The pin slot's width, sized for the hub's max-character-count pill
+ * (16×34dp) so a four-character label can lay out in one line; the count
+ * renderer itself caps at "99+" (see the placeholder at `badgeBox`).
+ */
 const LARGE_MAX_WIDTH = 34
 
 /**
@@ -106,6 +117,19 @@ function pinSlot(inset: number, overlap: number): ViewStyle {
  * itself at its own kind's measurement rows instead of laying out in flow.
  */
 const badgePinContext = context<boolean>(false)
+
+// UNIMPLEMENTED(behavior): the destination reads the badge text AFTER its
+// own label — .agents/skills/material-design/references/components/badges/accessibility.md
+// "The accessibility label for a badge item will be read after its navigation
+// destination" (NavigationBarItem / TabItem build accessibilityLabel from
+// item().label only; the badge text is not composed into that single node).
+
+// UNIMPLEMENTED(component): badge slots on NavigationRail and TopAppBar (and
+// NavigationSuite's rail presentation drops the item badge) —
+// .agents/skills/material-design/references/components/badges/guidelines.md
+// "Badges are most commonly used within other components, such as navigation
+// bar, navigation rail, app bars, and tabs" (only bar/tabs/drawer/suite carry
+// a badge slot today).
 
 /**
  * The host side of the pin: the anchor box itself (absolute, invisible,
@@ -162,7 +186,18 @@ export function Badge(props: BadgeProps) {
   const pinned = props.pin === true || badgePinContext()
   const isDot = () => props.dot === true || props.count === undefined
   const visible = () => isDot() || props.showZero === true || (props.count ?? 0) > 0
+  // UNIMPLEMENTED(behavior): hide an unread badge once its destination is
+  // selected — .agents/skills/material-design/references/components/badges/accessibility.md
+  // "the badge gets hidden once it's selected" (the host owns selection;
+  // this presentational Badge keeps drawing until the caller clears count).
   const count = () => Math.max(0, props.count ?? 0)
+  const badgeText = () => count() > 99
+    ? '99+'
+    : String(count())
+  const spokenLabel = () => props.accessibilityLabel
+    ?? (isDot()
+      ? 'New notification'
+      : badgeText())
 
   /**
    * The badge box itself at the hub's size: the dot is that square exactly, the
@@ -176,6 +211,9 @@ export function Badge(props: BadgeProps) {
   const badgeBox = () => isDot()
     ? (
         <View
+          accessible
+          role="text"
+          accessibilityLabel={spokenLabel()}
           style={{
             pointerEvents: 'none',
             width: tokens.size(),
@@ -187,6 +225,9 @@ export function Badge(props: BadgeProps) {
       )
     : (
         <View
+          accessible
+          role="text"
+          accessibilityLabel={spokenLabel()}
           style={{
             pointerEvents: 'none',
             minWidth: LARGE_MIN_SIZE,
@@ -205,9 +246,13 @@ export function Badge(props: BadgeProps) {
             },
           ]}
           >
-            {count() > 99
-              ? '99+'
-              : String(count())}
+            {/* UNIMPLEMENTED(variant): a text label in the large badge —
+                .agents/skills/material-design/references/components/badges/overview.md
+                "Can contain labels or numbers" (BadgeProps exposes count only). */}
+            {/* UNIMPLEMENTED(variant): the four-character max-count pill
+                ("999+", 16×34) — .../badges/overview.md "Limit content to four
+                characters, including a +" (this renderer caps at three, "99+"). */}
+            {badgeText()}
           </Text>
         </View>
       )
