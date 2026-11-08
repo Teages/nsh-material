@@ -3,9 +3,15 @@
  * Material shapes, a quarter-turn per morph plus a global spin) and the
  * determinate progress form, plus the contained variants.
  *
+ * Display-only: one role="progressbar" node with a caller label (default
+ * "Loading") — accessibilityValue 0..100 when `progress` is given, and
+ * accessibilityState busy on the looping forms (the platform's
+ * "indeterminate range" semantic). The contained variant keeps the inner
+ * canvas out of the accessibility tree so the container is the one node.
+ *
  * References:
  * - .agents/skills/material-design/references/components/loading-indicator/
- *   {specs,guidelines,accessibility}.md
+ *   {overview,specs,guidelines,accessibility}.md
  * - .agents/skills/material-3/references/androidx-material3/LoadingIndicator.kt
  * - .agents/skills/material-3/references/androidx-material3/tokens/
  *   LoadingIndicatorTokens.kt
@@ -360,6 +366,7 @@ function MorphingIndicator(props: LoadingIndicatorProps) {
       role="progressbar"
       testID={props.testID}
       accessibilityLabel={props.accessibilityLabel ?? 'Loading'}
+      accessibilityState={{ busy: true }}
       accessibilityElementsHidden={props.accessibilityElementsHidden}
       class={`shrink-0 ${props.class ?? ''}`}
       style={{
@@ -583,6 +590,9 @@ export function ContainedLoadingIndicator(props: ContainedLoadingIndicatorProps)
               now: Math.round(clamp01(props.progress) * 100),
             }
       }
+      accessibilityState={props.progress === undefined
+        ? { busy: true }
+        : undefined}
       class={`shrink-0 items-center justify-center ${props.class ?? ''}`}
       style={{
         width: width(),

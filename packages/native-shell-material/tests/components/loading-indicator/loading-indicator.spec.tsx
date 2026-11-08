@@ -52,6 +52,20 @@ test('variant flip: a press swaps plain → contained and the indicator stays mo
   expect(app.shows('id:demo-indicator')).toBe(true)
 })
 
+test('a11y: plain and contained expose the progressbar role with the caller label', async () => {
+  const app = await open('./tests/fixtures/loading-indicator.tsx', { clock: {} })
+  // Plain: the canvas is the one progressbar node.
+  expect(app.shows('role:progressbar[loading demo data]')).toBe(true)
+  await app.press('id:variant-toggle')
+  await app.waitFor('text:variant: contained')
+  // Contained: the container carries the role/label and the inner canvas is
+  // hidden, so the same query still names exactly the one announced node.
+  expect(app.shows('role:progressbar[loading demo data]')).toBe(true)
+  // The determinate rows (the repo's androidx overload) stay mounted too.
+  expect(app.shows('id:demo-determinate')).toBe(true)
+  expect(app.shows('id:demo-determinate-contained')).toBe(true)
+})
+
 test('footprint cycle: a press re-renders a new requested size (dynamic-update smoke)', async () => {
   const app = await open('./tests/fixtures/loading-indicator.tsx', { clock: {} }) // manual: infinite loops, see the variant-flip test
   expect(app.texts()).toContain('size: 48')
