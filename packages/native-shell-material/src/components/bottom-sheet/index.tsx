@@ -52,10 +52,12 @@ import {
 export * from './tokens'
 
 /**
- * Where the sheet rests before its entrance, in points below the bottom
- * edge (the legacy park; androidx springs from the Hidden anchor).
+ * The minimum park, in points below the bottom edge: where the card mounts
+ * before it has measured itself (its own height takes over on the first
+ * layout — androidx springs from the Hidden anchor, the sheet's full
+ * height), and the exit's floor for a sheet shorter than this.
  */
-const OFFSCREEN = 400
+const MIN_PARK = 400
 
 /** The two hub variants. */
 export type BottomSheetVariant = 'modal' | 'standard'
@@ -186,7 +188,7 @@ export function BottomSheet(props: BottomSheetProps) {
 
   // The modal surface mounts when opened and STAYS mounted until its
   // exit animation finishes (SheetSurface reports back via `onExited`).
-  const y = createAnimatedValue(OFFSCREEN)
+  const y = createAnimatedValue(MIN_PARK)
   const mounted = signal(false)
 
   // Escape closes a MODAL sheet while open, on the scrim-tap path. Scoped to
@@ -207,21 +209,24 @@ export function BottomSheet(props: BottomSheetProps) {
   })
 
   // The sheet enters from below on a FRESH open: parked off-screen, then
-  // sprung up. (No park on close — the exit's timing animation ends at the
-  // park position.) A re-open DURING the exit does not re-park: reversing
-  // from where the interrupted slide sits, not with a jump to off-screen.
+  // sprung up once the card has measured itself (SheetSurface's first
+  // layout — the park is the card's own height, androidx's Hidden anchor,
+  // so a sheet taller than the minimum guess still starts fully hidden).
+  // A re-open DURING the exit does not re-park: it reverses from where the
+  // interrupted slide sits, not with a jump to off-screen.
   effect(() => {
     if (!modal() || !props.open)
       return
-    // The entrance is a vertical slide: reduced motion starts it at rest
-    // (the scrim's opacity fade still plays — foundation/motion's policy).
     if (!untracked(() => mounted())) {
+      // The entrance is a vertical slide: reduced motion starts it at rest
+      // (the scrim's opacity fade still plays — foundation/motion's policy).
       y.set(reduceMotion()
         ? 0
-        : OFFSCREEN)
+        : MIN_PARK)
+      mounted.set(true)
+      return
     }
     void springTo(y, 0, springPresetFrom(md, 'defaultSpatial'))
-    mounted.set(true)
   })
 
   return (
@@ -300,8 +305,8 @@ type SheetSurfaceProps = BottomSheetProps & {
  * The modal surface: scrim + docked sheet. Mounted fresh per open
  * (BottomSheet's `<If>` re-creates it); the scrim's spring starts from 0
  * and the open-effect below fades it in, so every opening animates. The
- * sheet itself enters by the spring on the passed-in `y` (BottomSheet's
- * open-effect).
+ * sheet itself enters by the spring on the passed-in `y`, started from the
+ * card's first layout (its measured height is the park).
  */
 function SheetSurface(props: SheetSurfaceProps) {
   const tokens = useCompTokens<SheetBottomTokenContract>('sheet.bottom', BOTTOM_SHEET_TOKENS)
@@ -314,17 +319,24 @@ function SheetSurface(props: SheetSurfaceProps) {
 
   // Exit bookkeeping (dialog.tsx's): `seq` invalidates stale exits — only
   // the LATEST exit may report the unmount. A re-open mid-exit: the
-  // open-effect has re-parked and re-sprung `y` (interrupting the exit
-  // timing), and the scrim's fadeIn() re-targets its own spring — no
-  // replay machinery needed.
+  // open-effect re-springs `y` to rest (interrupting the exit timing), and
+  // the scrim's fadeIn() re-targets its own spring — no replay machinery
+  // needed.
   const seq = { n: 0 }
 
-  // The sheet's laid-out height, for the drag-to-dismiss distance
-  // threshold (header §Drag-to-dismiss). Written by the card's onLayout;
-  // a plain local — read only inside the gesture handler, no rendering
-  // depends on it. Zero until the first layout, in which case the
-  // distance criterion stays silent and velocity alone can dismiss.
-  let sheetHeight = 0
+  // The sheet's laid-out height: the drag-to-dismiss distance threshold's
+  // denominator (header §Drag-to-dismiss), the entrance/exit park and the
+  // entrance stretch's mapping. Written by the card's onLayout; zero until
+  // the first layout, in which case the distance criterion stays silent
+  // (velocity alone can dismiss) and the stretch is off.
+  const sheetHeight = signal(0)
+
+  // Set by the first layout: that report parks `y` at the card's own height
+  // and springs the entrance (androidx's Hidden anchor, so a sheet taller
+  // than MIN_PARK still begins fully off-screen). Once per mount — the
+  // surface itself is re-created per open, and a re-open mid-exit keeps this
+  // instance (BottomSheet reverses its `y` instead).
+  let entered = false
 
   // The handle press: the caller's override, else the hub's
   // "toggle through preset heights or close" arm with one content
@@ -351,7 +363,7 @@ function SheetSurface(props: SheetSurfaceProps) {
     })
     if (e.cancelled)
       return settle()
-    const dragged = sheetHeight > 0 && (e.value?.y ?? 0) > sheetHeight * SWIPE_DISMISS_DISTANCE
+    const dragged = sheetHeight() > 0 && (e.value?.y ?? 0) > sheetHeight() * SWIPE_DISMISS_DISTANCE
     if (dragged || e.velocity.y > SWIPE_DISMISS_VELOCITY) {
       Keyboard.dismiss()
       props.onDismiss?.()
@@ -367,9 +379,13 @@ function SheetSurface(props: SheetSurfaceProps) {
       return
     }
     const s = seq.n
+    // The exit parks at least as deep as the entrance did: the sheet's own
+    // height when it is taller than the minimum (a fixed short park would
+    // unmount a tall sheet while part of it is still on screen).
+    const park = Math.max(MIN_PARK, sheetHeight())
     void (async () => {
       await Promise.all([
-        timingTo(props.y, OFFSCREEN, exitOverlayFrom(md)),
+        timingTo(props.y, park, exitOverlayFrom(md)),
         scrim.fadeOut(),
       ])
       // Only the latest exit unmounts, and only while still closed.
@@ -377,6 +393,33 @@ function SheetSurface(props: SheetSurfaceProps) {
         props.onExited()
     })()
   })
+
+  // The entrance stretch (androidx SheetDefaults.verticalScaleUp/Down, read
+  // off the same min-anchor overflow): the default spatial spring overshoots
+  // PAST the rest position, and a plain translate would lift the card's
+  // bottom off the screen edge for those frames. Stretch the card DOWN from
+  // its top edge by the overflow ((h + |y|) / h) so the bottom stays pinned,
+  // and shrink the inner column by the reciprocal (h / (h + |y|)) so the
+  // content keeps its aspect ratio. Positive `y` (the exit, a drag) is
+  // clamped to no stretch. Read at JSX time: the height lands in onLayout
+  // after the mount, and each binding re-runs when it does.
+  const entranceScales = () => {
+    const restHeight = sheetHeight()
+    if (restHeight <= 0)
+      return { card: 1, content: 1 }
+    // clamp(-y, 0, h) — the overflow past the min anchor.
+    const overflow = props.y.mul(-1).interpolate({
+      inputRange: [0, restHeight],
+      outputRange: [0, restHeight],
+    })
+    return {
+      card: overflow.div(restHeight).add(1),
+      // |y| / (h + |y|), then 1 minus it = h / (h + |y|), the EXACT
+      // reciprocal (a linear interpolation of it over the scale would leave
+      // a fraction of the content stretch in).
+      content: overflow.div(overflow.add(restHeight)).mul(-1).add(1),
+    }
+  }
 
   return (
     <>
@@ -411,7 +454,16 @@ function SheetSurface(props: SheetSurfaceProps) {
         pan={{ y: props.y }}
         onPanEnd={panEnd}
         onLayout={({ bounds }) => {
-          sheetHeight = bounds.size.height
+          sheetHeight.set(bounds.size.height)
+          if (!entered) {
+            entered = true
+            if (!props.open)
+              return
+            props.y.set(reduceMotion()
+              ? 0
+              : bounds.size.height)
+            void springTo(props.y, 0, springPresetFrom(md, 'defaultSpatial'))
+          }
         }}
         class={props.class}
         style={[
@@ -430,25 +482,47 @@ function SheetSurface(props: SheetSurfaceProps) {
             maxHeight: MAX_HEIGHT,
             ...containerStyle(md, tokens, tokens.docked.modal.container.elevation()),
             ...contentInsets(),
+            transformOrigin: 'top',
             transform: [
               { translateY: props.y },
+              {
+                scaleY: entranceScales().card,
+              },
             ],
           },
           props.style,
         ]}
       >
-        {props.dragHandle !== false
-          ? (
-              <DragHandle
-                label={props.accessibilityLabel ?? 'Drag handle'}
-                testID={props.testID
-                  ? `${props.testID}-handle`
-                  : undefined}
-                onPress={handlePress}
-              />
-            )
-          : null}
-        {props.children}
+        {/* The card's content, counter-scaled to the stretch above so the
+            handle and rows keep their size while the surface fills the gap
+            (androidx's Surface > Column: the Column takes
+            verticalScaleDown). */}
+        <View
+          style={{
+            flexDirection: 'column',
+            flexGrow: 1,
+            flexShrink: 1,
+            transformOrigin: 'top',
+            transform: [
+              {
+                scaleY: entranceScales().content,
+              },
+            ],
+          }}
+        >
+          {props.dragHandle !== false
+            ? (
+                <DragHandle
+                  label={props.accessibilityLabel ?? 'Drag handle'}
+                  testID={props.testID
+                    ? `${props.testID}-handle`
+                    : undefined}
+                  onPress={handlePress}
+                />
+              )
+            : null}
+          {props.children}
+        </View>
       </View>
     </>
   )

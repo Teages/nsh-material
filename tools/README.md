@@ -87,6 +87,70 @@ user's regular browser.
 
 ---
 
+## probe-bottom-sheet-entrance.mts — the modal sheet's entrance, live
+
+`probe-bottom-sheet-entrance.mts` verifies the modal bottom sheet's entrance
+spring against the REAL web geometry (the check neither the headless suite nor
+a static screenshot can run: both see frames, not an animation's peak). The
+entrance rides the expressive default spatial spring (stiffness 380, ζ 0.8),
+whose overshoot carries the sheet PAST its rest position; androidx keeps that
+bounce and compensates with `SheetDefaults.kt`'s `verticalScaleUp` /
+`verticalScaleDown` (the Surface stretches down from its top edge, the content
+column shrinks by the reciprocal). Without the compensation the card's whole
+bottom lifted off the frame edge for the overshoot frames (~6pt on the catalog's
+first example).
+
+It opens the catalog's first bottom-sheet example at 420×900 and samples the
+DOM every painted frame through the entrance: the card's bottom edge must not
+move once it has landed (≤ 0.5pt), the card must still stretch past its rest
+height and lift its top edge (≥ 2pt — a clamped entrance fails both), the
+counter-scaled content column must keep its size (≤ 1pt), and the sheet must
+settle. Like the probes above it owns the build, the static server, the fresh
+headless Chrome and its cleanup; exit 0 only when every assertion held.
+
+```sh
+node tools/probe-bottom-sheet-entrance.mts   # SKIP_BUILD=1 reuses the packaged build
+```
+
+Same env overrides (`SKIP_BUILD`, `CHROME_PATH`) and lifecycle as
+`probe-buttons-a11y.mts`. Boundary: the web host is a real DOM renderer, not
+AppKit/GTK; the native transform path (nsh applies `transformOrigin` +
+`scaleY` per platform) stays review + the shared renderer contract there.
+
+---
+
+## probe-navigation-drawer-edge.mts — the drawer's leading edge under drag
+
+`probe-navigation-drawer-edge.mts` verifies the modal navigation drawer's edge
+anchor in the REAL web geometry (also invisible to the headless suite: it sees
+frames, not a live drag's stretch). The drawer's panel is docked on the screen's
+leading edge (`left: 0`) and its drag settle rides the same expressive default
+spatial spring — a rightward drag past the open position (or the spring's
+undershoot after a closing drag) used to move the whole panel inward, leaving a
+strip of scrim at the screen edge. androidx compensates with
+`NavigationDrawer.kt`'s `horizontalScaleUp`/`horizontalScaleDown` (the Surface
+stretches inward from its trailing edge; the content column shrinks by the
+reciprocal).
+
+The probe opens the catalog's modal drawer example, drags the open panel +80pt
+rightward and holds it, then releases it, sampling the DOM every painted frame:
+the leading edge never moves inward off the frame's edge, the panel's rendered
+width grows with the drag (≥ 40pt — a plain translate would fail both), the
+counter-scaled content column keeps its width (≤ 1pt), and the settle returns
+the panel to its rest width and edge. Same build/server/Chrome lifecycle and
+env overrides as the probes above; exit 0 only when every assertion held.
+
+```sh
+node tools/probe-navigation-drawer-edge.mts   # SKIP_BUILD=1 reuses the packaged build
+```
+
+Boundary: the web host is a real DOM renderer, not AppKit/GTK; the native
+transform path stays review + the shared renderer contract there. The drawer is
+LTR-only today (its own `endShape` note), so the compensation's origin and
+clamp are LTR; an RTL mirroring flips them.
+
+---
+
 ## typeface-motion-probe.mts — the typeface chain and a motion style, live
 
 `typeface-motion-probe.mts` closes two evidence gaps the headless suite cannot

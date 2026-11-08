@@ -721,6 +721,32 @@ function DrawerOverlay(props: DrawerOverlayProps) {
     })()
   })
 
+  // androidx NavigationDrawer.kt's horizontalScaleUp/Down — the drawer's
+  // counterpart of the bottom sheet's vertical pair: the settle spring
+  // overshoots PAST the open position, and a plain translate would shift
+  // the whole panel inward, leaving a strip of scrim at the screen's
+  // leading edge. Stretch the panel inward from its TRAILING edge (the one
+  // still on screen) by the overflow ((w + x) / w), and counter-scale the
+  // content by the reciprocal (w / (w + x)) so the rows keep their width.
+  // The drawer is LTR-only (endShape's note), so the trailing edge is the
+  // right one; RTL mirroring would flip the origin and the clamp to `-x`.
+  // Negative `x` (the closing direction) is clamped to no stretch.
+  const drawerScales = () => {
+    if (w <= 0)
+      return { panel: 1, content: 1 }
+    const overflow = panel.translateX.interpolate({
+      inputRange: [0, w],
+      outputRange: [0, w],
+    })
+    return {
+      panel: overflow.div(w).add(1),
+      // x / (w + x), then 1 minus it = w / (w + x), the EXACT reciprocal
+      // (a linear interpolation of it over the scale would leave a
+      // fraction of the content stretch in).
+      content: overflow.div(overflow.add(w)).mul(-1).add(1),
+    }
+  }
+
   return (
     <>
       <View
@@ -776,11 +802,37 @@ function DrawerOverlay(props: DrawerOverlayProps) {
             ...endShape(md, tokens),
             overflow: 'hidden',
           },
-          panel.style,
+          // The motion's own channels with the overshoot stretch appended:
+          // spread the transform rather than the whole motion style, so the
+          // panel's scaleX joins the seven motion steps.
+          {
+            opacity: panel.style.opacity,
+            transformOrigin: 'right',
+            transform: [
+              ...panel.style.transform,
+              { scaleX: drawerScales().panel },
+            ],
+          },
           props.style,
         ]}
       >
-        {props.children}
+        {/* The panel's content, counter-scaled to the stretch above so the
+            rows keep their width while the surface fills the gap
+            (androidx's Surface > Column: the Column takes
+            horizontalScaleDown). */}
+        <View
+          style={{
+            flexDirection: 'column',
+            flexGrow: 1,
+            flexShrink: 1,
+            transformOrigin: 'right',
+            transform: [
+              { scaleX: drawerScales().content },
+            ],
+          }}
+        >
+          {props.children}
+        </View>
       </View>
     </>
   )
