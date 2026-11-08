@@ -15,12 +15,15 @@
  *
  * EVIDENCE BOUNDARY: the item frames' rendered widths ARE observable through
  * the fixture's onLayout captions ("mb item-0 199x180"), and the resolved
- * numbers are pinned independently by the pure tests. NOT observable
- * headlessly (stated, not asserted): the native snap glide (the headless
- * scroll view does not apply `snapToOffsets`), the parallax translation
+ * numbers are pinned independently by the pure tests. An item narrower than
+ * its content's 12dp padding is clipped, so the headless text spans report
+ * only the visible frames (the off-arrangement anchors stay silent). NOT
+ * observable headlessly (stated, not asserted): the native snap glide (the
+ * headless scroll view does not apply `snapToOffsets`), the native center
+ * translation that rides the keyline lattice, the parallax translation
  * pixels, the fade-out alpha pixels and the 28dp corner clipping — those are
- * covered by `carouselParallax`/`carouselFadeAlpha` and remain
- * visual-platform evidence.
+ * covered by `carouselFrameAt`/`carouselCenterOffset`/`carouselParallax`/
+ * `carouselFadeAlpha` and remain visual-platform evidence.
  */
 
 import type { CarouselArrangement, CarouselKeyline } from '../../../src/components/carousel'
@@ -29,10 +32,13 @@ import { open } from 'nsh/test'
 import { expect, test } from 'vitest'
 import {
   CAROUSEL_DEFAULTS,
+  carouselCenterOffset,
   carouselFadeAlpha,
+  carouselFrameAt,
   carouselItemWidths,
   carouselMaskIntensity,
   carouselParallax,
+  carouselPosition,
   carouselSelectedIndex,
   carouselStateShadow,
   createCenterAlignedKeylineList,
@@ -270,7 +276,7 @@ test('createLeftAligned/CenterAlignedKeylineList: the anchors and the focal rang
 // Resolved geometry — the widths / starts / snap offsets the Scroll receives
 // ---------------------------------------------------------------------------
 
-test('resolved geometry (390dp container): multi-browse widths, starts, snap offsets and content width', () => {
+test('resolved geometry (390dp container): multi-browse widths, slots, lattice, snap offsets and content width', () => {
   const geometry = resolveCarouselGeometry({
     layout: 'multi-browse',
     containerWidth: 390,
@@ -280,39 +286,106 @@ test('resolved geometry (390dp container): multi-browse widths, starts, snap off
   expect(geometry.trailingPadding).toBe(16)
   expect(geometry.innerWidth).toBe(358)
   expect(geometry.itemSpacing).toBe(8)
-  expect(geometry.itemWidths).toEqual([199, 103, 40, 199, 103, 40, 199, 103])
-  expect(geometry.itemStarts).toEqual([16, 223, 334, 382, 589, 700, 748, 955])
+  // The provider arrangement at the focal keyline: 1 large + 1 medium + 1
+  // small filling the 358dp inner width (199.4 / 102.6 / 40 rounded); every
+  // item outside it takes the AndroidX anchor size (10dp).
+  expect(geometry.itemWidths).toEqual([199, 103, 40, 10, 10, 10, 10, 10])
+  // Every item occupies a focal-size layout slot (the AndroidX pager page
+  // size), so the content geometry never changes under the scroll.
+  expect(geometry.slotWidth).toBe(199)
+  expect(geometry.itemStarts).toEqual([
+    16,
+    223,
+    430,
+    637,
+    844,
+    1051,
+    1258,
+    1465,
+  ])
   expect(geometry.focalOffset).toBe(115.5)
   expect(geometry.focalSize).toBe(199)
   expect(geometry.focalIndex).toBe(0)
-  expect(geometry.itemSnapOffsets[0]).toBe(0)
-  expect(geometry.itemSnapOffsets[1]).toBe(159)
-  expect(geometry.itemSnapOffsets[2]).toBe(239)
-  // The tail items cannot put their center at the focal keyline (the
-  // content ends): their snap offsets clamp to the maximum scroll.
-  expect(geometry.itemSnapOffsets[7]).toBe(684)
-  expect(geometry.snapOffsets).toEqual([0, 159, 239, 366, 525, 605, 684])
-  expect(geometry.contentWidth).toBe(1074)
-  expect(geometry.maxScrollOffset).toBe(684)
+  expect(geometry.morphing).toBe(true)
+  // The keyline lattice: the pivot (first focal) keyline is pinned at the
+  // focal offset, and the neighbouring keylines continue at their sizes.
+  expect(geometry.lattice.pivotIndex).toBe(1)
+  expect(geometry.lattice.sizes).toEqual([10, 199, 103, 40, 10])
+  expect(geometry.lattice.centers).toEqual([3, 115.5, 274.5, 354, 387])
+  expect(geometry.lattice.stride).toBe(207)
+  expect(geometry.initialOffset).toBe(0)
+  expect(geometry.itemSnapOffsets).toEqual([
+    0,
+    207,
+    414,
+    621,
+    828,
+    1035,
+    1242,
+    1242,
+  ])
+  // The tail items cannot put their center at the focal keyline (the content
+  // ends): their snap offsets share the last reachable rest arrangement.
+  expect(geometry.snapOffsets).toEqual([0, 207, 414, 621, 828, 1035, 1242])
+  expect(geometry.contentWidth).toBe(1680)
+  expect(geometry.maxScrollOffset).toBe(1290)
   expect(geometry.snapping).toBe(true)
-  // The provider's keylines are exposed alongside the rotated widths.
+  // The provider's keylines are exposed alongside the lattice.
   expect(geometry.keylines.filter(keyline => !keyline.isAnchor)).toHaveLength(3)
 })
 
-test('resolved geometry: the focal sequence rotates around the selected item (official rest arrangements)', () => {
-  // Selecting item 2 makes it the large item: its trailing neighbours follow
-  // the provider sequence (medium, small) and the leading ones take the
-  // sequence's tail (small), so every snap is an official arrangement.
+test('morph: an item\'s visible width and center ride the keyline lattice while scrolling', () => {
   const geometry = resolveCarouselGeometry({
     layout: 'multi-browse',
     containerWidth: 390,
     itemCount: 8,
-    selectedIndex: 2,
   })
-  expect(geometry.itemWidths).toEqual([103, 40, 199, 103, 40, 199, 103, 40])
-  expect(geometry.itemWidths[2]).toBe(199)
-  const item = geometry.itemStarts[2] + geometry.itemWidths[2] / 2 - geometry.focalOffset
-  expect(geometry.itemSnapOffsets[2]).toBe(Math.round(item))
+  // Half a stride in: every item sits halfway between two keylines, so each
+  // width is the mean of the two (the AndroidX keyline interpolation).
+  const half = 103.5
+  near(carouselPosition(geometry, half), 0.5)
+  const leaving = carouselFrameAt(geometry, 0, half)
+  near(leaving.width, 104.5) // lerp(anchor 10, focal 199, 0.5)
+  near(leaving.center, 59.25) // lerp(3, 115.5, 0.5)
+  near(leaving.left, 110.5) // content space
+  const approaching = carouselFrameAt(geometry, 1, half)
+  near(approaching.width, 151) // lerp(199, 103, 0.5)
+  near(approaching.center, 195) // lerp(115.5, 274.5, 0.5)
+  near(approaching.left, 223)
+  const third = carouselFrameAt(geometry, 2, half)
+  near(third.width, 71.5) // lerp(103, 40, 0.5)
+  near(third.center, 314.25)
+  const fourth = carouselFrameAt(geometry, 3, half)
+  near(fourth.width, 25) // lerp(40, anchor 10, 0.5)
+  near(fourth.center, 370.5)
+  // The lattice stays contiguous mid-morph: the 8dp gaps never change.
+  near(approaching.left - leaving.left, leaving.width + 8)
+  near(third.left - approaching.left, approaching.width + 8)
+  near(fourth.left - third.left, third.width + 8)
+  // The native center translation puts the visible frame on the lattice: the
+  // layout slot center of item 1 is 16 + 207 + 99.5, so it moves -24 at the
+  // half stride and 0 at its rest offset.
+  near(carouselCenterOffset(geometry, 1, half), -24)
+  near(carouselCenterOffset(geometry, 1, 207), 0)
+  // At its rest offset the item is exactly at the focal keyline, at the
+  // focal size.
+  near(carouselFrameAt(geometry, 1, 207).width, 199)
+  near(carouselFrameAt(geometry, 1, 207).center, 115.5)
+  near(carouselFrameAt(geometry, 1, 207).left, 223)
+})
+
+test('morph: a non-morphing layout keeps its frame at its layout position', () => {
+  const geometry = resolveCarouselGeometry({
+    layout: 'uncontained',
+    containerWidth: 390,
+    itemCount: 6,
+    itemWidth: 280,
+  })
+  expect(geometry.morphing).toBe(false)
+  const frame = carouselFrameAt(geometry, 1, 100)
+  expect(frame.width).toBe(280)
+  near(frame.left, 16 + 288 - 100)
+  near(carouselCenterOffset(geometry, 1, 100), 0)
 })
 
 test('resolved geometry: uncontained is one item size (no morphing) with leading-only padding', () => {
@@ -344,14 +417,21 @@ test('resolved geometry: center-aligned hero centers its large item and starts s
     itemCount: 8,
     itemHeight: 160,
   })
+  // A small item on each side of the centered focal item; the items beyond
+  // the arrangement are the anchor fillers.
   expect(geometry.itemWidths.slice(0, 3)).toEqual([40, 262, 40])
+  expect(geometry.itemWidths[3]).toBe(10)
   expect(geometry.focalIndex).toBe(1)
   expect(geometry.focalOffset).toBe(195)
-  expect(geometry.itemSnapOffsets[1]).toBe(0)
+  // The mount offset pins the focal item (item 1) at the center.
+  expect(geometry.initialOffset).toBe(270)
+  expect(geometry.itemSnapOffsets[1]).toBe(270)
   expect(geometry.snapOffsets[0]).toBe(0)
-  expect(geometry.snapOffsets).toContain(159)
-  // At scroll 0 the focal (large) item is the selected one.
-  expect(carouselSelectedIndex(geometry, 0)).toBe(1)
+  expect(geometry.snapOffsets).toContain(270)
+  expect(geometry.lattice.pivotIndex).toBe(2)
+  expect(geometry.lattice.centers).toEqual([3, 36, 195, 354, 387])
+  // At the mount offset the focal (large) item is the selected one.
+  expect(carouselSelectedIndex(geometry, geometry.initialOffset)).toBe(1)
 })
 
 test('resolved geometry: multi-aspect widths come from the 9:16–16:9 aspect band', () => {
@@ -440,15 +520,18 @@ test('selection mapping: the item nearest the focal keyline is current', () => {
     itemCount: 8,
   })
   const selectedAt = (offset: number) => carouselSelectedIndex(geometry, offset)
+  // One focal-size stride (207) per item: the selection flips at the half
+  // stride, so it follows the finger instead of waiting for the settle.
   expect(selectedAt(0)).toBe(0)
   expect(selectedAt(40)).toBe(0)
   expect(selectedAt(120)).toBe(1)
-  expect(selectedAt(200)).toBe(2)
-  expect(selectedAt(400)).toBe(3)
-  expect(selectedAt(500)).toBe(4)
+  expect(selectedAt(200)).toBe(1)
+  expect(selectedAt(400)).toBe(2)
+  expect(selectedAt(500)).toBe(2)
+  expect(selectedAt(828)).toBe(4)
   // At the maximum scroll the last item's center cannot reach the focal
   // keyline (the content ends), so item 6 is the last selectable one.
-  expect(selectedAt(684)).toBe(6)
+  expect(selectedAt(geometry.maxScrollOffset)).toBe(6)
 })
 
 // ---------------------------------------------------------------------------
@@ -543,21 +626,23 @@ test('carousel defaults: the hub measurements and the library fallbacks', () => 
 test('multi-browse: the rendered frames are the resolved official widths; a press selects the item and it becomes large', async () => {
   const app = await open('./tests/fixtures/carousel.tsx', { clock: {} })
   await app.waitFor('id:mb-scroll')
-  // Real onLayout frames match the resolver exactly (199 / 103 / 40 …).
-  expect(frame(app, 'mb', 0)).toBe('199x180')
+  // Real onLayout frames match the resolver exactly: the provider
+  // arrangement at the focal keyline (199 / 103 / 40). The items beyond it
+  // are anchor-sized (10dp) and clipped by their own frame, so only the
+  // visible arrangement reports a frame.
+  await app.waitUntil(() => frame(app, 'mb', 0) === '199x180', { timeout: 3000 })
   expect(frame(app, 'mb', 1)).toBe('103x180')
   expect(frame(app, 'mb', 2)).toBe('40x180')
-  expect(frame(app, 'mb', 3)).toBe('199x180')
   expect(caption(app, 'mb')).toContain('index 0')
   expect(caption(app, 'mb')).toContain('pressed none')
   // Pressing an item selects it (and reports the press to the caller).
   await app.press('id:mb-item-2')
   await app.waitUntil(() => caption(app, 'mb').includes('index 2 pressed 2'))
-  // The focal sequence rotates to the pressed item: item 2 is now large.
+  // The press pins the pressed item to the focal keyline: item 2 is now the
+  // large item, with the medium and small following it.
   await app.waitUntil(() => frame(app, 'mb', 2) === '199x180')
-  expect(frame(app, 'mb', 0)).toBe('103x180')
-  expect(frame(app, 'mb', 1)).toBe('40x180')
   expect(frame(app, 'mb', 3)).toBe('103x180')
+  expect(frame(app, 'mb', 4)).toBe('40x180')
 })
 
 test('multi-browse: scrolling moves the selection to another item', async () => {
@@ -601,11 +686,10 @@ test('uncontained: every item keeps its single official width; scrolling changes
 test('hero: start-aligned large + small preview; the centered variant starts on its large item', async () => {
   const app = await open('./tests/fixtures/carousel.tsx', { clock: {} })
   await app.waitFor('id:hero-start-scroll')
-  expect(frame(app, 'hero-start', 0)).toBe('310x160')
+  await app.waitUntil(() => frame(app, 'hero-start', 0) === '310x160', { timeout: 3000 })
   expect(frame(app, 'hero-start', 1)).toBe('40x160')
-  expect(frame(app, 'hero-start', 2)).toBe('310x160')
+  await app.waitUntil(() => frame(app, 'hero-center', 1) === '262x160', { timeout: 3000 })
   expect(frame(app, 'hero-center', 0)).toBe('40x160')
-  expect(frame(app, 'hero-center', 1)).toBe('262x160')
   expect(frame(app, 'hero-center', 2)).toBe('40x160')
   // Centered hero initially selects the item at the focal keyline (item 1).
   expect(caption(app, 'hero-center')).toContain('index 1')
@@ -631,7 +715,7 @@ test('multi-aspect: items render at their configured aspect widths (measured)', 
 test('fading: the extension reuses the multi-browse geometry and stays interactive', async () => {
   const app = await open('./tests/fixtures/carousel.tsx', { clock: {} })
   await app.waitFor('id:fade-scroll')
-  expect(frame(app, 'fade', 0)).toBe('199x160')
+  await app.waitUntil(() => frame(app, 'fade', 0) === '199x160', { timeout: 3000 })
   expect(frame(app, 'fade', 1)).toBe('103x160')
   expect(frame(app, 'fade', 2)).toBe('40x160')
   // No Show all affordance without the prop.
@@ -661,7 +745,7 @@ test('Show all: the 4dp-padded button opens a dedicated page of all items, and B
 test('reactivity: the viewport width re-resolves the keyline widths after mount', async () => {
   const app = await open('./tests/fixtures/carousel.tsx', { clock: {} })
   await app.waitFor('id:mb-scroll')
-  expect(frame(app, 'mb', 0)).toBe('199x180')
+  await app.waitUntil(() => frame(app, 'mb', 0) === '199x180', { timeout: 3000 })
   await app.setViewport(320, 844)
   await app.waitUntil(() => frame(app, 'mb', 0) === '150x180')
   expect(frame(app, 'mb', 1)).toBe('82x180')
@@ -674,14 +758,14 @@ test('reactivity: changing the layout and alignment props re-resolves the arrang
   const app = await open('./tests/fixtures/carousel.tsx', { clock: {} })
   await app.waitFor('id:dyn-scroll')
   expect(app.texts()).toContain('layout multi-browse align start')
-  expect(frame(app, 'dyn', 0)).toBe('199x160')
+  await app.waitUntil(() => frame(app, 'dyn', 0) === '199x160', { timeout: 3000 })
   await app.press('id:dyn:layout')
   await app.waitUntil(() => app.texts().includes('layout hero align start'))
   await app.waitUntil(() => frame(app, 'dyn', 0) === '310x160')
   expect(frame(app, 'dyn', 1)).toBe('40x160')
   await app.press('id:dyn:align')
   await app.waitUntil(() => app.texts().includes('layout hero align center'))
-  // Centered hero re-anchors on its focal (large, third-in-sequence) item:
+  // Centered hero re-anchors on its focal (large, second-in-sequence) item:
   // item 1 is large and centered, its neighbours are the 40dp smalls.
   await app.waitUntil(() => frame(app, 'dyn', 1) === '262x160')
   expect(frame(app, 'dyn', 0)).toBe('40x160')
@@ -697,7 +781,7 @@ test('reduced motion: the rendered items are all the focal size (fixture, reduce
   await app.waitFor('id:mb-scroll')
   // Multi-browse flattens to the 199dp focal size; the centered hero to its
   // 262dp focal size (the small preview items become the same size too).
-  await app.waitUntil(() => frame(app, 'mb', 1) === '199x180')
+  await app.waitUntil(() => frame(app, 'mb', 1) === '199x180', { timeout: 3000 })
   expect(frame(app, 'mb', 0)).toBe('199x180')
   expect(frame(app, 'mb', 2)).toBe('199x180')
   await app.waitUntil(() => frame(app, 'hero-center', 0) === '262x160')

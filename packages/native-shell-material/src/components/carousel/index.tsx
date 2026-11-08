@@ -10,14 +10,19 @@
  * - .agents/skills/material-3/references/androidx-material3/carousel/
  *   {Carousel,Keylines,KeylineList,Arrangement,CarouselParallaxScrollEffect}.kt
  *
- * nsh limits: the native Scroll cannot re-layout or mask an item per frame, so
- * the official keyline WIDTHS are re-assigned around the selected item when a
- * scroll settles instead of morphing continuously, and the headless engine
- * does not apply `snapToOffsets`; the parallax translation and the fading
- * alpha are bound natively and stay visual evidence.
+ * The items are laid out in uniform focal-size slots (the AndroidX pager page
+ * size) and each item is re-laid out every scroll frame at the width of the
+ * keyline it currently occupies: the provider's mask is reproduced by sizing
+ * the item frame to the interpolated keyline width (so the 28dp corners stay
+ * true at every width) and translating its CENTER onto the keyline lattice —
+ * the frame's center is bound natively, so the motion itself never lags the
+ * scroll. nsh limits: the item's content reflows into the visible width
+ * instead of being centre-cropped (AndroidX lays it out at the full focal
+ * width and clips), the headless engine does not apply `snapToOffsets`, and
+ * the parallax translation and the fading alpha stay visual evidence.
  */
 
-import type { AnimatedNode, Bounds, JSX, Point, ScrollRef, ViewStyle } from 'nsh'
+import type { AnimatedNode, AnimatedValue, Bounds, JSX, Point, ScrollRef, ViewStyle } from 'nsh'
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 
 import type { BaseTheme, ElevationRow } from '../../foundation/token/material-theme'
@@ -48,7 +53,6 @@ import {
   fullScreenKeylineList,
   heroKeylineList,
   lerp,
-  modulo,
   multiBrowseKeylineList,
   uncontainedKeylineList,
 } from './keyline'
@@ -84,6 +88,18 @@ const SNAP_LAYOUTS: ReadonlySet<CarouselLayout> = new Set<CarouselLayout>([
   'full-screen',
 ])
 
+/**
+ * The layouts whose item widths follow the keyline lattice as the scroll
+ * moves (the provider arrangement layouts). Full-screen keeps one page size
+ * per item, and the uncontained layouts never change an item's size
+ * (guidelines.md: "since items don't change size").
+ */
+const MORPH_LAYOUTS: ReadonlySet<CarouselLayout> = new Set<CarouselLayout>([
+  'multi-browse',
+  'hero',
+  'fading',
+])
+
 export interface CarouselGeometryOptions {
   layout: CarouselLayout
   alignment?: CarouselAlignment
@@ -92,8 +108,6 @@ export interface CarouselGeometryOptions {
   itemCount: number
   /** The item/cross-axis height (needed for multi-aspect widths). */
   itemHeight?: number
-  /** The item currently at the focal keyline (drives the width rotation). */
-  selectedIndex?: number
   itemSpacing?: number
   preferredItemWidth?: number
   itemWidth?: number
@@ -108,6 +122,26 @@ export interface CarouselGeometryOptions {
   reducedMotion?: boolean
 }
 
+/**
+ * The keyline lattice: one slot per provider keyline (the first and last are
+ * the anchor-sized fillers), indexed by the provider keyline index. The pivot
+ * slot is the first focal keyline, pinned to `focalOffset` in the viewport.
+ */
+export interface CarouselLattice {
+  /** The provider keyline index of the pivot (focal) slot. */
+  pivotIndex: number
+  /** Each slot's item size in the main axis (whole points). */
+  sizes: number[]
+  /** Each slot's item CENTER in the viewport (points). */
+  centers: number[]
+  /** The filler size outside the arrangement (AndroidX `AnchorSize`). */
+  anchorSize: number
+  /** The distance between adjacent slot starts (focal size + spacing). */
+  stride: number
+  /** The space between adjacent items. */
+  spacing: number
+}
+
 export interface CarouselGeometry {
   layout: CarouselLayout
   alignment: CarouselAlignment
@@ -117,8 +151,11 @@ export interface CarouselGeometry {
   leadingPadding: number
   trailingPadding: number
   itemSpacing: number
+  /** The item's main-axis width at the layout's rest arrangement. */
   itemWidths: number[]
+  /** The item's slot start in content space (uniform for morphing layouts). */
   itemStarts: number[]
+  /** The item's slot center in content space. */
   itemCenters: number[]
   /** The snap offset (scroll x) that puts item i at the focal keyline. */
   itemSnapOffsets: number[]
@@ -130,12 +167,29 @@ export interface CarouselGeometry {
   focalIndex: number
   /** The large/focal item size of the arrangement. */
   focalSize: number
-  /** The raw (unrotated) provider keylines, for inspection and tests. */
+  /** The raw (unmodified) provider keylines, for inspection and tests. */
   keylines: CarouselKeyline[]
   contentWidth: number
   maxScrollOffset: number
   /** The layout uses snap scrolling (guidelines.md). */
   snapping: boolean
+  /** The item widths follow the keyline lattice as the scroll moves. */
+  morphing: boolean
+  /** The width of one layout slot (the focal size for morphing layouts). */
+  slotWidth: number
+  /** The scroll offset the initial focal item is pinned at (mount offset). */
+  initialOffset: number
+  /** The keyline lattice (empty for the non-morphing layouts). */
+  lattice: CarouselLattice
+}
+
+const EMPTY_LATTICE: CarouselLattice = {
+  pivotIndex: 0,
+  sizes: [],
+  centers: [],
+  anchorSize: 0,
+  stride: 0,
+  spacing: 0,
 }
 
 function EMPTY_GEOMETRY(layout: CarouselLayout, alignment: CarouselAlignment, containerWidth: number, innerWidth: number, leadingPadding: number, trailingPadding: number, itemSpacing: number): CarouselGeometry {
@@ -159,14 +213,93 @@ function EMPTY_GEOMETRY(layout: CarouselLayout, alignment: CarouselAlignment, co
     contentWidth: 0,
     maxScrollOffset: 0,
     snapping: SNAP_LAYOUTS.has(layout),
+    morphing: false,
+    slotWidth: 0,
+    initialOffset: 0,
+    lattice: EMPTY_LATTICE,
   }
 }
 
 /**
- * Resolves the official geometry for one measured container: paddings, the
- * provider's keyline arrangement, the per-item widths (the focal sequence
- * rotated around the selected item — the snap replaces the per-frame morph),
- * the item starts, the snap offsets and the content width.
+ * Builds the keyline lattice: the slot sizes and viewport centers around the
+ * pivot keyline. Slots before/after the provider list continue at the anchor
+ * size (AndroidX keeps the off-arrangement items pinned near the container
+ * edge, which is what the lattice extrapolation reproduces).
+ */
+function resolveLattice(
+  keylines: CarouselKeyline[],
+  focalOffset: number,
+  spacing: number,
+): CarouselLattice {
+  const anchorSize = Math.max(1, Math.round(CAROUSEL_DEFAULTS.anchorSize))
+  const sizes = keylines.map(keyline => Math.max(1, Math.round(keyline.size)))
+  const pivot = Math.max(0, keylines.findIndex(keyline => keyline.isFocal))
+  const centers = Array.from<number>({ length: sizes.length }).fill(0)
+  centers[pivot] = focalOffset
+  for (let index = pivot + 1; index < sizes.length; index++) {
+    centers[index]
+      = centers[index - 1] + sizes[index - 1] / 2 + spacing + sizes[index] / 2
+  }
+  for (let index = pivot - 1; index >= 0; index--) {
+    centers[index]
+      = centers[index + 1] - (sizes[index] / 2 + spacing + sizes[index + 1] / 2)
+  }
+  return {
+    pivotIndex: pivot,
+    sizes,
+    centers,
+    anchorSize,
+    stride: sizes[pivot] + spacing,
+    spacing,
+  }
+}
+
+/**
+ * One lattice slot at a (possibly fractional) offset from the pivot: the
+ * interpolated item size and its viewport center. Slots outside the provider
+ * list keep the anchor size and continue at the keyline spacing.
+ */
+export function carouselLatticeSlot(
+  lattice: CarouselLattice,
+  offset: number,
+): { size: number, center: number } {
+  const last = lattice.sizes.length - 1
+  const index = offset + lattice.pivotIndex
+  if (last < 0)
+    return { size: lattice.anchorSize, center: 0 }
+  if (index < 0) {
+    const step = lattice.anchorSize / 2 + lattice.spacing + lattice.sizes[0] / 2
+    return {
+      size: lattice.anchorSize,
+      center:
+        lattice.centers[0] - step + (index + 1) * lattice.stride,
+    }
+  }
+  if (index > last) {
+    const step
+      = lattice.sizes[last] / 2 + lattice.spacing + lattice.anchorSize / 2
+    return {
+      size: lattice.anchorSize,
+      center:
+        lattice.centers[last] + step + (index - last - 1) * lattice.stride,
+    }
+  }
+  const whole = Math.floor(index)
+  const fraction = index - whole
+  const next = Math.min(whole + 1, last)
+  return {
+    size: lerp(lattice.sizes[whole], lattice.sizes[next], fraction),
+    center: lerp(lattice.centers[whole], lattice.centers[next], fraction),
+  }
+}
+
+/**
+ * Resolves the official geometry for one measured container: the paddings, the
+ * provider's keyline arrangement, the item widths at the rest arrangement,
+ * the uniform layout slots, the keyline lattice, the snap offsets and the
+ * content width. The arrangement layouts morph — their rendered widths follow
+ * the lattice per scroll frame (`carouselFrameAt`); the uncontained layouts
+ * keep one item size.
  */
 export function resolveCarouselGeometry(
   options: CarouselGeometryOptions,
@@ -204,11 +337,28 @@ export function resolveCarouselGeometry(
   const itemHeight = Math.max(1, options.itemHeight ?? CAROUSEL_DEFAULTS.itemHeight)
   const minSmall = options.minSmallItemWidth ?? CAROUSEL_DEFAULTS.minSmallItemWidth
   const maxSmall = options.maxSmallItemWidth ?? CAROUSEL_DEFAULTS.maxSmallItemWidth
-  const requestedSelected = options.selectedIndex
 
+  if (MORPH_LAYOUTS.has(layout)) {
+    return resolveArrangementGeometry({
+      layout,
+      alignment,
+      containerWidth,
+      innerWidth,
+      leadingPadding,
+      trailingPadding,
+      itemSpacing,
+      itemCount,
+      preferredItemWidth: options.preferredItemWidth,
+      minSmallItemWidth: minSmall,
+      maxSmallItemWidth: maxSmall,
+      reducedMotion: options.reducedMotion,
+    })
+  }
+
+  // The layouts that keep one item size (uncontained / multi-aspect /
+  // full-screen): a plain cumulative row, no lattice.
   let keylines: CarouselKeyline[] = []
   let widths: number[] = []
-  let focalIndex = 0
   let focalSize = 0
 
   if (layout === 'uncontained') {
@@ -235,72 +385,12 @@ export function resolveCarouselGeometry(
     }
     focalSize = widths[0] ?? 0
   }
-  else if (layout === 'full-screen') {
+  else {
+    // full-screen: one edge-to-edge page per item (specs.md).
     const itemSize = Math.max(1, Math.round(innerWidth))
     keylines = fullScreenKeylineList({ carouselMainAxisSize: innerWidth, itemSpacing })
     widths = Array.from<number>({ length: itemCount }).fill(itemSize)
     focalSize = itemSize
-  }
-  else {
-    keylines
-      = layout === 'hero'
-        ? heroKeylineList({
-            carouselMainAxisSize: innerWidth,
-            preferredItemSize: options.preferredItemWidth,
-            itemSpacing,
-            itemCount,
-            isCentered: alignment === 'center',
-            minSmallItemSize: minSmall,
-            maxSmallItemSize: maxSmall,
-          })
-        : multiBrowseKeylineList({
-            carouselMainAxisSize: innerWidth,
-            preferredItemSize:
-              options.preferredItemWidth
-              ?? Math.round(innerWidth * CAROUSEL_DEFAULTS.preferredLargeRatio),
-            itemSpacing,
-            itemCount,
-            minSmallItemSize: minSmall,
-            maxSmallItemSize: maxSmall,
-          })
-    const nonAnchor = keylines.filter(keyline => !keyline.isAnchor)
-    if (nonAnchor.length === 0)
-      return empty
-    const firstFocal = nonAnchor.findIndex(keyline => keyline.isFocal)
-    focalIndex = firstFocal < 0
-      ? 0
-      : firstFocal
-    // With no explicit selection, default to the provider's first focal item
-    // (a centered hero therefore starts with its large item at the focal
-    // keyline rather than item 0).
-    const selectedIndex = clamp(
-      Math.trunc(requestedSelected ?? focalIndex),
-      0,
-      itemCount - 1,
-    )
-    // The provider's trailing sequence after the focal item (the focal item
-    // first): the focal is large, its neighbours follow the arrangement.
-    const sequence = [
-      nonAnchor[focalIndex].size,
-      ...nonAnchor.slice(focalIndex + 1).map(keyline => keyline.size),
-    ].map(size => Math.max(1, Math.round(size)))
-    focalSize = sequence[0]
-    if (options.reducedMotion === true) {
-      // accessibility.md reduced motion: "carousel items should no longer
-      // expand as they come into view. All items are the same size." The
-      // uniform row keeps the focal (large) size and starts at item 0.
-      widths = Array.from<number>({ length: itemCount }).fill(focalSize)
-      focalIndex = 0
-    }
-    else if (itemCount < sequence.length) {
-      widths = sequence.slice(0, itemCount)
-    }
-    else {
-      widths = Array.from<number>({ length: itemCount }).fill(0)
-      for (let index = 0; index < itemCount; index++) {
-        widths[index] = sequence[modulo(index - selectedIndex, sequence.length)]
-      }
-    }
   }
 
   const itemWidths = widths.map(width => Math.max(1, Math.round(width)))
@@ -353,12 +443,158 @@ export function resolveCarouselGeometry(
     itemSnapOffsets,
     snapOffsets,
     focalOffset,
-    focalIndex,
+    focalIndex: 0,
     focalSize,
     keylines,
     contentWidth,
     maxScrollOffset,
     snapping,
+    morphing: false,
+    slotWidth: focalSize,
+    initialOffset: 0,
+    lattice: EMPTY_LATTICE,
+  }
+}
+
+/**
+ * The provider arrangement layouts (multi-browse, hero and the fading
+ * extension): every item is laid out in a focal-size slot (the AndroidX pager
+ * page size, so the content geometry never shifts under the finger) and the
+ * visible width/position come from the keyline lattice per scroll frame.
+ */
+function resolveArrangementGeometry(options: {
+  layout: CarouselLayout
+  alignment: CarouselAlignment
+  containerWidth: number
+  innerWidth: number
+  leadingPadding: number
+  trailingPadding: number
+  itemSpacing: number
+  itemCount: number
+  preferredItemWidth?: number
+  minSmallItemWidth: number
+  maxSmallItemWidth: number
+  reducedMotion?: boolean
+}): CarouselGeometry {
+  const {
+    layout,
+    alignment,
+    containerWidth,
+    innerWidth,
+    leadingPadding,
+    trailingPadding,
+    itemSpacing,
+    itemCount,
+  } = options
+  const keylines
+    = layout === 'hero'
+      ? heroKeylineList({
+          carouselMainAxisSize: innerWidth,
+          preferredItemSize: options.preferredItemWidth,
+          itemSpacing,
+          itemCount,
+          isCentered: alignment === 'center',
+          minSmallItemSize: options.minSmallItemWidth,
+          maxSmallItemSize: options.maxSmallItemWidth,
+        })
+      : multiBrowseKeylineList({
+          carouselMainAxisSize: innerWidth,
+          preferredItemSize:
+            options.preferredItemWidth
+            ?? Math.round(innerWidth * CAROUSEL_DEFAULTS.preferredLargeRatio),
+          itemSpacing,
+          itemCount,
+          minSmallItemSize: options.minSmallItemWidth,
+          maxSmallItemSize: options.maxSmallItemWidth,
+        })
+  const nonAnchor = keylines.filter(keyline => !keyline.isAnchor)
+  if (nonAnchor.length === 0) {
+    return EMPTY_GEOMETRY(
+      layout,
+      alignment,
+      containerWidth,
+      innerWidth,
+      leadingPadding,
+      trailingPadding,
+      itemSpacing,
+    )
+  }
+  const firstFocal = nonAnchor.findIndex(keyline => keyline.isFocal)
+  const arrangementFocal = firstFocal < 0
+    ? 0
+    : firstFocal
+  const focalSize = Math.max(1, Math.round(nonAnchor[arrangementFocal].size))
+  // accessibility.md reduced motion: "carousel items should no longer expand
+  // as they come into view. All items are the same size." The row flattens to
+  // the focal size, starts on item 0 and stops following the lattice.
+  const reduced = options.reducedMotion === true
+  const focalIndex = reduced
+    ? 0
+    : arrangementFocal
+  const morphing = !reduced
+  const focalOffset
+    = leadingPadding
+      + (alignment === 'center'
+        ? innerWidth / 2
+        : focalSize / 2)
+  const stride = focalSize + itemSpacing
+  const lattice = resolveLattice(keylines, focalOffset, itemSpacing)
+  // The AndroidX pager content: one focal-size page per item plus spacing.
+  const contentWidth = leadingPadding + itemCount * stride - itemSpacing + trailingPadding
+  const maxScrollOffset = Math.max(0, contentWidth - containerWidth)
+  const reachable = Math.round(maxScrollOffset)
+  // The last item that can actually pin itself to the focal keyline; without
+  // the provider's end-shift steps the rest of the list shares its offset.
+  const lastSnap = Math.min(
+    Math.round(Math.min(itemCount - 1, Math.floor(reachable / stride)) * stride),
+    reachable,
+  )
+  const initialOffset = Math.min(Math.round(focalIndex * stride), lastSnap)
+
+  const itemWidths: number[] = []
+  const itemStarts: number[] = []
+  const itemCenters: number[] = []
+  const itemSnapOffsets: number[] = []
+  for (let index = 0; index < itemCount; index++) {
+    itemWidths.push(
+      morphing
+        ? Math.max(1, Math.round(carouselLatticeSlot(lattice, index - focalIndex).size))
+        : focalSize,
+    )
+    itemStarts.push(leadingPadding + index * stride)
+    itemCenters.push(leadingPadding + index * stride + focalSize / 2)
+    itemSnapOffsets.push(Math.min(Math.round(index * stride), lastSnap))
+  }
+  const snapOffsets: number[] = []
+  for (const offset of itemSnapOffsets.slice().sort((a, b) => a - b)) {
+    if (snapOffsets[snapOffsets.length - 1] !== offset)
+      snapOffsets.push(offset)
+  }
+
+  return {
+    layout,
+    alignment,
+    containerWidth,
+    innerWidth,
+    leadingPadding,
+    trailingPadding,
+    itemSpacing,
+    itemWidths,
+    itemStarts,
+    itemCenters,
+    itemSnapOffsets,
+    snapOffsets,
+    focalOffset,
+    focalIndex,
+    focalSize,
+    keylines,
+    contentWidth,
+    maxScrollOffset,
+    snapping: true,
+    morphing,
+    slotWidth: focalSize,
+    initialOffset,
+    lattice,
   }
 }
 
@@ -367,8 +603,127 @@ export function carouselItemWidths(options: CarouselGeometryOptions): number[] {
   return resolveCarouselGeometry(options).itemWidths
 }
 
-/** The item whose center is nearest the focal reference at `scrollOffset`. */
+/**
+ * The continuous scroll position: the (real) item index whose slot sits at
+ * the focal keyline. Item i is at the focal keyline when it equals i.
+ */
+export function carouselPosition(geometry: CarouselGeometry, scrollOffset: number): number {
+  if (!geometry.morphing || geometry.lattice.stride <= 0)
+    return 0
+  return (scrollOffset - geometry.initialOffset) / geometry.lattice.stride
+    + geometry.focalIndex
+}
+
+/**
+ * The visible frame of one item at a scroll offset (the AndroidX keyline
+ * interpolation): its visible width and its center ride the lattice, so an
+ * item shrinks/grows while it moves between keylines (guidelines.md: "items
+ * automatically change size and snap into place"). `left` is in CONTENT
+ * space (what the Scroll's own coordinates see).
+ */
+export interface CarouselFrame {
+  /** The item's left edge in content space. */
+  left: number
+  /** The item's visible main-axis width. */
+  width: number
+  /** The item's center in viewport space. */
+  center: number
+}
+
+export function carouselFrameAt(
+  geometry: CarouselGeometry,
+  index: number,
+  scrollOffset: number,
+): CarouselFrame {
+  const restWidth = geometry.itemWidths[index] ?? 0
+  const slotStart = geometry.itemStarts[index] ?? 0
+  if (!geometry.morphing) {
+    return {
+      left: slotStart - scrollOffset,
+      width: restWidth,
+      center: slotStart + restWidth / 2 - scrollOffset,
+    }
+  }
+  const slot = index - carouselPosition(geometry, scrollOffset)
+  const whole = Math.floor(slot)
+  const fraction = slot - whole
+  const before = carouselLatticeSlot(geometry.lattice, whole)
+  const after = carouselLatticeSlot(geometry.lattice, whole + 1)
+  const width = lerp(before.size, after.size, fraction)
+  const center = lerp(before.center, after.center, fraction)
+  return {
+    left: center - width / 2 + scrollOffset,
+    width,
+    center,
+  }
+}
+
+/**
+ * The translateX that pins an item's CENTER to the keyline lattice (0 for a
+ * non-morphing layout, whose frame already sits at its layout position). The
+ * item's layout slot is uniform — the content geometry never changes — so
+ * this is the whole visible motion; it is piecewise linear in the scroll
+ * offset (one stop per keyline the item passes), which is what lets the
+ * component bind it natively and run it on the UI thread.
+ */
+export function carouselCenterOffset(
+  geometry: CarouselGeometry,
+  index: number,
+  scrollOffset: number,
+): number {
+  if (!geometry.morphing)
+    return 0
+  const layoutCenter = (geometry.itemStarts[index] ?? 0) + geometry.slotWidth / 2
+  return carouselFrameAt(geometry, index, scrollOffset).center + scrollOffset - layoutCenter
+}
+
+/**
+ * The native translateX that pins an item's CENTER to the keyline lattice
+ * (`carouselCenterOffset` as an interpolate node). The width itself is
+ * re-laid out per frame and is centred on this translated center, so a frame
+ * of width lag only moves the item's edges — never the item's position.
+ */
+export function carouselCenterTranslate(
+  geometry: CarouselGeometry,
+  index: number,
+  scrollOffset: AnimatedValue,
+): AnimatedNode | undefined {
+  if (!geometry.morphing || geometry.lattice.stride <= 0)
+    return undefined
+  if (index < 0 || index >= geometry.itemWidths.length)
+    return undefined
+  const lattice = geometry.lattice
+  const first = Math.ceil(index - carouselPosition(geometry, 0)) + 1
+  const last = Math.floor(index - carouselPosition(geometry, geometry.maxScrollOffset)) - 1
+  const inputRange: number[] = []
+  const outputRange: number[] = []
+  for (let slot = first; slot >= last; slot--) {
+    const offset
+      = geometry.initialOffset + (index - slot - geometry.focalIndex) * lattice.stride
+    inputRange.push(offset)
+    outputRange.push(carouselCenterOffset(geometry, index, offset))
+  }
+  if (inputRange.length < 2)
+    return undefined
+  return scrollOffset.interpolate({
+    inputRange,
+    outputRange,
+    extrapolate: 'extend',
+  })
+}
+
+/** The item at the focal keyline (the item nearest to it while scrolling). */
 export function carouselSelectedIndex(geometry: CarouselGeometry, scrollOffset: number): number {
+  const count = geometry.itemWidths.length
+  if (count === 0)
+    return 0
+  if (geometry.morphing) {
+    return clamp(
+      Math.round(carouselPosition(geometry, scrollOffset)),
+      0,
+      count - 1,
+    )
+  }
   let bestIndex = 0
   let bestDistance = Number.POSITIVE_INFINITY
   const reference = scrollOffset + geometry.focalOffset
@@ -655,12 +1010,16 @@ export function carouselColors(md: BaseTheme, tokens: ComponentTokenTree<Carouse
 export interface CarouselItemContext {
   index: number
   count: number
-  /** The item's resolved main-axis size (the official keyline width). */
+  /**
+   * The item's visible main-axis width at the current scroll frame: the
+   * interpolated keyline width, which changes continuously while the
+   * carousel scrolls (the design hides text on the small items).
+   */
   width: number
   height: number
   /** This item is the one at the focal keyline. */
   selected: boolean
-  /** The keyline size the item occupies in the arrangement. */
+  /** The keyline size the item occupies (its visible width). */
   keylineSize: number
   /**
    * The official per-item parallax translation (translateX, points),
@@ -668,7 +1027,7 @@ export interface CarouselItemContext {
    */
   parallax?: AnimatedNode
   /** Scroll-linked opacity for the `fading` layout (1 → 0 as it leaves). */
-  alpha?: AnimatedNode
+  alpha?: AnimatedNode | number
 }
 
 /** The Show all affordance (accessibility.md): 4dp padding, opens a page. */
@@ -705,7 +1064,11 @@ export interface CarouselProps<T = unknown> {
    * (androidx's CarouselState has no disabled item either).
    */
   disabledItems?: (item: T, index: number) => boolean
-  /** The item at the focal keyline changed (scroll settle or press). */
+  /**
+   * The item at the focal keyline changed: while scrolling it flips at the
+   * half stride (the nearest item to the focal keyline, like AndroidX's
+   * `CarouselState.currentItem`), and a press selects the pressed item.
+   */
   onIndexChange?: (index: number) => void
   showAll?: CarouselShowAll
   /**
@@ -754,6 +1117,10 @@ function CarouselItemFrame(props: {
   item: unknown
   label: string
   width: number
+  /** The layout slot the frame is centred in (morphing layouts only). */
+  slotWidth: number
+  /** The native translateX that pins the frame's center to the lattice. */
+  translate?: AnimatedNode
   height: number
   selected: () => number
   colors: CarouselColors
@@ -762,16 +1129,13 @@ function CarouselItemFrame(props: {
   /** The disabled state is on for this item. */
   disabled: boolean
   parallax?: AnimatedNode
-  alpha?: AnimatedNode
+  alpha?: AnimatedNode | number
   renderItem: (item: unknown, ctx: CarouselItemContext) => JSX.Element
   onPress: () => void
   testID?: string
 }) {
   const ripple = createRipple()
   const isSelected = () => props.selected() === props.index
-  const opacity = () => (props.alpha === undefined
-    ? undefined
-    : props.alpha)
   return (
     <View
       testID={props.testID}
@@ -797,6 +1161,17 @@ function CarouselItemFrame(props: {
       style={{
         width: props.width,
         height: props.height,
+        // A morphing layout lays every item out in a focal-size slot: the
+        // visible frame is centred in the slot and translated onto the
+        // keyline lattice, so the row's content geometry never changes under
+        // the scroll (the frame's CENTER is the native-bound translate, its
+        // width is re-laid out per frame).
+        marginHorizontal: Math.max(0, (props.slotWidth - props.width) / 2),
+        transform: props.translate
+          ? [
+              { translateX: props.translate },
+            ]
+          : undefined,
         borderRadius: props.colors.corner,
         overflow: 'hidden',
         backgroundColor: props.disabled
@@ -817,7 +1192,7 @@ function CarouselItemFrame(props: {
             }
           : {}),
         flexShrink: 0,
-        opacity: opacity(),
+        opacity: props.alpha,
       }}
       hoverStyle={{
         backgroundColor: props.colors.hoverLayer,
@@ -868,9 +1243,12 @@ function CarouselItemFrame(props: {
 }
 
 /**
- * MD3 Carousel: a native horizontal Scroll over pressable item frames whose
- * widths, padding, spacing and snap offsets are the official keyline geometry
- * for the measured container.
+ * MD3 Carousel: a native horizontal Scroll over pressable item frames. Every
+ * item occupies a focal-size layout slot (the AndroidX pager page size), and
+ * each frame's visible width and center follow the keyline lattice as the
+ * scroll moves — items shrink and grow between keylines instead of jumping
+ * when the scroll settles (guidelines.md: "items automatically change size and
+ * snap into place to maintain the same layout").
  */
 export function Carousel<T = unknown>(props: CarouselProps<T>) {
   /**
@@ -888,6 +1266,12 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
    * scroll-linked effects.
    */
   const scrollOffset = createAnimatedValue(0)
+  /**
+   * The engine-side scroll offset: the morphing item widths follow it every
+   * scroll frame (the frame's CENTER is bound natively, so only the width
+   * re-lays out).
+   */
+  const scrollPosition = signal(0)
   let scroller: ScrollRef | undefined
 
   const itemHeight = () => props.itemHeight ?? CAROUSEL_DEFAULTS.itemHeight
@@ -902,7 +1286,6 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
       containerWidth: measuredWidth(),
       itemCount: props.items.length,
       itemHeight: itemHeight(),
-      selectedIndex: selectedIndex(),
       itemSpacing: props.itemSpacing,
       preferredItemWidth: props.preferredItemWidth,
       itemWidth: props.itemWidth,
@@ -912,6 +1295,80 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
       reducedMotion: reduced(),
     }),
   )
+
+  /**
+   * The official per-item parallax translation (the AndroidX
+   * `CarouselParallaxScrollEffect` input). The effect's home is the
+   * uncontained multi-aspect row, where an item keeps its own width; for the
+   * morphing layouts the item's rest (keyline) width is the nominal size the
+   * translation is scaled from, so it stays a stable native node.
+   */
+  const parallaxNode = (current: CarouselGeometry, index: number): AnimatedNode | undefined => {
+    if (reduced())
+      return undefined
+    const width = current.itemWidths[index]
+    const start = current.itemStarts[index]
+    if (width === undefined || start === undefined)
+      return undefined
+    const distance = width * carouselMaskIntensity(width, itemHeight())
+    if (distance <= 0 || width >= current.containerWidth)
+      return undefined
+    const enter = start - (current.containerWidth - width)
+    return scrollOffset.interpolate({
+      inputRange: [
+        enter - width,
+        enter,
+        start,
+        start + width,
+      ],
+      outputRange: [-distance, 0, 0, distance],
+    })
+  }
+
+  // The native center translations and parallax nodes, one per item: rebuilt
+  // when the geometry changes (a resize, a layout prop), never per scroll
+  // frame.
+  const translates = computed<Array<AnimatedNode | undefined>>(() =>
+    props.items.map((_, index) => carouselCenterTranslate(geometry(), index, scrollOffset)),
+  )
+  const parallaxes = computed<Array<AnimatedNode | undefined>>(() =>
+    props.items.map((_, index) => parallaxNode(geometry(), index)),
+  )
+
+  /**
+   * The item's visible width at the current scroll frame: the interpolated
+   * keyline size for a morphing layout, the fixed item width otherwise.
+   */
+  const frameWidth = (current: CarouselGeometry, index: number): number => {
+    if (!current.morphing)
+      return current.itemWidths[index] ?? 0
+    return Math.max(
+      1,
+      Math.round(carouselFrameAt(current, index, scrollPosition()).width),
+    )
+  }
+
+  /**
+   * The `fading` extension's alpha at the current scroll frame, read from the
+   * item's VISIBLE frame (the morphing frame leaves the viewport later than
+   * its unmasked slot does).
+   */
+  const alphaAt = (current: CarouselGeometry, index: number): number | undefined => {
+    if (!fading() || reduced())
+      return undefined
+    if (current.containerWidth <= 0)
+      return undefined
+    const offset = scrollPosition()
+    const frame = carouselFrameAt(current, index, offset)
+    if (frame.width <= 0)
+      return undefined
+    return carouselFadeAlpha({
+      itemStart: frame.left + offset,
+      itemWidth: frame.width,
+      viewportWidth: current.containerWidth,
+      scrollOffset: offset,
+    })
+  }
 
   // Follow the selection for callers that display it (e.g. a caption).
   effect(() => {
@@ -941,47 +1398,56 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
     lastConfig = config
     if (measuredWidth() === 0)
       return
-    const focal = geometry().focalIndex
-    selectedIndex.set(focal)
-    moveTo(focal, false)
+    const next = geometry()
+    selectedIndex.set(next.focalIndex)
+    scrollPosition.set(next.initialOffset)
+    scroller?.scrollTo({ x: next.initialOffset, animated: false })
   })
 
   const measure = ({ bounds }: { bounds: Bounds }) => {
     const width = Math.round(bounds.size.width)
-    const firstMeasurement = measuredWidth() === 0
     if (width === measuredWidth())
       return
+    const firstMeasurement = measuredWidth() === 0
     measuredWidth.set(width)
-    // Only the FIRST measurement picks the initial focal item (a centered
-    // hero starts with its large item at the focal keyline, not item 0).
-    // Resizes keep the user's selection and just re-resolve the widths.
-    if (!firstMeasurement)
+    const next = geometry()
+    if (firstMeasurement) {
+      // Only the FIRST measurement picks the initial focal item (a centered
+      // hero starts with its large item at the focal keyline, not item 0).
+      selectedIndex.set(next.focalIndex)
+      scrollPosition.set(next.initialOffset)
       return
-    const initial = geometry().focalIndex
-    if (initial !== selectedIndex())
-      selectedIndex.set(initial)
-    moveTo(initial, false)
+    }
+    // A resize keeps the user's selection: the snapping layouts re-pin it to
+    // its new slot (their stride follows the container width), while the free
+    // scrolling layouts keep their offset and just re-resolve their sizes.
+    if (!next.snapping)
+      return
+    const target = next.itemSnapOffsets[selectedIndex()] ?? next.initialOffset
+    scrollPosition.set(target)
+    scroller?.scrollTo({ x: target, animated: false })
   }
 
   const settle = (event: { offset: Point }) => {
     const current = geometry()
-    const next = carouselSelectedIndex(current, event.offset.x)
-    if (next === selectedIndex())
+    if (!current.snapping)
       return
-    selectedIndex.set(next)
-    // The width rotation moves the arrangement: put the Scroll back on the
-    // new focal item's keyline offset (the real platforms also snap there).
-    const updated = geometry()
-    const target = updated.itemSnapOffsets[next]
-    if (updated.snapping && target !== undefined && Math.abs(target - event.offset.x) > 0.5) {
+    const next = carouselSelectedIndex(current, event.offset.x)
+    if (next !== selectedIndex())
+      selectedIndex.set(next)
+    // A release between two slots snaps to the nearest rest arrangement (the
+    // real platforms snap natively through `snapToOffsets`; the headless and
+    // web hosts have no native snap).
+    const target = current.itemSnapOffsets[next]
+    if (target !== undefined && Math.abs(target - event.offset.x) > 0.5)
       scroller?.scrollTo({ x: target, animated: true })
-    }
   }
 
-  const trackFreeScroll = (offset: number) => {
+  const trackScroll = (offset: number) => {
     const current = geometry()
-    if (current.snapping)
-      return
+    // The morphing widths and the fading alpha read the offset per frame.
+    if (current.morphing || fading())
+      scrollPosition.set(offset)
     const next = carouselSelectedIndex(current, offset)
     if (next !== selectedIndex())
       selectedIndex.set(next)
@@ -998,48 +1464,6 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
       moveTo(index, true)
     }
     props.onItemPress?.(item, index)
-  }
-
-  const parallaxNode = (current: CarouselGeometry, index: number): AnimatedNode | undefined => {
-    if (reduced())
-      return undefined
-    const width = current.itemWidths[index]
-    const start = current.itemStarts[index]
-    if (width === undefined || start === undefined)
-      return undefined
-    const distance = width * carouselMaskIntensity(width, itemHeight())
-    if (distance <= 0 || width >= current.containerWidth)
-      return undefined
-    const enter = start - (current.containerWidth - width)
-    return scrollOffset.interpolate({
-      inputRange: [
-        enter - width,
-        enter,
-        start,
-        start + width,
-      ],
-      outputRange: [-distance, 0, 0, distance],
-    })
-  }
-
-  const alphaNode = (current: CarouselGeometry, index: number): AnimatedNode | undefined => {
-    if (!fading() || reduced())
-      return undefined
-    const width = current.itemWidths[index]
-    const start = current.itemStarts[index]
-    if (width === undefined || start === undefined || width <= 0 || current.containerWidth <= 0) {
-      return undefined
-    }
-    const half = width / 2
-    return scrollOffset.interpolate({
-      inputRange: [
-        start - current.containerWidth,
-        start + half - current.containerWidth,
-        start + width - half,
-        start + width,
-      ],
-      outputRange: [0, 1, 1, 0],
-    })
   }
 
   return (
@@ -1083,7 +1507,8 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
                 : undefined
             }
             scrollValue={scrollOffset}
-            onScroll={event => trackFreeScroll(event.offset.x)}
+            contentOffset={{ x: geometry().initialOffset }}
+            onScroll={event => trackScroll(event.offset.x)}
             onScrollEnd={settle}
             ref={(node: ScrollRef) => {
               scroller = node
@@ -1104,7 +1529,7 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
             >
               {props.items.map((item, index) => {
                 const current = geometry()
-                const width = current.itemWidths[index] ?? 0
+                const width = frameWidth(current, index)
                 const colors = carouselColors(md, tokens)
                 const label = props.itemLabel
                   ? props.itemLabel(item, index)
@@ -1122,13 +1547,17 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
                     item={item}
                     label={`${label}, ${index + 1} of ${props.items.length}`}
                     width={width}
+                    slotWidth={current.morphing
+                      ? current.slotWidth
+                      : width}
+                    translate={translates()[index]}
                     height={itemHeight()}
                     selected={() => selectedIndex()}
                     colors={colors}
                     outlined={outlined}
                     disabled={disabled}
-                    parallax={parallaxNode(current, index)}
-                    alpha={alphaNode(current, index)}
+                    parallax={parallaxes()[index]}
+                    alpha={alphaAt(current, index)}
                     renderItem={
                       props.renderItem as (
                         item: unknown,
