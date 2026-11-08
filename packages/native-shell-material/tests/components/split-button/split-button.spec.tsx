@@ -141,6 +141,34 @@ test('menu: action press, open, select closes + reports, toggle closes', async (
   expect(app.texts()).toContain('Pick: offline')
 })
 
+test('menu trigger a11y: the label ties the extra choices to the action and press by name opens the menu', async () => {
+  // split-button/accessibility.md: the trailing label "should indicate that it
+  // provides additional choices related to the action of the main button",
+  // such as "More watch options"; the default stays "More options".
+  const app = await open('./tests/fixtures/split-button.tsx', { clock: {} })
+  expect(app.shows('label:More options')).toBe(true)
+  expect(app.shows('label:More save options')).toBe(true)
+  await app.press('label:More save options')
+  await app.waitFor('id:sb-icononly-panel')
+  await app.press('label:More save options')
+  await app.waitFor('id:sb-icononly-panel', { state: 'gone' })
+})
+
+test('menu rows: a disabled entry is shown, not selectable, and the menu stays open', async () => {
+  // menus/guidelines.md: an item that only works under specific conditions
+  // "should appear disabled rather than be removed"; menus/accessibility.md:
+  // "Disabled menu items can receive focus but aren't selectable."
+  const app = await open('./tests/fixtures/split-button.tsx', { clock: {} })
+  await app.press('id:sb-filled-menu')
+  await app.waitFor('id:sb-filled-panel')
+  expect(app.enabled('id:sb-filled-item-locked')).toBe(false)
+  await expect(() => app.press('id:sb-filled-item-locked')).rejects.toThrow()
+  // The panel is still up and the enabled rows still report.
+  await app.waitFor('text:Save locked copy')
+  await app.press('id:sb-filled-item-offline')
+  await app.waitFor('text:Pick: offline')
+})
+
 test('disabled: both segments reject presses and nothing reports', async () => {
   const app = await open('./tests/fixtures/split-button.tsx', { clock: {} })
   await expect(() => app.press('id:sb-disabled-action')).rejects.toThrow()

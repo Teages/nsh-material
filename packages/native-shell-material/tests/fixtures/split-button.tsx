@@ -34,6 +34,14 @@ const ITEMS = [
   { id: 'draft', label: 'Save as draft', icon: 'edit' as const },
   { id: 'offline', label: 'Save offline', icon: 'download' as const },
   { id: 'scheduled', label: 'Schedule save', icon: 'event' as const },
+  // A row the menu shows but cannot select (menus/guidelines.md: conditions
+  // that rule an item out disable it rather than remove it).
+  {
+    id: 'locked',
+    label: 'Save locked copy',
+    icon: 'lock' as const,
+    disabled: true,
+  },
 ]
 
 /**
@@ -125,6 +133,7 @@ function SplitButtonDemoApp() {
           <SplitButton
             icon="edit"
             actionAccessibilityLabel="Save document"
+            menuAccessibilityLabel="More save options"
             items={ITEMS}
             testID="sb-icononly"
             onAction={() => iconOnlyTaps.update(n => n + 1)}

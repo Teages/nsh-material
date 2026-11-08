@@ -49,6 +49,13 @@ export interface SplitButtonItem {
   label: string
   /** Optional leading icon of the menu row (`IconSource`). */
   icon?: IconSource
+  /**
+   * A row the menu shows but cannot select — menus/guidelines.md: "When a
+   * menu item can only be used under specific conditions, it should appear
+   * disabled rather than be removed"; it stays focusable and announces its
+   * disabled state (menus/accessibility.md).
+   */
+  disabled?: boolean
 }
 
 export interface SplitButtonProps {
@@ -70,6 +77,13 @@ export interface SplitButtonProps {
    * action has — pass it whenever `label` is omitted.
    */
   actionAccessibilityLabel?: string
+  /**
+   * Accessible name of the trailing menu toggle (default "More options").
+   * split-button/accessibility.md: it "should indicate that it provides
+   * additional choices related to the action of the main button", such as
+   * "More watch options".
+   */
+  menuAccessibilityLabel?: string
   /** The attached menu's entries, in order. */
   items: SplitButtonItem[]
   /** Called when the leading action is pressed. */
@@ -95,6 +109,7 @@ export interface SplitButtonProps {
    * could clip at the scroll viewport.
    */
   menuAlign?: MenuAlign
+  // UNIMPLEMENTED(behavior): aligning the menu with the TRAILING button — .agents/skills/material-design/references/components/split-button/guidelines.md "When using the split button with a menu, align the menu with the trailing button when possible"; Menu's overlay aligns the panel to the start edge of the whole button (its allowed fallback, "align the menu to one of the sides of the button"), and it exposes no horizontal edge choice yet.
   /**
    * Layout-only classes for the caller (visual overrides go through
    * `style`, which merges after the component's own styles).
@@ -128,20 +143,26 @@ const IS_ANDROID = platform.os === 'android'
 /** androidx LeadingButtonMinWidth; the hub publishes no icon-only width row. */
 const ICON_ONLY_MIN_WIDTH = 48
 
-/** The four-corner radii of one segment: outer (pill) side, inner (facing) side. */
+/**
+ * The four-corner radii of one segment: the inline-START side carries the
+ * outer (pill) corner on the leading button, the inline-END side on the
+ * trailing one. Logical radii, so the silhouette mirrors with the row under a
+ * right-to-left layout (split-button/guidelines.md: "In right-to-left
+ * languages, the component layout is mirrored").
+ */
 function segmentRadii(side: 'leading' | 'trailing', outer: number, inner: number): ViewStyle {
   return side === 'leading'
     ? {
-        borderTopLeftRadius: outer,
-        borderBottomLeftRadius: outer,
-        borderTopRightRadius: inner,
-        borderBottomRightRadius: inner,
+        borderTopStartRadius: outer,
+        borderBottomStartRadius: outer,
+        borderTopEndRadius: inner,
+        borderBottomEndRadius: inner,
       }
     : {
-        borderTopRightRadius: outer,
-        borderBottomRightRadius: outer,
-        borderTopLeftRadius: inner,
-        borderBottomLeftRadius: inner,
+        borderTopEndRadius: outer,
+        borderBottomEndRadius: outer,
+        borderTopStartRadius: inner,
+        borderBottomStartRadius: inner,
       }
 }
 
@@ -270,8 +291,8 @@ export function SplitButton(props: SplitButtonProps) {
    * The trailing toggle's hovered/focused inner corners — omitted while the
    * menu is open so the selected (full) corners hold: androidx gives hover
    * and focus no shape and ranks pressed > checked (SplitButton.kt
-   * shapeByInteraction), while nsh resolves hover/focus AFTER checked, so
-   * the state rows must leave the radii unset for checkedStyle to win.
+   * shapeByInteraction); nsh merges `expandedStyle` after hover/focus (its
+   * state rank is higher), so the open radii keep winning either way.
    */
   const hoverCorners = () =>
     open()
@@ -411,9 +432,11 @@ export function SplitButton(props: SplitButtonProps) {
         <View
           role="button"
           disabled={props.disabled}
-          accessibilityLabel="More options"
+          accessibilityLabel={props.menuAccessibilityLabel ?? 'More options'}
           accessibilityState={{
-            checked: open(),
+            // A menu trigger: `expanded` is ARIA's aria-expanded on the button
+            // role (nsh's popup-trigger mapping); `checked` would encode to
+            // aria-checked, which the button role does not take.
             expanded: open(),
             disabled: props.disabled,
           }}
@@ -479,7 +502,7 @@ export function SplitButton(props: SplitButtonProps) {
             outerRadius(),
             cornerRadiusFrom(md, s().innerCorner.pressed.cornerSize(), height()),
           )}
-          checkedStyle={segmentRadii(
+          expandedStyle={segmentRadii(
             'trailing',
             outerRadius(),
             s().trailingButton.innerCorner.selected.cornerSize(),
@@ -497,6 +520,8 @@ export function SplitButton(props: SplitButtonProps) {
         </View>
       </View>
 
+      {/* UNIMPLEMENTED(behavior): the 4dp gap to the attached menu — .agents/skills/material-design/references/components/split-button/guidelines.md "The menu should be 4dp from the split button"; Menu's anchored overlay fixes its anchor gap at 8dp and exposes no offset. */}
+      {/* UNIMPLEMENTED(behavior): a customized panel (cards or other components) — .agents/skills/material-design/references/components/split-button/guidelines.md "The split button typically opens a menu, but can be customized to open other components like cards"; the panel is a Menu of MenuItems only. */}
       {/* Attached menu, anchored to the wrapper; selecting closes and reports.
           The anchor mounts the panel through the native Overlay: above all
           other content (the hub: menus appear in front of all other permanent
@@ -516,6 +541,7 @@ export function SplitButton(props: SplitButtonProps) {
             <MenuItem
               label={item().label}
               icon={item().icon}
+              disabled={item().disabled}
               testID={props.testID
                 ? `${props.testID}-item-${item().id}`
                 : undefined}
