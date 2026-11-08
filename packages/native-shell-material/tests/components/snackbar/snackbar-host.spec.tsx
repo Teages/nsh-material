@@ -84,6 +84,11 @@ test('host: the close affordance reports onDismiss alone; a clearable entry time
   const app = await open('./tests/fixtures/snackbar.tsx', { clock: {} })
   await app.press('id:sh-action')
   await app.waitFor('text:Host uploaded')
+  // The entry's controls are their own labelled buttons (no alert-label
+  // leaf: see snackbar-standalone.spec.tsx's a11y test).
+  expect(app.shows('role:alert')).toBe(false)
+  expect(app.shows('role:button[Undo]')).toBe(true)
+  expect(app.shows('role:button[Dismiss]')).toBe(true)
   // The entry's close affordance (withDismissAction): onDismiss(id) once,
   // onAction never (androidx dismiss() → Dismissed).
   await app.press('id:sh-host-item-act-dismiss')

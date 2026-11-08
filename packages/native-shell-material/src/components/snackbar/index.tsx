@@ -15,6 +15,7 @@ import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { SnackbarTokenContract } from './tokens'
 import {
   Animated,
+  announce,
   cleanup,
   computed,
   createMotion,
@@ -300,10 +301,11 @@ export function snackbarContainerStyle(
 /* ═══════════════ Shared pill content (./snackbar-host reuses it) ═══════════════ */
 
 /**
- * The action's symmetric hitSlop (pre-rebuild contract; the label-sized
- * host is below the 48dp target — legacy carried, data action note).
+ * The action's symmetric hitSlop: the label-sized host is 20dp tall, so 12
+ * on each side reaches the 44dp touch target the framework's accessibility
+ * page asks for (the pre-rebuild 8 left it at 36dp).
  */
-const ACTION_HIT_SLOP = 8
+const ACTION_HIT_SLOP = 12
 
 /**
  * The action text button: ripple + own-frame state layers (see the
@@ -491,6 +493,9 @@ export function SnackbarPillBody(props: {
       >
         {props.message}
       </Text>
+      {/* UNIMPLEMENTED(variant): a long action on its own (third) line —
+          .agents/skills/material-design/references/components/snackbar/guidelines.md
+          "If an action is long, it can be displayed on a third line" */}
       {props.actionLabel != null
         ? (
             <SnackbarAction
@@ -528,7 +533,8 @@ export interface SnackbarProps {
   /**
    * The message (the hub anatomy's supporting text). REQUIRED for the
    * default anatomy; optional when `children` replaces the body (then it
-   * is only the pill's accessibility label).
+   * is only the text announced when the pill appears — custom content
+   * owns its own labels).
    */
   message?: string
   /**
@@ -574,6 +580,21 @@ export function Snackbar(props: SnackbarProps) {
       mounted.set(true)
   })
 
+  // Announce the message when the pill appears (hub accessibility.md: it is
+  // announced once, politely, and focus does not move). The pill is NOT a
+  // labelled alert node: a labelled non-container view is an accessibility
+  // LEAF on iOS (nsh-platform-ios native_view.rs:228-235, is_container at
+  // 459-468), which would hide the action and close buttons inside it. The
+  // platform source uses a polite live region instead (androidx
+  // SnackbarHost.kt:364-372); `announce` is that queued announcement on
+  // every backend and leaves the controls in the tree.
+  effect(() => {
+    if (!props.open)
+      return
+    if (props.message)
+      announce(props.message)
+  })
+
   // Auto-dismiss (header DURATION): one timer per open period, cleared
   // on close/unmount via effect cleanup. Indefinite pills run none.
   effect(() => {
@@ -585,6 +606,11 @@ export function Snackbar(props: SnackbarProps) {
     const id = setTimeout(() => props.onDismiss?.(), ms)
     cleanup(() => clearTimeout(id))
   })
+
+  // UNIMPLEMENTED(behavior): the web shortcut that moves focus to an
+  // actionable snackbar — .agents/skills/material-design/references/components/snackbar/accessibility.md
+  // "On web, a shortcut should exist for users to move focus to snackbars with actions"
+  // (keyboard focus reaches the pill's buttons; there is no Alt+G-style binding).
 
   // Escape dismisses while open (hub accessibility keyboard table; the
   // drawer's keymap precedent — when:"always" so a focused input cannot
@@ -657,8 +683,6 @@ function SnackbarPill(props: SnackbarPillProps) {
 
   return (
     <View
-      role="alert"
-      accessibilityLabel={props.message}
       testID={props.testID}
       class={props.class}
       style={[

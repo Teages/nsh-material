@@ -108,6 +108,21 @@ test('custom content (children): caller content replaces the default body inside
   expect(app.texts()).toContain('Upload complete')
 })
 
+test('a11y: the pill is not a labelled alert node; its buttons stay labelled elements', async () => {
+  const app = await open('./tests/fixtures/snackbar.tsx', { clock: {} })
+  await app.press('id:sb-open-basic')
+  await app.waitFor('id:sb-basic')
+  // Hub accessibility.md: the message is announced politely, not through an
+  // alert role (a labelled non-container view is an a11y leaf on iOS and
+  // would hide the buttons inside it). The controls remain their own nodes.
+  expect(app.shows('role:alert')).toBe(false)
+  expect(app.shows('role:button[Undo]')).toBe(true)
+
+  await app.press('id:sb-open-dismiss')
+  await app.waitFor('id:sb-dismiss')
+  expect(app.shows('role:button[Dismiss]')).toBe(true)
+})
+
 /* ─── duration resolver (pure — no UI) ─── */
 
 test('platform branches: android (native ripple) and web (ink) open, act and dismiss without error', async () => {

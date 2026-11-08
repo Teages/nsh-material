@@ -134,15 +134,19 @@
  *
  * The host anchor (`absolute` bottom/left/right 16, above content)
  * mounts inside a full-height container (the app root works). No scrim —
- * the app stays interactive. Each entry carries `role="alert"` with the
- * message as its label (same role choice as ./snackbar; the polite
- * live-region primitive is the same framework gap — ./snackbar's
- * header + the data notExposed).
+ * the app stays interactive. Each entry ANNOUNCES its message when it
+ * appears (hub accessibility.md: polite, focus stays put) and keeps the
+ * action/close buttons as their own labelled buttons. It deliberately
+ * carries no `role="alert"` + label: a labelled non-container view is an
+ * accessibility LEAF on iOS (nsh-platform-ios native_view.rs:228-235),
+ * which would hide those controls; AndroidX announces through a polite
+ * live region instead (SnackbarHost.kt:364-372).
  */
 
 import type { SnackbarDurationName } from '../snackbar'
 import type { SnackbarTokenContract } from '../snackbar/tokens'
 import {
+  announce,
   cleanup,
   computed,
   createAnimatedValue,
@@ -264,6 +268,15 @@ function SnackbarHostEntry(props: {
   // The message's measured line count: >1 grows the pill to the hub's
   // `with-two-lines.container.height` row (androidx Snackbar.kt measures it).
   const twoLines = signal(false)
+
+  // Speak the entry once it is live (hub accessibility.md: announce, never
+  // move focus; this row is not an alert label leaf, see the header).
+  // DEPARTING snapshots stay silent — their live twin already announced.
+  effect(() => {
+    if (props.departing)
+      return
+    announce(props.entry.message)
+  })
 
   // LIVE rows enter on mount (the pill starts hidden below; the springs
   // play from the effect — the fab-menu stagger precedent). DEPARTING
@@ -415,8 +428,6 @@ function SnackbarHostEntry(props: {
 
   return (
     <View
-      role="alert"
-      accessibilityLabel={props.entry.message}
       testID={props.testID}
       // Swipe-to-dismiss on LIVE rows only: pan-bound translateX + release
       // decision (header §SWIPE-TO-DISMISS). Presses on the action coexist
