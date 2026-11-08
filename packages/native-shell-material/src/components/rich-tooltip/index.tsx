@@ -103,7 +103,8 @@ export interface RichTooltipProps {
   caretOnLayout?: (e: { bounds: Bounds }) => void
   /**
    * `"longpress"` (default) reveals on long press (and, when transient,
-   * on hover) with the persistence matrix; `"controlled"` shows while
+   * on hover; when persistent, on the wrapper tap — the hub's click/tap
+   * trigger) with the persistence matrix; `"controlled"` shows while
    * `open` is true and reports `onDismiss`.
    */
   trigger?: 'longpress' | 'controlled'
@@ -294,14 +295,24 @@ export function RichTooltip(props: RichTooltipProps) {
         props.trigger === 'controlled'
           ? undefined
           : () => {
-              // Wrapper-tap policy (header matrix): a tap hides the PLAIN
-              // tooltip only. An actionable (persistent) tooltip ignores
-              // wrapper taps so an accidental anchor press can never dismiss
-              // it mid-action-click; Escape and the action are its paths out.
-              // Event handlers run untracked (reactivity.md), so the closure
-              // reads the CURRENT action/autoHideMs at press time.
-              if (visible() && !persistent())
-                dismiss()
+              // Wrapper-tap policy (hub §Behavior): "Persistent rich tooltips
+              // only appear when clicked or tapped" — a tap on the parent
+              // element reveals a HIDDEN persistent one, and an up one stays
+              // ("only disappear once a person interacts with another UI
+              // element" — an accidental anchor tap must never dismiss it
+              // mid-action-click; Escape and the action are its paths out;
+              // the long press stays as androidx's touch gesture). A transient
+              // tooltip keeps the section's hover / tap-and-hold reveal — its
+              // tap only dismisses a shown one. Event handlers run untracked
+              // (reactivity.md), so the closure reads the CURRENT
+              // action/autoHideMs at press time.
+              if (visible()) {
+                if (!persistent())
+                  dismiss()
+              }
+              else if (persistent()) {
+                visible.set(true)
+              }
             }
       }
     >

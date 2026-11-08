@@ -130,7 +130,8 @@ function RichDemo() {
         }}
         testID="demo-richtooltip"
       >
-        {/* A NON-pressable trigger: the wrapper owns the long press. */}
+        {/* A NON-pressable trigger: the wrapper owns the gestures — the
+            long press and the persistent tap reveal. */}
         <View class="h-12 w-12 items-center justify-center" testID="demo-richtooltip-trigger">
           <Icon name="image" size={24} color={md.sys.color.onSurfaceVariant()} />
         </View>

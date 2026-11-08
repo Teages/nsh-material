@@ -307,8 +307,9 @@ function TooltipDemoApp() {
 
         {/* The persistent actionable rich tooltip (action + no
             autoHideMs): no timer runs — the dismissal paths are the Undo
-            action and Escape; a wrapper tap deliberately does NOT hide
-            it, and neither does hovering. */}
+            action and Escape. A wrapper tap REVEALS it while hidden (the
+            hub's "appear when clicked or tapped") but never dismisses an
+            up one, and hovering does neither (hub ruling). */}
         <RichTooltip
           headline="Photo archived"
           text="Moved to your archive. Changed your mind?"

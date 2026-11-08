@@ -125,6 +125,23 @@ test('a rich tooltip with an action stays open until dismissed (no timer, wrappe
   await app.waitFor('text:persistent actions:1 dynamic actions:0')
 })
 
+test('a wrapper tap reveals the hidden persistent rich tooltip; a second tap leaves it up', async () => {
+  const app = await open('./tests/fixtures/tooltip.tsx', { clock: {} })
+  // The hub's persistent trigger (§Behavior): "Persistent rich tooltips
+  // only appear when clicked or tapped" — a quick tap on the parent
+  // element, no long press.
+  await app.press('id:rt-persistent')
+  await app.waitFor('id:rt-persistent-action')
+  // …and an up one stays (the earlier suite's visible-tap rule): the
+  // anchor is not "another UI element", so a second tap cannot dismiss.
+  await app.press('id:rt-persistent')
+  expect(app.shows('id:rt-persistent-action')).toBe(true)
+  // The action still fires exactly once and dismisses.
+  await app.press('id:rt-persistent-action')
+  await app.waitFor('id:rt-persistent-action', { state: 'gone' })
+  await app.waitFor('text:persistent actions:1 dynamic actions:0')
+})
+
 test('escape hides the persistent rich tooltip; the binding unbinds on hide', async () => {
   const app = await open('./tests/fixtures/tooltip.tsx', { clock: {} })
   await app.longPress('id:rt-persistent')

@@ -35,6 +35,17 @@ test('communication interactions (2/3)', async () => {
   await app.waitFor('text:Tooltip is open')
   await app.press('id:demo-richtooltip-manual-toggle')
   await app.waitFor('text:Tooltip is closed')
+  // The rich and rich-with-caret demos: the persistent trigger is the
+  // hub's tap reveal — a quick press on the anchor opens the pill and its
+  // Undo dismisses it (no long press needed).
+  await app.press('id:demo-richtooltip-trigger')
+  await app.waitFor('id:demo-richtooltip-action')
+  await app.press('id:demo-richtooltip-action')
+  await app.waitFor('id:demo-richtooltip-action', { state: 'gone' })
+  await app.press('id:demo-richtooltip-caret-trigger')
+  await app.waitFor('id:demo-richtooltip-caret-action')
+  await app.press('id:demo-richtooltip-caret-action')
+  await app.waitFor('id:demo-richtooltip-caret-action', { state: 'gone' })
   await app.press('id:back')
   await app.waitFor('id:index-page')
 })
