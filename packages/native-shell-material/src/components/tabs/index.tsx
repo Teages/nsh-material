@@ -88,9 +88,12 @@ export interface TabItem {
   /** Stacked (default) or leading composition. */
   iconPosition?: TabIconPosition
   /**
-   * A caller element (typically `<Badge/>`) pinned at the anatomy
-   * position: overlapping a stacked icon's top-trailing corner, or 4dp
-   * after the label in leading composition.
+   * A caller element at the anatomy position: on a STACKED tab with an
+   * icon it pins to the icon's top-trailing corner — typically
+   * `<Badge pin …/>` (`pin` because an item badge is built in the
+   * caller's items array, before the slot's provider exists); a badge on
+   * a leading or iconless tab rides in flow after the label, 4dp after,
+   * and must stay a plain (unpinned) `<Badge/>` or custom element.
    */
   badge?: JSX.Element
   /**

@@ -50,8 +50,10 @@ export interface NavigationBarItem {
    */
   activeIcon?: IconSource
   /**
-   * Element (typically `<Badge …/>`) pinned to the icon's top-trailing
-   * corner.
+   * Element pinned to the icon's top-trailing corner — typically
+   * `<Badge pin …/>` (`pin` because an item badge is built in the caller's
+   * items array, before the slot's provider exists), or any custom element,
+   * which gets the corner as-is.
    */
   badge?: JSX.Element
   /**

@@ -79,13 +79,13 @@ function badgeItems(): NavigationBarItem[] {
       id: 'favorites',
       label: 'Favorites',
       icon: 'favorite',
-      badge: <Badge count={3} />,
+      badge: <Badge count={3} pin />,
     },
     {
       id: 'inbox',
       label: 'Inbox',
       icon: 'mail',
-      badge: <Badge count={12} />,
+      badge: <Badge count={12} pin />,
     },
     { id: 'profile', label: 'Profile', icon: 'person' },
   ]

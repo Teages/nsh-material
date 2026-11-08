@@ -88,7 +88,7 @@ function DemoApp() {
             id: 'three',
             label: 'Three',
             icon: 'mail',
-            badge: <Badge count={3} />,
+            badge: <Badge count={3} pin />,
           },
           {
             id: 'four',

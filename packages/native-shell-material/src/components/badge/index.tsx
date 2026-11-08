@@ -33,6 +33,14 @@ export interface BadgeProps {
   showZero?: boolean
   /** Force the 6dp dot regardless of `count`. */
   dot?: boolean
+  /**
+   * Pin to a host's anchor box (`NavigationBarItem.badge`, `TabItem.badge`)
+   * even though the element is built OUTSIDE it. Needed on item badges:
+   * nsh runs a component when its element is BUILT (the items array), which
+   * is before any slot's provider exists, so only a literal `<Badge/>`
+   * inside `<BadgeSlot>` JSX discovers the pin through context.
+   */
+  pin?: boolean
   /** Element the badge sits on; without it the badge stands alone. */
   children?: JSX.Element
   testID?: string
@@ -146,8 +154,12 @@ export function Badge(props: BadgeProps) {
 
   // Once-only decision: wrapping a child vs standing alone.
   const wrapped = props.children !== undefined
-  /** A host pinned this badge (`BadgeSlot`) instead of laying it out in flow. */
-  const pinned = badgePinContext()
+  /**
+   * A host pinned this badge (`BadgeSlot`) instead of laying it out in flow.
+   * The context only reaches a badge whose element is built inside the
+   * slot's JSX; an explicit `pin` covers the pre-built ones.
+   */
+  const pinned = props.pin === true || badgePinContext()
   const isDot = () => props.dot === true || props.count === undefined
   const visible = () => isDot() || props.showZero === true || (props.count ?? 0) > 0
   const count = () => Math.max(0, props.count ?? 0)

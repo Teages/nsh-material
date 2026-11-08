@@ -187,13 +187,13 @@ function DemoApp() {
                 id: 'mail',
                 label: 'Mail',
                 icon: 'mail',
-                badge: <Badge count={3} />,
+                badge: <Badge count={3} pin />,
               },
               {
                 id: 'alerts',
                 label: 'Alerts',
                 icon: 'bell',
-                badge: <Badge dot />,
+                badge: <Badge dot pin />,
               },
               { id: 'inbox', label: 'Inbox', badge: <Badge count={2} /> },
             ]}
