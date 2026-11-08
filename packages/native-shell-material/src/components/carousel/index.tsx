@@ -16,10 +16,21 @@
  * the item frame to the interpolated keyline width (so the 28dp corners stay
  * true at every width) and translating its CENTER onto the keyline lattice —
  * the frame's center is bound natively, so the motion itself never lags the
- * scroll. nsh limits: the item's content reflows into the visible width
- * instead of being centre-cropped (AndroidX lays it out at the full focal
- * width and clips), the headless engine does not apply `snapToOffsets`, and
- * the parallax translation and the fading alpha stay visual evidence.
+ * scroll. Every rendered slot is floored at the page's 40dp minimum small
+ * width (specs.md / guidelines.md), so no visible frame ever renders below it;
+ * the contained layouts also clip at the content padding (specs.md: only the
+ * uncontained layout bleeds over it), so the off-arrangement filler never
+ * shows at rest and guidelines.md's "items must be fully visible on-screen"
+ * holds for every resting arrangement. The provider's END SHIFT
+ * (`Strategy.getEndKeylineSteps`) is a second lattice blended in over the
+ * last `shiftEnd` points — the arrangement's trailing keylines move before
+ * the focal and the pivot slides to the trailing edge — so the last items
+ * reach the focal keyline with the arrangement intact instead of stopping
+ * short. nsh
+ * limits: the item's content reflows into the visible width instead of being
+ * centre-cropped (AndroidX lays it out at the full focal width and clips), the
+ * headless engine does not apply `snapToOffsets`, and the parallax translation
+ * and the fading alpha stay visual evidence.
  */
 
 import type { AnimatedNode, AnimatedValue, Bounds, JSX, Point, ScrollRef, ViewStyle } from 'nsh'
@@ -161,7 +172,11 @@ export interface CarouselGeometry {
   itemSnapOffsets: number[]
   /** The unique, ascending offsets handed to the native Scroll. */
   snapOffsets: number[]
-  /** The content-space x of the focal keyline (selection reference). */
+  /**
+   * The x of the focal keyline in the Scroll's viewport (the selection
+   * reference): the inner area's origin for the clipped layouts, the
+   * container's for the free-scrolling ones.
+   */
   focalOffset: number
   /** The index of the first focal item of the provider's arrangement. */
   focalIndex: number
@@ -181,6 +196,17 @@ export interface CarouselGeometry {
   initialOffset: number
   /** The keyline lattice (empty for the non-morphing layouts). */
   lattice: CarouselLattice
+  /**
+   * The lattice at the end of the list: the provider's end-shift step
+   * (Strategy.kt `getEndKeylineSteps`) — the arrangement's trailing keylines
+   * move before the focal and the pivot sits at the trailing edge, so the
+   * last items can reach the focal keyline with the arrangement intact.
+   */
+  endLattice: CarouselLattice
+  /** The scroll offset where the end shift starts (0 when there is none). */
+  shiftStart: number
+  /** How far the focal keyline moves by the end (0 when there is none). */
+  shiftEnd: number
 }
 
 const EMPTY_LATTICE: CarouselLattice = {
@@ -217,23 +243,35 @@ function EMPTY_GEOMETRY(layout: CarouselLayout, alignment: CarouselAlignment, co
     slotWidth: 0,
     initialOffset: 0,
     lattice: EMPTY_LATTICE,
+    endLattice: EMPTY_LATTICE,
+    shiftStart: 0,
+    shiftEnd: 0,
   }
 }
 
 /**
  * Builds the keyline lattice: the slot sizes and viewport centers around the
- * pivot keyline. Slots before/after the provider list continue at the anchor
+ * pivot keyline. Slots before/after the provider list continue at the filler
  * size (AndroidX keeps the off-arrangement items pinned near the container
  * edge, which is what the lattice extrapolation reproduces).
+ *
+ * Every rendered slot is floored at `minSize`, the minimum small item width:
+ * the provider's end anchors are AndroidX's internal `AnchorSize` fillers
+ * (10dp), but the item they hold is the partially shown preview at the
+ * container edge (accessibility.md: "the small carousel item is only partially
+ * shown on screen"), and the page's small items are 40–56dp (specs.md,
+ * guidelines.md) with only three dynamic widths — so a visible sub-40 frame
+ * would break the minimum (and mid-scroll it would even fit fully inside the
+ * trailing padding). The visible peek is unchanged either way: the filler's
+ * leading edge is the previous keyline's trailing edge + the item spacing.
  */
-function resolveLattice(
-  keylines: CarouselKeyline[],
+function buildLattice(
+  sizes: number[],
+  pivot: number,
   focalOffset: number,
   spacing: number,
+  anchorSize: number,
 ): CarouselLattice {
-  const anchorSize = Math.max(1, Math.round(CAROUSEL_DEFAULTS.anchorSize))
-  const sizes = keylines.map(keyline => Math.max(1, Math.round(keyline.size)))
-  const pivot = Math.max(0, keylines.findIndex(keyline => keyline.isFocal))
   const centers = Array.from<number>({ length: sizes.length }).fill(0)
   centers[pivot] = focalOffset
   for (let index = pivot + 1; index < sizes.length; index++) {
@@ -252,6 +290,54 @@ function resolveLattice(
     stride: sizes[pivot] + spacing,
     spacing,
   }
+}
+
+function resolveLattice(
+  keylines: CarouselKeyline[],
+  focalOffset: number,
+  spacing: number,
+  minSize: number,
+): CarouselLattice {
+  const floor = Math.max(1, Math.round(minSize))
+  const anchorSize = Math.max(floor, Math.round(CAROUSEL_DEFAULTS.anchorSize))
+  const sizes = keylines.map(keyline => Math.max(floor, Math.round(keyline.size)))
+  const pivot = Math.max(0, keylines.findIndex(keyline => keyline.isFocal))
+  return buildLattice(sizes, pivot, focalOffset, spacing, anchorSize)
+}
+
+/**
+ * The lattice at the end of the list (Strategy.kt `getEndKeylineSteps`): the
+ * arrangement's trailing keylines move before the focal keyline, so the last
+ * items can sit at the focal keyline with the arrangement intact and the
+ * focal pinned to the trailing edge (AndroidX
+ * `isLastFocalItemAtEndOfContainer`). The slots after the focal take the
+ * filler size.
+ */
+function resolveEndLattice(
+  keylines: CarouselKeyline[],
+  focalOffset: number,
+  spacing: number,
+  minSize: number,
+): CarouselLattice {
+  const floor = Math.max(1, Math.round(minSize))
+  const anchorSize = Math.max(floor, Math.round(CAROUSEL_DEFAULTS.anchorSize))
+  const pivot = Math.max(0, keylines.findIndex(keyline => keyline.isFocal))
+  const sizes = Array.from<number>({ length: keylines.length }).fill(anchorSize)
+  sizes[pivot] = Math.max(floor, Math.round(keylines[pivot].size))
+  const after = keylines
+    .slice(pivot + 1)
+    .filter(keyline => !keyline.isAnchor)
+    .map(keyline => Math.max(floor, Math.round(keyline.size)))
+  const lead = keylines
+    .slice(0, pivot)
+    .map(keyline => Math.max(floor, Math.round(keyline.size)))
+  const endLeft = [
+    ...after,
+    ...lead,
+  ]
+  for (let slot = 1; slot <= pivot; slot++)
+    sizes[pivot - slot] = endLeft[slot - 1] ?? anchorSize
+  return buildLattice(sizes, pivot, focalOffset, spacing, anchorSize)
 }
 
 /**
@@ -453,6 +539,9 @@ export function resolveCarouselGeometry(
     slotWidth: focalSize,
     initialOffset: 0,
     lattice: EMPTY_LATTICE,
+    endLattice: EMPTY_LATTICE,
+    shiftStart: 0,
+    shiftEnd: 0,
   }
 }
 
@@ -460,7 +549,9 @@ export function resolveCarouselGeometry(
  * The provider arrangement layouts (multi-browse, hero and the fading
  * extension): every item is laid out in a focal-size slot (the AndroidX pager
  * page size, so the content geometry never shifts under the finger) and the
- * visible width/position come from the keyline lattice per scroll frame.
+ * visible width/position come from the keyline lattice per scroll frame. The
+ * slots live inside the Scroll's viewport — the content padding is a clip
+ * inset the renderer applies around the Scroll, not content.
  */
 function resolveArrangementGeometry(options: {
   layout: CarouselLayout
@@ -532,24 +623,56 @@ function resolveArrangementGeometry(options: {
     ? 0
     : arrangementFocal
   const morphing = !reduced
+  // The Scroll's viewport is the inner area (the content padding is a clip
+  // inset, not content), so the focal keyline and the slots are measured from
+  // its leading edge.
   const focalOffset
-    = leadingPadding
-      + (alignment === 'center'
-        ? innerWidth / 2
-        : focalSize / 2)
+    = alignment === 'center'
+      ? innerWidth / 2
+      : focalSize / 2
   const stride = focalSize + itemSpacing
-  const lattice = resolveLattice(keylines, focalOffset, itemSpacing)
-  // The AndroidX pager content: one focal-size page per item plus spacing.
-  const contentWidth = leadingPadding + itemCount * stride - itemSpacing + trailingPadding
-  const maxScrollOffset = Math.max(0, contentWidth - containerWidth)
-  const reachable = Math.round(maxScrollOffset)
-  // The last item that can actually pin itself to the focal keyline; without
-  // the provider's end-shift steps the rest of the list shares its offset.
-  const lastSnap = Math.min(
-    Math.round(Math.min(itemCount - 1, Math.floor(reachable / stride)) * stride),
-    reachable,
+  const lattice = resolveLattice(
+    keylines,
+    focalOffset,
+    itemSpacing,
+    options.minSmallItemWidth,
   )
-  const initialOffset = Math.min(Math.round(focalIndex * stride), lastSnap)
+  // The provider's END SHIFT (Strategy.kt `getEndKeylineSteps`): near the end
+  // of the list the focal keyline moves to the trailing edge so the last
+  // items can pin themselves there with the arrangement intact (AndroidX
+  // `isLastFocalItemAtEndOfContainer`). Without it the last items' snap
+  // offsets sit past the content end and the settle bounces back to the
+  // previous item. Reduced motion keeps one size, so it only gets the extra
+  // content the last snap needs.
+  const shiftEnd = reduced
+    ? 0
+    : Math.max(
+        0,
+        Math.min(
+          Math.round(
+            alignment === 'center'
+              ? (innerWidth - focalSize) / 2
+              : innerWidth - focalSize,
+          ),
+          (itemCount - 1) * stride,
+        ),
+      )
+  const focalOffsetEnd = focalOffset + shiftEnd
+  const endLattice = shiftEnd > 0
+    ? resolveEndLattice(
+        keylines,
+        focalOffsetEnd,
+        itemSpacing,
+        options.minSmallItemWidth,
+      )
+    : lattice
+  // The pager content: one focal-size page per item plus spacing, laid out
+  // inside the viewport (the padding is not part of the content), plus the
+  // end-shift room that lets the last item reach the trailing focal keyline.
+  const contentWidth = (itemCount - 1) * stride - shiftEnd + innerWidth
+  const maxScrollOffset = Math.max(0, contentWidth - innerWidth)
+  const shiftStart = Math.max(0, Math.round(maxScrollOffset) - shiftEnd)
+  const initialOffset = Math.round(focalIndex * stride)
 
   const itemWidths: number[] = []
   const itemStarts: number[] = []
@@ -561,9 +684,17 @@ function resolveArrangementGeometry(options: {
         ? Math.max(1, Math.round(carouselLatticeSlot(lattice, index - focalIndex).size))
         : focalSize,
     )
-    itemStarts.push(leadingPadding + index * stride)
-    itemCenters.push(leadingPadding + index * stride + focalSize / 2)
-    itemSnapOffsets.push(Math.min(Math.round(index * stride), lastSnap))
+    itemStarts.push(index * stride)
+    itemCenters.push(index * stride + focalSize / 2)
+    // An item's rest offset is the scroll that pins it to the focal keyline:
+    // `index*stride` until the end shift starts, then the shifted (halved)
+    // crossing of `offset + shift(offset) = index*stride`.
+    const plain = index * stride
+    itemSnapOffsets.push(
+      plain <= shiftStart
+        ? plain
+        : Math.round((plain + shiftStart) / 2),
+    )
   }
   const snapOffsets: number[] = []
   for (const offset of itemSnapOffsets.slice().sort((a, b) => a - b)) {
@@ -595,6 +726,9 @@ function resolveArrangementGeometry(options: {
     slotWidth: focalSize,
     initialOffset,
     lattice,
+    endLattice,
+    shiftStart,
+    shiftEnd,
   }
 }
 
@@ -604,14 +738,63 @@ export function carouselItemWidths(options: CarouselGeometryOptions): number[] {
 }
 
 /**
+ * How far the end shift has run at a scroll offset (0..1): the provider's end
+ * steps blend in over the last `shiftEnd` points of the scroll, moving the
+ * focal keyline from the layout's focal position to the trailing edge.
+ */
+export function carouselShiftProgress(
+  geometry: CarouselGeometry,
+  scrollOffset: number,
+): number {
+  if (geometry.shiftEnd <= 0)
+    return 0
+  return clamp((scrollOffset - geometry.shiftStart) / geometry.shiftEnd, 0, 1)
+}
+
+/**
+ * One lattice slot at a scroll offset: the layout's lattice blended with the
+ * end lattice as the end shift runs (the trailing keylines move before the
+ * focal, the pivot moves to the trailing edge).
+ */
+function slotAt(
+  geometry: CarouselGeometry,
+  scrollOffset: number,
+  slot: number,
+): { size: number, center: number } {
+  const progress = carouselShiftProgress(geometry, scrollOffset)
+  if (progress <= 0)
+    return carouselLatticeSlot(geometry.lattice, slot)
+  if (progress >= 1)
+    return carouselLatticeSlot(geometry.endLattice, slot)
+  const start = carouselLatticeSlot(geometry.lattice, slot)
+  const end = carouselLatticeSlot(geometry.endLattice, slot)
+  return {
+    size: lerp(start.size, end.size, progress),
+    center: lerp(start.center, end.center, progress),
+  }
+}
+
+/**
  * The continuous scroll position: the (real) item index whose slot sits at
- * the focal keyline. Item i is at the focal keyline when it equals i.
+ * the focal keyline. Item i is at the focal keyline when it equals i. The end
+ * shift moves the lattice right, which advances the position by the same
+ * share of a stride.
  */
 export function carouselPosition(geometry: CarouselGeometry, scrollOffset: number): number {
   if (!geometry.morphing || geometry.lattice.stride <= 0)
     return 0
-  return (scrollOffset - geometry.initialOffset) / geometry.lattice.stride
+  const shift = geometry.shiftEnd * carouselShiftProgress(geometry, scrollOffset)
+  return (scrollOffset + shift - geometry.initialOffset) / geometry.lattice.stride
     + geometry.focalIndex
+}
+
+/**
+ * The Scroll's viewport width: the inner width for the clipped (contained)
+ * layouts, the container for the free-scrolling ones (whose padding is
+ * content).
+ */
+export function carouselViewportWidth(geometry: CarouselGeometry): number {
+  return geometry.snapping ? geometry.innerWidth : geometry.containerWidth
 }
 
 /**
@@ -619,7 +802,8 @@ export function carouselPosition(geometry: CarouselGeometry, scrollOffset: numbe
  * interpolation): its visible width and its center ride the lattice, so an
  * item shrinks/grows while it moves between keylines (guidelines.md: "items
  * automatically change size and snap into place"). `left` is in CONTENT
- * space (what the Scroll's own coordinates see).
+ * space (what the Scroll's own coordinates see) in every layout — the
+ * viewport position is `left - scrollOffset`.
  */
 export interface CarouselFrame {
   /** The item's left edge in content space. */
@@ -639,7 +823,7 @@ export function carouselFrameAt(
   const slotStart = geometry.itemStarts[index] ?? 0
   if (!geometry.morphing) {
     return {
-      left: slotStart - scrollOffset,
+      left: slotStart,
       width: restWidth,
       center: slotStart + restWidth / 2 - scrollOffset,
     }
@@ -647,8 +831,8 @@ export function carouselFrameAt(
   const slot = index - carouselPosition(geometry, scrollOffset)
   const whole = Math.floor(slot)
   const fraction = slot - whole
-  const before = carouselLatticeSlot(geometry.lattice, whole)
-  const after = carouselLatticeSlot(geometry.lattice, whole + 1)
+  const before = slotAt(geometry, scrollOffset, whole)
+  const after = slotAt(geometry, scrollOffset, whole + 1)
   const width = lerp(before.size, after.size, fraction)
   const center = lerp(before.center, after.center, fraction)
   return {
@@ -692,14 +876,20 @@ export function carouselCenterTranslate(
     return undefined
   if (index < 0 || index >= geometry.itemWidths.length)
     return undefined
-  const lattice = geometry.lattice
+  const stride = geometry.lattice.stride
   const first = Math.ceil(index - carouselPosition(geometry, 0)) + 1
   const last = Math.floor(index - carouselPosition(geometry, geometry.maxScrollOffset)) - 1
   const inputRange: number[] = []
   const outputRange: number[] = []
   for (let slot = first; slot >= last; slot--) {
-    const offset
-      = geometry.initialOffset + (index - slot - geometry.focalIndex) * lattice.stride
+    // The offset where the item's slot is `slot`: the plain crossing until
+    // the end shift starts, then the shifted (halved) one.
+    const plain = geometry.initialOffset + (index - slot - geometry.focalIndex) * stride
+    const offset = plain <= geometry.shiftStart
+      ? plain
+      : Math.round((plain + geometry.shiftStart) / 2)
+    if (inputRange[inputRange.length - 1] === offset)
+      continue
     inputRange.push(offset)
     outputRange.push(carouselCenterOffset(geometry, index, offset))
   }
@@ -861,6 +1051,31 @@ export function carouselFadeAlpha(input: {
     Math.min(start + width, input.viewportWidth) - Math.max(start, 0),
   )
   return clamp(visible / (width / 2), 0, 1)
+}
+
+/**
+ * The `fading` extension's alpha for one item at a scroll offset: read from
+ * the item's VISIBLE frame in the Scroll's viewport (the morphing frame
+ * leaves later than its unmasked slot does). 1 while the item is comfortably
+ * visible, falling to 0 as it leaves.
+ */
+export function carouselItemAlpha(
+  geometry: CarouselGeometry,
+  index: number,
+  scrollOffset: number,
+): number | undefined {
+  const viewport = carouselViewportWidth(geometry)
+  if (viewport <= 0)
+    return undefined
+  const frame = carouselFrameAt(geometry, index, scrollOffset)
+  if (frame.width <= 0)
+    return undefined
+  return carouselFadeAlpha({
+    itemStart: frame.left,
+    itemWidth: frame.width,
+    viewportWidth: viewport,
+    scrollOffset,
+  })
 }
 
 // ---------------------------------------------------------------------------
@@ -1297,6 +1512,14 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
   )
 
   /**
+   * The contained layouts clip at the content padding: specs.md says only the
+   * uncontained layout's items bleed over it while scrolling, and
+   * guidelines.md requires every item to be fully visible on-screen (so the
+   * off-arrangement filler must not peek out of the trailing padding at rest).
+   */
+  const clippedAtPadding = () => geometry().snapping
+
+  /**
    * The official per-item parallax translation (the AndroidX
    * `CarouselParallaxScrollEffect` input). The effect's home is the
    * uncontained multi-aspect row, where an item keeps its own width; for the
@@ -1310,10 +1533,11 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
     const start = current.itemStarts[index]
     if (width === undefined || start === undefined)
       return undefined
+    const viewport = carouselViewportWidth(current)
     const distance = width * carouselMaskIntensity(width, itemHeight())
-    if (distance <= 0 || width >= current.containerWidth)
+    if (distance <= 0 || width >= viewport)
       return undefined
-    const enter = start - (current.containerWidth - width)
+    const enter = start - (viewport - width)
     return scrollOffset.interpolate({
       inputRange: [
         enter - width,
@@ -1356,18 +1580,7 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
   const alphaAt = (current: CarouselGeometry, index: number): number | undefined => {
     if (!fading() || reduced())
       return undefined
-    if (current.containerWidth <= 0)
-      return undefined
-    const offset = scrollPosition()
-    const frame = carouselFrameAt(current, index, offset)
-    if (frame.width <= 0)
-      return undefined
-    return carouselFadeAlpha({
-      itemStart: frame.left + offset,
-      itemWidth: frame.width,
-      viewportWidth: current.containerWidth,
-      scrollOffset: offset,
-    })
+    return carouselItemAlpha(current, index, scrollPosition())
   }
 
   // Follow the selection for callers that display it (e.g. a caption).
@@ -1486,95 +1699,122 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
         }}
       >
         <If when={measuredWidth() > 0 && geometry().itemWidths.length > 0}>
-          <Scroll
-            testID={props.testID != null
-              ? `${props.testID}-scroll`
-              : undefined}
-            role="list"
-            accessibilityLabel={
-              props.accessibilityLabel
-              ?? `Carousel, ${props.items.length} items`
-            }
-            horizontal
-            scrollbar={false}
-            bounces={false}
-            disableIntervalMomentum={
-              props.layout === 'hero' || props.layout === 'full-screen'
-            }
-            snapToOffsets={
-              geometry().snapping && geometry().snapOffsets.length > 1
-                ? geometry().snapOffsets
-                : undefined
-            }
-            scrollValue={scrollOffset}
-            contentOffset={{ x: geometry().initialOffset }}
-            onScroll={event => trackScroll(event.offset.x)}
-            onScrollEnd={settle}
-            ref={(node: ScrollRef) => {
-              scroller = node
+          {/* The contained layouts clip at the content padding (specs.md:
+              only the uncontained layout "bleed[s] over the padding on each
+              side when scrolling"), so the off-arrangement filler never
+              shows at rest and no item renders inside the 16dp inset —
+              guidelines.md: "Carousel items must be fully visible on-screen
+              (except for the uncontained layout)". */}
+          <View
+            style={{
+              width: '100%',
+              height: '100%',
+              paddingLeft: clippedAtPadding()
+                ? geometry().leadingPadding
+                : 0,
+              paddingRight: clippedAtPadding()
+                ? geometry().trailingPadding
+                : 0,
             }}
-            style={{ width: '100%', height: '100%' }}
           >
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                height: '100%',
-                paddingLeft: geometry().leadingPadding,
-                paddingRight: geometry().trailingPadding,
-                paddingTop: CAROUSEL_DEFAULTS.verticalPadding,
-                paddingBottom: CAROUSEL_DEFAULTS.verticalPadding,
-                gap: geometry().itemSpacing,
+            <Scroll
+              testID={props.testID != null
+                ? `${props.testID}-scroll`
+                : undefined}
+              role="list"
+              accessibilityLabel={
+                props.accessibilityLabel
+                ?? `Carousel, ${props.items.length} items`
+              }
+              horizontal
+              scrollbar={false}
+              bounces={false}
+              disableIntervalMomentum={
+                props.layout === 'hero' || props.layout === 'full-screen'
+              }
+              snapToOffsets={
+                geometry().snapping && geometry().snapOffsets.length > 1
+                  ? geometry().snapOffsets
+                  : undefined
+              }
+              scrollValue={scrollOffset}
+              contentOffset={{ x: geometry().initialOffset }}
+              onScroll={event => trackScroll(event.offset.x)}
+              onScrollEnd={settle}
+              ref={(node: ScrollRef) => {
+                scroller = node
               }}
+              style={{ width: '100%', height: '100%' }}
             >
-              {props.items.map((item, index) => {
-                const current = geometry()
-                const width = frameWidth(current, index)
-                const colors = carouselColors(md, tokens)
-                const label = props.itemLabel
-                  ? props.itemLabel(item, index)
-                  : `Item ${index + 1}`
-                const outlined
-                  = props.outlinedItems === true
-                    || (typeof props.outlinedItems === 'function'
-                      && props.outlinedItems(item, index))
-                const disabled
-                  = props.disabledItems?.(item, index) === true
-                return (
-                  <CarouselItemFrame
-                    index={index}
-                    count={props.items.length}
-                    item={item}
-                    label={`${label}, ${index + 1} of ${props.items.length}`}
-                    width={width}
-                    slotWidth={current.morphing
-                      ? current.slotWidth
-                      : width}
-                    translate={translates()[index]}
-                    height={itemHeight()}
-                    selected={() => selectedIndex()}
-                    colors={colors}
-                    outlined={outlined}
-                    disabled={disabled}
-                    parallax={parallaxes()[index]}
-                    alpha={alphaAt(current, index)}
-                    renderItem={
-                      props.renderItem as (
-                        item: unknown,
-                        ctx: CarouselItemContext,
-                      ) => JSX.Element
-                    }
-                    onPress={() => pressItem(item, index)}
-                    testID={
-                      props.testID != null
-                        ? `${props.testID}-item-${index}`
-                        : undefined
-                    }
-                  />
-                )
-              })}
-            </View>
-          </Scroll>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  height: '100%',
+                  // The row is as wide as the pager content (slot stride x
+                  // items) plus the end-shift room, so the last item can be
+                  // pinned to the trailing focal keyline.
+                  width: geometry().contentWidth,
+                  paddingLeft: clippedAtPadding()
+                    ? 0
+                    : geometry().leadingPadding,
+                  paddingRight: clippedAtPadding()
+                    ? 0
+                    : geometry().trailingPadding,
+                  paddingTop: CAROUSEL_DEFAULTS.verticalPadding,
+                  paddingBottom: CAROUSEL_DEFAULTS.verticalPadding,
+                  gap: geometry().itemSpacing,
+                }}
+              >
+                {props.items.map((item, index) => {
+                  const current = geometry()
+                  const width = frameWidth(current, index)
+                  const colors = carouselColors(md, tokens)
+                  const label = props.itemLabel
+                    ? props.itemLabel(item, index)
+                    : `Item ${index + 1}`
+                  const outlined
+                    = props.outlinedItems === true
+                      || (typeof props.outlinedItems === 'function'
+                        && props.outlinedItems(item, index))
+                  const disabled
+                    = props.disabledItems?.(item, index) === true
+                  return (
+                    <CarouselItemFrame
+                      index={index}
+                      count={props.items.length}
+                      item={item}
+                      label={`${label}, ${index + 1} of ${props.items.length}`}
+                      width={width}
+                      slotWidth={current.morphing
+                        ? current.slotWidth
+                        : width}
+                      translate={translates()[index]}
+                      height={itemHeight()}
+                      selected={() => selectedIndex()}
+                      colors={colors}
+                      outlined={outlined}
+                      disabled={disabled}
+                      parallax={parallaxes()[index]}
+                      alpha={alphaAt(current, index)}
+                      renderItem={
+                        props.renderItem as (
+                          item: unknown,
+                          ctx: CarouselItemContext,
+                        ) => JSX.Element
+                      }
+                      onPress={() => pressItem(item, index)}
+                      testID={
+                        props.testID != null
+                          ? `${props.testID}-item-${index}`
+                          : undefined
+                      }
+                    />
+                  )
+                })}
+              </View>
+            </Scroll>
+          </View>
         </If>
       </View>
       <If when={props.showAll != null}>

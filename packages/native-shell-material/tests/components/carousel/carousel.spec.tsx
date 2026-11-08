@@ -35,11 +35,13 @@ import {
   carouselCenterOffset,
   carouselFadeAlpha,
   carouselFrameAt,
+  carouselItemAlpha,
   carouselItemWidths,
   carouselMaskIntensity,
   carouselParallax,
   carouselPosition,
   carouselSelectedIndex,
+  carouselShiftProgress,
   carouselStateShadow,
   createCenterAlignedKeylineList,
   createLeftAlignedKeylineList,
@@ -288,33 +290,15 @@ test('resolved geometry (390dp container): multi-browse widths, slots, lattice, 
   expect(geometry.itemSpacing).toBe(8)
   // The provider arrangement at the focal keyline: 1 large + 1 medium + 1
   // small filling the 358dp inner width (199.4 / 102.6 / 40 rounded); every
-  // item outside it takes the AndroidX anchor size (10dp).
-  expect(geometry.itemWidths).toEqual([199, 103, 40, 10, 10, 10, 10, 10])
+  // item outside it takes the preview filler size, floored at the page's
+  // 40dp minimum small width (see the lattice note below).
+  expect(geometry.itemWidths).toEqual([199, 103, 40, 40, 40, 40, 40, 40])
   // Every item occupies a focal-size layout slot (the AndroidX pager page
   // size), so the content geometry never changes under the scroll.
   expect(geometry.slotWidth).toBe(199)
+  // The contained layouts clip at the content padding, so the slots start at
+  // the Scroll's viewport (the inner area) rather than at the leading padding.
   expect(geometry.itemStarts).toEqual([
-    16,
-    223,
-    430,
-    637,
-    844,
-    1051,
-    1258,
-    1465,
-  ])
-  expect(geometry.focalOffset).toBe(115.5)
-  expect(geometry.focalSize).toBe(199)
-  expect(geometry.focalIndex).toBe(0)
-  expect(geometry.morphing).toBe(true)
-  // The keyline lattice: the pivot (first focal) keyline is pinned at the
-  // focal offset, and the neighbouring keylines continue at their sizes.
-  expect(geometry.lattice.pivotIndex).toBe(1)
-  expect(geometry.lattice.sizes).toEqual([10, 199, 103, 40, 10])
-  expect(geometry.lattice.centers).toEqual([3, 115.5, 274.5, 354, 387])
-  expect(geometry.lattice.stride).toBe(207)
-  expect(geometry.initialOffset).toBe(0)
-  expect(geometry.itemSnapOffsets).toEqual([
     0,
     207,
     414,
@@ -322,12 +306,55 @@ test('resolved geometry (390dp container): multi-browse widths, slots, lattice, 
     828,
     1035,
     1242,
-    1242,
+    1449,
   ])
-  // The tail items cannot put their center at the focal keyline (the content
-  // ends): their snap offsets share the last reachable rest arrangement.
-  expect(geometry.snapOffsets).toEqual([0, 207, 414, 621, 828, 1035, 1242])
-  expect(geometry.contentWidth).toBe(1680)
+  expect(geometry.focalOffset).toBe(99.5)
+  expect(geometry.focalSize).toBe(199)
+  expect(geometry.focalIndex).toBe(0)
+  expect(geometry.morphing).toBe(true)
+  // The keyline lattice: the pivot (first focal) keyline is pinned at the
+  // focal offset, and the neighbouring keylines continue at their sizes.
+  // AndroidX's end anchors are 10dp fillers; the page's small items are
+  // 40–56dp and the edge item is a partially shown small item
+  // (accessibility.md), so every rendered slot floors at the 40dp minimum —
+  // the visible peek is unchanged (the filler still starts one 8dp gap past
+  // the small item; only its own width/corner radius changes).
+  expect(geometry.lattice.pivotIndex).toBe(1)
+  expect(geometry.lattice.sizes).toEqual([40, 199, 103, 40, 40])
+  expect(geometry.lattice.centers).toEqual([-28, 99.5, 258.5, 338, 386])
+  expect(geometry.lattice.stride).toBe(207)
+  expect(geometry.initialOffset).toBe(0)
+  // The provider's END SHIFT (Strategy.kt `getEndKeylineSteps`): over the
+  // last 159dp the focal keyline moves to the trailing edge, so the last
+  // items pin themselves there with the arrangement intact (their rest
+  // offsets are the shifted, halved crossings of offset + shift = i*stride).
+  expect(geometry.shiftStart).toBe(1131)
+  expect(geometry.shiftEnd).toBe(159)
+  expect(geometry.endLattice.sizes).toEqual([103, 199, 40, 40, 40])
+  expect(geometry.endLattice.centers).toEqual([99.5, 258.5, 386, 434, 482])
+  expect(geometry.itemSnapOffsets).toEqual([
+    0,
+    207,
+    414,
+    621,
+    828,
+    1035,
+    1187,
+    1290,
+  ])
+  // Every item reaches the focal keyline: the last one rests at the content
+  // end (no unreachable tail, so the settle never bounces back).
+  expect(geometry.snapOffsets).toEqual([
+    0,
+    207,
+    414,
+    621,
+    828,
+    1035,
+    1187,
+    1290,
+  ])
+  expect(geometry.contentWidth).toBe(1648)
   expect(geometry.maxScrollOffset).toBe(1290)
   expect(geometry.snapping).toBe(true)
   // The provider's keylines are exposed alongside the lattice.
@@ -345,19 +372,21 @@ test('morph: an item\'s visible width and center ride the keyline lattice while 
   const half = 103.5
   near(carouselPosition(geometry, half), 0.5)
   const leaving = carouselFrameAt(geometry, 0, half)
-  near(leaving.width, 104.5) // lerp(anchor 10, focal 199, 0.5)
-  near(leaving.center, 59.25) // lerp(3, 115.5, 0.5)
-  near(leaving.left, 110.5) // content space
+  near(leaving.width, 119.5) // lerp(filler 40, focal 199, 0.5)
+  near(leaving.center, 35.75) // lerp(-28, 99.5, 0.5)
+  near(leaving.left, 79.5) // content space
   const approaching = carouselFrameAt(geometry, 1, half)
   near(approaching.width, 151) // lerp(199, 103, 0.5)
-  near(approaching.center, 195) // lerp(115.5, 274.5, 0.5)
-  near(approaching.left, 223)
+  near(approaching.center, 179) // lerp(99.5, 258.5, 0.5)
+  near(approaching.left, 207)
   const third = carouselFrameAt(geometry, 2, half)
   near(third.width, 71.5) // lerp(103, 40, 0.5)
-  near(third.center, 314.25)
+  near(third.center, 298.25)
   const fourth = carouselFrameAt(geometry, 3, half)
-  near(fourth.width, 25) // lerp(40, anchor 10, 0.5)
-  near(fourth.center, 370.5)
+  // The leaving small slides out at the small size: the filler is a 40dp
+  // small item too, so no visible frame ever renders below the 40dp minimum.
+  near(fourth.width, 40)
+  near(fourth.center, 362)
   // The lattice stays contiguous mid-morph: the 8dp gaps never change.
   near(approaching.left - leaving.left, leaving.width + 8)
   near(third.left - approaching.left, approaching.width + 8)
@@ -370,8 +399,51 @@ test('morph: an item\'s visible width and center ride the keyline lattice while 
   // At its rest offset the item is exactly at the focal keyline, at the
   // focal size.
   near(carouselFrameAt(geometry, 1, 207).width, 199)
-  near(carouselFrameAt(geometry, 1, 207).center, 115.5)
-  near(carouselFrameAt(geometry, 1, 207).left, 223)
+  near(carouselFrameAt(geometry, 1, 207).center, 99.5)
+  near(carouselFrameAt(geometry, 1, 207).left, 207)
+})
+
+test('end shift: the last item rests at the trailing edge with the arrangement intact', () => {
+  const geometry = resolveCarouselGeometry({
+    layout: 'multi-browse',
+    containerWidth: 390,
+    itemCount: 8,
+  })
+  const end = geometry.maxScrollOffset
+  // The last item is focal at the trailing edge (its right edge is the inner
+  // width), not at the leading edge with the trailing space empty.
+  const last = carouselFrameAt(geometry, 7, end)
+  near(last.width, 199)
+  near(last.center + last.width / 2, geometry.innerWidth)
+  // The arrangement survives the shift: the medium sits 8dp to its left.
+  const previous = carouselFrameAt(geometry, 6, end)
+  near(previous.width, 103)
+  near(previous.center + previous.width / 2 + geometry.itemSpacing, last.center - last.width / 2)
+  // The shift blends in over the last `shiftEnd` points of the scroll, and
+  // every item's rest offset is reachable (no bounce at the end).
+  near(carouselShiftProgress(geometry, geometry.shiftStart), 0)
+  near(carouselShiftProgress(geometry, end), 1)
+  near(carouselPosition(geometry, end), 7)
+  for (const offset of geometry.itemSnapOffsets)
+    expect(offset).toBeLessThanOrEqual(end)
+})
+
+test('end shift: the centered hero pins its last item to the trailing edge', () => {
+  const geometry = resolveCarouselGeometry({
+    layout: 'hero',
+    alignment: 'center',
+    containerWidth: 390,
+    itemCount: 8,
+    itemHeight: 160,
+  })
+  const end = geometry.maxScrollOffset
+  const last = carouselFrameAt(geometry, 7, end)
+  near(last.width, 262)
+  near(last.center + last.width / 2, geometry.innerWidth)
+  // The two smalls stay on its leading side (the mirror of the start state).
+  const previous = carouselFrameAt(geometry, 6, end)
+  near(previous.width, 40)
+  near(previous.center, last.center - last.width / 2 - geometry.itemSpacing - previous.width / 2)
 })
 
 test('morph: a non-morphing layout keeps its frame at its layout position', () => {
@@ -384,7 +456,10 @@ test('morph: a non-morphing layout keeps its frame at its layout position', () =
   expect(geometry.morphing).toBe(false)
   const frame = carouselFrameAt(geometry, 1, 100)
   expect(frame.width).toBe(280)
-  near(frame.left, 16 + 288 - 100)
+  // `left` is the CONTENT left in every layout; the viewport position is
+  // `left - scrollOffset` (204 here).
+  near(frame.left, 16 + 288)
+  near(frame.center, 16 + 288 + 140 - 100)
   near(carouselCenterOffset(geometry, 1, 100), 0)
 })
 
@@ -418,18 +493,22 @@ test('resolved geometry: center-aligned hero centers its large item and starts s
     itemHeight: 160,
   })
   // A small item on each side of the centered focal item; the items beyond
-  // the arrangement are the anchor fillers.
+  // the arrangement are the preview filler (a small item, floored at 40dp).
   expect(geometry.itemWidths.slice(0, 3)).toEqual([40, 262, 40])
-  expect(geometry.itemWidths[3]).toBe(10)
+  expect(geometry.itemWidths[3]).toBe(40)
   expect(geometry.focalIndex).toBe(1)
-  expect(geometry.focalOffset).toBe(195)
+  expect(geometry.focalOffset).toBe(179)
   // The mount offset pins the focal item (item 1) at the center.
   expect(geometry.initialOffset).toBe(270)
   expect(geometry.itemSnapOffsets[1]).toBe(270)
   expect(geometry.snapOffsets[0]).toBe(0)
   expect(geometry.snapOffsets).toContain(270)
   expect(geometry.lattice.pivotIndex).toBe(2)
-  expect(geometry.lattice.centers).toEqual([3, 36, 195, 354, 387])
+  expect(geometry.lattice.centers).toEqual([-28, 20, 179, 338, 386])
+  // The end shift moves the focal to the trailing edge (the last item cannot
+  // be centred: that would need more trailing room than the content has).
+  expect(geometry.shiftEnd).toBe(48)
+  expect(geometry.endLattice.centers).toEqual([20, 68, 227, 386, 434])
   // At the mount offset the focal (large) item is the selected one.
   expect(carouselSelectedIndex(geometry, geometry.initialOffset)).toBe(1)
 })
@@ -529,9 +608,10 @@ test('selection mapping: the item nearest the focal keyline is current', () => {
   expect(selectedAt(400)).toBe(2)
   expect(selectedAt(500)).toBe(2)
   expect(selectedAt(828)).toBe(4)
-  // At the maximum scroll the last item's center cannot reach the focal
-  // keyline (the content ends), so item 6 is the last selectable one.
-  expect(selectedAt(geometry.maxScrollOffset)).toBe(6)
+  // The end shift carries the last item onto the focal keyline, so every
+  // item is selectable (the settle has a rest offset for each).
+  expect(selectedAt(geometry.maxScrollOffset)).toBe(7)
+  expect(selectedAt(geometry.itemSnapOffsets[6])).toBe(6)
 })
 
 // ---------------------------------------------------------------------------
@@ -628,7 +708,7 @@ test('multi-browse: the rendered frames are the resolved official widths; a pres
   await app.waitFor('id:mb-scroll')
   // Real onLayout frames match the resolver exactly: the provider
   // arrangement at the focal keyline (199 / 103 / 40). The items beyond it
-  // are anchor-sized (10dp) and clipped by their own frame, so only the
+  // are the 40dp preview filler and clipped by their own frame, so only the
   // visible arrangement reports a frame.
   await app.waitUntil(() => frame(app, 'mb', 0) === '199x180', { timeout: 3000 })
   expect(frame(app, 'mb', 1)).toBe('103x180')
@@ -699,6 +779,20 @@ test('hero: start-aligned large + small preview; the centered variant starts on 
   await app.waitUntil(() => frame(app, 'hero-center', 0) === '262x160')
 })
 
+test('hero: the end of the list snaps to the LAST item (both alignments), not the previous one', async () => {
+  const app = await open('./tests/fixtures/carousel.tsx', { clock: {} })
+  await app.waitFor('id:hero-start-scroll')
+  // A drag far past the end: the settle must rest on the last item. Before
+  // the end shift its rest offset sat past the content end, so the settle
+  // bounced back to the second-to-last item.
+  await app.scroll('id:hero-start-scroll', 4000)
+  await app.waitUntil(() => caption(app, 'hero-start').includes('index 5'))
+  await app.waitUntil(() => frame(app, 'hero-start', 5) === '310x160', { timeout: 3000 })
+  await app.scroll('id:hero-center-scroll', 4000)
+  await app.waitUntil(() => caption(app, 'hero-center').includes('index 5'))
+  await app.waitUntil(() => frame(app, 'hero-center', 5) === '262x160', { timeout: 3000 })
+})
+
 test('multi-aspect: items render at their configured aspect widths (measured)', async () => {
   const app = await open('./tests/fixtures/carousel.tsx', { clock: {} })
   await app.waitFor('id:aspect-scroll')
@@ -710,6 +804,29 @@ test('multi-aspect: items render at their configured aspect widths (measured)', 
   expect(frame(app, 'aspect', 4)).toBe('320x180')
   await app.scroll('id:aspect-scroll', 200)
   await app.waitUntil(() => !caption(app, 'aspect').includes('index 0'))
+})
+
+test('fading: the alpha fades only the items leaving the viewport', () => {
+  const geometry = resolveCarouselGeometry({
+    layout: 'fading',
+    containerWidth: 390,
+    itemCount: 7,
+  })
+  // At rest the arrangement is opaque; the off-screen tail has faded out.
+  for (const index of [0, 1, 2])
+    expect(carouselItemAlpha(geometry, index, 0)).toBe(1)
+  expect(carouselItemAlpha(geometry, 5, 0)).toBe(0)
+  // The item leaving the leading edge fades as it goes; its neighbour (the
+  // focal) stays opaque.
+  const leaving = carouselItemAlpha(geometry, 0, 190)
+  expect(leaving).toBeLessThan(1)
+  expect(leaving).toBeGreaterThan(0)
+  expect(carouselItemAlpha(geometry, 1, 190)).toBe(1)
+  // Deep into the scroll the VISIBLE items are still opaque: the fade reads
+  // the frame's viewport position, never its (ever growing) content offset.
+  const deep = geometry.itemSnapOffsets[3]
+  for (const index of [3, 4, 5])
+    expect(carouselItemAlpha(geometry, index, deep)).toBe(1)
 })
 
 test('fading: the extension reuses the multi-browse geometry and stays interactive', async () => {

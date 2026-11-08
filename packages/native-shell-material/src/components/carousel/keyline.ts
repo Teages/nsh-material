@@ -18,10 +18,15 @@ export const CAROUSEL_DEFAULTS = {
   leadingPadding: 16,
   trailingPadding: 16,
   verticalPadding: 8,
-  /** Small items clamp to 40–56dp. */
+  /** Small items clamp to 40–56dp (specs.md / guidelines.md). */
   minSmallItemWidth: 40,
   maxSmallItemWidth: 56,
-  /** androidx `CarouselDefaults.AnchorSize` — the hub has no anchor concept. */
+  /**
+   * androidx `CarouselDefaults.AnchorSize`: the provider's off-arrangement
+   * fillers. The rendered lattice floors these slots at `minSmallItemWidth`
+   * (the page's small items are 40–56dp and the edge preview is a partially
+   * shown small item — see `resolveLattice`).
+   */
   anchorSize: 10,
   mediumLargeItemDiffThreshold: 0.85,
   /** Neither source defaults the large size: 60% of the inner width. */
