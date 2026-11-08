@@ -175,6 +175,17 @@ test('custom item: caller content rides the managed slot and reports like any se
   await app.waitFor('text:Custom: Shared')
 })
 
+test('segment a11y: an icon-only option is named by its accessibilityLabel and pressable by it', async () => {
+  // An icon-only (or custom-`content`) segment carries no text of its own, so
+  // the group passes the option's accessibilityLabel to the segment's button
+  // role (button-groups/accessibility.md: label each button; icon-buttons:
+  // describe the action).
+  const app = await open('./tests/fixtures/button-group.tsx', { clock: {} })
+  expect(app.shows('label:Starred')).toBe(true)
+  await app.press('label:Starred')
+  await app.waitFor('text:Custom: Starred')
+})
+
 test('vertical group: stacked segments report through one selection model', async () => {
   // The androidx kdoc ships VerticalButtonGroupSample against the connected
   // group (body outside the snapshot); the hub's stacked-groups guidance

@@ -169,7 +169,7 @@ function ButtonGroupDemoApp() {
         <ConnectedButtonGroup
           options={[
             { id: 'All', label: 'All', icon: 'image' },
-            { id: 'Starred', icon: 'star' },
+            { id: 'Starred', icon: 'star', accessibilityLabel: 'Starred' },
             {
               id: 'Shared',
               content: (

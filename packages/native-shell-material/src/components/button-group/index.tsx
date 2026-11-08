@@ -36,6 +36,8 @@ import {
 export * from './tokens'
 
 export type ButtonGroupSize = 'sm' | 'md'
+// UNIMPLEMENTED(variant): sizes XS, L, XL — .agents/skills/material-design/references/components/button-groups/specs.md "Size | XS, S, M, L, XL" (only the small and medium rows resolve here).
+// UNIMPLEMENTED(variant): the square default shape — .agents/skills/material-design/references/components/button-groups/specs.md "Default shape | Round, square"; the connected silhouette is container.shape (full) plus the inner-corner rows only.
 /**
  * An icon slot: a name from ./icon (sized + colored by the component)
  * or a caller-built element (caller owns size and color).
@@ -45,6 +47,13 @@ export type ButtonGroupIcon = IconSource | JSX.Element
 export interface ButtonGroupOption {
   id: string
   label?: string
+  /**
+   * What screen readers read instead of the texts inside — the name of an
+   * icon-only or `content` segment, which carries no text of its own
+   * (icon-buttons/accessibility.md: it "describes the action the button is
+   * executing", such as "Add to favorites").
+   */
+  accessibilityLabel?: string
   /**
    * The action's icon: a name (recommended — colored per the selection
    * and disabled states) or an element (caller owns its color).
@@ -293,9 +302,12 @@ function renderIconSlot(
     : icon
 }
 
+// UNIMPLEMENTED(variant): the standard button group — .agents/skills/material-design/references/components/button-groups/overview.md "Two variants: standard and connected"; only the connected group exists (expandOnPress borrows the standard sets' press-width rows, not the variant).
 /**
- * A connected group of related actions (NOT a selection control — persistent
- * selection belongs to SegmentedButton).
+ * A connected group of related actions or options — the Expressive replacement
+ * for the baseline segmented button (button-groups/guidelines.md: "Connected
+ * groups should replace the baseline segmented button"), whose single- and
+ * multi-select each segment reports as a pressed (toggle) state.
  */
 export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
   /**
@@ -395,6 +407,15 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
       : { top: v, bottom: v }
   }
 
+  // UNIMPLEMENTED(behavior, platform limitation): arrow-key movement inside
+  // the group — .agents/skills/material-design/references/components/button-groups/accessibility.md
+  // "Arrow keys | Navigate inside the component"; nsh hands key events to
+  // inputs (`onKeyPress`) and to a global `keymap` only, so a View cannot hear
+  // the arrows (Tab/Space/Enter stay the platform's).
+  // UNIMPLEMENTED(behavior): trailing segments collapsing into an overflow
+  // menu — .agents/skills/material-design/references/components/button-groups/guidelines.md
+  // "Buttons at the trailing edge of the button group can be customized to
+  // collapse into an overflow menu at smaller breakpoints".
   return (
     <View
       testID={props.testID}
@@ -419,6 +440,11 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
           // children do the same); vertically it shares the caller's
           // definite height and stretches width instead; otherwise the
           // group hugs its content.
+          // UNIMPLEMENTED(behavior): the connected group spanning the surface
+          // width — .agents/skills/material-design/references/components/button-groups/guidelines.md
+          // "The connected button group should span the width of the page or
+          // surface it’s placed on"; it stretches only in expandOnPress mode
+          // and otherwise hugs its content.
           alignSelf: expand()
             ? 'stretch'
             : 'flex-start',
@@ -476,14 +502,19 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
           // The press host (visual segment). In expand mode it is wrapped
           // in the weight shell below; the testID stays here so probes and
           // tests target the same node either way (its frame equals the
-          // shell's — it fills the shell at width 100%).
+          // shell's — it fills the shell at width 100%). It reports `pressed`
+          // — ARIA's aria-pressed on the button role (nsh's toggle-button
+          // mapping, and what the web platform encodes); `selected` would
+          // encode to aria-selected, which the button role does not take.
+          // `disabled` is implied by the prop.
           const segment = (
             <View
               role="button"
               disabled={segDisabled()}
-              accessibilityState={segSelected()
-                ? { selected: true }
-                : undefined}
+              accessibilityLabel={o().accessibilityLabel}
+              accessibilityState={{
+                pressed: segSelected(),
+              }}
               testID={props.testID
                 ? `${props.testID}-${o().id}`
                 : o().id}
