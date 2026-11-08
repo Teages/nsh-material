@@ -85,6 +85,14 @@ export interface ButtonProps {
   icon?: ButtonIcon
   /** Trailing icon: a name (recommended) or an element. */
   trailingIcon?: ButtonIcon
+  /**
+   * What screen readers read instead of the label text — buttons/
+   * accessibility.md: "It can contain extra contextual information if
+   * necessary". The only name a `children`-only button has.
+   */
+  accessibilityLabel?: string
+  /** What activating it does, read after a pause (nsh's `accessibilityHint`). */
+  accessibilityHint?: string
   /** Ignores presses and applies the disabled container/content tokens. */
   disabled?: boolean
   /**
@@ -93,6 +101,7 @@ export interface ButtonProps {
    * reports `accessibilityState.busy`.
    */
   loading?: boolean
+  // UNIMPLEMENTED(behavior): the toggle's icon swap — .agents/skills/material-design/references/components/buttons/guidelines.md "Toggle buttons should use an outlined icon when unselected, and a filled version of the icon when selected. If a filled version doesn't exist, increase the weight instead" (the caller owns the icon; one icon paints in both states).
   /**
    * Toggle state: selected containers/colors and the inverted rest shape
    * per the MD3 Expressive toggle spec. Passing it at all makes the button
@@ -459,6 +468,8 @@ export function Button(props: ButtonProps) {
   return (
     <View
       role="button"
+      accessibilityLabel={props.accessibilityLabel}
+      accessibilityHint={props.accessibilityHint}
       disabled={props.disabled}
       onPress={props.loading ? undefined : props.onPress}
       accessibilityState={
@@ -517,7 +528,10 @@ export function Button(props: ButtonProps) {
       class={props.class}
       style={[
         {
-          height: sz.container.height(),
+          // minHeight (not height): at large text sizes the label wraps and
+          // the container grows with it instead of clipping it — buttons/
+          // accessibility.md "200% text size" (the rest height is the token).
+          minHeight: sz.container.height(),
           paddingLeft: sz.leadingSpace(),
           paddingRight: sz.trailingSpace(),
           borderRadius: restCorner(sz, shape, engaged() && props.selected === true),
@@ -695,6 +709,7 @@ export interface IconButtonProps {
    * "wide" — the container's horizontal padding around the icon.
    */
   width?: IconButtonWidth
+  // UNIMPLEMENTED(behavior): the toggle's icon fill/weight — .agents/skills/material-design/references/components/icon-buttons/guidelines.md "Toggle buttons should use an outlined icon when unselected, and a filled version of the icon when selected" (no name→filled mapping exists; the caller swaps `icon`).
   /**
    * The icon: a name from ./icon (recommended — colored per the variant,
    * selection and disabled states) or an element (caller owns its color).
@@ -714,6 +729,7 @@ export interface IconButtonProps {
   selected?: boolean
   /** Ignores presses and applies the disabled container/content tokens. */
   disabled?: boolean
+  // UNIMPLEMENTED(behavior): the hover tooltip — .agents/skills/material-design/references/components/icon-buttons/accessibility.md "When applicable, a tooltip should be available to help describe the icon button's purpose" (the Tooltip family wraps its anchor in its own pressable View, so folding it in needs that family's a11y-neutral wrapper first).
   onPress?: () => void
   /**
    * Layout-only classes for the caller (visual overrides go through
