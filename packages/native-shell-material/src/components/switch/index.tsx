@@ -394,6 +394,7 @@ export function Switch(props: SwitchProps) {
       : 0, motion.icon)
   })
 
+  // UNIMPLEMENTED(behavior): the hover/focus state layer as a 40dp circle AT THE HANDLE (androidx's thumb draws an unbounded ripple of radius StateLayerSize/2; this switch blends the state layer over the whole track and the hub's `md.comp.switch.state-layer.size` row has no consumer) — .agents/skills/material-design/references/components/switch/accessibility.md "When hovered (in both on and off states), the hover area grows, providing a visual cue that the handle is interactive."
   /**
    * The flat state-layer composite for the track's hover/focus styles: the
    * interaction row's color over the track color (for the selected switch
@@ -428,6 +429,7 @@ export function Switch(props: SwitchProps) {
       onMouseLeave={() => {
         hovered.set(false)
       }}
+      // UNIMPLEMENTED(behavior): dragging the switch (the handle growing while dragged, and drag-to-toggle) — .agents/skills/material-design/references/components/switch/accessibility.md "When tapped or dragged, the handle size grows, providing interaction feedback." androidx's Switch is tap-only (`toggleable`, its ripple passes `enableDragIndication = false`), so this is the hub over the pinned precedent.
       onPressDown={(e) => {
         if (!props.disabled) {
           ripple.touchProps.onPressDown(e)
@@ -530,6 +532,7 @@ export function Switch(props: SwitchProps) {
             ...springTransition(springFrom(md, 'fastSpatial'), bezierFrom(md, 'standard')),
           }}
         />
+        {/* UNIMPLEMENTED(variant): the icon on the SELECTED switch alone (the hub's configuration 2 of 3 — `icons` shows the check and the close together, its configurations 1 and 3) — .agents/skills/material-design/references/components/switch/specs.md "Configurations 1. Without icons 2. Icon on selected switch 3. Icon on selected and unselected switch" */}
         {/* On/off icons — resident absolute layers (no layout footprint;
             each centers in the slot, so the scale never resizes the glyph
             — androidx keeps the icon 16dp at every handle size), trading

@@ -37,6 +37,15 @@ test('toggle cycle: presses report onChange(true) then onChange(false)', async (
   await app.waitFor('text:preset: on')
 })
 
+test('a11y contract: one switch element named by its label; pressing it toggles', async () => {
+  const app = await open('./tests/fixtures/switch.tsx', { clock: {} })
+  // The track is the one control (role="switch", named by its label): the
+  // handle and the icon layers inside it are decorative, not extra stops.
+  expect(app.count('role:switch[plain]')).toBe(1)
+  await app.press('role:switch[plain]')
+  await app.waitFor('text:plain: on')
+})
+
 test('icons contract: the icon configuration toggles like the plain one', async () => {
   const app = await open('./tests/fixtures/switch.tsx', { clock: {} })
   await app.press('id:sw-icons')
