@@ -44,13 +44,14 @@ const PLAN_OPTIONS: RadioGroupOption[] = [
  * pins the no-deselect rule (re-pressing the selected row must not
  * increment it).
  */
-function GroupRow(props: { id: string, options?: RadioGroupOption[], initial?: string }) {
+function GroupRow(props: { id: string, options?: RadioGroupOption[], initial?: string, label?: string }) {
   const value = signal(props.initial ?? 'home')
   const picks = signal(0)
   return (
     <View style={{ flexDirection: 'column', rowGap: 4 }}>
       <RadioGroup
         options={props.options ?? PLAN_OPTIONS}
+        label={props.label}
         value={value()}
         onChange={(id) => {
           value.set(id)
@@ -91,6 +92,30 @@ function BareRow(props: { id: string, disabled?: boolean, initial?: boolean }) {
   )
 }
 
+/**
+ * The label-carrying radio (`label`): the whole 48dp row is the control, so a
+ * press on the LABEL selects it (the hub's "select either the text label or
+ * the radio button"). The caption lives outside the row and only reports
+ * state.
+ */
+function LabeledRadioRow(props: { id: string, label: string, initial?: boolean, disabled?: boolean }) {
+  const checked = signal(props.initial ?? false)
+  return (
+    <View style={{ flexDirection: 'column' }}>
+      <Radio
+        checked={checked()}
+        onChange={() => checked.update(v => !v)}
+        label={props.label}
+        disabled={props.disabled}
+        testID={`rl-${props.id}`}
+      />
+      <Text testID={`label-radio-${props.id}`} style={{ fontSize: 12, lineHeight: 16, color: '#000000' }}>
+        {`radio-label-${props.id}: ${checked()}`}
+      </Text>
+    </View>
+  )
+}
+
 function RadioDemoApp() {
   return (
     <Scroll style={{ flex: 1, backgroundColor: '#ffffff' }}>
@@ -98,7 +123,7 @@ function RadioDemoApp() {
         {/* Selection cycles: move the value across rows (the change
             counter must track every REAL change), then the no-deselect
             re-press and the disabled option against the same counter. */}
-        <GroupRow id="main" />
+        <GroupRow id="main" label="Trip plan" />
 
         {/* A group mounted pre-selected (the dot must not play the
             entrance) with only two options. */}
@@ -113,6 +138,11 @@ function RadioDemoApp() {
         <BareRow id="plain" />
         <BareRow id="preset-on" initial />
         <BareRow id="off" disabled />
+
+        {/* Labelled radios: the row IS the control (label press included) */}
+        <LabeledRadioRow id="plain" label="Label plan" />
+        <LabeledRadioRow id="preset" label="Label preset" initial />
+        <LabeledRadioRow id="off" label="Label off" disabled />
 
         {/* Resolver probes — the glyph + state layers + label (see the
             header's evidence boundary): every resolved value rides the

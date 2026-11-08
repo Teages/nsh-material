@@ -1,12 +1,16 @@
 /**
  * MD3 Expressive radio button + radio group: a 20dp glyph with its state layer
- * and touch target, single-select group rows that are the press host.
+ * and touch target, single-select group rows that are the press host. Given
+ * `label`, a bare radio renders as the Material radio row: the 48dp row —
+ * label included — is the one control (the hub's "select either the text
+ * label or the radio button").
  *
  * References:
  * - .agents/skills/material-design/references/components/radio-button/
- *   {specs,accessibility}.md
+ *   {specs,accessibility,guidelines}.md
  * - .agents/skills/material-3/references/androidx-material3/RadioButton.kt
  * - .agents/skills/material-3/references/androidx-material3/tokens/RadioButtonTokens.kt
+ * - .agents/skills/material-3/references/androidx-material3/ListItem.kt
  */
 
 import type { GestureResponderEvent, PressEvent } from 'nsh'
@@ -37,6 +41,8 @@ const ROW_PADDING = 8
  * header); other platforms render the ink.
  */
 const IS_ANDROID = platform.os === 'android'
+/** iOS: the one platform that cannot carry a labeled radiogroup (see its `label`). */
+const IS_IOS = platform.os === 'ios'
 
 export interface RadioColorsState {
   /** The hub's `selected` states. */
@@ -225,11 +231,26 @@ export interface RadioProps {
   /** Takes no presses and shows the disabled glyph (on-surface @0.38). */
   disabled?: boolean
   /**
-   * What screen readers read for the control. Defaults to "Radio": the
-   * circle draws no text, so with no label at all the control would be
+   * The visible label. Given, the radio becomes the Material radio ROW: a
+   * 48dp-high press host — label included, so tapping the text selects —
+   * that is the ONE accessibility element (role, state and name on the row,
+   * the 20dp glyph hidden from assistive tech). Omit it for the bare circle
+   * the caller composes into its own row or into a `RadioGroup` (whose rows
+   * are their own labelled press hosts). Config-level: the layout follows
+   * the first mount, not a runtime swap.
+   */
+  label?: string
+  /**
+   * What screen readers read for the control. Defaults to `label`, then
+   * "Radio": the circle draws no text, so with neither the control would be
    * unnamed in the accessibility tree — pass the visible row's label.
    */
   accessibilityLabel?: string
+  /**
+   * `accessibilityHint` on the control: what selecting it does, when the
+   * name alone cannot say it.
+   */
+  accessibilityHint?: string
   /** On the 40×40 press target (hitSlop lifts it to the 48dp minimum). */
   testID?: string
   /**
@@ -259,6 +280,8 @@ export function Radio(props: RadioProps) {
    * happens once; an UNREGISTERED radio still renders from the defaults.
    */
   const tokens = useCompTokens<RadioTokenContract>('radioButton', RADIO_TOKENS)
+  /** The row layout's label (a local so the branch below narrows it). */
+  const label = props.label
   // The reading scope: the corner radii below are read inside the JSX
   // expressions, so a shape override re-resolves instead of freezing.
   const md = useMaterialTheme()
@@ -313,12 +336,115 @@ export function Radio(props: RadioProps) {
     ripple.touchProps.onPressUp()
   }
 
+  /**
+   * What the control is announced as: an explicit `accessibilityLabel` wins,
+   * else the visible label, else "Radio".
+   */
+  const controlName = () => props.accessibilityLabel ?? props.label ?? 'Radio'
+
+  /**
+   * The row layout's circle feedback: the ROW is the hovered/focused element,
+   * so the glyph paints the interaction layer from the shared signals, with
+   * the same precedence its icon rows use (pressed > focus > hover). The
+   * pressed row IS the hub's pressed feedback, so the row needs no ripple.
+   */
+  const rowLayer = () => pressed()
+    ? colors().pressedRipple
+    : focused()
+      ? colors().focusLayer
+      : hovered()
+        ? colors().hoverLayer
+        : undefined
+
+  /** Hover/focus tracking, shared by the bare circle and the row. */
+  const trackHoverFocus = {
+    onMouseEnter: () => {
+      if (!props.disabled)
+        hovered.set(true)
+    },
+    onMouseLeave,
+    onFocus: () => {
+      if (!props.disabled)
+        focused.set(true)
+    },
+    onBlur: () => {
+      focused.set(false)
+    },
+  }
+
+  // ── The Material radio ROW (`label` given) ───────────────────────────
+  // The hub requires the text label to be part of the target ("A radio button
+  // is successfully selected when a person clicks or taps either the radio
+  // button icon or the label"), so the row is ONE control: role/state/name on
+  // the row, the 20dp glyph hidden from assistive tech — androidx's
+  // single-selection `ListItem` overload puts the same semantics on the row.
+  // Config-level: swapping `label` at runtime swaps the layout on the next
+  // mount, not in place.
+  if (label) {
+    return (
+      <View
+        role="radio"
+        // ONE element on both platforms: the label inside is part of the
+        // control, not a second stop (nsh `accessible`).
+        accessible
+        disabled={props.disabled}
+        accessibilityState={{ checked: props.checked, disabled: props.disabled }}
+        accessibilityLabel={controlName()}
+        accessibilityHint={props.accessibilityHint}
+        testID={props.testID}
+        // The row is 48dp tall, so it IS the target (no hitSlop needed).
+        onPress={() => {
+          if (!props.disabled)
+            props.onChange?.()
+        }}
+        {...trackHoverFocus}
+        onPressDown={() => {
+          if (!props.disabled)
+            pressed.set(true)
+        }}
+        onPressUp={() => {
+          pressed.set(false)
+        }}
+        class={props.class}
+        style={[
+          {
+            minHeight: ROW_HEIGHT,
+            flexDirection: 'row',
+            alignItems: 'center',
+            // The glyph's 40dp circle supplies the leading inset; the label
+            // follows the row's 12dp gap.
+            columnGap: LABEL_GAP,
+          },
+          props.style,
+        ]}
+      >
+        <RadioGlyph
+          selected={props.checked}
+          iconColor={glyphColors().icon}
+          layerColor={rowLayer()}
+          hidden
+          tokens={tokens}
+        />
+        <Text style={[
+          typeStyleFrom(md, 'bodyLarge'),
+          { color: colors().label },
+        ]}
+        >
+          {/* Read through `props` so a label change stays a live binding
+              (the layout branch above is the mount-time part). */}
+          {props.label ?? ''}
+        </Text>
+      </View>
+    )
+  }
+
   return (
     <View
       role="radio"
       disabled={props.disabled}
       accessibilityState={{ checked: props.checked, disabled: props.disabled }}
-      accessibilityLabel={props.accessibilityLabel ?? 'Radio'}
+      accessibilityLabel={controlName()}
+      accessibilityHint={props.accessibilityHint}
       testID={props.testID}
       hitSlop={hitSlopForTarget(tokens.stateLayer.size(), tokens.stateLayer.size())}
       onPress={() => {
@@ -326,10 +452,7 @@ export function Radio(props: RadioProps) {
           props.onChange?.()
       }}
       onTouchStart={onTouchStart}
-      onMouseEnter={() => hovered.set(true)}
-      onMouseLeave={onMouseLeave}
-      onFocus={() => focused.set(true)}
-      onBlur={() => focused.set(false)}
+      {...trackHoverFocus}
       onPressDown={onPressDown}
       onPressUp={onPressUp}
       onLayout={ripple.touchProps.onLayout}
@@ -390,7 +513,11 @@ export interface RadioGroupProps {
    * screen readers (hub labeling table).
    */
   options: RadioGroupOption[]
-  /** The selected option's `id`. */
+  /**
+   * The selected option's `id`. `''` (or an id no option carries) starts the
+   * group with NONE selected, which the hub allows ("A radio group can start
+   * with one radio button selected, or none selected").
+   */
   value: string
   /**
    * Called with the chosen option's `id`. Pressing the ALREADY-SELECTED
@@ -398,6 +525,16 @@ export interface RadioGroupProps {
    * accessibility; see the header).
    */
   onChange?: (id: string) => void
+  /**
+   * The group's title — the hub's "The accessibility label for a group of
+   * radio buttons is typically the same as its title". Announced as the
+   * `radiogroup`'s name where the platform keeps a labeled group's children
+   * (Android's RadioGroup class, macOS's radio group, web ARIA); nsh's iOS
+   * layer turns any labeled view into ONE element, which would hide the rows,
+   * so there the group stays unnamed and the caller's visible title carries
+   * it.
+   */
+  label?: string
   /**
    * On the group; each row gets `${testID}-${id}` (or just `id` when
    * omitted).
@@ -421,6 +558,8 @@ export interface RadioGroupProps {
  * the row's hover/focus signals paint the 40dp circle's state layer
  * inside it — the row itself carries no background layer (the state
  * layer belongs to the radio's circle).
+ *
+ * UNIMPLEMENTED(behavior): arrow-key navigation inside the group (arrows move focus AND select, wrapping between the first and last radio; Tab lands on the selected radio, or the first when none is, Shift+Tab on the last) — .agents/skills/material-design/references/components/radio-button/accessibility.md "Arrows: Moves focus and selects the previous or next radio button. Wraps focus and selection between the first and last radio buttons." nsh gives Tab/Shift+Tab between every pressable and Return/Space activation, but no roving focus or arrow keymap on a group, so today Tab visits every row and arrows do nothing.
  */
 export function RadioGroup(props: RadioGroupProps) {
   /**
@@ -432,6 +571,12 @@ export function RadioGroup(props: RadioGroupProps) {
   return (
     <View
       role="radiogroup"
+      // The group's name (hub labeling).
+      // PLATFORM LIMIT(iOS): nsh's iOS layer makes a labeled view ONE element
+      // and `radiogroup` is not one of its container roles, so the label there
+      // would hide the rows; the hub's "accessibility label for a group is
+      // typically the same as its title" stays with the caller's visible title.
+      accessibilityLabel={IS_IOS ? undefined : props.label}
       testID={props.testID}
       class={props.class}
       style={[
@@ -502,6 +647,9 @@ export function RadioGroup(props: RadioGroupProps) {
           return (
             <View
               role="radio"
+              // ONE element per row on both platforms: the label inside it
+              // is part of the control (nsh `accessible`).
+              accessible
               disabled={disabled()}
               accessibilityState={{
                 checked: selected(),

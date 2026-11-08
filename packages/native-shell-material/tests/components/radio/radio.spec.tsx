@@ -81,6 +81,37 @@ test('bare radios: onChange reports EVERY press (the fixture toggles its own sig
   expect(app.texts()).toContain('off checked: false')
 })
 
+test('labelled radio: one radio element, and the label selects it', async () => {
+  const app = await open('./tests/fixtures/radio.tsx', { clock: {} })
+  // One control for the row: the 20dp glyph inside it is not a second stop.
+  expect(app.count('role:radio[Label plan]')).toBe(1)
+  expect(app.texts()).toContain('radio-label-plain: false')
+  // The hub: "A radio button is successfully selected when a person clicks
+  // or taps either the radio button icon or the label."
+  await app.press('text:Label plan')
+  await app.waitFor('text:radio-label-plain: true')
+  await app.press('role:radio[Label plan]')
+  await app.waitFor('text:radio-label-plain: false')
+})
+
+test('labelled radio: disabled rejects the label press and reports a disabled state', async () => {
+  const app = await open('./tests/fixtures/radio.tsx', { clock: {} })
+  expect(app.count('role:radio[Label off]')).toBe(1)
+  expect(app.enabled('role:radio[Label off]')).toBe(false)
+  await expect(() => app.press('text:Label off')).rejects.toThrow()
+  expect(app.texts()).toContain('radio-label-off: false')
+})
+
+test('group name: the radiogroup carries its title where the platform keeps its rows', async () => {
+  // Headless defaults to iOS, where nsh's accessibility layer collapses a
+  // labeled group (see RadioGroup's `label`); the web run is a platform that
+  // expresses the group's accessible name with its rows intact.
+  const app = await open('./tests/fixtures/radio.tsx', { clock: {}, platform: 'web' })
+  expect(app.count('role:radiogroup[Trip plan]')).toBe(1)
+  await app.press('id:rg-main >> role:radio[Office]')
+  await app.waitFor('text:main value: office')
+})
+
 test('platform branches: android (native ripple) and web (ink) press, select and hover without error', async () => {
   const android = await open('./tests/fixtures/radio.tsx', { clock: {}, platform: 'android' })
   await android.press('id:rg-main-office')
