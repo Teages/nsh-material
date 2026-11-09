@@ -12,6 +12,33 @@
  * - .agents/skills/material-3/references/androidx-material3/internal/TextFieldImpl.kt
  * - .agents/skills/material-3/references/androidx-material3/tokens/
  *   {Filled,Outlined}TextFieldTokens.kt
+ *
+ * // UNIMPLEMENTED(variant): the READ-ONLY field — a field that shows
+ * // pre-filled text people cannot edit, styled like a regular field and
+ * // "clearly labeled as read-only" (guidelines.md §Read-only fields). The API
+ * // has only `disabled` (which drops the enabled rows and the label colors);
+ * // `Input`'s `readonly` channel is already forwarded for the disabled case.
+ * // Deferred to the post-scan backfill.
+ * // UNIMPLEMENTED(variant): DENSITY — guidelines.md §Density: "Don't apply
+ * // density to text fields by default … give people a way to choose a higher
+ * // density, like selecting a denser layout or changing the theme." The token
+ * // trees carry the standard rows only.
+ * // UNIMPLEMENTED(variant): the TEXT AREA — guidelines.md §Input text:
+ * // "Text areas are taller than text fields and wrap overflow text onto a new
+ * // line. They are a fixed height and scroll vertically when the cursor
+ * // reaches the bottom of the field." `multiline` grows without bound; there is
+ * // no fixed-height, vertically scrolling configuration.
+ * // UNIMPLEMENTED(variant): the ERROR ICON — guidelines.md §Error icon: "It's
+ * // strongly recommended to show an error icon when the text field is in the
+ * // error state. This highlights the error for people with visual impairments,
+ * // and provides an additional sensory indicator." The trailing slot is
+ * // caller-built; the field renders no error icon of its own.
+ * // UNIMPLEMENTED(behavior): spoken names for PREFIX and SUFFIX —
+ * // accessibility.md §Labeling elements: "The accessibility label for prefix
+ * // and suffix needs to have a unique id attribute, for example, the currency
+ * // name for a currency symbol prefix." Both are plain Texts that read their
+ * // glyphs ("€", "@gmail.com"); naming them needs a label prop the API does
+ * // not have. Deferred to the post-scan backfill.
  */
 
 import type { CanvasRenderingContext2D, InputRef, JSX, TextStyle } from 'nsh'
@@ -21,7 +48,7 @@ import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/c
 import type { CornerToken } from '../../foundation/token/keys'
 import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { FilledTextFieldTokenContract, OutlinedTextFieldTokenContract } from './tokens'
-import { Canvas, computed, createAnimatedValue, effect, signal, Text, View } from 'nsh'
+import { announce, Canvas, computed, createAnimatedValue, effect, signal, Text, View } from 'nsh'
 import { Input } from 'nsh/base'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { noTransitionWhenReduced, springPresetFrom, springTo } from '../../foundation/motion'
@@ -703,6 +730,28 @@ export function TextField(props: TextFieldProps) {
   const hasIcons = () => hasLeading() || hasTrailing()
   const hasSupportingRow = () => props.supportingText != null || props.maxChars != null
 
+  // accessibility.md §Labeling elements: "When there is an error, 'alert' is
+  // applied to the role and the error message to the text label." nsh's
+  // AccessibilityState has no `invalid` member
+  // (crates/nsh-core/src/props.rs AccessibilityState), so the error cannot be
+  // a state: the message takes the `alert` role (Android reads the role
+  // description; iOS has no alert trait — native_view.rs `traits`), and a NEW
+  // message is announced — the channel a screen reader hears when the error
+  // appears while the field is not the focused element. The first pass only
+  // records the mount state: a field mounted in error already has its message
+  // in the reading order.
+  let lastErrorText: string | undefined
+  effect(() => {
+    const text = props.error === true
+      ? (props.supportingText ?? '')
+      : ''
+    const previous = lastErrorText
+    lastErrorText = text
+    if (previous === undefined || text === '' || text === previous)
+      return
+    announce(text)
+  })
+
   // All drawn colors, re-resolved on theme/appearance/state/interaction
   // changes (the computed tracks the signals AND the reactive props).
   const colors = computed(() =>
@@ -956,6 +1005,13 @@ export function TextField(props: TextFieldProps) {
         {props.label != null
           ? (
               <View
+                // The visible label is the field's NAME, not a second element:
+                // the Input already carries it ("The accessibility label for a
+                // text field is the same as the text field label") — leaving
+                // this Text exposed made screen readers stop on the label and
+                // then on the field with the same words.
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
                 style={{
                   height: colors().labelPopulatedLineHeight,
                   opacity: labelOpacity,
@@ -1075,6 +1131,12 @@ export function TextField(props: TextFieldProps) {
               {props.supportingText != null
                 ? (
                     <Text
+                      // In error this Text IS the error message (the hub: "the
+                      // error message displays as supporting text"), so it is
+                      // the alert the a11y page asks for.
+                      role={props.error === true
+                        ? 'alert'
+                        : undefined}
                       style={[
                         colors().supportingType,
                         { color: colors().supporting, flexShrink: 1 },

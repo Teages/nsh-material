@@ -36,8 +36,16 @@ test('typing: the field echoes the text and floats the label', async () => {
 test('error toggle: the real field follows the error prop, and edits still work while in error', async () => {
   const app = await open('./tests/fixtures/text-field.tsx', { clock: {} })
   expect(app.texts()).toContain('error: false')
+  // No alert while the field is valid.
+  expect(app.count('role:alert')).toBe(0)
   await app.press('id:toggle-error')
   await app.waitFor('text:error: true')
+  // accessibility.md §Labeling elements: "When there is an error, 'alert' is
+  // applied to the role and the error message to the text label." The
+  // supporting Text IS the error message here (the hub: "the error message
+  // displays as supporting text"), so it carries the alert role — and only
+  // in error.
+  expect(app.count('role:alert[Error message lands here]')).toBe(1)
   // Error is visual only: the field still edits while the flag is up.
   await app.type('id:tf-error-input', '!')
   // (The fixture seeds the field with "m3"; the typed '!' lands after it.)
@@ -56,6 +64,10 @@ test('disabled: the input is not enabled and edits are rejected', async () => {
 test('counter: the character counter is display-only — input past maxChars is NOT capped, the counter reads \'n / max\'', async () => {
   const app = await open('./tests/fixtures/text-field.tsx', { clock: {} })
   expect(app.texts()).toContain('0 / 12')
+  // accessibility.md §Labeling elements: "The accessibility label for the
+  // character counter clarifies the number of characters that can be entered
+  // into the text field" — it is called "character count" there.
+  expect(app.count('label:character count 0 of 12')).toBe(1)
   const twenty = 'abcdefghijklmnopqrst'
   await app.type('id:tf-counter-input', twenty)
   await app.waitFor(`text:echo-counter: ${twenty}`)
@@ -72,6 +84,29 @@ test('multiline: the growing configuration accepts text (the nsh Input primitive
   const app = await open('./tests/fixtures/text-field.tsx', { clock: {} })
   await app.type('id:tf-multiline-input', 'hello')
   await app.waitFor('text:echo-multiline: hello')
+})
+
+test('naming: the input carries the field label as its accessible name', async () => {
+  const app = await open('./tests/fixtures/text-field.tsx', { clock: {} })
+  // accessibility.md §Labeling elements: "The accessibility label for a text
+  // field is the same as the text field label." The name sits on the Input
+  // (the visible floating label is its rendering, not a second element).
+  expect(app.count('label:Name')).toBe(1)
+  expect(app.count('label:Frozen')).toBe(1)
+})
+
+test('password toggle: the trailing control names its function and flips with the state', async () => {
+  const app = await open('./tests/fixtures/text-field.tsx', { clock: {} })
+  // accessibility.md §Labeling elements: "when a password is hidden, the label
+  // for the view icon is 'Show password', and when the password is visible,
+  // the label is 'Hide password'" — a button, per the same page.
+  expect(app.count('role:button[Show password]')).toBe(1)
+  expect(app.count('role:button[Hide password]')).toBe(0)
+  expect(app.texts()).toContain('secure-visible: false')
+  await app.press('id:tf-secure-visibility')
+  await app.waitFor('text:secure-visible: true')
+  expect(app.count('role:button[Hide password]')).toBe(1)
+  expect(app.count('role:button[Show password]')).toBe(0)
 })
 
 test('notch measurement: the onLayout advance width of a label text reports headlessly (the primitive that sizes the outlined notch)', async () => {

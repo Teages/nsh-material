@@ -33,6 +33,8 @@ import {
   OUTLINED_TEXT_FIELD_TOKEN_NAME,
   OUTLINED_TEXT_FIELD_TOKENS,
 
+  SecureTextField,
+
   TextField,
   textFieldColors,
 
@@ -86,6 +88,25 @@ function Toggle(props: { id: string, label: string, onPress: () => void }) {
  * One interactive field with its own state and echo captions (prefixed
  * with the id so assertions cannot cross rows).
  */
+/** The password field + its own visibility caption (the toggle's state echo). */
+function VisibilityRow() {
+  const visible = signal(false)
+  return (
+    <View style={{ flexDirection: 'column', rowGap: 6 }}>
+      <SecureTextField
+        testID="tf-secure"
+        label="Password"
+        value="secret"
+        visible={visible()}
+        onVisibleChange={next => visible.set(next)}
+      />
+      <Text testID="caption-secure" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+        {`secure-visible: ${visible()}`}
+      </Text>
+    </View>
+  )
+}
+
 function FieldRow(props: {
   id: string
   initial?: string
@@ -225,6 +246,11 @@ function TextFieldDemoApp() {
             <TextField testID="tf-multiline" label="Bio" multiline value={value()} onChange={({ value }) => set(value)} />
           )}
         />
+        {/* The password field: masked entry whose trailing slot is the
+            visibility toggle — the hub's a11y page names its function
+            ("Show password" / "Hide password"). The caption echoes the
+            toggle's state so the label swap is observable. */}
+        <VisibilityRow />
 
         {/* ── Resolver probes — the outlined set (rest rows; the hub's
             outlined set has NO state layer and a transparent container) ── */}
