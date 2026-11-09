@@ -8,7 +8,7 @@
  * tests/fixtures/.
  */
 
-import type { NavigationSuiteItem } from '../../src/index'
+import type { NavigationSuiteEntry, NavigationSuiteItem } from '../../src/index'
 
 import { computed, mount, signal, Text, View, windowSize } from 'nsh'
 import {
@@ -40,9 +40,13 @@ function NavigationSuiteDemoApp() {
     DESTINATIONS.find(d => d.id === selected())?.label ?? selected()
   // Built inside the theme provider: the badge element resolves its tokens
   // when it renders, and a module-level element would run outside the theme.
-  const items = () => DESTINATIONS.map(d => d.id === 'search'
-    ? { ...d, badge: <Badge count={7} pin /> }
-    : d)
+  const items = (): NavigationSuiteEntry[] => [
+    { kind: 'sectionLabel', label: 'Workspace' },
+    ...DESTINATIONS.map(d => d.id === 'search'
+      ? { ...d, badge: <Badge count={7} pin /> }
+      : d),
+    { kind: 'divider', testID: 'demo-nav-suite-drawer-divider' },
+  ]
 
   return (
     <View style={{ flex: 1, backgroundColor: '#fef7ff' }}>
@@ -56,6 +60,7 @@ function NavigationSuiteDemoApp() {
         layout={pinned()
           ? 'bar'
           : 'auto'}
+        headline="Navigation suite"
         testID="demo-nav-suite"
       >
         <View

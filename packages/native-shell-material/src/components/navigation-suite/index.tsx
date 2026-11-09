@@ -47,8 +47,11 @@
  * `layout="auto"` (default) reads `windowSize()` reactively and swaps the
  * chrome on resize (the body runs once; the presentation is a computed()
  * read inside JSX). Explicit "bar" | "rail" | "drawer" pins one
- * presentation for tests and previews. `children` is the content pane,
- * placed beside the rail/drawer and above the bar. `header` is forwarded
+ * presentation for tests and previews. For the rail presentation,
+ * `railVariant="expanded"` plus `railModal` selects the documented compact/
+ * medium modal expanded rail and the expanded/large/XL modal-or-standard
+ * expanded rail; auto keeps the house defaults. `children` is the content
+ * pane, placed beside the rail/drawer and above the bar. `header` is forwarded
  * to the rail/drawer header slot (a menu/FAB/logo area); the bar branch
  * has no header slot (the bottom bar has none in M3).
  *
@@ -69,8 +72,9 @@
 
 import type { JSX } from 'nsh'
 import type { IconSource } from '../../foundation/icon'
-import { computed, View, windowSize } from 'nsh'
+import type { NavigationRailVariant } from '../navigation-rail'
 
+import { computed, View, windowSize } from 'nsh'
 import { NavigationBar } from '../navigation-bar'
 import { NavigationDrawer } from '../navigation-drawer'
 import { NavigationRail } from '../navigation-rail'
@@ -80,22 +84,6 @@ export type NavigationSuitePresentation = 'bar' | 'rail' | 'drawer'
 /** "auto" follows the window width; an explicit value pins one surface. */
 export type NavigationSuiteLayout = 'auto' | NavigationSuitePresentation
 
-// UNIMPLEMENTED(component): the audited destination naming/badge/state
-// channels on the suite's shared item — the suite re-declares its item shape
-// as a subset of the bar/rail/drawer items instead of reusing the audited
-// types, so `accessibilityLabel` (navigation-bar/accessibility.md §Labeling
-// elements "When the visible UI text is ambiguous, accessibility labels need
-// to be more descriptive."), the bar's `badgeLabel` (badges/accessibility.md
-// §Labeling elements "The accessibility label for a badge item will be read
-// after its navigation destination. Any numerical badges will have their
-// number read, while non-counting badges will simply announce New
-// notification."), the bar's disabled state, the bar's alwaysShowLabel /
-// iconPosition item configs and the rail/drawer element icon slot cannot be
-// expressed through `NavigationSuiteItem`. The runtime forwards
-// a caller's wider item object structurally, but the declared API is the gap.
-// Deferred to the post-scan backfill (reuse the audited item type and forward
-// it to every presentation; document which presentations honor bar-only
-// fields).
 /**
  * A destination shared by every presentation (the union of the bar/rail/
  * drawer item shapes; icons are names so all three render them).
@@ -109,22 +97,58 @@ export interface NavigationSuiteItem {
   activeIcon?: IconSource
   /** Optional badge element (the Badge component's own tokens). */
   badge?: JSX.Element
+  /**
+   * The destination's spoken name, shared by bar/rail/drawer; defaults to
+   * `label`. The chrome that owns the final element composes its own badge
+   * text.
+   */
+  accessibilityLabel?: string
+  /**
+   * The badge's spoken text for the bar/rail presentations (composed after
+   * the destination name). The drawer item type has no `badgeLabel` channel;
+   * it paints the visual badge only (narrowed — see the report).
+   */
+  badgeLabel?: string
+  /**
+   * Rejects presses and exposes the disabled state in the bar/rail
+   * presentations. The drawer item type has no `disabled` channel (narrowed —
+   * see the report).
+   */
+  disabled?: boolean
 }
 
-// UNIMPLEMENTED(variant): the adaptive chrome variants — foundations/layout/
-// breakpoints/overview.md's Navigation column lists "Compact | Navigation
-// bar, modal expanded navigation rail", "Medium | Navigation bar, modal
-// expanded navigation rail" and "Expanded | Modal or standard expanded
-// navigation rail", and breakpoints/expanded.md says "Use a navigation rail,
-// either collapsed or expanded."; the suite pins ONE configuration per
-// presentation (collapsed rail, standard drawer, default bar arrangement) and
-// exposes no rail variant/width/alignment/modal, drawer variant/width or bar
-// arrangement config. The auto expanded presentation is the house permanent
-// drawer recorded in the header (a divergence from the documented rail).
-// Deferred to the post-scan backfill.
+/** A non-interactive group label in the drawer presentation. */
+export interface NavigationSuiteSectionLabel {
+  kind: 'sectionLabel'
+  label: string
+}
+
+/** A non-interactive group divider in the drawer presentation. */
+export interface NavigationSuiteDivider {
+  kind: 'divider'
+  testID?: string
+  onLayout?: (e: { bounds: import('nsh').Bounds }) => void
+}
+
+/**
+ * UNIMPLEMENTED(component, narrowed): the drawer item type
+ * (`navigation-drawer/index.tsx:58-80`) has no `badgeLabel` or `disabled`
+ * channel, so those shared fields reach only the bar/rail presentations; the
+ * drawer keeps the visual badge and remains pressable. The bar-only
+ * `alwaysShowLabel`/`iconPosition` configs (`navigation-bar/index.tsx:96-116`)
+ * and the rail/drawer element-icon escape hatch are likewise presentation
+ * specific and are not part of this shared item. Deferred to the per-chrome
+ * backfill; the suite forwards only what each family can consume.
+ */
+/** Every row the suite accepts; bar/rail receive destinations only. */
+export type NavigationSuiteEntry = NavigationSuiteItem | NavigationSuiteSectionLabel | NavigationSuiteDivider
+
 export interface NavigationSuiteProps {
-  /** The destinations, in order (the hub recommends 3–5 for the bar). */
-  items?: NavigationSuiteItem[]
+  /**
+   * The destinations/entries, in order (the bar/rail drop section labels and
+   * dividers; the drawer forwards them).
+   */
+  items?: NavigationSuiteEntry[]
   /** Alias for `items` (either name is accepted; `items` wins). */
   destinations?: NavigationSuiteItem[]
   /** The selected destination's id. */
@@ -136,6 +160,27 @@ export interface NavigationSuiteProps {
    * "drawer" pins one presentation for tests/previews.
    */
   layout?: NavigationSuiteLayout
+  /**
+   * The rail's own variant when the rail presentation is mounted (default
+   * `collapsed`). `expanded` is the documented compact/medium modal-rail and
+   * expanded/large/XL rail choice (breakpoints/overview.md: "Navigation bar,
+   * modal expanded navigation rail" / "Modal or standard expanded navigation
+   * rail").
+   */
+  railVariant?: NavigationRailVariant
+  /**
+   * Host the rail as a dismissible modal overlay (the rail's `dismissible`
+   * channel). At compact/medium this is the documented modal expanded rail;
+   * at expanded it is the modal alternative to a standard expanded rail.
+   * The caller controls it with `railOpen` / `onRailOpenChange`.
+   */
+  railModal?: boolean
+  /** Whether a modal rail is open (default true while mounted). */
+  railOpen?: boolean
+  /** Called when the modal rail asks to dismiss; set `railOpen` false. */
+  onRailOpenChange?: (open: boolean) => void
+  /** The drawer's headline row (navigation-drawer specs anatomy "2. Headline"). */
+  headline?: string
   /** The content pane: placed beside the rail/drawer and above the bar. */
   children?: JSX.Element
   /** Forwarded to the rail/drawer header slot (menu icon, FAB, logo). */
@@ -180,11 +225,15 @@ export function navigationSuitePresentation(
 }
 
 /**
- * The destinations of a props object (items wins over the destinations
- * alias).
+ * The entries of a props object (items wins over the destinations alias).
  */
-function suiteItems(props: NavigationSuiteProps): NavigationSuiteItem[] {
+function suiteEntries(props: NavigationSuiteProps): NavigationSuiteEntry[] {
   return props.items ?? props.destinations ?? []
+}
+
+/** The destinations only: the bar/rail cannot render section labels/dividers. */
+function suiteDestinations(props: NavigationSuiteProps): NavigationSuiteItem[] {
+  return suiteEntries(props).filter((entry): entry is NavigationSuiteItem => !('kind' in entry))
 }
 
 /**
@@ -217,40 +266,53 @@ export function NavigationSuite(props: NavigationSuiteProps) {
         props.style,
       ]}
     >
-      <If when={presentation() === 'rail'}>
+      {/* breakpoints/overview.md Navigation column: Compact/Medium offer
+          "Navigation bar, modal expanded navigation rail"; Expanded/Large/XL
+          offer "Modal or standard expanded navigation rail". Auto keeps the
+          house bar → collapsed rail → standard drawer defaults; explicit
+          layout="rail" plus railVariant/railModal selects the documented
+          alternatives. The rail reads `dismissible` once at mount, so the
+          modal and inline presentations are separate branches: switching
+          `railModal` at runtime remounts the correct official rail instead of
+          keeping a stale overlay. */}
+      <If when={presentation() === 'rail' && (props.railModal ?? false)}>
         <NavigationRail
-          items={suiteItems(props)}
+          items={suiteDestinations(props)}
           value={props.value}
           onChange={props.onChange}
           header={props.header}
+          variant={props.railVariant ?? 'collapsed'}
+          dismissible
+          open={props.railOpen ?? true}
+          onDismiss={() => props.onRailOpenChange?.(false)}
           testID={chromeID('rail')}
         />
       </If>
-      {/* UNIMPLEMENTED(component): the drawer presentation's headline, section
-          labels and group dividers — navigation-drawer/guidelines.md "Navigation
-          drawers are essentially a list contained within a side sheet. They
-          can also include headers, subheads, and dividers to organize longer
-          lists." / navigation-drawer/specs.md anatomy "2. Headline" and
-          navigation-drawer/guidelines.md "7. Section label (optional)"; the
-          suite's shared items are destinations only, so the
-          expanded drawer cannot express the drawer's own headline row or its
-          NavigationDrawerDivider / NavigationDrawerSectionLabel entries (the
-          free `header` slot is forwarded). Deferred to the post-scan backfill
-          (a suite entry union + per-presentation filtering). */}
-      <If when={presentation() === 'drawer'}>
-        <NavigationDrawer
-          variant="standard"
-          items={suiteItems(props)}
+      <If when={presentation() === 'rail' && !(props.railModal ?? false)}>
+        <NavigationRail
+          items={suiteDestinations(props)}
           value={props.value}
           onChange={props.onChange}
           header={props.header}
+          variant={props.railVariant ?? 'collapsed'}
+          testID={chromeID('rail')}
+        />
+      </If>
+      <If when={presentation() === 'drawer'}>
+        <NavigationDrawer
+          variant="standard"
+          items={suiteEntries(props)}
+          value={props.value}
+          onChange={props.onChange}
+          header={props.header}
+          headline={props.headline}
           testID={chromeID('drawer')}
         />
       </If>
       <View style={{ flex: 1, minWidth: 0 }}>{props.children}</View>
       <If when={presentation() === 'bar'}>
         <NavigationBar
-          items={suiteItems(props)}
+          items={suiteDestinations(props)}
           value={props.value}
           onChange={props.onChange}
           testID={chromeID('bar')}
