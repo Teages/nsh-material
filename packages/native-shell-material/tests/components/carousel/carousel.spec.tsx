@@ -954,3 +954,57 @@ test('with-outline variant + per-item disabled: a disabled item ignores a press,
   await app.press('id:states-item-3')
   await app.waitUntil(() => caption(app, 'states').includes('index 3 pressed 3'))
 })
+
+/* ─── R22: arrow keys and the header show-all arrow ─── */
+
+test('keyboard arrows walk the enabled items, skip disabled ones and do not wrap', async () => {
+  const app = await open('./tests/fixtures/carousel-keyboard.tsx', { platform: 'macos', clock: {} })
+  expect(app.texts()).toContain('index 0 focus -1 pressed -1')
+  // Tab reaches the first item (the page's initial focus); Right moves the
+  // real focus and the focal/current index together.
+  await app.keyboard.press('tab')
+  await app.waitFor('text:index 0 focus 0 pressed -1')
+  await app.keyboard.press('right')
+  await app.waitFor('text:index 1 focus 1 pressed -1')
+  // The next Right skips disabled item 2 and lands on 3. This only works
+  // while the moved focus has re-bound the carousel keymap (a failed focus
+  // leaves the keymap unbound and the index at 1).
+  await app.wait(50)
+  await app.keyboard.press('right')
+  await app.waitFor('text:index 3 focus 3 pressed -1')
+  // Left skips the disabled item back to 1.
+  await app.keyboard.press('left')
+  await app.waitFor('text:index 1 focus 1 pressed -1')
+  // Walk to the end: 3 → 4 → 5; Right at the end does not wrap.
+  for (let i = 0; i < 3; i++) await app.keyboard.press('right')
+  await app.waitFor('text:index 5 focus 5 pressed -1')
+  await app.keyboard.press('right')
+  expect(app.texts()).toContain('index 5 focus 5 pressed -1')
+})
+
+test('keyboard up/down are not handled by the carousel keymap', async () => {
+  const app = await open('./tests/fixtures/carousel-keyboard.tsx', { platform: 'macos', clock: {} })
+  await app.keyboard.press('tab')
+  await app.waitFor('text:index 0 focus 0 pressed -1')
+  await app.keyboard.press('down')
+  // The carousel did not consume Down as an item move; a fresh Right still
+  // walks from the same item.
+  await app.keyboard.press('right')
+  await app.waitFor('text:index 1 focus 1 pressed -1')
+})
+
+test('header show-all arrow: named, keyboard-reachable and replaces the text button', async () => {
+  const app = await open('./tests/fixtures/carousel-header.tsx', { platform: 'macos', clock: {} })
+  expect(app.texts()).toContain('Browse')
+  expect(app.count('role:button[Show all]')).toBe(1)
+  expect(app.shows('id:hc-show-all-arrow')).toBe(true)
+  // The header form wins when both are configured: no bottom text button.
+  expect(app.shows('id:hc-show-all')).toBe(false)
+  // The arrow is the first focusable control (the header row precedes the
+  // carousel); Space opens the caller's all-items page.
+  await app.keyboard.press('tab')
+  await app.keyboard.press('return')
+  await app.waitFor('id:hc-all-page')
+  expect(app.texts()).toContain('Browse')
+  expect(app.shows('id:hc-show-all-arrow')).toBe(false)
+})

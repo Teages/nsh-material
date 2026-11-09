@@ -10,24 +10,14 @@
  * - .agents/skills/material-3/references/androidx-material3/carousel/
  *   {Carousel,Keylines,KeylineList,Arrangement,CarouselParallaxScrollEffect}.kt
  *
- * // UNIMPLEMENTED(behavior): ARROW-KEY navigation between the items (Tab
- * // reaches them today). carousel/accessibility.md §Keyboard navigation:
- * // "Tab or Arrows — Moves to the previous or next carousel item"; §Initial
- * // focus: "use Tab or the arrow keys to navigate the carousel items. Use the
- * // up and down arrow keys to leave the carousel". nsh can move focus (view
- * // refs + `keymap`), so this is unimplemented, not a platform limit.
- * // Deferred to the post-scan backfill.
- * // UNIMPLEMENTED(component): the CAROUSEL role itself — AndroidX marks the
- * // container `Role.Carousel` (`Carousel.kt:368/413`) and the hub says "The
- * // carousel container has the **container** role"; nsh's AccessibilityRole
- * // union has neither, so the container is a named `group` today (see the
- * // note at the Scroll). A new role is framework work, not a component fix.
- * // UNIMPLEMENTED(variant): the HEADER-ARROW "show all" affordance —
- * // accessibility.md §Requirements on scrolling pages: "If the carousel has a
- * // header, you can use an arrow icon button instead. Place the arrow icon
- * // directly next to the header or in the same row." The `showAll` button
- * // covers the requirement for header-less carousels; there is no header
- * // slot or arrow control.
+ * // UNIMPLEMENTED(role, platform limitation): the CAROUSEL role itself —
+ * // AndroidX marks the container `Role.Carousel` (Carousel.kt:368/413) and
+ * // the hub says "The carousel container has the **container** role"; nsh's
+ * // AccessibilityRole union has neither carousel nor container
+ * // (.nsh/types/nsh/types.d.ts:644). The container stays a named `group`
+ * // (see the note at the Scroll): a container role keeps the item children
+ * // reachable on iOS, while a labelled non-container role would swallow
+ * // them. A new role is framework work, not a component fix.
  *
  * The items are laid out in uniform focal-size slots (the AndroidX pager page
  * size) and each item is re-laid out every scroll frame at the width of the
@@ -52,16 +42,18 @@
  * and the fading alpha stay visual evidence.
  */
 
-import type { AnimatedNode, AnimatedValue, Bounds, JSX, Point, ScrollRef, ViewStyle } from 'nsh'
+import type { AnimatedNode, AnimatedValue, Bounds, JSX, Point, ScrollRef, ViewRef, ViewStyle } from 'nsh'
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 
 import type { BaseTheme, ElevationRow } from '../../foundation/token/material-theme'
 import type { CarouselKeyline } from './keyline'
 import type { CarouselTokenContract } from './tokens'
 import {
+  cleanup,
   computed,
   createAnimatedValue,
   effect,
+  keymap,
   platform,
   reduceMotion,
   Scroll,
@@ -73,7 +65,7 @@ import { blend, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { cornerRadiusFrom } from '../../foundation/token/read'
-import { Button } from '../button'
+import { Button, IconButton } from '../button'
 
 // Design-data view + the ported keyline geometry live in ./keyline (pure,
 // pinned against the AndroidX fixtures); re-exported for one public surface.
@@ -1304,6 +1296,20 @@ export interface CarouselProps<T = unknown> {
    * `CarouselState.currentItem`), and a press selects the pressed item.
    */
   onIndexChange?: (index: number) => void
+  /**
+   * Reports the item that holds the keyboard focus (`undefined` when focus
+   * leaves the item row). Useful to coordinate surrounding controls; the
+   * selected/focal item stays separately reported by `onIndexChange`.
+   */
+  onItemFocus?: (index: number | undefined) => void
+  /**
+   * Optional header content (a title row). With `showAll`, the show-all
+   * action renders as a trailing arrow IconButton in this row; without a
+   * header, the existing text button below the carousel is kept. When both
+   * are supplied, the header arrow wins and the text button is omitted
+   * (accessibility.md §Requirements on scrolling pages).
+   */
+  header?: JSX.Element
   showAll?: CarouselShowAll
   /**
    * The item height in points (the carousel adds the 8dp top/bottom
@@ -1366,15 +1372,22 @@ function CarouselItemFrame(props: {
   alpha?: AnimatedNode | number
   renderItem: (item: unknown, ctx: CarouselItemContext) => JSX.Element
   onPress: () => void
+  nodeRef?: (node: ViewRef) => void
+  onFocus?: () => void
+  onBlur?: () => void
   testID?: string
 }) {
   const ripple = createRipple()
   const isSelected = () => props.selected() === props.index
   return (
     <View
+      ref={node => props.nodeRef?.(node)}
       testID={props.testID}
       role="button"
+      focusable={!props.disabled}
       accessibilityLabel={props.label}
+      onFocus={props.onFocus}
+      onBlur={props.onBlur}
       accessibilityState={{
         selected: isSelected(),
         disabled: props.disabled,
@@ -1507,6 +1520,12 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
    */
   const scrollPosition = signal(0)
   let scroller: ScrollRef | undefined
+  // Keyboard focus inside the item row: the family owns the Left/Right
+  // movement (the page says Tab also walks the items, so the carousel is
+  // never one Tab stop). Up/Down stay unbound — they leave the carousel.
+  const focusInside = signal(false)
+  const focusedIndex = signal<number | undefined>(undefined)
+  const itemNodes: Array<ViewRef | undefined> = []
 
   const itemHeight = () => props.itemHeight ?? CAROUSEL_DEFAULTS.itemHeight
   const layout = () => props.layout
@@ -1610,12 +1629,44 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
 
   const moveTo = (index: number, animated: boolean) => {
     const next = geometry()
-    if (!next.snapping)
-      return
+    // `itemSnapOffsets` is resolved for every layout (the free-scrolling
+    // rows use their center crossing); pressing or arrowing to an item also
+    // brings it into view there.
     const target = next.itemSnapOffsets[index]
     if (target !== undefined)
       scroller?.scrollTo({ x: target, animated })
   }
+
+  const itemDisabled = (index: number) =>
+    props.disabledItems?.(props.items[index]!, index) === true
+
+  const moveFocus = (delta: -1 | 1) => {
+    const base = focusedIndex() ?? selectedIndex()
+    let next = base + delta
+    while (next >= 0 && next < props.items.length && itemDisabled(next))
+      next += delta
+    if (next < 0 || next >= props.items.length)
+      return
+    focusedIndex.set(next)
+    selectedIndex.set(next)
+    // The selected state re-renders the row; focus the node after that flush
+    // so the frame that receives focus is the one still mounted.
+    setTimeout(() => itemNodes[next]?.focus(), 0)
+    moveTo(next, !reduced())
+  }
+
+  // Only while an item owns the keyboard focus: arrows must not steal the key
+  // from the rest of the page. Up/Down are deliberately absent (the page:
+  // "Use the up and down arrow keys to leave the carousel").
+  effect(() => {
+    if (!focusInside())
+      return
+    const unbind = keymap.bind({
+      left: () => moveFocus(-1),
+      right: () => moveFocus(1),
+    }, { repeat: true })
+    cleanup(unbind)
+  })
 
   // A layout/geometry prop change starts the new arrangement on its focal
   // item (a switch to a centered hero lands the large item in the middle,
@@ -1707,6 +1758,40 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
         props.style,
       ]}
     >
+      {props.header != null
+        ? (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                columnGap: 8,
+                paddingLeft: geometry().leadingPadding,
+                paddingRight: geometry().trailingPadding,
+              }}
+            >
+              <View style={{ flex: 1 }}>{props.header}</View>
+              {props.showAll != null
+                ? (
+                    <IconButton
+                      variant="standard"
+                      icon="arrow-forward"
+                      accessibilityLabel={props.showAll.label}
+                      onPress={() => {
+                        scroller?.scrollTo({
+                          x: geometry().maxScrollOffset,
+                          animated: !reduced(),
+                        })
+                        props.showAll?.onPress()
+                      }}
+                      testID={props.testID != null
+                        ? `${props.testID}-show-all-arrow`
+                        : undefined}
+                    />
+                  )
+                : null}
+            </View>
+          )
+        : null}
       <View
         testID={props.testID != null
           ? `${props.testID}-viewport`
@@ -1834,6 +1919,18 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
                         ) => JSX.Element
                       }
                       onPress={() => pressItem(item, index)}
+                      nodeRef={(node) => {
+                        itemNodes[index] = node
+                      }}
+                      onFocus={() => {
+                        focusInside.set(true)
+                        focusedIndex.set(index)
+                        props.onItemFocus?.(index)
+                      }}
+                      onBlur={() => {
+                        focusInside.set(false)
+                        props.onItemFocus?.(undefined)
+                      }}
                       testID={
                         props.testID != null
                           ? `${props.testID}-item-${index}`
@@ -1847,7 +1944,7 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
           </View>
         </If>
       </View>
-      <If when={props.showAll != null}>
+      <If when={props.showAll != null && props.header == null}>
         <View style={{ padding: CAROUSEL_DEFAULTS.showAllPadding }}>
           <Button
             variant="text"
