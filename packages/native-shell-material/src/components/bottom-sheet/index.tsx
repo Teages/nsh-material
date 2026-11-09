@@ -16,25 +16,37 @@
  * drag handle is 'button.'" (accessibility.md §Labeling), which the handle
  * carries. A modal surface therefore has no role to declare; the platform limit
  * is recorded here rather than faked with an unrelated role.
- * UNIMPLEMENTED(behavior): the modal layer — .agents/skills/material-design/
- * references/components/bottom-sheets/guidelines.md §Modal bottom sheet "Like
- * dialogs, modal bottom sheets appear in front of app content, disabling all
- * other app functionality when they appear". The surface is a plain View above
- * the app (zIndex 50): the scrim blocks pointers, but the app behind stays in
- * the accessibility tree and Tab is not cycled inside the sheet (the dialog
- * family's identical gap).
+ * Modal layer: the surface rides nsh's native modal through
+ * `foundation/modal-surface` (web `aria-modal` + `inert` siblings, Android
+ * dialog windows, desktop focus scopes, iOS presented controllers), so the app
+ * behind is out of reach — guidelines.md §Modal bottom sheet "Like dialogs,
+ * modal bottom sheets appear in front of app content, disabling all other app
+ * functionality when they appear". The family keeps its scrim/card visuals,
+ * its press-outside handling and its motion.
  *
- * No detents: the sheet has ONE content-driven height and a drag means
- * dismiss-or-settle. The window height itself IS available (`windowSize()`),
- * so the gap is the settle machinery M3 expects — a multi-anchor state
- * (collapsed / the 50% cap / expanded), the expansion toggle, and the
- * nested-scroll hand-off between an inner Scroll and the sheet drag
- * (guidelines §Expansion, §Behavior) — which is why the handle's press falls
- * back to the hub's "… or close the sheet" arm (see the UNIMPLEMENTED notes
- * at handlePress and at the content column).
+ * Anchors: the sheet has the hub's two modal heights — `partial` (the 50% cap,
+ * guidelines.md §Modal "the initial vertical position of modal bottom sheets
+ * is capped at 50% of the screen height") and `expanded` (the natural content
+ * height under the house 80% cap); the drag handle cycles them with a layout
+ * spring, and a sheet whose content fits inside the partial anchor has one
+ * height, so its handle takes the hub's "… or close the sheet" arm
+ * (guidelines.md §Expansion "Selecting the drag handle should toggle through
+ * preset heights or close the sheet"). The body scrolls inside the anchored
+ * height (§Behavior "Bottom sheets should be scrollable when their content
+ * exceeds the initial viewable height").
+ *
+ * // UNIMPLEMENTED(behavior): the standard (inline) dock's expand/collapse at
+ * // full-screen height — guidelines.md §Expansion "a standard sheet is fully
+ * // raised and toggled between a collapsed and expanded state". The standard
+ * // dock is content-sized inside the caller's layout (its height is not the
+ * // sheet's to own); the modal anchors above are implemented.
+ * // UNIMPLEMENTED(behavior): a DRAG settling to the nearest anchor instead of
+ * // only dismissing — androidx ModalBottomSheet.kt:125-134 `settleToDismiss`
+ * // ("if sheetState.currentValue == Expanded && sheetState.hasPartiallyExpandedState
+ * // … sheetState.partialExpand()"); the drag here still means dismiss-or-settle.
  */
 
-import type { JSX, ViewRef, ViewStyle } from 'nsh'
+import type { JSX, LayoutAnimationConfig, ViewRef, ViewStyle } from 'nsh'
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { BaseTheme, ElevationRow } from '../../foundation/token/material-theme'
 import type { SheetBottomTokenContract } from './tokens'
@@ -44,17 +56,20 @@ import {
   effect,
   Keyboard,
   keymap,
-  platform,
+  LayoutAnimation,
   reduceMotion,
+  Scroll,
   setAccessibilityFocus,
   signal,
   untracked,
   View,
+  windowSize,
 } from 'nsh'
-import { BackHandler } from 'nsh/mobile'
+import { ModalSurface } from '../../foundation/modal-surface'
 import {
   createSpringFade,
   exitOverlayFrom,
+  layoutAnimationAllowed,
   springPresetFrom,
   springTo,
   SWIPE_DISMISS_DISTANCE,
@@ -80,6 +95,29 @@ export * from './tokens'
  * height), and the exit's floor for a sheet shorter than this.
  */
 const MIN_PARK = 400
+
+/**
+ * The partial anchor: 50% of the window — guidelines.md §Modal "the initial
+ * vertical position of modal bottom sheets is capped at 50% of the screen
+ * height" (androidx `SheetValue.PartiallyExpanded`, whose anchor is the half
+ * height).
+ */
+const PARTIAL_FRACTION = 0.5
+/** 1pt of layout rounding tolerance between the two anchors. */
+const ANCHOR_EPSILON = 1
+
+/**
+ * The anchor settle — the shared expand-layout spring (fastSpatial projected:
+ * 250 ms, damping 0.9; Animated cannot bind height, the navigation-rail
+ * finding), so partial ↔ expanded springs like the other M3 layout morphs and
+ * lands at once under reduced motion (`layoutAnimationAllowed`).
+ */
+const ANCHOR_LAYOUT_SPRING: LayoutAnimationConfig = {
+  duration: 250,
+  update: { type: 'spring', springDamping: 0.9 },
+  create: { type: 'spring', springDamping: 0.9, property: 'opacity' },
+  delete: { type: 'spring', springDamping: 0.9, property: 'opacity' },
+}
 
 /** The two hub variants. */
 export type BottomSheetVariant = 'modal' | 'standard'
@@ -216,38 +254,26 @@ export function BottomSheet(props: BottomSheetProps) {
   const y = createAnimatedValue(MIN_PARK)
   const mounted = signal(false)
 
-  // Escape closes a MODAL sheet while open, on the scrim-tap path. Scoped to
-  // `modal && open` so the standard dock never binds. when:"always" because
-  // the default drops Escape while a focused input holds the keyboard.
+  // One dismissal path for every attempt: the native layer's Escape, Android
+  // back and iOS sheet swipe (routed here by `ModalSurface`'s
+  // `onDismissAttempt`), and the family's own scrim press / drag / handle. The
+  // caller's `onDismiss` is the gate: without it the attempt is refused and the
+  // sheet stays up (androidx's `shouldDismissOnBackPress` default still only
+  // ASKS — ModalBottomSheet.kt:193-195).
+  const dismiss = () => {
+    Keyboard.dismiss()
+    props.onDismiss?.()
+  }
+
+  // Escape is the ONE native attempt a focused form field can swallow: the
+  // platform's input editing consumes the keydown before the modal's cancel, so
+  // the family keeps a focus-independent binding (the dialog family's audited
+  // rule; when:"always"). Back and the swipe arrive through `ModalSurface`.
   effect(() => {
     if (!modal() || !props.open)
       return
-    const unbind = keymap.bind(
-      'escape',
-      () => {
-        Keyboard.dismiss()
-        props.onDismiss?.()
-      },
-      { when: 'always' },
-    )
+    const unbind = keymap.bind('escape', dismiss, { when: 'always' })
     cleanup(unbind)
-  })
-
-  // The Android back button closes the MODAL sheet before the page under it
-  // navigates: androidx ModalBottomSheetProperties defaults
-  // `shouldDismissOnBackPress = true` (ModalBottomSheet.kt:193-195 — the sheet
-  // is a dialog there), and `BackHandler` is the channel the dialog family
-  // uses. Returning true keeps the press from reaching the page stack.
-  // Scoped to `modal && open`, so the standard dock never binds.
-  effect(() => {
-    if (!modal() || !props.open || platform.os !== 'android')
-      return
-    const off = BackHandler.on('press', () => {
-      Keyboard.dismiss()
-      props.onDismiss?.()
-      return true
-    })
-    cleanup(off)
   })
 
   // The sheet enters from below on a FRESH open: parked off-screen, then
@@ -278,7 +304,17 @@ export function BottomSheet(props: BottomSheetProps) {
       </If>
       <If when={modal()}>
         <If when={mounted()}>
-          <SheetSurface {...props} y={y} onExited={() => mounted.set(false)} />
+          {/* The native modal layer holds the surface for the whole exit (its
+              `open` follows `mounted`, not `props.open`), so a close always
+              animates out inside it; the sheet supplies the scrim and the card
+              and keeps its own outside-press handling. */}
+          <ModalSurface
+            open={mounted()}
+            onDismissAttempt={dismiss}
+            placement="bottom"
+          >
+            <SheetSurface {...props} y={y} onExited={() => mounted.set(false)} />
+          </ModalSurface>
         </If>
       </If>
     </>
@@ -375,6 +411,33 @@ function SheetSurface(props: SheetSurfaceProps) {
   /** Whether the sheet renders its drag handle (the a11y scrim ruling's switch). */
   const hasHandle = () => props.dragHandle !== false
 
+  // ── The anchors (hub §Modal / §Expansion; androidx PartiallyExpanded /
+  // Expanded): `partial` is the 50% cap the sheet opens at, `expanded` is its
+  // natural content height under the house 80% cap. A sheet whose content fits
+  // inside the partial anchor has ONE height — its handle closes (the hub's
+  // "… or close the sheet" arm).
+  const anchor = signal<'partial' | 'expanded'>('partial')
+  /**
+   * The natural content height, recorded while the card is NOT height-clamped
+   * (the measurement below the partial cap only ever reports the current
+   * anchor, so the unclamped pass is the natural content height).
+   */
+  const naturalHeight = signal(0)
+  /** The partial anchor's height: 50% of the window. */
+  const partialCap = () => Math.round(windowSize().height * PARTIAL_FRACTION)
+  /** Whether the content exceeds the partial anchor (androidx `hasPartiallyExpandedState`). */
+  const twoAnchors = () => naturalHeight() > partialCap() + ANCHOR_EPSILON
+  /** The height the card is held at — `undefined` = its natural content height. */
+  const anchorHeight = () => (anchor() === 'partial' && twoAnchors()
+    ? partialCap()
+    : undefined)
+
+  /** Every dismissal path: the scrim, the drag, the handle's close arm. */
+  const dismiss = () => {
+    Keyboard.dismiss()
+    props.onDismiss?.()
+  }
+
   // accessibility.md §Initial focus: "The optional drag handle can be focused
   // in the tab order and interacted with using non-touch inputs, such as
   // keyboard or switch controls." The surface mounts fresh per open, and it
@@ -398,26 +461,25 @@ function SheetSurface(props: SheetSurfaceProps) {
   // instance (BottomSheet reverses its `y` instead).
   let entered = false
 
-  // UNIMPLEMENTED(behavior): preset heights and the handle cycling through
-  // them (and a standard sheet's expansion/collapse at full-screen height) —
-  // the sheet keeps ONE content-driven height, so the press takes the hub's
-  // "… or close the sheet" arm. Needs the multi-anchor settle (collapsed /
-  // 50% cap / expanded) plus the expansion toggle —
-  // .agents/skills/material-design/references/components/bottom-sheets/accessibility.md
-  // "Drag handles should cycle the bottom sheet through available heights
-  // when selected. If a drag handle can't be used, add a button to do this
-  // action." (guidelines §Expansion: "The drag handle can be dragged or
-  // selected to change the bottom sheet height.")
-  // The handle press: the caller's override, else the hub's
-  // "toggle through preset heights or close" arm with one content
-  // height — close, through the same path as the scrim tap.
+  // The handle press (accessibility.md §Dragging "Drag handles should cycle the
+  // bottom sheet through available heights when selected"; guidelines §Expansion
+  // "Selecting the drag handle should toggle through preset heights or close the
+  // sheet"): with two anchors it toggles partial ↔ expanded on the layout spring
+  // (reduced motion lands at once); with one it takes the close arm.
   const handlePress = () => {
     if (props.onHandlePress) {
       props.onHandlePress()
       return
     }
-    Keyboard.dismiss()
-    props.onDismiss?.()
+    if (!twoAnchors()) {
+      dismiss()
+      return
+    }
+    if (layoutAnimationAllowed())
+      LayoutAnimation.configureNext(ANCHOR_LAYOUT_SPRING)
+    anchor.set(anchor() === 'partial'
+      ? 'expanded'
+      : 'partial')
   }
 
   // Release of a drag-to-dismiss: a downward fling past SWIPE_DISMISS_VELOCITY
@@ -435,8 +497,7 @@ function SheetSurface(props: SheetSurfaceProps) {
       return settle()
     const dragged = sheetHeight() > 0 && (e.value?.y ?? 0) > sheetHeight() * SWIPE_DISMISS_DISTANCE
     if (dragged || e.velocity.y > SWIPE_DISMISS_VELOCITY) {
-      Keyboard.dismiss()
-      props.onDismiss?.()
+      dismiss()
       return
     }
     settle()
@@ -506,7 +567,6 @@ function SheetSurface(props: SheetSurfaceProps) {
             top: 0,
             right: 0,
             bottom: 0,
-            zIndex: 50,
             backgroundColor: withAlpha(tokens.scrim.color(), tokens.scrim.opacity()),
           },
           scrim.style,
@@ -532,10 +592,7 @@ function SheetSurface(props: SheetSurfaceProps) {
         accessibilityLabel={hasHandle()
           ? undefined
           : 'Dismiss sheet'}
-        onPress={() => {
-          Keyboard.dismiss()
-          props.onDismiss?.()
-        }}
+        onPress={dismiss}
       />
       <View
         testID={props.testID}
@@ -546,6 +603,10 @@ function SheetSurface(props: SheetSurfaceProps) {
         onPanEnd={panEnd}
         onLayout={({ bounds }) => {
           sheetHeight.set(bounds.size.height)
+          // The unclamped pass is the natural content height the anchors compare
+          // against (below the partial cap the measurement IS the anchor).
+          if (anchorHeight() === undefined)
+            naturalHeight.set(bounds.size.height)
           if (!entered) {
             entered = true
             if (!props.open)
@@ -563,13 +624,19 @@ function SheetSurface(props: SheetSurfaceProps) {
             bottom: 0,
             left: 0,
             right: 0,
-            zIndex: 50,
             width: '100%',
             maxWidth: MAX_WIDTH,
             // Both insets are 0, so equal auto margins are what centers the
             // capped sheet: alignSelf does not reach an out-of-flow box.
             marginLeft: 'auto',
             marginRight: 'auto',
+            // The partial anchor's cap; `expanded` (and a single-anchor sheet)
+            // stays content-sized under the house 80% cap.
+            ...(anchorHeight() !== undefined
+              ? {
+                  height: anchorHeight(),
+                }
+              : {}),
             maxHeight: MAX_HEIGHT,
             ...containerStyle(md, tokens, tokens.docked.modal.container.elevation()),
             ...contentInsets(),
@@ -584,15 +651,6 @@ function SheetSurface(props: SheetSurfaceProps) {
           props.style,
         ]}
       >
-        {/* UNIMPLEMENTED(behavior): internal scrolling once the content
-            exceeds the initial viewable height — and the nested-scroll
-            hand-off that lets a sheet drag start on top of an inner Scroll —
-            the column below lays the caller's children out at their natural
-            height inside the card's 80% cap (callers can wrap a Scroll
-            themselves, but the engine gets no drag hand-off from it) —
-            .agents/skills/material-design/references/components/bottom-sheets/guidelines.md
-            "Bottom sheets should be scrollable when their content exceeds the
-            initial viewable height" */}
         {/* The card's content, counter-scaled to the stretch above so the
             handle and rows keep their size while the surface fills the gap
             (androidx's Surface > Column: the Column takes
@@ -624,7 +682,18 @@ function SheetSurface(props: SheetSurfaceProps) {
                 />
               )
             : null}
-          {props.children}
+          {/* The body scrolls inside the anchored height (guidelines §Behavior
+              "Bottom sheets should be scrollable when their content exceeds the
+              initial viewable height"): the handle above it stays pinned and
+              reachable, and a drag started on the sheet still takes the pan. */}
+          <Scroll
+            testID={props.testID
+              ? `${props.testID}-body`
+              : undefined}
+            style={{ flexGrow: 1, flexShrink: 1 }}
+          >
+            {props.children}
+          </Scroll>
         </View>
       </View>
     </>

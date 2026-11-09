@@ -113,6 +113,67 @@ test('no handle: the scrim becomes the sheet\'s named dismissal control', async 
   expect(app.texts().join('|')).toContain('open-nohandle|dismiss-nohandle')
 })
 
+/** The fixture's measured content top (`top:<y>`), or NaN before the first measure. */
+function contentTop(app: { texts: () => string[] }): number {
+  const hit = app.texts().find(t => t.startsWith('top:'))
+  return hit === undefined
+    ? Number.NaN
+    : Number(hit.slice('top:'.length))
+}
+
+test('anchors: the handle grows the sheet to the expanded anchor without closing', async () => {
+  const app = await open('./tests/fixtures/bottom-sheet.tsx', { clock: {} })
+  await app.press('id:dx-open-tall')
+  await app.waitFor('id:tall')
+  // The partial anchor — guidelines.md §Modal: "the initial vertical position
+  // of modal bottom sheets is capped at 50% of the screen height".
+  await app.press('id:tall-measure')
+  await app.waitUntil(() => contentTop(app) >= 0)
+  const partial = contentTop(app)
+  // The handle cycles to the expanded anchor (guidelines.md §Expansion:
+  // "Selecting the drag handle should toggle through preset heights or close
+  // the sheet") — the bottom-anchored card grows upward, so the content's page
+  // position moves up.
+  await app.press('id:tall-handle')
+  await app.press('id:tall-measure')
+  await app.waitUntil(() => contentTop(app) < partial)
+  // Cycling is not the close arm: the sheet is still up.
+  expect(app.shows('id:tall')).toBe(true)
+  // … and the next press returns to the partial anchor.
+  await app.press('id:tall-handle')
+  await app.press('id:tall-measure')
+  await app.waitUntil(() => contentTop(app) === partial)
+})
+
+test('scrolling: the body scrolls inside the partial anchor and the handle stays put', async () => {
+  const app = await open('./tests/fixtures/bottom-sheet.tsx', { clock: {} })
+  await app.press('id:dx-open-tall')
+  await app.waitFor('id:tall')
+  await app.press('id:tall-measure')
+  await app.waitUntil(() => contentTop(app) >= 0)
+  const before = contentTop(app)
+  // guidelines.md §Behavior: "Bottom sheets should be scrollable when their
+  // content exceeds the initial viewable height" — the content moves inside the
+  // anchored body rather than the sheet growing.
+  await app.scroll('id:tall-body', 320)
+  await app.press('id:tall-measure')
+  await app.waitUntil(() => contentTop(app) < before)
+  // The handle sits outside the Scroll and stays reachable.
+  expect(app.shows('id:tall-handle')).toBe(true)
+})
+
+test('a sheet without onDismiss refuses Escape and the system back', async () => {
+  const app = await open('./tests/fixtures/bottom-sheet.tsx', { clock: {}, platform: 'android' })
+  await app.press('id:dx-open-stub')
+  await app.waitFor('id:stub')
+  // The caller's gate refuses both native attempts: no onDismiss, no close.
+  await app.keyboard.press('escape')
+  await app.waitFor('id:stub')
+  await app.back()
+  await app.waitFor('id:stub')
+  expect(app.texts()).toContain('Stubborn sheet')
+})
+
 test('drag: a downward drag dismisses; an upward drag settles back', async () => {
   const app = await open('./tests/fixtures/bottom-sheet.tsx', { clock: {} })
   // Downward drag: the synthetic drag releases at ~10pt/frame (≈600pt/s),

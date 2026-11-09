@@ -14,6 +14,8 @@
  * the root. The standard dock is in-flow (no mount machinery at all).
  */
 
+import type { ViewRef } from 'nsh'
+
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { BottomSheet, Button } from '../../src/index'
 import { BaselineTheme } from './test-theme'
@@ -31,9 +33,46 @@ function Count(props: { id: string, counts: () => Record<string, number> }) {
   )
 }
 
+/**
+ * The anchor observable: `measure()` reports the sheet content's PAGE position —
+ * the card is bottom-anchored, so a taller anchor moves the content up (the
+ * headless tree's `shows` counts any scrollable content as on screen, so the
+ * anchor cannot be read from visibility). The Measure button re-measures after
+ * the handle or a body scroll moved things.
+ */
+function ContentTopProbe() {
+  const top = signal(-1)
+  let node: ViewRef | undefined
+  const measure = () => {
+    void node?.measure().then((m) => {
+      if (m !== null)
+        top.set(Math.round(m.pagePosition.y))
+    })
+  }
+  return (
+    <View style={{ flexDirection: 'column', rowGap: 4 }}>
+      <View
+        style={{ height: 1 }}
+        ref={(n) => {
+          node = n
+        }}
+        onLayout={measure}
+      />
+      <View style={{ flexDirection: 'row', columnGap: 8, alignItems: 'center' }}>
+        <Button testID="tall-measure" label="Measure" onPress={measure} />
+        <Text testID="tall-top" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+          {`top:${top()}`}
+        </Text>
+      </View>
+    </View>
+  )
+}
+
 function BottomSheetDemoApp() {
   const modalOpen = signal(false)
   const noHandleOpen = signal(false)
+  const tallOpen = signal(false)
+  const stubbornOpen = signal(false)
   const counts = signal<Record<string, number>>({})
   const events = signal<string[]>([])
   const bump = (id: string) => counts.update(c => ({ ...c, [id]: (c[id] ?? 0) + 1 }))
@@ -98,6 +137,28 @@ function BottomSheetDemoApp() {
               log('open-nohandle')
             }}
           />
+
+          {/* 4 — a TALL sheet (content beyond the partial anchor) and a
+              sheet whose caller refuses every dismissal. */}
+          <Caption>Tall sheet (anchors + internal scroll)</Caption>
+          <View style={{ flexDirection: 'row', columnGap: 16 }}>
+            <Button
+              testID="dx-open-tall"
+              label="Open tall sheet"
+              onPress={() => {
+                tallOpen.set(true)
+                log('open-tall')
+              }}
+            />
+            <Button
+              testID="dx-open-stub"
+              label="Open undismissable sheet"
+              onPress={() => {
+                stubbornOpen.set(true)
+                log('open-stub')
+              }}
+            />
+          </View>
 
           {/* Colors resolver probes — md.comp.sheet.bottom's color rows
               (see the header's evidence boundary). */}
@@ -174,6 +235,33 @@ function BottomSheetDemoApp() {
         >
           No handle here
         </Text>
+      </BottomSheet>
+
+      {/* The TALL sheet: its natural content height exceeds the partial anchor
+          (50% of the 844pt headless window), so it has TWO anchors — the handle
+          cycles partial ↔ expanded (hub §Expansion) — and the body scrolls
+          inside the anchored height (§Behavior). The tail row is the anchor
+          observable: clipped at partial, visible once expanded or scrolled. */}
+      <BottomSheet
+        open={tallOpen()}
+        onDismiss={() => {
+          tallOpen.set(false)
+          log('dismiss-tall')
+        }}
+        testID="tall"
+      >
+        <ContentTopProbe />
+        <Text style={{ fontSize: 16, lineHeight: 24, color: '#000000' }}>Tall sheet</Text>
+        <View style={{ height: 520 }} />
+        <Text testID="tall-last" style={{ fontSize: 16, lineHeight: 24, color: '#000000' }}>
+          Last row
+        </Text>
+      </BottomSheet>
+
+      {/* A sheet whose caller passes NO onDismiss: every dismissal attempt is
+          refused and the surface stays (the caller's gate). */}
+      <BottomSheet open={stubbornOpen()} testID="stub">
+        <Text style={{ fontSize: 16, lineHeight: 24, color: '#000000' }}>Stubborn sheet</Text>
       </BottomSheet>
     </View>
   )
