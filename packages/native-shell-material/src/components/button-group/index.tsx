@@ -495,12 +495,14 @@ function renderIconSlot(
     : icon
 }
 
-// UNIMPLEMENTED(variant): the standard button group — .agents/skills/material-design/references/components/button-groups/overview.md "Two variants: standard and connected"; only the connected group exists (expandOnPress borrows the standard sets' press-width rows, not the variant).
 /**
- * A connected group of related actions or options — the Expressive replacement
- * for the baseline segmented button (button-groups/guidelines.md: "Connected
- * groups should replace the baseline segmented button"), whose single- and
- * multi-select each segment reports as a pressed (toggle) state.
+ * A group of related actions or options in the hub's two variants
+ * (button-groups/overview.md "Two variants: standard and connected"):
+ * CONNECTED — the Expressive segmented-button replacement, one silhouette
+ * whose segments report single- or multi-select pressed (toggle) states;
+ * STANDARD — independently spaced buttons that hug their content,
+ * redistribute width on press and flip the selected button's shape
+ * (button-groups/guidelines.md §Behavior).
  */
 export function ButtonGroup(props: ButtonGroupProps) {
   /**
