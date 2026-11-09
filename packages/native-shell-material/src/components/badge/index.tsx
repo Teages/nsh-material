@@ -118,11 +118,46 @@ function pinSlot(inset: number, overlap: number): ViewStyle {
  */
 const badgePinContext = context<boolean>(false)
 
-// UNIMPLEMENTED(behavior): the destination reads the badge text AFTER its
-// own label — .agents/skills/material-design/references/components/badges/accessibility.md
-// "The accessibility label for a badge item will be read after its navigation
-// destination" (NavigationBarItem / TabItem build accessibilityLabel from
-// item().label only; the badge text is not composed into that single node).
+/**
+ * The pill's visible text: the count, capped at three characters ("99+").
+ * androidx caps at three; the hub's four-character max is the placeholder at
+ * `badgeBox`.
+ */
+function badgeCountText(count: number): string {
+  const value = Math.max(0, count)
+  return value > 99
+    ? '99+'
+    : String(value)
+}
+
+/**
+ * The badge's spoken text, for a host that composes it into its own single
+ * accessibility element — the hub's §Labeling elements: "The accessibility
+ * label for a badge item will be read after its navigation destination. Any
+ * numerical badges will have their number read, while non-counting badges will
+ * simply announce New notification."
+ *
+ * A host cannot read this out of `badge`'s element (the item is ONE element and
+ * the badge is built in the caller's items array), so it passes the result
+ * through its item's `badgeLabel`. The wording mirrors what the badge DRAWS: a
+ * hidden badge (count 0, no `dot`, no `showZero`) announces nothing, and an
+ * explicit `accessibilityLabel` wins over the derived text.
+ *
+ * References:
+ * - .agents/skills/material-design/references/components/badges/accessibility.md
+ */
+export function badgeAnnouncement(
+  props: Pick<BadgeProps, 'count' | 'dot' | 'showZero' | 'accessibilityLabel'>,
+): string {
+  const isDot = props.dot === true || props.count === undefined
+  const drawn = isDot || props.showZero === true || (props.count ?? 0) > 0
+  if (!drawn)
+    return ''
+  return props.accessibilityLabel
+    ?? (isDot
+      ? 'New notification'
+      : badgeCountText(props.count ?? 0))
+}
 
 // UNIMPLEMENTED(component): badge slots on NavigationRail and TopAppBar (and
 // NavigationSuite's rail presentation drops the item badge) —
@@ -190,14 +225,13 @@ export function Badge(props: BadgeProps) {
   // selected — .agents/skills/material-design/references/components/badges/accessibility.md
   // "the badge gets hidden once it's selected" (the host owns selection;
   // this presentational Badge keeps drawing until the caller clears count).
-  const count = () => Math.max(0, props.count ?? 0)
-  const badgeText = () => count() > 99
-    ? '99+'
-    : String(count())
-  const spokenLabel = () => props.accessibilityLabel
-    ?? (isDot()
-      ? 'New notification'
-      : badgeText())
+  const badgeText = () => badgeCountText(props.count ?? 0)
+  const spokenLabel = () => badgeAnnouncement({
+    count: props.count,
+    dot: props.dot,
+    showZero: props.showZero,
+    accessibilityLabel: props.accessibilityLabel,
+  })
 
   /**
    * The badge box itself at the hub's size: the dot is that square exactly, the
