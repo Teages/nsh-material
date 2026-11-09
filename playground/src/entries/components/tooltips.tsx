@@ -128,6 +128,7 @@ function RichDemo() {
           label: 'Undo',
           onPress: () => undos.update(n => n + 1),
         }}
+        anchorLabel="Archived photo"
         testID="demo-richtooltip"
       >
         {/* A NON-pressable trigger: the wrapper owns the gestures — the
@@ -206,6 +207,7 @@ function RichWithCaretDemo() {
           label: 'Undo',
           onPress: () => restores.update(n => n + 1),
         }}
+        anchorLabel="Archived photo"
         testID="demo-richtooltip-caret"
       >
         <View class="h-12 w-12 items-center justify-center" testID="demo-richtooltip-caret-trigger">

@@ -14,9 +14,14 @@
  * are measured against the anchor's box, so an auto-width pill would collapse
  * and wrap one word per line (the official intrinsic sizing up to
  * `richTooltipMaxWidth` 320dp is the recorded approximation). There is no
- * window-bounds channel, so no edge flip/clamp and no cross-tooltip mutex. The
- * persistence matrix lives in `RICH_TOOLTIP`'s docs below and the token rows in
- * ./tokens.ts.
+ * window-bounds channel, so no edge flip/clamp. The pill container has no
+ * tooltip ROLE in nsh (see the UNIMPLEMENTED note): it stays neutral, its
+ * headline/text/action are labeled by their own guidance, and the show edge
+ * announces the text. The wrapper mirrors the plain tooltip's anchor/neutral
+ * contracts; the pill is a SIBLING of the pressable wrapper (not its child),
+ * so the wrapper's one-element anchor representation cannot hide the pill's
+ * action on iOS. The persistence matrix lives in `RICH_TOOLTIP`'s docs below
+ * and the token rows in ./tokens.ts.
  */
 
 import type { Bounds, JSX, ViewStyle } from 'nsh'
@@ -25,6 +30,7 @@ import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { TooltipCaretPlacement } from '../tooltip'
 import type { RichTooltipTokenContract } from './tokens'
 import {
+  announce,
   cleanup,
   computed,
   effect,
@@ -37,7 +43,7 @@ import {
 } from 'nsh'
 import { createSpringFade } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
-import { shadowWithColor, stateLayerBackground, withAlpha } from '../../foundation/style'
+import { hitSlopForTarget, shadowWithColor, stateLayerBackground, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { cornerRadiusFrom } from '../../foundation/token/read'
@@ -45,6 +51,13 @@ import { TOOLTIP_TRANSIENT_MS, TooltipCaret, tooltipPillPlacement } from '../too
 import { RICH_TOOLTIP_TOKENS } from './tokens'
 
 export * from './tokens'
+
+// UNIMPLEMENTED(role, platform limitation): nsh's AccessibilityRole has no `tooltip` — .agents/skills/material-design/references/components/tooltips/accessibility.md §Labeling elements "Tooltips should have the Tooltip role, or similar." The pill stays role-less (no unrelated role), its headline/text/action are labeled by their own guidance, and the show edge announces the text — the plain variant's "or similar" live-region channel.
+// UNIMPLEMENTED(component): the inline link slot — .agents/skills/material-design/references/components/tooltips/accessibility.md §Focus order "Focus order within the rich tooltip moves top to bottom between interactive elements" (the figure: parent element → inline link → text button) / guidelines.md §Usage "They can optionally contain a subhead, buttons, and hyperlinks."; RichTooltipProps has one `action` button and no hyperlink slot (a link would report role="link").
+// UNIMPLEMENTED(component): the second text button — .agents/skills/material-design/references/components/tooltips/guidelines.md §Text buttons "Rich tooltips can have up to two text buttons." / specs.md §Rich tooltip configurations "Rich tooltips can have a headline, body, and up to two buttons."; the API exposes one `action`.
+// UNIMPLEMENTED(behavior): the outside-interaction dismissal of a persistent tooltip — .agents/skills/material-design/references/components/tooltips/guidelines.md §Persistent rich tooltips "Persistent rich tooltips remain active even when leaving the target region. They only disappear once a person interacts with another UI element."; the in-place pill owns no outside-press layer, so Escape, the action and (transient) a wrapper tap are the current paths out.
+// UNIMPLEMENTED(behavior): one tooltip at a time — .agents/skills/material-design/references/components/tooltips/guidelines.md §Transient by default "Triggering a new tooltip immediately closes any other open tooltip." / "Only display one tooltip at a time"; each instance owns its own visibility (no shared registry), so two can be shown at once.
+// UNIMPLEMENTED(placement): the rich tooltip's default bottom-trailing position and its 8dp dynamic repositioning — .agents/skills/material-design/references/components/tooltips/guidelines.md §Placement "By default, rich tooltips are positioned to the bottom right of the parent element. They adjust position to avoid going off screen. Tooltips shouldn't cover the parent element." / "The position of the tooltip adjusts in increments of 8dp to avoid going off-screen."; the shared `tooltipPillPlacement` defaults to the plain variant's above-anchor spot (the caret placement can move it below/start/end) and there is no window-bounds channel.
 
 /**
  * The transient default, shared with the plain variant (hub/androidx 1500ms).
@@ -108,6 +121,33 @@ export interface RichTooltipProps {
    * `open` is true and reports `onDismiss`.
    */
   trigger?: 'longpress' | 'controlled'
+  /**
+   * The anchor element's own name when the wrapped content has no readable
+   * text — the pressable wrapper IS the trigger (an icon-only tile), so it
+   * needs the trigger's label (accessibility.md §Labeling elements: "Label
+   * all elements in the tooltip according to their own accessibility
+   * guidance"). Omitted, the wrapper reads the wrapped content's text. A
+   * `wrapper="neutral"` wrapper ignores it (the control inside names itself),
+   * and so does `trigger="controlled"` (the wrapper is not the trigger then —
+   * the caller's control owns the reveal and its own name).
+   */
+  anchorLabel?: string
+  /**
+   * How the wrapper sits in the accessibility tree and the Tab order (the
+   * plain tooltip's contract):
+   * - `"anchor"` (default): the wrapper is the reveal host and ONE
+   *   accessibility element reading the wrapped content; it also offers the
+   *   tooltip as an accessibility action labeled with its text (the AT
+   *   channel for "Receive a tooltip message"). Use it around plain,
+   *   non-interactive content.
+   * - `"neutral"`: the wrapper stays out of the tree and the Tab order
+   *   (`accessible={false}`, `focusable={false}`), so a CONTROL inside keeps
+   *   its own element, role and focus. The control owns the focus (a focused
+   *   control does not bubble focus here); drive the reveal with
+   *   `trigger="controlled"` for keyboard/AT users, or let pointer hover
+   *   reveal a transient one.
+   */
+  wrapper?: 'anchor' | 'neutral'
   /** Controlled visibility (read only when `trigger` is `"controlled"`). */
   open?: boolean
   /**
@@ -171,6 +211,19 @@ export function RichTooltip(props: RichTooltipProps) {
   const shown = () => (props.trigger === 'controlled'
     ? props.open === true
     : visible())
+  // `wrapper="neutral"` keeps the wrapper out of the tree and the Tab order
+  // (props doc): the control inside stays the one element and the one stop.
+  const neutral = () => props.wrapper === 'neutral'
+  /**
+   * What the show edge announces and what the anchor's accessibility action
+   * is labeled with: the subhead and supporting text (the action is a control
+   * with its own label; accessibility.md §Labeling elements labels the
+   * tooltip's elements by their own guidance).
+   */
+  const announcement = () =>
+    props.headline != null
+      ? `${props.headline}, ${props.text}`
+      : props.text
   // The pill mounts when shown and STAYS mounted until its fade-out
   // finishes (RichTooltipPill reports back via `onExited`).
   const mounted = signal(false)
@@ -242,59 +295,97 @@ export function RichTooltip(props: RichTooltipProps) {
   })
 
   return (
+    // The outer box is the pill's positioned ancestor and holds the caller's
+    // layout; the press/focus host is the inner wrapper around the anchor
+    // content. Keeping the pill a SIBLING (not a child) of that wrapper is
+    // what keeps the wrapper's one-element anchor contract from swallowing
+    // the pill's action on iOS (a pressable element hides its children) —
+    // the focus order stays parent -> tooltip elements.
     <View
-      testID={props.testID}
       class={`relative ${props.class ?? ''}`}
       style={props.style}
-      onLayout={({ bounds }) => anchorMid.set(bounds.size.width / 2)}
-      onLongPress={
-        props.trigger === 'controlled'
+    >
+      <View
+        testID={props.testID}
+        accessible={neutral()
+          ? false
+          : undefined}
+        focusable={neutral()
+          ? false
+          : undefined}
+        // androidx `anchorSemantics`: the anchor offers the tooltip as an
+        // accessibility action labeled with its text — the switch/AT channel
+        // for "Receive a tooltip message" (nsh's long press is a platform
+        // gesture, which iOS does not list as an action). A neutral wrapper has
+        // no element to hang it on, and a controlled one has no visibility to
+        // change (the caller owns it).
+        accessibilityActions={neutral() || props.trigger === 'controlled'
           ? undefined
-          : () => visible.set(true)
-      }
-      onMouseEnter={
-        props.trigger === 'controlled'
+          : [
+              {
+                name: 'showTooltip',
+                label: announcement(),
+              },
+            ]}
+        onAccessibilityAction={(e) => {
+          if (!neutral() && props.trigger !== 'controlled' && e.actionName === 'showTooltip')
+            visible.set(true)
+        }}
+        // The trigger's name: an icon-only wrapped content has no readable
+        // text, so the wrapper would be an unnamed button. A neutral wrapper
+        // leaves the name to the control inside.
+        accessibilityLabel={neutral() || props.trigger === 'controlled'
           ? undefined
-          : () => {
-              hovering.set(true)
-              // Hub §Behavior: hover shows on desktop — but §Persistent
-              // rich tooltips: "Hovering doesn't trigger the tooltip".
-              if (!persistent())
+          : props.anchorLabel}
+        onLayout={({ bounds }) => anchorMid.set(bounds.size.width / 2)}
+        onLongPress={
+          props.trigger === 'controlled'
+            ? undefined
+            : () => visible.set(true)
+        }
+        onMouseEnter={
+          props.trigger === 'controlled'
+            ? undefined
+            : () => {
+                hovering.set(true)
+                // Hub §Behavior: hover shows on desktop — but §Persistent
+                // rich tooltips: "Hovering doesn't trigger the tooltip".
+                if (!persistent())
+                  visible.set(true)
+              }
+        }
+        onMouseLeave={props.trigger === 'controlled'
+          ? undefined
+          : () => hovering.set(false)}
+        // Keyboard focus reveal (header §Reveal): the wrapper is a Tab stop
+        // because it takes presses, so its own focus events are the channel
+        // androidx's keyboardBehavior listens on.
+        onFocus={
+          neutral() || props.trigger === 'controlled'
+            ? undefined
+            : () => {
+                wrapperFocused.set(true)
+                focusRevealed.set(true)
                 visible.set(true)
-            }
-      }
-      onMouseLeave={props.trigger === 'controlled'
-        ? undefined
-        : () => hovering.set(false)}
-      // Keyboard focus reveal (header §Reveal): the wrapper is a Tab stop
-      // because it takes presses, so its own focus events are the channel
-      // androidx's keyboardBehavior listens on.
-      onFocus={
-        props.trigger === 'controlled'
-          ? undefined
-          : () => {
-              wrapperFocused.set(true)
-              focusRevealed.set(true)
-              visible.set(true)
-            }
-      }
-      onBlur={
-        props.trigger === 'controlled'
-          ? undefined
-          : () => {
-              wrapperFocused.set(false)
-              if (!focusRevealed())
-                return
-              focusRevealed.set(false)
-              // The action may be the very next Tab stop: defer the hide one
-              // turn so its onFocus can cancel this blur (focus-within).
-              dismissIfFocusLeft()
-            }
-      }
-      onPress={
-        props.trigger === 'controlled'
-          ? undefined
-          : () => {
+              }
+        }
+        onBlur={
+          neutral() || props.trigger === 'controlled'
+            ? undefined
+            : () => {
+                wrapperFocused.set(false)
+                if (!focusRevealed())
+                  return
+                focusRevealed.set(false)
+                // The action may be the very next Tab stop: defer the hide one
+                // turn so its onFocus can cancel this blur (focus-within).
+                dismissIfFocusLeft()
+              }
+        }
+        onPress={
+          props.trigger === 'controlled'
+            ? undefined
+            : () => {
               // Wrapper-tap policy (hub §Behavior): "Persistent rich tooltips
               // only appear when clicked or tapped" — a tap on the parent
               // element reveals a HIDDEN persistent one, and an up one stays
@@ -306,17 +397,18 @@ export function RichTooltip(props: RichTooltipProps) {
               // tap only dismisses a shown one. Event handlers run untracked
               // (reactivity.md), so the closure reads the CURRENT
               // action/autoHideMs at press time.
-              if (visible()) {
-                if (!persistent())
-                  dismiss()
+                if (visible()) {
+                  if (!persistent())
+                    dismiss()
+                }
+                else if (persistent()) {
+                  visible.set(true)
+                }
               }
-              else if (persistent()) {
-                visible.set(true)
-              }
-            }
-      }
-    >
-      {props.children}
+        }
+      >
+        {props.children}
+      </View>
       <If when={mounted()}>
         <RichTooltipPill
           {...props}
@@ -442,6 +534,13 @@ function RichTooltipPill(props: RichTooltipPillProps) {
     if (props.shown) {
       seq.n++
       pill.fadeIn()
+      // Announce the subhead + text on the show edge: the container has no
+      // tooltip role, so the live-region primitive is the "or similar" AT
+      // delivery channel (the plain tooltip's show edge does the same). The
+      // action is not announced — it is its own labeled button.
+      announce(props.headline != null
+        ? `${props.headline}, ${props.text}`
+        : props.text)
       return
     }
     const s = seq.n
@@ -454,15 +553,14 @@ function RichTooltipPill(props: RichTooltipPillProps) {
   })
 
   return (
+    // The container stays ROLE-LESS and LABEL-LESS: nsh has no tooltip role
+    // (the UNIMPLEMENTED note at the top), and a labeled non-container would
+    // be one iOS element that hides the action inside. The children are
+    // labeled by their own guidance; the show edge announces the text.
     <View
       testID={props.testID
         ? `${props.testID}-tooltip`
         : undefined}
-      accessibilityLabel={
-        props.headline != null
-          ? `${props.headline}, ${props.text}`
-          : props.text
-      }
       onLayout={({ bounds }) => halfHeight.set(bounds.size.height / 2)}
       // Explicit fixed width, not the official max-width-320 intrinsic
       // sizing: an absolute pill's auto width collapses to the anchor's box,
@@ -610,6 +708,11 @@ function RichTooltipActionRow(props: {
     <View
       role="button"
       accessibilityLabel={props.label}
+      // The visible row is androidx's 36dp `ActionLabelMinHeight`; the
+      // accessibility target is the M3 48dp floor (foundations), met by the
+      // invisible hit slop (6 each side — inside the pill's 16dp side
+      // padding and the 16/8 vertical gaps).
+      hitSlop={hitSlopForTarget(ACTION_MIN_HEIGHT, ACTION_MIN_HEIGHT)}
       testID={props.testID}
       onPress={props.onPress}
       onTouchStart={ripple.touchProps.onTouchStart}

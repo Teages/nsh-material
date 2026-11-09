@@ -461,3 +461,55 @@ test('the keyboard focus reveals a PERSISTENT rich tooltip, which outlives the t
   await app.keyboard.press('tab')
   await app.waitFor('id:kb-rich-pin-tooltip', { state: 'gone', timeout: 3000 })
 })
+
+/* ─── accessibility tree: the pill is not one labelled element ─── */
+
+test('a11y: the pill keeps its action exposed — no container-wide label, the action is a named button', async () => {
+  const app = await open('./tests/fixtures/tooltip.tsx', { clock: {} })
+  await app.longPress('id:rt-persistent')
+  await app.waitFor('id:rt-persistent-action')
+  // The action is a real button with its visible label — reachable, not
+  // swallowed by a labelled container (iOS: a labelled non-container view is
+  // one element and hides its children).
+  expect(app.shows('role:button[Undo]')).toBe(true)
+  expect(app.texts()).toContain('Undo')
+  // The old pill-wide label ("Photo archived, Moved to your archive. Changed
+  // your mind?") is gone: nsh has no tooltip role (the UNIMPLEMENTED note), so
+  // the container stays neutral and the children are read by their guidance.
+  expect(app.shows('label:Photo archived, Moved to your archive. Changed your mind?')).toBe(false)
+  expect(app.texts()).toContain('Photo archived')
+  expect(app.texts()).toContain('Moved to your archive. Changed your mind?')
+  // The icon-only anchor's pressable wrapper is named by `anchorLabel`
+  // (without it the wrapper would be an unnamed button: the wrapped content
+  // is a text-less tile).
+  expect(app.shows('label:Archive status')).toBe(true)
+  await app.press('id:rt-persistent-action')
+  await app.waitFor('id:rt-persistent-action', { state: 'gone' })
+})
+
+/* ─── the neutral wrapper (the plain tooltip's contract on the rich pill) ─── */
+
+test('the neutral wrapper is not a Tab stop: the control inside is, and no wrapper focus reveal fires', async () => {
+  const app = await open('./tests/fixtures/rich-tooltip-neutral.tsx', { platform: 'macos', clock: {} })
+  await app.keyboard.press('tab')
+  await app.wait(200)
+  expect(app.shows('id:kb-rich-neutral-tooltip')).toBe(false)
+  // Space activates the focused pressable — the Button inside, since the
+  // neutral wrapper is not a stop.
+  await app.keyboard.press('space')
+  await app.waitFor('text:neutral presses:1')
+  expect(app.shows('id:kb-rich-neutral-tooltip')).toBe(false)
+})
+
+test('the neutral wrapper still reveals a transient rich tooltip on hover while the control keeps its press', async () => {
+  const app = await open('./tests/fixtures/rich-tooltip-neutral.tsx', { platform: 'web', clock: {} })
+  expect(app.shows('id:kb-rich-neutral-tooltip')).toBe(false)
+  await app.hover('id:kb-rich-neutral')
+  await app.waitFor('id:kb-rich-neutral-tooltip')
+  expect(app.texts()).toContain('Neutral rich tip')
+  // The press reaches the Button inside (its own handler), not the wrapper.
+  await app.press('id:kb-rich-neutral-button')
+  await app.waitFor('text:neutral presses:1')
+  // The wrapper's tap path never fired; the transient timer owns the hide.
+  expect(app.shows('id:kb-rich-neutral-tooltip')).toBe(true)
+})

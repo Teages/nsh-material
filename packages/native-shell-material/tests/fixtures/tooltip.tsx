@@ -111,15 +111,11 @@ function RichCaretProbe() {
   const frame = signal('')
   return (
     <View style={{ flexDirection: 'column', alignItems: 'flex-start', rowGap: 4 }}>
-      <View style={{ flexDirection: 'row', columnGap: 8 }}>
-        <Trigger id="rt-probe-wide" label="Toggle width" onPress={() => wide.update(v => !v)} />
-        <Trigger
-          id="rt-probe-place"
-          label="Cycle placement"
-          onPress={() =>
-            placement.update(p => placements[(placements.indexOf(p) + 1) % placements.length])}
-        />
-      </View>
+      {/* The pill opens ABOVE the tile: the triggers sit BELOW it so the
+          tooltip never covers an actionable element (accessibility.md:
+          "Tooltip containers should not block important information or
+          prevent a person from completing an action") — a control under the
+          pill would be a covered press, not a tooltip contract. */}
       <RichTooltip
         caret={placement()}
         text="Rich caret probe"
@@ -139,6 +135,15 @@ function RichCaretProbe() {
         />
       </RichTooltip>
       <Text testID="c-rt-caret-frame">{frame()}</Text>
+      <View style={{ flexDirection: 'row', columnGap: 8 }}>
+        <Trigger id="rt-probe-wide" label="Toggle width" onPress={() => wide.update(v => !v)} />
+        <Trigger
+          id="rt-probe-place"
+          label="Cycle placement"
+          onPress={() =>
+            placement.update(p => placements[(placements.indexOf(p) + 1) % placements.length])}
+        />
+      </View>
     </View>
   )
 }
@@ -352,6 +357,7 @@ function TooltipDemoApp() {
             label: 'Undo',
             onPress: () => persistentActions.update(n => n + 1),
           }}
+          anchorLabel="Archive status"
           testID="rt-persistent"
         >
           <Tile id="rt-persistent-tile" glyph="A" />
