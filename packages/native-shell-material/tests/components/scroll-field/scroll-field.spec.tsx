@@ -75,6 +75,42 @@ test('theme: the mounted field resolves container/content/selected and the 0.38 
   expect(text).toContain(`disabledContent:${withAlpha(selected, 0.38)}`)
 })
 
+test('a11y: the wheel is ONE adjustable element and its rows are touch-only', async () => {
+  const app = await open('./tests/fixtures/scroll-field.tsx', { clock: {} })
+  // androidx puts every semantic on the pager (`clearAndSetSemantics`) and
+  // makes the items unfocusable (ScrollField.kt:264-312): the field is a
+  // single adjustable element named by the caller.
+  expect(app.count('role:adjustable[Basic value 0 to 9]')).toBe(1)
+  // A rendered row no longer names an element of its own (it used to be a
+  // `role="button"` with the option's label); the wheel speaks through its
+  // value instead.
+  expect(app.count('label:4')).toBe(0)
+  expect(app.count('role:button[4]')).toBe(0)
+  // …while a TOUCH press on that row still selects it.
+  await app.press('id:sf-basic-4')
+  await app.waitFor('text:basic:4')
+})
+
+test('keyboard: Tab reaches the wheel, the arrows step it, and only the focused field moves', async () => {
+  // Keyboard focus needs a platform with Tab traversal (macOS here).
+  const app = await open('./tests/fixtures/scroll-field.tsx', { clock: {}, platform: 'macos' })
+  expect(app.texts()).toContain('basic:3')
+  expect(app.texts()).toContain('wrap:4')
+  // androidx `.focusable(enabled)` (ScrollField.kt:264-300): the field is a
+  // Tab stop — the rows are not — so the first Tab lands on the first wheel.
+  await app.keyboard.press('tab')
+  await app.keyboard.press('down')
+  await app.waitFor('text:basic:4')
+  // The arrow binding is scoped to the FOCUSED field: the next wheel, mounted
+  // on the same screen, keeps its value.
+  expect(app.texts()).toContain('wrap:4')
+  await app.keyboard.press('up')
+  await app.waitFor('text:basic:3')
+  // And it steps down again (the wrap itself is the pure normalizer's test).
+  await app.keyboard.press('up')
+  await app.waitFor('text:basic:2')
+})
+
 test('scroll field interaction: drag moves by rows, tap selects, and the wheel wraps', async () => {
   const app = await open('./tests/fixtures/scroll-field.tsx', { clock: {} })
   await app.waitFor('id:sf-basic')

@@ -7,6 +7,27 @@
  *
  * m3.material.io has no scroll-field page (catalog-only), so androidx is the
  * only specification.
+ *
+ * Accessibility model (ScrollField.kt:264-300/302-312): the pager is ONE
+ * focusable adjustable node carrying the description, the current option and
+ * the range, and its items are NOT stops (`focusProperties { canFocus = false
+ * }` + `clearAndSetSemantics`). This component follows that: the container is
+ * the field's only element and Tab stop, and the rendered rows are
+ * touch-only visuals hidden from assistive technologies.
+ *
+ * // UNIMPLEMENTED(framework): the RANGE and the option TEXT cannot be spoken
+ * // together. androidx publishes both (`stateDescription` +
+ * // `progressBarRangeInfo`, ScrollField.kt:285-299); nsh's AccessibilityValue
+ * // carries one display channel, and both bridges prefer `text` over
+ * // `min`/`max`/`now` (crates/nsh-platform-ios/src/native_view.rs:533-551
+ * // reads `text` first; crates/nsh-platform-android/java/com/longbridge/nsh/
+ * // A11y.java:110-120 sets the state description instead of the range), so the
+ * // option text wins and the range is not spoken. Framework work.
+ * // UNIMPLEMENTED(behavior): the ScrollFieldState imperative + ANIMATED API —
+ * // `scrollToOption` / `animateScrollToOption` (ScrollField.kt:106-121). Here
+ * // `value` is the only control and a change re-lays the rows out at once (no
+ * // pager scroll animation). Implementable (nsh animates), deferred to the
+ * // post-scan backfill.
  */
 
 import type { JSX } from 'nsh'
@@ -257,6 +278,9 @@ export function ScrollField(props: ScrollFieldProps) {
       props.onValueChange?.(wrapped)
   }
 
+  /** One option up/down, wrapped — the arrows and the AT actions share it. */
+  const step = (delta: number) => commit(index() + delta)
+
   const rowColor = (selected: boolean) => {
     const colors = scrollFieldColors(tokens)
     if (!enabled()) {
@@ -298,7 +322,6 @@ export function ScrollField(props: ScrollFieldProps) {
   effect(() => {
     if (!focused() || props.disabled)
       return
-    const step = (delta: number) => commit(index() + delta)
     const unbind = keymap.bind(
       {
         up: () => step(-1),
@@ -313,9 +336,37 @@ export function ScrollField(props: ScrollFieldProps) {
     <View
       role="adjustable"
       disabled={props.disabled}
+      // The pager is the field's ONE focusable node (androidx
+      // `.focusable(enabled)`, ScrollField.kt:264-300): a non-pressable view
+      // is not a Tab stop unless `focusable` says so
+      // (crates/nsh-core/src/props.rs:369-371), which is what makes the arrow
+      // binding below reachable — and keeps it scoped to the FOCUSED field.
+      focusable={enabled()}
       accessibilityLabel={props.accessibilityLabel}
+      // androidx speaks the current option AND a settable range
+      // (`stateDescription` + `progressBarRangeInfo` + `setProgress`,
+      // ScrollField.kt:285-299). nsh has one display channel: `text` is the
+      // option (the informative half) and the honest option range rides along
+      // — both bridges read `text` first (see the UNIMPLEMENTED note above).
       accessibilityValue={{
+        min: 0,
+        max: count() - 1,
+        now: index(),
         text: labelAt(index()),
+      }}
+      // AT adjustment (the nsh form of androidx's `setProgress`): the same
+      // stepper the arrow keys use, so a screen reader can change the option.
+      accessibilityActions={[
+        { name: 'increment' },
+        { name: 'decrement' },
+      ]}
+      onAccessibilityAction={(e) => {
+        if (props.disabled)
+          return
+        if (e.actionName === 'increment')
+          step(1)
+        else if (e.actionName === 'decrement')
+          step(-1)
       }}
       testID={props.testID}
       class={props.class}
@@ -365,13 +416,15 @@ export function ScrollField(props: ScrollFieldProps) {
         const selected = () => row.index === index()
         return (
           <View
-            role="button"
+            // The row is a touch target only: the field's semantics live on
+            // the container (androidx clears the pager's subtree —
+            // `clearAndSetSemantics` — and makes each item unfocusable,
+            // ScrollField.kt:302-312). A pressable row would otherwise be a
+            // second element and a Tab stop of its own.
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            focusable={false}
             disabled={props.disabled}
-            accessibilityState={{
-              selected: selected(),
-              disabled: props.disabled,
-            }}
-            accessibilityLabel={labelAt(row.index)}
             testID={props.testID !== undefined && !row.duplicate
               ? `${props.testID}-${row.index}`
               : undefined}
