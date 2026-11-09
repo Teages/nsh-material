@@ -13,6 +13,7 @@
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import {
   Badge,
+  badgeAnnouncement,
   Tabs,
 } from '../../src/index'
 import { BaselineTheme } from './test-theme'
@@ -115,7 +116,6 @@ function DemoApp() {
             ]}
             value={iconRow()}
             onChange={id => iconRow.set(id)}
-            panelId="panel-icon"
             testID="tb"
           />
 
@@ -180,7 +180,11 @@ function DemoApp() {
           />
 
           {/* Badge slots: stacked anchor (over the icon's corner) and the
-            iconless inline anchor; the counts are real spans. */}
+            iconless inline anchor; the counts are real spans. Each badge's
+            SPOKEN text is composed into the tab's one label after its
+            destination (badges/accessibility.md §Labeling elements) via the
+            badge family's announcement helper; a count-0 badge draws nothing
+            and adds nothing. */}
           <Tabs
             items={[
               {
@@ -188,14 +192,27 @@ function DemoApp() {
                 label: 'Mail',
                 icon: 'mail',
                 badge: <Badge count={3} pin />,
+                badgeLabel: badgeAnnouncement({ count: 3 }),
               },
               {
                 id: 'alerts',
                 label: 'Alerts',
                 icon: 'bell',
                 badge: <Badge dot pin />,
+                badgeLabel: badgeAnnouncement({ dot: true }),
               },
-              { id: 'inbox', label: 'Inbox', badge: <Badge count={2} /> },
+              {
+                id: 'inbox',
+                label: 'Inbox',
+                badge: <Badge count={2} />,
+                badgeLabel: badgeAnnouncement({ count: 2 }),
+              },
+              {
+                id: 'drafts',
+                label: 'Drafts',
+                badge: <Badge count={0} />,
+                badgeLabel: badgeAnnouncement({ count: 0 }),
+              },
             ]}
             value={badgeRow()}
             onChange={id => badgeRow.set(id)}

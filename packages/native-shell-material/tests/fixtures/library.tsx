@@ -19,7 +19,8 @@
  * disabled) come first, so they sit in view at scroll 0 for drag steps.
  * The Tabs rows (primary + secondary) are the fixture's LAST pressable
  * subtree: the keyboard tests reach them via Shift+Tab from no focus
- * (the last Tab stop), without counting the scroll content's stops.
+ * through the tabs themselves (every enabled tab is a stop — the tablist
+ * is a pure container), without counting the scroll content's stops.
  */
 
 import type { SnackbarEntry, TimePickerVariant } from '../../src/index'
@@ -1383,11 +1384,12 @@ export function FixtureApp() {
       </View>
 
       {/* Tabs, both variants, with caption echoes. Deliberately the LAST
-          pressable subtree in the fixture: the keyboard tests reach the
-          primary tablist with two Shift+Tab presses and the secondary one
-          with one (Shift+Tab from no focus lands on the last Tab stop, and
-          the tablist is the only stop each row contributes — the tabs
-          themselves are focusable={false}). */}
+          pressable subtree in the fixture: every enabled tab is a Tab stop
+          (the tablist is a pure container, not a stop), so Shift+Tab from no
+          focus lands on the inert stop after the tabs, then the last tab
+          (the secondary row's Photos), and walks the rows backward — 4
+          presses to the secondary Overview, 7 to the primary Albums (the
+          keyboard suite's counts). */}
       <View class="flex-col gap-2 p-2">
         <Tabs
           items={[

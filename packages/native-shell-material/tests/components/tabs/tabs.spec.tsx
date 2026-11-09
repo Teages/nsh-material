@@ -141,3 +141,44 @@ test('reduced motion: selection still moves and the indicator bar still resolves
   await app.waitFor('text:icon: favorites')
   expect(app.shows('id:tb')).toBe(true)
 })
+
+test('a11y: a badge is composed into the tab\'s ONE label, after the destination label', async () => {
+  const app = await open('./tests/fixtures/tabs.tsx', { clock: {} })
+  // badges/accessibility.md §Labeling elements: the badge label is read
+  // after its navigation destination; a count reads as its number, a dot
+  // as "New notification". A count-0 badge draws nothing, so it adds
+  // nothing (the tab stays just "Drafts").
+  expect(app.shows('role:tab[Mail, 3]')).toBe(true)
+  expect(app.shows('role:tab[Alerts, New notification]')).toBe(true)
+  expect(app.shows('role:tab[Inbox, 2]')).toBe(true)
+  expect(app.shows('role:tab[Drafts]')).toBe(true)
+  expect(app.shows('role:tab[Drafts, ]')).toBe(false)
+})
+
+test('a11y: every enabled tab is a Tab stop (the tablist is a container); Space selects, arrows move focus+selection skipping disabled', async () => {
+  const app = await open('./tests/fixtures/tabs-focus.tsx', { platform: 'macos', clock: {} })
+  expect(app.shows('role:tablist')).toBe(true)
+  expect(app.enabled('role:tab[Locked]')).toBe(false)
+  // The tablist itself is not a stop: the first Tab lands on Home (the
+  // initial selection is Favorites) and Space selects the FOCUSED tab.
+  await app.keyboard.press('tab')
+  await app.keyboard.press('space')
+  await app.waitFor('text:selected: home')
+  // Tab moves on to the next tab; the disabled Locked is skipped.
+  await app.keyboard.press('tab')
+  await app.keyboard.press('space')
+  await app.waitFor('text:selected: favorites')
+  await app.keyboard.press('tab')
+  await app.keyboard.press('space')
+  await app.waitFor('text:selected: profile')
+  // The arrows move the real focus AND the selection from the focused tab,
+  // skipping the disabled one; Home/End go to the first/last enabled.
+  await app.keyboard.press('left')
+  await app.waitFor('text:selected: favorites')
+  await app.keyboard.press('right')
+  await app.waitFor('text:selected: profile')
+  await app.keyboard.press('home')
+  await app.waitFor('text:selected: home')
+  await app.keyboard.press('end')
+  await app.waitFor('text:selected: profile')
+})

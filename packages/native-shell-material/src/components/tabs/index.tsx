@@ -25,7 +25,7 @@
  * programmatic scroll-to, so a newly selected off-screen tab is not centered.
  */
 
-import type { Bounds, JSX, ViewStyle } from 'nsh'
+import type { Bounds, JSX, ViewRef, ViewStyle } from 'nsh'
 import type { IconSource } from '../../foundation/icon'
 import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
 
@@ -62,6 +62,11 @@ import {
 
 export * from './tokens'
 
+// UNIMPLEMENTED(variant): icon-only tabs (the label slot empty; the accessible label names the icon's intent) — .agents/skills/material-design/references/components/tabs/accessibility.md §Labeling elements "When the visible UI text is ambiguous, or there is no visible UI text, accessibility labels need to be more descriptive. For example, an icon button that visually represents a “video camera” requires additional information in its accessibility label to clarify the icon’s intent." / guidelines.md §Icon "Icons alone aren't as effective as text labels at communicating complex content."; TabItem.label is required and always rendered, so an icon-only tab has no channel.
+// UNIMPLEMENTED(behavior): scrolling an off-screen scrollable tab into view when it takes focus or selection — .agents/skills/material-design/references/components/tabs/accessibility.md §Use cases "Select an action or destination from an off screen tab with assistive tech" / "Maintain access of primary actions when the content is in a scrolled state."; nsh has no programmatic scroll-to, so the visual focus/selection can sit outside the visible Scroll until the user swipes (the header note).
+// UNIMPLEMENTED(behavior): the label's one-line/second-line truncation treatment — .agents/skills/material-design/references/components/tabs/guidelines.md §Label "Tab labels appear in a single row. Labels can use a second line if needed, with truncated text. Alternatively, scrollable tabs can allow room for longer titles."; the label Text sets no line limit or ellipsis (long labels wrap, and the fixed row height clips them).
+// UNIMPLEMENTED(layout): the fixed row's widest-tab maximum width and fluid body-region alignment — .agents/skills/material-design/references/components/tabs/guidelines.md §Responsive layout "For fixed tabs, the maximum width for each tab should be determined by the width of the widest tab. The group of tabs should use a fluid margin and align to the center or leading edge of the body region."; fixed tabs divide their parent equally (`flex: 1`) with no max-width/alignment slot.
+
 export type TabsVariant = 'primary' | 'secondary'
 
 /**
@@ -96,6 +101,18 @@ export interface TabItem {
    * and must stay a plain (unpinned) `<Badge/>` or custom element.
    */
   badge?: JSX.Element
+  /**
+   * The badge's SPOKEN text, composed after the tab's visible label — the
+   * tab is ONE element and the badge element is built in the caller's items
+   * array, so it cannot be read: badges/accessibility.md §Labeling elements
+   * "The accessibility label for a badge item will be read after its
+   * navigation destination. Any numerical badges will have their number
+   * read, while non-counting badges will simply announce New notification."
+   * Compute it with `badgeAnnouncement({ count, dot, showZero,
+   * accessibilityLabel })`; ''/omitted adds nothing (the badge draws
+   * nothing).
+   */
+  badgeLabel?: string
   /**
    * Rejects presses, drops the tab from the arrow walk and dims the
    * content to the disabled projection (md.sys 0.38 — no hub rows).
@@ -154,12 +171,6 @@ export interface TabsProps {
    * content).
    */
   scrollable?: boolean
-  /**
-   * The id of the tab panel this tablist controls, recorded in the
-   * tablist's accessibilityLabel ("Tabs, controls: …") — nsh has no
-   * aria-controls attribute.
-   */
-  panelId?: string
   /**
    * A custom active-indicator slot (androidx `indicator`): called with
    * the selection + measured tab positions (TabsIndicatorState), its
@@ -491,6 +502,10 @@ function TabCell(props: {
   tokens: TabsTokenTrees
   onSelect: (id: string) => void
   reportLayout: (id: string, bounds: Bounds) => void
+  /** The cell's root view, for the arrow keys' focus moves. */
+  registerNode: (id: string, node: ViewRef | undefined) => void
+  /** The row's keyboard-focus edge (the arrows bind while a tab is focused). */
+  onFocusChange: (id: string, focused: boolean) => void
   testID: string
 }) {
   const tab = props.tab
@@ -643,8 +658,15 @@ function TabCell(props: {
 
   return (
     <View
+      ref={node => props.registerNode(tab().id, node)}
       role="tab"
-      accessibilityLabel={tab().label}
+      // The tab is ONE element: the badge is built in the caller's items
+      // array and cannot be read, so its SPOKEN text is composed into this
+      // label after the destination label (badges/accessibility.md
+      // §Labeling elements: read after the navigation destination).
+      accessibilityLabel={tab().badgeLabel
+        ? `${tab().label}, ${tab().badgeLabel}`
+        : tab().label}
       accessibilityState={disabled()
         ? {
             selected: props.active(),
@@ -655,7 +677,8 @@ function TabCell(props: {
           }}
       disabled={disabled()}
       testID={props.testID}
-      focusable={false}
+      // Pressable → a Tab stop (the tablist is a pure container). The
+      // disabled tab is excluded by its disabled prop.
       onPress={disabled()
         ? undefined
         : () => props.onSelect(tab().id)}
@@ -667,11 +690,14 @@ function TabCell(props: {
         hovered.set(false)
       }}
       onFocus={() => {
-        if (!disabled())
+        if (!disabled()) {
           focused.set(true)
+          props.onFocusChange(tab().id, true)
+        }
       }}
       onBlur={() => {
         focused.set(false)
+        props.onFocusChange(tab().id, false)
       }}
       onTouchStart={(e) => {
         if (!disabled())
@@ -800,10 +826,25 @@ export function Tabs(props: TabsProps) {
   const md = useMaterialTheme()
   // Scrollable is mount-time configuration (structural, not reactive).
   const scrollable = () => props.scrollable ?? false
-  // Whether the tablist holds the keyboard focus (drives the arrow
-  // bindings below; the framework's Tab cycling delivers onFocus/onBlur
-  // to press-taking views on macOS and the web).
-  const focused = signal(false)
+  // Which tab holds the keyboard focus (drives the arrow bindings below;
+  // the framework's Tab cycling delivers onFocus/onBlur to press-taking
+  // views on macOS and the web). The tablist itself is a pure container and
+  // not a stop — a labelled/pressable non-container tablist would be ONE
+  // accessibility element on iOS and hide every tab.
+  const focusedId = signal<string | null>(null)
+  // The tab cells' root views: the arrow keys move the real keyboard focus
+  // with them (types.d.ts `ViewRef.focus`), not only the selection.
+  const tabNodes: Record<string, ViewRef | undefined> = {}
+  const registerNode = (id: string, node: ViewRef | undefined) => {
+    tabNodes[id] = node
+  }
+  const focusTab = (id: string) => tabNodes[id]?.focus()
+  const onTabFocusChange = (id: string, isFocused: boolean) => {
+    if (isFocused)
+      focusedId.set(id)
+    else if (focusedId() === id)
+      focusedId.set(null)
+  }
   // Per-tab layout origins (parent-relative frames — types.d.ts Bounds).
   // Drives the sliding indicator; empty until the first layout pass
   // (a device's first frame has no onLayout yet → the inline fallback
@@ -875,14 +916,18 @@ export function Tabs(props: TabsProps) {
     props.onChange?.(id)
   }
 
-  // Arrow-key selection while the tablist has keyboard focus. Bindings
-  // are app-global, so they exist only while focused (effect + cleanup).
-  // Disabled tabs are skipped (androidx enabled=false is unselectable);
-  // movement clamps at the ends (no wrap — the hub discourages looping
-  // tab sets). Handlers read `props` at call time, so the effect never
-  // rebinds on mere value changes.
+  // Arrow-key navigation while a TAB has keyboard focus (the tablist is
+  // not a stop). Bindings are app-global, so they exist only while
+  // focusedId is set (effect + cleanup). The arrows move the real focus to
+  // the next tab AND select it (automatic activation, so the indicator and
+  // panel follow the focused destination — accessibility.md §Initial
+  // focus/Keyboard navigation); the disabled tabs are skipped (androidx
+  // enabled=false is unselectable); Home/End go to the first/last enabled;
+  // movement clamps at the ends (no wrap — the hub discourages looping tab
+  // sets). Handlers read `props`/`focusedId()` at call time, so the effect
+  // never rebinds on mere value changes.
   effect(() => {
-    if (!focused())
+    if (focusedId() === null)
       return
     const step = (from: number, delta: number): number => {
       let i = from
@@ -893,26 +938,30 @@ export function Tabs(props: TabsProps) {
       }
       return from
     }
+    const jump = (index: number) => {
+      const item = props.items[index]
+      if (item === undefined)
+        return
+      focusTab(item.id)
+      select(item.id)
+    }
     const move = (delta: number) => {
       if (props.items.length === 0)
         return
-      const current = Math.max(0, props.items.findIndex(t => t.id === props.value))
+      const from = focusedId() ?? props.value
+      const current = Math.max(0, props.items.findIndex(t => t.id === from))
       const next = step(current, delta)
       if (next !== current)
-        select(props.items[next].id)
+        jump(next)
     }
     const unbind = keymap.bind({
       left: () => move(-1),
       right: () => move(1),
-      home: () => {
-        const first = props.items.findIndex(t => !t.disabled)
-        if (first >= 0)
-          select(props.items[first].id)
-      },
+      home: () => jump(props.items.findIndex(t => !t.disabled)),
       end: () => {
         for (let i = props.items.length - 1; i >= 0; i--) {
           if (!props.items[i].disabled) {
-            select(props.items[i].id)
+            jump(i)
             return
           }
         }
@@ -929,17 +978,13 @@ export function Tabs(props: TabsProps) {
     <View
       role="tablist"
       testID={props.testID}
-      // The no-op press makes the container a "view that takes presses",
-      // i.e. a keyboard focus stop (types.d.ts `focusable`); the tabs
-      // themselves opt out below so the tablist is the one Tab stop.
-      onPress={() => {}}
-      onFocus={() => focused.set(true)}
-      onBlur={() => focused.set(false)}
-      // aria-controls approximation: the controlled panel recorded on the
-      // tablist's label (framework has no aria-relationship attribute).
-      accessibilityLabel={props.panelId
-        ? `Tabs, controls: ${props.panelId}`
-        : undefined}
+      // A PURE container: no press, no label. A labelled non-container view
+      // is ONE accessibility element on iOS (native_view.rs `a11y_element`)
+      // and hid every tab; nsh also has no aria-controls / aria-labelledby
+      // and no `tabpanel` role (types.d.ts AccessibilityRole), so the
+      // caller renders and names its panel. The old
+      // "Tabs, controls: {panelId}" label was a fake aria-controls; the
+      // tabs themselves are the Tab stops and the accessibility elements.
       class={props.class}
       style={[
         {
@@ -983,6 +1028,8 @@ export function Tabs(props: TabsProps) {
             customIndicator={() => props.indicator !== undefined}
             onSelect={select}
             reportLayout={reportLayout}
+            registerNode={registerNode}
+            onFocusChange={onTabFocusChange}
             testID={props.testID
               ? `${props.testID}-${tab().id}`
               : tab().id}

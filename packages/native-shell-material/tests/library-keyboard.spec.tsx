@@ -12,29 +12,27 @@ import { expect, test } from 'vitest'
 
 // --- Keyboard: focus-scoped arrows -----------------------------------------
 //
-// Tabs binds left/right/home/end only while the tablist holds the keyboard
-// focus, and the headless test API has no way to SET focus (no
+// Tabs binds left/right/home/end only while a TAB holds the keyboard focus,
+// and the headless test API has no way to SET focus (no
 // app.focus(selector) in nsh/test's App interface; typing/pasting focuses
 // inputs only). What IS drivable: on a desktop platform, Tab/Shift+Tab cycle
 // focus between pressables (testing doc §app.keyboard.press). These tests
 // open with platform "macos" and use the fixture's tab order: fx-slider is
-// the FIRST Tab stop (tree order), and the two tablists are the LAST stops
-// (the tabs themselves are focusable={false}, so each Tabs row contributes
-// exactly one stop).
-test('tabs keyboard: arrows move the selection while the tablist has focus', async () => {
+// the FIRST Tab stop (tree order), and the tabs are the LAST stops (the
+// tablist is a pure container; every enabled tab is a stop, so each Tabs row
+// contributes its three tabs).
+test('tabs keyboard: arrows move the selection while a tab has focus', async () => {
   const app = await open('./tests/fixtures/library.tsx', { clock: {}, platform: 'macos' })
   expect(app.texts()).toContain('Tab: albums')
   // Tab first (no-focus Shift+Tab is a no-op), landing on the fixture's
   // first stop (fx-slider — probe-verified). Shift+Tab then walks the
-  // cycle BACKWARD; measured stops before the tablists (one inert stop,
-  // then the two tablists in reverse tree order): two presses reach the
-  // SECONDARY tablist, three the PRIMARY one. The tabs themselves are
-  // focusable={false}, so each Tabs row contributes exactly one stop;
-  // the counts are tied to this fixture's stop order.
+  // cycle BACKWARD through the tabs (the last pressable subtree): one press
+  // reaches the last pressable after the tabs (one inert stop), the second
+  // the secondary row's last tab (Photos), four its first (Overview), and
+  // seven the primary row's first (Albums). The tablist itself is not a
+  // stop; the counts are tied to this fixture's tab order.
   await app.keyboard.press('tab')
-  await app.keyboard.press('shift+tab')
-  await app.keyboard.press('shift+tab')
-  await app.keyboard.press('shift+tab')
+  for (let i = 0; i < 7; i++) await app.keyboard.press('shift+tab')
   await app.keyboard.press('right')
   expect(app.texts()).toContain('Tab: tracks')
   await app.keyboard.press('right')
@@ -54,8 +52,7 @@ test('secondary tabs keyboard: arrows move the selection too', async () => {
   const app = await open('./tests/fixtures/library.tsx', { clock: {}, platform: 'macos' })
   expect(app.texts()).toContain('Section: overview')
   await app.keyboard.press('tab')
-  await app.keyboard.press('shift+tab')
-  await app.keyboard.press('shift+tab')
+  for (let i = 0; i < 4; i++) await app.keyboard.press('shift+tab')
   await app.keyboard.press('end')
   expect(app.texts()).toContain('Section: photos')
   await app.keyboard.press('home')
