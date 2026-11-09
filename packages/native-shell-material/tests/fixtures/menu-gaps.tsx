@@ -67,7 +67,7 @@ function CascadingDemo() {
             onLayout={({ bounds: b }) => rowW.set(b.size.width)}
             onSubmenuLayout={({ bounds: b }) => subX.set(b.origin.x)}
             submenuTestID="mx-cascade-sub"
-            submenu={(
+            submenu={() => (
               <>
                 <MenuItem
                   label="1.0"
@@ -91,7 +91,7 @@ function CascadingDemo() {
                   label="Custom"
                   testID="mx-cascade-custom"
                   submenuTestID="mx-cascade-sub2"
-                  submenu={(
+                  submenu={() => (
                     <>
                       <MenuItem
                         label="1.15"

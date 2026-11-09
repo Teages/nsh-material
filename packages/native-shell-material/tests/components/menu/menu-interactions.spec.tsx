@@ -246,3 +246,23 @@ test('the androidx height cap and the pure option filter', async () => {
   ])
   expect(filterMenuOptions(FRUIT, 'zzz')).toEqual([])
 })
+
+test('keyboard: roving Up/Down moves the one Tab stop; type-ahead jumps to a label', async () => {
+  const app = await open('./tests/fixtures/menu.tsx', { clock: {}, platform: 'macos' })
+  await app.press('id:dx-sort-open')
+  await app.waitFor('id:mx-sort')
+  // The open pass focuses the first row (List view); Down reaches Grid view,
+  // and Enter activates that focused row.
+  await app.keyboard.press('down')
+  await app.keyboard.press('enter')
+  await app.waitFor('text:Picked: Grid view')
+  await app.waitFor('id:mx-sort', { state: 'gone' })
+
+  await app.press('id:dx-sort-open')
+  await app.waitFor('id:mx-sort')
+  // A letter moves the roving focus to the first enabled row starting with it.
+  await app.keyboard.press('r')
+  await app.keyboard.press('enter')
+  await app.waitUntil(() => app.texts().some(text => text.includes('rename')))
+  expect(app.shows('id:mx-sort')).toBe(true)
+})

@@ -130,3 +130,17 @@ test('scrollable: the height is capped and the last entry is reachable by scroll
   await app.waitFor('text:Picked: Item 20')
   await app.waitFor('id:mx-scroll', { state: 'gone' })
 })
+
+test('keyboard: Right opens the focused row submenu and Left closes it', async () => {
+  const app = await open('./tests/fixtures/menu-gaps.tsx', { clock: {}, platform: 'macos' })
+  await app.press('id:dx-cascade-open')
+  await app.waitFor('id:mx-cascade')
+  // The open pass focuses the first row (Line spacing); Right opens its
+  // cascading panel, Left closes the chain while the parent menu stays open.
+  await app.keyboard.press('right')
+  await app.waitFor('id:mx-cascade-sub')
+  expect(app.count('role:menu')).toBe(2)
+  await app.keyboard.press('left')
+  await app.waitFor('id:mx-cascade-sub', { state: 'gone' })
+  expect(app.shows('id:mx-cascade')).toBe(true)
+})

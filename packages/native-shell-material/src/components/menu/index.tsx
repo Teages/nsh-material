@@ -27,15 +27,16 @@
 import type { Bounds, JSX, ViewRef, ViewStyle } from 'nsh'
 import type { IconName, IconSource } from '../../foundation/icon'
 import type { TimingPairing } from '../../foundation/motion'
+import type { RovingFocus } from '../../foundation/roving-focus'
+
 import type {
   AnimatedColor,
   ComponentTokenTree,
   StaticColor,
 } from '../../foundation/token/component-tokens'
-
 import type { ListTokenContract } from '../list/tokens'
 import type { OutlinedTextFieldTokenContract } from '../text-field'
-import type { MenuTokenContract } from './tokens'
+import type { MenusTokenContract, MenuTokenContract } from './tokens'
 import {
   cleanup,
   context,
@@ -57,6 +58,7 @@ import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { enterOverlayFrom, exitOverlayFrom, specFromCurrent } from '../../foundation/motion'
 import { OutsideCatcher } from '../../foundation/outside-catcher'
 import { createRipple } from '../../foundation/ripple'
+import { rovingFocus } from '../../foundation/roving-focus'
 import { blend, shadowWithColor, springTransition, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -70,16 +72,18 @@ import {
 
   TextField,
 } from '../text-field'
-import { MENU_TOKEN_NAME, MENU_TOKENS } from './tokens'
+import { MENU_TOKEN_NAME, MENU_TOKENS, MENUS_TOKEN_NAME, MENUS_TOKENS } from './tokens'
 
 export * from './tokens'
 
-// UNIMPLEMENTED(variant): the Expressive vertical-menu variant (rounded container, selection shape morph, vibrant color style) and its grouped (gap) layout — .agents/skills/material-design/references/components/menus/specs.md "Use vertical menus for a more expressive look and feel, including rounded corners, standard and vibrant color styles, more selection states, and submenu motion" / "Layout | Grouped"; this renderer draws the baseline menu only.
-// UNIMPLEMENTED(component): the vertical menu's section label, supporting text and badge — .agents/skills/material-design/references/components/menus/specs.md "### Vertical menus" anatomy "5. Badge (optional) … 8. Supporting text (optional) 9. Label text (optional)".
-// UNIMPLEMENTED(component): free item slots (images, progress indicators, color swatches) — .agents/skills/material-design/references/components/menus/guidelines.md "Menus have custom slots that support more flexible item layouts".
-
 /** Which edge of the trigger the panel hangs from. */
 export type MenuAlign = 'top' | 'bottom'
+
+/** The baseline menu or the Expressive vertical-menu shape. */
+export type MenuVariant = 'baseline' | 'expressive'
+
+/** The Expressive vertical menu's two color mappings. */
+export type MenuColor = 'standard' | 'vibrant'
 
 /**
  * An item icon slot: a name from ./icon (sized + colored by the item —
@@ -91,6 +95,10 @@ export type MenuIcon = IconSource | JSX.Element
 export interface MenuProps {
   /** Whether the menu shows. */
   open: boolean
+  /** `"baseline"` (default) or the Expressive vertical menu. */
+  variant?: MenuVariant
+  /** The Expressive vertical menu's color style (default standard). */
+  color?: MenuColor
   /**
    * Called when the area around the menu is tapped or Escape pressed.
    * Where the screen reader's focus goes afterwards is the CALLER's decision
@@ -155,6 +163,31 @@ export interface MenuItemProps {
   /** The row's label. */
   label: string
   /**
+   * Optional supporting text under the label (Expressive vertical menu
+   * anatomy element 8). The row remains ONE accessible element; this text is
+   * composed into its name.
+   */
+  supportingText?: string
+  /**
+   * Optional badge element (Expressive anatomy element 5), rendered after
+   * the label. The row stays ONE accessible element: pass the spoken text in
+   * `badgeLabel` (the badge element itself is hidden from AT).
+   */
+  badge?: JSX.Element
+  /** The badge's spoken text, composed after the row's name (like other hosts). */
+  badgeLabel?: string
+  /**
+   * A free leading slot for the Expressive vertical menu (image, progress,
+   * swatch). It replaces the `icon` slot when given and is decorative/
+   * non-interactive (the row is one action).
+   */
+  leading?: JSX.Element
+  /**
+   * A free trailing slot (image, progress, swatch). It replaces the
+   * `trailingIcon` slot when given and is decorative/non-interactive.
+   */
+  trailing?: JSX.Element
+  /**
    * Optional leading icon (24dp): a name (colored per the state) or an
    * element (caller owns size and color).
    */
@@ -202,7 +235,8 @@ export interface MenuItemProps {
    * reports through the submenu items' own handlers — the same contract as
    * the parent menu.
    */
-  submenu?: JSX.Element
+  /** A lazy cascading submenu: called only while its panel is open. */
+  submenu?: () => JSX.Element
   /** testID for the submenu panel (default `${testID}-submenu`). */
   submenuTestID?: string
   /** Reports this row's real frame (headless geometry evidence). */
@@ -283,6 +317,16 @@ export function menuMaxHeight(windowHeight: number): number {
 interface MenuContextValue {
   /** The open tokens, root first; [] = no submenu open. */
   path: () => readonly unknown[]
+  /** The menu's visual variant and, for Expressive, its color style. */
+  variant: () => MenuVariant
+  color: () => MenuColor
+  /** The row group's one-Tab-stop roving focus. */
+  roving: RovingFocus
+  /** This row's current position in the visible row list. */
+  indexOf: (row: MenuFocusRow) => number
+  /** Whether a keyboard focus is inside the menu (scopes the extra keymap). */
+  focusWithin: () => boolean
+  setFocus: (focused: boolean) => void
   /**
    * Opens `token` below `parent` (null = a root item), keeping the
    * ancestors on the path; a stale parent resets the chain to `token`.
@@ -306,10 +350,38 @@ interface MenuContextValue {
  */
 interface MenuFocusRow {
   node: () => ViewRef | undefined
+  /** The visible row name for type-ahead. */
+  label: () => string
+  /** Disabled rows are skipped by arrow/type-ahead movement. */
+  disabled: () => boolean
+  /** Rows in a closed submenu are present but not reachable. */
+  hidden: () => boolean
+  /** A cascading row's submenu can be opened by Right. */
+  hasSubmenu: () => boolean
+  openSubmenu: () => void
+}
+
+const NO_ROVING: RovingFocus = {
+  active: () => 0,
+  isStop: () => true,
+  itemProps: () => ({
+    ref: () => {},
+    onFocus: () => {},
+    onBlur: () => {},
+  }),
+  move: () => {},
+  home: () => {},
+  end: () => {},
 }
 
 const MenuContext = context<MenuContextValue>({
   path: () => [],
+  variant: () => 'baseline',
+  color: () => 'standard',
+  roving: NO_ROVING,
+  indexOf: () => -1,
+  focusWithin: () => false,
+  setFocus: () => {},
   openAt: () => {},
   closeAll: () => {},
   registerRow: () => () => {},
@@ -367,6 +439,8 @@ export function menuItemColors(
   trailingIcon: StaticColor
   /** ANIMATED: the trailing Text's `color` (its only consumer). */
   trailingText: AnimatedColor
+  /** The supporting text's color (Expressive vertical menu). */
+  supporting: AnimatedColor
   /**
    * The selection fill; null = the row is transparent (the panel shows
    * through). STATIC: it is also the hover/focus `blend(...)` base.
@@ -423,6 +497,7 @@ export function menuItemColors(
       // The baseline publishes no trailing-text row; the disabled content
       // projection is the same one the label carries.
       trailingText: label,
+      supporting: label,
       container: null,
       // Unreachable while disabled (the engine skips hover/focus/active);
       // reported for completeness.
@@ -478,12 +553,92 @@ export function menuItemColors(
       : menuTokens
         ? menuTokens.trailingText.color()
         : I.trailingSupportingText.color(),
+    supporting: selected
+      ? I.selected.labelText.color()
+      : I.labelText.color(),
     container,
     stateLayer: layerRow.color(),
     ripple,
     hoverBackground,
     focusBackground,
   }
+}
+
+/** The Expressive vertical menu's row colors (standard/vibrant). */
+export function expressiveMenuItemColors(
+  color: MenuColor,
+  state: {
+    selected?: boolean
+    disabled?: boolean
+    interaction?: MenuItemInteraction
+  },
+  menus: ComponentTokenTree<MenusTokenContract>,
+): {
+  label: AnimatedColor
+  leadingIcon: StaticColor
+  trailingIcon: StaticColor
+  trailingText: AnimatedColor
+  supporting: StaticColor
+  container: string | null
+  stateLayer: string
+  ripple: string
+  hoverBackground: string
+  focusBackground: string
+} {
+  const set = menus[color]
+  const item = set.item
+  const selected = state.selected ?? false
+  const interaction = state.interaction ?? 'rest'
+  const disabledOpacity = menus.disabledOpacity()
+  const selectedContainer = selected
+    ? item.selectedContainer()
+    : null
+  const layerColor = item.stateLayer()
+  const opacity = interaction === 'pressed'
+    ? menus.pressedOpacity()
+    : interaction === 'focus'
+      ? menus.focusOpacity()
+      : interaction === 'hover'
+        ? menus.hoverOpacity()
+        : menus.hoverOpacity()
+  const composite = selectedContainer === null
+    ? withAlpha(layerColor, opacity)
+    : blend(selectedContainer, layerColor, opacity)
+  const label = selected
+    ? item.selectedLabelText()
+    : item.labelText()
+  const supporting = selected
+    ? item.selectedLabelText()
+    : item.supportingText()
+  const leadingIcon = selected
+    ? item.selectedLabelText()
+    : item.leadingIcon()
+  const trailingIcon = selected
+    ? item.selectedLabelText()
+    : item.trailingIcon()
+  const base = {
+    label: state.disabled
+      ? withAlpha(item.disabledLabelText(), disabledOpacity)
+      : label,
+    leadingIcon: state.disabled
+      ? withAlpha(item.leadingIcon(), disabledOpacity)
+      : leadingIcon,
+    trailingIcon: state.disabled
+      ? withAlpha(item.trailingIcon(), disabledOpacity)
+      : trailingIcon,
+    trailingText: state.disabled
+      ? withAlpha(item.disabledLabelText(), disabledOpacity)
+      : label,
+    supporting: state.disabled
+      ? withAlpha(item.disabledSupportingText(), disabledOpacity)
+      : supporting,
+    container: state.disabled ? null : selectedContainer,
+    stateLayer: layerColor,
+    ripple: withAlpha(layerColor, menus.pressedOpacity()),
+    hoverBackground: composite,
+    focusBackground: composite,
+  }
+  return base
 }
 
 /**
@@ -601,7 +756,6 @@ export function Menu(props: MenuProps) {
  */
 type MenuSurfaceProps = MenuProps & { onExited: () => void }
 
-// UNIMPLEMENTED(behavior, platform limitation): arrow-key movement between rows, Left/Right submenu open-close and type-ahead letters — .agents/skills/material-design/references/components/menus/accessibility.md "**Up** and **Down** arrows … **Left** and **Right** arrows … **Letters** … Focus moves to the next menu item starting with letter"; nsh gives key events to inputs (`onKeyPress`) and a global `keymap` only, so a row cannot hear arrows or letters (Tab/Space/Enter stay the platform's).
 /**
  * The menu surface: the invisible outside-press catcher plus the panel.
  * Mounted fresh per open (Menu's `<If>` re-creates it), so the panel's
@@ -615,7 +769,11 @@ function MenuSurface(props: MenuSurfaceProps) {
    * leaves are read inside JSX so theme switches re-resolve.
    */
   const tokens = useCompTokens<MenuTokenContract>(MENU_TOKEN_NAME, MENU_TOKENS)
+  const menus = useCompTokens<MenusTokenContract>(MENUS_TOKEN_NAME, MENUS_TOKENS)
   const md = useMaterialTheme()
+  const variant = () => props.variant ?? 'baseline'
+  const color = () => props.color ?? 'standard'
+  const expressive = () => variant() === 'expressive'
   // Scale about the edge that touches the anchor: a panel hanging BELOW
   // the trigger ("bottom") grows from its top edge; one hanging ABOVE
   // ("top") grows from its bottom edge. The core may flip the asked-for
@@ -635,14 +793,34 @@ function MenuSurface(props: MenuSurfaceProps) {
   // WHILE one is open — otherwise the side panel would be cut off at the
   // parent's edge. Rows keep their own overflow-hidden frames for the ink.
   const submenuPath = signal<readonly unknown[]>([])
+  const rowsVersion = signal(0)
+  const focusWithin = signal(false)
   /**
    * The panel's rows in tree order (row bodies run in tree order; the bodies
    * of a submenu's rows run when its panel opens). The open edge focuses the
-   * first one.
+   * first enabled row.
    */
   const rows: MenuFocusRow[] = []
+  const indexOf = (row: MenuFocusRow) => {
+    rowsVersion()
+    return rows.indexOf(row)
+  }
+  const roving = rovingFocus({
+    count: () => {
+      rowsVersion()
+      return rows.length
+    },
+    orientation: 'vertical',
+    disabled: index => (rows[index]?.disabled() ?? false) || (rows[index]?.hidden() ?? false),
+  })
   const menuContext: MenuContextValue = {
     path: () => submenuPath(),
+    variant,
+    color,
+    roving,
+    indexOf,
+    focusWithin: () => focusWithin(),
+    setFocus: focused => focusWithin.set(focused),
     openAt: (token, parent) => {
       const current = submenuPath()
       const at = parent == null
@@ -658,10 +836,13 @@ function MenuSurface(props: MenuSurfaceProps) {
     closeAll: () => submenuPath.set([]),
     registerRow: (row) => {
       rows.push(row)
+      rowsVersion.update(n => n + 1)
       return () => {
         const at = rows.indexOf(row)
-        if (at >= 0)
+        if (at >= 0) {
           rows.splice(at, 1)
+          rowsVersion.update(n => n + 1)
+        }
       }
     },
   }
@@ -678,9 +859,47 @@ function MenuSurface(props: MenuSurfaceProps) {
   effect(() => {
     if (!props.open || props.focusOnOpen === false)
       return
-    const node = rows[0]?.node()
-    if (node)
+    rowsVersion()
+    const node = rows[roving.active()]?.node()
+    if (node) {
+      node.focus()
       setAccessibilityFocus(node)
+    }
+  })
+
+  // Arrow/type-ahead extensions beyond the roving helper's Up/Down/Home/End:
+  // Left closes an open submenu, Right opens the focused row's submenu, and a
+  // letter moves the roving focus to the first enabled row starting with it.
+  // Bound only while a row holds the menu focus.
+  effect(() => {
+    if (!props.open || !focusWithin())
+      return
+    const bindings: Record<string, () => void> = {
+      left: () => {
+        if (menuContext.path().length > 0)
+          menuContext.closeAll()
+      },
+      right: () => {
+        const row = rows[roving.active()]
+        if (row?.hasSubmenu())
+          row.openSubmenu()
+      },
+    }
+    for (const letter of 'abcdefghijklmnopqrstuvwxyz') {
+      bindings[letter] = () => {
+        const match = rows.findIndex(row => !row.disabled() && !row.hidden() && row.label().toLowerCase().startsWith(letter))
+        if (match < 0)
+          return
+        const current = roving.active()
+        const direction = match > current
+          ? 1
+          : -1
+        for (let i = 0; i < rows.length && roving.active() !== match; i++)
+          roving.move(direction)
+      }
+    }
+    const unbind = keymap.bind(bindings, { when: 'notEditing' })
+    cleanup(unbind)
   })
 
   // Exit bookkeeping (dialog.tsx's): `exiting` marks an exit in flight (a
@@ -740,15 +959,28 @@ function MenuSurface(props: MenuSurfaceProps) {
             maxWidth: CONTAINER_MAX_WIDTH,
             paddingTop: CONTAINER_PADDING_V,
             paddingBottom: CONTAINER_PADDING_V,
-            borderRadius: cornerRadiusFrom(md, tokens.container.shape(), CONTAINER_MIN_WIDTH),
-            backgroundColor: tokens.container.color(),
+            borderRadius: cornerRadiusFrom(
+              md,
+              expressive()
+                ? menus.containerShape()
+                : tokens.container.shape(),
+              CONTAINER_MIN_WIDTH,
+            ),
+            backgroundColor: expressive()
+              ? menus[color()].container.color()
+              : tokens.container.color(),
             // md.comp.menu.container.elevation (level 2) re-tinted from
-            // md.comp.menu.container.shadow-color.
+            // md.comp.menu.container.shadow-color (Expressive uses the menus set).
             boxShadow:
-              shadowWithColor(
-                tokens.container.elevation().boxShadow,
-                tokens.container.shadowColor(),
-              ) ?? undefined,
+              expressive()
+                ? shadowWithColor(
+                  menus[color()].container.elevation().boxShadow,
+                  menus[color()].container.shadowColor(),
+                ) ?? undefined
+                : shadowWithColor(
+                  tokens.container.elevation().boxShadow,
+                  tokens.container.shadowColor(),
+                ) ?? undefined,
             flexDirection: 'column',
             alignItems: 'stretch',
             overflow: submenuPath().length > 0
@@ -888,8 +1120,10 @@ export function MenuItem(props: MenuItemProps) {
    * redirect to. Both trees are shared per scope by useCompTokens.
    */
   const tokens = useCompTokens<MenuTokenContract>(MENU_TOKEN_NAME, MENU_TOKENS)
+  const menus = useCompTokens<MenusTokenContract>(MENUS_TOKEN_NAME, MENUS_TOKENS)
   const listTokens = useCompTokens<ListTokenContract>('list', LIST_TOKENS)
   const menuCtx = MenuContext()
+  const expressive = () => menuCtx.variant() === 'expressive'
   const parentToken = SubmenuScope()
   // The interaction rows are per-state leaves (the hub prints hover/focus/
   // pressed content + state-layer rows); track the row's own state so those
@@ -918,19 +1152,64 @@ export function MenuItem(props: MenuItemProps) {
    * the menu opens). Registered in body order; unregistered with the row.
    */
   let rowNode: ViewRef | undefined
-  cleanup(menuCtx.registerRow({
+  // Latched in the body: `submenu` is a JSX prop, and reading it from an
+  // event handler would build the submenu outside the render pass, where no
+  // theme is in reach.
+  const hasSubmenu = props.submenu != null
+  const row: MenuFocusRow = {
     node: () => rowNode,
-  }))
+    label: () => props.label,
+    disabled: () => props.disabled === true,
+    hidden: () => parentToken != null && !menuCtx.path().includes(parentToken),
+    hasSubmenu: () => hasSubmenu,
+    openSubmenu: () => {
+      if (!props.disabled && hasSubmenu)
+        menuCtx.openAt(token, parentToken)
+    },
+  }
+  cleanup(menuCtx.registerRow(row))
+  const rowIndex = menuCtx.indexOf(row)
+  const rovingItem = menuCtx.roving.itemProps(rowIndex)
+  const color = () => menuCtx.color()
+  const itemHeight = () => expressive()
+    ? menus.itemHeight()
+    : ITEM_HEIGHT
+  const iconSize = () => expressive()
+    ? menus.iconSize()
+    : ITEM_ICON_SIZE
+  const rowPadding = () => expressive()
+    ? menus.leadingSpace()
+    : ITEM_PADDING_H
+  const rowGap = () => expressive()
+    ? menus.betweenSpace()
+    : ITEM_GAP
   const colors = () =>
-    menuItemColors(
-      {
-        selected: props.selected,
-        disabled: props.disabled,
-        interaction: interaction(),
-      },
-      listTokens,
-      tokens,
-    )
+    expressive()
+      ? expressiveMenuItemColors(
+          menuCtx.color(),
+          {
+            selected: props.selected,
+            disabled: props.disabled,
+            interaction: interaction(),
+          },
+          menus,
+        )
+      : menuItemColors(
+          {
+            selected: props.selected,
+            disabled: props.disabled,
+            interaction: interaction(),
+          },
+          listTokens,
+          tokens,
+        )
+
+  /** One accessible name for the row; the supporting/badge text is composed here. */
+  const accessibleLabel = () => [
+    props.label,
+    props.supportingText,
+    props.badgeLabel,
+  ].filter(Boolean).join(', ')
 
   /**
    * Hover moves the chain's focus: a submenu row opens its panel, every other
@@ -938,10 +1217,6 @@ export function MenuItem(props: MenuItemProps) {
    * opens by press). The focused state renders without opening the panel — see
    * the `submenu` prop.
    */
-  // Latched in the body: `submenu` is a JSX prop, and reading it from an
-  // event handler would build the submenu outside the render pass, where no
-  // theme is in reach.
-  const hasSubmenu = props.submenu != null
   const hoverRow = () => {
     if (props.disabled)
       return
@@ -952,13 +1227,17 @@ export function MenuItem(props: MenuItemProps) {
 
   return (
     <View
-      ref={node => (rowNode = node)}
+      ref={(node) => {
+        rowNode = node
+        rovingItem.ref(node)
+      }}
+      focusable={menuCtx.roving.isStop(menuCtx.indexOf(row))}
       role={props.selected === undefined
         ? 'menuitem'
         : props.selectMode === 'multiple'
           ? 'menuitemcheckbox'
           : 'menuitemradio'}
-      accessibilityLabel={props.label}
+      accessibilityLabel={accessibleLabel()}
       accessibilityState={
         props.disabled || props.selected !== undefined || props.submenu != null
           ? {
@@ -1010,10 +1289,17 @@ export function MenuItem(props: MenuItemProps) {
       onFocus={() => {
         // The focus state only: opening the submenu here would cascade it on
         // the open pass's own focus placement (the `submenu` prop).
-        if (!props.disabled)
+        if (!props.disabled) {
           focused.set(true)
+          menuCtx.setFocus(true)
+          rovingItem.onFocus()
+        }
       }}
-      onBlur={() => focused.set(false)}
+      onBlur={() => {
+        focused.set(false)
+        menuCtx.setFocus(false)
+        rovingItem.onBlur()
+      }}
       onTouchStart={(e) => {
         if (!props.disabled)
           ripple.touchProps.onTouchStart(e)
@@ -1049,13 +1335,24 @@ export function MenuItem(props: MenuItemProps) {
           // nested md.comp.menu.list-item container row is deprecated; the
           // standalone list's one-line height (56dp) would redesign the
           // baseline menu, so this stays a sourced measurement.
-          minHeight: ITEM_HEIGHT,
+          minHeight: itemHeight(),
           flexDirection: 'row',
           alignItems: 'center',
-          columnGap: ITEM_GAP,
-          paddingLeft: ITEM_PADDING_H,
-          paddingRight: ITEM_PADDING_H,
+          columnGap: rowGap(),
+          paddingLeft: rowPadding(),
+          paddingRight: rowPadding(),
           backgroundColor: colors().container ?? undefined,
+          // Expressive selection shape morph: selected rows take the medium
+          // corner; others the extra-small row corner.
+          borderRadius: expressive()
+            ? cornerRadiusFrom(
+                md,
+                props.selected
+                  ? menus.selectedItemShape()
+                  : menus.itemShape(),
+                itemHeight(),
+              )
+            : undefined,
           transitionProperty: 'backgroundColor',
           ...springTransition(springFrom(md, 'defaultEffects'), bezierFrom(md, 'standard')),
           // The row clips its ink; while ITS submenu is open the frame
@@ -1084,51 +1381,109 @@ export function MenuItem(props: MenuItemProps) {
       {IS_ANDROID
         ? null
         : ripple.ink(colors().stateLayer)}
-      {renderIconSlot(
-        props.icon,
-        ITEM_ICON_SIZE,
-        colors().leadingIcon,
-      )}
-      {/* The label: the standalone List family's `listItem.labelText.*`
-          (body-large after the pinned redirect), on-surface
-          (on-secondary-container selected, 38% disabled); single line,
-          truncates. */}
-      <Text
-        style={[
-          listTokens.listItem.labelText.type(),
-          { color: colors().label, flexShrink: 1, numberOfLines: 1 },
-        ]}
-      >
-        {props.label}
-      </Text>
-      {props.trailingText != null
+      {props.leading !== undefined
         ? (
-            <Text
-              style={[
-                tokens.trailingText.type(),
-                { color: colors().trailingText, flexShrink: 0, numberOfLines: 1 },
-              ]}
+            <View
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={{ pointerEvents: 'none' }}
             >
-              {props.trailingText}
-            </Text>
+              {props.leading}
+            </View>
           )
-        : null}
+        : renderIconSlot(
+            props.icon,
+            iconSize(),
+            colors().leadingIcon,
+          )}
+      {/* The label + supporting text column: the row is ONE action, so the
+          supporting/badge text is composed into the row's accessible name. */}
+      <View style={{
+        flex: 1,
+        minWidth: 0,
+        flexDirection: 'column',
+        rowGap: 2,
+      }}
+      >
+        <View style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          columnGap: rowGap(),
+        }}
+        >
+          <Text
+            style={[
+              expressive()
+                ? menus.labelText.type()
+                : listTokens.listItem.labelText.type(),
+              { color: colors().label, flexShrink: 1, numberOfLines: 1 },
+            ]}
+          >
+            {props.label}
+          </Text>
+          {props.badge !== undefined
+            ? (
+                <View
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                  style={{ pointerEvents: 'none' }}
+                >
+                  {props.badge}
+                </View>
+              )
+            : null}
+          {props.trailingText != null
+            ? (
+                <Text
+                  style={[
+                    tokens.trailingText.type(),
+                    { color: colors().trailingText, flexShrink: 0, numberOfLines: 1 },
+                  ]}
+                >
+                  {props.trailingText}
+                </Text>
+              )
+            : null}
+        </View>
+        {props.supportingText != null
+          ? (
+              <Text
+                style={[
+                  menus.supportingText.type(),
+                  { color: colors().supporting, flexShrink: 1, numberOfLines: 1 },
+                ]}
+              >
+                {props.supportingText}
+              </Text>
+            )
+          : null}
+      </View>
       {/* The selected row's trailing check (the legacy affordance, now
           token-colored); an explicit trailingIcon renders after it. */}
       {props.selected
         ? (
             <Icon
               name="check"
-              size={ITEM_ICON_SIZE}
+              size={iconSize()}
               color={colors().trailingIcon}
             />
           )
         : null}
-      {renderIconSlot(
-        props.trailingIcon,
-        ITEM_ICON_SIZE,
-        colors().trailingIcon,
-      )}
+      {props.trailing !== undefined
+        ? (
+            <View
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={{ pointerEvents: 'none' }}
+            >
+              {props.trailing}
+            </View>
+          )
+        : renderIconSlot(
+            props.trailingIcon,
+            iconSize(),
+            colors().trailingIcon,
+          )}
       {/* The submenu indicator: trailing chevron on a row whose `submenu`
           slot is set; the color is the standalone list's trailing-icon row,
           the size the Menu baseline 24dp measurement, and a disabled row
@@ -1137,7 +1492,7 @@ export function MenuItem(props: MenuItemProps) {
         ? (
             <Icon
               name={SUBMENU_ICON}
-              size={ITEM_ICON_SIZE}
+              size={iconSize()}
               color={props.disabled
                 ? colors().trailingIcon
                 : listTokens.listItem.trailingIcon.color()}
@@ -1169,13 +1524,26 @@ export function MenuItem(props: MenuItemProps) {
                   paddingTop: CONTAINER_PADDING_V,
                   paddingBottom: CONTAINER_PADDING_V,
                   // The submenu is a menu surface: the same container rows.
-                  borderRadius: cornerRadiusFrom(md, tokens.container.shape(), CONTAINER_MIN_WIDTH),
-                  backgroundColor: tokens.container.color(),
+                  borderRadius: cornerRadiusFrom(
+                    md,
+                    expressive()
+                      ? menus.containerShape()
+                      : tokens.container.shape(),
+                    CONTAINER_MIN_WIDTH,
+                  ),
+                  backgroundColor: expressive()
+                    ? menus[color()].container.color()
+                    : tokens.container.color(),
                   boxShadow:
-                shadowWithColor(
-                  tokens.container.elevation().boxShadow,
-                  tokens.container.shadowColor(),
-                ) ?? undefined,
+                (expressive()
+                  ? shadowWithColor(
+                      menus[color()].container.elevation().boxShadow,
+                      menus[color()].container.shadowColor(),
+                    )
+                  : shadowWithColor(
+                      tokens.container.elevation().boxShadow,
+                      tokens.container.shadowColor(),
+                    )) ?? undefined,
                   flexDirection: 'column',
                   alignItems: 'stretch',
                   // A nested submenu (chain) must escape this panel too; with
@@ -1185,12 +1553,99 @@ export function MenuItem(props: MenuItemProps) {
                     : 'hidden',
                 }}
               >
-                <SubmenuScope.Provider value={token}>{props.submenu}</SubmenuScope.Provider>
+                <SubmenuScope.Provider value={token}>{props.submenu?.()}</SubmenuScope.Provider>
               </View>
             </If>
           )
         : null}
     </View>
+  )
+}
+
+/** The Expressive vertical menu's non-interactive section label. */
+export interface MenuSectionLabelProps {
+  label: string
+  /** Optional supporting text under the section label. */
+  supportingText?: string
+  testID?: string
+  class?: string
+  style?: any
+}
+
+/**
+ * A section label row (Expressive anatomy elements 8/9). It is not a menu
+ * item: no role, press, focus or Tab stop; the Text itself is the tree.
+ */
+export function MenuSectionLabel(props: MenuSectionLabelProps) {
+  const menus = useCompTokens<MenusTokenContract>(MENUS_TOKEN_NAME, MENUS_TOKENS)
+  const menuCtx = MenuContext()
+  const set = menus[menuCtx.color()]
+  return (
+    <View
+      testID={props.testID}
+      class={props.class}
+      style={[
+        {
+          paddingLeft: menus.leadingSpace(),
+          paddingRight: menus.trailingSpace(),
+          paddingTop: 8,
+          paddingBottom: 4,
+          flexDirection: 'column',
+          rowGap: 2,
+        },
+        props.style,
+      ]}
+    >
+      <Text
+        style={[
+          menus.labelText.type(),
+          {
+            color: set.sectionLabelText(),
+            numberOfLines: 1,
+          },
+        ]}
+      >
+        {props.label}
+      </Text>
+      {props.supportingText != null
+        ? (
+            <Text
+              style={[
+                menus.supportingText.type(),
+                {
+                  color: set.item.supportingText(),
+                  numberOfLines: 1,
+                },
+              ]}
+            >
+              {props.supportingText}
+            </Text>
+          )
+        : null}
+    </View>
+  )
+}
+
+/** The Expressive vertical menu's group gap (non-focusable, 2dp default). */
+export interface MenuGapProps {
+  testID?: string
+  class?: string
+  style?: any
+}
+
+export function MenuGap(props: MenuGapProps) {
+  const menus = useCompTokens<MenusTokenContract>(MENUS_TOKEN_NAME, MENUS_TOKENS)
+  return (
+    <View
+      testID={props.testID}
+      class={props.class}
+      style={[
+        {
+          height: menus.gap(),
+        },
+        props.style,
+      ]}
+    />
   )
 }
 

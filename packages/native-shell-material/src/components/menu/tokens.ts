@@ -38,7 +38,7 @@ import type {
   ComponentDefaults,
   StaticColor,
 } from '../../foundation/token/component-tokens'
-import type { CornerToken, TypeRole } from '../../foundation/token/keys'
+import type { CornerToken, RoleName, TypeRole } from '../../foundation/token/keys'
 import type {
   ElevationRow,
 } from '../../foundation/token/material-theme'
@@ -130,5 +130,158 @@ export const MENU_TOKENS: ComponentDefaults<MenuTokenContract> = {
         offset: md => md.sys.state.focusIndicator.outerOffset,
       },
     },
+  },
+}
+
+/**
+ * The Expressive vertical-menu set (`md.comp.menus`), registered under its own
+ * namespace because the hub publishes it as a different component family from
+ * the baseline `md.comp.menu` set.
+ *
+ * References:
+ * - .agents/skills/material-design/references/components/menus/specs.md
+ *   ("Menus - Common", "Menus - Color - Standard", "Menus - Color - Vibrant")
+ * - .agents/skills/material-3/references/androidx-material3/Menu.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/MenuTokens.kt
+ */
+export const MENUS_TOKEN_NAME = 'menus'
+
+/** One Expressive color style (standard or vibrant). */
+export interface MenusColorSetContract {
+  readonly container: {
+    readonly color: AnimatedColor
+    readonly shadowColor: StaticColor
+    readonly elevation: ElevationRow
+  }
+  readonly item: {
+    /** The selected row's fill (the rest fill stays transparent). */
+    readonly selectedContainer: StaticColor
+    readonly labelText: StaticColor
+    readonly supportingText: StaticColor
+    readonly selectedLabelText: StaticColor
+    readonly disabledLabelText: StaticColor
+    readonly disabledSupportingText: StaticColor
+    readonly leadingIcon: StaticColor
+    readonly trailingIcon: StaticColor
+    readonly stateLayer: StaticColor
+  }
+  readonly sectionLabelText: StaticColor
+}
+
+/** `md.comp.menus.*` — the vertical menu's public value contract. */
+export interface MenusTokenContract {
+  readonly standard: MenusColorSetContract
+  readonly vibrant: MenusColorSetContract
+  readonly containerShape: CornerToken
+  readonly itemShape: CornerToken
+  readonly selectedItemShape: CornerToken
+  readonly groupShape: CornerToken
+  readonly itemHeight: number
+  readonly gap: number
+  readonly leadingSpace: number
+  readonly trailingSpace: number
+  readonly betweenSpace: number
+  readonly iconSize: number
+  readonly hoverOpacity: number
+  readonly focusOpacity: number
+  readonly pressedOpacity: number
+  readonly disabledOpacity: number
+  readonly labelText: MenuTypeTokenContract
+  readonly supportingText: MenuTypeTokenContract
+  readonly sectionLabelText: MenuTypeTokenContract
+}
+
+const MENUS_LABEL_COLUMNS = columnsAt('labelText')
+const MENUS_SUPPORTING_COLUMNS = columnsAt('supportingText')
+const MENUS_SECTION_COLUMNS = columnsAt('sectionLabelText')
+
+/** One vertical-menu color set. */
+function menusColorSet(set: {
+  container: RoleName
+  selectedContainer: RoleName
+  label: RoleName
+  supporting: RoleName
+  selectedLabel: RoleName
+  disabledLabel: RoleName
+  leadingIcon: RoleName
+  trailingIcon: RoleName
+  stateLayer: RoleName
+  sectionLabel: RoleName
+}): ComponentDefaults<MenusColorSetContract> {
+  return {
+    container: {
+      color: colorRef(set.container),
+      shadowColor: colorRef('shadow'),
+      elevation: md => md.sys.elevation.level2,
+    },
+    item: {
+      selectedContainer: colorRef(set.selectedContainer),
+      labelText: colorRef(set.label),
+      supportingText: colorRef(set.supporting),
+      selectedLabelText: colorRef(set.selectedLabel),
+      disabledLabelText: colorRef(set.disabledLabel),
+      disabledSupportingText: colorRef(set.disabledLabel),
+      leadingIcon: colorRef(set.leadingIcon),
+      trailingIcon: colorRef(set.trailingIcon),
+      stateLayer: colorRef(set.stateLayer),
+    },
+    sectionLabelText: colorRef(set.sectionLabel),
+  }
+}
+
+/** `md.comp.menus.*` — the Expressive vertical-menu token definitions. */
+export const MENUS_TOKENS: ComponentDefaults<MenusTokenContract> = {
+  standard: menusColorSet({
+    container: 'surfaceContainerLow',
+    selectedContainer: 'tertiaryContainer',
+    label: 'onSurface',
+    supporting: 'onSurfaceVariant',
+    selectedLabel: 'onTertiaryContainer',
+    disabledLabel: 'onSurface',
+    leadingIcon: 'onSurfaceVariant',
+    trailingIcon: 'onSurfaceVariant',
+    stateLayer: 'onSurface',
+    sectionLabel: 'onSurfaceVariant',
+  }),
+  vibrant: menusColorSet({
+    container: 'tertiaryContainer',
+    selectedContainer: 'tertiary',
+    label: 'onTertiaryContainer',
+    supporting: 'onTertiaryContainer',
+    selectedLabel: 'onTertiary',
+    disabledLabel: 'onTertiaryContainer',
+    leadingIcon: 'onTertiaryContainer',
+    trailingIcon: 'onTertiaryContainer',
+    stateLayer: 'onTertiaryContainer',
+    sectionLabel: 'onTertiaryContainer',
+  }),
+  // md.comp.menus.container.shape / menu-item.shape / selected.shape / group.shape.
+  containerShape: 'large',
+  itemShape: 'extraSmall',
+  selectedItemShape: 'medium',
+  groupShape: 'small',
+  // md.comp.menus.menu-item.height / gap / menu-item leading/trailing/between spaces / icon sizes.
+  itemHeight: 44,
+  gap: 2,
+  leadingSpace: 16,
+  trailingSpace: 16,
+  betweenSpace: 12,
+  iconSize: 20,
+  hoverOpacity: md => md.sys.state.hover.stateLayerOpacity,
+  focusOpacity: md => md.sys.state.focus.stateLayerOpacity,
+  pressedOpacity: md => md.sys.state.pressed.stateLayerOpacity,
+  disabledOpacity: 0.38,
+  // md.sys.typescale.label-large / body-small / label-large.
+  labelText: {
+    color: colorRef('onSurface'),
+    ...typescaleColumns('labelLarge', MENUS_LABEL_COLUMNS),
+  },
+  supportingText: {
+    color: colorRef('onSurfaceVariant'),
+    ...typescaleColumns('bodySmall', MENUS_SUPPORTING_COLUMNS),
+  },
+  sectionLabelText: {
+    color: colorRef('onSurfaceVariant'),
+    ...typescaleColumns('labelLarge', MENUS_SECTION_COLUMNS),
   },
 }

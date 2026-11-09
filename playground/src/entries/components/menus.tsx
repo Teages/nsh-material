@@ -243,7 +243,7 @@ function CascadingMenuDemo() {
               label="Line spacing"
               testID="demo-menu-cascade-spacing"
               submenuTestID="demo-menu-cascade-sub"
-              submenu={(
+              submenu={() => (
                 <>
                   <MenuItem
                     label="1.0"

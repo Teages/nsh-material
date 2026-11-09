@@ -64,7 +64,7 @@ import {
 } from '../../src/components/fab/tokens'
 import { LIST_TOKENS } from '../../src/components/list/tokens'
 import { LOADING_INDICATOR_TOKENS } from '../../src/components/loading-indicator/tokens'
-import { MENU_TOKENS } from '../../src/components/menu/tokens'
+import { MENU_TOKENS, MENUS_TOKENS } from '../../src/components/menu/tokens'
 import { NAVIGATION_BAR_TOKENS } from '../../src/components/navigation-bar/tokens'
 import { NAVIGATION_DRAWER_TOKENS } from '../../src/components/navigation-drawer/tokens'
 import { NAVIGATION_RAIL_TOKENS } from '../../src/components/navigation-rail/tokens'
@@ -234,11 +234,12 @@ const MIGRATED: Array<{ family: string, namespaces: Array<[string, Record<string
     ],
   },
   {
-    // The baseline menu set's current rows: container/focus plus the house
-    // trailing-text projection (`comp.menu.trailingText.*`).
+    // The baseline menu set (`comp.menu.*`) and the separate Expressive
+    // vertical set (`comp.menus.*`) both publish real rows.
     family: 'menu',
     namespaces: [
       ['comp.menu', MENU_TOKENS as Record<string, unknown>],
+      ['comp.menus', MENUS_TOKENS as Record<string, unknown>],
     ],
   },
   {
@@ -473,7 +474,7 @@ const SPEC_PREFIX: Record<string, RegExp> = {
   'list': /^comp\.list\./,
   'top-app-bar': /^comp\.appBar\.(container|onScroll|title|subtitle|leadingIcon|trailingIcon|icon|small|mediumFlexible|largeFlexible)\.|^comp\.appBar\.(leadingSpace|trailingSpace|iconButtonSpace)$/,
   'navigation-drawer': /^comp\.navigationDrawer\.(container|standard|modal|icon|activeIndicator|labelText|active|inactive|hover|focus|pressed|focusIndicator|headline|scrim)\./,
-  'menu': /^comp\.menu\.(container|trailingText|focus)\./,
+  'menu': /^comp\.menu\.(container|trailingText|focus)\.|^comp\.menus\.(standard|vibrant|containerShape|itemShape|selectedItemShape|groupShape|itemHeight|gap|leadingSpace|trailingSpace|betweenSpace|iconSize|hoverOpacity|focusOpacity|pressedOpacity|disabledOpacity|labelText|supportingText|sectionLabelText)(?:\.|$)/,
   'split-button': /^comp\.splitButton\.(xsmall|small|medium|large|xlarge)\./,
   'text-field': /^comp\.(filledTextField|outlinedTextField)\./,
   'search': /^comp\.(searchBar|searchView)\./,
@@ -884,6 +885,22 @@ const REQUIRED_LEAVES: string[] = [
   'comp.menu.trailingText.color',
   'comp.menu.trailingText.lineHeight',
   'comp.menu.trailingText.type',
+  'comp.menus.standard.container.color',
+  'comp.menus.standard.item.labelText',
+  'comp.menus.standard.item.supportingText',
+  'comp.menus.standard.item.selectedContainer',
+  'comp.menus.standard.sectionLabelText',
+  'comp.menus.vibrant.container.color',
+  'comp.menus.vibrant.item.selectedContainer',
+  'comp.menus.vibrant.sectionLabelText',
+  'comp.menus.containerShape',
+  'comp.menus.itemShape',
+  'comp.menus.selectedItemShape',
+  'comp.menus.itemHeight',
+  'comp.menus.gap',
+  'comp.menus.labelText.type',
+  'comp.menus.supportingText.type',
+  'comp.menus.sectionLabelText.type',
   'comp.outlinedSegmentedButton.container.height',
   'comp.outlinedSegmentedButton.container.shape',
   'comp.outlinedSegmentedButton.disabled.labelText.opacity',

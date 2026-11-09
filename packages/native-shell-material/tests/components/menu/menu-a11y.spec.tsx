@@ -100,3 +100,26 @@ test('a11y: the autocomplete reports the caller\'s committed value as the select
   expect(app.count('role:menuitemradio')).toBe(1)
   expect(app.shows('role:menuitemradio[Banana]')).toBe(true)
 })
+
+test('a11y: the Expressive vertical variant keeps one named row with supporting/badge text and a section label', async () => {
+  const app = await open('./tests/fixtures/menu-vertical.tsx', { clock: {} })
+  await app.press('id:dx-rich-open')
+  await app.waitFor('id:mx-rich')
+  // One accessible element per row: the supporting and badge text are
+  // composed into the row's name, not separate stops.
+  expect(app.shows('role:menuitemradio[Rich, With formatting, 2]')).toBe(true)
+  expect(app.shows('role:menuitem[Plain, Without formatting]')).toBe(true)
+  expect(app.count('role:menuitemradio')).toBe(1)
+  expect(app.count('role:menuitem')).toBe(1)
+  // The section label/supporting text and the free slots render; the gap is
+  // a non-focusable group row.
+  expect(app.texts()).toContain('Formats')
+  expect(app.texts()).toContain('Choose a format')
+  expect(app.texts()).toContain('L')
+  expect(app.texts()).toContain('T')
+  expect(app.texts()).toContain('2')
+  expect(app.shows('id:mx-rich-gap')).toBe(true)
+  await app.press('id:mx-rich-item')
+  await app.waitFor('text:Picked: rich')
+  await app.waitFor('id:mx-rich', { state: 'gone' })
+})
