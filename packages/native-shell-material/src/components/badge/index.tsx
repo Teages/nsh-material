@@ -159,12 +159,6 @@ export function badgeAnnouncement(
       : badgeCountText(props.count ?? 0))
 }
 
-// UNIMPLEMENTED(component): a badge slot on TopAppBar —
-// .agents/skills/material-design/references/components/badges/guidelines.md
-// "Badges are most commonly used within other components, such as navigation
-// bar, navigation rail, app bars, and tabs" (bar, tabs, drawer, rail and the
-// suite's three presentations carry one now; the app bar does not).
-
 /**
  * The host side of the pin: the anchor box itself (absolute, invisible,
  * pointer-transparent), offering `BadgeSlot`'s children to the badge inside —
@@ -220,10 +214,12 @@ export function Badge(props: BadgeProps) {
   const pinned = props.pin === true || badgePinContext()
   const isDot = () => props.dot === true || props.count === undefined
   const visible = () => isDot() || props.showZero === true || (props.count ?? 0) > 0
-  // UNIMPLEMENTED(behavior): hide an unread badge once its destination is
-  // selected — .agents/skills/material-design/references/components/badges/accessibility.md
-  // "the badge gets hidden once it's selected" (the host owns selection;
-  // this presentational Badge keeps drawing until the caller clears count).
+  // The badge is PRESENTATIONAL: it draws and speaks whatever it is given.
+  // The unread-hides-on-selection rule (badges/accessibility.md §Usage "the
+  // badge gets hidden once it's selected") belongs to the host that knows the
+  // selection — `NavigationBarItem.badgeValue.unread` implements it (draws
+  // nothing and speaks nothing while that destination is selected); hosts
+  // that take a caller-built element keep the caller in charge of it.
   const badgeText = () => badgeCountText(props.count ?? 0)
   const spokenLabel = () => badgeAnnouncement({
     count: props.count,
