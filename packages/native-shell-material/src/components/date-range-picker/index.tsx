@@ -9,12 +9,38 @@
  *   {DateRangePicker.kt,DatePicker.kt}
  * - .agents/skills/material-3/references/androidx-material3/tokens/
  *   DatePickerModalTokens.kt
+ *
+ * UNIMPLEMENTED(component): the modal range-picker dialog wrapper —
+ * .agents/skills/material-design/references/components/date-pickers/guidelines.md
+ * "On compact breakpoints, such as mobile, a full-screen modal date picker is
+ * recommended ... They're often used for selecting a date range." (the family
+ * ships the inline grid only; dialog role, initial focus and scrim deferred;
+ * reuse the audited dialog decisions).
+ * UNIMPLEMENTED(component): the range title/headline with both selected dates —
+ * .../date-pickers/guidelines.md anatomy "Headline" / "Selected date range";
+ * androidx DateRangePicker.kt DateRangePickerDefaults.DateRangePickerHeadline(
+ * selectedStartDateMillis, selectedEndDateMillis) is a polite live region
+ * (DateRangePicker.kt:517-518). The grid shows only the month label; the
+ * start/end header is deferred.
+ * UNIMPLEMENTED(component): manual range entry — .../date-pickers/accessibility.md
+ * "Enter dates manually by inputting text, without using the picker" /
+ * guidelines "Modal date inputs allow the manual entry of dates ... a range of
+ * dates in a dialog." The family has no input field or calendar/input toggle.
+ * UNIMPLEMENTED(component): month/year dropdowns — .../date-pickers/accessibility.md
+ * table "Month and year dropdowns | “{label}” | Button". The header is a month
+ * Text + previous/next buttons only.
+ * UNIMPLEMENTED(behavior): date-picker keyboard shortcuts / grid roving focus —
+ * .../date-pickers/accessibility.md "Page up/down | Move to the same date on
+ * next/previous month", "Home/End | Move to the first day of the month",
+ * "Shift + Page up/down | Moves to the same date in the next/previous year",
+ * "Shift + M/Y | Moves to the month/year list dropdown". The day cells are
+ * ordinary Tab stops; no keymap/roving focus.
  */
 
 import type { AnimatedColor, ComponentTokenTree, StaticColor } from '../../foundation/token/component-tokens'
 
 import type { DateRangePickerTokenContract } from './tokens'
-import { effect, platform, signal, Text, untracked, View } from 'nsh'
+import { announce, effect, platform, signal, Text, untracked, View } from 'nsh'
 import {
   clampMonthIndex,
   daysInMonth,
@@ -394,6 +420,32 @@ export function DateRangePicker(props: DateRangePickerProps) {
   const today = todayISO() // local date when the picker mounted
   const startDate = () => normalizeISO(props.start)
   const endDate = () => normalizeISO(props.end)
+
+  // androidx's DateRangePickerHeadline is a polite live region
+  // (DateRangePicker.kt:517-518: liveRegion = Polite, contentDescription =
+  // "$start, $end"); this grid has no visual headline, so the same state change
+  // is announced here. The mount values are recorded so an existing range does
+  // not announce on mount; a start without an end tells the user what to do.
+  let announcedStart = normalizeISO(props.start)
+  let announcedEnd = normalizeISO(props.end)
+  effect(() => {
+    const s = normalizeISO(props.start)
+    const e = normalizeISO(props.end)
+    if (s === announcedStart && e === announcedEnd)
+      return
+    announcedStart = s
+    announcedEnd = e
+    if (s === undefined && e === undefined) {
+      announce('Date range cleared. Select start date.')
+      return
+    }
+    if (s !== undefined && e === undefined) {
+      announce(`Start date ${formatLongISO(s)}. Select end date.`)
+      return
+    }
+    if (s !== undefined && e !== undefined)
+      announce(`Start date ${formatLongISO(s)}. End date ${formatLongISO(e)}.`)
+  })
 
   // Shown month, anchored on the range (end when complete, else start,
   // else today) and clamped into [min, max]. Kept as a separate signal:

@@ -64,12 +64,18 @@ test('a11y: day labels carry the full date, the range role hint and \', today\';
   // Weekday headers: the full weekday names label the columnheader cells.
   expect(app.shows('label:Sunday')).toBe(true)
   expect(app.shows('label:Thursday')).toBe(true)
+  // The grid tree: grid → columnheader/row, and the day cells are buttons.
+  expect(app.shows('role:grid')).toBe(true)
+  expect(app.shows('role:columnheader[Sunday]')).toBe(true)
+  expect(app.shows('role:columnheader[Thursday]')).toBe(true)
+  expect(app.shows('role:button[June 15, 2025, today]')).toBe(true)
   // POSITIVE CONTROL first (checkbox false-pass precedent): the enabled
   // today reports — the press fires the machine and the caption moves.
   await app.press('id:fx-range-day-2025-06-15')
   await app.waitFor('text:Range: 2025-06-15 → none')
   // Today + start: androidx's description stack appends ', today'.
   expect(app.shows('label:June 15, 2025, start of selected range, today')).toBe(true)
+  expect(app.shows('role:button[June 15, 2025, start of selected range, today]')).toBe(true)
   // Complete a range in November 2026 (the preset re-anchors December):
   await app.press('id:fx-range-preset')
   await app.waitFor('text:December 2026')
