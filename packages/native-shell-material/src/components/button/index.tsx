@@ -790,7 +790,9 @@ export interface IconButtonProps {
   selectedIcon?: ButtonIcon
   /**
    * What screen readers read. Icon-only buttons have no text, so callers
-   * should always label them (no default is provided).
+   * should always label them. When omitted, `tooltip` is the fallback name
+   * (the page's "Use plain tooltips to label icon-only buttons"); an explicit
+   * label always wins over the tooltip text.
    */
   accessibilityLabel?: string
   /**
@@ -815,7 +817,10 @@ export interface IconButtonProps {
   /**
    * A hover/long-press tooltip label, rendered through the Tooltip family's
    * neutral wrapper: the wrapper stays out of the accessibility tree and the
-   * Tab order, so this button remains the one element and the one stop.
+   * Tab order, so this button remains the one element and the one stop. The
+   * control's own keyboard focus also reveals it. With no explicit
+   * `accessibilityLabel`, the tooltip text is the button's accessible name
+   * (tooltips/guidelines.md: "Use plain tooltips to label icon-only buttons").
    */
   tooltip?: string
   onPress?: () => void
@@ -995,6 +1000,8 @@ export function IconButton(props: IconButtonProps) {
   const hoveredState = signal(false)
   const focusedState = signal(false)
   const pressedState = signal(false)
+  // The control's own keyboard focus (the neutral wrapper cannot carry it).
+  const tooltipFocused = signal(false)
   const interaction = (): IconButtonInteraction =>
     pressedState()
       ? 'pressed'
@@ -1071,7 +1078,7 @@ export function IconButton(props: IconButtonProps) {
       role="button"
       disabled={props.disabled}
       onPress={props.disabled ? undefined : props.onPress}
-      accessibilityLabel={props.accessibilityLabel}
+      accessibilityLabel={props.accessibilityLabel ?? (props.tooltip || undefined)}
       accessibilityState={
         props.selected !== undefined || props.expanded !== undefined || props.disabled
           ? {
@@ -1104,10 +1111,15 @@ export function IconButton(props: IconButtonProps) {
         hoveredState.set(false)
       }}
       onFocus={() => {
-        if (!props.disabled)
+        if (!props.disabled) {
           focusedState.set(true)
+          tooltipFocused.set(true)
+        }
       }}
-      onBlur={() => focusedState.set(false)}
+      onBlur={() => {
+        focusedState.set(false)
+        tooltipFocused.set(false)
+      }}
       onPressDown={(e) => {
         if (props.disabled)
           return
@@ -1182,6 +1194,7 @@ export function IconButton(props: IconButtonProps) {
       <Tooltip
         label={props.tooltip ?? ''}
         wrapper="neutral"
+        reveal={props.tooltip != null && tooltipFocused()}
         testID={props.testID
           ? `${props.testID}-tooltip`
           : undefined}

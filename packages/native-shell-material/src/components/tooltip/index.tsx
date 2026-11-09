@@ -22,7 +22,9 @@
  * (androidx `anchorSemantics`: `onLongClick(label = tooltipDescription)`);
  * `"neutral"` keeps the wrapper out of the accessibility tree and the Tab
  * order for anchors that are controls of their own (the hub's plain-tooltip
- * case: icon buttons), so the control stays the one element.
+ * case: icon buttons), so the control stays the one element; its `reveal`
+ * prop carries the control's focus into the same reveal channel. Escape
+ * dismisses a shown plain tooltip (androidx BasicTooltip keyboardBehavior).
  *
  * The caret is an androidx-only surface (the hub sets publish no caret
  * rows): the 16×8 triangle draws on a 0.4 `Canvas` (under 0.3 it was the
@@ -35,7 +37,7 @@ import type { Bounds, DimensionValue, JSX, ViewStyle } from 'nsh'
 import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { TooltipTokenContract } from './tokens'
-import { announce, Canvas, cleanup, effect, signal, Text, View } from 'nsh'
+import { announce, Canvas, cleanup, effect, keymap, signal, Text, View } from 'nsh'
 import { createSpringFade } from '../../foundation/motion'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -266,10 +268,18 @@ export interface TooltipProps {
    *   pointer/touch reveals, so a CONTROL inside keeps its own element,
    *   role and focus. Use it around a button or any other labelled control
    *   (the hub's plain-tooltip case: icon-only buttons). The control owns
-   *   its focus then — wire `trigger="controlled"` to it for a keyboard or
-   *   screen-reader reveal (a focused control does not bubble focus here).
+   *   its focus then — pass `reveal` from its focus state for the sighted-
+   *   keyboard reveal (a focused control does not bubble focus here).
    */
   wrapper?: 'anchor' | 'neutral'
+  /**
+   * A caller-supplied reveal reason, OR-ed into the long-press/hover channel
+   * for a control inside a `"neutral"` wrapper (e.g. its keyboard focus).
+   * Ignored by `trigger="controlled"`, whose `open` remains the sole source.
+   * Escape dismisses the resulting reveal until the reason goes false and
+   * true again.
+   */
+  reveal?: boolean
   /**
    * Controlled visibility (read only when `trigger` is `"controlled"`).
    * No `onDismiss` exists here — the plain tooltip has no internal hide
@@ -303,12 +313,20 @@ export function Tooltip(props: TooltipProps) {
   // `wrapper="neutral"` keeps the wrapper out of the tree and the Tab order
   // (props doc): the anchor inside stays the one element and the one stop.
   const neutral = () => props.wrapper === 'neutral'
+  // Escape dismisses a caller-driven focus reveal without mutating the
+  // caller's state; a fresh reveal edge (false → true) clears it again.
+  const revealDismissed = signal(false)
+  effect(() => {
+    if (props.reveal !== true && revealDismissed())
+      revealDismissed.set(false)
+  })
   // Controlled mode takes its visibility from the caller's `open`; the
   // internal signal only drives long-press mode (the rich tooltip's
-  // split — rich-tooltip.tsx).
+  // split — rich-tooltip.tsx). A neutral control's own focus can add the
+  // long-press-mode reveal without making the wrapper a second stop.
   const shown = () => (props.trigger === 'controlled'
     ? props.open === true
-    : visible())
+    : visible() || (props.reveal === true && !revealDismissed()))
   // The pill mounts when shown and STAYS mounted until its fade-out
   // finishes (TooltipPill reports back via `onExited`).
   const mounted = signal(false)
@@ -327,6 +345,27 @@ export function Tooltip(props: TooltipProps) {
     const id = setTimeout(() => visible.set(false), TOOLTIP_TRANSIENT_MS)
     cleanup(() => clearTimeout(id))
   })
+  const dismissShown = () => {
+    visible.set(false)
+    focusRevealed.set(false)
+    if (props.reveal === true)
+      revealDismissed.set(true)
+  }
+  // Escape dismisses a shown plain tooltip (androidx BasicTooltip
+  // keyboardBehavior: "Escape key should dismiss a currently displayed
+  // tooltip"). The binding exists only while the pill is shown, so a hidden
+  // tooltip never steals the key. Controlled visibility stays the caller's.
+  effect(() => {
+    if (props.trigger === 'controlled' || !shown())
+      return
+    const unbind = keymap.bind(
+      'escape',
+      dismissShown,
+      { when: 'always' },
+    )
+    cleanup(unbind)
+  })
+
   // Whether a caret rides the pill (read in the JSX — the body runs
   // once; reactivity.md): `{...props}` carries it into the pill.
   // The pill's per-placement frame (class + gap/centering style); the
@@ -391,8 +430,8 @@ export function Tooltip(props: TooltipProps) {
       // Keyboard focus (header §REVEAL): the wrapper is a Tab stop because
       // it takes presses, so its own focus events are the reveal channel
       // androidx's keyboardBehavior listens on. A neutral wrapper is not a
-      // stop (focusable={false}): the control inside owns focus, and the
-      // caller drives the reveal through `trigger="controlled"`.
+      // stop (focusable={false}): the control inside owns focus and passes
+      // its own focus state through `reveal`.
       onFocus={
         neutral() || props.trigger === 'controlled'
           ? undefined
@@ -422,7 +461,6 @@ export function Tooltip(props: TooltipProps) {
                 visible.set(false)
             }
       }
-      // UNIMPLEMENTED(behavior): Escape dismisses a shown plain tooltip (androidx BasicTooltip's keyboardBehavior: `if (it.isEscape) state.dismiss()`; the rich family binds it on its own pill) — .agents/skills/material-design/references/components/tooltips/accessibility.md "Activate a tooltip with a keyboard or switch input" (the hub has no Escape row; the pinned androidx source is the only requirement, and the transient 1500 ms hide covers the plain pill meanwhile).
     >
       {props.children}
       <If when={mounted()}>

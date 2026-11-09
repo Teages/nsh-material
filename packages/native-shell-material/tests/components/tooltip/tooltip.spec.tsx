@@ -331,6 +331,25 @@ test('the neutral wrapper reveals on hover but leaves the press to the control i
   expect(app.shows('id:tt-neutral-tooltip')).toBe(true)
 })
 
+test('Escape dismisses a focus-revealed tooltip, and the following blur does not revive it', async () => {
+  const app = await open('./tests/fixtures/tooltip-keyboard.tsx', { platform: 'macos', clock: {} })
+  await app.keyboard.press('tab')
+  await app.waitFor('id:kb-plain-tooltip')
+  await app.keyboard.press('escape')
+  await app.waitFor('id:kb-plain-tooltip', { state: 'gone', timeout: 3000 })
+  await app.keyboard.press('tab')
+  expect(app.shows('id:kb-plain-tooltip')).toBe(false)
+})
+
+test('Escape dismisses a shown plain tooltip', async () => {
+  const app = await open('./tests/fixtures/tooltip.tsx', { platform: 'macos', clock: {} })
+  await app.hover('id:tt-neutral')
+  await app.waitFor('id:tt-neutral-tooltip')
+  expect(app.texts()).toContain('Neutral tip')
+  await app.keyboard.press('escape')
+  await app.waitFor('id:tt-neutral-tooltip', { state: 'gone', timeout: 3000 })
+})
+
 test('the neutral wrapper is not a Tab stop: the control inside is, and no wrapper focus reveal fires', async () => {
   // Its own fixture (`tooltip-neutral.tsx`): the neutral row is the only one,
   // so ONE Tab tells the two contracts apart — the wrapper (a stop + focus

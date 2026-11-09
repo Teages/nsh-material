@@ -373,6 +373,10 @@ test('icon button selectedIcon: the selected toggle paints the caller asset', as
 test('icon button tooltip: hover reveals it and the button remains one named element', async () => {
   const app = await open('./tests/fixtures/icon-button-tooltip.tsx', { clock: {}, platform: 'macos' })
   expect(app.count('role:button[Archive]')).toBe(1)
+  expect(app.count('role:button[Archive item]')).toBe(0)
+  // A tooltip-only button falls back to the tooltip as its name; an explicit
+  // label still wins over the tooltip text.
+  expect(app.count('role:button[Delete item]')).toBe(1)
   expect(app.texts()).not.toContain('Archive item')
   await app.hover('id:ib-tip')
   await app.waitFor('text:Archive item')
@@ -382,15 +386,38 @@ test('icon button tooltip: hover reveals it and the button remains one named ele
   await app.waitFor('text:1')
 })
 
-test('icon button tooltip: the neutral wrapper is not a second Tab stop', async () => {
+test('icon button tooltip: keyboard focus reveals it, blur hides it', async () => {
   const app = await open('./tests/fixtures/icon-button-tooltip.tsx', { clock: {}, platform: 'macos' })
-  // One Tab reaches the button; the neutral wrapper has no focus reveal.
   await app.keyboard.press('tab')
-  await app.wait(200)
-  expect(app.texts()).not.toContain('Archive item')
-  // Space activates the button itself (it would not press a neutral wrapper).
+  await app.waitFor('text:Archive item')
+  // Tab to the second button: the first loses focus and its reveal.
+  await app.keyboard.press('tab')
+  await app.waitFor('text:Delete item')
+  await app.waitFor('text:Archive item', { state: 'gone', timeout: 3000 })
+})
+
+test('icon button tooltip: Escape dismisses the focus reveal without moving focus', async () => {
+  const app = await open('./tests/fixtures/icon-button-tooltip.tsx', { clock: {}, platform: 'macos' })
+  await app.keyboard.press('tab')
+  await app.waitFor('text:Archive item')
+  await app.keyboard.press('escape')
+  await app.waitFor('text:Archive item', { state: 'gone', timeout: 3000 })
+  // The button still holds focus: Space activates it, not a hidden wrapper.
   await app.keyboard.press('space')
   await app.waitFor('text:1')
+})
+
+test('icon button tooltip: the neutral wrapper is not a second Tab stop', async () => {
+  const app = await open('./tests/fixtures/icon-button-tooltip.tsx', { clock: {}, platform: 'macos' })
+  // One Tab reaches the button; Space activates it (if the wrapper were a
+  // stop, the neutral wrapper's own handler would swallow the press).
+  await app.keyboard.press('tab')
+  await app.keyboard.press('space')
+  await app.waitFor('text:1')
+  // The next Tab reaches the second button, not its wrapper.
+  await app.keyboard.press('tab')
+  await app.keyboard.press('space')
+  await app.waitFor('text:2')
 })
 
 test('icon button accessibility: the accessibility label is surfaced and pressable', async () => {
