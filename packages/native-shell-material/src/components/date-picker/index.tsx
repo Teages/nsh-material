@@ -12,35 +12,6 @@
  *   {DatePicker,DatePickerDialog,DateInput}.kt
  * - .agents/skills/material-3/references/androidx-material3/tokens/
  *   {DatePickerModal,DateInputModal}Tokens.kt
- *
- * // UNIMPLEMENTED(behavior): the picker's KEYBOARD TABLE — arrows between
- * // days, Page Up/Down to the same date in the next/previous month, Home/End
- * // to the month's first/last day, Shift+Page Up/Down to the same date a year
- * // away, and Shift+M / Shift+Y into the month/year lists — plus the
- * // shortcut hint the page asks for. date-pickers/accessibility.md §Keyboard
- * // navigation: "Page up/down — Move to the same date on next/previous
- * // month" … "Shift + M — Moves to the month list dropdown"; §Affordance for
- * // keyboard shortcuts: "It should be included in the hint description to be
- * // read out by the screen reader." The grid's cells are Tab stops today
- * // (every cell is one) and nothing binds these keys. Deferred to the
- * // post-scan backfill.
- * // UNIMPLEMENTED(component): the MONTH and YEAR dropdown buttons.
- * // accessibility.md §Labeling elements table: "Month and year dropdowns |
- * // '{label}' | Button"; the header is a static month label, and the token
- * // set records the menus as notExposed (`docked.menu-button` rows only).
- * // UNIMPLEMENTED(component): the modal calendar's EDIT-ICON mode switch to
- * // the date input. accessibility.md §Use cases: "On the modal date picker,
- * // the date input option should be available using the edit icon"; the two
- * // modal variants are separate components and neither renders the switch.
- * // UNIMPLEMENTED(variant): the docked picker's TEXT FIELD entry.
- * // accessibility.md §Use cases: "On the docked date picker, the text field
- * // can be used for input." `DatePicker` is the calendar surface only; the
- * // field + calendar-icon composition is the caller's.
- * // UNIMPLEMENTED(behavior): the WEEKDAY hover tooltips.
- * // accessibility.md §Truncated labels & tooltips: "Days of the week are not
- * // interactive and are therefore not focusable via keyboard, yet the tooltip
- * // is available on hover." The column headers announce the full weekday name
- * // (`accessibilityLabel`), but no pointer tooltip renders.
  */
 
 import type { InputRef, Signal, ViewRef } from 'nsh'
@@ -79,12 +50,14 @@ import {
 import { createSpringFade, enterOverlayFrom, exitOverlayFrom, specFromCurrent } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 
+import { rovingFirstIndex, rovingLastIndex } from '../../foundation/roving-focus'
 import { blend, hitSlopForTarget, springTransition, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token/read'
 import { Button, IconButton } from '../button'
 import { Divider } from '../divider'
+import { Menu, MenuItem } from '../menu'
 import { TextField } from '../text-field'
 // Design-data view + pure color resolvers live in ./data.
 import {
@@ -121,6 +94,21 @@ export * from './tokens'
 // (40dp cells, blank outside-month slots) for DatePickerDialog.
 // ---------------------------------------------------------------------------
 
+/**
+ * The docked picker's optional text-entry row. Omitted by default: the hub's
+ * docked picker shows the field and its calendar together, while this
+ * component keeps the calendar-only surface (the pre-existing geometry) and
+ * opts in through this prop.
+ */
+export interface DatePickerFieldOptions {
+  /** The field's floating label and spoken purpose (default "Date"). */
+  label?: string
+  /** Helper text below the field (default "MM/DD/YYYY"). */
+  helperText?: string
+  /** Placeholder shown while empty (default "MM/DD/YYYY"). */
+  placeholder?: string
+}
+
 export interface DatePickerProps {
   /** Selected date as a local ISO `"YYYY-MM-DD"` string; `undefined` = none. */
   value?: string
@@ -137,6 +125,13 @@ export interface DatePickerProps {
   disabledDates?: string[]
   /** First day of week: 0 = Sunday (default), 1 = Monday (v1 convention). */
   startWeekday?: 0 | 1
+  /**
+   * Adds the docked picker's MM/DD/YYYY text field above the calendar. It
+   * commits a complete, constraint-valid date on Enter or blur only (never
+   * while typing) and stays controlled by `value`/`onChange`, so the field
+   * and the calendar are two live entries into the same date.
+   */
+  field?: DatePickerFieldOptions
   testID?: string
   /** Extra classes for the root, merged after the component's own. */
   class?: string
@@ -221,6 +216,11 @@ function DayCell(props: {
    */
   date: ComponentTokenTree<DatePickerDateTokenContract>
   onChange?: (iso: string) => void
+  /** One Tab stop per grid: only the grid's active day is keyboard-focusable. */
+  tabStop?: boolean
+  ref?: (node: ViewRef) => void
+  onFocus?: () => void
+  onBlur?: () => void
   testID?: string
 }) {
   const ripple = createRipple()
@@ -249,8 +249,12 @@ function DayCell(props: {
 
   return (
     <View
+      ref={props.ref}
       role="button"
       disabled={!props.enabled}
+      focusable={props.tabStop}
+      onFocus={props.onFocus}
+      onBlur={props.onBlur}
       onPress={props.enabled
         ? () => props.onChange?.(props.iso)
         : undefined}
@@ -343,6 +347,8 @@ function PickerGrid(props: {
   startWeekday?: 0 | 1
   /** Modal only: move the screen reader onto the nav row when the grid mounts. */
   focusOnMount?: boolean
+  /** Enter/Return on the active day: the modal uses this for its guarded save. */
+  onActivate?: (iso: string) => void
   testID?: string
 }) {
   const tokens = useCompTokens<DatePickerTokenContract>(DATE_PICKER_TOKEN_NAME, DATE_PICKER_TOKENS)
@@ -367,6 +373,8 @@ function PickerGrid(props: {
       : MODAL_NAV_ROW_HEIGHT
   const today = todayISO() // local date when the grid mounted
   const selected = () => normalizeISO(props.value)
+  const isEnabled = (iso: string) =>
+    isSelectableISO(iso, props.min, props.max, props.disabledDates)
   // The modal dialog's OPENING FOCUS (the audited Dialog ruling: "focus should
   // automatically land on the first interactive element within the dialog"):
   // the month row's previous control, with the calendar following it. The
@@ -423,15 +431,275 @@ function PickerGrid(props: {
 
   const shownIndex = () => shown().y * 12 + shown().m
 
-  const stepMonth = (delta: number) => {
-    shown.update(({ y, m }) => {
-      const idx = y * 12 + m + delta
-      return {
-        y: Math.floor(idx / 12),
-        m: ((idx % 12) + 12) % 12,
-      }
+  /** The first/last enabled day of a month (the pure roving-focus helpers). */
+  const enabledISOAt = (y: number, m: number, index: number) =>
+    isoOf(noonDate(y, m, index + 1))
+  const firstEnabledISO = (y: number, m: number): string | undefined => {
+    const total = daysInMonth(y, m)
+    const index = rovingFirstIndex(total, {
+      disabled: i => !isEnabled(enabledISOAt(y, m, i)),
     })
+    return index < 0
+      ? undefined
+      : enabledISOAt(y, m, index)
   }
+  const lastEnabledISO = (y: number, m: number): string | undefined => {
+    const total = daysInMonth(y, m)
+    const index = rovingLastIndex(total, {
+      disabled: i => !isEnabled(enabledISOAt(y, m, i)),
+    })
+    return index < 0
+      ? undefined
+      : enabledISOAt(y, m, index)
+  }
+  /** The enabled day nearest `day` in `y`/`m` (same date, then outward). */
+  const nearestEnabledISO = (y: number, m: number, day: number): string | undefined => {
+    const total = daysInMonth(y, m)
+    const wanted = Math.min(Math.max(1, day), total)
+    for (let offset = 0; offset < total; offset++) {
+      const candidates = offset === 0
+        ? [wanted]
+        : [wanted - offset, wanted + offset]
+      for (const candidate of candidates) {
+        if (candidate < 1 || candidate > total)
+          continue
+        const iso = enabledISOAt(y, m, candidate - 1)
+        if (isEnabled(iso))
+          return iso
+      }
+    }
+    return undefined
+  }
+
+  // The grid's roving contract is NOT rovingFocus()'s flat ±1 list: Home/End
+  // are the month's first/last DAY, Page Up/Down changes the month and
+  // Shift+Page changes the year. The family therefore owns the movement and
+  // keymap below, while reusing rovingFocus()'s pure first/last index helpers
+  // and its one-Tab-stop (`focusable` gated on the active item) pattern.
+  const seedActive = (): string | undefined => {
+    const sel = selected()
+    if (
+      sel !== undefined
+      && monthIndexOf(sel) === shownIndex()
+      && isEnabled(sel)
+    ) {
+      return sel
+    }
+    return firstEnabledISO(shown().y, shown().m)
+  }
+  const activeISO = signal<string | undefined>(seedActive())
+  const gridFocused = signal(false)
+  const pendingFocus = signal<string | undefined>(undefined)
+  const nodes: Record<string, ViewRef | undefined> = {}
+  let lastActiveKey = ''
+
+  // Follow external `value`/constraint/shown-month changes while the focus is
+  // outside the grid; inside, the user's keys own the active day. A cross-month
+  // arrow keeps the exact day it landed on instead of snapping to the 1st.
+  effect(() => {
+    const key = [
+      shown().y,
+      shown().m,
+      selected() ?? '',
+      normalizeISO(props.min) ?? '',
+      normalizeISO(props.max) ?? '',
+      props.disabledDates?.join(',') ?? '',
+    ].join('|')
+    if (key === lastActiveKey)
+      return
+    lastActiveKey = key
+    if (gridFocused())
+      return
+    const next = seedActive()
+    if (next !== untracked(() => activeISO()))
+      activeISO.set(next)
+  })
+
+  const focusISO = (iso: string) => {
+    const node = nodes[iso]
+    if (node !== undefined) {
+      node.focus()
+      return
+    }
+    // A month change renders the target cell after this handler: the new
+    // cell's ref callback consumes the request as soon as it exists.
+    pendingFocus.set(iso)
+  }
+
+  const goToISO = (iso: string) => {
+    const d = parseISODate(iso)
+    if (d === null)
+      return
+    const idx = d.getFullYear() * 12 + d.getMonth()
+    if (idx !== shownIndex()) {
+      shown.set({
+        y: d.getFullYear(),
+        m: d.getMonth(),
+      })
+    }
+    activeISO.set(iso)
+    focusISO(iso)
+  }
+
+  const shownIndexAfter = (delta: number) =>
+    clampMonthIndex(shownIndex() + delta, normalizeISO(props.min), normalizeISO(props.max))
+
+  const showIndex = (idx: number, day: number) => {
+    const y = Math.floor(idx / 12)
+    const m = ((idx % 12) + 12) % 12
+    shown.set({ y, m })
+    const iso = nearestEnabledISO(y, m, day)
+    if (iso !== undefined)
+      activeISO.set(iso)
+  }
+
+  const stepMonth = (delta: number) => {
+    const base = parseISODate(activeISO() ?? selected() ?? todayISO())
+    const day = base === null
+      ? 1
+      : base.getDate()
+    showIndex(shownIndexAfter(delta), day)
+  }
+
+  const moveDays = (delta: number) => {
+    const base = parseISODate(activeISO() ?? selected() ?? todayISO())
+    if (base === null)
+      return
+    for (let step = 1; step <= 400; step++) {
+      const iso = isoOf(noonDate(
+        base.getFullYear(),
+        base.getMonth(),
+        base.getDate() + delta * step,
+      ))
+      if (isEnabled(iso)) {
+        goToISO(iso)
+        return
+      }
+      // min/max make every further date in this direction unreachable.
+      const lo = normalizeISO(props.min)
+      const hi = normalizeISO(props.max)
+      if ((lo !== undefined && iso < lo) || (hi !== undefined && iso > hi))
+        return
+    }
+  }
+
+  const shiftMonth = (delta: number) => {
+    const base = parseISODate(activeISO() ?? selected() ?? todayISO())
+    if (base === null)
+      return
+    showIndex(shownIndexAfter(delta), base.getDate())
+  }
+
+  const shiftYear = (delta: number) => {
+    const base = parseISODate(activeISO() ?? selected() ?? todayISO())
+    if (base === null)
+      return
+    const idx = clampMonthIndex(
+      (base.getFullYear() + delta) * 12 + base.getMonth(),
+      normalizeISO(props.min),
+      normalizeISO(props.max),
+    )
+    showIndex(idx, base.getDate())
+  }
+
+  const focusFirstDay = () => {
+    const iso = firstEnabledISO(shown().y, shown().m)
+    if (iso !== undefined)
+      goToISO(iso)
+  }
+  const focusLastDay = () => {
+    const iso = lastEnabledISO(shown().y, shown().m)
+    if (iso !== undefined)
+      goToISO(iso)
+  }
+  const activateDay = () => {
+    const iso = activeISO()
+    if (iso === undefined || !isEnabled(iso))
+      return
+    props.onChange?.(iso)
+    props.onActivate?.(iso)
+  }
+
+  // Month/year dropdowns (#2) and the shortcut destinations (#1).
+  const monthOpen = signal(false)
+  const yearOpen = signal(false)
+  let monthButtonNode: ViewRef | undefined
+  let yearButtonNode: ViewRef | undefined
+  // Leave the grid explicitly before moving the focus: a programmatic
+  // `focus()` across the tree is not guaranteed to deliver `onBlur` on every
+  // platform, and the grid's keymap must be gone before the next Enter can
+  // activate the dropdown.
+  const focusMonthButton = () => {
+    gridFocused.set(false)
+    monthButtonNode?.focus()
+  }
+  const focusYearButton = () => {
+    gridFocused.set(false)
+    yearButtonNode?.focus()
+  }
+  const showMonth = (m: number) => {
+    showIndex(shown().y * 12 + m, 1)
+    monthOpen.set(false)
+  }
+  const showYear = (y: number) => {
+    showIndex(
+      clampMonthIndex(
+        y * 12 + shown().m,
+        normalizeISO(props.min),
+        normalizeISO(props.max),
+      ),
+      1,
+    )
+    yearOpen.set(false)
+  }
+  const monthAvailable = (m: number) =>
+    clampMonthIndex(shown().y * 12 + m, normalizeISO(props.min), normalizeISO(props.max))
+    === shown().y * 12 + m
+  // DatePickerDefaults.YearRange = 1900..2100 (DatePicker.kt:787); a
+  // caller's min/max narrows it further.
+  const YEAR_START = 1900
+  const YEAR_END = 2100
+  const yearBounds = () => {
+    const lo = normalizeISO(props.min)
+    const hi = normalizeISO(props.max)
+    return {
+      start: lo === undefined
+        ? YEAR_START
+        : Math.max(YEAR_START, parseISODate(lo)!.getFullYear()),
+      end: hi === undefined
+        ? YEAR_END
+        : Math.min(YEAR_END, parseISODate(hi)!.getFullYear()),
+    }
+  }
+  const years = (): number[] => {
+    const { start, end } = yearBounds()
+    const out: number[] = []
+    for (let y = start; y <= end; y++) out.push(y)
+    return out
+  }
+
+  // The calendar's keymap is bound only while a day holds the keyboard focus
+  // (keymap is app-wide) and while no dropdown covers the grid.
+  effect(() => {
+    if (!gridFocused() || monthOpen() || yearOpen())
+      return
+    const unbind = keymap.bind({
+      'left': () => moveDays(-1),
+      'right': () => moveDays(1),
+      'up': () => moveDays(-7),
+      'down': () => moveDays(7),
+      'pageup': () => shiftMonth(-1),
+      'pagedown': () => shiftMonth(1),
+      'home': () => focusFirstDay(),
+      'end': () => focusLastDay(),
+      'shift+pageup': () => shiftYear(-1),
+      'shift+pagedown': () => shiftYear(1),
+      'shift+m': () => focusMonthButton(),
+      'shift+y': () => focusYearButton(),
+      'enter': () => activateDay(),
+    }, { repeat: true })
+    cleanup(unbind)
+  })
 
   // Navigation bounds: cannot page before min's month or after max's month.
   const atStart = () => {
@@ -442,10 +710,6 @@ function PickerGrid(props: {
     const hi = normalizeISO(props.max)
     return hi !== undefined && shownIndex() >= monthIndexOf(hi)
   }
-  const isEnabled = (iso: string) =>
-    isSelectableISO(iso, props.min, props.max, props.disabledDates)
-
-  const monthLabel = () => `${MONTH_NAMES[shown().m]} ${shown().y}`
 
   /**
    * 42 slots for the shown month. Docked mode renders the outside-month
@@ -509,58 +773,165 @@ function PickerGrid(props: {
         alignItems: 'center',
       }}
       >
-        {/* The month label rides the docked set's menu-button label rows
-            (label-large, on-surface-variant) on the 40dp pill row — it IS
-            the hub's month menu button minus the dropdown
-            (notExposed.monthYearMenus). */}
-        <View
-          style={{
-            flex: 1,
-            height: MENU_BUTTON_HEIGHT,
-            borderRadius: cornerRadiusFrom(
-              md,
-              MENU_BUTTON_SHAPE,
-              MENU_BUTTON_HEIGHT,
-            ),
-            justifyContent: 'center',
-          }}
-        >
-          <Text
-            style={[
-              // docked.menu-button.label-text.type (label-large, derived).
-              tokens.docked.menuButton.labelText.type(),
-              {
-                color: tokens.docked.menuButton.labelText.color(),
-              },
-            ]}
+        {/* accessibility.md §Labeling elements: "Month and year dropdowns |
+            '{label}' | Button". The old static month label is now the two
+            menu triggers; the docked menu-button rows style both. */}
+        <View class="relative" style={{ flex: 1, flexDirection: 'row', zIndex: 30 }}>
+          <View
+            ref={(node) => {
+              monthButtonNode = node
+            }}
+            role="button"
+            focusable
+            accessibilityLabel={MONTH_NAMES[shown().m]}
+            accessibilityState={{
+              expanded: monthOpen(),
+            }}
+            hitSlop={hitSlopForTarget(MENU_BUTTON_HEIGHT, MENU_BUTTON_HEIGHT)}
+            tooltip={<Text>Month list (Shift + M)</Text>}
+            onPress={() => monthOpen.update(v => !v)}
+            testID={props.testID
+              ? `${props.testID}-month`
+              : undefined}
+            style={{
+              height: MENU_BUTTON_HEIGHT,
+              borderRadius: cornerRadiusFrom(md, MENU_BUTTON_SHAPE, MENU_BUTTON_HEIGHT),
+              justifyContent: 'center',
+              paddingLeft: 12,
+              paddingRight: 8,
+            }}
           >
-            {monthLabel()}
-          </Text>
+            <Text
+              accessibilityElementsHidden
+              style={[
+                tokens.docked.menuButton.labelText.type(),
+                {
+                  color: tokens.docked.menuButton.labelText.color(),
+                },
+              ]}
+            >
+              {MONTH_NAMES[shown().m]}
+            </Text>
+          </View>
+          <View
+            ref={(node) => {
+              yearButtonNode = node
+            }}
+            role="button"
+            focusable
+            accessibilityLabel={String(shown().y)}
+            accessibilityState={{
+              expanded: yearOpen(),
+            }}
+            hitSlop={hitSlopForTarget(MENU_BUTTON_HEIGHT, MENU_BUTTON_HEIGHT)}
+            tooltip={<Text>Year list (Shift + Y)</Text>}
+            onPress={() => yearOpen.update(v => !v)}
+            testID={props.testID
+              ? `${props.testID}-year`
+              : undefined}
+            style={{
+              height: MENU_BUTTON_HEIGHT,
+              borderRadius: cornerRadiusFrom(md, MENU_BUTTON_SHAPE, MENU_BUTTON_HEIGHT),
+              justifyContent: 'center',
+              paddingLeft: 8,
+              paddingRight: 8,
+            }}
+          >
+            <Text
+              accessibilityElementsHidden
+              style={[
+                tokens.docked.menuButton.labelText.type(),
+                {
+                  color: tokens.docked.menuButton.labelText.color(),
+                },
+              ]}
+            >
+              {shown().y}
+            </Text>
+          </View>
         </View>
-        <IconButton
-          ref={node => (prevNode = node)}
-          variant="standard"
-          icon="arrow-back"
-          accessibilityLabel="Previous month"
-          disabled={atStart()}
-          onPress={() => stepMonth(-1)}
+        <View
+          tooltip={<Text>Previous month (Page Up)</Text>}
+        >
+          <IconButton
+            ref={node => (prevNode = node)}
+            variant="standard"
+            icon="arrow-back"
+            accessibilityLabel="Previous month"
+            disabled={atStart()}
+            onPress={() => stepMonth(-1)}
+            testID={props.testID
+              ? `${props.testID}-prev`
+              : undefined}
+          />
+        </View>
+        <View
+          tooltip={<Text>Next month (Page Down)</Text>}
+        >
+          <IconButton
+            variant="standard"
+            icon="arrow-forward"
+            accessibilityLabel="Next month"
+            disabled={atEnd()}
+            onPress={() => stepMonth(1)}
+            testID={props.testID
+              ? `${props.testID}-next`
+              : undefined}
+          />
+        </View>
+        {/* In-place by design: androidx's year picker is an in-place PANE
+            inside the picker (DatePicker.kt YearPicker/MonthsNavigation), and
+            the panel overlays the calendar grid inside the same card. The
+            anchored Overlay's rows are not pointer-pressable in the headless
+            harness (report), so this surface is pinned and its geometry is a
+            visual-probe item. */}
+        <Menu
+          open={monthOpen()}
+          onDismiss={() => monthOpen.set(false)}
+          scrollable
+          maxHeight={320}
           testID={props.testID
-            ? `${props.testID}-prev`
+            ? `${props.testID}-month-menu`
             : undefined}
-        />
-        <IconButton
-          variant="standard"
-          icon="arrow-forward"
-          accessibilityLabel="Next month"
-          disabled={atEnd()}
-          onPress={() => stepMonth(1)}
+        >
+          {MONTH_NAMES.map((name, index) => (
+            <MenuItem
+              label={name}
+              selected={shown().m === index}
+              disabled={!monthAvailable(index)}
+              onPress={() => showMonth(index)}
+              testID={props.testID
+                ? `${props.testID}-month-item-${index}`
+                : undefined}
+            />
+          ))}
+        </Menu>
+        <Menu
+          open={yearOpen()}
+          onDismiss={() => yearOpen.set(false)}
+          scrollable
+          maxHeight={320}
           testID={props.testID
-            ? `${props.testID}-next`
+            ? `${props.testID}-year-menu`
             : undefined}
-        />
+        >
+          {yearOpen()
+            ? years().map(year => (
+                <MenuItem
+                  label={String(year)}
+                  selected={shown().y === year}
+                  onPress={() => showYear(year)}
+                  testID={props.testID
+                    ? `${props.testID}-year-item-${year}`
+                    : undefined}
+                />
+              ))
+            : null}
+        </Menu>
       </View>
       <View
         role="grid"
+        accessibilityHint="Arrow keys move between days. Page Up and Page Down move by month. Home and End jump to the first and last day of the month. Shift + Page Up and Shift + Page Down move by year. Shift + M opens the month list. Shift + Y opens the year list. Enter selects the focused day."
         testID={props.testID
           ? `${props.testID}-grid`
           : undefined}
@@ -570,6 +941,7 @@ function PickerGrid(props: {
             <View
               role="columnheader"
               accessibilityLabel={WEEKDAY_NAMES[(i + start()) % 7]}
+              tooltip={<Text>{WEEKDAY_NAMES[(i + start()) % 7]}</Text>}
               style={{
                 width: size(),
                 height: size(),
@@ -662,6 +1034,19 @@ function PickerGrid(props: {
                     enabled={isEnabled(slot.iso)}
                     date={date}
                     onChange={props.onChange}
+                    tabStop={activeISO() === slot.iso}
+                    ref={(node) => {
+                      nodes[slot.iso] = node
+                      if (pendingFocus() === slot.iso) {
+                        pendingFocus.set(undefined)
+                        node.focus()
+                      }
+                    }}
+                    onFocus={() => {
+                      activeISO.set(slot.iso)
+                      gridFocused.set(true)
+                    }}
+                    onBlur={() => gridFocused.set(false)}
                     testID={props.testID
                       ? `${props.testID}-day-${slot.iso}`
                       : undefined}
@@ -686,13 +1071,57 @@ function PickerGrid(props: {
  * build rendered a bare 280px grid — the container rows are spec-forced;
  * data the prior-build change). Selecting a day reports through
  * `onChange` immediately; constraints gate presses, never committed
- * state.
+ * state. Pass `field` to add the hub's docked MM/DD/YYYY entry above the
+ * calendar; the calendar stays the only surface without it.
  */
 export function DatePicker(props: DatePickerProps) {
   const tokens = useCompTokens<DatePickerTokenContract>(DATE_PICKER_TOKEN_NAME, DATE_PICKER_TOKENS)
   // The DOCKED hub set's container rows (comp.datePicker.docked.container.*).
   const container = tokens.docked.container
   const md = useMaterialTheme()
+  // The opt-in docked field (accessibility.md §Use cases: "On the docked date
+  // picker, the text field can be used for input"). Its buffer rules are the
+  // modal input's, shared through createDateInputState.
+  const fieldInput = createDateInputState(normalizeISO(props.value), props, false)
+  const fieldFocused = signal(false)
+  const currentValue = () => normalizeISO(props.value)
+  const commitField = () => {
+    // A partial/invalid buffer is deliberately left visible for correction on
+    // blur: there is no date to format, and `value` stays the last committed
+    // date (the commit gate is the only channel into it).
+    if (!fieldInput.draftValid())
+      return
+    const iso = fieldInput.draftISO()
+    // Format AFTER the entry (accessibility.md §Accessible date input), even
+    // when the parsed date equals the controlled value.
+    fieldInput.resetFrom(iso)
+    if (iso === currentValue())
+      return
+    props.onChange?.(iso)
+  }
+  // The calendar is the other live entry: an external `value` change (a day
+  // press, a form reset) re-seeds the field. Typing itself does not touch
+  // `value`, so this effect does not fight an in-progress edit.
+  effect(() => {
+    fieldInput.resetFrom(normalizeISO(props.value))
+  })
+  // Enter commits the field without waiting for blur. keymap is app-wide;
+  // the focused-field gate scopes it to this entry.
+  effect(() => {
+    if (!fieldFocused())
+      return
+    const unbind = keymap.bind(
+      'enter',
+      () => commitField(),
+      { when: 'always' },
+    )
+    cleanup(unbind)
+  })
+  // The field row adds 88dp to the spec card (56dp field + helper text +
+  // the 8dp seam); the calendar itself still reads the untouched container
+  // rows. The hub's docked picker shows the field by default; this component
+  // keeps the prior calendar-only geometry unless `field` opts in.
+  const FIELD_ROW_HEIGHT = 88
   return (
     <View
       testID={props.testID}
@@ -700,7 +1129,7 @@ export function DatePicker(props: DatePickerProps) {
       style={[
         {
           width: container.width(),
-          height: container.height(),
+          height: container.height() + (props.field ? FIELD_ROW_HEIGHT : 0),
           flexDirection: 'column',
           justifyContent: 'center',
           // ENGINEERING inset (data container.horizontalPadding) — not a row.
@@ -716,6 +1145,27 @@ export function DatePicker(props: DatePickerProps) {
         props.style,
       ]}
     >
+      {props.field
+        ? (
+            <View style={{ paddingBottom: 8 }}>
+              <DateInputField
+                state={fieldInput}
+                label={props.field.label}
+                helperText={props.field.helperText ?? 'MM/DD/YYYY'}
+                placeholder={props.field.placeholder ?? 'MM/DD/YYYY'}
+                accessibilityLabel={`${props.field.label ?? 'Date'}, ${props.field.helperText ?? 'MM/DD/YYYY'}`}
+                onFocusChange={(focused) => {
+                  fieldFocused.set(focused)
+                  if (!focused)
+                    commitField()
+                }}
+                testID={props.testID
+                  ? `${props.testID}-field`
+                  : undefined}
+              />
+            </View>
+          )
+        : null}
       <PickerGrid
         mode="docked"
         value={props.value}
@@ -825,27 +1275,67 @@ function DialogSurface(props: DialogSurfaceProps) {
 
   const draft = props.draft
 
+  // The display-mode switch (accessibility.md §Use cases: "On the modal date
+  // picker, the date input option should be available using the edit icon").
+  // androidx's `DisplayModeToggleButton` is bidirectional: Picker → Input uses
+  // the edit glyph, Input → Picker the calendar glyph (DatePicker.kt
+  // DisplayModeToggleButton). The draft is shared by both modes.
+  const mode = signal<'calendar' | 'input'>('calendar')
+  const input = createDateInputState(draft(), props)
+
+  // A complete/empty input becomes the shared draft immediately; partial or
+  // invalid text never overwrites it. Switching back therefore keeps the last
+  // valid draft while the field visibly explains what is still missing.
+  effect(() => {
+    if (mode() !== 'input' || !input.draftValid())
+      return
+    const iso = input.draftISO()
+    if (iso !== draft())
+      draft.set(iso)
+  })
+
+  const currentDraft = () => mode() === 'input'
+    ? input.draftISO()
+    : draft()
+  const currentValid = () => mode() === 'input'
+    ? input.draftValid()
+    : draft() === undefined
+      || isSelectableISO(draft()!, props.min, props.max, props.disabledDates)
+
   const draftText = () => {
-    const d = draft()
+    const d = currentDraft()
     return d === undefined
       ? 'No date selected'
       : formatLongISO(d)
   }
 
-  // Only a concrete draft that the CURRENT constraints forbid is invalid;
-  // `undefined` is the legitimate clear commit (header, CONFIRM POLICY).
-  const draftValid = () =>
-    draft() === undefined
-    || isSelectableISO(draft()!, props.min, props.max, props.disabledDates)
+  const commitValue = (value: string | undefined) => {
+    // Guard under the disabled button: a boundary update landing between a
+    // render and a press can never commit a now-forbidden value.
+    if (
+      value !== undefined
+      && !isSelectableISO(value, props.min, props.max, props.disabledDates)
+    ) {
+      return
+    }
+    Keyboard.dismiss()
+    props.onChange?.(value)
+    props.confirm?.onPress()
+  }
 
   const commit = () => {
-    // Guard under the disabled button: a boundary update landing between a
-    // render and a press can never commit a now-forbidden draft.
-    if (!draftValid())
+    if (!currentValid())
       return
-    Keyboard.dismiss()
-    props.onChange?.(draft())
-    props.confirm?.onPress()
+    commitValue(currentDraft())
+  }
+
+  const toggleMode = () => {
+    if (mode() === 'input') {
+      mode.set('calendar')
+      return
+    }
+    input.resetFrom(draft())
+    mode.set('input')
   }
 
   const dismiss = () => {
@@ -941,6 +1431,8 @@ function DialogSurface(props: DialogSurfaceProps) {
               paddingLeft: MODAL_TITLE_PADDING.start,
               paddingRight: MODAL_TITLE_PADDING.end,
               paddingTop: MODAL_TITLE_PADDING.top,
+              flexDirection: 'row',
+              alignItems: 'center',
             }}
           >
             <Text
@@ -952,11 +1444,25 @@ function DialogSurface(props: DialogSurfaceProps) {
                 header.supportingText.type(),
                 {
                   color: header.supportingText.color(),
+                  flex: 1,
                 },
               ]}
             >
               {props.headline ?? 'Select date'}
             </Text>
+            <IconButton
+              variant="standard"
+              icon={mode() === 'input'
+                ? 'event'
+                : 'edit'}
+              accessibilityLabel={mode() === 'input'
+                ? 'Switch to calendar'
+                : 'Switch to date input'}
+              onPress={toggleMode}
+              testID={props.testID
+                ? `${props.testID}-mode`
+                : undefined}
+            />
           </View>
           <View
             style={{
@@ -981,26 +1487,51 @@ function DialogSurface(props: DialogSurfaceProps) {
             </Text>
           </View>
         </View>
-        <View
-          style={{
-            paddingLeft: GRID_HORIZONTAL_PADDING,
-            paddingRight: GRID_HORIZONTAL_PADDING,
-          }}
-        >
-          <PickerGrid
-            mode="modal"
-            focusOnMount
-            value={draft()}
-            onChange={iso => draft.set(iso)}
-            min={props.min}
-            max={props.max}
-            disabledDates={props.disabledDates}
-            startWeekday={props.startWeekday}
-            testID={props.testID
-              ? `${props.testID}-picker`
-              : undefined}
-          />
-        </View>
+        {mode() === 'input'
+          ? (
+              <View
+                style={{
+                  flex: 1,
+                  paddingLeft: 24,
+                  paddingRight: 24,
+                  paddingTop: 10,
+                }}
+              >
+                <DateInputField
+                  state={input}
+                  label="Date"
+                  accessibilityLabel={`${props.headline ?? 'Date'}, MM/DD/YYYY`}
+                  placeholder="MM/DD/YYYY"
+                  autoFocus
+                  testID={props.testID
+                    ? `${props.testID}-field`
+                    : undefined}
+                />
+              </View>
+            )
+          : (
+              <View
+                style={{
+                  paddingLeft: GRID_HORIZONTAL_PADDING,
+                  paddingRight: GRID_HORIZONTAL_PADDING,
+                }}
+              >
+                <PickerGrid
+                  mode="modal"
+                  focusOnMount
+                  value={draft()}
+                  onChange={iso => draft.set(iso)}
+                  onActivate={iso => commitValue(iso)}
+                  min={props.min}
+                  max={props.max}
+                  disabledDates={props.disabledDates}
+                  startWeekday={props.startWeekday}
+                  testID={props.testID
+                    ? `${props.testID}-picker`
+                    : undefined}
+                />
+              </View>
+            )}
         {/* The modal anatomy's divider above the actions — the standalone
             Divider component (md.comp.divider.*; the Dialog divider rule;
             only when a confirm action exists). */}
@@ -1032,7 +1563,7 @@ function DialogSurface(props: DialogSurfaceProps) {
                   variant="text"
                   size="sm"
                   label={props.confirm.label}
-                  disabled={!draftValid()}
+                  disabled={!currentValid()}
                   onPress={commit}
                   testID={props.testID
                     ? `${props.testID}-confirm`
@@ -1052,7 +1583,9 @@ function DialogSurface(props: DialogSurfaceProps) {
  * overlay pattern with the enter/exit pairing and the Escape
  * binding): the 120dp header (headline prop as the supporting text, the
  * draft as the headline-large display), the 40dp-cell grid with its
- * month/nav row, a divider and the confirm text button. Draft semantics
+ * month/nav row, a divider and the confirm text button. The edit action swaps
+ * the grid for the same date-input field the modal input variant uses (and a
+ * calendar action swaps back); the draft survives the switch. Draft semantics
  * (unchanged, boundary-tested): day presses update the draft only; the
  * parent's `value`/`onChange` are untouched until `confirm` commits it.
  * Reopening re-seeds the draft from `value` (normalized — a garbage
@@ -1196,6 +1729,145 @@ function seedDisplayFromISO(iso: string | undefined): string {
   return displayDateDigits(`${m}${day}${String(d.getFullYear()).padStart(4, '0')}`)
 }
 
+/** The constraint slice both text-entry surfaces validate against. */
+interface DateInputConstraints {
+  min?: string
+  max?: string
+  disabledDates?: string[]
+}
+
+/**
+ * The shared MM/DD/YYYY buffer: canonical display, the heuristic heal, the
+ * draft parse and the error strings. The modal input and the docked field
+ * both use this, so their typed-entry rules cannot drift.
+ */
+function createDateInputState(
+  initial: string | undefined,
+  constraints: DateInputConstraints,
+  autoFormat = true,
+) {
+  // The VISIBLE buffer — every change lands here raw, then the heal writes
+  // back the canonical display (displayDateDigits). The semantics below read
+  // only this healed signal, so the visible string and the committable date
+  // never disagree.
+  const text = signal<string>(seedDisplayFromISO(initial))
+
+  effect(() => {
+    if (!autoFormat)
+      return
+    const t = text()
+    const canonical = displayDateDigits(dateBufferDigits(t))
+    if (canonical !== t)
+      text.set(canonical)
+  })
+
+  const selectable = (iso: string) =>
+    isSelectableISO(iso, constraints.min, constraints.max, constraints.disabledDates)
+  const digits = () => dateBufferDigits(text())
+  /**
+   * The buffer is committable-shaped. The modal field canonicalizes as it
+   * types (its legacy contract); the docked field defers that formatting until
+   * Enter/blur (accessibility.md §Accessible date input: "Don't automatically
+   * format the date by adding slashes or other special characters while the
+   * user is typing"), so it accepts the documented dash/space/dot/slash forms
+   * until the commit writes the canonical display.
+   */
+  const bufferCanonical = () => autoFormat
+    ? text() === displayDateDigits(dateBufferDigits(text()))
+    : /^[\d/.\- ]*$/.test(text())
+
+  const draftISO = (): string | undefined => {
+    if (text() === '')
+      return undefined
+    if (!bufferCanonical())
+      return undefined
+    const iso = isoFromDateDigits(digits())
+    return iso !== undefined && selectable(iso)
+      ? iso
+      : undefined
+  }
+  const draftValid = () => text() === '' || draftISO() !== undefined
+
+  const errorText = (): string | undefined => {
+    if (text() === '')
+      return undefined
+    if (!bufferCanonical())
+      return 'Enter a valid date: MM/DD/YYYY.'
+    const d = digits()
+    if (d.length < 8)
+      return undefined
+    const iso = isoFromDateDigits(d)
+    if (iso === undefined)
+      return 'Enter a valid date: MM/DD/YYYY.'
+    if (!selectable(iso)) {
+      const lo = normalizeISO(constraints.min)
+      const hi = normalizeISO(constraints.max)
+      if ((lo !== undefined && iso < lo) || (hi !== undefined && iso > hi))
+        return 'Date is outside the allowed range.'
+      return `${formatLongISO(iso)} is not allowed.`
+    }
+    return undefined
+  }
+
+  return {
+    text,
+    setText: (value: string) => text.set(value),
+    /** Re-seed from a committed/draft ISO date (dialogs, controlled field). */
+    resetFrom: (iso: string | undefined) => text.set(seedDisplayFromISO(normalizeISO(iso))),
+    digits,
+    bufferCanonical,
+    draftISO,
+    draftValid,
+    errorText,
+  }
+}
+
+type DateInputState = ReturnType<typeof createDateInputState>
+
+/**
+ * The visual field over a shared date-input state. The caller owns the state
+ * (a dialog draft or the docked field), so switching modes never resets the
+ * typed buffer accidentally.
+ */
+function DateInputField(props: {
+  state: DateInputState
+  label?: string
+  placeholder?: string
+  helperText?: string
+  accessibilityLabel?: string
+  autoFocus?: boolean
+  inputRef?: (node: InputRef) => void
+  onFocusChange?: (focused: boolean) => void
+  testID?: string
+}) {
+  const label = props.label ?? 'Date'
+  const helper = props.helperText
+  return (
+    <TextField
+      variant="outlined"
+      label={label}
+      accessibilityLabel={props.accessibilityLabel ?? label}
+      placeholder={props.placeholder}
+      {...(props.autoFocus === undefined
+        ? {}
+        : { autoFocus: props.autoFocus })}
+      // An undefined `ref` is not a no-op in the engine ("no setter for
+      // property"): only forward the ref when the caller supplied one.
+      {...(props.inputRef === undefined
+        ? {}
+        : { inputRef: props.inputRef })}
+      value={props.state.text()}
+      onChange={({ value: raw }) => props.state.setText(raw)}
+      error={props.state.errorText() != null}
+      supportingText={props.state.errorText() ?? helper}
+      {...(props.onFocusChange === undefined
+        ? {}
+        : { onFocusChange: props.onFocusChange })}
+      testID={props.testID}
+    />
+  )
+}
+
 /**
  * The modal date input: the Dialog overlay pattern (32% scrim,
  * enter/exit pairing, Escape `when:"always"`) around the md.comp.date-
@@ -1307,118 +1979,18 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
     })()
   })
 
-  // The VISIBLE buffer — the exact text the input shows. Every change
-  // lands here raw (below), so the signal and the engine's buffer can
-  // never drift apart: a keystroke always produces a new signal value,
-  // which is rendered back as the input's value prop while the buffer
-  // already holds the same text (the core engine rule: Prop::Value
-  // overwrites the buffer whenever it differs from it). The heal effect
-  // then evicts what the pattern rejects — see its comment.
-  const text = signal<string>(seedDisplayFromISO(normalizeISO(props.value)))
-
-  // THE HEAL (canonicalization of the ACTUAL buffer): batch 1 renders the
-  // raw keystroke (buffer = exactly what the user typed); this effect runs
-  // after that flush and writes the canonical display of the buffer's
-  // digits — stripping letters, symbols, typed delimiters and digits past
-  // the 8th, and grouping the en-US delimiters in (androidx reverts
-  // non-digit changes and renders its own delimiters via
-  // DateOutputTransformation). Whenever the raw differs from canonical,
-  // the follow-up write is a value prop that DIFFERS from the raw buffer,
-  // and the engine applies it: Prop::Value overwrites the buffer whenever
-  // it differs from it (core/mod.rs), and the input's edit count is
-  // unchanged, so the platform's "drop if the user typed since" rule lets
-  // it through (mount.rs InputValue). Rejected characters are therefore
-  // REMOVED from the real input buffer, one render after landing; the
-  // semantics below read only this healed signal. Idempotent: canonical
-  // input writes nothing, so the effect rests.
-  effect(() => {
-    const t = text()
-    const canonical = displayDateDigits(dateBufferDigits(t))
-    if (canonical !== t)
-      text.set(canonical)
-  })
-
-  const selectable = (iso: string) =>
-    isSelectableISO(iso, props.min, props.max, props.disabledDates)
-
-  /**
-   * The semantic digits of the VISIBLE buffer (delimiters ignored, capped
-   * at the pattern's 8 — identical to what the user reads left-to-right).
-   */
-  const digits = () => dateBufferDigits(text())
-
-  /**
-   * The visible buffer rests in its canonical shape (the heal settled).
-   * The only non-canonical reads are the transient render between a noisy
-   * keystroke and the heal flush — commit re-checks this live at press
-   * time, so a non-canonical display can never be what a confirm commits.
-   */
-  const bufferCanonical = () => text() === displayDateDigits(dateBufferDigits(text()))
-
-  /**
-   * The draft confirm would commit: `undefined` for the emptied buffer
-   * (the legitimate clear), the parsed date when the visible text is
-   * canonical AND its 8 digits parse and pass the constraints — anything
-   * else (partial, non-canonical, invalid) is not committable, so the
-   * headline display always shows exactly the commit value.
-   */
-  const draftISO = () => {
-    if (text() === '')
-      return undefined
-    if (!bufferCanonical())
-      return undefined
-    const iso = isoFromDateDigits(digits())
-    return iso !== undefined && selectable(iso)
-      ? iso
-      : undefined
-  }
-
-  /**
-   * Valid = confirmable: empty (the clear) or a complete, canonical,
-   * constraint-valid date. Confirm hard-blocks otherwise — the visible
-   * string and the committable date can never disagree.
-   */
-  const draftValid = () => text() === '' || draftISO() !== undefined
-
-  /**
-   * The error supporting text: a NON-CANONICAL buffer (the transient
-   * between a noisy keystroke and the heal flush — never settles visible)
-   * or a complete unparseable date (e.g. 13/45/2025) is the pattern
-   * error; a parsed date that `min`/`max` forbid is the range error; a
-   * `disabledDates` hit names the date. Empty and canonical partials show
-   * nothing (androidx evaluates at full length; confirm's gate explains a
-   * partial).
-   */
-  const errorText = (): string | undefined => {
-    if (text() === '')
-      return undefined
-    if (!bufferCanonical())
-      return 'Enter a valid date: MM/DD/YYYY.'
-    const d = digits()
-    if (d.length < 8)
-      return undefined
-    const iso = isoFromDateDigits(d)
-    if (iso === undefined)
-      return 'Enter a valid date: MM/DD/YYYY.'
-    if (!selectable(iso)) {
-      const lo = normalizeISO(props.min)
-      const hi = normalizeISO(props.max)
-      if ((lo !== undefined && iso < lo) || (hi !== undefined && iso > hi)) {
-        return 'Date is outside the allowed range.'
-      }
-      return `${formatLongISO(iso)} is not allowed.`
-    }
-    return undefined
-  }
+  // The shared MM/DD/YYYY buffer (the modal input and the docked field use
+  // the same rules): canonical display, heuristic heal and draft validation.
+  const input = createDateInputState(normalizeISO(props.value), props)
 
   const commit = () => {
     // Hard block under the disabled button (the DatePickerDialog pattern),
     // reading the LIVE buffer: a display that is not committable can never
     // commit, even if a stale render left the button momentarily enabled.
-    if (!draftValid())
+    if (!input.draftValid())
       return
     Keyboard.dismiss()
-    props.onChange?.(draftISO())
+    props.onChange?.(input.draftISO())
     props.confirm?.onPress()
   }
 
@@ -1428,7 +2000,7 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
   }
 
   const draftText = () => {
-    const d = draftISO()
+    const d = input.draftISO()
     return d === undefined
       ? 'No date selected'
       : formatLongISO(d)
@@ -1579,8 +2151,8 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
             paddingTop: 10,
           }}
         >
-          <TextField
-            variant="outlined"
+          <DateInputField
+            state={input}
             label="Date"
             // accessibility.md §Labeling elements: "The text field's
             // accessibility label should clearly state the purpose of the
@@ -1591,10 +2163,6 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
             accessibilityLabel={`${props.headline ?? 'Date'}, MM/DD/YYYY`}
             placeholder="MM/DD/YYYY"
             inputRef={node => (fieldNode = node)}
-            value={text()}
-            onChange={({ value: raw }) => text.set(raw)}
-            error={errorText() != null}
-            supportingText={errorText()}
             testID={props.testID
               ? `${props.testID}-field`
               : undefined}
@@ -1631,7 +2199,7 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
                   variant="text"
                   size="sm"
                   label={props.confirm.label}
-                  disabled={!draftValid()}
+                  disabled={!input.draftValid()}
                   onPress={commit}
                   testID={props.testID
                     ? `${props.testID}-confirm`

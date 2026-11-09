@@ -35,9 +35,13 @@ test('invalid value strings render as no selection without crashing', async () =
   // garbage's February 2023. The wait itself proves the re-render with a
   // garbage value did not crash.
   await app.press('id:fx-datepicker-invalid')
-  await app.waitFor('text:June 2025')
+  // The header is two labelled dropdown buttons (accessibility.md
+  // §Labeling elements: "Month and year dropdowns | '{label}' | Button"), so
+  // the shown month is asserted through each button's own text.
+  await app.waitFor('id:fx-datepicker-month >> text:June')
+  expect(app.shows('id:fx-datepicker-year >> text:2025')).toBe(true)
   expect(app.texts()).toContain('Date: none')
-  expect(app.texts()).not.toContain('February 2023')
+  expect(app.shows('id:fx-datepicker-month >> text:February')).toBe(false)
   // "2024-13-01" (impossible month — JS would roll it into 2025): same
   // contract — garbage in, no selection out.
   await app.press('id:fx-datepicker-badmonth')
@@ -53,21 +57,26 @@ test('month navigation rolls over the year and preserves the selection', async (
   })
   // June 2025 → next ×6 → December 2025 → next → January 2026 (rollover).
   for (let i = 0; i < 6; i++) await app.press('id:fx-datepicker-next')
-  await app.waitFor('text:December 2025')
+  await app.waitFor('id:fx-datepicker-month >> text:December')
+  expect(app.shows('id:fx-datepicker-year >> text:2025')).toBe(true)
   await app.press('id:fx-datepicker-next')
-  await app.waitFor('text:January 2026')
+  await app.waitFor('id:fx-datepicker-month >> text:January')
+  expect(app.shows('id:fx-datepicker-year >> text:2026')).toBe(true)
   // …and back across the boundary.
   await app.press('id:fx-datepicker-prev')
-  await app.waitFor('text:December 2025')
+  await app.waitFor('id:fx-datepicker-month >> text:December')
+  expect(app.shows('id:fx-datepicker-year >> text:2025')).toBe(true)
   // Navigation never touches the selection: none was made, none reported.
   expect(app.texts()).toContain('Date: none')
   // A selection made in December survives navigating away and back.
   await app.press('id:fx-datepicker-day-2025-12-15')
   await app.waitFor('text:Date: 2025-12-15 · December 15, 2025')
   await app.press('id:fx-datepicker-next')
-  await app.waitFor('text:January 2026')
+  await app.waitFor('id:fx-datepicker-month >> text:January')
+  expect(app.shows('id:fx-datepicker-year >> text:2026')).toBe(true)
   await app.press('id:fx-datepicker-prev')
-  await app.waitFor('text:December 2025')
+  await app.waitFor('id:fx-datepicker-month >> text:December')
+  expect(app.shows('id:fx-datepicker-year >> text:2025')).toBe(true)
   expect(app.texts()).toContain('Date: 2025-12-15 · December 15, 2025')
 })
 
@@ -83,7 +92,8 @@ test('a tightened min clamps the shown month and gates its days', async () => {
   // the picker owns the shown month and day gating, never the value; the
   // caller decides what to do with an out-of-range selection.
   await app.press('id:fx-datepicker-tighten')
-  await app.waitFor('text:August 2025')
+  await app.waitFor('id:fx-datepicker-month >> text:August')
+  expect(app.shows('id:fx-datepicker-year >> text:2025')).toBe(true)
   expect(app.texts()).toContain('Date: 2025-06-15 · June 15, 2025')
   expect(app.shows('id:fx-datepicker-day-2025-06-15')).toBe(false)
   // At the min month the prev chevron is disabled.
@@ -100,7 +110,8 @@ test('min/max boundary days are inert; navigation clamps at both ends', async ()
   // Picker B (min 2024-12-15, max 2025-01-15) opens CLAMPED: today (June
   // 2025) lies past its max, so the initial shown month is the MAX month —
   // the initial month honors the boundaries from both sides.
-  await app.waitFor('text:January 2025')
+  await app.waitFor('id:fx-datemin-month >> text:January')
+  expect(app.shows('id:fx-datemin-year >> text:2025')).toBe(true)
   // At the max month next is disabled, and the day after max is inert.
   expect(app.enabled('id:fx-datemin-next')).toBe(false)
   expect(app.enabled('id:fx-datemin-day-2025-01-20')).toBe(false)
@@ -112,10 +123,12 @@ test('min/max boundary days are inert; navigation clamps at both ends', async ()
   // Prev reaches the min month and stops there: prev disables and the
   // month stays put.
   await app.press('id:fx-datemin-prev')
-  await app.waitFor('text:December 2024')
+  await app.waitFor('id:fx-datemin-month >> text:December')
+  expect(app.shows('id:fx-datemin-year >> text:2024')).toBe(true)
   expect(app.enabled('id:fx-datemin-prev')).toBe(false)
   await expect(() => app.press('id:fx-datemin-prev')).rejects.toThrow()
-  expect(app.texts()).toContain('December 2024')
+  expect(app.shows('id:fx-datemin-month >> text:December')).toBe(true)
+  expect(app.shows('id:fx-datemin-year >> text:2024')).toBe(true)
   // The day before min cannot be picked; the min day itself can.
   expect(app.enabled('id:fx-datemin-day-2024-12-14')).toBe(false)
   await expect(() => app.press('id:fx-datemin-day-2024-12-14')).rejects.toThrow()
@@ -187,7 +200,8 @@ test('dialog: a boundary update that invalidates the draft disables confirm', as
   // above the z-50 scrim): the dialog grid clamps to August 2025 and the
   // June draft is now out of range.
   await app.press('id:fx-datedialog-tighten')
-  await app.waitFor('text:August 2025')
+  await app.waitFor('id:fx-datedialog-picker-month >> text:August')
+  expect(app.shows('id:fx-datedialog-picker-year >> text:2025')).toBe(true)
   // The draft is kept (still shown, NOT committed).
   expect(app.texts()).toContain('June 15, 2025')
   // Confirm disables and cannot be pressed: nothing commits, the dialog

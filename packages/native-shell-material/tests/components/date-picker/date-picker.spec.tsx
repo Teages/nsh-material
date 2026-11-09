@@ -294,3 +294,196 @@ test('matrix 3: typed delimiters and mid-shape input canonicalize; tail edits st
   await app.waitFor('text:June 15, 2025')
   expect(app.enabled('id:fx-dateinput-confirm')).toBe(true)
 })
+
+// ---------------------------------------------------------------------------
+// R17: keyboard table, month/year dropdowns, modal mode switch, docked field.
+// The dedicated fixture starts its Tab walk on the picker (month button first,
+// year, previous, next, then the grid's single day stop).
+// ---------------------------------------------------------------------------
+
+async function openKeyboardFixture() {
+  return open('./tests/fixtures/date-picker-keyboard.tsx', {
+    clock: { time: JUNE_15_2025 },
+    platform: 'macos',
+  })
+}
+
+test('keyboard: arrows, Page Up/Down, Home/End and Shift+Page move the active day', async () => {
+  const app = await openKeyboardFixture()
+  expect(app.texts()).toContain('Picked: 2025-06-15 · June 15, 2025')
+  // One Tab stop for the grid: month, year, previous, next, then the active
+  // day (the fixture starts at the picker). The day is 2025-06-15.
+  for (let i = 0; i < 5; i++) await app.keyboard.press('tab')
+  // Page Down keeps the day but moves the shown month; navigation never
+  // commits.
+  await app.keyboard.press('pagedown')
+  expect(app.texts()).toContain('July')
+  expect(app.texts()).toContain('Picked: 2025-06-15 · June 15, 2025')
+  // Enter on the new active day (July 15) selects it.
+  await app.keyboard.press('enter')
+  await app.waitFor('text:Picked: 2025-07-15 · July 15, 2025')
+  // Home = the month's first day (July 1); Enter commits that focused day.
+  await app.keyboard.press('home')
+  await app.keyboard.press('enter')
+  await app.waitFor('text:Picked: 2025-07-01 · July 1, 2025')
+  // Arrow moves one day; selection follows only when Enter is pressed.
+  await app.keyboard.press('right')
+  expect(app.texts()).toContain('Picked: 2025-07-01 · July 1, 2025')
+  await app.keyboard.press('enter')
+  await app.waitFor('text:Picked: 2025-07-02 · July 2, 2025')
+  // End = the month's last day.
+  await app.keyboard.press('end')
+  await app.keyboard.press('enter')
+  await app.waitFor('text:Picked: 2025-07-31 · July 31, 2025')
+  // Shift+Page Up = the same date one year earlier.
+  await app.keyboard.press('shift+pageup')
+  await app.keyboard.press('enter')
+  await app.waitFor('text:Picked: 2024-07-31 · July 31, 2024')
+  // Shift+Page Down returns a year forward; Page Up then clamps July 31 to
+  // June's last day.
+  await app.keyboard.press('shift+pagedown')
+  await app.keyboard.press('enter')
+  await app.waitFor('text:Picked: 2025-07-31 · July 31, 2025')
+  await app.keyboard.press('pageup')
+  await app.keyboard.press('enter')
+  await app.waitFor('text:Picked: 2025-06-30 · June 30, 2025')
+  // Arrow right from the month's last day crosses into July and keeps the
+  // focus on the new cell.
+  await app.keyboard.press('right')
+  await app.keyboard.press('enter')
+  await app.waitFor('text:Picked: 2025-07-01 · July 1, 2025')
+  // Shift+M moves the keyboard focus to the month button; Enter opens its
+  // menu (the native focused-press path).
+  await app.keyboard.press('shift+m')
+  await app.clock!.runFor(50)
+  await app.keyboard.press('enter')
+  await app.waitFor('id:fx-key-grid-month-menu')
+})
+
+test('keyboard: Shift+Y focuses the year dropdown, and Escape closes its menu', async () => {
+  const app = await openKeyboardFixture()
+  for (let i = 0; i < 5; i++) await app.keyboard.press('tab')
+  await app.keyboard.press('shift+y')
+  await app.clock!.runFor(50)
+  await app.keyboard.press('enter')
+  await app.waitFor('id:fx-key-grid-year-menu')
+  await app.keyboard.press('escape')
+  await app.waitFor('id:fx-key-grid-year-menu', { state: 'gone' })
+})
+
+test('month/year menus navigate the shown month without committing a date', async () => {
+  const app = await openKeyboardFixture()
+  await app.press('id:fx-key-grid-month')
+  await app.waitFor('id:fx-key-grid-month-menu')
+  await app.press('id:fx-key-grid-month-item-7')
+  await app.waitFor('id:fx-key-grid-month-menu', { state: 'gone' })
+  expect(app.texts()).toContain('August')
+  expect(app.texts()).toContain('Picked: 2025-06-15 · June 15, 2025')
+  await app.press('id:fx-key-grid-year')
+  await app.waitFor('id:fx-key-grid-year-menu')
+  await app.press('id:fx-key-grid-year-item-2026')
+  await app.waitFor('id:fx-key-grid-year-menu', { state: 'gone' })
+  expect(app.texts()).toContain('2026')
+  expect(app.texts()).toContain('Picked: 2025-06-15 · June 15, 2025')
+  // Escape dismisses without changing the shown month.
+  await app.press('id:fx-key-grid-month')
+  await app.waitFor('id:fx-key-grid-month-menu')
+  await app.keyboard.press('escape')
+  await app.waitFor('id:fx-key-grid-month-menu', { state: 'gone' })
+  expect(app.texts()).toContain('August')
+})
+
+test('month menu disables months outside the min/max boundary', async () => {
+  const app = await openKeyboardFixture()
+  await app.press('id:fx-key-bounds-month')
+  await app.waitFor('id:fx-key-bounds-month-menu')
+  // Shown June (today clamped into March–September): February is before min,
+  // October after max; the boundary months remain enabled.
+  expect(app.enabled('id:fx-key-bounds-month-item-1')).toBe(false)
+  expect(app.enabled('id:fx-key-bounds-month-item-2')).toBe(true)
+  expect(app.enabled('id:fx-key-bounds-month-item-8')).toBe(true)
+  expect(app.enabled('id:fx-key-bounds-month-item-9')).toBe(false)
+  await app.keyboard.press('escape')
+  await app.waitFor('id:fx-key-bounds-month-menu', { state: 'gone' })
+})
+
+test('modal edit switch: the input shares the draft, and switching back keeps it', async () => {
+  const app = await openKeyboardFixture()
+  await app.press('id:fx-key-dialog-open')
+  await app.waitFor('id:fx-key-dialog')
+  expect(app.count('id:fx-key-dialog >> role:grid')).toBe(1)
+  expect(app.count('role:button[Switch to date input]')).toBe(1)
+  await app.press('id:fx-key-dialog-mode')
+  await app.waitFor('id:fx-key-dialog-field-input')
+  expect(app.count('role:button[Switch to calendar]')).toBe(1)
+  expect(app.count('id:fx-key-dialog >> role:grid')).toBe(0)
+  expect(app.value('id:fx-key-dialog-field-input')).toBe('06/15/2025')
+  // A complete valid typed date updates the shared draft headline.
+  await app.clear('id:fx-key-dialog-field-input')
+  await app.type('id:fx-key-dialog-field-input', '07152025')
+  await app.waitFor('text:July 15, 2025')
+  // Back to the calendar: the draft survived the switch and confirm commits it.
+  await app.press('id:fx-key-dialog-mode')
+  await app.waitFor('id:fx-key-dialog >> role:grid')
+  expect(app.texts()).toContain('July 15, 2025')
+  await app.press('id:fx-key-dialog-confirm')
+  await app.waitFor('text:Committed: 2025-07-15 · July 15, 2025')
+  await app.waitFor('id:fx-key-dialog', { state: 'gone' })
+})
+
+test('modal edit switch: an invalid typed date still gates confirm', async () => {
+  const app = await openKeyboardFixture()
+  await app.press('id:fx-key-dialog-open')
+  await app.waitFor('id:fx-key-dialog')
+  await app.press('id:fx-key-dialog-mode')
+  await app.waitFor('id:fx-key-dialog-field-input')
+  await app.clear('id:fx-key-dialog-field-input')
+  await app.type('id:fx-key-dialog-field-input', '02302025')
+  expect(app.texts()).toContain('Enter a valid date: MM/DD/YYYY.')
+  expect(app.enabled('id:fx-key-dialog-confirm')).toBe(false)
+  await expect(() => app.press('id:fx-key-dialog-confirm')).rejects.toThrow()
+  // Switching back does not launder the invalid text into the draft.
+  await app.press('id:fx-key-dialog-mode')
+  await app.waitFor('id:fx-key-dialog >> role:grid')
+  expect(app.enabled('id:fx-key-dialog-confirm')).toBe(true)
+})
+
+test('docked field: Enter and blur commit only a complete valid date', async () => {
+  const app = await openKeyboardFixture()
+  // accessibility.md §Labeling elements: the field name states its purpose and
+  // the default helper text names the format.
+  expect(app.count('label:Event date, MM/DD/YYYY')).toBe(1)
+  expect(app.texts()).toContain('MM/DD/YYYY')
+  const field = 'id:fx-key-field-field-input'
+  // Typing alone commits nothing, even when the digits already form a date;
+  // the docked field also defers formatting (no input mask while typing).
+  await app.clear(field)
+  await app.type(field, '06152025')
+  expect(app.value(field)).toBe('06152025')
+  expect(app.texts()).toContain('Field: none')
+  await app.keyboard.press('enter')
+  await app.waitFor('text:Field: 2025-06-15 · June 15, 2025')
+  expect(app.value(field)).toBe('06/15/2025')
+  // The calendar is the other live entry: picking a day updates the field.
+  await app.press('id:fx-key-field-day-2025-06-20')
+  await app.waitFor('text:Field: 2025-06-20 · June 20, 2025')
+  expect(app.value(field)).toBe('06/20/2025')
+  // A partial is not committable on Enter or blur.
+  await app.clear(field)
+  await app.type(field, '0615')
+  await app.keyboard.press('enter')
+  await app.keyboard.press('tab')
+  expect(app.texts()).toContain('Field: 2025-06-20 · June 20, 2025')
+  // A complete date commits on blur.
+  await app.clear(field)
+  await app.type(field, '07042025')
+  await app.keyboard.press('tab')
+  await app.waitFor('text:Field: 2025-07-04 · July 4, 2025')
+  expect(app.value(field)).toBe('07/04/2025')
+  // An impossible date never commits.
+  await app.clear(field)
+  await app.type(field, '02302025')
+  expect(app.texts()).toContain('Enter a valid date: MM/DD/YYYY.')
+  await app.keyboard.press('tab')
+  expect(app.texts()).toContain('Field: 2025-07-04 · July 4, 2025')
+})
