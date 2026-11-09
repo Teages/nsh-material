@@ -24,15 +24,17 @@
  * `fraction × IndicatorMaxDistance − size` behind the content — with the
  * pinned content: while refreshing a 16dp / 2.5dp `CircularProgress`; while
  * pulling the pinned Canvas arc + arrow head (PullToRefresh.kt:822-950
- * `ArrowValues`), whose start/end angles, arrow scale and alpha are
+ * `ArrowValues`), whose angles, translated frame and scale are
  * `AnimatedNode`s bound to the native `pullValue` — the drawing is recorded
- * once and the platform redraws it, with NO per-frame JS. One recorded
- * difference: androidx springs the arrow alpha between MinAlpha/MaxAlpha over
- * time (DefaultEffects) while this draws it as a pull-position near-step at
- * the threshold. A caller `indicator` replaces the whole default (the
- * existing custom path). The decorative chrome is hidden from assistive
- * technologies (the scroll's refresh action and the status node are the AT
- * path).
+ * once and the platform redraws it, with NO per-frame JS. The arrow alpha is
+ * the pinned target (`progress >= 1` → MaxAlpha, else MinAlpha,
+ * PullToRefresh.kt:825) sprung over DefaultEffects; nsh has no
+ * pull-threshold event (AnimatedValue has no change event), so a 16ms
+ * `getValue()` poll only DETECTS the target flip (the top-app-bar precedent)
+ * — the spring itself is native, not a step. A caller `indicator` replaces
+ * the whole default (the existing custom path). The decorative chrome is
+ * hidden from assistive technologies (the scroll's refresh action and the
+ * status node are the AT path).
  *
  * Behavior change vs the old platform spinner: the refresh now triggers at
  * the pinned 80dp app-drawn pull distance (the native spinner used the
@@ -44,7 +46,8 @@
 import type { AnimatedValue, CanvasRenderingContext2D, ScrollEvent, ScrollProps } from 'nsh'
 import type { PullToRefreshTokenContract } from './tokens'
 
-import { announce, Canvas, createAnimatedValue, Scroll, View } from 'nsh'
+import { announce, Canvas, cleanup, createAnimatedValue, effect, Scroll, View } from 'nsh'
+import { springPresetFrom } from '../../foundation/motion'
 import { shadowWithColor } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -138,6 +141,76 @@ export function pullRefreshArrow(progress: number): {
   }
 }
 
+/**
+ * The arrow alpha's TARGET (androidx PullToRefresh.kt:825 `derivedStateOf`):
+ * `progress >= 1` → MaxAlpha (1), otherwise MinAlpha (0.3). The component
+ * springs its `AnimatedValue` toward this target over DefaultEffects (the
+ * pinned `animateFloatAsState`), so the value is never stepped.
+ */
+export function pullRefreshAlphaTarget(pull: number, threshold: number): number {
+  const t = Number.isFinite(threshold) && threshold > 0
+    ? threshold
+    : DEFAULT_THRESHOLD
+  const v = Number.isFinite(pull)
+    ? pull
+    : 0
+  return v >= t
+    ? MAX_ALPHA
+    : MIN_ALPHA
+}
+
+/**
+ * The pinned pull indicator's arrow FRAME for a 16dp canvas (default), in the
+ * order androidx actually draws it (PullToRefresh.kt:885-920 `drawArrow`):
+ * the path is translated to the arc's edge FIRST, then the DrawScope
+ * `rotate(degrees)` turns the CANVAS around its center — the outer
+ * `rotate(degrees = values.rotation)` (a turn fraction used as degrees) and
+ * the head's `rotate(degrees = values.endAngle - strokeWidth)` both pivot at
+ * the canvas center, NOT at the translated arrow origin.
+ *
+ * Angles are radians (the Canvas `arc`/`rotate` units); `outerRotation` is the
+ * tiny outer turn, `headRotation` is `outerRotation + endAngle - stroke`.
+ * Pure so the headless tests can pin the transform order and pivot.
+ */
+export function pullRefreshArrowFrame(progress: number, size = 16): {
+  pivot: { x: number, y: number }
+  points: Array<{ x: number, y: number }>
+  outerRotation: number
+  headRotation: number
+  startAngle: number
+  endAngle: number
+  arcRadius: number
+  stroke: number
+  scale: number
+} {
+  const arrow = pullRefreshArrow(progress)
+  const center = size / 2
+  const arcRadius = ARC_RADIUS + SPINNER_STROKE / 2
+  const stroke = SPINNER_STROKE
+  const inset = ARROW_WIDTH / 2 * arrow.scale
+  const translateX = arcRadius + center - inset
+  const translateY = center - stroke
+  const rad = Math.PI / 180
+  return {
+    pivot: { x: center, y: center },
+    points: [
+      { x: translateX, y: translateY },
+      { x: translateX + ARROW_WIDTH / 2 * arrow.scale, y: translateY + ARROW_HEIGHT * arrow.scale },
+      { x: translateX + ARROW_WIDTH * arrow.scale, y: translateY },
+    ],
+    // DrawScope.rotate turns the canvas around its center: the outer call
+    // receives the turn FRACTION as degrees; the head adds the END angle
+    // (degrees) minus the stroke width.
+    outerRotation: arrow.rotation * rad,
+    headRotation: (arrow.rotation + arrow.endAngle - stroke) * rad,
+    startAngle: arrow.startAngle * rad,
+    endAngle: arrow.endAngle * rad,
+    arcRadius,
+    stroke,
+    scale: arrow.scale,
+  }
+}
+
 export interface PullToRefreshProps extends ScrollProps {
   /** Whether a refresh is in flight (controlled). */
   refreshing: boolean
@@ -226,18 +299,50 @@ export function PullToRefresh(props: PullToRefreshProps) {
           outputRange: [0, 1],
         })
   /**
+   * The arrow's alpha — the pinned `derivedStateOf` target (`progress >= 1`
+   * → MaxAlpha, else MinAlpha) animated over the DefaultEffects spring
+   * (`animateFloatAsState`, PullToRefresh.kt:825/947-948). nsh has no
+   * pull-threshold event and AnimatedValue has no change event (the
+   * top-app-bar poll precedent), so a 16ms `getValue()` poll ONLY detects the
+   * target flip; the change springs this real AnimatedValue (native
+   * animation — never a stepped value), and the Canvas binds it natively.
+   */
+  const alpha = createAnimatedValue(MIN_ALPHA)
+  effect(() => {
+    let alive = true
+    let timer: ReturnType<typeof setTimeout> | undefined
+    // The last TARGET (not the animated value): the spring retargets only
+    // when the pinned derived state flips, as animateFloatAsState does.
+    let target = pullRefreshAlphaTarget(0, threshold())
+    const poll = async () => {
+      // `alive` is flipped by the cleanup below, not inside the loop body.
+      // eslint-disable-next-line no-unmodified-loop-condition
+      while (alive) {
+        const v = await pull.getValue()
+        if (!alive)
+          return
+        const next = pullRefreshAlphaTarget(v, threshold())
+        if (next !== target) {
+          target = next
+          void alpha.spring(next, springPresetFrom(md, 'defaultEffects'))
+        }
+        await new Promise<void>((resolve) => {
+          timer = setTimeout(resolve, 16)
+        })
+      }
+    }
+    void poll()
+    cleanup(() => {
+      alive = false
+      clearTimeout(timer)
+    })
+  })
+  /**
    * The drawing nodes for the pulling arc + arrow head — the pinned
    * `ArrowValues` (PullToRefresh.kt:822-950) expressed as AnimatedNodes on
    * the native pull. The Canvas records ONE drawing; the platform reads these
    * nodes while it draws and redraws them every frame, so NO JS runs per
-   * frame. The values mirror [[pullRefreshArrow]] (which pins the maths):
-   * start/end angles in radians for `arc`, the head's `scale`, and the alpha.
-   *
-   * The alpha's pinned behaviour is a TIME spring between MinAlpha/MaxAlpha
-   * (`animateFloatAsState` over DefaultEffects, PullToRefresh.kt:947-948);
-   * here it is a pull-POSITION near-step at the threshold (0.999 → 1 of the
-   * fraction). That is the one recorded difference — not an identical
-   * reproduction.
+   * frame, and the alpha is the separate sprung AnimatedValue above.
    */
   const pullArrowNodes = () => {
     const fraction = pull.div(threshold())
@@ -258,55 +363,67 @@ export function PullToRefresh(props: PullToRefreshProps) {
     // rotation = (-0.25 + 0.4*adjusted + tensionPercent) * 0.5 (a TURN).
     const rotation = adjusted.mul(0.4).add(tensionPercent).sub(0.25).mul(0.5)
     const degreesToRadians = Math.PI / 180
+    const endAngle = rotation.add(adjusted.mul(0.8)).mul(360).mul(degreesToRadians)
     return {
       // startAngle = rotation*360; endAngle = (rotation + adjusted*0.8)*360.
       startAngle: rotation.mul(360).mul(degreesToRadians),
-      endAngle: rotation.add(adjusted.mul(0.8)).mul(360).mul(degreesToRadians),
+      endAngle,
+      // DrawScope.rotate pivots at the canvas center: the outer rotate gets
+      // the turn FRACTION as degrees; the head gets that plus the END angle
+      // minus the stroke width (the pinned drawArrow order).
+      outerRotation: rotation.mul(degreesToRadians),
+      headRotation: rotation.mul(degreesToRadians)
+        .add(endAngle)
+        .sub(SPINNER_STROKE * degreesToRadians),
       scale: adjusted.interpolate({
         inputRange: [0, 1],
         outputRange: [0, 1],
-        extrapolate: 'clamp',
-      }),
-      alpha: fraction.interpolate({
-        inputRange: [0.999, 1],
-        outputRange: [MIN_ALPHA, MAX_ALPHA],
         extrapolate: 'clamp',
       }),
     }
   }
   /**
    * The pulling mark's recorded drawing (the pinned
-   * `CircularArrowProgressIndicator`): a 16dp Canvas, a 2.5dp butt-cap arc
-   * of radius `ArcRadius + stroke/2` from startAngle to endAngle, then the
-   * 10×5 chevron scaled by the pull, translated to the arc's edge and turned
-   * with `endAngle - stroke`. Every varying argument is an AnimatedNode. The
-   * pinned source wraps both in `rotate(degrees = values.rotation)` — a turn
-   * FRACTION where degrees are expected (≤0.5°, a no-op) — so no outer
-   * rotation is recorded: the arc's angles and the head's own turn carry the
-   * real orientation.
+   * `CircularArrowProgressIndicator`, PullToRefresh.kt:885-920): a 16dp
+   * Canvas, a 2.5dp butt-cap arc of radius `ArcRadius + stroke/2` under the
+   * outer rotation, then the 10×5 chevron whose path is translated to the
+   * arc's edge FIRST and turned afterwards around the CANVAS CENTER (the
+   * DrawScope `rotate` pivot) — not around its own translated origin. Every
+   * varying argument is an AnimatedNode; `alpha` is the separately sprung
+   * AnimatedValue bound natively.
    */
   const drawPullArrow = (cx: CanvasRenderingContext2D) => {
     const nodes = pullArrowNodes()
     const center = SPINNER_SIZE / 2
     const arcRadius = ARC_RADIUS + SPINNER_STROKE / 2
     const halfArrow = nodes.scale.mul(ARROW_WIDTH / 2)
+    const translateX = halfArrow.mul(-1).add(arcRadius + center)
+    const translateY = center - SPINNER_STROKE
     cx.lineWidth = SPINNER_STROKE
     cx.lineCap = 'butt'
     cx.strokeStyle = indicatorColor()
-    cx.globalAlpha = nodes.alpha
+    cx.globalAlpha = alpha
+    // The pinned outer `rotate(degrees = values.rotation)` wraps the whole
+    // drawing and pivots at the canvas center; DrawScope rotates the canvas,
+    // so the context is turned about (center, center) before the arc.
+    cx.save()
+    cx.translate(center, center)
+    cx.rotate(nodes.outerRotation)
+    cx.translate(-center, -center)
     cx.beginPath()
     cx.arc(center, center, arcRadius, nodes.startAngle, nodes.endAngle)
     cx.stroke()
+    cx.restore()
+    // The head: the pinned path is translated first, then turned around the
+    // canvas center (`headRotation` = outer + endAngle - stroke).
     cx.save()
-    cx.translate(
-      halfArrow.mul(-1).add(arcRadius + center),
-      center - SPINNER_STROKE,
-    )
-    cx.rotate(nodes.endAngle.sub(SPINNER_STROKE * Math.PI / 180))
+    cx.translate(center, center)
+    cx.rotate(nodes.headRotation)
+    cx.translate(-center, -center)
     cx.beginPath()
-    cx.moveTo(0, 0)
-    cx.lineTo(halfArrow, nodes.scale.mul(ARROW_HEIGHT))
-    cx.lineTo(nodes.scale.mul(ARROW_WIDTH), 0)
+    cx.moveTo(translateX, translateY)
+    cx.lineTo(center + arcRadius, nodes.scale.mul(ARROW_HEIGHT).add(translateY))
+    cx.lineTo(halfArrow.add(center + arcRadius), translateY)
     cx.stroke()
     cx.restore()
   }

@@ -9,7 +9,13 @@
 import { open } from 'nsh/test'
 import { expect, test } from 'vitest'
 
-import { pullRefreshArrow, pullRefreshProgress, pullRefreshScale } from '../../../src/components/pull-to-refresh/index'
+import {
+  pullRefreshAlphaTarget,
+  pullRefreshArrow,
+  pullRefreshArrowFrame,
+  pullRefreshProgress,
+  pullRefreshScale,
+} from '../../../src/components/pull-to-refresh/index'
 import {
   PULL_TO_REFRESH_TOKEN_NAME,
   PULL_TO_REFRESH_TOKENS,
@@ -58,6 +64,53 @@ test('pull arrow: the pinned ArrowValues table (arc angles, head scale, over-pul
   expectArrow(3, 0.575, 207, 495, 1)
   // A negative (or non-finite) progress reads as the rest row.
   expectArrow(-1, -0.125, -45, -45, 0)
+})
+
+test('pull arrow alpha target: the pinned progress >= 1 flip', () => {
+  // PullToRefresh.kt:825 `derivedStateOf progress() >= 1f` → MaxAlpha (1),
+  // else MinAlpha (0.3). The component springs the AnimatedValue to this
+  // target; only the detection is a poll.
+  expect(pullRefreshAlphaTarget(79.9, 80)).toBe(0.3)
+  expect(pullRefreshAlphaTarget(80, 80)).toBe(1)
+  expect(pullRefreshAlphaTarget(200, 80)).toBe(1)
+})
+
+test('pull arrow frame: the pinned translate-then-rotate-around-CENTER order', () => {
+  const frame = pullRefreshArrowFrame(1)
+  // At the threshold: the path lands at the arc's edge (radius 6.75 + center
+  // 8 − half arrow 5) at y = center − stroke (8 − 2.5).
+  expect(frame.pivot).toEqual({ x: 8, y: 8 })
+  expect(frame.points[0].x).toBeCloseTo(9.75, 10)
+  expect(frame.points[0].y).toBeCloseTo(5.5, 10)
+  expect(frame.points[1].x).toBeCloseTo(14.75, 10)
+  expect(frame.points[1].y).toBeCloseTo(10.5, 10)
+  expect(frame.points[2].x).toBeCloseTo(19.75, 10)
+  expect(frame.points[2].y).toBeCloseTo(5.5, 10)
+  expect(frame.arcRadius).toBeCloseTo(6.75, 10)
+  expect(frame.stroke).toBeCloseTo(2.5, 10)
+  expect(frame.scale).toBeCloseTo(1, 10)
+  // The outer rotate receives the turn FRACTION as degrees (the pinned
+  // DrawScope quirk); the head adds the END angle minus the stroke.
+  expect(frame.outerRotation).toBeCloseTo(0.075 * Math.PI / 180, 12)
+  expect(frame.headRotation).toBeCloseTo((0.075 + 315 - 2.5) * Math.PI / 180, 12)
+  expect(frame.startAngle).toBeCloseTo(27 * Math.PI / 180, 12)
+  expect(frame.endAngle).toBeCloseTo(315 * Math.PI / 180, 12)
+  // The transform order: the points are the TRANSLATED path, then the
+  // pinned DrawScope.rotate turns the CANVAS about its center (8,8) — not
+  // about the arrow's local origin. Applying the rotation matrix by hand
+  // lands the head where the pinned code draws it.
+  const cos = Math.cos(frame.headRotation)
+  const sin = Math.sin(frame.headRotation)
+  const rotated = frame.points.map(p => ({
+    x: frame.pivot.x + (p.x - frame.pivot.x) * cos - (p.y - frame.pivot.y) * sin,
+    y: frame.pivot.y + (p.x - frame.pivot.x) * sin + (p.y - frame.pivot.y) * cos,
+  }))
+  expect(rotated[0].x).toBeCloseTo(7.343, 3)
+  expect(rotated[0].y).toBeCloseTo(5.020, 3)
+  expect(rotated[1].x).toBeCloseTo(14.408, 3)
+  expect(rotated[1].y).toBeCloseTo(4.721, 3)
+  expect(rotated[2].x).toBeCloseTo(14.109, 3)
+  expect(rotated[2].y).toBeCloseTo(-2.344, 3)
 })
 
 test('pull to refresh: dragging past the top refreshes, and completion clears the state', async () => {
