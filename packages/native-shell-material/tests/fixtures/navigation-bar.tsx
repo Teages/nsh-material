@@ -1,11 +1,8 @@
 /**
- * Colours and typography are DECLARED in the component's `tokens.ts` and
- * resolved by the token suite; this fixture renders behavior only (no probe
- * Texts). Painted pixels stay with `tools/catalog-visual.mts`.
- *
- * Colours and typography are DECLARED in the component's `tokens.ts` and
- * resolved by the token suite; this fixture renders behavior only (no probe
- * Texts). Painted pixels stay with `tools/catalog-visual.mts`.
+ * Colours and typography are DECLARED in the component's `tokens.ts` /
+ * `baseline-tokens.ts` and resolved by the token suite; this fixture renders
+ * behavior only (no probe Texts). Painted pixels stay with
+ * `tools/catalog-visual.mts`.
  */
 
 import { mount, signal, Text, View } from 'nsh'
@@ -28,6 +25,10 @@ function DemoApp() {
   const five = signal('one')
   const horizontal = signal('inbox')
   const badges = signal('updates')
+  // The value-form badges (the family draws them; `unread` hides on
+  // selection) and the BASELINE variant (vertical items only).
+  const unread = signal('inbox')
+  const baseline = signal('home')
 
   return (
     <View style={{ flex: 1, backgroundColor: '#ffffff' }}>
@@ -50,6 +51,12 @@ function DemoApp() {
         </Text>
         <Text testID="status-badges" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
           {`badges: ${badges()}`}
+        </Text>
+        <Text testID="status-unread" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+          {`unread: ${unread()}`}
+        </Text>
+        <Text testID="status-baseline" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+          {`baseline: ${baseline()}`}
         </Text>
 
         {/* Resolver probes — enabled states (see the header's evidence
@@ -191,6 +198,55 @@ function DemoApp() {
         value={badges()}
         onChange={id => badges.set(id)}
         testID="nba"
+      />
+
+      {/* Value-form badges (the family draws them). The unread count badge
+          (42, unique in this fixture) is hidden AND unspoken while its
+          destination is selected (badges/accessibility.md §Interaction &
+          style); the dot's custom spoken label is the value `label`; a value
+          badge without `unread` persists through selection. */}
+      <NavigationBar
+        items={[
+          { id: 'inbox', label: 'Inbox', icon: 'mail' },
+          {
+            id: 'news',
+            label: 'News',
+            icon: 'bell',
+            badgeValue: { count: 42, unread: true },
+          },
+          {
+            id: 'profile',
+            label: 'Profile',
+            icon: 'person',
+            badgeValue: { dot: true, label: 'Unread activity' },
+          },
+        ]}
+        value={unread()}
+        onChange={id => unread.set(id)}
+        testID="nbu"
+      />
+
+      {/* The BASELINE variant (md.comp.navigation-bar, 80dp): vertical items
+          only. "Journeys" carries a start-position/alwaysShowLabel=false pair —
+          the expressive set would force its label on (the horizontal item
+          contract); the baseline ignores `iconPosition`, so the item follows
+          the vertical alwaysShowLabel rule. */}
+      <NavigationBar
+        variant="baseline"
+        items={[
+          { id: 'home', label: 'Home', icon: 'home' },
+          {
+            id: 'journeys',
+            label: 'Journeys',
+            icon: 'event',
+            iconPosition: 'start',
+            alwaysShowLabel: false,
+          },
+          { id: 'saved', label: 'Saved', icon: 'star' },
+        ]}
+        value={baseline()}
+        onChange={id => baseline.set(id)}
+        testID="nbb"
       />
     </View>
   )

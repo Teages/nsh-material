@@ -65,6 +65,7 @@ import {
 import { LIST_TOKENS } from '../../src/components/list/tokens'
 import { LOADING_INDICATOR_TOKENS } from '../../src/components/loading-indicator/tokens'
 import { MENU_TOKENS, MENUS_TOKENS } from '../../src/components/menu/tokens'
+import { NAVIGATION_BAR_BASELINE_TOKENS } from '../../src/components/navigation-bar/baseline-tokens'
 import { NAVIGATION_BAR_TOKENS } from '../../src/components/navigation-bar/tokens'
 import { NAVIGATION_DRAWER_TOKENS } from '../../src/components/navigation-drawer/tokens'
 import { NAVIGATION_RAIL_TOKENS } from '../../src/components/navigation-rail/tokens'
@@ -173,11 +174,15 @@ const MIGRATED: Array<{ family: string, namespaces: Array<[string, Record<string
     ],
   },
   {
-    // The hub's flexible nav bar: `md.comp.nav-bar` → `comp.navBar.*`
-    // (`nav-bar` camelCased, the carouselItem / outlinedSegmentedButton rule).
+    // The hub's TWO published navigation-bar sets: the flexible/Expressive
+    // `md.comp.nav-bar` → `comp.navBar.*` (`nav-bar` camelCased, the
+    // carouselItem / outlinedSegmentedButton rule) and the BASELINE
+    // `md.comp.navigation-bar` → `comp.navigationBar.*` (specs.md §Baseline
+    // navigation bar publishes it as its own table, not a child row).
     family: 'navigation-bar',
     namespaces: [
       ['comp.navBar', NAVIGATION_BAR_TOKENS as Record<string, unknown>],
+      ['comp.navigationBar', NAVIGATION_BAR_BASELINE_TOKENS as Record<string, unknown>],
     ],
   },
   {
@@ -470,7 +475,7 @@ const SPEC_PREFIX: Record<string, RegExp> = {
   'tabs': /^comp\.(primaryNavigationTab|secondaryNavigationTab)\./,
   'side-sheet': /^comp\.sheet\.side\./,
   'carousel': /^comp\.carouselItem\./,
-  'navigation-bar': /^comp\.navBar\.(container|item)\./,
+  'navigation-bar': /^comp\.navBar\.(container|item)\.|^comp\.navigationBar\.(container|focus|hover|pressed|labelText|active|inactive|activeIndicator|icon|betweenSpace|disabled)(?:\.|$)/,
   'list': /^comp\.list\./,
   'top-app-bar': /^comp\.appBar\.(container|onScroll|title|subtitle|leadingIcon|trailingIcon|icon|small|mediumFlexible|largeFlexible)\.|^comp\.appBar\.(leadingSpace|trailingSpace|iconButtonSpace)$/,
   'navigation-drawer': /^comp\.navigationDrawer\.(container|standard|modal|icon|activeIndicator|labelText|active|inactive|hover|focus|pressed|focusIndicator|headline|scrim)\./,
@@ -901,6 +906,28 @@ const REQUIRED_LEAVES: string[] = [
   'comp.menus.labelText.type',
   'comp.menus.supportingText.type',
   'comp.menus.sectionLabelText.type',
+  'comp.navigationBar.active.hover.stateLayer.color',
+  'comp.navigationBar.active.icon.color',
+  'comp.navigationBar.active.labelText.color',
+  'comp.navigationBar.active.labelText.type',
+  'comp.navigationBar.active.labelText.weight',
+  'comp.navigationBar.activeIndicator.color',
+  'comp.navigationBar.activeIndicator.height',
+  'comp.navigationBar.activeIndicator.width',
+  'comp.navigationBar.betweenSpace',
+  'comp.navigationBar.container.color',
+  'comp.navigationBar.container.elevation',
+  'comp.navigationBar.container.height',
+  'comp.navigationBar.disabled.icon.color',
+  'comp.navigationBar.disabled.labelText.color',
+  'comp.navigationBar.focus.indicator.color',
+  'comp.navigationBar.focus.indicator.outlineOffset',
+  'comp.navigationBar.focus.indicator.thickness',
+  'comp.navigationBar.hover.stateLayer.opacity',
+  'comp.navigationBar.icon.size',
+  'comp.navigationBar.inactive.icon.color',
+  'comp.navigationBar.inactive.labelText.color',
+  'comp.navigationBar.labelText.type',
   'comp.outlinedSegmentedButton.container.height',
   'comp.outlinedSegmentedButton.container.shape',
   'comp.outlinedSegmentedButton.disabled.labelText.opacity',

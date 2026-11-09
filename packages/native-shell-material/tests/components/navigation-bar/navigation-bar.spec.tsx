@@ -83,6 +83,48 @@ test('badge a11y: the badge is read after the destination, dot and empty badges 
   expect(app.count('role:tab[Updates, New notification]')).toBe(1)
 })
 
+test('badge value form: an unread badge is hidden and unspoken while selected, and returns when unselected', async () => {
+  const app = await open('./tests/fixtures/navigation-bar.tsx', { clock: {} })
+  // The value form draws the badge and derives its spoken text: the count
+  // joins the destination in the item's ONE name.
+  expect(app.count('role:tab[News, 42]')).toBe(1)
+  expect(app.count('role:tab[Profile, Unread activity]')).toBe(1)
+  expect(app.texts()).toContain('42')
+  await app.press('id:nbu-news')
+  await app.waitFor('text:unread: news')
+  // badges/accessibility.md §Interaction & style: "When a badge is used to
+  // indicate an unread notification, the badge gets hidden once it's
+  // selected." — the badge leaves the tree AND the item's name.
+  expect(app.count('role:tab[News]')).toBe(1)
+  expect(app.count('role:tab[News, 42]')).toBe(0)
+  expect(app.texts()).not.toContain('42')
+  await app.press('id:nbu-inbox')
+  await app.waitFor('text:unread: inbox')
+  expect(app.count('role:tab[News, 42]')).toBe(1)
+  expect(app.texts()).toContain('42')
+  // A value badge WITHOUT `unread` persists through selection (the rule is
+  // about unread notifications, not every badge).
+  await app.press('id:nbu-profile')
+  await app.waitFor('text:unread: profile')
+  expect(app.count('role:tab[Profile, Unread activity]')).toBe(1)
+})
+
+test('baseline variant: vertical items only (a start-position item keeps the vertical label lifecycle)', async () => {
+  const app = await open('./tests/fixtures/navigation-bar.tsx', { clock: {} })
+  expect(app.texts()).toContain('baseline: home')
+  await app.press('id:nbb-saved')
+  await app.waitFor('text:baseline: saved')
+  // The baseline set has no horizontal item rows (the hub's baseline
+  // configurations are vertical; androidx's baseline Row has no item-position
+  // parameter), so `iconPosition: "start"` is ignored: the unselected item
+  // follows the vertical alwaysShowLabel rule and hides its label. The
+  // expressive horizontal branch would force the label on.
+  expect(app.texts()).not.toContain('Journeys')
+  await app.press('id:nbb-journeys')
+  await app.waitFor('text:baseline: journeys')
+  expect(app.texts()).toContain('Journeys')
+})
+
 test('short bar: the centered arrangement matches the androidx group widths', () => {
   // calculateCenteredContentHorizontalPadding: the group occupies
   // 10·(count+3)% of the bar (60/70/80/90% at 3/4/5/6), the ends split

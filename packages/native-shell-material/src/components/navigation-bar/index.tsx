@@ -1,6 +1,9 @@
 /**
  * MD3 Navigation bar: the Expressive flexible (short) bar — vertical items with
- * an active indicator, plus the horizontal item and centered arrangement.
+ * an active indicator, plus the horizontal item and centered arrangement —
+ * and the BASELINE bar (`variant="baseline"`: the legacy 80dp
+ * `md.comp.navigation-bar` set, vertical items only, its own focus indicator;
+ * tokens in ./baseline-tokens.ts).
  *
  * References:
  * - .agents/skills/material-design/references/components/navigation-bar/
@@ -10,25 +13,39 @@
  * - .agents/skills/material-3/references/androidx-material3/tokens/
  *   {NavigationBar,NavigationBarVerticalItem,NavigationBarHorizontalItem}Tokens.kt
  *
- * // UNIMPLEMENTED(variant): the BASELINE navigation bar (80dp, the
- * // `md.comp.navigation-bar.*` set with its 32×64 indicator and focus ring,
- * // vertical items only) — the family ships the flexible `md.comp.nav-bar`
- * // bar. .agents/skills/material-design/references/components/navigation-bar/
- * // specs.md §Variants "Baseline navigation bar is no longer recommended"
- * // (M3 column: Available).
- * // UNIMPLEMENTED(behavior): the selected-icon weight fallback ("If a filled
- * // version of an icon is unavailable, the icon's weight must increase",
- * // guidelines.md §Icons) — the icon family is name-addressed glyphs with no
- * // weight axis, so the caller supplies a heavier glyph as `activeIcon`; the
- * // component cannot detect a missing filled variant.
+ * Badges: `NavigationBarItem.badge` is a caller ELEMENT (custom badges; its
+ * spoken text is `badgeLabel`); `NavigationBarItem.badgeValue` is a VALUE
+ * object the family draws (`{ count?, dot?, showZero?, label?, unread? }`).
+ * `unread: true` is the hub's unread-notification rule —
+ * badges/accessibility.md §Interaction & style "When a badge is used to
+ * indicate an unread notification, the badge gets hidden once it's selected":
+ * the family stops drawing AND speaking the badge while its destination is
+ * selected. (The two forms are separate fields, not one union: the
+ * navigation-suite's item contract still declares `badge?: JSX.Element`, and
+ * widening the bar's property would break every caller that hands bar items
+ * to the suite, e.g. the library's App.tsx. A value badge is an extra optional
+ * field, so a NavigationBarItem stays assignable to that item type; the
+ * coordinator may merge the forms when the suite's contract is widened.)
+ *
+ * UNIMPLEMENTED(behavior), narrowed: the selected-icon weight fallback (“If a
+ * filled version of an icon is unavailable, the icon's weight must increase”,
+ * guidelines.md §Icons). The icon set draws fixed 2dp strokes on a Canvas
+ * (foundation/icon.tsx:3-20, `cx.lineWidth = 2` :698) or an SVG Image, and
+ * `IconProps` (:206-217) has no weight/emphasis channel; the names publish no
+ * filled variant either, so there is no weight to raise and no
+ * filled-availability query. `activeIcon` (the filled/outline pair) is the
+ * caller's channel; nsh's `TextStyle.fontWeight` styles Text, not the canvas.
  */
 
 import type { JSX } from 'nsh'
 import type { IconSource } from '../../foundation/icon'
 import type { AnimatedColor, ComponentTokenTree, StaticColor } from '../../foundation/token/component-tokens'
 
+import type {
+  NavigationBarBaselineTokenContract,
+} from './baseline-tokens'
 import type { NavigationBarTokenContract } from './tokens'
-import { computed, createAnimatedValue, effect, platform, Text, View } from 'nsh'
+import { computed, createAnimatedValue, effect, platform, signal, Text, View } from 'nsh'
 import { Icon, iconData, iconName } from '../../foundation/icon'
 import { springPresetFrom, springTo } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
@@ -36,7 +53,11 @@ import { blend, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { cornerRadiusFrom } from '../../foundation/token/read'
-import { BadgeSlot } from '../badge'
+import { Badge, badgeAnnouncement, BadgeSlot } from '../badge'
+import {
+  NAVIGATION_BAR_BASELINE_TOKEN_NAME,
+  NAVIGATION_BAR_BASELINE_TOKENS,
+} from './baseline-tokens'
 import {
   NAVIGATION_BAR_TOKEN_NAME,
   NAVIGATION_BAR_TOKENS,
@@ -44,6 +65,28 @@ import {
 } from './tokens'
 
 export * from './tokens'
+
+/**
+ * The VALUE form of `NavigationBarItem.badge`: the family draws it with the
+ * badge family's `Badge` and derives its spoken text (`badgeAnnouncement`),
+ * so it can honor the unread-notification rule. An ELEMENT badge stays the
+ * caller's own.
+ */
+interface NavigationBarBadgeValue {
+  /** Count shown in the pill (capped at "99+"); leave out for a dot. */
+  count?: number
+  /** Force the 6dp dot regardless of `count`. */
+  dot?: boolean
+  /** Show the pill even when the count is 0. */
+  showZero?: boolean
+  /** Spoken instead of the derived count / "New notification". */
+  label?: string
+  /**
+   * An UNREAD-notification badge: hidden and unspoken while this destination
+   * is selected (badges/accessibility.md §Interaction & style).
+   */
+  unread?: boolean
+}
 
 export interface NavigationBarItem {
   id: string
@@ -66,27 +109,39 @@ export interface NavigationBarItem {
    * `<Badge pin …/>` (`pin` because an item badge is built in the caller's
    * items array, before the slot's provider exists), or any custom element,
    * which gets the corner as-is. The item is ONE element, so this JSX cannot
-   * be read on its own: its spoken text is `badgeLabel`.
+   * be read on its own: its spoken text is `badgeLabel`. The family cannot
+   * classify a custom element, so its lifetime stays the caller's; for a
+   * badge the family owns (the unread rule), use `badgeValue`.
    */
   badge?: JSX.Element
+  /**
+   * A badge VALUE the family draws and announces: `{ count?, dot?, showZero?,
+   * label?, unread? }` (the badge family's `Badge` props plus `label`, the
+   * spoken override, and `unread`). The family renders `<Badge … pin />` and
+   * derives the spoken text with `badgeAnnouncement(...)`.
+   *
+   * `unread: true` marks an UNREAD-NOTIFICATION badge: while this destination
+   * is selected the badge is hidden AND not spoken (badges/accessibility.md
+   * §Interaction & style: "When a badge is used to indicate an unread
+   * notification, the badge gets hidden once it's selected."). A value badge
+   * without `unread` persists through selection like any count badge.
+   *
+   * Use one form: `badge` (the caller's element) wins if both are set.
+   */
+  badgeValue?: NavigationBarBadgeValue
   /**
    * The badge's SPOKEN text, composed into this item's one accessibility label
    * AFTER the destination name (badges/accessibility.md §Labeling elements:
    * "The accessibility label for a badge item will be read after its
    * navigation destination. Any numerical badges will have their number read,
-   * while non-counting badges will simply announce New notification."). Feed
-   * it `badgeAnnouncement({ count, dot, showZero, accessibilityLabel })` from
-   * ./badge — "7", "99+", "New notification", or '' when the badge draws
-   * nothing. Omitted or '' ⇒ the badge is decoration to screen readers.
+   * while non-counting badges will simply announce New notification."). For an
+   * ELEMENT badge feed it `badgeAnnouncement({ count, dot, showZero,
+   * accessibilityLabel })` from ./badge — "7", "99+", "New notification", or ''
+   * when the badge draws nothing. A VALUE badge derives this itself (its
+   * `label` is the `badgeAnnouncement` override); an explicit `badgeLabel`
+   * still wins. Omitted or '' ⇒ the badge is decoration to screen readers.
    */
   badgeLabel?: string
-  // UNIMPLEMENTED(behavior): hiding an UNREAD badge once its destination is
-  // selected — badges/accessibility.md §Usage "When a badge is used to
-  // indicate an unread notification, the badge gets hidden once it's
-  // selected." The host cannot tell a count badge from an unread indicator:
-  // `badge` is an element the caller builds in its items array, so the caller
-  // omits it (and passes `badgeLabel: ''`) for the selected destination.
-  // Deferred to the post-scan backfill.
   /**
    * What screen readers read for the destination. Defaults to `label`; pass a
    * more descriptive one when the visible text is ambiguous (hub
@@ -123,6 +178,17 @@ export interface NavigationBarProps {
   value: string
   /** Called with the pressed destination's id. */
   onChange?: (id: string) => void
+  /**
+   * "expressive" (default — the flexible short bar, `md.comp.nav-bar`: 64dp,
+   * vertical or horizontal items, the centered arrangement) or "baseline"
+   * (the legacy M3 bar, `md.comp.navigation-bar` in ./baseline-tokens.ts:
+   * 80dp, a 64×32 active indicator, its own focus indicator, VERTICAL items
+   * only). `arrangement` and `iconPosition` are expressive-only and ignored
+   * by the baseline presentation (the hub's baseline set has no horizontal
+   * item rows and no centered arrangement; androidx's baseline Row has no
+   * arrangement either — NavigationBar.kt:124-134).
+   */
+  variant?: 'expressive' | 'baseline'
   /**
    * Item arrangement (androidx ShortNavigationBarArrangement):
    * "equalWeight" (default — the compact-window recommendation: items
@@ -243,6 +309,61 @@ export function navigationBarItemColors(
 }
 
 /**
+ * The BASELINE bar's resolved item colors (`md.comp.navigationBar.*`), in the
+ * same shape as `navigationBarItemColors` (the cell reads one shape). The
+ * baseline set has ONE state-layer opacity row per interaction and an
+ * on-surface layer color in both selection states; the indicator is
+ * undimmed for a disabled item (the androidx pair dims content only).
+ */
+function baselineItemColors(
+  state: { selected?: boolean, disabled?: boolean },
+  tokens: ComponentTokenTree<NavigationBarBaselineTokenContract>,
+): ReturnType<typeof navigationBarItemColors> {
+  const selected = state.selected ?? false
+  const container = tokens.container.color()
+  const rows = selected ? tokens.active : tokens.inactive
+  const hovered = {
+    color: rows.hover.stateLayer.color(),
+    opacity: tokens.hover.stateLayer.opacity(),
+  }
+  const focused = {
+    color: rows.focus.stateLayer.color(),
+    opacity: tokens.focus.stateLayer.opacity(),
+  }
+  const pressed = {
+    color: rows.pressed.stateLayer.color(),
+    opacity: tokens.pressed.stateLayer.opacity(),
+  }
+  const hoverBackground = blend(container, hovered.color, hovered.opacity)
+  const focusBackground = blend(container, focused.color, focused.opacity)
+  const ripple = withAlpha(pressed.color, pressed.opacity)
+  if (state.disabled) {
+    return {
+      indicator: tokens.activeIndicator.color(),
+      icon: tokens.disabled.icon.color(),
+      label: tokens.disabled.labelText.color(),
+      stateLayer: pressed.color,
+      ripple,
+      hoverBackground,
+      focusBackground,
+    }
+  }
+  return {
+    indicator: tokens.activeIndicator.color(),
+    icon: selected
+      ? tokens.active.icon.color()
+      : tokens.inactive.icon.color(),
+    label: selected
+      ? tokens.active.labelText.color()
+      : tokens.inactive.labelText.color(),
+    stateLayer: pressed.color,
+    ripple,
+    hoverBackground,
+    focusBackground,
+  }
+}
+
+/**
  * One destination cell: the press host (role tab) carrying the state
  * layers + ripple, with the resident indicator pill, icon pair and label.
  * A component of its own so the per-item animated values and effects are
@@ -253,6 +374,7 @@ function NavigationBarItemCell(props: {
   value: () => string
   onChange?: (id: string) => void
   testID?: string
+  variant?: 'expressive' | 'baseline'
 }) {
   const item = props.item
   const ripple = createRipple()
@@ -266,31 +388,93 @@ function NavigationBarItemCell(props: {
     NAVIGATION_BAR_TOKEN_NAME,
     NAVIGATION_BAR_TOKENS,
   )
+  /**
+   * The BASELINE set (md.comp.navigationBar.*): bound alongside the expressive
+   * tree and read only when `variant === 'baseline'`; an override of either
+   * namespace reaches exactly its variant.
+   */
+  const baselineTokens = useCompTokens<NavigationBarBaselineTokenContract>(
+    NAVIGATION_BAR_BASELINE_TOKEN_NAME,
+    NAVIGATION_BAR_BASELINE_TOKENS,
+  )
   const md = useMaterialTheme()
+  const baseline = () => props.variant === 'baseline'
   const active = () => props.value() === item().id
   const disabled = () => item().disabled === true
-  // The horizontal item (iconPosition "start" — see the header's short-bar
-  // axes): a row cell whose pill wraps the icon+label content.
-  const horizontal = () => item().iconPosition === 'start'
+  // The horizontal item (iconPosition "start" — the expressive short bar's
+  // row cell). The BASELINE set has no horizontal item rows and no centered
+  // arrangement (the hub's baseline configurations are vertical), so
+  // `iconPosition` is ignored there and the item stays vertical.
+  const horizontal = () => !baseline() && item().iconPosition === 'start'
   const colors = computed(() =>
-    navigationBarItemColors(
-      {
-        selected: active(),
-        disabled: disabled(),
-        iconPositionStart: horizontal(),
-      },
-      tokens,
-    ),
+    baseline()
+      ? baselineItemColors(
+          {
+            selected: active(),
+            disabled: disabled(),
+          },
+          baselineTokens,
+        )
+      : navigationBarItemColors(
+          {
+            selected: active(),
+            disabled: disabled(),
+            iconPositionStart: horizontal(),
+          },
+          tokens,
+        ),
   )
   // Horizontal (start-icon) items always show their label: the
   // ShortNavigationBarItem contract has no alwaysShowLabel switch
   // ("An ShortNavigationBarItem always displays labels (if they exist) when
   // selected and unselected", ShortNavigationBar.kt:222-223).
   const showLabel = () => horizontal() || item().alwaysShowLabel !== false || active()
-  // The badge is the caller's element (see the item type's note): the host
-  // only places it and composes its spoken text, so its lifetime — including
-  // the hub's unread "hidden once selected" rule — is the caller's.
-  const badgeShown = () => item().badge !== undefined
+  // The badge VALUE form (the family draws it) can classify an unread
+  // notification; an ELEMENT badge stays the caller's to manage. The caller's
+  // element wins if both fields are set.
+  const badgeUnread = () => item().badgeValue?.unread === true
+  /**
+   * badges/accessibility.md §Interaction & style: "When a badge is used to
+   * indicate an unread notification, the badge gets hidden once it's
+   * selected." Only the VALUE form can carry that classification; a selected
+   * unread badge is neither drawn nor spoken.
+   */
+  const badgeShown = () => (item().badge !== undefined || item().badgeValue !== undefined)
+    && !(badgeUnread() && active())
+  /**
+   * The badge's spoken text: the caller's `badgeLabel` when given; otherwise
+   * the value form's own `badgeAnnouncement` derivation (a value `label` is
+   * its accessibility-label override). An element badge has no readable text
+   * of its own (the item is ONE element), so it contributes only `badgeLabel`.
+   */
+  const badgeText = () => {
+    if (!badgeShown())
+      return ''
+    const value = item().badgeValue
+    if (value === undefined)
+      return item().badgeLabel ?? ''
+    return item().badgeLabel ?? badgeAnnouncement({
+      count: value.count,
+      dot: value.dot,
+      showZero: value.showZero,
+      accessibilityLabel: value.label,
+    })
+  }
+  /** The badge slot's child: the caller's element or the family-drawn value. */
+  const badgeElement = () => {
+    const value = item().badgeValue
+    if (item().badge !== undefined || value === undefined)
+      return item().badge
+    return (
+      <Badge
+        count={value.count}
+        dot={value.dot}
+        showZero={value.showZero}
+        accessibilityLabel={value.label}
+        pin
+      />
+    )
+  }
   /**
    * The item is ONE element (role tab), so the badge's text joins its name
    * AFTER the destination — badges/accessibility.md §Labeling elements: "The
@@ -299,9 +483,7 @@ function NavigationBarItemCell(props: {
    */
   const accessibilityName = () => {
     const name = item().accessibilityLabel ?? item().label
-    const badge = badgeShown()
-      ? (item().badgeLabel ?? '')
-      : ''
+    const badge = badgeText()
     return badge === ''
       ? name
       : `${name}, ${badge}`
@@ -325,23 +507,64 @@ function NavigationBarItemCell(props: {
     appear.spring(on ? 1 : 0, springPresetFrom(md, 'fastEffects'))
   })
 
-  // The geometry rows (md.comp.navBar.*) are read inside the JSX expressions
-  // (via these accessors) so a theme/appearance change re-resolves them, the
-  // same rule every color read follows.
-  const iconSize = () => tokens.item.icon.size()
-  const verticalPill = () => tokens.item.vertical.activeIndicator()
+  // The geometry rows (md.comp.navBar.* / md.comp.navigationBar.*) are read
+  // inside the JSX expressions (via these accessors) so a theme/appearance
+  // change re-resolves them, the same rule every color read follows.
+  const iconSize = () => baseline()
+    ? baselineTokens.icon.size()
+    : tokens.item.icon.size()
+  const pill = () => baseline()
+    ? baselineTokens.activeIndicator()
+    : tokens.item.vertical.activeIndicator()
   const horizontalPill = () => tokens.item.horizontal.activeIndicator()
-  const pillShape = () => tokens.item.activeIndicator.shape()
-  // The vertical item's pill: corner-full of its own 32dp height.
-  const pillRadius = () => cornerRadiusFrom(md, pillShape(), verticalPill().height)
+  const pillShape = () => baseline()
+    ? baselineTokens.activeIndicator.shape()
+    : tokens.item.activeIndicator.shape()
+  // The vertical item's pill: corner-full of its own height (32dp in both
+  // sets; the baseline row is 64×32).
+  const pillRadius = () => cornerRadiusFrom(md, pillShape(), pill().height)
   // The horizontal item's pill: corner-full of its own 40dp height
   // (md.comp.nav-bar.item.horizontal.active-indicator.height).
   const horizontalPillRadius = () => cornerRadiusFrom(md, pillShape(), horizontalPill().height)
   // androidx StartIconIndicatorVerticalPadding = (height − icon)/2 — derived
   // from the published height + icon rows, no separate token exists.
   const horizontalPillPadding = () => (horizontalPill().height - iconSize()) / 2
-  // md.comp.nav-bar.item.vertical.container.between-space = the cell padding.
-  const verticalPadding = () => tokens.item.vertical.container.betweenSpace()
+  // md.comp.nav-bar.item.vertical.container.between-space = the expressive
+  // cell padding; the baseline item centers its content in the 80dp bar (no
+  // hub between-space row; the pinned baseline places the icon+label group
+  // centrally, NavigationBar.kt:640-690).
+  const verticalPadding = () => baseline()
+    ? 0
+    : tokens.item.vertical.container.betweenSpace()
+  /**
+   * The label's type row: the baseline's active label uses the prompt weight
+   * (active.labelText.type, 700); every other cell uses the one item type.
+   */
+  const labelType = () => baseline()
+    ? (active()
+        ? baselineTokens.active.labelText.type()
+        : baselineTokens.labelText.type())
+    : (horizontal()
+        ? tokens.item.horizontal.labelText.type()
+        : tokens.item.vertical.labelText.type())
+  /**
+   * The baseline focus indicator: the hub's `focus.indicator.*` rows drawn as
+   * an outline on the indicator pill while the item has keyboard focus (the
+   * tabs family's outline channel; the pinned baseline's focus ring shape is
+   * the indicator shape, NavigationBar.kt:271). The expressive set publishes
+   * no focus-indicator rows, so the ring is baseline-only.
+   */
+  const focused = signal(false)
+  const focusRingStyle = () => {
+    if (!baseline() || !focused())
+      return {}
+    return {
+      outlineWidth: baselineTokens.focus.indicator.thickness(),
+      outlineColor: baselineTokens.focus.indicator.color(),
+      outlineOffset: baselineTokens.focus.indicator.outlineOffset(),
+      outlineStyle: 'solid' as const,
+    }
+  }
 
   /**
    * The icon pair with its badge anchor: a 24dp relative box centered in
@@ -373,14 +596,14 @@ function NavigationBarItemCell(props: {
         }}
       >
         {icon}
-        {/* The badge's text is already in the item's name (`badgeLabel`):
+        {/* The badge's text is already in the item's name (`badgeText()`):
             hiding the slot's subtree keeps Android from exposing the badge's
             own label as a second stop inside the tab. */}
         <View
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
         >
-          <BadgeSlot>{item().badge}</BadgeSlot>
+          <BadgeSlot>{badgeElement()}</BadgeSlot>
         </View>
       </View>
     )
@@ -417,6 +640,11 @@ function NavigationBarItemCell(props: {
       }}
       onPressUp={ripple.touchProps.onPressUp}
       onLayout={ripple.touchProps.onLayout}
+      // The baseline focus indicator's outline is drawn only while the item
+      // has keyboard focus; the expressive set has no ring, so it costs
+      // nothing there.
+      onFocus={() => focused.set(true)}
+      onBlur={() => focused.set(false)}
       android={{
         ripple: { color: colors().ripple, foreground: true },
       }}
@@ -436,10 +664,11 @@ function NavigationBarItemCell(props: {
           ? 0
           : verticalPadding(),
         // The vertical item's own icon-label space row
-        // (md.comp.nav-bar.item.vertical.active-indicator.icon-label-space).
+        // (md.comp.nav-bar.item.vertical.active-indicator.icon-label-space;
+        // the baseline's androidx 4dp row).
         rowGap: horizontal()
           ? 0
-          : verticalPill().iconLabelSpace,
+          : pill().iconLabelSpace,
         // The cell clips its own pressed ink (the host-frame ripple bound,
         // data behavior.rippleBounds).
         overflow: 'hidden',
@@ -498,7 +727,7 @@ function NavigationBarItemCell(props: {
                 {showLabel()
                   ? (
                       <Text style={[
-                        tokens.item.horizontal.labelText.type(),
+                        labelType(),
                         { color: colors().label },
                       ]}
                       >
@@ -511,13 +740,14 @@ function NavigationBarItemCell(props: {
           )
         : (
             <>
-              {/* The indicator slot (56×32): the resident pill under the icon.
-              The pill is the SELECTION indicator (not an interaction state
-              layer) — it animates its own transform/opacity values. */}
+              {/* The indicator slot (56×32 expressive / 64×32 baseline):
+              the resident pill under the icon. The pill is the SELECTION
+              indicator (not an interaction state layer) — it animates its
+              own transform/opacity values. */}
               <View
                 style={{
-                  width: verticalPill().width,
-                  height: verticalPill().height,
+                  width: pill().width,
+                  height: pill().height,
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
@@ -538,6 +768,28 @@ function NavigationBarItemCell(props: {
                     ],
                   }}
                 />
+                {/* The BASELINE keyboard focus indicator: a 3dp secondary
+                    outline at the -3dp inner offset (`focus.indicator.*`),
+                    on the pill's shape (androidx's focusRingShape =
+                    ItemActiveIndicatorShape, NavigationBar.kt:271). */}
+                {baseline()
+                  ? (
+                      <View
+                        style={[
+                          {
+                            pointerEvents: 'none',
+                            position: 'absolute',
+                            top: 0,
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            borderRadius: pillRadius(),
+                          },
+                          focusRingStyle(),
+                        ]}
+                      />
+                    )
+                  : null}
                 {iconBox()}
               </View>
               {/* A selected destination always shows its label (androidx
@@ -545,7 +797,7 @@ function NavigationBarItemCell(props: {
               {showLabel()
                 ? (
                     <Text style={[
-                      tokens.item.vertical.labelText.type(),
+                      labelType(),
                       { color: colors().label },
                     ]}
                     >
@@ -591,16 +843,41 @@ export function navigationBarCenteredArrangement(itemCount: number): {
  */
 export function NavigationBar(props: NavigationBarProps) {
   /**
-   * The bar's own component tokens (md.comp.navBar.*), bound to the
-   * nearest theme (the container fill is a token leaf).
+   * The bar's own component tokens: md.comp.navBar.* (Expressive, default) or
+   * md.comp.navigationBar.* (baseline), bound to the nearest theme (the
+   * container fill is a token leaf). Only the selected variant's rows paint;
+   * each namespace keeps its own override address.
    */
   const tokens = useCompTokens<NavigationBarTokenContract>(
     NAVIGATION_BAR_TOKEN_NAME,
     NAVIGATION_BAR_TOKENS,
   )
+  const baselineTokens = useCompTokens<NavigationBarBaselineTokenContract>(
+    NAVIGATION_BAR_BASELINE_TOKEN_NAME,
+    NAVIGATION_BAR_BASELINE_TOKENS,
+  )
   const md = useMaterialTheme()
-  const centered = () => (props.arrangement ?? 'equalWeight') === 'centered'
+  const baseline = () => props.variant === 'baseline'
+  // The baseline set has no centered arrangement (the hub's baseline
+  // configurations are equal-width vertical items; androidx's baseline Row
+  // has no arrangement parameter).
+  const centered = () => !baseline() && (props.arrangement ?? 'equalWeight') === 'centered'
   const flex = () => navigationBarCenteredArrangement(props.items.length)
+  const containerHeight = () => baseline()
+    ? baselineTokens.container.height()
+    : tokens.container.height()
+  const containerColor = () => baseline()
+    ? baselineTokens.container.color()
+    : tokens.container.color()
+  const containerElevation = () => baseline()
+    ? baselineTokens.container.elevation()
+    : tokens.container.elevation()
+  const containerShape = () => baseline()
+    ? baselineTokens.container.shape()
+    : tokens.container.shape()
+  const betweenSpace = () => baseline()
+    ? baselineTokens.betweenSpace()
+    : tokens.item.betweenSpace()
   const cells = () => (
     <Each of={props.items} key={item => item.id}>
       {item => (
@@ -609,6 +886,7 @@ export function NavigationBar(props: NavigationBarProps) {
           value={() => props.value}
           onChange={props.onChange}
           testID={props.testID}
+          variant={props.variant}
         />
       )}
     </Each>
@@ -620,19 +898,20 @@ export function NavigationBar(props: NavigationBarProps) {
       class={props.class}
       style={[
         {
-          minHeight: tokens.container.height(),
+          minHeight: containerHeight(),
           flexDirection: 'row',
           // alignItems keeps its "stretch" default: every cell fills the
           // bar's height, so label-less cells center their icon.
-          backgroundColor: tokens.container.color(),
+          backgroundColor: containerColor(),
           // `md.sys.elevation.level2` — the container elevation ROW (dp +
-          // the nsh boxShadow channel).
-          boxShadow: tokens.container.elevation().boxShadow ?? undefined,
+          // the nsh boxShadow channel) in both sets.
+          boxShadow: containerElevation().boxShadow ?? undefined,
           // `container.shape` = corner.none (0) — the bar draws no rounding,
           // but the row stays the radius channel.
-          borderRadius: cornerRadiusFrom(md, tokens.container.shape(), tokens.container.height()),
-          // md.comp.nav-bar.item.between-space: the gap between cells.
-          columnGap: tokens.item.betweenSpace(),
+          borderRadius: cornerRadiusFrom(md, containerShape(), containerHeight()),
+          // Expressive: md.comp.nav-bar.item.between-space (0dp).
+          // Baseline: androidx NavigationBarItemHorizontalPadding (8dp).
+          columnGap: betweenSpace(),
         },
         props.style,
       ]}
