@@ -40,7 +40,10 @@ function CascadingDemo() {
   return (
     <View style={{ flexDirection: 'column', rowGap: 8 }}>
       <Caption>Cascading</Caption>
-      <View class="relative">
+      {/* zIndex 10 lifts the WHOLE wrapper (button + the in-place panel) above
+          the later captions and demo blocks: nsh orders zIndex among siblings
+          (styling.md §zIndex), so the panel alone cannot outrank them. */}
+      <View class="relative" style={{ zIndex: 10 }}>
         <Button
           variant="outlined"
           label="Open cascading"
@@ -205,6 +208,7 @@ function FieldsDemo() {
         label="Search fruit"
         value={query()}
         options={FRUIT}
+        selected={selected()}
         onChange={next => query.set(next)}
         onSelect={(option) => {
           query.set(option)

@@ -49,8 +49,19 @@ function MenuDemoApp() {
           {/* 1 — default align (below the trigger): sort menu with a
               selected row, a divider group and a rich trailing row */}
           <Caption>Sort menu (default: hangs below)</Caption>
-          <View style={{ flexDirection: 'row', columnGap: 16, alignItems: 'center' }}>
-            <View class="relative">
+          {/* zIndex 10 on BOTH levels: the panel is an absolute child of the
+              `relative` wrapper, and nsh orders zIndex among siblings
+              (styling.md §zIndex) — the row must outrank the later demo blocks
+              and the wrapper must outrank the row's caption, or the
+              afterwards-painted siblings swallow presses on the panel rows. */}
+          <View style={{
+            flexDirection: 'row',
+            columnGap: 16,
+            alignItems: 'center',
+            zIndex: 10,
+          }}
+          >
+            <View class="relative" style={{ zIndex: 10 }}>
               <Button
                 variant="outlined"
                 label="Open sort"

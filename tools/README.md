@@ -87,6 +87,40 @@ user's regular browser.
 
 ---
 
+## probe-menu-a11y.mts — the Menu family's accessibility tree, live
+
+`probe-menu-a11y.mts` verifies the **Menu** family's accessibility contract
+against the REAL DOM the nsh web runtime produces (what the headless suite
+cannot read: `nsh/test` has no `accessibilityState` accessor, and
+`setAccessibilityFocus` is a platform command — on the web the runtime maps it
+to `element.focus()`). It asserts the live attributes of the catalog's Menus
+entry: the panel is `role="menu"`; a row carrying `selected` is a
+`menuitemradio` with `aria-checked` true/false and the label as its name; a
+submenu trigger is a `menuitem` whose `aria-expanded` appears when its panel
+opens; an open menu moves the DOM focus to its FIRST row
+(menus/accessibility.md §Focus: "When a menu opens, focus should be placed on
+the first menu item") without cascading the first row's submenu open (focus is
+not the person opening it — Enter/Space, hover or Left/Right do); the exposed
+dropdown's labelled `combobox` reports `aria-expanded`; and the EDITABLE
+autocomplete keeps the focus in its input while the menu filters
+(`focusOnOpen={false}`), so typing continues after the menu opened
+(menus/guidelines.md §Filtering). Same lifecycle ownership as the other
+probes; exit 0 only when every assertion held.
+
+The focus-cascade case is why this probe exists: the headless suite sees the
+open pass do nothing (a platform command), while the web runtime's
+`a11yFocus` -> `focus()` fires the first row's `onFocus` — which used to open
+that row's submenu on menu open. The row now opens a submenu on hover and
+press only, and the probe pins both halves (closed on open, open on Enter).
+
+```sh
+node tools/probe-menu-a11y.mts   # SKIP_BUILD=1 reuses the packaged build
+```
+
+Env overrides: `SKIP_BUILD=1` and `CHROME_PATH`, as the Button probe.
+
+---
+
 ## probe-bottom-sheet-entrance.mts — the modal sheet's entrance, live
 
 `probe-bottom-sheet-entrance.mts` verifies the modal bottom sheet's entrance

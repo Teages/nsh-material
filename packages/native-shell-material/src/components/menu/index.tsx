@@ -46,6 +46,7 @@ import {
   Overlay,
   platform,
   Scroll,
+  setAccessibilityFocus,
   signal,
   Text,
   View,
@@ -73,6 +74,10 @@ import { MENU_TOKEN_NAME, MENU_TOKENS } from './tokens'
 
 export * from './tokens'
 
+// UNIMPLEMENTED(variant): the Expressive vertical-menu variant (rounded container, selection shape morph, vibrant color style) and its grouped (gap) layout — .agents/skills/material-design/references/components/menus/specs.md "Use vertical menus for a more expressive look and feel, including rounded corners, standard and vibrant color styles, more selection states, and submenu motion" / "Layout | Grouped"; this renderer draws the baseline menu only.
+// UNIMPLEMENTED(component): the vertical menu's section label, supporting text and badge — .agents/skills/material-design/references/components/menus/specs.md "### Vertical menus" anatomy "5. Badge (optional) … 8. Supporting text (optional) 9. Label text (optional)".
+// UNIMPLEMENTED(component): free item slots (images, progress indicators, color swatches) — .agents/skills/material-design/references/components/menus/guidelines.md "Menus have custom slots that support more flexible item layouts".
+
 /** Which edge of the trigger the panel hangs from. */
 export type MenuAlign = 'top' | 'bottom'
 
@@ -86,7 +91,15 @@ export type MenuIcon = IconSource | JSX.Element
 export interface MenuProps {
   /** Whether the menu shows. */
   open: boolean
-  /** Called when the area around the menu is tapped or Escape pressed. */
+  /**
+   * Called when the area around the menu is tapped or Escape pressed.
+   * Where the screen reader's focus goes afterwards is the CALLER's decision
+   * (menus/accessibility.md §Focus: "Where focus is placed after closing the
+   * menu depends on the app.") — the caller holds the trigger's ref. The
+   * surface does not move it back: a desktop outside press continues to the
+   * control it landed on, and a menu that closed after a selection usually
+   * leaves the app elsewhere.
+   */
   onDismiss?: () => void
   /** The trigger's edge the panel hangs from (default `"bottom"` = below). */
   align?: MenuAlign
@@ -124,6 +137,16 @@ export interface MenuProps {
    * `menuMaxHeight(windowHeight)` — the androidx MenuVerticalMargin cap.
    */
   maxHeight?: number
+  /**
+   * Moves the screen reader's focus to the first row on open (default true —
+   * menus/accessibility.md §Focus: "When a menu opens, focus should be placed
+   * on the first menu item"). A menu that filters under an EDITABLE text field
+   * passes false: the field keeps the focus while the list narrows
+   * (menus/guidelines.md §Filtering: "As someone types, the list of menu
+   * options filters to show relevant results"), as nsh/base's selectable list
+   * does for its search field; moving it would end the typing on every open.
+   */
+  focusOnOpen?: boolean
   /** Reports the panel's real frame (headless geometry evidence). */
   onLayout?: (e: { bounds: Bounds }) => void
 }
@@ -154,16 +177,30 @@ export interface MenuItemProps {
   disabled?: boolean
   /**
    * Fills the row with the secondary-container selection and draws the
-   * trailing check.
+   * trailing check. Passing it (true OR false) makes the row a selection
+   * row: it reports `checked` as a `menuitemradio` (a single-choice menu) or
+   * a `menuitemcheckbox` (`selectMode: "multiple"`) — the menuitem role
+   * itself takes no checked/selected state (ARIA; nsh's role list).
    */
   selected?: boolean
   /**
-   * A cascading submenu (a list of `MenuItem`s) that opens at this row's
-   * side when the row is pressed, hovered or focused. The row draws the
-   * 24dp submenu indicator (Menu baseline measurement) in its trailing slot;
-   * the paint is the standalone list's trailing-icon color. Selection inside
-   * the submenu reports through the submenu items' own handlers — the same
-   * contract as the parent menu.
+   * Which selection role a `selected` row reports: a single-choice menu
+   * (default — menus/guidelines.md §"Single- and multi-select menus":
+   * "Single-select menus can have one item selected at a time") or a
+   * multi-select menu ("Multi-select menus can have many selected items").
+   */
+  selectMode?: 'single' | 'multiple'
+  /**
+   * A row with a cascading submenu draws its panel when hovered or pressed
+   * (the hub's keyboard table opens a submenu with **Space** or **Enter** —
+   * the press path — and with Left/Right arrows, which nsh cannot deliver: the
+   * surface's platform note). Focus alone does NOT open it: the screen
+   * reader's open pass places the focus on the first item (accessibility.md
+   * §Focus), and that placement must not cascade a submenu before the person
+   * acts. The row draws the 24dp submenu indicator in its trailing slot (the
+   * standalone list's trailing-icon color); selection inside the submenu
+   * reports through the submenu items' own handlers — the same contract as
+   * the parent menu.
    */
   submenu?: JSX.Element
   /** testID for the submenu panel (default `${testID}-submenu`). */
@@ -253,12 +290,29 @@ interface MenuContextValue {
   openAt: (token: unknown, parent: unknown | null) => void
   /** Closes every submenu ([]). */
   closeAll: () => void
+  /**
+   * Registers one row with the surface, in body (= tree) order — submenu rows
+   * register only while their panel is open. The surface moves the
+   * accessibility focus to the first row on every open
+   * (menus/accessibility.md §Focus: "When a menu opens, focus should be placed
+   * on the first menu item"). Returns the row's unregister.
+   */
+  registerRow: (row: MenuFocusRow) => () => void
+}
+
+/**
+ * A row's handle for the surface's open-focus pass: its native view, set by the
+ * ref once mounted.
+ */
+interface MenuFocusRow {
+  node: () => ViewRef | undefined
 }
 
 const MenuContext = context<MenuContextValue>({
   path: () => [],
   openAt: () => {},
   closeAll: () => {},
+  registerRow: () => () => {},
 })
 
 /**
@@ -547,6 +601,7 @@ export function Menu(props: MenuProps) {
  */
 type MenuSurfaceProps = MenuProps & { onExited: () => void }
 
+// UNIMPLEMENTED(behavior, platform limitation): arrow-key movement between rows, Left/Right submenu open-close and type-ahead letters — .agents/skills/material-design/references/components/menus/accessibility.md "**Up** and **Down** arrows … **Left** and **Right** arrows … **Letters** … Focus moves to the next menu item starting with letter"; nsh gives key events to inputs (`onKeyPress`) and a global `keymap` only, so a row cannot hear arrows or letters (Tab/Space/Enter stay the platform's).
 /**
  * The menu surface: the invisible outside-press catcher plus the panel.
  * Mounted fresh per open (Menu's `<If>` re-creates it), so the panel's
@@ -580,6 +635,12 @@ function MenuSurface(props: MenuSurfaceProps) {
   // WHILE one is open — otherwise the side panel would be cut off at the
   // parent's edge. Rows keep their own overflow-hidden frames for the ink.
   const submenuPath = signal<readonly unknown[]>([])
+  /**
+   * The panel's rows in tree order (row bodies run in tree order; the bodies
+   * of a submenu's rows run when its panel opens). The open edge focuses the
+   * first one.
+   */
+  const rows: MenuFocusRow[] = []
   const menuContext: MenuContextValue = {
     path: () => submenuPath(),
     openAt: (token, parent) => {
@@ -595,7 +656,32 @@ function MenuSurface(props: MenuSurfaceProps) {
         : [token])
     },
     closeAll: () => submenuPath.set([]),
+    registerRow: (row) => {
+      rows.push(row)
+      return () => {
+        const at = rows.indexOf(row)
+        if (at >= 0)
+          rows.splice(at, 1)
+      }
+    },
   }
+
+  // menus/accessibility.md §Focus: "When a menu opens, focus should be placed
+  // on the first menu item." Effects run after the elements created in the
+  // same pass exist (reactivity.md §effect), so the row refs are set.
+  // A DISABLED first row still takes the screen reader's focus — the same page
+  // §Interactability: "Disabled menu items can receive focus but aren't
+  // selectable" (only the keyboard's Tab stops skip disabled views); the
+  // divider never registers, so a leading divider is skipped naturally.
+  // Re-opening while the surface is still exiting re-runs this edge, so the
+  // focus pass follows every open, not only the first.
+  effect(() => {
+    if (!props.open || props.focusOnOpen === false)
+      return
+    const node = rows[0]?.node()
+    if (node)
+      setAccessibilityFocus(node)
+  })
 
   // Exit bookkeeping (dialog.tsx's): `exiting` marks an exit in flight (a
   // re-open then reverses from the held progress, specFromCurrent);
@@ -759,7 +845,12 @@ function MenuSurface(props: MenuSurfaceProps) {
   // press host 64pt beyond the anchor on every side — the farthest a
   // window-wide catcher can reach from inside the anchor's relative parent
   // (notExposed.outsidePress). No ripple: a dismiss tapper, like the Dialog
-  // scrim.
+  // scrim. nsh orders `zIndex` among SIBLINGS only (docs/styling.md §zIndex),
+  // so this panel can outrank only its relatives' siblings: the CALLER's
+  // `relative` parent needs a zIndex when the panel must float above content
+  // that comes after it (menus/guidelines.md: "Menus temporarily appear in
+  // front of all other permanent UI elements"); an `anchor` is the answer
+  // when the content follows outside that parent.
   return (
     <>
       <View
@@ -821,6 +912,15 @@ export function MenuItem(props: MenuItemProps) {
   // hovered or focused submenu").
   const token = {}
   const submenuOpen = () => menuCtx.path().includes(token)
+  /**
+   * This row's view, for the surface's open-focus pass
+   * (menus/accessibility.md §Focus: the first menu item takes the focus when
+   * the menu opens). Registered in body order; unregistered with the row.
+   */
+  let rowNode: ViewRef | undefined
+  cleanup(menuCtx.registerRow({
+    node: () => rowNode,
+  }))
   const colors = () =>
     menuItemColors(
       {
@@ -833,15 +933,16 @@ export function MenuItem(props: MenuItemProps) {
     )
 
   /**
-   * Hover/focus moves the chain's focus: a submenu row opens its panel,
-   * every other row closes whatever submenu was open (desktop/web; touch
-   * has no hover and opens by press).
+   * Hover moves the chain's focus: a submenu row opens its panel, every other
+   * row closes whatever submenu was open (desktop/web; touch has no hover and
+   * opens by press). The focused state renders without opening the panel — see
+   * the `submenu` prop.
    */
   // Latched in the body: `submenu` is a JSX prop, and reading it from an
   // event handler would build the submenu outside the render pass, where no
   // theme is in reach.
   const hasSubmenu = props.submenu != null
-  const focusRow = () => {
+  const hoverRow = () => {
     if (props.disabled)
       return
     if (hasSubmenu)
@@ -851,16 +952,29 @@ export function MenuItem(props: MenuItemProps) {
 
   return (
     <View
-      role="menuitem"
+      ref={node => (rowNode = node)}
+      role={props.selected === undefined
+        ? 'menuitem'
+        : props.selectMode === 'multiple'
+          ? 'menuitemcheckbox'
+          : 'menuitemradio'}
       accessibilityLabel={props.label}
       accessibilityState={
-        props.disabled || props.selected
+        props.disabled || props.selected !== undefined || props.submenu != null
           ? {
               ...(props.disabled
                 ? { disabled: true }
                 : {}),
-              ...(props.selected
-                ? { selected: true }
+              // A menuitemradio/menuitemcheckbox reports `checked`; the plain
+              // menuitem role takes neither checked nor selected (ARIA).
+              ...(props.selected !== undefined
+                ? { checked: props.selected === true }
+                : {}),
+              // A row with a submenu is the submenu's trigger (aria-expanded).
+              ...(props.submenu != null
+                ? {
+                    expanded: submenuOpen(),
+                  }
                 : {}),
             }
           : undefined
@@ -888,15 +1002,16 @@ export function MenuItem(props: MenuItemProps) {
       onMouseEnter={() => {
         if (!props.disabled)
           hovered.set(true)
-        focusRow()
+        hoverRow()
       }}
       onMouseLeave={() => {
         hovered.set(false)
       }}
       onFocus={() => {
+        // The focus state only: opening the submenu here would cascade it on
+        // the open pass's own focus placement (the `submenu` prop).
         if (!props.disabled)
           focused.set(true)
-        focusRow()
       }}
       onBlur={() => focused.set(false)}
       onTouchStart={(e) => {
@@ -1200,6 +1315,11 @@ export function ExposedDropdown(props: ExposedDropdownProps) {
       <View
         role="combobox"
         accessibilityLabel={props.label}
+        // A combobox reports whether its list is showing (ARIA requires
+        // aria-expanded on the role; nsh maps accessibilityState.expanded).
+        accessibilityState={{
+          expanded: open(),
+        }}
         testID={props.testID}
         disabled={props.disabled}
         onPress={() => {
@@ -1290,6 +1410,16 @@ export interface AutocompleteFieldProps {
   label: string
   /** The field's text — also the filter query (controlled). */
   value: string
+  /**
+   * The committed choice, if the caller tracks one: that option is the menu's
+   * checked radio row (menus/guidelines.md §"Single- and multi-select menus":
+   * "Single-select menus can have one item selected at a time"). The field's
+   * text is only the query — typing an option's exact name does not commit it
+   * (an autocomplete searches; it does not select) — so the selection comes
+   * from the caller. Omitted or not in `options`: every row is an unchecked
+   * radio.
+   */
+  selected?: string
   /** Called with the next text on every edit. */
   onChange: (next: string) => void
   /** The full option list; the menu narrows it with `filterMenuOptions`. */
@@ -1321,6 +1451,9 @@ export function AutocompleteField(props: AutocompleteFieldProps) {
       <View
         role="combobox"
         accessibilityLabel={props.label}
+        accessibilityState={{
+          expanded: open(),
+        }}
         testID={props.testID}
         onPress={() => {
           if (!props.disabled)
@@ -1351,6 +1484,9 @@ export function AutocompleteField(props: AutocompleteFieldProps) {
         anchor={host}
         open={open()}
         onDismiss={() => open.set(false)}
+        // The editable field keeps the focus while it filters (MenuProps
+        // `focusOnOpen`): typing continues as the list narrows.
+        focusOnOpen={false}
         testID={props.menuTestID ?? (props.testID
           ? `${props.testID}-menu`
           : undefined)}
@@ -1359,6 +1495,9 @@ export function AutocompleteField(props: AutocompleteFieldProps) {
           {(option, index) => (
             <MenuItem
               label={option()}
+              // The caller's committed value is the one checked radio of the
+              // single-select menu; the query alone commits nothing.
+              selected={option() === props.selected}
               testID={props.testID != null
                 ? `${props.testID}-opt-${index()}`
                 : undefined}
@@ -1449,6 +1588,9 @@ export function MultiAutocompleteField(props: MultiAutocompleteFieldProps) {
       <View
         role="combobox"
         accessibilityLabel={props.label}
+        accessibilityState={{
+          expanded: open(),
+        }}
         testID={props.testID}
         onPress={() => {
           if (!props.disabled)
@@ -1478,6 +1620,9 @@ export function MultiAutocompleteField(props: MultiAutocompleteFieldProps) {
         anchor={host}
         open={open()}
         onDismiss={() => open.set(false)}
+        // The editable field keeps the focus while it filters (MenuProps
+        // `focusOnOpen`): typing continues as the list narrows.
+        focusOnOpen={false}
         testID={props.menuTestID ?? (props.testID
           ? `${props.testID}-menu`
           : undefined)}
@@ -1487,6 +1632,9 @@ export function MultiAutocompleteField(props: MultiAutocompleteFieldProps) {
             <MenuItem
               label={option()}
               selected={props.values.includes(option())}
+              // A multi-select menu: each row is a checkbox, not a radio
+              // (menus/guidelines.md §"Single- and multi-select menus").
+              selectMode="multiple"
               testID={props.testID != null
                 ? `${props.testID}-opt-${index()}`
                 : undefined}

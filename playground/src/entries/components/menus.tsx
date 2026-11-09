@@ -398,6 +398,7 @@ function EditableExposedDropdownDemo() {
           placeholder="Type to filter"
           value={query()}
           options={FRUIT_CHOICES}
+          selected={selected()}
           onChange={next => query.set(next)}
           onSelect={(next) => {
             query.set(next)
