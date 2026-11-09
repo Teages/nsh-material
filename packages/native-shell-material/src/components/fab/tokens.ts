@@ -69,10 +69,20 @@ export const FAB_SPEC_TOKEN_NAME = 'fab'
 export const EXTENDED_FAB_TOKEN_NAME = 'extendedFab'
 
 /**
- * The public `size` prop's rows: the three icon-only size sets plus the
- * labeled `extended` form.
+ * The public `size` prop's rows: the regular 56dp / large 96dp icon-only
+ * sets plus the labeled `extended` form.
  */
 export type FabSizeToken = 'medium' | 'large' | 'extended'
+
+// UNIMPLEMENTED(variant): the 40dp small FAB — .agents/skills/material-design/references/components/floating-action-button/overview.md
+// "The small FAB is still available, but no longer recommended" (not
+// published; the specs data module omits its token set).
+// UNIMPLEMENTED(variant): the 80dp medium FAB — .agents/skills/material-design/references/components/floating-action-button/specs.md
+// "FAB - Size - Medium" / `md.comp.fab.medium.container.height` = 80dp (the
+// API's `medium` is the regular 56dp FAB, so this set has no selector).
+// UNIMPLEMENTED(variant): the 80dp medium extended FAB — .agents/skills/material-design/references/components/extended-fab/specs.md
+// "Extended FAB - Size - Medium" / `md.comp.extended-fab.medium.container.height`
+// = 80dp (only small 56 and large 96 are published).
 
 /** The public `variant` prop's values. */
 export type FabVariantToken = 'primary' | 'secondary' | 'tertiary' | 'surface'
@@ -97,6 +107,11 @@ export const FAB_COLOR_SET: Record<FabVariantToken, FabColorSetName> = {
   tertiary: 'tertiaryContainer',
   surface: 'surface',
 }
+
+// UNIMPLEMENTED(variant): the Expressive primary / secondary / tertiary TONE
+// color styles — .agents/skills/material-design/references/components/floating-action-button/specs.md
+// "New primary, secondary, and tertiary color styles were created" (the API's
+// primary/secondary/tertiary currently map to the *-container sets above).
 
 /**
  * One FAB interaction row (`hovered` / `focused` / `pressed` in the

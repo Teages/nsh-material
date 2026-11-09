@@ -126,6 +126,23 @@ test('expand/collapse: the controlled expanded prop swaps icon-only ↔ labeled'
   expect(app.texts()).toContain('Send')
 })
 
+test('a11y: the visible label names the one button in expanded and collapsed states', async () => {
+  const app = await open('./tests/fixtures/fab.tsx', { clock: {} })
+  // The controlled extended form has no accessibilityLabel prop: the visible
+  // label is the fallback, and the icon/label are one button (not two nodes).
+  expect(app.count('role:button[Send]')).toBe(1)
+  await app.press('id:f-expand-collapse')
+  await app.waitFor('text:collapsed')
+  // Collapsed drops the visible Text but keeps the action name.
+  expect(app.texts()).not.toContain('Send')
+  expect(app.count('role:button[Send]')).toBe(1)
+  // Icon-only and the animated form use their caller labels; disabled is a
+  // state on the button (the hub says don't disable, but if used it is read).
+  expect(app.shows('role:button[size-medium]')).toBe(true)
+  expect(app.shows('role:button[Animated FAB]')).toBe(true)
+  expect(app.enabled('id:f-disabled')).toBe(false)
+})
+
 test('animated fab: the morph endpoints are the unit circle and the official Cookie9Sided', () => {
   // The circle endpoint is the trivial r(θ) = 1 table on the shared grid.
   expect(ANIMATED_FAB_SHAPES.circle.length).toBe(VERTEX_COUNT)

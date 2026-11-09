@@ -5,8 +5,9 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/floating-action-button/
- *   {specs,guidelines}.md
- * - .agents/skills/material-design/references/components/extended-fab/{specs,guidelines}.md
+ *   {overview,specs,guidelines,accessibility}.md
+ * - .agents/skills/material-design/references/components/extended-fab/
+ *   {overview,specs,guidelines,accessibility}.md
  * - .agents/skills/material-3/references/androidx-material3/FloatingActionButton.kt
  * - .agents/skills/material-3/references/androidx-material3/tokens/
  *   {Fab,ExtendedFab}*Tokens.kt
@@ -314,10 +315,11 @@ export function Fab(props: FabProps) {
 
   return (
     <View
+      accessible
       role="button"
       disabled={props.disabled}
       onPress={props.disabled ? undefined : props.onPress}
-      accessibilityLabel={props.accessibilityLabel}
+      accessibilityLabel={props.accessibilityLabel ?? props.label}
       accessibilityState={props.disabled
         ? { disabled: true }
         : undefined}
@@ -557,6 +559,7 @@ export function AnimatedFab(props: AnimatedFabProps) {
 
   return (
     <View
+      accessible
       role="button"
       disabled={props.disabled}
       onPress={props.disabled ? undefined : props.onPress}
