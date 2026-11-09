@@ -152,6 +152,46 @@ function ProgressDemoApp() {
         <LinearProgress value={0} testID="linear-zero" />
         <LinearProgress value={1} testID="linear-full" />
 
+        {/* Embedded form: the active indicator takes the host's content
+            color and the track is removed (accessibility.md §Contrast). */}
+        <View
+          testID="linear-embedded-host"
+          style={{
+            width: 180,
+            height: 48,
+            borderRadius: 24,
+            paddingHorizontal: 16,
+            justifyContent: 'center',
+            backgroundColor: '#6750a4',
+          }}
+        >
+          <LinearProgress
+            value={0.4}
+            color="#ffffff"
+            trackColor={null}
+            accessibilityLabel="Embedded progress"
+            testID="linear-embedded"
+          />
+        </View>
+        <View
+          testID="linear-embedded-indeterminate-host"
+          style={{
+            width: 180,
+            height: 48,
+            borderRadius: 24,
+            paddingHorizontal: 16,
+            justifyContent: 'center',
+            backgroundColor: '#6750a4',
+          }}
+        >
+          <LinearProgress
+            color="#ffffff"
+            trackColor={null}
+            accessibilityLabel="Embedded loading"
+            testID="linear-embedded-indeterminate"
+          />
+        </View>
+
         {/* Resolver probes — the merged common color set (active
             indicator / track / stop indicator per the hub rows) */}
       </View>

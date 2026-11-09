@@ -72,10 +72,13 @@ test('wavy modes: the determinate wavy bar and ring flip like the flat forms (on
 
 test('a11y: every form exposes the progressbar role and speaks the caller label', async () => {
   const app = await open('./tests/fixtures/progress.tsx', { clock: {} })
-  // Nine indicators mount at the start: determinate, indeterminate, flat and
-  // wavy. The role rides the drawing surface itself (no child elements).
-  expect(app.count('role:progressbar')).toBe(9)
+  // Eleven indicators mount at the start: determinate, indeterminate, flat
+  // and wavy, plus the two embedded linear forms. The role rides the drawing
+  // surface itself (no child elements).
+  expect(app.count('role:progressbar')).toBe(11)
   expect(app.shows('role:progressbar[Loading news article]')).toBe(true)
+  expect(app.shows('role:progressbar[Embedded progress]')).toBe(true)
+  expect(app.shows('role:progressbar[Embedded loading]')).toBe(true)
   // The wavy row starts indeterminate (no value); its determinate form
   // carries the second label.
   await app.press('id:toggle-wavy-linear-mode')
@@ -85,7 +88,7 @@ test('a11y: every form exposes the progressbar role and speaks the caller label'
   // (the busy state is not readable through nsh/test).
   await app.press('id:toggle-linear-mode')
   await app.waitFor('text:linear-mode: indeterminate')
-  expect(app.count('role:progressbar')).toBe(9)
+  expect(app.count('role:progressbar')).toBe(11)
 })
 
 test('platform branches: android and web mount, press and flip without error', async () => {

@@ -2,8 +2,8 @@
  * Progress indicators — catalog entry.
  *
  * One demo per family (linear, linear wavy, circular, circular wavy), each
- * showing BOTH the determinate and indeterminate form the description
- * names.
+ * showing BOTH the determinate and indeterminate form the description names,
+ * plus the embedded linear form (label-colored active indicator, no track).
  */
 
 import type { Entry } from '../../model'
@@ -53,6 +53,56 @@ function LinearDemo() {
           : Math.round((v + 0.2) * 100) / 100))}
         testID="demo-progress-advance"
       />
+    </View>
+  )
+}
+
+function EmbeddedDemo() {
+  const md = useMaterialTheme()
+  const host = {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    columnGap: 12,
+    paddingLeft: 16,
+    paddingRight: 16,
+    paddingTop: 8,
+    paddingBottom: 8,
+    borderRadius: 9999,
+    backgroundColor: md.sys.color.primary(),
+  }
+  return (
+    <View class="w-full flex-col gap-4">
+      <View style={host}>
+        <Text style={{
+          ...typeStyleFrom(md, 'labelLarge'),
+          color: md.sys.color.onPrimary(),
+        }}
+        >Saving
+        </Text>
+        <View style={{ flex: 1 }}>
+          <LinearProgress
+            value={0.4}
+            color={md.sys.color.onPrimary()}
+            trackColor={null}
+            testID="demo-progress-embedded-determinate"
+          />
+        </View>
+      </View>
+      <View style={host}>
+        <Text style={{
+          ...typeStyleFrom(md, 'labelLarge'),
+          color: md.sys.color.onPrimary(),
+        }}
+        >Loading
+        </Text>
+        <View style={{ flex: 1 }}>
+          <LinearProgress
+            color={md.sys.color.onPrimary()}
+            trackColor={null}
+            testID="demo-progress-embedded-indeterminate"
+          />
+        </View>
+      </View>
     </View>
   )
 }
@@ -153,6 +203,13 @@ export const entry: Entry = {
       description: 'Determinate and indeterminate.',
       source: 'catalog',
       Demo: LinearDemo,
+    },
+    {
+      id: 'embedded',
+      title: 'Embedded',
+      description: 'Label-colored active indicator with the track removed.',
+      source: 'catalog',
+      Demo: EmbeddedDemo,
     },
     {
       id: 'linear-wavy',

@@ -112,6 +112,19 @@ export interface LinearProgressProps {
    * default true — required below 3:1 track contrast, removable above).
    */
   stopIndicator?: boolean
+  /**
+   * Active-indicator color; defaults to the theme-reactive active role.
+   * Embedded in another component (a button, a row), pass the same color as
+   * its label/icon (accessibility.md: "For the active indicator, use the same
+   * color as the label text or icon").
+   */
+  color?: string
+  /**
+   * Track color. `null` removes the track for embedded use
+   * (accessibility.md: "The track should be removed"); omit it for the
+   * theme-reactive track role.
+   */
+  trackColor?: string | null
   testID?: string
   /** Announced to assistive technologies (default "Loading"). */
   accessibilityLabel?: string
@@ -119,12 +132,6 @@ export interface LinearProgressProps {
   class?: string
   style?: any
 }
-
-// UNIMPLEMENTED(behavior): per-instance track removal/color for an embedded
-// flat linear bar — .agents/skills/material-design/references/components/progress-indicators/accessibility.md
-// "The track should be removed." (WavyLinearProgress / CircularProgress
-// expose trackColor; the flat linear form draws the themed track
-// unconditionally).
 
 export interface CircularProgressProps {
   /** Progress from 0 to 1; leave out for the indeterminate animation. */
@@ -269,6 +276,8 @@ export function LinearProgress(props: LinearProgressProps) {
               ? (
                   <IndeterminateWavyLinear
                     height={height}
+                    color={props.color}
+                    trackColor={props.trackColor}
                     testID={props.testID}
                     accessibilityLabel={props.accessibilityLabel}
                     class={props.class}
@@ -278,6 +287,8 @@ export function LinearProgress(props: LinearProgressProps) {
               : (
                   <IndeterminateLinear
                     height={height}
+                    color={props.color}
+                    trackColor={props.trackColor}
                     testID={props.testID}
                     accessibilityLabel={props.accessibilityLabel}
                     class={props.class}
@@ -290,6 +301,8 @@ export function LinearProgress(props: LinearProgressProps) {
               <DeterminateWavyLinear
                 value={props.value}
                 height={height}
+                color={props.color}
+                trackColor={props.trackColor}
                 stop={stop}
                 testID={props.testID}
                 accessibilityLabel={props.accessibilityLabel}
@@ -301,6 +314,8 @@ export function LinearProgress(props: LinearProgressProps) {
               <DeterminateLinear
                 value={props.value}
                 height={height}
+                color={props.color}
+                trackColor={props.trackColor}
                 stop={stop}
                 testID={props.testID}
                 accessibilityLabel={props.accessibilityLabel}
@@ -481,7 +496,7 @@ export function CircularWavyProgress(props: CircularWavyProgressProps) {
  */
 interface ImplProps {
   color?: string
-  trackColor?: string
+  trackColor?: string | null
   testID?: string
   accessibilityLabel?: string
   class?: string
@@ -497,10 +512,11 @@ interface ImplProps {
 function drawColors(
   props: ImplProps,
   tokens: ComponentTokenTree<ProgressTokenContract>,
-): { ink: AnimatedColor, track: AnimatedColor, stop: AnimatedColor } {
+): { ink: AnimatedColor, track: AnimatedColor, trackVisible: boolean, stop: AnimatedColor } {
   return {
     ink: props.color ?? tokens.activeIndicator.color(),
     track: props.trackColor ?? tokens.track.color(),
+    trackVisible: props.trackColor !== null,
     stop: tokens.stopIndicator.color(),
   }
 }
@@ -577,7 +593,7 @@ function DeterminateLinear(
           },
         )
         cx.lineCap = capForShape(tokens.track.shape())
-        if (seg.frac < 1 && seg.trackStart < seg.barEnd - 0.5) {
+        if (colors.trackVisible && seg.frac < 1 && seg.trackStart < seg.barEnd - 0.5) {
           cx.lineWidth = trackStroke
           cx.strokeStyle = colors.track
           cx.beginPath()
@@ -653,15 +669,17 @@ function IndeterminateLinear(props: ImplProps & { height?: number }) {
         const at = (f: AnimatedNode) => f.mul(span).add(activeStroke / 2)
         // Track segment 1: from line 1's head to the end (full width at
         // the cycle start, collapsing once the head nears the end).
-        cx.lineCap = capForShape(tokens.track.shape())
-        cx.lineWidth = trackStroke
-        cx.globalAlpha = collapseAfter(head1, gapFraction, activeStroke).div(activeStroke)
-        cx.strokeStyle = colors.track
-        cx.beginPath()
-        cx.moveTo(at(segmentStartAfter(head1, gapFraction)), mid)
-        cx.lineTo(width - activeStroke / 2, mid)
-        cx.stroke()
-        cx.globalAlpha = 1
+        if (colors.trackVisible) {
+          cx.lineCap = capForShape(tokens.track.shape())
+          cx.lineWidth = trackStroke
+          cx.globalAlpha = collapseAfter(head1, gapFraction, activeStroke).div(activeStroke)
+          cx.strokeStyle = colors.track
+          cx.beginPath()
+          cx.moveTo(at(segmentStartAfter(head1, gapFraction)), mid)
+          cx.lineTo(width - activeStroke / 2, mid)
+          cx.stroke()
+          cx.globalAlpha = 1
+        }
         // Line 1.
         cx.lineCap = capForShape(tokens.activeIndicator.shape())
         cx.lineWidth = activeStroke
@@ -672,15 +690,17 @@ function IndeterminateLinear(props: ImplProps & { height?: number }) {
         cx.stroke()
         // Track segment 2: between the lines (right of line 2's head, left
         // of line 1's tail).
-        cx.lineCap = capForShape(tokens.track.shape())
-        cx.lineWidth = trackStroke
-        cx.globalAlpha = segmentWidth(tail1, head2, gapFraction, activeStroke).div(activeStroke)
-        cx.strokeStyle = colors.track
-        cx.beginPath()
-        cx.moveTo(at(segmentStartAfter(head2, gapFraction)), mid)
-        cx.lineTo(at(segmentEndBefore(tail1, gapFraction)), mid)
-        cx.stroke()
-        cx.globalAlpha = 1
+        if (colors.trackVisible) {
+          cx.lineCap = capForShape(tokens.track.shape())
+          cx.lineWidth = trackStroke
+          cx.globalAlpha = segmentWidth(tail1, head2, gapFraction, activeStroke).div(activeStroke)
+          cx.strokeStyle = colors.track
+          cx.beginPath()
+          cx.moveTo(at(segmentStartAfter(head2, gapFraction)), mid)
+          cx.lineTo(at(segmentEndBefore(tail1, gapFraction)), mid)
+          cx.stroke()
+          cx.globalAlpha = 1
+        }
         // Line 2.
         cx.lineCap = capForShape(tokens.activeIndicator.shape())
         cx.lineWidth = activeStroke
@@ -690,15 +710,17 @@ function IndeterminateLinear(props: ImplProps & { height?: number }) {
         cx.lineTo(at(head2), mid)
         cx.stroke()
         // Track segment 3: left of line 2's tail (no following head).
-        cx.lineCap = capForShape(tokens.track.shape())
-        cx.lineWidth = trackStroke
-        cx.globalAlpha = segmentWidth(tail2, null, gapFraction, activeStroke).div(activeStroke)
-        cx.strokeStyle = colors.track
-        cx.beginPath()
-        cx.moveTo(activeStroke / 2, mid)
-        cx.lineTo(at(segmentEndBefore(tail2, gapFraction)), mid)
-        cx.stroke()
-        cx.globalAlpha = 1
+        if (colors.trackVisible) {
+          cx.lineCap = capForShape(tokens.track.shape())
+          cx.lineWidth = trackStroke
+          cx.globalAlpha = segmentWidth(tail2, null, gapFraction, activeStroke).div(activeStroke)
+          cx.strokeStyle = colors.track
+          cx.beginPath()
+          cx.moveTo(activeStroke / 2, mid)
+          cx.lineTo(at(segmentEndBefore(tail2, gapFraction)), mid)
+          cx.stroke()
+          cx.globalAlpha = 1
+        }
       }}
     />
   )
@@ -892,7 +914,7 @@ function DeterminateWavyLinear(
         )
         const k = TWO_PI / g.wavelength
         cx.lineJoin = 'round'
-        if (seg.frac < 1 && seg.trackStart < seg.barEnd - 0.5) {
+        if (colors.trackVisible && seg.frac < 1 && seg.trackStart < seg.barEnd - 0.5) {
           cx.lineCap = capForShape(tokens.track.shape())
           cx.lineWidth = trackStroke
           cx.strokeStyle = colors.track
@@ -999,6 +1021,8 @@ function IndeterminateWavyLinear(
         // The straight track segments (androidx splits the track around
         // the lines with the gap — the same node emulations as flat).
         const trackSeg = (from: AnimatedNode, to: AnimatedNode | number, gateNode: AnimatedNode) => {
+          if (!colors.trackVisible)
+            return
           cx.lineCap = capForShape(tokens.track.shape())
           cx.lineWidth = trackStroke
           cx.globalAlpha = gateNode.div(g.stroke)
@@ -1040,25 +1064,29 @@ function IndeterminateWavyLinear(
           cx.stroke()
         }
         waveLine(tail1, head1)
-        cx.lineCap = capForShape(tokens.track.shape())
-        cx.lineWidth = trackStroke
-        cx.globalAlpha = segmentWidth(tail1, head2, gapFraction, g.stroke).div(g.stroke)
-        cx.strokeStyle = colors.track
-        cx.beginPath()
-        cx.moveTo(atX(segmentStartAfter(head2, gapFraction), barStart, span), mid)
-        cx.lineTo(atX(segmentEndBefore(tail1, gapFraction), barStart, span), mid)
-        cx.stroke()
-        cx.globalAlpha = 1
+        if (colors.trackVisible) {
+          cx.lineCap = capForShape(tokens.track.shape())
+          cx.lineWidth = trackStroke
+          cx.globalAlpha = segmentWidth(tail1, head2, gapFraction, g.stroke).div(g.stroke)
+          cx.strokeStyle = colors.track
+          cx.beginPath()
+          cx.moveTo(atX(segmentStartAfter(head2, gapFraction), barStart, span), mid)
+          cx.lineTo(atX(segmentEndBefore(tail1, gapFraction), barStart, span), mid)
+          cx.stroke()
+          cx.globalAlpha = 1
+        }
         waveLine(tail2, head2)
-        cx.lineCap = capForShape(tokens.track.shape())
-        cx.lineWidth = trackStroke
-        cx.globalAlpha = segmentWidth(tail2, null, gapFraction, g.stroke).div(g.stroke)
-        cx.strokeStyle = colors.track
-        cx.beginPath()
-        cx.moveTo(barStart, mid)
-        cx.lineTo(atX(segmentEndBefore(tail2, gapFraction), barStart, span), mid)
-        cx.stroke()
-        cx.globalAlpha = 1
+        if (colors.trackVisible) {
+          cx.lineCap = capForShape(tokens.track.shape())
+          cx.lineWidth = trackStroke
+          cx.globalAlpha = segmentWidth(tail2, null, gapFraction, g.stroke).div(g.stroke)
+          cx.strokeStyle = colors.track
+          cx.beginPath()
+          cx.moveTo(barStart, mid)
+          cx.lineTo(atX(segmentEndBefore(tail2, gapFraction), barStart, span), mid)
+          cx.stroke()
+          cx.globalAlpha = 1
+        }
       }}
     />
   )
