@@ -117,21 +117,21 @@ function MaxCountOverflowDemo() {
   const md = useMaterialTheme()
   return (
     <View class="flex-row flex-wrap items-center gap-4">
-      {/* A plain 48dp icon box: the "99+" pill hangs past the icon's trailing
+      {/* A plain 48dp icon box: the "999+" pill hangs past the icon's trailing
           edge, and a host that clips its content (IconButton's ripple bound)
           would cut it — a wide pill needs a host that does not. */}
       <View class="h-12 w-12 items-center justify-center">
         <BadgedIcon
           name="person"
           color={md.sys.color.onSurfaceVariant()}
-          badge={<Badge count={120} testID="demo-badge-overflow" />}
+          badge={<Badge count={1200} testID="demo-badge-overflow" />}
         />
       </View>
       <Text style={{
         ...typeStyleFrom(md, 'bodyMedium'),
         color: md.sys.color.onSurfaceVariant(),
       }}
-      >120 notifications render as 99+
+      >1200 notifications render as 999+
       </Text>
     </View>
   )

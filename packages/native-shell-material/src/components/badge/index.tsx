@@ -1,7 +1,13 @@
 /**
- * MD3 Badge: a 6dp error dot or a 16dp error count pill (on-error
- * label-small), optionally pinned to a child's top-trailing corner.
- * Non-interactive by spec: neither source defines state or disabled rows.
+ * MD3 Badge: a 6dp error dot, a 16dp error pill carrying a count or a short
+ * text label (on-error, label-small), optionally pinned to a child's
+ * top-trailing corner. Non-interactive by spec: neither source defines state
+ * or disabled rows.
+ *
+ * Content is the hub's four characters or fewer — "Limit content to four
+ * characters, including a **+**" (badges/overview.md) against the 16×34dp
+ * max-character pill (specs.md §Measurements) — so the count renderer caps at
+ * "999+" and a `label` is documented as a short (four-character) string.
  *
  * A pinned badge OVERFLOWS the anchor's box, so a host that clips its content
  * (`overflow: hidden` — the IconButton's ripple bound, for one) crops a count
@@ -27,13 +33,27 @@ import { BADGE_TOKENS } from './tokens'
 export * from './tokens'
 
 export interface BadgeProps {
-  /** Count shown in a pill (capped at "99+"); leave out for a dot. */
+  /**
+   * Count shown in the pill, capped at the hub's four characters ("999+").
+   * Leave it (and `label`) out for a dot.
+   */
   count?: number
   /**
+   * A short text label in a LARGE badge — the hub's "Can contain labels or
+   * numbers" (badges/overview.md), "Large badges with one to four characters"
+   * (guidelines.md). A non-empty label makes the large pill on its own (no
+   * count needed) and wins over `count` for both the drawn text and the spoken
+   * name. Keep it to four characters: the pinned slot is the hub's 16×34dp
+   * max-character pill, so a longer label may clip. `dot` still forces the
+   * 6dp dot — the label is then not drawn (it still names the badge).
+   */
+  label?: string
+  /**
    * Spoken when the badge is its own accessibility element. Defaults to the
-   * visible count ("7", "99+") or "New notification" for a dot. A host that
-   * is ONE accessibility element (NavigationBarItem, TabItem) must compose
-   * this text into its own label instead — see the host note above.
+   * visible content — a `label` wins over the count text ("7", "999+"), and a
+   * dot with no content announces "New notification". A host that is ONE
+   * accessibility element (NavigationBarItem, TabItem) must compose this text
+   * into its own label instead — see the host note above.
    */
   accessibilityLabel?: string
   /** Show the pill even when the count is 0. */
@@ -86,8 +106,9 @@ const LABEL_HORIZONTAL_PADDING = 4
 const LARGE_MIN_SIZE = 16
 /**
  * The pin slot's width, sized for the hub's max-character-count pill
- * (16×34dp) so a four-character label can lay out in one line; the count
- * renderer itself caps at "99+" (see the placeholder at `badgeBox`).
+ * (16×34dp) so a four-character label ("999+") lays out in one line; that
+ * limit is what `badgeCountText` enforces and what a caller's `label` is
+ * documented to respect.
  */
 const LARGE_MAX_WIDTH = 34
 
@@ -97,7 +118,7 @@ const LARGE_MAX_WIDTH = 34
  * and whose bottom sits `overlap` points below the anchor's top. The badge box
  * is a flow child at that leading edge, so a count pill keeps its inset, grows
  * outward, and still has the room to lay its label out in one line — a slot
- * that spans only the inset squeezes "99+" into a column.
+ * that spans only the inset squeezes "999+" into a column.
  */
 function pinSlot(inset: number, overlap: number): ViewStyle {
   return {
@@ -119,14 +140,16 @@ function pinSlot(inset: number, overlap: number): ViewStyle {
 const badgePinContext = context<boolean>(false)
 
 /**
- * The pill's visible text: the count, capped at three characters ("99+").
- * androidx caps at three; the hub's four-character max is the placeholder at
- * `badgeBox`.
+ * The pill's visible count text, capped at the hub's four characters:
+ * "Limit content to four characters, including a **+**" (badges/overview.md;
+ * the max-character pill is 16×34dp, specs.md §Measurements) — so 999 prints
+ * as is and 1000 prints "999+". One renderer feeds the flow box, the pinned
+ * slot and `badgeAnnouncement` (the spoken text mirrors what is drawn).
  */
 function badgeCountText(count: number): string {
   const value = Math.max(0, count)
-  return value > 99
-    ? '99+'
+  return value > 999
+    ? '999+'
     : String(value)
 }
 
@@ -147,16 +170,24 @@ function badgeCountText(count: number): string {
  * - .agents/skills/material-design/references/components/badges/accessibility.md
  */
 export function badgeAnnouncement(
-  props: Pick<BadgeProps, 'count' | 'dot' | 'showZero' | 'accessibilityLabel'>,
+  props: Pick<BadgeProps, 'count' | 'label' | 'dot' | 'showZero' | 'accessibilityLabel'>,
 ): string {
-  const isDot = props.dot === true || props.count === undefined
-  const drawn = isDot || props.showZero === true || (props.count ?? 0) > 0
+  const label = props.label ?? ''
+  const hasLabel = label !== ''
+  const isDot = props.dot === true || (props.count === undefined && !hasLabel)
+  const drawn = isDot || hasLabel || props.showZero === true || (props.count ?? 0) > 0
   if (!drawn)
     return ''
+  // An explicit caller name wins; then the visible content (a label wins over
+  // the count, as it does when drawn); a dot with no content announces the
+  // hub's phrase. A forced dot does not draw a label but the caller's label
+  // still names the badge.
   return props.accessibilityLabel
-    ?? (isDot
-      ? 'New notification'
-      : badgeCountText(props.count ?? 0))
+    ?? (hasLabel
+      ? label
+      : isDot
+        ? 'New notification'
+        : badgeCountText(props.count ?? 0))
 }
 
 /**
@@ -212,17 +243,27 @@ export function Badge(props: BadgeProps) {
    * slot's JSX; an explicit `pin` covers the pre-built ones.
    */
   const pinned = props.pin === true || badgePinContext()
-  const isDot = () => props.dot === true || props.count === undefined
-  const visible = () => isDot() || props.showZero === true || (props.count ?? 0) > 0
+  /**
+   * A text label makes the LARGE pill on its own (the hub's "Can contain
+   * labels or numbers"); `dot` still forces the dot, which draws no text.
+   */
+  const hasLabel = () => (props.label ?? '') !== ''
+  const isDot = () => props.dot === true || (props.count === undefined && !hasLabel())
+  const visible = () =>
+    isDot() || hasLabel() || props.showZero === true || (props.count ?? 0) > 0
   // The badge is PRESENTATIONAL: it draws and speaks whatever it is given.
   // The unread-hides-on-selection rule (badges/accessibility.md §Usage "the
   // badge gets hidden once it's selected") belongs to the host that knows the
   // selection — `NavigationBarItem.badgeValue.unread` implements it (draws
   // nothing and speaks nothing while that destination is selected); hosts
   // that take a caller-built element keep the caller in charge of it.
-  const badgeText = () => badgeCountText(props.count ?? 0)
+  // The drawn text: a caller's label wins over the (capped) count.
+  const badgeText = () => (hasLabel()
+    ? (props.label ?? '')
+    : badgeCountText(props.count ?? 0))
   const spokenLabel = () => badgeAnnouncement({
     count: props.count,
+    label: props.label,
     dot: props.dot,
     showZero: props.showZero,
     accessibilityLabel: props.accessibilityLabel,
@@ -275,12 +316,6 @@ export function Badge(props: BadgeProps) {
             },
           ]}
           >
-            {/* UNIMPLEMENTED(variant): a text label in the large badge —
-                .agents/skills/material-design/references/components/badges/overview.md
-                "Can contain labels or numbers" (BadgeProps exposes count only). */}
-            {/* UNIMPLEMENTED(variant): the four-character max-count pill
-                ("999+", 16×34) — .../badges/overview.md "Limit content to four
-                characters, including a +" (this renderer caps at three, "99+"). */}
             {badgeText()}
           </Text>
         </View>

@@ -117,7 +117,7 @@ export interface NavigationRailItem {
    * navigation destination. Any numerical badges will have their number read,
    * while non-counting badges will simply announce New notification."). Feed
    * it `badgeAnnouncement({ count, dot, showZero, accessibilityLabel })` from
-   * ../badge — "7", "99+", "New notification", or '' when the badge draws
+   * ../badge — "7", "999+", "New notification", or '' when the badge draws
    * nothing. Omitted or '' ⇒ the badge is decoration to screen readers.
    */
   badgeLabel?: string

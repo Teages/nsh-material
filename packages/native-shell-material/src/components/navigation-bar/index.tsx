@@ -73,7 +73,7 @@ export * from './tokens'
  * caller's own.
  */
 interface NavigationBarBadgeValue {
-  /** Count shown in the pill (capped at "99+"); leave out for a dot. */
+  /** Count shown in the pill (capped at the hub's four characters, "999+"); leave out for a dot. */
   count?: number
   /** Force the 6dp dot regardless of `count`. */
   dot?: boolean
@@ -116,9 +116,10 @@ export interface NavigationBarItem {
   badge?: JSX.Element
   /**
    * A badge VALUE the family draws and announces: `{ count?, dot?, showZero?,
-   * label?, unread? }` (the badge family's `Badge` props plus `label`, the
-   * spoken override, and `unread`). The family renders `<Badge … pin />` and
-   * derives the spoken text with `badgeAnnouncement(...)`.
+   * label?, unread? }` (count/dot/showZero as in the badge family's `BadgeProps`;
+   * `label` here is the SPOKEN override, not the badge's visible text;
+   * `unread`). The family renders `<Badge … pin />` and derives the spoken text
+   * with `badgeAnnouncement(...)`.
    *
    * `unread: true` marks an UNREAD-NOTIFICATION badge: while this destination
    * is selected the badge is hidden AND not spoken (badges/accessibility.md
@@ -136,7 +137,7 @@ export interface NavigationBarItem {
    * navigation destination. Any numerical badges will have their number read,
    * while non-counting badges will simply announce New notification."). For an
    * ELEMENT badge feed it `badgeAnnouncement({ count, dot, showZero,
-   * accessibilityLabel })` from ./badge — "7", "99+", "New notification", or ''
+   * accessibilityLabel })` from ./badge — "7", "999+", "New notification", or ''
    * when the badge draws nothing. A VALUE badge derives this itself (its
    * `label` is the `badgeAnnouncement` override); an explicit `badgeLabel`
    * still wins. Omitted or '' ⇒ the badge is decoration to screen readers.

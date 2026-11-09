@@ -224,7 +224,7 @@ function WithBadgesDemo() {
         color: md.sys.color.onSurfaceVariant(),
       }}
       >
-        Selected: {labelOf(items, value())} · the pill counts cap at 99+
+        Selected: {labelOf(items, value())} · the pill counts cap at 999+
       </Text>
     </View>
   )

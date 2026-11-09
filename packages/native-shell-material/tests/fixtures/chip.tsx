@@ -479,6 +479,20 @@ function ChipDemoApp() {
             />
           </Badge>
         </View>
+        {/* The four-character cap and the text label (badges/overview.md
+            "Limit content to four characters, including a +", "Can contain
+            labels or numbers"): 999 prints as is, 1000 caps to "999+", a label
+            makes the large pill on its own and wins over a count, and a forced
+            dot draws no text. */}
+        <View style={{ flexDirection: 'row', columnGap: 16, alignItems: 'center' }}>
+          <Badge count={999} testID="badge-cap-999" />
+          <Badge count={1000} testID="badge-cap-over" />
+          <Badge label="New" testID="badge-label" />
+          <Badge label="New" count={7} testID="badge-label-count" />
+          <Badge label="New" accessibilityLabel="3 new items" testID="badge-label-a11y" />
+          <Badge dot label="New" testID="badge-dot-label" />
+          <Badge label="" count={0} testID="badge-label-empty" />
+        </View>
         <Caption id="bell" text={`count ${bellCount()}`} />
         {/* Pinned by a host slot (the navigation chrome's own placement): the
             count is live, so a cleared badge must empty the slot. */}
