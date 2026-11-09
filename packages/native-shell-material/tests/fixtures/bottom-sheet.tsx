@@ -281,7 +281,10 @@ function BottomSheetDemoApp() {
       >
         <ContentTopProbe />
         <Text style={{ fontSize: 16, lineHeight: 24, color: '#000000' }}>Tall sheet</Text>
-        <View style={{ height: 520 }} />
+        {/* Taller than the house 80% cap, so the body keeps a real scroll
+            range inside the natural-height card (the offset model fills the
+            card with content; the sheet is translated, not shortened). */}
+        <View style={{ height: 760 }} />
         <Text testID="tall-last" style={{ fontSize: 16, lineHeight: 24, color: '#000000' }}>
           Last row
         </Text>

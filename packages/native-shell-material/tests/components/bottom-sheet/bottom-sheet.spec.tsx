@@ -122,28 +122,31 @@ function contentTop(app: { texts: () => string[] }): number {
     : Number(hit.slice('top:'.length))
 }
 
-test('anchors: the handle grows the sheet to the expanded anchor without closing', async () => {
+test('anchors: the handle cycles partial ↔ expanded (the dismiss request reveals the anchor)', async () => {
   const app = await open('./tests/fixtures/bottom-sheet.tsx', { clock: {} })
+  // The offset model keeps the card's LAYOUT height constant (an anchor is a
+  // translate), so the anchor state is observed through the pinned dismissal
+  // rule instead of a page position: a request at PARTIAL dismisses, and a
+  // request at EXPANDED only collapses (androidx settleToDismiss,
+  // ModalBottomSheet.kt:125-133).
   await app.press('id:dx-open-tall')
   await app.waitFor('id:tall')
-  // The partial anchor — guidelines.md §Modal: "the initial vertical position
-  // of modal bottom sheets is capped at 50% of the screen height".
-  await app.press('id:tall-measure')
-  await app.waitUntil(() => contentTop(app) >= 0)
-  const partial = contentTop(app)
-  // The handle cycles to the expanded anchor (guidelines.md §Expansion:
-  // "Selecting the drag handle should toggle through preset heights or close
-  // the sheet") — the bottom-anchored card grows upward, so the content's page
-  // position moves up.
+  await app.keyboard.press('escape')
+  await app.waitFor('id:tall', { state: 'gone' })
+  expect(app.texts().some(text => text.includes('dismiss-tall'))).toBe(true)
+  // The handle's first press moves to the expanded anchor (guidelines
+  // §Expansion "Selecting the drag handle should toggle through preset
+  // heights or close the sheet") — the next request only collapses it.
+  await app.press('id:dx-open-tall')
+  await app.waitFor('id:tall')
   await app.press('id:tall-handle')
-  await app.press('id:tall-measure')
-  await app.waitUntil(() => contentTop(app) < partial)
-  // Cycling is not the close arm: the sheet is still up.
+  await app.keyboard.press('escape')
+  await app.waitFor('id:tall')
+  // Collapsing is not closing: the sheet is still up.
   expect(app.shows('id:tall')).toBe(true)
-  // … and the next press returns to the partial anchor.
-  await app.press('id:tall-handle')
-  await app.press('id:tall-measure')
-  await app.waitUntil(() => contentTop(app) === partial)
+  // …and a second request at the partial anchor dismisses it.
+  await app.keyboard.press('escape')
+  await app.waitFor('id:tall', { state: 'gone' })
 })
 
 test('scrolling: the body scrolls inside the partial anchor and the handle stays put', async () => {
@@ -196,82 +199,116 @@ test('drag: a downward drag dismisses; an upward drag settles back', async () =>
   expect(app.texts()).not.toContain('open|dismiss|open|dismiss')
 })
 
-test('drag anchors: the pinned rule settles between the real anchors (56dp / 125dp·s⁻¹)', () => {
-  // The pure rule (./geometry.ts) — the table derived from
-  // SheetDefaults.kt's PositionalThreshold 56.dp and VelocityThreshold
-  // 125.dp: an upward release from the partial anchor expands a two-anchor
-  // sheet, a downward one collapses expanded → partial, and a partial sheet's
-  // downward release takes the Hidden anchor (dismiss).
-  const partialTwo = { anchor: 'partial' as const, twoAnchors: true }
-  const expandedTwo = { anchor: 'expanded' as const, twoAnchors: true }
-  // Positional threshold, just past and just short of 56dp.
-  expect(bottomSheetDragTarget({ ...partialTwo, y: -56.1 })).toBe('expanded')
-  expect(bottomSheetDragTarget({ ...partialTwo, y: -55, velocityY: 0 })).toBe('settle')
-  expect(bottomSheetDragTarget({ ...expandedTwo, y: 56 })).toBe('partial')
-  expect(bottomSheetDragTarget({ ...partialTwo, y: 56 })).toBe('dismiss')
-  // Velocity threshold, just past 125dp/s in each direction.
-  expect(bottomSheetDragTarget({ ...partialTwo, y: 0, velocityY: -125.1 })).toBe('expanded')
-  expect(bottomSheetDragTarget({ ...expandedTwo, y: 0, velocityY: 125.1 })).toBe('partial')
-  // A single-anchor sheet has nowhere higher to go (settle), and its downward
-  // release is the Hidden anchor.
-  expect(bottomSheetDragTarget({ anchor: 'partial', twoAnchors: false, y: -80 })).toBe('settle')
-  expect(bottomSheetDragTarget({ anchor: 'partial', twoAnchors: false, y: 80 })).toBe('dismiss')
-  // The target is searched from the RELEASE OFFSET: a velocity that passes its
-  // threshold wins the direction, but a direction opposite the offset (the
-  // finger above/below the current anchor while flicking the other way) can
-  // only reach the CURRENT anchor, so it settles.
-  expect(bottomSheetDragTarget({ ...partialTwo, y: -100, velocityY: 600 })).toBe('settle')
-  expect(bottomSheetDragTarget({ ...expandedTwo, y: 100, velocityY: -600 })).toBe('settle')
-  // Same-direction velocity still switches even under the positional
-  // threshold (the velocity-only cases above), and a same-direction pair
-  // switches as before.
-  expect(bottomSheetDragTarget({ ...partialTwo, y: -20, velocityY: -600 })).toBe('expanded')
-  expect(bottomSheetDragTarget({ ...expandedTwo, y: 20, velocityY: 600 })).toBe('partial')
-  // Total for missing / non-finite input.
-  expect(bottomSheetDragTarget({ ...partialTwo })).toBe('settle')
-  expect(bottomSheetDragTarget({ ...partialTwo, y: Number.NaN, velocityY: Number.NaN })).toBe('settle')
+test('drag anchors: the pinned computeTarget rule over the real anchor offsets (56dp / 125dp·s⁻¹)', () => {
+  // Independently derived from androidx's AnchoredDraggable.computeTarget (the
+  // pinned commit's `AnchoredDraggable.kt` ~1485-1525, `closestAnchor`
+  // ~1633-1650) with SheetDefaults' CONSTANT 56dp positional / 125dp·s⁻¹
+  // velocity thresholds (SheetDefaults.kt:577-579; `rememberSheetState` passes
+  // them, `:727-760`). Offsets grow downwards: Expanded 0 < Partial 422 <
+  // Hidden 844 (the tall fixture's 50%-cap partial in an 844pt window).
+  const tall = { expanded: 0, partial: 422, hidden: 844 }
+  const at = (offset: number, velocityY: number, current: 'expanded' | 'partial' = 'partial') =>
+    bottomSheetDragTarget({
+      anchors: tall,
+      current,
+      offset,
+      velocityY,
+    })
+  // velocity 0: the closest anchor by ABSOLUTE distance, no directionality (a
+  // release resting near Partial settles even though an offset-sign rule would
+  // have switched).
+  expect(at(430, 0)).toBe('settle') // 8 from Partial
+  expect(at(100, 0)).toBe('expanded') // 100 from Expanded, 322 from Partial
+  expect(at(845, 0, 'expanded')).toBe('dismiss') // past Partial, nearest Hidden
+  // |velocity| >= 125: the nearest anchor in the velocity's direction from the
+  // released offset.
+  expect(at(400, 200)).toBe('settle') // down: nearest >= 400 is Partial (current)
+  expect(at(500, 600)).toBe('dismiss') // down past Partial → Hidden
+  expect(at(400, -200, 'expanded')).toBe('settle') // up: nothing below 400 but Expanded
+  expect(at(500, -600)).toBe('settle') // up: nearest <= 500 is Partial (current)
+  // A sub-threshold velocity pointing back towards the current anchor: the
+  // measuring start is that anchor, so a short distance settles...
+  expect(at(400, -30)).toBe('settle') // 22 from Partial < 56 → stay
+  // ...while a longer one still crosses (`relative` >= the CONSTANT 56).
+  expect(at(100, -50)).toBe('expanded') // 322 from Partial >= 56 → up to Expanded
+  expect(at(530, 50, 'expanded')).toBe('dismiss') // 108 from Partial >= 56 → next down
+  // The anchor the velocity comes FROM is the measuring start (left when
+  // moving down, right when moving up), so the same offset resolves by side.
+  expect(at(400, 30)).toBe('settle') // from Expanded (left): 400 >= 56 → Partial (current)
+  expect(at(350, 30)).toBe('settle') // from Expanded: 350 >= 56 → Partial (current)
+  expect(at(350, -30, 'expanded')).toBe('settle') // from Partial (right): 72 >= 56 → Expanded (current)
+  // Dragged past a neighbouring anchor: left/right become Partial/Hidden, so a
+  // sub-threshold downward release from beyond Partial reaches Hidden.
+  expect(at(600, 30)).toBe('dismiss')
+  // The anchor DISTANCES matter: the same release resolves differently on a
+  // sheet whose partial anchor is nearer (100 instead of 422).
+  const near = { expanded: 0, partial: 100, hidden: 844 }
+  expect(bottomSheetDragTarget({
+    anchors: near,
+    current: 'expanded',
+    offset: 60,
+    velocityY: 30,
+  }))
+    .toBe('partial') // 60 from Partial >= 56 → next down
+  expect(at(60, 30, 'expanded')).toBe('partial')
+  // Single-anchor modal (no partial): upward settles, downward takes Hidden.
+  const single = { expanded: 0, hidden: 844 }
+  expect(bottomSheetDragTarget({
+    anchors: single,
+    current: 'expanded',
+    offset: 100,
+    velocityY: -600,
+  }))
+    .toBe('settle')
+  expect(bottomSheetDragTarget({
+    anchors: single,
+    current: 'expanded',
+    offset: 100,
+    velocityY: 600,
+  }))
+    .toBe('dismiss')
+  // The inline dock has NO Hidden anchor: a downward release past its collapsed
+  // anchor only reaches the collapsed anchor (it never dismisses).
+  expect(bottomSheetDragTarget({
+    anchors: { expanded: 0, partial: 120 },
+    current: 'partial',
+    offset: 300,
+    velocityY: 600,
+  })).toBe('settle')
+  // Total: NaN counts as 0 (an offset of 0 is the Expanded anchor, so the
+  // closest-anchor rule lands there); an offset outside the anchor range clamps
+  // to the end anchor instead of throwing.
+  expect(at(Number.NaN, Number.NaN)).toBe('expanded')
+  expect(at(2000, 0, 'expanded')).toBe('dismiss')
 })
 
-test('drag anchors (interaction): a tall sheet springs to expanded, back to partial, and a scrim request only collapses it', async () => {
+test('drag anchors (interaction): an upward drag expands, a request only collapses, and a second request dismisses', async () => {
   const app = await open('./tests/fixtures/bottom-sheet.tsx', { clock: {} })
+  // From the partial anchor, a drag UP past the pinned 56dp threshold settles
+  // on the expanded anchor: the request that follows only COLLAPSES it.
   await app.press('id:dx-open-tall')
   await app.waitFor('id:tall')
-  // The handle is the pan host (the card binds pan={y}) — drag it UP past the
-  // 56dp threshold: the sheet moves to the EXPANDED anchor, which the content
-  // probe reports as a smaller page y (the card grows upward).
-  await app.press('id:tall-measure')
-  await app.waitUntil(() => contentTop(app) >= 0)
-  const partial = contentTop(app)
   await app.drag('id:tall-handle', { y: -80 })
-  await app.waitFor('id:tall')
-  await app.press('id:tall-measure')
-  await app.waitUntil(() => contentTop(app) < partial)
-  // A downward drag past the threshold returns to the partial anchor.
-  await app.drag('id:tall-handle', { y: 80 })
-  await app.press('id:tall-measure')
-  await app.waitUntil(() => contentTop(app) === partial)
-  // Now expand again and tap the SCRIM: androidx's settleToDismiss collapses an
-  // expanded two-anchor sheet to partial and does NOT dismiss it
-  // (ModalBottomSheet.kt:125-133).
-  await app.drag('id:tall-handle', { y: -80 })
-  await app.press('id:tall-measure')
-  await app.waitUntil(() => contentTop(app) < partial)
-  // The request at the EXPANDED anchor collapses to partial without dismissing.
-  // Escape is used rather than the scrim tap: the expanded card covers the
-  // scrim element's centre, where the headless press lands (the scrim tap at
-  // the PARTIAL anchor is exercised below — both enter the same
-  // `requestDismiss`).
   await app.keyboard.press('escape')
   await app.waitFor('id:tall')
-  // The events caption is ONE joined string ("open-tall|dismiss-tall"), so the
-  // negative is a substring check, not an array element match.
-  expect(app.texts().some(text => text.includes('dismiss-tall'))).toBe(false)
-  await app.press('id:tall-measure')
-  await app.waitUntil(() => contentTop(app) === partial)
-  // A request at the PARTIAL anchor takes the dismissal path (the scrim tap).
-  await app.press('id:tall-scrim')
+  expect(app.shows('id:tall')).toBe(true)
+  // A downward drag from the expanded anchor goes back to partial (still not a
+  // dismissal)…
+  await app.drag('id:tall-handle', { y: 80 })
+  await app.keyboard.press('escape')
   await app.waitFor('id:tall', { state: 'gone' })
   expect(app.texts().some(text => text.includes('dismiss-tall'))).toBe(true)
+  // …and from the partial anchor an upward drag above the threshold expands
+  // again, so the scrim press only collapses it (the same request path).
+  await app.press('id:dx-open-tall')
+  await app.waitFor('id:tall')
+  await app.drag('id:tall-handle', { y: -100 })
+  // The scrim element's centre is covered by the expanded card (the headless
+  // press lands on the element's centre), so the same request path is driven
+  // through Escape — both enter `requestDismiss`.
+  await app.keyboard.press('escape')
+  await app.waitFor('id:tall')
+  expect(app.shows('id:tall')).toBe(true)
 })
 
 test('standard dock anchors: peekHeight gives collapsed/expanded, the handle press and a drag toggle them', async () => {

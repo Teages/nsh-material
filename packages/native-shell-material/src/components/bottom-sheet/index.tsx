@@ -24,23 +24,36 @@
  * functionality when they appear". The family keeps its scrim/card visuals,
  * its press-outside handling and its motion.
  *
- * Anchors: the sheet has the hub's two modal heights — `partial` (the 50% cap,
- * guidelines.md §Modal "the initial vertical position of modal bottom sheets
- * is capped at 50% of the screen height") and `expanded` (the natural content
- * height under the house 80% cap); the drag handle cycles them with a layout
- * spring, and a sheet whose content fits inside the partial anchor has one
- * height, so its handle takes the hub's "… or close the sheet" arm
- * (guidelines.md §Expansion "Selecting the drag handle should toggle through
- * preset heights or close the sheet"). The body scrolls inside the anchored
- * height (§Behavior "Bottom sheets should be scrollable when their content
- * exceeds the initial viewable height").
+ * Anchors (the pinned offset / content-fill model, BottomSheet.kt:299-308):
+ * the card keeps its NATURAL content height in every state (under the house
+ * 80% cap) and an anchor is a DOWNWARD TRANSLATE — `expanded` = 0, `partial` =
+ * `sheetHeight − 50% of the screen` (the hub's cap, guidelines.md §Modal "the
+ * initial vertical position of modal bottom sheets is capped at 50% of the
+ * screen height"), `hidden` = the sheet height (fully off-screen). So the
+ * partial sheet's bottom edge sits BELOW the screen edge and the visible part
+ * is its top; an upward drag slides the sheet up from below instead of lifting
+ * its bottom off the screen. The drag handle cycles partial ↔ expanded on the
+ * offset's own spatial spring, and a sheet whose content fits inside the
+ * partial anchor has one height, so its handle takes the hub's "… or close the
+ * sheet" arm (guidelines.md §Expansion "Selecting the drag handle should
+ * toggle through preset heights or close the sheet"). The body scrolls inside
+ * the current height (§Behavior "Bottom sheets should be scrollable when their
+ * content exceeds the initial viewable height").
  *
- * Drag settle: a released drag lands on the pinned anchor rule — androidx
- * `SheetDefaults.PositionalThreshold = 56.dp` / `VelocityThreshold = 125.dp`
- * (SheetDefaults.kt:74-90, :577-579), with the movement's DIRECTION deciding
- * the axis (a fast flick back toward the current anchor must not switch). The
- * pure `bottomSheetDragTarget` (./geometry.ts) is the one place that rule
- * lives; the modal's pan and the standard dock's pan both call it.
+ * Drag settle: a released drag lands on androidx's `AnchoredDraggable
+ * .computeTarget` over the sheet's REAL anchor offsets — velocity 0 takes the
+ * NEAREST anchor, a velocity past the pinned 125dp·s⁻¹ takes the nearest anchor
+ * in its direction, and a slower one compares the distance from the anchor the
+ * gesture comes FROM against the CONSTANT 56dp positional threshold
+ * (SheetDefaults.kt:74-90, :577-579; the framework default `distance / 2` is
+ * NOT used — `rememberSheetState` passes the constants). The pure
+ * `bottomSheetDragTarget` (./geometry.ts) is the one place that rule lives; the
+ * modal's pan and the standard dock's pan both call it.
+ *
+ * Drag vs. animation: the pan writes a drag offset relative to the anchor's
+ * rest, and a pan START freezes the rest spring where it is (androidx's
+ * `startDragImmediately`), so a grab mid-entrance or mid-anchor-switch takes
+ * the sheet from its current position instead of fighting the spring.
  *
  * Dismiss REQUESTS follow androidx's `settleToDismiss` (ModalBottomSheet.kt:
  * 125-133): an EXPANDED two-anchor sheet collapses to its partial anchor
@@ -119,10 +132,12 @@ const PARTIAL_FRACTION = 0.5
 const ANCHOR_EPSILON = 1
 
 /**
- * The anchor settle — the shared expand-layout spring (fastSpatial projected:
+ * The STANDARD dock's anchor settle — a layout spring (fastSpatial projected:
  * 250 ms, damping 0.9; Animated cannot bind height, the navigation-rail
- * finding), so partial ↔ expanded springs like the other M3 layout morphs and
- * lands at once under reduced motion (`layoutAnimationAllowed`).
+ * finding), because the inline dock switches its HEIGHT between the peek and
+ * the natural content height; it lands at once under reduced motion
+ * (`layoutAnimationAllowed`). The MODAL needs no layout animation: its card
+ * keeps one height and an anchor is a translate on the offset spring.
  */
 const ANCHOR_LAYOUT_SPRING: LayoutAnimationConfig = {
   duration: 250,
@@ -281,12 +296,8 @@ function DragHandle(props: {
 
 export function BottomSheet(props: BottomSheetProps) {
   const modal = () => (props.variant ?? 'modal') === 'modal'
-  // The reading scope for the enter spring (sys.motion.spring overrides).
-  const md = useMaterialTheme()
-
   // The modal surface mounts when opened and STAYS mounted until its
   // exit animation finishes (SheetSurface reports back via `onExited`).
-  const y = createAnimatedValue(MIN_PARK)
   const mounted = signal(false)
   /**
    * The anchor state lives HERE so every dismissal REQUEST can read it (the
@@ -318,13 +329,13 @@ export function BottomSheet(props: BottomSheetProps) {
    * 125-133): "if sheetState.currentValue == Expanded &&
    * sheetState.hasPartiallyExpandedState … sheetState.partialExpand()", else
    * hide. So a request on an EXPANDED two-anchor sheet only collapses it to the
-   * partial anchor (no `onDismiss`); everything else dismisses. The collapse
-   * rides the anchor layout spring (reduced motion lands at once).
+   * partial anchor (no `onDismiss`); everything else dismisses. The collapse is
+   * just the anchor write — `SheetSurface`'s rest effect springs the offset onto
+   * the new anchor's base (the card keeps its height, so there is no layout to
+   * animate here).
    */
   const requestDismiss = () => {
     if (anchor() === 'expanded' && twoAnchors()) {
-      if (layoutAnimationAllowed())
-        LayoutAnimation.configureNext(ANCHOR_LAYOUT_SPRING)
       anchor.set('partial')
       return
     }
@@ -352,15 +363,16 @@ export function BottomSheet(props: BottomSheetProps) {
     if (!modal() || !props.open)
       return
     if (!untracked(() => mounted())) {
-      // The entrance is a vertical slide: reduced motion starts it at rest
-      // (the scrim's opacity fade still plays — foundation/motion's policy).
-      y.set(reduceMotion()
-        ? 0
-        : MIN_PARK)
+      // A fresh open starts at the partial anchor with nothing measured yet;
+      // the SURFACE owns its animated offset (it mounts parked at MIN_PARK and
+      // re-parks at the true hidden offset on its first layout), so no effect
+      // outside it can pull the card off its anchor's rest.
+      anchor.set('partial')
+      naturalHeight.set(0)
       mounted.set(true)
-      return
     }
-    void springTo(y, 0, springPresetFrom(md, 'defaultSpatial'))
+    // A re-open mid-exit: `SheetSurface`'s open effect retargets its own
+    // offset from where the interrupted exit sits.
   })
 
   return (
@@ -381,7 +393,6 @@ export function BottomSheet(props: BottomSheetProps) {
           >
             <SheetSurface
               {...props}
-              y={y}
               anchor={anchor}
               naturalHeight={naturalHeight}
               onRequestDismiss={requestDismiss}
@@ -471,24 +482,40 @@ function StandardSheet(props: BottomSheetProps) {
    * translates while dragged.
    */
   const dragY = createAnimatedValue(0)
+
+  /** The dock's anchor OFFSETS (down from fully open; no Hidden anchor). */
+  const dragAnchors = () => {
+    const open = 0
+    const peekValue = peek() ?? 0
+    return {
+      expanded: open,
+      // Collapsed sits `content − peek` below fully open.
+      partial: Math.max(open, handleBlock + bodyNatural() - peekValue),
+    }
+  }
+  const currentOffset = () => (isExpanded()
+    ? dragAnchors().expanded
+    : (dragAnchors().partial ?? 0))
   const panEnd = (e: import('nsh').PanEvent) => {
     const y = e.value?.y
     dragY.set(0)
     if (e.cancelled || !twoAnchors())
       return
     const target = bottomSheetDragTarget({
-      anchor: isExpanded()
+      anchors: dragAnchors(),
+      current: isExpanded()
         ? 'expanded'
         : 'partial',
-      twoAnchors: true,
-      y,
+      // `y` is the drag measured from the dock's rest (reset per drag).
+      offset: currentOffset() + (y ?? 0),
       velocityY: e.velocity.y,
     })
     if (target === 'expanded')
       askExpanded(true)
     else if (target === 'partial')
       askExpanded(false)
-    // 'dismiss' cannot happen: the standard dock has no Hidden anchor.
+    // `dismiss` cannot happen: the dock has no Hidden anchor (its dismissal is
+    // the caller's render gate, androidx's `skipHiddenState`).
   }
 
   return (
@@ -567,7 +594,6 @@ function StandardSheet(props: BottomSheetProps) {
  * getters.
  */
 type SheetSurfaceProps = BottomSheetProps & {
-  y: import('nsh').AnimatedValue
   /** The owner's anchor state (reset per open by this surface). */
   anchor: import('nsh').Signal<'partial' | 'expanded'>
   /** The owner's measured natural content height. */
@@ -592,6 +618,14 @@ function SheetSurface(props: SheetSurfaceProps) {
   // opacity). Mounted fresh per open; fadeIn() runs from the open-effect
   // below, so mounting never plays a fade by itself.
   const scrim = createSpringFade('defaultEffects', md)
+
+  /**
+   * The surface's animated offset (distance translated down from the fully
+   * open rest; see the anchor model below). Owned HERE, not by the owner: the
+   * surface mounts per open, so the mount IS the fresh-open edge — and no
+   * outside effect can overwrite the rest offset.
+   */
+  const y = createAnimatedValue(MIN_PARK)
 
   // Exit bookkeeping (dialog.tsx's): `seq` invalidates stale exits — only
   // the LATEST exit may report the unmount. A re-open mid-exit: the
@@ -619,18 +653,84 @@ function SheetSurface(props: SheetSurfaceProps) {
   // sheet must start at partial again).
   const anchor = props.anchor
   const naturalHeight = props.naturalHeight
-  effect(() => {
-    anchor.set('partial')
-    naturalHeight.set(0)
-  })
-  /** The partial anchor's height: 50% of the window. */
+  // (The per-open seed — anchor 'partial', naturalHeight 0 — lives in the
+  // owner's open effect: this surface mounts DURING the open, and an effect
+  // here ran after the first layout and clobbered the measurement it had just
+  // taken.)
+  /** The partial anchor's VISIBLE height: 50% of the window (the hub's modal cap). */
   const partialCap = () => Math.round(windowSize().height * PARTIAL_FRACTION)
   /** Whether the content exceeds the partial anchor (androidx `hasPartiallyExpandedState`). */
   const twoAnchors = () => naturalHeight() > partialCap() + ANCHOR_EPSILON
-  /** The height the card is held at — `undefined` = its natural content height. */
-  const anchorHeight = () => (anchor() === 'partial' && twoAnchors()
-    ? partialCap()
-    : undefined)
+  /**
+   * The OFFSET model (pinned: BottomSheet.kt:299-308 — "the sheet is a
+   * full-height Surface translated by an anchor offset": Expanded
+   * `max(0, fullHeight − sheetHeight)`, PartiallyExpanded
+   * `fullHeight − visibleHeight`, Hidden `fullHeight`). This family's card is
+   * BOTTOM-anchored, so all offsets are measured from the fully-open rest:
+   * `expanded = 0`, `partial = naturalHeight − partialCap` (the same distance
+   * androidx's anchors carry), `hidden = naturalHeight`. The card keeps its
+   * NATURAL height in every state — partial is a downward translate, not a
+   * shorter card — so an upward drag slides the sheet up from below and its
+   * bottom edge never leaves the screen edge.
+   */
+  const expandedOffset = () => 0
+  const partialOffset = () => (twoAnchors()
+    ? Math.max(0, naturalHeight() - partialCap())
+    : 0)
+  const hiddenOffset = () => Math.max(0, naturalHeight())
+  /** One anchor's rest offset (a fresh computation — safe inside a handler). */
+  const baseFor = (target: 'partial' | 'expanded') => (target === 'partial'
+    ? partialOffset()
+    : expandedOffset())
+  /** The current anchor's base offset (the "rest" translate). */
+  const baseOffset = () => baseFor(anchor())
+  /** The anchor offsets the settle rule reads (the REAL positions). */
+  const dragAnchors = () => ({
+    expanded: expandedOffset(),
+    ...(twoAnchors()
+      ? {
+          partial: partialOffset(),
+        }
+      : {}),
+    hidden: hiddenOffset(),
+  })
+  /**
+   * The LIVE drag offset (relative to the anchor's rest), reset on every pan
+   * start so each drag begins at 0. `y` stays the anchor's REST offset —
+   * the entrance/exit springs and the anchor switches own it, the pan never
+   * writes it.
+   */
+  const dragY = createAnimatedValue(0)
+  /**
+   * The rest offset's last/known value: `AnimatedValue` has no synchronous
+   * getter, so every write to `y` mirrors its target here and a pan start
+   * refreshes it from `y.stop()` (which resolves with the value where the
+   * spring froze). The release math needs it to measure from the REAL offset
+   * when a gesture takes over a running spring.
+   */
+  const restMirror = signal(0)
+  /** A pointer owns the drag: later layouts must not re-spring the rest. */
+  const dragging = signal(false)
+  /**
+   * The visual translate = the anchor's rest offset + the live drag, clamped
+   * into `[expanded, hidden]` by an identity map: an upward drag cannot lift
+   * the card above its open rest (no gap under the card) and a downward one
+   * cannot slide past fully hidden. nsh's `interpolate` clamps outside its
+   * input range; the node algebra runs natively per frame (the entrance
+   * stretch below uses the same channel).
+   */
+  const appliedOffset = () => {
+    // A LOWER clamp at 0 and an effectively unbounded upper side: the node's
+    // ranges are static (a dynamic `hidden` range would be built from a stale
+    // measurement on the first render and stick). The lower bound is the one
+    // that matters — the sheet's bottom edge stays on the screen edge — while
+    // a downward drag needs no upper clamp: past the hidden anchor the card is
+    // fully off-screen and the release takes the dismissal path.
+    return y.add(dragY).interpolate({
+      inputRange: [0, 1e6],
+      outputRange: [0, 1e6],
+    })
+  }
 
   /** The dismissal REQUEST (expand → partial first, androidx settleToDismiss). */
   const requestDismiss = () => props.onRequestDismiss()
@@ -656,12 +756,65 @@ function SheetSurface(props: SheetSurfaceProps) {
   // than MIN_PARK still begins fully off-screen). Once per mount — the
   // surface itself is re-created per open, and a re-open mid-exit keeps this
   // instance (BottomSheet reverses its `y` instead).
-  let entered = false
+  const entered = signal(false)
+
+  /**
+   * Moves the REST offset to `target` on the spatial spring (reduced motion
+   * lands at once) and mirrors the target for the release math. Every write to
+   * `y` goes through here (or the entrance, which parks first).
+   */
+  const setRest = (target: number, velocityY?: number) => {
+    restMirror.set(target)
+    void springTo(y, target, {
+      ...springPresetFrom(md, 'defaultSpatial'),
+      ...(velocityY === undefined
+        ? {}
+        : { velocity: velocityY }),
+    })
+  }
+  /**
+   * Springs the LIVE drag offset back onto the anchor's rest (0). The offset
+   * model's motion is this one spatial spring — a height LayoutAnimation would
+   * have nothing to animate now that the card keeps its natural height — and
+   * reduced motion lands at once (foundation/motion's policy).
+   */
+  const settleOffset = (velocityY?: number) => springTo(dragY, 0, {
+    ...springPresetFrom(md, 'defaultSpatial'),
+    ...(velocityY === undefined
+      ? {}
+      : { velocity: velocityY }),
+  })
+  /**
+   * Switches the resting anchor after a DRAG: the rest SNAPS onto the new
+   * anchor's base and the live drag absorbs the whole distance to the released
+   * visual offset (`visual − newBase`), then springs to 0 — so the anchor
+   * change's motion is the drag's spring and the paint is continuous.
+   *
+   * The snap is required: a pan start freezes the rest with `y.stop()`, so at a
+   * mid-spring takeover the rest rests at `f` (≠ any anchor's base). Springing
+   * the rest to `newBase` here would paint `y(f) + dragY` = `2f + released −
+   * newBase` at the release instant instead of the released `f + released` — a
+   * `f − newBase` jump. (A release from a rested sheet has `f === newBase` and
+   * is identical either way; the takeover path is what makes it visible.)
+   */
+  const setAnchor = (next: 'partial' | 'expanded', released: number, velocityY?: number) => {
+    // The REAL offset the finger let go at (`restMirror` is the rest's value,
+    // refreshed by the pan start's `stop()` when it interrupted a spring).
+    const visual = restMirror() + released
+    const newBase = baseFor(next)
+    if (next !== anchor())
+      anchor.set(next)
+    // Snap the rest onto the new base and let the drag carry the continuity.
+    y.set(newBase)
+    restMirror.set(newBase)
+    dragY.set(visual - newBase)
+    void settleOffset(velocityY)
+  }
 
   // The handle press (accessibility.md §Dragging "Drag handles should cycle the
   // bottom sheet through available heights when selected"; guidelines §Expansion
   // "Selecting the drag handle should toggle through preset heights or close the
-  // sheet"): with two anchors it toggles partial ↔ expanded on the layout spring
+  // sheet"): with two anchors it toggles partial ↔ expanded on the offset spring
   // (reduced motion lands at once); with one it takes the close arm.
   const handlePress = () => {
     if (props.onHandlePress) {
@@ -672,61 +825,95 @@ function SheetSurface(props: SheetSurfaceProps) {
       requestDismiss()
       return
     }
-    if (layoutAnimationAllowed())
-      LayoutAnimation.configureNext(ANCHOR_LAYOUT_SPRING)
-    anchor.set(anchor() === 'partial'
+    const next = anchor() === 'partial'
       ? 'expanded'
-      : 'partial')
+      : 'partial'
+    anchor.set(next)
+    setRest(baseFor(next))
   }
 
-  // Release of a drag: the PINNED anchor rule (./geometry.ts —
-  // SheetDefaults.kt's 56dp positional / 125dp·s⁻¹ velocity thresholds), the
-  // movement's direction deciding the axis. `dismiss` takes the existing
-  // dismissal path (the open=false exit re-times `y` from the dragged
-  // position, so no competing animation starts here); an anchor switch rides
-  // the layout spring; everything else springs back to rest with the release
-  // velocity.
+  // Release of a drag: the PINNED settle rule (./geometry.ts — androidx
+  // `computeTarget` over the sheet's REAL anchor offsets with SheetDefaults'
+  // 56dp positional / 125dp·s⁻¹ velocity thresholds). `dismiss` takes the
+  // dismissal-request path; an anchor switch folds the base delta into `y` and
+  // springs it to 0; everything else springs back with the release velocity.
+  /**
+   * A pan START takes the sheet over from whatever the rest spring was doing
+   * (androidx `startDragImmediately`): the drag starts at 0 and `y.stop()`
+   * freezes the rest where it is, its value mirrored for the release math. Once
+   * frozen, the painted offset is `rest + drag` with no moving part under the
+   * finger.
+   */
+  const panStart = () => {
+    dragging.set(true)
+    dragY.set(0)
+    void y.stop().then(({ value }) => restMirror.set(value))
+  }
   const panEnd = (e: import('nsh').PanEvent) => {
-    const settle = () => springTo(props.y, 0, {
-      ...springPresetFrom(md, 'defaultSpatial'),
-      velocity: e.velocity.y,
-    })
-    if (e.cancelled)
-      return settle()
+    dragging.set(false)
+    const released = e.value?.y ?? 0
+    if (e.cancelled) {
+      void settleOffset(e.velocity.y)
+      return
+    }
     const target = bottomSheetDragTarget({
-      anchor: anchor(),
-      twoAnchors: twoAnchors(),
-      y: e.value?.y,
+      anchors: dragAnchors(),
+      current: anchor(),
+      // The release offset is the REST's real value plus the drag (the rest may
+      // have been frozen mid-spring by this gesture).
+      offset: restMirror() + released,
       velocityY: e.velocity.y,
     })
     if (target === 'dismiss') {
+      dragY.set(0)
       requestDismiss()
       return
     }
-    if (target === 'expanded' || target === 'partial') {
-      if (anchor() !== target) {
-        if (layoutAnimationAllowed())
-          LayoutAnimation.configureNext(ANCHOR_LAYOUT_SPRING)
-        anchor.set(target)
-      }
-    }
-    settle()
+    if (target !== 'settle')
+      setAnchor(target, released, e.velocity.y)
+    else
+      setAnchor(anchor(), released, e.velocity.y) // settle onto the current anchor
   }
+
+  /**
+   * The REST offset follows its anchor's base. Two things move that base under
+   * the surface: (a) an anchor switch the surface did not make itself — the
+   * owner's `requestDismiss` collapses an expanded sheet by writing the anchor;
+   * (b) DYNAMIC CONTENT — a later layout can change the sheet height (rows
+   * load, a section collapses), which moves the partial anchor by the same
+   * difference (BottomSheet.kt's `PartiallyExpanded at fullHeight -
+   * visibleHeight` is measured from the sheet height). Without this, the
+   * painted top edge would drift off the 50% cap (or a request-collapsed sheet
+   * would stay fully open). A drag freezes the rest itself, so it is skipped
+   * while a pointer owns the gesture, and the first layout's entrance owns the
+   * initial rest.
+   */
+  effect(() => {
+    const target = baseFor(anchor())
+    if (!entered() || dragging())
+      return
+    if (Math.abs(target - restMirror()) > 0.5)
+      setRest(target)
+  })
 
   effect(() => {
     if (props.open) {
       seq.n++
       scrim.fadeIn() // re-targets an in-flight exit smoothly (one spring)
+      // A re-open mid-exit: retarget the offset onto the anchor's rest (the
+      // first open parks + springs in the entrance below).
+      if (entered())
+        setRest(baseOffset())
       return
     }
     const s = seq.n
     // The exit parks at least as deep as the entrance did: the sheet's own
     // height when it is taller than the minimum (a fixed short park would
     // unmount a tall sheet while part of it is still on screen).
-    const park = Math.max(MIN_PARK, sheetHeight())
+    const park = Math.max(MIN_PARK, hiddenOffset())
     void (async () => {
       await Promise.all([
-        timingTo(props.y, park, exitOverlayFrom(md)),
+        timingTo(y, park, exitOverlayFrom(md)),
         scrim.fadeOut(),
       ])
       // Only the latest exit unmounts, and only while still closed.
@@ -749,7 +936,7 @@ function SheetSurface(props: SheetSurfaceProps) {
     if (restHeight <= 0)
       return { card: 1, content: 1 }
     // clamp(-y, 0, h) — the overflow past the min anchor.
-    const overflow = props.y.mul(-1).interpolate({
+    const overflow = y.mul(-1).interpolate({
       inputRange: [0, restHeight],
       outputRange: [0, restHeight],
     })
@@ -808,25 +995,41 @@ function SheetSurface(props: SheetSurfaceProps) {
       />
       <View
         testID={props.testID}
-        // Drag-to-dismiss (header §Drag-to-dismiss): pan-bound `y` — the
-        // same value the entrance spring and the exit timing drive, so a
-        // grab mid-animation takes over from where the animation is.
-        pan={{ y: props.y }}
+        // Drag (header §Drag): the pan writes the LIVE drag offset, reset at
+        // every start; the anchor's rest offset (`y`) and the entrance /
+        // exit springs never mix with it, so a grab cannot corrupt the rest
+        // position and the visual is `rest + drag` (clamped).
+        pan={{ y: dragY }}
+        onPanStart={panStart}
         onPanEnd={panEnd}
         onLayout={({ bounds }) => {
-          sheetHeight.set(bounds.size.height)
-          // The unclamped pass is the natural content height the anchors compare
-          // against (below the partial cap the measurement IS the anchor).
-          if (anchorHeight() === undefined)
-            naturalHeight.set(bounds.size.height)
-          if (!entered) {
-            entered = true
+          const measured = bounds.size.height
+          sheetHeight.set(measured)
+          // The card holds its natural height in every anchor now, so every
+          // report IS the sheet height the anchors are derived from (under the
+          // 80% cap the measured height is the capped one — the sheet height
+          // androidx's anchors use).
+          naturalHeight.set(measured)
+          if (!entered()) {
+            entered.set(true)
             if (!props.open)
               return
-            props.y.set(reduceMotion()
-              ? 0
-              : bounds.size.height)
-            void springTo(props.y, 0, springPresetFrom(md, 'defaultSpatial'))
+            // The rest offset is derived from THIS measurement, not from the
+            // signals written just above them (their readers may not see them
+            // in the same turn): partial's base is `sheetHeight − partialCap`
+            // when the sheet has a partial anchor, expanded's is 0.
+            const rest = anchor() === 'partial'
+              && measured > partialCap() + ANCHOR_EPSILON
+              ? Math.max(0, measured - partialCap())
+              : 0
+            // Park fully off-screen at the Hidden anchor and spring to the
+            // anchor's rest (the offset model's park IS the hidden offset now
+            // that `y` is absolute).
+            y.set(reduceMotion()
+              ? rest
+              : measured)
+            restMirror.set(rest)
+            void springTo(y, rest, springPresetFrom(md, 'defaultSpatial'))
           }
         }}
         class={props.class}
@@ -842,19 +1045,20 @@ function SheetSurface(props: SheetSurfaceProps) {
             // capped sheet: alignSelf does not reach an out-of-flow box.
             marginLeft: 'auto',
             marginRight: 'auto',
-            // The partial anchor's cap; `expanded` (and a single-anchor sheet)
-            // stays content-sized under the house 80% cap.
-            ...(anchorHeight() !== undefined
-              ? {
-                  height: anchorHeight(),
-                }
-              : {}),
+            // The card keeps its NATURAL height in every anchor (pinned
+            // content-fill model: an anchor is a translate, not a height), under
+            // the house 80% cap.
             maxHeight: MAX_HEIGHT,
             ...containerStyle(md, tokens, tokens.docked.modal.container.elevation()),
             ...contentInsets(),
             transformOrigin: 'top',
             transform: [
-              { translateY: props.y },
+              // The applied offset = anchor base + live drag, clamped so the
+              // sheet's bottom edge never leaves the screen edge (an upward drag
+              // slides it up from below rather than lifting it off the bottom).
+              {
+                translateY: appliedOffset(),
+              },
               {
                 scaleY: entranceScales().card,
               },
