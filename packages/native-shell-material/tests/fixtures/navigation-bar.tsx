@@ -11,6 +11,7 @@
 import { mount, signal, Text, View } from 'nsh'
 import {
   Badge,
+  badgeAnnouncement,
   NavigationBar,
 } from '../../src/index'
 import { BaselineTheme } from './test-theme'
@@ -26,6 +27,7 @@ function DemoApp() {
   const value = signal('home')
   const five = signal('one')
   const horizontal = signal('inbox')
+  const badges = signal('updates')
 
   return (
     <View style={{ flex: 1, backgroundColor: '#ffffff' }}>
@@ -45,6 +47,9 @@ function DemoApp() {
         </Text>
         <Text testID="status-horizontal" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
           {`horizontal: ${horizontal()}`}
+        </Text>
+        <Text testID="status-badges" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+          {`badges: ${badges()}`}
         </Text>
 
         {/* Resolver probes — enabled states (see the header's evidence
@@ -132,6 +137,9 @@ function DemoApp() {
             label: 'Trips',
             icon: 'event',
             iconPosition: 'start',
+            // The ShortNavigationBarItem contract overrides it: start-icon
+            // items always display their label (ShortNavigationBar.kt:222-223).
+            alwaysShowLabel: false,
           },
           {
             id: 'profile',
@@ -144,6 +152,45 @@ function DemoApp() {
         value={horizontal()}
         onChange={id => horizontal.set(id)}
         testID="nbh"
+      />
+
+      {/* Badge announcements (badges/accessibility.md §Labeling elements:
+          the badge reads AFTER the destination) and the unread rule
+          ("the badge gets hidden once it's selected"): a count badge joins
+          the item's name, a dot badge announces "New notification", a badge
+          that draws nothing contributes nothing, and an ambiguous label's
+          clarified name replaces it. The spoken text comes from
+          `badgeAnnouncement`, so the count is derived once. (The hub's unread
+          "hidden once selected" rule stays with the caller — the badge is its
+          element; see the item type's UNIMPLEMENTED note.) */}
+      <NavigationBar
+        items={[
+          {
+            id: 'messages',
+            label: 'Messages',
+            icon: 'mail',
+            badge: <Badge count={7} pin />,
+            badgeLabel: badgeAnnouncement({ count: 7 }),
+          },
+          {
+            id: 'updates',
+            label: 'Updates',
+            icon: 'bell',
+            badge: <Badge dot pin />,
+            badgeLabel: badgeAnnouncement({ dot: true }),
+          },
+          {
+            id: 'library',
+            label: 'Library',
+            icon: 'star',
+            accessibilityLabel: 'Music library',
+            badge: <Badge count={0} pin />,
+            badgeLabel: badgeAnnouncement({ count: 0 }),
+          },
+        ]}
+        value={badges()}
+        onChange={id => badges.set(id)}
+        testID="nba"
       />
     </View>
   )

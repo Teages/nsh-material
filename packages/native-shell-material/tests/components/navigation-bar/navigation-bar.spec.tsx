@@ -60,6 +60,29 @@ test('alwaysShowLabel=false: the unselected label unmounts and mounts on selecti
   expect(app.texts()).not.toContain('Four')
 })
 
+test('badge a11y: the badge is read after the destination, dot and empty badges included', async () => {
+  const app = await open('./tests/fixtures/navigation-bar.tsx', { clock: {} })
+  // badges/accessibility.md §Labeling elements: "The accessibility label for
+  // a badge item will be read after its navigation destination." — the item is
+  // ONE element, so the count joins its name.
+  expect(app.count('role:tab[Messages, 7]')).toBe(1)
+  // "non-counting badges will simply announce New notification".
+  expect(app.count('role:tab[Updates, New notification]')).toBe(1)
+  // "When the visible UI text is ambiguous, accessibility labels need to be
+  // more descriptive" (Library → Music library); a badge that draws nothing
+  // (count 0) contributes nothing to the name.
+  expect(app.count('role:tab[Music library]')).toBe(1)
+  expect(app.texts()).toContain('Library')
+  // The drawn badge is the caller's element and still renders (the hub's
+  // unread "hidden once selected" rule is the caller's — the item type
+  // records it as deferred); selection does not re-name a destination.
+  expect(app.texts()).toContain('7')
+  await app.press('id:nba-updates')
+  await app.waitFor('text:badges: updates')
+  expect(app.count('role:tab[Messages, 7]')).toBe(1)
+  expect(app.count('role:tab[Updates, New notification]')).toBe(1)
+})
+
 test('short bar: the centered arrangement matches the androidx group widths', () => {
   // calculateCenteredContentHorizontalPadding: the group occupies
   // 10·(count+3)% of the bar (60/70/80/90% at 3/4/5/6), the ends split
@@ -73,9 +96,9 @@ test('short bar: the centered arrangement matches the androidx group widths', ()
 
 test('short bar: horizontal items always display their labels (the ShortNavigationBarItem contract)', async () => {
   const app = await open('./tests/fixtures/navigation-bar.tsx', { clock: {} })
-  // start items always display labels (the ShortNavigationBarItem
-  // contract — the fixture passes no alwaysShowLabel overrides): every
-  // horizontal label is a real span before and after selection
+  // start items always display labels (the ShortNavigationBarItem contract,
+  // ShortNavigationBar.kt:222-223) — the fixture sets `alwaysShowLabel: false`
+  // on the unselected "Trips" item, which must still show its label
   expect(app.texts()).toContain('Trips')
   await app.press('id:nbh-profile')
   expect(app.texts()).toContain('Trips')

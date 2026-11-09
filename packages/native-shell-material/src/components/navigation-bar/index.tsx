@@ -9,6 +9,18 @@
  *   {NavigationBar.kt,ShortNavigationBar.kt,NavigationItem.kt}
  * - .agents/skills/material-3/references/androidx-material3/tokens/
  *   {NavigationBar,NavigationBarVerticalItem,NavigationBarHorizontalItem}Tokens.kt
+ *
+ * // UNIMPLEMENTED(variant): the BASELINE navigation bar (80dp, the
+ * // `md.comp.navigation-bar.*` set with its 32×64 indicator and focus ring,
+ * // vertical items only) — the family ships the flexible `md.comp.nav-bar`
+ * // bar. .agents/skills/material-design/references/components/navigation-bar/
+ * // specs.md §Variants "Baseline navigation bar is no longer recommended"
+ * // (M3 column: Available).
+ * // UNIMPLEMENTED(behavior): the selected-icon weight fallback ("If a filled
+ * // version of an icon is unavailable, the icon's weight must increase",
+ * // guidelines.md §Icons) — the icon family is name-addressed glyphs with no
+ * // weight axis, so the caller supplies a heavier glyph as `activeIcon`; the
+ * // component cannot detect a missing filled variant.
  */
 
 import type { JSX } from 'nsh'
@@ -53,9 +65,35 @@ export interface NavigationBarItem {
    * Element pinned to the icon's top-trailing corner — typically
    * `<Badge pin …/>` (`pin` because an item badge is built in the caller's
    * items array, before the slot's provider exists), or any custom element,
-   * which gets the corner as-is.
+   * which gets the corner as-is. The item is ONE element, so this JSX cannot
+   * be read on its own: its spoken text is `badgeLabel`.
    */
   badge?: JSX.Element
+  /**
+   * The badge's SPOKEN text, composed into this item's one accessibility label
+   * AFTER the destination name (badges/accessibility.md §Labeling elements:
+   * "The accessibility label for a badge item will be read after its
+   * navigation destination. Any numerical badges will have their number read,
+   * while non-counting badges will simply announce New notification."). Feed
+   * it `badgeAnnouncement({ count, dot, showZero, accessibilityLabel })` from
+   * ./badge — "7", "99+", "New notification", or '' when the badge draws
+   * nothing. Omitted or '' ⇒ the badge is decoration to screen readers.
+   */
+  badgeLabel?: string
+  // UNIMPLEMENTED(behavior): hiding an UNREAD badge once its destination is
+  // selected — badges/accessibility.md §Usage "When a badge is used to
+  // indicate an unread notification, the badge gets hidden once it's
+  // selected." The host cannot tell a count badge from an unread indicator:
+  // `badge` is an element the caller builds in its items array, so the caller
+  // omits it (and passes `badgeLabel: ''`) for the selected destination.
+  // Deferred to the post-scan backfill.
+  /**
+   * What screen readers read for the destination. Defaults to `label`; pass a
+   * more descriptive one when the visible text is ambiguous (hub
+   * accessibility §Labeling elements: a destination visibly labelled
+   * "Library" announced as "Music library").
+   */
+  accessibilityLabel?: string
   /**
    * Keep the label visible on unselected items (default true — androidx
    * NavigationBarItem.alwaysShowLabel); false shows the label on the
@@ -244,7 +282,30 @@ function NavigationBarItemCell(props: {
       tokens,
     ),
   )
-  const showLabel = () => item().alwaysShowLabel !== false || active()
+  // Horizontal (start-icon) items always show their label: the
+  // ShortNavigationBarItem contract has no alwaysShowLabel switch
+  // ("An ShortNavigationBarItem always displays labels (if they exist) when
+  // selected and unselected", ShortNavigationBar.kt:222-223).
+  const showLabel = () => horizontal() || item().alwaysShowLabel !== false || active()
+  // The badge is the caller's element (see the item type's note): the host
+  // only places it and composes its spoken text, so its lifetime — including
+  // the hub's unread "hidden once selected" rule — is the caller's.
+  const badgeShown = () => item().badge !== undefined
+  /**
+   * The item is ONE element (role tab), so the badge's text joins its name
+   * AFTER the destination — badges/accessibility.md §Labeling elements: "The
+   * accessibility label for a badge item will be read after its navigation
+   * destination."
+   */
+  const accessibilityName = () => {
+    const name = item().accessibilityLabel ?? item().label
+    const badge = badgeShown()
+      ? (item().badgeLabel ?? '')
+      : ''
+    return badge === ''
+      ? name
+      : `${name}, ${badge}`
+  }
 
   // The indicator's motion (see the header): one-axis expansion from the
   // icon's center (scaleX, fast spatial) + the fade (fast effects) — the
@@ -299,7 +360,7 @@ function NavigationBarItemCell(props: {
         color={colors().icon}
       />
     )
-    if (item().badge === undefined)
+    if (!badgeShown())
       return icon
     return (
       <View
@@ -312,7 +373,15 @@ function NavigationBarItemCell(props: {
         }}
       >
         {icon}
-        <BadgeSlot>{item().badge}</BadgeSlot>
+        {/* The badge's text is already in the item's name (`badgeLabel`):
+            hiding the slot's subtree keeps Android from exposing the badge's
+            own label as a second stop inside the tab. */}
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          <BadgeSlot>{item().badge}</BadgeSlot>
+        </View>
       </View>
     )
   }
@@ -320,7 +389,7 @@ function NavigationBarItemCell(props: {
   return (
     <View
       role="tab"
-      accessibilityLabel={item().label}
+      accessibilityLabel={accessibilityName()}
       accessibilityState={
         disabled()
           ? {
@@ -413,8 +482,14 @@ function NavigationBarItemCell(props: {
                   flexDirection: 'row',
                   alignItems: 'center',
                   columnGap: horizontalPill().iconLabelSpace,
-                  paddingLeft: horizontalPill().leadingSpace,
-                  paddingRight: horizontalPill().trailingSpace,
+                  // The spec rows are the pill's LEADING/TRAILING spaces, so
+                  // they are logical: nsh mirrors start/end with the layout
+                  // direction (types.d.ts `direction`), and `flexDirection:
+                  // "row"` mirrors its order with it too — physical
+                  // left/right would leave RTL with the spaces on the wrong
+                  // sides.
+                  paddingStart: horizontalPill().leadingSpace,
+                  paddingEnd: horizontalPill().trailingSpace,
                   paddingTop: horizontalPillPadding(),
                   paddingBottom: horizontalPillPadding(),
                 }}
