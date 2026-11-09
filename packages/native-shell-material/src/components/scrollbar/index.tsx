@@ -7,6 +7,19 @@
  *
  * References:
  * - .agents/skills/material-3/references/androidx-material3/Scrollbar.kt
+ *
+ * UNIMPLEMENTED(variant): per-instance geometry overrides on the high-level
+ * ScrollArea — androidx Scrollbar.kt:90-98 exposes `thickness`,
+ * `thumbMinLength`, `thumbMaxLengthFraction`, `mainAxisTrackInset` and
+ * `crossAxisTrackInset` ("@param thickness the thickness of the scrollbar.");
+ * ScrollAreaProps forwards only the colors, fade and visibility, so a caller
+ * must drop to Scrollbar to set them per instance. Implementable (new props).
+ * UNIMPLEMENTED(behavior): right-to-left end-edge placement / mirrored
+ * horizontal thumb — Scrollbar.kt:50-52 "It is drawn at the end edge
+ * (respecting layout direction) for a vertically scrollable component, and at
+ * the bottom edge for a horizontally scrollable component." The current
+ * geometry is LTR-only (`crossStart = crossAxisSize - ...`, `thumbStart =
+ * mainInset + ...`); it needs a direction input. Implementable.
  */
 
 import type { AnimatedNode, Bounds, ScrollEvent, ScrollProps } from 'nsh'
@@ -106,16 +119,16 @@ export function scrollbarThumbGeometry(input: ScrollbarGeometryInput): Scrollbar
   const mainInset = Math.max(0, finite(input.mainAxisInset ?? DEFAULTS.mainAxisInset, DEFAULTS.mainAxisInset))
   const crossInset = Math.max(0, finite(input.crossAxisInset ?? DEFAULTS.crossAxisInset, DEFAULTS.crossAxisInset))
   const minLength = Math.max(0, finite(input.thumbMinLength ?? DEFAULTS.thumbMinLength, DEFAULTS.thumbMinLength))
-  const maxFraction = Math.min(
-    1,
-    Math.max(
-      0,
-      finite(
-        input.thumbMaxLengthFraction ?? DEFAULTS.thumbMaxLengthFraction,
-        DEFAULTS.thumbMaxLengthFraction,
-      ),
-    ),
-  )
+  // androidx's Modifier.nonInteractiveScrollbar requires the fraction to be in
+  // 0f..1f at call time (Scrollbar.kt:112), before the draw-time fit checks.
+  const requestedMaxFraction = input.thumbMaxLengthFraction
+  if (requestedMaxFraction !== undefined
+    && !(Number.isFinite(requestedMaxFraction)
+      && requestedMaxFraction >= 0
+      && requestedMaxFraction <= 1)) {
+    throw new RangeError('thumbMaxLengthFraction must be between 0f and 1f')
+  }
+  const maxFraction = requestedMaxFraction ?? DEFAULTS.thumbMaxLengthFraction
 
   // androidx: no thumb unless content is STRICTLY greater than the viewport.
   if (content <= viewport || viewport <= 0 || content <= 0)

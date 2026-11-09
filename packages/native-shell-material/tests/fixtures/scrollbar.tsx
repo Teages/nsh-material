@@ -65,6 +65,8 @@ function ScrollbarApp() {
   const barVisible = signal(false)
   const shortOffset = signal(0)
   const shortVisible = signal(false)
+  const alwaysOffset = signal(0)
+  const alwaysVisible = signal(false)
   const horizontalOffset = signal(0)
   const horizontalVisible = signal(false)
   // Non-square frame probes: the cross-axis end edge is the bug surface.
@@ -138,6 +140,23 @@ function ScrollbarApp() {
       </View>
       <Caption testID="sb-horizontal-caption">
         offset:{Math.round(horizontalOffset())} visible:{horizontalVisible()
+          ? 'yes'
+          : 'no'}
+      </Caption>
+
+      <View testID="sb-always-wrap" style={{ height: 200 }}>
+        <ScrollArea
+          testID="sb-always-area"
+          scrollbarTestID="sb-always-bar"
+          fade={false}
+          onScroll={e => alwaysOffset.set(e.offset.y)}
+          onScrollbarVisibilityChange={next => alwaysVisible.set(next)}
+        >
+          <Rows count={30} />
+        </ScrollArea>
+      </View>
+      <Caption testID="sb-always-caption">
+        always offset:{Math.round(alwaysOffset())} visible:{alwaysVisible()
           ? 'yes'
           : 'no'}
       </Caption>

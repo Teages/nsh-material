@@ -119,6 +119,27 @@ test('scrollbar geometry: horizontal orientation puts the track at the bottom ed
   expect(g.trackLength).toBe(296)
 })
 
+test('scrollbar geometry: thumbMaxLengthFraction outside 0..1 throws like androidx require', () => {
+  const input = {
+    offset: 0,
+    contentSize: 1000,
+    viewportSize: 200,
+    crossAxisSize: 300,
+  }
+  // androidx's Modifier.nonInteractiveScrollbar requires 0f..1f at call time,
+  // before the draw-time "content fits" check. The old resolver clamped.
+  for (const value of [-0.01, 1.01, Number.NaN]) {
+    expect(() => scrollbarThumbGeometry({ ...input, thumbMaxLengthFraction: value }))
+      .toThrow('thumbMaxLengthFraction must be between 0f and 1f')
+  }
+  expect(() => scrollbarThumbGeometry({
+    ...input,
+    contentSize: 100,
+    viewportSize: 200,
+    thumbMaxLengthFraction: 2,
+  })).toThrow('thumbMaxLengthFraction must be between 0f and 1f')
+})
+
 test('theme: the mounted scrollbar resolves outline @0.7 and the transparent track', async () => {
   const app = await open('./tests/fixtures/scrollbar.tsx', { clock: {}, height: 2000 })
   await app.waitFor('id:sb-colors')
@@ -132,6 +153,19 @@ test('theme: the mounted scrollbar resolves outline @0.7 and the transparent tra
 function captionText(texts: string[], prefix: string): string | undefined {
   return texts.find(t => t.startsWith(prefix))
 }
+
+test('a11y: the visual scrollbar exposes no scrollbar role and leaves the content in the tree', async () => {
+  const app = await open('./tests/fixtures/scrollbar.tsx', { clock: {} })
+  await app.waitFor('id:sb-caption')
+  // The overlay is a testable visual node...
+  expect(app.shows('id:sb-bar')).toBe(true)
+  // ...but it is not a scrollbar control and carries no accessible name; the
+  // real scroll view's content is what assistive technology reads. The root
+  // hides it with accessibilityElementsHidden + importantForAccessibility
+  // (source-verified on iOS/Android/web; the headless model has no hidden flag).
+  expect(app.count('role:scrollbar')).toBe(0)
+  expect(app.shows('text:Scroll row 1')).toBe(true)
+})
 
 test('scroll area: a real scroll updates offset and shows the fading scrollbar', async () => {
   const app = await open('./tests/fixtures/scrollbar.tsx', { clock: {} })
@@ -165,6 +199,20 @@ test('scroll area: no scrollbar while the content fits, and scrolling cannot mov
   await app.drag('id:sb-short-area', { y: 200 })
   expect(captionText(app.texts(), 'offset:0 visible:no') !== undefined).toBe(true)
   expect(app.shows('id:sb-short-bar')).toBe(false)
+})
+
+test('scroll area: fade=false keeps the bar visible while content overflows', async () => {
+  const app = await open('./tests/fixtures/scrollbar.tsx', { clock: {}, height: 2000 })
+  await app.waitFor('id:sb-always-caption')
+  await app.waitUntil(() => app.texts().some(t => t.startsWith('always offset:') && t.includes('visible:yes')))
+  expect(app.shows('id:sb-always-bar')).toBe(true)
+  await app.scroll('id:sb-always-area', 200)
+  // Past the 400ms delay + 250ms fade: the always-visible bar must still be
+  // shown because fade is disabled.
+  await app.clock!.runFor(700)
+  const caption = captionText(app.texts(), 'always offset:')
+  expect(caption).toContain('visible:yes')
+  expect(app.shows('id:sb-always-bar')).toBe(true)
 })
 
 test('scroll area: horizontal scrolling tracks the x offset and shows its own bar', async () => {
