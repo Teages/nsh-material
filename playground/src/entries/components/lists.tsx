@@ -12,6 +12,7 @@
 import type { Entry } from '../../model'
 
 import {
+  Button,
   Icon,
   IconButton,
   List,
@@ -551,6 +552,54 @@ function SwipeDismissListDemo() {
   )
 }
 
+/**
+ * The BASELINE-ONLY dragged state (lists/specs.md "Color › Dragged (baseline
+ * only)"): the caller owns the reorder gesture and tells the row when it is
+ * being dragged; the expressive set has no dragged rows, so this demo uses the
+ * baseline list. A toggle stands in for the drag for the visual tool
+ * (`tools/catalog-visual.mts`).
+ */
+function DraggedListDemo() {
+  const md = useMaterialTheme()
+  const dragging = signal(true)
+  return (
+    <View class="w-full flex-col gap-3">
+      <List
+        variant="baseline"
+        class="overflow-hidden border"
+        style={{
+          borderColor: md.sys.color.outlineVariant(),
+        }}
+      >
+        <ListItem
+          headline="Dragged row"
+          supporting="Caller-driven dragged state"
+          leading="download"
+          dragged={dragging()}
+          testID="demo-list-dragged-row"
+        />
+        <ListItem
+          headline="Selected dragged row"
+          supporting="Reads the selected dragged pair"
+          leading="star"
+          selected
+          dragged={dragging()}
+          testID="demo-list-dragged-selected"
+        />
+        <ListItem headline="Rest row" supporting="Its neighbour" leading="mail" testID="demo-list-dragged-rest" />
+      </List>
+      <Button
+        variant="tonal"
+        label={dragging()
+          ? 'Stop dragging'
+          : 'Start dragging'}
+        onPress={() => dragging.update(v => !v)}
+        testID="demo-list-dragged-toggle"
+      />
+    </View>
+  )
+}
+
 export const entry: Entry = {
   id: 'lists',
   section: 'components',
@@ -624,6 +673,12 @@ export const entry: Entry = {
       title: 'Swipe to dismiss',
       source: 'spec',
       Demo: SwipeDismissListDemo,
+    },
+    {
+      id: 'dragged-baseline',
+      title: 'Dragged row (baseline)',
+      source: 'spec',
+      Demo: DraggedListDemo,
     },
   ],
 }

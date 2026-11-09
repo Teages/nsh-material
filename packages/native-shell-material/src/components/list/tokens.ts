@@ -54,6 +54,12 @@
  *   listItem.selected.hovered.container.expressive.shape
  *   listItem.selected.focus.{…} / listItem.selected.focused.container.expressive.shape
  *   listItem.selected.pressed.{…,container.expressive.shape}
+ *   listItem.dragged.{stateLayer.{color,opacity},labelText.color,
+ *                    leadingIcon.icon.color,trailingIcon.icon.color,
+ *                    container.{elevation,expressive.shape}}   (baseline only)
+ *   listItem.selected.dragged.{stateLayer.{color,opacity},labelText.color,
+ *                             leadingIcon.color,trailingIcon.color,
+ *                             container.expressive.shape}     (baseline only)
  *   listItem.selected.disabled.{container.{color,opacity,expressive.shape},
  *                              labelText|supportingText|trailingSupportingText|overline|leadingIcon|trailingIcon.{color,opacity},
  *                              stateLayer.{color,opacity}}
@@ -64,8 +70,14 @@
  *   expand.expanded.listItem.container.color
  *   expand.expanded.listItem.trailingIcon.{container.color,icon.color}
  *
+ * The DRAGGED rows ARE published (specs.md "Color › Dragged (baseline only)"):
+ * the family owns no reorder gesture, so `ListItem.dragged` — the caller's own
+ * drag state — paints them (baseline set only; the expressive set publishes no
+ * dragged rows and the prop is ignored there). No supporting/overline/trailing
+ * dragged rows exist, so those stay at the rest rows.
+ *
  * Not published: the media/avatar sub-components (they compose through the
- * caller's leading slot), the drag/reorder rows (no drag interaction), the
+ * caller's leading slot), the
  * ambiguous `unselected.trailing-icon` row (it contradicts the applied
  * trailing-icon row and androidx never reads it) and the segmented container
  * row (identical to the standard one; `variant: "segmented"` only adds the gap).
@@ -237,6 +249,36 @@ export interface ListSelectedDisabledTokenContract extends ListDisabledTokenCont
   readonly trailingSupportingText: ListDisabledContentTokenContract
 }
 
+/**
+ * The BASELINE-ONLY dragged rows (specs.md "Color › Dragged (baseline only)
+ * `md.comp.list.list-item.dragged.*`"): the caller drives the state (the family
+ * owns no reorder gesture), and the expressive set publishes none of them — the
+ * `container.expressive.shape` row is declared but the baseline renderer does
+ * not read it (documented).
+ */
+export interface ListDraggedTokenContract {
+  readonly stateLayer: ListStateLayerTokenContract
+  readonly labelText: { readonly color: AnimatedColor }
+  readonly leadingIcon: { readonly icon: { readonly color: StaticColor } }
+  readonly trailingIcon: { readonly icon: { readonly color: StaticColor } }
+  readonly container: {
+    readonly elevation: ElevationRow
+    readonly expressive: { readonly shape: CornerToken }
+  }
+}
+
+/**
+ * The SELECTED dragged rows — the hub's selected spellings
+ * (`selected.dragged.leading-icon.color`, no `.icon` segment).
+ */
+export interface ListSelectedDraggedTokenContract {
+  readonly stateLayer: ListStateLayerTokenContract
+  readonly labelText: { readonly color: AnimatedColor }
+  readonly leadingIcon: { readonly color: StaticColor }
+  readonly trailingIcon: { readonly color: StaticColor }
+  readonly container: { readonly expressive: { readonly shape: CornerToken } }
+}
+
 /** The selected state's rest rows plus its three interaction rows. */
 export interface ListSelectedTokenContract extends ListContentTokenContract {
   readonly container: {
@@ -256,6 +298,8 @@ export interface ListSelectedTokenContract extends ListContentTokenContract {
   readonly hovered: { readonly container: { readonly expressive: { readonly shape: CornerToken } } }
   readonly focused: { readonly container: { readonly expressive: { readonly shape: CornerToken } } }
   readonly disabled: ListSelectedDisabledTokenContract
+  /** The baseline-only dragged rows (see `ListDraggedTokenContract`). */
+  readonly dragged: ListSelectedDraggedTokenContract
 }
 
 /** One list row (`md.comp.list.list-item.*`). */
@@ -287,6 +331,8 @@ export interface ListItemTokenContract {
   readonly focused: { readonly container: { readonly expressive: { readonly shape: CornerToken } } }
   readonly pressed: ListPressedTokenContract
   readonly disabled: ListDisabledTokenContract
+  /** The baseline-only dragged rows (see `ListDraggedTokenContract`). */
+  readonly dragged: ListDraggedTokenContract
   readonly selected: ListSelectedTokenContract
 }
 
@@ -354,6 +400,18 @@ function disabledStateLayer() {
   return {
     color: colorRef('onSurface'),
     opacity: 0.1,
+  }
+}
+
+/**
+ * The dragged state layer: on-surface at the sys `dragged` rate (0.16 — the
+ * hub prints `md.sys.state.dragged.state-layer-opacity`, so the sys row is
+ * read rather than the number).
+ */
+function draggedStateLayer() {
+  return {
+    color: colorRef('onSurface'),
+    opacity: (md: BaseTheme) => md.sys.state.dragged.stateLayerOpacity,
   }
 }
 
@@ -537,6 +595,29 @@ export const LIST_TOKENS: ComponentDefaults<ListTokenContract> = {
         expressive: { shape: 'extraSmall' },
       },
     },
+    // md.comp.list.list-item.dragged.* — "Color › Dragged (baseline only)"
+    // (specs.md): on-surface label, on-surface-variant icons, the sys dragged
+    // layer at 0.16, level4 elevation and the expressive corner-large row.
+    dragged: {
+      stateLayer: draggedStateLayer(),
+      labelText: {
+        color: colorRef('onSurface'),
+      },
+      leadingIcon: {
+        icon: {
+          color: colorRef('onSurfaceVariant'),
+        },
+      },
+      trailingIcon: {
+        icon: {
+          color: colorRef('onSurfaceVariant'),
+        },
+      },
+      container: {
+        elevation: md => md.sys.elevation.level4,
+        expressive: { shape: 'large' },
+      },
+    },
     selected: {
       // md.comp.list.list-item.selected.container.{color,shape,expressive.shape}
       container: {
@@ -599,6 +680,24 @@ export const LIST_TOKENS: ComponentDefaults<ListTokenContract> = {
         leadingIcon: disabledContent(),
         trailingIcon: disabledContent(),
         stateLayer: disabledStateLayer(),
+      },
+      // md.comp.list.list-item.selected.dragged.* — the selected spellings of
+      // the baseline-only dragged rows (on-secondary-container label, on-surface
+      // icons, the same sys dragged layer).
+      dragged: {
+        stateLayer: draggedStateLayer(),
+        labelText: {
+          color: colorRef('onSecondaryContainer'),
+        },
+        leadingIcon: {
+          color: colorRef('onSurface'),
+        },
+        trailingIcon: {
+          color: colorRef('onSurface'),
+        },
+        container: {
+          expressive: { shape: 'large' },
+        },
       },
     },
   },

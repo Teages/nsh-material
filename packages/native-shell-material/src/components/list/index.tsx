@@ -33,16 +33,18 @@
  * keys Moves to the next element in the list; if the focused element is the
  * last in the list, it wraps back to the top of the list").
  *
- * // UNIMPLEMENTED(behavior): the ELEMENT-level arrow walk of MULTI-ACTION
- * // rows — accessibility.md §Multi-action lists "Move between between all
- * // focusable elements in the list using the Up, Down, Left, and Right arrow
- * // keys". The roving focus covers single-action rows (one stop per row); a
- * // multi-action row's elements are individual Tab stops today (the row itself
- * // is not an element, so nothing swallows them).
- * // UNIMPLEMENTED(behavior): a DRAGGED row state (baseline only) —
- * // lists/specs.md §Baseline list tokens "Color › Dragged (baseline only)
- * // `md.comp.list.list-item.dragged.*`"; the family has no drag-reorder
- * // gesture, so there is no dragged row to paint.
+ * The keyboard run is FLAT over ELEMENTS (accessibility.md §Multi-action lists
+ * "Move between between all focusable elements in the list using the Up, Down,
+ * Left, and Right arrow keys"): a single-action row contributes one element, a
+ * multi-action row its primary action then each supplementary action, in mount
+ * order — one Tab stop for the whole list, the four arrows walking it, wrapping
+ * and skipping disabled elements (see the registration effect in `ListItem`).
+ *
+ * `ListItem.dragged` paints the hub's BASELINE-ONLY dragged rows
+ * (lists/specs.md "Color › Dragged (baseline only) `md.comp.list.list-item
+ * .dragged.*`"): the family still owns no reorder gesture, so the caller drives
+ * the state while it drags the row; the expressive set publishes no dragged
+ * rows and ignores the prop.
  */
 
 import type { JSX, LayoutAnimationConfig, PressEvent, ViewRef, ViewStyle } from 'nsh'
@@ -186,6 +188,16 @@ export interface ListItemProps {
    */
   selected?: boolean
   /**
+   * The row is being dragged — the hub's "Color › Dragged (baseline only)"
+   * rows (lists/specs.md: label on-surface, icons on-surface-variant, the sys
+   * dragged state layer at 0.16, level4 elevation; a SELECTED row reads the
+   * selected dragged pair). VISUAL ONLY: the family owns no reorder gesture —
+   * the caller tracks its own drag and tells the row here, then reorders its
+   * data. The EXPRESSIVE set publishes no dragged rows, so the prop is ignored
+   * outside `variant="baseline"` lists.
+   */
+  dragged?: boolean
+  /**
    * Supplementary trailing actions (hub §Multi-action lists: "Multi-action
    * list items contain a primary action and at least one supplementary
    * action. The list item as a whole isn't selectable; only the individual
@@ -273,6 +285,14 @@ export function listItemColors(
      * only ask about selection/disabled keep their rest rows).
      */
     interaction?: 'rest' | 'hover' | 'focus' | 'pressed'
+    /**
+     * The caller's drag state (baseline set only): the hub's "Color › Dragged
+     * (baseline only)" rows win over the rest/interaction content rows —
+     * androidx's `containerColor(enabled, selected, dragged)` checks `dragged`
+     * before `selected` (ListItemDefaults.kt:752-770). Disabled rows still win
+     * first (`!enabled -> disabled`, same source).
+     */
+    dragged?: boolean
   },
   tokens: ComponentTokenTree<ListTokenContract>,
 ): {
@@ -330,9 +350,18 @@ export function listItemColors(
   const interaction = state.interaction ?? 'rest'
   // Rest rows: the two selection states are the hub's two content groups.
   const selectedRow = item.selected
-  const container = selected
+  const dragged = state.dragged === true
+  // The dragged row replaces the container fill with the rest fill + the
+  // hub's dragged state layer, and its content rows are the dragged group's
+  // (selected rows read `selected.dragged.*`). The supporting/overline/
+  // trailing-text rows have no dragged counterpart, so they stay at rest.
+  const draggedRow = selected ? selectedRow.dragged : item.dragged
+  const restContainer = selected
     ? selectedRow.container.color()
     : item.container.color()
+  const container = dragged
+    ? blend(restContainer, draggedRow.stateLayer.color(), draggedRow.stateLayer.opacity())
+    : restContainer
   const supporting = selected
     ? selectedRow.supportingText.color()
     : item.supportingText.color()
@@ -348,7 +377,18 @@ export function listItemColors(
   let headline: AnimatedColor
   let leadingIcon: string
   let trailingIcon: string
-  if (selected) {
+  if (dragged) {
+    // The dragged group wins over the selection/interaction rows (androidx
+    // checks `dragged` before `selected`).
+    headline = draggedRow.labelText.color()
+    leadingIcon = 'icon' in draggedRow.leadingIcon
+      ? draggedRow.leadingIcon.icon.color()
+      : draggedRow.leadingIcon.color()
+    trailingIcon = 'icon' in draggedRow.trailingIcon
+      ? draggedRow.trailingIcon.icon.color()
+      : draggedRow.trailingIcon.color()
+  }
+  else if (selected) {
     const row = interaction === 'hover'
       ? selectedRow.hover
       : interaction === 'focus'
@@ -568,7 +608,14 @@ export function List(props: ListProps) {
   const registered = signal(0)
   const roving = rovingFocus({
     count: () => registered(),
-    orientation: 'vertical',
+    // The hub's list keyboard table: "Down and right arrow keys Moves to the
+    // next element in the list … Up and left arrow keys Moves to the previous
+    // element" (accessibility.md §Keyboard navigation), and the multi-action
+    // section names all four arrows over "all focusable elements". One flat
+    // run of ELEMENTS (a single-action row is one element; a multi-action row
+    // contributes its primary action then each supplementary action), so the
+    // grid orientation is the table's own.
+    orientation: 'grid',
     disabled: index => entries[index]?.disabled() ?? true,
   })
   const sharing: ListContextValue = {
@@ -690,12 +737,21 @@ export function ListItem(props: ListItemProps) {
             ? 'hover'
             : 'rest'
   const interactive = () => props.onPress != null && !props.disabled
+  /**
+   * The dragged state: caller-driven and BASELINE-ONLY — the expressive set
+   * publishes no dragged rows, so the prop is ignored there (specs.md "Color ›
+   * Dragged (baseline only)"). A disabled row is never dragged: the resolver's
+   * disabled rows win first (androidx `containerColor`, ListItemDefaults.kt:
+   * 752-770), so the dragged elevation must not paint either — one state.
+   */
+  const dragged = () => baseline() && props.dragged === true && props.disabled !== true
   const colors = computed(() =>
     listItemColors(
       {
         selected: props.selected,
         disabled: props.disabled,
         interaction: interaction(),
+        dragged: dragged(),
       },
       tokens,
     ),
@@ -769,20 +825,50 @@ export function ListItem(props: ListItemProps) {
       .filter((part): part is string => part != null && part !== '')
       .join(', ')
 
-  // The row's roving-focus membership (foundation/roving-focus): every
-  // interactive single-action row joins the list's registry once, so one Tab
-  // stop covers the list and Up/Down move between rows. A multi-action row's
-  // elements are its own stops, so it never joins as a row.
+  // The row's roving-focus membership (foundation/roving-focus) — a FLAT run
+  // over the list's ELEMENTS (accessibility.md §Multi-action lists "Move
+  // between between all focusable elements in the list using the Up, Down,
+  // Left, and Right arrow keys"):
+  // - a single-action interactive row registers ONE element (itself);
+  // - a multi-action row registers its PRIMARY action (when it has a press)
+  //   then ONE entry per supplementary action, in mount order, each disabled
+  //   predicate covering the row's and the action's own disabled flag.
+  // The row container is never an element of the multi-action form, so it
+  // registers nothing itself.
   const rowIndex = signal(-1)
+  const multiIndices = signal<number[]>([])
   let rowNode: ViewRef | undefined
   effect(() => {
-    if (list === undefined || !interactive() || multiAction())
+    if (list === undefined)
       return
-    const index = list.register(() => props.disabled === true)
-    rowIndex.set(index)
-    if (rowNode !== undefined)
-      list.roving.itemProps(index).ref(rowNode)
-    cleanup(() => list.unregister(index))
+    if (!multiAction()) {
+      // A single-action row is only an element when it takes presses.
+      if (!interactive())
+        return
+      const index = list.register(() => props.disabled === true)
+      rowIndex.set(index)
+      if (rowNode !== undefined)
+        list.roving.itemProps(index).ref(rowNode)
+      cleanup(() => list.unregister(index))
+      return
+    }
+    // A multi-action row's ELEMENTS are its actions: an ACTIONS-ONLY row (no
+    // primary press) still joins the flat run, its first action being the
+    // row's entry element; a disabled row registers nothing (its actions are
+    // disabled controls, not stops).
+    if (props.disabled === true)
+      return
+    const indices: number[] = []
+    if (props.onPress !== undefined)
+      indices.push(list.register(() => props.disabled === true))
+    for (const action of props.actions ?? [])
+      indices.push(list.register(() => props.disabled === true || action.disabled === true))
+    multiIndices.set(indices)
+    cleanup(() => {
+      for (const index of indices)
+        list.unregister(index)
+      multiIndices.set([])
+    })
   })
   const rovingItem = () => (list !== undefined && rowIndex() >= 0
     ? list.roving.itemProps(rowIndex())
@@ -790,6 +876,24 @@ export function ListItem(props: ListItemProps) {
   const focusStop = () => (list !== undefined && rowIndex() >= 0
     ? list.roving.isStop(rowIndex())
     : undefined)
+
+  /** The PRIMARY action's flat-run index (multi-action form, when it presses). */
+  const primaryIndex = () => (props.onPress !== undefined
+    ? multiIndices()[0]
+    : undefined)
+  /** A supplementary action's flat-run index (primary shifts the actions by one). */
+  const actionIndex = (offset: number) =>
+    multiIndices()[(props.onPress !== undefined
+      ? 1
+      : 0) + offset]
+  const multiItem = (index: number | undefined) =>
+    (list !== undefined && index !== undefined
+      ? list.roving.itemProps(index)
+      : undefined)
+  const multiStop = (index: number | undefined) =>
+    (list !== undefined && index !== undefined
+      ? list.roving.isStop(index)
+      : undefined)
 
   /** The row's own role: the selection model's radio/checkbox, else a button. */
   const rowRole = () => {
@@ -860,76 +964,89 @@ export function ListItem(props: ListItemProps) {
    * ONE element of its own, so the container can stay out of the tree and the
    * trailing actions stay reachable (hub §Multi-action lists).
    */
-  const primaryHost = () => (
-    <View
-      role="button"
-      disabled={props.disabled}
-      accessibilityLabel={accessibilityName()}
-      accessibilityState={{
-        selected: props.selected ?? false,
-        disabled: props.disabled,
-        expanded: props.expanded,
-      }}
-      testID={props.testID
-        ? `${props.testID}-primary`
-        : undefined}
-      onPress={props.onPress}
-      onLongPress={props.onLongPress}
-      onTouchStart={(e) => {
-        if (!props.disabled)
-          ripple.touchProps.onTouchStart(e)
-      }}
-      onPressDown={(e) => {
-        if (!props.disabled) {
-          pressed.set(true)
-          ripple.touchProps.onPressDown(e)
-        }
-      }}
-      onPressUp={() => {
-        pressed.set(false)
-        ripple.touchProps.onPressUp()
-      }}
-      onLayout={ripple.touchProps.onLayout}
-      android={{
-        ripple: { color: colors().ripple, foreground: true },
-      }}
-      style={{
-        flex: 1,
-        flexDirection: 'row',
-        alignItems: lines() === 3
-          ? 'flex-start'
-          : 'center',
-        columnGap: tokens.listItem.betweenSpace(),
-        overflow: 'hidden',
-        borderRadius: radiusRest(),
-      }}
-      // The primary action carries its own interaction rows (the container has
-      // no press in this form): hover/focus paint the hub's state layer on the
-      // action's area, the ink/ripple is the pressed feedback.
-      hoverStyle={{
-        backgroundColor: colors().hoverBackground,
-      }}
-      focusStyle={{
-        backgroundColor: colors().focusBackground,
-        ...listFocusIndicator(tokens),
-      }}
-    >
-      {IS_ANDROID
-        ? null
-        : ripple.ink(colors().stateLayer)}
-      {contentRegion()}
-      <If when={props.trailingText != null}>
-        <Text
-          style={[
-            tokens.listItem.trailingSupportingText.type(),
-            { color: colors().trailingText },
-          ]}
-        >
-          {props.trailingText}
-        </Text>
-      </If>
-    </View>
-  )
+  const primaryHost = () => {
+    const roving = multiItem(primaryIndex())
+    return (
+      <View
+        role="button"
+        disabled={props.disabled}
+        focusable={multiStop(primaryIndex())}
+        {...(roving === undefined
+          ? {}
+          : { ref: roving.ref })}
+        accessibilityLabel={accessibilityName()}
+        accessibilityState={{
+          selected: props.selected ?? false,
+          disabled: props.disabled,
+          expanded: props.expanded,
+        }}
+        testID={props.testID
+          ? `${props.testID}-primary`
+          : undefined}
+        onPress={props.onPress}
+        onLongPress={props.onLongPress}
+        onFocus={() => {
+          roving?.onFocus()
+        }}
+        onBlur={() => {
+          roving?.onBlur()
+        }}
+        onTouchStart={(e) => {
+          if (!props.disabled)
+            ripple.touchProps.onTouchStart(e)
+        }}
+        onPressDown={(e) => {
+          if (!props.disabled) {
+            pressed.set(true)
+            ripple.touchProps.onPressDown(e)
+          }
+        }}
+        onPressUp={() => {
+          pressed.set(false)
+          ripple.touchProps.onPressUp()
+        }}
+        onLayout={ripple.touchProps.onLayout}
+        android={{
+          ripple: { color: colors().ripple, foreground: true },
+        }}
+        style={{
+          flex: 1,
+          flexDirection: 'row',
+          alignItems: lines() === 3
+            ? 'flex-start'
+            : 'center',
+          columnGap: tokens.listItem.betweenSpace(),
+          overflow: 'hidden',
+          borderRadius: radiusRest(),
+        }}
+        // The primary action carries its own interaction rows (the container has
+        // no press in this form): hover/focus paint the hub's state layer on the
+        // action's area, the ink/ripple is the pressed feedback.
+        hoverStyle={{
+          backgroundColor: colors().hoverBackground,
+        }}
+        focusStyle={{
+          backgroundColor: colors().focusBackground,
+          ...listFocusIndicator(tokens),
+        }}
+      >
+        {IS_ANDROID
+          ? null
+          : ripple.ink(colors().stateLayer)}
+        {contentRegion()}
+        <If when={props.trailingText != null}>
+          <Text
+            style={[
+              tokens.listItem.trailingSupportingText.type(),
+              { color: colors().trailingText },
+            ]}
+          >
+            {props.trailingText}
+          </Text>
+        </If>
+      </View>
+    )
+  }
 
   return (
     <View
@@ -1018,8 +1135,11 @@ export function ListItem(props: ListItemProps) {
           columnGap: tokens.listItem.betweenSpace(),
           borderRadius: radiusRest(),
           backgroundColor: colors().container,
-          // md.comp.list.list-item.container.elevation = level0 (no shadow).
-          boxShadow: tokens.listItem.container.elevation().boxShadow ?? undefined,
+          // md.comp.list.list-item.container.elevation = level0 (no shadow);
+          // a dragged row reads its own row (md.sys.elevation.level4).
+          boxShadow: (dragged()
+            ? tokens.listItem.dragged.container.elevation()
+            : tokens.listItem.container.elevation()).boxShadow ?? undefined,
           ...shapeTransition(md),
           // The row's own frame clips its pressed ink (the morphing
           // borderRadius above moves the clip with the state).
@@ -1086,17 +1206,24 @@ export function ListItem(props: ListItemProps) {
                     </View>
                   )
                 : null}
-              {(props.actions ?? []).map((action, index) => (
-                <ListItemActionButton
-                  action={action}
-                  color={colors().trailingIcon}
-                  size={tokens.listItem.trailingIcon.expressive.size()}
-                  rowDisabled={props.disabled}
-                  testID={action.testID ?? (props.testID
-                    ? `${props.testID}-action-${index}`
-                    : undefined)}
-                />
-              ))}
+              {(props.actions ?? []).map((action, index) => {
+                const roving = multiItem(actionIndex(index))
+                return (
+                  <ListItemActionButton
+                    action={action}
+                    color={colors().trailingIcon}
+                    size={tokens.listItem.trailingIcon.expressive.size()}
+                    rowDisabled={props.disabled}
+                    tabStop={multiStop(actionIndex(index))}
+                    itemRef={roving?.ref}
+                    itemOnFocus={roving?.onFocus}
+                    itemOnBlur={roving?.onBlur}
+                    testID={action.testID ?? (props.testID
+                      ? `${props.testID}-action-${index}`
+                      : undefined)}
+                  />
+                )
+              })}
             </>
           )
         : (
@@ -1143,16 +1270,34 @@ function ListItemActionButton(props: {
   color: string
   size: number
   rowDisabled?: boolean
+  /** The element's flat-run Tab stop (a disabled action is never one). */
+  tabStop?: boolean
+  itemRef?: (node: ViewRef) => void
+  itemOnFocus?: () => void
+  itemOnBlur?: () => void
   testID?: string
 }) {
   const ripple = createRipple()
   const disabled = () => props.rowDisabled === true || props.action.disabled === true
   return (
     <View
+      // An undefined `ref`/handler is not a no-op in the engine ("no setter
+      // for property"), so the roving wiring is spread only when present (the
+      // date-picker field's precedent).
+      {...(props.itemRef === undefined
+        ? {}
+        : { ref: props.itemRef })}
       role="button"
       disabled={disabled()}
+      focusable={props.tabStop}
       accessibilityLabel={props.action.accessibilityLabel}
       testID={props.testID}
+      {...(props.itemOnFocus === undefined
+        ? {}
+        : { onFocus: props.itemOnFocus })}
+      {...(props.itemOnBlur === undefined
+        ? {}
+        : { onBlur: props.itemOnBlur })}
       onPress={disabled()
         ? undefined
         : () => props.action.onPress?.()}
