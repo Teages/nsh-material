@@ -88,9 +88,16 @@ export function OutsideCatcher(props: {
   // overlay itself (the backdrop's shape). Shown overlays stack in the
   // order they were made, so mounting these BEFORE the panel keeps the
   // panel above every strip.
+  // A strip TAKES the outside press, and a pressable view is one accessibility
+  // element on iOS unless `accessible` says otherwise (`a11y_element` in
+  // nsh-platform-ios' native_view.rs: `accessible.unwrap_or(pressable || label)`;
+  // `focusable` is the keyboard stop, a separate decision). Without
+  // `accessible={false}` a screen reader would land on up to four nameless
+  // elements tiling the window.
   const strip = (style: Record<string, number>, testID?: string) => (
     <Overlay
       focusable={false}
+      accessible={false}
       testID={testID}
       onPress={props.onDismiss}
       style={{ position: 'absolute', ...style }}
