@@ -548,6 +548,24 @@ export function Slider(props: SliderProps) {
     applyEnd(dragEnd, clampStep(valueAt(posInView)))
   }
 
+  /** The step grid's increment: `step`, or one value unit (hub: "one value"). */
+  const stepSize = () => (props.step && props.step > 0
+    ? props.step
+    : 1)
+
+  /**
+   * Moves `end` by `delta` steps, clamped onto the step grid and the range —
+   * the ONE stepper behind both the arrow keys and the accessibility
+   * increment/decrement actions, so an AT user gets exactly the keyboard's
+   * arithmetic.
+   */
+  const stepEnd = (end: End, delta: number) => {
+    const base = end === 1
+      ? props.value2 ?? props.value
+      : props.value
+    applyEnd(end, clampStep(base + delta * stepSize()))
+  }
+
   /**
    * Measures the track and seeks to `pageX`. The GRAB is decided
    * SYNCHRONOUSLY whenever the geometry is already known (width > 0 — a
@@ -626,15 +644,9 @@ export function Slider(props: SliderProps) {
   effect(() => {
     if (!focused() || props.disabled)
       return
-    const stepBy = (delta: number) => {
-      const step = props.step && props.step > 0
-        ? props.step
-        : 1
-      const base = activeEnd() === 1
-        ? props.value2 ?? props.value
-        : props.value
-      applyEnd(activeEnd(), clampStep(base + delta * step))
-    }
+    const stepBy = (delta: number) => stepEnd(activeEnd(), delta)
+    // UNIMPLEMENTED(behavior): the Space+Arrow coarse step ("one interval",
+    // larger than a plain arrow's one value/stop) — .agents/skills/material-design/references/components/sliders/accessibility.md "Space & Arrows — Increase and decrease the value by one interval or one stop indicator".
     // `repeat: true` on the whole group: it is what lets a HELD arrow walk
     // (per `KeyBindingOptions`, off means fire once until release); home/end
     // are idempotent, so repeating them is harmless.
@@ -812,10 +824,51 @@ export function Slider(props: SliderProps) {
     <View
       {...responder.panHandlers}
       ref={node => (track = node)}
+      // UNIMPLEMENTED(component): one adjustable element PER THUMB for the
+      // range configuration (nsh's own mapping: "each thumb of a Slider is
+      // one"; today both ends share this element, and increment/decrement
+      // move only the ACTIVE end, which assistive tech cannot switch) —
+      // .agents/skills/material-design/references/components/sliders/accessibility.md
+      // "Select a range by controlling a handle along a track".
+      // The hub's "It should have the slider role": nsh has no `slider`
+      // role — `adjustable` IS its form (nsh's accessibility page maps
+      // "adjustable" to sliders and steppers).
       role="adjustable"
       disabled={props.disabled}
-      accessibilityValue={{ min: props.min ?? 0, max: props.max ?? 100, now: props.value }}
+      // The value channel per platform: iOS reads `now` as a percentage
+      // (native_view.rs accessibility_value), Android as a float range
+      // (A11y.java setRangeInfo). A RANGE has no two-value channel, so its
+      // pair rides the textual form both platforms read as given.
+      accessibilityValue={isRange()
+        ? {
+            min: props.min ?? 0,
+            max: props.max ?? 100,
+            text: `${props.value} to ${props.value2 ?? props.value}`,
+          }
+        : {
+            min: props.min ?? 0,
+            max: props.max ?? 100,
+            now: props.value,
+          }}
       accessibilityLabel={props.accessibilityLabel ?? 'Slider'}
+      // AT adjustment. `adjustable` alone only ANNOUNCES the role: both
+      // platforms dispatch increment/decrement only when the element
+      // DECLARES them (iOS `standard_action` needs `has_action`; Android's
+      // scroll actions are listed for the role but `performAccessibilityAction`
+      // needs `has("increment")`), so without these the drag would be the
+      // only entrance.
+      accessibilityActions={[
+        { name: 'increment' },
+        { name: 'decrement' },
+      ]}
+      onAccessibilityAction={(e) => {
+        if (props.disabled)
+          return
+        if (e.actionName === 'increment')
+          stepEnd(activeEnd(), 1)
+        else if (e.actionName === 'decrement')
+          stepEnd(activeEnd(), -1)
+      }}
       testID={props.testID}
       hitSlop={
         vertical()
@@ -1531,6 +1584,11 @@ function ValueIndicator(props: ValueIndicatorProps) {
     // bubble never intercepts the drag (badge.tsx precedent).
     <View
       testID={props.testID}
+      // Decorative text: the slider's own `accessibilityValue` already speaks
+      // the number, so the bubble must not become a second text stop (iOS
+      // hides a pressable ancestor's children anyway; Android would expose
+      // the Text on its own).
+      accessibilityElementsHidden
       style={{
         pointerEvents: 'none',
         position: 'absolute',

@@ -108,6 +108,28 @@ test('range mode: an exact tie takes slot 0 and HOLDS it; the report stays in sl
   expect(picksOf(app.texts(), 'range')).toBeGreaterThanOrEqual(2)
 })
 
+test('a11y contract: one adjustable element per slider, named by its label', async () => {
+  // The hub's "It should have the slider role" maps to nsh's `adjustable`
+  // (the framework's own slider/stepper role), named by the adjacent label.
+  const app = await open('./tests/fixtures/slider.tsx', { clock: {} })
+  expect(app.count('role:adjustable[row main]')).toBe(1)
+  // Range: both ends ride ONE element (the textual pair value) — the
+  // per-thumb elements are the open gap the component marks.
+  expect(app.count('role:adjustable[row range]')).toBe(1)
+})
+
+test('the AT stepper is the keyboard stepper: arrows move a range slider\'s active end', async () => {
+  // `increment`/`decrement` cannot be fired headlessly; they call the SAME
+  // `stepEnd` the arrow keys use, so the keyboard pins the arithmetic and
+  // the active-end targeting (the fixture's sliders are its first Tab stops:
+  // main → step → range).
+  const app = await open('./tests/fixtures/slider.tsx', { platform: 'macos', clock: {} })
+  for (let i = 0; i < 3; i++)
+    await app.keyboard.press('tab')
+  await app.keyboard.press('right')
+  await app.waitFor('text:range range: 81..80')
+})
+
 test('disabled: rejects presses, reports enabled=false, and its value freezes (gating asserted AFTER the enabled rows report)', async () => {
   const app = await open('./tests/fixtures/slider.tsx', { clock: {} })
   // The enabled rows of this same fixture report (the inert-control
