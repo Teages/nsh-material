@@ -10,49 +10,23 @@
  * - .agents/skills/material-3/references/androidx-material3/tokens/
  *   {NavigationRailCollapsed,NavigationRailExpanded,NavigationRailVerticalItem,NavigationRailHorizontalItem}Tokens.kt
  *
- * UNIMPLEMENTED(component): the destination badge slot —
- * .agents/skills/material-design/references/components/badges/guidelines.md
- * "Badges are most commonly used within other components, such as navigation
- * bar, navigation rail, app bars, and tabs" / navigation-rail/guidelines.md
- * "In compact nav rails, the badge is placed in the upper right corner of the
- * icon. In expanded nav rails, the badge should be placed next to the label
- * text." (deferred to the post-scan backfill: add `BadgeSlot` on the icon for
- * collapsed and next to the label for expanded, and compose
- * `badgeAnnouncement(...)` into this item's ONE accessibility label after the
- * destination label with the shared `badgeLabel` item prop).
- * UNIMPLEMENTED(component): the disabled destination state channel —
- * .agents/skills/material-3/references/androidx-material3/NavigationRail.kt
- * `enabled: Boolean = true` / "When `false`, this component will not respond to
- * user input, and it will appear visually disabled and disabled to
- * accessibility services." (the rail page and its token sets document no
- * disabled row; androidx applies `unselected color @ DisabledAlpha = 0.38` from
- * ColorScheme.kt. Deferred to the post-scan backfill: prop +
- * accessibilityState.disabled + press gating + the 38% content treatment
- * together).
- * UNIMPLEMENTED(behavior): initial focus on a header menu/FAB when present —
- * .../navigation-rail/accessibility.md "Initial focus lands directly on the
- * first interactive item, whether it's the menu, the FAB, or the first
- * navigation item" (the overlay focuses the first destination; the header is
- * an arbitrary caller slot with no ref channel).
- * UNIMPLEMENTED(behavior): arrow-key focus movement between destinations —
- * .../navigation-rail/accessibility.md "Tab / Arrows | Navigate between
- * interactive elements" (items are separate Tab stops; no roving focus).
- * UNIMPLEMENTED(component): the menu button that toggles collapsed ↔ expanded —
- * .../navigation-rail/guidelines.md "Use the menu icon to transition between
- * collapsed and expanded navigation rails" (the header is a caller slot; the
- * rail does not own the expanded state).
- * UNIMPLEMENTED(behavior): modal rail background inert/focus trap —
- * .../navigation-rail/guidelines.md "The modal configuration overlaps the body
- * content" (the overlay is a z-50 View instead of nsh's `Dialog`; the page
- * behind stays in the accessibility tree and Tab order).
- * UNIMPLEMENTED(behavior): predictive-back progress for the modal expanded rail —
- * .../navigation-rail/guidelines.md "Predictive back only applies to the modal
- * expanded navigation rail" (the custom surface listens through `BackHandler`
- * only; nsh's predictive-back integration belongs to its native `Dialog`/
- * NavStack, not a z-50 View; platform limitation for this surface).
- * UNIMPLEMENTED(behavior): the header FAB's collapsed→expanded extended-FAB
- * transition — .../navigation-rail/guidelines.md "the FAB should transition
- * into an extended FAB" (the header element is caller-owned; no FAB mode channel).
+ * Destination badges, the disabled state, arrow-key roving, the built-in menu
+ * affordance (with a caller-supplied expanded glyph), the initial focus on the
+ * menu, the caller's header or the first destination, and the modal layer are
+ * implemented here. The narrowed remainders:
+ *
+ * UNIMPLEMENTED(behavior), narrowed (framework): predictive-back PROGRESS for
+ * the modal rail — .../navigation-rail/guidelines.md "Predictive back only
+ * applies to the modal expanded navigation rail". The modal now rides nsh's
+ * Dialog: ModalHost.java:118-119 registers the plain OnBackInvokedCallback
+ * (press only, no progress); only the nav stack's StackBox.java:285-290
+ * receives predictive progress, and the TS BackHandler exposes press only.
+ * UNIMPLEMENTED(component), narrowed: the header FAB's collapsed→expanded
+ * extended-FAB transition — .../navigation-rail/guidelines.md "the FAB should
+ * transition into an extended FAB". The header is caller-owned (`header?:
+ * JSX.Element`); androidx also leaves it to the caller (`WideNavigationRail.kt:
+ * 163-188/288-303` `header: (() -> Unit)?`), so the rail has no FAB slot/state
+ * to transition. A FAB mode channel is the missing API.
  */
 
 import type { Bounds, JSX, ViewRef } from 'nsh'
@@ -62,11 +36,9 @@ import type { TimingPairing } from '../../foundation/motion'
 import type { AnimatedColor, ComponentTokenTree, StaticColor } from '../../foundation/token/component-tokens'
 import type { NavigationRailTokenContract } from './tokens'
 import {
-  cleanup,
   createMotion,
   effect,
   Keyboard,
-  keymap,
   platform,
   setAccessibilityFocus,
   signal,
@@ -74,14 +46,16 @@ import {
   View,
   windowSize,
 } from 'nsh'
-import { BackHandler } from 'nsh/mobile'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
+import { ModalSurface } from '../../foundation/modal-surface'
 import { createSpringFade, enterOverlayFrom, exitOverlayFrom, noTransitionWhenReduced } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
+import { rovingFocus } from '../../foundation/roving-focus'
 import { springTransition, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token/read'
+import { BadgeSlot } from '../badge'
 import {
   NAVIGATION_RAIL_TOKEN_NAME,
   NAVIGATION_RAIL_TOKENS,
@@ -126,6 +100,35 @@ export interface NavigationRailItem {
    * guidelines/a11y). Falls back to `icon`.
    */
   activeIcon?: NavigationRailIcon
+  /**
+   * Destination badge — navigation-rail/guidelines.md "In compact nav rails,
+   * the badge is placed in the upper right corner of the icon. In expanded nav
+   * rails, the badge should be placed next to the label text." Typically a
+   * `<Badge pin …/>` (the element is built in the caller's items array, before
+   * the host's BadgeSlot provider exists); the rail places it at the icon's
+   * top-trailing corner when collapsed and beside the label when expanded. The
+   * item is ONE element, so its spoken text is `badgeLabel`.
+   */
+  badge?: JSX.Element
+  /**
+   * The badge's SPOKEN text, composed into this item's ONE accessibility label
+   * AFTER the destination name (badges/accessibility.md §Labeling elements:
+   * "The accessibility label for a badge item will be read after its
+   * navigation destination. Any numerical badges will have their number read,
+   * while non-counting badges will simply announce New notification."). Feed
+   * it `badgeAnnouncement({ count, dot, showZero, accessibilityLabel })` from
+   * ../badge — "7", "99+", "New notification", or '' when the badge draws
+   * nothing. Omitted or '' ⇒ the badge is decoration to screen readers.
+   */
+  badgeLabel?: string
+  /**
+   * The androidx `enabled: Boolean = true` channel (NavigationRail.kt:161-180):
+   * "When `false`, this component will not respond to user input, and it will
+   * appear visually disabled and disabled to accessibility services." The
+   * token sets publish no disabled row; the content dims by androidx's
+   * DisabledAlpha 0.38 (ColorScheme.kt:1544).
+   */
+  disabled?: boolean
 }
 
 export interface NavigationRailProps {
@@ -140,6 +143,45 @@ export interface NavigationRailProps {
    * always, per the hub guidelines).
    */
   header?: JSX.Element
+  /**
+   * The built-in header menu affordance (navigation-rail/guidelines.md "Use
+   * the menu icon to transition between collapsed and expanded navigation
+   * rails" / "The menu button can transition between the collapsed and expanded
+   * navigation rails"). Renders above any caller `header` and reports the
+   * toggle through `onClick`; the rail's `variant` stays caller-controlled
+   * (the rail never silently takes over the header). Default label "Menu".
+   *
+   * `icon` defaults to 'menu'. `expandedIcon` is drawn instead when
+   * `variant === 'expanded'` and it is supplied: the hub asks the expanded
+   * rail's menu icon to "change to represent that it can be collapsed"
+   * (.../navigation-rail/guidelines.md), but the repo icon set has no
+   * collapse-specific glyph (no 'menu-open'), so the default is not changed
+   * and a caller that wants the swap supplies its own icon (name, SVG data —
+   * `IconSource`). The button also exposes `accessibilityState.expanded` from
+   * the variant.
+   */
+  menu?: {
+    label?: string
+    icon?: IconSource
+    expandedIcon?: IconSource
+    onClick?: () => void
+  }
+  /**
+   * The caller's own header element (FAB, menu or logo) for the initial focus
+   * order: built-in menu → `headerRef` → first enabled destination
+   * (.../navigation-rail/accessibility.md "Initial focus lands directly on the
+   * first interactive item, whether it's the menu, the FAB, or the first
+   * navigation item."). The caller creates the ref on the element it places in
+   * `header`; the rail never invents a header and never takes the caller's
+   * element over. Focused on the overlay's open only.
+   *
+   * Accepts a plain `ViewRef` or a getter for it: the caller's header element
+   * mounts as part of the rail's render, so its node usually does not exist yet
+   * when the caller builds the props — pass `() => headerNode` from the
+   * element's `ref` callback (the same pattern as the dialog's
+   * `initialFocus`).
+   */
+  headerRef?: ViewRef | (() => ViewRef | undefined)
   /**
    * "collapsed" (default — the recommended always-visible rail) or
    * "expanded" (220–360dp, side-by-side items; host `modal` in an
@@ -176,8 +218,9 @@ export interface NavigationRailProps {
   /**
    * Dismissible modal expanded rail: the rail renders as an overlay
    * above a scrim (md.comp.nav-rail.expanded.modal container rows).
-   * `open` gates it; scrim taps and Escape walk `onDismiss`; presses
-   * inside the rail select a destination and never dismiss.
+   * `open` gates it; scrim taps and the native modal's Escape/back/swipe
+   * attempts walk `onDismiss`; presses inside the rail select a destination
+   * and never dismiss.
    */
   dismissible?: boolean
   /**
@@ -188,8 +231,9 @@ export interface NavigationRailProps {
    */
   open?: boolean
   /**
-   * Dismissible modal / responsive compact: called on a scrim tap or
-   * Escape, after Keyboard.dismiss() — the dialog/drawer precedent.
+   * Dismissible modal / responsive compact: called on a scrim tap or the
+   * native modal's Escape/back/swipe attempt (ModalSurface's onCancel), after
+   * Keyboard.dismiss() — the dialog/drawer precedent.
    */
   onDismiss?: () => void
   /**
@@ -234,6 +278,8 @@ const IS_ANDROID = platform.os === 'android'
  * NavigationRailVerticalPadding (4dp) — the recorded androidx addition.
  */
 const RAIL_BOTTOM_PAD = 4
+/** androidx ColorScheme.kt:1544 DisabledAlpha — the disabled content dim. */
+const DISABLED_OPACITY = 0.38
 
 /**
  * The colors of a rail item for a selection state + orientation, read from
@@ -355,6 +401,65 @@ export function navigationRailJustifyContent(
 }
 
 /**
+ * The built-in header menu affordance (guidelines: "Use the menu icon to
+ * transition between collapsed and expanded navigation rails"). It reports
+ * the toggle through `menu.onClick`; the rail's `variant` stays
+ * caller-controlled, so the button never silently takes over a caller header.
+ * The 48dp icon button uses the rail's inactive item icon/state rows (the
+ * token sets publish no header-icon row).
+ */
+function RailMenuButton(props: {
+  menu: {
+    label?: string
+    icon?: IconSource
+    expandedIcon?: IconSource
+    onClick?: () => void
+  }
+  expanded: boolean
+  tokens: ComponentTokenTree<NavigationRailTokenContract>
+  testID?: string
+  ref?: (node: ViewRef) => void
+}) {
+  const ripple = createRipple()
+  const colors = () => navigationRailItemColors({ selected: false }, props.tokens)
+  return (
+    <View
+      ref={props.ref}
+      role="button"
+      accessibilityLabel={props.menu.label ?? 'Menu'}
+      accessibilityState={{ expanded: props.expanded }}
+      onPress={() => props.menu.onClick?.()}
+      testID={props.testID}
+      {...ripple.touchProps}
+      android={{
+        ripple: { color: colors().ripple, foreground: true },
+      }}
+      style={{
+        width: 48,
+        height: 48,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderRadius: 24,
+        overflow: 'hidden',
+      }}
+      hoverStyle={{ backgroundColor: colors().hoverBackground }}
+      focusStyle={{ backgroundColor: colors().focusBackground }}
+    >
+      {IS_ANDROID
+        ? null
+        : ripple.ink(colors().stateLayer)}
+      {renderIconSlot(
+        props.expanded && props.menu.expandedIcon !== undefined
+          ? props.menu.expandedIcon
+          : (props.menu.icon ?? 'menu'),
+        24,
+        colors().icon,
+      )}
+    </View>
+  )
+}
+
+/**
  * The rail: picks the presentation (inline vs dismissible/responsive
  * overlay) reactively, then mounts the matching surface. The surface's
  * body runs only when its `<If>` mounts it, so every structural read
@@ -394,6 +499,14 @@ export function NavigationRail(props: NavigationRailProps) {
     if (overlay())
       overlayMounted.set(true)
   })
+  // One dismissal path for the family's scrim press AND the native modal's
+  // Escape/back/swipe attempts (ModalSurface's onCancel). The overlay's own
+  // scrim is a sibling inside the native popup, so a press inside the rail
+  // never reaches it and needs no pressable container.
+  const dismiss = () => {
+    Keyboard.dismiss()
+    props.onDismiss?.()
+  }
   const expandedInline = () =>
     responsive
       ? windowClass() === 'expanded'
@@ -411,11 +524,17 @@ export function NavigationRail(props: NavigationRailProps) {
           dismiss always animates out (navigation-drawer's modal
           bookkeeping). */}
       <If when={overlayMounted()}>
-        <NavigationRailOverlay
-          {...props}
-          shown={overlay()}
-          onExited={() => overlayMounted.set(false)}
-        />
+        <ModalSurface
+          open={overlayMounted()}
+          onDismissAttempt={dismiss}
+          placement="side-start"
+        >
+          <NavigationRailOverlay
+            {...props}
+            shown={overlay()}
+            onExited={() => overlayMounted.set(false)}
+          />
+        </ModalSurface>
       </If>
       <If when={inline() && !expandedInline()}>
         <NavigationRailSurface
@@ -483,19 +602,53 @@ function NavigationRailSurface(props: SurfaceProps) {
   const alwaysShowLabel = rail.alwaysShowLabel ?? true
   const header = rail.header
   /**
-   * Initial focus (navigation-rail/accessibility.md §Initial focus): the overlay
-   * focuses the first interactive destination. The header menu/FAB cannot be
-   * reached from this API when it is present (see the placeholder at the top);
-   * the first destination is always a valid stop.
+   * Initial focus (navigation-rail/accessibility.md §Initial focus): the
+   * overlay focuses the built-in menu when present, else the caller's own
+   * header element (`headerRef` — the FAB/menu the caller placed in `header`),
+   * else the first enabled destination: "Initial focus lands directly on the
+   * first interactive item, whether it's the menu, the FAB, or the first
+   * navigation item. From the FAB or menu, Tab brings the person to the
+   * navigation items."
    */
-  const firstItemId = () => rail.items[0]?.id
+  // The destinations are ONE Tab stop (foundation/roving-focus): the arrows
+  // move the keyboard focus between them (hub accessibility "Tab / Arrows |
+  // Navigate between interactive elements"), Enter/Space press the focused
+  // row (the focus-only contract — the selection stays the caller's value),
+  // and a disabled destination is skipped. The group's stop is the first
+  // enabled destination — the hub's "first navigation item" entry.
+  const roving = rovingFocus({
+    count: () => rail.items.length,
+    orientation: 'vertical',
+    disabled: index => rail.items[index]?.disabled === true,
+  })
+  const firstEnabledId = () => {
+    const index = roving.active()
+    return index >= 0
+      ? rail.items[index]?.id
+      : undefined
+  }
+  // Initial focus (accessibility.md §Initial focus: "Initial focus lands
+  // directly on the first interactive item, whether it's the menu, the FAB,
+  // or the first navigation item"): the family-owned menu when present, else
+  // the caller's `headerRef` (the header element the caller built), else the
+  // first enabled destination. Both channels: the screen-reader focus and the
+  // keyboard focus (the native layer does not auto-focus).
+  let menuNode: ViewRef | undefined
   let firstItem: ViewRef | undefined
-  let focusedFirst = false
+  let focusedInitial = false
+  const headerRefNode = () =>
+    typeof rail.headerRef === 'function'
+      ? rail.headerRef()
+      : rail.headerRef
   effect(() => {
-    if (!props.overlay || focusedFirst || firstItem === undefined)
+    if (!props.overlay || focusedInitial)
       return
-    focusedFirst = true
-    setAccessibilityFocus(firstItem)
+    const node = menuNode ?? headerRefNode() ?? firstItem
+    if (node === undefined)
+      return
+    focusedInitial = true
+    setAccessibilityFocus(node)
+    node.focus()
   })
   // The container rows of the selected presentation (both geometry and the
   // modal-only fill/elevation/shape).
@@ -541,12 +694,10 @@ function NavigationRailSurface(props: SurfaceProps) {
       testID={rail.testID}
       onLayout={rail.onLayout}
       class={rail.class}
-      // The overlay rail swallows presses so a tap inside it never
-      // reaches the scrim underneath (dialog.tsx's card precedent); a
-      // destination press still walks its own onPress.
-      onPress={props.overlay
-        ? () => {}
-        : undefined}
+      // No pressable container on the overlay: a pressable role="tablist"
+      // root is ONE accessibility element on iOS and would hide the
+      // destinations. The scrim is a SIBLING, so a press inside the rail
+      // never reaches it anyway.
       style={[
         {
           ...(expandedContainer
@@ -592,16 +743,32 @@ function NavigationRailSurface(props: SurfaceProps) {
       ]}
     >
       {/* Header (menu / FAB / logo) — always top-aligned (hub guidelines);
-           the header-space-minimum row gaps it from the destinations. */}
-      {header
+           the header-space-minimum row gaps it from the destinations. The
+           family-owned menu sits above the caller's header; the caller keeps
+           full control of its own header. */}
+      {rail.menu != null || header != null
         ? (
             <View
               style={{
                 alignSelf: 'stretch',
                 alignItems: 'center',
+                rowGap: tokens.item.headerSpaceMinimum(),
                 marginBottom: tokens.item.headerSpaceMinimum(),
               }}
             >
+              {rail.menu != null
+                ? (
+                    <RailMenuButton
+                      ref={node => (menuNode = node)}
+                      menu={rail.menu}
+                      expanded={variant === 'expanded'}
+                      tokens={tokens}
+                      testID={rail.testID
+                        ? `${rail.testID}-menu`
+                        : undefined}
+                    />
+                  )
+                : null}
               {header}
             </View>
           )
@@ -618,13 +785,15 @@ function NavigationRailSurface(props: SurfaceProps) {
         }}
       >
         <Each of={rail.items} key={item => item.id}>
-          {(item) => {
+          {(item, index) => {
             // Per-row state — runs once per row; rows persist across
             // selection changes, so the ripple instance and the accessor
             // closures live for the row's lifetime (segmented-button
             // precedent).
             const ripple = createRipple()
             const selected = () => rail.value === item().id
+            const disabled = () => item().disabled === true
+            const rovingItem = roving.itemProps(index())
             const colors = () =>
               navigationRailItemColors(
                 {
@@ -633,24 +802,87 @@ function NavigationRailSurface(props: SurfaceProps) {
                 },
                 tokens,
               )
+            /**
+             * The item is ONE element (role tab): a badge's spoken text joins
+             * its name AFTER the destination — badges/accessibility.md
+             * §Labeling elements: "The accessibility label for a badge item
+             * will be read after its navigation destination."
+             */
+            const accessibilityName = () => {
+              const name = item().accessibilityLabel ?? item().label
+              const badge = item().badge !== undefined
+                ? (item().badgeLabel ?? '')
+                : ''
+              return badge === ''
+                ? name
+                : `${name}, ${badge}`
+            }
+            /**
+             * The collapsed badge anchor: the icon's top-trailing corner
+             * (guidelines "In compact nav rails, the badge is placed in the
+             * upper right corner of the icon").
+             */
+            const iconWithBadge = (source: NavigationRailIcon, size: number, color: string) => {
+              const icon = renderIconSlot(source, size, color)
+              if (item().badge === undefined)
+                return icon
+              return (
+                <View
+                  style={{
+                    position: 'relative',
+                    width: size,
+                    height: size,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  {icon}
+                  <View
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
+                  >
+                    <BadgeSlot>{item().badge}</BadgeSlot>
+                  </View>
+                </View>
+              )
+            }
 
             return (
               <View
-                ref={item().id === firstItemId()
-                  ? (node: ViewRef) => (firstItem = node)
-                  : undefined}
+                ref={(node: ViewRef) => {
+                  rovingItem.ref(node)
+                  if (item().id === firstEnabledId())
+                    firstItem = node
+                }}
                 role="tab"
-                accessibilityLabel={item().accessibilityLabel ?? item().label}
+                accessibilityLabel={accessibilityName()}
                 accessibilityState={{
                   selected: selected(),
+                  disabled: disabled(),
                 }}
+                disabled={disabled()}
+                focusable={roving.isStop(index())}
                 testID={rail.testID
                   ? `${rail.testID}-${item().id}`
                   : item().id}
-                onPress={() => rail.onChange?.(item().id)}
-                onTouchStart={ripple.touchProps.onTouchStart}
-                onPressDown={ripple.touchProps.onPressDown}
-                onPressUp={ripple.touchProps.onPressUp}
+                onPress={() => {
+                  if (!disabled())
+                    rail.onChange?.(item().id)
+                }}
+                onFocus={rovingItem.onFocus}
+                onBlur={rovingItem.onBlur}
+                onTouchStart={(e) => {
+                  if (!disabled())
+                    ripple.touchProps.onTouchStart(e)
+                }}
+                onPressDown={(e) => {
+                  if (!disabled())
+                    ripple.touchProps.onPressDown(e)
+                }}
+                onPressUp={() => {
+                  if (!disabled())
+                    ripple.touchProps.onPressUp()
+                }}
                 onLayout={ripple.touchProps.onLayout}
                 android={{
                   ripple: {
@@ -659,7 +891,7 @@ function NavigationRailSurface(props: SurfaceProps) {
                     foreground: true,
                   },
                 }}
-                style={
+                style={[
                   horizontalItems
                     ? {
                         // The full-width row (target-area rule); the
@@ -692,8 +924,13 @@ function NavigationRailSurface(props: SurfaceProps) {
                           tokens.item.container.height(),
                         ),
                         overflow: 'hidden',
-                      }
-                }
+                      },
+                  // androidx DisabledAlpha 0.38 (ColorScheme.kt:1544): the
+                  // token sets publish no disabled row, so the content dims.
+                  disabled()
+                    ? { opacity: DISABLED_OPACITY }
+                    : null,
+                ]}
                 hoverStyle={{
                   backgroundColor: colors().hoverBackground,
                 }}
@@ -750,6 +987,24 @@ function NavigationRailSurface(props: SurfaceProps) {
                         >
                           {item().label}
                         </Text>
+                        {/* Expanded badge: beside the label text (guidelines
+                            "In expanded nav rails, the badge should be placed
+                            next to the label text"). The shared BadgeSlot
+                            pins the caller's pre-built badge to this anchor's
+                            corner; its own subtree is hidden because the
+                            item's name already carries `badgeLabel`. */}
+                        {item().badge !== undefined
+                          ? (
+                              <View style={{ position: 'relative', width: 24, height: 24 }}>
+                                <View
+                                  accessibilityElementsHidden
+                                  importantForAccessibility="no-hide-descendants"
+                                >
+                                  <BadgeSlot>{item().badge}</BadgeSlot>
+                                </View>
+                              </View>
+                            )
+                          : null}
                       </View>
                     )
                   : (
@@ -820,7 +1075,7 @@ function NavigationRailSurface(props: SurfaceProps) {
                             }}
                           />
                         </View>
-                        {renderIconSlot(
+                        {iconWithBadge(
                           selected()
                             ? (item().activeIcon ?? item().icon)
                             : item().icon,
@@ -933,36 +1188,9 @@ function NavigationRailOverlay(props: NavigationRailProps & {
         props.onExited()
     })()
   })
-  // Escape closes the modal — the same path as the scrim tap. `when:
-  // "always"` keeps it alive while a field holds the keyboard focus
-  // (drawer/dialog precedent). The binding is scoped to this overlay's
-  // lifetime (cleanup), so a closed rail never binds.
-  effect(() => {
-    if (!props.shown)
-      return
-    const unbind = keymap.bind(
-      'escape',
-      () => {
-        Keyboard.dismiss()
-        props.onDismiss?.()
-      },
-      { when: 'always' },
-    )
-    cleanup(unbind)
-  })
-
-  // Android system back dismisses the modal rail before the page stack
-  // (nsh's back order: modals, then BackHandler listeners, then the stack).
-  effect(() => {
-    if (!props.shown || platform.os !== 'android')
-      return
-    const off = BackHandler.on('press', () => {
-      Keyboard.dismiss()
-      props.onDismiss?.()
-      return true
-    })
-    cleanup(off)
-  })
+  // Escape/back/swipe are the native modal layer's attempts (ModalSurface's
+  // onCancel → the family's one dismiss); the overlay itself owns only the
+  // scrim press, so there is no hand-rolled global listener here.
 
   return (
     <>

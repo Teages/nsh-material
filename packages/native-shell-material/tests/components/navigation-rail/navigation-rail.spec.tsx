@@ -228,8 +228,11 @@ test('dismissible modal: the scrim and Escape walk onDismiss; a press inside the
 
 test('responsive: window-size-class changes switch the presentation reactively', async () => {
   const app = await open('./tests/fixtures/navigation-rail.tsx', { clock: {} })
-  // The default headless viewport is 390×844 → compact: the inline rail is
-  // hidden. The caller's menu trigger opens the modal overlay instead.
+  // Compact (under 600dp): the inline rail is hidden; the caller's menu
+  // trigger opens the modal overlay instead. 500dp rather than the default
+  // 390 keeps the scrim's press point clear of the 220dp panel (the native
+  // modal's press-target guard), while staying in the compact class.
+  await app.setViewport(500, 844)
   expect(app.shows('id:rc-inbox')).toBe(false)
   await app.press('id:rc-menu')
   await app.waitFor('id:rc-scrim')
@@ -282,4 +285,124 @@ test('the app override surface accepts a native node on rail containers/labels b
   // Compile-time only: `nsh check` reads railOverrideTypeOnly's body, proving
   // the REAL rail table's override types agree with the per-leaf consumer audit.
   expect(typeof railOverrideTypeOnly).toBe('function')
+})
+
+test('badge destinations: the spoken badge follows the destination in the item\'s ONE name', async () => {
+  const app = await open('./tests/fixtures/navigation-rail.tsx', { clock: {} })
+  // badges/accessibility.md §Labeling elements: "The accessibility label for
+  // a badge item will be read after its navigation destination." The same
+  // composed name holds for the collapsed icon-corner badge and the expanded
+  // label-side badge.
+  expect(app.count('role:tab[Inbox, 7]')).toBe(2)
+  expect(app.count('role:tab[Starred, New notification]')).toBe(2)
+  expect(app.count('id:rb >> role:tab[Settings]')).toBe(1)
+  expect(app.count('id:rbx >> role:tab[Settings]')).toBe(1)
+  // A badge that draws nothing contributes nothing to the name.
+  expect(app.count('role:tab[Settings, ]')).toBe(0)
+  // The drawn count is still a visible span; its own subtree is the hidden
+  // one (the item's name above carries it).
+  expect(app.texts()).toContain('7')
+})
+
+test('disabled: the row is inert, spoken disabled, and skipped by the arrows', async () => {
+  const app = await open('./tests/fixtures/navigation-rail.tsx', { clock: {}, platform: 'macos' })
+  await app.press('id:rd-open')
+  await app.waitFor('id:rd-scrim')
+  // NavigationRail.kt:161-180 `enabled=false` — disabled to accessibility
+  // services and not responding to input.
+  expect(app.enabled('id:rd-archived')).toBe(false)
+  await expect(() => app.press('id:rd-archived')).rejects.toThrow()
+  // The overlay's initial focus is the first ENABLED destination (Inbox);
+  // Down skips the disabled Archived and lands on Settings.
+  await app.keyboard.press('down')
+  await app.keyboard.press('enter')
+  await app.waitFor('text:rd picked:settings')
+})
+
+test('arrow roving: the destinations are ONE Tab stop; arrows move the focus and wrap', async () => {
+  const app = await open('./tests/fixtures/navigation-rail.tsx', { clock: {}, platform: 'macos' })
+  // accessibility.md: "Tab / Arrows | Navigate between interactive elements."
+  // The first Tab stop is the first rail's first destination (the group's one
+  // stop); Down moves the keyboard focus to the next destination and Enter
+  // presses it.
+  await app.keyboard.press('tab')
+  await app.keyboard.press('down')
+  await app.keyboard.press('enter')
+  expect(app.texts()).toContain('1') // the starred counter
+  // Down twice more wraps to the first destination (the group's wrap).
+  await app.keyboard.press('down')
+  await app.keyboard.press('down')
+  await app.keyboard.press('enter')
+  expect(app.count('text:1')).toBe(2) // starred + inbox each pressed once
+
+  // The group contributes exactly ONE Tab stop: the next Tab leaves the rail
+  // for the following focusable (the wide rail's header FAB).
+  const app2 = await open('./tests/fixtures/navigation-rail.tsx', { clock: {}, platform: 'macos' })
+  await app2.keyboard.press('tab')
+  await app2.keyboard.press('tab')
+  await app2.keyboard.press('enter')
+  expect(app2.texts()).toContain('1') // the FAB counter
+})
+
+test('initial focus: the built-in menu takes it in the overlay; the first enabled destination otherwise', async () => {
+  const app = await open('./tests/fixtures/navigation-rail.tsx', { clock: {}, platform: 'macos' })
+  await app.press('id:rm-open')
+  await app.waitFor('id:rm-scrim')
+  // accessibility.md §Initial focus: the menu is the first interactive item.
+  expect(app.shows('role:button[Menu]')).toBe(true)
+  await app.keyboard.press('enter')
+  await app.waitFor('text:menu presses:1')
+
+  const app2 = await open('./tests/fixtures/navigation-rail.tsx', {
+    clock: {},
+    platform: 'macos',
+    width: 1000,
+    height: 844,
+  })
+  await app2.press('id:mx-open')
+  await app2.waitFor('id:mx-scrim')
+  // No menu: the first enabled destination takes it.
+  await app2.keyboard.press('enter')
+  await app2.waitFor('text:picked inbox')
+})
+
+test('initial focus: a caller-supplied header takes it before the first destination, the built-in menu still wins', async () => {
+  const app = await open('./tests/fixtures/navigation-rail.tsx', { clock: {}, platform: 'macos' })
+  await app.press('id:rh-open')
+  await app.waitFor('id:rh-scrim')
+  // accessibility.md §Initial focus: the caller's header FAB is the first
+  // interactive item when no built-in menu exists; the rail focuses it through
+  // the caller's own `headerRef` (it never invents a header element).
+  expect(app.shows('role:button[Compose]')).toBe(true)
+  expect(app.texts()).toContain('rh-focus:yes')
+  await app.keyboard.press('enter')
+  await app.waitFor('text:header presses:1')
+
+  const app2 = await open('./tests/fixtures/navigation-rail.tsx', {
+    clock: {},
+    platform: 'macos',
+  })
+  await app2.press('id:rhm-open')
+  await app2.waitFor('id:rhm-scrim')
+  // Both channels: the menu is the first item, the header second.
+  expect(app2.texts()).toContain('rhm-focus:no')
+  await app2.keyboard.press('enter')
+  await app2.waitFor('text:both menu presses:1')
+})
+
+test('modal: the background is not a Tab stop while the overlay is open (macOS)', async () => {
+  const app = await open('./tests/fixtures/navigation-rail.tsx', {
+    clock: {},
+    platform: 'macos',
+    width: 1000,
+    height: 844,
+  })
+  await app.press('id:mx-open')
+  await app.waitFor('id:mx-scrim')
+  expect(app.texts()).toContain('bg-focus:no')
+  // The native layer's focus scope: Tab cycles its own stops and never reaches
+  // the background probe.
+  for (let i = 0; i < 8; i++)
+    await app.keyboard.press('tab')
+  expect(app.texts()).toContain('bg-focus:no')
 })

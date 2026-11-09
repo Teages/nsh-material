@@ -3,13 +3,16 @@
  * rebuilt navigation rail across collapsed (narrow/wide, header, center
  * alignment, label fade) and expanded (standard/modal) variants, plus probe
  * Texts bound to navigationRailItemColors (icons and indicators draw on
- * Canvas/Views, unreadable by spanStyle). Lives in tests/fixtures/.
+ * Canvas/Views, unreadable by spanStyle). The newer demos cover the badge
+ * contract, the disabled channel, the built-in menu, the roving focus and the
+ * native modal layer's background reachability. Lives in tests/fixtures/.
  */
 
+import type { ViewRef } from 'nsh'
 import type { NavigationRailItem } from '../../src/index'
 
 import { mount, Scroll, signal, Text, View } from 'nsh'
-import { Fab, NavigationRail } from '../../src/index'
+import { Badge, badgeAnnouncement, Fab, NavigationRail } from '../../src/index'
 import { BaselineTheme } from './test-theme'
 
 const ITEMS: NavigationRailItem[] = [
@@ -65,8 +68,52 @@ function NavigationRailDemoApp() {
   const v7 = signal('inbox')
   const modalOpen = signal(false)
   const modalDismissals = signal(0)
+  const modalPicked = signal('none')
   const responsiveOpen = signal(false)
   const responsiveDismissals = signal(0)
+  // The built-in menu affordance (reports the toggle; the variant stays the
+  // caller's), the disabled channel's pick, and the focus-scope probe.
+  const menuOpen = signal(false)
+  const menuPresses = signal(0)
+  const disabledOpen = signal(false)
+  const disabledPicked = signal('none')
+  const bgFocused = signal(false)
+  // The caller-supplied header (row #3): the caller names its own element and
+  // hands the rail that ref; the rail orders it menu → header → first item.
+  const headerOpen = signal(false)
+  const headerPresses = signal(0)
+  const headerFocused = signal(false)
+  const bothOpen = signal(false)
+  const bothMenuPresses = signal(0)
+  const bothHeaderFocused = signal(false)
+  let headerNode: ViewRef | undefined
+  let bothHeaderNode: ViewRef | undefined
+  // The badge rows are built INSIDE the theme: an item badge element is a
+  // component call at creation (nsh JSX), so a module-level <Badge> would run
+  // outside the provider.
+  const badgeItems = (): NavigationRailItem[] => [
+    {
+      id: 'inbox',
+      label: 'Inbox',
+      icon: 'mail',
+      badge: <Badge count={7} pin />,
+      badgeLabel: badgeAnnouncement({ count: 7 }),
+    },
+    {
+      id: 'starred',
+      label: 'Starred',
+      icon: 'star',
+      badge: <Badge dot pin />,
+      badgeLabel: badgeAnnouncement({ dot: true }),
+    },
+    {
+      id: 'settings',
+      label: 'Settings',
+      icon: 'settings',
+      badge: <Badge count={0} pin />,
+      badgeLabel: badgeAnnouncement({ count: 0 }),
+    },
+  ]
   const horizontalFrame = signal('0x0')
   const responsiveFrame = signal('0x0')
 
@@ -210,11 +257,17 @@ function NavigationRailDemoApp() {
             <Text testID="mx-dismissals" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
               {`dismissals ${modalDismissals()}`}
             </Text>
+            <Text testID="mx-picked" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+              {`picked ${modalPicked()}`}
+            </Text>
           </View>
           <NavigationRail
             items={ITEMS}
             value={v3()}
-            onChange={id => v3.set(id)}
+            onChange={(id) => {
+              v3.set(id)
+              modalPicked.set(id)
+            }}
             dismissible
             open={modalOpen()}
             onDismiss={() => {
@@ -280,6 +333,213 @@ function NavigationRailDemoApp() {
         <View style={{ flexDirection: 'row', height: 200, columnGap: 16 }}>
           <NavigationRail items={A11Y_ITEMS} value="recent" testID="ra" />
         </View>
+
+        {/* Badge contract: the collapsed icon corner and the expanded
+            label-side anchor, with the spoken badge text composed after the
+            destination in the item's ONE name. */}
+        <Caption>Badge destinations (collapsed + expanded)</Caption>
+        <View style={{ flexDirection: 'row', height: 300, columnGap: 16 }}>
+          <NavigationRail items={badgeItems()} value="inbox" testID="rb" />
+          <NavigationRail items={badgeItems()} value="inbox" variant="expanded" testID="rbx" />
+        </View>
+
+        {/* Disabled channel: the androidx `enabled=false` row is inert, spoken
+            disabled, skipped by the arrows, and the content dims by 0.38. The
+            modal form gives the test a deterministic initial focus (the first
+            enabled destination) without depending on the page's Tab order. */}
+        <Caption>Disabled destination (dismissible)</Caption>
+        <View style={{ flexDirection: 'row', height: 360, columnGap: 16 }}>
+          <View testID="rd-body" style={{ flex: 1, flexDirection: 'column', rowGap: 8 }}>
+            <View
+              role="button"
+              accessibilityLabel="Open disabled rail"
+              testID="rd-open"
+              onPress={() => disabledOpen.set(true)}
+              style={{ padding: 8, backgroundColor: '#eeeeee', alignSelf: 'flex-start' }}
+            >
+              <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>Open disabled rail</Text>
+            </View>
+            <Text testID="rd-picked" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+              {`rd picked:${disabledPicked()}`}
+            </Text>
+          </View>
+          <NavigationRail
+            items={[
+              { id: 'inbox', label: 'Inbox', icon: 'mail' },
+              {
+                id: 'archived',
+                label: 'Archived',
+                icon: 'settings',
+                disabled: true,
+              },
+              { id: 'settings', label: 'Settings', icon: 'settings' },
+            ]}
+            value="inbox"
+            onChange={id => disabledPicked.set(id)}
+            dismissible
+            open={disabledOpen()}
+            onDismiss={() => disabledOpen.set(false)}
+            testID="rd"
+          />
+        </View>
+
+        {/* Built-in menu: the documented menu glyph reports the toggle; the
+            caller keeps the variant. The dismissible form also exercises the
+            overlay's initial focus landing on the menu. */}
+        <Caption>Built-in menu (dismissible)</Caption>
+        <View style={{ flexDirection: 'row', height: 360, columnGap: 16 }}>
+          <View testID="rm-body" style={{ flex: 1, flexDirection: 'column', rowGap: 8 }}>
+            <View
+              role="button"
+              accessibilityLabel="Open menu rail"
+              testID="rm-open"
+              onPress={() => menuOpen.set(true)}
+              style={{ padding: 8, backgroundColor: '#eeeeee', alignSelf: 'flex-start' }}
+            >
+              <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>Open rail menu</Text>
+            </View>
+            <Text testID="rm-presses" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+              {`menu presses:${menuPresses()}`}
+            </Text>
+          </View>
+          <NavigationRail
+            items={ITEMS}
+            value={v3()}
+            onChange={id => v3.set(id)}
+            dismissible
+            open={menuOpen()}
+            onDismiss={() => menuOpen.set(false)}
+            menu={{
+              onClick: () => menuPresses.update(n => n + 1),
+            }}
+            testID="rm"
+          />
+        </View>
+
+        {/* Caller-supplied header (row #3): the caller creates the ref on its
+            own header element and passes it as `headerRef`; the initial focus
+            order is menu → header → first destination. */}
+        <Caption>Caller header (dismissible)</Caption>
+        <View style={{ flexDirection: 'row', height: 360, columnGap: 16 }}>
+          <View testID="rh-body" style={{ flex: 1, flexDirection: 'column', rowGap: 8 }}>
+            <View
+              role="button"
+              accessibilityLabel="Open header rail"
+              testID="rh-open"
+              onPress={() => headerOpen.set(true)}
+              style={{ padding: 8, backgroundColor: '#eeeeee', alignSelf: 'flex-start' }}
+            >
+              <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>Open header rail</Text>
+            </View>
+            <Text testID="rh-focus" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+              {`rh-focus:${headerFocused()
+                ? 'yes'
+                : 'no'}`}
+            </Text>
+            <Text testID="rh-presses" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+              {`header presses:${headerPresses()}`}
+            </Text>
+          </View>
+          <NavigationRail
+            items={ITEMS}
+            value={v3()}
+            onChange={id => v3.set(id)}
+            dismissible
+            open={headerOpen()}
+            onDismiss={() => headerOpen.set(false)}
+            header={(
+              <View
+                ref={(node: ViewRef) => (headerNode = node)}
+                role="button"
+                focusable
+                accessibilityLabel="Compose"
+                testID="rh-header"
+                onPress={() => headerPresses.update(n => n + 1)}
+                onFocus={() => headerFocused.set(true)}
+                onBlur={() => headerFocused.set(false)}
+                style={{ padding: 12, backgroundColor: '#dddddd' }}
+              >
+                <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>Compose</Text>
+              </View>
+            )}
+            headerRef={() => headerNode}
+            testID="rh"
+          />
+        </View>
+
+        {/* Both channels: the built-in menu is still first, the header second.
+            The menu's expandedIcon exercises the expanded-variant glyph branch
+            (the dismissible overlay is the expanded variant). */}
+        <Caption>Menu + caller header (dismissible)</Caption>
+        <View style={{ flexDirection: 'row', height: 360, columnGap: 16 }}>
+          <View testID="rhm-body" style={{ flex: 1, flexDirection: 'column', rowGap: 8 }}>
+            <View
+              role="button"
+              accessibilityLabel="Open menu-header rail"
+              testID="rhm-open"
+              onPress={() => bothOpen.set(true)}
+              style={{ padding: 8, backgroundColor: '#eeeeee', alignSelf: 'flex-start' }}
+            >
+              <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>Open menu-header rail</Text>
+            </View>
+            <Text testID="rhm-focus" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+              {`rhm-focus:${bothHeaderFocused()
+                ? 'yes'
+                : 'no'}`}
+            </Text>
+            <Text testID="rhm-presses" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+              {`both menu presses:${bothMenuPresses()}`}
+            </Text>
+          </View>
+          <NavigationRail
+            items={ITEMS}
+            value={v3()}
+            onChange={id => v3.set(id)}
+            dismissible
+            open={bothOpen()}
+            onDismiss={() => bothOpen.set(false)}
+            menu={{
+              expandedIcon: 'expand-less',
+              onClick: () => bothMenuPresses.update(n => n + 1),
+            }}
+            header={(
+              <View
+                ref={(node: ViewRef) => (bothHeaderNode = node)}
+                role="button"
+                focusable
+                accessibilityLabel="Profile"
+                testID="rhm-header"
+                onFocus={() => bothHeaderFocused.set(true)}
+                onBlur={() => bothHeaderFocused.set(false)}
+                style={{ padding: 12, backgroundColor: '#dddddd' }}
+              >
+                <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>Profile</Text>
+              </View>
+            )}
+            headerRef={() => bothHeaderNode}
+            testID="rhm"
+          />
+        </View>
+
+        {/* The focus-scope probe: a background Tab stop that must never gain
+            focus while the native modal rail is open (macOS test). */}
+        <Caption>Focus-scope probe</Caption>
+        <View
+          role="button"
+          focusable
+          accessibilityLabel="Background probe"
+          testID="bg-probe"
+          onFocus={() => bgFocused.set(true)}
+          onBlur={() => bgFocused.set(false)}
+          style={{ padding: 8, backgroundColor: '#eeeeee', alignSelf: 'flex-start' }}
+        >
+          <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>Background probe</Text>
+        </View>
+        <Text testID="bg-focus" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+          {`bg-focus:${bgFocused()
+            ? 'yes'
+            : 'no'}`}
+        </Text>
 
         {/* Colors resolver probes (icon/indicator/state ride these, not the
             Canvas icons; labels also come from the real rail spans) */}
