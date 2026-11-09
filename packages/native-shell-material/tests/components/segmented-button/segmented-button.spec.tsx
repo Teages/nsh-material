@@ -78,6 +78,32 @@ test('segmented button tokens: the unselected container color row is null (pure 
   expect(colors.labelOpacity).toBe(1)
 })
 
+test('role contract: single-select is a radiogroup of radios, multi-select a group of checkboxes', async () => {
+  // Hub labeling: "Single-select segmented buttons behave like radio buttons
+  // … The label is Radiogroup" / "Multi-select buttons behave like checkboxes
+  // … The role for the multi-select segmented button is Checkbox".
+  const app = await open('./tests/fixtures/segmented-button.tsx', { platform: 'web', clock: {} })
+  expect(app.count('role:radiogroup[Plan]')).toBe(1)
+  expect(app.count('id:seg-single >> role:radio[Days]')).toBe(1)
+  expect(app.count('id:seg-single >> role:checkbox')).toBe(0)
+  expect(app.count('role:group[Filters]')).toBe(1)
+  expect(app.count('id:seg-multi >> role:checkbox[Low]')).toBe(1)
+  expect(app.count('id:seg-multi >> role:radio')).toBe(0)
+  // The radios are still activatable by their a11y name.
+  await app.press('id:seg-single >> role:radio[Weeks]')
+  await app.waitFor('text:Plan: weeks')
+})
+
+test('icon-only segments carry the action label as their name', async () => {
+  // Hub: "If the segmented button displays icons without label text, the
+  // accessibility label describes the action that the button is expressing".
+  const app = await open('./tests/fixtures/segmented-button.tsx', { clock: {} })
+  expect(app.count('role:radio[Light theme]')).toBe(1)
+  expect(app.count('role:radio[Dark theme]')).toBe(1)
+  await app.press('role:radio[Dark theme]')
+  await app.waitFor('text:Theme: dark')
+})
+
 test('disabled: presses are swallowed and enabled siblings still report', async () => {
   const app = await open('./tests/fixtures/segmented-button.tsx', { clock: {} })
   expect(app.enabled('id:seg-disabled-days')).toBe(false)

@@ -2,8 +2,18 @@
  * MD3 Expressive segmented buttons: a connected group of selectable segments
  * (single- or multi-select), each its own press host with a resident check.
  *
+ * Accessibility (hub labeling): the SELECTION MODE picks the roles — a
+ * single-select group is a `radiogroup` of `radio` segments, a multi-select
+ * group a `group` of `checkbox` segments — and both carry `checked` (ARIA's
+ * state for those roles; `selected` would encode aria-selected, which neither
+ * takes, and `pressed` is the button-group family's toggle idiom). A
+ * segment's name is its visible label, or `accessibilityLabel` for the
+ * icon-only case the hub describes ("the accessibility label describes the
+ * action that the button is expressing").
+ *
  * References:
- * - .agents/skills/material-design/references/components/segmented-buttons/specs.md
+ * - .agents/skills/material-design/references/components/segmented-buttons/
+ *   {specs,guidelines,accessibility}.md
  * - .agents/skills/material-3/references/androidx-material3/SegmentedButton.kt
  * - .agents/skills/material-3/references/androidx-material3/tokens/
  *   OutlinedSegmentedButtonTokens.kt
@@ -39,6 +49,13 @@ export interface SegmentedButtonOption {
   id: string
   label?: string
   /**
+   * What screen readers read for this segment. Defaults to `label`; an
+   * ICON-ONLY segment has no visible text, so the hub requires one that
+   * "describes the action that the button is expressing" (e.g. "Inexpensive"
+   * for one currency symbol).
+   */
+  accessibilityLabel?: string
+  /**
    * Leading icon: a name (recommended — colored per the selection and
    * disabled states) or an element (caller owns its color). Replaced by
    * the selection check while selected.
@@ -55,6 +72,16 @@ export interface SegmentedButtonProps {
   value: string[]
   /** Allow several selected segments at once (default: pick exactly one). */
   multiple?: boolean
+  /**
+   * The group's name (e.g. "Sort by"), announced as the `radiogroup`'s
+   * (single-select) or `group`'s (multi-select) label — the hub's
+   * "The label is Radiogroup / Checkbox" plus the surrounding context.
+   * PLATFORM LIMIT(iOS): nsh's iOS layer makes any labeled view ONE element
+   * and `radiogroup` is not one of its container roles, so a single-select
+   * group stays unnamed there (a `group` is a container and keeps its
+   * segments on every platform).
+   */
+  label?: string
   /** Called with the next selection after a press. */
   onChange?: (next: string[]) => void
   /** Extra classes, merged after the component's own (can override). */
@@ -73,6 +100,8 @@ const MIN_SEGMENT_WIDTH = 58
 
 /** Android draws the native ripple; other platforms render the ink. */
 const IS_ANDROID = platform.os === 'android'
+/** iOS: the one platform that cannot carry a labeled `radiogroup` (see `label`). */
+const IS_IOS = platform.os === 'ios'
 
 /**
  * One interaction row as the renderer consumes it: the state layer's color
@@ -323,8 +352,24 @@ export function SegmentedButton(props: SegmentedButtonProps) {
       : { top: v, bottom: v }
   }
 
+  // UNIMPLEMENTED(behavior): arrow-key navigation inside the group (Tab reaches
+  // the segments today, but Left/Right — and Up/Down for a vertical ramp —
+  // move nothing) — .agents/skills/material-design/references/components/
+  // segmented-buttons/accessibility.md "For keyboard navigation, Tab navigates
+  // to the button, and arrow keys navigate between the individual segments."
   return (
     <View
+      // The group's role follows the selection mode (hub labeling: a
+      // single-select group is a Radiogroup, a multi-select set is a
+      // Checkbox set) — the radio/checkbox segments inside need it, and nsh
+      // encodes `group` as a real container on iOS, `radiogroup` as its
+      // RadioGroup class on Android.
+      role={props.multiple
+        ? 'group'
+        : 'radiogroup'}
+      accessibilityLabel={props.multiple || !IS_IOS
+        ? props.label
+        : undefined}
       testID={props.testID}
       class={props.class}
       style={[
@@ -387,11 +432,15 @@ export function SegmentedButton(props: SegmentedButtonProps) {
 
           return (
             <View
-              // aria-pressed semantics kept for API compatibility (hub: radiogroup).
-              role="button"
+              // ARIA by selection mode (header): radio in a radiogroup,
+              // checkbox in a multi-select set; both carry `checked`.
+              role={props.multiple
+                ? 'checkbox'
+                : 'radio'}
+              accessibilityLabel={o().accessibilityLabel ?? o().label}
               disabled={segDisabled()}
               accessibilityState={{
-                selected: segSelected(),
+                checked: segSelected(),
               }}
               testID={props.testID
                 ? `${props.testID}-${o().id}`

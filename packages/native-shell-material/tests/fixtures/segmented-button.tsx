@@ -50,6 +50,8 @@ function SegmentedButtonDemoApp() {
   const view = signal('day')
   // Disabled gating: the first segment is selected AND disabled.
   const pick = signal('days')
+  // Icon-only segments (named by their action, not by visible text).
+  const theme = signal('light')
   const taps = signal(0)
   const overrideValue = signal<string[]>(['ov'])
 
@@ -65,6 +67,7 @@ function SegmentedButtonDemoApp() {
         {/* Single-select with a caption echo. */}
         <SegmentedButton
           options={planOptions}
+          label="Plan"
           value={[
             plan(),
           ]}
@@ -84,6 +87,7 @@ function SegmentedButtonDemoApp() {
           ]}
           value={filters()}
           multiple
+          label="Filters"
           testID="seg-multi"
           onChange={next => filters.set(next)}
         />
@@ -119,6 +123,23 @@ function SegmentedButtonDemoApp() {
         />
         <Text testID="c-view" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
           {`View: ${view()}`}
+        </Text>
+
+        {/* Icon-only segments: no visible text, so each carries the hub's
+            action-describing `accessibilityLabel`. */}
+        <SegmentedButton
+          options={[
+            { id: 'light', icon: 'light-mode', accessibilityLabel: 'Light theme' },
+            { id: 'dark', icon: 'dark-mode', accessibilityLabel: 'Dark theme' },
+          ]}
+          value={[
+            theme(),
+          ]}
+          testID="seg-icononly"
+          onChange={next => theme.set(next[0] ?? '')}
+        />
+        <Text testID="c-theme" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+          {`Theme: ${theme()}`}
         </Text>
 
         {/* Disabled: the FIRST segment is selected and disabled — its
