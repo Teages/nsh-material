@@ -746,6 +746,15 @@ test('multi-browse: scrolling moves the selection to another item', async () => 
 test('multi-browse: the accessibility label names the item and its position', async () => {
   const app = await open('./tests/fixtures/carousel.tsx', { clock: {} })
   await app.waitFor('id:mb-scroll')
+  // accessibility.md §Labeling elements: "The carousel container has the
+  // container role" and its label reads the item count. nsh has no carousel
+  // role, so the container is a named `group` — a CONTAINER role, which keeps
+  // the items reachable (a labelled non-container element would be ONE
+  // accessibility element on iOS and swallow them).
+  expect(app.count('role:group[Carousel, 8 items]')).toBeGreaterThan(0)
+  // The items themselves are the Tab stops the page asks for, not the
+  // container: no item-less list container remains.
+  expect(app.count('role:list')).toBe(0)
   // The label "Item 3, 3 of 8" is a press target: the item frame carries it.
   await app.press('label:Item 3, 3 of 8')
   await app.waitUntil(() => caption(app, 'mb').includes('index 2 pressed 2'))

@@ -10,6 +10,25 @@
  * - .agents/skills/material-3/references/androidx-material3/carousel/
  *   {Carousel,Keylines,KeylineList,Arrangement,CarouselParallaxScrollEffect}.kt
  *
+ * // UNIMPLEMENTED(behavior): ARROW-KEY navigation between the items (Tab
+ * // reaches them today). carousel/accessibility.md §Keyboard navigation:
+ * // "Tab or Arrows — Moves to the previous or next carousel item"; §Initial
+ * // focus: "use Tab or the arrow keys to navigate the carousel items. Use the
+ * // up and down arrow keys to leave the carousel". nsh can move focus (view
+ * // refs + `keymap`), so this is unimplemented, not a platform limit.
+ * // Deferred to the post-scan backfill.
+ * // UNIMPLEMENTED(component): the CAROUSEL role itself — AndroidX marks the
+ * // container `Role.Carousel` (`Carousel.kt:368/413`) and the hub says "The
+ * // carousel container has the **container** role"; nsh's AccessibilityRole
+ * // union has neither, so the container is a named `group` today (see the
+ * // note at the Scroll). A new role is framework work, not a component fix.
+ * // UNIMPLEMENTED(variant): the HEADER-ARROW "show all" affordance —
+ * // accessibility.md §Requirements on scrolling pages: "If the carousel has a
+ * // header, you can use an arrow icon button instead. Place the arrow icon
+ * // directly next to the header or in the same row." The `showAll` button
+ * // covers the requirement for header-less carousels; there is no header
+ * // slot or arrow control.
+ *
  * The items are laid out in uniform focal-size slots (the AndroidX pager page
  * size) and each item is re-laid out every scroll frame at the width of the
  * keyline it currently occupies: the provider's mask is reproduced by sizing
@@ -1721,7 +1740,18 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
               testID={props.testID != null
                 ? `${props.testID}-scroll`
                 : undefined}
-              role="list"
+              // accessibility.md §Labeling elements: "The carousel container
+              // has the **container** role" and its label reads the item
+              // count. nsh has no carousel/container role (the
+              // AccessibilityRole union in props.rs, and AndroidX's
+              // `Role.Carousel` has no counterpart), and `group` is the
+              // container role that both NAMES the carousel and keeps its
+              // items reachable — a labelled non-container role is ONE
+              // accessibility element on iOS (`native_view.rs`
+              // `a11y_element`/`is_container`), which would swallow every
+              // item. The items stay the Tab stops the page asks for ("Tab to
+              // place initial focus on the first carousel item").
+              role="group"
               accessibilityLabel={
                 props.accessibilityLabel
                 ?? `Carousel, ${props.items.length} items`
