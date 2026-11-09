@@ -5,9 +5,10 @@
  * It mounts the real components only (no demo-local picker markup): a
  * 24-hour dial, a 12-hour dial with its AM/PM column, the vibrant dial and
  * vibrant input, the uncontained dial, the switchable picker and the
- * TimeScroll field, plus a dial-mode dialog. Every caption echoes the
- * committed value (and the dial's phase / the switchable's mode) so the
- * headless tests can assert what the components reported.
+ * TimeScroll field, plus a dial-mode dialog (Cancel by default) and its
+ * no-Cancel variant. Every caption echoes the committed value (and the
+ * dial's phase / the switchable's mode) so the headless tests can assert
+ * what the components reported.
  *
  * Colours and typography are DECLARED in the component's `tokens.ts` and
  * resolved by the token suite; this fixture renders behavior only (no probe
@@ -53,8 +54,13 @@ function TimePickerFixture() {
   const switchMode = signal('dial')
   // The scroll field.
   const scrollTime = signal<string | undefined>('08:20')
-  // The dial-mode dialog.
+  // The dial-mode dialog (Cancel by default) and the no-Cancel variant.
   const dialogOpen = signal(false)
+  const noCancelOpen = signal(false)
+  // A test-only card offset for the scrim-tap test: a headless press targets
+  // the middle of the window, which the centred card covers; the offset
+  // moves the card down so that point is on the scrim.
+  const scrimProbe = signal(false)
   const dialogCommitted = signal<string | undefined>(undefined)
 
   return (
@@ -119,6 +125,16 @@ function TimePickerFixture() {
           />
         </View>
         <Caption testID="tpu-caption">Value: {uncontainedTime() ?? 'none'}</Caption>
+        {/* An EXPLICIT layout wins over the auto window rule (this picker is
+            vertical even in a landscape window). */}
+        <View testID="tpf-wrap">
+          <TimePicker
+            testID="tpf"
+            layout="vertical"
+            value="10:10"
+            onChange={() => {}}
+          />
+        </View>
         {/* ── switchable + scroll ──────────────────────────────────────── */}
         <View testID="tpdis-wrap">
           <TimePicker
@@ -170,7 +186,45 @@ function TimePickerFixture() {
             label: 'OK',
             onPress: () => dialogOpen.set(false),
           }}
+          // Headless scrim presses target the middle of the window: the
+          // probe offsets the card by more than its own height so that
+          // point falls above it, on the scrim (test-only, off unless the
+          // scrim spec asks for it).
+          style={scrimProbe()
+            ? { marginTop: 1000 }
+            : undefined}
           testID="tpdialog"
+        />
+        <View
+          role="button"
+          accessibilityLabel="Open dialog with the scrim probe"
+          onPress={() => {
+            scrimProbe.set(true)
+            dialogOpen.set(true)
+          }}
+          testID="tpdialog-scrim-open"
+        >
+          <Text>Open (scrim probe)</Text>
+        </View>
+        {/* The no-Cancel variant (cancel={false}); a look-at-only dialog
+            with no confirm — Escape/scrim/back close it. */}
+        <View
+          role="button"
+          accessibilityLabel="Open no-cancel dialog"
+          onPress={() => noCancelOpen.set(true)}
+          testID="tpnc-open"
+        >
+          <Text>Open no-cancel</Text>
+        </View>
+        <TimePickerDialog
+          open={noCancelOpen()}
+          onDismiss={() => noCancelOpen.set(false)}
+          value={dialogCommitted()}
+          onChange={next => dialogCommitted.set(next)}
+          mode="input"
+          headline="No cancel"
+          cancel={false}
+          testID="tpnc"
         />
         {/* ── resolver probes (color-encoded) ──────────────────────────── */}
       </View>

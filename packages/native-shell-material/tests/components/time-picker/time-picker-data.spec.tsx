@@ -45,6 +45,20 @@ test('metrics: standard / vibrant / uncontained / scroll geometry resolve from t
   expect(vib.shape).toBe('large')
   expect(vib.periodShape).toBe('full')
   expect(timePickerMetrics(TREES, { kind: 'dial', vibrant: true, is24: false }).fieldW).toBe(100)
+  // Landscape (the horizontal layout): the display column keeps the field
+  // rows and swaps the period selector to the published 216×38 horizontal
+  // rows; the display↔face gap is the androidx landscape gap.
+  const wide = timePickerMetrics(TREES, { kind: 'dial', layout: 'horizontal', is24: false })
+  expect(wide.layout).toBe('horizontal')
+  expect(wide.fieldW).toBe(96)
+  expect(wide.periodW).toBe(216)
+  expect(wide.periodH).toBe(38)
+  expect(wide.horizontalGap).toBe(36)
+  expect(timePickerMetrics(TREES, {
+    kind: 'dial',
+    layout: 'horizontal',
+    vibrant: true,
+  }).horizontalGap).toBe(52)
   const bare = timePickerMetrics(TREES, { kind: 'dial', contained: false })
   expect(bare.contained).toBe(false)
   expect(bare.padding).toBe(0)

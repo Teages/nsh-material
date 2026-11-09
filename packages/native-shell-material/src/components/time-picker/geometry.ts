@@ -42,6 +42,10 @@ export const DISABLED_CONTENT_OPACITY = 0.38
 export const DISABLED_OUTLINE_OPACITY = 0.12
 /** androidx ClockDisplayBottomMargin / ClockFaceBottomMargin. */
 export const DISPLAY_TO_DIAL_GAP = 36
+/** androidx VibrantHorizontalTimePickerGap: the landscape display↔dial gap. */
+export const HORIZONTAL_DIAL_GAP_VIBRANT = 52
+/** androidx VibrantPeriodToggleLargePadding: the horizontal toggle's top gap. */
+export const HORIZONTAL_PERIOD_GAP = 16
 export const DIAL_BOTTOM_MARGIN = 24
 /** The TimeScroll wheel's label row (androidx ScrollFieldDefaults). */
 export const SCROLL_LABEL_TYPE_ROLE: TypeRole = 'displayLarge'
@@ -348,6 +352,13 @@ export interface PickerMetrics {
   containerShape: CornerToken
   containerElevation: ElevationRow
   padding: number
+  /**
+   * The dial layout: vertical (stacked display above the face) or horizontal
+   * (the display column beside the face, the landscape form).
+   */
+  layout: 'vertical' | 'horizontal'
+  /** The display↔face gap along the layout's axis (horizontal: 36 / 52 vibrant). */
+  horizontalGap: number
   displayToDial: number
   bottomMargin: number
   itemH: number
@@ -399,19 +410,29 @@ export function timePickerMetrics(
     vibrant?: boolean
     contained?: boolean
     is24?: boolean
+    /** The dial layout (default vertical; the renderer resolves `auto`). */
+    layout?: 'vertical' | 'horizontal'
   } = {},
 ): PickerMetrics {
   const kind = opts.kind ?? 'dial'
   const vibrant = opts.vibrant === true
   const contained = opts.contained !== false
   const is24 = opts.is24 === true
+  const layout = opts.layout ?? 'vertical'
   const picker = tokens.picker
   const input = tokens.input
   const readNode = <T>(node: unknown) => read<T>(node, tokens.resolved !== false, tokens.md)
   const containerPad = contained ? CARD_PADDING : 0
   if (kind === 'dial') {
+    const horizontal = layout === 'horizontal'
     return {
       kind,
+      layout,
+      // androidx HorizontalTimePicker: ClockDisplayBottomMargin default /
+      // VibrantHorizontalTimePickerGap vibrant (the landscape axis gap).
+      horizontalGap: vibrant
+        ? HORIZONTAL_DIAL_GAP_VIBRANT
+        : DISPLAY_TO_DIAL_GAP,
       contained,
       containerShape: readNode(picker.container.shape),
       containerElevation: readNode(picker.container.elevation),
@@ -429,12 +450,19 @@ export function timePickerMetrics(
       sepW: vibrant
         ? readNode(picker.vibrant.separatorWidth)
         : readNode(picker.timeSelector.separator.width),
-      periodW: vibrant
-        ? readNode(picker.vibrant.periodSelectorWidth)
-        : readNode(picker.periodSelector.vertical.container.width),
-      periodH: vibrant
-        ? readNode(picker.vibrant.periodSelectorHeight)
-        : readNode(picker.periodSelector.vertical.container.height),
+      // Landscape uses the hub's horizontal period-selector rows
+      // (md.comp.time-picker.period-selector.horizontal.container 216×38);
+      // the vertical form keeps the 52×80 column.
+      periodW: horizontal
+        ? readNode(picker.periodSelector.horizontal.container.width)
+        : vibrant
+          ? readNode(picker.vibrant.periodSelectorWidth)
+          : readNode(picker.periodSelector.vertical.container.width),
+      periodH: horizontal
+        ? readNode(picker.periodSelector.horizontal.container.height)
+        : vibrant
+          ? readNode(picker.vibrant.periodSelectorHeight)
+          : readNode(picker.periodSelector.vertical.container.height),
       shape: vibrant
         ? readNode(picker.vibrant.fieldShape)
         : readNode(picker.timeSelector.container.shape),
@@ -453,6 +481,8 @@ export function timePickerMetrics(
   if (kind === 'scroll') {
     return {
       kind,
+      layout: 'vertical',
+      horizontalGap: 0,
       contained,
       containerShape: readNode(picker.container.shape),
       containerElevation: readNode(picker.container.elevation),
@@ -479,6 +509,8 @@ export function timePickerMetrics(
   }
   return {
     kind,
+    layout: 'vertical',
+    horizontalGap: 0,
     contained,
     containerShape: readNode(input.container.shape),
     containerElevation: readNode(input.container.elevation),

@@ -157,15 +157,17 @@ test('dial interaction: pressing a number reports it and advances hour -> minute
   expect(app.shows('id:tp-dial-hour-7')).toBe(false)
   await app.press('id:tp-dial-minute-45')
   await app.waitFor('text:Value: 07:45 · Phase: minute')
-  // The inner 24h ring reaches the PM hours.
-  await app.press('id:tp-hour-field')
+  // The inner 24h ring reaches the PM hours. Selecting the hour phase on a
+  // display field is a focus gesture now (the field is a real text input);
+  // the headless clear focuses it.
+  await app.clear('id:tp-hour-field')
   await app.press('id:tp-dial-hour-19-inner')
   await app.waitFor('text:Value: 19:45 · Phase: minute')
   // The 12 o'clock outer ring corner is midnight, the inner one noon.
-  await app.press('id:tp-hour-field')
+  await app.clear('id:tp-hour-field')
   await app.press('id:tp-dial-hour-12')
   await app.waitFor('text:Value: 00:45 · Phase: minute')
-  await app.press('id:tp-hour-field')
+  await app.clear('id:tp-hour-field')
   await app.press('id:tp-dial-hour-12-inner')
   await app.waitFor('text:Value: 12:45 · Phase: minute')
 })

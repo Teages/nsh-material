@@ -73,17 +73,15 @@ test('a11y: the mode toggle names its target; the dialog is a named group over a
 test('keyboard: Tab walks hour -> minute -> the dial numbers and Enter activates', async () => {
   // accessibility.md §Keyboard navigation: "Tab | Focus lands on
   // (non-disabled) time slot", "Space or Enter | Activates the (non-disabled)
-  // time slot". The fixture's first focusable is the first dial's hour
-  // display field; its Enter keeps the hour phase, the minute field's Enter
-  // selects the minute phase, and the next Tab lands on the first minute
-  // number (00).
+  // time slot". The display fields are REAL text fields (the inline-entry
+  // rule): focusing one selects its phase (the hub's two-way typing rule),
+  // the next Tab reaches the other, and the Tab after that lands on the
+  // first minute number (00) — Enter activates it.
   const app = await open('./tests/fixtures/time-picker.tsx', { clock: {}, platform: 'macos' })
   await app.keyboard.press('tab')
-  await app.keyboard.press('enter')
   expect(app.texts()).toContain('Value: 09:30 · Phase: hour')
 
   await app.keyboard.press('tab')
-  await app.keyboard.press('enter')
   await app.waitFor('text:Value: 09:30 · Phase: minute')
 
   await app.keyboard.press('tab')

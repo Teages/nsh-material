@@ -28,21 +28,42 @@
  *
  * UNIMPLEMENTED(variant): second granularity — accessibility.md §Use cases:
  * "Select or enter hours/minutes, and in some cases, seconds/milliseconds".
- * The time math is HH:MM. Deferred to the post-scan backfill.
+ * NARROWED / UNVERIFIED — a HUB-vs-PINNED information gap, NOT a fixed row
+ * and NOT a verified exclusion. No pinned source defines the scope for THIS
+ * component: the anatomy enumeration (guidelines.md:57 "17 elements of a
+ * dial time picker", :79 "13 elements of an input time picker") has no
+ * seconds element; §Input selector (:111) says "Hours and minutes should
+ * have separate inputs" and describes only the AM/PM selector; both spec
+ * token sets (`md.comp.time-picker`, `md.comp.time-input`) publish no
+ * seconds rows (the only "second" in specs.md is `md.sys.color.secondary`);
+ * the a11y labeling tables name Hour/Minute/AM-PM/toggles/Cancel/OK only
+ * (accessibility.md:71-86); the pinned TimePicker.kt/TimeInputTokens have no
+ * seconds path (rg: no matches); and guidelines.md:31 says time pickers are
+ * "not ideal for nuanced or granular time selection, such as milliseconds
+ * for a stopwatch application". Whether "in some cases" requires this
+ * component to model seconds is therefore UNVERIFIED — do not add a
+ * `seconds` prop, dial phase or token rows on a guess. The time math stays
+ * HH:MM. (Re-open if a pinned seconds row/anatomy row appears.)
  *
- * UNIMPLEMENTED(layout): the horizontal (landscape) layout and its
- * constrained-viewport fallback — guidelines.md §Landscape orientation: "In
- * landscape mode, the stacked input and selection options are positioned
- * side-by-side." / §Density: "Don't apply density to the time picker dial
- * when the viewport is constrained. Instead, use an input picker."; specs.md
- * publishes the horizontal period selector at 216×38dp. Only the vertical
- * dial is pinned. Deferred.
+ * The HORIZONTAL (landscape) layout is implemented by `TimePicker.layout`
+ * ("auto" by default: the guidelines' §Landscape orientation rule, width >
+ * height → side-by-side; the 12h period selector uses the published 216×38
+ * horizontal rows, and the dial keeps its 256dp face — no density).
+ * `TimePickerDialog` owns the constrained-viewport fallback: when the window
+ * cannot fit the dial chrome (the derived thresholds above the dialog), it
+ * renders the input picker instead of clipping/scrolling the dial
+ * (guidelines.md §Adaptive design / §Density: "use an input picker"). The
+ * docs publish no number; the threshold derivation is documented at the
+ * constants.
  *
- * UNIMPLEMENTED(behavior): the dial display field's inline text entry —
- * guidelines.md §Behavior: "Select the hour or minute field from the text
- * input and adjust the clock dial to simultaneously change the corresponding
- * time field above." The input mode is the typing surface here (the toggle).
- * Deferred.
+ * The dial display fields are REAL text fields with inline entry
+ * (guidelines.md §Behavior: "Type in a specific value in the hour and
+ * minute fields" / "Select the hour or minute field from the text input and
+ * adjust the clock dial to simultaneously change the corresponding time
+ * field above"): focusing a field selects its phase, legal typing moves the
+ * dial live, and return/blur commits/normalizes (out-of-range/partial
+ * buffers revert — the androidx TimeInputTransformation rule). The
+ * display-large look comes from the time-selector token rows.
  *
  * Not claimed / no M3 row: the official display-mode / layout-type /
  * selection-mode enum types, `VibrantTimePickerDialog` (the vibrant styles
@@ -198,11 +219,20 @@
  * other than the text the user sees. Valid states — a complete time or
  * valid-empty — keep confirm enabled; confirming valid-empty commits the
  * clear. The dial mode has no invalid state, so its confirm is always
- * enabled. Every close path — scrim tap, Escape, confirm — dismisses the
- * keyboard first, and Escape is bound while open with `when: "always"`
- * (exactly the dialog.tsx pattern; see that header for the keymap.rs
- * `edits_text` reason the default binding would drop Escape while a field
- * holds keyboard focus).
+ * enabled. Every close path — the visible Cancel, the scrim, Escape/back,
+ * confirm — dismisses the keyboard first. The dialog rides
+ * foundation/modal-surface (nsh's one native modal layer): Escape/back
+ * arrive as `onDismissAttempt('cancel')`, the family's scrim press as
+ * `onDismissAttempt('backdrop')`, and the family keeps ONE
+ * focus-independent Escape keymap (`when: "always"`) because a focused form
+ * field swallows the native Escape keydown before the modal's cancel (the
+ * audited dialog.tsx rule). On open the first interactive field gets the
+ * screen-reader AND keyboard focus (the audited Dialog ruling "focus should
+ * automatically land on the first interactive element"); no field carries
+ * `autoFocus`, so nothing steals it. The card stays a named role="group"
+ * (nsh has no dialog/alertdialog role). iOS VoiceOver containment remains a
+ * framework gap (no `accessibilityViewIsModal`; `OverFullScreen` keeps the
+ * presenting view in the hierarchy) — documented, not faked.
  *
  * a11y: the inputs carry the hub's "Hour"/"Minute" names (an explicit
  * `accessibilityLabel` may prefix them; the visible headline does not) and
@@ -224,9 +254,10 @@ import type { CornerToken } from '../../foundation/token/keys'
 import type { DialogTokenContract } from '../dialog/tokens'
 import type { DialLabel, TimePickerPhase, TimePickerVariant } from './geometry'
 import type { TimeInputTokenContract, TimePickerTokenContract } from './tokens'
-import { Canvas, cleanup, createMotion, effect, Keyboard, keymap, platform, signal, Text, View } from 'nsh'
+import { Canvas, cleanup, createMotion, effect, Keyboard, keymap, platform, setAccessibilityFocus, signal, Text, View, windowSize } from 'nsh'
 import { Input } from 'nsh/base'
 import { Icon } from '../../foundation/icon'
+import { ModalSurface } from '../../foundation/modal-surface'
 import { createSpringFade, enterOverlayFrom, exitOverlayFrom, specFromCurrent } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { blend, hitSlopForTarget, withAlpha } from '../../foundation/style'
@@ -255,6 +286,7 @@ import {
   dialValueFromPoint,
   DISABLED_CONTENT_OPACITY,
   DISABLED_OUTLINE_OPACITY,
+  HORIZONTAL_PERIOD_GAP,
   PERIOD_GAP,
   SCROLL_LABEL_TYPE_ROLE,
   SUPPORTING_TEXT_TOP_GAP,
@@ -344,6 +376,12 @@ export interface TimeInputProps {
    * "Hour"/"Minute".
    */
   accessibilityLabel?: string
+  /**
+   * The hour field's native ref — a host's initial-focus channel (the
+   * audited dialog's "focus lands on the first interactive element").
+   * Reported when the field mounts.
+   */
+  initialFocusRef?: (node: InputRef) => void
   /**
    * Caller-driven error state: error outlines on the fields + error
    * supporting text (no token row — a recorded legacy keep; loses to
@@ -883,6 +921,9 @@ export function TimeInput(props: TimeInputProps) {
           // Return key walks hh → mm; mm's return blurs (no confirm to
           // reach from a standalone field).
           submit: () => mmNode?.focus(),
+          ref: (node: InputRef) => {
+            props.initialFocusRef?.(node)
+          },
           placeholder: 'hh',
           a11y: hourA11y,
           testID: props.testID
@@ -1039,6 +1080,12 @@ function PeriodSelector(props: {
   testID?: string
   accessibilityLabel?: string
   startGap?: number
+  /**
+   * The landscape form (md.comp.time-picker.period-selector.horizontal):
+   * the two halves SIDE BY SIDE in the 216×38 row instead of the 52×80
+   * column, one vertical divider between them.
+   */
+  horizontal?: boolean
 }) {
   const md = useMaterialTheme()
   const ripples: Record<AmPm, ReturnType<typeof createRipple>> = {
@@ -1046,7 +1093,7 @@ function PeriodSelector(props: {
     PM: createRipple(),
   }
   const radius = () => cornerRadiusFrom(md, props.shape, props.height)
-  const halfHeight = () => props.height / 2
+  const halfWidth = () => props.width / 2
   const outline = () =>
     props.disabled
       ? withAlpha(props.colors.outline, DISABLED_OUTLINE_OPACITY)
@@ -1082,7 +1129,14 @@ function PeriodSelector(props: {
           disabled: props.disabled,
         }}
         accessibilityLabel={half}
-        hitSlop={hitSlopForTarget(props.width, halfHeight())}
+        hitSlop={hitSlopForTarget(
+          props.horizontal
+            ? halfWidth()
+            : props.width,
+          props.horizontal
+            ? props.height
+            : props.height / 2,
+        )}
         onPress={
           props.disabled
             ? undefined
@@ -1157,14 +1211,28 @@ function PeriodSelector(props: {
         borderRadius: radius(),
         borderWidth: props.outlineWidth ?? 1,
         borderColor: outline(),
-        marginLeft: props.startGap ?? 0,
-        flexDirection: 'column',
+        // The vertical form sits beside the fields (its start gap); the
+        // horizontal form is stacked below them by its own column.
+        marginLeft: props.horizontal
+          ? 0
+          : props.startGap ?? 0,
+        flexDirection: props.horizontal
+          ? 'row'
+          : 'column',
         overflow: 'hidden',
       }}
     >
       {renderHalf('AM')}
       <View style={{
-        height: props.outlineWidth ?? 1,
+        width: props.horizontal
+          ? props.outlineWidth ?? 1
+          : undefined,
+        height: props.horizontal
+          ? undefined
+          : props.outlineWidth ?? 1,
+        alignSelf: props.horizontal
+          ? 'stretch'
+          : undefined,
         backgroundColor: outline(),
       }}
       />
@@ -1226,6 +1294,23 @@ export interface TimePickerProps {
   supportingText?: string
   /** Overrides the dial's accessibility labels' prefix (default "Time"). */
   accessibilityLabel?: string
+  /**
+   * The dial layout. "auto" (default) picks the landscape/portrait form from
+   * the window (`windowSize().width > windowSize().height` → horizontal);
+   * "horizontal" is the guidelines' §Landscape orientation form — the
+   * display column (hour/minute fields + the 216×38 horizontal period
+   * selector) SIDE-BY-SIDE with the 256dp face; "vertical" is the stacked
+   * portrait form. The face never shrinks (the docs forbid density on a
+   * constrained dial): a surface that cannot fit falls back to the input
+   * picker instead (TimePickerDialog owns that decision).
+   */
+  layout?: 'auto' | 'vertical' | 'horizontal'
+  /**
+   * The active display field's native ref, reported on mount and on every
+   * phase change — the TimePickerDialog's initial-focus channel (the hours
+   * field in the default hour phase).
+   */
+  activeFieldRef?: (node: InputRef) => void
   testID?: string
   /** Extra classes for the root, merged after the component's own. */
   class?: string
@@ -1329,9 +1414,11 @@ export function TimePicker(props: TimePickerProps) {
     if (phase() === 'hour') {
       setHour(hourFromPoint(dx, dy, 'tick'))
       afterHourPick()
+      syncFieldText()
       return
     }
     setMinute(dialValueFromPoint(dx, dy, 'minute', 'tick'))
+    syncFieldText()
   }
 
   const dragPoint = (dx: number, dy: number) => {
@@ -1339,9 +1426,11 @@ export function TimePicker(props: TimePickerProps) {
       return
     if (phase() === 'hour') {
       setHour(hourFromPoint(dx, dy, 'precise'))
+      syncFieldText()
       return
     }
     setMinute(dialValueFromPoint(dx, dy, 'minute', 'precise'))
+    syncFieldText()
   }
 
   const pressLabel = (label: DialLabel) => {
@@ -1353,13 +1442,27 @@ export function TimePicker(props: TimePickerProps) {
         : label.value % 12
       setHour(dialHourFromSector(sector, label.ring, variant(), period()))
       afterHourPick()
+      syncFieldText()
       return
     }
     setMinute(label.value)
+    syncFieldText()
   }
 
   // ── Renderer (L4) ──────────────────────────────────────────────────────
 
+  /**
+   * The resolved layout: "auto" is the guidelines' §Landscape orientation
+   * rule — a landscape surface (width > height) gets the side-by-side form,
+   * a portrait one the stacked form. An explicit `layout` wins.
+   */
+  const horizontal = () => {
+    const wanted = props.layout ?? 'auto'
+    if (wanted !== 'auto')
+      return wanted === 'horizontal'
+    const win = windowSize()
+    return win.width > win.height
+  }
   const m = () =>
     timePickerMetrics(
       { picker: tokens, input: inputTokens },
@@ -1368,6 +1471,9 @@ export function TimePicker(props: TimePickerProps) {
         vibrant: props.vibrant,
         contained: props.contained,
         is24: is24(),
+        layout: horizontal()
+          ? 'horizontal'
+          : 'vertical',
       },
     )
   const c = () =>
@@ -1402,22 +1508,142 @@ export function TimePicker(props: TimePickerProps) {
     return String(minute()).padStart(2, '0')
   }
 
-  /** One pressable display field: the active phase wears the selected rows. */
+  // ── The dial display fields' inline text entry (#3) ────────────────────
+  //
+  // guidelines.md §Behavior: "Type in a specific value in the hour and
+  // minute fields" / "Select the hour or minute field … and adjust the clock
+  // dial to simultaneously change the corresponding time field above". The
+  // fields are REAL text inputs now (the display-large look stays from the
+  // time-selector token rows): focusing/pressing a field selects its phase,
+  // typing updates the value — and therefore the dial — live for a valid
+  // buffer, and return/blur commits/normalizes. An out-of-range or partial
+  // buffer never reaches the value and reverts on blur (androidx's
+  // TimeInputTransformation revert rule: non-digits/>2 chars/out-of-range
+  // revert; the valid-state setter `hourInput` only moves the value when the
+  // number is legal, TimePicker.kt:1508-1545, 3769-3810). No mask while
+  // typing: the buffer holds the raw digits (max two), zero-padding happens
+  // only on commit.
+  const hourText = signal('')
+  const minuteText = signal('')
+  const editing = signal<TimePickerPhase | null>(null)
+  let hourNode: InputRef | null = null
+  let minuteNode: InputRef | null = null
+  const fieldText = (field: TimePickerPhase) => field === 'hour'
+    ? hourText
+    : minuteText
+
+  // The buffers follow the committed value whenever their field is not being
+  // edited: a dial tap, the automatic phase advance or an external value
+  // change re-seeds them; the field under the user's caret keeps its text.
+  effect(() => {
+    const h = displayText('hour')
+    const m = displayText('minute')
+    if (editing() !== 'hour')
+      hourText.set(h)
+    if (editing() !== 'minute')
+      minuteText.set(m)
+  })
+
+  /** Digits only, two at most (the keyboards' own maxLength is belt and braces). */
+  const fieldDigits = (raw: string) => raw.replace(/\D+/g, '').slice(0, 2)
+
+  /**
+   * The buffer's legal value on the current clock, or null (empty/partial/
+   * out of range). 24h hours 0–23; 12h hours 1–12; minutes 0–59.
+   */
+  const fieldValue = (field: TimePickerPhase, text: string): number | null => {
+    if (text === '')
+      return null
+    const n = Number(text)
+    if (!Number.isInteger(n))
+      return null
+    if (field === 'hour') {
+      return is24()
+        ? (n >= 0 && n <= 23
+            ? n
+            : null)
+        : (n >= 1 && n <= 12
+            ? n
+            : null)
+    }
+    return n >= 0 && n <= 59
+      ? n
+      : null
+  }
+
+  /** Move the value (and the dial) for a legal hour buffer. */
+  const applyHourText = (n: number) => {
+    if (is24()) {
+      setHour(n)
+      return
+    }
+    const h24 = from12h(n, period())
+    if (h24 !== null)
+      setHour(h24)
+  }
+
+  /** One keystroke: keep the raw digits, and move the dial only when legal. */
+  const onFieldText = (field: TimePickerPhase, raw: string) => {
+    const text = fieldDigits(raw)
+    fieldText(field).set(text)
+    // Editing a field selects its phase (a field may already hold the focus
+    // after the automatic hour→minute advance, so focus alone is not enough).
+    setPhase(field)
+    const n = fieldValue(field, text)
+    if (n === null)
+      return
+    if (field === 'hour')
+      applyHourText(n)
+    else
+      setMinute(n)
+  }
+
+  /** Return/blur: commit a legal buffer and normalize, else revert to the value. */
+  const commitField = (field: TimePickerPhase) => {
+    const n = fieldValue(field, fieldText(field)())
+    if (n !== null) {
+      if (field === 'hour')
+        applyHourText(n)
+      else
+        setMinute(n)
+    }
+    fieldText(field).set(displayText(field))
+  }
+
+  /**
+   * A dial/tap/period interaction moved the value: the fields show it (the
+   * guideline's two-way rule — the dial and the typed fields stay in sync).
+   * A function declaration so the interaction handlers above can call it.
+   */
+  function syncFieldText() {
+    hourText.set(displayText('hour'))
+    minuteText.set(displayText('minute'))
+  }
+
+  // The active field's native ref, for a host's initial-focus pass (the
+  // dialog). Re-reported when the phase changes; the ref callbacks below set
+  // the nodes during the render that mounts the Inputs.
+  effect(() => {
+    const active = phase()
+    const node = active === 'hour'
+      ? hourNode
+      : minuteNode
+    if (node)
+      props.activeFieldRef?.(node)
+  })
+
+  /**
+   * One display field: the token-row field box (selected/unselected
+   * containers, display-large text) around a REAL text input. Tab/pointer
+   * focus selects the phase; typing edits the value inline.
+   */
   const renderDisplayField = (field: TimePickerPhase) => {
     const active = () => phase() === field && !props.disabled
+    const fieldNode = () => field === 'hour'
+      ? hourNode
+      : minuteNode
     return (
       <View
-        role="button"
-        disabled={props.disabled}
-        accessibilityLabel={`${groupLabel()} — ${field === 'hour'
-          ? 'hour'
-          : 'minute'} ${displayText(field)}`}
-        accessibilityState={{ selected: phase() === field, disabled: props.disabled }}
-        onPress={() => {
-          if (!props.disabled)
-            setPhase(field)
-        }}
-        testID={idOf(`${field}-field`)}
         style={{
           width: m().fieldW,
           height: m().fieldH,
@@ -1429,18 +1655,58 @@ export function TimePicker(props: TimePickerProps) {
           justifyContent: 'center',
         }}
       >
-        <Text
-          style={[
-            tokens.timeSelector.labelText.type(),
-            {
-              color: dim(active()
-                ? c().timeSelectorSelectedLabel
-                : c().timeSelectorUnselectedLabel),
-            },
-          ]}
-        >
-          {displayText(field)}
-        </Text>
+        <Input
+          ref={(node: InputRef) => {
+            if (field === 'hour')
+              hourNode = node
+            else
+              minuteNode = node
+            if (phase() === field && node)
+              props.activeFieldRef?.(node)
+          }}
+          value={fieldText(field)()}
+          onChange={({ value }) => onFieldText(field, value)}
+          onFocus={() => {
+            editing.set(field)
+            setPhase(field)
+            const node = fieldNode()
+            if (node)
+              props.activeFieldRef?.(node)
+          }}
+          onBlur={() => {
+            editing.set(null)
+            commitField(field)
+          }}
+          onSubmit={() => {
+            commitField(field)
+            // Return walks hour → minute like the input mode; the minute's
+            // return commits and dismisses the keyboard.
+            if (field === 'hour')
+              minuteNode?.focus()
+            else
+              Keyboard.dismiss()
+          }}
+          submitBehavior="submit"
+          keyboardType="number-pad"
+          maxLength={2}
+          disabled={props.disabled}
+          readonly={props.disabled}
+          accessibilityLabel={`${groupLabel()} — ${field === 'hour'
+            ? 'hour'
+            : 'minute'} ${displayText(field)}`}
+          accessibilityState={{ selected: phase() === field, disabled: props.disabled }}
+          testID={idOf(`${field}-field`)}
+          style={{
+            width: '100%',
+            height: '100%',
+            backgroundColor: 'transparent',
+            textAlign: 'center',
+            ...tokens.timeSelector.labelText.type(),
+            color: dim(active()
+              ? c().timeSelectorSelectedLabel
+              : c().timeSelectorUnselectedLabel),
+          }}
+        />
       </View>
     )
   }
@@ -1565,6 +1831,80 @@ export function TimePicker(props: TimePickerProps) {
     return `${groupLabel()} — minute ${minute()} of 60`
   }
 
+  /**
+   * The clock face: the canvas (face/rim/track/handle) with the phase's
+   * numbers as 48×48 pressable views on top. The face OWNS the responder
+   * (not the wrapper): the numbers are siblings drawn on top, so a press on
+   * a number reaches the number and everything else reaches the canvas —
+   * and the canvas sits at the wrapper's origin, so `locationX/Y` are dial
+   * coordinates.
+   */
+  const dialFace = () => (
+    <View
+      role="group"
+      accessibilityLabel={faceA11y()}
+      style={{
+        width: dialSize(),
+        height: dialSize(),
+      }}
+    >
+      {/* panActivation lets the PLATFORM claim the drag on the main thread
+          once the finger travels (10 points, any direction), so a scroll
+          view around the picker cannot take the gesture first
+          (touch-and-gestures.md §Pans inside scroll views). A tap never
+          activates the pan and reaches `onPress`. */}
+      <Canvas
+        testID={idOf('dial')}
+        style={{
+          width: dialSize(),
+          height: dialSize(),
+        }}
+        draw={drawFace}
+        panActivation={{}}
+        onStartShouldSetResponder={() => !props.disabled}
+        onResponderGrant={(e) => {
+          pressOrigin = { x: e.locationX, y: e.locationY }
+          pressPhase = phase()
+          pressMoved = false
+        }}
+        onResponderMove={(e) => {
+          if (pressOrigin === null)
+            return
+          const dx = e.locationX - dialSize() / 2
+          const dy = e.locationY - dialSize() / 2
+          if (!pressMoved) {
+            // A little travel is still a tap (the platform's own slop is
+            // wider); past it the gesture is a drag from the first pixel.
+            pressMoved = Math.hypot(e.locationX - pressOrigin.x, e.locationY - pressOrigin.y) > 4
+          }
+          if (pressMoved)
+            dragPoint(dx, dy)
+        }}
+        onResponderRelease={(e) => {
+          const origin = pressOrigin
+          pressOrigin = null
+          if (origin !== null && !pressMoved) {
+            tapPoint(e.locationX - dialSize() / 2, e.locationY - dialSize() / 2)
+            return
+          }
+          if (pressMoved && pressPhase === 'hour')
+            afterHourPick()
+          pressMoved = false
+        }}
+        onResponderTerminate={() => {
+          pressOrigin = null
+          pressMoved = false
+        }}
+      />
+      <If when={phase() === 'hour'}>
+        {dialLabels('hour', variant()).map(label => renderLabel(label))}
+      </If>
+      <If when={phase() === 'minute'}>
+        {dialLabels('minute', variant()).map(label => renderLabel(label))}
+      </If>
+    </View>
+  )
+
   return (
     <View
       testID={props.testID}
@@ -1602,115 +1942,116 @@ export function TimePicker(props: TimePickerProps) {
             </View>
           )
         : null}
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        {renderDisplayField('hour')}
-        <View
-          testID={idOf('separator')}
-          style={{ width: m().sepW, alignItems: 'center', justifyContent: 'center' }}
-        >
-          <Text
-            style={[
-              tokens.timeSelector.separator.type(),
-              {
-                textAlign: 'center',
-                color: dim(c().inputSeparator),
-              },
-            ]}
-          >
-            :
-          </Text>
-        </View>
-        {renderDisplayField('minute')}
-        <If when={!is24()}>
-          <PeriodSelector
-            value={period}
-            onSelect={(next) => {
-              period.set(next)
-              setHour(from12h(dialFaceHour(hour()), next) ?? hour())
-            }}
-            disabled={props.disabled}
-            width={m().periodW}
-            height={m().periodH}
-            shape={m().periodShape}
-            colors={periodColors()}
-            labelType={() => tokens.periodSelector.labelText.type()}
-            outlineWidth={tokens.periodSelector.outline.width()}
-            startGap={props.vibrant
-              ? tokens.vibrant.periodToggleLargePadding()
-              : PERIOD_GAP}
-            testID={idOf('ampm')}
-          />
-        </If>
-      </View>
-      <View style={{ height: m().displayToDial }} />
-      <View
-        role="group"
-        accessibilityLabel={faceA11y()}
-        style={{
-          width: dialSize(),
-          height: dialSize(),
-        }}
-      >
-        {/* The face OWNS the responder (not the wrapper): the numbers are
-         * siblings drawn on top, so a press on a number reaches the number
-         * and everything else reaches the canvas — and the canvas sits at
-         * the wrapper's origin, so `locationX/Y` are dial coordinates. */}
-        <Canvas
-          testID={idOf('dial')}
-          style={{
-            width: dialSize(),
-            height: dialSize(),
-          }}
-          draw={drawFace}
-          /* panActivation lets the PLATFORM claim the drag on the main
-           * thread once the finger travels (10 points, any direction), so a
-           * scroll view around the picker cannot take the gesture first
-           * (touch-and-gestures.md §Pans inside scroll views). A tap never
-           * activates the pan and reaches `onPress`. */
-          panActivation={{}}
-          onStartShouldSetResponder={() => !props.disabled}
-          onResponderGrant={(e) => {
-            pressOrigin = { x: e.locationX, y: e.locationY }
-            pressPhase = phase()
-            pressMoved = false
-          }}
-          onResponderMove={(e) => {
-            if (pressOrigin === null)
-              return
-            const dx = e.locationX - dialSize() / 2
-            const dy = e.locationY - dialSize() / 2
-            if (!pressMoved) {
-              // A little travel is still a tap (the platform's own slop is
-              // wider); past it the gesture is a drag from the first pixel.
-              pressMoved = Math.hypot(e.locationX - pressOrigin.x, e.locationY - pressOrigin.y) > 4
-            }
-            if (pressMoved)
-              dragPoint(dx, dy)
-          }}
-          onResponderRelease={(e) => {
-            const origin = pressOrigin
-            pressOrigin = null
-            if (origin !== null && !pressMoved) {
-              tapPoint(e.locationX - dialSize() / 2, e.locationY - dialSize() / 2)
-              return
-            }
-            if (pressMoved && pressPhase === 'hour')
-              afterHourPick()
-            pressMoved = false
-          }}
-          onResponderTerminate={() => {
-            pressOrigin = null
-            pressMoved = false
-          }}
-        />
-        <If when={phase() === 'hour'}>
-          {dialLabels('hour', variant()).map(label => renderLabel(label))}
-        </If>
-        <If when={phase() === 'minute'}>
-          {dialLabels('minute', variant()).map(label => renderLabel(label))}
-        </If>
-      </View>
-      <View style={{ height: m().bottomMargin }} />
+      {/* The display row: hour + minute fields; in the VERTICAL form the
+          12h period toggle rides beside them (52×80), in the HORIZONTAL
+      form it is the 216×38 row UNDER them (the landscape display column). */}
+      {horizontal()
+        ? (
+            <View
+              testID={idOf('layout-horizontal')}
+              style={{ flexDirection: 'row', alignItems: 'center' }}
+            >
+              <View style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  {renderDisplayField('hour')}
+                  <View
+                    testID={idOf('separator')}
+                    style={{ width: m().sepW, alignItems: 'center', justifyContent: 'center' }}
+                  >
+                    <Text
+                      style={[
+                        tokens.timeSelector.separator.type(),
+                        {
+                          textAlign: 'center',
+                          color: dim(c().inputSeparator),
+                        },
+                      ]}
+                    >
+                      :
+                    </Text>
+                  </View>
+                  {renderDisplayField('minute')}
+                </View>
+                <If when={!is24()}>
+                  <View
+                    testID={idOf('ampm-horizontal')}
+                    style={{ paddingTop: HORIZONTAL_PERIOD_GAP }}
+                  >
+                    <PeriodSelector
+                      value={period}
+                      onSelect={(next) => {
+                        period.set(next)
+                        setHour(from12h(dialFaceHour(hour()), next) ?? hour())
+                        syncFieldText()
+                      }}
+                      disabled={props.disabled}
+                      width={m().periodW}
+                      height={m().periodH}
+                      shape={m().periodShape}
+                      colors={periodColors()}
+                      labelType={() => tokens.periodSelector.labelText.type()}
+                      outlineWidth={tokens.periodSelector.outline.width()}
+                      horizontal
+                      testID={idOf('ampm')}
+                    />
+                  </View>
+                </If>
+              </View>
+              <View style={{ width: m().horizontalGap }} />
+              {dialFace()}
+            </View>
+          )
+        : (
+            <View
+              testID={idOf('layout-vertical')}
+              style={{ alignItems: 'center' }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                {renderDisplayField('hour')}
+                <View
+                  testID={idOf('separator')}
+                  style={{ width: m().sepW, alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <Text
+                    style={[
+                      tokens.timeSelector.separator.type(),
+                      {
+                        textAlign: 'center',
+                        color: dim(c().inputSeparator),
+                      },
+                    ]}
+                  >
+                    :
+                  </Text>
+                </View>
+                {renderDisplayField('minute')}
+                <If when={!is24()}>
+                  <PeriodSelector
+                    value={period}
+                    onSelect={(next) => {
+                      period.set(next)
+                      setHour(from12h(dialFaceHour(hour()), next) ?? hour())
+                      syncFieldText()
+                    }}
+                    disabled={props.disabled}
+                    width={m().periodW}
+                    height={m().periodH}
+                    shape={m().periodShape}
+                    colors={periodColors()}
+                    labelType={() => tokens.periodSelector.labelText.type()}
+                    outlineWidth={tokens.periodSelector.outline.width()}
+                    startGap={props.vibrant
+                      ? tokens.vibrant.periodToggleLargePadding()
+                      : PERIOD_GAP}
+                    testID={idOf('ampm')}
+                  />
+                </If>
+              </View>
+              <View style={{ height: m().displayToDial }} />
+              {dialFace()}
+              <View style={{ height: m().bottomMargin }} />
+            </View>
+          )}
       {props.supportingText != null
         ? (
             <View style={{ alignSelf: 'stretch', marginTop: SUPPORTING_TEXT_TOP_GAP }}>
@@ -2258,15 +2599,18 @@ export interface TimePickerDialogProps {
    * `onChange` (close the dialog there). Omit for a look-at-only dialog.
    */
   confirm?: { label: string, onPress: () => void }
-  // UNIMPLEMENTED(component): a visible Cancel action — accessibility.md
-  // dial/input tables "Cancel button | Cancel | Button"; guidelines.md
-  // "Text buttons are used to exit the dialog (Cancel) and save the selector
-  // input (OK)." The API exposes only `confirm`; the scrim tap and Escape are
-  // the dismiss paths. Deferred to the post-scan backfill.
-  // UNIMPLEMENTED(behavior): modal focus containment — guidelines.md "Unless
-  // one of these actions are taken, a time picker will continue to retain
-  // focus." nsh has no focus trap and this overlay has no initial-focus
-  // channel (the audited dialog's `initialFocus` is not forwarded). Deferred.
+  /**
+   * The visible Cancel action — the hub's text-button pair: guidelines.md
+   * "Text buttons are used to exit the dialog (Cancel) and save the
+   * selector input (OK)", accessibility.md's dial/input tables "Cancel
+   * button | Cancel | Button". Default: shown (label "Cancel") when the
+   * dialog has a dismiss path; its press reports `onPress` if given, else
+   * `onDismiss`, through the same keyboard-dismiss-first path as
+   * Escape/scrim, so the draft is never committed by a cancel. `false`
+   * hides it; a look-at-only dialog with neither this nor `onDismiss`
+   * renders no Cancel (there is nothing to cancel).
+   */
+  cancel?: { label?: string, onPress?: () => void } | false
   testID?: string
   /** Extra classes for the card, merged after the component's own. */
   class?: string
@@ -2313,6 +2657,20 @@ function cardExit(timing: TimingPairing): import('nsh').MotionSpec {
 const CARD_MIN_WIDTH = 328
 
 /**
+ * The dialog's dial needs the 256dp face plus the card chrome (headline,
+ * draft line, quick picks, action row, 24dp padding and the 16dp gaps) — the
+ * docs publish no number (§Adaptive design only says "when there isn't
+ * enough vertical real estate"). Derived from those rows: the portrait
+ * (stacked) form is ~680pt tall (48 padding + 32 headline + 20 draft + 64
+ * gaps + [24+80+36+256+24] picker + 32 chips + 40 actions), the landscape
+ * (side-by-side) form ~540 (the picker collapses to the 256 face + padding).
+ * Below its form's threshold the dialog falls back to the input picker
+ * (§Density: "use an input picker", never density on the dial).
+ */
+const DIALOG_DIAL_MIN_PORTRAIT = 680
+const DIALOG_DIAL_MIN_LANDSCAPE = 540
+
+/**
  * Modal time picker (input-mode; no clock dial): the md.comp.dialog
  * wrapper (surface-container-high card at M3 Level 3, extra-large corners,
  * 24dp padding; scrim = the dialog set's androidx 32%) holding the headline, the draft
@@ -2331,44 +2689,66 @@ export function TimePickerDialog(props: TimePickerDialogProps) {
   // The overlay mounts when opened and STAYS mounted until its surface's
   // exit animation finishes (the overlay reports back via `onExited`):
   // the unmount decision lives with the motions, so a close always
-  // animates out (the dialog.tsx machinery).
+  // animates out (the dialog.tsx machinery). The native modal layer
+  // (foundation/modal-surface) is held open for the whole exit
+  // (`ModalSurface.open` follows `mounted`, not `props.open`).
   const mounted = signal(false)
   effect(() => {
     if (props.open)
       mounted.set(true)
   })
 
-  // Escape closes while open — the same path as the scrim tap. The binding
-  // is scoped to `open` (effect + cleanup unbind on close and on unmount)
-  // and uses when:"always": the default would drop Escape while a form
-  // field in the dialog holds the keyboard focus (see ./dialog's header).
+  // One dismissal path for the native modal attempts (Escape/back through
+  // ModalSurface's onCancel), the family's own scrim press and the Cancel
+  // action: keyboard first, then the caller closes. The caller's
+  // `onDismiss` is optional: without it an attempt is refused and the layer
+  // stays up.
+  const dismiss = () => {
+    Keyboard.dismiss()
+    props.onDismiss?.()
+  }
+
+  // Escape is the ONE native attempt a focused form field swallows: the
+  // platform's input editing consumes the keydown before the modal's cancel,
+  // so the family keeps a focus-independent binding on top of
+  // ModalSurface's native onCancel (the audited dialog.tsx rule;
+  // when:"always", cleanup on close/unmount). Back, the backdrop press and a
+  // sheet swipe are the native layer's attempts.
   effect(() => {
     if (!props.open)
       return
-    const unbind = keymap.bind(
-      'escape',
-      () => {
-        Keyboard.dismiss()
-        props.onDismiss?.()
-      },
-      { when: 'always' },
-    )
+    const unbind = keymap.bind('escape', dismiss, { when: 'always' })
     cleanup(unbind)
   })
 
   return (
     <If when={mounted()}>
-      <TimePickerDialogOverlay {...props} onExited={() => mounted.set(false)} />
+      <ModalSurface
+        open={mounted()}
+        onDismissAttempt={dismiss}
+        placement="center"
+      >
+        <TimePickerDialogOverlay
+          {...props}
+          onDismissAttempt={dismiss}
+          onExited={() => mounted.set(false)}
+        />
+      </ModalSurface>
     </If>
   )
 }
 
 /**
  * Props of the mounted dialog surface: the dialog's own plus the unmount
- * report. `{...props}` keeps every prop a getter, so the surface follows
- * `open` reactively (jsx-and-components.md §Spreading props).
+ * report and the family's own scrim-report channel. `{...props}` keeps every
+ * prop a getter, so the surface follows `open` reactively
+ * (jsx-and-components.md §Spreading props).
  */
-type TimePickerDialogOverlayProps = TimePickerDialogProps & { onExited: () => void }
+type TimePickerDialogOverlayProps = TimePickerDialogProps & {
+  onExited: () => void
+  /** The scrim press reports its reason through the same channel. */
+  onDismissAttempt: (reason: 'backdrop') => void
+}
 
 /**
  * The dialog surface: scrim + card, each with its own motion. Mounted
@@ -2446,9 +2826,57 @@ function TimePickerDialogOverlay(props: TimePickerDialogOverlayProps) {
     props.confirm?.onPress()
   }
 
-  const dismiss = () => {
+  // accessibility.md §Initial focus: "When a dialog appears, focus should
+  // automatically land on the first interactive element within the dialog."
+  // The first field reports its native ref from either picker (the input's
+  // hour field / the dial's active display field); this pass sets the
+  // screen-reader focus AND the keyboard focus (the native layer has no
+  // auto-focus of its own, and no field carries `autoFocus` that could steal
+  // it). Guarded to run once per open.
+  let firstNode: InputRef | undefined
+  let focusedInitial = false
+  effect(() => {
+    if (!props.open || focusedInitial)
+      return
+    const node = firstNode
+    if (!node)
+      return
+    focusedInitial = true
+    setAccessibilityFocus(node)
+    node.focus()
+  })
+
+  /**
+   * The layout the dialog would use for the dial (auto: landscape when the
+   * window is wider than tall), and whether the dial chrome fits its form's
+   * height. The fallback is the input picker, per guidelines.md §Adaptive
+   * design / §Density; the face is never shrunk or scrolled.
+   */
+  const horizontal = () => {
+    const win = windowSize()
+    return win.width > win.height
+  }
+  const dialFits = () => windowSize().height >= (horizontal()
+    ? DIALOG_DIAL_MIN_LANDSCAPE
+    : DIALOG_DIAL_MIN_PORTRAIT)
+  const dialMode = () => props.mode === 'dial' && dialFits()
+
+  /** The visible Cancel (the hub's text-button pair); see the prop docs. */
+  const cancelVisible = () => props.cancel !== false
+    && (props.onDismiss !== undefined
+      || (typeof props.cancel === 'object' && props.cancel.onPress !== undefined))
+  const cancelLabel = () => typeof props.cancel === 'object'
+    ? props.cancel.label ?? 'Cancel'
+    : 'Cancel'
+  const cancelPress = () => {
     Keyboard.dismiss()
-    props.onDismiss?.()
+    const custom = typeof props.cancel === 'object'
+      ? props.cancel.onPress
+      : undefined
+    if (custom)
+      custom()
+    else
+      props.onDismiss?.()
   }
 
   // Quick picks: unambiguous 24h labels regardless of the dialog's clock
@@ -2462,25 +2890,16 @@ function TimePickerDialogOverlay(props: TimePickerDialogOverlayProps) {
   ]
 
   return (
-    <View
-      /* The layout wrapper: centers the card and holds the scrim behind it;
-         no press, no role — it is not an element of its own (the dialog.tsx
-         pattern). */
-      style={{
-        position: 'absolute',
-        left: 0,
-        top: 0,
-        right: 0,
-        bottom: 0,
-        zIndex: 50,
-        justifyContent: 'center',
-      }}
-    >
-      {/* The scrim: M3 black @ 32% (androidx ScrimTokens.ContainerOpacity =
+    <>
+      {/* The family's scrim + card INSIDE the native modal popup (the
+         ModalSurface centers the card; the scrim fills the layer). The
+         scrim: M3 black @ 32% (androidx ScrimTokens.ContainerOpacity =
           0.32f; the time set has no scrim rows). A BACKDROP, not a control:
-          it takes the outside press and is hidden from assistive tech and the
-          Tab order (the audited dialog.tsx pattern — a labelled pressable
-          scrim would be ONE iOS element and hide the card's controls). */}
+          it takes the outside press and reports it through the family's
+          dismissal channel (`onDismissAttempt('backdrop')`), and is hidden
+          from assistive tech and the Tab order (the audited dialog.tsx
+          pattern — a labelled pressable scrim would be ONE iOS element and
+          hide the card's controls). */}
       <View
         testID={props.testID
           ? `${props.testID}-scrim`
@@ -2488,7 +2907,7 @@ function TimePickerDialogOverlay(props: TimePickerDialogOverlayProps) {
         focusable={false}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        onPress={dismiss}
+        onPress={() => props.onDismissAttempt('backdrop')}
         style={[
           {
             position: 'absolute',
@@ -2556,28 +2975,41 @@ function TimePickerDialogOverlay(props: TimePickerDialogOverlayProps) {
             {draftText()}
           </Text>
         </View>
-        <If when={props.mode === 'dial'}>
-          {/* The dial can only express a complete time, so there is nothing
-           * to invalidate: confirm stays enabled (draftValid starts true and
-                   * only the input mode ever flips it). The dial mounts as
-           * `<testID>-clock` so its number ids (`<testID>-clock-dial-hour-7`)
-           * never collide with the card's own testID. */}
+        <If when={dialMode()}>
+          {/* The dial can express a complete time only, so nothing can be
+             invalid: confirm stays enabled (draftValid starts true; only the
+             input path flips it). The dial mounts as `<testID>-clock` so its
+             number ids (`<testID>-clock-dial-hour-7`) never collide with the
+             card's own testID. Its active display field reports the native
+             ref for the initial-focus pass. */}
           <TimePicker
             value={draft()}
             onChange={next => draft.set(next)}
             variant={props.variant}
+            activeFieldRef={(node) => {
+              firstNode = node
+            }}
             testID={props.testID
               ? `${props.testID}-clock`
               : undefined}
           />
         </If>
-        <If when={props.mode !== 'dial'}>
+        <If when={!dialMode()}>
+          {/* The input picker: the explicit `mode="input"` and the
+             CONSTRAINED-viewport fallback (guidelines.md §Adaptive design /
+             §Density: use an input picker, never density or scrolling on a
+             dial that cannot fit — the thresholds above). Its visible-buffer
+             validity gates confirm exactly like the standalone input mode;
+             the hour field reports the initial-focus ref. */}
           <TimeInput
             value={draft()}
             onChange={next => draft.set(next)}
             onValidityChange={valid => draftValid.set(valid)}
             variant={props.variant}
             minuteStep={props.minuteStep}
+            initialFocusRef={(node) => {
+              firstNode = node
+            }}
             testID={props.testID
               ? `${props.testID}-input`
               : undefined}
@@ -2601,23 +3033,44 @@ function TimePickerDialogOverlay(props: TimePickerDialogOverlayProps) {
             />
           ))}
         </View>
-        {props.confirm != null
+        {cancelVisible() || props.confirm != null
           ? (
               <View style={{ flexDirection: 'row', justifyContent: 'flex-end', columnGap: DIALOG_ACTIONS_GAP }}>
-                <Button
-                  variant="text"
-                  size="sm"
-                  label={props.confirm.label}
-                  disabled={!draftValid()}
-                  onPress={commit}
-                  testID={props.testID
-                    ? `${props.testID}-confirm`
-                    : undefined}
-                />
+                {cancelVisible()
+                  ? (
+                      /* The hub's Cancel text button (accessibility.md's
+                         dial/input tables; guidelines.md's Cancel/OK pair):
+                         it dismisses through the family path and never
+                         commits the draft. */
+                      <Button
+                        variant="text"
+                        size="sm"
+                        label={cancelLabel()}
+                        onPress={cancelPress}
+                        testID={props.testID
+                          ? `${props.testID}-cancel`
+                          : undefined}
+                      />
+                    )
+                  : null}
+                {props.confirm != null
+                  ? (
+                      <Button
+                        variant="text"
+                        size="sm"
+                        label={props.confirm.label}
+                        disabled={!draftValid()}
+                        onPress={commit}
+                        testID={props.testID
+                          ? `${props.testID}-confirm`
+                          : undefined}
+                      />
+                    )
+                  : null}
               </View>
             )
           : null}
       </View>
-    </View>
+    </>
   )
 }
