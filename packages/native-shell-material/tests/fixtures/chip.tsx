@@ -183,6 +183,15 @@ function ChipDemoApp() {
         />
         <Caption id="input" text={`taps ${inputTaps()} · removed ${removed()}`} />
 
+        {/* Input chip with ONLY remove: the whole chip is the one focusable
+            element (chips/accessibility.md); the ✕ is visual. */}
+        <Chip
+          variant="input"
+          label="only@example.com"
+          testID="chip-input-only"
+          onDelete={() => removed.update(n => n + 1)}
+        />
+
         {/* Element icon (the escape hatch — owns its own size/color). */}
         <Chip
           variant="assist"

@@ -106,7 +106,10 @@ export interface ChipProps {
    * innermost-pressable rule keeps it from firing `onPress`.
    */
   onDelete?: () => void
-  /** What screen readers read for the delete button (default `"Remove"`). */
+  /**
+   * What screen readers read for the remove action; default
+   * `"Remove {label}"` (chips/accessibility.md's remove row).
+   */
   deleteLabel?: string
   /** Blocks presses and applies the disabled rows (on-surface @12%/38%). */
   disabled?: boolean
@@ -127,6 +130,12 @@ export interface ChipProps {
   /** Extra style, merged over the component's own (wins). */
   style?: any
 }
+
+// UNIMPLEMENTED(variant): the input chip's 24dp leading avatar —
+// .agents/skills/material-design/references/components/chips/specs.md
+// "with-avatar.avatar.size" = 24dp / guidelines.md "Leading images, such as
+// avatars, are sized larger than leading icons or logos" (the `icon` slot is
+// the 18dp icon row; no avatar slot/shape/opacity consumer exists).
 
 /** A chip corner: a sys shape token or an explicit point radius. */
 export type ChipCorner = CornerToken | 'full' | number
@@ -1101,27 +1110,147 @@ export function Chip(props: ChipProps) {
     DELETE_TARGET,
   )
 
-  return (
+  // The chip's one-vs-two action split (chips/accessibility.md): a chip with
+  // only remove is ONE focusable element (the whole chip removes; the ✕ is
+  // visual), while select/remove are TWO (the body and a "Remove {label}"
+  // button). A pressable parent is an accessibility leaf on iOS, so the remove
+  // button is a SIBLING of the chip body, not a child, when both exist.
+  const removeOnly = () => props.onDelete !== undefined && props.onPress === undefined
+  const twoActions = () => props.onDelete !== undefined && props.onPress !== undefined
+  const rootPress = () => {
+    if (props.onPress !== undefined)
+      return props.onPress
+    if (removeOnly())
+      return props.onDelete
+    return undefined
+  }
+  const selectableRole = () => (variant() === 'filter' || variant() === 'input')
+    && (props.onPress !== undefined
+      || (props.disabled === true && props.onDelete === undefined))
+  const removeLabel = () => props.deleteLabel ?? `Remove ${props.label}`
+  // UNIMPLEMENTED(behavior): Backspace/Delete removes the focused input chip —
+  // .agents/skills/material-design/references/components/chips/accessibility.md
+  // "Backspace or Delete | Removes currently focused input chip" (the remove
+  // action is reachable; chip-level key handling is not wired).
+  // UNIMPLEMENTED(behavior): arrow keys move focus between chips —
+  // .agents/skills/material-design/references/components/chips/accessibility.md
+  // "Arrows | Moves focus between chips" (chips are separate focus stops in
+  // a caller row; no chip-group/roving-focus component exists).
+  const rootLabel = () => {
+    if (selectableRole())
+      return props.label
+    if (removeOnly())
+      return removeLabel()
+    return rootPress() !== undefined
+      ? props.label
+      : undefined
+  }
+
+  /** The remove-only ✕: visual only; the chip body owns the action. */
+  const deleteGlyph = () => (
+    <View
+      testID={props.testID
+        ? `${props.testID}-delete`
+        : undefined}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{
+        width: iconSize(),
+        height: iconSize(),
+        borderRadius: iconSize() / 2,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Icon name="close" size={iconSize()} color={colors().trailingIcon} />
+    </View>
+  )
+
+  /** The separate remove action when the chip also has a body action. */
+  const deleteAction = () => (
+    <View
+      role="button"
+      disabled={props.disabled}
+      onPress={props.disabled
+        ? undefined
+        : () => props.onDelete?.()}
+      accessibilityLabel={removeLabel()}
+      testID={props.testID
+        ? `${props.testID}-delete`
+        : undefined}
+      hitSlop={deleteTargetHitSlop}
+      onTouchStart={(e) => {
+        if (!props.disabled)
+          deleteRipple.touchProps.onTouchStart(e)
+      }}
+      onPressDown={(e) => {
+        if (!props.disabled)
+          deleteRipple.touchProps.onPressDown(e)
+      }}
+      onPressUp={deleteRipple.touchProps.onPressUp}
+      onLayout={deleteRipple.touchProps.onLayout}
+      android={{
+        ripple: {
+          color: withAlpha(colors().trailingIcon, stateLayerOpacityFrom(md, 'pressed')),
+          foreground: true,
+        },
+      }}
+      style={[
+        {
+          position: 'absolute',
+          top: (container().height - iconSize()) / 2,
+          right: PADDING_EDGE_WITH_ELEMENT,
+          width: iconSize(),
+          height: iconSize(),
+          borderRadius: iconSize() / 2,
+          alignItems: 'center',
+          justifyContent: 'center',
+          overflow: 'hidden',
+        },
+      ]}
+      hoverStyle={{
+        backgroundColor: withAlpha(colors().trailingIcon, stateLayerOpacityFrom(md, 'hover')),
+      }}
+      focusStyle={{
+        backgroundColor: withAlpha(colors().trailingIcon, stateLayerOpacityFrom(md, 'focus')),
+      }}
+    >
+      {/* The pressed ink (non-Android): clipped by its own circular frame. */}
+      {IS_ANDROID
+        ? null
+        : deleteRipple.ink(colors().trailingIcon)}
+      <Icon name="close" size={iconSize()} color={colors().trailingIcon} />
+    </View>
+  )
+
+  const chip = (
     <View
       testID={props.testID}
-      role={props.onPress ? 'button' : undefined}
+      role={selectableRole()
+        ? 'checkbox'
+        : rootPress()
+          ? 'button'
+          : undefined}
       disabled={props.disabled}
-      accessibilityState={
-        props.variant === 'filter' && props.onPress
-          ? { selected: props.selected }
-          : undefined
-      }
-      onPress={props.disabled ? undefined : props.onPress}
+      accessibilityLabel={rootLabel()}
+      accessibilityState={selectableRole()
+        ? {
+            checked: selected(),
+          }
+        : undefined}
+      onPress={props.disabled
+        ? undefined
+        : rootPress()}
       hitSlop={hitSlopForTarget(container().height, container().height)}
       onTouchStart={(e) => {
-        if (!props.disabled && props.onPress)
+        if (!props.disabled && rootPress())
           ripple.touchProps.onTouchStart(e)
       }}
       onMouseLeave={() => {
         hovered.set(false)
       }}
       onMouseEnter={() => {
-        if (!props.disabled && props.onPress)
+        if (!props.disabled && rootPress())
           hovered.set(true)
       }}
       onFocus={() => {
@@ -1132,19 +1261,19 @@ export function Chip(props: ChipProps) {
         focused.set(false)
       }}
       onPressDown={(e) => {
-        if (!props.disabled && props.onPress) {
+        if (!props.disabled && rootPress()) {
           pressed.set(true)
           ripple.touchProps.onPressDown(e)
         }
       }}
       onPressUp={() => {
         pressed.set(false)
-        if (props.onPress)
+        if (rootPress())
           ripple.touchProps.onPressUp()
       }}
       onLayout={ripple.touchProps.onLayout}
       android={
-        props.onPress
+        rootPress()
           ? {
               ripple: {
                 // The set's PRESSED row at its own pressed alpha (the filter
@@ -1162,9 +1291,11 @@ export function Chip(props: ChipProps) {
           paddingLeft: hasLeading()
             ? PADDING_EDGE_WITH_ELEMENT
             : PADDING_EDGE,
-          paddingRight: hasTrailing()
-            ? PADDING_EDGE_WITH_ELEMENT
-            : PADDING_EDGE,
+          paddingRight: twoActions()
+            ? PADDING_EDGE_WITH_ELEMENT + iconSize() + PADDING_BETWEEN
+            : hasTrailing()
+              ? PADDING_EDGE_WITH_ELEMENT
+              : PADDING_EDGE,
           borderRadius: shape().radius,
           borderWidth: colors().outline
             ? colors().outlineWidth
@@ -1204,7 +1335,7 @@ export function Chip(props: ChipProps) {
     >
       {/* The pressed ink (non-Android): clipped by this view's own rounded
           frame (overflow:hidden above); color = the set's pressed row. */}
-      {IS_ANDROID || !props.onPress
+      {IS_ANDROID || !rootPress()
         ? null
         : ripple.ink(pressedInk())}
       {/* Leading slot: with an `icon` the icon and the check share one
@@ -1217,6 +1348,8 @@ export function Chip(props: ChipProps) {
       {props.icon
         ? (
             <View
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
               style={{
                 position: 'relative',
                 minWidth: iconSize(),
@@ -1229,6 +1362,8 @@ export function Chip(props: ChipProps) {
               <If when={!(hasCheckContract(variant()) && selected())}>{leadElement()}</If>
               <If when={hasCheckContract(variant())}>
                 <View
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
                   style={{
                     position: 'absolute',
                     top: 0,
@@ -1250,12 +1385,15 @@ export function Chip(props: ChipProps) {
           )
         : (
             <If when={hasCheckContract(variant()) && selected()}>
-              <View style={{
-                opacity: checkOpacity,
-                transform: [
-                  { scale: checkScale },
-                ],
-              }}
+              <View
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                style={{
+                  opacity: checkOpacity,
+                  transform: [
+                    { scale: checkScale },
+                  ],
+                }}
               >
                 <Icon name="check" size={iconSize()} color={colors().leadingIcon} />
               </View>
@@ -1268,59 +1406,9 @@ export function Chip(props: ChipProps) {
       >{props.label}
       </Text>
       {props.onDelete
-        ? (
-            <View
-              role="button"
-              disabled={props.disabled}
-              onPress={props.disabled
-                ? undefined
-                : () => props.onDelete?.()}
-              accessibilityLabel={props.deleteLabel ?? 'Remove'}
-              testID={props.testID
-                ? `${props.testID}-delete`
-                : undefined}
-              hitSlop={deleteTargetHitSlop}
-              onTouchStart={(e) => {
-                if (!props.disabled)
-                  deleteRipple.touchProps.onTouchStart(e)
-              }}
-              onPressDown={(e) => {
-                if (!props.disabled)
-                  deleteRipple.touchProps.onPressDown(e)
-              }}
-              onPressUp={deleteRipple.touchProps.onPressUp}
-              onLayout={deleteRipple.touchProps.onLayout}
-              android={{
-                ripple: {
-                  color: withAlpha(colors().trailingIcon, stateLayerOpacityFrom(md, 'pressed')),
-                  foreground: true,
-                },
-              }}
-              style={[
-                {
-                  width: iconSize(),
-                  height: iconSize(),
-                  borderRadius: iconSize() / 2,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  overflow: 'hidden',
-                },
-              ]}
-              hoverStyle={{
-                backgroundColor: withAlpha(colors().trailingIcon, stateLayerOpacityFrom(md, 'hover')),
-              }}
-              focusStyle={{
-                backgroundColor: withAlpha(colors().trailingIcon, stateLayerOpacityFrom(md, 'focus')),
-              }}
-            >
-              {/* The pressed ink (non-Android): clipped by this view's own
-              circular frame; color = the trailing-icon row. */}
-              {IS_ANDROID
-                ? null
-                : deleteRipple.ink(colors().trailingIcon)}
-              <Icon name="close" size={iconSize()} color={colors().trailingIcon} />
-            </View>
-          )
+        ? (twoActions()
+            ? null
+            : deleteGlyph())
         : props.trailingIcon !== undefined
           ? (
         // The general trailing slot: static at the 18dp token — the
@@ -1328,6 +1416,8 @@ export function Chip(props: ChipProps) {
         // the whole-chip press (no inner press host), the slot just marks
         // the affordance and rides the variant's trailing-icon color row.
               <View
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
                 testID={props.testID
                   ? `${props.testID}-trailing`
                   : undefined}
@@ -1343,6 +1433,19 @@ export function Chip(props: ChipProps) {
               </View>
             )
           : null}
+    </View>
+  )
+
+  if (!twoActions())
+    return chip
+
+  // Two focusable elements: the chip body (checkbox/button) and this remove
+  // button as its SIBLING. A pressable parent is an a11y leaf on iOS, so a
+  // nested remove button would be unreachable; the wrapper is not accessible.
+  return (
+    <View style={{ position: 'relative', alignSelf: 'flex-start' }}>
+      {chip}
+      {deleteAction()}
     </View>
   )
 }

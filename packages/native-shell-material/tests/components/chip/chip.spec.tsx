@@ -123,6 +123,28 @@ test('input chip delete: the ✕ fires onDelete WITHOUT the chip\'s onPress (inn
   await app.waitFor('text:input: taps 1 · removed 2')
 })
 
+test('a11y: selectable chips are checkboxes; remove-only is one button; two actions are two elements', async () => {
+  const app = await open('./tests/fixtures/chip.tsx', { clock: {} })
+  // Filter and input are the selectable sets → checkbox, not button/pressed.
+  expect(app.shows('role:checkbox[Filter]')).toBe(true)
+  expect(app.shows('role:checkbox[Wifi]')).toBe(true)
+  expect(app.shows('role:checkbox[ada@example.com]')).toBe(true)
+  // A disabled selected filter is still a checkbox, unavailable.
+  expect(app.shows('role:checkbox[Off filter]')).toBe(true)
+  expect(app.enabled('id:chip-off-filter')).toBe(false)
+  // Assist and suggestion are plain action buttons.
+  expect(app.shows('role:button[Assist]')).toBe(true)
+  expect(app.shows('role:button[Suggestion]')).toBe(true)
+  // Two actions: the body checkbox and a separate "Remove {content}" button.
+  expect(app.count('role:checkbox[ada@example.com]')).toBe(1)
+  expect(app.count('role:button[Remove ada@example.com]')).toBe(1)
+  // Remove-only: the whole chip is the one button named Remove {content};
+  // the visual ✕ has no button role of its own.
+  expect(app.count('role:button[Remove only@example.com]')).toBe(1)
+  await app.press('id:chip-input-only')
+  await app.waitFor('text:input: taps 0 · removed 1')
+})
+
 test('disabled chips reject presses across the sets (including the disabled ✕)', async () => {
   const app = await open('./tests/fixtures/chip.tsx', { clock: {} })
   for (const id of [
