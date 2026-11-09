@@ -9,7 +9,7 @@
  * Texts). Painted pixels stay with `tools/catalog-visual.mts`.
  */
 
-import type { FabMenuItem, FabVariant } from '../../src/index'
+import type { FabMenuItem, FabSize, FabVariant } from '../../src/index'
 
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { FabMenu } from '../../src/index'
@@ -27,6 +27,16 @@ const ITEMS: FabMenuItem[] = [
   { id: 'live', label: 'Go live', icon: 'play' },
 ]
 
+/** The hub's maximum (6): the short-window scrolling row. */
+const SIX_ITEMS: FabMenuItem[] = [
+  { id: 'a', label: 'Document', icon: 'edit' },
+  { id: 'b', label: 'Email', icon: 'mail' },
+  { id: 'c', label: 'Chat', icon: 'more-horiz' },
+  { id: 'd', label: 'Folder', icon: 'star' },
+  { id: 'e', label: 'Photo', icon: 'image' },
+  { id: 'f', label: 'Video', icon: 'play' },
+]
+
 /**
  * One FAB menu with its own open state, action pick and open-state
  * caption (captions are prefixed with the id so assertions cannot cross
@@ -40,14 +50,20 @@ function Row(props: {
   anchorLabel?: string
   disabled?: boolean
   itemDisabled?: (id: string) => boolean
+  size?: FabSize
+  items?: FabMenuItem[]
 }) {
   const open = signal(false)
   const pick = signal('none')
+  // The anchor's and the open column's REAL frames (onLayout captions: the
+  // headless geometry observable — the carousel/floating-toolbar pattern).
+  const anchorFrame = signal('')
+  const panelFrame = signal('')
   return (
     <View style={{ flexDirection: 'column', rowGap: 8 }}>
       <View style={{ flexDirection: 'row', columnGap: 8, alignItems: 'center' }}>
         <FabMenu
-          items={ITEMS}
+          items={props.items ?? ITEMS}
           open={open()}
           onChange={next => open.set(next)}
           onAction={id => pick.set(id)}
@@ -56,6 +72,11 @@ function Row(props: {
           fabVariant={props.variant}
           disabled={props.disabled}
           itemDisabled={props.itemDisabled}
+          size={props.size}
+          onAnchorLayout={({ bounds: b }) =>
+            anchorFrame.set(`${b.size.width}x${b.size.height}`)}
+          onPanelLayout={({ bounds: b }) =>
+            panelFrame.set(`${b.size.width}x${b.size.height}`)}
           testID={`fm-${props.id}`}
         />
         <Text testID={`open-${props.id}`} style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
@@ -63,6 +84,12 @@ function Row(props: {
         </Text>
         <Text testID={`pick-${props.id}`} style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
           {`Pick: ${pick()}`}
+        </Text>
+        <Text testID={`anchor-${props.id}`} style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+          {`anchor ${props.id}: ${anchorFrame()}`}
+        </Text>
+        <Text testID={`panel-${props.id}`} style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+          {`panel ${props.id}: ${panelFrame()}`}
         </Text>
       </View>
     </View>
@@ -135,6 +162,10 @@ function FabMenuDemoApp() {
         <View style={{ height: 200 }} />
         {/* Outside-press probe (above the menus' anchors, always on screen) */}
         <OutsideProbe />
+        {/* R22: 6 items (the hub max), near the top so its anchor sits inside a
+            short window without page scrolling; the scrolling suite opens this
+            fixture with a short height and the column caps + scrolls. */}
+        <Row id="six" items={SIX_ITEMS} />
         {/* Color configurations (extended anchors, so the label span is a
             real content-color probe; the set pairing follows fabVariant) */}
         <Row id="primary" variant="primary" label="Create" />
@@ -155,6 +186,14 @@ function FabMenuDemoApp() {
 
         {/* Forced open while disabled: the menu must not render */}
         <ForcedRow id="forced" />
+
+        {/* R22: the anchor FAB's size vocabulary (closed frame = the size's
+            FAB; open = the hub's one 56dp close button). */}
+        <Row id="size-small" size="small" />
+        <Row id="size-regular" size="regular" />
+        <Row id="size-medium" size="medium" />
+        <Row id="size-large" size="large" />
+        <Row id="size-labeled" size="medium" label="Compose" anchorLabel="Compose" />
 
         {/* Resolver probes — the anchor's three states (see the header's
             evidence boundary): every resolved value rides the probe
