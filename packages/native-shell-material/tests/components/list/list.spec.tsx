@@ -56,6 +56,96 @@ test('disabled: the enabled control reports first, disabled rows reject presses'
   expect(app.texts()).toContain('picked: live')
 })
 
+/* ─── the backfilled rows: selection, multi-action, roving, baseline ─── */
+
+test('selection: single-select rows are radios, multi-select rows checkboxes, in named containers', async () => {
+  // The container name needs a platform whose `radiogroup` keeps its rows
+  // (web here; iOS is the documented platform limit).
+  const app = await open('./tests/fixtures/list.tsx', { clock: {}, platform: 'web' })
+  // hub accessibility §Platform-specific labels: "Single-select lists … Role:
+  // List item: Radio button" / "Multi-select lists … Role: List item:
+  // Checkbox", and the container label "describes the type of selection".
+  expect(app.count('role:radiogroup[Choose a plan]')).toBe(1)
+  expect(app.count('id:ls-single >> role:radio[Basic]')).toBe(1)
+  expect(app.count('id:ls-single >> role:checkbox')).toBe(0)
+  expect(app.count('role:group[Choose extras]')).toBe(1)
+  expect(app.count('id:ls-multi >> role:checkbox[Extra cheese]')).toBe(1)
+  expect(app.count('id:ls-multi >> role:radio')).toBe(0)
+  // Selection still runs through the row's own press (the family's controlled
+  // convention); a press selects.
+  await app.press('id:ls-single-pro')
+  await app.waitFor('text:plan: pro')
+  await app.press('id:ls-multi-olives')
+  await app.waitFor('text:extras: 2')
+})
+
+test('baseline: the baseline variant keeps the selection model and the rows interactive', async () => {
+  const app = await open('./tests/fixtures/list.tsx', { clock: {}, platform: 'web' })
+  // The baseline set (hub specs §Variants "Baseline list items have square
+  // corners and standard colors") resolves the baseline token rows; the row's
+  // corner VALUE is a declaration (token core), so this test pins what the
+  // variant must not change: the roles and the press path.
+  expect(app.count('role:radiogroup[Choose a size]')).toBe(1)
+  expect(app.count('id:ls-baseline >> role:radio[Small]')).toBe(1)
+  await app.press('id:ls-baseline-s')
+  await app.waitFor('text:size: s')
+})
+
+test('multi-action: the primary action and each labelled trailing action are separate elements', async () => {
+  const app = await open('./tests/fixtures/list.tsx', { clock: {}, platform: 'web' })
+  // hub accessibility §Multi-action lists: "The list item as a whole isn't
+  // selectable; only the individual actions are." The container leaves the
+  // tree; the primary action and the three actions are their own buttons.
+  expect(app.count('id:ma >> role:button[Quarterly report, Draft · 2 MB]')).toBe(1)
+  expect(app.count('role:button[Archive report]')).toBe(1)
+  expect(app.count('role:button[Delete report]')).toBe(1)
+  expect(app.count('role:button[Share report]')).toBe(1)
+  // Each action reports its own handler …
+  await app.press('role:button[Archive report]')
+  await app.waitFor('text:picked: archive')
+  // … the primary action its own …
+  await app.press('id:ma >> role:button[Quarterly report, Draft · 2 MB]')
+  await app.waitFor('text:picked: primary')
+  // … and the disabled one refuses.
+  expect(app.enabled('role:button[Share report]')).toBe(false)
+  await expect(() => app.press('role:button[Share report]')).rejects.toThrow()
+})
+
+test('swipe alternative: the visible action fires what the swipe hides', async () => {
+  const app = await open('./tests/fixtures/list.tsx', { clock: {}, platform: 'web' })
+  // hub accessibility §Swipe: "List items that can be swiped should include
+  // alternative ways to access hidden actions, such as a more icon." The
+  // swiping row mirrors its hidden action as a visible labelled button.
+  await app.press('role:button[Delete report]')
+  await app.waitFor('text:picked: delete')
+  // The swipe itself still dismisses the row (the gesture is unchanged).
+  await app.drag('id:ma-swipe', { x: -260, y: 0 })
+  await app.waitFor('text:picked: swipe-archive')
+})
+
+test('keyboard: one Tab stop, arrows walk the rows, wrap and skip disabled ones', async () => {
+  const app = await open('./tests/fixtures/list.tsx', { clock: {}, platform: 'macos' })
+  // The roving list is the fixture's first pressable group: Tab reaches ONE
+  // row, then the arrows move (hub §Keyboard navigation "Down and right arrow
+  // keys Moves to the next element in the list; if the focused element is the
+  // last in the list, it wraps back to the top of the list").
+  await app.keyboard.press('tab')
+  await app.keyboard.press('space')
+  await app.waitFor('text:picked: roam1')
+  // Down skips the disabled middle row.
+  await app.keyboard.press('down')
+  await app.keyboard.press('space')
+  await app.waitFor('text:picked: roam3')
+  // Down at the last row wraps to the first.
+  await app.keyboard.press('down')
+  await app.keyboard.press('space')
+  await app.waitFor('text:picked: roam1')
+  // Up wraps backwards, skipping the disabled row again.
+  await app.keyboard.press('up')
+  await app.keyboard.press('space')
+  await app.waitFor('text:picked: roam3')
+})
+
 test('lines: the row type follows the filled text slots (androidx ListItemType)', () => {
   // The SLOT combination picks the row type; which height row a type reads is
   // a comp declaration (`list-item.<n>-line.container.height`), so it is not

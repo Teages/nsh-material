@@ -18,6 +18,7 @@
  *   focus.indicator.{color,thickness,outline.offset}
  *
  *   listItem.container.{color,elevation}
+ *   listItem.container.shape            (baseline: corner.none)
  *   listItem.container.expressive.shape
  *   listItem.oneLine.container.height
  *   listItem.twoLine.container.height
@@ -44,6 +45,7 @@
  *                     container.expressive.shape}
  *
  *   listItem.selected.container.color
+ *   listItem.selected.container.shape   (baseline: corner.large)
  *   listItem.selected.container.expressive.shape
  *   listItem.selected.{labelText,supportingText,overline,trailingSupportingText}.color
  *   listItem.selected.{leadingIcon,trailingIcon}.color
@@ -189,6 +191,12 @@ export interface ListItemContainerTokenContract {
   /** Static: the View fill AND the hover/focus `blend(...)` base. */
   readonly color: StaticColor
   readonly elevation: ElevationRow
+  /**
+   * `md.comp.list.list-item.container.shape` — the BASELINE set's one rest
+   * corner (corner.none: "Baseline list items have square corners", specs.md
+   * §Variants). The expressive set replaces it with the state ladder below.
+   */
+  readonly shape: CornerToken
   readonly expressive: { readonly shape: CornerToken }
 }
 
@@ -234,6 +242,11 @@ export interface ListSelectedTokenContract extends ListContentTokenContract {
   readonly container: {
     /** Static: the fill AND the hover/focus `blend(...)` base. */
     readonly color: StaticColor
+    /**
+     * `md.comp.list.list-item.selected.container.shape` — the baseline set's
+     *  selected corner (corner.large: rounded while selected).
+     */
+    readonly shape: CornerToken
     readonly expressive: { readonly shape: CornerToken }
   }
   readonly hover: ListSelectedInteractionTokenContract
@@ -440,6 +453,9 @@ export const LIST_TOKENS: ComponentDefaults<ListTokenContract> = {
       // STATIC: the hover/focus backgrounds blend their layers INTO this fill.
       color: colorRef('surface'),
       elevation: md => md.sys.elevation.level0,
+      // md.comp.list.list-item.container.shape (baseline: corner.none — the
+      // hub prints "Rounded corners 0dp") and .expressive.shape (the ladder).
+      shape: 'none',
       expressive: { shape: 'extraSmall' },
     },
     // md.comp.list.list-item.one-line|two-line|three-line.container.height
@@ -522,9 +538,10 @@ export const LIST_TOKENS: ComponentDefaults<ListTokenContract> = {
       },
     },
     selected: {
-      // md.comp.list.list-item.selected.container.{color,expressive.shape}
+      // md.comp.list.list-item.selected.container.{color,shape,expressive.shape}
       container: {
         color: colorRef('secondaryContainer'),
+        shape: 'large',
         expressive: { shape: 'large' },
       },
       // md.comp.list.list-item.selected.{label-text,supporting-text,overline,

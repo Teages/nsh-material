@@ -229,6 +229,124 @@ function ExpandDemo(props: { onPick?: (what: string) => void }) {
   )
 }
 
+/** The selection-mode rows (hub list selection modes). */
+const PLAN_ITEMS = [
+  { id: 'basic', label: 'Basic' },
+  { id: 'pro', label: 'Pro' },
+  { id: 'team', label: 'Team' },
+] as const
+const EXTRA_ITEMS = [
+  { id: 'cheese', label: 'Extra cheese' },
+  { id: 'olives', label: 'Olives' },
+] as const
+
+/**
+ * The selection models (hub accessibility §Platform-specific labels): a
+ * single-select list (rows are radios in a named radiogroup) and a
+ * multi-select one (rows are checkboxes in a named group), plus the BASELINE
+ * visual set (square rows, corner.large only while selected).
+ */
+function SelectionDemo() {
+  const plan = signal('basic')
+  const extras = signal<string[]>(['cheese'])
+  const size = signal('m')
+  return (
+    <View style={{ flexDirection: 'column', rowGap: 8 }}>
+      <Text testID="status-plan" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+        {`plan: ${plan()}`}
+      </Text>
+      <List testID="ls-single" selectionMode="single" accessibilityLabel="Choose a plan">
+        <Each of={PLAN_ITEMS} key={item => item.id}>
+          {item => (
+            <ListItem
+              headline={item().label}
+              selected={plan() === item().id}
+              onPress={() => plan.set(item().id)}
+              testID={`ls-single-${item().id}`}
+            />
+          )}
+        </Each>
+      </List>
+      <Text testID="status-extras" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+        {`extras: ${extras().length}`}
+      </Text>
+      <List testID="ls-multi" selectionMode="multiple" accessibilityLabel="Choose extras">
+        <Each of={EXTRA_ITEMS} key={item => item.id}>
+          {item => (
+            <ListItem
+              headline={item().label}
+              selected={extras().includes(item().id)}
+              onPress={() => extras.update(all => all.includes(item().id)
+                ? all.filter(id => id !== item().id)
+                : [...all, item().id])}
+              testID={`ls-multi-${item().id}`}
+            />
+          )}
+        </Each>
+      </List>
+      <Text testID="status-size" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+        {`size: ${size()}`}
+      </Text>
+      <List testID="ls-baseline" variant="baseline" selectionMode="single" accessibilityLabel="Choose a size">
+        <ListItem headline="Small" selected={size() === 's'} onPress={() => size.set('s')} testID="ls-baseline-s" />
+        <ListItem headline="Medium" selected={size() === 'm'} onPress={() => size.set('m')} testID="ls-baseline-m" />
+      </List>
+    </View>
+  )
+}
+
+/**
+ * The multi-action row (hub §Multi-action lists) inside a swiping row: the
+ * trailing actions are visible labelled buttons — the alternative the hub's
+ * §Swipe rule asks for — while the swipe only carries a hidden archive.
+ */
+function MultiActionDemo(props: { onPick?: (what: string) => void }) {
+  return (
+    <View style={{ flexDirection: 'column', rowGap: 8 }}>
+      <List testID="ma">
+        <SwipeToDismiss
+          testID="ma-swipe"
+          background={(
+            <Text style={{ fontSize: 14, lineHeight: 20 }}>Swipe archive</Text>
+          )}
+          onDismiss={() => props.onPick?.('swipe-archive')}
+        >
+          <ListItem
+            headline="Quarterly report"
+            supporting="Draft · 2 MB"
+            onPress={() => props.onPick?.('primary')}
+            actions={[
+              {
+                accessibilityLabel: 'Archive report',
+                content: 'download',
+                onPress: () => props.onPick?.('archive'),
+              },
+              {
+                accessibilityLabel: 'Delete report',
+                content: 'delete',
+                onPress: () => props.onPick?.('delete'),
+              },
+              { accessibilityLabel: 'Share report', content: 'share', disabled: true },
+            ]}
+            testID="ma-row"
+          />
+        </SwipeToDismiss>
+      </List>
+    </View>
+  )
+}
+
+/** The roving-focus walk: three rows, the middle one disabled. */
+function RovingDemo(props: { onPick?: (what: string) => void }) {
+  return (
+    <List testID="ls-roving">
+      <ListItem headline="Roam one" onPress={() => props.onPick?.('roam1')} testID="roam-1" />
+      <ListItem headline="Roam two" disabled onPress={() => props.onPick?.('roam2')} testID="roam-2" />
+      <ListItem headline="Roam three" onPress={() => props.onPick?.('roam3')} testID="roam-3" />
+    </List>
+  )
+}
+
 function DemoApp() {
   const picked = signal('none')
   const sel = signal('b')
@@ -255,6 +373,15 @@ function DemoApp() {
           {/* Resolver probes — the DISABLED rows (content on-surface @0.38;
             a selected disabled row paints the translucent on-surface
             container; an unselected one keeps the surface container). */}
+
+          {/* The roving-focus walk (the fixture's first pressable rows). */}
+          <RovingDemo onPick={what => picked.set(what)} />
+
+          {/* Selection models + the baseline set. */}
+          <SelectionDemo />
+
+          {/* A multi-action row with visible actions inside a swiping row. */}
+          <MultiActionDemo onPick={what => picked.set(what)} />
 
           {/* The REAL rows — one/two/three-line layouts, icon-name slots,
             trailing text, selection following presses. */}

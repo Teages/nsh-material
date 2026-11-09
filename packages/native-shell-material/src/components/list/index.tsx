@@ -11,54 +11,53 @@
  *   {ListItem,ListItemDefaults,SwipeToDismissBox}.kt
  * - .agents/skills/material-3/references/androidx-material3/tokens/ListTokens.kt
  *
- * // UNIMPLEMENTED(variant): the SELECTABLE list modes — single-select rows
- * // (role radio + checked) and multi-select rows (role checkbox + checked),
- * // with the container carrying the selection-type label. lists/accessibility.md
- * // §Platform-specific labels: "Single-select lists … Role: List item: Radio
- * // button; State: Checked or Not-checked" / "Multi-select lists … Role: List
- * // item: Checkbox; State: Checked or Not-checked" and "On web, a list
- * // container's accessibility label describes the type of selection that can
- * // be made, and the role is List box." Today `selected` is a visual flag that
- * // also reports `accessibilityState.selected` on a `button` row; there is no
- * // selection-mode prop. Deferred to the post-scan backfill.
- * // UNIMPLEMENTED(behavior): MULTI-ACTION rows — a primary action plus
- * // supplementary trailing actions that stay reachable. accessibility.md
- * // §Multi-action lists: "Multi-action list items contain a primary action and
- * // at least one supplementary action. The list item as a whole isn't
- * // selectable; only the individual actions are." The row is ONE element (its
- * // `accessibilityLabel` makes it one on iOS, `native_view.rs`
- * // `a11y_element`), so a control placed in `trailing` is swallowed; telling
- * // the row it is not itself an element needs a prop the API does not have.
- * // UNIMPLEMENTED(behavior): ARROW-KEY navigation inside the list —
- * // accessibility.md §Keyboard navigation: "Down and right arrow keys Moves to
- * // the next element in the list … Up and left arrow keys Moves to the previous
- * // element"; §Focus: "After an element is focused, a person should be able to
- * // navigate within the list using arrow keys." Tab walks the rows today;
- * // nothing binds the arrows.
- * // UNIMPLEMENTED(variant): the BASELINE list (square corners, the standard
- * // colors, no segmented style or expressive slot treatment). lists/specs.md
- * // §Variants: "Baseline lists are still available to use, but don't have the
- * // latest visual style, selection treatment, and slot functionality." The
- * // family ships the expressive `md.comp.list` set.
- * // UNIMPLEMENTED(behavior): the non-gesture alternative for SWIPE-revealed
- * // actions (a "more" affordance). accessibility.md §Swipe: "List items that
- * // can be swiped should include alternative ways to access hidden actions,
- * // such as a more icon." `SwipeToDismiss` is the gesture only; the visible
- * // alternative is the caller's, and a trailing control hits the multi-action
- * // limit above.
+ * Selection (hub lists/accessibility.md §Platform-specific labels): `List`
+ * declares the selection model — `single` makes each row a radio in a
+ * radiogroup, `multiple` a checkbox in a named group — and the container
+ * carries the label that "describes the type of selection that can be made".
+ * Rows report the selection they receive through their own `selected` prop
+ * (the family's controlled convention).
+ *
+ * Multi-action rows (accessibility.md §Multi-action lists "Multi-action list
+ * items contain a primary action and at least one supplementary action. The
+ * list item as a whole isn't selectable; only the individual actions are"):
+ * `ListItem.actions` renders each supplementary action as its own labelled
+ * button beside the primary action's own element — the visible alternative
+ * `accessibility.md §Swipe` asks for ("List items that can be swiped should
+ * include alternative ways to access hidden actions, such as a more icon");
+ * the caller mirrors its swipe action set into `actions`.
+ *
+ * Keyboard: the list is ONE Tab stop — every interactive row joins
+ * `foundation/roving-focus`, so Up/Down move between rows, wrap, and skip
+ * disabled rows (accessibility.md §Keyboard navigation "Down and right arrow
+ * keys Moves to the next element in the list; if the focused element is the
+ * last in the list, it wraps back to the top of the list").
+ *
+ * // UNIMPLEMENTED(behavior): the ELEMENT-level arrow walk of MULTI-ACTION
+ * // rows — accessibility.md §Multi-action lists "Move between between all
+ * // focusable elements in the list using the Up, Down, Left, and Right arrow
+ * // keys". The roving focus covers single-action rows (one stop per row); a
+ * // multi-action row's elements are individual Tab stops today (the row itself
+ * // is not an element, so nothing swallows them).
+ * // UNIMPLEMENTED(behavior): a DRAGGED row state (baseline only) —
+ * // lists/specs.md §Baseline list tokens "Color › Dragged (baseline only)
+ * // `md.comp.list.list-item.dragged.*`"; the family has no drag-reorder
+ * // gesture, so there is no dragged row to paint.
  */
 
-import type { JSX, LayoutAnimationConfig, PressEvent, ViewStyle } from 'nsh'
+import type { JSX, LayoutAnimationConfig, PressEvent, ViewRef, ViewStyle } from 'nsh'
 import type { IconSource } from '../../foundation/icon'
-import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
+import type { RovingFocus } from '../../foundation/roving-focus'
 
+import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { SpringToken } from '../../foundation/token/keys'
 import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { ListTokenContract } from './tokens'
-import { computed, createAnimatedValue, effect, LayoutAnimation, PanResponder, platform, reduceMotion, signal, Text, View } from 'nsh'
+import { cleanup, computed, context, createAnimatedValue, effect, LayoutAnimation, PanResponder, platform, reduceMotion, signal, Text, View } from 'nsh'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { layoutAnimationAllowed, noTransitionWhenReduced, springTo } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
+import { rovingFocus } from '../../foundation/roving-focus'
 import { blend, springTransition, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -75,14 +74,53 @@ export * from './tokens'
  */
 export type ListItemSlot = IconSource | JSX.Element
 
+/** The selection model a list declares (hub §List selection modes). */
+export type ListSelectionMode = 'single' | 'multiple'
+
+/**
+ * One supplementary trailing action of a multi-action row (hub §Multi-action
+ * lists): its own press host and its own accessible name — the visible
+ * alternative to a swipe-hidden action.
+ */
+export interface ListItemAction {
+  /** The action's spoken name ("Archive", "Delete") — its icon is decorative. */
+  accessibilityLabel: string
+  /** The visible slot: an icon name from ./icon, or a caller element. */
+  content: ListItemSlot
+  onPress?: () => void
+  disabled?: boolean
+  testID?: string
+}
+
 export interface ListProps {
   /** The rows (usually `ListItem`s, dividers between them). */
   children?: JSX.Element
   /**
-   * Visual style: "standard" (default, contiguous rows) or "segmented"
-   * (Expressive — rows separated by the 2dp md.comp.list.segmented.gap).
+   * Visual style: `"standard"` (default, the expressive contiguous rows),
+   * `"segmented"` (Expressive — rows separated by the 2dp
+   * md.comp.list.segmented.gap) or `"baseline"` (the M3 baseline set: square
+   * rows, corner.large only while selected — lists/specs.md §Variants
+   * "Baseline list items have square corners and standard colors").
    */
-  variant?: 'standard' | 'segmented'
+  variant?: 'standard' | 'segmented' | 'baseline'
+  /**
+   * The selection model (hub §List selection modes): `"single"` makes every
+   * row a radio in a `radiogroup`, `"multiple"` a checkbox in a named group
+   * (accessibility.md §Platform-specific labels "Single-select lists … Role:
+   * List item: Radio button; State: Checked or Not-checked" / "Multi-select
+   * lists … Role: List item: Checkbox; State: Checked or Not-checked").
+   * Rows report their state through their own `selected` prop.
+   */
+  selectionMode?: ListSelectionMode
+  /**
+   * The container's accessible name — the hub's "a list container's
+   * accessibility label describes the type of selection that can be made"
+   * (e.g. "Choose a bread"). PLATFORM LIMIT(iOS): `radiogroup` and `list` are
+   * not container roles there (native_view.rs `is_container`), so a labelled
+   * one would swallow the rows; a multi-select `group` is a container and
+   * keeps its name on every platform.
+   */
+  accessibilityLabel?: string
   /**
    * Layout-only classes for the caller (visual overrides go through
    * `style`, which merges after the component's own styles).
@@ -143,9 +181,20 @@ export interface ListItemProps {
   disabled?: boolean
   /**
    * Fills the container secondary-container and recolors all content
-   * on-secondary-container.
+   * on-secondary-container. In a `selectionMode` list this is the row's
+   * CHECKED state (hub: selection applies to the entire list item).
    */
   selected?: boolean
+  /**
+   * Supplementary trailing actions (hub §Multi-action lists: "Multi-action
+   * list items contain a primary action and at least one supplementary
+   * action. The list item as a whole isn't selectable; only the individual
+   * actions are."). Each renders as its own labelled button beside the
+   * primary action; the row itself stops being one accessibility element, so
+   * nothing swallows them. This is also the visible alternative the hub's
+   * §Swipe rule asks for, mirroring a swipe-hidden action set.
+   */
+  actions?: ListItemAction[]
   /**
    * Layout-only classes for the caller (visual overrides go through
    * `style`, which merges after the component's own styles).
@@ -165,6 +214,8 @@ const DISMISS_POSITIONAL_THRESHOLD = 56
 
 /** Android draws the native ripple; other platforms render the ink. */
 const IS_ANDROID = platform.os === 'android'
+/** iOS: the one platform where a labelled `list`/`radiogroup` swallows its rows. */
+const IS_IOS = platform.os === 'ios'
 
 // Module-level constants — the static (theme-independent) fragments are
 // computed once, keeping the per-row render lean (rows mount inside Each
@@ -469,11 +520,36 @@ function renderSlot(
 }
 
 /**
+ * The list's shared contract for its rows (nsh `context`, the badge family's
+ * slot precedent): the selection model the container declares, the visual set,
+ * and the roving focus every interactive row joins so the whole list is ONE
+ * Tab stop.
+ */
+interface ListContextValue {
+  /** `single` → rows are radios, `multiple` → rows are checkboxes. */
+  selectionMode: () => ListSelectionMode | undefined
+  /** The baseline visual set (square rows, no expressive shape ladder). */
+  baseline: () => boolean
+  /** The list's roving focus across its interactive rows. */
+  roving: RovingFocus
+  /** Joins the roving registry (returns the row's index). */
+  register: (disabled: () => boolean) => number
+  /** Leaves it (the row unmounted). */
+  unregister: (index: number) => void
+}
+
+const listContext = context<ListContextValue | undefined>(undefined)
+
+/**
  * The surface that groups list items: the hub's container rows (surface
  * fill, corner-large rounding — the caller's `style` wins over both) plus
  * the segmented variant's 2dp row gaps. Dividers between rows are the
  * caller's (`<Divider inset="both" />` matches the list divider's 16/16
  * inset rows).
+ *
+ * The container carries the selection model's role and name (hub
+ * §Platform-specific labels): `radiogroup` for a single-select list, a named
+ * `group` for a multi-select one, `list` for a plain one.
  */
 export function List(props: ListProps) {
   /**
@@ -482,30 +558,79 @@ export function List(props: ListProps) {
    */
   const tokens = useCompTokens<ListTokenContract>(LIST_TOKEN_NAME, LIST_TOKENS)
   const md = useMaterialTheme()
+
+  // The rows' roving focus (foundation/roving-focus): every interactive row
+  // joins once on mount, so the list is ONE Tab stop and Up/Down move between
+  // rows — wrapping and skipping disabled ones (accessibility.md §Keyboard
+  // navigation "… if the focused element is the last in the list, it wraps
+  // back to the top of the list"). Non-interactive rows never join.
+  const entries: { disabled: () => boolean }[] = []
+  const registered = signal(0)
+  const roving = rovingFocus({
+    count: () => registered(),
+    orientation: 'vertical',
+    disabled: index => entries[index]?.disabled() ?? true,
+  })
+  const sharing: ListContextValue = {
+    selectionMode: () => props.selectionMode,
+    baseline: () => props.variant === 'baseline',
+    roving,
+    register: (disabled) => {
+      const index = entries.push({ disabled }) - 1
+      registered.set(entries.length)
+      return index
+    },
+    unregister: (index) => {
+      entries[index] = {
+        disabled: () => true,
+      }
+      registered.set(entries.length)
+    },
+  }
+
+  const containerRole = () => props.selectionMode === 'single'
+    ? 'radiogroup'
+    : props.selectionMode === 'multiple'
+      ? 'group'
+      : 'list'
+  // The container's name: a `group` is a container role on every platform, so a
+  // multi-select list keeps its name everywhere; `radiogroup`/`list` are not
+  // (IS_IOS) and keep the caller's visible title instead.
+  const containerLabel = () => props.accessibilityLabel === undefined
+    ? undefined
+    : props.selectionMode === 'multiple'
+      ? props.accessibilityLabel
+      : IS_IOS
+        ? undefined
+        : props.accessibilityLabel
+
   return (
-    <View
-      role="list"
-      testID={props.testID}
-      class={props.class}
-      style={[
-        {
-          width: '100%',
-          flexDirection: 'column',
-          // md.comp.list.list-item.container.color (the grouping surface uses
-          // the item container row — the set publishes no separate List fill).
-          backgroundColor: tokens.listItem.container.color(),
-          // md.comp.list.container.shape = corner.large.
-          borderRadius: cornerRadiusFrom(md, tokens.container.shape(), 0),
-          // md.comp.list.segmented.gap — the segmented variant's row gap.
-          rowGap: props.variant === 'segmented'
-            ? tokens.segmented.gap()
-            : undefined,
-        },
-        props.style,
-      ]}
-    >
-      {props.children}
-    </View>
+    <listContext.Provider value={sharing}>
+      <View
+        role={containerRole()}
+        accessibilityLabel={containerLabel()}
+        testID={props.testID}
+        class={props.class}
+        style={[
+          {
+            width: '100%',
+            flexDirection: 'column',
+            // md.comp.list.list-item.container.color (the grouping surface uses
+            // the item container row — the set publishes no separate List fill).
+            backgroundColor: tokens.listItem.container.color(),
+            // md.comp.list.container.shape = corner.large.
+            borderRadius: cornerRadiusFrom(md, tokens.container.shape(), 0),
+            // md.comp.list.segmented.gap — the segmented variant's row gap.
+            rowGap: props.variant === 'segmented'
+              ? tokens.segmented.gap()
+              : undefined,
+          },
+          props.style,
+        ]}
+      >
+        {props.children}
+      </View>
+    </listContext.Provider>
   )
 }
 
@@ -531,6 +656,23 @@ export function ListItem(props: ListItemProps) {
    * the component's definition, not in the app's theme.
    */
   const tokens = useCompTokens<ListTokenContract>(LIST_TOKEN_NAME, LIST_TOKENS)
+  // The list's shared contract (its selection model, visual set and roving
+  // focus); a standalone row gets `undefined` and keeps its own behavior.
+  const list = listContext()
+  /**
+   * The selection model the container declares: rows become radios in a
+   * single-select list and checkboxes in a multi-select one (hub
+   * §Platform-specific labels), with the CHECKED state the hub's table asks
+   * for.
+   */
+  const selectionMode = () => list?.selectionMode()
+  // The baseline visual set: square rows, corner.large only while selected
+  // (lists/specs.md §Baseline list tokens).
+  const baseline = () => list?.baseline() === true
+  // Supplementary trailing actions: the row stops being one element so its
+  // own primary action and each action stay individually reachable (hub
+  // §Multi-action lists).
+  const multiAction = () => (props.actions?.length ?? 0) > 0
   // The interaction rows are per-state leaves (the hub prints hover/focus/
   // pressed content + state-layer rows); track the row's own state so those
   // rows reach the real Text/Icon consumers, the tabs precedent.
@@ -561,43 +703,61 @@ export function ListItem(props: ListItemProps) {
   // Reactive accessor (the body runs once per mount; the reads must stay
   // inside JSX expressions so toggling supporting/overline re-derives).
   const lines = () => listItemLines(props)
-  // The expressive per-state corner rows (`container.expressive.shape`).
+  // The expressive per-state corner rows (`container.expressive.shape`); the
+  // baseline set has ONE rest row and ONE selected row and no state ladder
+  // (lists/specs.md §Baseline list tokens), so every state resolves those two.
+  const baselineRadius = () =>
+    cornerRadiusFrom(
+      md,
+      props.selected
+        ? tokens.listItem.selected.container.shape()
+        : tokens.listItem.container.shape(),
+      0,
+    )
   const radiusRest = () =>
-    props.selected
-      ? cornerRadiusFrom(
-          md,
-          props.disabled
-            ? tokens.listItem.selected.disabled.container.expressive.shape()
-            : tokens.listItem.selected.container.expressive.shape(),
-          0,
-        )
-      : cornerRadiusFrom(
-          md,
-          props.disabled
-            ? tokens.listItem.disabled.container.expressive.shape()
-            : tokens.listItem.container.expressive.shape(),
-          0,
-        )
+    baseline()
+      ? baselineRadius()
+      : props.selected
+        ? cornerRadiusFrom(
+            md,
+            props.disabled
+              ? tokens.listItem.selected.disabled.container.expressive.shape()
+              : tokens.listItem.selected.container.expressive.shape(),
+            0,
+          )
+        : cornerRadiusFrom(
+            md,
+            props.disabled
+              ? tokens.listItem.disabled.container.expressive.shape()
+              : tokens.listItem.container.expressive.shape(),
+            0,
+          )
   const radiusHover = () =>
-    props.selected
-      ? cornerRadiusFrom(md, tokens.listItem.selected.hovered.container.expressive.shape(), 0)
-      : cornerRadiusFrom(md, tokens.listItem.hovered.container.expressive.shape(), 0)
+    baseline()
+      ? baselineRadius()
+      : props.selected
+        ? cornerRadiusFrom(md, tokens.listItem.selected.hovered.container.expressive.shape(), 0)
+        : cornerRadiusFrom(md, tokens.listItem.hovered.container.expressive.shape(), 0)
   const radiusFocus = () =>
-    props.selected
-      ? cornerRadiusFrom(md, tokens.listItem.selected.focused.container.expressive.shape(), 0)
-      : cornerRadiusFrom(md, tokens.listItem.focused.container.expressive.shape(), 0)
+    baseline()
+      ? baselineRadius()
+      : props.selected
+        ? cornerRadiusFrom(md, tokens.listItem.selected.focused.container.expressive.shape(), 0)
+        : cornerRadiusFrom(md, tokens.listItem.focused.container.expressive.shape(), 0)
   const radiusPressed = () =>
-    props.selected
-      ? cornerRadiusFrom(md, tokens.listItem.selected.pressed.container.expressive.shape(), 0)
-      : cornerRadiusFrom(md, tokens.listItem.pressed.container.expressive.shape(), 0)
+    baseline()
+      ? baselineRadius()
+      : props.selected
+        ? cornerRadiusFrom(md, tokens.listItem.selected.pressed.container.expressive.shape(), 0)
+        : cornerRadiusFrom(md, tokens.listItem.pressed.container.expressive.shape(), 0)
 
   /**
-   * The row is ONE accessibility element (the label below makes it one, even
-   * without a press), so its name carries the visible text in reading order —
+   * The row's own accessible name (the visible text in reading order) —
    * accessibility.md §Labeling elements: "The accessibility label for a list
-   * item is typically the same as the label text and supporting text." A
-   * headline-only name dropped the supporting line (and the overline/trailing
-   * meta) for every assistive-technology user.
+   * item is typically the same as the label text and supporting text." In the
+   * multi-action form it names the PRIMARY action's element, not the container
+   * (the hub: "The list item as a whole isn't selectable; only the individual
+   * actions are").
    */
   const accessibilityName = () =>
     [
@@ -608,36 +768,116 @@ export function ListItem(props: ListItemProps) {
     ]
       .filter((part): part is string => part != null && part !== '')
       .join(', ')
-  return (
+
+  // The row's roving-focus membership (foundation/roving-focus): every
+  // interactive single-action row joins the list's registry once, so one Tab
+  // stop covers the list and Up/Down move between rows. A multi-action row's
+  // elements are its own stops, so it never joins as a row.
+  const rowIndex = signal(-1)
+  let rowNode: ViewRef | undefined
+  effect(() => {
+    if (list === undefined || !interactive() || multiAction())
+      return
+    const index = list.register(() => props.disabled === true)
+    rowIndex.set(index)
+    if (rowNode !== undefined)
+      list.roving.itemProps(index).ref(rowNode)
+    cleanup(() => list.unregister(index))
+  })
+  const rovingItem = () => (list !== undefined && rowIndex() >= 0
+    ? list.roving.itemProps(rowIndex())
+    : undefined)
+  const focusStop = () => (list !== undefined && rowIndex() >= 0
+    ? list.roving.isStop(rowIndex())
+    : undefined)
+
+  /** The row's own role: the selection model's radio/checkbox, else a button. */
+  const rowRole = () => {
+    if (selectionMode() === 'single')
+      return 'radio'
+    if (selectionMode() === 'multiple')
+      return 'checkbox'
+    return props.onPress
+      ? 'button'
+      : undefined
+  }
+  /**
+   * The row's state: CHECKED in a selection model (hub table), else the
+   *  plain button states.
+   */
+  const rowState = () => (selectionMode() === undefined
+    ? {
+        selected: props.selected ?? false,
+        disabled: props.disabled,
+        expanded: props.expanded,
+      }
+    : {
+        checked: props.selected ?? false,
+        disabled: props.disabled,
+      })
+
+  /** The leading slot plus the overline/headline/supporting column. */
+  const contentRegion = () => (
+    <>
+      {renderSlot(
+        props.leading,
+        colors().leadingIcon,
+        tokens.listItem.leadingIcon.expressive.size(),
+      )}
+      <View style={{ flex: 1 }}>
+        <If when={props.overline != null}>
+          <Text style={[
+            tokens.listItem.overline.type(),
+            { color: colors().overline },
+          ]}
+          >
+            {props.overline}
+          </Text>
+        </If>
+        <Text style={[
+          tokens.listItem.labelText.type(),
+          { color: colors().headline },
+        ]}
+        >
+          {props.headline}
+        </Text>
+        <If when={props.supporting != null}>
+          <Text
+            style={[
+              tokens.listItem.supportingText.type(),
+              { color: colors().supporting, numberOfLines: 1 },
+            ]}
+          >
+            {props.supporting}
+          </Text>
+        </If>
+      </View>
+    </>
+  )
+
+  /**
+   * The multi-action form's primary action: the leading + content region is
+   * ONE element of its own, so the container can stay out of the tree and the
+   * trailing actions stay reachable (hub §Multi-action lists).
+   */
+  const primaryHost = () => (
     <View
-      testID={props.testID}
-      role={props.onPress ? 'button' : undefined}
+      role="button"
       disabled={props.disabled}
-      onPress={props.onPress}
-      onLongPress={props.onLongPress}
       accessibilityLabel={accessibilityName()}
       accessibilityState={{
         selected: props.selected ?? false,
         disabled: props.disabled,
         expanded: props.expanded,
       }}
+      testID={props.testID
+        ? `${props.testID}-primary`
+        : undefined}
+      onPress={props.onPress}
+      onLongPress={props.onLongPress}
       onTouchStart={(e) => {
         if (!props.disabled)
           ripple.touchProps.onTouchStart(e)
-      }}
-      onMouseEnter={() => {
-        if (interactive())
-          hovered.set(true)
-      }}
-      onMouseLeave={() => {
-        hovered.set(false)
-      }}
-      onFocus={() => {
-        if (interactive())
-          focused.set(true)
-      }}
-      onBlur={() => {
-        focused.set(false)
       }}
       onPressDown={(e) => {
         if (!props.disabled) {
@@ -650,8 +890,111 @@ export function ListItem(props: ListItemProps) {
         ripple.touchProps.onPressUp()
       }}
       onLayout={ripple.touchProps.onLayout}
+      android={{
+        ripple: { color: colors().ripple, foreground: true },
+      }}
+      style={{
+        flex: 1,
+        flexDirection: 'row',
+        alignItems: lines() === 3
+          ? 'flex-start'
+          : 'center',
+        columnGap: tokens.listItem.betweenSpace(),
+        overflow: 'hidden',
+        borderRadius: radiusRest(),
+      }}
+      // The primary action carries its own interaction rows (the container has
+      // no press in this form): hover/focus paint the hub's state layer on the
+      // action's area, the ink/ripple is the pressed feedback.
+      hoverStyle={{
+        backgroundColor: colors().hoverBackground,
+      }}
+      focusStyle={{
+        backgroundColor: colors().focusBackground,
+        ...listFocusIndicator(tokens),
+      }}
+    >
+      {IS_ANDROID
+        ? null
+        : ripple.ink(colors().stateLayer)}
+      {contentRegion()}
+      <If when={props.trailingText != null}>
+        <Text
+          style={[
+            tokens.listItem.trailingSupportingText.type(),
+            { color: colors().trailingText },
+          ]}
+        >
+          {props.trailingText}
+        </Text>
+      </If>
+    </View>
+  )
+
+  return (
+    <View
+      testID={props.testID}
+      // In the multi-action form the CONTAINER is not an element: it takes no
+      // press and carries no name (a labelled or pressable container would be
+      // one accessibility element and swallow the actions inside it —
+      // native_view.rs `a11y_element`).
+      role={multiAction()
+        ? undefined
+        : rowRole()}
+      disabled={props.disabled}
+      onPress={multiAction()
+        ? undefined
+        : props.onPress}
+      onLongPress={multiAction()
+        ? undefined
+        : props.onLongPress}
+      accessibilityLabel={multiAction()
+        ? undefined
+        : accessibilityName()}
+      accessibilityState={multiAction()
+        ? undefined
+        : rowState()}
+      focusable={focusStop()}
+      ref={(node) => {
+        rowNode = node
+        rovingItem()?.ref(node)
+      }}
+      onTouchStart={(e) => {
+        if (!props.disabled && !multiAction())
+          ripple.touchProps.onTouchStart(e)
+      }}
+      onMouseEnter={() => {
+        if (interactive())
+          hovered.set(true)
+      }}
+      onMouseLeave={() => {
+        hovered.set(false)
+      }}
+      onFocus={() => {
+        if (interactive())
+          focused.set(true)
+        rovingItem()?.onFocus()
+      }}
+      onBlur={() => {
+        focused.set(false)
+        rovingItem()?.onBlur()
+      }}
+      onPressDown={(e) => {
+        if (!props.disabled && !multiAction()) {
+          pressed.set(true)
+          ripple.touchProps.onPressDown(e)
+        }
+      }}
+      onPressUp={() => {
+        pressed.set(false)
+        if (!multiAction())
+          ripple.touchProps.onPressUp()
+      }}
+      onLayout={multiAction()
+        ? undefined
+        : ripple.touchProps.onLayout}
       android={
-        props.onPress
+        props.onPress !== undefined && !multiAction()
           ? {
               ripple: { color: colors().ripple, foreground: true },
             }
@@ -689,7 +1032,7 @@ export function ListItem(props: ListItemProps) {
       // NO background here — the ink IS the pressed feedback (the Button
       // precedent; a blend would double it on non-Android platforms).
       hoverStyle={
-        props.onPress
+        props.onPress && !multiAction()
           ? {
               backgroundColor: colors().hoverBackground,
               borderRadius: radiusHover(),
@@ -697,7 +1040,7 @@ export function ListItem(props: ListItemProps) {
           : undefined
       }
       focusStyle={
-        props.onPress
+        props.onPress && !multiAction()
           ? {
               backgroundColor: colors().focusBackground,
               borderRadius: radiusFocus(),
@@ -707,70 +1050,138 @@ export function ListItem(props: ListItemProps) {
             }
           : undefined
       }
-      activeStyle={props.onPress
+      activeStyle={props.onPress && !multiAction()
         ? {
             borderRadius: radiusPressed(),
           }
         : undefined}
     >
-      {/* The pressed ink (non-Android): clipped by this row's own rounded,
-          morphing frame; color = the hub state-layer color (on-surface for
-          selected and unselected rows alike). */}
-      {!IS_ANDROID && props.onPress
-        ? ripple.ink(colors().stateLayer)
-        : null}
-      {renderSlot(
-        props.leading,
-        colors().leadingIcon,
-        tokens.listItem.leadingIcon.expressive.size(),
-      )}
-      <View style={{ flex: 1 }}>
-        <If when={props.overline != null}>
-          <Text style={[
-            tokens.listItem.overline.type(),
-            { color: colors().overline },
-          ]}
-          >
-            {props.overline}
-          </Text>
-        </If>
-        <Text style={[
-          tokens.listItem.labelText.type(),
-          { color: colors().headline },
-        ]}
-        >
-          {props.headline}
-        </Text>
-        <If when={props.supporting != null}>
-          <Text
-            style={[
-              tokens.listItem.supportingText.type(),
-              { color: colors().supporting, numberOfLines: 1 },
-            ]}
-          >
-            {props.supporting}
-          </Text>
-        </If>
-      </View>
-      <If when={props.trailingText != null}>
-        <Text
-          style={[
-            tokens.listItem.trailingSupportingText.type(),
-            { color: colors().trailingText },
-          ]}
-        >
-          {props.trailingText}
-        </Text>
-      </If>
-      <If when={props.trailing != null}>
-        <View style={{ alignItems: 'center', justifyContent: 'center' }}>
-          {renderSlot(
-            props.trailing,
-            colors().trailingIcon,
-            tokens.listItem.trailingIcon.expressive.size(),
+      {multiAction()
+        ? (
+            <>
+              {props.onPress !== undefined
+                ? primaryHost()
+                : (
+                    <View
+                      style={{
+                        flex: 1,
+                        flexDirection: 'row',
+                        alignItems: lines() === 3
+                          ? 'flex-start'
+                          : 'center',
+                        columnGap: tokens.listItem.betweenSpace(),
+                      }}
+                    >
+                      {contentRegion()}
+                    </View>
+                  )}
+              {props.trailing !== undefined
+                ? (
+                    <View style={{ alignItems: 'center', justifyContent: 'center' }}>
+                      {renderSlot(
+                        props.trailing,
+                        colors().trailingIcon,
+                        tokens.listItem.trailingIcon.expressive.size(),
+                      )}
+                    </View>
+                  )
+                : null}
+              {(props.actions ?? []).map((action, index) => (
+                <ListItemActionButton
+                  action={action}
+                  color={colors().trailingIcon}
+                  size={tokens.listItem.trailingIcon.expressive.size()}
+                  rowDisabled={props.disabled}
+                  testID={action.testID ?? (props.testID
+                    ? `${props.testID}-action-${index}`
+                    : undefined)}
+                />
+              ))}
+            </>
+          )
+        : (
+            <>
+              {/* The pressed ink (non-Android): clipped by this row's own rounded,
+                  morphing frame; color = the hub state-layer color (on-surface for
+                  selected and unselected rows alike). */}
+              {!IS_ANDROID && props.onPress
+                ? ripple.ink(colors().stateLayer)
+                : null}
+              {contentRegion()}
+              <If when={props.trailingText != null}>
+                <Text
+                  style={[
+                    tokens.listItem.trailingSupportingText.type(),
+                    { color: colors().trailingText },
+                  ]}
+                >
+                  {props.trailingText}
+                </Text>
+              </If>
+              <If when={props.trailing != null}>
+                <View style={{ alignItems: 'center', justifyContent: 'center' }}>
+                  {renderSlot(
+                    props.trailing,
+                    colors().trailingIcon,
+                    tokens.listItem.trailingIcon.expressive.size(),
+                  )}
+                </View>
+              </If>
+            </>
           )}
-        </View>
-      </If>
+    </View>
+  )
+}
+
+/**
+ * One supplementary trailing action of a multi-action row: its own press host,
+ * ripple and accessible name, so the action stays reachable beside the row's
+ * primary action (hub §Multi-action lists).
+ */
+function ListItemActionButton(props: {
+  action: ListItemAction
+  color: string
+  size: number
+  rowDisabled?: boolean
+  testID?: string
+}) {
+  const ripple = createRipple()
+  const disabled = () => props.rowDisabled === true || props.action.disabled === true
+  return (
+    <View
+      role="button"
+      disabled={disabled()}
+      accessibilityLabel={props.action.accessibilityLabel}
+      testID={props.testID}
+      onPress={disabled()
+        ? undefined
+        : () => props.action.onPress?.()}
+      onTouchStart={(e) => {
+        if (!disabled())
+          ripple.touchProps.onTouchStart(e)
+      }}
+      onPressDown={(e) => {
+        if (!disabled())
+          ripple.touchProps.onPressDown(e)
+      }}
+      onPressUp={ripple.touchProps.onPressUp}
+      onLayout={ripple.touchProps.onLayout}
+      android={{
+        ripple: { color: props.color, foreground: true },
+      }}
+      style={{
+        width: 48,
+        height: 48,
+        alignItems: 'center',
+        justifyContent: 'center',
+        overflow: 'hidden',
+        borderRadius: 24,
+      }}
+    >
+      {IS_ANDROID
+        ? null
+        : ripple.ink(props.color)}
+      {renderSlot(props.action.content, props.color, props.size)}
     </View>
   )
 }
