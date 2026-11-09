@@ -308,6 +308,44 @@ test('tabbing off the wrapper dismisses the focus reveal, and tabbing back is a 
   expect(app.texts()).toContain('Copy settings')
 })
 
+/* ─── the neutral wrapper (a11y-neutral anchor around a control) ─── */
+
+/*
+ * `wrapper="neutral"` is the contract for wrapping a CONTROL: the wrapper
+ * stays out of the accessibility tree and the Tab order, so the control keeps
+ * its own element/role/focus and its presses. Headless cannot read the tree's
+ * element flags, so these pin what IS observable: the pointer reveal still
+ * works around the control, the control (not the wrapper) receives the press,
+ * and the wrapper is not a Tab stop (no focus reveal fires).
+ */
+test('the neutral wrapper reveals on hover but leaves the press to the control inside', async () => {
+  const app = await open('./tests/fixtures/tooltip.tsx', { platform: 'web', clock: {} })
+  expect(app.shows('id:tt-neutral-tooltip')).toBe(false)
+  await app.hover('id:tt-neutral')
+  await app.waitFor('id:tt-neutral-tooltip')
+  expect(app.texts()).toContain('Neutral tip')
+  // The press reaches the Button, not the wrapper: the Button's own handler
+  // runs, and the wrapper's press-to-dismiss never does.
+  await app.press('id:tt-neutral-button')
+  await app.waitFor('text:neutral presses:1')
+  expect(app.shows('id:tt-neutral-tooltip')).toBe(true)
+})
+
+test('the neutral wrapper is not a Tab stop: the control inside is, and no wrapper focus reveal fires', async () => {
+  // Its own fixture (`tooltip-neutral.tsx`): the neutral row is the only one,
+  // so ONE Tab tells the two contracts apart — the wrapper (a stop + focus
+  // reveal) or the Button inside it (its own press handler).
+  const app = await open('./tests/fixtures/tooltip-neutral.tsx', { platform: 'macos', clock: {} })
+  await app.keyboard.press('tab')
+  await app.wait(200)
+  expect(app.shows('id:kb-neutral-tooltip')).toBe(false)
+  // Space activates the focused pressable — the Button, since its own
+  // handler ran.
+  await app.keyboard.press('space')
+  await app.waitFor('text:neutral presses:1')
+  expect(app.shows('id:kb-neutral-tooltip')).toBe(false)
+})
+
 test('the blur dismisses a focus reveal even while a resting pointer suspends the timer', async () => {
   const app = await open('./tests/fixtures/tooltip-keyboard.tsx', { platform: 'macos', clock: {} })
   // A resting pointer holds the pill up INDEFINITELY (the timer suspends —

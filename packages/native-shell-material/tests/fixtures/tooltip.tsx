@@ -184,6 +184,9 @@ function TooltipDemoApp() {
   const dynamicAutoHide = signal<number | undefined>(undefined)
   // The controlled PLAIN tooltip's caller-owned visibility.
   const manualOpen = signal(false)
+  // The neutral wrapper's anchor is a real Button: its presses are counted so
+  // a test can prove the wrapper never took them.
+  const neutralPresses = signal(0)
   // The controlled RICH tooltip's caller-owned visibility + its reports
   // (the action fires while shown; onDismiss is the hide REQUEST — the
   // caller closes here, the canonical controlled wiring).
@@ -215,40 +218,6 @@ function TooltipDemoApp() {
             <Text testID="rt-manual-caption" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
               {`rich manual actions:${richManualActions()} dismissals:${richManualDismissals()}`}
             </Text>
-            <View style={{ flexDirection: 'row', columnGap: 8, flexWrap: 'wrap' }}>
-              <Trigger
-                id="tt-dynamic-give-action"
-                label={dynamicHasAction()
-                  ? 'Take action'
-                  : 'Give action'}
-                onPress={() => dynamicHasAction.update(v => !v)}
-              />
-              <Trigger
-                id="tt-dynamic-autohide"
-                label="Set autoHide 600"
-                onPress={() => dynamicAutoHide.set(600)}
-              />
-              {/* The controlled plain tooltip's toggle (the rich manual
-                  invocation's mirror): no gestures, no timer — the
-                  caller's `open` is the only visibility channel. */}
-              <Trigger
-                id="tt-manual-toggle"
-                label={manualOpen()
-                  ? 'Hide plain tooltip'
-                  : 'Show plain tooltip'}
-                onPress={() => manualOpen.update(v => !v)}
-              />
-              {/* The controlled RICH tooltip's toggle: no gestures, no
-                  timer — `open` is the only visibility channel and every
-                  hide REQUEST (Escape, the action) reports onDismiss. */}
-              <Trigger
-                id="rt-manual-toggle"
-                label={richManualOpen()
-                  ? 'Hide rich tooltip'
-                  : 'Show rich tooltip'}
-                onPress={() => richManualOpen.update(v => !v)}
-              />
-            </View>
           </View>
 
           {/* ── Resolver probes (evidence boundary — see the header): the
@@ -284,6 +253,55 @@ function TooltipDemoApp() {
         </View>
       </Scroll>
 
+      {/* ── The behavior triggers, ROOT-hosted with the overlays they drive.
+          While these lived inside the Scroll they slid under this file's own
+          root rows as the caret/override tiles grew: the harness refused the
+          press ("id:tt-manual-toggle is covered: a press there reaches
+          id:tt-hover-away") — a fixture layout fact, not a component one. ── */}
+      <View
+        style={{
+          flexDirection: 'row',
+          columnGap: 8,
+          rowGap: 8,
+          flexWrap: 'wrap',
+          paddingHorizontal: 16,
+          paddingTop: 8,
+        }}
+      >
+        <Trigger
+          id="tt-dynamic-give-action"
+          label={dynamicHasAction()
+            ? 'Take action'
+            : 'Give action'}
+          onPress={() => dynamicHasAction.update(v => !v)}
+        />
+        <Trigger
+          id="tt-dynamic-autohide"
+          label="Set autoHide 600"
+          onPress={() => dynamicAutoHide.set(600)}
+        />
+        {/* The controlled plain tooltip's toggle (the rich manual
+            invocation's mirror): no gestures, no timer — the caller's
+            `open` is the only visibility channel. */}
+        <Trigger
+          id="tt-manual-toggle"
+          label={manualOpen()
+            ? 'Hide plain tooltip'
+            : 'Show plain tooltip'}
+          onPress={() => manualOpen.update(v => !v)}
+        />
+        {/* The controlled RICH tooltip's toggle: no gestures, no timer —
+            `open` is the only visibility channel and every hide REQUEST
+            (Escape, the action) reports onDismiss. */}
+        <Trigger
+          id="rt-manual-toggle"
+          label={richManualOpen()
+            ? 'Hide rich tooltip'
+            : 'Show rich tooltip'}
+          onPress={() => richManualOpen.update(v => !v)}
+        />
+      </View>
+
       {/* ── The tooltip wrappers, root-hosted (header note): the pills
           open upward from these tiles, against the app root. The row
           WRAPS — five 48dp tiles + gaps + the away pad exceed the 390pt
@@ -304,6 +322,23 @@ function TooltipDemoApp() {
         <Tooltip label="Copy settings" testID="tt-plain">
           <Tile id="tt-plain-tile" glyph="P" />
         </Tooltip>
+
+        {/* The NEUTRAL wrapper (`wrapper="neutral"`): a control of its own
+            inside. The wrapper keeps the pointer/touch reveals but stays out
+            of the tree and the Tab order, so the Button remains one element
+            with its own label, and the Button's presses are its own. */}
+        <Tooltip label="Neutral tip" wrapper="neutral" testID="tt-neutral">
+          <Button
+            variant="outlined"
+            size="sm"
+            label="Neutral anchor"
+            testID="tt-neutral-button"
+            onPress={() => neutralPresses.update(n => n + 1)}
+          />
+        </Tooltip>
+        <Text testID="tt-neutral-caption" style={{ fontSize: 12, lineHeight: 16, color: '#000000' }}>
+          {`neutral presses:${neutralPresses()}`}
+        </Text>
 
         {/* The persistent actionable rich tooltip (action + no
             autoHideMs): no timer runs — the dismissal paths are the Undo

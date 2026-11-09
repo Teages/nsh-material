@@ -729,7 +729,7 @@ export interface IconButtonProps {
   selected?: boolean
   /** Ignores presses and applies the disabled container/content tokens. */
   disabled?: boolean
-  // UNIMPLEMENTED(behavior): the hover tooltip — .agents/skills/material-design/references/components/icon-buttons/accessibility.md "When applicable, a tooltip should be available to help describe the icon button's purpose" (the Tooltip family wraps its anchor in its own pressable View, so folding it in needs that family's a11y-neutral wrapper first).
+  // UNIMPLEMENTED(behavior): the hover tooltip — .agents/skills/material-design/references/components/icon-buttons/accessibility.md "When applicable, a tooltip should be available to help describe the icon button's purpose" (the Tooltip family now offers `wrapper="neutral"`, which keeps the button the one accessibility element and the one Tab stop, so an optional tooltip prop can fold in without nesting pressables; the wiring itself is not done).
   onPress?: () => void
   /**
    * Layout-only classes for the caller (visual overrides go through

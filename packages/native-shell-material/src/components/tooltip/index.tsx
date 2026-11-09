@@ -11,16 +11,24 @@
  * - .agents/skills/material-3/references/androidx-material3/internal/BasicTooltip.kt
  * - .agents/skills/material-3/references/androidx-material3/tokens/PlainTooltipTokens.kt
  *
- * nsh limits: the pill takes no texts/presses of its own beyond the label
- * (`pointerEvents="none"`), and there is no tooltip accessibility ROLE —
- * the label rides `accessibilityLabel`, and the show edge calls nsh's
- * `announce()` (the live-region primitive 0.3 lacked; androidx's snapshot
- * carries the same announcement gap — its Tooltip has no a11y action
- * either). The caret is an androidx-only surface (the hub sets publish no
- * caret rows): the 16×8 triangle draws on a 0.4 `Canvas` (under 0.3 it was
- * the protruding half of a rotated square). The pill's shadow keeps its
- * rectangular outline either way — wrapping the caret would mean
- * redrawing the whole pill.
+ * nsh limits: the pill takes no touches of its own (`pointerEvents="none"`)
+ * and nsh has no `tooltip` accessibility ROLE — the pill carries the label
+ * as `accessibilityLabel` (the hub's "tooltip container should have the
+ * Tooltip role", as far as the framework expresses it) and the show edge
+ * announces it (`announce()`, androidx's `LiveRegionMode.Assertive` pane).
+ * The wrapper has two contracts (props `wrapper`): `"anchor"` (default) is
+ * the reveal host — one element that reads the wrapped content — and also
+ * offers the tooltip as an accessibility ACTION labelled with its text
+ * (androidx `anchorSemantics`: `onLongClick(label = tooltipDescription)`);
+ * `"neutral"` keeps the wrapper out of the accessibility tree and the Tab
+ * order for anchors that are controls of their own (the hub's plain-tooltip
+ * case: icon buttons), so the control stays the one element.
+ *
+ * The caret is an androidx-only surface (the hub sets publish no caret
+ * rows): the 16×8 triangle draws on a 0.4 `Canvas` (under 0.3 it was the
+ * protruding half of a rotated square). The pill's shadow keeps its
+ * rectangular outline either way — wrapping the caret would mean redrawing
+ * the whole pill.
  */
 
 import type { Bounds, DimensionValue, JSX, ViewStyle } from 'nsh'
@@ -247,6 +255,22 @@ export interface TooltipProps {
    */
   trigger?: 'longpress' | 'controlled'
   /**
+   * How the wrapper sits in the accessibility tree and the Tab order:
+   * - `"anchor"` (default): the wrapper is the reveal/activation host. It
+   *   takes presses and focus, so nsh makes it ONE accessibility element
+   *   that reads the wrapped content, and it offers the tooltip as an
+   *   accessibility action labelled with the tooltip's text (androidx's
+   *   `anchorSemantics`). Use it around plain, non-interactive content.
+   * - `"neutral"`: the wrapper stays out of the tree and out of the Tab
+   *   order (`accessible={false}`, `focusable={false}`) while keeping the
+   *   pointer/touch reveals, so a CONTROL inside keeps its own element,
+   *   role and focus. Use it around a button or any other labelled control
+   *   (the hub's plain-tooltip case: icon-only buttons). The control owns
+   *   its focus then — wire `trigger="controlled"` to it for a keyboard or
+   *   screen-reader reveal (a focused control does not bubble focus here).
+   */
+  wrapper?: 'anchor' | 'neutral'
+  /**
    * Controlled visibility (read only when `trigger` is `"controlled"`).
    * No `onDismiss` exists here — the plain tooltip has no internal hide
    * events to report (header §CONTROLLED).
@@ -276,6 +300,9 @@ export function Tooltip(props: TooltipProps) {
   // `receivedKeyboardFocus`): only a blur that follows a focus reveal
   // dismisses — a blur while the pointer hover keeps it up must not.
   const focusRevealed = signal(false)
+  // `wrapper="neutral"` keeps the wrapper out of the tree and the Tab order
+  // (props doc): the anchor inside stays the one element and the one stop.
+  const neutral = () => props.wrapper === 'neutral'
   // Controlled mode takes its visibility from the caller's `open`; the
   // internal signal only drives long-press mode (the rich tooltip's
   // split — rich-tooltip.tsx).
@@ -316,6 +343,32 @@ export function Tooltip(props: TooltipProps) {
       testID={props.testID}
       class={`relative ${props.class ?? ''}`}
       style={props.style}
+      // The wrapper's accessibility contract (props `wrapper`): a neutral
+      // wrapper is not an element and not a stop, so a control inside keeps
+      // its own role/name/focus (nsh `accessible` also keeps pressable
+      // wrappers out of the tree on iOS, where a pressable view otherwise
+      // becomes one element and hides its children).
+      accessible={neutral()
+        ? false
+        : undefined}
+      focusable={neutral()
+        ? false
+        : undefined}
+      // androidx `anchorSemantics`: the anchor offers the tooltip as an
+      // accessibility action labelled with the tooltip's text — the AT
+      // channel for "receive a tooltip message" (a CUSTOM name: nsh's
+      // `longpress` is a platform gesture, which iOS does not list as an
+      // action). A neutral wrapper has no element to hang it on, and a
+      // controlled one has no visibility to change (the caller owns it).
+      accessibilityActions={neutral() || props.trigger === 'controlled'
+        ? undefined
+        : [
+            { name: 'showTooltip', label: props.label },
+          ]}
+      onAccessibilityAction={(e) => {
+        if (!neutral() && props.trigger !== 'controlled' && e.actionName === 'showTooltip')
+          visible.set(true)
+      }}
       onLongPress={
         props.trigger === 'controlled'
           ? undefined
@@ -337,9 +390,11 @@ export function Tooltip(props: TooltipProps) {
         : () => hovering.set(false)}
       // Keyboard focus (header §REVEAL): the wrapper is a Tab stop because
       // it takes presses, so its own focus events are the reveal channel
-      // androidx's keyboardBehavior listens on.
+      // androidx's keyboardBehavior listens on. A neutral wrapper is not a
+      // stop (focusable={false}): the control inside owns focus, and the
+      // caller drives the reveal through `trigger="controlled"`.
       onFocus={
-        props.trigger === 'controlled'
+        neutral() || props.trigger === 'controlled'
           ? undefined
           : () => {
               focusRevealed.set(true)
@@ -347,7 +402,7 @@ export function Tooltip(props: TooltipProps) {
             }
       }
       onBlur={
-        props.trigger === 'controlled'
+        neutral() || props.trigger === 'controlled'
           ? undefined
           : () => {
               // Leave the tooltip alone unless THIS focus put it up
@@ -367,6 +422,7 @@ export function Tooltip(props: TooltipProps) {
                 visible.set(false)
             }
       }
+      // UNIMPLEMENTED(behavior): Escape dismisses a shown plain tooltip (androidx BasicTooltip's keyboardBehavior: `if (it.isEscape) state.dismiss()`; the rich family binds it on its own pill) — .agents/skills/material-design/references/components/tooltips/accessibility.md "Activate a tooltip with a keyboard or switch input" (the hub has no Escape row; the pinned androidx source is the only requirement, and the transient 1500 ms hide covers the plain pill meanwhile).
     >
       {props.children}
       <If when={mounted()}>
@@ -545,6 +601,10 @@ function TooltipPill(props: TooltipPillProps) {
     })()
   })
 
+  // PLATFORM LIMIT: nsh has no `tooltip` accessibility role (its role set has
+  // no tooltip), so the hub's "the tooltip container should have the Tooltip
+  // role" is expressed the only way the framework can: the container carries
+  // the label, and the show edge announces it.
   return (
     <View
       accessibilityLabel={props.label}
@@ -584,12 +644,17 @@ function TooltipPill(props: TooltipPillProps) {
       {/* The label's TextStyle is the hub's `supporting-text.type` row — the
        * aggregate of the five column tokens (so a column override reaches
        * this Text); the color is `supporting-text.color`. */}
-      <Text style={[
-        tokens.supportingText.type(),
-        {
-          color: tokens.supportingText.color(),
-        },
-      ]}
+      {/* The container's label above IS this text: hiding the Text keeps
+          the pill one accessibility stop on Android, where a labelled view
+          and its child Text would otherwise be read twice. */}
+      <Text
+        accessibilityElementsHidden
+        style={[
+          tokens.supportingText.type(),
+          {
+            color: tokens.supportingText.color(),
+          },
+        ]}
       >
         {props.label}
       </Text>
