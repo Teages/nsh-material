@@ -24,15 +24,15 @@ test('range selection completes across a month boundary', async () => {
   // reflects it and the shown month jumps to its end's month.
   await app.press('id:fx-range-preset')
   await app.waitFor('text:Range: 2026-12-24 → 2026-12-31')
-  await app.waitFor('text:December 2026')
+  await app.waitFor('id:fx-range-month >> text:December')
   // A press on a complete range starts a fresh selection: back one month,
   // start in November, then complete in December.
   await app.press('id:fx-range-prev')
-  await app.waitFor('text:November 2026')
+  await app.waitFor('id:fx-range-month >> text:November')
   await app.press('id:fx-range-day-2026-11-05')
   await app.waitFor('text:Range: 2026-11-05 → none')
   await app.press('id:fx-range-next')
-  await app.waitFor('text:December 2026')
+  await app.waitFor('id:fx-range-month >> text:December')
   await app.press('id:fx-range-day-2026-12-20')
   await app.waitFor('text:Range: 2026-11-05 → 2026-12-20')
 })
@@ -42,14 +42,19 @@ test('range selection completes across the year boundary', async () => {
     clock: { time: JUNE_15_2025 },
   })
   await app.press('id:fx-range-preset')
-  await app.waitFor('text:December 2026')
+  await app.waitFor('id:fx-range-month >> text:December')
+  await app.waitFor('id:fx-range-year >> text:2026')
   // Start late in December 2026 (fresh selection; the preset is discarded).
   await app.press('id:fx-range-day-2026-12-28')
   await app.waitFor('text:Range: 2026-12-28 → none')
   // Next rolls December→January AND 2026→2027; completing there yields a
   // range whose endpoints live in different years.
   await app.press('id:fx-range-next')
-  await app.waitFor('text:January 2027')
+  // The year boundary is asserted on BOTH dropdown triggers: the month moved
+  // December → January and the year 2026 → 2027 (at least as strong as the
+  // former single "January 2027" text).
+  await app.waitFor('id:fx-range-month >> text:January')
+  await app.waitFor('id:fx-range-year >> text:2027')
   await app.press('id:fx-range-day-2027-01-03')
   await app.waitFor('text:Range: 2026-12-28 → 2027-01-03')
 })
@@ -59,9 +64,10 @@ test('same-day press clears; a completed range restarts fresh', async () => {
     clock: { time: JUNE_15_2025 },
   })
   await app.press('id:fx-range-preset')
-  await app.waitFor('text:December 2026')
+  await app.waitFor('id:fx-range-month >> text:December')
+  await app.waitFor('id:fx-range-year >> text:2026')
   await app.press('id:fx-range-prev')
-  await app.waitFor('text:November 2026')
+  await app.waitFor('id:fx-range-month >> text:November')
   // Start, then the SAME day again (no end yet): clears the selection —
   // and with no range left the picker re-anchors on today (June 2025 on
   // the pinned clock), so November must be navigated back into afterwards.
@@ -73,7 +79,7 @@ test('same-day press clears; a completed range restarts fresh', async () => {
   await app.press('id:fx-range-preset')
   await app.waitFor('text:Range: 2026-12-24 → 2026-12-31')
   await app.press('id:fx-range-prev')
-  await app.waitFor('text:November 2026')
+  await app.waitFor('id:fx-range-month >> text:November')
   await app.press('id:fx-range-day-2026-11-05')
   await app.waitFor('text:Range: 2026-11-05 → none')
   await app.press('id:fx-range-day-2026-11-20')
@@ -89,9 +95,10 @@ test('range min/max block new endpoint presses but keep the committed start', as
     clock: { time: JUNE_15_2025 },
   })
   await app.press('id:fx-range-preset')
-  await app.waitFor('text:December 2026')
+  await app.waitFor('id:fx-range-month >> text:December')
+  await app.waitFor('id:fx-range-year >> text:2026')
   await app.press('id:fx-range-prev')
-  await app.waitFor('text:November 2026')
+  await app.waitFor('id:fx-range-month >> text:November')
   // Candidate start, chosen while unconstrained.
   await app.press('id:fx-range-day-2026-11-05')
   await app.waitFor('text:Range: 2026-11-05 → none')
@@ -123,5 +130,6 @@ test('an externally controlled range update re-anchors the picker', async () => 
   // 2025 on the pinned clock) to the new range's end month.
   await app.press('id:fx-range-preset')
   await app.waitFor('text:Range: 2026-12-24 → 2026-12-31')
-  await app.waitFor('text:December 2026')
+  await app.waitFor('id:fx-range-month >> text:December')
+  await app.waitFor('id:fx-range-year >> text:2026')
 })

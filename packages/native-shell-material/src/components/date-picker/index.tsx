@@ -18,6 +18,7 @@ import type { InputRef, Signal, ViewRef } from 'nsh'
 import type { TimingPairing } from '../../foundation/motion'
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 
+import type { CalendarMoveKey } from './keyboard'
 import type { DateInputTokenContract, DatePickerDateTokenContract, DatePickerTokenContract } from './tokens'
 import {
   cleanup,
@@ -48,9 +49,8 @@ import {
   WEEKDAY_NAMES,
 } from '../../foundation/calendar'
 import { createSpringFade, enterOverlayFrom, exitOverlayFrom, specFromCurrent } from '../../foundation/motion'
-import { createRipple } from '../../foundation/ripple'
 
-import { rovingFirstIndex, rovingLastIndex } from '../../foundation/roving-focus'
+import { createRipple } from '../../foundation/ripple'
 import { blend, hitSlopForTarget, springTransition, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -71,6 +71,13 @@ import {
   MODAL_TITLE_PADDING,
 } from './data'
 import {
+  bindCalendarKeys,
+  CALENDAR_GRID_HINT,
+  calendarFirstEnabled,
+  calendarNearestEnabled,
+  calendarStep,
+} from './keyboard'
+import {
   DATE_INPUT_TOKEN_NAME,
   DATE_INPUT_TOKENS,
   DATE_PICKER_TOKEN_NAME,
@@ -83,8 +90,36 @@ import {
 // ./calendar, shared with ./date-range-picker (see that module's header).
 export { daysInMonth, formatLongISO, isLeapYear, isoOf, parseISODate, todayISO } from '../../foundation/calendar'
 
-// Public surface of the split-out module (data views stay internal).
-export { datePickerDayColors } from './data'
+// Public surface of the split-out module (data views stay internal). The
+// ENGINEERING layout constants are re-exported too: the date range picker's
+// grid/header/dropdowns share the same androidx-derived geometry (one set of
+// numbers, not two).
+export {
+  datePickerDayColors,
+  GRID_HORIZONTAL_PADDING,
+  IS_ANDROID,
+  MENU_BUTTON_HEIGHT,
+  MENU_BUTTON_SHAPE,
+  MODAL_HEADLINE_PADDING,
+  MODAL_NAV_ROW_HEIGHT,
+  MODAL_TITLE_PADDING,
+} from './data'
+
+// The calendar keyboard table, shared with the date range picker's grid (one
+// movement model for both families — see ./keyboard.ts).
+export {
+  bindCalendarKeys,
+  CALENDAR_GRID_HINT,
+  CALENDAR_MOVE_KEYS,
+  calendarDayAt,
+  calendarFirstEnabled,
+  calendarLastEnabled,
+  calendarMoveByDays,
+  calendarNearestEnabled,
+  calendarStep,
+  monthIndexOfDate,
+} from './keyboard'
+export type { CalendarBounds, CalendarKeyHandlers, CalendarMoveKey, CalendarStep } from './keyboard'
 
 export * from './tokens'
 
@@ -431,51 +466,26 @@ function PickerGrid(props: {
 
   const shownIndex = () => shown().y * 12 + shown().m
 
-  /** The first/last enabled day of a month (the pure roving-focus helpers). */
-  const enabledISOAt = (y: number, m: number, index: number) =>
-    isoOf(noonDate(y, m, index + 1))
-  const firstEnabledISO = (y: number, m: number): string | undefined => {
-    const total = daysInMonth(y, m)
-    const index = rovingFirstIndex(total, {
-      disabled: i => !isEnabled(enabledISOAt(y, m, i)),
-    })
-    return index < 0
-      ? undefined
-      : enabledISOAt(y, m, index)
-  }
-  const lastEnabledISO = (y: number, m: number): string | undefined => {
-    const total = daysInMonth(y, m)
-    const index = rovingLastIndex(total, {
-      disabled: i => !isEnabled(enabledISOAt(y, m, i)),
-    })
-    return index < 0
-      ? undefined
-      : enabledISOAt(y, m, index)
-  }
-  /** The enabled day nearest `day` in `y`/`m` (same date, then outward). */
-  const nearestEnabledISO = (y: number, m: number, day: number): string | undefined => {
-    const total = daysInMonth(y, m)
-    const wanted = Math.min(Math.max(1, day), total)
-    for (let offset = 0; offset < total; offset++) {
-      const candidates = offset === 0
-        ? [wanted]
-        : [wanted - offset, wanted + offset]
-      for (const candidate of candidates) {
-        if (candidate < 1 || candidate > total)
-          continue
-        const iso = enabledISOAt(y, m, candidate - 1)
-        if (isEnabled(iso))
-          return iso
-      }
-    }
-    return undefined
-  }
+  /**
+   * The bounds the shared calendar table navigates within (./keyboard.ts) —
+   * one movement model with the date range picker's grid.
+   */
+  const navBounds = () => ({
+    min: props.min,
+    max: props.max,
+    disabledDates: props.disabledDates,
+  })
+  const firstEnabledISO = (y: number, m: number) =>
+    calendarFirstEnabled({ min: props.min, max: props.max, disabledDates: props.disabledDates }, y, m)
+  const nearestEnabledISO = (y: number, m: number, day: number) =>
+    calendarNearestEnabled({ min: props.min, max: props.max, disabledDates: props.disabledDates }, y, m, day)
 
   // The grid's roving contract is NOT rovingFocus()'s flat ±1 list: Home/End
   // are the month's first/last DAY, Page Up/Down changes the month and
-  // Shift+Page changes the year. The family therefore owns the movement and
-  // keymap below, while reusing rovingFocus()'s pure first/last index helpers
-  // and its one-Tab-stop (`focusable` gated on the active item) pattern.
+  // Shift+Page changes the year. The movement and key table live in
+  // ./keyboard.ts (shared with the date range picker); the grid keeps its own
+  // signals and reuses rovingFocus()'s one-Tab-stop (`focusable` gated on the
+  // active item) pattern.
   const seedActive = (): string | undefined => {
     const sel = selected()
     if (
@@ -526,21 +536,6 @@ function PickerGrid(props: {
     pendingFocus.set(iso)
   }
 
-  const goToISO = (iso: string) => {
-    const d = parseISODate(iso)
-    if (d === null)
-      return
-    const idx = d.getFullYear() * 12 + d.getMonth()
-    if (idx !== shownIndex()) {
-      shown.set({
-        y: d.getFullYear(),
-        m: d.getMonth(),
-      })
-    }
-    activeISO.set(iso)
-    focusISO(iso)
-  }
-
   const shownIndexAfter = (delta: number) =>
     clampMonthIndex(shownIndex() + delta, normalizeISO(props.min), normalizeISO(props.max))
 
@@ -561,56 +556,29 @@ function PickerGrid(props: {
     showIndex(shownIndexAfter(delta), day)
   }
 
-  const moveDays = (delta: number) => {
-    const base = parseISODate(activeISO() ?? selected() ?? todayISO())
-    if (base === null)
-      return
-    for (let step = 1; step <= 400; step++) {
-      const iso = isoOf(noonDate(
-        base.getFullYear(),
-        base.getMonth(),
-        base.getDate() + delta * step,
-      ))
-      if (isEnabled(iso)) {
-        goToISO(iso)
-        return
-      }
-      // min/max make every further date in this direction unreachable.
-      const lo = normalizeISO(props.min)
-      const hi = normalizeISO(props.max)
-      if ((lo !== undefined && iso < lo) || (hi !== undefined && iso > hi))
-        return
-    }
-  }
-
-  const shiftMonth = (delta: number) => {
-    const base = parseISODate(activeISO() ?? selected() ?? todayISO())
-    if (base === null)
-      return
-    showIndex(shownIndexAfter(delta), base.getDate())
-  }
-
-  const shiftYear = (delta: number) => {
-    const base = parseISODate(activeISO() ?? selected() ?? todayISO())
-    if (base === null)
-      return
-    const idx = clampMonthIndex(
-      (base.getFullYear() + delta) * 12 + base.getMonth(),
-      normalizeISO(props.min),
-      normalizeISO(props.max),
+  /** One keyboard-table step through the shared movement model. */
+  const applyCalendarKey = (key: CalendarMoveKey) => {
+    const step = calendarStep(
+      key,
+      {
+        activeISO: activeISO() ?? selected() ?? todayISO(),
+        shownIndex: shownIndex(),
+        today: todayISO(),
+      },
+      navBounds(),
     )
-    showIndex(idx, base.getDate())
-  }
-
-  const focusFirstDay = () => {
-    const iso = firstEnabledISO(shown().y, shown().m)
-    if (iso !== undefined)
-      goToISO(iso)
-  }
-  const focusLastDay = () => {
-    const iso = lastEnabledISO(shown().y, shown().m)
-    if (iso !== undefined)
-      goToISO(iso)
+    if (step === undefined)
+      return
+    if (step.shownIndex !== shownIndex()) {
+      shown.set({
+        y: Math.floor(step.shownIndex / 12),
+        m: ((step.shownIndex % 12) + 12) % 12,
+      })
+    }
+    if (step.iso !== undefined) {
+      activeISO.set(step.iso)
+      focusISO(step.iso)
+    }
   }
   const activateDay = () => {
     const iso = activeISO()
@@ -683,21 +651,12 @@ function PickerGrid(props: {
   effect(() => {
     if (!gridFocused() || monthOpen() || yearOpen())
       return
-    const unbind = keymap.bind({
-      'left': () => moveDays(-1),
-      'right': () => moveDays(1),
-      'up': () => moveDays(-7),
-      'down': () => moveDays(7),
-      'pageup': () => shiftMonth(-1),
-      'pagedown': () => shiftMonth(1),
-      'home': () => focusFirstDay(),
-      'end': () => focusLastDay(),
-      'shift+pageup': () => shiftYear(-1),
-      'shift+pagedown': () => shiftYear(1),
-      'shift+m': () => focusMonthButton(),
-      'shift+y': () => focusYearButton(),
-      'enter': () => activateDay(),
-    }, { repeat: true })
+    const unbind = bindCalendarKeys({
+      onMove: applyCalendarKey,
+      onFocusMonth: focusMonthButton,
+      onFocusYear: focusYearButton,
+      onActivate: activateDay,
+    })
     cleanup(unbind)
   })
 
@@ -931,7 +890,7 @@ function PickerGrid(props: {
       </View>
       <View
         role="grid"
-        accessibilityHint="Arrow keys move between days. Page Up and Page Down move by month. Home and End jump to the first and last day of the month. Shift + Page Up and Shift + Page Down move by year. Shift + M opens the month list. Shift + Y opens the year list. Enter selects the focused day."
+        accessibilityHint={CALENDAR_GRID_HINT}
         testID={props.testID
           ? `${props.testID}-grid`
           : undefined}
@@ -1684,7 +1643,7 @@ export interface DatePickerInputDialogProps {
  * digit run capped at the pattern's 8; androidx DateInputTransformation
  * reverts non-digit / over-length changes).
  */
-const dateBufferDigits = (raw: string): string => raw.replace(/\D+/g, '').slice(0, 8)
+export const dateBufferDigits = (raw: string): string => raw.replace(/\D+/g, '').slice(0, 8)
 
 /**
  * The CANONICAL display of a digit run: the pattern's "/" inserted after
@@ -1693,7 +1652,7 @@ const dateBufferDigits = (raw: string): string => raw.replace(/\D+/g, '').slice(
  * canonicalized away exactly like letters (androidx reverts non-digits;
  * the delimiters are the field's output, not the user's input).
  */
-function displayDateDigits(d: string): string {
+export function displayDateDigits(d: string): string {
   let out = d.slice(0, 2)
   if (d.length > 2)
     out += `/${d.slice(2, 4)}`
@@ -1707,7 +1666,7 @@ function displayDateDigits(d: string): string {
  * real-calendar check — "02292025" fails, "02292024" parses); anything
  * else is `undefined`.
  */
-function isoFromDateDigits(d: string): string | undefined {
+export function isoFromDateDigits(d: string): string | undefined {
   if (d.length !== 8)
     return undefined
   return normalizeISO(`${d.slice(4)}-${d.slice(0, 2)}-${d.slice(2, 4)}`)
@@ -1718,7 +1677,7 @@ function isoFromDateDigits(d: string): string | undefined {
  * year zero-pads so year 999 seeds "0999…" — a partial, honest for a
  * pattern that cannot show a 3-digit year).
  */
-function seedDisplayFromISO(iso: string | undefined): string {
+export function seedDisplayFromISO(iso: string | undefined): string {
   const d = iso === undefined
     ? null
     : parseISODate(iso)
@@ -1730,7 +1689,7 @@ function seedDisplayFromISO(iso: string | undefined): string {
 }
 
 /** The constraint slice both text-entry surfaces validate against. */
-interface DateInputConstraints {
+export interface DateInputConstraints {
   min?: string
   max?: string
   disabledDates?: string[]
@@ -1741,7 +1700,7 @@ interface DateInputConstraints {
  * draft parse and the error strings. The modal input and the docked field
  * both use this, so their typed-entry rules cannot drift.
  */
-function createDateInputState(
+export function createDateInputState(
   initial: string | undefined,
   constraints: DateInputConstraints,
   autoFormat = true,
@@ -1822,7 +1781,7 @@ function createDateInputState(
   }
 }
 
-type DateInputState = ReturnType<typeof createDateInputState>
+export type DateInputState = ReturnType<typeof createDateInputState>
 
 /**
  * The visual field over a shared date-input state. The caller owns the state

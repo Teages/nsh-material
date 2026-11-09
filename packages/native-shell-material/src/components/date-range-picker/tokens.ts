@@ -22,6 +22,8 @@
  *   comp.dateRangePicker.date.inRange.{labelText.color,hover,focus,pressed}
  *   comp.dateRangePicker.date.{hover,focus,pressed}.stateLayer.opacity
  *   comp.dateRangePicker.rangeSelection.activeIndicator.container.{color,shape,height}
+ *   comp.dateRangePicker.rangeSelection.header.container.height
+ *   comp.dateRangePicker.rangeSelection.header.headline.{font,size,lineHeight,tracking,weight,type,color}
  *   comp.dateRangePicker.rangeSelection.month.subhead.{font,size,lineHeight,tracking,weight,type,color}
  *   comp.dateRangePicker.weekdays.labelText.{font,size,lineHeight,tracking,weight,type,color}
  *   comp.dateRangePicker.date.disabled.{labelText.color,selectedContainer,selectedContent}
@@ -157,7 +159,25 @@ export interface DateRangePickerDateTokenContract {
  * `comp.dateRangePicker.rangeSelection.*` — the hub's range-selection
  * override rows that the bare grid renders.
  */
+/**
+ * The range header (the hub's "Headline" / "Selected date range" anatomy, the
+ * start–end display of androidx's `DateRangePickerDefaults.DateRangePickerHeadline`,
+ * DateRangePicker.kt:414-522): the 128dp header box and the title-large
+ * headline row. The color has no range-selection row of its own — androidx
+ * passes the modal set's `headlineContentColor`
+ * (`DatePickerModalTokens.HeaderHeadlineColor`, on-surface-variant) into the
+ * headline (`DateRangePicker.kt:420`).
+ */
+export interface DateRangePickerHeaderTokenContract {
+  readonly container: { readonly height: number }
+  readonly headline: DateRangePickerTypeTokenContract & {
+    /** The headline Text's `color` (animated). */
+    readonly color: AnimatedColor
+  }
+}
+
 export interface DateRangePickerRangeSelectionTokenContract {
+  readonly header: DateRangePickerHeaderTokenContract
   readonly activeIndicator: {
     readonly container: {
       /** The in-range band fill (secondary-container). */
@@ -189,11 +209,13 @@ export interface DateRangePickerTokenContract {
 
 const DATE_COLUMNS = columnsAt('date', 'labelText')
 const SUBHEAD_COLUMNS = columnsAt('rangeSelection', 'month', 'subhead')
+const HEADLINE_COLUMNS = columnsAt('rangeSelection', 'header', 'headline')
 const WEEKDAY_COLUMNS = columnsAt('weekdays', 'labelText')
 
 /** The sys typescale roles the hub rows use. */
 const DATE_ROLE: TypeRole = 'bodyLarge'
 const SUBHEAD_ROLE: TypeRole = 'titleSmall'
+const HEADLINE_ROLE: TypeRole = 'titleLarge'
 const WEEKDAY_ROLE: TypeRole = 'bodyLarge'
 
 /** One state layer row: the sys color reference plus its own sys rate. */
@@ -304,6 +326,16 @@ export const DATE_RANGE_PICKER_TOKENS: ComponentDefaults<DateRangePickerTokenCon
     },
   },
   rangeSelection: {
+    header: {
+      // range-selection.header.container.height = 128dp.
+      container: { height: 128 },
+      // range-selection.header.headline.* = title-large + the modal
+      // headline content color (see the contract's note).
+      headline: {
+        ...typescaleColumns(HEADLINE_ROLE, HEADLINE_COLUMNS),
+        color: md => md.sys.color.onSurfaceVariant,
+      },
+    },
     activeIndicator: {
       container: {
         // range-selection.active-indicator.container.color =

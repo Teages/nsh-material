@@ -1,6 +1,7 @@
 /**
- * MD3 date range picker: the inline grid of the modal range selection — a
- * 7×6 day grid with endpoint circles, the in-range band and a today outline.
+ * MD3 date range picker: the 7×6 day grid with endpoint circles, the in-range
+ * band and a today outline — its range header, month/year dropdowns, calendar
+ * keyboard table and the modal dialog that hosts it.
  *
  * References:
  * - .agents/skills/material-design/references/components/date-pickers/
@@ -10,37 +11,50 @@
  * - .agents/skills/material-3/references/androidx-material3/tokens/
  *   DatePickerModalTokens.kt
  *
- * UNIMPLEMENTED(component): the modal range-picker dialog wrapper —
- * .agents/skills/material-design/references/components/date-pickers/guidelines.md
- * "On compact breakpoints, such as mobile, a full-screen modal date picker is
- * recommended ... They're often used for selecting a date range." (the family
- * ships the inline grid only; dialog role, initial focus and scrim deferred;
- * reuse the audited dialog decisions).
- * UNIMPLEMENTED(component): the range title/headline with both selected dates —
- * .../date-pickers/guidelines.md anatomy "Headline" / "Selected date range";
- * androidx DateRangePicker.kt DateRangePickerDefaults.DateRangePickerHeadline(
- * selectedStartDateMillis, selectedEndDateMillis) is a polite live region
- * (DateRangePicker.kt:517-518). The grid shows only the month label; the
- * start/end header is deferred.
- * UNIMPLEMENTED(component): manual range entry — .../date-pickers/accessibility.md
- * "Enter dates manually by inputting text, without using the picker" /
- * guidelines "Modal date inputs allow the manual entry of dates ... a range of
- * dates in a dialog." The family has no input field or calendar/input toggle.
- * UNIMPLEMENTED(component): month/year dropdowns — .../date-pickers/accessibility.md
- * table "Month and year dropdowns | “{label}” | Button". The header is a month
- * Text + previous/next buttons only.
- * UNIMPLEMENTED(behavior): date-picker keyboard shortcuts / grid roving focus —
- * .../date-pickers/accessibility.md "Page up/down | Move to the same date on
- * next/previous month", "Home/End | Move to the first day of the month",
- * "Shift + Page up/down | Moves to the same date in the next/previous year",
- * "Shift + M/Y | Moves to the month/year list dropdown". The day cells are
- * ordinary Tab stops; no keymap/roving focus.
+ * The family ships two surfaces, both on the same grid:
+ * - `DateRangePicker` — the month grid with its RANGE HEADER (the hub's
+ *   range anatomy "Headline" / "Selected date range"; androidx's
+ *   `DateRangePickerDefaults.DateRangePickerHeadline` is a polite live region
+ *   naming the start and the end, DateRangePicker.kt:414-522), the month/year
+ *   dropdowns (date-pickers/accessibility.md §Labeling elements "Month and
+ *   year dropdowns | “{label}” | Button"), and the calendar keyboard table
+ *   (§Keyboard navigation) as ONE Tab stop. The keyboard movement and its key
+ *   table live in ../date-picker/keyboard.ts — shared with the date picker's
+ *   grid, because both publish the same table and `foundation/roving-focus.ts`
+ *   is a flat ±1 list that cannot express Home/End = the month's first/last
+ *   DAY or Page Up/Down = months (see that module's header).
+ * - `DateRangePickerDialog` (./dialog.tsx) — the modal range picker
+ *   (guidelines §Modal date picker "On compact breakpoints, such as mobile, a
+ *   full-screen modal date picker is recommended ... They're often used for
+ *   selecting a date range") on the audited native modal layer
+ *   (foundation/modal-surface.tsx), with the header, the calendar/input mode
+ *   switch (accessibility.md §Use cases "the date input option should be
+ *   available using the edit icon"), the two MM/DD/YYYY fields (the date
+ *   picker's shared `createDateInputState`: format on Enter/blur, never while
+ *   typing — §Accessible date input) and the text-button actions.
+ *
+ * The selection is controlled; see the RANGE STATE MACHINE below for the press
+ * transitions and ./tokens.ts for every token source.
  */
+
+import type { ViewRef } from 'nsh'
 
 import type { AnimatedColor, ComponentTokenTree, StaticColor } from '../../foundation/token/component-tokens'
 
+import type { CalendarMoveKey } from '../date-picker'
 import type { DateRangePickerTokenContract } from './tokens'
-import { announce, effect, platform, signal, Text, untracked, View } from 'nsh'
+import {
+  announce,
+  cleanup,
+  effect,
+  keymap,
+  platform,
+  setAccessibilityFocus,
+  signal,
+  Text,
+  untracked,
+  View,
+} from 'nsh'
 import {
   clampMonthIndex,
   daysInMonth,
@@ -64,12 +78,28 @@ import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token/read'
 import { IconButton } from '../button'
 import {
+  bindCalendarKeys,
+  CALENDAR_GRID_HINT,
+  calendarFirstEnabled,
+  calendarNearestEnabled,
+  calendarStep,
+  MENU_BUTTON_HEIGHT,
+  MENU_BUTTON_SHAPE,
+  MODAL_NAV_ROW_HEIGHT,
+  monthIndexOfDate,
+} from '../date-picker'
+import { Menu, MenuItem } from '../menu'
+// The range header (headline) lives in ./headline.tsx so the dialog can import
+// it without a cycle through this module.
+import { DateRangeHeadline } from './headline'
+
+import {
   DATE_RANGE_PICKER_TOKEN_NAME,
   DATE_RANGE_PICKER_TOKENS,
 
 } from './tokens'
 
-export * from './tokens'
+export { DateRangePickerDialog } from './dialog'
 
 export interface DateRangePickerProps {
   /** Range start as a local ISO `"YYYY-MM-DD"` string; `undefined` = unset. */
@@ -92,6 +122,26 @@ export interface DateRangePickerProps {
   disabledDates?: string[]
   /** First day of week: 0 = Sunday (default), 1 = Monday (v1 convention). */
   startWeekday?: 0 | 1
+  /**
+   * The header label above the start–end headline (the range anatomy's
+   * "Supporting text"; the dialog passes its own title). Default "Select date
+   * range". Ignored when `header` is false.
+   */
+  headline?: string
+  /**
+   * Draws the range header above the grid: the hub's range anatomy
+   * "Headline" / "Selected date range" and androidx's default headline
+   * (`DateRangePickerDefaults.DateRangePickerHeadline`, DateRangePicker.kt
+   * 414-522 — a polite live region naming the start and the end). On by
+   * default, as upstream; `false` keeps the bare grid.
+   */
+  header?: boolean
+  /**
+   * Moves the screen-reader and keyboard focus onto the grid's active day when
+   * the grid mounts (the dialog's opening focus: androidx's
+   * `rangePickerTopFocusTarget` lands on the selected/current day).
+   */
+  focusOnMount?: boolean
   testID?: string
   /** Extra classes for the root, merged after the component's own. */
   class?: string
@@ -105,6 +155,8 @@ const GRID_WEEKS = 6
 const WEEKDAY_CELL = 40
 const HEADER_GAP = 4
 const HEADER_SPACE_BELOW = 4
+/** The dropdown panels' ceiling (the date-picker's in-place menus use 320). */
+const MENU_MAX_HEIGHT = 320
 
 /**
  * Android gets its pressed feedback from the native ripple (see the
@@ -247,6 +299,11 @@ function DayCell(props: {
   min?: string
   max?: string
   disabledDates?: string[]
+  /** One Tab stop per grid: only the grid's active day is keyboard-focusable. */
+  tabStop?: boolean
+  ref?: (node: ViewRef) => void
+  onFocus?: () => void
+  onBlur?: () => void
   /** The range state machine's accept path (DateRangePicker.pressDay). */
   onSelect: (iso: string) => void
   testID?: string
@@ -326,7 +383,11 @@ function DayCell(props: {
 
   return (
     <View
+      ref={props.ref}
       role="button"
+      focusable={props.tabStop}
+      onFocus={props.onFocus}
+      onBlur={props.onBlur}
       disabled={!enabled()}
       onPress={enabled()
         ? () => props.onSelect(props.iso)
@@ -406,6 +467,10 @@ function DayCell(props: {
   )
 }
 
+export { DateRangeHeadline }
+export type { DateRangePickerDialogProps } from './dialog-types'
+export * from './tokens'
+
 /**
  * Docked month grid for a start→end range. The selection is controlled;
  * see the header's RANGE STATE MACHINE for the press transitions and the
@@ -416,6 +481,8 @@ export function DateRangePicker(props: DateRangePickerProps) {
     DATE_RANGE_PICKER_TOKEN_NAME,
     DATE_RANGE_PICKER_TOKENS,
   )
+  // The dropdown pills resolve their corner through the theme (corner.full).
+  const md = useMaterialTheme()
   const startWd = () => props.startWeekday ?? 0
   const today = todayISO() // local date when the picker mounted
   const startDate = () => normalizeISO(props.start)
@@ -502,7 +569,164 @@ export function DateRangePicker(props: DateRangePickerProps) {
     return hi !== undefined && shownIndex() >= monthIndexOf(hi)
   }
 
-  const monthLabel = () => `${MONTH_NAMES[shown().m]} ${shown().y}`
+  // ── The grid's roving focus + keyboard table ────────────────────────
+  // One Tab stop for the whole grid (the a11y page's keyboard table); the
+  // movement model is the shared calendar table in ../date-picker/keyboard.ts
+  // (Home/End = the month's first/last DAY, Page Up/Down = months,
+  // Shift+Page = years), so the range grid's keys and the date picker's
+  // cannot drift. `foundation/roving-focus.ts` is a flat ±1 list and cannot
+  // express those steps; only its one-Tab-stop pattern is reused.
+  const boundsOf = () => ({
+    min: normalizeISO(props.min),
+    max: normalizeISO(props.max),
+    disabledDates: props.disabledDates,
+  })
+  const enabledISO = (iso: string) =>
+    isSelectableISO(iso, props.min, props.max, props.disabledDates)
+  /** The grid's active day: the range's anchor in the shown month, else the month's first enabled day. */
+  const seedActive = (): string | undefined => {
+    const sel = startDate() ?? endDate()
+    if (sel !== undefined && monthIndexOfDate(sel) === shownIndex() && enabledISO(sel))
+      return sel
+    return calendarFirstEnabled(boundsOf(), shown().y, shown().m)
+  }
+  const activeISO = signal<string | undefined>(seedActive())
+  /** The active day's day-of-month (the dropdowns keep it across months). */
+  const dayOfActive = () =>
+    parseISODate(activeISO() ?? startDate() ?? endDate() ?? todayISO())?.getDate() ?? 1
+  const gridFocused = signal(false)
+  let monthButtonNode: ViewRef | undefined
+  let yearButtonNode: ViewRef | undefined
+  // Leave the grid explicitly before moving the focus (the date-picker's
+  // rule: a programmatic focus() does not deliver onBlur on every platform,
+  // and the grid's keymap must be gone before the next Enter can activate a
+  // dropdown item).
+  const focusMonthButton = () => {
+    gridFocused.set(false)
+    monthButtonNode?.focus()
+  }
+  const focusYearButton = () => {
+    gridFocused.set(false)
+    yearButtonNode?.focus()
+  }
+  const pendingFocus = signal<string | undefined>(undefined)
+  const nodes: Record<string, ViewRef | undefined> = {}
+  let lastActiveKey = ''
+
+  // Follow external selection/constraint/shown-month changes while the focus
+  // is outside the grid (the date-picker's rule); a cross-month arrow keeps
+  // the exact day it landed on.
+  effect(() => {
+    const key = [
+      shown().y,
+      shown().m,
+      startDate() ?? '',
+      endDate() ?? '',
+      normalizeISO(props.min) ?? '',
+      normalizeISO(props.max) ?? '',
+      props.disabledDates?.join(',') ?? '',
+    ].join('|')
+    if (key === lastActiveKey)
+      return
+    lastActiveKey = key
+    if (gridFocused())
+      return
+    const next = seedActive()
+    if (next !== untracked(() => activeISO()))
+      activeISO.set(next)
+  })
+
+  const focusISO = (iso: string) => {
+    const node = nodes[iso]
+    if (node !== undefined) {
+      node.focus()
+      return
+    }
+    pendingFocus.set(iso)
+  }
+
+  /** Show a month index and focus its day (the dropdowns' navigation). */
+  const showIndexAt = (idx: number, day: number) => {
+    const clamped = clampMonthIndex(idx, normalizeISO(props.min), normalizeISO(props.max))
+    const y = Math.floor(clamped / 12)
+    const m = ((clamped % 12) + 12) % 12
+    shown.set({ y, m })
+    const iso = calendarNearestEnabled(boundsOf(), y, m, day)
+    if (iso !== undefined) {
+      activeISO.set(iso)
+      focusISO(iso)
+    }
+  }
+
+  /** One keyboard-table step through the shared movement model. */
+  const applyCalendarKey = (key: CalendarMoveKey) => {
+    const step = calendarStep(
+      key,
+      {
+        activeISO: activeISO() ?? startDate() ?? endDate() ?? todayISO(),
+        shownIndex: shownIndex(),
+        today: todayISO(),
+      },
+      boundsOf(),
+    )
+    if (step === undefined)
+      return
+    if (step.shownIndex !== shownIndex()) {
+      shown.set({
+        y: Math.floor(step.shownIndex / 12),
+        m: ((step.shownIndex % 12) + 12) % 12,
+      })
+    }
+    if (step.iso !== undefined) {
+      activeISO.set(step.iso)
+      focusISO(step.iso)
+    }
+  }
+
+  // ── Month/year dropdowns ────────────────────────────────────────────
+  // The a11y table's "Month and year dropdowns | “{label}” | Button": two
+  // buttons naming the shown month and year, each expanding an in-place
+  // Menu (androidx's year picker is an in-place pane inside the picker;
+  // the date-picker family pinned the same surface — see its keyboard doc).
+  // Choosing a row only navigates the shown window; the selection is
+  // untouched.
+  const monthOpen = signal(false)
+  const yearOpen = signal(false)
+  const showMonth = (m: number) => {
+    showIndexAt(shown().y * 12 + m, dayOfActive())
+    monthOpen.set(false)
+  }
+  const showYear = (y: number) => {
+    showIndexAt(
+      clampMonthIndex(y * 12 + shown().m, normalizeISO(props.min), normalizeISO(props.max)),
+      dayOfActive(),
+    )
+    yearOpen.set(false)
+  }
+  const monthAvailable = (m: number) =>
+    clampMonthIndex(shown().y * 12 + m, normalizeISO(props.min), normalizeISO(props.max))
+    === shown().y * 12 + m
+  /** androidx DatePickerDefaults.YearRange = 1900..2100; min/max narrow it. */
+  const YEAR_START = 1900
+  const YEAR_END = 2100
+  const yearBounds = () => {
+    const lo = normalizeISO(props.min)
+    const hi = normalizeISO(props.max)
+    return {
+      start: lo === undefined
+        ? YEAR_START
+        : Math.max(YEAR_START, parseISODate(lo)!.getFullYear()),
+      end: hi === undefined
+        ? YEAR_END
+        : Math.min(YEAR_END, parseISODate(hi)!.getFullYear()),
+    }
+  }
+  const years = (): number[] => {
+    const { start, end } = yearBounds()
+    const out: number[] = []
+    for (let y = start; y <= end; y++) out.push(y)
+    return out
+  }
 
   /**
    * `grid.weeks` × 7 slots for the shown month; leading/trailing blanks
@@ -544,6 +768,45 @@ export function DateRangePicker(props: DateRangePickerProps) {
     }
   }
 
+  const activateActive = () => {
+    const iso = activeISO()
+    if (iso === undefined || !enabledISO(iso))
+      return
+    pressDay(iso)
+  }
+
+  // The table is bound only while a day holds the keyboard focus and no
+  // dropdown covers the grid (keymap is app-wide).
+  effect(() => {
+    if (!gridFocused() || monthOpen() || yearOpen())
+      return
+    const unbind = bindCalendarKeys({
+      onMove: applyCalendarKey,
+      onFocusMonth: focusMonthButton,
+      onFocusYear: focusYearButton,
+      onActivate: activateActive,
+    })
+    cleanup(unbind)
+    // Space is not in the hub's table but is the standard button-activation
+    // key, so a focused day selects its endpoint with it too.
+    const unbindSpace = keymap.bind('space', () => activateActive())
+    cleanup(unbindSpace)
+  })
+
+  // The dialog's opening focus: the selected/current day (androidx's
+  // rangePickerTopFocusTarget). The cells do not exist when the body runs, so
+  // the focus is taken from the ACTIVE cell's ref callback (the pendingFocus
+  // mechanism below), once per mount; the inline grid never opts in.
+  let mountedFocusDone = false
+  const focusOnMountNow = (iso: string, node: ViewRef) => {
+    if (!props.focusOnMount || mountedFocusDone || iso !== activeISO())
+      return
+    mountedFocusDone = true
+    gridFocused.set(true)
+    setAccessibilityFocus(node)
+    node.focus()
+  }
+
   const chevron = (dir: 'back' | 'forward') => (
     <Icon
       name={dir === 'back'
@@ -562,48 +825,187 @@ export function DateRangePicker(props: DateRangePickerProps) {
         props.style,
       ]}
     >
+      {props.header === false
+        ? null
+        : (
+            <DateRangeHeadline
+              start={startDate()}
+              end={endDate()}
+              label={props.headline ?? 'Select date range'}
+              testID={props.testID
+                ? `${props.testID}-headline`
+                : undefined}
+            />
+          )}
       <View
         style={{
           flexDirection: 'row',
           alignItems: 'center',
           columnGap: HEADER_GAP,
+          height: MODAL_NAV_ROW_HEIGHT,
           paddingBottom: HEADER_SPACE_BELOW,
         }}
       >
-        <Text
-          style={[
-            tokens.rangeSelection.month.subhead.type(),
-            {
-              color: tokens.rangeSelection.month.subhead.color(),
-              flex: 1,
-            },
-          ]}
+        {/* The menu triggers and their panels share one RELATIVE container
+            with a z-index above the grid (the date-picker's nav row): the
+            in-place Menu panel is absolutely positioned from its parent, so
+            without it the panel's rows would not be hit where they draw. */}
+        <View
+          class="relative"
+          style={{
+            flex: 1,
+            flexDirection: 'row',
+            zIndex: 30,
+            columnGap: 2,
+          }}
         >
-          {monthLabel()}
-        </Text>
-        <IconButton
-          variant="standard"
-          icon={chevron('back')}
-          accessibilityLabel="Previous month"
-          disabled={atStart()}
-          onPress={() => stepMonth(-1)}
+          <View
+            ref={(node) => {
+              monthButtonNode = node
+            }}
+            role="button"
+            focusable
+            accessibilityLabel={MONTH_NAMES[shown().m]}
+            accessibilityState={{
+              expanded: monthOpen(),
+            }}
+            hitSlop={hitSlopForTarget(MENU_BUTTON_HEIGHT, MENU_BUTTON_HEIGHT)}
+            tooltip={<Text>Month list (Shift + M)</Text>}
+            onPress={() => monthOpen.update(v => !v)}
+            testID={props.testID
+              ? `${props.testID}-month`
+              : undefined}
+            style={{
+              height: MENU_BUTTON_HEIGHT,
+              borderRadius: cornerRadiusFrom(md, MENU_BUTTON_SHAPE, MENU_BUTTON_HEIGHT),
+              justifyContent: 'center',
+              paddingLeft: 12,
+              paddingRight: 8,
+            }}
+          >
+            <Text
+              accessibilityElementsHidden
+              style={[
+                tokens.rangeSelection.month.subhead.type(),
+                {
+                  color: tokens.rangeSelection.month.subhead.color(),
+                },
+              ]}
+            >
+              {MONTH_NAMES[shown().m]}
+            </Text>
+          </View>
+          <View
+            ref={(node) => {
+              yearButtonNode = node
+            }}
+            role="button"
+            focusable
+            accessibilityLabel={String(shown().y)}
+            accessibilityState={{
+              expanded: yearOpen(),
+            }}
+            hitSlop={hitSlopForTarget(MENU_BUTTON_HEIGHT, MENU_BUTTON_HEIGHT)}
+            tooltip={<Text>Year list (Shift + Y)</Text>}
+            onPress={() => yearOpen.update(v => !v)}
+            testID={props.testID
+              ? `${props.testID}-year`
+              : undefined}
+            style={{
+              height: MENU_BUTTON_HEIGHT,
+              borderRadius: cornerRadiusFrom(md, MENU_BUTTON_SHAPE, MENU_BUTTON_HEIGHT),
+              justifyContent: 'center',
+              paddingLeft: 8,
+              paddingRight: 8,
+            }}
+          >
+            <Text
+              accessibilityElementsHidden
+              style={[
+                tokens.rangeSelection.month.subhead.type(),
+                {
+                  color: tokens.rangeSelection.month.subhead.color(),
+                },
+              ]}
+            >
+              {shown().y}
+            </Text>
+          </View>
+        </View>
+        <View tooltip={<Text>Previous month (Page Up)</Text>}>
+          <IconButton
+            variant="standard"
+            icon={chevron('back')}
+            accessibilityLabel="Previous month"
+            disabled={atStart()}
+            onPress={() => stepMonth(-1)}
+            testID={props.testID
+              ? `${props.testID}-prev`
+              : undefined}
+          />
+        </View>
+        <View tooltip={<Text>Next month (Page Down)</Text>}>
+          <IconButton
+            variant="standard"
+            icon={chevron('forward')}
+            accessibilityLabel="Next month"
+            disabled={atEnd()}
+            onPress={() => stepMonth(1)}
+            testID={props.testID
+              ? `${props.testID}-next`
+              : undefined}
+          />
+        </View>
+        {/* In-place panels inside the picker (androidx's year picker is an
+            in-place pane; the anchored Overlay's rows are not pointer-pressable
+            in the headless harness — the date-picker family's finding). */}
+        <Menu
+          open={monthOpen()}
+          onDismiss={() => monthOpen.set(false)}
+          scrollable
+          maxHeight={MENU_MAX_HEIGHT}
           testID={props.testID
-            ? `${props.testID}-prev`
+            ? `${props.testID}-month-menu`
             : undefined}
-        />
-        <IconButton
-          variant="standard"
-          icon={chevron('forward')}
-          accessibilityLabel="Next month"
-          disabled={atEnd()}
-          onPress={() => stepMonth(1)}
+        >
+          {MONTH_NAMES.map((name, index) => (
+            <MenuItem
+              label={name}
+              selected={shown().m === index}
+              disabled={!monthAvailable(index)}
+              onPress={() => showMonth(index)}
+              testID={props.testID
+                ? `${props.testID}-month-item-${index}`
+                : undefined}
+            />
+          ))}
+        </Menu>
+        <Menu
+          open={yearOpen()}
+          onDismiss={() => yearOpen.set(false)}
+          scrollable
+          maxHeight={MENU_MAX_HEIGHT}
           testID={props.testID
-            ? `${props.testID}-next`
+            ? `${props.testID}-year-menu`
             : undefined}
-        />
+        >
+          {yearOpen()
+            ? years().map(year => (
+                <MenuItem
+                  label={String(year)}
+                  selected={shown().y === year}
+                  onPress={() => showYear(year)}
+                  testID={props.testID
+                    ? `${props.testID}-year-item-${year}`
+                    : undefined}
+                />
+              ))
+            : null}
+        </Menu>
       </View>
       <View
         role="grid"
+        accessibilityHint={CALENDAR_GRID_HINT}
         testID={props.testID
           ? `${props.testID}-grid`
           : undefined}
@@ -665,6 +1067,20 @@ export function DateRangePicker(props: DateRangePickerProps) {
                         min={normalizeISO(props.min)}
                         max={normalizeISO(props.max)}
                         disabledDates={props.disabledDates}
+                        tabStop={activeISO() === slot.iso}
+                        ref={(node) => {
+                          nodes[slot.iso] = node
+                          if (pendingFocus() === slot.iso) {
+                            pendingFocus.set(undefined)
+                            node.focus()
+                          }
+                          focusOnMountNow(slot.iso, node)
+                        }}
+                        onFocus={() => {
+                          activeISO.set(slot.iso)
+                          gridFocused.set(true)
+                        }}
+                        onBlur={() => gridFocused.set(false)}
                         onSelect={pressDay}
                         testID={props.testID
                           ? `${props.testID}-day-${slot.iso}`

@@ -76,11 +76,16 @@ test('a11y: day labels carry the full date, the range role hint and \', today\';
   // Today + start: androidx's description stack appends ', today'.
   expect(app.shows('label:June 15, 2025, start of selected range, today')).toBe(true)
   expect(app.shows('role:button[June 15, 2025, start of selected range, today]')).toBe(true)
-  // Complete a range in November 2026 (the preset re-anchors December):
+  // Complete a range in November 2026 (the preset re-anchors December). The
+  // month/year header is now the a11y table's two BUTTONS
+  // (date-pickers/accessibility.md §Labeling elements "Month and year
+  // dropdowns | “{label}” | Button"), so the shown month is read off the
+  // month button's own text — a contract update for the new shape, not a
+  // weakened assertion.
   await app.press('id:fx-range-preset')
-  await app.waitFor('text:December 2026')
+  await app.waitFor('id:fx-range-month >> text:December')
   await app.press('id:fx-range-prev')
-  await app.waitFor('text:November 2026')
+  await app.waitFor('id:fx-range-month >> text:November')
   await app.press('id:fx-range-day-2026-11-05')
   await app.waitFor('text:Range: 2026-11-05 → none')
   await app.press('id:fx-range-day-2026-11-20')
