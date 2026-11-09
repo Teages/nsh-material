@@ -9,7 +9,7 @@
 import { open } from 'nsh/test'
 import { expect, test } from 'vitest'
 
-import { pullRefreshProgress, pullRefreshScale } from '../../../src/components/pull-to-refresh/index'
+import { pullRefreshArrow, pullRefreshProgress, pullRefreshScale } from '../../../src/components/pull-to-refresh/index'
 import {
   PULL_TO_REFRESH_TOKEN_NAME,
   PULL_TO_REFRESH_TOKENS,
@@ -26,6 +26,38 @@ test('pull to refresh: progress and the convenience scale clamp at the threshold
   expect(pullRefreshScale(40, 80)).toBe(0.8)
   expect(pullRefreshScale(80, 80)).toBe(1)
   expect(pullRefreshScale(40, 80, 0.4)).toBe(0.7)
+})
+
+test('pull arrow: the pinned ArrowValues table (arc angles, head scale, over-pull)', () => {
+  // Derived independently from PullToRefresh.kt:822-950: the first 40% of
+  // the pull trims the arc, the over-pull tension stretches the head's turn,
+  // and the angles are DEGREES (androidx multiplies the turn by 360).
+  const expectArrow = (
+    progress: number,
+    rotation: number,
+    startAngle: number,
+    endAngle: number,
+    scale: number,
+  ) => {
+    const arrow = pullRefreshArrow(progress)
+    expect(arrow.rotation).toBeCloseTo(rotation, 10)
+    expect(arrow.startAngle).toBeCloseTo(startAngle, 10)
+    expect(arrow.endAngle).toBeCloseTo(endAngle, 10)
+    expect(arrow.scale).toBeCloseTo(scale, 10)
+  }
+  // 0..0.4: adjusted 0 → rotation -0.125 (start = end = -45°), no head.
+  expectArrow(0, -0.125, -45, -45, 0)
+  expectArrow(0.4, -0.125, -45, -45, 0)
+  // 0.7: adjusted 0.5, endTrim 0.4 → rotation -0.025, end 135°, scale 0.5.
+  expectArrow(0.7, -0.025, -9, 135, 0.5)
+  // 1 (the threshold): rotation 0.075, start 27°, end 315°, scale 1.
+  expectArrow(1, 0.075, 27, 315, 1)
+  // 1.5: tension 0.5 → tensionPercent 0.4375, rotation 0.29375, end 393.75°.
+  expectArrow(1.5, 0.29375, 105.75, 393.75, 1)
+  // 3: the tension clamps at 2 → tensionPercent 1, rotation 0.575, end 495°.
+  expectArrow(3, 0.575, 207, 495, 1)
+  // A negative (or non-finite) progress reads as the rest row.
+  expectArrow(-1, -0.125, -45, -45, 0)
 })
 
 test('pull to refresh: dragging past the top refreshes, and completion clears the state', async () => {

@@ -22,10 +22,17 @@
  * PullToRefreshDefaults box — 40dp, full corner, surfaceContainerHigh,
  * Level2 elevation only while pulling/refreshing, translated
  * `fraction × IndicatorMaxDistance − size` behind the content — with the
- * pinned content (a 16dp / 2.5dp circular indicator; while pulling, the
- * pull-bound mark). A caller `indicator` replaces it entirely (the existing
- * custom path). The decorative chrome is hidden from assistive technologies
- * (the scroll's refresh action and the status node are the AT path).
+ * pinned content: while refreshing a 16dp / 2.5dp `CircularProgress`; while
+ * pulling the pinned Canvas arc + arrow head (PullToRefresh.kt:822-950
+ * `ArrowValues`), whose start/end angles, arrow scale and alpha are
+ * `AnimatedNode`s bound to the native `pullValue` — the drawing is recorded
+ * once and the platform redraws it, with NO per-frame JS. One recorded
+ * difference: androidx springs the arrow alpha between MinAlpha/MaxAlpha over
+ * time (DefaultEffects) while this draws it as a pull-position near-step at
+ * the threshold. A caller `indicator` replaces the whole default (the
+ * existing custom path). The decorative chrome is hidden from assistive
+ * technologies (the scroll's refresh action and the status node are the AT
+ * path).
  *
  * Behavior change vs the old platform spinner: the refresh now triggers at
  * the pinned 80dp app-drawn pull distance (the native spinner used the
@@ -34,11 +41,10 @@
  * are unchanged.
  */
 
-import type { AnimatedValue, ScrollEvent, ScrollProps } from 'nsh'
+import type { AnimatedValue, CanvasRenderingContext2D, ScrollEvent, ScrollProps } from 'nsh'
 import type { PullToRefreshTokenContract } from './tokens'
 
-import { announce, createAnimatedValue, Scroll, View } from 'nsh'
-import { Icon } from '../../foundation/icon'
+import { announce, Canvas, createAnimatedValue, Scroll, View } from 'nsh'
 import { shadowWithColor } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -59,6 +65,12 @@ const DEFAULT_THRESHOLD = 80
  */
 const SPINNER_SIZE = 16
 const SPINNER_STROKE = 2.5
+/** The pinned arrow's arc radius, arrow width/height and alpha ends. */
+const ARC_RADIUS = 5.5
+const ARROW_WIDTH = 10
+const ARROW_HEIGHT = 5
+const MIN_ALPHA = 0.3
+const MAX_ALPHA = 1
 
 export * from './tokens'
 
@@ -82,6 +94,48 @@ export function pullRefreshScale(pull: number, threshold: number, min = 0.6): nu
     ? Math.min(1, Math.max(0, min))
     : 0.6
   return lo + (1 - lo) * pullRefreshProgress(pull, threshold)
+}
+
+/**
+ * The pinned pull indicator's arc/arrow values (androidx PullToRefresh.kt:
+ * 822-950 `ArrowValues`), in DEGREES (androidx carries turn fractions and
+ * multiplies by 360 when it draws):
+ *
+ *   adjustedPercent = max(min(1, p) - 0.4, 0) * 5/3
+ *   linearTension   = clamp(|p| - 1, 0, 2)
+ *   tensionPercent  = linearTension - linearTension² / 4
+ *   endTrim         = adjustedPercent * 0.8
+ *   rotation        = (-0.25 + 0.4*adjustedPercent + tensionPercent) * 0.5
+ *   startAngle      = rotation * 360
+ *   endAngle        = (rotation + endTrim) * 360
+ *   scale           = min(1, adjustedPercent)
+ *
+ * A negative/NaN progress reads as 0; progress above 1 keeps the tension term
+ * (the over-pull stretch). Pure so the headless tests can pin the maths; the
+ * Canvas binds AnimatedNode versions of the same expressions to the native
+ * pull, so this function never runs per frame.
+ */
+export function pullRefreshArrow(progress: number): {
+  rotation: number
+  startAngle: number
+  endAngle: number
+  scale: number
+} {
+  const p = Number.isFinite(progress)
+    ? Math.max(0, progress)
+    : 0
+  const adjustedPercent = Math.max(Math.min(1, p) - 0.4, 0) * 5 / 3
+  const overshootPercent = Math.abs(p) - 1
+  const linearTension = Math.min(2, Math.max(0, overshootPercent))
+  const tensionPercent = linearTension - linearTension ** 2 / 4
+  const endTrim = adjustedPercent * 0.8
+  const rotation = (-0.25 + 0.4 * adjustedPercent + tensionPercent) * 0.5
+  return {
+    rotation,
+    startAngle: rotation * 360,
+    endAngle: (rotation + endTrim) * 360,
+    scale: Math.min(1, adjustedPercent),
+  }
 }
 
 export interface PullToRefreshProps extends ScrollProps {
@@ -172,38 +226,90 @@ export function PullToRefresh(props: PullToRefreshProps) {
           outputRange: [0, 1],
         })
   /**
-   * The pulling content: the existing 'refresh' mark, turned through the
-   * circle as the pull grows (the pinned `ArrowValues` arc END travels about
-   * one turn, −45° → ~315°) with the pinned alpha (`MinAlpha` 0.3 below the
-   * threshold, `MaxAlpha` 1 at it, PullToRefresh.kt:947-948). The pinned
-   * default draws a Canvas arc + arrow head whose sweep follows the native
-   * distanceFraction; a Canvas draw runs in JS and cannot bind the native
-   * pull value, so the glyph carries the cue through native styles.
+   * The drawing nodes for the pulling arc + arrow head — the pinned
+   * `ArrowValues` (PullToRefresh.kt:822-950) expressed as AnimatedNodes on
+   * the native pull. The Canvas records ONE drawing; the platform reads these
+   * nodes while it draws and redraws them every frame, so NO JS runs per
+   * frame. The values mirror [[pullRefreshArrow]] (which pins the maths):
+   * start/end angles in radians for `arc`, the head's `scale`, and the alpha.
+   *
+   * The alpha's pinned behaviour is a TIME spring between MinAlpha/MaxAlpha
+   * (`animateFloatAsState` over DefaultEffects, PullToRefresh.kt:947-948);
+   * here it is a pull-POSITION near-step at the threshold (0.999 → 1 of the
+   * fraction). That is the one recorded difference — not an identical
+   * reproduction.
    */
-  const pullMarkStyle = () => [
-    {
-      transform: [
-        {
-          rotate: pull.interpolate({
-            inputRange: [
-              0,
-              threshold(),
-            ],
-            outputRange: ['0deg', '360deg'],
-          }),
-        },
-      ],
-      opacity: pull.interpolate({
-        inputRange: [
-          0,
-          threshold(),
-          threshold() + 0.001,
-        ],
-        outputRange: [0.3, 0.3, 1],
+  const pullArrowNodes = () => {
+    const fraction = pull.div(threshold())
+    // adjustedPercent = max(min(1, p) - 0.4, 0) * 5/3, clamped.
+    const adjusted = fraction.interpolate({
+      inputRange: [0.4, 1],
+      outputRange: [0, 1],
+      extrapolate: 'clamp',
+    })
+    // linearTension = clamp(|p| - 1, 0, 2).
+    const tension = fraction.sub(1).interpolate({
+      inputRange: [0, 2],
+      outputRange: [0, 2],
+      extrapolate: 'clamp',
+    })
+    // tensionPercent = tension - tension²/4.
+    const tensionPercent = tension.sub(tension.mul(tension).div(4))
+    // rotation = (-0.25 + 0.4*adjusted + tensionPercent) * 0.5 (a TURN).
+    const rotation = adjusted.mul(0.4).add(tensionPercent).sub(0.25).mul(0.5)
+    const degreesToRadians = Math.PI / 180
+    return {
+      // startAngle = rotation*360; endAngle = (rotation + adjusted*0.8)*360.
+      startAngle: rotation.mul(360).mul(degreesToRadians),
+      endAngle: rotation.add(adjusted.mul(0.8)).mul(360).mul(degreesToRadians),
+      scale: adjusted.interpolate({
+        inputRange: [0, 1],
+        outputRange: [0, 1],
         extrapolate: 'clamp',
       }),
-    },
-  ]
+      alpha: fraction.interpolate({
+        inputRange: [0.999, 1],
+        outputRange: [MIN_ALPHA, MAX_ALPHA],
+        extrapolate: 'clamp',
+      }),
+    }
+  }
+  /**
+   * The pulling mark's recorded drawing (the pinned
+   * `CircularArrowProgressIndicator`): a 16dp Canvas, a 2.5dp butt-cap arc
+   * of radius `ArcRadius + stroke/2` from startAngle to endAngle, then the
+   * 10×5 chevron scaled by the pull, translated to the arc's edge and turned
+   * with `endAngle - stroke`. Every varying argument is an AnimatedNode. The
+   * pinned source wraps both in `rotate(degrees = values.rotation)` — a turn
+   * FRACTION where degrees are expected (≤0.5°, a no-op) — so no outer
+   * rotation is recorded: the arc's angles and the head's own turn carry the
+   * real orientation.
+   */
+  const drawPullArrow = (cx: CanvasRenderingContext2D) => {
+    const nodes = pullArrowNodes()
+    const center = SPINNER_SIZE / 2
+    const arcRadius = ARC_RADIUS + SPINNER_STROKE / 2
+    const halfArrow = nodes.scale.mul(ARROW_WIDTH / 2)
+    cx.lineWidth = SPINNER_STROKE
+    cx.lineCap = 'butt'
+    cx.strokeStyle = indicatorColor()
+    cx.globalAlpha = nodes.alpha
+    cx.beginPath()
+    cx.arc(center, center, arcRadius, nodes.startAngle, nodes.endAngle)
+    cx.stroke()
+    cx.save()
+    cx.translate(
+      halfArrow.mul(-1).add(arcRadius + center),
+      center - SPINNER_STROKE,
+    )
+    cx.rotate(nodes.endAngle.sub(SPINNER_STROKE * Math.PI / 180))
+    cx.beginPath()
+    cx.moveTo(0, 0)
+    cx.lineTo(halfArrow, nodes.scale.mul(ARROW_HEIGHT))
+    cx.lineTo(nodes.scale.mul(ARROW_WIDTH), 0)
+    cx.stroke()
+    cx.restore()
+  }
   const custom = () => props.indicator !== undefined
   const refreshLabel = () => props.refreshLabel ?? 'Refreshing'
   const refreshActionLabel = () => props.refreshActionLabel ?? 'Refresh'
@@ -309,9 +415,10 @@ export function PullToRefresh(props: PullToRefreshProps) {
                         />
                       )
                     : (
-                        <View style={pullMarkStyle()}>
-                          <Icon name="refresh" size={SPINNER_SIZE} color={indicatorColor()} />
-                        </View>
+                        <Canvas
+                          style={{ width: SPINNER_SIZE, height: SPINNER_SIZE }}
+                          draw={drawPullArrow}
+                        />
                       )}
                 </View>
               </View>
