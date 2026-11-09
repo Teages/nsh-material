@@ -47,6 +47,49 @@ function PressCard(props: { id: string, variant: CardVariant, disabled?: boolean
   )
 }
 
+/**
+ * The single-pointer alternative's channels (cards/accessibility.md
+ * §Dragging and dismissing): a long press that must NOT fire the primary
+ * press, and the caller's custom accessibility actions (no headless query
+ * channel — see the spec).
+ */
+function LongPressCard(props: { id: string, disabled?: boolean }) {
+  const presses = signal(0)
+  const longs = signal(0)
+  const actions = signal(0)
+  return (
+    <View style={{ flexDirection: 'column', rowGap: 4 }}>
+      <Card
+        disabled={props.disabled}
+        onPress={() => presses.update(n => n + 1)}
+        onLongPress={() => longs.update(n => n + 1)}
+        // The caller's own move/delete-style alternatives, reachable from
+        // assistive tech without any drag.
+        actions={[
+          {
+            name: 'moveUp',
+            label: 'Move up',
+            onPress: () => actions.update(n => n + 100),
+          },
+          {
+            name: 'moveDown',
+            label: 'Move down',
+            onPress: () => actions.update(n => n + 200),
+          },
+        ]}
+        testID={`card-long-${props.id}`}
+      >
+        <Text style={{ fontSize: 14, lineHeight: 20, color: '#1d1b20' }}>
+          {`${props.id} long-press card`}
+        </Text>
+      </Card>
+      <Text testID={`long-presses-${props.id}`} style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+        {`${props.id} presses: ${presses()} longs: ${longs()} actions: ${actions()}`}
+      </Text>
+    </View>
+  )
+}
+
 /** A static (non-actionable) card — no onPress, no role, no ripple. */
 function StaticCard(props: { id: string, variant: CardVariant }) {
   return (
@@ -69,6 +112,11 @@ function CardDemoApp() {
         <PressCard id="filled" variant="filled" />
         <PressCard id="outlined" variant="outlined" />
         <PressCard id="disabled" variant="elevated" disabled />
+
+        {/* The single-pointer alternative's channels: an enabled and a
+            disabled long-press card (the long press must not fire onPress). */}
+        <LongPressCard id="on" />
+        <LongPressCard id="off" disabled />
 
         {/* Static cards: presses must reject (non-actionable cards
             don't ripple). */}

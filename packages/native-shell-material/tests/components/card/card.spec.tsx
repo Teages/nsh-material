@@ -248,17 +248,62 @@ test('a11y: an actionable card is one button stop named by its content; static c
   // press lands on a Button inside them, proved by its own counter).
   await app.keyboard.press('tab')
   await app.keyboard.press('space')
-  await app.waitFor('text:presses:1 first:0 second:0')
+  await app.waitFor('text:presses:1 first:0 second:0 link:0')
   await app.keyboard.press('tab')
   await app.keyboard.press('space')
-  await app.waitFor('text:presses:1 first:1 second:0')
+  await app.waitFor('text:presses:1 first:1 second:0 link:0')
   await app.keyboard.press('tab')
   await app.keyboard.press('space')
-  await app.waitFor('text:presses:1 first:1 second:1')
+  await app.waitFor('text:presses:1 first:1 second:1 link:0')
 })
 
 test('a11y: a disabled actionable card keeps the button role and reports disabled', async () => {
   const app = await open('./tests/fixtures/card.tsx', { clock: {} })
   expect(app.shows('role:button[disabled card]')).toBe(true)
   expect(app.enabled('role:button[disabled card]')).toBe(false)
+})
+
+// ---------------------------------------------------------------------------
+// R24: the actionable card's role choice and the drag/swipe alternative.
+// ---------------------------------------------------------------------------
+
+test('a11y: an actionable card declared a link is ONE link stop that presses; the default stays a button', async () => {
+  const app = await open('./tests/fixtures/card-actions.tsx', { platform: 'macos', clock: {} })
+  // cards/accessibility.md §Labeling elements: "Directly actionable cards can
+  // have the button or link role, depending on how they're used." The caller's
+  // choice reaches the element — and only that element: the fixture's other
+  // actionable card still reports a button.
+  expect(app.count('role:link[Link card]')).toBe(1)
+  expect(app.count('role:button[Link card]')).toBe(0)
+  expect(app.count('role:button[Pressable card]')).toBe(1)
+  // A static card stays role-less (neither a button nor a link): "Non-actionable
+  // cards are purely containers, so they don't need a role".
+  expect(app.count('role:link[Static card A]')).toBe(0)
+  expect(app.count('role:button[Static card A]')).toBe(0)
+  // The link card is the ONE stop for its element and its press reports (a
+  // keyboard Space on the focused link, after the three stops before it).
+  for (let i = 0; i < 4; i++) await app.keyboard.press('tab')
+  await app.keyboard.press('space')
+  await app.waitFor('text:presses:0 first:0 second:0 link:1')
+  // The single-pointer press path reports too.
+  await app.press('id:kb-card-link')
+  await app.waitFor('text:presses:0 first:0 second:0 link:2')
+})
+
+test('long press: the single-pointer alternative fires without pressing; a disabled card refuses both', async () => {
+  const app = await open('./tests/fixtures/card.tsx', { clock: {} })
+  // cards/accessibility.md §Dragging and dismissing: "any dragging and swiping
+  // interactions need a single-pointer alternative … tapping a card, or
+  // pressing and holding, should open a menu". The channel is the caller's
+  // long press: it reports through onLongPress and NEVER also fires onPress.
+  await app.longPress('id:card-long-on')
+  await app.waitFor('text:on presses: 0 longs: 1 actions: 0')
+  // A normal press on the same card still reports the primary action, and the
+  // long-press counter stays where it was.
+  await app.press('id:card-long-on')
+  await app.waitFor('text:on presses: 1 longs: 1 actions: 0')
+  // The disabled card takes neither gesture (the press host is gated).
+  await app.longPress('id:card-long-off').catch(() => {})
+  await app.press('id:card-long-off').catch(() => {})
+  expect(app.texts()).toContain('off presses: 0 longs: 0 actions: 0')
 })

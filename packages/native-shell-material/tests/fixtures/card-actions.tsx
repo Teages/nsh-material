@@ -18,6 +18,7 @@ import { BaselineTheme } from './test-theme'
 const presses = signal(0)
 const first = signal(0)
 const second = signal(0)
+const linkPresses = signal(0)
 
 const caption = { fontSize: 16, lineHeight: 24, color: '#1d1b20' }
 
@@ -50,8 +51,19 @@ function CardFocusScreen() {
           onPress={() => second.update(n => n + 1)}
         />
       </Card>
+      {/* The role CHOICE (cards/accessibility.md §Labeling elements: "Directly
+          actionable cards can have the button or link role"): the same
+          actionable card, declared a link. Last in tree order, so the Tab
+          walk above is unchanged. */}
+      <Card
+        role="link"
+        onPress={() => linkPresses.update(n => n + 1)}
+        testID="kb-card-link"
+      >
+        <Text style={caption}>Link card</Text>
+      </Card>
       <Text testID="kb-card-counters" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
-        {`presses:${presses()} first:${first()} second:${second()}`}
+        {`presses:${presses()} first:${first()} second:${second()} link:${linkPresses()}`}
       </Text>
     </View>
   )

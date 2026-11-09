@@ -1,6 +1,23 @@
 /**
  * MD3 Card: elevated, filled and outlined containers; `onPress` makes the
- * card a press host (role="button", ripple, state styles).
+ * card a press host (a `button` by default, or a `link` — see `role` — with
+ * the ripple and the state styles).
+ *
+ * Accessibility contract (cards/accessibility.md):
+ * - §Labeling elements: "Directly actionable cards can have the button or link
+ *   role, depending on how they're used." — `role` picks it; a static card
+ *   stays role-less ("Non-actionable cards are purely containers, so they don't
+ *   need a role").
+ * - §Dragging and dismissing: "any dragging and swiping interactions need a
+ *   single-pointer alternative, like selecting the same actions from a menu.
+ *   For example, tapping a card, or pressing and holding, should open a menu to
+ *   change its position in a list." The family owns NO drag/swipe/reorder
+ *   gesture (there is nothing to give an alternative to yet): the CHANNELS for
+ *   the caller's alternative are `onLongPress` (open your own menu/bottom
+ *   sheet; keep it off the card — "Ensure that the menu doesn't cover the
+ *   card") and `actions` (the same move/delete-style entries as accessible
+ *   custom actions). The menu itself, its placement and a static card's
+ *   visible menu/button child stay the caller's.
  *
  * References:
  * - .agents/skills/material-design/references/components/cards/{specs,accessibility}.md
@@ -26,10 +43,37 @@ import {
 
 export * from './tokens'
 
-// UNIMPLEMENTED(configuration): the actionable card's link role — .agents/skills/material-design/references/components/cards/accessibility.md §Labeling elements "Directly actionable cards can have the button or link role, depending on how they're used."; `onPress` always reports role="button" (CardProps exposes no role choice; the repo reserves `link` for targets outside the app).
-// UNIMPLEMENTED(behavior): drag/swipe reorder's single-pointer alternative — .agents/skills/material-design/references/components/cards/accessibility.md §Dragging and dismissing "To meet Material's accessibility standards, any dragging and swiping interactions need a single-pointer alternative, like selecting the same actions from a menu."; Card exposes no drag/swipe reorder gesture or menu, so a caller adding one must provide the alternative (a menu/bottom sheet) and keep it off the card while dragging.
-
 export type CardVariant = 'elevated' | 'filled' | 'outlined'
+/** The actionable card's role (cards/accessibility.md §Labeling elements). */
+export type CardRole = 'button' | 'link'
+
+/**
+ * One custom accessibility action on the actionable card — the caller's own
+ * name/label (never invented here) and its handler. Forwarded to nsh's
+ * `accessibilityActions` / `onAccessibilityAction`, so a move/delete action is
+ * reachable from assistive tech without dragging (cards/accessibility.md
+ * §Dragging and dismissing).
+ *
+ * PLATFORM LIMIT: nsh exposes custom actions on **iOS** (UIKit
+ * `accessibilityCustomActions`, `crates/nsh-platform-ios/src/native_view.rs:129-131`,
+ * built at `:266-285`) and **Android** (`AccessibilityNodeInfo` custom actions,
+ * `crates/nsh-platform-android/java/com/longbridge/nsh/A11y.java:43`, `:145`).
+ * It does NOT expose them on **macOS** (`crates/nsh-platform-macos/src/access.rs:27`
+ * “`accessibilityActions` are not exposed”), **Linux** (no custom actions,
+ * `crates/nsh-platform-linux/src/access.rs:22`), **GPUI** (in the nodes but no
+ * adapter calls them yet, `crates/gpui/nsh-platform-gpui/src/access.rs:71-74`)
+ * or the **web** (`updateAria` maps none, `crates/nsh-platform-web/web/nsh.js:2307-2330`).
+ * On those platforms the alternatives are the `onLongPress` pointer path and a
+ * visible menu/button child.
+ */
+export interface CardAccessibilityAction {
+  /** The platform action name the handler matches (`onAccessibilityAction.actionName`). */
+  name: string
+  /** The spoken label for the action. */
+  label?: string
+  /** Runs when assistive tech invokes the action. */
+  onPress: () => void
+}
 
 export interface CardProps {
   /** Visual treatment per the hub's three token sets (default "filled"). */
@@ -45,6 +89,38 @@ export interface CardProps {
    * instead.
    */
   onPress?: (e?: PressEvent) => void
+  /**
+   * The actionable card's role — cards/accessibility.md §Labeling elements:
+   * "Directly actionable cards can have the button or link role, depending on
+   * how they're used." Default `"button"`; it is the CALLER's usage decision
+   * (a link navigates away, a button acts). Ignored on a static card, which
+   * stays role-less ("Non-actionable cards are purely containers, so they
+   * don't need a role").
+   */
+  role?: CardRole
+  /**
+   * A long press on the actionable card — the page's single-pointer
+   * alternative for a drag/swipe interaction (cards/accessibility.md
+   * §Dragging and dismissing: "For example, tapping a card, or pressing and
+   * holding, should open a menu to change its position in a list"). The
+   * CALLER opens its own menu/bottom sheet from here and keeps it off the card
+   * ("Ensure that the menu doesn't cover the card"). A long press never also
+   * fires `onPress`.
+   */
+  onLongPress?: (e?: PressEvent) => void
+  /**
+   * The same alternative actions reachable from assistive tech, without any
+   * pointer gesture: forwarded to nsh's `accessibilityActions` +
+   * `onAccessibilityAction` (.nsh/types/nsh/types.d.ts:769-770, :816). Names
+   * and labels are CALLER data, and the list is inert while the card is
+   * disabled. Actionable cards only — a role-less static card has no element
+   * for them; give a static card a visible menu/button child instead.
+   *
+   * Platform boundary (see `CardAccessibilityAction`): iOS and Android expose
+   * the actions; macOS, Linux, GPUI and the web do not, where `onLongPress` or a
+   * visible menu/button child is the alternative.
+   */
+  actions?: CardAccessibilityAction[]
   /** Blocks presses and applies the variant's disabled rows. */
   disabled?: boolean
   /**
@@ -125,6 +201,30 @@ export function Card(props: CardProps) {
       ? undefined
       : withAlpha(color as string, row.opacity())
   }
+  /** An actionable card (the press host exists). */
+  const actionable = () => props.onPress !== undefined
+  /**
+   * The custom accessibility actions, forwarded as nsh's opaque name/label
+   * pairs (the caller's data, untouched) — inert on a disabled card, like
+   * every other press channel (Material's disabled card is inert, so the AT
+   * rotor must not offer move/delete on it).
+   */
+  const cardActions = () =>
+    actionable() && !disabled()
+      ? (props.actions ?? []).map(action => ({
+          name: action.name,
+          ...(action.label === undefined
+            ? {}
+            : { label: action.label }),
+        }))
+      : []
+  /** Dispatch an accessibility action to the caller's handler by name (enabled cards only). */
+  const handleAccessibilityAction = (e: { actionName: string }) => {
+    if (disabled())
+      return
+    props.actions?.find(action => action.name === e.actionName)?.onPress()
+  }
+
   /**
    * Press handlers only run for actionable, enabled cards (the ripple
    * instance is inert otherwise).
@@ -141,14 +241,31 @@ export function Card(props: CardProps) {
   return (
     <View
       testID={props.testID}
-      // Actionable: one named button element (its content is the name and is
-      // presentational); non-actionable: a pure container with NO role and no
-      // Tab stop (accessibility.md §Labeling elements "Non-actionable cards
-      // are purely containers, so they don't need a role"), whose actionable
-      // children stay the stops.
-      role={props.onPress ? 'button' : undefined}
+      // Actionable: one named element whose role is the caller's choice
+      // (button/link — its content is the name and is presentational);
+      // non-actionable: a pure container with NO role and no Tab stop
+      // (accessibility.md §Labeling elements "Non-actionable cards are purely
+      // containers, so they don't need a role"), whose actionable children
+      // stay the stops.
+      role={props.onPress
+        ? props.role ?? 'button'
+        : undefined}
       disabled={props.disabled}
       onPress={props.disabled ? undefined : props.onPress}
+      // The single-pointer alternative's OTHER channel: a long press never
+      // fires onPress (the caller opens its menu from here).
+      onLongPress={actionable() && !disabled()
+        ? props.onLongPress
+        : undefined}
+      // Custom actions for assistive tech (the role-bearing element only).
+      {...(cardActions().length === 0
+        ? {}
+        : {
+            accessibilityActions: cardActions(),
+          })}
+      {...(cardActions().length === 0
+        ? {}
+        : { onAccessibilityAction: handleAccessibilityAction })}
       onTouchStart={props.onPress ? onTouchStart : undefined}
       onPressDown={props.onPress ? onPressDown : undefined}
       onPressUp={props.onPress ? ripple.touchProps.onPressUp : undefined}
