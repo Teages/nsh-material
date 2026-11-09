@@ -154,3 +154,38 @@ test('scroll field interaction: disabled refuses, dynamic value re-renders', asy
   await app.press('id:sf-dynamic-set')
   expect(app.texts()).toContain('dynamic:8')
 })
+
+/* ─── R25: imperative handle (ScrollFieldState) ─── */
+
+test('handle: instant scrollToOption commits the requested option through onValueChange', async () => {
+  const app = await open('./tests/fixtures/scroll-field.tsx', { clock: {} })
+  expect(app.texts()).toContain('api:3 commits:0')
+  await app.press('id:sf-api-instant')
+  await app.waitFor('text:api:7 commits:1')
+})
+
+test('handle: animateScrollToOption travels and commits its target exactly once', async () => {
+  const app = await open('./tests/fixtures/scroll-field.tsx', { clock: {} })
+  await app.press('id:sf-api-animate')
+  // `app.press` waits through the animation's quiet window, so the final
+  // value alone would also pass for a synchronous jump. The fixture's
+  // start→commit timestamps prove the commit happened after real animated
+  // travel (0ms would be a synchronous implementation).
+  await app.waitFor('text:api:8 commits:1')
+  const elapsed = app.texts().find(text => text.startsWith('api-ms:')) ?? 'api-ms:0'
+  expect(Number(elapsed.slice('api-ms:'.length))).toBeGreaterThan(0)
+})
+
+test('handle: reduced motion lands the animated target at once', async () => {
+  const app = await open('./tests/fixtures/scroll-field.tsx', { clock: {}, reducedMotion: true })
+  await app.press('id:sf-api-animate')
+  await app.clock!.runFor(50)
+  await app.waitFor('text:api:8 commits:1')
+})
+
+test('handle: a controlled value change mid-flight cancels the animation without a late commit', async () => {
+  const app = await open('./tests/fixtures/scroll-field.tsx', { clock: {} })
+  await app.press('id:sf-api-interrupt')
+  await app.clock!.runFor(1600)
+  expect(app.texts()).toContain('api:2 commits:0')
+})

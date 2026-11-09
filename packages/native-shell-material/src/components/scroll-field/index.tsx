@@ -15,19 +15,19 @@
  * the field's only element and Tab stop, and the rendered rows are
  * touch-only visuals hidden from assistive technologies.
  *
+ * Imperative control (`ScrollFieldHandle` via `handleRef`) mirrors the
+ * androidx ScrollFieldState: instant `scrollToOption`, spring-animated
+ * `animateScrollToOption`, and live `selectedOption`/`targetOption` reads.
+ *
  * // UNIMPLEMENTED(framework): the RANGE and the option TEXT cannot be spoken
  * // together. androidx publishes both (`stateDescription` +
  * // `progressBarRangeInfo`, ScrollField.kt:285-299); nsh's AccessibilityValue
  * // carries one display channel, and both bridges prefer `text` over
- * // `min`/`max`/`now` (crates/nsh-platform-ios/src/native_view.rs:533-551
+ * // `min`/`max`/`now` (crates/nsh-platform-ios/src/native_view.rs:532-548
  * // reads `text` first; crates/nsh-platform-android/java/com/longbridge/nsh/
- * // A11y.java:110-120 sets the state description instead of the range), so the
- * // option text wins and the range is not spoken. Framework work.
- * // UNIMPLEMENTED(behavior): the ScrollFieldState imperative + ANIMATED API —
- * // `scrollToOption` / `animateScrollToOption` (ScrollField.kt:106-121). Here
- * // `value` is the only control and a change re-lays the rows out at once (no
- * // pager scroll animation). Implementable (nsh animates), deferred to the
- * // post-scan backfill.
+ * // A11y.java:122-131 appends `valueText` to the state description and sets
+ * // the range only in the `else` branch), so the option text wins and the
+ * // range is not spoken. Framework work.
  */
 
 import type { JSX } from 'nsh'
@@ -35,7 +35,8 @@ import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/c
 
 import type { CornerToken, TypeRole, TypeSet } from '../../foundation/token/keys'
 import type { ScrollFieldTokenContract } from './tokens'
-import { cleanup, effect, keymap, signal, Text, View } from 'nsh'
+import { cleanup, createAnimatedValue, effect, keymap, signal, Text, View } from 'nsh'
+import { springPresetFrom, springTo } from '../../foundation/motion'
 import { withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -167,6 +168,32 @@ export function scrollFieldVisibleOffsets(height: number, itemHeight: number): n
   return out
 }
 
+/**
+ * The imperative field handle (androidx ScrollFieldState's operations; the
+ * nsh form uses methods so every read is live):
+ *
+ * - `selectedOption()` / `targetOption()` are the committed option and the
+ *   option a running `animateScrollToOption` will settle on.
+ * - `scrollToOption(option)` applies the instant androidx operation: the
+ *   requested option is committed through the SAME `onValueChange` path as a
+ *   tap or arrow (out-of-range values clamp, like androidx `coerceIn`).
+ * - `animateScrollToOption(option)` scrolls the wheel with an nsh spring and
+ *   commits that same target exactly once when it lands. It resolves `true`
+ *   when the target was committed and `false` when the animation was
+ *   interrupted; reduced motion lands at once. A controlled `value` change
+ *   during the flight cancels the animation and resynchronizes the wheel.
+ *
+ * During the travel the wheel position moves, while the selected-row styling
+ * still follows the committed option (the typescale morph is not a per-frame
+ * text-size interpolation).
+ */
+export interface ScrollFieldHandle {
+  selectedOption: () => number
+  targetOption: () => number
+  scrollToOption: (option: number) => void
+  animateScrollToOption: (option: number) => Promise<boolean>
+}
+
 export interface ScrollFieldProps {
   /** Number of options (default 1). Ignored when `values` is given. */
   count?: number
@@ -176,6 +203,11 @@ export interface ScrollFieldProps {
   value?: number
   /** Called with the next selected index on a tap, drag or arrow key. */
   onValueChange?: (next: number) => void
+  /**
+   * Receives the imperative `ScrollFieldHandle` (androidx ScrollFieldState
+   * operations); called with `undefined` when the field unmounts.
+   */
+  handleRef?: (handle: ScrollFieldHandle | undefined) => void
   /** Replaces the default Text row entirely. */
   renderItem?: (index: number, selected: boolean, enabled: boolean) => JSX.Element
   /** Formats the default Text row's label. */
@@ -281,6 +313,143 @@ export function ScrollField(props: ScrollFieldProps) {
   /** One option up/down, wrapped — the arrows and the AT actions share it. */
   const step = (delta: number) => commit(index() + delta)
 
+  // ── ScrollFieldState (androidx ScrollField.kt:90-135) ──────────────────
+  // The controlled `value` is the committed option; `displayIndex` is the
+  // continuous wheel position rows ride while animateScrollToOption runs.
+  const displayIndex = signal(index())
+  const targetOption = signal(index())
+  const animating = signal(false)
+  const wheel = createAnimatedValue(index())
+  let animationSeq = 0
+  let resolveAnimation: ((finished: boolean) => void) | undefined
+  let previousValue = index()
+
+  const cancelAnimation = () => {
+    animationSeq++
+    if (resolveAnimation !== undefined) {
+      const resolve = resolveAnimation
+      resolveAnimation = undefined
+      resolve(false)
+    }
+    animating.set(false)
+    void wheel.stop()
+  }
+
+  const clampOption = (option: number) => {
+    const n = count()
+    const raw = Number.isFinite(option)
+      ? Math.floor(option)
+      : 0
+    return Math.min(Math.max(0, raw), n - 1)
+  }
+
+  // A controlled value can refuse the request (or change again while the
+  // spring is in flight). Re-sync the visual position to the value so a
+  // half-scrolled wheel can never outlive the committed option.
+  effect(() => {
+    const current = index()
+    if (current === previousValue)
+      return
+    previousValue = current
+    if (animating())
+      cancelAnimation()
+    displayIndex.set(current)
+    targetOption.set(current)
+  })
+
+  // If the caller never adopts onValueChange (a controlled parent may not),
+  // snap back to the actual value after the request settles.
+  const resetIfUncommitted = (target: number) => {
+    setTimeout(() => {
+      if (!animating() && index() !== target) {
+        displayIndex.set(index())
+        targetOption.set(index())
+      }
+    }, 0)
+  }
+
+  const scrollToOption = (option: number) => {
+    if (!enabled())
+      return
+    cancelAnimation()
+    const target = clampOption(option)
+    displayIndex.set(target)
+    targetOption.set(target)
+    commit(target)
+    resetIfUncommitted(target)
+  }
+
+  const animateScrollToOption = (option: number): Promise<boolean> => {
+    if (!enabled())
+      return Promise.resolve(false)
+    const target = clampOption(option)
+    cancelAnimation()
+    const from = displayIndex()
+    const n = count()
+    // Land on the integer row congruent to `target`, nearest the current
+    // visual position (wraps stay one short travel).
+    const destination = target + Math.round((from - target) / n) * n
+    if (Math.abs(destination - from) < 0.0001) {
+      displayIndex.set(destination)
+      targetOption.set(target)
+      commit(target)
+      resetIfUncommitted(target)
+      return Promise.resolve(true)
+    }
+    const seq = ++animationSeq
+    animating.set(true)
+    targetOption.set(target)
+    wheel.set(from)
+    const result = springTo(wheel, destination, springPresetFrom(md, 'fastSpatial'))
+    const sample = async () => {
+      if (seq !== animationSeq)
+        return
+      const current = await wheel.getValue()
+      if (seq !== animationSeq)
+        return
+      displayIndex.set(current)
+      if (animating())
+        setTimeout(sample, 16)
+    }
+    void sample()
+    return new Promise<boolean>((resolve) => {
+      resolveAnimation = resolve
+      void result.then(({ finished }) => {
+        if (seq !== animationSeq)
+          return
+        animating.set(false)
+        resolveAnimation = undefined
+        if (!finished) {
+          displayIndex.set(index())
+          targetOption.set(index())
+          resolve(false)
+          return
+        }
+        displayIndex.set(destination)
+        targetOption.set(target)
+        commit(target)
+        resetIfUncommitted(target)
+        resolve(true)
+      })
+    })
+  }
+
+  const handle: ScrollFieldHandle = {
+    selectedOption: index,
+    targetOption: () => targetOption(),
+    scrollToOption,
+    animateScrollToOption,
+  }
+
+  effect(() => {
+    const ref = props.handleRef
+    if (ref === undefined)
+      return
+    ref(handle)
+    cleanup(() => ref(undefined))
+  })
+  effect(() => cleanup(cancelAnimation))
+
   const rowColor = (selected: boolean) => {
     const colors = scrollFieldColors(tokens)
     if (!enabled()) {
@@ -294,14 +463,32 @@ export function ScrollField(props: ScrollFieldProps) {
   }
 
   const rows = () => {
-    const at = index()
+    const position = displayIndex()
     const n = count()
-    const seen = new Set<number>()
-    return scrollFieldVisibleOffsets(boxH(), itemH()).map((offset) => {
-      const rowIndex = normalizeScrollFieldIndex(at + offset, n)
-      const duplicate = seen.has(rowIndex)
-      seen.add(rowIndex)
-      return { offset, index: rowIndex, duplicate }
+    const half = Math.max(
+      1,
+      ...scrollFieldVisibleOffsets(boxH(), itemH()).map(offset => Math.abs(offset)),
+    ) + 1
+    const base = Math.floor(position)
+    const slots: number[] = []
+    for (let slot = base - half; slot <= base + half; slot++) slots.push(slot)
+    // The extra off-window slots keep a moving wheel filled; the testID
+    // belongs to the occurrence nearest the wheel center (the visible one).
+    const nearest = new Map<number, number>()
+    for (const slot of slots.slice().sort((a, b) =>
+      Math.abs(a - position) - Math.abs(b - position),
+    )) {
+      const rowIndex = normalizeScrollFieldIndex(slot, n)
+      if (!nearest.has(rowIndex))
+        nearest.set(rowIndex, slot)
+    }
+    return slots.map((slot) => {
+      const rowIndex = normalizeScrollFieldIndex(slot, n)
+      return {
+        offset: slot - position,
+        index: rowIndex,
+        duplicate: nearest.get(rowIndex) !== slot,
+      }
     })
   }
 

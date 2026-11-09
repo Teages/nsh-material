@@ -6,7 +6,7 @@
  * index through its real onValueChange.
  */
 
-import type { ScrollFieldTokenContract } from '../../src/index'
+import type { ScrollFieldHandle, ScrollFieldTokenContract } from '../../src/index'
 
 import { colorScheme, mount, Scroll, signal, Text, View } from 'nsh'
 import { Button, darkSys, defineMaterialTheme, lightSys, materialRef, SCROLL_FIELD_TOKEN_NAME, SCROLL_FIELD_TOKENS, ScrollField, scrollFieldColors, useCompTokens } from '../../src/index'
@@ -55,6 +55,12 @@ function WheelApp() {
   const unit = signal(1)
   const locked = signal(7)
   const dynamic = signal(2)
+  const apiValue = signal(3)
+  const apiCommits = signal(0)
+  const apiStartedAt = signal(0)
+  const apiCommittedAt = signal(0)
+  let apiAnimating = false
+  let apiHandle: ScrollFieldHandle | undefined
   const UNITS = ['mg', 'g', 'kg'] as const
 
   return (
@@ -132,6 +138,62 @@ function WheelApp() {
         <Caption testID="sf-unit-caption">
           {value()} {UNITS[unit()] ?? '?'}
         </Caption>
+
+        <View testID="sf-api-wrap" class="flex-col gap-2">
+          <ScrollField
+            testID="sf-api"
+            handleRef={(handle) => {
+              apiHandle = handle
+            }}
+            count={10}
+            value={apiValue()}
+            onValueChange={(next) => {
+              apiCommits.update(n => n + 1)
+              if (apiAnimating)
+                apiCommittedAt.set(Date.now())
+              apiValue.set(next)
+            }}
+            width={120}
+            accessibilityLabel="API value 0 to 9"
+          />
+          <Caption testID="sf-api-caption">{`api:${apiValue()} commits:${apiCommits()}`}</Caption>
+          <Caption testID="sf-api-ms">{`api-ms:${apiCommittedAt() - apiStartedAt()}`}</Caption>
+          <View class="flex-row flex-wrap gap-2">
+            <Button
+              label="Instant 7"
+              variant="tonal"
+              onPress={() => apiHandle?.scrollToOption(7)}
+              testID="sf-api-instant"
+            />
+            <Button
+              label="Animate 8"
+              variant="tonal"
+              onPress={() => {
+                apiStartedAt.set(Date.now())
+                apiCommittedAt.set(0)
+                apiAnimating = true
+                void apiHandle?.animateScrollToOption(8).then(() => {
+                  apiAnimating = false
+                })
+              }}
+              testID="sf-api-animate"
+            />
+            <Button
+              label="Animate then set 2"
+              variant="outlined"
+              onPress={() => {
+                apiStartedAt.set(Date.now())
+                apiCommittedAt.set(0)
+                apiAnimating = true
+                void apiHandle?.animateScrollToOption(8).then(() => {
+                  apiAnimating = false
+                })
+                apiValue.set(2)
+              }}
+              testID="sf-api-interrupt"
+            />
+          </View>
+        </View>
 
         <ScrollField
           testID="sf-disabled"
