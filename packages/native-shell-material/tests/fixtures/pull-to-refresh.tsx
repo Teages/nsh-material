@@ -99,6 +99,7 @@ function PullApp() {
         <View testID="pull-basic-wrap" style={{ height: 260 }}>
           <PullToRefresh
             testID="pull-basic"
+            refreshLabel="Refreshing basic"
             refreshing={basicRefreshing()}
             onRefresh={() => {
               basic.update(n => n + 1)
@@ -123,6 +124,7 @@ function PullApp() {
         <View testID="pull-custom-wrap" style={{ height: 260 }}>
           <PullToRefresh
             testID="pull-custom"
+            refreshLabel="Refreshing inbox"
             refreshing={customRefreshing()}
             onRefresh={() => {
               custom.update(n => n + 1)

@@ -32,11 +32,21 @@ test('pull to refresh: dragging past the top refreshes, and completion clears th
   const app = await open('./tests/fixtures/pull-to-refresh.tsx', { clock: {} })
   await app.waitFor('id:pull-basic-caption')
   expect(app.texts()).toContain('basic:0 refreshing:no')
+  // No in-flight status before the gesture (the fixture's busy row is
+  // already refreshing, so match THIS row's label, not the global role).
+  expect(app.shows('role:progressbar[Refreshing basic]')).toBe(false)
+  expect(app.shows('id:pull-basic-status')).toBe(false)
 
   await app.drag('id:pull-basic-scroll', { y: 220 })
   expect(app.texts()).toContain('basic:1 refreshing:yes')
+  // The in-flight refresh is one progressbar node (role + label + busy),
+  // separate from the scroll content.
+  expect(app.shows('role:progressbar[Refreshing basic]')).toBe(true)
+  expect(app.shows('id:pull-basic-status')).toBe(true)
   await app.press('id:pull-basic-finish')
   expect(app.texts()).toContain('basic:1 refreshing:no')
+  expect(app.shows('role:progressbar[Refreshing basic]')).toBe(false)
+  expect(app.shows('id:pull-basic-status')).toBe(false)
 
   await app.drag('id:pull-basic-scroll', { y: 220 })
   expect(app.texts()).toContain('basic:2 refreshing:yes')
@@ -49,6 +59,8 @@ test('pull to refresh: a custom indicator receives a nonzero pull value', async 
 
   await app.drag('id:pull-custom-scroll', { y: 400 })
   expect(app.texts()).toContain('custom:1 refreshing:yes')
+  // The custom refreshLabel reaches the status node/announcement.
+  expect(app.shows('role:progressbar[Refreshing inbox]')).toBe(true)
   // The custom indicator's own readout of the AnimatedValue it received:
   // refreshing holds pullValue at the 80dp threshold.
   await app.clock!.runFor(60)

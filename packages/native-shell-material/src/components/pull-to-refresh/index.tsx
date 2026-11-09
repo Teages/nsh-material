@@ -7,12 +7,20 @@
  *
  * References:
  * - .agents/skills/material-3/references/androidx-material3/pulltorefresh/PullToRefresh.kt
+ *
+ * Accessibility: the refresh gesture alone is unusable with a screen reader,
+ * so the scroll carries a custom "refresh" action and a busy state while
+ * refreshing, the refresh trigger announces, and an invisible 1×1 progress
+ * status node (role progressbar, busy) exposes the in-flight refresh. The
+ * visible alternate refresh button belongs to app chrome (a menu/toolbar
+ * action), which this layout wrapper cannot place without changing the M3
+ * surface.
  */
 
 import type { AnimatedValue, ScrollEvent, ScrollProps } from 'nsh'
 import type { PullToRefreshTokenContract } from './tokens'
 
-import { createAnimatedValue, Scroll, View } from 'nsh'
+import { announce, createAnimatedValue, Scroll, View } from 'nsh'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import {
   PULL_TO_REFRESH_TOKEN_NAME,
@@ -60,6 +68,14 @@ export interface PullToRefreshProps extends ScrollProps {
   threshold?: number
   /** Refuses refreshes and scrolling. */
   disabled?: boolean
+  /**
+   * Spoken while a refresh is in flight (role progressbar + busy) and on
+   * the trigger; default `"Refreshing"`. The visible alternate control is
+   * app chrome (a menu/toolbar refresh button) — pass the same idea there.
+   */
+  refreshLabel?: string
+  /** Label of the custom "refresh" accessibility action; default `"Refresh"`. */
+  refreshActionLabel?: string
 }
 
 /** Pull-to-refresh over the native nsh scroll host. */
@@ -78,10 +94,16 @@ export function PullToRefresh(props: PullToRefreshProps) {
       : fallback
   }
   const custom = () => props.indicator !== undefined
+  const refreshLabel = () => props.refreshLabel ?? 'Refreshing'
+  const refreshActionLabel = () => props.refreshActionLabel ?? 'Refresh'
+  const canRefresh = () => props.onRefresh !== undefined
+    && props.disabled !== true
+    && props.refreshing !== true
 
   const handleRefresh = () => {
     if (props.disabled === true || props.refreshing === true)
       return
+    announce(refreshLabel())
     props.onRefresh?.()
   }
 
@@ -126,6 +148,27 @@ export function PullToRefresh(props: PullToRefreshProps) {
           ? pull
           : undefined}
         scrollValue={props.scrollValue}
+        // The gesture is the primary path; AT users get the same trigger
+        // through the actions rotor/menu (a non-gesture entry) and hear the
+        // in-flight refresh through the busy state + status node below.
+        accessibilityHint={canRefresh()
+          ? 'Pull down to refresh'
+          : undefined}
+        accessibilityState={props.refreshing
+          ? { busy: true }
+          : undefined}
+        accessibilityActions={canRefresh()
+          ? [
+              {
+                name: 'refresh',
+                label: refreshActionLabel(),
+              },
+            ]
+          : undefined}
+        onAccessibilityAction={(e) => {
+          if (e.actionName === 'refresh')
+            handleRefresh()
+        }}
         onScroll={(e: ScrollEvent) => props.onScroll?.(e)}
         onScrollEnd={props.onScrollEnd}
         onScrollDragStart={props.onScrollDragStart}
@@ -138,6 +181,27 @@ export function PullToRefresh(props: PullToRefreshProps) {
           {props.children}
         </View>
       </Scroll>
+      {props.refreshing
+        ? (
+            <View
+              testID={props.testID !== undefined
+                ? `${props.testID}-status`
+                : undefined}
+              accessible
+              role="progressbar"
+              accessibilityLabel={refreshLabel()}
+              accessibilityState={{ busy: true }}
+              style={{
+                pointerEvents: 'none',
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                width: 1,
+                height: 1,
+              }}
+            />
+          )
+        : null}
       {custom()
         ? (
             <View

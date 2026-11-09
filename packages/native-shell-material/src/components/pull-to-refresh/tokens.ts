@@ -15,6 +15,12 @@
  *   comp.pullToRefresh.threshold
  */
 
+// UNIMPLEMENTED(component): the Material default indicator chrome (container,
+// elevation, shape, IndicatorMaxDistance) — .agents/skills/material-3/references/androidx-material3/pulltorefresh/PullToRefresh.kt
+// "A Wrapper that handles the size, offset, clipping, shadow, and background
+// drawing for a pull-to-refresh indicator" (the native Scroll spinner is the
+// default here; a custom `indicator` is caller-drawn).
+
 import type { ComponentDefaults } from '../../foundation/token/component-tokens'
 
 /** The registration key / override address (`comp.pullToRefresh.*`). */
