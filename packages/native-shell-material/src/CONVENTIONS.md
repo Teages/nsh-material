@@ -125,11 +125,19 @@ spellings or drift between an app, its fixtures and the library.
 - **`nsh.json` carries identity only** (`name`, `id`, `version`, `build`):
   a manifest describes an app, not its tokens. `playground/tests/manifests.test.ts`
   holds that shape.
-- **`nsh/base`** is used for exactly ONE thing: the host `Input` element
-  (`text-field`, `search-bar`, `search-view`, `menu`, `time-picker`). It is a
-  chromeless native control (unbezeled, `drawsBackground(false)`, no focus
-  ring) — every color, type row and radius it shows is passed in its `style`,
-  so it introduces no visual decision of its own.
+- **`nsh/base`** is used for exactly TWO things:
+  1. the host `Input` element (`text-field`, `search-bar`, `search-view`,
+     `menu`, `time-picker`). It is a chromeless native control (unbezeled,
+     `drawsBackground(false)`, no focus ring) — every color, type row and
+     radius it shows is passed in its `style`, so it introduces no visual
+     decision of its own;
+  2. the native modal layer, `<Dialog>`, wrapped once by
+     `foundation/modal-surface.tsx` (web `aria-modal` + `inert` siblings,
+     Android dialog window, desktop focus scope, iOS presented view
+     controller). The wrapper owns no look: families keep their scrim, card,
+     role/name, token values and motion, and pass only placement/`testID`;
+     see `.zcode/nsh-capability-matrix.md` for the verified platform behaviour
+     (including the iOS `accessibilityViewIsModal` gap).
 
 **Foundation data files** (typed TS modules that carry values and nothing else:
 `as const satisfies` tables, no logic, no prose — the values stay declarative

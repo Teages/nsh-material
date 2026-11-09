@@ -16,9 +16,9 @@ import type { IconSource } from '../../foundation/icon'
 
 import type { TimingPairing } from '../../foundation/motion'
 import type { DialogTokenContract, FullScreenDialogTokenContract } from './tokens'
-import { cleanup, createMotion, effect, Keyboard, keymap, platform, setAccessibilityFocus, signal, Text, View } from 'nsh'
-import { BackHandler } from 'nsh/mobile'
+import { cleanup, createMotion, effect, Keyboard, keymap, Scroll, setAccessibilityFocus, signal, Text, View } from 'nsh'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
+import { ModalSurface } from '../../foundation/modal-surface'
 import { createSpringFade, enterOverlayFrom, exitOverlayFrom, specFromCurrent } from '../../foundation/motion'
 import { withAlpha } from '../../foundation/style'
 import { extendComponents } from '../../foundation/theme/extend'
@@ -39,8 +39,6 @@ import {
 export * from './tokens'
 
 // UNIMPLEMENTED(role, platform limitation): nsh's AccessibilityRole has no `dialog` or `alertdialog` — .agents/skills/material-design/references/components/dialogs/accessibility.md "On web, basic dialogs should have the alert dialog role" / "The accessibility label for a dialog is typically the same as the dialog's title or headline". The title names the card's `group` through `accessibilityLabel` (nsh has no `aria-labelledby` association); the alertdialog role itself has no channel.
-// UNIMPLEMENTED(behavior): the modal layer — .agents/skills/material-design/references/components/dialogs/guidelines.md §Usage "Dialogs disable all app functionality when they appear" / accessibility.md §Keyboard navigation "Focus lands on the next interactive element contained in the dialog, or the first element if focus is currently on the last element". This surface is a plain View above the app (zIndex 50), not nsh's modal `Dialog` primitive, so the app behind stays in the accessibility tree and Tab is not cycled inside the dialog.
-// UNIMPLEMENTED(behavior): dialog content scrolling — .agents/skills/material-design/references/components/dialogs/accessibility.md §Use cases "Scroll the dialog to access all of its contents if that content extends beyond the container of the dialog"; the card has no height cap or Scroll, so a long body or 200% text can push the actions past a short window.
 
 /**
  * An icon slot: a name from ./icon (rendered by the dialog at the
@@ -67,10 +65,12 @@ export interface DialogProps {
   /** Whether the dialog shows. */
   open: boolean
   /**
-   * Called when the scrim is tapped or Escape pressed (both dismiss the
-   * keyboard first). The dialogs page does not say where the focus goes after
-   * the close (unlike the FAB menu's close button); the card unmounts, so the
-   * caller owns the return to its trigger.
+   * Called for a dismissal attempt: the scrim press, Escape, the Android
+   * back button and the iOS sheet swipe (the native modal reports Escape/
+   * back/swipe through onCancel; the keyboard is dismissed first). The
+   * dialogs page does not say where the focus goes after the close (unlike
+   * the FAB menu's close button); the card unmounts, so the caller owns the
+   * return to its trigger. Omitted, attempts are refused.
    */
   onDismiss?: () => void
   /**
@@ -194,55 +194,51 @@ export function Dialog(props: DialogProps) {
   // The overlay mounts when opened and STAYS mounted until its surface's
   // exit animation finishes (DialogOverlay reports back via `onExited`):
   // the unmount decision lives with the motions, so a close always
-  // animates out.
+  // animates out. The native modal layer is held open for the whole exit
+  // (`ModalSurface.open` follows `mounted`, not `props.open`), so the
+  // scrim/card animate out inside it.
   const mounted = signal(false)
   effect(() => {
     if (props.open)
       mounted.set(true)
   })
 
-  // Escape closes while open — the same path as the scrim tap. The binding
-  // is scoped to `open` (effect + cleanup unbind on close and on unmount).
-  // when:"always": the DEFAULT would drop Escape while a form field in the
-  // dialog holds the keyboard focus — keymap.rs `edits_text` treats every
-  // non-typing key, Escape included, as one the focused input may use, and
-  // Escape-while-typing is exactly when the dialog must close. Nested
-  // dialogs stack bindings; nsh runs only the newest per Escape (the
-  // library.tsx nested-dialogs precedent), so the topmost closes first.
+  // One dismissal path for the native attempts (Escape, Android back, the
+  // iOS sheet swipe — nsh's Dialog `onCancel`, which fires even when its
+  // closeOn* flags refuse) and for the family's own scrim press. The
+  // caller's `onDismiss` is optional: without it the attempt is refused
+  // and the layer stays up; with it the caller flips `open` and the exit
+  // runs before this surface unmounts.
+  const dismiss = () => {
+    Keyboard.dismiss()
+    props.onDismiss?.()
+  }
+
+  // Escape is the ONE native attempt that a focused form field swallows: the
+  // platform's input editing consumes the keydown before the modal's cancel,
+  // so the family keeps a focus-independent binding (the audited
+  // Escape-while-editing rule; when:"always"). Back, the backdrop and the
+  // sheet swipe come from the native layer through ModalSurface; nesting
+  // keeps the newest dialog's binding, so the top layer closes first.
   effect(() => {
     if (!props.open)
       return
-    const unbind = keymap.bind(
-      'escape',
-      () => {
-        Keyboard.dismiss()
-        props.onDismiss?.()
-      },
-      { when: 'always' },
-    )
+    const unbind = keymap.bind('escape', dismiss, { when: 'always' })
     cleanup(unbind)
-  })
-
-  // The Android back button closes the dialog before the page under it
-  // navigates (nsh's back order: modals, then BackHandler listeners, then the
-  // stack). The surface is not nsh's modal Dialog (see the UNIMPLEMENTED note
-  // at the top), so it owns the listener; returning true keeps the press from
-  // reaching the stack. Nothing to bind elsewhere: the desktops and the web
-  // close on Escape, and iOS has no hardware back.
-  effect(() => {
-    if (!props.open || platform.os !== 'android')
-      return
-    const off = BackHandler.on('press', () => {
-      Keyboard.dismiss()
-      props.onDismiss?.()
-      return true
-    })
-    cleanup(off)
   })
 
   return (
     <If when={mounted()}>
-      <DialogOverlay {...props} onExited={() => mounted.set(false)} />
+      <ModalSurface
+        open={mounted()}
+        onDismissAttempt={dismiss}
+        placement="center"
+        // The hub's dialogs keep clear of the window edges; 24dp on all
+        // sides bounds the card (its content scroll starts below).
+        style={{ padding: CARD_SIDE_INSET }}
+      >
+        <DialogOverlay {...props} onExited={() => mounted.set(false)} />
+      </ModalSurface>
     </If>
   )
 }
@@ -325,8 +321,14 @@ function DialogOverlay(props: DialogOverlayProps) {
       ? props.initialFocus()
       : props.initialFocus
     const node = requested ?? dismissNode ?? confirmNode ?? cardNode
-    if (node)
+    if (node) {
+      // The screen reader's focus (the hub's initial-focus rule) AND the
+      // keyboard focus the Tab model uses (macOS/web; the native dialog has
+      // no auto-focus of its own). A `focusable={false}` node (the card
+      // fallback) ignores the keyboard call and keeps the a11y one.
       setAccessibilityFocus(node)
+      node.focus()
+    }
   })
 
   // The action row adds its 8dp only when a body or form sits directly above
@@ -334,22 +336,10 @@ function DialogOverlay(props: DialogOverlayProps) {
   // a content change on the mounted overlay re-derives it.
 
   return (
-    <View
-      /* The layout wrapper: centers the card and holds the scrim behind it;
-         no press, no role — it is not an element of its own. */
-      style={{
-        position: 'absolute',
-        left: 0,
-        top: 0,
-        right: 0,
-        bottom: 0,
-        zIndex: 50,
-        justifyContent: 'center',
-        paddingLeft: CARD_SIDE_INSET,
-        paddingRight: CARD_SIDE_INSET,
-      }}
-    >
-      {/* The scrim: comp.dialog.scrim.color @ comp.dialog.scrim.opacity —
+    <>
+      {/* The family's scrim + card inside the native modal popup (the
+         ModalSurface centers the popup; the scrim fills the layer). The
+         scrim: comp.dialog.scrim.color @ comp.dialog.scrim.opacity —
           androidx ScrimDefaults (ScrimTokens.ContainerOpacity = 0.32f); the
           md.comp.dialog set defines no scrim rows, so the two leaves are the
           recorded extension. `withAlpha` composes them at read time. A
@@ -402,6 +392,9 @@ function DialogOverlay(props: DialogOverlayProps) {
             alignSelf: 'center',
             minWidth: CARD_MIN_WIDTH,
             maxWidth: CARD_MAX_WIDTH,
+            // The bounded card: the body/form scrolls between the pinned
+            // title and the pinned actions (guidelines §Scrolling).
+            maxHeight: '100%',
             flexDirection: 'column',
             paddingTop: CARD_PADDING,
             paddingLeft: CARD_PADDING,
@@ -472,27 +465,32 @@ function DialogOverlay(props: DialogOverlayProps) {
               </View>
             )
           : null}
-        {props.children != null
+        {props.children != null || props.form != null
           ? (
-              <View style={{ alignSelf: 'stretch' }}>
-                <Text
-                  style={[
-                    tokens.supportingText.type(),
-                    {
-                      color: tokens.supportingText.color(),
-                    },
-                  ]}
-                >
-                  {props.children}
-                </Text>
-              </View>
-            )
-          : null}
-        {props.form != null
-          ? (
-              <View style={{ alignSelf: 'stretch' }}>
-                {props.form}
-              </View>
+              <Scroll
+                testID={props.testID
+                  ? `${props.testID}-content`
+                  : undefined}
+                style={{ flexShrink: 1 }}
+              >
+                <View style={{ alignSelf: 'stretch', rowGap: ROW_GAP }}>
+                  {props.children != null
+                    ? (
+                        <Text
+                          style={[
+                            tokens.supportingText.type(),
+                            {
+                              color: tokens.supportingText.color(),
+                            },
+                          ]}
+                        >
+                          {props.children}
+                        </Text>
+                      )
+                    : null}
+                  {props.form ?? null}
+                </View>
+              </Scroll>
             )
           : null}
         {props.divider && (props.dismiss != null || props.confirm != null)
@@ -607,7 +605,7 @@ function DialogOverlay(props: DialogOverlayProps) {
             )
           : null}
       </View>
-    </View>
+    </>
   )
 }
 
@@ -619,12 +617,14 @@ export interface FullScreenDialogProps {
   /** Whether the full-screen dialog shows. */
   open: boolean
   /**
-   * Called when the close (X) icon is pressed or Escape pressed (both
-   * dismiss the keyboard first; closing is the caller's job — flipping
-   * `open`). There is no scrim: a full-screen dialog is not a floating
-   * modal (hub "Dialog windows"), so there is no outside tap to catch. The
-   * dialogs page does not say where the focus goes after the close; the
-   * caller owns the return to its trigger.
+   * Called for a dismissal attempt: the close (X) icon, Escape, the Android
+   * back button and the iOS sheet swipe (the native modal reports Escape/
+   * back/swipe through onCancel; the keyboard is dismissed first). Closing
+   * is the caller's job — flipping `open`. There is no scrim: a full-screen
+   * dialog is not a floating modal (hub "Dialog windows"), so there is no
+   * outside tap to catch. The dialogs page does not say where the focus goes
+   * after the close; the caller owns the return to its trigger. Omitted,
+   * attempts are refused.
    */
   onDismiss?: () => void
   /**
@@ -716,11 +716,10 @@ function surfaceExit(timing: TimingPairing): import('nsh').MotionSpec {
  * counterpart to trace — the hub guidance is the authority here (compact
  * windows only; close-icon-only navigation; a discard-confirmation basic
  * dialog on unsaved close is CALLER behavior, composable over this
- * surface because the surface is the only dialog other dialogs may stack
- * onto — same zIndex plane, later sibling wins). Motion approximates the
- * container-transform entry with a fade (see surfaceEnter). Escape closes
- * while open (`when: "always"` — the ./dialog ruling: the default drops
- * Escape while a focused form field holds the keyboard). The header's
+ * surface; nested dialogs now stack in the native modal layer). Motion
+ * approximates the container-transform entry with a fade (see surfaceEnter).
+ * Escape/back/swipe come from the native Dialog through ModalSurface (the
+ * family keeps the dismissal gate). The header's
  * on-scroll `header.onScroll.container.*` rows are transcribed as tokens but
  * have NO channel (no scroll signal in this API — listed unconsumed in
  * ./tokens.ts); the adaptive full-screen↔basic swap needs a window
@@ -734,44 +733,42 @@ export function FullScreenDialog(props: FullScreenDialogProps) {
   // The same open/exit machinery as the basic dialog: the surface mounts
   // when opened and stays mounted until its exit fade finishes (the
   // surface reports back via `onExited`), so a close always animates out.
+  // The native modal layer is held open for the whole exit.
   const mounted = signal(false)
   effect(() => {
     if (props.open)
       mounted.set(true)
   })
 
-  // Escape closes while open — the scrim-tap twin of the basic dialog's
-  // dismissal, minus the scrim (when:"always"; see ./dialog's header).
+  // One dismissal path for the native attempts (Escape, Android back, the
+  // iOS sheet swipe — nsh's Dialog onCancel) and the header's close icon
+  // below. The caller's `onDismiss` is optional: without it attempts are
+  // refused. There is no scrim to tap (the full-screen surface is not a
+  // floating modal).
+  const dismiss = () => {
+    Keyboard.dismiss()
+    props.onDismiss?.()
+  }
+
+  // Escape-while-editing: the native layer swallows the keydown when a
+  // content field has the focus (see the basic Dialog's binding); the
+  // family keeps the focus-independent binding. Back/swipe are native.
   effect(() => {
     if (!props.open)
       return
-    const unbind = keymap.bind(
-      'escape',
-      () => {
-        Keyboard.dismiss()
-        props.onDismiss?.()
-      },
-      { when: 'always' },
-    )
+    const unbind = keymap.bind('escape', dismiss, { when: 'always' })
     cleanup(unbind)
-  })
-
-  // The Android back button dismisses the surface before the stack under it
-  // pops (the basic dialog's listener, same reason).
-  effect(() => {
-    if (!props.open || platform.os !== 'android')
-      return
-    const off = BackHandler.on('press', () => {
-      Keyboard.dismiss()
-      props.onDismiss?.()
-      return true
-    })
-    cleanup(off)
   })
 
   return (
     <If when={mounted()}>
-      <FullScreenSurface {...props} onExited={() => mounted.set(false)} />
+      <ModalSurface
+        open={mounted()}
+        onDismissAttempt={dismiss}
+        placement="center"
+      >
+        <FullScreenSurface {...props} onExited={() => mounted.set(false)} />
+      </ModalSurface>
     </If>
   )
 }
@@ -842,8 +839,12 @@ function FullScreenSurface(props: FullScreenSurfaceProps) {
       ? props.initialFocus()
       : props.initialFocus
     const node = requested ?? closeNode ?? confirmNode ?? surfaceNode
-    if (node)
+    if (node) {
+      // The screen reader focus and the keyboard focus (macOS/web; the
+      // native dialog has no auto-focus).
       setAccessibilityFocus(node)
+      node.focus()
+    }
   })
 
   return (
@@ -871,7 +872,6 @@ function FullScreenSurface(props: FullScreenSurfaceProps) {
           top: 0,
           right: 0,
           bottom: 0,
-          zIndex: 50,
           flexDirection: 'column',
           backgroundColor: tokens.container.color(),
           // corner.none resolves to 0 (the shape row is still the source).

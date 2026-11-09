@@ -59,7 +59,10 @@ function Count(props: { id: string, counts: () => Record<string, number> }) {
 function DialogDemoApp() {
   const open = signal(false)
   const anatomyOpen = signal(false)
+  const longOpen = signal(false)
+  const gateOpen = signal(false)
   const fullOpen = signal(false)
+  const bgFocused = signal(false)
   const counts = signal<Record<string, number>>({})
   const events = signal<string[]>([])
   const name = signal('')
@@ -121,6 +124,50 @@ function DialogDemoApp() {
               log('full-open')
             }}
           />
+
+          {/* 4 — long content: the card bounds and scrolls its form. */}
+          <Caption>Long dialog (scrolling content)</Caption>
+          <Button
+            testID="dx-long-open"
+            label="Open long dialog"
+            onPress={() => {
+              longOpen.set(true)
+              log('long-open')
+            }}
+          />
+
+          {/* 5 — a dismiss-gated dialog: no onDismiss, so scrim/Escape/back
+              attempts are refused (the actions still close it themselves). */}
+          <Caption>Gated dialog (no onDismiss)</Caption>
+          <Button
+            testID="dx-gate-open"
+            label="Open gated dialog"
+            onPress={() => {
+              gateOpen.set(true)
+              log('gate-open')
+            }}
+          />
+
+          {/* The modal focus scope probe: a background Tab stop whose focus
+              must never happen while a dialog is open. */}
+          <View
+            role="button"
+            focusable
+            accessibilityLabel="Background probe"
+            testID="bg-probe"
+            onFocus={() => bgFocused.set(true)}
+            onBlur={() => bgFocused.set(false)}
+            style={{ padding: 8, backgroundColor: '#eeeeee' }}
+          >
+            <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+              Background probe
+            </Text>
+          </View>
+          <Text testID="bg-focus" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+            {`bg-focus:${bgFocused()
+              ? 'yes'
+              : 'no'}`}
+          </Text>
 
           {/* Token probes — md.comp.dialog.* + md.comp.full-screen-dialog.*
               (see the header's evidence boundary). */}
@@ -225,6 +272,59 @@ function DialogDemoApp() {
         testID="ax"
       >
         Deleting removes all of the project's files.
+      </Dialog>
+
+      {/* The long dialog: a body and a form taller than the bounded card.
+          The title and the action row stay pinned; the body/form scroll
+          (guidelines §Scrolling). The final form action needs the scroll. */}
+      <Dialog
+        open={longOpen()}
+        onDismiss={() => {
+          longOpen.set(false)
+          log('long-dismiss')
+        }}
+        headline="Long dialog"
+        form={(
+          <View style={{ flexDirection: 'column', rowGap: 8 }}>
+            {Array.from({ length: 24 }, (_, index) => (
+              <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+                {`Long row ${index + 1}`}
+              </Text>
+            ))}
+            <Button
+              label="Last action"
+              testID="lx-last"
+              onPress={() => log('long-last')}
+            />
+          </View>
+        )}
+        confirm={{
+          label: 'Close',
+          onPress: () => {
+            longOpen.set(false)
+            log('long-confirm')
+          },
+        }}
+        testID="lx"
+      >
+        A long dialog body.
+      </Dialog>
+
+      {/* The dismiss-gated dialog: no onDismiss, so the scrim, Escape and
+          the native back/swipe attempts are refused; its own action closes. */}
+      <Dialog
+        open={gateOpen()}
+        headline="Gated dialog"
+        confirm={{
+          label: 'Close',
+          onPress: () => {
+            gateOpen.set(false)
+            log('gate-confirm')
+          },
+        }}
+        testID="gx"
+      >
+        Only the action closes this dialog.
       </Dialog>
 
       {/* The full-screen surface (md.comp.full-screen-dialog applied): the
