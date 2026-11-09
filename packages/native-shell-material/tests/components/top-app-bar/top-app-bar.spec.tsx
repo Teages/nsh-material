@@ -118,11 +118,57 @@ test('a11y: the title is the app-bar heading; leading/actions/overflow are named
   await app.press('id:tab-scroll-down')
   await app.waitFor('text:large frame: 64')
   expect(app.shows('role:header[Your trip]')).toBe(true)
-  // The adaptive overflow trigger is named; its missing expanded state is a
-  // deferred placeholder (the hosted IconButton has no expanded channel).
+  // The adaptive overflow trigger is named, and it reports its open state:
+  // `expanded={overflowOpen()}` on the app bar's IconButton feeds
+  // `accessibilityState.expanded` (button/index.tsx's IconButton block). The
+  // headless harness exposes no accessibilityState reader (test.d.ts has
+  // count/shows/texts/value only), so, like the list family's states, that
+  // channel is pinned by the source and this suite pins the trigger's name,
+  // role and press path.
   await app.setViewport(320, 844)
   await app.waitFor('label:More options')
   expect(app.shows('role:button[More options]')).toBe(true)
+})
+
+test('badge slot: a descriptor action is ONE element whose name carries the badge text after it', async () => {
+  const app = await open('./tests/fixtures/top-app-bar.tsx', { clock: {} })
+  // badges/accessibility.md §Labeling elements: "The accessibility label for
+  // a badge item will be read after its navigation destination. Any numerical
+  // badges will have their number read, while non-counting badges will simply
+  // announce New notification." A descriptor makes the app bar own the
+  // control, so the action stays ONE button whose name carries the text.
+  expect(app.count('role:button[Notifications, 7]')).toBe(1)
+  expect(app.count('role:button[Updates, New notification]')).toBe(1)
+  // A badge whose `badgeLabel` is omitted is decoration to screen readers —
+  // the action's name stays its own.
+  expect(app.count('role:button[Inbox]')).toBe(1)
+  // The drawn badges are the caller's elements: their count/mark renders…
+  expect(app.shows('id:tab-badge-count-dot')).toBe(true)
+  expect(app.shows('id:tab-badge-dot-mark')).toBe(true)
+  expect(app.shows('id:tab-badge-silent-mark')).toBe(true)
+  expect(app.texts()).toContain('7')
+  // …and the descriptor carries the press (the badge does not intercept it).
+  await app.press('id:tab-badge-count')
+  await app.waitFor('text:Badge presses: 1')
+  await app.press('id:tab-badge-dot')
+  await app.waitFor('text:Badge presses: 2')
+})
+
+test('badge slot: the overflow row keeps the badge text after the row name (and the descriptor handler)', async () => {
+  const app = await open('./tests/fixtures/top-app-bar.tsx', { clock: {} })
+  // Wide: all eight descriptor actions fit, so the badge action is inline.
+  expect(app.count('role:button[Notifications, 12]')).toBe(1)
+  await app.setViewport(320, 844)
+  await app.waitFor('id:tab-badge-adaptive-overflow')
+  await app.press('id:tab-badge-adaptive-overflow')
+  await app.waitFor('id:tab-badge-adaptive-overflow-panel')
+  // The overflowed action is a menu row (one element) whose name composes
+  // the same badge text — the row keeps parity with the inline control.
+  expect(app.count('role:menuitem[Notifications, 12]')).toBe(1)
+  // Choosing the row runs the DESCRIPTOR's own handler (the app bar owns the
+  // control, so the index channel is not needed).
+  await app.press('id:tab-badge-adaptive-overflow-item-7')
+  await app.waitFor('text:Badge presses: 10')
 })
 
 test('adaptive actions: narrow width moves actions into the overflow menu and back', async () => {

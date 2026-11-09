@@ -15,6 +15,8 @@
 
 import { createAnimatedValue, mount, Scroll, signal, Text, View } from 'nsh'
 import {
+  Badge,
+  badgeAnnouncement,
   Chip,
   IconButton,
   TopAppBar,
@@ -63,6 +65,8 @@ function TopAppBarDemoApp() {
   // onScroll writes it), and the overflow-menu press report.
   const scrollY = signal(0)
   const overflowPress = signal(0)
+  // Descriptor actions (the badge slot): their presses echo here.
+  const badgePress = signal(0)
 
   const controlStyle = { padding: 8, backgroundColor: '#eeeeee' }
   const controlText = { fontSize: 14, lineHeight: 20, color: '#000000' }
@@ -237,6 +241,75 @@ function TopAppBarDemoApp() {
           />
         </FrameProbe>
         <Text testID="c-frame-two-rows" style={controlText}>{`two rows frame: ${twoRowsFrame()}`}</Text>
+
+        {/* BADGE SLOT on actions: descriptors give the app bar the control,
+            so the badge's spoken text joins the action's ONE name AFTER it
+            (badges/accessibility.md §Labeling elements; the app-bar host and
+            its small badge are badges/guidelines.md). `badgeAnnouncement`
+            derives the spoken text once — a count reads "7", a dot "New
+            notification", and a badge with no `badgeLabel` stays silent. */}
+        <TopAppBar
+          title="Updates"
+          actions={[
+            {
+              icon: 'bell',
+              accessibilityLabel: 'Notifications',
+              badge: <Badge count={7} pin testID="tab-badge-count-dot" />,
+              badgeLabel: badgeAnnouncement({ count: 7 }),
+              onPress: () => badgePress.update(n => n + 1),
+              testID: 'tab-badge-count',
+            },
+            {
+              icon: 'mail',
+              accessibilityLabel: 'Updates',
+              badge: <Badge dot pin testID="tab-badge-dot-mark" />,
+              badgeLabel: badgeAnnouncement({ dot: true }),
+              onPress: () => badgePress.update(n => n + 1),
+              testID: 'tab-badge-dot',
+            },
+            {
+              icon: 'event',
+              accessibilityLabel: 'Inbox',
+              badge: <Badge count={3} pin testID="tab-badge-silent-mark" />,
+              testID: 'tab-badge-silent',
+            },
+            // The legacy name form still renders beside descriptors.
+            'search',
+          ]}
+          testID="tab-badge"
+        />
+        <Text testID="c-badge-presses" style={controlText}>{`Badge presses: ${badgePress()}`}</Text>
+
+        {/* The SAME badge contract in the OVERFLOW path: eight descriptor
+            actions; at 320dp the trailing two (Delete + the badged
+            Notifications) no longer fit, so their menu rows must keep the
+            badge text after the row name. */}
+        <TopAppBar
+          title="Activity"
+          adaptiveActions
+          actions={[
+            ...Array.from({ length: 6 }, (_, i) => ({
+              icon: 'edit' as const,
+              accessibilityLabel: `Edit ${i + 1}`,
+              onPress: () => badgePress.update(n => n + 100),
+            })),
+            {
+              icon: 'delete' as const,
+              accessibilityLabel: 'Delete',
+              onPress: () => badgePress.update(n => n + 1000),
+              testID: 'tab-ada-delete',
+            },
+            {
+              icon: 'bell' as const,
+              accessibilityLabel: 'Notifications',
+              badge: <Badge count={12} pin />,
+              badgeLabel: badgeAnnouncement({ count: 12 }),
+              onPress: () => badgePress.update(n => n + 10),
+              testID: 'tab-ada-badge',
+            },
+          ]}
+          testID="tab-badge-adaptive"
+        />
 
         {/* SMALL center-aligned bar with NAME slots (leading arrow-back at
             24dp on-surface; a decorative trailing icon at on-surface-

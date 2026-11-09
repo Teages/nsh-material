@@ -11,11 +11,23 @@
  * - .agents/skills/material-3/references/androidx-material3/tokens/
  *   AppBar{,Small,Medium,Large,MediumFlexible,LargeFlexible}Tokens.kt
  *
- * UNIMPLEMENTED(behavior): the overflow trigger's expanded state — the
- * app-bars page names the action but not an expanded state; menus/accessibility.md
- * "Navigate to, open, and close a menu" (the hosted IconButton has no expanded
- * channel; the overflow trigger reports only role button + "More options").
- * Deferred to the post-scan backfill.
+ * App-bar actions accept a DESCRIPTOR (`TopAppBarAction`) so an action can
+ * carry a badge slot: the hub lists app bars among the badge hosts
+ * (.../badges/guidelines.md "Badges are most commonly used within other
+ * components, such as navigation bar, navigation rail, app bars, and tabs.")
+ * and picks the small badge for them ("Use a small badge when spaces are
+ * tightly constrained, such as app bars."). A descriptor makes the app bar
+ * own the control (an IconButton), so its ONE name can carry the badge's
+ * spoken text after the action name — the same `badgeLabel` /
+ * `badgeAnnouncement` contract the navigation bar, rail and tabs use.
+ *
+ * The OVERFLOW TRIGGER reports its expanded state: menus/accessibility.md
+ * §Screen reader support lists "Navigate to, open, and close a menu" as the
+ * requirement, so the "More options" button carries
+ * `accessibilityState.expanded` (the IconButton's `expanded` prop) driven by
+ * the overflow Menu's open state — the element that owns the role, name and
+ * press says whether its surface is open. The menu surface keeps reporting
+ * its own `expanded` (../menu/index.tsx:1776).
  */
 
 import type { Bounds, JSX, Signal, ViewRef } from 'nsh'
@@ -28,6 +40,7 @@ import { layoutAnimationAllowed } from '../../foundation/motion'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom, cornerRadiusFrom, durationFrom } from '../../foundation/token/read'
+import { BadgeSlot } from '../badge'
 import { IconButton } from '../button'
 import { Menu, MenuItem } from '../menu'
 import { TOP_APP_BAR_TOKEN_NAME, TOP_APP_BAR_TOKENS } from './tokens'
@@ -60,6 +73,63 @@ export type TopAppBarScrollBehavior = 'none' | 'pinned' | 'enterAlways'
  */
 export type TopAppBarIcon = IconSource | JSX.Element
 
+/**
+ * An action DESCRIPTOR — the additive form for an action that needs its own
+ * composed name or a badge slot. The legacy forms keep working: a name
+ * renders the trailing icon, a JSX element is the caller's own control (the
+ * app bar never introspects it). A descriptor makes the app bar render the
+ * control (an IconButton), so the action stays ONE accessibility element
+ * while `badgeLabel` joins its name.
+ */
+export interface TopAppBarAction {
+  /** The visible icon: a name from ./icon, or a caller element (its size/color are the caller's). */
+  icon: TopAppBarIcon
+  /**
+   * The action's spoken name. Defaults to `actionLabels[index]`, then the
+   * icon name humanized, then `Action <n>` — the overflow rows' fallback.
+   */
+  accessibilityLabel?: string
+  /** The press handler (the IconButton's `onPress`). */
+  onPress?: () => void
+  /**
+   * The badge element pinned to the icon's top-trailing corner — typically
+   * `<Badge count={7} pin />`. The hub's app-bar form is the SMALL badge
+   * (.../badges/guidelines.md "Use a small badge when spaces are tightly
+   * constrained, such as app bars."), which is also what the icon button's
+   * clipped 40dp box fits; a wide count pill that must hang outside the
+   * button needs the legacy element form with its own unclipped host.
+   */
+  badge?: JSX.Element
+  /**
+   * The badge's SPOKEN text, composed into this action's ONE accessibility
+   * name AFTER the action name — badges/accessibility.md §Labeling elements:
+   * "The accessibility label for a badge item will be read after its
+   * navigation destination. Any numerical badges will have their number
+   * read, while non-counting badges will simply announce New notification."
+   * Feed it `badgeAnnouncement({ count, dot, showZero,
+   * accessibilityLabel })` from ../badge ("7", "99+", "New notification", or
+   * '' when the badge draws nothing). Omitted or '' ⇒ the badge is
+   * decoration to screen readers.
+   */
+  badgeLabel?: string
+  /** Reports `accessibilityState.disabled` and refuses the press. */
+  disabled?: boolean
+  /** The control's testID; defaults to `${bar testID}-action-<index>`. */
+  testID?: string
+}
+
+/** An `actions` entry: the legacy icon form or a descriptor. */
+export type TopAppBarActionItem = TopAppBarIcon | TopAppBarAction
+
+/**
+ * True for the descriptor form. A string/iconify object is an icon source and
+ * a JSX element is a caller control, so the discriminant is the `icon` key on
+ * a non-source object.
+ */
+function isActionDescriptor(spec: TopAppBarActionItem): spec is TopAppBarAction {
+  return typeof spec === 'object' && spec !== null && 'icon' in spec && !isIconSource(spec)
+}
+
 export interface TopAppBarProps {
   /** The page title. */
   title: string
@@ -78,7 +148,7 @@ export interface TopAppBarProps {
    * 0dp icon-button-space token. With `adaptiveActions` the actions that
    * do not fit move into the overflow menu (the hub Resizing rule).
    */
-  actions?: TopAppBarIcon[]
+  actions?: TopAppBarActionItem[]
   /**
    * Adaptive actions (AppBarRow/OverflowMeasurePolicy): the actions row
    * measures the bar's width and moves trailing actions that no longer
@@ -219,9 +289,9 @@ function renderSlot(
 function OverflowActions(props: {
   testID?: string
   overflowOpen: Signal<boolean>
-  list: TopAppBarIcon[]
+  list: TopAppBarActionItem[]
   count: number
-  actionLabel: (action: TopAppBarIcon, index: number) => string
+  actionLabel: (action: TopAppBarActionItem, index: number) => string
   onActionPress?: (index: number) => void
 }) {
   /** The host view: the overflow menu's overlay anchor. */
@@ -235,6 +305,7 @@ function OverflowActions(props: {
         variant="standard"
         icon="more-vert"
         accessibilityLabel="More options"
+        expanded={props.overflowOpen()}
         onPress={() => props.overflowOpen.update(open => !open)}
         testID={props.testID
           ? `${props.testID}-overflow`
@@ -253,10 +324,27 @@ function OverflowActions(props: {
           return (
             <MenuItem
               label={props.actionLabel(action, index)}
-              icon={action as IconSource | JSX.Element}
+              // A descriptor keeps its badge in the overflow row too: the menu
+              // row composes `badgeLabel` after its name (one element, the same
+              // ", " join the inline control uses).
+              badge={isActionDescriptor(action)
+                ? action.badge
+                : undefined}
+              badgeLabel={isActionDescriptor(action)
+                ? action.badgeLabel
+                : undefined}
+              icon={isActionDescriptor(action)
+                ? action.icon as IconSource | JSX.Element
+                : action as IconSource | JSX.Element}
               onPress={() => {
                 props.overflowOpen.set(false)
-                props.onActionPress?.(index)
+                // A descriptor carries its own handler (the app bar owns its
+                // control); a caller element's `onPress` cannot be
+                // introspected, so the legacy forms keep reporting the index.
+                if (isActionDescriptor(action))
+                  action.onPress?.()
+                else
+                  props.onActionPress?.(index)
               }}
               testID={
                 props.testID
@@ -615,10 +703,101 @@ export function TopAppBar(props: TopAppBarProps) {
       overflowOpen.set(false)
   })
 
-  const actionLabel = (action: TopAppBarIcon, index: number) =>
-    props.actionLabels?.[index]
-    ?? iconName(action)?.replace(/-/g, ' ')
-    ?? `Action ${index + 1}`
+  /**
+   * An action's NAME (no badge text): the descriptor's own label, then the
+   * caller's `actionLabels` row, then the icon name humanized, then the
+   * index. Shared by the visible row and the overflow menu.
+   */
+  const actionLabel = (action: TopAppBarActionItem, index: number) => {
+    const named = isActionDescriptor(action)
+      ? (action.accessibilityLabel
+        ?? props.actionLabels?.[index]
+        ?? iconName(action.icon)?.replace(/-/g, ' '))
+      : (props.actionLabels?.[index]
+        ?? iconName(action)?.replace(/-/g, ' '))
+    return named ?? `Action ${index + 1}`
+  }
+
+  /**
+   * The action's ONE spoken name: its name, then the badge's text —
+   * badges/accessibility.md §Labeling elements "The accessibility label for
+   * a badge item will be read after its navigation destination." Both the
+   * inline control and the overflow row use it, so a badge reads the same
+   * before and after the action moves into the menu.
+   */
+  const actionSpokenName = (action: TopAppBarActionItem, index: number) => {
+    const name = actionLabel(action, index)
+    const badge = isActionDescriptor(action)
+      ? (action.badgeLabel ?? '')
+      : ''
+    return badge === ''
+      ? name
+      : `${name}, ${badge}`
+  }
+
+  /**
+   * An action's visible slot. A descriptor is rendered by the app bar as an
+   * IconButton so the action is ONE element whose name carries the badge
+   * text; the badge pins to the icon's top-trailing corner and its subtree is
+   * hidden from assistive tech (its text is already in the button's name).
+   * The legacy forms are unchanged: a name draws the trailing icon, an
+   * element passes through.
+   */
+  const actionSlot = (action: TopAppBarActionItem, index: number): JSX.Element => {
+    if (!isActionDescriptor(action)) {
+      return isIconSource(action)
+        ? (
+            <Icon
+              name={iconName(action)}
+              icon={iconData(action)}
+              size={chromeIconSize()}
+              color={tokens.trailingIcon.color()}
+            />
+          )
+        : (
+            action
+          )
+    }
+    // The icon source/element at the chrome row's icon size, in the app
+    // bar's trailing-icon color (the same slot contract the row uses).
+    const icon = () => renderSlot(action.icon, tokens.trailingIcon.color(), chromeIconSize())
+    const badgedIcon = () => {
+      if (action.badge === undefined)
+        return icon()
+      return (
+        <View
+          style={{
+            position: 'relative',
+            width: chromeIconSize(),
+            height: chromeIconSize(),
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          {icon()}
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            <BadgeSlot>{action.badge}</BadgeSlot>
+          </View>
+        </View>
+      )
+    }
+    return (
+      <IconButton
+        variant="standard"
+        icon={badgedIcon()}
+        accessibilityLabel={actionSpokenName(action, index)}
+        disabled={action.disabled}
+        onPress={action.onPress}
+        testID={action.testID
+          ?? (props.testID
+            ? `${props.testID}-action-${index}`
+            : undefined)}
+      />
+    )
+  }
 
   const actionsRow = () => {
     const list = actionList()
@@ -634,19 +813,7 @@ export function TopAppBar(props: TopAppBarProps) {
         }}
       >
         {list.slice(0, count).map((action, index) => {
-          const slot
-            = isIconSource(action)
-              ? (
-                  <Icon
-                    name={iconName(action)}
-                    icon={iconData(action)}
-                    size={chromeIconSize()}
-                    color={tokens.trailingIcon.color()}
-                  />
-                )
-              : (
-                  action
-                )
+          const slot = actionSlot(action, index)
           // Each visible action reports its real width (the adaptive
           // measure channel). The wrapper is layout-neutral.
           return (

@@ -734,6 +734,16 @@ export interface IconButtonProps {
   selected?: boolean
   /** Ignores presses and applies the disabled container/content tokens. */
   disabled?: boolean
+  /**
+   * The expansion state of the surface this control opens — a menu, a
+   * disclosure panel. Reports `accessibilityState.expanded` (nsh's state
+   * channel; `aria-expanded` on the web): menus/accessibility.md §Screen
+   * reader support requires people to be able to "Navigate to, open, and
+   * close a menu", which a trigger cannot convey without saying whether its
+   * surface is open. Omit it for a plain button (no expanded state is
+   * reported); the caller owns the flip from `onPress`, like `selected`.
+   */
+  expanded?: boolean
   // UNIMPLEMENTED(behavior): the hover tooltip — .agents/skills/material-design/references/components/icon-buttons/accessibility.md "When applicable, a tooltip should be available to help describe the icon button's purpose" (the Tooltip family now offers `wrapper="neutral"`, which keeps the button the one accessibility element and the one Tab stop, so an optional tooltip prop can fold in without nesting pressables; the wiring itself is not done).
   onPress?: () => void
   /**
@@ -981,10 +991,14 @@ export function IconButton(props: IconButtonProps) {
       onPress={props.disabled ? undefined : props.onPress}
       accessibilityLabel={props.accessibilityLabel}
       accessibilityState={
-        props.selected !== undefined || props.disabled
+        props.selected !== undefined || props.expanded !== undefined || props.disabled
           ? {
               ...(props.selected !== undefined
                 ? { pressed: !!props.selected }
+                : {}),
+              // A menu/disclosure trigger's open state (aria-expanded).
+              ...(props.expanded !== undefined
+                ? { expanded: props.expanded }
                 : {}),
               ...(props.disabled
                 ? { disabled: true }
