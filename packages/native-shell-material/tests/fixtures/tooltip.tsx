@@ -318,6 +318,11 @@ function TooltipDemoApp() {
           rowGap: 12,
           flexWrap: 'wrap',
           padding: 16,
+          // The rich default now opens BELOW its tile: lift this row above
+          // the later root-hosted row so its pill's actions stay
+          // pointer-reachable (sibling paint order).
+          position: 'relative',
+          zIndex: 50,
           alignItems: 'flex-end',
         }}
       >

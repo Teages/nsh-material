@@ -22,6 +22,7 @@ import type { BaseTheme, TokenNode } from '../../../src/foundation/token/materia
 
 import { open } from 'nsh/test'
 import { expect, test } from 'vitest'
+import { richTooltipPlacement } from '../../../src/components/rich-tooltip/placement'
 import { RICH_TOOLTIP_TOKENS } from '../../../src/components/rich-tooltip/tokens'
 import { TOKEN_META, tokenPath } from '../../../src/foundation/token/material-theme'
 
@@ -512,4 +513,131 @@ test('the neutral wrapper still reveals a transient rich tooltip on hover while 
   await app.waitFor('text:neutral presses:1')
   // The wrapper's tap path never fired; the transient timer owns the hide.
   expect(app.shows('id:kb-rich-neutral-tooltip')).toBe(true)
+})
+
+/* ─── R21: link, two buttons, outside press, one-at-a-time, placement ─── */
+
+test('placement: default is below-trailing, flips above at the bottom edge, and snaps clamps to 8dp', () => {
+  // Free space: trailing edge exactly aligned, below with the 4dp anchor gap.
+  const free = richTooltipPlacement({
+    anchor: {
+      x: 300,
+      y: 100,
+      width: 80,
+      height: 40,
+    },
+    pill: { width: 280, height: 120 },
+    window: { width: 600, height: 800 },
+  })
+  expect(free.side).toBe('below')
+  expect(free.x).toBe(100)
+  expect(free.y).toBe(144)
+  expect(free.x + 280).toBe(380)
+  // Right window edge: the clamp lands on the 8dp grid and stays on-screen.
+  const right = richTooltipPlacement({
+    anchor: {
+      x: 350,
+      y: 100,
+      width: 40,
+      height: 40,
+    },
+    pill: { width: 280, height: 120 },
+    window: { width: 390, height: 800 },
+  })
+  expect(right.x).toBe(96)
+  expect(right.x % 8).toBe(0)
+  expect(right.x + 280).toBeLessThanOrEqual(390 - 8)
+  // Bottom edge: flip above, never covering the anchor.
+  const above = richTooltipPlacement({
+    anchor: { x: 40, y: 300, width: 80, height: 40 },
+    pill: { width: 280, height: 120 },
+    window: { width: 390, height: 400 },
+  })
+  expect(above.side).toBe('above')
+  expect(above.y + 120).toBeLessThanOrEqual(300 - 4)
+  // Narrow window: even the clamped 8dp position stays inside the margin.
+  const narrow = richTooltipPlacement({
+    anchor: { x: 280, y: 80, width: 40, height: 40 },
+    pill: { width: 280, height: 100 },
+    window: { width: 300, height: 500 },
+  })
+  expect(narrow.x).toBe(8)
+  expect(narrow.x + 280).toBeLessThanOrEqual(300 - 8)
+})
+
+test('rich link and two buttons: link is a role=link stop, press keeps it open, buttons follow in order', async () => {
+  const app = await open('./tests/fixtures/rich-tooltip-r21.tsx', { platform: 'macos', clock: {} })
+  // The fixture's first stop is the outside button; the rich wrapper is next.
+  await app.keyboard.press('tab')
+  await app.keyboard.press('tab')
+  await app.waitFor('id:rt-rich-tooltip')
+  expect(app.count('role:link[Documentation]')).toBe(1)
+  expect(app.count('role:button[Accept]')).toBe(1)
+  expect(app.count('role:button[Dismiss]')).toBe(1)
+  // Focus order: wrapper → link → Accept → Dismiss.
+  await app.keyboard.press('tab')
+  await app.keyboard.press('return')
+  expect(app.texts()).toContain('link:1 primary:0 secondary:0 outside:0')
+  expect(app.shows('id:rt-rich-tooltip')).toBe(true)
+  await app.keyboard.press('tab')
+  await app.keyboard.press('tab')
+  await app.keyboard.press('return')
+  await app.waitFor('id:rt-rich-tooltip', { state: 'gone', timeout: 3000 })
+  expect(app.texts()).toContain('link:1 primary:0 secondary:1 outside:0')
+})
+
+test('rich secondary action: fires once and dismisses the persistent tooltip', async () => {
+  const app = await open('./tests/fixtures/rich-tooltip-r21.tsx', { clock: {} })
+  await app.press('id:rt-rich')
+  await app.waitFor('id:rt-rich-action-secondary')
+  await app.press('id:rt-rich-action-secondary')
+  await app.waitFor('id:rt-rich-tooltip', { state: 'gone', timeout: 3000 })
+  expect(app.texts()).toContain('link:0 primary:0 secondary:1 outside:0')
+})
+
+test('persistent rich tooltip dismisses on an outside press; transient leaves the outside press alone', async () => {
+  const persistent = await open('./tests/fixtures/rich-tooltip-r21.tsx', { clock: {} })
+  await persistent.press('id:rt-rich')
+  await persistent.waitFor('id:rt-rich-tooltip')
+  await persistent.waitFor('id:rt-rich-catch')
+  await persistent.press('id:rt-rich-catch')
+  await persistent.waitFor('id:rt-rich-tooltip', { state: 'gone', timeout: 3000 })
+
+  const transient = await open('./tests/fixtures/rich-tooltip-r21.tsx', { clock: {} })
+  await transient.longPress('id:rt-second')
+  await transient.waitFor('id:rt-second-tooltip')
+  expect(transient.shows('id:rt-second-catch')).toBe(false)
+  await transient.press('id:rt-outside')
+  await transient.waitFor('text:link:0 primary:0 secondary:0 outside:1')
+  expect(transient.shows('id:rt-second-tooltip')).toBe(true)
+})
+
+test('showing a second rich tooltip immediately closes the first', async () => {
+  const app = await open('./tests/fixtures/rich-tooltip-r21.tsx', { clock: {} })
+  await app.longPress('id:rt-second')
+  await app.waitFor('id:rt-second-tooltip')
+  await app.press('id:rt-rich')
+  await app.waitFor('id:rt-rich-tooltip')
+  await app.waitFor('id:rt-second-tooltip', { state: 'gone', timeout: 3000 })
+})
+
+test('one-at-a-time asks a controlled instance to close through onDismiss', async () => {
+  const app = await open('./tests/fixtures/tooltip.tsx', { clock: {}, platform: 'macos' })
+  await app.press('id:rt-manual-toggle')
+  await app.waitFor('id:rt-manual-tooltip')
+  await app.longPress('id:rt-transient')
+  await app.waitFor('id:rt-transient-tooltip')
+  await app.waitFor('id:rt-manual-tooltip', { state: 'gone', timeout: 3000 })
+  expect(app.texts()).toContain('rich manual actions:0 dismissals:1')
+})
+
+test('a secondary action alone also makes the tooltip persistent and dismisses on press', async () => {
+  const app = await open('./tests/fixtures/rich-tooltip-r21.tsx', { clock: {} })
+  await app.press('id:rt-secondary-only')
+  await app.waitFor('id:rt-secondary-only-action-secondary')
+  await app.clock!.runFor(1700)
+  expect(app.shows('id:rt-secondary-only-tooltip')).toBe(true)
+  await app.press('id:rt-secondary-only-action-secondary')
+  await app.waitFor('id:rt-secondary-only-tooltip', { state: 'gone', timeout: 3000 })
+  expect(app.texts()).toContain('link:0 primary:0 secondary:1 outside:0')
 })
