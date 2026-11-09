@@ -6,6 +6,26 @@
  * - .agents/skills/material-design/references/components/toolbars/
  *   {specs,guidelines,accessibility}.md
  * - .agents/skills/material-3/references/androidx-material3/AppBar.kt (FlexibleBottomAppBar, BottomAppBarDefaults)
+ *
+ * UNIMPLEMENTED(component): arbitrary toolbar slots (text buttons, text
+ * fields, images, custom elements) — .agents/skills/material-design/references/
+ * components/toolbars/guidelines.md "These slots can be populated by buttons,
+ * icon buttons, images, text fields, or any kind of custom component." The
+ * items API is icon actions plus the FAB slot.
+ * UNIMPLEMENTED(variant): per-action icon-button emphasis (filled/tonal/wide/
+ * narrow) — .../toolbars/guidelines.md "Use different icon button color
+ * styles, such as filled, tonal, and standard" / "Use wide and narrow icon
+ * buttons". Every action is the 48dp standard cell.
+ * UNIMPLEMENTED(layout): compact even distribution and medium spacious
+ * arrangement — .../toolbars/guidelines.md "In compact breakpoints, elements
+ * in the toolbar should be evenly spaced. In medium breakpoints and larger,
+ * adjust the padding between controls to create a comfortable layout."
+ * `arrangement` maps start/center/end only, with a fixed 32dp gap.
+ * UNIMPLEMENTED(component): group dividers — .../toolbars/guidelines.md
+ * "Dividers can be used to organize large amounts of items." No divider slot.
+ * UNIMPLEMENTED(behavior): arrow-key navigation between actions —
+ * .../toolbars/accessibility.md keyboard table "Tab or Arrows | Navigate
+ * between interactive elements". Tab reaches the actions; no arrow keymap.
  */
 
 import type { Bounds, JSX, ViewRef } from 'nsh'
@@ -184,6 +204,8 @@ function DockedItem(props: {
   item: () => FloatingToolbarItem
   variant: () => DockedToolbarVariant
   selected: () => boolean
+  /** Selection mode: the item is one of the toolbar's toggle buttons. */
+  selectable: () => boolean
   disabled: () => boolean
   testID: () => string
   onPress: (id: string) => void
@@ -236,8 +258,15 @@ function DockedItem(props: {
       role="button"
       disabled={props.disabled()}
       accessibilityLabel={a11yLabel()}
-      accessibilityState={props.selected()
-        ? { selected: true }
+      // A selectable toolbar item is a toggle button: `pressed` is the
+      // button role's state (ARIA's aria-pressed; nsh accessibility.md
+      // names "bold in a toolbar"). `selected` would be aria-selected,
+      // which a button does not take; unselected items still need
+      // pressed=false so the group reads as toggle buttons.
+      accessibilityState={props.selectable()
+        ? {
+            pressed: props.selected(),
+          }
         : undefined}
       testID={props.testID()}
       onPress={() => {
@@ -329,7 +358,7 @@ function DockedItem(props: {
 function DockedOverflowTrigger(props: {
   hiddenItems: () => FloatingToolbarItem[]
   variant: () => DockedToolbarVariant
-  selected: (id: string) => boolean
+  selected: (id: string) => boolean | undefined
   disabled: (id: string) => boolean
   onPress: (id: string) => void
   testID: string
@@ -352,6 +381,9 @@ function DockedOverflowTrigger(props: {
       <View
         role="button"
         accessibilityLabel="More actions"
+        accessibilityState={{
+          expanded: open(),
+        }}
         testID={`${props.testID}-button`}
         onPress={() => open.set(!open())}
         onTouchStart={ripple.touchProps.onTouchStart}
@@ -391,7 +423,9 @@ function DockedOverflowTrigger(props: {
         <Each of={props.hiddenItems()} key={item => item.id}>
           {item => (
             <MenuItem
-              label={item().label ?? item().id}
+              // The hidden action keeps the toolbar item's accessible name
+              // (`accessibilityLabel` overrides `label`, shared item type).
+              label={item().accessibilityLabel ?? item().label ?? item().id}
               icon={item().icon}
               selected={props.selected(item().id)}
               disabled={props.disabled(item().id)}
@@ -426,6 +460,13 @@ export function DockedToolbar(props: DockedToolbarProps) {
   const hidden = signal(false)
   const variant = () => props.variant ?? 'standard'
   const arrangement = () => props.arrangement ?? 'start'
+  /**
+   * A toolbar that reports a selected id (`value` and/or `onChange`) is a
+   * toggle group: every action is a toggle button, and the overflow rows
+   * are one choice of a group. Without either, the actions are momentary
+   * buttons and the overflow rows are plain menu items.
+   */
+  const selectable = () => props.value !== undefined || props.onChange !== undefined
   const availableWidth = () => measuredWidth()
   const capacity = () => {
     // md.comp.toolbar.docked.container.{leading,trailing,max}-spacing.
@@ -530,6 +571,7 @@ export function DockedToolbar(props: DockedToolbarProps) {
           item={item}
           variant={variant}
           selected={() => props.value === item().id}
+          selectable={selectable}
           disabled={() => props.disabledIds?.includes(item().id) ?? false}
           testID={() => (props.testID
             ? `${props.testID}-${item().id}`
@@ -609,7 +651,9 @@ export function DockedToolbar(props: DockedToolbarProps) {
             <DockedOverflowTrigger
               hiddenItems={hiddenItems}
               variant={variant}
-              selected={id => props.value === id}
+              selected={id => selectable()
+                ? props.value === id
+                : undefined}
               disabled={id => props.disabledIds?.includes(id) ?? false}
               onPress={press}
               testID={`${props.testID ?? 'docked-toolbar'}-overflow`}

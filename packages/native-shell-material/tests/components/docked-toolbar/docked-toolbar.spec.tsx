@@ -73,6 +73,31 @@ test('arrangement resolver: start/center/end map to the flexbox main axis', () =
   expect(dockedToolbarJustifyContent('end')).toBe('flex-end')
 })
 
+test('a11y: toolbar role, action names, disabled action and hidden menu names', async () => {
+  const app = await open('./tests/fixtures/docked-toolbar.tsx', { clock: {} })
+  // The container is a toolbar role (a real container on iOS, so the named
+  // actions below stay reachable); two bars in this fixture.
+  expect(app.count('role:toolbar')).toBe(2)
+  // accessibilityLabel > label; the icon-only actions are named by the
+  // caller, not by their glyph.
+  expect(app.shows('role:button[Edit note]')).toBe(true)
+  expect(app.shows('role:button[Copy selection]')).toBe(true)
+  expect(app.shows('role:button[Archive note]')).toBe(true)
+  expect(app.enabled('role:button[Archive note]')).toBe(false)
+  // The visible action presses through its accessible name.
+  await app.press('role:button[Copy selection]')
+  await app.waitFor('text:Selected: copy')
+
+  // Actions that do not fit are reachable through the overflow menu, and the
+  // menu rows keep the same accessible names and the plain menuitem role
+  // (this bar has no selection, so they are not radio rows).
+  expect(app.shows('role:button[More actions]')).toBe(true)
+  await app.press('id:dt-overflow-overflow-button')
+  await app.waitFor('id:dt-overflow-overflow-menu')
+  expect(app.shows('role:menuitem[Delete selection]')).toBe(true)
+  expect(app.shows('role:menuitem[Star item]')).toBe(true)
+})
+
 test('docked simple: the measured frame is the 64dp full-width bar and presses select', async () => {
   const app = await open('./tests/fixtures/floating-toolbar.tsx', { clock: {} })
   // onLayout caption: the host wrapper is 320 wide; the docked container
@@ -110,6 +135,8 @@ test('docked overflow: trailing actions leave the bar and stay reachable through
   await app.press('id:dk-overflow-overflow-button')
   await app.waitFor('id:dk-overflow-overflow-menu')
   expect(app.texts()).toContain('Six')
+  // This bar HAS a selection, so its hidden rows are one choice of a group.
+  expect(app.shows('role:menuitemradio[Six]')).toBe(true)
   await app.press('id:dk-overflow-overflow-menu-o6')
   await app.waitUntil(() =>
     app.texts().some(t => t.startsWith('Docked frame ') && t.endsWith('selected o6')),
