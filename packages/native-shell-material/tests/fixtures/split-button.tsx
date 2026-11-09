@@ -23,9 +23,10 @@
  * marker caption bound to the same resolver call.
  */
 
+import type { ViewRef } from 'nsh'
 import type { ButtonTokenContract, SplitButtonSize, SplitButtonVariant } from '../../src/index'
 
-import { mount, Scroll, signal, Text, View } from 'nsh'
+import { effect, mount, Scroll, signal, Text, View } from 'nsh'
 import { BUTTON_TOKENS, SplitButton, splitButtonColors, useCompTokens } from '../../src/index'
 import { BaselineTheme } from './test-theme'
 
@@ -79,6 +80,42 @@ function Row(props: {
       </Text>
       <Text testID={`pick-${props.id}`} style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
         {`Pick: ${pick()}`}
+      </Text>
+    </View>
+  )
+}
+
+/**
+ * The customized panel's card: the caller owns the panel's INITIAL FOCUS
+ * (the Menu only focuses its own MenuItem rows), so the first control focuses
+ * itself on mount; onFocus/onBlur captions make it observable headlessly.
+ */
+function PanelCard(props: { onClose: () => void }) {
+  const focused = signal(false)
+  let first: ViewRef | undefined
+  effect(() => {
+    first?.focus()
+  })
+  return (
+    <View testID="sb-panel-custom" style={{ padding: 12, rowGap: 8 }}>
+      <Text testID="sb-panel-title" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+        Share with a card
+      </Text>
+      <View
+        ref={node => (first = node)}
+        role="button"
+        testID="sb-panel-close"
+        onFocus={() => focused.set(true)}
+        onBlur={() => focused.set(false)}
+        onPress={props.onClose}
+        style={{ padding: 8, backgroundColor: '#eeeeee', alignSelf: 'flex-start' }}
+      >
+        <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>Close panel</Text>
+      </View>
+      <Text testID="sb-panel-focus" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+        {`panel-focus:${focused()
+          ? 'yes'
+          : 'no'}`}
       </Text>
     </View>
   )
@@ -141,6 +178,18 @@ function SplitButtonDemoApp() {
           <Text testID="c-icononly" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
             {`icon-only:${iconOnlyTaps()}`}
           </Text>
+        </View>
+
+        {/* Customized panel: the caller's card renders inside the same
+            anchored Menu surface (split-button/guidelines.md: "can be
+            customized to open other components like cards"); `items` is
+            omitted, so the default rows are replaced. */}
+        <View style={{ flexDirection: 'row', columnGap: 8, alignItems: 'center' }}>
+          <SplitButton
+            label="Share"
+            testID="sb-panel"
+            panel={close => <PanelCard onClose={close} />}
+          />
         </View>
 
         {/* Disabled: presses must be gated on both segments */}

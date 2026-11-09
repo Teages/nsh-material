@@ -141,6 +141,49 @@ test('menu: action press, open, select closes + reports, toggle closes', async (
   expect(app.texts()).toContain('Pick: offline')
 })
 
+test('custom panel: a group (not a menu), caller-focused first control, and Escape/outside/its own close dismiss', async () => {
+  // The keyboard focus needs a desktop platform (the headless phone has no
+  // View keyboard focus).
+  const app = await open('./tests/fixtures/split-button.tsx', { clock: {}, platform: 'macos' })
+  await app.press('id:sb-panel-menu')
+  await app.waitFor('id:sb-panel-panel')
+  expect(app.shows('id:sb-panel-custom')).toBe(true)
+  expect(app.texts()).toContain('Share with a card')
+  // The built-in MenuItem list is replaced (items omitted on this row).
+  expect(app.shows('id:sb-panel-item-draft')).toBe(false)
+  // A custom panel is a GROUP, not a menu: AT must not expect menuitems.
+  expect(app.count('role:menu')).toBe(0)
+  // The CALLER focuses its first control when the panel mounts.
+  await app.waitFor('text:panel-focus:yes')
+  // Keyboard-reachable: Enter activates the focused panel action, which
+  // closes through the menu's own dismissal path.
+  await app.keyboard.press('enter')
+  await app.waitFor('id:sb-panel-panel', { state: 'gone' })
+  // Reopen: the panel control is focused again; Escape dismisses from it.
+  await app.press('id:sb-panel-menu')
+  await app.waitFor('id:sb-panel-panel')
+  await app.waitFor('text:panel-focus:yes')
+  await app.keyboard.press('escape')
+  await app.waitFor('id:sb-panel-panel', { state: 'gone' })
+  // Reopen: an outside press dismisses the anchored surface too.
+  await app.press('id:sb-panel-menu')
+  await app.waitFor('id:sb-panel-panel')
+  await app.press('id:sb-filled-action')
+  await app.waitFor('id:sb-panel-panel', { state: 'gone' })
+})
+
+test('default menu role + focus: the panel announces a menu and the first row takes the keyboard focus', async () => {
+  const app = await open('./tests/fixtures/split-button.tsx', { clock: {}, platform: 'macos' })
+  await app.press('id:sb-filled-menu')
+  await app.waitFor('id:sb-filled-panel')
+  // The default list keeps the menu role and the open-focus pass (the menu
+  // suites' contract, exercised through the split button's anchored surface).
+  expect(app.count('role:menu')).toBe(1)
+  await app.keyboard.press('enter')
+  await app.waitFor('text:Pick: draft')
+  await app.waitFor('id:sb-filled-panel', { state: 'gone' })
+})
+
 test('menu trigger a11y: the label ties the extra choices to the action and press by name opens the menu', async () => {
   // split-button/accessibility.md: the trailing label "should indicate that it
   // provides additional choices related to the action of the main button",

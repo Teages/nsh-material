@@ -112,6 +112,24 @@ export interface MenuProps {
   /** The trigger's edge the panel hangs from (default `"bottom"` = below). */
   align?: MenuAlign
   /**
+   * The gap between the trigger's edge and the panel, in points. Default 8
+   * (the legacy anchor measurement every existing menu keeps); a caller whose
+   * spec publishes its own distance passes it — the SplitButton's attached
+   * menu uses 4 (split-button/guidelines.md: "The menu should be 4dp from the
+   * split button"). Applied in both anchored (the Overlay offset) and
+   * in-place modes.
+   */
+  gap?: number
+  /**
+   * The role of the panel container. Default `"menu"` (a menu of
+   * `MenuItem`s; unchanged for every existing menu). A CUSTOM panel — a card
+   * or another component, not a list of menuitems — passes `"group"` so
+   * assistive tech does not expect `menuitem` children; the caller then owns
+   * the panel's initial focus (the Menu's focus pass only knows its own
+   * `MenuItem` rows).
+   */
+  panelRole?: 'menu' | 'group'
+  /**
    * The trigger view the panel hangs from. GIVEN, the panel shows through
    * the native `<Overlay>`: in front of all other content (the hub's "menus
    * temporarily appear in front of all other permanent UI elements"), moved
@@ -277,6 +295,10 @@ const CONTAINER_MAX_WIDTH = 280
 const CONTAINER_PADDING_V = 8
 /** The legacy gap between the trigger's edge and the panel. */
 const ANCHOR_GAP = 8
+/** The authored menu-to-trigger gap (the `gap` prop, default 8). */
+function menuAnchorGap(gap?: number): number {
+  return gap ?? ANCHOR_GAP
+}
 /** The baseline measurement: rows keep 48dp (the standalone list's 56 is taller). */
 const ITEM_HEIGHT = 48
 /** The baseline icon measurement (leading/trailing slots, check, submenu glyph). */
@@ -949,7 +971,7 @@ function MenuSurface(props: MenuSurfaceProps) {
   const panelView = (
     <MenuContext.Provider value={menuContext}>
       <View
-        role="menu"
+        role={props.panelRole ?? 'menu'}
         testID={props.testID}
         class={props.class}
         onLayout={props.onLayout}
@@ -996,8 +1018,8 @@ function MenuSurface(props: MenuSurfaceProps) {
                   left: 0,
                   zIndex: 20,
                   ...(props.align === 'top'
-                    ? { bottom: '100%', marginBottom: ANCHOR_GAP }
-                    : { top: '100%', marginTop: ANCHOR_GAP }),
+                    ? { bottom: '100%', marginBottom: menuAnchorGap(props.gap) }
+                    : { top: '100%', marginTop: menuAnchorGap(props.gap) }),
                 }),
           },
           panel.style,
@@ -1054,7 +1076,7 @@ function MenuSurface(props: MenuSurfaceProps) {
             ? 'top'
             : 'bottom'}
           align="start"
-          offset={ANCHOR_GAP}
+          offset={menuAnchorGap(props.gap)}
           onPosition={e => placed.set(e.placement)}
           onPressOutside={() => {
             if (props.open)

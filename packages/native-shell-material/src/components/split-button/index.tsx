@@ -84,8 +84,8 @@ export interface SplitButtonProps {
    * "More watch options".
    */
   menuAccessibilityLabel?: string
-  /** The attached menu's entries, in order. */
-  items: SplitButtonItem[]
+  /** The attached menu's entries, in order (the default list; ignored when `panel` is given). */
+  items?: SplitButtonItem[]
   /** Called when the leading action is pressed. */
   onAction?: () => void
   /** Called with a menu item's id when it is selected (the menu closes). */
@@ -106,10 +106,27 @@ export interface SplitButtonProps {
    * Which edge of the button the attached menu hangs from: "bottom"
    * (default, below) or "top" (above) — Menu's `align`, exposed because the
    * button often sits inside scrollable content where a downward panel
-   * could clip at the scroll viewport.
+   * could clip at the scroll viewport. The panel is anchored to the TRAILING
+   * button (split-button/guidelines.md: "align the menu with the trailing
+   * button when possible") and Menu's anchored Overlay repositions it to a
+   * side with room when cut off (the page's fallback).
    */
   menuAlign?: MenuAlign
-  // UNIMPLEMENTED(behavior): aligning the menu with the TRAILING button — .agents/skills/material-design/references/components/split-button/guidelines.md "When using the split button with a menu, align the menu with the trailing button when possible"; Menu's overlay aligns the panel to the start edge of the whole button (its allowed fallback, "align the menu to one of the sides of the button"), and it exposes no horizontal edge choice yet.
+  /**
+   * A customized panel (split-button/guidelines.md: "The split button
+   * typically opens a menu, but can be customized to open other components
+   * like cards"): the caller's content renders inside the SAME anchored Menu
+   * surface (the native Overlay, the 4dp gap, the trailing-button alignment,
+   * outside-press dismissal and Escape all stay the Menu's). The default
+   * `items` list is not rendered when this is given. The callback receives
+   * `close` — call it from the panel's own actions to dismiss through the
+   * menu's path (the caller owns when its panel's actions close it; the menu
+   * owns Escape/outside). The caller also owns the panel's INITIAL FOCUS: the
+   * menu cannot know the caller's first control, so focus it when the panel
+   * mounts (a mount effect on its first control's ref). The panel container
+   * is a `group`, not a `menu`, so assistive tech does not expect menuitems.
+   */
+  panel?: (close: () => void) => JSX.Element
   /**
    * Layout-only classes for the caller (visual overrides go through
    * `style`, which merges after the component's own styles).
@@ -136,6 +153,14 @@ const MENU_ICON_OFFSET: Readonly<Record<SplitButtonSize, number>> = {
   lg: 3,
   xl: 6,
 }
+
+/**
+ * The attached menu's distance from the trailing button:
+ * split-button/guidelines.md:119 "The menu should be 4dp from the split
+ * button" (Menu's legacy anchor gap is 8). Module-local: the one render site
+ * consumes it; the value itself is the declaration layer's business.
+ */
+const SPLIT_BUTTON_MENU_GAP = 4
 
 /** Android draws the native ripple; other platforms render the ink. */
 const IS_ANDROID = platform.os === 'android'
@@ -217,8 +242,8 @@ export function SplitButton(props: SplitButtonProps) {
   const open = signal(false)
   const actionRipple = createRipple()
   const menuRipple = createRipple()
-  /** The wrapper view: the attached menu's overlay anchor. */
-  let wrapper: ViewRef | undefined
+  /** The trailing segment's node: the attached menu's overlay anchor. */
+  let trailing: ViewRef | undefined
   /** The hub size-set geometry (comp.splitButton.<size>.*). */
   const tokens = useCompTokens<SplitButtonTokenContract>(SPLIT_BUTTON_TOKEN_NAME, SPLIT_BUTTON_TOKENS)
   /** The Button family's color/state/elevation rows, read one-way (no cycle). */
@@ -307,7 +332,6 @@ export function SplitButton(props: SplitButtonProps) {
 
   return (
     <View
-      ref={node => (wrapper = node)}
       class={`relative self-start ${props.class ?? ''}`}
       style={props.style}
     >
@@ -430,6 +454,7 @@ export function SplitButton(props: SplitButtonProps) {
         {/* Trailing menu toggle — its own press host; while the menu is open
             its inner corners go FULL (inner-corner.selected). */}
         <View
+          ref={node => (trailing = node)}
           role="button"
           disabled={props.disabled}
           accessibilityLabel={props.menuAccessibilityLabel ?? 'More options'}
@@ -520,15 +545,20 @@ export function SplitButton(props: SplitButtonProps) {
         </View>
       </View>
 
-      {/* UNIMPLEMENTED(behavior): the 4dp gap to the attached menu — .agents/skills/material-design/references/components/split-button/guidelines.md "The menu should be 4dp from the split button"; Menu's anchored overlay fixes its anchor gap at 8dp and exposes no offset. */}
-      {/* UNIMPLEMENTED(behavior): a customized panel (cards or other components) — .agents/skills/material-design/references/components/split-button/guidelines.md "The split button typically opens a menu, but can be customized to open other components like cards"; the panel is a Menu of MenuItems only. */}
-      {/* Attached menu, anchored to the wrapper; selecting closes and reports.
-          The anchor mounts the panel through the native Overlay: above all
-          other content (the hub: menus appear in front of all other permanent
-          UI elements), moved to the side with room when one would cut it
-          off, and dismissed from anywhere outside. */}
+      {/* Attached menu, anchored to the TRAILING segment (guidelines: "align
+          the menu with the trailing button when possible") with the page's
+          4dp gap. The anchor mounts the panel through the native Overlay:
+          above all other content, moved to the side with room when one would
+          cut it off (the page's fallback), and dismissed from anywhere
+          outside. Selecting a default row closes and reports; a custom
+          `panel` replaces the rows and owns its own action dismissal through
+          the provided close. */}
       <Menu
-        anchor={wrapper}
+        anchor={trailing}
+        gap={SPLIT_BUTTON_MENU_GAP}
+        panelRole={props.panel
+          ? 'group'
+          : undefined}
         open={open()}
         onDismiss={() => open.set(false)}
         align={props.menuAlign}
@@ -536,22 +566,26 @@ export function SplitButton(props: SplitButtonProps) {
           ? `${props.testID}-panel`
           : undefined}
       >
-        <Each of={props.items} key={item => item.id}>
-          {item => (
-            <MenuItem
-              label={item().label}
-              icon={item().icon}
-              disabled={item().disabled}
-              testID={props.testID
-                ? `${props.testID}-item-${item().id}`
-                : undefined}
-              onPress={() => {
-                open.set(false)
-                props.onChange?.(item().id)
-              }}
-            />
-          )}
-        </Each>
+        {props.panel
+          ? props.panel(() => open.set(false))
+          : (
+              <Each of={props.items ?? []} key={item => item.id}>
+                {item => (
+                  <MenuItem
+                    label={item().label}
+                    icon={item().icon}
+                    disabled={item().disabled}
+                    testID={props.testID
+                      ? `${props.testID}-item-${item().id}`
+                      : undefined}
+                    onPress={() => {
+                      open.set(false)
+                      props.onChange?.(item().id)
+                    }}
+                  />
+                )}
+              </Each>
+            )}
       </Menu>
     </View>
   )
