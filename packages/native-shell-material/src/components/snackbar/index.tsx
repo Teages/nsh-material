@@ -7,9 +7,13 @@
  *   {specs,guidelines,accessibility}.md
  * - .agents/skills/material-3/references/androidx-material3/{Snackbar.kt,SnackbarHost.kt}
  * - .agents/skills/material-3/references/androidx-material3/tokens/SnackbarTokens.kt
+ *
+ * Web keyboard shortcut: while an actionable snackbar is open, Alt+G moves
+ * keyboard focus to its action (snackbar/accessibility.md: "On web, a shortcut
+ * should exist for users to move focus to snackbars with actions (like Alt+G)").
  */
 
-import type { JSX, ViewStyle } from 'nsh'
+import type { JSX, ViewRef, ViewStyle } from 'nsh'
 import type { AnimatedColor, ComponentTokenTree, StaticColor } from '../../foundation/token/component-tokens'
 import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { SnackbarTokenContract } from './tokens'
@@ -317,6 +321,7 @@ export function SnackbarAction(props: {
   onPress: () => void
   colors: () => SnackbarColors
   tokens: ComponentTokenTree<SnackbarTokenContract>
+  nodeRef?: (node: ViewRef) => void
   testID?: string
 }) {
   const md = useMaterialTheme()
@@ -341,6 +346,7 @@ export function SnackbarAction(props: {
   const content = computed(() => snackbarColors(props.tokens, interaction()))
   return (
     <View
+      ref={node => props.nodeRef?.(node)}
       role="button"
       hitSlop={ACTION_HIT_SLOP}
       accessibilityLabel={props.label}
@@ -474,6 +480,9 @@ export function SnackbarPillBody(props: {
   onDismissPress?: () => void
   colors: () => SnackbarColors
   tokens: ComponentTokenTree<SnackbarTokenContract>
+  /** Put the action (and dismiss) on a trailing third line. */
+  actionOnNewLine?: boolean
+  actionRef?: (node: ViewRef) => void
   /**
    * Reports the laid-out line count so the pill can swap to
    * `withTwoLines.container.height` (androidx measures the same way).
@@ -481,46 +490,90 @@ export function SnackbarPillBody(props: {
   onLines?: (lines: number) => void
   testID?: string
 }) {
+  const newLine = props.actionOnNewLine === true && props.actionLabel != null
+  const message = (
+    <Text
+      onTextLayout={e => props.onLines?.(e.lines.length)}
+      style={[
+        props.tokens.supportingText.type(),
+        {
+          color: props.colors().message,
+          // The row layout flexes the message beside the action; the
+          // new-line column must let the text keep its natural height.
+          ...(newLine
+            ? {}
+            : { flexGrow: 1, flexBasis: 0 }),
+        },
+      ]}
+    >
+      {props.message}
+    </Text>
+  )
+  const action = props.actionLabel != null
+    ? (
+        <SnackbarAction
+          label={props.actionLabel}
+          onPress={() => props.onActionPress?.()}
+          colors={props.colors}
+          tokens={props.tokens}
+          nodeRef={props.actionRef}
+          testID={props.testID
+            ? `${props.testID}-action`
+            : undefined}
+        />
+      )
+    : null
+  const dismiss = props.withDismissAction
+    ? (
+        <SnackbarDismissAction
+          onPress={() => props.onDismissPress?.()}
+          colors={props.colors}
+          tokens={props.tokens}
+          testID={props.testID
+            ? `${props.testID}-dismiss`
+            : undefined}
+        />
+      )
+    : null
+  // androidx Snackbar.kt:124/286-333: only when the action exists does the
+  // new-line branch become a full-width Column — the message row keeps its
+  // line measurement, then an end-aligned action/dismiss row follows. The
+  // container height stays unpinned; the family's existing paddings/frame do
+  // the spacing.
+  if (newLine) {
+    return (
+      <View
+        testID={props.testID
+          ? `${props.testID}-action-row`
+          : undefined}
+        style={{
+          flexDirection: 'column',
+          flexGrow: 1,
+          flexBasis: 0,
+          alignSelf: 'stretch',
+          rowGap: CONTENT_GAP,
+        }}
+      >
+        {message}
+        <View
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'flex-end',
+            alignItems: 'center',
+            columnGap: CONTENT_GAP,
+          }}
+        >
+          {action}
+          {dismiss}
+        </View>
+      </View>
+    )
+  }
   return (
     <>
-      {/* Supporting text: md.comp.snackbar.supportingText.type = body-medium. */}
-      <Text
-        onTextLayout={e => props.onLines?.(e.lines.length)}
-        style={[
-          props.tokens.supportingText.type(),
-          { color: props.colors().message, flexGrow: 1, flexBasis: 0 },
-        ]}
-      >
-        {props.message}
-      </Text>
-      {/* UNIMPLEMENTED(variant): a long action on its own (third) line —
-          .agents/skills/material-design/references/components/snackbar/guidelines.md
-          "If an action is long, it can be displayed on a third line" */}
-      {props.actionLabel != null
-        ? (
-            <SnackbarAction
-              label={props.actionLabel}
-              onPress={() => props.onActionPress?.()}
-              colors={props.colors}
-              tokens={props.tokens}
-              testID={props.testID
-                ? `${props.testID}-action`
-                : undefined}
-            />
-          )
-        : null}
-      {props.withDismissAction
-        ? (
-            <SnackbarDismissAction
-              onPress={() => props.onDismissPress?.()}
-              colors={props.colors}
-              tokens={props.tokens}
-              testID={props.testID
-                ? `${props.testID}-dismiss`
-                : undefined}
-            />
-          )
-        : null}
+      {message}
+      {action}
+      {dismiss}
     </>
   )
 }
@@ -564,6 +617,11 @@ export interface SnackbarProps {
    * a trailing 24dp close button whose press reports onDismiss.
    */
   withDismissAction?: boolean
+  /**
+   * Put the action (and optional dismiss) on its own trailing third line —
+   * androidx `actionOnNewLine` (default false; no effect without an action).
+   */
+  actionOnNewLine?: boolean
   testID?: string
   /** Extra classes, merged after the component's own. */
   class?: string
@@ -606,11 +664,6 @@ export function Snackbar(props: SnackbarProps) {
     const id = setTimeout(() => props.onDismiss?.(), ms)
     cleanup(() => clearTimeout(id))
   })
-
-  // UNIMPLEMENTED(behavior): the web shortcut that moves focus to an
-  // actionable snackbar — .agents/skills/material-design/references/components/snackbar/accessibility.md
-  // "On web, a shortcut should exist for users to move focus to snackbars with actions"
-  // (keyboard focus reaches the pill's buttons; there is no Alt+G-style binding).
 
   // Escape dismisses while open (hub accessibility keyboard table; the
   // drawer's keymap precedent — when:"always" so a focused input cannot
@@ -657,6 +710,19 @@ function SnackbarPill(props: SnackbarPillProps) {
    */
   const tokens = useCompTokens<SnackbarTokenContract>('snackbar', SNACKBAR_TOKENS)
   const colors = computed(() => snackbarColors(tokens))
+  // The action's real node for the web shortcut (AndroidX keeps focus where
+  // it is; the web page asks for an Alt+G jump to the action).
+  let actionNode: ViewRef | undefined
+  effect(() => {
+    if (platform.os !== 'web' || !props.open || props.actionLabel == null)
+      return
+    const unbind = keymap.bind(
+      'alt+g',
+      () => actionNode?.focus(),
+      { when: 'always' },
+    )
+    cleanup(unbind)
+  })
   // The measured message line count: >1 selects `withTwoLines.container.height`
   // (androidx Snackbar.kt measures the same way; custom `children` keep the
   // single-line frame — the caller owns its content).
@@ -705,6 +771,10 @@ function SnackbarPill(props: SnackbarPillProps) {
           onActionPress={() => props.onAction?.()}
           withDismissAction={props.withDismissAction}
           onDismissPress={() => props.onDismiss?.()}
+          actionOnNewLine={props.actionOnNewLine}
+          actionRef={(node) => {
+            actionNode = node
+          }}
           colors={colors}
           tokens={tokens}
           onLines={lines => twoLines.set(lines > 1)}

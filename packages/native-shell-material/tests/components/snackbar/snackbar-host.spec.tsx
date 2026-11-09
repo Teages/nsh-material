@@ -104,6 +104,25 @@ test('host: the close affordance reports onDismiss alone; a clearable entry time
   expect(app.texts()).toContain('A:0 D:2 last:clr')
 })
 
+test('host: actionOnNewLine propagates to the entry pill', async () => {
+  const app = await open('./tests/fixtures/snackbar.tsx', { clock: {} })
+  await app.press('id:sh-newline')
+  await app.waitFor('text:Host archived nine photos')
+  expect(app.shows('id:sh-host-item-nl-action-row')).toBe(true)
+  await app.press('id:sh-host-item-nl-action')
+  await app.waitFor('text:A:1 D:1 last:nl')
+})
+
+test('host web Alt+G: the live actionable row binds the shortcut and activates', async () => {
+  const app = await open('./tests/fixtures/snackbar.tsx', { platform: 'web', clock: {} })
+  await app.press('id:sh-action')
+  await app.waitFor('text:Host uploaded')
+  await app.keyboard.press('alt+g')
+  await app.wait(80)
+  await app.keyboard.press('space')
+  await app.waitFor('text:A:1 D:1 last:act')
+})
+
 test('host: clearing the queue while visible produces no late report (smoke)', async () => {
   const app = await open('./tests/fixtures/snackbar.tsx', { clock: {} })
   await app.press('id:sh-clearable')

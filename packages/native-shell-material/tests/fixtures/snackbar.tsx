@@ -75,6 +75,7 @@ function SnackbarDemoApp() {
   const escOpen = signal(false)
   const overrideOpen = signal(false)
   const customOpen = signal(false)
+  const newlineOpen = signal(false)
 
   // ── Host: the parent owns the queue (the host only reports); onDismiss
   //    removes, onAction counts. Mirrors library.tsx's fx-snackhost block.
@@ -144,6 +145,11 @@ function SnackbarDemoApp() {
                 label="Custom content snackbar"
                 onPress={() => customOpen.set(true)}
               />
+              <Trigger
+                id="sb-open-newline"
+                label="Long-action snackbar"
+                onPress={() => newlineOpen.set(true)}
+              />
             </View>
           </View>
 
@@ -187,6 +193,21 @@ function SnackbarDemoApp() {
                 onPress={() =>
                   queue.set([
                     { id: 'clr', message: 'Clearable toast', duration: 1200 },
+                  ])}
+              />
+              <Trigger
+                id="sh-newline"
+                label="Queue long-action entry"
+                onPress={() =>
+                  queue.set([
+                    {
+                      id: 'nl',
+                      message: 'Host archived nine photos',
+                      actionLabel: 'Restore all archived photos',
+                      actionOnNewLine: true,
+                      withDismissAction: true,
+                      duration: 60000,
+                    },
                   ])}
               />
               <Trigger id="sh-clear" label="Clear queue" onPress={() => queue.set([])} />
@@ -299,6 +320,21 @@ function SnackbarDemoApp() {
 
       {/* Custom content: the caller's children REPLACE the default body
           inside the spec surface (androidx SnackbarHost's `snackbar` slot). */}
+      <Snackbar
+        open={newlineOpen()}
+        message="Photo archived"
+        actionLabel="Restore all archived photos"
+        actionOnNewLine
+        withDismissAction
+        duration="indefinite"
+        onAction={() => actionCount.update(n => n + 1)}
+        onDismiss={() => {
+          dismissCount.update(n => n + 1)
+          newlineOpen.set(false)
+        }}
+        testID="sb-newline"
+      />
+
       <Snackbar
         open={customOpen()}
         duration="indefinite"

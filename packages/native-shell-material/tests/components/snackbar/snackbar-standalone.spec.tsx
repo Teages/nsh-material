@@ -141,3 +141,43 @@ test('platform branches: android (native ripple) and web (ink) open, act and dis
   await web.waitFor('id:sb-dismiss', { state: 'gone' })
   await web.waitFor('text:action:0 dismiss:1')
 })
+
+test('actionOnNewLine: action and dismiss move to their own end-aligned row and still report', async () => {
+  const app = await open('./tests/fixtures/snackbar.tsx', { clock: {} })
+  await app.press('id:sb-open-newline')
+  await app.waitFor('id:sb-newline')
+  // The third-line anatomy container is the observable (the visual
+  // arrangement stays with catalog-visual).
+  expect(app.shows('id:sb-newline-action-row')).toBe(true)
+  expect(app.texts()).toContain('Photo archived')
+  await app.press('id:sb-newline-action')
+  expect(app.texts()).toContain('action:1 dismiss:0')
+  expect(app.shows('id:sb-newline')).toBe(true)
+  await app.press('id:sb-newline-dismiss')
+  await app.waitFor('id:sb-newline', { state: 'gone' })
+  expect(app.texts()).toContain('action:1 dismiss:1')
+})
+
+test('web Alt+G: the shortcut moves focus to an actionable snackbar; without it Return/Space does not act', async () => {
+  const app = await open('./tests/fixtures/snackbar.tsx', { platform: 'web', clock: {} })
+  await app.press('id:sb-open-indef')
+  await app.waitFor('id:sb-indef')
+  // No focus has moved on open: the same Space/Return does not press Undo
+  // (the action reports only through its own press path).
+  await app.keyboard.press('space')
+  expect(app.texts()).toContain('action:0 dismiss:0')
+  await app.keyboard.press('alt+g')
+  await app.wait(80)
+  await app.keyboard.press('space')
+  await app.waitFor('text:action:1 dismiss:0')
+})
+
+test('macOS Alt+G is not bound: the shortcut does not move focus to the action', async () => {
+  const app = await open('./tests/fixtures/snackbar.tsx', { platform: 'macos', clock: {} })
+  await app.press('id:sb-open-indef')
+  await app.waitFor('id:sb-indef')
+  await app.keyboard.press('alt+g')
+  await app.wait(80)
+  await app.keyboard.press('space')
+  expect(app.texts()).toContain('action:0 dismiss:0')
+})

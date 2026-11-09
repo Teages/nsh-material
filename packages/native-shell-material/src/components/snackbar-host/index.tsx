@@ -56,7 +56,10 @@
  * height — with the inverse-primary text action (ripple + own-frame
  * state layers per the hub rows; the pre-rebuild overlay-child layer is
  * gone) and the inverse-on-surface close affordance. Rows ride the
- * shared createSnackbarMotion springs (./snackbar).
+ * shared createSnackbarMotion springs (./snackbar). On the web, every
+ * live actionable row binds the page's Alt+G shortcut to its action; nsh
+ * fires the newest matching binding, so the newest/last visible actionable
+ * row wins. DEPARTING rows bind nothing.
  *
  * ## MOTION + THE EXITING OVERLAY (audit overlay-exit fix)
  *
@@ -143,6 +146,7 @@
  * live region instead (SnackbarHost.kt:364-372).
  */
 
+import type { ViewRef } from 'nsh'
 import type { SnackbarDurationName } from '../snackbar'
 import type { SnackbarTokenContract } from '../snackbar/tokens'
 import {
@@ -152,6 +156,8 @@ import {
   createAnimatedValue,
   effect,
   Keyboard,
+  keymap,
+  platform,
   signal,
   untracked,
   View,
@@ -183,6 +189,11 @@ export interface SnackbarEntry {
   message: string
   /** Label of the optional action button. */
   actionLabel?: string
+  /**
+   * Put the action (and optional dismiss) on its own trailing third line
+   * (androidx `actionOnNewLine`; no effect without an action).
+   */
+  actionOnNewLine?: boolean
   /**
    * Milliseconds before auto-dismiss, or a preset name
    * ("short" | "long" | "indefinite"). DEFAULT: androidx's rule — 4000ms
@@ -265,6 +276,20 @@ function SnackbarHostEntry(props: {
   // binding) — one computed per row.
   const tokens = useCompTokens<SnackbarTokenContract>('snackbar', SNACKBAR_TOKENS)
   const colors = computed(() => snackbarColors(tokens))
+  // The web shortcut (snackbar/accessibility.md: Alt+G moves focus to an
+  // actionable snackbar). Every live actionable row binds; nsh runs the
+  // newest matching binding, so the newest visible row wins.
+  let actionNode: ViewRef | undefined
+  effect(() => {
+    if (props.departing || platform.os !== 'web' || props.entry.actionLabel == null)
+      return
+    const unbind = keymap.bind(
+      'alt+g',
+      () => actionNode?.focus(),
+      { when: 'always' },
+    )
+    cleanup(unbind)
+  })
   // The message's measured line count: >1 grows the pill to the hub's
   // `with-two-lines.container.height` row (androidx Snackbar.kt measures it).
   const twoLines = signal(false)
@@ -458,6 +483,10 @@ function SnackbarHostEntry(props: {
         onActionPress={pressAction}
         withDismissAction={props.entry.withDismissAction}
         onDismissPress={pressDismiss}
+        actionOnNewLine={props.entry.actionOnNewLine}
+        actionRef={(node) => {
+          actionNode = node
+        }}
         colors={colors}
         tokens={tokens}
         onLines={lines => twoLines.set(lines > 1)}

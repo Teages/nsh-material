@@ -198,6 +198,39 @@ function WithDismissActionDemo() {
   )
 }
 
+function LongActionDemo() {
+  const md = useMaterialTheme()
+  const open = signal(false)
+  const actions = signal(0)
+  return (
+    <Stage>
+      <Text style={{
+        ...typeStyleFrom(md, 'bodyMedium'),
+        color: md.sys.color.onSurfaceVariant(),
+      }}
+      >{`Long action pressed ${actions()} times`}
+      </Text>
+      <Button
+        variant="tonal"
+        label="Show snackbar"
+        onPress={() => open.set(true)}
+        testID="demo-snackbar-long-action-open"
+      />
+      <Snackbar
+        open={open()}
+        message="Nine photos were moved to the archive"
+        actionLabel="Restore all archived photos"
+        actionOnNewLine
+        withDismissAction
+        duration="indefinite"
+        onAction={() => actions.update(n => n + 1)}
+        onDismiss={() => open.set(false)}
+        testID="demo-snackbar-long-action"
+      />
+    </Stage>
+  )
+}
+
 function CustomDemo() {
   const md = useMaterialTheme()
   const open = signal(true)
@@ -294,6 +327,13 @@ export const entry: Entry = {
       title: 'With dismiss action',
       source: 'catalog',
       Demo: WithDismissActionDemo,
+    },
+    {
+      id: 'long-action',
+      title: 'Long action',
+      description: 'The action moves to its own third line.',
+      source: 'catalog',
+      Demo: LongActionDemo,
     },
     {
       id: 'custom',
