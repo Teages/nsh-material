@@ -25,7 +25,7 @@ import type { ElevationRow } from '../../foundation/token/material-theme'
 import type { FabVariant } from '../fab'
 import type { ExtendedFabTokenContract, FabSpecTokenContract } from '../fab/tokens'
 import type { FabMenuTokenContract } from './tokens'
-import { Animated, cleanup, computed, createMotion, effect, Keyboard, Overlay, platform, reduceMotion, signal, Text, View } from 'nsh'
+import { Animated, cleanup, computed, createMotion, effect, Keyboard, Overlay, platform, reduceMotion, setAccessibilityFocus, signal, Text, View } from 'nsh'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { noTransitionWhenReduced, springPresetFrom, springTo } from '../../foundation/motion'
 import { OutsideCatcher } from '../../foundation/outside-catcher'
@@ -50,6 +50,10 @@ import {
 } from './tokens'
 
 export * from './tokens'
+
+// UNIMPLEMENTED(behavior): scrolling — .agents/skills/material-design/references/components/fab-menu/accessibility.md "When the FAB menu can scroll, make sure the items scroll behind the close button. The close button should always be easy to access and unobstructed." / guidelines.md §Scrolling "When window height is limited, like when viewing phones in horizontal orientation, FAB menu items can scroll. The items should scroll behind the close button."; this column is a plain View with no height cap, so a short window overflows instead of scrolling.
+// UNIMPLEMENTED(variant, platform): the web presentation — .agents/skills/material-design/references/components/fab-menu/specs.md §Measurements "On web, the FAB menu opens from the FAB, and inherits its states and specs from the baseline menu component. The gap between the FAB and menu can vary, but 4dp is recommended."; this renderer draws the Expressive close-button-plus-pill-column layout on every platform.
+// UNIMPLEMENTED(configuration): anchor FAB sizes — .agents/skills/material-design/references/components/fab-menu/guidelines.md §Adaptive layout "The FAB menu can open from any sized FAB. Use with a FAB size suitable for the window size class."; the closed anchor is pinned to the medium FAB metrics (the open close button is the hub's one 56dp size).
 
 /**
  * An item icon slot: a name from ./icon (sized + colored by the
@@ -76,12 +80,19 @@ export interface FabMenuProps {
   items: FabMenuItem[]
   /**
    * Whether the menu is open — CONTROLLED; the FAB press reports
-   * `onChange(!open)` instead of mutating internal state.
+   * `onChange(!open)` instead of mutating internal state. While open the
+   * screen reader's focus starts on the close button (the FAB element itself
+   * — fab-menu/accessibility.md §Initial focus: "initial focus remains on the
+   * close button"), not on the first item; Tab then walks the items from the
+   * top down.
    */
   open: boolean
   /**
    * Open-state requests: FAB toggle, item selection (always `false`), an
-   * outside press, Escape.
+   * outside press, Escape. Escape and the Android back button also return the
+   * screen reader's focus to the close button (the anchor); an outside press
+   * leaves it where it landed on the desktops (the press goes through), and
+   * an item's action owns where the focus goes next.
    */
   onChange?: (open: boolean) => void
   /** Called with a pressed item's id (before the closing `onChange(false)`). */
@@ -94,9 +105,13 @@ export interface FabMenuProps {
    */
   label?: string
   /**
-   * Screen-reader label for the anchor FAB (default "Toggle menu" —
-   * hub accessibility, Android labeling: toggle menu + expanded state,
-   * applied through accessibilityState.expanded).
+   * The CLOSED FAB's screen-reader label — the web rule: "The FAB's
+   * accessibility label should describe the menu that the FAB will open."
+   * (fab-menu/accessibility.md §Labeling elements, Web). While open the same
+   * element is the close button, whose label is "Toggle menu" with the
+   * expanded state (the page's Android labeling), so this label applies only
+   * to the closed state. Default "Toggle menu" — generic but safe when the
+   * caller names nothing.
    */
   anchorLabel?: string
   /**
@@ -343,6 +358,11 @@ export function FabMenu(props: FabMenuProps) {
   const tokens = useCompTokens<FabMenuTokenContract>(FAB_MENU_TOKEN_NAME, FAB_MENU_TOKENS)
   // The reading scope for every spring below (sys.motion.spring overrides).
   const md = useMaterialTheme()
+  /**
+   * The anchor/close button's view: the open pass focuses it, the keyboard
+   * cancel returns to it.
+   */
+  let anchorNode: ViewRef | undefined
   const fabTokens = useCompTokens<FabSpecTokenContract>(FAB_SPEC_TOKEN_NAME, FAB_SPEC_TOKENS)
   const extendedFabTokens = useCompTokens<ExtendedFabTokenContract>(
     EXTENDED_FAB_TOKEN_NAME,
@@ -373,6 +393,38 @@ export function FabMenu(props: FabMenuProps) {
       props.onChange?.(false)
     }
   }
+  /**
+   * Escape / the Android back button: dismiss and put the screen reader's
+   * focus back on the close button (the anchor) — the FAB menu's own page
+   * puts the focus there first (fab-menu/accessibility.md §Initial focus), so
+   * a keyboard dismissal returns to it. The outside presses do NOT move the
+   * focus: on the desktops their press continues to the control it landed
+   * on, and an item's action owns where the app goes next.
+   */
+  const cancel = () => {
+    if (!props.open || props.disabled)
+      return
+    dismiss()
+    const node = anchorNode
+    if (node)
+      setAccessibilityFocus(node)
+  }
+
+  // fab-menu/accessibility.md §Initial focus: "When the FAB is selected, the
+  // menu opens, and initial focus remains on the close button, which takes
+  // the place of the original FAB." The anchor IS that close button here (one
+  // persistent host whose glyph morphs), so the open pass focuses it — NOT
+  // the first row: the component page's rule overrides the generic
+  // menus/accessibility.md "first menu item" rule for this component. A
+  // disabled anchor renders no menu, so it gets no pass. Effects run after
+  // the elements of the pass exist (reactivity.md §effect), so the ref is set.
+  effect(() => {
+    if (!props.open || props.disabled)
+      return
+    const node = anchorNode
+    if (node)
+      setAccessibilityFocus(node)
+  })
 
   // Exit bookkeeping (menu.tsx's): the column mounts when the menu becomes
   // visible and stays mounted until the rows' leave stagger lands — the
@@ -549,7 +601,7 @@ export function FabMenu(props: FabMenuProps) {
             offset={tokens.closeButton.betweenSpace()}
             onPosition={() => placed.update(n => n + 1)}
             onPressOutside={dismiss}
-            onCancel={dismiss}
+            onCancel={cancel}
           >
             <View
               role="menu"
@@ -663,7 +715,14 @@ export function FabMenu(props: FabMenuProps) {
 
                   return (
                     <View
-                      role="menuitem"
+                      // fab-menu/accessibility.md §Labeling elements, Android:
+                      // "FAB menu items should be labeled: … Role: Button". On
+                      // the web the same page defers to the menus contract,
+                      // where a menu item is `menuitem` (ARIA / nsh's web
+                      // mapping); the column stays `role="menu"` on both.
+                      role={platform.os === 'android'
+                        ? 'button'
+                        : 'menuitem'}
                       accessibilityLabel={item().label}
                       accessibilityState={{
                         disabled: rowDisabled(),
@@ -772,13 +831,24 @@ export function FabMenu(props: FabMenuProps) {
       {/* The anchor: ONE persistent host for the FAB ↔ close-button
        * transform (see header §anchor). */}
       <View
+        ref={node => (anchorNode = node)}
         role="button"
         disabled={props.disabled}
         onPress={props.disabled
           ? undefined
           : () => props.onChange?.(!props.open)}
-        accessibilityLabel={props.anchorLabel ?? 'Toggle menu'}
-        accessibilityState={{ disabled: props.disabled, expanded: props.open }}
+        // The two labeling rules name the two states of this one element:
+        // closed it is the FAB (describe the menu it opens — the caller's
+        // `anchorLabel`), open it is the close button ("Toggle menu" + the
+        // expanded state — the Android labeling).
+        accessibilityLabel={props.open
+          ? 'Toggle menu'
+          : (props.anchorLabel ?? 'Toggle menu')}
+        // The close button reports the menu's state (fab-menu/accessibility.md
+        // §Labeling elements: "State: Expanded or collapsed"); a disabled
+        // anchor renders no menu even if the controlled `open` is forced, so
+        // it must not report expanded.
+        accessibilityState={{ disabled: props.disabled, expanded: props.open && !props.disabled }}
         hitSlop={hitSlopForTarget(closed().height, closed().height)}
         testID={props.testID
           ? `${props.testID}-fab`

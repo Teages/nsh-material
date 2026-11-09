@@ -55,6 +55,9 @@ function BasicDemo() {
             onChange={next => open.set(next)}
             onAction={id => pick.set(id)}
             itemDisabled={id => id === 'live'}
+            // The closed FAB names the menu it opens (the web labeling rule);
+            // the open close button reads "Toggle menu" + expanded.
+            anchorLabel="Create"
             testID="demo-fabmenu"
           />
         </View>

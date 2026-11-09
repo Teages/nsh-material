@@ -89,7 +89,8 @@ user's regular browser.
 
 ## probe-menu-a11y.mts — the Menu family's accessibility tree, live
 
-`probe-menu-a11y.mts` verifies the **Menu** family's accessibility contract
+`probe-menu-a11y.mts` verifies the **Menu** family's (and the related **FAB
+menu**'s) accessibility contract
 against the REAL DOM the nsh web runtime produces (what the headless suite
 cannot read: `nsh/test` has no `accessibilityState` accessor, and
 `setAccessibilityFocus` is a platform command — on the web the runtime maps it
@@ -112,6 +113,14 @@ open pass do nothing (a platform command), while the web runtime's
 `a11yFocus` -> `focus()` fires the first row's `onFocus` — which used to open
 that row's submenu on menu open. The row now opens a submenu on hover and
 press only, and the probe pins both halves (closed on open, open on Enter).
+
+The same run covers the **FAB menu** entry: its close button is a named
+`role=button` toggle reporting `aria-expanded`; the open pass focuses that
+close button (fab-menu/accessibility.md §Initial focus: "initial focus remains
+on the close button"), Tab then walks the `menuitem` rows from the top
+down, the disabled row keeps `aria-disabled`, and Escape returns the focus to
+the close button. The FAB menu's Android mapping (rows as Buttons) is pinned
+by the headless suite, which can open the app with `platform: 'android'`.
 
 ```sh
 node tools/probe-menu-a11y.mts   # SKIP_BUILD=1 reuses the packaged build

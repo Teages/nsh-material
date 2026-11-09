@@ -37,6 +37,7 @@ function Row(props: {
   id: string
   variant?: FabVariant
   label?: string
+  anchorLabel?: string
   disabled?: boolean
   itemDisabled?: (id: string) => boolean
 }) {
@@ -51,6 +52,7 @@ function Row(props: {
           onChange={next => open.set(next)}
           onAction={id => pick.set(id)}
           label={props.label}
+          anchorLabel={props.anchorLabel}
           fabVariant={props.variant}
           disabled={props.disabled}
           itemDisabled={props.itemDisabled}
@@ -140,9 +142,10 @@ function FabMenuDemoApp() {
         <Row id="tertiary" variant="tertiary" label="Edit" />
         <Row id="surface" variant="surface" label="Compose" />
 
-        {/* Icon-only anchor (no text span; the default "Toggle menu"
-            accessibility label applies) */}
-        <Row id="icons" />
+        {/* Icon-only anchor (no text span): the closed FAB names the menu it
+            opens (the web labeling rule), the open close button reads
+            "Toggle menu" */}
+        <Row id="icons" anchorLabel="Create" />
 
         {/* Item gating: "Go live" renders disabled and takes no presses */}
         <Row id="gated" variant="primary" itemDisabled={id => id === 'live'} />

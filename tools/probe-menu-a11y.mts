@@ -22,7 +22,12 @@
  *   5. the EDITABLE autocomplete keeps the focus in its input while the
  *      menu filters (`focusOnOpen={false}` — menus/guidelines.md §Filtering:
  *      "As someone types, the list of menu options filters"), so typing
- *      continues after the menu opened.
+ *      continues after the menu opened;
+ *   6. the FAB menu opens with the focus on its close button (the persistent
+ *      FAB — fab-menu/accessibility.md §Initial focus: "initial focus remains
+ *      on the close button"), Tab then walks the items from the top down, the
+ *      rows/labels/states are live, and Escape returns the focus to the close
+ *      button.
  *
  * Same lifecycle ownership as the other probes: it packages, serves on an
  * ephemeral 127.0.0.1 port, launches its own headless Chrome with a
@@ -514,6 +519,24 @@ async function pressEscape() {
   await sleep(300)
 }
 
+async function pressTab(shift = false) {
+  for (const type of ['keyDown', 'keyUp']) {
+    await send('Input.dispatchKeyEvent', {
+      type,
+      key: 'Tab',
+      code: 'Tab',
+      windowsVirtualKeyCode: 9,
+      nativeVirtualKeyCode: 9,
+      modifiers: shift
+        ? 8
+        : 0,
+    })
+    await pump()
+    await sleep(120)
+  }
+  await sleep(300)
+}
+
 /** Park the pointer in a corner: a panel that appears under it would hover. */
 async function movePointerAway() {
   await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 4, y: 896 })
@@ -624,6 +647,37 @@ async function main() {
   check('the committed row names the value', chosen?.label === 'Banana', chosen)
   await pressEscape()
   await waitFor(`!${tidExists('demo-menu-editable-opt-0')}`, 15000, 'autocomplete menu closed')
+
+  // 5. FAB menu: the close button keeps the focus, Tab walks the items
+  //    top-to-bottom, and the row roles/labels/states are live.
+  await send('Page.navigate', { url })
+  await waitFor(tidExists('index-page'), 30000, 'Components index (fab menu)')
+  await clickTestId('entry-fab-menu')
+  await waitFor(tidExists('detail-page'), 15000, 'FAB menu detail page')
+  await sleep(400)
+  await movePointerAway()
+  const closedFab = await a11yOf('demo-fabmenu-fab')
+  check('closed FAB names the menu it opens (anchorLabel)', closedFab?.label === 'Create', closedFab)
+  await clickTestId('demo-fabmenu-fab')
+  await waitFor(tidExists('demo-fabmenu-menu'), 15000, 'fab menu column')
+  await movePointerAway()
+  await sleep(400)
+  const fabAnchor = await a11yOf('demo-fabmenu-fab')
+  check('FAB anchor role=button, named Toggle menu', fabAnchor?.role === 'button' && fabAnchor?.label === 'Toggle menu', fabAnchor)
+  check('FAB anchor aria-expanded=true', fabAnchor?.expanded === 'true', fabAnchor)
+  check('FAB menu panel role=menu', (await a11yOf('demo-fabmenu-menu'))?.role === 'menu', await a11yOf('demo-fabmenu-menu'))
+  const fabRow = await a11yOf('demo-fabmenu-item-post')
+  check('FAB menu row role=menuitem, named by the label', fabRow?.role === 'menuitem' && fabRow?.label === 'New post', fabRow)
+  const fabDisabled = await a11yOf('demo-fabmenu-item-live')
+  check('disabled row aria-disabled=true', fabDisabled?.disabled === 'true', fabDisabled)
+  check('focus starts on the close button', (await activeTestId()) === 'demo-fabmenu-fab', await activeTestId())
+  await pressTab()
+  check('Tab reaches the top item first', (await activeTestId()) === 'demo-fabmenu-item-post', await activeTestId())
+  await pressTab()
+  check('Tab moves down to the second item', (await activeTestId()) === 'demo-fabmenu-item-story', await activeTestId())
+  await pressEscape()
+  await waitFor(`!${tidExists('demo-fabmenu-menu')}`, 15000, 'fab menu closed')
+  check('Escape returns the focus to the close button', (await activeTestId()) === 'demo-fabmenu-fab', await activeTestId())
 
   console.log(`\n${failed === 0
     ? 'PASS'
