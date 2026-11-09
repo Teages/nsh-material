@@ -823,6 +823,22 @@ export interface IconButtonProps {
    * (tooltips/guidelines.md: "Use plain tooltips to label icon-only buttons").
    */
   tooltip?: string
+  /**
+   * Whether the button is a stop of the keyboard focus. Unset keeps nsh's
+   * default for a pressable view (it IS a stop). `false` lets an OWNER make a
+   * run of buttons one Tab stop and move the focus between them itself
+   * (foundation/roving-focus): e.g. a toolbar whose actions are arrow-walked
+   * (toolbars/accessibility.md:66 "Tab or Arrows | Navigate between
+   * interactive elements").
+   */
+  focusable?: boolean
+  /**
+   * The caller's own focus/blur actions, run IN ADDITION to the button's
+   * internal state (hover/focus layers, the tooltip reveal) — the roving-focus
+   * `itemProps` wiring. They never replace the built-in handling.
+   */
+  onFocus?: () => void
+  onBlur?: () => void
   onPress?: () => void
   /**
    * Layout-only classes for the caller (visual overrides go through
@@ -1076,6 +1092,7 @@ export function IconButton(props: IconButtonProps) {
     <View
       ref={props.ref}
       role="button"
+      focusable={props.focusable}
       disabled={props.disabled}
       onPress={props.disabled ? undefined : props.onPress}
       accessibilityLabel={props.accessibilityLabel ?? (props.tooltip || undefined)}
@@ -1115,10 +1132,13 @@ export function IconButton(props: IconButtonProps) {
           focusedState.set(true)
           tooltipFocused.set(true)
         }
+        // The caller's own focus wiring runs IN ADDITION (never instead).
+        props.onFocus?.()
       }}
       onBlur={() => {
         focusedState.set(false)
         tooltipFocused.set(false)
+        props.onBlur?.()
       }}
       onPressDown={(e) => {
         if (props.disabled)

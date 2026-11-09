@@ -325,6 +325,7 @@ function FloatingToolbarDemoApp() {
         </Text>
         <View style={{ width: 320, backgroundColor: '#eeeeee' }}>
           <DockedToolbar
+            density="comfortable"
             items={[
               { id: 'd1', label: 'Edit', icon: 'edit' },
               { id: 'd2', label: 'Photos', icon: 'image' },
@@ -341,6 +342,7 @@ function FloatingToolbarDemoApp() {
 
         <View style={{ width: 320, backgroundColor: '#eeeeee' }}>
           <DockedToolbar
+            density="comfortable"
             items={[
               { id: 'f1', label: 'Edit', icon: 'edit' },
               { id: 'f2', label: 'Photos', icon: 'image' },
@@ -368,6 +370,7 @@ function FloatingToolbarDemoApp() {
         </Text>
         <View style={{ width: 250, backgroundColor: '#eeeeee' }}>
           <DockedToolbar
+            density="comfortable"
             items={[
               { id: 'o1', label: 'One', icon: 'edit' },
               { id: 'o2', label: 'Two', icon: 'image' },
@@ -405,6 +408,7 @@ function FloatingToolbarDemoApp() {
             </View>
           </Scroll>
           <DockedToolbar
+            density="comfortable"
             items={[
               { id: 'x1', label: 'Edit', icon: 'edit' },
               { id: 'x2', label: 'Photos', icon: 'image' },
@@ -422,6 +426,7 @@ function FloatingToolbarDemoApp() {
         </Text>
         <View style={{ width: 300, backgroundColor: '#eeeeee' }}>
           <DockedToolbar
+            density="comfortable"
             items={[
               { id: 'a1', label: 'One', icon: 'edit' },
               { id: 'a2', label: 'Two', icon: 'image' },
@@ -437,6 +442,7 @@ function FloatingToolbarDemoApp() {
         </View>
         <View style={{ width: 300, backgroundColor: '#eeeeee' }}>
           <DockedToolbar
+            density="comfortable"
             items={[
               { id: 'b1', label: 'One', icon: 'edit' },
               { id: 'b2', label: 'Two', icon: 'image' },
@@ -452,6 +458,7 @@ function FloatingToolbarDemoApp() {
         </View>
         <View style={{ width: 300, backgroundColor: '#eeeeee' }}>
           <DockedToolbar
+            density="comfortable"
             items={[
               { id: 'c1', label: 'One', icon: 'edit' },
               { id: 'c2', label: 'Two', icon: 'image' },
@@ -468,6 +475,7 @@ function FloatingToolbarDemoApp() {
 
         <View style={{ width: 320, backgroundColor: '#eeeeee' }}>
           <DockedToolbar
+            density="comfortable"
             items={[
               { id: 'v1', label: 'Edit', icon: 'edit' },
               { id: 'v2', label: 'Photos', icon: 'image' },
@@ -562,6 +570,7 @@ function FloatingToolbarDemoApp() {
         }}
         >
           <DockedToolbar
+            density="comfortable"
             items={[
               { id: 'r1', label: 'One', icon: 'edit' },
               { id: 'r2', label: 'Two', icon: 'image' },

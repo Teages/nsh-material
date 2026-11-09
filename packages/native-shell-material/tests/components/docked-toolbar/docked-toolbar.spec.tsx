@@ -27,6 +27,10 @@ import { expect, test } from 'vitest'
 import {
   dockedToolbarJustifyContent,
   dockedToolbarOverflowCapacity,
+  dockedToolbarResolvedDensity,
+  isDockedToolbarActionItem,
+  isDockedToolbarDividerItem,
+  isDockedToolbarSlotItem,
 } from '../../../src/components/docked-toolbar'
 import {
   TOOLBAR_TOKENS,
@@ -76,8 +80,9 @@ test('arrangement resolver: start/center/end map to the flexbox main axis', () =
 test('a11y: toolbar role, action names, disabled action and hidden menu names', async () => {
   const app = await open('./tests/fixtures/docked-toolbar.tsx', { clock: {} })
   // The container is a toolbar role (a real container on iOS, so the named
-  // actions below stay reachable); two bars in this fixture.
-  expect(app.count('role:toolbar')).toBe(2)
+  // actions below stay reachable); the fixture now hosts four bars (the two
+  // naming bars + the R21 run and density bars).
+  expect(app.count('role:toolbar')).toBe(4)
   // accessibilityLabel > label; the icon-only actions are named by the
   // caller, not by their glyph.
   expect(app.shows('role:button[Edit note]')).toBe(true)
@@ -381,4 +386,128 @@ test('token definitions: every leaf is a reference/derive/literal, no legacy row
   // The namespace never uses the retired row segments (`content`).
   expect(relativeLeafPaths(raw.standard)).not.toContain('content')
   expect(relativeLeafPaths(raw.vibrant)).not.toContain('content')
+})
+
+// ---------------------------------------------------------------------------
+// R21: the run's item kinds (slot / divider / emphasis), density and roving.
+// ---------------------------------------------------------------------------
+
+test('item kinds: the guards split a run into actions, slots and dividers', () => {
+  // The pure model rules the renderer and the capacity math share (./shared):
+  // only ACTIONS overflow, a slot is the caller's element and a divider is
+  // decorative — so capacity and the roving index count actions alone.
+  const items = [
+    { id: 'a', icon: 'edit' },
+    { id: 'gap', divider: true },
+    { id: 'slot', slot: null },
+  ] as any[]
+  expect(items.filter(isDockedToolbarActionItem).map(item => item.id)).toEqual(['a'])
+  expect(items.filter(isDockedToolbarSlotItem).map(item => item.id)).toEqual(['slot'])
+  expect(items.filter(isDockedToolbarDividerItem).map(item => item.id)).toEqual(['gap'])
+})
+
+test('custom slot: a caller text field and a caller button render in the run and stay reachable', async () => {
+  const app = await open('./tests/fixtures/docked-toolbar.tsx', { clock: {} })
+  // guidelines.md:168 "These slots can be populated by buttons, icon buttons,
+  // images, text fields, or any kind of custom component." — the field is a
+  // real input in the run…
+  await app.type('id:dt-run-field-input', 'ph')
+  await app.waitFor('text:Run: ph · custom 0 · presses 0 (—)')
+  // …and the caller's own button is its own control: it keeps its own name and
+  // press (the roving group never claims a slot).
+  expect(app.count('role:button[Custom action]')).toBe(1)
+  await app.press('id:dt-run-custom')
+  await app.waitFor('text:Run: ph · custom 1 · presses 0 (—)')
+})
+
+test('divider: the rule renders between groups, is inert, and never joins the roving run', async () => {
+  const app = await open('./tests/fixtures/docked-toolbar.tsx', { clock: {} })
+  // Present in the run (the family's divider rows draw the rule)…
+  expect(app.shows('id:dt-run-gap')).toBe(true)
+  // …decorative: no press path (a divider has no onPress) and no role/name —
+  // the harness reports it as unpressable…
+  await expect(() => app.press('id:dt-run-gap')).rejects.toThrow()
+  // …and it is not a Tab stop: Tab reaches the run's single action stop and
+  // the arrows walk ACTIONS only (the walk is pinned in the keyboard suite;
+  // here the divider's absence from the action order shows in the counts).
+  expect(app.count('role:toolbar')).toBe(4)
+  expect(app.count('role:button[Pin]')).toBe(1)
+})
+
+test('per-action emphasis and width: the icon button keeps its own contract (name, press, size, gating)', async () => {
+  const app = await open('./tests/fixtures/docked-toolbar.tsx', { clock: {} })
+  // guidelines.md:178 "Use different icon button color styles …" / "Use wide
+  // and narrow icon buttons": an emphasized item is the button family's own
+  // control, so its behaviour is the IconButton contract — a named button that
+  // presses, and whose WIDTH is the wide variant's, not the 48dp cell's.
+  expect(app.count('role:button[Pin]')).toBe(1)
+  await app.press('role:button[Pin]')
+  await app.waitFor('text:Run:  · custom 0 · presses 1 (emph)')
+  const frames = () => {
+    const line = app.texts().find(t => t.startsWith('Frames: '))!
+    return Object.fromEntries(
+      line.slice('Frames: '.length).split(' · ').map((part) => {
+        const [id, width] = part.split(' ')
+        return [
+          id,
+          Number(width),
+        ]
+      }),
+    ) as Record<'wide' | 'emph' | 'off', number>
+  }
+  const measured = frames()
+  const wide = measured.wide
+  const emph = measured.emph
+  const off = measured.off
+  // The wide action is wider than both the standard emphasized action and the
+  // standard-cell-equivalent 48dp reference (the "wide" width configuration).
+  expect(wide).toBeGreaterThan(emph)
+  expect(emph).toBeGreaterThan(0)
+  expect(off).toBe(emph)
+  // A disabled emphasized action refuses its press (the IconButton gate).
+  await expect(() => app.press('role:button[Off action]')).rejects.toThrow()
+  expect(app.texts()).toContain('Run:  · custom 0 · presses 1 (emph)')
+})
+
+test('density: auto spreads evenly in the compact class and keeps the hub gap from medium up', async () => {
+  /** Parse the density bar's measured action x origins. */
+  const densityX = (app: any) => {
+    const line = app.texts().find((text: string) => text.startsWith('Density bar ')) ?? ''
+    const frames = line.split('x ')[1] ?? ''
+    return frames.split('/').map(Number)
+  }
+  // Compact (< 600dp, the Material compact class): the page's rule
+  // (guidelines.md:269) is EVEN distribution, so the actions spread across the
+  // whole run — each gap is wider than a cell plus the comfortable step.
+  const compact = await open('./tests/fixtures/docked-toolbar.tsx', { clock: {}, width: 390 })
+  await compact.waitUntil(() => {
+    const x = densityX(compact)
+    return x.length === 3 && x.every((n: number) => Number.isFinite(n)) && x[1] - x[0] > 48 + 32
+  })
+  const compactX = densityX(compact)
+  expect(compactX[2] - compactX[1]).toBe(compactX[1] - compactX[0])
+  // Medium (>= 600dp): the comfortable layout keeps the hub's max-spacing
+  // stride — the same even 48dp cell + 32dp step the preface bars pin, i.e.
+  // a gap FAR smaller than compact's distribution.
+  const comfortable = await open('./tests/fixtures/docked-toolbar.tsx', { clock: {}, width: 700 })
+  await comfortable.waitUntil(() => {
+    const x = densityX(comfortable)
+    return x.length === 3 && Number.isFinite(x[2]) && x[1] - x[0] <= 48 + 32
+  })
+  const comfortableX = densityX(comfortable)
+  expect(comfortableX[1] - comfortableX[0]).toBe(comfortableX[2] - comfortableX[1])
+  expect(comfortableX[1] - comfortableX[0]).toBeLessThan(compactX[1] - compactX[0])
+})
+
+test('density channel: an explicit choice wins over the window class; an unmeasured window keeps comfortable', () => {
+  // The RULE (not a value pin): 'auto'/omitted reads the window class
+  // (compact below the Material compact/medium cut, comfortable from it),
+  // an explicit channel wins at any width, and a zero — not-yet-measured —
+  // width falls back to the pre-R21 comfortable layout instead of guessing.
+  expect(dockedToolbarResolvedDensity(undefined, 390)).toBe('compact')
+  expect(dockedToolbarResolvedDensity('auto', 599)).toBe('compact')
+  expect(dockedToolbarResolvedDensity('auto', 600)).toBe('comfortable')
+  expect(dockedToolbarResolvedDensity('comfortable', 390)).toBe('comfortable')
+  expect(dockedToolbarResolvedDensity('compact', 900)).toBe('compact')
+  expect(dockedToolbarResolvedDensity(undefined, 0)).toBe('comfortable')
 })

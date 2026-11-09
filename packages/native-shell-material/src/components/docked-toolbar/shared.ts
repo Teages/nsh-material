@@ -53,3 +53,87 @@ export interface FloatingToolbarOverflowState {
   hidden: number
   overflow: boolean
 }
+
+// ---------------------------------------------------------------------------
+// The DOCKED-only item kinds and channels.
+//
+// `FloatingToolbarItem` stays exactly what it was: the icon actions both
+// surfaces share. A slot, a divider and the per-action icon-button emphasis are
+// additions to the DOCKED run only (decision recorded in the family header):
+// the docked bar is a full-width run of arbitrary slots
+// (toolbars/guidelines.md §Flexibility & slots "These slots can be populated by
+// buttons, icon buttons, images, text fields, or any kind of custom
+// component"), while the floating toolbar's measured pill + overflow budget
+// assumes uniform icon cells. Typing the floating surface with
+// `FloatingToolbarItem` (not `DockedToolbarItem`) is what stops a caller from
+// passing a slot there and having it silently dropped.
+// ---------------------------------------------------------------------------
+
+/**
+ * A docked action's icon-button emphasis (toolbars/guidelines.md
+ * §Flexibility & slots: "Use different icon button color styles, such as
+ * filled, tonal, and standard"). The values are the button family's
+ * `IconButtonVariant`; the renderer passes them straight through, so a
+ * divergence fails to compile.
+ */
+export type ToolbarActionEmphasis = 'standard' | 'filled' | 'tonal' | 'outlined' | 'tinted'
+
+/**
+ * A docked action's icon-button width (the same section: "Use wide and narrow
+ * icon buttons"). The button family's `IconButtonWidth`, passed through.
+ */
+export type ToolbarActionWidth = 'narrow' | 'default' | 'wide'
+
+/** One docked toolbar action: the shared icon item plus the docked channels. */
+export interface DockedToolbarActionItem extends FloatingToolbarItem {
+  /** `IconButton.variant` — omitted: the toolbar's own 48dp standard cell. */
+  emphasis?: ToolbarActionEmphasis
+  /** `IconButton.width` — omitted: the standard cell. */
+  width?: ToolbarActionWidth
+}
+
+/**
+ * A custom SLOT in the docked run — the caller's element as-is (a text button,
+ * a text field, an image, any component; guidelines §Flexibility & slots). The
+ * slot's own controls keep their own Tab stops (the roving group is the
+ * actions' — see the family header); a slot that is not itself a control has
+ * no accessible name of its own unless the caller labels it.
+ *
+ * Slots stay in the run: the overflow menu carries icon ACTIONS only, so a
+ * slot is never hidden and never enters the menu.
+ */
+export interface DockedToolbarSlotItem {
+  id: string
+  /** The caller's element, rendered untouched in the action run. */
+  slot: JSX.Element
+}
+
+/**
+ * A DIVIDER between groups in the docked run (guidelines § Docked: "Dividers
+ * can be used to organize large amounts of items"). Decorative: no role, no
+ * name, no focus, and never a roving item.
+ */
+export interface DockedToolbarDividerItem {
+  id: string
+  /** Discriminant: this item is a decorative vertical rule. */
+  divider: true
+}
+
+/** Any item of the docked run. */
+export type DockedToolbarItem
+  = DockedToolbarActionItem | DockedToolbarSlotItem | DockedToolbarDividerItem
+
+/** True for a custom slot item. */
+export function isDockedToolbarSlotItem(item: DockedToolbarItem): item is DockedToolbarSlotItem {
+  return (item as DockedToolbarSlotItem).slot !== undefined
+}
+
+/** True for a decorative divider item. */
+export function isDockedToolbarDividerItem(item: DockedToolbarItem): item is DockedToolbarDividerItem {
+  return (item as DockedToolbarDividerItem).divider === true
+}
+
+/** True for an icon ACTION item (the only kind that overflows). */
+export function isDockedToolbarActionItem(item: DockedToolbarItem): item is DockedToolbarActionItem {
+  return !isDockedToolbarSlotItem(item) && !isDockedToolbarDividerItem(item)
+}
