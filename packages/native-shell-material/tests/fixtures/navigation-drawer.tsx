@@ -14,6 +14,7 @@
  * subtree).
  */
 
+import type { ViewRef } from 'nsh'
 import type { NavigationDrawerEntry } from '../../src/index'
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { Badge, Button, NavigationDrawer } from '../../src/index'
@@ -59,6 +60,31 @@ function NavigationDrawerDemoApp() {
   const events = signal<string[]>([])
   const bump = (id: string) => counts.update(c => ({ ...c, [id]: (c[id] ?? 0) + 1 }))
   const log = (msg: string) => events.update(e => [...e, msg])
+  // Roving/channel demo: the selected value + the focus sinks around the
+  // drawer (the headless engine has no focused() accessor).
+  const rovingSel = signal('alpha')
+  const rovingFocus = signal('')
+  let rovingBeforeNode: ViewRef | undefined
+  const rovingItems: NavigationDrawerEntry[] = [
+    { id: 'alpha', label: 'Alpha', icon: 'home' },
+    { id: 'beta', label: 'Beta', icon: 'mail' },
+    // Disabled: skipped by the roving and inert to presses.
+    {
+      id: 'gamma',
+      label: 'Gamma',
+      icon: 'settings',
+      disabled: true,
+    },
+    // The badge element is visual; badgeLabel is what the row's ONE name
+    // carries after the destination.
+    {
+      id: 'delta',
+      label: 'Delta',
+      icon: 'star',
+      badge: <Badge count={2} />,
+      badgeLabel: '2 unread',
+    },
+  ]
   // Anatomy entries carry JSX slots (element icon, badge) — built in the
   // component body, never at module scope (a JSX element is a native
   // renderer call; module-scope elements would mount outside any app).
@@ -154,6 +180,58 @@ function NavigationDrawerDemoApp() {
               testID="dx-rich"
             />
           </View>
+
+          {/* 5 — roving + channels: one Tab stop, Up/Down between the
+              enabled destinations, disabled skipped, badgeLabel in the
+              row's name. The focus sinks bracket the drawer so the Tab
+              leaving the group is observable. */}
+          <Caption>Roving + item channels (standard dock)</Caption>
+          <View style={{
+            flexDirection: 'row',
+            height: 420,
+            columnGap: 8,
+            alignItems: 'flex-start',
+          }}
+          >
+            <View
+              role="button"
+              accessibilityLabel="Focus before the roving drawer"
+              focusable
+              ref={node => (rovingBeforeNode = node)}
+              onFocus={() => rovingFocus.set('before')}
+              testID="dx-roving-before"
+              style={{ padding: 8, backgroundColor: '#eeeeee' }}
+            >
+              <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>Before</Text>
+            </View>
+            <NavigationDrawer
+              variant="standard"
+              items={rovingItems}
+              value={rovingSel()}
+              onChange={id => rovingSel.set(id)}
+              testID="dx-roving"
+            />
+            <View
+              role="button"
+              accessibilityLabel="After the roving drawer"
+              focusable
+              onFocus={() => rovingFocus.set('after')}
+              testID="dx-roving-after"
+              style={{ padding: 8, backgroundColor: '#eeeeee' }}
+            >
+              <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>After</Text>
+            </View>
+          </View>
+          <View
+            role="button"
+            accessibilityLabel="Focus the roving drawer's before sink"
+            onPress={() => rovingBeforeNode?.focus()}
+            testID="dx-roving-focus-before"
+            style={{ padding: 8, backgroundColor: '#dddddd', alignSelf: 'flex-start' }}
+          >
+            <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>Focus the roving start</Text>
+          </View>
+          <Caption>{`roving: ${rovingSel()} · focus ${rovingFocus()}`}</Caption>
 
           {/* Colors resolver probes — comp.navigationDrawer's per-state
               color rows (see the header's evidence boundary). */}

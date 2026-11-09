@@ -1,7 +1,7 @@
 /**
- * Shared-item channel fixture: accessibilityLabel reaches every chrome;
- * badgeLabel and disabled reach the bar/rail; the drawer has no channels for
- * those two and is asserted as the narrowed dependency.
+ * Shared-item channel fixture: accessibilityLabel, badgeLabel and disabled
+ * now reach EVERY chrome (the drawer item type gained badgeLabel/disabled in
+ * R18; the suite passes the same item object to all three presentations).
  */
 
 import type { NavigationSuiteItem } from '../../src/index'

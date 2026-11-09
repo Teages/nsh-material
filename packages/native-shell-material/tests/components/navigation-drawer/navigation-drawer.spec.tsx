@@ -120,6 +120,39 @@ test('anatomy: headline row, section label, divider, element icon, badge and ico
   expect(app.shows('id:dx-rich-item-work >> text:Work')).toBe(true)
 })
 
+test('roving + channels: ONE Tab stop, Up/Down between destinations (disabled skipped, no wrap), badgeLabel names the row', async () => {
+  const app = await open('./tests/fixtures/navigation-drawer.tsx', { clock: {}, platform: 'macos' })
+  // The disabled destination exposes the state and rejects presses.
+  expect(app.enabled('id:dx-roving-item-gamma')).toBe(false)
+  await expect(() => app.press('id:dx-roving-item-gamma')).rejects.toThrow()
+  // The badge element is visual; the row's ONE name carries the caller's
+  // badgeLabel after the destination (labels are not duplicated).
+  expect(app.count('role:tab[Delta, 2 unread]')).toBe(1)
+  expect(app.count('role:tab[Delta]')).toBe(0)
+  expect(app.texts()).toContain('2')
+
+  // ONE Tab stop: the Tab from the before sink lands on the first ENABLED
+  // destination; Down/Enter selects the next; the disabled gamma is skipped.
+  await app.press('id:dx-roving-focus-before')
+  await app.waitFor('text:roving: alpha · focus before')
+  await app.keyboard.press('tab')
+  await app.keyboard.press('down')
+  await app.keyboard.press('enter')
+  await app.waitFor('text:roving: beta · focus before')
+  await app.keyboard.press('down')
+  await app.keyboard.press('enter')
+  await app.waitFor('text:roving: delta · focus before')
+  // No wrap: the drawer table publishes no wrap clause and the pinned list
+  // is a plain selectable list — Down at the last enabled stays put.
+  await app.keyboard.press('down')
+  await app.keyboard.press('enter')
+  await app.waitFor('text:roving: delta · focus before')
+  // The group is exactly ONE Tab stop: the next Tab leaves for the after
+  // sink (none of beta/gamma/delta are separate stops).
+  await app.keyboard.press('tab')
+  await app.waitFor('text:roving: delta · focus after')
+})
+
 test('dismissal: a leftward drag past the threshold closes the modal (pan-to-dismiss)', async () => {
   const app = await open('./tests/fixtures/navigation-drawer.tsx', { clock: {} })
   await app.press('id:dx-open')

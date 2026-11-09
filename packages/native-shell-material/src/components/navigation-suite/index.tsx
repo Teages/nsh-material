@@ -104,15 +104,16 @@ export interface NavigationSuiteItem {
    */
   accessibilityLabel?: string
   /**
-   * The badge's spoken text for the bar/rail presentations (composed after
-   * the destination name). The drawer item type has no `badgeLabel` channel;
-   * it paints the visual badge only (narrowed — see the report).
+   * The badge's spoken text, shared by bar/rail/drawer (composed after the
+   * destination name; each chrome hides the badge element's own subtree and
+   * carries this text in its row's ONE name — the drawer item type gained
+   * `badgeLabel` in R18).
    */
   badgeLabel?: string
   /**
-   * Rejects presses and exposes the disabled state in the bar/rail
-   * presentations. The drawer item type has no `disabled` channel (narrowed —
-   * see the report).
+   * Rejects presses and exposes the disabled state in every chrome
+   * (bar/rail/drawer — the drawer item type gained `disabled` in R18, and
+   * the rail/drawer roving groups skip it).
    */
   disabled?: boolean
 }
@@ -131,14 +132,13 @@ export interface NavigationSuiteDivider {
 }
 
 /**
- * UNIMPLEMENTED(component, narrowed): the drawer item type
- * (`navigation-drawer/index.tsx:58-80`) has no `badgeLabel` or `disabled`
- * channel, so those shared fields reach only the bar/rail presentations; the
- * drawer keeps the visual badge and remains pressable. The bar-only
+ * The shared item's channels all reach every presentation: `label`/
+ * `accessibilityLabel` name the destination, `badgeLabel` is composed after
+ * that name (the drawer item type gained it in R18), and `disabled` rejects
+ * presses and is skipped by the rail/drawer roving groups. The bar-only
  * `alwaysShowLabel`/`iconPosition` configs (`navigation-bar/index.tsx:96-116`)
- * and the rail/drawer element-icon escape hatch are likewise presentation
- * specific and are not part of this shared item. Deferred to the per-chrome
- * backfill; the suite forwards only what each family can consume.
+ * and the rail/drawer element-icon escape hatch stay presentation specific
+ * (not part of this shared item).
  */
 /** Every row the suite accepts; bar/rail receive destinations only. */
 export type NavigationSuiteEntry = NavigationSuiteItem | NavigationSuiteSectionLabel | NavigationSuiteDivider

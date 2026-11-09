@@ -30,6 +30,7 @@ import {
   SWIPE_DISMISS_VELOCITY,
 } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
+import { rovingFocus } from '../../foundation/roving-focus'
 import { blend, springTransition, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -75,8 +76,28 @@ export interface NavigationDrawerItem {
   /**
    * Element at the row's end (androidx `badge` slot — typically a
    * standalone `<Badge …/>` from ./badge, which carries its own tokens).
+   * The element is the caller's; its subtree is hidden from assistive tech
+   * and its spoken text is `badgeLabel` (the row is ONE element).
    */
   badge?: JSX.Element
+  /**
+   * The badge's SPOKEN text, composed into the row's ONE accessible name
+   * AFTER the destination name (badges/accessibility.md §Labeling elements:
+   * "The accessibility label for a badge item will be read after its
+   * navigation destination."). Feed it
+   * `badgeAnnouncement({ count, dot, showZero, accessibilityLabel })` from
+   * ../badge — "7", "99+", "New notification", or '' when the badge draws
+   * nothing. Omitted or '' ⇒ the badge is decoration to screen readers.
+   */
+  badgeLabel?: string
+  /**
+   * Rejects presses, exposes the disabled state and drops out of the
+   * arrow-key roving (the shared navigation disabled channel; the bar/rail
+   * precedent). The drawer token sets publish no disabled row, so the row's
+   * CONTENT dims at the androidx DisabledAlpha 0.38 (ColorScheme.kt:1544);
+   * the selected indicator stays undimmed, like the rail.
+   */
+  disabled?: boolean
 }
 /**
  * A full-width group divider (hub guidelines: separate GROUPS of
@@ -176,6 +197,9 @@ const IS_ANDROID = platform.os === 'android'
  * title-small text); this vertical padding is an engineering constant.
  */
 const SECTION_LABEL_PAD = 12
+
+/** androidx DisabledAlpha 0.38 (ColorScheme.kt:1544); no drawer disabled row. */
+const DISABLED_OPACITY = 0.38
 
 /**
  * The colors of a drawer item for a selection state, read from the component
@@ -281,23 +305,49 @@ function DrawerContent(props: NavigationDrawerProps & {
    * (dialog.tsx's pattern), so the ref is set by then. `focusedFirst` keeps a
    * re-render from stealing the focus back.
    */
-  let firstItemNode: ViewRef | undefined
-  let focusedFirst = false
   const isItemEntry = (entry: NavigationDrawerEntry): entry is NavigationDrawerItem =>
     !('kind' in entry)
-  const firstItemId = () => props.items.find(isItemEntry)?.id
+  /** The destination entries in order (dividers/section labels excluded). */
+  const itemEntries = () => props.items.filter(isItemEntry)
+  /**
+   * The hub's keyboard table (navigation-drawer/accessibility.md §Keyboard
+   * navigation): "Arrow — Navigate between destinations within the
+   * navigation drawer"; the §Initial focus figure steps Inbox → Outbox with
+   * Down, so the axis is VERTICAL (the drawer is a vertical list). The shared
+   * foundation/roving-focus gives the destination group ONE Tab stop, moves
+   * the keyboard focus with Up/Down, skips disabled items, and (its own
+   * shared contract, as adopted by the rail/list — the drawer table publishes
+   * no Home/End row) also answers Home/End. Wrap is OFF: the drawer table has
+   * no wrap clause and the pinned drawer is a plain selectable list (the
+   * standard focus traversal does not wrap).
+   */
+  const roving = rovingFocus({
+    count: () => itemEntries().length,
+    orientation: 'vertical',
+    wrap: false,
+    disabled: index => itemEntries()[index]?.disabled === true,
+  })
+  /** The item nodes by item index (the roving's Tab stop and the open focus). */
+  const itemNodes: (ViewRef | undefined)[] = []
+  let focusedFirst = false
+  /**
+   * accessibility.md §Initial focus: "Initial focus lands directly on the
+   * first navigation item, since that is the first interactive element of the
+   * component." With the roving group the coherent target is the group's
+   * active item — the first ENABLED destination (a disabled first item cannot
+   * receive focus). The modal overlay mounts fresh per open (its `<If>`), so
+   * this pass IS the open edge; the effect runs after the pass's elements
+   * exist, so the node is set.
+   */
   effect(() => {
-    if (!props.focusFirstOnMount || focusedFirst || firstItemNode === undefined)
+    if (!props.focusFirstOnMount || focusedFirst)
+      return
+    const node = itemNodes[roving.active()]
+    if (node === undefined)
       return
     focusedFirst = true
-    setAccessibilityFocus(firstItemNode)
+    setAccessibilityFocus(node)
   })
-  // UNIMPLEMENTED(behavior): arrow-key navigation between destinations (the
-  // hub's keyboard table: "Arrow — Navigate between destinations within the
-  // navigation drawer"; its §Initial focus figure steps Inbox → Outbox with
-  // Down). Tab reaches every item today and nsh CAN move focus, so this is
-  // unimplemented rather than a platform limit —
-  // .agents/skills/material-design/references/components/navigation-drawer/accessibility.md "Arrow | Navigate between destinations within the navigation drawer"
   return (
     <>
       {props.header
@@ -396,7 +446,25 @@ function DrawerContent(props: NavigationDrawerProps & {
               // an item can never hold a kind entry.
               const ripple = createRipple()
               const it = () => entry() as NavigationDrawerItem
+              /** This destination's index among the item entries (the roving group). */
+              const itemIndex = () => itemEntries().findIndex(item => item.id === it().id)
+              const rovingItem = roving.itemProps(itemIndex())
               const selected = () => props.value === it().id
+              const disabled = () => it().disabled === true
+              /**
+               * The row is ONE element (role="tab"), so the badge's spoken
+               * text joins its name AFTER the destination — the rail's
+               * composition (badges/accessibility.md §Labeling elements).
+               */
+              const accessibilityName = () => {
+                const name = it().accessibilityLabel ?? it().label
+                const badge = it().badge !== undefined
+                  ? (it().badgeLabel ?? '')
+                  : ''
+                return badge === ''
+                  ? name
+                  : `${name}, ${badge}`
+              }
               // The item's own interaction state (pressed > focus > hover),
               // so the hub's per-state CONTENT rows reach the child Icon and
               // Text (the RichTooltip action's edge tracking).
@@ -422,29 +490,55 @@ function DrawerContent(props: NavigationDrawerProps & {
               return (
                 <View
                   ref={(node) => {
-                    if (firstItemId() === it().id)
-                      firstItemNode = node
+                    rovingItem.ref(node)
+                    itemNodes[itemIndex()] = node
                   }}
                   role="tab"
-                  accessibilityLabel={it().accessibilityLabel ?? it().label}
-                  accessibilityState={{
-                    selected: selected(),
-                  }}
+                  disabled={disabled()}
+                  // ONE Tab stop for the destination group (the roving's
+                  // active item = the first enabled); the others stay
+                  // pointer-pressable but leave the Tab order.
+                  focusable={roving.isStop(itemIndex())}
+                  accessibilityLabel={accessibilityName()}
+                  accessibilityState={disabled()
+                    ? {
+                        selected: selected(),
+                        disabled: true,
+                      }
+                    : {
+                        selected: selected(),
+                      }}
                   testID={props.testID
                     ? `${props.testID}-item-${it().id}`
                     : `item-${it().id}`}
-                  onPress={() => {
-                    Keyboard.dismiss()
-                    props.onChange?.(it().id)
+                  onPress={disabled()
+                    ? undefined
+                    : () => {
+                        Keyboard.dismiss()
+                        props.onChange?.(it().id)
+                      }}
+                  onTouchStart={(e) => {
+                    if (!disabled())
+                      ripple.touchProps.onTouchStart(e)
                   }}
-                  onTouchStart={ripple.touchProps.onTouchStart}
-                  onMouseEnter={() => setInteraction({ hover: true })}
+                  onMouseEnter={() => {
+                    if (!disabled())
+                      setInteraction({ hover: true })
+                  }}
                   onMouseLeave={() => {
                     setInteraction({ hover: false })
                   }}
-                  onFocus={() => setInteraction({ focus: true })}
-                  onBlur={() => setInteraction({ focus: false })}
+                  onFocus={() => {
+                    setInteraction({ focus: true })
+                    rovingItem.onFocus()
+                  }}
+                  onBlur={() => {
+                    setInteraction({ focus: false })
+                    rovingItem.onBlur()
+                  }}
                   onPressDown={(e) => {
+                    if (disabled())
+                      return
                     ripple.touchProps.onPressDown(e)
                     setInteraction({ pressed: true })
                   }}
@@ -516,39 +610,65 @@ function DrawerContent(props: NavigationDrawerProps & {
                   {IS_ANDROID
                     ? null
                     : ripple.ink(colors().pressed)}
-                  {it().icon !== undefined
-                    ? renderIconSlot(
-                        selected()
-                          ? (it().activeIcon ?? it().icon)
-                          : it().icon,
-                        tokens.icon.size(),
-                        colors().icon,
-                      )
-                    : null}
-                  {/* The label: the label-text TYPOGRAPHY row's derived
-                      `type` aggregate, the selected one on the
-                      active.labelText.weight row (label-large prominent);
-                      single line, truncates (hub label guidelines). */}
-                  <Text
-                    style={[
-                      tokens.labelText.type(),
-                      {
-                        ...(selected()
-                          ? {
-                              fontWeight: tokens.active.labelText.weight(),
-                            }
-                          : {}),
-                        color: colors().label,
-                        flexShrink: 1,
-                        numberOfLines: 1,
-                      },
-                    ]}
+                  {/* The content dims on a disabled row (androidx
+                      DisabledAlpha 0.38; no drawer disabled row exists); the
+                      selected indicator behind it stays undimmed. */}
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      columnGap: ITEM_ICON_LABEL_SPACE,
+                      flexShrink: 1,
+                      opacity: disabled()
+                        ? DISABLED_OPACITY
+                        : 1,
+                    }}
                   >
-                    {it().label}
-                  </Text>
-                  {it().badge
-                    ? <View style={{ flexShrink: 0 }}>{it().badge}</View>
-                    : null}
+                    {it().icon !== undefined
+                      ? renderIconSlot(
+                          selected()
+                            ? (it().activeIcon ?? it().icon)
+                            : it().icon,
+                          tokens.icon.size(),
+                          colors().icon,
+                        )
+                      : null}
+                    {/* The label: the label-text TYPOGRAPHY row's derived
+                        `type` aggregate, the selected one on the
+                        active.labelText.weight row (label-large prominent);
+                        single line, truncates (hub label guidelines). */}
+                    <Text
+                      style={[
+                        tokens.labelText.type(),
+                        {
+                          ...(selected()
+                            ? {
+                                fontWeight: tokens.active.labelText.weight(),
+                              }
+                            : {}),
+                          color: colors().label,
+                          flexShrink: 1,
+                          numberOfLines: 1,
+                        },
+                      ]}
+                    >
+                      {it().label}
+                    </Text>
+                    {/* The badge element is the caller's; the row's ONE name
+                        already carries `badgeLabel`, so its subtree is hidden
+                        from assistive tech (the rail's BadgeSlot rule). */}
+                    {it().badge
+                      ? (
+                          <View
+                            accessibilityElementsHidden
+                            importantForAccessibility="no-hide-descendants"
+                            style={{ flexShrink: 0 }}
+                          >
+                            {it().badge}
+                          </View>
+                        )
+                      : null}
+                  </View>
                 </View>
               )
             }}

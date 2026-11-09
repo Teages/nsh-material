@@ -157,7 +157,8 @@ test('focus order: compact content then the bottom bar; medium rail and expanded
   // components' stops and the fixture's content contributes five (four
   // destination rows + the pin). At compact the fifth Tab is the pin, so
   // Enter pins the bar; at medium/expanded the chrome's four items come
-  // first, so the fifth Tab is the content's first row and Enter does not pin.
+  // first; the drawer's destination group is now ONE Tab stop, so the
+  // remaining Tabs land in the content and Enter still does not reach the pin.
   const compact = await open('./tests/fixtures/navigation-suite.tsx', {
     clock: {},
     platform: 'macos',
@@ -191,7 +192,7 @@ test('focus order: compact content then the bottom bar; medium rail and expanded
   expect(expanded.texts()).not.toContain('Presentation: bar (pinned)')
 })
 
-test('shared item channels: label names every chrome; badgeLabel/disabled reach bar and rail only', async () => {
+test('shared item channels: label, badgeLabel and disabled reach every chrome (bar/rail/drawer)', async () => {
   const compact = await open('./tests/fixtures/navigation-suite-channels.tsx', { clock: {}, width: 390, height: 800 })
   expect(compact.shows('role:tab[Home screen]')).toBe(true)
   expect(compact.shows('role:tab[Search, 7]')).toBe(true)
@@ -205,13 +206,13 @@ test('shared item channels: label names every chrome; badgeLabel/disabled reach 
   expect(medium.count('role:tab[Home screen]')).toBe(1)
 
   const expanded = await open('./tests/fixtures/navigation-suite-channels.tsx', { clock: {}, width: 900, height: 900 })
-  // accessibilityLabel is shared by the drawer; badgeLabel/disabled are not
-  // drawer-item channels, so the visual badge stays visual and Settings
-  // remains enabled. This is the narrowed dependency, not a suite fake.
+  // The drawer item type now consumes the same shared channels: the
+  // accessibilityLabel names it, badgeLabel joins the row's ONE name, and
+  // disabled rejects presses (and drops it from the roving).
   expect(expanded.shows('role:tab[Home screen]')).toBe(true)
-  expect(expanded.shows('role:tab[Search]')).toBe(true)
-  expect(expanded.shows('role:tab[Search, 7]')).toBe(false)
-  expect(expanded.enabled('role:tab[Settings]')).toBe(true)
+  expect(expanded.shows('role:tab[Search, 7]')).toBe(true)
+  expect(expanded.shows('role:tab[Search]')).toBe(false)
+  expect(expanded.enabled('role:tab[Settings]')).toBe(false)
   expect(expanded.texts()).toContain('7')
 })
 
