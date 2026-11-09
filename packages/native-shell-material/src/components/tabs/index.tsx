@@ -21,11 +21,11 @@
  * a level-0 tab draws no shadow, so the leaf would paint nothing.
  *
  * nsh limits: width is not animatable (and native transitions have no width), so
- * the indicator's width snaps while its position springs; there is no
- * programmatic scroll-to, so a newly selected off-screen tab is not centered.
+ * the indicator's width snaps while its position springs. Scrollable off-screen
+ * tabs are scrolled into view through ScrollRef.scrollTo.
  */
 
-import type { Bounds, JSX, ViewRef, ViewStyle } from 'nsh'
+import type { Bounds, JSX, ScrollRef, ViewRef, ViewStyle } from 'nsh'
 import type { IconSource } from '../../foundation/icon'
 import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
 
@@ -39,6 +39,7 @@ import {
   keymap,
   LayoutAnimation,
   platform,
+  reduceMotion,
   Scroll,
   signal,
   Text,
@@ -62,11 +63,6 @@ import {
 
 export * from './tokens'
 
-// UNIMPLEMENTED(variant): icon-only tabs (the label slot empty; the accessible label names the icon's intent) — .agents/skills/material-design/references/components/tabs/accessibility.md §Labeling elements "When the visible UI text is ambiguous, or there is no visible UI text, accessibility labels need to be more descriptive. For example, an icon button that visually represents a “video camera” requires additional information in its accessibility label to clarify the icon’s intent." / guidelines.md §Icon "Icons alone aren't as effective as text labels at communicating complex content."; TabItem.label is required and always rendered, so an icon-only tab has no channel.
-// UNIMPLEMENTED(behavior): scrolling an off-screen scrollable tab into view when it takes focus or selection — .agents/skills/material-design/references/components/tabs/accessibility.md §Use cases "Select an action or destination from an off screen tab with assistive tech" / "Maintain access of primary actions when the content is in a scrolled state."; nsh has no programmatic scroll-to, so the visual focus/selection can sit outside the visible Scroll until the user swipes (the header note).
-// UNIMPLEMENTED(behavior): the label's one-line/second-line truncation treatment — .agents/skills/material-design/references/components/tabs/guidelines.md §Label "Tab labels appear in a single row. Labels can use a second line if needed, with truncated text. Alternatively, scrollable tabs can allow room for longer titles."; the label Text sets no line limit or ellipsis (long labels wrap, and the fixed row height clips them).
-// UNIMPLEMENTED(layout): the fixed row's widest-tab maximum width and fluid body-region alignment — .agents/skills/material-design/references/components/tabs/guidelines.md §Responsive layout "For fixed tabs, the maximum width for each tab should be determined by the width of the widest tab. The group of tabs should use a fluid margin and align to the center or leading edge of the body region."; fixed tabs divide their parent equally (`flex: 1`) with no max-width/alignment slot.
-
 export type TabsVariant = 'primary' | 'secondary'
 
 /**
@@ -83,7 +79,17 @@ export type TabIconPosition = 'top' | 'leading'
 
 export interface TabItem {
   id: string
-  label: string
+  /**
+   * The visible label. Optional for an icon-only tab; when it is absent,
+   * `accessibilityLabel` is required and becomes the tab's name (the
+   * accessibility page's "no visible UI text" case).
+   */
+  label?: string
+  /**
+   * The tab's accessible name. Required when `label` is absent; an explicit
+   * value also overrides the visible label for assistive technology.
+   */
+  accessibilityLabel?: string
   /**
    * Optional icon (name or element). A STACKED icon on a primary tab
    * raises the row to the 64dp icon-and-label height; secondary rows stay
@@ -172,6 +178,22 @@ export interface TabsProps {
    */
   scrollable?: boolean
   /**
+   * Fixed-row alignment of the tab group inside the full-width row (default
+   * `"start"`). Scrollable rows keep their own sizing and ignore it.
+   */
+  align?: 'start' | 'center'
+  /**
+   * Observational: the scrollable row's real horizontal offset. Useful for a
+   * caller's pager sync; the component scrolls a focused/selected off-screen
+   * tab into view itself.
+   */
+  onScroll?: (x: number) => void
+  /**
+   * Observational: a tab label's real laid-out frame (the single-line
+   * truncation evidence; relative to the tab cell).
+   */
+  onLabelLayout?: (id: string, bounds: Bounds) => void
+  /**
    * A custom active-indicator slot (androidx `indicator`): called with
    * the selection + measured tab positions (TabsIndicatorState), its
    * element renders in an absolute layer filling the tablist — the caller
@@ -253,7 +275,7 @@ export function tabRowHeight(
   items: TabItem[],
   tokens: TabsTokenTrees,
 ): number {
-  if (variant === 'primary' && items.some(stackedIcon)) {
+  if (variant === 'primary' && items.some(tab => tab.label !== undefined && stackedIcon(tab))) {
     return tokens.primary.withIconAndLabelText.container.height()
   }
   return variant === 'secondary'
@@ -500,7 +522,10 @@ function TabCell(props: {
    * belongs in a component body, not in a resolver).
    */
   tokens: TabsTokenTrees
+  /** Fixed-row tab width (0 before the intrinsic-width pass). */
+  fixedWidth: () => number
   onSelect: (id: string) => void
+  onLabelLayout?: (id: string, bounds: Bounds) => void
   reportLayout: (id: string, bounds: Bounds) => void
   /** The cell's root view, for the arrow keys' focus moves. */
   registerNode: (id: string, node: ViewRef | undefined) => void
@@ -521,6 +546,25 @@ function TabCell(props: {
 
   const disabled = () => tab().disabled === true
   const leading = () => tab().icon !== undefined && tab().iconPosition === 'leading'
+  /**
+   * The tab's ONE accessible name: the visible label (or the required
+   * icon-only override), with the badge announcement composed after it. A
+   * tab with neither is a programming error, not a silent empty name.
+   */
+  const accessibleName = () => {
+    const label = tab().label !== undefined && tab().label !== ''
+      ? tab().label
+      : undefined
+    const override = tab().accessibilityLabel !== undefined && tab().accessibilityLabel !== ''
+      ? tab().accessibilityLabel
+      : undefined
+    if (label === undefined && override === undefined)
+      throw new Error('Tabs: a TabItem needs a label or an accessibilityLabel')
+    const name = override ?? label!
+    return tab().badgeLabel
+      ? `${name}, ${tab().badgeLabel}`
+      : name
+  }
 
   // Every color the cell touches, folded into one reactive read — props
   // (variant/selection/disabled) AND the interaction signals track
@@ -563,10 +607,18 @@ function TabCell(props: {
    */
   const labelText = (padded: boolean) => (
     <Text
+      onLayout={({ bounds }) => props.onLabelLayout?.(tab().id, bounds)}
       style={[
         labelType(),
         {
           color: colors().label,
+          // One row with an ellipsis when the fixed cell is narrower than
+          // the label (guidelines §Label); a long label must not wrap or
+          // overflow its cell.
+          maxWidth: '100%',
+          flexShrink: 1,
+          numberOfLines: 1,
+          textOverflow: 'ellipsis',
           ...(padded
             ? {
                 paddingLeft: tabPaddingH,
@@ -664,9 +716,7 @@ function TabCell(props: {
       // array and cannot be read, so its SPOKEN text is composed into this
       // label after the destination label (badges/accessibility.md
       // §Labeling elements: read after the navigation destination).
-      accessibilityLabel={tab().badgeLabel
-        ? `${tab().label}, ${tab().badgeLabel}`
-        : tab().label}
+      accessibilityLabel={accessibleName()}
       accessibilityState={disabled()
         ? {
             selected: props.active(),
@@ -726,11 +776,17 @@ function TabCell(props: {
         },
       }}
       style={{
-        // Fixed rows divide the container into equal slots (hub);
-        // scrollable tabs shrink-wrap their content at the 90dp floor.
+        // Fixed rows share the measured widest width (and cap to the row
+        // slot); scrollable tabs shrink-wrap their content at the 90dp floor.
         ...(props.scrollable()
           ? { flexShrink: 0, minWidth: scrollableMinTabWidth }
-          : { flex: 1 }),
+          : {
+              flexGrow: 0,
+              flexShrink: 0,
+              width: props.fixedWidth() > 0
+                ? props.fixedWidth()
+                : undefined,
+            }),
         flexDirection: leading()
           ? 'row'
           : 'column',
@@ -767,14 +823,18 @@ function TabCell(props: {
           owns its own 4dp offset); stacked/label-only = the column with
           the padded label. */}
       {iconSlot()}
-      {leading()
+      {leading() && tab().label !== undefined
         ? (
             <View style={{ width: inlineIconLabelSpace, flexShrink: 0 }} />
           )
         : null}
-      {leading()
-        ? labelText(false)
-        : labelText(true)}
+      {tab().label !== undefined
+        ? (
+            leading()
+              ? labelText(false)
+              : labelText(true)
+          )
+        : null}
       {leading() && tab().badge !== undefined
         ? (
             <View style={{ pointerEvents: 'none', marginLeft: badgeInlineGap }}>
@@ -826,6 +886,25 @@ export function Tabs(props: TabsProps) {
   const md = useMaterialTheme()
   // Scrollable is mount-time configuration (structural, not reactive).
   const scrollable = () => props.scrollable ?? false
+  const align = () => props.align ?? 'start'
+  const justify = () => scrollable()
+    ? undefined
+    : align() === 'center'
+      ? 'center'
+      : 'flex-start'
+  // The horizontal Scroll's real state (scrollable rows only): its viewport
+  // width, current offset, and the last focused/selected tab waiting for a
+  // layout before it can be brought back inside the viewport.
+  const viewportWidth = signal(0)
+  const scrollX = signal(0)
+  const pendingScroll = signal<string | null>(scrollable()
+    ? props.value
+    : null)
+  let scrollNode: ScrollRef | undefined
+  const requestScroll = (id: string) => {
+    if (scrollable())
+      pendingScroll.set(id)
+  }
   // Which tab holds the keyboard focus (drives the arrow bindings below;
   // the framework's Tab cycling delivers onFocus/onBlur to press-taking
   // views on macOS and the web). The tablist itself is a pure container and
@@ -840,16 +919,23 @@ export function Tabs(props: TabsProps) {
   }
   const focusTab = (id: string) => tabNodes[id]?.focus()
   const onTabFocusChange = (id: string, isFocused: boolean) => {
-    if (isFocused)
+    if (isFocused) {
       focusedId.set(id)
-    else if (focusedId() === id)
+      requestScroll(id)
+    }
+    else if (focusedId() === id) {
       focusedId.set(null)
+    }
   }
   // Per-tab layout origins (parent-relative frames — types.d.ts Bounds).
   // Drives the sliding indicator; empty until the first layout pass
   // (a device's first frame has no onLayout yet → the inline fallback
   // renders).
   const layouts = signal<Record<string, Bounds>>({})
+  // The first (natural) width of each fixed tab; the fixed row caps every
+  // tab at the widest one and fits the group to the available row width.
+  const intrinsicWidths = signal<Record<string, number>>({})
+  const rowWidth = signal(0)
   // The sliding bar's width (snaps per selected tab — see the header).
   const barWidth = signal(0)
   // The one bar's x offset, animated on the UI thread.
@@ -858,8 +944,26 @@ export function Tabs(props: TabsProps) {
   let placed = false
 
   const reportLayout = (id: string, bounds: Bounds) => {
+    // The first pass measures the natural (un-capped) cell width; later
+    // onLayouts report the capped fixed width and must not feed back into it.
+    if (!scrollable() && intrinsicWidths()[id] === undefined)
+      intrinsicWidths.update(all => ({ ...all, [id]: bounds.size.width }))
     layouts.update(all => ({ ...all, [id]: bounds }))
   }
+
+  /** Fixed-row tab width: the widest intrinsic tab, capped by the row slot. */
+  const fixedWidth = computed(() => {
+    if (scrollable() || rowWidth() <= 0 || props.items.length === 0)
+      return 0
+    let widest = 0
+    for (const item of props.items) {
+      const intrinsic = intrinsicWidths()[item.id]
+      if (intrinsic === undefined)
+        return 0
+      widest = Math.max(widest, intrinsic)
+    }
+    return Math.min(widest, rowWidth() / props.items.length)
+  })
 
   // The custom indicator's measured frames (androidx TabPosition list):
   // laid-out tabs in items order, tablist coordinates. Empty until the
@@ -914,7 +1018,49 @@ export function Tabs(props: TabsProps) {
     if (!props.indicator && layouts()[id] === undefined && layoutAnimationAllowed())
       LayoutAnimation.spring()
     props.onChange?.(id)
+    requestScroll(id)
   }
+
+  // A controlled value change (not only a press/arrow) also brings the newly
+  // selected tab into view.
+  let lastSelected = props.value
+  effect(() => {
+    const id = props.value
+    if (id === lastSelected)
+      return
+    lastSelected = id
+    requestScroll(id)
+  })
+
+  // Minimal scroll-into-view: once the requested tab and the viewport are
+  // measured, move only when the tab's frame is outside the visible range.
+  // Centering is deliberately not attempted (androidx has no scroll API;
+  // the hub asks for access, not a particular alignment). Reduced motion
+  // jumps instead of animating.
+  effect(() => {
+    const id = pendingScroll()
+    if (id === null || !scrollable())
+      return
+    const bounds = layouts()[id]
+    const viewport = viewportWidth()
+    if (bounds === undefined || viewport <= 0)
+      return
+    const current = scrollX()
+    const left = bounds.origin.x
+    const right = left + bounds.size.width
+    let target = current
+    if (left < current)
+      target = left
+    else if (right > current + viewport)
+      target = right - viewport
+    if (target !== current) {
+      scrollNode?.scrollTo({
+        x: Math.max(0, target),
+        animated: !reduceMotion(),
+      })
+    }
+    pendingScroll.set(null)
+  })
 
   // Arrow-key navigation while a TAB has keyboard focus (the tablist is
   // not a stop). Bindings are app-global, so they exist only while
@@ -978,6 +1124,10 @@ export function Tabs(props: TabsProps) {
     <View
       role="tablist"
       testID={props.testID}
+      onLayout={({ bounds: b }) => {
+        if (b.size.width > 0)
+          rowWidth.set(b.size.width)
+      }}
       // A PURE container: no press, no label. A labelled non-container view
       // is ONE accessibility element on iOS (native_view.rs `a11y_element`)
       // and hid every tab; nsh also has no aria-controls / aria-labelledby
@@ -989,6 +1139,7 @@ export function Tabs(props: TabsProps) {
       style={[
         {
           flexDirection: 'row',
+          justifyContent: justify(),
           height: tabRowHeight(variant(), props.items, tokens),
           backgroundColor:
             variant() === 'secondary'
@@ -1024,6 +1175,8 @@ export function Tabs(props: TabsProps) {
             active={() => props.value === tab().id}
             variant={variant}
             scrollable={scrollable}
+            fixedWidth={fixedWidth}
+            onLabelLayout={props.onLabelLayout}
             selectedWithoutLayout={() => layouts()[props.value] === undefined}
             customIndicator={() => props.indicator !== undefined}
             onSelect={select}
@@ -1128,7 +1281,19 @@ export function Tabs(props: TabsProps) {
   // focus). scrollable is read once — mount-time configuration.
   return scrollable()
     ? (
-        <Scroll horizontal scrollbar={false}>
+        <Scroll
+          ref={node => (scrollNode = node)}
+          horizontal
+          scrollbar={false}
+          onLayout={({ bounds: b }) => {
+            if (b.size.width > 0)
+              viewportWidth.set(b.size.width)
+          }}
+          onScroll={(e) => {
+            scrollX.set(e.offset.x)
+            props.onScroll?.(e.offset.x)
+          }}
+        >
           {tablist}
         </Scroll>
       )

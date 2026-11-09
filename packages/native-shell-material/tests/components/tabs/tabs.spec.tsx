@@ -182,3 +182,75 @@ test('a11y: every enabled tab is a Tab stop (the tablist is a container); Space 
   await app.keyboard.press('end')
   await app.waitFor('text:selected: profile')
 })
+
+test('icon-only: accessibilityLabel names the tab, no visible label, press and arrows select', async () => {
+  const app = await open('./tests/fixtures/tabs-icon.tsx', { platform: 'macos', clock: {} })
+  expect(app.texts()).toEqual(['selected: home'])
+  expect(app.shows('role:tab[Home tab]')).toBe(true)
+  expect(app.shows('role:tab[Search tab]')).toBe(true)
+  await app.press('role:tab[Search tab]')
+  await app.waitFor('text:selected: search')
+
+  // The keyboard path uses the same names: first Tab, then Right selects.
+  const arrows = await open('./tests/fixtures/tabs-icon.tsx', { platform: 'macos', clock: {} })
+  await arrows.keyboard.press('tab')
+  await arrows.keyboard.press('right')
+  await arrows.waitFor('text:selected: search')
+})
+
+test('scrollable: an off-screen selected tab is scrolled into view through ScrollRef', async () => {
+  const app = await open('./tests/fixtures/tabs-scroll.tsx', { platform: 'macos', clock: {} })
+  expect(app.texts()).toContain('selected: overview scroll: 0')
+  // The only pressables are the tabs: focus the first, then End selects the
+  // last (Billing), which starts beyond the 390pt viewport.
+  await app.keyboard.press('tab')
+  await app.keyboard.press('end')
+  await app.waitUntil(() => {
+    const caption = app.texts().find(t => t.startsWith('selected: billing scroll:'))
+    return caption !== undefined && Number(caption.slice('selected: billing scroll: '.length)) > 0
+  })
+})
+
+test('label truncation: a constrained long label stays one line', async () => {
+  const app = await open('./tests/fixtures/tabs-layout.tsx', { clock: {}, height: 2000 })
+  await app.waitFor('id:tlong-status')
+  await app.waitUntil(() => {
+    const caption = app.texts().find(t => t.startsWith('label height: '))
+    return caption !== undefined && Number(caption.slice('label height: '.length)) > 0
+  })
+  const height = Number(app.texts().find(t => t.startsWith('label height:'))?.slice('label height: '.length))
+  expect(height).toBeGreaterThan(0)
+  expect(height).toBeLessThan(30)
+})
+
+test('fixed row: every tab uses the widest width; align start and center place the group', async () => {
+  interface Position { id: string, x: number, width: number }
+  const parse = (text: string | undefined, tag: string): Position[] => {
+    const prefix = `${tag}:`
+    if (text === undefined || !text.startsWith(prefix))
+      return []
+    return text.slice(prefix.length).split(',').map((part) => {
+      const [id, rest] = part.split('@')
+      const [x, width] = (rest ?? '').split('+')
+      return {
+        id,
+        x: Number(x),
+        width: Number(width),
+      }
+    })
+  }
+  const app = await open('./tests/fixtures/tabs-layout.tsx', { clock: {}, height: 2000 })
+  await app.waitUntil(() => {
+    const start = parse(app.texts().find(t => t.startsWith('start:')), 'start')
+    const center = parse(app.texts().find(t => t.startsWith('center:')), 'center')
+    return start.length === 3 && center.length === 3 && start.every(p => p.width > 0)
+  })
+  const start = parse(app.texts().find(t => t.startsWith('start:')), 'start')
+  const center = parse(app.texts().find(t => t.startsWith('center:')), 'center')
+  // The widest intrinsic tab sizes the row; no tab exceeds it.
+  const widest = Math.max(...start.map(p => p.width))
+  expect(start.every(p => p.width === widest)).toBe(true)
+  expect(start[0].x).toBe(0)
+  // The centered group leaves a fluid leading margin.
+  expect(center[0].x).toBeGreaterThan(start[0].x)
+})
