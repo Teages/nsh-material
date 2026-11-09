@@ -127,19 +127,23 @@ test('a11y: each presentation keeps its audited chrome role/name; the suite root
   expect(expanded.count('role:tab[Home]')).toBe(1)
 })
 
-test('a11y: the item badge renders on the bar and drawer; the rail presentation drops it (deferred)', async () => {
-  // The suite's shared item accepts a badge element; the bar's badge slot and
-  // the drawer's row end render it, while the collapsed rail has no badge slot
-  // (its own placeholder). The spoken badge text is deferred with the suite's
-  // item type (see the suite's UNIMPLEMENTED(component)).
+test('a11y: the item badge renders on every presentation (bar, rail, drawer)', async () => {
+  // The suite forwards its shared item to the audited chrome. All three
+  // presentations now render the badge element: the rail grew its own slot
+  // (navigation-rail#1), which retired navigation-suite#3's "the rail
+  // presentation drops the item badge". The spoken composition (`badgeLabel`
+  // on the suite item) is still open as navigation-suite#1.
   const compact = await open('./tests/fixtures/navigation-suite.tsx', { clock: {}, width: 390, height: 800 })
   expect(compact.texts()).toContain('7')
+  expect(compact.count('id:demo-nav-suite-bar-search >> text:7')).toBe(1)
 
   const medium = await open('./tests/fixtures/navigation-suite.tsx', { clock: {}, width: 700, height: 800 })
-  expect(medium.texts()).not.toContain('7')
+  expect(medium.texts()).toContain('7')
+  expect(medium.count('id:demo-nav-suite-rail-search >> text:7')).toBe(1)
 
   const expanded = await open('./tests/fixtures/navigation-suite.tsx', { clock: {}, width: 900, height: 900 })
   expect(expanded.texts()).toContain('7')
+  expect(expanded.count('id:demo-nav-suite-drawer-item-search >> text:7')).toBe(1)
 })
 
 test('focus order: compact content then the bottom bar; medium rail and expanded drawer before the content', async () => {

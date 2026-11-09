@@ -159,12 +159,11 @@ export function badgeAnnouncement(
       : badgeCountText(props.count ?? 0))
 }
 
-// UNIMPLEMENTED(component): badge slots on NavigationRail and TopAppBar (and
-// NavigationSuite's rail presentation drops the item badge) —
+// UNIMPLEMENTED(component): a badge slot on TopAppBar —
 // .agents/skills/material-design/references/components/badges/guidelines.md
 // "Badges are most commonly used within other components, such as navigation
-// bar, navigation rail, app bars, and tabs" (only bar/tabs/drawer/suite carry
-// a badge slot today).
+// bar, navigation rail, app bars, and tabs" (bar, tabs, drawer, rail and the
+// suite's three presentations carry one now; the app bar does not).
 
 /**
  * The host side of the pin: the anchor box itself (absolute, invisible,

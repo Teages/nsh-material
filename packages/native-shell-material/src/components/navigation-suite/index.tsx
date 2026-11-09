@@ -217,15 +217,6 @@ export function NavigationSuite(props: NavigationSuiteProps) {
         props.style,
       ]}
     >
-      {/* UNIMPLEMENTED(component): the rail presentation drops the item
-          badge — navigation-rail/index.tsx has no badge slot (its own
-          placeholder), so the suite's `NavigationSuiteItem.badge` is ignored
-          here. badges/guidelines.md "Badges are most commonly used within
-          other components, such as navigation bar, navigation rail, app bars,
-          and tabs." / navigation-rail/guidelines.md §Badges "In compact nav
-          rails, the badge is placed in the upper right corner of the icon. In
-          expanded nav rails, the badge should be placed next to the label
-          text." Deferred to the post-scan backfill (the rail family's slot). */}
       <If when={presentation() === 'rail'}>
         <NavigationRail
           items={suiteItems(props)}
