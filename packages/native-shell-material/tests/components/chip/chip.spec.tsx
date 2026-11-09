@@ -161,6 +161,103 @@ test('disabled chips reject presses across the sets (including the disabled ✕)
   expect(app.texts()).toContain('input: taps 0 · removed 0')
 })
 
+test('input avatar: the with-avatar slot takes precedence over the icon and the icon slot still works', async () => {
+  const app = await open('./tests/fixtures/chip.tsx', { clock: {} })
+  // The caller's element renders in the 24dp leading slot (hidden from
+  // assistive tech — the chip's ONE name is its label)…
+  expect(app.texts()).toContain('AVATAR')
+  expect(app.shows('id:chip-avatar-avatar')).toBe(true)
+  expect(app.count('role:checkbox[Avatar chip]')).toBe(1)
+  // …before the label (the leading-slot order), and the icon is not mounted
+  // when both are given (Chip.kt:1135-1136 "the avatar will take precedence").
+  const texts = app.texts()
+  expect(texts.indexOf('AVATAR')).toBeLessThan(texts.indexOf('Avatar chip'))
+  expect(app.texts()).not.toContain('ICON-HIDDEN')
+  // The 18dp icon slot is unchanged on an input chip without an avatar…
+  expect(app.texts()).toContain('ICON-SHOWN')
+  // …and the avatar is input-only: another variant ignores it.
+  expect(app.texts()).not.toContain('AVATAR-ASSIST')
+})
+
+test('Backspace/Delete: only the focused removable input chip removes, once per press; other focuses are inert', async () => {
+  const app = await open('./tests/fixtures/chip.tsx', { clock: {}, platform: 'macos' })
+  // The focused two-action input chip: Backspace takes the SAME remove path as
+  // its ✕, once, and doesn't press the chip body.
+  await app.press('id:chip-input-focus')
+  await app.keyboard.press('backspace')
+  await app.waitFor('text:input: taps 0 · removed 1')
+  await app.keyboard.press('delete')
+  await app.waitFor('text:input: taps 0 · removed 2')
+  // A remove-only input chip is ONE element and follows the same key path.
+  await app.press('id:chip-input-only-focus')
+  await app.keyboard.press('backspace')
+  await app.waitFor('text:input: taps 0 · removed 3')
+  // Another element holds the focus: no chip key path fires.
+  await app.press('id:chip-assist-focus')
+  await app.keyboard.press('backspace')
+  await app.waitFor('text:input: taps 0 · removed 3')
+  // A removable FILTER chip is outside the hub's input-chip row.
+  await app.press('id:chip-filter-remove-focus')
+  await app.keyboard.press('backspace')
+  await app.waitFor('text:input: taps 0 · removed 3')
+  // An editing field owns Backspace/Delete: the chip's binding must not fire
+  // (the keymap's editing-key gate + the chip's own focus gate).
+  await app.type('id:chip-edit', 'x')
+  await app.keyboard.press('backspace')
+  expect(app.texts()).toContain('input: taps 0 · removed 3')
+})
+
+test('ChipGroup: one Tab stop, arrows move the focus and skip disabled, Home/End, no wrap by default', async () => {
+  const app = await open('./tests/fixtures/chip.tsx', { clock: {}, platform: 'macos' })
+  // The group is a named container; its chips keep their own checkbox roles
+  // and the disabled chip is unavailable.
+  expect(app.count('role:group[Filters]')).toBe(1)
+  expect(app.count('role:checkbox[One]')).toBe(1)
+  expect(app.enabled('id:chip-group-three')).toBe(false)
+  // ONE Tab stop: from the before sink the next Tab lands on the group's
+  // active chip, and the next Tab leaves to the after sink.
+  await app.press('id:chip-group-focus-before')
+  await app.waitFor('text:group: focus before · selected none')
+  await app.keyboard.press('tab')
+  await app.waitFor('text:group: focus one · selected none')
+  await app.keyboard.press('tab')
+  await app.waitFor('text:group: focus after · selected none')
+  // Arrows move the focus inside the group, skipping the disabled third chip.
+  await app.press('id:chip-group-focus-before')
+  await app.waitFor('text:group: focus before · selected none')
+  await app.keyboard.press('tab')
+  await app.keyboard.press('right')
+  await app.waitFor('text:group: focus two · selected none')
+  await app.keyboard.press('right')
+  await app.waitFor('text:group: focus four · selected none')
+  // No wrap (the chips page's arrow row has no wrap clause): right at the last
+  // chip stays, left walks back, Home/End reach the enabled ends.
+  await app.keyboard.press('right')
+  await app.waitFor('text:group: focus four · selected none')
+  await app.keyboard.press('left')
+  await app.waitFor('text:group: focus two · selected none')
+  await app.keyboard.press('home')
+  await app.waitFor('text:group: focus one · selected none')
+  await app.keyboard.press('end')
+  await app.waitFor('text:group: focus four · selected none')
+  // The group is focus-only: Space/Enter still activates the focused chip.
+  await app.keyboard.press('enter')
+  await app.waitFor('text:group: focus four · selected four')
+})
+
+test('ChipGroup wrap=true: the arrows wrap past the ends', async () => {
+  const app = await open('./tests/fixtures/chip.tsx', { clock: {}, platform: 'macos' })
+  await app.press('id:chip-group-wrap-focus-before')
+  await app.waitFor('text:group-wrap: wrap focus before')
+  await app.keyboard.press('tab')
+  await app.waitFor('text:group-wrap: wrap focus w1')
+  // Left from the first wraps to the last; right from the last wraps back.
+  await app.keyboard.press('left')
+  await app.waitFor('text:group-wrap: wrap focus w2')
+  await app.keyboard.press('right')
+  await app.waitFor('text:group-wrap: wrap focus w1')
+})
+
 test('platform branches: android (native ripple) and web (ink) press, delete and hover without error', async () => {
   const android = await open('./tests/fixtures/chip.tsx', { clock: {}, platform: 'android' })
   await android.press('id:chip-filter')

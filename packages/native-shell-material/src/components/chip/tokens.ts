@@ -130,7 +130,10 @@
  *   `null`), so the default draws no ring and the focus state layer stays the
  *   cue. A theme that assigns the two rows gets a real ring; nothing is
  *   invented.
- * - `withAvatar.*` (input) — the backward-compatible API has no avatar slot.
+ * - `withAvatar.*` (input) — consumed by `Chip.avatar`: the family renders
+ *   the caller's element in the 24dp full-corner slot (clipped) and applies
+ *   the disabled 0.38 alpha; the avatar takes precedence over a leading icon
+ *   (Chip.kt:1135-1136).
  *
  * Leaf contracts: the PUBLIC value contracts are declared BEFORE the defaults
  * and the defaults are checked as `ComponentDefaults<…>`; no public type ever

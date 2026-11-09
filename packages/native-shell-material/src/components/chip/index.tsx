@@ -21,21 +21,30 @@
  * - The hub is silent on corner morphing (one static 8dp corner); androidx
  *   37.2.1's opt-in ladder is applied through `shapes` for filter and input
  *   only, and the hub still wins the default.
- * - `dragged.*` and `withAvatar.*` rows stay addressable with no consumer (no
- *   drag interaction, no avatar slot).
+ * - `dragged.*` rows stay addressable with no consumer (nsh has no drag
+ *   interaction). The input chip's `withAvatar.*` rows are consumed by
+ *   `Chip.avatar` (below).
+ *
+ * The input chip's avatar: `Chip.avatar` renders the caller's element in the
+ * hub's 24dp `with-avatar` slot — full corner (12dp on 24), clipped, disabled
+ * at the audited 0.38 alpha, left padding 4dp, 8dp before the label — and
+ * takes precedence over `icon` (Chip.kt:1135-1136 "the avatar will take
+ * precedence", the shaping/clipping at :1204-1219). The 18dp `icon` row is
+ * unchanged for an input chip without an avatar.
  */
 
-import type { JSX, PressEvent, ViewStyle } from 'nsh'
+import type { JSX, PressEvent, ViewRef, ViewStyle } from 'nsh'
 import type { IconSource } from '../../foundation/icon'
 
 import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { CornerToken } from '../../foundation/token/keys'
 import type { BaseTheme, ElevationRow } from '../../foundation/token/material-theme'
 import type { AssistChipTokenContract, ChipContainerTokenContract, FilterChipTokenContract, InputChipTokenContract, SuggestionChipTokenContract } from './tokens'
-import { computed, createAnimatedValue, effect, platform, reduceMotion, signal, Text, View } from 'nsh'
+import { cleanup, computed, createAnimatedValue, effect, keymap, platform, reduceMotion, signal, Text, View } from 'nsh'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { exitOverlayFrom, springPresetFrom, springTo, timingTo } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
+import { rovingFocus } from '../../foundation/roving-focus'
 import { blend, hitSlopForTarget, springTransition, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -77,6 +86,17 @@ export interface ChipProps {
    */
   icon?: ChipIcon
   /**
+   * The input chip's leading avatar — the hub's `md.comp.input-chip
+   * .with-avatar.*` slot (24dp, full corner = 12dp radius, clipped;
+   * disabled at 0.38). The caller supplies the element (an image/initials);
+   * the family sizes and clips it and hides it from assistive tech (the
+   * hub's "Image / Icon within chip: Hide image" row). Takes precedence over
+   * `icon` when both are given (Chip.kt:1135-1136 "the avatar will take
+   * precedence"). Other variants ignore it — the hub publishes with-avatar
+   * rows for the input chip only.
+   */
+  avatar?: JSX.Element
+  /**
    * Selection state — filter: the set's selected rows + the check;
    * input: the set's own selected rows; assist/suggestion: the recorded
    * legacy borrow of the filter selected rows.
@@ -115,6 +135,22 @@ export interface ChipProps {
   disabled?: boolean
   /** Press handler (the chip body — assist/filter/suggestion presses). */
   onPress?: (e?: PressEvent) => void
+  /**
+   * The chip body's native ref — for focusing it programmatically, and the
+   * channel `ChipGroup` uses to rove the keyboard focus. The two-action
+   * variant's ref is the chip body (the remove action is a sibling element).
+   */
+  ref?: ViewRef | ((node: ViewRef) => void)
+  /**
+   * Overrides the body's Tab-stop status. Omit it for the native default (a
+   * pressable chip is a Tab stop, a handler-less one is not); `ChipGroup`
+   * passes `true` for its one active chip and `false` for the rest so the
+   * group is one stop.
+   */
+  focusable?: boolean
+  /** The chip body gained/lost the keyboard focus (composed by `ChipGroup`). */
+  onFocus?: () => void
+  onBlur?: () => void
   testID?: string
   /**
    * Layout-only classes for the caller (visual overrides go through
@@ -130,12 +166,6 @@ export interface ChipProps {
   /** Extra style, merged over the component's own (wins). */
   style?: any
 }
-
-// UNIMPLEMENTED(variant): the input chip's 24dp leading avatar —
-// .agents/skills/material-design/references/components/chips/specs.md
-// "with-avatar.avatar.size" = 24dp / guidelines.md "Leading images, such as
-// avatars, are sized larger than leading icons or logos" (the `icon` slot is
-// the 18dp icon row; no avatar slot/shape/opacity consumer exists).
 
 /** A chip corner: a sys shape token or an explicit point radius. */
 export type ChipCorner = CornerToken | 'full' | number
@@ -231,6 +261,8 @@ export interface ChipColors {
 /** The hub Measurements-table paddings (not token rows). */
 const PADDING_EDGE = 16
 const PADDING_EDGE_WITH_ELEMENT = 8
+/** The hub's input-chip measurement "Left padding for avatar 4dp". */
+const PADDING_EDGE_WITH_AVATAR = 4
 const PADDING_BETWEEN = 8
 /** The hub Input-chip row: "Target size for close icon: Min 48dp". */
 const DELETE_TARGET = 48
@@ -1064,9 +1096,31 @@ export function Chip(props: ChipProps) {
    */
   const pressedInk = () => withAlpha(colors().pressedLayer, colors().pressedOpacity)
 
-  // Leading-element presence decides the 8dp edge padding (the hub's
-  // "left/right padding with icon"); a selected check counts.
-  const hasLeading = () => props.icon !== undefined || (hasCheckContract(variant()) && selected())
+  /**
+   * The input chip's avatar (md.comp.input-chip.with-avatar.*): the input
+   * variant only; it takes precedence over `icon` (Chip.kt:1135-1136) and is
+   * drawn at the hub's 24dp / full-corner slot, clipped, with the audited
+   * disabled alpha. The caller owns the element; the family owns the slot.
+   */
+  const inputAvatar = () => variant() === 'input'
+    ? props.avatar
+    : undefined
+  const avatarSize = () => inputTokens.withAvatar.avatar.size()
+  const avatarRadius = () => chipCornerRadius(
+    md,
+    inputTokens.withAvatar.avatar.shape(),
+    avatarSize(),
+  )
+  const avatarOpacity = () => props.disabled === true
+    ? inputTokens.withAvatar.disabled.avatar.opacity()
+    : 1
+
+  // Leading-element presence decides the edge padding (the hub's "left/right
+  // padding with icon"; the avatar has its own 4dp row); a selected check
+  // counts.
+  const hasLeading = () => inputAvatar() !== undefined
+    || props.icon !== undefined
+    || (hasCheckContract(variant()) && selected())
   // Trailing-element presence decides the 8dp edge padding (the hub's
   // "left/right padding with icon"); the delete ✕ and the general
   // trailing icon share the one slot (onDelete wins — see the prop docs).
@@ -1128,14 +1182,32 @@ export function Chip(props: ChipProps) {
     && (props.onPress !== undefined
       || (props.disabled === true && props.onDelete === undefined))
   const removeLabel = () => props.deleteLabel ?? `Remove ${props.label}`
-  // UNIMPLEMENTED(behavior): Backspace/Delete removes the focused input chip —
-  // .agents/skills/material-design/references/components/chips/accessibility.md
-  // "Backspace or Delete | Removes currently focused input chip" (the remove
-  // action is reachable; chip-level key handling is not wired).
-  // UNIMPLEMENTED(behavior): arrow keys move focus between chips —
-  // .agents/skills/material-design/references/components/chips/accessibility.md
-  // "Arrows | Moves focus between chips" (chips are separate focus stops in
-  // a caller row; no chip-group/roving-focus component exists).
+  /**
+   * chips/accessibility.md keyboard table: "Backspace or Delete | Removes
+   * currently focused input chip". A chip body is a View and nsh has no
+   * per-view key handler (`onKeyPress` is Input-only), so the key path is the
+   * app-wide `keymap`, bound ONLY while THIS removable input chip holds the
+   * keyboard focus (`focused` is the body's own focus signal). Two gates
+   * follow: the effect's `focused()` check unbinds when any other element
+   * takes the focus, and `keymap`'s default `when` never fires Backspace/
+   * Delete while an editing field uses the key (KeyBindingOptions.when).
+   * `repeat: false` = one removal per key press, exactly the row's action;
+   * the handler is the same `onDelete` the ✕/remove-only body calls.
+   */
+  effect(() => {
+    if (!focused()
+      || variant() !== 'input'
+      || props.onDelete === undefined
+      || props.disabled === true) {
+      return
+    }
+    const remove = () => props.onDelete?.()
+    const unbind = keymap.bind(
+      { backspace: remove, delete: remove },
+      { repeat: false },
+    )
+    cleanup(unbind)
+  })
   const rootLabel = () => {
     if (selectableRole())
       return props.label
@@ -1226,6 +1298,10 @@ export function Chip(props: ChipProps) {
   const chip = (
     <View
       testID={props.testID}
+      ref={props.ref}
+      // The native default (a pressable body is a Tab stop) when omitted;
+      // ChipGroup forces its one active chip on and the others off.
+      focusable={props.focusable}
       role={selectableRole()
         ? 'checkbox'
         : rootPress()
@@ -1254,11 +1330,14 @@ export function Chip(props: ChipProps) {
           hovered.set(true)
       }}
       onFocus={() => {
-        if (!props.disabled)
+        if (!props.disabled) {
           focused.set(true)
+          props.onFocus?.()
+        }
       }}
       onBlur={() => {
         focused.set(false)
+        props.onBlur?.()
       }}
       onPressDown={(e) => {
         if (!props.disabled && rootPress()) {
@@ -1288,9 +1367,11 @@ export function Chip(props: ChipProps) {
       style={[
         {
           height: container().height,
-          paddingLeft: hasLeading()
-            ? PADDING_EDGE_WITH_ELEMENT
-            : PADDING_EDGE,
+          paddingLeft: inputAvatar() !== undefined
+            ? PADDING_EDGE_WITH_AVATAR
+            : hasLeading()
+              ? PADDING_EDGE_WITH_ELEMENT
+              : PADDING_EDGE,
           paddingRight: twoActions()
             ? PADDING_EDGE_WITH_ELEMENT + iconSize() + PADDING_BETWEEN
             : hasTrailing()
@@ -1345,33 +1426,77 @@ export function Chip(props: ChipProps) {
           recolors it — no check). Without an `icon` the check occupies
           the slot only while selected (its entrance still plays — the
           layer mounts reading the 0 value, then the effect springs it). */}
-      {props.icon
+      {inputAvatar() !== undefined
         ? (
+      /* The input chip's avatar (md.comp.input-chip.with-avatar.*): the
+         24dp full-corner slot, clipped, hidden from assistive tech (the
+         hub's "Image / Icon within chip: Hide image" row). It takes
+         precedence over `icon` (Chip.kt:1135-1136), so the icon branch below
+         is not mounted when an avatar is present. */
             <View
+              testID={props.testID
+                ? `${props.testID}-avatar`
+                : undefined}
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
               style={{
-                position: 'relative',
-                minWidth: iconSize(),
-                minHeight: iconSize(),
+                width: avatarSize(),
+                height: avatarSize(),
+                borderRadius: avatarRadius(),
+                overflow: 'hidden',
                 flexShrink: 0,
                 alignItems: 'center',
                 justifyContent: 'center',
+                opacity: avatarOpacity(),
               }}
             >
-              <If when={!(hasCheckContract(variant()) && selected())}>{leadElement()}</If>
-              <If when={hasCheckContract(variant())}>
+              {props.avatar}
+            </View>
+          )
+        : props.icon
+          ? (
+              <View
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                style={{
+                  position: 'relative',
+                  minWidth: iconSize(),
+                  minHeight: iconSize(),
+                  flexShrink: 0,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <If when={!(hasCheckContract(variant()) && selected())}>{leadElement()}</If>
+                <If when={hasCheckContract(variant())}>
+                  <View
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
+                    style={{
+                      position: 'absolute',
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      opacity: checkOpacity,
+                      transform: [
+                        { scale: checkScale },
+                      ],
+                    }}
+                  >
+                    <Icon name="check" size={iconSize()} color={colors().leadingIcon} />
+                  </View>
+                </If>
+              </View>
+            )
+          : (
+              <If when={hasCheckContract(variant()) && selected()}>
                 <View
                   accessibilityElementsHidden
                   importantForAccessibility="no-hide-descendants"
                   style={{
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    alignItems: 'center',
-                    justifyContent: 'center',
                     opacity: checkOpacity,
                     transform: [
                       { scale: checkScale },
@@ -1381,24 +1506,7 @@ export function Chip(props: ChipProps) {
                   <Icon name="check" size={iconSize()} color={colors().leadingIcon} />
                 </View>
               </If>
-            </View>
-          )
-        : (
-            <If when={hasCheckContract(variant()) && selected()}>
-              <View
-                accessibilityElementsHidden
-                importantForAccessibility="no-hide-descendants"
-                style={{
-                  opacity: checkOpacity,
-                  transform: [
-                    { scale: checkScale },
-                  ],
-                }}
-              >
-                <Icon name="check" size={iconSize()} color={colors().leadingIcon} />
-              </View>
-            </If>
-          )}
+            )}
       <Text style={[
         labelType(),
         { color: colors().label },
@@ -1446,6 +1554,130 @@ export function Chip(props: ChipProps) {
     <View style={{ position: 'relative', alignSelf: 'flex-start' }}>
       {chip}
       {deleteAction()}
+    </View>
+  )
+}
+
+/**
+ * One chip of a `ChipGroup`: the Chip's props plus an optional stable key
+ * (`id`; the label is the fallback). The group owns the item's focus channel
+ * (its `ref`, `focusable` and the composed `onFocus`/`onBlur`), so those
+ * fields are taken from the group there.
+ */
+export interface ChipGroupItem extends ChipProps {
+  /** A stable key for the row (fallback: the label). */
+  id?: string
+}
+
+export interface ChipGroupProps {
+  /** The chips, in focus order. */
+  items: ChipGroupItem[]
+  /**
+   * The group's accessible name (`role="group"`; a container role on iOS, so
+   * the label does not collapse the chips). Omit it when a visible label
+   * outside the group already introduces the set (the hub's "Add a label
+   * before the chip group" guidance).
+   */
+  label?: string
+  /**
+   * The arrow axis: "horizontal" (default — Left/Right, the chip row) or
+   * "vertical" (Up/Down, a column).
+   */
+  orientation?: 'horizontal' | 'vertical'
+  /**
+   * Move past the ends (default false). The chips accessibility page's
+   * "Arrows | Moves focus between chips" row has no wrap clause (the
+   * radio-button page's row says "Wraps focus …"), and the pinned Compose
+   * chips have no custom arrow handler — the standard focus traversal does
+   * not wrap. Pass true for a group that follows the radio-like convention.
+   */
+  wrap?: boolean
+  /** Test id of the group wrapper; the chips carry their own. */
+  testID?: string
+  /** Layout-only classes for the caller (visual overrides go through `style`). */
+  class?: string
+  /** Extra style, merged over the group's own (wins). */
+  style?: any
+}
+
+/** The hub's "Padding between elements 8dp" as the group's default gap. */
+const CHIP_GROUP_GAP = 8
+
+/**
+ * A group of chips with ONE Tab stop (foundation/roving-focus): the arrow keys
+ * move the keyboard focus between the enabled chips, Home/End reach the ends,
+ * and a disabled chip is skipped. The chips keep their own roles, names,
+ * activation (Space/Enter presses the focused chip) and the two-action split;
+ * the group is focus-only — it never selects. A STANDALONE `Chip` outside a
+ * group keeps its own Tab stop and behavior.
+ *
+ * References:
+ * - .agents/skills/material-design/references/components/chips/
+ *   accessibility.md §Keyboard navigation ("Arrows | Moves focus between
+ *   chips"; "Tab | Moves focus to enabled chip or chip group"); the wrap
+ *   default follows this row's silence and the pinned traversal (see the
+ *   `wrap` prop).
+ * - .agents/skills/material-3/references/androidx-material3/Chip.kt
+ *   (`ChipGroupSingleLineSample` / `ChipGroupReflowSample` are laid out by a
+ *   Row/FlowRow; androidx publishes no ChipGroup focus component, so the
+ *   group is this family's wrapper).
+ */
+export function ChipGroup(props: ChipGroupProps) {
+  const orientation = () => props.orientation ?? 'horizontal'
+  const roving = rovingFocus({
+    count: () => props.items.length,
+    orientation: orientation(),
+    wrap: props.wrap ?? false,
+    disabled: index => props.items[index]?.disabled === true,
+  })
+  return (
+    <View
+      role="group"
+      accessibilityLabel={props.label}
+      testID={props.testID}
+      class={props.class}
+      style={[
+        {
+          flexDirection: orientation() === 'vertical'
+            ? 'column'
+            : 'row',
+          // The hub's reflow method (accessibility.md §Horizontal overflow):
+          // the group wraps; a caller can override with `style`.
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          columnGap: CHIP_GROUP_GAP,
+          rowGap: CHIP_GROUP_GAP,
+        },
+        props.style,
+      ]}
+    >
+      <Each of={props.items} key={item => item.id ?? item.label}>
+        {(itemAccessor, index) => {
+          const item = itemAccessor
+          const { id: _key, ...config } = item()
+          const rovingItem = roving.itemProps(index())
+          const callerRef = config.ref
+          return (
+            <Chip
+              {...config}
+              ref={(node) => {
+                rovingItem.ref(node)
+                if (typeof callerRef === 'function')
+                  callerRef(node)
+              }}
+              focusable={roving.isStop(index())}
+              onFocus={() => {
+                rovingItem.onFocus()
+                item().onFocus?.()
+              }}
+              onBlur={() => {
+                rovingItem.onBlur()
+                item().onBlur?.()
+              }}
+            />
+          )
+        }}
+      </Each>
     </View>
   )
 }

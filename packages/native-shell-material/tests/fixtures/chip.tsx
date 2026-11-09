@@ -9,9 +9,11 @@
  * Texts). Painted pixels stay with `tools/catalog-visual.mts`.
  */
 
+import type { ViewRef } from 'nsh'
 import type { AssistChipTokenContract, ChipTokenTrees, FilterChipTokenContract, InputChipTokenContract, SuggestionChipTokenContract } from '../../src/index'
 
 import { mount, Scroll, signal, Text, View } from 'nsh'
+import { Input } from 'nsh/base'
 import {
   ASSIST_CHIP_TOKEN_NAME,
   ASSIST_CHIP_TOKENS,
@@ -21,6 +23,7 @@ import {
   Chip,
   CHIP_SHAPES,
   chipContainer,
+  ChipGroup,
   chipIconSize,
   chipShape,
 
@@ -86,6 +89,24 @@ function ChipDemoApp() {
   // a wrapped anchor, one through a host's pin slot.
   const bellCount = signal(3)
   const pinnedCount = signal(42)
+  // Keyboard / group demos: the focused-chip captions, the group selection,
+  // the wrapping group, and the editing field the key gate must respect.
+  const editText = signal('hello')
+  const groupSelected = signal<string[]>([])
+  const wrapSelected = signal<string[]>([])
+  const groupFocus = signal('')
+  const wrapFocus = signal('')
+  const toggleIn = (ids: typeof groupSelected, id: string) =>
+    ids.update(list => list.includes(id)
+      ? list.filter(x => x !== id)
+      : [...list, id])
+  // The native refs the focus triggers call (Chip.ref / the group's roving).
+  let inputChipNode: ViewRef | undefined
+  let inputOnlyNode: ViewRef | undefined
+  let assistChipNode: ViewRef | undefined
+  let filterRemoveNode: ViewRef | undefined
+  let groupBeforeNode: ViewRef | undefined
+  let wrapBeforeNode: ViewRef | undefined
 
   return (
     <Scroll style={{ flex: 1, backgroundColor: '#ffffff' }}>
@@ -101,6 +122,7 @@ function ChipDemoApp() {
           variant="assist"
           label="Assist"
           testID="chip-assist"
+          ref={node => (assistChipNode = node)}
           onPress={() => assistTaps.update(n => n + 1)}
         />
         <Caption id="assist" text={`taps ${assistTaps()}`} />
@@ -178,6 +200,7 @@ function ChipDemoApp() {
           variant="input"
           label="ada@example.com"
           testID="chip-input"
+          ref={node => (inputChipNode = node)}
           onPress={() => inputTaps.update(n => n + 1)}
           onDelete={() => removed.update(n => n + 1)}
         />
@@ -189,6 +212,7 @@ function ChipDemoApp() {
           variant="input"
           label="only@example.com"
           testID="chip-input-only"
+          ref={node => (inputOnlyNode = node)}
           onDelete={() => removed.update(n => n + 1)}
         />
 
@@ -230,6 +254,187 @@ function ChipDemoApp() {
           testID="chip-off-input"
           onDelete={() => removed.update(n => n + 1000)}
         />
+
+        {/* ── The input chip's avatar (md.comp.input-chip.with-avatar.*) ─ */}
+        {/* The caller's element is sized/clipped by the family to the 24dp
+            full-corner slot and takes precedence over a leading icon
+            (Chip.kt:1135-1136); the avatar is input-only. */}
+        <Chip
+          variant="input"
+          label="Avatar chip"
+          avatar={<Text>AVATAR</Text>}
+          icon={<Text>ICON-HIDDEN</Text>}
+          testID="chip-avatar"
+          onPress={() => inputTaps.update(n => n + 1)}
+        />
+        <Chip
+          variant="input"
+          label="Icon still"
+          icon={<Text>ICON-SHOWN</Text>}
+          testID="chip-icon-only"
+        />
+        <Chip
+          variant="assist"
+          label="Avatar ignored"
+          avatar={<Text>AVATAR-ASSIST</Text>}
+          testID="chip-avatar-assist"
+          onPress={() => assistTaps.update(n => n + 1)}
+        />
+
+        {/* ── Backspace/Delete on a focused removable input chip ─────── */}
+        {/* The focus triggers use the chips' native refs (macOS keyboard
+            focus); the editing field proves the editing-key gate. */}
+        <View style={{ flexDirection: 'row', columnGap: 8, flexWrap: 'wrap' }}>
+          <View role="button" testID="chip-input-focus" onPress={() => inputChipNode?.focus()} style={{ padding: 8, backgroundColor: '#eeeeee' }}>
+            <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>Focus input chip</Text>
+          </View>
+          <View role="button" testID="chip-input-only-focus" onPress={() => inputOnlyNode?.focus()} style={{ padding: 8, backgroundColor: '#eeeeee' }}>
+            <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>Focus remove-only chip</Text>
+          </View>
+          <View role="button" testID="chip-assist-focus" onPress={() => assistChipNode?.focus()} style={{ padding: 8, backgroundColor: '#eeeeee' }}>
+            <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>Focus assist chip</Text>
+          </View>
+          <View role="button" testID="chip-filter-remove-focus" onPress={() => filterRemoveNode?.focus()} style={{ padding: 8, backgroundColor: '#eeeeee' }}>
+            <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>Focus filter remove</Text>
+          </View>
+        </View>
+        {/* A non-input removable chip: the hub's remove row is input-only, so
+            Backspace must not fire here (its onDelete bumps by 10). */}
+        <Chip
+          variant="filter"
+          label="Filter removable"
+          testID="chip-filter-remove"
+          ref={node => (filterRemoveNode = node)}
+          onDelete={() => removed.update(n => n + 10)}
+        />
+        <Input
+          testID="chip-edit"
+          value={editText()}
+          onChange={({ value }: { value: string }) => editText.set(value)}
+          placeholder="Editing field"
+          style={{
+            height: 40,
+            width: 220,
+            fontSize: 14,
+            lineHeight: 20,
+          }}
+        />
+
+        {/* ── ChipGroup: one Tab stop, arrows, Home/End, skip disabled ── */}
+        {/* The focus sinks make the group's single stop observable: the Tab
+            after the before sink lands on the group's active chip, the next
+            Tab leaves to the after sink. The chips stay individually
+            activatable (Enter toggles the focused filter chip). */}
+        <View style={{ flexDirection: 'row', columnGap: 8, flexWrap: 'wrap' }}>
+          <View role="button" testID="chip-group-focus-before" onPress={() => groupBeforeNode?.focus()} style={{ padding: 8, backgroundColor: '#eeeeee' }}>
+            <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>Focus group start</Text>
+          </View>
+        </View>
+        <View
+          testID="chip-group-before"
+          role="button"
+          accessibilityLabel="Before the chips"
+          focusable
+          ref={node => (groupBeforeNode = node)}
+          onFocus={() => groupFocus.set('before')}
+          style={{ padding: 8, backgroundColor: '#dddddd', alignSelf: 'flex-start' }}
+        >
+          <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>Before the chips</Text>
+        </View>
+        <ChipGroup
+          label="Filters"
+          testID="chip-group"
+          items={[
+            {
+              id: 'one',
+              variant: 'filter',
+              label: 'One',
+              testID: 'chip-group-one',
+              selected: groupSelected().includes('one'),
+              onPress: () => toggleIn(groupSelected, 'one'),
+              onFocus: () => groupFocus.set('one'),
+            },
+            {
+              id: 'two',
+              variant: 'filter',
+              label: 'Two',
+              testID: 'chip-group-two',
+              selected: groupSelected().includes('two'),
+              onPress: () => toggleIn(groupSelected, 'two'),
+              onFocus: () => groupFocus.set('two'),
+            },
+            {
+              id: 'three',
+              variant: 'filter',
+              label: 'Three',
+              testID: 'chip-group-three',
+              disabled: true,
+              onFocus: () => groupFocus.set('three'),
+            },
+            {
+              id: 'four',
+              variant: 'filter',
+              label: 'Four',
+              testID: 'chip-group-four',
+              selected: groupSelected().includes('four'),
+              onPress: () => toggleIn(groupSelected, 'four'),
+              onFocus: () => groupFocus.set('four'),
+            },
+          ]}
+        />
+        <View
+          testID="chip-group-after"
+          role="button"
+          accessibilityLabel="After the chips"
+          focusable
+          onFocus={() => groupFocus.set('after')}
+          style={{ padding: 8, backgroundColor: '#dddddd', alignSelf: 'flex-start' }}
+        >
+          <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>After the chips</Text>
+        </View>
+        <Caption id="group" text={`focus ${groupFocus()} · selected ${groupSelected().join(',') || 'none'}`} />
+
+        {/* ── ChipGroup with the opt-in wrap ─────────────────────────── */}
+        <View role="button" testID="chip-group-wrap-focus-before" onPress={() => wrapBeforeNode?.focus()} style={{ padding: 8, backgroundColor: '#eeeeee', alignSelf: 'flex-start' }}>
+          <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>Focus wrapping group start</Text>
+        </View>
+        <View
+          testID="chip-group-wrap-before"
+          role="button"
+          accessibilityLabel="Before the wrapping chips"
+          focusable
+          ref={node => (wrapBeforeNode = node)}
+          onFocus={() => wrapFocus.set('before')}
+          style={{ padding: 8, backgroundColor: '#dddddd', alignSelf: 'flex-start' }}
+        >
+          <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>Before the wrapping chips</Text>
+        </View>
+        <ChipGroup
+          label="Wrapping filters"
+          testID="chip-group-wrap"
+          wrap
+          items={[
+            {
+              id: 'w1',
+              variant: 'filter',
+              label: 'Wrap one',
+              testID: 'chip-group-wrap-one',
+              selected: wrapSelected().includes('w1'),
+              onPress: () => toggleIn(wrapSelected, 'w1'),
+              onFocus: () => wrapFocus.set('w1'),
+            },
+            {
+              id: 'w2',
+              variant: 'filter',
+              label: 'Wrap two',
+              testID: 'chip-group-wrap-two',
+              selected: wrapSelected().includes('w2'),
+              onPress: () => toggleIn(wrapSelected, 'w2'),
+              onFocus: () => wrapFocus.set('w2'),
+            },
+          ]}
+        />
+        <Caption id="group-wrap" text={`wrap focus ${wrapFocus()}`} />
 
         {/* ── Resolver probes — the assist/suggestion sets ───────────── */}
         {/* The recorded borrow: a selected assist chip resolves the FILTER
