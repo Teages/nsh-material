@@ -1,9 +1,9 @@
 /**
  * Extended FAB — catalog entry.
  *
- * The labeled small/medium/large forms, the text-only form (the icon is
- * optional — hub extended-fab guidelines) and the animated expand/
- * collapse (the controlled `expanded` prop) have demos.
+ * The labeled small (56), medium (80) and large (96) forms, the text-only
+ * form (the icon is optional — hub extended-fab guidelines) and the animated
+ * expand/collapse (the controlled `expanded` prop) have demos.
  */
 
 import type { FabSize } from '@teages/native-shell-material'
@@ -37,6 +37,7 @@ function sizeDemo(size: FabSize, label: string, testID: string) {
   }
 }
 
+const SmallDemo = sizeDemo('small', 'Create', 'demo-extended-fab-small')
 const MediumDemo = sizeDemo('medium', 'Create', 'demo-extended-fab-medium')
 const LargeDemo = sizeDemo('large', 'Create', 'demo-extended-fab-large')
 
@@ -50,7 +51,7 @@ function TextOnlyDemo() {
   return (
     <View class="flex-col gap-3">
       <Fab
-        size="medium"
+        size="small"
         label="Save draft"
         testID="demo-extended-fab-text-only"
         onPress={() => pressed.update(n => n + 1)}
@@ -75,7 +76,7 @@ function AnimatedExpandCollapseDemo() {
   return (
     <View class="flex-col gap-3">
       <Fab
-        size="medium"
+        size="small"
         icon="add"
         label="Create"
         expanded={expanded()}
@@ -104,14 +105,20 @@ export const entry: Entry = {
   spec: 'components/extended-fab',
   examples: [
     {
+      id: 'small',
+      title: 'Small (56dp)',
+      source: 'catalog',
+      Demo: SmallDemo,
+    },
+    {
       id: 'medium',
-      title: 'Medium',
+      title: 'Medium (80dp)',
       source: 'catalog',
       Demo: MediumDemo,
     },
     {
       id: 'large',
-      title: 'Large',
+      title: 'Large (96dp)',
       source: 'catalog',
       Demo: LargeDemo,
     },

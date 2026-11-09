@@ -348,7 +348,7 @@ function FloatingToolbarDemoApp() {
             ]}
             fab={(
               <Fab
-                size="medium"
+                size="regular"
                 icon="add"
                 accessibilityLabel="Create"
                 onPress={() => dockedFabPresses.update(n => n + 1)}

@@ -60,7 +60,7 @@ function ExpandCollapseRow() {
   return (
     <View style={{ flexDirection: 'row', columnGap: 8, alignItems: 'center' }}>
       <Fab
-        size="medium"
+        size="small"
         icon="add"
         label="Send"
         expanded={expanded()}
@@ -121,10 +121,19 @@ function FabDemoApp() {
 
         {/* Sizes, icon-only (geometry/rows pinned in the test via the token tree +
             the theme helpers the component resolves through) */}
+        <Counter id="size-small" size="small" />
+        <Counter id="size-regular" size="regular" />
         <Counter id="size-medium" size="medium" />
         <Counter id="size-large" size="large" />
-        <Counter id="size-extended" size="extended" label="Create" />
+        <Counter id="size-small-labeled" size="small" label="Create" />
+        <Counter id="size-medium-labeled" size="medium" label="Create" />
         <Counter id="size-large-labeled" size="large" label="Get started" />
+
+        {/* Expressive tone styles (plain primary/secondary/tertiary roles),
+            distinct from the legacy *-container variants above. */}
+        <Counter id="tone-primary" colorway="primaryTone" label="Primary tone" />
+        <Counter id="tone-secondary" colorway="secondaryTone" label="Secondary tone" />
+        <Counter id="tone-tertiary" colorway="tertiaryTone" label="Tertiary tone" />
 
         {/* Icon contract: an icon NAME (component sizes + colors it) */}
         <Counter id="icon-name" icon="edit" label="Draft" />

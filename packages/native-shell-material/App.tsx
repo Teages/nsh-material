@@ -330,7 +330,7 @@ function DemoApp() {
               }}
               >
                 <Fab
-                  size="medium"
+                  size="small"
                   icon="add"
                   accessibilityLabel="Add task"
                   label="Add task"
@@ -432,7 +432,7 @@ function DemoApp() {
               bar (or beside the rail). */}
           <If when={cornerFab()}>
             <Fab
-              size="medium"
+              size="small"
               icon="add"
               label="Add task"
               accessibilityLabel="Add task"

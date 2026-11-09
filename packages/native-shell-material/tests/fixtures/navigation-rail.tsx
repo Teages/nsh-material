@@ -154,7 +154,7 @@ function NavigationRailDemoApp() {
             width="wide"
             header={(
               <Fab
-                size="medium"
+                size="regular"
                 icon="add"
                 accessibilityLabel="Compose"
                 testID="r2-fab"

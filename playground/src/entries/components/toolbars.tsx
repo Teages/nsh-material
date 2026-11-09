@@ -122,7 +122,7 @@ function WithFabDemo() {
           testID="demo-toolbar-with-fab"
         />
         <Fab
-          size="medium"
+          size="regular"
           icon="add"
           accessibilityLabel="Create"
           onPress={() => presses.update(n => n + 1)}
@@ -160,7 +160,7 @@ function CenteredWithFabDemo() {
           onChange={id => value.set(id)}
           testID="demo-toolbar-centered"
         />
-        <Fab size="medium" icon="add" accessibilityLabel="Create" testID="demo-toolbar-centered-fab" />
+        <Fab size="regular" icon="add" accessibilityLabel="Create" testID="demo-toolbar-centered-fab" />
       </View>
       <Text style={{
         ...typeStyleFrom(md, 'bodySmall'),
@@ -341,7 +341,7 @@ function DockedWithFabDemo() {
           onChange={id => value.set(id)}
           fab={(
             <Fab
-              size="medium"
+              size="regular"
               icon="add"
               accessibilityLabel="Create"
               onPress={() => presses.update(n => n + 1)}

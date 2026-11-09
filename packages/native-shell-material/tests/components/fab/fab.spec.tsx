@@ -33,6 +33,7 @@ import {
   FAB_SPEC_TOKENS,
   fabColorSources,
   fabFocusIndicator,
+  fabMetrics,
 } from '../../../src/components/fab/tokens'
 import { LOADING_INDICATOR_SHAPES } from '../../../src/components/loading-indicator'
 import { VERTEX_COUNT } from '../../../src/foundation/shape'
@@ -61,39 +62,116 @@ function leafPaths(defaults: Record<string, unknown>, namespace: string[]): stri
   return paths
 }
 
-test('sizes: the token tree pins the hub height/width/icon/shape rows per form', () => {
+test('sizes: the token tree pins every hub size (small through large) and its shape/icon rows', () => {
   const fab = componentTokenTree(FAB_SPEC_TOKENS, BASE, FAB_SPEC_TOKEN_NAME)
-  // regular = the hub's 56dp FAB / large — md.comp.fab.{container,large}.*
-  // (the hub's deprecated 40dp small set is not published)
+  // icon-only: regular 56 is md.comp.fab's default set; small 40 is the
+  // pinned FabSmallTokens.kt value with the hub regular shape (16dp); medium
+  // is the hub 80/28/large-increased row; large is 96/36/extra-large.
   expect(fab.container.height()).toBe(56)
   expect(fab.container.width()).toBe(56)
   expect(fab.icon.size()).toBe(24)
+  expect(fab.small.container.height()).toBe(40)
+  expect(fab.small.container.width()).toBe(40)
+  expect(fab.small.icon.size()).toBe(24)
+  expect(cornerRadius(fab.small.container.shape(), fab.small.container.height())).toBe(16)
+  expect(fab.medium.container.height()).toBe(80)
+  expect(fab.medium.container.width()).toBe(80)
+  expect(fab.medium.icon.size()).toBe(28)
+  expect(cornerRadius(fab.medium.container.shape(), fab.medium.container.height())).toBe(20)
   expect(fab.large.container.height()).toBe(96)
   expect(fab.large.container.width()).toBe(96)
   expect(fab.large.icon.size()).toBe(36)
-  // corner radii resolve through the shape scale: 16 / 28
   expect(cornerRadius(fab.container.shape(), fab.container.height())).toBe(16)
   expect(cornerRadius(fab.large.container.shape(), fab.large.container.height())).toBe(28)
-  // the labeled forms: md.comp.extended-fab.small (56dp) and .large (96dp)
+  // labeled: md.comp.extended-fab small (56) / medium (80) / large (96).
   const ext = componentTokenTree(EXTENDED_FAB_TOKENS, BASE, EXTENDED_FAB_TOKEN_NAME)
   expect(ext.small.container.height()).toBe(56)
   expect(ext.small.icon.size()).toBe(24)
+  expect(ext.medium.container.height()).toBe(80)
+  expect(ext.medium.icon.size()).toBe(28)
   expect(ext.large.container.height()).toBe(96)
   expect(ext.large.icon.size()).toBe(36)
   expect(cornerRadius(ext.small.container.shape(), ext.small.container.height())).toBe(16)
+  expect(cornerRadius(ext.medium.container.shape(), ext.medium.container.height())).toBe(20)
   expect(cornerRadius(ext.large.container.shape(), ext.large.container.height())).toBe(28)
-  // the per-size spaces (16/8/16 small, 28/16/28 large)
+  // the per-size spaces (16/8/16 small, 26/12/26 medium, 28/16/28 large)
   expect(ext.small.leadingSpace()).toBe(16)
   expect(ext.small.iconLabelSpace()).toBe(8)
   expect(ext.small.trailingSpace()).toBe(16)
+  expect(ext.medium.leadingSpace()).toBe(26)
+  expect(ext.medium.iconLabelSpace()).toBe(12)
+  expect(ext.medium.trailingSpace()).toBe(26)
   expect(ext.large.leadingSpace()).toBe(28)
   expect(ext.large.iconLabelSpace()).toBe(16)
   expect(ext.large.trailingSpace()).toBe(28)
   // The hub's label TYPOGRAPHY rows, resolved to the real typescale columns.
   expect(ext.small.labelText.size()).toBe(typeStyle('titleMedium').fontSize)
   expect(ext.small.labelText.weight()).toBe(500)
+  expect(ext.medium.labelText.size()).toBe(typeStyle('titleLarge').fontSize)
+  expect(ext.medium.labelText.weight()).toBe(400)
   expect(ext.large.labelText.size()).toBe(typeStyle('headlineSmall').fontSize)
   expect(ext.large.labelText.weight()).toBe(400)
+})
+
+test('fabMetrics: hub size names map to their size rows; legacy aliases keep 56', () => {
+  const fab = componentTokenTree(FAB_SPEC_TOKENS, BASE, FAB_SPEC_TOKEN_NAME)
+  const ext = componentTokenTree(EXTENDED_FAB_TOKENS, BASE, EXTENDED_FAB_TOKEN_NAME)
+  expect(fabMetrics(fab, ext, 'small', false).height).toBe(40)
+  expect(fabMetrics(fab, ext, 'regular', false).height).toBe(56)
+  expect(fabMetrics(fab, ext, 'medium', false).height).toBe(80)
+  expect(fabMetrics(fab, ext, 'large', false).height).toBe(96)
+  expect(fabMetrics(fab, ext, 'regular', false).width).toBe(56)
+  expect(fabMetrics(fab, ext, 'medium', false).width).toBe(80)
+  expect(fabMetrics(fab, ext, 'small', true).height).toBe(56)
+  expect(fabMetrics(fab, ext, 'medium', true).height).toBe(80)
+  expect(fabMetrics(fab, ext, 'large', true).height).toBe(96)
+  // Legacy names: regular+label and extended are the 56dp labeled small form.
+  expect(fabMetrics(fab, ext, 'regular', true).height).toBe(56)
+  expect(fabMetrics(fab, ext, 'extended', true).height).toBe(56)
+  expect(fabMetrics(fab, ext, 'extended', false).height).toBe(56)
+})
+
+test('tone variants: selectable, named, and mapped to the plain (non-container) sets', async () => {
+  const app = await open('./tests/fixtures/fab.tsx', { clock: {} })
+  await app.press('id:f-tone-primary')
+  await app.press('id:f-tone-secondary')
+  await app.press('id:f-tone-tertiary')
+  expect(app.texts().filter(text => text === '1').length).toBe(3)
+  expect(app.count('role:button[Primary tone]')).toBe(1)
+  expect(app.count('role:button[Secondary tone]')).toBe(1)
+  expect(app.count('role:button[Tertiary tone]')).toBe(1)
+  // The API→row rule (independent of rendered pixels): each tone variant maps
+  // to the plain md.comp.fab.<tone> set, not the legacy *-container set, and
+  // the pure accessor resolves different container/content rows for it.
+  const fab = componentTokenTree(FAB_SPEC_TOKENS, BASE, FAB_SPEC_TOKEN_NAME)
+  const ext = componentTokenTree(EXTENDED_FAB_TOKENS, BASE, EXTENDED_FAB_TOKEN_NAME)
+  for (const [tone, set, legacy, container] of [
+    [
+      'primaryTone',
+      'primary',
+      'primary',
+      'primaryContainer',
+    ],
+    [
+      'secondaryTone',
+      'secondary',
+      'secondary',
+      'secondaryContainer',
+    ],
+    [
+      'tertiaryTone',
+      'tertiary',
+      'tertiary',
+      'tertiaryContainer',
+    ],
+  ] as const) {
+    expect(FAB_COLOR_SET[tone]).toBe(set)
+    expect(FAB_COLOR_SET[legacy]).toBe(container)
+    const toneColors = fabColorSources(fab, ext, tone, false)
+    const tonalColors = fabColorSources(fab, ext, legacy, false)
+    expect(toneColors.container.color()).toBe(fab[set].container.color())
+    expect(toneColors.container.color()).not.toBe(tonalColors.container.color())
+  }
 })
 
 test('icon contract: a named icon renders and the FAB stays pressable', async () => {
@@ -138,7 +216,7 @@ test('a11y: the visible label names the one button in expanded and collapsed sta
   expect(app.count('role:button[Send]')).toBe(1)
   // Icon-only and the animated form use their caller labels; disabled is a
   // state on the button (the hub says don't disable, but if used it is read).
-  expect(app.shows('role:button[size-medium]')).toBe(true)
+  expect(app.shows('role:button[size-regular]')).toBe(true)
   expect(app.shows('role:button[Animated FAB]')).toBe(true)
   expect(app.enabled('id:f-disabled')).toBe(false)
 })
@@ -172,7 +250,7 @@ test('animated fab: the draw points fill the canvas, centered — not corner-clu
   // (centered on the origin: negative AND positive) draw the silhouette
   // in the top-left corner, clipped — exactly the bug this test exists
   // to catch (the earlier radius-table pins could not).
-  const CANVAS = 56 // SIZES.medium — the component's footprint
+  const CANVAS = 56 // SIZES.regular — the component's footprint
   for (const shape of ['circle', 'cookie'] as const) {
     const pts = animatedFabPoints(shape, CANVAS)
     expect(pts.length).toBe(VERTEX_COUNT)
@@ -228,12 +306,16 @@ test('animated fab: the draw points fill the canvas, centered — not corner-clu
 
 test('presses: each size reports through onPress', async () => {
   const app = await open('./tests/fixtures/fab.tsx', { clock: {} })
+  await app.press('id:f-size-small')
+  await app.press('id:f-size-regular')
   await app.press('id:f-size-medium')
   await app.press('id:f-size-large')
-  await app.press('id:f-size-extended')
-  // each Counter increments only its own count — three "1"s means every
-  // size's press landed on its own FAB
-  expect(app.texts().filter(t => t === '1').length).toBe(3)
+  await app.press('id:f-size-small-labeled')
+  await app.press('id:f-size-medium-labeled')
+  await app.press('id:f-size-large-labeled')
+  // Each Counter increments only its own count — seven "1"s means every
+  // icon-only and labeled hub size's press landed on its own FAB.
+  expect(app.texts().filter(t => t === '1').length).toBe(7)
 })
 
 test('disabled: presses are rejected', async () => {
@@ -249,6 +331,9 @@ test('elevation rows: every applied color set rests at L3, hovers at L4 and stay
     'secondary',
     'tertiary',
     'surface',
+    'primaryTone',
+    'secondaryTone',
+    'tertiaryTone',
   ] as const) {
     const set = fab[FAB_COLOR_SET[variant]]
     // md.comp.fab.<set>.container.elevation = md.sys.elevation.level3 (the dp
@@ -270,6 +355,9 @@ test('state rows: per-state opacities are the sys rows; every state-layer/icon c
     'secondary',
     'tertiary',
     'surface',
+    'primaryTone',
+    'secondaryTone',
+    'tertiaryTone',
   ] as const) {
     const set = fab[FAB_COLOR_SET[variant]]
     // md.sys.state.<hover|focus|pressed>.state-layer-opacity
@@ -285,17 +373,24 @@ test('state rows: per-state opacities are the sys rows; every state-layer/icon c
   }
 })
 
-test('variant mapping: the API names mean the hub *-container sets, not the plain color sets', () => {
+test('variant mapping: legacy names stay tonal-container, additive *Tone names select the plain sets', () => {
   expect(FAB_COLOR_SET).toEqual({
     primary: 'primaryContainer',
     secondary: 'secondaryContainer',
     tertiary: 'tertiaryContainer',
     surface: 'surface',
+    primaryTone: 'primary',
+    secondaryTone: 'secondary',
+    tertiaryTone: 'tertiary',
   })
-  // No comp.fab.primary/secondary/tertiary plain set is exposed.
+  // Both families are exposed: the plain Expressive tone sets...
   const leaves = leafPaths(FAB_SPEC_TOKENS as Record<string, unknown>, ['comp', 'fab'])
-  for (const fake of ['primary', 'secondary', 'tertiary']) {
-    expect(leaves.some(path => path.startsWith(`comp.fab.${fake}.`))).toBe(false)
+  for (const tone of ['primary', 'secondary', 'tertiary']) {
+    expect(leaves.some(path => path.startsWith(`comp.fab.${tone}.`))).toBe(true)
+  }
+  // ...and the legacy tonal-container sets, unchanged.
+  for (const tonal of ['primaryContainer', 'secondaryContainer', 'tertiaryContainer']) {
+    expect(leaves.some(path => path.startsWith(`comp.fab.${tonal}.`))).toBe(true)
   }
 })
 
@@ -307,6 +402,9 @@ test('shadow-color: every applied set publishes the scrim substitute, re-tinted 
     'secondary',
     'tertiary',
     'surface',
+    'primaryTone',
+    'secondaryTone',
+    'tertiaryTone',
   ] as const) {
     // Hub container.shadow-color = md.sys.color.shadow; scrim is the recorded
     // role substitute (the value the sys elevation strings bake in).
@@ -339,6 +437,18 @@ test('fabColorSources: icon-only reads comp.fab.<set>; labeled reads comp.extend
   expect(surfaceLabel.container.color()).toBe('#ece6f0')
   expect(surfaceLabel.icon.color()).toBe('#6750a4')
   expect(surfaceLabel.label.color()).toBe('#6750a4')
+  // The Expressive TONE styles are a DIFFERENT set from the tonal-container
+  // aliases: primary tone = primary/on-primary, container = primary-container/
+  // on-primary-container. Both the icon-only and labeled forms select it.
+  const tone = fabColorSources(fab, ext, 'primaryTone', false)
+  expect(tone.container.color()).toBe('#6750a4')
+  expect(tone.icon.color()).toBe('#ffffff')
+  expect(tone.container.color()).not.toBe(iconOnly.container.color())
+  expect(tone.icon.color()).not.toBe(iconOnly.icon.color())
+  const labeledTone = fabColorSources(fab, ext, 'primaryTone', true)
+  expect(labeledTone.container.color()).toBe('#6750a4')
+  expect(labeledTone.label.color()).toBe('#ffffff')
+  expect(labeledTone.label.color()).not.toBe(labeled.label.color())
 })
 
 test('focus indicator: the baseline surface set publishes the sys rows; the default is no ring', () => {

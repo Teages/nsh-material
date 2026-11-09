@@ -12,6 +12,16 @@
  * - .agents/skills/material-3/references/androidx-material3/tokens/
  *   {Fab,ExtendedFab}*Tokens.kt
  *
+ * NAMING (R18): the size prop now speaks the hub's vocabulary — icon-only
+ * `small` 40 / `regular` 56 / `medium` 80 / `large` 96, labeled
+ * `small` 56 / `medium` 80 / `large` 96. The former API `medium` was the
+ * 56dp regular FAB; every in-repo unlabeled `medium` call site was swept to
+ * `regular`, and labeled ones to `small`. `extended` remains a deprecated
+ * 56dp labeled alias; `regular` with a label aliases the 56dp extended small
+ * form (fab-menu's collapsed anchor). Tone variants are additive
+ * (`primaryTone` / `secondaryTone` / `tertiaryTone`); the legacy
+ * `primary`/`secondary`/`tertiary` names keep their tonal-container meaning.
+ *
  * Single press-feedback strategy: nsh applies `activeStyle` on every platform
  * and also draws `android.ripple` on Android, so the pressed indication is the
  * ripple alone (content color at the pressed state-layer alpha, the ported ink
@@ -70,15 +80,18 @@ export type FabIcon = IconSource | JSX.Element
 
 export interface FabProps {
   /**
-   * Container emphasis: "primary" (default), "secondary", "tertiary",
-   * "surface" — the hub's *-container color styles and the baseline surface
-   * style (the plain primary/secondary/tertiary color styles are not exposed).
+   * Container emphasis. The legacy names keep their tonal-container meaning:
+   * "primary" (default), "secondary", "tertiary" are the hub's
+   * -container color sets, and "surface" is the baseline surface style.
+   * The additive "primaryTone" / "secondaryTone" / "tertiaryTone" values
+   * select the Expressive plain primary/secondary/tertiary tone sets.
    */
   variant?: FabVariant
   /**
-   * "medium" (56, default) or "large" (96) icon-only forms;
-   * "extended" (56 + label). A `label` renders the extended form of the
-   * size (56dp — 96dp for `large`).
+   * The hub size: icon-only "small" (40), "regular" (56, default),
+   * "medium" (80) or "large" (96); with a label, "small" (56), "medium"
+   * (80) or "large" (96). "extended" is the deprecated 56dp labeled alias;
+   * "regular" with a label also renders the 56dp labeled small form.
    */
   size?: FabSize
   /**
@@ -203,10 +216,11 @@ function renderIconSlot(spec: FabIcon | undefined, size: number, color: string):
 }
 
 /**
- * The screen's most important action, floating above the content —
- * medium/large icon-only forms plus the labeled extended form, in
- * the four hub colorways; the extended form may omit the icon, and a
- * controlled `expanded` animates the icon-only ↔ labeled states.
+ * The screen's most important action, floating above the content — the hub's
+ * small/regular/medium/large icon-only forms plus the three labeled
+ * extended sizes, in the tone, tonal and surface colorways; the extended form
+ * may omit the icon, and a controlled `expanded` animates the icon-only ↔
+ * labeled states.
  */
 /**
  * The FAB's motion specs in the reading theme scope: the press squash
@@ -268,7 +282,7 @@ export function Fab(props: FabProps) {
   // labeled form to the separate comp.extendedFab.<set> color rows (surface +
   // label keeps comp.fab.surface — no hub extended surface set exists).
   const m = computed(() =>
-    fabMetrics(tokens, extended, props.size ?? 'medium', labeled()),
+    fabMetrics(tokens, extended, props.size ?? 'regular', labeled()),
   )
   const set = () => fabColorSources(tokens, extended, props.variant ?? 'primary', labeled())
   // The interaction state the per-state content rows (icon.color, and the
@@ -485,7 +499,7 @@ export interface AnimatedFabProps {
    */
   shape?: AnimatedFabShape
   /**
-   * The icon: a name (sized + colored per the medium form's tokens) or
+   * The icon: a name (sized + colored per the regular form's tokens) or
    * an element (caller owns size and color).
    */
   icon: FabIcon

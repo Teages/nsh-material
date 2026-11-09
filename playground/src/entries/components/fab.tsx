@@ -1,9 +1,10 @@
 /**
  * FAB — catalog entry.
  *
- * The three icon-only forms, all four colorways and the Expressive
- * "Animated" example (the shape-morphing FAB — `AnimatedFab`, the circle
- * ↔ cookie press morph) have demos.
+ * The four hub icon-only sizes (small 40, regular 56, medium 80, large 96),
+ * the tonal-container and tone color styles and the Expressive "Animated"
+ * example (the shape-morphing FAB — `AnimatedFab`, the circle ↔ cookie press
+ * morph) have demos.
  */
 
 import type { FabSize } from '@teages/native-shell-material'
@@ -36,6 +37,8 @@ function sizeDemo(size: FabSize, testID: string) {
   }
 }
 
+const SmallDemo = sizeDemo('small', 'demo-fab-small')
+const RegularDemo = sizeDemo('regular', 'demo-fab-regular')
 const MediumDemo = sizeDemo('medium', 'demo-fab-medium')
 const LargeDemo = sizeDemo('large', 'demo-fab-large')
 
@@ -46,10 +49,15 @@ function ColorVariantsDemo() {
   return (
     <View class="flex-col gap-3">
       <View class="flex-row flex-wrap items-center gap-4">
-        <Fab size="medium" variant="primary" icon="add" accessibilityLabel="primary" testID="demo-fab-primary" onPress={bump} />
-        <Fab size="medium" variant="secondary" icon="add" accessibilityLabel="secondary" testID="demo-fab-secondary" onPress={bump} />
-        <Fab size="medium" variant="tertiary" icon="add" accessibilityLabel="tertiary" testID="demo-fab-tertiary" onPress={bump} />
-        <Fab size="medium" variant="surface" icon="add" accessibilityLabel="surface" testID="demo-fab-surface" onPress={bump} />
+        <Fab size="regular" variant="primary" icon="add" accessibilityLabel="primary" testID="demo-fab-primary" onPress={bump} />
+        <Fab size="regular" variant="secondary" icon="add" accessibilityLabel="secondary" testID="demo-fab-secondary" onPress={bump} />
+        <Fab size="regular" variant="tertiary" icon="add" accessibilityLabel="tertiary" testID="demo-fab-tertiary" onPress={bump} />
+        <Fab size="regular" variant="surface" icon="add" accessibilityLabel="surface" testID="demo-fab-surface" onPress={bump} />
+      </View>
+      <View class="flex-row flex-wrap items-center gap-4">
+        <Fab size="regular" variant="primaryTone" icon="add" accessibilityLabel="primary tone" testID="demo-fab-primary-tone" onPress={bump} />
+        <Fab size="regular" variant="secondaryTone" icon="add" accessibilityLabel="secondary tone" testID="demo-fab-secondary-tone" onPress={bump} />
+        <Fab size="regular" variant="tertiaryTone" icon="add" accessibilityLabel="tertiary tone" testID="demo-fab-tertiary-tone" onPress={bump} />
       </View>
       <Text style={{
         ...typeStyleFrom(md, 'bodySmall'),
@@ -106,14 +114,26 @@ export const entry: Entry = {
   spec: 'components/floating-action-button',
   examples: [
     {
+      id: 'small',
+      title: 'Small (40dp)',
+      source: 'catalog',
+      Demo: SmallDemo,
+    },
+    {
+      id: 'regular',
+      title: 'Regular (56dp, baseline)',
+      source: 'catalog',
+      Demo: RegularDemo,
+    },
+    {
       id: 'medium',
-      title: 'Medium (56dp, baseline)',
+      title: 'Medium (80dp)',
       source: 'catalog',
       Demo: MediumDemo,
     },
     {
       id: 'large',
-      title: 'Large',
+      title: 'Large (96dp)',
       source: 'catalog',
       Demo: LargeDemo,
     },
@@ -126,7 +146,7 @@ export const entry: Entry = {
     {
       id: 'color-variants',
       title: 'Color variants',
-      description: 'Primary, secondary, tertiary and surface.',
+      description: 'Tonal-container aliases, Expressive tone styles and surface.',
       source: 'catalog',
       Demo: ColorVariantsDemo,
     },

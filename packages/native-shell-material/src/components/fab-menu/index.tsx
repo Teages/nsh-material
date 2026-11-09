@@ -53,7 +53,7 @@ export * from './tokens'
 
 // UNIMPLEMENTED(behavior): scrolling — .agents/skills/material-design/references/components/fab-menu/accessibility.md "When the FAB menu can scroll, make sure the items scroll behind the close button. The close button should always be easy to access and unobstructed." / guidelines.md §Scrolling "When window height is limited, like when viewing phones in horizontal orientation, FAB menu items can scroll. The items should scroll behind the close button."; this column is a plain View with no height cap, so a short window overflows instead of scrolling.
 // UNIMPLEMENTED(variant, platform): the web presentation — .agents/skills/material-design/references/components/fab-menu/specs.md §Measurements "On web, the FAB menu opens from the FAB, and inherits its states and specs from the baseline menu component. The gap between the FAB and menu can vary, but 4dp is recommended."; this renderer draws the Expressive close-button-plus-pill-column layout on every platform.
-// UNIMPLEMENTED(configuration): anchor FAB sizes — .agents/skills/material-design/references/components/fab-menu/guidelines.md §Adaptive layout "The FAB menu can open from any sized FAB. Use with a FAB size suitable for the window size class."; the closed anchor is pinned to the medium FAB metrics (the open close button is the hub's one 56dp size).
+// UNIMPLEMENTED(configuration): anchor FAB sizes — .agents/skills/material-design/references/components/fab-menu/guidelines.md §Adaptive layout "The FAB menu can open from any sized FAB. Use with a FAB size suitable for the window size class."; the closed anchor is pinned to the regular 56dp FAB metrics (the open close button is the hub's one 56dp size).
 
 /**
  * An item icon slot: a name from ./icon (sized + colored by the
@@ -161,6 +161,9 @@ const SET_FOR_VARIANT: Record<FabVariant, 'primary' | 'secondary' | 'tertiary'> 
   secondary: 'secondary',
   tertiary: 'tertiary',
   surface: 'primary',
+  primaryTone: 'primary',
+  secondaryTone: 'secondary',
+  tertiaryTone: 'tertiary',
 }
 
 /**
@@ -175,6 +178,9 @@ const LIST_SET_FOR_VARIANT: Record<
   secondary: 'secondaryContainer',
   tertiary: 'tertiaryContainer',
   surface: 'primaryContainer',
+  primaryTone: 'primaryContainer',
+  secondaryTone: 'secondaryContainer',
+  tertiaryTone: 'tertiaryContainer',
 }
 
 /**
@@ -466,7 +472,7 @@ export function FabMenu(props: FabMenuProps) {
   // size sets, a bare one the regular comp.fab row); the color/elevation rows
   // flip with the open state between comp.fab.* and comp.fabMenu.*closeButton.
   const closed = computed(() =>
-    fabMetrics(fabTokens, extendedFabTokens, 'medium', props.label != null),
+    fabMetrics(fabTokens, extendedFabTokens, 'regular', props.label != null),
   )
   /**
    * The anchor's rest/hover boxShadow channel: the closed state reads the fab
