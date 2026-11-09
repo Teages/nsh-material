@@ -111,6 +111,10 @@ function CheckboxDemoApp() {
         {/* Error set: visual only — the rows still toggle */}
         <StateRow id="error-unchecked" label="error-unchecked" error />
         <StateRow id="error-checked" label="error-checked" error initial />
+        {/* Error + mixed (R24): error wins and a mixed box renders through
+            the checked rows, so the combined state resolves error.selected
+            (the spec pins the rule; the hub publishes no error+mixed group). */}
+        <StateRow id="error-mixed" label="error-mixed" error initial="mixed" />
 
         {/* Disabled: presses gated on all three selection states */}
         <StateRow id="disabled-unchecked" label="disabled-unchecked" disabled />

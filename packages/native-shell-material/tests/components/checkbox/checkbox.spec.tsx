@@ -67,6 +67,14 @@ test('error rows are visual only: they still toggle', async () => {
   expect(app.texts()).toContain('error-unchecked: false')
   await app.press('id:cb-error-unchecked')
   await app.waitFor('text:error-unchecked: true')
+  // The combined state (R24, checkbox#1): error + mixed reports the tri-state
+  // and its press selects all exactly like a plain mixed box (error is
+  // visual only — no onChange/changed-state semantics ride it).
+  expect(app.texts()).toContain('error-mixed: mixed')
+  await app.press('id:cb-error-mixed')
+  await app.waitFor('text:error-mixed: true')
+  await app.press('id:cb-error-mixed')
+  await app.waitFor('text:error-mixed: false')
 })
 
 test('disabled: presses are rejected in all three selection states', async () => {
@@ -200,6 +208,34 @@ test('resolver: the state-layer opacities are the sys tokens, not constants', ()
   expect(checkboxColors({ checked: true, interaction: 'pressed' }, tokens).pressedLayer).toBe(
     LIGHT.onSurface.slice(0, 7),
   )
+})
+
+test('resolver: error + mixed resolves the selected-error rows (mixed folds into checked)', () => {
+  // The RULE, at the resolver-probe boundary: error wins over the plain
+  // selection set and `"mixed"` renders through the checked rows (androidx
+  // Checkbox.kt:945-1003: checkmarkColor/boxColor/borderColor treat
+  // Indeterminate as On; the hub publishes only unselected.error/
+  // selected.error rows, specs.md:44-115, and CheckboxTokens.kt has no
+  // indeterminate/error group). So error+mixed is the SAME resolver output
+  // as checked+error — not a separate row group and not the plain selected
+  // set.
+  const tokens = componentTokenTree(CHECKBOX_TOKENS, BASE, 'checkbox')
+  const mixed = checkboxColors({ checked: 'mixed', error: true }, tokens)
+  expect(mixed).toEqual(checkboxColors({ checked: true, error: true }, tokens))
+  expect(checkboxColors({ checked: 'mixed', error: true, interaction: 'hover' }, tokens))
+    .toEqual(checkboxColors({ checked: true, error: true, interaction: 'hover' }, tokens))
+  // The declared rows it picks: comp.checkbox.error.selected for the box /
+  // outline / mark, the shared error.hover state layer for the rest layer.
+  const set = tokens.error.selected
+  expect(mixed.box).toBe(set.container.color())
+  expect(mixed.outline).toBe(set.outline.color())
+  expect(mixed.outlineWidth).toBe(set.outline.width())
+  expect(mixed.mark).toBe(set.icon.color())
+  const layer = tokens.error.hover.stateLayer
+  expect(mixed.stateLayer).toBe(layer.color())
+  expect(mixed.stateLayerOpacity).toBe(layer.opacity())
+  // …and NOT the plain selected rows (the stale placeholder's claim).
+  expect(mixed.box).not.toBe(tokens.selected.container.color())
 })
 
 test('rounded strokes: the Expressive treatment constants are pinned field-wise (androidx Checkbox.kt)', () => {

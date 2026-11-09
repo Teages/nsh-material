@@ -66,8 +66,11 @@ export interface CheckboxProps {
   disabled?: boolean
   /**
    * The hub error set: an error-colored outline (unchecked), container and
-   * mark (checked) and error state layers. No error+mixed rows exist in
-   * either source, so an error mixed box renders plain mixed colors.
+   * mark (checked) and error state layers. A `"mixed"` box renders through
+   * the checked rows (androidx Indeterminate), so with `error` it takes the
+   * error.selected rows too — the hub publishes no separate error+mixed
+   * group (overview.md:41's "error states for unselected, selected, and
+   * indeterminate" is this rule, not a missing set).
    */
   error?: boolean
   /**
@@ -236,8 +239,13 @@ export function checkboxColors(
   tokens: ComponentTokenTree<CheckboxTokenContract>,
 ): CheckboxColors {
   // Mixed renders the indeterminate dash through the SELECTED rows —
-  // androidx boxColor/borderColor/checkmarkColor share the checked rows
-  // for ToggleableState.Indeterminate (no mixed group exists in the tokens).
+  // androidx boxColor/borderColor/checkmarkColor share the enabled checked
+  // rows for ToggleableState.Indeterminate (Checkbox.kt:945-1003; no mixed
+  // group exists in the hub's table or CheckboxTokens.kt). `error` then
+  // picks error.selected for a mixed box exactly as for a checked one:
+  // error wins over the selection's plain set, and the hub publishes only
+  // the unselected.error/selected.error groups (specs.md:44-115), so the
+  // combined state IS the selected error rows — not a missing row group.
   const checked = state.checked === true || state.checked === 'mixed'
   const interaction: CheckboxInteraction = state.interaction ?? 'rest'
   if (state.disabled) {
@@ -261,7 +269,10 @@ export function checkboxColors(
       pressedLayerOpacity: enabled.pressed.stateLayer.opacity(),
     }
   }
-  // UNIMPLEMENTED(variant): error + indeterminate (error-colored container/mark for a `"mixed"` box) — the hub's overview lists it (`.agents/skills/material-design/references/components/checkbox/overview.md` "New indeterminate states as well as error states for unselected, selected, and indeterminate") but specs.md's token table and CheckboxTokens.kt publish no error+mixed row group, so a mixed box resolves the plain selected rows.
+  // Error wins over the plain selection set; `checked` already folds
+  // `"mixed"` into it, so error+mixed resolves error.selected (the rule
+  // cited at the `checked` const above — the hub and androidx have no
+  // separate error+mixed group to read).
   if (state.error) {
     // The error sets carry their own container/outline/icon rows; the shared
     // `error.{hover,focus,pressed}.state-layer` rows color both sides.
