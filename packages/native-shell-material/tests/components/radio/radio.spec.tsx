@@ -42,6 +42,55 @@ test('selection cycle: presses move the value and count; a re-press of the selec
   expect(app.texts()).toContain('main picks: 2')
 })
 
+/* ─── keyboard: the roving-focus group (foundation/roving-focus) ─── */
+
+test('keyboard: arrows move focus AND selection, wrap, and skip the disabled row', async () => {
+  // Tab traversal needs a desktop platform (the headless driver's Tab).
+  const app = await open('./tests/fixtures/radio.tsx', { clock: {}, platform: 'macos' })
+  expect(app.texts()).toContain('main value: home')
+  // Tab enters the group's one stop. Focus alone changes nothing.
+  await app.keyboard.press('tab')
+  expect(app.texts()).toContain('main value: home')
+  // Down selects the next radio — the arrows move focus and select (hub
+  // radio-button accessibility: "Arrows: Moves focus and selects the previous
+  // or next radio button").
+  await app.keyboard.press('down')
+  await app.waitFor('text:main value: office')
+  // The third row is disabled: the next Down wraps past it to the first radio.
+  await app.keyboard.press('down')
+  await app.waitFor('text:main value: home')
+  // Up wraps backwards, skipping the disabled row again.
+  await app.keyboard.press('up')
+  await app.waitFor('text:main value: office')
+  // The arrows are scoped to the FOCUSED group: the others never moved.
+  expect(app.texts()).toContain('preset value: office')
+  expect(app.texts()).toContain('gated value: home')
+})
+
+test('keyboard: the group is ONE Tab stop, entered at the selected radio', async () => {
+  const app = await open('./tests/fixtures/radio.tsx', { clock: {}, platform: 'macos' })
+  // First Tab: the first group's stop. Second Tab: the NEXT group — not the
+  // first group's second row (the whole group is one stop).
+  await app.keyboard.press('tab')
+  await app.keyboard.press('tab')
+  // `preset` is selected at office; Down from office wraps onto home, so the
+  // Tab entry was the SELECTED row (a stop on the first row would have moved
+  // to office instead).
+  await app.keyboard.press('down')
+  await app.waitFor('text:preset value: home')
+  expect(app.texts()).toContain('main value: home')
+})
+
+test('keyboard: Home and End reach the enabled ends of the group', async () => {
+  const app = await open('./tests/fixtures/radio.tsx', { clock: {}, platform: 'macos' })
+  await app.keyboard.press('tab')
+  // End skips the disabled last row: the last ENABLED radio is office.
+  await app.keyboard.press('end')
+  await app.waitFor('text:main value: office')
+  await app.keyboard.press('home')
+  await app.waitFor('text:main value: home')
+})
+
 test('disabled option: rejects presses, never enters the cycle (the counter cannot move)', async () => {
   const app = await open('./tests/fixtures/radio.tsx', { clock: {} })
   await expect(() => app.press('id:rg-main-off')).rejects.toThrow()

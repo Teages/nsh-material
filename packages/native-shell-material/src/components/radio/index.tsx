@@ -20,6 +20,7 @@ import type { RadioTokenContract } from './tokens'
 import { createAnimatedValue, effect, platform, signal, Text, View } from 'nsh'
 import { exitOverlayFrom, springPresetFrom, springTo, timingTo } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
+import { rovingFocus } from '../../foundation/roving-focus'
 import { hitSlopForTarget, springTransition, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -559,7 +560,12 @@ export interface RadioGroupProps {
  * inside it — the row itself carries no background layer (the state
  * layer belongs to the radio's circle).
  *
- * UNIMPLEMENTED(behavior): arrow-key navigation inside the group (arrows move focus AND select, wrapping between the first and last radio; Tab lands on the selected radio, or the first when none is, Shift+Tab on the last) — .agents/skills/material-design/references/components/radio-button/accessibility.md "Arrows: Moves focus and selects the previous or next radio button. Wraps focus and selection between the first and last radio buttons." nsh gives Tab/Shift+Tab between every pressable and Return/Space activation, but no roving focus or arrow keymap on a group, so today Tab visits every row and arrows do nothing.
+ * The group is ONE Tab stop (foundation/roving-focus): the selected row, else
+ * the first enabled one, answers Tab; the arrows move the focus and select
+ * (wrapping, skipping disabled rows), and Home/End reach the enabled ends
+ * (hub accessibility: "Arrows: Moves focus and selects the previous or next
+ * radio button. Wraps focus and selection between the first and last radio
+ * buttons."). Every row keeps `role="radio"` + `accessibilityState.checked`.
  */
 export function RadioGroup(props: RadioGroupProps) {
   /**
@@ -568,6 +574,32 @@ export function RadioGroup(props: RadioGroupProps) {
    */
   const md = useMaterialTheme()
   const tokens = useCompTokens<RadioTokenContract>('radioButton', RADIO_TOKENS)
+  /**
+   * The group's roving focus (foundation/roving-focus): ONE Tab stop — the
+   * selected row, else the first enabled one — with the arrows moving the
+   * keyboard focus and selecting, wrapping past the ends and skipping disabled
+   * rows (hub radio-button accessibility: "Arrows: Moves focus and selects the
+   * previous or next radio button. Wraps focus and selection between the first
+   * and last radio buttons."). Home/End reach the enabled ends.
+   *
+   * PLATFORM LIMIT: the hub's Shift+Tab clause ("Shift+Tab instead focuses on
+   * the last radio if none are selected") needs the entry direction, which nsh
+   * does not expose: `focusable` is a boolean Tab stop with no tab-index or
+   * direction channel (nsh types `focusable?: boolean`, `props.rs`
+   * `focus_stop`). Both directions land on the group's one stop.
+   */
+  const roving = rovingFocus({
+    count: () => props.options.length,
+    orientation: 'vertical',
+    disabled: index => props.options[index]?.disabled === true,
+    initial: () => props.options.findIndex(option => option.id === props.value),
+    onActivate: (index) => {
+      const option = props.options[index]
+      // Single-select, no deselect: the already-selected row reports nothing.
+      if (option !== undefined && option.disabled !== true && option.id !== props.value)
+        props.onChange?.(option.id)
+    },
+  })
   return (
     <View
       role="radiogroup"
@@ -585,7 +617,7 @@ export function RadioGroup(props: RadioGroupProps) {
       ]}
     >
       <Each of={props.options} key={o => o.id}>
-        {(o) => {
+        {(o, index) => {
           // Per-row state — runs once per row; rows persist across
           // selection changes, so the ripple instance, the hover/focus
           // signals and the dot's animated values live for the row's
@@ -644,9 +676,15 @@ export function RadioGroup(props: RadioGroupProps) {
             ripple.touchProps.onPressUp()
           }
 
+          // The row's roving-focus callbacks (one Tab stop per group, arrows
+          // moving it) composed with the row's own focus signal.
+          const rovingItem = roving.itemProps(index())
+
           return (
             <View
               role="radio"
+              ref={rovingItem.ref}
+              focusable={roving.isStop(index())}
               // ONE element per row on both platforms: the label inside it
               // is part of the control (nsh `accessible`).
               accessible
@@ -670,8 +708,14 @@ export function RadioGroup(props: RadioGroupProps) {
               onTouchStart={onTouchStart}
               onMouseEnter={() => hovered.set(true)}
               onMouseLeave={onMouseLeave}
-              onFocus={() => focused.set(true)}
-              onBlur={() => focused.set(false)}
+              onFocus={() => {
+                focused.set(true)
+                rovingItem.onFocus()
+              }}
+              onBlur={() => {
+                focused.set(false)
+                rovingItem.onBlur()
+              }}
               onPressDown={onPressDown}
               onPressUp={onPressUp}
               onLayout={ripple.touchProps.onLayout}
