@@ -35,15 +35,27 @@
  * height (§Behavior "Bottom sheets should be scrollable when their content
  * exceeds the initial viewable height").
  *
- * // UNIMPLEMENTED(behavior): the standard (inline) dock's expand/collapse at
- * // full-screen height — guidelines.md §Expansion "a standard sheet is fully
- * // raised and toggled between a collapsed and expanded state". The standard
- * // dock is content-sized inside the caller's layout (its height is not the
- * // sheet's to own); the modal anchors above are implemented.
- * // UNIMPLEMENTED(behavior): a DRAG settling to the nearest anchor instead of
- * // only dismissing — androidx ModalBottomSheet.kt:125-134 `settleToDismiss`
- * // ("if sheetState.currentValue == Expanded && sheetState.hasPartiallyExpandedState
- * // … sheetState.partialExpand()"); the drag here still means dismiss-or-settle.
+ * Drag settle: a released drag lands on the pinned anchor rule — androidx
+ * `SheetDefaults.PositionalThreshold = 56.dp` / `VelocityThreshold = 125.dp`
+ * (SheetDefaults.kt:74-90, :577-579), with the movement's DIRECTION deciding
+ * the axis (a fast flick back toward the current anchor must not switch). The
+ * pure `bottomSheetDragTarget` (./geometry.ts) is the one place that rule
+ * lives; the modal's pan and the standard dock's pan both call it.
+ *
+ * Dismiss REQUESTS follow androidx's `settleToDismiss` (ModalBottomSheet.kt:
+ * 125-133): an EXPANDED two-anchor sheet collapses to its partial anchor
+ * instead of dismissing (the scrim press, Escape, Android back and the native
+ * attempt all route through `requestDismiss`); only a partial (or
+ * single-anchor) sheet takes the `onDismiss` path.
+ *
+ * Standard dock anchors: with `peekHeight` the inline dock gains androidx
+ * BottomSheetScaffold's anchors (BottomSheetScaffold.kt:269-345:
+ * PartiallyExpanded at `layoutHeight - peekHeightPx`, Hidden at
+ * `layoutHeight`, Expanded at `layoutHeight - sheetHeight`): it starts
+ * collapsed at the peek height, the handle press and a drag toggle
+ * collapsed ↔ expanded through `expanded`/`onExpandedChange`, and the body
+ * scrolls inside the current height. The hub's full-height collapse glyph is
+ * caller app-bar chrome (guidelines.md:93-99), not this component's.
  */
 
 import type { JSX, LayoutAnimationConfig, ViewRef, ViewStyle } from 'nsh'
@@ -72,20 +84,20 @@ import {
   layoutAnimationAllowed,
   springPresetFrom,
   springTo,
-  SWIPE_DISMISS_DISTANCE,
-  SWIPE_DISMISS_VELOCITY,
   timingTo,
 } from '../../foundation/motion'
 import { hitSlopForTarget, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { cornerRadiusFrom } from '../../foundation/token/read'
+import { bottomSheetDragTarget } from './geometry'
 import {
   BOTTOM_SHEET_TOKENS,
 
   sheetFocusIndicator,
 } from './tokens'
 
+export * from './geometry'
 export * from './tokens'
 
 /**
@@ -146,10 +158,33 @@ export interface BottomSheetProps {
    */
   accessibilityLabel?: string
   /**
-   * Overrides the handle press. Default: modal walks the dismissal
-   * path; standard is a no-op.
+   * Overrides the handle press. Default: modal walks the dismissal path
+   * (or cycles anchors); standard toggles collapsed ↔ expanded when
+   * `peekHeight` is given and is otherwise a no-op.
    */
   onHandlePress?: () => void
+  /**
+   * STANDARD only: the dock's collapsed (peek) height — androidx
+   * `BottomSheetScaffold`'s `sheetPeekHeight` (the anchors it builds,
+   * BottomSheetScaffold.kt:269-345; `SheetDefaults.SheetPeekHeight = 56.dp`,
+   * SheetDefaults.kt:553). With a positive finite value the inline dock gains
+   * two anchors: collapsed at the peek height and expanded at its measured
+   * content height (under the house 80% cap), with the body scrolling inside
+   * the collapsed height; the handle press and a drag toggle them. Omitted (or
+   * invalid) keeps the pre-R27 content-sized dock with one anchor. The modal
+   * variant ignores it (its partial anchor is the hub's 50% cap).
+   */
+  peekHeight?: number
+  /**
+   * STANDARD only: the controlled anchor — `true` expanded, `false` collapsed
+   * (the caller owns it while defined; presses/drags only REPORT through
+   * `onExpandedChange`). Omitted with `peekHeight` set, the dock starts
+   * COLLAPSED (androidx's PartiallyExpanded initial state) and toggles itself.
+   * Inert without `peekHeight`.
+   */
+  expanded?: boolean
+  /** STANDARD only: a handle press or drag asked for the other anchor. */
+  onExpandedChange?: (expanded: boolean) => void
   /** The sheet's content, laid out below the drag handle. */
   children?: JSX.Element
   testID?: string
@@ -253,6 +288,19 @@ export function BottomSheet(props: BottomSheetProps) {
   // exit animation finishes (SheetSurface reports back via `onExited`).
   const y = createAnimatedValue(MIN_PARK)
   const mounted = signal(false)
+  /**
+   * The anchor state lives HERE so every dismissal REQUEST can read it (the
+   * scrim is the surface's, the native attempts are this component's) while the
+   * surface keeps re-seeding it per open (a reopened sheet starts at partial
+   * again — `SheetSurface` resets both on mount).
+   */
+  const anchor = signal<'partial' | 'expanded'>('partial')
+  /** The natural content height, measured by the surface (`hasPartiallyExpandedState`). */
+  const naturalHeight = signal(0)
+  /** The partial anchor's height: 50% of the window (guidelines §Modal cap). */
+  const partialCap = () => Math.round(windowSize().height * PARTIAL_FRACTION)
+  /** Whether the content exceeds the partial anchor. */
+  const twoAnchors = () => naturalHeight() > partialCap() + ANCHOR_EPSILON
 
   // One dismissal path for every attempt: the native layer's Escape, Android
   // back and iOS sheet swipe (routed here by `ModalSurface`'s
@@ -265,6 +313,24 @@ export function BottomSheet(props: BottomSheetProps) {
     props.onDismiss?.()
   }
 
+  /**
+   * A dismissal REQUEST — androidx's `settleToDismiss` (ModalBottomSheet.kt:
+   * 125-133): "if sheetState.currentValue == Expanded &&
+   * sheetState.hasPartiallyExpandedState … sheetState.partialExpand()", else
+   * hide. So a request on an EXPANDED two-anchor sheet only collapses it to the
+   * partial anchor (no `onDismiss`); everything else dismisses. The collapse
+   * rides the anchor layout spring (reduced motion lands at once).
+   */
+  const requestDismiss = () => {
+    if (anchor() === 'expanded' && twoAnchors()) {
+      if (layoutAnimationAllowed())
+        LayoutAnimation.configureNext(ANCHOR_LAYOUT_SPRING)
+      anchor.set('partial')
+      return
+    }
+    dismiss()
+  }
+
   // Escape is the ONE native attempt a focused form field can swallow: the
   // platform's input editing consumes the keydown before the modal's cancel, so
   // the family keeps a focus-independent binding (the dialog family's audited
@@ -272,7 +338,7 @@ export function BottomSheet(props: BottomSheetProps) {
   effect(() => {
     if (!modal() || !props.open)
       return
-    const unbind = keymap.bind('escape', dismiss, { when: 'always' })
+    const unbind = keymap.bind('escape', requestDismiss, { when: 'always' })
     cleanup(unbind)
   })
 
@@ -310,10 +376,17 @@ export function BottomSheet(props: BottomSheetProps) {
               and keeps its own outside-press handling. */}
           <ModalSurface
             open={mounted()}
-            onDismissAttempt={dismiss}
+            onDismissAttempt={requestDismiss}
             placement="bottom"
           >
-            <SheetSurface {...props} y={y} onExited={() => mounted.set(false)} />
+            <SheetSurface
+              {...props}
+              y={y}
+              anchor={anchor}
+              naturalHeight={naturalHeight}
+              onRequestDismiss={requestDismiss}
+              onExited={() => mounted.set(false)}
+            />
           </ModalSurface>
         </If>
       </If>
@@ -332,15 +405,101 @@ export function BottomSheet(props: BottomSheetProps) {
 function StandardSheet(props: BottomSheetProps) {
   const md = useMaterialTheme()
   const tokens = useCompTokens<SheetBottomTokenContract>('sheet.bottom', BOTTOM_SHEET_TOKENS)
-  const handlePress = () => {
-    // No default dismissal exists for an inline dock (nothing to
-    // dismiss) — only an explicit override speaks.
-    props.onHandlePress?.()
+  /**
+   * The collapsed (peek) anchor — androidx `sheetPeekHeight`
+   * (BottomSheetScaffold.kt's PartiallyExpanded at `layoutHeight - peekHeightPx`).
+   * Invalid values (absent, non-finite, ≤ 0) leave the dock one-anchored.
+   */
+  const peek = () => {
+    const value = props.peekHeight
+    return typeof value === 'number' && Number.isFinite(value) && value > 0
+      ? value
+      : undefined
   }
+  const anchored = () => peek() !== undefined
+  /** The internal anchor, used only while the caller does not control `expanded`. */
+  const internalExpanded = signal(false)
+  const isExpanded = () => anchored() && (props.expanded ?? internalExpanded())
+  /** The body's measured content height (collapsed-mode measurement below). */
+  const bodyNatural = signal(0)
+  /** The handle's block (the 4dp pill inside its 22/22 padding). */
+  const handleBlock = tokens.docked.dragHandle.height() + HANDLE_PADDING_V * 2
+  /**
+   * Whether a partial anchor exists at all: androidx builds it only when
+   * `peekHeightPx != sheetHeight` (BottomSheetScaffold.kt:321-323), i.e. the
+   * content is taller than the peek.
+   */
+  const twoAnchors = () =>
+    anchored() && handleBlock + bodyNatural() > (peek() ?? 0) + ANCHOR_EPSILON
+
+  /**
+   * Reports the requested anchor and, when uncontrolled, takes it — on the
+   * anchor layout spring so BOTH the handle press and a drag release animate
+   * the height change the same way (reduced motion lands at once). Announced
+   * before the state write/report: nsh flushes layout-animation commands
+   * ahead of the ops in the same turn (the modal's expand precedent).
+   */
+  const askExpanded = (next: boolean) => {
+    if (!anchored() || next === isExpanded())
+      return
+    if (layoutAnimationAllowed())
+      LayoutAnimation.configureNext(ANCHOR_LAYOUT_SPRING)
+    if (props.expanded === undefined)
+      internalExpanded.set(next)
+    props.onExpandedChange?.(next)
+  }
+  const handlePress = () => {
+    // No default dismissal exists for an inline dock (nothing to dismiss) —
+    // only an explicit override speaks there (the drawer's ruling). With a
+    // peek anchor the default toggles the two heights (guidelines §Expansion
+    // "Selecting the drag handle should toggle through preset heights").
+    if (props.onHandlePress) {
+      props.onHandlePress()
+      return
+    }
+    if (!twoAnchors())
+      return
+    askExpanded(!isExpanded())
+  }
+
+  /**
+   * The dock's own drag: the SAME pinned 56dp/125dp·s⁻¹ rule as the modal
+   * (./geometry.ts). The inline dock has no Hidden anchor — its dismissal is
+   * the caller's render gate (androidx's `skipHiddenState`) — so a downward
+   * drag from the collapsed anchor settles instead of dismissing. The value is
+   * reset on start/end, so each drag is measured from 0 and the dock never
+   * translates while dragged.
+   */
+  const dragY = createAnimatedValue(0)
+  const panEnd = (e: import('nsh').PanEvent) => {
+    const y = e.value?.y
+    dragY.set(0)
+    if (e.cancelled || !twoAnchors())
+      return
+    const target = bottomSheetDragTarget({
+      anchor: isExpanded()
+        ? 'expanded'
+        : 'partial',
+      twoAnchors: true,
+      y,
+      velocityY: e.velocity.y,
+    })
+    if (target === 'expanded')
+      askExpanded(true)
+    else if (target === 'partial')
+      askExpanded(false)
+    // 'dismiss' cannot happen: the standard dock has no Hidden anchor.
+  }
+
   return (
     <View
       testID={props.testID}
       class={props.class}
+      // A vertical drag toggles on release; it must not also fire the handle
+      // press (nsh cancels the press once the pointer moves).
+      pan={{ y: dragY }}
+      onPanStart={() => dragY.set(0)}
+      onPanEnd={panEnd}
       style={[
         {
           width: '100%',
@@ -348,6 +507,19 @@ function StandardSheet(props: BottomSheetProps) {
           alignSelf: 'center',
           ...containerStyle(md, tokens, tokens.docked.standard.container.elevation()),
           ...contentInsets(),
+          ...(anchored()
+            ? {
+                // Collapsed: the peek height; expanded: the natural content
+                // height (under the house cap).
+                ...(isExpanded()
+                  ? {}
+                  : {
+                      height: peek(),
+                    }),
+                maxHeight: MAX_HEIGHT,
+                overflow: 'hidden',
+              }
+            : {}),
         },
         props.style,
       ]}
@@ -363,7 +535,27 @@ function StandardSheet(props: BottomSheetProps) {
             />
           )
         : null}
-      {props.children}
+      {anchored()
+        ? (
+            // The anchored dock's anatomy is the modal's: the handle pinned
+            // above a body Scroll, so content scrolls inside the collapsed
+            // height (guidelines §Behavior "Bottom sheets should be scrollable
+            // when their content exceeds the initial viewable height").
+            <Scroll
+              testID={props.testID
+                ? `${props.testID}-body`
+                : undefined}
+              style={{ flexGrow: 1, flexShrink: 1 }}
+            >
+              <View
+                onLayout={({ bounds }) => bodyNatural.set(bounds.size.height)}
+                style={{ flexDirection: 'column' }}
+              >
+                {props.children}
+              </View>
+            </Scroll>
+          )
+        : props.children}
     </View>
   )
 }
@@ -376,6 +568,12 @@ function StandardSheet(props: BottomSheetProps) {
  */
 type SheetSurfaceProps = BottomSheetProps & {
   y: import('nsh').AnimatedValue
+  /** The owner's anchor state (reset per open by this surface). */
+  anchor: import('nsh').Signal<'partial' | 'expanded'>
+  /** The owner's measured natural content height. */
+  naturalHeight: import('nsh').Signal<number>
+  /** A dismissal REQUEST (expand → partial first; androidx settleToDismiss). */
+  onRequestDismiss: () => void
   onExited: () => void
 }
 
@@ -415,14 +613,16 @@ function SheetSurface(props: SheetSurfaceProps) {
   // Expanded): `partial` is the 50% cap the sheet opens at, `expanded` is its
   // natural content height under the house 80% cap. A sheet whose content fits
   // inside the partial anchor has ONE height — its handle closes (the hub's
-  // "… or close the sheet" arm).
-  const anchor = signal<'partial' | 'expanded'>('partial')
-  /**
-   * The natural content height, recorded while the card is NOT height-clamped
-   * (the measurement below the partial cap only ever reports the current
-   * anchor, so the unclamped pass is the natural content height).
-   */
-  const naturalHeight = signal(0)
+  // "… or close the sheet" arm). The STATE lives with the owner (`props.anchor`
+  // / `props.naturalHeight`) so the owner's `requestDismiss` can read it; this
+  // surface re-seeds it per open (it mounts fresh per open, and a reopened
+  // sheet must start at partial again).
+  const anchor = props.anchor
+  const naturalHeight = props.naturalHeight
+  effect(() => {
+    anchor.set('partial')
+    naturalHeight.set(0)
+  })
   /** The partial anchor's height: 50% of the window. */
   const partialCap = () => Math.round(windowSize().height * PARTIAL_FRACTION)
   /** Whether the content exceeds the partial anchor (androidx `hasPartiallyExpandedState`). */
@@ -432,11 +632,8 @@ function SheetSurface(props: SheetSurfaceProps) {
     ? partialCap()
     : undefined)
 
-  /** Every dismissal path: the scrim, the drag, the handle's close arm. */
-  const dismiss = () => {
-    Keyboard.dismiss()
-    props.onDismiss?.()
-  }
+  /** The dismissal REQUEST (expand → partial first, androidx settleToDismiss). */
+  const requestDismiss = () => props.onRequestDismiss()
 
   // accessibility.md §Initial focus: "The optional drag handle can be focused
   // in the tab order and interacted with using non-touch inputs, such as
@@ -472,7 +669,7 @@ function SheetSurface(props: SheetSurfaceProps) {
       return
     }
     if (!twoAnchors()) {
-      dismiss()
+      requestDismiss()
       return
     }
     if (layoutAnimationAllowed())
@@ -482,12 +679,13 @@ function SheetSurface(props: SheetSurfaceProps) {
       : 'partial')
   }
 
-  // Release of a drag-to-dismiss: a downward fling past SWIPE_DISMISS_VELOCITY
-  // or a drag past SWIPE_DISMISS_DISTANCE of the measured height commits
-  // (engineering constants — the spec sets no numbers) through the scrim-tap
-  // path; the open=false exit then re-times `y` from the dragged position, so
-  // no competing animation starts here. Anything less springs back to rest
-  // with the release velocity.
+  // Release of a drag: the PINNED anchor rule (./geometry.ts —
+  // SheetDefaults.kt's 56dp positional / 125dp·s⁻¹ velocity thresholds), the
+  // movement's direction deciding the axis. `dismiss` takes the existing
+  // dismissal path (the open=false exit re-times `y` from the dragged
+  // position, so no competing animation starts here); an anchor switch rides
+  // the layout spring; everything else springs back to rest with the release
+  // velocity.
   const panEnd = (e: import('nsh').PanEvent) => {
     const settle = () => springTo(props.y, 0, {
       ...springPresetFrom(md, 'defaultSpatial'),
@@ -495,10 +693,22 @@ function SheetSurface(props: SheetSurfaceProps) {
     })
     if (e.cancelled)
       return settle()
-    const dragged = sheetHeight() > 0 && (e.value?.y ?? 0) > sheetHeight() * SWIPE_DISMISS_DISTANCE
-    if (dragged || e.velocity.y > SWIPE_DISMISS_VELOCITY) {
-      dismiss()
+    const target = bottomSheetDragTarget({
+      anchor: anchor(),
+      twoAnchors: twoAnchors(),
+      y: e.value?.y,
+      velocityY: e.velocity.y,
+    })
+    if (target === 'dismiss') {
+      requestDismiss()
       return
+    }
+    if (target === 'expanded' || target === 'partial') {
+      if (anchor() !== target) {
+        if (layoutAnimationAllowed())
+          LayoutAnimation.configureNext(ANCHOR_LAYOUT_SPRING)
+        anchor.set(target)
+      }
     }
     settle()
   }
@@ -592,7 +802,9 @@ function SheetSurface(props: SheetSurfaceProps) {
         accessibilityLabel={hasHandle()
           ? undefined
           : 'Dismiss sheet'}
-        onPress={dismiss}
+        // A dismissal REQUEST: an expanded two-anchor sheet collapses first
+        // (androidx settleToDismiss, ModalBottomSheet.kt:125-133).
+        onPress={requestDismiss}
       />
       <View
         testID={props.testID}

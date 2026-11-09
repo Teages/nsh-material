@@ -72,6 +72,8 @@ function BottomSheetDemoApp() {
   const modalOpen = signal(false)
   const noHandleOpen = signal(false)
   const tallOpen = signal(false)
+  // The anchored standard dock's reported anchor (R27 row B).
+  const anchoredExpanded = signal(false)
   const stubbornOpen = signal(false)
   const counts = signal<Record<string, number>>({})
   const events = signal<string[]>([])
@@ -126,6 +128,33 @@ function BottomSheetDemoApp() {
               </View>
             </BottomSheet>
           </View>
+
+          {/* 2b — the ANCHORED standard dock (R27 row B): peekHeight gives the
+              dock androidx BottomSheetScaffold's collapsed/expanded anchors;
+              the handle press and a drag toggle them, and the tail row is the
+              anchor observable (clipped while collapsed). */}
+          <Caption>Standard dock (peek anchors)</Caption>
+          <View style={{ flexDirection: 'column', rowGap: 8 }}>
+            <BottomSheet
+              variant="standard"
+              open={false}
+              peekHeight={56}
+              accessibilityLabel="Anchored dock handle"
+              onExpandedChange={expanded => anchoredExpanded.set(expanded)}
+              testID="sd-anchored"
+            >
+              <Text style={{ fontSize: 16, lineHeight: 24, color: '#000000' }}>Anchored dock</Text>
+              <View style={{ height: 200 }} />
+              <Text testID="sd-anchored-tail" style={{ fontSize: 16, lineHeight: 24, color: '#000000' }}>
+                Anchored dock tail
+              </Text>
+            </BottomSheet>
+          </View>
+          <Text testID="c-sd-anchored" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+            {`anchored: ${anchoredExpanded()
+              ? 'expanded'
+              : 'collapsed'}`}
+          </Text>
 
           {/* 3 — no-handle modal trigger */}
           <Caption>No-handle modal</Caption>

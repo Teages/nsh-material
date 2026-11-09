@@ -136,6 +136,68 @@ function StandardSheetDemo() {
   )
 }
 
+/**
+ * The ANCHORED standard dock (R27): `peekHeight` gives the inline dock
+ * androidx BottomSheetScaffold's collapsed/expanded anchors — the handle press
+ * and a drag toggle them, the body scrolls inside the peek height, and the
+ * caller's app bar owns the full-height collapse glyph (guidelines §Standard
+ * bottom sheet: the collapse icon lives in the app bar).
+ */
+function AnchoredStandardSheetDemo() {
+  const md = useMaterialTheme()
+  const expanded = signal(false)
+  return (
+    <View
+      class="w-full overflow-hidden border"
+      style={{
+        borderRadius: md.sys.shape.corner.medium(),
+        borderColor: md.sys.color.outlineVariant(),
+      }}
+    >
+      <View class="items-center gap-1 px-4 py-3">
+        <Text
+          style={{
+            ...typeStyleFrom(md, 'bodyMedium'),
+            color: md.sys.color.onSurfaceVariant(),
+          }}
+          testID="demo-sheet-anchored-status"
+        >
+          {`Anchored dock — ${expanded()
+            ? 'expanded'
+            : 'collapsed'}`}
+        </Text>
+      </View>
+      <BottomSheet
+        variant="standard"
+        open
+        peekHeight={56}
+        expanded={expanded()}
+        onExpandedChange={next => expanded.set(next)}
+        accessibilityLabel="Anchored dock handle"
+        testID="demo-sheet-anchored"
+      >
+        <List style={{
+          borderRadius: md.sys.shape.corner.medium(),
+        }}
+        >
+          <ListItem
+            headline="Move to folder"
+            leading="download"
+            onPress={() => expanded.set(true)}
+            testID="demo-sheet-anchored-move"
+          />
+          <ListItem
+            headline="Delete"
+            leading="delete"
+            onPress={() => expanded.set(true)}
+            testID="demo-sheet-anchored-delete"
+          />
+        </List>
+      </BottomSheet>
+    </View>
+  )
+}
+
 const NESTED_ROWS = [
   'Inbox',
   'Starred',
@@ -231,6 +293,12 @@ export const entry: Entry = {
       title: 'Standard',
       source: 'catalog',
       Demo: StandardSheetDemo,
+    },
+    {
+      id: 'standard-anchored',
+      title: 'Standard (peek anchors)',
+      source: 'catalog',
+      Demo: AnchoredStandardSheetDemo,
     },
     {
       id: 'nested-scroll',
