@@ -15,8 +15,13 @@ test('a11y: the toolbar is a named container; collapsed actions keep their names
   const app = await open('./tests/fixtures/floating-toolbar.tsx', { clock: {} })
   // accessibility.md §Labeling elements: "On web, the toolbar container
   // should have the toolbar role." `toolbar` is one of nsh's container roles,
-  // so the named group keeps its actions in the tree (all 8 fixture pills).
-  expect(app.count('role:toolbar[Toolbar]')).toBe(8)
+  // so the named group keeps its actions in the tree — every pill in the
+  // fixture (the original 8 plus the R22 FAB/slot/budget/scroll/variant rows).
+  expect(app.count('role:toolbar[Toolbar]')).toBe(15)
+  // The paired FAB is NOT a toolbar item: it is a sibling of the toolbar
+  // element, so the count above excludes it and only the pill carries the
+  // container role.
+  expect(app.count('id:ft-fab-group >> role:toolbar')).toBe(1)
   // Collapsed, the visible labels are gone but every action keeps its name —
   // the page's "maintain access ... when the content is scrolled or collapsed".
   expect(app.texts()).not.toContain('Share')

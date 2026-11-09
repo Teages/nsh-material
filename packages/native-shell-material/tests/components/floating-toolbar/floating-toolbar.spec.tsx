@@ -19,7 +19,10 @@ import { open } from 'nsh/test'
 import { expect, test } from 'vitest'
 
 import { createThemeSource, lightSys, materialRef } from '../../../src'
-import { floatingToolbarOverflowCapacity } from '../../../src/components/floating-toolbar'
+import {
+  floatingToolbarEffectiveExpanded,
+  floatingToolbarOverflowCapacity,
+} from '../../../src/components/floating-toolbar'
 import {
   TOOLBAR_DISABLED_OPACITY,
   TOOLBAR_TOKEN_NAME,
@@ -293,4 +296,107 @@ test('platforms: android (native ripple) and web (ink) both render and press', a
   await web.press('id:ft-main-del')
   await web.waitFor('text:Selected: del')
   await web.hover('id:ft-main-share') // hover state layer path must not throw
+})
+
+// ---------------------------------------------------------------------------
+// R22: the paired FAB, caller slots, forced expansion, scroll behaviours and
+// the vibrant configuration.
+// ---------------------------------------------------------------------------
+
+test('fab slot: the paired FAB sits beside the pill in BOTH states and presses on its own', async () => {
+  const app = await open('./tests/fixtures/floating-toolbar.tsx', { clock: {} })
+  // Collapsed: the FAB is present and is its own control (androidx's
+  // HorizontalFloatingToolbar(floatingActionButton) — "In its expanded state,
+  // the FAB and the toolbar content are organized horizontally", the slot is
+  // always there).
+  expect(app.shows('id:ft-fab-fab')).toBe(true)
+  expect(app.count('role:button[Create]')).toBeGreaterThanOrEqual(1)
+  await app.press('id:ft-fab-slot')
+  await app.waitFor('text:Fab: 1 · toolbar 0 · expanded no')
+  // Expanded: the FAB stays, the toolbar keeps its own actions.
+  await app.press('id:ft-fab-toggle')
+  await app.waitFor('text:Fab: 1 · toolbar 0 · expanded yes')
+  expect(app.shows('id:ft-fab-fab')).toBe(true)
+  await app.press('id:ft-fab-p1')
+  await app.waitFor('text:Fab: 1 · toolbar 1 · expanded yes')
+  // The FAB is a sibling of the toolbar element, not an item inside it: the
+  // toolbar's own press channel reports only its own actions.
+  await app.press('id:ft-fab-slot')
+  await app.waitFor('text:Fab: 2 · toolbar 1 · expanded yes')
+})
+
+test('caller slots: leading and trailing reveal with the expansion, content stays; each is its own control', async () => {
+  const app = await open('./tests/fixtures/floating-toolbar.tsx', { clock: {} })
+  // Collapsed: androidx wraps leadingContent/trailingContent in
+  // `AnimatedVisibility(visible = expandedState)`, so they are absent; the
+  // `content` row is part of the toolbar content and stays.
+  expect(app.shows('id:ft-slots-leading')).toBe(false)
+  expect(app.shows('id:ft-slots-trailing')).toBe(false)
+  expect(app.shows('id:ft-slots-content')).toBe(true)
+  // The content slot is the caller's own control (its own name/press).
+  await app.press('id:ft-slot-content-action')
+  await app.waitFor('text:Slots: 100 · expanded no')
+  // Expanded: both reveal and press.
+  await app.press('id:ft-fab-toggle')
+  await app.waitFor('text:Slots: 100 · expanded yes')
+  expect(app.shows('id:ft-slots-leading')).toBe(true)
+  expect(app.shows('id:ft-slots-trailing')).toBe(true)
+  await app.press('id:ft-slot-leading-action')
+  await app.waitFor('text:Slots: 101 · expanded yes')
+  await app.press('id:ft-slot-trailing-action')
+  await app.waitFor('text:Slots: 1101 · expanded yes')
+})
+
+test('overflow budget: a measured caller slot costs item capacity (actions overflow, the slot is never clipped)', async () => {
+  const app = await open('./tests/fixtures/floating-toolbar.tsx', { clock: {} })
+  // Same run, same actions: the slot-less bar hides fewer actions than the
+  // bar carrying a 120dp leading slot — the slot's measured room is reserved
+  // before the item capacity is computed.
+  const plain = Number(app.texts().find(t => t.startsWith('Plain hidden: '))!.split(': ')[1])
+  const slotted = Number(app.texts().find(t => t.startsWith('Slot hidden: '))!.split(': ')[1])
+  // The slot-less bar fits everything at this run; the slotted one must hide
+  // actions to keep the 120dp slot on screen.
+  expect(plain).toBe(0)
+  expect(slotted).toBeGreaterThan(plain)
+  // The slot itself is still on screen (nothing silently clipped).
+  expect(app.shows('id:ft-budget-slot-leading')).toBe(true)
+})
+
+test('scroll behaviour: exit-always hides on a growing offset and re-enters when it shrinks', async () => {
+  const app = await open('./tests/fixtures/floating-toolbar.tsx', { clock: {} })
+  expect(app.texts()).toContain('Scroll: offset 0 · visible yes')
+  await app.press('id:ft-scroll-down')
+  await app.waitFor('text:Scroll: offset 120 · visible no')
+  // The toolbar is still mounted (it animates offscreen; nothing unmounts).
+  expect(app.shows('id:ft-scrollbehaviour')).toBe(true)
+  await app.press('id:ft-scroll-up')
+  await app.waitFor('text:Scroll: offset 0 · visible yes')
+})
+
+test('forced expansion rule: a running screen reader forces the effective expansion without rewriting the caller state', () => {
+  // androidx FloatingToolbar.kt: "This component will stay expanded to
+  // maintain the toolbar visibility for users with touch exploration services
+  // enabled (e.g., TalkBack)." The headless engine exposes no screen-reader
+  // channel, so the pure rule is pinned instead of faking a harness option.
+  expect(floatingToolbarEffectiveExpanded({ expanded: false, screenReader: false })).toBe(false)
+  expect(floatingToolbarEffectiveExpanded({ expanded: true, screenReader: false })).toBe(true)
+  expect(floatingToolbarEffectiveExpanded({ expanded: false, screenReader: true })).toBe(true)
+  expect(floatingToolbarEffectiveExpanded({ expanded: true, screenReader: true })).toBe(true)
+})
+
+test('variant: both colour configurations select — the vibrant bar reports its own selection', async () => {
+  const app = await open('./tests/fixtures/floating-toolbar.tsx', { clock: {} })
+  // The two bars share an initial value, then each reports its own
+  // configuration's selection (the colour rows themselves are declared tokens,
+  // owned by the token suite — see the family spec header).
+  expect(app.texts()).toContain('Variant: v1')
+  await app.press('id:ft-variant-standard-v2')
+  await app.waitFor('text:Variant: std:v2')
+  await app.press('id:ft-variant-vibrant-v2')
+  await app.waitFor('text:Variant: vib:v2')
+  // Both bars stay live in their own configuration.
+  await app.press('id:ft-variant-standard-v1')
+  await app.waitFor('text:Variant: std:v1')
+  await app.press('id:ft-variant-vibrant-v1')
+  await app.waitFor('text:Variant: vib:v1')
 })

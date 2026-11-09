@@ -40,6 +40,21 @@ function FloatingToolbarDemoApp() {
   // The controlled expanded flag — the demo toggle flips it (the same
   // path a scroll-direction signal would drive).
   const expanded = signal(false)
+  // R22: the paired FAB's own presses, the caller slots' presses and the two
+  // expansion states the FAB/slot rows are asserted in.
+  const fabPresses = signal(0)
+  const slotPresses = signal(0)
+  const slotExpanded = signal(false)
+  // The overrun bar: its resolved overflow with vs without the caller slots.
+  // (Each bar overwrites the caption's count, so the tests read it after the
+  // bar they are asserting on is the last one to report.)
+  const overrunPlainHidden = signal(-1)
+  const overrunSlotHidden = signal(-1)
+  // The scroll-behaviour bar: the caller's offset and the reported visibility.
+  const scrollBehaviorOffset = signal(0)
+  const scrollBehaviorVisible = signal(true)
+  // The variant rows: the selection echo (colour sets are declared rows).
+  const variantSelected = signal('v1')
   // Single-select reporting: the echo shows the last-pressed id.
   const selected = signal('share')
   // Momentary-action counting (onItemPress fires on EVERY enabled press).
@@ -627,6 +642,188 @@ function FloatingToolbarDemoApp() {
 
         <View style={{ flexDirection: 'row', columnGap: 8 }}>
         </View>
+
+        {/* ── R22 ─────────────────────────────────────────────────────── */}
+        {/* A paired FAB (guidelines §Floating toolbar with FAB): present in
+            BOTH expansion states, at the published fab gap. */}
+        <View style={{ flexDirection: 'row' }}>
+          <FloatingToolbar
+            items={[
+              { id: 'p1', label: 'Edit', icon: 'edit' },
+              { id: 'p2', label: 'Share', icon: 'share' },
+            ]}
+            expanded={slotExpanded()}
+            fab={(
+              <Fab
+                icon="add"
+                accessibilityLabel="Create"
+                onPress={() => fabPresses.update(n => n + 1)}
+                testID="ft-fab-slot"
+              />
+            )}
+            fabPosition="end"
+            onChange={id => slotPresses.set(slotPresses() + (id === 'p1'
+              ? 1
+              : 0))}
+            testID="ft-fab"
+          />
+        </View>
+        <Text testID="ft-fab-caption">{`Fab: ${fabPresses()} · toolbar ${slotPresses()} · expanded ${slotExpanded()
+          ? 'yes'
+          : 'no'}`}
+        </Text>
+        <View style={{ flexDirection: 'row', columnGap: 8 }}>
+          <View role="button" testID="ft-fab-toggle" onPress={() => slotExpanded.update(v => !v)} style={{ padding: 8 }}>
+            <Text>Toggle FAB toolbar</Text>
+          </View>
+          <View role="button" testID="ft-fab-press-toolbar" onPress={() => slotPresses.update(n => n + 10)} style={{ padding: 8 }}>
+            <Text>Toolbar press</Text>
+          </View>
+        </View>
+
+        {/* Caller slots (leading / content / trailing): the slot presses and
+            the reveal state are the evidence; the overflow budget reserves
+            their measured room. */}
+        <FloatingToolbar
+          items={[
+            { id: 's1', label: 'One', icon: 'edit' },
+            { id: 's2', label: 'Two', icon: 'image' },
+            { id: 's3', label: 'Three', icon: 'share' },
+          ]}
+          expanded={slotExpanded()}
+          leading={(
+            <View
+              role="button"
+              accessibilityLabel="Leading slot"
+              testID="ft-slot-leading-action"
+              onPress={() => slotPresses.update(n => n + 1)}
+              style={{ paddingHorizontal: 10, paddingVertical: 6 }}
+            >
+              <Text>Lead</Text>
+            </View>
+          )}
+          content={(
+            <View
+              role="button"
+              accessibilityLabel="Content slot"
+              testID="ft-slot-content-action"
+              onPress={() => slotPresses.update(n => n + 100)}
+              style={{ paddingHorizontal: 10, paddingVertical: 6 }}
+            >
+              <Text>Mid</Text>
+            </View>
+          )}
+          trailing={(
+            <View
+              role="button"
+              accessibilityLabel="Trailing slot"
+              testID="ft-slot-trailing-action"
+              onPress={() => slotPresses.update(n => n + 1000)}
+              style={{ paddingHorizontal: 10, paddingVertical: 6 }}
+            >
+              <Text>Trail</Text>
+            </View>
+          )}
+          testID="ft-slots"
+        />
+        <Text testID="ft-slots-caption">{`Slots: ${slotPresses()} · expanded ${slotExpanded()
+          ? 'yes'
+          : 'no'}`}
+        </Text>
+
+        {/* The SAME action run with and without the caller slots at one fixed
+            run: the slot-less bar hides fewer actions than the slot bar —
+            the measured slots are reserved in the budget. */}
+        <View style={{ width: 320, backgroundColor: '#eeeeee' }}>
+          <FloatingToolbar
+            items={[
+              { id: 'o1', label: 'One', icon: 'edit' },
+              { id: 'o2', label: 'Two', icon: 'image' },
+              { id: 'o3', label: 'Three', icon: 'share' },
+              { id: 'o4', label: 'Four', icon: 'delete' },
+            ]}
+            expanded
+            overflow="menu"
+            maxSize={320}
+            onOverflowChange={state => overrunPlainHidden.set(state.hidden)}
+            testID="ft-budget-plain"
+          />
+        </View>
+        <Text testID="ft-budget-plain-caption">{`Plain hidden: ${overrunPlainHidden()}`}</Text>
+        <View style={{ width: 320, backgroundColor: '#eeeeee' }}>
+          <FloatingToolbar
+            items={[
+              { id: 'q1', label: 'One', icon: 'edit' },
+              { id: 'q2', label: 'Two', icon: 'image' },
+              { id: 'q3', label: 'Three', icon: 'share' },
+              { id: 'q4', label: 'Four', icon: 'delete' },
+            ]}
+            expanded
+            overflow="menu"
+            maxSize={320}
+            leading={(
+              <View style={{ width: 120, height: 40 }} testID="ft-budget-slot">
+                <Text>Slot</Text>
+              </View>
+            )}
+            onOverflowChange={state => overrunSlotHidden.set(state.hidden)}
+            testID="ft-budget-slot"
+          />
+        </View>
+        <Text testID="ft-budget-slot-caption">{`Slot hidden: ${overrunSlotHidden()}`}</Text>
+
+        {/* The scroll behaviours: fixed vs exit-always driven by an offset. */}
+        <FloatingToolbar
+          items={[
+            { id: 'z1', label: 'One', icon: 'edit' },
+            { id: 'z2', label: 'Two', icon: 'image' },
+          ]}
+          expanded
+          scrollBehavior="exit-always"
+          scrollOffset={scrollBehaviorOffset()}
+          onVisibilityChange={visible => scrollBehaviorVisible.set(visible)}
+          testID="ft-scrollbehaviour"
+        />
+        <Text testID="ft-scrollbehaviour-caption">{`Scroll: offset ${scrollBehaviorOffset()} · visible ${scrollBehaviorVisible()
+          ? 'yes'
+          : 'no'}`}
+        </Text>
+        <View style={{ flexDirection: 'row', columnGap: 8 }}>
+          <View role="button" testID="ft-scroll-down" onPress={() => scrollBehaviorOffset.update(n => n + 120)} style={{ padding: 8 }}>
+            <Text>Scroll down</Text>
+          </View>
+          <View role="button" testID="ft-scroll-up" onPress={() => scrollBehaviorOffset.update(n => Math.max(0, n - 120))} style={{ padding: 8 }}>
+            <Text>Scroll up</Text>
+          </View>
+        </View>
+
+        {/* The two colour configurations: the selection is the behavioural
+            contract (the colour rows are declared tokens). */}
+        <View style={{ flexDirection: 'row', columnGap: 12 }}>
+          <FloatingToolbar
+            items={[
+              { id: 'v1', label: 'One', icon: 'edit' },
+              { id: 'v2', label: 'Two', icon: 'image' },
+            ]}
+            expanded
+            variant="standard"
+            value={variantSelected()}
+            onChange={id => variantSelected.set(`std:${id}`)}
+            testID="ft-variant-standard"
+          />
+          <FloatingToolbar
+            items={[
+              { id: 'v1', label: 'One', icon: 'edit' },
+              { id: 'v2', label: 'Two', icon: 'image' },
+            ]}
+            expanded
+            variant="vibrant"
+            value={variantSelected()}
+            onChange={id => variantSelected.set(`vib:${id}`)}
+            testID="ft-variant-vibrant"
+          />
+        </View>
+        <Text testID="ft-variant-caption">{`Variant: ${variantSelected()}`}</Text>
       </View>
     </Scroll>
   )

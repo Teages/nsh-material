@@ -9,6 +9,34 @@
  * - .agents/skills/material-3/references/androidx-material3/FloatingToolbar.kt
  * - .agents/skills/material-3/references/androidx-material3/tokens/FloatingToolbarTokens.kt
  *
+ * The family's five additions (all additive):
+ * - a paired FAB SLOT (`fab` + `fabPosition`, guidelines §Floating toolbar
+ *   with FAB: "A FAB can be placed next to a floating toolbar to present one
+ *   high-priority action alongside a unified set of toolbar actions",
+ *   androidx `HorizontalFloatingToolbar(floatingActionButton, kind =
+ *   FloatingToolbarHorizontalFabPosition)`) at the published
+ *   `floating.fab.betweenSpace` gap, present in BOTH states;
+ * - caller SLOTS (`leading`/`trailing`/`content`, overview "Can display a
+ *   wide variety of control types" / §Anatomy "These slots can be populated by
+ *   buttons, icon buttons, images, text fields, or any kind of custom
+ *   component", androidx `leadingContent`/`trailingContent`/`content`);
+ *   leading/trailing reveal with the expansion (androidx wraps them in
+ *   `AnimatedVisibility(visible = expandedState)`) and the measured slots are
+ *   subtracted from the overflow budget, so nothing is silently clipped;
+ * - SCREEN-READER forced expansion (androidx FloatingToolbar.kt "will stay
+ *   expanded to maintain the toolbar visibility for users with touch
+ *   exploration services enabled (e.g., TalkBack)"): the effective expansion is
+ *   `expanded || screenReaderEnabled()`, and the scroll behaviour is suspended
+ *   while a reader runs (androidx passes `scrollBehavior = null` then);
+ * - the SCROLL behaviours `fixed` / `exit-always` (guidelines §Behavior:
+ *   floating toolbars "can remain on the screen, animate offscreen, or collapse
+ *   into a single, high-emphasis action on scroll"; androidx's only behaviour is
+ *   `FloatingToolbarDefaults.exitAlwaysScrollBehavior`). The collapse-to-one-
+ *   action half stays narrowed — see the UNIMPLEMENTED note on `scrollBehavior`;
+ * - the VIBRANT colour configuration (`variant: 'standard' | 'vibrant'`, the
+ *   hub's two 33-row sets; guidelines §Color "There are two color
+ *   configurations").
+ *
  * a11y: the root is a named role="toolbar" container — one of nsh's
  * container roles, so the actions stay reachable — and every action keeps its
  * name in both expansion states (`accessibilityLabel` > label > humanized
@@ -31,7 +59,7 @@ import type {
   FloatingToolbarOverflowState,
 } from '../docked-toolbar/shared'
 import type { ToolbarItemInteraction, ToolbarResolvedItemColors, ToolbarTokenContract } from './tokens'
-import { effect, LayoutAnimation, platform, Scroll, signal, Text, View } from 'nsh'
+import { effect, LayoutAnimation, platform, screenReaderEnabled, Scroll, signal, Text, View } from 'nsh'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { layoutAnimationAllowed } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
@@ -57,31 +85,72 @@ export * from './tokens'
 export interface FloatingToolbarProps {
   /** The actions, in order. */
   items: FloatingToolbarItem[]
-  // UNIMPLEMENTED(component): a paired FAB slot — guidelines.md §Floating
-  // toolbar with FAB: "A FAB can be placed next to a floating toolbar to
-  // present one high-priority action alongside a unified set of toolbar
-  // actions."; specs.md "Other elements | With FAB | ... | Available";
-  // androidx HorizontalFloatingToolbar(floatingActionButton). The caller can
-  // place a separate FAB beside this pill; no slot animates it with the
-  // toolbar. Deferred to the post-scan backfill.
-  // UNIMPLEMENTED(component): arbitrary leading/trailing/content slots —
-  // overview.md: "Can display a wide variety of control types, like buttons,
-  // icon buttons, and text fields." / guidelines.md §Anatomy: "These slots
-  // can be populated by buttons, icon buttons, images, text fields, or any
-  // kind of custom component."; androidx leadingContent/trailingContent/
-  // content. `items` is icon-action-only. Deferred to the post-scan backfill.
   /**
    * CONTROLLED: whether the items' labels are revealed (false = the
-   * icons-only pill). The caller drives it — a toggle or a
-   * scroll-direction signal (the hub's scrollBehavior approximation).
+   * icons-only pill). The caller still owns this state — a screen reader only
+   * FORCES the effective expansion on top of it (`floatingToolbarEffectiveExpanded`),
+   * the prop's value is never rewritten.
    */
   expanded: boolean
-  // UNIMPLEMENTED(behavior): forced expansion while a screen reader runs —
-  // androidx FloatingToolbar.kt: "This component will stay expanded to
-  // maintain the toolbar visibility for users with touch exploration services
-  // enabled (e.g., TalkBack)." nsh exposes screenReaderEnabled(), but the
-  // effective expansion is caller-controlled here; the collapsed actions keep
-  // their names. Deferred to the post-scan backfill.
+  /**
+   * A caller FAB beside the pill (guidelines §Floating toolbar with FAB; androidx
+   * `HorizontalFloatingToolbar(floatingActionButton)`): rendered in BOTH
+   * expansion states at the published `floating.fab.betweenSpace` gap. The
+   * element is the caller's — typically the library's `Fab` — and owns its
+   * own size/look (androidx constrains the slot's size and shrinks it while
+   * expanded; here the element sizes itself, a documented house choice).
+   */
+  fab?: JSX.Element
+  /** Which side of the pill the FAB sits on (androidx default: end). */
+  fabPosition?: 'start' | 'end'
+  /**
+   * A caller slot BEFORE the item run inside the pill (androidx
+   * `leadingContent`). Like androidx's `AnimatedVisibility(visible =
+   * expandedState)`, it reveals with the expansion (and is always visible
+   * while a screen reader forces the expansion). Its measured main-axis size
+   * is subtracted from the overflow budget, so a wide slot is never clipped
+   * silently — the actions overflow instead.
+   */
+  leading?: JSX.Element
+  /** A caller slot AFTER the item run, before the overflow trigger (androidx `trailingContent`); same reveal/budget rules as `leading`. */
+  trailing?: JSX.Element
+  /**
+   * Caller CONTENT beside the item run (androidx's `content` row: the family
+   * renders `items` as its own segment of that row). Unlike leading/trailing it
+   * is always visible — it is part of the toolbar content, not an expansion
+   * reveal — and it is measured into the overflow budget.
+   */
+  content?: JSX.Element
+  /**
+   * The colour configuration: `"standard"` (default, low emphasis) or
+   * `"vibrant"` (guidelines §Color "There are two color configurations";
+   * the hub's `md.comp.toolbar.standard` / `.vibrant` 33-row sets). Every
+   * container/item/state-layer read follows it (the docked family's
+   * `variant` precedent).
+   */
+  variant?: 'standard' | 'vibrant'
+  /**
+   * The docs' container scroll behaviours (guidelines §Behavior): `"fixed"`
+   * (default — the toolbar stays on screen) or `"exit-always"` (hide on
+   * content scrolling down, re-enter when it scrolls back, mirroring the
+   * docked family's channel and androidx's only behaviour,
+   * `FloatingToolbarDefaults.exitAlwaysScrollBehavior`). Suspended while a
+   * screen reader runs (androidx passes `scrollBehavior = null` then).
+   *
+   * UNIMPLEMENTED(behavior), narrowed: the page's third option — "collapse
+   * into a single, high-emphasis action on scroll" (guidelines.md:366) — is
+   * NOT implemented: androidx's public scroll API has exactly one behaviour
+   * (`exitAlwaysScrollBehavior`, FloatingToolbar.kt:722-735; the only
+   * `FloatingToolbarScrollBehavior` implementation is `ExitAlways…` at :540),
+   * and neither source scopes WHICH action would remain (the page's video
+   * caption "hide all actions except the center one" names a position, not a
+   * rule). Picking one would invent the contract, so the row stays narrowed.
+   */
+  scrollBehavior?: 'fixed' | 'exit-always'
+  /** The content scroll offset (points), wired from a Scroll's onScroll. */
+  scrollOffset?: number
+  /** Reports every exit-always visibility flip (`true` = on screen). */
+  onVisibilityChange?: (visible: boolean) => void
   /**
    * The selected item's id — optional; when given, the item draws the
    * pill (md.comp.toolbar.standard.selected.button.container.color) in
@@ -111,12 +180,6 @@ export interface FloatingToolbarProps {
    * its available run).
    */
   overflow?: 'none' | 'menu' | 'scroll'
-  // UNIMPLEMENTED(behavior): the docs' scroll behaviours — guidelines.md
-  // §Behavior: "Floating toolbars can remain on the screen, animate
-  // offscreen, or collapse into a single, high-emphasis action on scroll."
-  // The `"scroll"` mode here scrolls the toolbar's CONTENT (the androidx
-  // Scrollable sample); the toolbar itself never animates offscreen or
-  // collapses to one action. Deferred to the post-scan backfill.
   /**
    * The available main-axis run in points (width horizontal / height
    * vertical). When omitted, the toolbar measures its own rendered frame
@@ -151,18 +214,35 @@ export function floatingToolbarOverflowCapacity(input: {
   overflowMain: number
   betweenSpace: number
   padding: number
+  /**
+   * The measured main-axis size of the caller's slots (`leading`/`trailing`/
+   * `content`, and a paired FAB's slot + gap): the run keeps them in view and
+   * shrinks the ITEM capacity instead, so a slot is never silently clipped.
+   * Default 0 (the pre-R22 arithmetic).
+   */
+  reserved?: number
 }): number {
   const count = Math.max(0, input.count)
+  const reserved = Math.max(0, input.reserved ?? 0)
   if (input.available <= 0)
     return count
+  // Each segment after the first costs one between-space; the caller slots
+  // are separate segments of the same row.
+  const slots = reserved > 0
+    ? 1
+    : 0
   const natural
     = count * input.itemMain
       + Math.max(0, count - 1) * input.betweenSpace
+      + (count > 0
+        ? input.betweenSpace * slots
+        : 0)
+      + reserved
       + 2 * input.padding
   if (natural <= input.available)
     return count
   const fitted = Math.floor(
-    (input.available - 2 * input.padding - input.overflowMain)
+    (input.available - 2 * input.padding - input.overflowMain - reserved)
     / (input.itemMain + input.betweenSpace),
   )
   return Math.max(0, Math.min(count - 1, fitted))
@@ -197,17 +277,26 @@ function expandLayoutSpring(md: BaseTheme): import('nsh').LayoutAnimationConfig 
   }
 }
 
+/**
+ * The exit-always hide travel. androidx moves the toolbar with the scroll and
+ * snaps it on the behaviour's snap spec (MotionSchemeKeyTokens.DefaultEffects,
+ * FloatingToolbar.kt:725); nsh hides it on a scroll-direction change instead,
+ * by this distance on that spring — the same HOUSE distance the docked sibling
+ * uses (64dp), so both toolbars leave by one step.
+ */
+const EXIT_HIDE_DISTANCE = 64
+
 /** Android draws the native ripple; other platforms render the ink. */
 const IS_ANDROID = platform.os === 'android'
 
-// UNIMPLEMENTED(variant): the vibrant colour configuration — guidelines.md
-// §Color: "There are two color configurations:" (Standard and Vibrant);
-// specs.md: "Color | Vibrant | ... | Available". This renderer resolves
-// `md.comp.toolbar.standard` only (the floating family has no colorway prop).
-// Deferred to the post-scan backfill.
+/** The hub's two colour configurations (`md.comp.toolbar.standard` / `.vibrant`). */
+export type FloatingToolbarVariant = 'standard' | 'vibrant'
+
 /**
- * The colors of one item for a selection/disabled state, from the shared
- * `md.comp.toolbar.standard` set (the floating family has no colorway prop).
+ * The colors of one item for a selection/disabled state, from the requested
+ * colour configuration (`md.comp.toolbar.<standard|vibrant>`, the hub's two
+ * 33-row sets — guidelines §Color "There are two color configurations").
+ * Omitting `variant` keeps the pre-R22 standard set.
  *
  * `tokens` is the tree the caller bound in its body, REQUIRED so the resolver
  * never binds one itself. Exported for the headless probes (spanStyle reads
@@ -220,10 +309,32 @@ export function floatingToolbarColors(
     disabled?: boolean
     /** The live interaction whose content rows paint (default `rest`). */
     interaction?: ToolbarItemInteraction
+    /** The colour configuration (default `standard`). */
+    variant?: FloatingToolbarVariant
   },
   tokens: ComponentTokenTree<ToolbarTokenContract>,
 ): ToolbarResolvedItemColors {
-  return resolveToolbarItemColors(tokens.standard, state)
+  return resolveToolbarItemColors(tokens[state.variant ?? 'standard'], state)
+}
+
+/**
+ * The screen-reader forced-expansion RULE (androidx FloatingToolbar.kt: "This
+ * component will stay expanded to maintain the toolbar visibility for users
+ * with touch exploration services enabled (e.g., TalkBack)"): the effective
+ * expansion is the caller's `expanded` OR a running screen reader. The caller
+ * still owns the `expanded` value — this only derives the painted/revealed
+ * state (and, with it, the labels' visibility).
+ *
+ * Pure and exported so the rule is testable without a fake screen-reader
+ * option in the harness (nsh exposes `screenReaderEnabled()`; the headless
+ * engine has no screen-reader channel, so the component passes the real
+ * accessor's value in).
+ */
+export function floatingToolbarEffectiveExpanded(input: {
+  expanded: boolean
+  screenReader: boolean
+}): boolean {
+  return input.expanded || input.screenReader
 }
 
 /**
@@ -256,6 +367,7 @@ function FloatingToolbarRow(props: {
   item: () => FloatingToolbarItem
   horiz: () => boolean
   expanded: () => boolean
+  variant: () => FloatingToolbarVariant
   selected: () => boolean
   disabled: () => boolean
   testID: () => string
@@ -292,6 +404,7 @@ function FloatingToolbarRow(props: {
         selected: props.selected(),
         disabled: props.disabled(),
         interaction: interaction(),
+        variant: props.variant(),
       },
       tokens,
     )
@@ -429,6 +542,7 @@ function FloatingToolbarRow(props: {
  */
 function FloatingToolbarOverflowTrigger(props: {
   horiz: () => boolean
+  variant: () => FloatingToolbarVariant
   hiddenItems: () => FloatingToolbarItem[]
   selected: (id: string) => boolean
   disabled: (id: string) => boolean
@@ -441,7 +555,9 @@ function FloatingToolbarOverflowTrigger(props: {
   let cell: ViewRef | undefined
   /** The trigger's own component tokens (md.comp.toolbar.*). */
   const tokens = useCompTokens<ToolbarTokenContract>(TOOLBAR_TOKEN_NAME, TOOLBAR_TOKENS)
-  const colors = () => floatingToolbarColors({}, tokens)
+  const colors = () => floatingToolbarColors({
+    variant: props.variant(),
+  }, tokens)
 
   return (
     <View
@@ -517,6 +633,18 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
   // re-lays the toolbar.
   const horiz = () => props.direction !== 'vertical'
   const mode = () => props.overflow ?? 'none'
+  /** The colour configuration (the hub's two 33-row sets). */
+  const variant = (): FloatingToolbarVariant => props.variant ?? 'standard'
+  /**
+   * The EFFECTIVE expansion: the caller's `expanded`, forced on while a screen
+   * reader runs (androidx FloatingToolbar.kt's touch-exploration rule). The
+   * prop itself is never rewritten — the caller keeps owning it.
+   */
+  const effectiveExpanded = () =>
+    floatingToolbarEffectiveExpanded({
+      expanded: props.expanded,
+      screenReader: screenReaderEnabled(),
+    })
   /** The toolbar's own component tokens (md.comp.toolbar.*). */
   const tokens = useCompTokens<ToolbarTokenContract>(TOOLBAR_TOKEN_NAME, TOOLBAR_TOKENS)
   // The theme for the color morph and the expand layout spring.
@@ -527,15 +655,33 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
   // back into the available run).
   const measuredMain = signal(0)
   const availableMain = () => props.maxSize ?? measuredMain()
+  /**
+   * The caller slots' MEASURED main-axis sizes (leading + trailing + content
+   * and the paired FAB + its gap). They are reserved in the overflow budget,
+   * so a wide slot makes ACTIONS overflow instead of being clipped.
+   */
+  const leadingMain = signal(0)
+  const trailingMain = signal(0)
+  const contentMain = signal(0)
+  const fabMain = signal(0)
+  const reservedMain = () =>
+    leadingMain() + trailingMain() + contentMain() + fabMain()
 
   // Announce the frame change BEFORE the caller's commit lands: the
   // effect re-runs when the controlled `expanded` prop changes; nsh
   // flushes ops after a turn's JS has run and a layout-animation command
   // LEADS the batch it lands in, so the very commit the caller's signal
   // write produces animates.
-  let prevExpanded = props.expanded
+  let prevExpanded = false
+  let seededExpanded = false
   effect(() => {
-    const expanded = props.expanded
+    const expanded = effectiveExpanded()
+    if (!seededExpanded) {
+      // Seed from the mount state: mounting never animates.
+      seededExpanded = true
+      prevExpanded = expanded
+      return
+    }
     if (expanded === prevExpanded)
       return
     prevExpanded = expanded
@@ -554,6 +700,9 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
       // androidx's symmetric ContentPadding (the hub publishes only the
       // leading/trailing rows).
       padding: CONTENT_PADDING,
+      // The caller slots and the paired FAB keep their room; actions
+      // overflow instead of clipping a slot.
+      reserved: reservedMain(),
     })
   const visibleCount = () => (mode() === 'menu'
     ? capacity()
@@ -583,11 +732,51 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
       : tokens.floating.vertical.container.width()
   const containerRadius = () => cornerRadiusFrom(md, tokens.floating.container.shape(), crossSize())
 
+  /**
+   * The exit-always visibility (guidelines §Behavior "animate offscreen";
+   * androidx's only behaviour, `exitAlwaysScrollBehavior`): a growing offset
+   * hides the toolbar, a shrinking one re-enters it. Suspended while a screen
+   * reader runs — androidx passes `scrollBehavior = null` then, because a
+   * disappearing control breaks touch exploration.
+   */
+  const hidden = signal(false)
+  let prevOffset = props.scrollOffset ?? 0
+  effect(() => {
+    const behavior = props.scrollBehavior ?? 'fixed'
+    const screenReader = screenReaderEnabled()
+    const offset = props.scrollOffset ?? 0
+    if (behavior !== 'exit-always' || screenReader) {
+      prevOffset = offset
+      if (hidden()) {
+        hidden.set(false)
+        props.onVisibilityChange?.(true)
+      }
+      return
+    }
+    const delta = offset - prevOffset
+    prevOffset = offset
+    if (Math.abs(delta) < 0.5)
+      return
+    if (delta > 0 && offset > 0) {
+      if (!hidden()) {
+        hidden.set(true)
+        props.onVisibilityChange?.(false)
+      }
+    }
+    else if (delta < 0) {
+      if (hidden()) {
+        hidden.set(false)
+        props.onVisibilityChange?.(true)
+      }
+    }
+  })
+
   const itemRow = (item: () => FloatingToolbarItem) => (
     <FloatingToolbarRow
       item={item}
       horiz={horiz}
-      expanded={() => props.expanded}
+      expanded={effectiveExpanded}
+      variant={variant}
       selected={() => props.value === item().id}
       disabled={() => props.disabledIds?.includes(item().id) ?? false}
       testID={() => (props.testID
@@ -606,122 +795,258 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
     </Each>
   )
 
-  return (
-    <View
-      role="toolbar"
-      accessibilityLabel="Toolbar"
-      testID={props.testID}
-      class={props.class}
-      onLayout={({ bounds }) => {
-        measuredMain.set(horiz()
+  /** One caller slot with its measured main-axis size (the budget evidence). */
+  const slotSegment = (
+    element: JSX.Element | undefined,
+    testID: string,
+    measure: (main: number) => void,
+  ) => {
+    if (element === undefined)
+      return null
+    return (
+      <View
+        testID={props.testID
+          ? `${props.testID}-${testID}`
+          : undefined}
+        onLayout={({ bounds }) => measure(horiz()
           ? bounds.size.width
-          : bounds.size.height)
-        props.onLayout?.({ bounds })
+          : bounds.size.height)}
+        style={{
+          flexShrink: 0,
+          justifyContent: 'center',
+          alignItems: 'center',
+        }}
+      >
+        {element}
+      </View>
+    )
+  }
+
+  /**
+   * The pill's segments in androidx's order: `leadingContent`, the item run
+   * (with the caller's `content` beside it), `trailingContent`. The leading and
+   * trailing slots reveal with the EFFECTIVE expansion — androidx wraps them in
+   * `AnimatedVisibility(visible = expandedState)` — while `content` is part of
+   * the run and always visible. Every measured slot is reserved in the overflow
+   * budget (`reservedMain`), so the actions overflow rather than a slot being
+   * clipped.
+   */
+  const segments = (items: () => FloatingToolbarItem[]) => (
+    <>
+      {effectiveExpanded()
+        ? slotSegment(props.leading, 'leading', main => leadingMain.set(main))
+        : null}
+      {rows(items)}
+      {slotSegment(props.content, 'content', main => contentMain.set(main))}
+      {effectiveExpanded()
+        ? slotSegment(props.trailing, 'trailing', main => trailingMain.set(main))
+        : null}
+    </>
+  )
+
+  /**
+   * The paired FAB (androidx `HorizontalFloatingToolbar(floatingActionButton)`):
+   * a sibling of the pill at the published `floating.fab.betweenSpace` gap,
+   * present in BOTH expansion states. The element is the caller's and sizes
+   * itself (a documented house choice — androidx constrains the slot and
+   * shrinks it while expanded).
+   */
+  const fabSegment = () => {
+    if (props.fab === undefined)
+      return null
+    return (
+      <View
+        testID={props.testID
+          ? `${props.testID}-fab`
+          : undefined}
+        onLayout={({ bounds }) => fabMain.set(
+          (horiz()
+            ? bounds.size.width
+            : bounds.size.height)
+          // The gap is part of the FAB's reserved room (androidx's
+          // ToolbarToFabGap sits between the pill and the slot).
+          + tokens.floating.fab.betweenSpace(),
+        )}
+        style={{
+          flexShrink: 0,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        {props.fab}
+      </View>
+    )
+  }
+
+  return (
+    // The pill and its paired FAB share one row/column: the FAB is a SIBLING of
+    // the `role="toolbar"` element (it is a separate high-priority action, not
+    // a toolbar item), placed at `floating.fab.betweenSpace`. The exit-always
+    // hide travels the whole group (androidx's behaviour modifier wraps the
+    // with-FAB layout too).
+    <View
+      testID={props.testID
+        ? `${props.testID}-group`
+        : undefined}
+      style={{
+        flexDirection: horiz()
+          ? 'row'
+          : 'column',
+        alignItems: 'center',
+        alignSelf: 'flex-start',
+        gap: props.fab === undefined
+          ? 0
+          : tokens.floating.fab.betweenSpace(),
+        transform: [
+          {
+            translateX: hidden() && !horiz()
+              ? EXIT_HIDE_DISTANCE
+              : 0,
+            translateY: hidden() && horiz()
+              ? EXIT_HIDE_DISTANCE
+              : 0,
+          },
+        ],
+        transitionProperty: 'transform',
       }}
-      style={[
-        {
+    >
+      {props.fab !== undefined && props.fabPosition !== 'end'
+        ? fabSegment()
+        : null}
+      <View
+        role="toolbar"
+        accessibilityLabel="Toolbar"
+        testID={props.testID}
+        class={props.class}
+        onLayout={({ bounds }) => {
+          measuredMain.set(horiz()
+            ? bounds.size.width
+            : bounds.size.height)
+          props.onLayout?.({ bounds })
+        }}
+        style={[
+          {
           // The 64dp cross-axis token: height for rows, width for columns;
           // the main axis hugs the items.
-          height: horiz()
-            ? crossSize()
-            : undefined,
-          width: horiz()
-            ? undefined
-            : crossSize(),
-          // Overflow/scroll modes cap the main axis at the host's run.
-          // An explicit maxSize is the stable input; without one the
-          // measured frame is capped at 100% of the parent.
-          maxWidth: horiz()
-            ? mode() === 'none'
+            height: horiz()
+              ? crossSize()
+              : undefined,
+            width: horiz()
               ? undefined
-              : props.maxSize ?? '100%'
-            : undefined,
-          maxHeight: !horiz()
-            ? mode() === 'none'
-              ? undefined
-              : props.maxSize ?? '100%'
-            : undefined,
-          // md.comp.toolbar.floating container.leading/trailing-space + the
-          // androidx top/bottom ContentPadding.
-          paddingTop: CONTENT_PADDING,
-          paddingBottom: CONTENT_PADDING,
-          paddingLeft: tokens.floating.container.leadingSpace(),
-          paddingRight: tokens.floating.container.trailingSpace(),
-          // md.comp.toolbar.floating container.between-space.
-          gap: tokens.floating.container.betweenSpace(),
-          flexDirection: horiz()
-            ? 'row'
-            : 'column',
-          // Hug the items: the container is only as big as needed
-          // (guidelines Resizing/Floating) — never stretch to the parent.
-          alignSelf: 'flex-start',
-          alignItems: 'flex-start',
-          // md.comp.toolbar.standard.container.color (the floating family's
-          // only color configuration) and floating.container.elevation.
-          backgroundColor: tokens.standard.container.color(),
-          borderRadius: containerRadius(),
-          // md.comp.toolbar.floating.container.elevation — the row's dp +
-          // nsh boxShadow channel (the hub's level3; androidx rests at 0).
-          boxShadow: tokens.floating.container.elevation().boxShadow ?? undefined,
-          // The selection re-fill springs like every sibling's color morph.
-          // Read HERE, in the JSX expression: a body-level const would freeze
-          // the mount theme's spring for the whole instance.
-          ...springTransition(springFrom(md, MORPH_SPRING_TOKEN), bezierFrom(md, 'standard')),
-        },
-        props.style,
-      ]}
-    >
-      {mode() === 'scroll'
-        ? (
-            <Scroll
-              horizontal={horiz()}
-              scrollbar={false}
-              testID={props.testID
-                ? `${props.testID}-scroller`
-                : undefined}
-              style={{
-                flexShrink: 1,
-                maxWidth: horiz()
-                  ? '100%'
-                  : undefined,
-                maxHeight: horiz()
-                  ? undefined
-                  : '100%',
-                minWidth: 0,
-                minHeight: 0,
-              }}
-            >
-              <View
+              : crossSize(),
+            // Overflow/scroll modes cap the main axis at the host's run.
+            // An explicit maxSize is the stable input; without one the
+            // measured frame is capped at 100% of the parent.
+            maxWidth: horiz()
+              ? mode() === 'none'
+                ? undefined
+                : props.maxSize ?? '100%'
+              : undefined,
+            maxHeight: !horiz()
+              ? mode() === 'none'
+                ? undefined
+                : props.maxSize ?? '100%'
+              : undefined,
+            // md.comp.toolbar.floating container.leading/trailing-space + the
+            // androidx top/bottom ContentPadding.
+            paddingTop: CONTENT_PADDING,
+            paddingBottom: CONTENT_PADDING,
+            paddingLeft: tokens.floating.container.leadingSpace(),
+            paddingRight: tokens.floating.container.trailingSpace(),
+            // md.comp.toolbar.floating container.between-space.
+            gap: tokens.floating.container.betweenSpace(),
+            flexDirection: horiz()
+              ? 'row'
+              : 'column',
+            // Hug the items: the container is only as big as needed
+            // (guidelines Resizing/Floating) — never stretch to the parent.
+            alignSelf: 'flex-start',
+            alignItems: 'flex-start',
+            // md.comp.toolbar.<standard|vibrant>.container.color — the two
+            // published colour configurations — and floating.container.elevation.
+            backgroundColor: tokens[variant()].container.color(),
+            borderRadius: containerRadius(),
+            // md.comp.toolbar.floating.container.elevation — the row's dp +
+            // nsh boxShadow channel (the hub's level3; androidx rests at 0).
+            boxShadow: tokens.floating.container.elevation().boxShadow ?? undefined,
+            // The selection re-fill springs like every sibling's color morph.
+            // Read HERE, in the JSX expression: a body-level const would freeze
+            // the mount theme's spring for the whole instance.
+            ...springTransition(springFrom(md, MORPH_SPRING_TOKEN), bezierFrom(md, 'standard')),
+            // Exit-always: the hide travel mirrors the docked sibling (a
+            // cross-axis slide on the same fast-spatial spring; the page and
+            // androidx publish the direction, not a distance — HOUSE value).
+            transform: [
+              {
+                translateX: hidden() && !horiz()
+                  ? EXIT_HIDE_DISTANCE
+                  : 0,
+                translateY: hidden() && horiz()
+                  ? EXIT_HIDE_DISTANCE
+                  : 0,
+              },
+            ],
+            transitionProperty: 'transform',
+          },
+          props.style,
+        ]}
+      >
+        {mode() === 'scroll'
+          ? (
+              <Scroll
+                horizontal={horiz()}
+                scrollbar={false}
+                testID={props.testID
+                  ? `${props.testID}-scroller`
+                  : undefined}
                 style={{
-                  flexDirection: horiz()
-                    ? 'row'
-                    : 'column',
-                  gap: tokens.floating.container.betweenSpace(),
-                  alignItems: 'flex-start',
+                  flexShrink: 1,
+                  maxWidth: horiz()
+                    ? '100%'
+                    : undefined,
+                  maxHeight: horiz()
+                    ? undefined
+                    : '100%',
+                  minWidth: 0,
+                  minHeight: 0,
                 }}
               >
-                {rows(() => props.items)}
-              </View>
-            </Scroll>
-          )
-        : (
-            rows(visibleItems)
-          )}
-      {overflowing()
-        ? (
-            <FloatingToolbarOverflowTrigger
-              horiz={horiz}
-              hiddenItems={hiddenItems}
-              selected={id => props.value === id}
-              disabled={id => props.disabledIds?.includes(id) ?? false}
-              onPress={(id) => {
-                props.onItemPress?.(id)
-                props.onChange?.(id)
-              }}
-              testID={`${props.testID ?? 'toolbar'}-overflow`}
-            />
-          )
-        : null}
+                <View
+                  style={{
+                    flexDirection: horiz()
+                      ? 'row'
+                      : 'column',
+                    gap: tokens.floating.container.betweenSpace(),
+                    alignItems: 'flex-start',
+                  }}
+                >
+                  {segments(() => props.items)}
+                </View>
+              </Scroll>
+            )
+          : (
+              segments(visibleItems)
+            )}
+        {overflowing()
+          ? (
+              <FloatingToolbarOverflowTrigger
+                horiz={horiz}
+                variant={variant}
+                hiddenItems={hiddenItems}
+                selected={id => props.value === id}
+                disabled={id => props.disabledIds?.includes(id) ?? false}
+                onPress={(id) => {
+                  props.onItemPress?.(id)
+                  props.onChange?.(id)
+                }}
+                testID={`${props.testID ?? 'toolbar'}-overflow`}
+              />
+            )
+          : null}
+      </View>
+      {props.fab !== undefined && props.fabPosition !== 'end'
+        ? null
+        : fabSegment()}
     </View>
   )
 }
