@@ -12,9 +12,38 @@
  *   {DatePicker,DatePickerDialog,DateInput}.kt
  * - .agents/skills/material-3/references/androidx-material3/tokens/
  *   {DatePickerModal,DateInputModal}Tokens.kt
+ *
+ * // UNIMPLEMENTED(behavior): the picker's KEYBOARD TABLE — arrows between
+ * // days, Page Up/Down to the same date in the next/previous month, Home/End
+ * // to the month's first/last day, Shift+Page Up/Down to the same date a year
+ * // away, and Shift+M / Shift+Y into the month/year lists — plus the
+ * // shortcut hint the page asks for. date-pickers/accessibility.md §Keyboard
+ * // navigation: "Page up/down — Move to the same date on next/previous
+ * // month" … "Shift + M — Moves to the month list dropdown"; §Affordance for
+ * // keyboard shortcuts: "It should be included in the hint description to be
+ * // read out by the screen reader." The grid's cells are Tab stops today
+ * // (every cell is one) and nothing binds these keys. Deferred to the
+ * // post-scan backfill.
+ * // UNIMPLEMENTED(component): the MONTH and YEAR dropdown buttons.
+ * // accessibility.md §Labeling elements table: "Month and year dropdowns |
+ * // '{label}' | Button"; the header is a static month label, and the token
+ * // set records the menus as notExposed (`docked.menu-button` rows only).
+ * // UNIMPLEMENTED(component): the modal calendar's EDIT-ICON mode switch to
+ * // the date input. accessibility.md §Use cases: "On the modal date picker,
+ * // the date input option should be available using the edit icon"; the two
+ * // modal variants are separate components and neither renders the switch.
+ * // UNIMPLEMENTED(variant): the docked picker's TEXT FIELD entry.
+ * // accessibility.md §Use cases: "On the docked date picker, the text field
+ * // can be used for input." `DatePicker` is the calendar surface only; the
+ * // field + calendar-icon composition is the caller's.
+ * // UNIMPLEMENTED(behavior): the WEEKDAY hover tooltips.
+ * // accessibility.md §Truncated labels & tooltips: "Days of the week are not
+ * // interactive and are therefore not focusable via keyboard, yet the tooltip
+ * // is available on hover." The column headers announce the full weekday name
+ * // (`accessibilityLabel`), but no pointer tooltip renders.
  */
 
-import type { Signal } from 'nsh'
+import type { InputRef, Signal, ViewRef } from 'nsh'
 import type { TimingPairing } from '../../foundation/motion'
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 
@@ -25,6 +54,7 @@ import {
   effect,
   Keyboard,
   keymap,
+  setAccessibilityFocus,
 
   signal,
   Text,
@@ -164,6 +194,20 @@ type DaySlot = { iso: string, day: number, outside: boolean } | null
  * once per mount, so the ripple instance lives for the row's lifetime and
  * every varying value arrives as a getter prop read inside the JSX.
  */
+/**
+ * The day cell's spoken name — the page's "complete date", e.g. "Monday,
+ * August 17" (date-pickers/accessibility.md §Screen reader verbalizations:
+ * "labels are used to enumerate the complete date … instead of just part of
+ * the date"). `formatLongISO` stays the DISPLAY form ("August 17, 2025"); the
+ * weekday is spoken only.
+ */
+function dayAccessibilityLabel(iso: string): string {
+  const d = parseISODate(iso)
+  return d === null
+    ? iso
+    : `${WEEKDAY_NAMES[d.getDay()]}, ${formatLongISO(iso)}`
+}
+
 function DayCell(props: {
   iso: string
   day: number
@@ -210,7 +254,7 @@ function DayCell(props: {
       onPress={props.enabled
         ? () => props.onChange?.(props.iso)
         : undefined}
-      accessibilityLabel={formatLongISO(props.iso)}
+      accessibilityLabel={dayAccessibilityLabel(props.iso)}
       accessibilityState={{ selected: props.selected, disabled: !props.enabled }}
       hitSlop={hitSlopForTarget(size(), size())}
       testID={props.testID}
@@ -266,10 +310,15 @@ function DayCell(props: {
         ? null
         : ripple.ink(colors().stateLayer.pressed)}
       {/* date.label-text.type — the aggregate derived from the five columns. */}
-      <Text style={[
-        date.labelText.type(),
-        { color: colors().content },
-      ]}
+      <Text
+        // The cell's NAME is the full date (`accessibilityLabel` on the cell,
+        // androidx's merged day semantics): the bare number would be a second
+        // stop reading "15" beside "Sunday, June 15, 2025".
+        accessibilityElementsHidden
+        style={[
+          date.labelText.type(),
+          { color: colors().content },
+        ]}
       >
         {props.day}
       </Text>
@@ -292,6 +341,8 @@ function PickerGrid(props: {
   max?: string
   disabledDates?: string[]
   startWeekday?: 0 | 1
+  /** Modal only: move the screen reader onto the nav row when the grid mounts. */
+  focusOnMount?: boolean
   testID?: string
 }) {
   const tokens = useCompTokens<DatePickerTokenContract>(DATE_PICKER_TOKEN_NAME, DATE_PICKER_TOKENS)
@@ -316,6 +367,19 @@ function PickerGrid(props: {
       : MODAL_NAV_ROW_HEIGHT
   const today = todayISO() // local date when the grid mounted
   const selected = () => normalizeISO(props.value)
+  // The modal dialog's OPENING FOCUS (the audited Dialog ruling: "focus should
+  // automatically land on the first interactive element within the dialog"):
+  // the month row's previous control, with the calendar following it. The
+  // dialog surface mounts per open, so this runs once per opening; the docked
+  // grid never opts in.
+  let prevNode: ViewRef | undefined
+  let focusedOnce = false
+  effect(() => {
+    if (!props.focusOnMount || focusedOnce || prevNode === undefined)
+      return
+    focusedOnce = true
+    setAccessibilityFocus(prevNode)
+  })
   const start = () => props.startWeekday ?? 0
 
   // Shown month, initialized from the selection (or today) and clamped into
@@ -474,6 +538,7 @@ function PickerGrid(props: {
           </Text>
         </View>
         <IconButton
+          ref={node => (prevNode = node)}
           variant="standard"
           icon="arrow-back"
           accessibilityLabel="Previous month"
@@ -513,6 +578,10 @@ function PickerGrid(props: {
               }}
             >
               <Text
+                // The header's NAME is the full weekday (androidx
+                // clearAndSetSemantics on the same cell): the bare letter
+                // would be a second stop reading "T" beside "Tuesday".
+                accessibilityElementsHidden
                 style={[
                   // <set>.weekdays.label-text.type (body-large, derived).
                   weekdays.labelText.type(),
@@ -785,33 +854,58 @@ function DialogSurface(props: DialogSurfaceProps) {
   }
 
   return (
+    // The dialog stage (the audited Dialog shape): a plain, non-pressable box
+    // that centers the card. The scrim is the card's SIBLING behind it, so a
+    // press inside the card never reaches the dismiss target and the card
+    // needs no press handler of its own — a pressable card would be one
+    // accessibility ELEMENT on iOS (native_view.rs `a11y_element`), hiding
+    // the whole calendar inside it.
     <View
-      /* The scrim: md.sys.color.scrim @ 32% — androidx ScrimDefaults
-         (ScrimTokens.ContainerOpacity = 0.32f); neither date-picker set
-         defines scrim rows (the md.comp.date-picker.scrim token). */
-      testID={props.testID
-        ? `${props.testID}-scrim`
-        : undefined}
-      accessibilityLabel={props.headline ?? 'Select date'}
-      role="alert"
-      style={[
-        {
-          position: 'absolute',
-          left: 0,
-          top: 0,
-          right: 0,
-          bottom: 0,
-          zIndex: 50,
-          justifyContent: 'center',
-          backgroundColor: tokens.scrim(),
-        },
-        scrim.style,
-      ]}
-      onPress={dismiss}
+      style={{
+        position: 'absolute',
+        left: 0,
+        top: 0,
+        right: 0,
+        bottom: 0,
+        zIndex: 50,
+        justifyContent: 'center',
+      }}
     >
+      {/* The scrim: md.sys.color.scrim @ 32% — androidx ScrimDefaults
+          (ScrimTokens.ContainerOpacity = 0.32f); neither date-picker set
+          defines scrim rows (the md.comp.date-picker.scrim token). A
+          BACKDROP, not a control: it takes the outside press and is hidden
+          from assistive technologies and the Tab order (the Dialog ruling —
+          the controls name themselves and the dialog can be dismissed with
+          its buttons / Escape). */}
+      <View
+        testID={props.testID
+          ? `${props.testID}-scrim`
+          : undefined}
+        focusable={false}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={[
+          {
+            position: 'absolute',
+            left: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: tokens.scrim(),
+          },
+          scrim.style,
+        ]}
+        onPress={dismiss}
+      />
       <View
         testID={props.testID}
-        onPress={() => {}}
+        // nsh has no dialog/alertdialog role: a named `group` is the honest
+        // label channel (the Dialog ruling) — `group` is one of the container
+        // roles, so the label names the surface without swallowing the
+        // calendar inside it.
+        role="group"
+        accessibilityLabel={props.headline ?? 'Select date'}
         focusable={false}
         class={props.class}
         style={[
@@ -895,6 +989,7 @@ function DialogSurface(props: DialogSurfaceProps) {
         >
           <PickerGrid
             mode="modal"
+            focusOnMount
             value={draft()}
             onChange={iso => draft.set(iso)}
             min={props.min}
@@ -1339,35 +1434,66 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
       : formatLongISO(d)
   }
 
+  // The modal input's OPENING FOCUS (the audited Dialog ruling): its first
+  // interactive element is the date field itself — the typed entry the
+  // variant exists for. `setAccessibilityFocus` moves the screen reader only
+  // (it does not raise the software keyboard).
+  let fieldNode: InputRef | undefined
+  let focusedOnce = false
+  effect(() => {
+    if (focusedOnce || fieldNode === undefined)
+      return
+    focusedOnce = true
+    setAccessibilityFocus(fieldNode)
+  })
+
   return (
+    // The dialog stage (the audited Dialog shape) — see DialogSurface's note:
+    // the scrim is the card's hidden SIBLING, so the card is a real container
+    // and its controls stay reachable.
     <View
-      /* The scrim: md.sys.color.scrim @ 32% — androidx ScrimDefaults
-         (ScrimTokens.ContainerOpacity = 0.32f); the modal-input set
-         defines no scrim rows (the md.comp.date-picker.scrim token — the
-         Dialog rule). */
-      testID={props.testID
-        ? `${props.testID}-scrim`
-        : undefined}
-      accessibilityLabel={props.headline ?? 'Select date'}
-      role="alert"
-      style={[
-        {
-          position: 'absolute',
-          left: 0,
-          top: 0,
-          right: 0,
-          bottom: 0,
-          zIndex: 50,
-          justifyContent: 'center',
-          backgroundColor: pickerTokens.scrim(),
-        },
-        scrim.style,
-      ]}
-      onPress={dismiss}
+      style={{
+        position: 'absolute',
+        left: 0,
+        top: 0,
+        right: 0,
+        bottom: 0,
+        zIndex: 50,
+        justifyContent: 'center',
+      }}
     >
+      {/* The scrim: md.sys.color.scrim @ 32% — androidx ScrimDefaults
+          (ScrimTokens.ContainerOpacity = 0.32f); the modal-input set
+          defines no scrim rows (the md.comp.date-picker.scrim token — the
+          Dialog rule). Hidden from assistive technologies and the Tab order
+          (the Dialog ruling). */}
+      <View
+        testID={props.testID
+          ? `${props.testID}-scrim`
+          : undefined}
+        focusable={false}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={[
+          {
+            position: 'absolute',
+            left: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: pickerTokens.scrim(),
+          },
+          scrim.style,
+        ]}
+        onPress={dismiss}
+      />
       <View
         testID={props.testID}
-        onPress={() => {}}
+        // nsh has no dialog/alertdialog role: a named `group` (the Dialog
+        // ruling) — a container role, so the label names the surface without
+        // hiding the field and actions inside it.
+        role="group"
+        accessibilityLabel={props.headline ?? 'Select date'}
         focusable={false}
         class={props.class}
         style={[
@@ -1456,8 +1582,15 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
           <TextField
             variant="outlined"
             label="Date"
-            accessibilityLabel="Date, MM/DD/YYYY"
+            // accessibility.md §Labeling elements: "The text field's
+            // accessibility label should clearly state the purpose of the
+            // input (for example, event date or reservation date)" — the
+            // caller's headline names that purpose; the format stays in the
+            // name as the helper-text convention does ("The default helper
+            // text is 'MM/DD/YYYY'").
+            accessibilityLabel={`${props.headline ?? 'Date'}, MM/DD/YYYY`}
             placeholder="MM/DD/YYYY"
+            inputRef={node => (fieldNode = node)}
             value={text()}
             onChange={({ value: raw }) => text.set(raw)}
             error={errorText() != null}
