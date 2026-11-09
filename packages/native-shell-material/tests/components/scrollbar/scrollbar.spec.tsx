@@ -119,6 +119,72 @@ test('scrollbar geometry: horizontal orientation puts the track at the bottom ed
   expect(g.trackLength).toBe(296)
 })
 
+test('scrollbar geometry: RTL moves a vertical bar to the inline-END (left) edge; LTR is unchanged', () => {
+  // Scrollbar.kt:50-52 — the bar is "drawn at the end edge (respecting layout
+  // direction)". The cross axis is the only axis that flips for a vertical bar:
+  // its near edge sits at the cross inset (the LEFT edge in RTL) where LTR
+  // puts it at `crossAxisSize - crossInset - thickness` (the RIGHT edge).
+  const base = {
+    offset: 0,
+    contentSize: 1000,
+    viewportSize: 200,
+    crossAxisSize: 300,
+    crossAxisInset: 6,
+    thickness: 8,
+  }
+  const ltr = scrollbarThumbGeometry(base)!
+  const rtl = scrollbarThumbGeometry({ ...base, direction: 'rtl' })!
+  expect(ltr.crossStart).toBe(300 - 6 - 8)
+  expect(rtl.crossStart).toBe(6)
+  // Everything else on a vertical bar is direction-independent: the main axis
+  // (top→bottom) and the track/thumb geometry do not mirror.
+  expect(rtl.trackStart).toBe(ltr.trackStart)
+  expect(rtl.trackLength).toBe(ltr.trackLength)
+  expect(rtl.thumbStart).toBe(ltr.thumbStart)
+  expect(rtl.thumbLength).toBe(ltr.thumbLength)
+  expect(rtl.fraction).toBe(ltr.fraction)
+  // Explicit 'ltr' is the default and produces the same numbers.
+  expect(scrollbarThumbGeometry({ ...base, direction: 'ltr' })).toEqual(ltr)
+})
+
+test('scrollbar geometry: RTL mirrors a horizontal thumb inside its track and keeps the bottom edge', () => {
+  // The horizontal bar's cross axis is the BOTTOM edge in both directions
+  // (Scrollbar.kt:50-52); RTL mirrors the MAIN axis instead: the thumb starts
+  // at the track's right end and advances left as the content scrolls.
+  const base = {
+    contentSize: 1000,
+    viewportSize: 300,
+    crossAxisSize: 100,
+    orientation: 'horizontal' as const,
+  }
+  // Track = 300 - 2*2 = 296; thumb = 296 * 300/1000 = 88.8; travel = 207.2.
+  const atStart = scrollbarThumbGeometry({ ...base, offset: 0, direction: 'rtl' })!
+  const ltrStart = scrollbarThumbGeometry({ ...base, offset: 0 })!
+  expect(ltrStart.thumbStart).toBe(2)
+  expect(round3(atStart.thumbStart)).toBe(2 + 207.2)
+  expect(round3(atStart.trackStart)).toBe(2)
+  expect(round3(atStart.trackLength)).toBe(296)
+  expect(atStart.crossStart).toBe(ltrStart.crossStart)
+  // Mid-fraction: RTL's distance from the track's right end equals LTR's
+  // distance from its left end — the mirror is exact, not an offset.
+  const mid = { ...base, offset: 350 }
+  const ltrMid = scrollbarThumbGeometry(mid)!
+  const rtlMid = scrollbarThumbGeometry({ ...mid, direction: 'rtl' })!
+  expect(round3(rtlMid.fraction)).toBe(0.5)
+  // RTL: the gap AFTER the thumb (thumb→track end) equals LTR's gap BEFORE it
+  // (track start→thumb) at the same offset — the exact mirror.
+  expect(round3(rtlMid.trackStart + rtlMid.trackLength - rtlMid.thumbStart - rtlMid.thumbLength))
+    .toBe(round3(ltrMid.thumbStart - ltrMid.trackStart))
+  // …and RTL's leading gap mirrors LTR's trailing gap the other way round.
+  expect(round3(rtlMid.thumbStart - rtlMid.trackStart))
+    .toBe(round3(ltrMid.trackStart + ltrMid.trackLength - ltrMid.thumbStart - ltrMid.thumbLength))
+  // At the very end RTL sits at the track's leading (left) edge, the mirror of
+  // LTR's trailing-edge position.
+  const atEnd = scrollbarThumbGeometry({ ...base, offset: 700, direction: 'rtl' })!
+  expect(atEnd.fraction).toBe(1)
+  expect(round3(atEnd.thumbStart)).toBe(2)
+})
+
 test('scrollbar geometry: thumbMaxLengthFraction outside 0..1 throws like androidx require', () => {
   const input = {
     offset: 0,

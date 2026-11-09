@@ -8,18 +8,18 @@
  * References:
  * - .agents/skills/material-3/references/androidx-material3/Scrollbar.kt
  *
- * UNIMPLEMENTED(variant): per-instance geometry overrides on the high-level
- * ScrollArea — androidx Scrollbar.kt:90-98 exposes `thickness`,
- * `thumbMinLength`, `thumbMaxLengthFraction`, `mainAxisTrackInset` and
- * `crossAxisTrackInset` ("@param thickness the thickness of the scrollbar.");
- * ScrollAreaProps forwards only the colors, fade and visibility, so a caller
- * must drop to Scrollbar to set them per instance. Implementable (new props).
- * UNIMPLEMENTED(behavior): right-to-left end-edge placement / mirrored
- * horizontal thumb — Scrollbar.kt:50-52 "It is drawn at the end edge
- * (respecting layout direction) for a vertically scrollable component, and at
- * the bottom edge for a horizontally scrollable component." The current
- * geometry is LTR-only (`crossStart = crossAxisSize - ...`, `thumbStart =
- * mainInset + ...`); it needs a direction input. Implementable.
+ * Both surfaces take androidx's five per-instance geometry rows
+ * (Scrollbar.kt:90-98: `thickness`, `thumbMinLength`, `thumbMaxLengthFraction`,
+ * `mainAxisTrackInset`, `crossAxisTrackInset`) — `ScrollArea` forwards them to
+ * the Scrollbar it renders, so a caller no longer drops to the low level.
+ *
+ * DIRECTION: the bar sits at the END edge "respecting layout direction"
+ * (Scrollbar.kt:50-52) — a vertical bar on the inline-end edge (right in LTR,
+ * LEFT in RTL) and a horizontal bar at the bottom edge, with the horizontal
+ * thumb mirrored inside its track in RTL. nsh has a `direction` style but no
+ * public resolved-direction accessor, so both components take an explicit
+ * `direction: 'ltr' | 'rtl'` (default `'ltr'`, which keeps the pre-R25 output
+ * byte-identical) and the caller passes its own layout direction.
  */
 
 import type { AnimatedNode, Bounds, ScrollEvent, ScrollProps } from 'nsh'
@@ -50,6 +50,13 @@ const DEFAULTS = {
 
 export type ScrollbarOrientation = 'vertical' | 'horizontal'
 
+/**
+ * The layout direction the bar is placed in (Scrollbar.kt:50-52: the bar is
+ * "drawn at the end edge (respecting layout direction)" — inline-end for a
+ * vertical bar — and a horizontal bar's thumb mirrors inside its track).
+ */
+export type ScrollbarDirection = 'ltr' | 'rtl'
+
 export interface ScrollbarGeometryInput {
   offset: number
   contentSize: number
@@ -66,6 +73,8 @@ export interface ScrollbarGeometryInput {
    */
   crossAxisSize: number
   orientation?: ScrollbarOrientation
+  /** The layout direction (default `"ltr"` — the pre-R25 geometry). */
+  direction?: ScrollbarDirection
   thickness?: number
   thumbMinLength?: number
   thumbMaxLengthFraction?: number
@@ -93,10 +102,13 @@ export interface ScrollbarThumbGeometry {
   thumbLength: number
   /**
    * The thumb/track's cross-axis START coordinate (x for vertical, y for
-   * horizontal in LTR): `crossAxisSize - crossAxisInset - thickness`, so
-   * its far edge sits `crossAxisInset` from the viewport's cross-axis end
-   * edge. The renderer uses it as `left`/`top`; using a positive `right`
-   * would double-apply the flip and land on the wrong edge.
+   * horizontal): `crossAxisSize - crossAxisInset - thickness` in LTR, so its
+   * far edge sits `crossAxisInset` from the viewport's cross-axis END edge
+   * (the right side); in RTL it is `crossAxisInset` itself, the inline-END
+   * edge being the left one (Scrollbar.kt:50-52 "drawn at the end edge
+   * (respecting layout direction)"; a horizontal bar stays at the bottom
+   * edge in both). The renderer uses it as `left`/`top`; using a positive
+   * `right` would double-apply the flip and land on the wrong edge.
    */
   crossStart: number
   /** The fraction of scrollable content scrolled, 0..1. */
@@ -112,6 +124,7 @@ function finite(n: number, fallback: number): number {
 /** The pixel geometry rows, resolved exactly like androidx's draw pass. */
 export function scrollbarThumbGeometry(input: ScrollbarGeometryInput): ScrollbarThumbGeometry | null {
   const orientation = input.orientation ?? 'vertical'
+  const direction = input.direction ?? 'ltr'
   const content = finite(input.contentSize, 0)
   const viewport = finite(input.viewportSize, 0)
   const crossAxisSize = finite(input.crossAxisSize, 0)
@@ -145,7 +158,18 @@ export function scrollbarThumbGeometry(input: ScrollbarGeometryInput): Scrollbar
     ? finite(input.offset, 0) / maxOffset
     : 0
   const fraction = Math.min(1, Math.max(0, rawFraction))
-  const thumbStart = mainInset + fraction * (trackLength - thumbLength)
+  // LTR starts the thumb at the track's leading edge and advances it towards
+  // the trailing one; RTL mirrors it inside the same track (the track's own
+  // symmetric inset span is unchanged) — Scrollbar.kt:50-52.
+  const thumbStart = direction === 'rtl' && orientation === 'horizontal'
+    ? mainInset + (trackLength - thumbLength) - fraction * (trackLength - thumbLength)
+    : mainInset + fraction * (trackLength - thumbLength)
+  // The bar hugs the inline-END edge: the cross-axis far side in LTR, the
+  // near side in RTL. A horizontal bar's cross axis is the bottom edge in
+  // both directions, so only the vertical bar flips.
+  const crossStart = direction === 'rtl' && orientation === 'vertical'
+    ? crossInset
+    : crossAxisSize - crossInset - thickness
 
   return {
     orientation,
@@ -154,7 +178,7 @@ export function scrollbarThumbGeometry(input: ScrollbarGeometryInput): Scrollbar
     trackLength,
     thumbStart,
     thumbLength,
-    crossStart: crossAxisSize - crossInset - thickness,
+    crossStart,
     fraction,
   }
 }
@@ -173,6 +197,14 @@ export interface ScrollbarProps {
    */
   crossAxisSize: number
   orientation?: ScrollbarOrientation
+  /**
+   * The layout direction the bar is placed in (default `"ltr"`): a vertical
+   * bar sits on the inline-end edge (right in LTR, left in RTL) and a
+   * horizontal bar's thumb mirrors inside its track in RTL
+   * (Scrollbar.kt:50-52). nsh has no public resolved-direction accessor, so
+   * the caller passes its own.
+   */
+  direction?: ScrollbarDirection
   /** Thumb thickness (default 4dp). */
   thickness?: number
   /** Minimum thumb length (default 24dp). */
@@ -232,6 +264,7 @@ export function Scrollbar(props: ScrollbarProps) {
       viewportSize: props.viewportSize,
       crossAxisSize: props.crossAxisSize,
       orientation: props.orientation ?? 'vertical',
+      direction: props.direction,
       // An explicit prop wins; the pure resolver keeps its own fallbacks.
       thickness: props.thickness ?? tokens.thumb.thickness(),
       thumbMinLength: props.thumbMinLength ?? tokens.thumb.minLength(),
@@ -347,6 +380,20 @@ export interface ScrollAreaProps extends ScrollProps {
   thumbColor?: AnimatedColor
   trackColor?: AnimatedColor
   scrollbarTestID?: string
+  /**
+   * Per-instance geometry, forwarded to the Scrollbar it renders — androidx
+   * `Modifier.nonInteractiveScrollbar`'s own parameters (Scrollbar.kt:90-98).
+   * Omitted values fall back to the `md.comp.scrollbar.*` rows.
+   */
+  thickness?: number
+  thumbMinLength?: number
+  thumbMaxLengthFraction?: number
+  /** androidx `mainAxisTrackInset`. */
+  mainAxisInset?: number
+  /** androidx `crossAxisTrackInset`. */
+  crossAxisInset?: number
+  /** The layout direction the bar is placed in (default `"ltr"`; see `ScrollbarProps.direction`). */
+  direction?: ScrollbarDirection
   /** Reports the thumb's REAL laid-out frame (forwarded to Scrollbar). */
   onThumbLayout?: (e: { bounds: Bounds }) => void
   /** Reports the track's REAL laid-out frame (forwarded to Scrollbar). */
@@ -532,6 +579,12 @@ export function ScrollArea(props: ScrollAreaProps) {
               viewportSize={viewportSize()}
               crossAxisSize={crossAxisSize()}
               orientation={orientation()}
+              direction={props.direction}
+              thickness={props.thickness}
+              thumbMinLength={props.thumbMinLength}
+              thumbMaxLengthFraction={props.thumbMaxLengthFraction}
+              mainAxisInset={props.mainAxisInset}
+              crossAxisInset={props.crossAxisInset}
               opacity={fade}
               onThumbLayout={props.onThumbLayout}
               onTrackLayout={props.onTrackLayout}
