@@ -4,7 +4,7 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/divider/
- *   {specs,overview,guidelines}.md
+ *   {overview,specs,guidelines,accessibility}.md
  * - .agents/skills/material-3/references/androidx-material3/Divider.kt
  * - .agents/skills/material-3/references/androidx-material3/tokens/DividerTokens.kt
  */
@@ -99,8 +99,11 @@ export function dividerOrientationStyle(
 
 /**
  * A thin 1dp outline-variant rule that groups content in lists and
- * layouts, horizontal (default) or vertical. No interaction states —
- * the hub set has none.
+ * layouts, horizontal (default) or vertical. Decorative — the hub's
+ * accessibility page ("Dividers are decorative elements, which have no
+ * contrast minimums.") — so the rule adds no role, label or focus and
+ * nothing announces it; the caller composes it into lists/cards (the list
+ * family's own divider rows are separate). No interaction states.
  */
 export function Divider(props: DividerProps) {
   /**

@@ -30,6 +30,8 @@ export interface DividerTokenContract {
 /** `md.comp.divider.*` — the hub's two-token set. */
 export const DIVIDER_TOKENS: ComponentDefaults<DividerTokenContract> = {
   color: md => md.sys.color.outlineVariant,
-  // 1dp; androidx's Dp.Hairline has no nsh equivalent, so this is 1 point.
+  // 1dp, the hub's and androidx `DividerTokens.Thickness`'s value. Compose's
+  // optional per-instance `Dp.Hairline` is a pixel convenience, not the M3
+  // token; nsh can draw it as a style thickness of `1 / pixelRatio()`.
   thickness: 1,
 }

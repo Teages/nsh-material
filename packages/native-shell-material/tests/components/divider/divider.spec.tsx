@@ -15,12 +15,13 @@
  * derives per orientation from the thickness it reads (androidx
  * VerticalDivider's `fillMaxHeight().width(thickness)` → `alignSelf:"stretch"`,
  * Compose's `fillMaxHeight` needing bounded constraints the same way), the
- * four inset-margin rules (pure math, no theme read), and that the catalog's
- * vertical demo mounts instead of its retired placeholder. The rendered
+ * four inset-margin rules (pure math, no theme read), and that the rules stay
+ * decorative (no role, no label, no Tab stop) when mounted. The rendered
  * stretch itself (alignSelf against a row parent) is not headlessly
  * measurable — the catalog mount plus inspection covers it.
  */
 
+import { open } from 'nsh/test'
 import { expect, test } from 'vitest'
 
 import { dividerInsetMargins, dividerOrientationStyle } from '../../../src/components/divider'
@@ -50,4 +51,30 @@ test('divider: the inset margins follow the hub measurements (pure data helper)'
   expect(dividerInsetMargins('both')).toEqual({ marginLeft: 16, marginRight: 16 })
   // "end" = the recorded mirror (0/16 — no explicit hub row).
   expect(dividerInsetMargins('end')).toEqual({ marginLeft: 0, marginRight: 16 })
+})
+
+test('a11y: the divider is decorative — no role, no label and no Tab stop', async () => {
+  // accessibility.md: "Dividers are decorative elements, which have no
+  // contrast minimums." The rule is a plain View (no role, label, pressable
+  // or focusable), so it stays out of the tree and the Tab order. The exact
+  // text list also proves no rule contributes a label.
+  const app = await open('./tests/fixtures/divider.tsx', { clock: {}, platform: 'macos' })
+  expect(app.count('role:button')).toBe(2)
+  expect(app.texts()).toEqual([
+    'Pressed: none',
+    'Before',
+    'Left',
+    'Right',
+    'After',
+  ])
+
+  // The first Tab lands on "Before"; the second must skip every rule and land
+  // on "After". If a divider took a stop, the second Enter would press
+  // nothing and "Pressed: before" would remain.
+  await app.keyboard.press('tab')
+  await app.keyboard.press('enter')
+  expect(app.texts()).toContain('Pressed: before')
+  await app.keyboard.press('tab')
+  await app.keyboard.press('enter')
+  expect(app.texts()).toContain('Pressed: after')
 })
