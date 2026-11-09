@@ -15,26 +15,18 @@
  * `dialog`/`alertdialog` — .agents/skills/material-design/references/components/side-sheets/accessibility.md
  * "The accessibility role for a side sheet is Dialog" (the dock is a named
  * `group`; the dialog role itself has no channel).
- * UNIMPLEMENTED(behavior): modal layer / background inert / focus trap —
- * .../side-sheets/guidelines.md "must be dismissed in order to interact with
- * the underlying content" (the sheet is a z-50 View, not nsh's modal; the page
- * behind stays in the accessibility tree and the Tab order).
- * UNIMPLEMENTED(component): the optional leading back icon button —
- * .../side-sheets/guidelines.md "Back icon button (optional) ... provide ways
- * to exit a side sheet or move to a different experience" (leadingIcon is a
- * decorative slot with no press action; the close button is always present).
  */
 
-import type { Bounds, JSX } from 'nsh'
+import type { Bounds, JSX, ViewRef } from 'nsh'
 import type { IconSource } from '../../foundation/icon'
 
 import type { TimingPairing } from '../../foundation/motion'
 import type { CornerToken } from '../../foundation/token/keys'
 import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { SideSheetTokenContract } from './tokens'
-import { cleanup, createMotion, effect, Keyboard, keymap, platform, Scroll, signal, Text, View } from 'nsh'
-import { BackHandler } from 'nsh/mobile'
+import { createMotion, effect, Keyboard, Scroll, setAccessibilityFocus, signal, Text, View } from 'nsh'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
+import { ModalSurface } from '../../foundation/modal-surface'
 import { createSpringFade, enterOverlayFrom, exitOverlayFrom, specFromCurrent } from '../../foundation/motion'
 import { withAlpha } from '../../foundation/style'
 import { extendComponents } from '../../foundation/theme/extend'
@@ -70,12 +62,26 @@ export interface SideSheetProps {
   open?: boolean
   /** "standard" (inline dock) or "modal" (scrim overlay + slide-in). */
   variant: SideSheetVariant
-  /** Called by the scrim tap, Escape, or the always-present close icon. */
+  /**
+   * Called by the scrim tap, the always-present close icon, or a native layer
+   * close attempt (Escape/back/swipe). Absent = non-dismissible.
+   */
   onDismiss?: () => void
   /** The hub headline row (title-large, on-surface-variant). */
   headline?: string
   /** Optional leading icon in the header (a name or element). */
   leadingIcon?: SideSheetIcon
+  /**
+   * Optional leading action: when set, the leading icon becomes a labelled
+   * IconButton and pressing it runs this handler WITHOUT dismissing the sheet
+   * (the hub's optional back affordance).
+   */
+  onLeadingPress?: () => void
+  /**
+   * The leading action's accessible name (default "Back"). Only meaningful
+   * with `onLeadingPress`; a decorative `leadingIcon` stays hidden from AT.
+   */
+  leadingIconLabel?: string
   /**
    * Optional bottom action buttons (left-aligned, text buttons), rendered
    * and focused in ARRAY order. Pass dismissive actions before the confirming
@@ -230,7 +236,7 @@ function SideSheetDock(props: SideSheetProps & { modal: boolean, children?: JSX.
 }
 
 /** The header + scrollable body + bottom actions shared by both variants. */
-function SideSheetContent(props: SideSheetProps) {
+function SideSheetContent(props: SideSheetProps & { closeRef?: (node: ViewRef) => void }) {
   const tokens = useCompTokens<SideSheetTokenContract>(SIDE_SHEET_TOKEN_NAME, SIDE_SHEET_TOKENS)
   const themeSource = useMaterialThemeSource()
   return (
@@ -259,27 +265,43 @@ function SideSheetContent(props: SideSheetProps) {
           }}
         >
           {props.leadingIcon != null
-            ? (
-                <View
-                  testID={props.testID
-                    ? `${props.testID}-icon`
-                    : undefined}
-                  accessibilityElementsHidden
-                  importantForAccessibility="no-hide-descendants"
-                  style={{
-                    width: ICON_SIZE,
-                    height: ICON_SIZE,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  {/* The hub publishes NO icon row: the recorded engineering
-                  default (on-surface-variant) rides docked.headline.color so
-                  a caller override applies. The Icon paints through its
-                  Canvas (a static slot), hence the cast. */}
-                  {renderIconSlot(props.leadingIcon, ICON_SIZE, tokens.docked.headline.color() as string)}
-                </View>
-              )
+            ? props.onLeadingPress !== undefined
+              ? (
+                  <IconButton
+                    variant="standard"
+                    size="sm"
+                    icon={renderIconSlot(props.leadingIcon, ICON_SIZE, tokens.docked.headline.color() as string)}
+                    accessibilityLabel={props.leadingIconLabel ?? 'Back'}
+                    onPress={() => {
+                      Keyboard.dismiss()
+                      props.onLeadingPress?.()
+                    }}
+                    testID={props.testID
+                      ? `${props.testID}-icon`
+                      : undefined}
+                  />
+                )
+              : (
+                  <View
+                    testID={props.testID
+                      ? `${props.testID}-icon`
+                      : undefined}
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
+                    style={{
+                      width: ICON_SIZE,
+                      height: ICON_SIZE,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    {/* The hub publishes NO icon row: the recorded engineering
+                    default (on-surface-variant) rides docked.headline.color so
+                    a caller override applies. The Icon paints through its
+                    Canvas (a static slot), hence the cast. */}
+                    {renderIconSlot(props.leadingIcon, ICON_SIZE, tokens.docked.headline.color() as string)}
+                  </View>
+                )
             : null}
           {props.headline != null
             ? (
@@ -306,6 +328,7 @@ function SideSheetContent(props: SideSheetProps) {
               )}
           {/* accessibility.md: a close affordance is ALWAYS present. */}
           <IconButton
+            ref={props.closeRef}
             variant="standard"
             size="sm"
             icon={<Icon name="close" size={24} color={tokens.docked.headline.color() as string} />}
@@ -435,22 +458,29 @@ function SideSheetOverlay(props: SideSheetProps & { onExited: () => void }) {
   const panel = createMotion({
     enter: panelEnter(enterOverlayFrom(md), w()),
   })
-
-  // Escape: same path as the scrim tap. when:"always" keeps it alive while
-  // a focused input holds the keyboard (dialog/drawer precedent).
+  // The native modal layer's focus scope needs a focus INSIDE it on open:
+  // move both the keyboard and screen-reader focus to the always-present
+  // close button (the hub's first action after the headline; the dialog
+  // precedent).
+  const closeNode = signal<ViewRef | undefined>(undefined)
   effect(() => {
+    const node = closeNode()
+    if (!open() || node === undefined)
+      return
+    node.focus()
+    setAccessibilityFocus(node)
+  })
+
+  // One dismissal gate for the native layer and the family's scrim. The
+  // native Dialog owns Escape/back/swipe and the modal focus scope; the
+  // family still decides whether the attempt closes (onDismiss absent =
+  // non-dismissible).
+  const dismiss = () => {
     if (!open())
       return
-    const unbind = keymap.bind(
-      'escape',
-      () => {
-        Keyboard.dismiss()
-        props.onDismiss?.()
-      },
-      { when: 'always' },
-    )
-    cleanup(unbind)
-  })
+    Keyboard.dismiss()
+    props.onDismiss?.()
+  }
 
   // Exit bookkeeping (dialog/drawer precedent): `exiting` marks an exit in
   // flight (a re-open then reverses from the held progress); `seq` invalidates stale exits
@@ -482,53 +512,54 @@ function SideSheetOverlay(props: SideSheetProps & { onExited: () => void }) {
   })
 
   return (
-    <>
-      <View
-        testID={props.testID
-          ? `${props.testID}-scrim`
-          : undefined}
-        focusable={false}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        style={[
-          {
-            position: 'absolute',
-            left: 0,
-            top: 0,
-            right: 0,
-            bottom: 0,
-            zIndex: 50,
-            // docked.modal.scrim.{color,opacity} — the androidx ScrimDefaults
-            // extension composed at read time (no hub scrim row exists).
-            backgroundColor: withAlpha(
-              tokens.docked.modal.scrim.color(),
-              tokens.docked.modal.scrim.opacity(),
-            ),
-          },
-          scrim.style,
-        ]}
-        onPress={() => {
-          Keyboard.dismiss()
-          props.onDismiss?.()
-        }}
-      />
-      <View
-        style={[
-          {
-            position: 'absolute',
-            right: 0,
-            top: 0,
-            bottom: 0,
-            zIndex: 50,
-          },
-          panel.style,
-        ]}
-      >
-        <SideSheetDock {...props} modal>
-          <SideSheetContent {...props} />
-        </SideSheetDock>
-      </View>
-    </>
+    <ModalSurface
+      open
+      onDismissAttempt={dismiss}
+      placement="side-end"
+    >
+      <>
+        <View
+          testID={props.testID
+            ? `${props.testID}-scrim`
+            : undefined}
+          focusable={false}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={[
+            {
+              position: 'absolute',
+              left: 0,
+              top: 0,
+              right: 0,
+              bottom: 0,
+              // docked.modal.scrim.{color,opacity} — the androidx ScrimDefaults
+              // extension composed at read time (no hub scrim row exists).
+              backgroundColor: withAlpha(
+                tokens.docked.modal.scrim.color(),
+                tokens.docked.modal.scrim.opacity(),
+              ),
+            },
+            scrim.style,
+          ]}
+          onPress={dismiss}
+        />
+        <View
+          style={[
+            {
+              position: 'absolute',
+              right: 0,
+              top: 0,
+              bottom: 0,
+            },
+            panel.style,
+          ]}
+        >
+          <SideSheetDock {...props} modal>
+            <SideSheetContent {...props} onDismiss={dismiss} closeRef={node => closeNode.set(node)} />
+          </SideSheetDock>
+        </View>
+      </>
+    </ModalSurface>
   )
 }
 
@@ -581,21 +612,6 @@ export function SideSheet(props: SideSheetProps) {
   effect(() => {
     if (modal() && open())
       mounted.set(true)
-  })
-
-  // The Android system back dismisses a MODAL sheet before the page under it
-  // navigates (nsh's back order: modals, then BackHandler listeners, then the
-  // stack); returning true consumes the press. The sheet is not nsh's modal,
-  // so it owns the listener while open (the dialog precedent).
-  effect(() => {
-    if (!modal() || !open() || platform.os !== 'android')
-      return
-    const off = BackHandler.on('press', () => {
-      Keyboard.dismiss()
-      props.onDismiss?.()
-      return true
-    })
-    cleanup(off)
   })
 
   return (

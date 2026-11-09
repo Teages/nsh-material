@@ -77,6 +77,8 @@ function TokenProbes() {
 function SideSheetDemoApp() {
   const standardOpen = signal(true)
   const modalOpen = signal(false)
+  const blockedOpen = signal(false)
+  const backgroundFocused = signal(false)
   // Runtime leadingIcon toggle on ONE mounted SideSheet (never remounted):
   // undefined → "settings" → undefined. The header onLayout caption makes
   // the reactive 24/16 start-padding shift observable headlessly.
@@ -94,6 +96,27 @@ function SideSheetDemoApp() {
           {/* Headless screen engine: keep the first controls below the
               scroll origin (bottom-sheet/fab-menu precedent). */}
           <View style={{ height: 200 }} />
+
+          {/* Background focus probe: first in the background Tab order (the
+              modal layer's focus scope must keep it unfocused while open). */}
+          <View
+            testID="ss-bg-probe"
+            role="button"
+            focusable
+            onPress={() => {}}
+            onFocus={() => backgroundFocused.set(true)}
+            onBlur={() => backgroundFocused.set(false)}
+            style={{ padding: 8 }}
+          >
+            <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+              Background probe
+            </Text>
+          </View>
+          <Text testID="ss-bg-focus" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+            {`bg-focus:${backgroundFocused()
+              ? 'yes'
+              : 'no'}`}
+          </Text>
 
           <Caption>Standard side sheet (inline dock, open-gated)</Caption>
           <View style={{ flexDirection: 'row', columnGap: 12, alignItems: 'center' }}>
@@ -214,6 +237,11 @@ function SideSheetDemoApp() {
                 log('open')
               }}
             />
+            <Button
+              testID="ss-blocked-open"
+              label="Open locked modal"
+              onPress={() => blockedOpen.set(true)}
+            />
             <Text testID="ss-modal-echo" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
               {`Save pressed ${counts()['modal-save'] ?? 0}`}
             </Text>
@@ -237,6 +265,8 @@ function SideSheetDemoApp() {
         }}
         headline="Photo details"
         leadingIcon="image"
+        leadingIconLabel="Back"
+        onLeadingPress={() => log('leading')}
         // Dismissive before confirming (side-sheets/accessibility.md focus
         // order: headline, close, cancel, save).
         actions={[
@@ -265,6 +295,19 @@ function SideSheetDemoApp() {
             The sheet must be dismissed before the content behind can be used.
           </Text>
         </View>
+      </SideSheet>
+
+      {/* A modal with no onDismiss is intentionally non-dismissible: the
+          close icon, scrim and native Escape/back must all refuse. */}
+      <SideSheet
+        variant="modal"
+        open={blockedOpen()}
+        headline="Locked sheet"
+        testID="ss-blocked"
+      >
+        <Text testID="ss-blocked-body" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+          Locked modal body
+        </Text>
       </SideSheet>
     </View>
   )

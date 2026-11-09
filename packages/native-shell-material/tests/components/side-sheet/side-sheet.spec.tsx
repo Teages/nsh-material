@@ -183,3 +183,61 @@ test('width: the docked width takes the caller value and caps at the non-token 4
   // An overridden token default reaches the helper through the dock's read.
   expect(sideSheetWidth(undefined, 300)).toBe(300)
 })
+
+test('modal: a sheet without onDismiss refuses native Escape, the scrim and close', async () => {
+  const app = await open('./tests/fixtures/side-sheet.tsx', { clock: {}, width: 900, height: 1400 })
+  await app.press('id:ss-blocked-open')
+  await app.waitFor('id:ss-blocked-scrim')
+  expect(app.shows('id:ss-blocked-body')).toBe(true)
+
+  await app.keyboard.press('escape')
+  await app.clock!.runFor(1000)
+  expect(app.shows('id:ss-blocked-scrim')).toBe(true)
+
+  await app.press('id:ss-blocked-scrim')
+  await app.clock!.runFor(1000)
+  expect(app.shows('id:ss-blocked-scrim')).toBe(true)
+
+  await app.press('id:ss-blocked-close')
+  await app.clock!.runFor(1000)
+  expect(app.shows('id:ss-blocked-scrim')).toBe(true)
+})
+
+test('modal focus scope: the background stays unreachable by Tab while open (macOS)', async () => {
+  // Positive control: with no modal, the first Tab reaches the probe.
+  const probe = await open('./tests/fixtures/side-sheet.tsx', {
+    platform: 'macos',
+    clock: {},
+    width: 900,
+    height: 1400,
+  })
+  await probe.keyboard.press('tab')
+  await probe.waitFor('text:bg-focus:yes')
+
+  const app = await open('./tests/fixtures/side-sheet.tsx', {
+    platform: 'macos',
+    clock: {},
+    width: 900,
+    height: 1400,
+  })
+  expect(app.texts()).toContain('bg-focus:no')
+  await app.press('id:ss-modal-open')
+  await app.waitFor('id:ss-modal-scrim')
+  // Walk well past the modal's close/Cancel/Save stops; the native modal
+  // focus scope must keep the background probe unfocused.
+  for (let i = 0; i < 8; i++) await app.keyboard.press('tab')
+  expect(app.texts().find(t => t.startsWith('bg-focus:'))).toBe('bg-focus:no')
+})
+
+test('leading action: a labelled button fires its handler without dismissing the sheet', async () => {
+  const app = await open('./tests/fixtures/side-sheet.tsx', { clock: {}, width: 900, height: 1400 })
+  await app.press('id:ss-modal-open')
+  await app.waitFor('id:ss-modal-scrim')
+  expect(app.shows('role:button[Back]')).toBe(true)
+  await app.press('id:ss-modal-icon')
+  await app.waitUntil(() => app.texts().some(t => t.endsWith('open|leading')))
+  expect(app.shows('id:ss-modal-scrim')).toBe(true)
+  // The always-present close button remains the dismissal.
+  await app.press('id:ss-modal-close')
+  await app.waitFor('id:ss-modal-scrim', { state: 'gone' })
+})
