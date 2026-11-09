@@ -11,12 +11,13 @@
  * - .agents/skills/material-3/references/androidx-material3/Scrim.kt
  */
 
-import type { Bounds, JSX } from 'nsh'
+import type { Bounds, JSX, ViewRef } from 'nsh'
 import type { IconSource } from '../../foundation/icon'
 
 import type { TimingPairing } from '../../foundation/motion'
 import type { DialogTokenContract, FullScreenDialogTokenContract } from './tokens'
-import { cleanup, createMotion, effect, Keyboard, keymap, signal, Text, View } from 'nsh'
+import { cleanup, createMotion, effect, Keyboard, keymap, platform, setAccessibilityFocus, signal, Text, View } from 'nsh'
+import { BackHandler } from 'nsh/mobile'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { createSpringFade, enterOverlayFrom, exitOverlayFrom, specFromCurrent } from '../../foundation/motion'
 import { withAlpha } from '../../foundation/style'
@@ -36,6 +37,10 @@ import {
 } from './tokens'
 
 export * from './tokens'
+
+// UNIMPLEMENTED(role, platform limitation): nsh's AccessibilityRole has no `dialog` or `alertdialog` — .agents/skills/material-design/references/components/dialogs/accessibility.md "On web, basic dialogs should have the alert dialog role" / "The accessibility label for a dialog is typically the same as the dialog's title or headline". The title names the card's `group` through `accessibilityLabel` (nsh has no `aria-labelledby` association); the alertdialog role itself has no channel.
+// UNIMPLEMENTED(behavior): the modal layer — .agents/skills/material-design/references/components/dialogs/guidelines.md §Usage "Dialogs disable all app functionality when they appear" / accessibility.md §Keyboard navigation "Focus lands on the next interactive element contained in the dialog, or the first element if focus is currently on the last element". This surface is a plain View above the app (zIndex 50), not nsh's modal `Dialog` primitive, so the app behind stays in the accessibility tree and Tab is not cycled inside the dialog.
+// UNIMPLEMENTED(behavior): dialog content scrolling — .agents/skills/material-design/references/components/dialogs/accessibility.md §Use cases "Scroll the dialog to access all of its contents if that content extends beyond the container of the dialog"; the card has no height cap or Scroll, so a long body or 200% text can push the actions past a short window.
 
 /**
  * An icon slot: a name from ./icon (rendered by the dialog at the
@@ -63,9 +68,21 @@ export interface DialogProps {
   open: boolean
   /**
    * Called when the scrim is tapped or Escape pressed (both dismiss the
-   * keyboard first).
+   * keyboard first). The dialogs page does not say where the focus goes after
+   * the close (unlike the FAB menu's close button); the card unmounts, so the
+   * caller owns the return to its trigger.
    */
   onDismiss?: () => void
+  /**
+   * The dialog's initial focus — the ref of the FIRST interactive element in
+   * it (accessibility.md §Initial focus: "When a dialog appears, focus should
+   * automatically land on the first interactive element within the dialog").
+   * nsh has no "first focusable" query, so a form's first field is named by
+   * the caller; a function is read when the dialog opens (a field inside the
+   * card mounts with it). Omitted: the first action (dismiss, else confirm),
+   * else the card.
+   */
+  initialFocus?: ViewRef | (() => ViewRef | undefined)
   /**
    * Leading icon above the headline (centered): an icon NAME (the
    * `withIcon.icon` token size/color) or an element.
@@ -206,6 +223,23 @@ export function Dialog(props: DialogProps) {
     cleanup(unbind)
   })
 
+  // The Android back button closes the dialog before the page under it
+  // navigates (nsh's back order: modals, then BackHandler listeners, then the
+  // stack). The surface is not nsh's modal Dialog (see the UNIMPLEMENTED note
+  // at the top), so it owns the listener; returning true keeps the press from
+  // reaching the stack. Nothing to bind elsewhere: the desktops and the web
+  // close on Escape, and iOS has no hardware back.
+  effect(() => {
+    if (!props.open || platform.os !== 'android')
+      return
+    const off = BackHandler.on('press', () => {
+      Keyboard.dismiss()
+      props.onDismiss?.()
+      return true
+    })
+    cleanup(off)
+  })
+
   return (
     <If when={mounted()}>
       <DialogOverlay {...props} onExited={() => mounted.set(false)} />
@@ -237,6 +271,10 @@ function DialogOverlay(props: DialogOverlayProps) {
   const card = createMotion({
     enter: cardEnter(enterOverlayFrom(md)),
   })
+  /** The card and its action views, for the open focus pass. */
+  let cardNode: ViewRef | undefined
+  let dismissNode: ViewRef | undefined
+  let confirmNode: ViewRef | undefined
 
   // Exit bookkeeping: `exiting` marks an exit in flight (a re-open then reverses from the held progress,
   // specFromCurrent); `seq` invalidates stale exits —
@@ -274,44 +312,89 @@ function DialogOverlay(props: DialogOverlayProps) {
     })()
   })
 
+  // accessibility.md §Initial focus: "When a dialog appears, focus should
+  // automatically land on the first interactive element within the dialog."
+  // The caller's `initialFocus` names a form's first field; otherwise the
+  // first rendered action (dismiss, left of confirm), else the card. The
+  // effect runs after this pass's elements exist (reactivity.md §effect), so
+  // every ref is set; a re-open while the exit still runs re-runs the pass.
+  effect(() => {
+    if (!props.open)
+      return
+    const requested = typeof props.initialFocus === 'function'
+      ? props.initialFocus()
+      : props.initialFocus
+    const node = requested ?? dismissNode ?? confirmNode ?? cardNode
+    if (node)
+      setAccessibilityFocus(node)
+  })
+
   // The action row adds its 8dp only when a body or form sits directly above
   // it, without the divider. The condition reads INSIDE the JSX expression, so
   // a content change on the mounted overlay re-derives it.
 
   return (
     <View
-      /* The scrim: comp.dialog.scrim.color @ comp.dialog.scrim.opacity —
-         androidx ScrimDefaults (ScrimTokens.ContainerOpacity = 0.32f); the
-         md.comp.dialog set defines no scrim rows, so the two leaves are the
-         recorded extension. `withAlpha` composes them at read time. */
-      testID={props.testID
-        ? `${props.testID}-scrim`
-        : undefined}
-      accessibilityLabel={props.headline}
-      role="alert"
-      style={[
-        {
-          position: 'absolute',
-          left: 0,
-          top: 0,
-          right: 0,
-          bottom: 0,
-          zIndex: 50,
-          justifyContent: 'center',
-          paddingLeft: CARD_SIDE_INSET,
-          paddingRight: CARD_SIDE_INSET,
-          backgroundColor: withAlpha(tokens.scrim.color(), tokens.scrim.opacity()),
-        },
-        scrim.style,
-      ]}
-      onPress={() => {
-        Keyboard.dismiss()
-        props.onDismiss?.()
+      /* The layout wrapper: centers the card and holds the scrim behind it;
+         no press, no role — it is not an element of its own. */
+      style={{
+        position: 'absolute',
+        left: 0,
+        top: 0,
+        right: 0,
+        bottom: 0,
+        zIndex: 50,
+        justifyContent: 'center',
+        paddingLeft: CARD_SIDE_INSET,
+        paddingRight: CARD_SIDE_INSET,
       }}
     >
+      {/* The scrim: comp.dialog.scrim.color @ comp.dialog.scrim.opacity —
+          androidx ScrimDefaults (ScrimTokens.ContainerOpacity = 0.32f); the
+          md.comp.dialog set defines no scrim rows, so the two leaves are the
+          recorded extension. `withAlpha` composes them at read time. A
+          BACKDROP, not a control: it takes the outside press (the card is its
+          SIBLING above, so a press inside the card never reaches it) and is
+          hidden from assistive technologies and the Tab order — an unnamed
+          full-screen press target would add nothing (the controls name
+          themselves). */}
+      <View
+        testID={props.testID
+          ? `${props.testID}-scrim`
+          : undefined}
+        focusable={false}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        onPress={() => {
+          Keyboard.dismiss()
+          props.onDismiss?.()
+        }}
+        style={[
+          {
+            position: 'absolute',
+            left: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: withAlpha(tokens.scrim.color(), tokens.scrim.opacity()),
+          },
+          scrim.style,
+        ]}
+      />
       <View
         testID={props.testID}
-        onPress={() => {}}
+        ref={node => (cardNode = node)}
+        // nsh has no dialog/alertdialog role (see the UNIMPLEMENTED note at
+        // the top): a named `group` is the honest label channel for the card
+        // — accessibility.md §Labeling elements: "The accessibility label for
+        // a dialog is typically the same as the dialog's title or headline."
+        role="group"
+        accessibilityLabel={props.headline}
+        // NOT pressable: a pressable container would be one accessibility
+        // ELEMENT on iOS (its children, the actions, hidden); the group must
+        // stay a container so the controls inside are read. The scrim is a
+        // SIBLING behind it, so a press on the card never reaches the
+        // backdrop without a handler here.
         focusable={false}
         class={props.class}
         style={[
@@ -347,6 +430,12 @@ function DialogOverlay(props: DialogOverlayProps) {
                 testID={props.testID
                   ? `${props.testID}-icon`
                   : undefined}
+                // The icon is decorative: the headline names the dialog and
+                // the action text carries the meaning (foundations'
+                // "hide what adds nothing"); a CALLER element inside must not
+                // become a second, redundant stop.
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
                 style={{ alignSelf: 'center' }}
               >
                 {renderIconSlot(
@@ -480,6 +569,7 @@ function DialogOverlay(props: DialogOverlayProps) {
                   {props.dismiss != null
                     ? (
                         <Button
+                          ref={node => (dismissNode = node)}
                           variant="text"
                           size="sm"
                           label={props.dismiss.label}
@@ -497,6 +587,7 @@ function DialogOverlay(props: DialogOverlayProps) {
                   {props.confirm != null
                     ? (
                         <Button
+                          ref={node => (confirmNode = node)}
                           variant="text"
                           size="sm"
                           label={props.confirm.label}
@@ -531,9 +622,19 @@ export interface FullScreenDialogProps {
    * Called when the close (X) icon is pressed or Escape pressed (both
    * dismiss the keyboard first; closing is the caller's job — flipping
    * `open`). There is no scrim: a full-screen dialog is not a floating
-   * modal (hub "Dialog windows"), so there is no outside tap to catch.
+   * modal (hub "Dialog windows"), so there is no outside tap to catch. The
+   * dialogs page does not say where the focus goes after the close; the
+   * caller owns the return to its trigger.
    */
   onDismiss?: () => void
+  /**
+   * The initial focus (accessibility.md §Initial focus: "When a dialog
+   * appears, focus should automatically land on the first interactive element
+   * within the dialog"). The first interactive element here is the header's
+   * close button — the default; pass a field's ref (or a function read at
+   * open) when the task starts in the content.
+   */
+  initialFocus?: ViewRef | (() => ViewRef | undefined)
   /**
    * The header's title (title-large, start-aligned; optional — the hub
    * marks it so). Long titles belong in the content instead (hub
@@ -623,10 +724,11 @@ function surfaceExit(timing: TimingPairing): import('nsh').MotionSpec {
  * on-scroll `header.onScroll.container.*` rows are transcribed as tokens but
  * have NO channel (no scroll signal in this API — listed unconsumed in
  * ./tokens.ts); the adaptive full-screen↔basic swap needs a window
- * size class nsh does not expose. a11y: the alert-dialog role is the BASIC
- * dialog's rule (hub accessibility.md) — the full-screen surface carries
- * no role; its controls (close icon, action, content fields) label
- * themselves.
+ * size class nsh does not expose. a11y: the surface is a named `group` (the
+ * headline labels the dialog; nsh has no dialog role — see the UNIMPLEMENTED
+ * note at the top), the open pass focuses the header's close button (the
+ * first interactive element), and the controls (close icon, action, content
+ * fields) label themselves.
  */
 export function FullScreenDialog(props: FullScreenDialogProps) {
   // The same open/exit machinery as the basic dialog: the surface mounts
@@ -652,6 +754,19 @@ export function FullScreenDialog(props: FullScreenDialogProps) {
       { when: 'always' },
     )
     cleanup(unbind)
+  })
+
+  // The Android back button dismisses the surface before the stack under it
+  // pops (the basic dialog's listener, same reason).
+  effect(() => {
+    if (!props.open || platform.os !== 'android')
+      return
+    const off = BackHandler.on('press', () => {
+      Keyboard.dismiss()
+      props.onDismiss?.()
+      return true
+    })
+    cleanup(off)
   })
 
   return (
@@ -684,6 +799,10 @@ function FullScreenSurface(props: FullScreenSurfaceProps) {
   const surface = createMotion({
     enter: surfaceEnter(enterOverlayFrom(md)),
   })
+  /** The surface and its header controls, for the open focus pass. */
+  let surfaceNode: ViewRef | undefined
+  let closeNode: ViewRef | undefined
+  let confirmNode: ViewRef | undefined
 
   // Exit bookkeeping (the basic-dialog pattern, one motion): `exiting`
   // marks an exit in flight; `seq` invalidates stale exits — only the
@@ -712,8 +831,29 @@ function FullScreenSurface(props: FullScreenSurfaceProps) {
     })()
   })
 
+  // accessibility.md §Initial focus: the header's close button is the first
+  // interactive element (the caller's `initialFocus` overrides it for a task
+  // that starts in the content). The effect runs after this pass's elements
+  // exist, so the refs are set.
+  effect(() => {
+    if (!props.open)
+      return
+    const requested = typeof props.initialFocus === 'function'
+      ? props.initialFocus()
+      : props.initialFocus
+    const node = requested ?? closeNode ?? confirmNode ?? surfaceNode
+    if (node)
+      setAccessibilityFocus(node)
+  })
+
   return (
     <View
+      ref={node => (surfaceNode = node)}
+      // The dialog's label (accessibility.md §Labeling elements: "The
+      // accessibility label for a dialog is typically the same as the
+      // dialog's title or headline"); nsh has no dialog/alertdialog role.
+      role="group"
+      accessibilityLabel={props.headline}
       /* The full-bleed container: comp.fullScreenDialog.container.color /
          .elevation / .shape (surface @ level0 @ corner-none — the hub
          measurements' "Container shape | 0dp corner radius": no radius, no
@@ -762,6 +902,7 @@ function FullScreenSurface(props: FullScreenSurfaceProps) {
         }}
       >
         <IconButton
+          ref={node => (closeNode = node)}
           variant="standard"
           icon={(
             <Icon
@@ -850,6 +991,7 @@ function FullScreenSurface(props: FullScreenSurfaceProps) {
                 ))}
               >
                 <Button
+                  ref={node => (confirmNode = node)}
                   variant="text"
                   size="sm"
                   label={props.confirm.label}

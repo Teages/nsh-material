@@ -27,7 +27,11 @@
  *      FAB — fab-menu/accessibility.md §Initial focus: "initial focus remains
  *      on the close button"), Tab then walks the items from the top down, the
  *      rows/labels/states are live, and Escape returns the focus to the close
- *      button.
+ *      button;
+ *   7. dialogs: the card is the named container (the scrim is hidden), the
+ *      open pass focuses the first interactive element (the first action, the
+ *      form field passed as `initialFocus`, or the full-screen close button —
+ *      dialogs/accessibility.md §Initial focus).
  *
  * Same lifecycle ownership as the other probes: it packages, serves on an
  * ephemeral 127.0.0.1 port, launches its own headless Chrome with a
@@ -678,6 +682,55 @@ async function main() {
   await pressEscape()
   await waitFor(`!${tidExists('demo-fabmenu-menu')}`, 15000, 'fab menu closed')
   check('Escape returns the focus to the close button', (await activeTestId()) === 'demo-fabmenu-fab', await activeTestId())
+
+  // 6. Dialogs: the card is the named container (nsh has no dialog role), the
+  //    scrim is hidden, and the open pass focuses the first interactive
+  //    element.
+  await send('Page.navigate', { url })
+  await waitFor(tidExists('index-page'), 30000, 'Components index (dialogs)')
+  await clickTestId('entry-dialogs')
+  await waitFor(tidExists('detail-page'), 15000, 'Dialogs detail page')
+  await sleep(400)
+  await movePointerAway()
+  await clickTestId('demo-dialog-basic-open')
+  await waitFor(tidExists('demo-dialog-basic'), 15000, 'basic dialog card')
+  await sleep(400)
+  const dialogCard = await a11yOf('demo-dialog-basic')
+  check('dialog card role=group, named by the headline', dialogCard?.role === 'group' && dialogCard?.label === 'Delete item?', dialogCard)
+  const dialogScrim = await evalJs(`(() => {
+  const el = document.querySelector('[data-testid="demo-dialog-basic-scrim"]');
+  if (!el) return null;
+  return { hidden: el.getAttribute("aria-hidden"), role: el.getAttribute("role"), tabindex: el.getAttribute("tabindex") };
+})()`)
+  check('scrim aria-hidden=true (a backdrop, not a control)', dialogScrim?.hidden === 'true', dialogScrim)
+  const dialogCancel = await a11yOf('demo-dialog-basic-dismiss')
+  check('dialog actions are named buttons', dialogCancel?.role === 'button' && dialogCancel?.label === null, dialogCancel)
+  check('open focuses the first action (dismiss)', (await activeTestId()) === 'demo-dialog-basic-dismiss', await activeTestId())
+  await pressEscape()
+  await waitFor(`!${tidExists('demo-dialog-basic')}`, 15000, 'basic dialog closed')
+
+  // A form dialog names its first field through `initialFocus`: the field is
+  // the first interactive element (before the actions).
+  await movePointerAway()
+  await clickTestId('demo-dialog-custom-open')
+  await waitFor(tidExists('demo-dialog-custom'), 15000, 'custom dialog card')
+  await sleep(400)
+  check('form dialog: the first field takes the initial focus', (await activeTestId()) === 'demo-dialog-custom-field-input', await activeTestId())
+  await pressEscape()
+  await waitFor(`!${tidExists('demo-dialog-custom')}`, 15000, 'custom dialog closed')
+
+  // The full-screen dialog's first interactive element is the header's close
+  // button.
+  await movePointerAway()
+  await clickTestId('demo-dialog-fullscreen-open')
+  await waitFor(tidExists('demo-dialog-fullscreen'), 15000, 'full-screen dialog')
+  await sleep(400)
+  const fullCard = await a11yOf('demo-dialog-fullscreen')
+  check('full-screen surface role=group, named by the header headline', fullCard?.role === 'group' && fullCard?.label === 'Edit profile', fullCard)
+  check('full-screen close is a named button', (await a11yOf('demo-dialog-fullscreen-close'))?.label === 'Close', await a11yOf('demo-dialog-fullscreen-close'))
+  check('open focuses the full-screen close button', (await activeTestId()) === 'demo-dialog-fullscreen-close', await activeTestId())
+  await pressEscape()
+  await waitFor(`!${tidExists('demo-dialog-fullscreen')}`, 15000, 'full-screen dialog closed')
 
   console.log(`\n${failed === 0
     ? 'PASS'

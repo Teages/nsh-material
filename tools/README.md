@@ -122,6 +122,13 @@ down, the disabled row keeps `aria-disabled`, and Escape returns the focus to
 the close button. The FAB menu's Android mapping (rows as Buttons) is pinned
 by the headless suite, which can open the app with `platform: 'android'`.
 
+It also covers the **Dialogs** entry: the card is the named `group` (the
+headline; nsh has no dialog/alertdialog role) while the scrim is
+`aria-hidden` and out of the Tab order, and the open pass focuses the first
+interactive element (dialogs/accessibility.md §Initial focus): the first
+action, the form field the caller names with `initialFocus`, or the
+full-screen dialog's header close button.
+
 ```sh
 node tools/probe-menu-a11y.mts   # SKIP_BUILD=1 reuses the packaged build
 ```

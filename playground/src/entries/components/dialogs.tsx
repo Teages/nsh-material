@@ -6,6 +6,7 @@
  * close (X) icon on the start and a Save text action on the end.
  */
 
+import type { InputRef } from 'nsh'
 import type { Entry } from '../../model'
 
 import {
@@ -133,6 +134,9 @@ function CustomContentDialogDemo() {
   const md = useMaterialTheme()
   const open = signal(false)
   const name = signal('')
+  // The dialog's first interactive element: the form's field (the open pass
+  // focuses it — accessibility.md §Initial focus).
+  let nameField: InputRef | undefined
   const saved = signal('No name saved')
 
   return (
@@ -169,10 +173,12 @@ function CustomContentDialogDemo() {
             variant="outlined"
             label="Display name"
             value={name()}
+            inputRef={node => (nameField = node)}
             onChange={({ value }) => name.set(value)}
             testID="demo-dialog-custom-field"
           />
         )}
+        initialFocus={() => nameField}
         confirm={{
           label: 'Save',
           onPress: () => {

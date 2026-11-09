@@ -30,7 +30,7 @@
  * keep the overshooting shape morph.
  */
 
-import type { JSX } from 'nsh'
+import type { JSX, ViewRef } from 'nsh'
 import type { IconSource } from '../../foundation/icon'
 import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
 
@@ -71,6 +71,8 @@ export type ButtonShape = 'round' | 'square'
 export type ButtonIcon = IconSource | JSX.Element
 
 export interface ButtonProps {
+  /** The button's root view (focus it, measure it). */
+  ref?: ViewRef | ((node: ViewRef) => void)
   /** Visual emphasis: "filled" (default) > "tonal" > "elevated" > "outlined" > "text". */
   variant?: ButtonVariant
   /** Expressive size: xs 32, sm 40, md 56 (default), lg 96, xl 136 high. */
@@ -467,6 +469,7 @@ export function Button(props: ButtonProps) {
 
   return (
     <View
+      ref={props.ref}
       role="button"
       accessibilityLabel={props.accessibilityLabel}
       accessibilityHint={props.accessibilityHint}
@@ -693,6 +696,8 @@ export type IconButtonWidth = 'narrow' | 'default' | 'wide'
 export type IconButtonInteraction = 'rest' | 'hovered' | 'focused' | 'pressed'
 
 export interface IconButtonProps {
+  /** The button's root view (focus it, measure it). */
+  ref?: ViewRef | ((node: ViewRef) => void)
   /**
    * Emphasis: "standard" (icon only, default), "filled", "tonal",
    * "outlined" (contained) or "tinted" (component-owned tint — see the
@@ -970,6 +975,7 @@ export function IconButton(props: IconButtonProps) {
 
   return (
     <View
+      ref={props.ref}
       role="button"
       disabled={props.disabled}
       onPress={props.disabled ? undefined : props.onPress}

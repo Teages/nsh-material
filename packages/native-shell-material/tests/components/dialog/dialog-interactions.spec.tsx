@@ -2,7 +2,7 @@
  * INTERACTION evidence for the dialog family: the enabled action press paths
  * with counters (positive control FIRST), the two dismissal paths (scrim tap /
  * Escape — the latter also while a form field holds the keyboard focus) plus
- * the card's press-swallow, the alert role's label, the anatomy dialog
+ * the card's press-swallow, the card's group label (the headline), the anatomy dialog
  * (icon NAME slot, divider, form slot, a DISABLED confirming action that
  * refuses presses) and the full-screen surface's header chrome plus its
  * save/close/Escape routing on the fixture's own event log.
@@ -39,24 +39,28 @@ test('presses: the enabled actions report first (positive control), then close t
   await app.waitFor('id:mx', { state: 'gone' })
 })
 
-test('dismissal: the scrim tap and Escape walk onDismiss; the card swallows presses', async () => {
+test('dismissal: the scrim tap and Escape walk onDismiss; a press inside the card does not', async () => {
   const app = await open('./tests/fixtures/dialog.tsx', { clock: {} })
-  // The card swallows presses (the no-op handler): nothing fires, the
-  // dialog stays open.
+  // A press INSIDE the card that is not an action does not dismiss: the
+  // form probe takes it (the backdrop is a sibling, not an ancestor).
+  await app.press('id:dx-anatomy-open')
+  await app.waitFor('id:ax')
+  await app.press('id:ax-press-probe')
+  expect(app.shows('id:ax')).toBe(true)
+  expect(app.texts()).toContain('anatomy-open')
+  await app.keyboard.press('escape')
+  await app.waitFor('id:ax', { state: 'gone' })
+  // Scrim tap (the backdrop's dismissal path):
   await app.press('id:dx-open')
   await app.waitFor('id:mx')
-  await app.press('id:mx')
-  expect(app.shows('id:mx')).toBe(true)
-  expect(app.texts()).toContain('open')
-  // Scrim tap (the overlay's own dismissal path):
   await app.press('id:mx-scrim')
-  expect(app.texts()).toContain('open|dismiss')
+  expect(app.texts().join('|')).toContain('open|dismiss')
   await app.waitFor('id:mx', { state: 'gone' })
   // Escape (the when:"always" keymap binding, open only):
   await app.press('id:dx-open')
   await app.waitFor('id:mx')
   await app.keyboard.press('escape')
-  expect(app.texts()).toContain('open|dismiss|open|dismiss')
+  expect(app.texts().join('|')).toContain('open|dismiss|open|dismiss')
   await app.waitFor('id:mx', { state: 'gone' })
   expect(app.shows('id:mx-scrim')).toBe(false)
   // A REMOUNTED scrim still dismisses: this third cycle goes through the
@@ -67,18 +71,22 @@ test('dismissal: the scrim tap and Escape walk onDismiss; the card swallows pres
   await app.waitFor('id:mx')
   await app.press('id:mx-scrim')
   await app.waitFor('id:mx', { state: 'gone' })
-  expect(app.texts()).toContain('open|dismiss|open|dismiss|open|dismiss')
+  expect(app.texts().join('|')).toContain('open|dismiss|open|dismiss|open|dismiss')
 })
 
-test('a11y: the overlay reports the alert role labeled with the headline; Escape fires while a form field holds the focus', async () => {
+test('a11y: the card names the dialog with the headline (the scrim stays out); Escape fires while a form field holds the focus', async () => {
   const app = await open('./tests/fixtures/dialog.tsx', { clock: {} })
   expect(app.shows('label:Reset settings?')).toBe(false)
   await app.press('id:dx-open')
   await app.waitFor('id:mx')
-  // hub accessibility.md: 'On web, basic dialogs should have the alert
-  // dialog role' + 'The accessibility label for a dialog is typically the
-  // same as the dialog's title or headline'.
-  expect(app.shows('label:Reset settings?')).toBe(true)
+  // accessibility.md: 'The accessibility label for a dialog is typically
+  // the same as the dialog's title or headline'. nsh has no dialog /
+  // alertdialog role (the UNIMPLEMENTED note in ./dialog/index.tsx), so the
+  // card is a named `group`; the scrim is the backdrop and is out of the
+  // tree (no role, no label of its own).
+  expect(app.shows('role:group[Reset settings?]')).toBe(true)
+  expect(app.count('label:Reset settings?')).toBe(1)
+  expect(app.shows('role:alert')).toBe(false)
   await app.press('id:mx-scrim')
   await app.waitFor('id:mx', { state: 'gone' })
   // Escape-while-editing (the whole point of when:"always"): the anatomy
@@ -138,4 +146,15 @@ test('full-screen: header chrome, the save action commits and both dismissal pat
   await app.keyboard.press('escape')
   await app.waitFor('id:fx', { state: 'gone' })
   expect(app.texts()).toContain('full-open|full-save|full-open|full-dismiss|full-open|full-dismiss')
+})
+
+test('back (Android): the system back button dismisses the dialog before the page stack', async () => {
+  const app = await open('./tests/fixtures/dialog.tsx', { clock: {}, platform: 'android' })
+  await app.press('id:dx-open')
+  await app.waitFor('id:mx')
+  // The back listener returns true: the app under the dialog must not pop.
+  // (The fixtures host no stack; the dismiss event proves the listener ran.)
+  await app.back()
+  await app.waitFor('id:mx', { state: 'gone' })
+  expect(app.texts()).toContain('open|dismiss')
 })

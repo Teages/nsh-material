@@ -31,6 +31,8 @@
  * at the scrim testID's middle lands on the scrim, not on the card.
  */
 
+import type { InputRef } from 'nsh'
+
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import {
   Button,
@@ -61,6 +63,9 @@ function DialogDemoApp() {
   const counts = signal<Record<string, number>>({})
   const events = signal<string[]>([])
   const name = signal('')
+  // The anatomy form's field: the dialog's FIRST interactive element (the
+  // initial focus), read when the dialog opens.
+  let anatomyField: InputRef | undefined
   // What the header action committed (the Escape/close paths never set it).
   const saved = signal('')
   const bump = (id: string) => counts.update(c => ({ ...c, [id]: (c[id] ?? 0) + 1 }))
@@ -186,14 +191,21 @@ function DialogDemoApp() {
         headline="Delete project?"
         divider
         form={(
-          <TextField
-            variant="outlined"
-            label="Project name"
-            value={name()}
-            onChange={({ value }) => name.set(value)}
-            testID="ax-field"
-          />
+          <View style={{ flexDirection: 'column', rowGap: 8 }}>
+            <TextField
+              variant="outlined"
+              label="Project name"
+              value={name()}
+              inputRef={node => (anatomyField = node)}
+              onChange={({ value }) => name.set(value)}
+              testID="ax-field"
+            />
+            {/* An inside-card press target: pressing it must not reach the
+                scrim (the backdrop is a sibling, not an ancestor). */}
+            <View testID="ax-press-probe" role="button" onPress={() => {}} style={{ height: 24 }} />
+          </View>
         )}
+        initialFocus={() => anatomyField}
         confirm={{
           label: 'Delete',
           disabled: true,
