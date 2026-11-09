@@ -10,14 +10,14 @@
  *   NavigationDrawerTokens.kt
  */
 
-import type { Bounds, JSX } from 'nsh'
+import type { Bounds, JSX, ViewRef } from 'nsh'
 import type { IconSource } from '../../foundation/icon'
 
 import type { TimingPairing } from '../../foundation/motion'
 import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { NavigationDrawerTokenContract } from './tokens'
-import { cleanup, createMotion, effect, Keyboard, keymap, platform, Scroll, signal, Text, View } from 'nsh'
+import { cleanup, createMotion, effect, Keyboard, keymap, platform, Scroll, setAccessibilityFocus, signal, Text, View } from 'nsh'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import {
   createSpringFade,
@@ -60,6 +60,13 @@ export interface NavigationDrawerItem {
   label: string
   /** The destination icon: a name (recommended) or an element. */
   icon?: NavigationDrawerIcon
+  /**
+   * What screen readers read for the destination. Defaults to `label`; pass a
+   * more descriptive one when the visible text is ambiguous (hub
+   * accessibility §Labeling elements: a destination visibly labelled
+   * "Recents" announced as "Recent images").
+   */
+  accessibilityLabel?: string
   /**
    * Icon shown while SELECTED (the filled variant of the pair; hub
    * a11y). Falls back to `icon`.
@@ -122,6 +129,23 @@ export interface NavigationDrawerProps {
   footer?: JSX.Element
   /** Modal only: called on the scrim tap, Escape, or a dismissing drag. */
   onDismiss?: () => void
+  /**
+   * The drawer's own name — announced when its container is entered (the
+   * androidx `paneTitle = navigationMenu`, default "Navigation menu"). The
+   * sheet is a `navigation` region, NOT a `tablist`: nsh's iOS layer turns any
+   * labeled NON-container view into ONE element (hiding the destinations),
+   * and `navigation` is one of its container roles, so the drawer can carry a
+   * name and keep its items.
+   */
+  label?: string
+  /**
+   * What screen readers read for the modal scrim's dismiss control (default
+   * "Dismiss navigation drawer"). nsh has no androidx `dismiss` semantics
+   * channel and no `escape` action delivery on iOS, so the scrim IS the
+   * accessible dismissal control — the side-sheet precedent ("Dismiss side
+   * sheet", src/components/side-sheet/index.tsx:469).
+   */
+  dismissLabel?: string
   /** Drawer width in points (default 360 — the token row). */
   width?: number
   /**
@@ -226,7 +250,10 @@ interface ViewStyleEnd { borderTopRightRadius: number, borderBottomRightRadius: 
  * variants. Dividers render the standalone Divider component (the replacement
  * for the deprecated drawer divider row): comp.divider.color/thickness.
  */
-function DrawerContent(props: NavigationDrawerProps) {
+function DrawerContent(props: NavigationDrawerProps & {
+  /** Modal overlay only: move the screen reader to the first item on mount. */
+  focusFirstOnMount?: boolean
+}) {
   /**
    * The drawer's own component tokens (md.comp.navigationDrawer.*), bound
    * to the nearest theme — the headline/divider colors and every item row
@@ -246,6 +273,31 @@ function DrawerContent(props: NavigationDrawerProps) {
    * rows, so an override of either stays live.
    */
   const itemInset = () => (tokens.container.width() - tokens.activeIndicator.width()) / 2
+  /**
+   * accessibility.md §Initial focus: "Initial focus lands directly on the
+   * first navigation item, since that is the first interactive element of the
+   * component." The modal overlay mounts fresh per open (its `<If>`), so this
+   * pass IS the open edge; the effect runs after the pass's elements exist
+   * (dialog.tsx's pattern), so the ref is set by then. `focusedFirst` keeps a
+   * re-render from stealing the focus back.
+   */
+  let firstItemNode: ViewRef | undefined
+  let focusedFirst = false
+  const isItemEntry = (entry: NavigationDrawerEntry): entry is NavigationDrawerItem =>
+    !('kind' in entry)
+  const firstItemId = () => props.items.find(isItemEntry)?.id
+  effect(() => {
+    if (!props.focusFirstOnMount || focusedFirst || firstItemNode === undefined)
+      return
+    focusedFirst = true
+    setAccessibilityFocus(firstItemNode)
+  })
+  // UNIMPLEMENTED(behavior): arrow-key navigation between destinations (the
+  // hub's keyboard table: "Arrow — Navigate between destinations within the
+  // navigation drawer"; its §Initial focus figure steps Inbox → Outbox with
+  // Down). Tab reaches every item today and nsh CAN move focus, so this is
+  // unimplemented rather than a platform limit —
+  // .agents/skills/material-design/references/components/navigation-drawer/accessibility.md "Arrow | Navigate between destinations within the navigation drawer"
   return (
     <>
       {props.header
@@ -369,8 +421,12 @@ function DrawerContent(props: NavigationDrawerProps) {
                 }, tokens)
               return (
                 <View
+                  ref={(node) => {
+                    if (firstItemId() === it().id)
+                      firstItemNode = node
+                  }}
                   role="tab"
-                  accessibilityLabel={it().label}
+                  accessibilityLabel={it().accessibilityLabel ?? it().label}
                   accessibilityState={{
                     selected: selected(),
                   }}
@@ -533,7 +589,15 @@ function DrawerDock(props: NavigationDrawerProps & { children?: JSX.Element }) {
   const w = props.width ?? tokens.container.width()
   return (
     <View
-      role="tablist"
+      // The drawer's name + container role (androidx `paneTitle =
+      // navigationMenu` has no nsh channel; a labeled CONTAINER role is the
+      // one that both names the drawer and keeps its items — see the `label`
+      // prop doc). NOT `tablist`: the items' role is Tab (hub label table +
+      // androidx `NavigationDrawerItem`'s `role = Role.Tab`), but the drawer
+      // owns no tab panels, so a tab list would promise a tab/tabpanel model
+      // it does not have; the destinations are app navigation.
+      role="navigation"
+      accessibilityLabel={props.label ?? 'Navigation menu'}
       testID={props.testID}
       class={props.class}
       style={[
@@ -613,7 +677,7 @@ export function NavigationDrawer(props: NavigationDrawerProps) {
       <If when={modal()}>
         <If when={mounted()}>
           <DrawerOverlay {...props} onExited={() => mounted.set(false)}>
-            <DrawerContent {...props} />
+            <DrawerContent {...props} focusFirstOnMount />
           </DrawerOverlay>
         </If>
       </If>
@@ -754,6 +818,22 @@ function DrawerOverlay(props: DrawerOverlayProps) {
            .scrim.{color,opacity} — md.sys.color.scrim @ 0.32 (androidx
            ScrimDefaults, ScrimTokens.ContainerOpacity); the hub's own scrim
            rows are deprecated (the old rows live in git history). */
+        // The scrim is the drawer's DISMISSAL control for assistive tech as
+        // well as for touch (hub §Closing: "dismissed by selecting the
+        // scrim"). androidx expresses this as a `dismiss` semantics action on
+        // the sheet; nsh has neither that action nor a working `escape`
+        // action on iOS (no `accessibilityPerformEscape`; `escape` is filtered
+        // out of custom actions in native_view.rs), so the pressable scrim
+        // carries the name instead — the side-sheet precedent. It stays out
+        // of the TAB order (`focusable={false}`): the hub's keyboard table
+        // starts on the first destination, and the scrim is not a destination.
+        role={props.onDismiss ? 'button' : undefined}
+        accessibilityLabel={props.onDismiss
+          ? (props.dismissLabel ?? 'Dismiss navigation drawer')
+          : undefined}
+        accessibilityElementsHidden={!props.onDismiss || undefined}
+        importantForAccessibility={props.onDismiss ? undefined : 'no-hide-descendants'}
+        focusable={false}
         testID={props.testID
           ? `${props.testID}-scrim`
           : undefined}
@@ -775,7 +855,10 @@ function DrawerOverlay(props: DrawerOverlayProps) {
         }}
       />
       <View
-        role="tablist"
+        // The sheet's name + container role (see DrawerDock's note); the
+        // modal sheet is the drawer itself, so it carries the name here.
+        role="navigation"
+        accessibilityLabel={props.label ?? 'Navigation menu'}
         testID={props.testID}
         // Drag-to-close (header): pan bound to the motion's own
         // translateX channel — the value the enter/exit slide drives — so

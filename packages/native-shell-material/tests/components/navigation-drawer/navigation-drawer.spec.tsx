@@ -43,7 +43,13 @@ test('presses: the enabled modal drawer reports every destination before anythin
 })
 
 test('dismissal: the scrim tap and Escape both take the onDismiss path', async () => {
-  const app = await open('./tests/fixtures/navigation-drawer.tsx', { clock: {} })
+  // A TABLET-SIZED viewport (the drawer's own device class, and the
+  // side-sheet precedent): the modal sheet is 360dp wide, so on the default
+  // 390dp phone viewport the full-screen scrim's own centre lies BEHIND the
+  // sheet (its exposed strip is 30dp wide) and a centre-press can never land
+  // on it. The assertion is unchanged — it is the scenario that needs a
+  // reachable scrim.
+  const app = await open('./tests/fixtures/navigation-drawer.tsx', { clock: {}, width: 900, height: 900 })
   // Scrim tap (the "outside press"):
   await app.press('id:dx-open')
   await app.waitFor('id:mx-scrim')
@@ -56,6 +62,29 @@ test('dismissal: the scrim tap and Escape both take the onDismiss path', async (
   await app.keyboard.press('escape')
   expect(app.texts()).toContain('open|dismiss|open|dismiss')
   await app.waitFor('id:mx-scrim', { state: 'gone' })
+})
+
+test('a11y tree: the drawer is a named navigation region, items are tabs, the scrim is the named dismiss control', async () => {
+  const app = await open('./tests/fixtures/navigation-drawer.tsx', { clock: {}, width: 900, height: 900 })
+  // androidx `paneTitle = navigationMenu`: the container carries the drawer's
+  // name (nsh has no paneTitle; a labeled CONTAINER role is the channel that
+  // names it without hiding the destinations).
+  expect(app.count('role:navigation[Navigation menu]')).toBeGreaterThan(0)
+  // Hub labeling: a destination is a tab named by its text, or by its
+  // clarified `accessibilityLabel` when the visible text is ambiguous.
+  expect(app.count('role:tab[Inbox]')).toBeGreaterThan(0)
+  await app.press('id:dx-open')
+  await app.waitFor('id:mx-scrim')
+  // The clarified label names the MODAL destination (the docks keep the
+  // visible text, so this count isolates the override).
+  expect(app.count('role:tab[Starred items]')).toBe(1)
+  // Hub §Closing: the scrim dismisses. For assistive tech it is the one
+  // named dismissal control (androidx uses a `dismiss` semantics action
+  // instead — see the component's comment).
+  expect(app.count('role:button[Dismiss navigation drawer]')).toBe(1)
+  await app.press('role:button[Dismiss navigation drawer]')
+  await app.waitFor('id:mx-scrim', { state: 'gone' })
+  expect(app.texts()).toContain('open|dismiss')
 })
 
 test('variants: the dismissible dock gates on open; the standard dock ignores it', async () => {

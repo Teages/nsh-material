@@ -44,7 +44,16 @@ test('reduced motion: the control springs land their state', async () => {
 })
 
 test('reduced motion: overlays open, dismiss and resolve their exits', async () => {
-  const app = await open(FIXTURE, { clock: {}, reducedMotion: true })
+  // A tablet-sized viewport for the drawer's scrim step: the modal sheet is
+  // 360dp wide, so on the default 390dp viewport the full-screen scrim's own
+  // centre sits BEHIND the sheet and a centre-press can never reach it (the
+  // same root cause as the navigation-drawer suite's dismissal test).
+  const app = await open(FIXTURE, {
+    clock: {},
+    reducedMotion: true,
+    width: 900,
+    height: 900,
+  })
 
   // Bottom sheet: the entrance slide is snapped, the exit timing (translate
   // to the park position) resolves at once so the surface unmounts.

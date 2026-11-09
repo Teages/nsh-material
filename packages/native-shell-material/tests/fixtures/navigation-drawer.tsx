@@ -22,7 +22,14 @@ import { BaselineTheme } from './test-theme'
 /** Modal destinations: presses bump per-id counters (positive control). */
 const MODAL_ITEMS: NavigationDrawerEntry[] = [
   { id: 'inbox', label: 'Inbox', icon: 'mail' },
-  { id: 'starred', label: 'Starred', icon: 'star' },
+  // A destination whose visible text is ambiguous: the hub's clarified
+  // a11y label rides `accessibilityLabel` ("Recent images" for "Recents").
+  {
+    id: 'starred',
+    label: 'Starred',
+    icon: 'star',
+    accessibilityLabel: 'Starred items',
+  },
   { id: 'settings', label: 'Settings', icon: 'settings' },
 ]
 const DOCK_ITEMS: NavigationDrawerEntry[] = [
