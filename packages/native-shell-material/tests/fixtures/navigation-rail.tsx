@@ -26,6 +26,17 @@ const ITEMS: NavigationRailItem[] = [
 ]
 const IDS = ITEMS.map(i => i.id)
 
+/** Naming: a descriptive item label override. */
+const A11Y_ITEMS: NavigationRailItem[] = [
+  {
+    id: 'recent',
+    label: 'Recent',
+    accessibilityLabel: 'Recent images',
+    icon: 'image',
+  },
+  { id: 'archived', label: 'Archived', icon: 'settings' },
+]
+
 function Caption(props: { children: string }) {
   return <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>{props.children}</Text>
 }
@@ -262,6 +273,12 @@ function NavigationRailDemoApp() {
             alignment="bottom"
             testID="r8"
           />
+        </View>
+
+        {/* A11y naming: a descriptive accessibilityLabel override. */}
+        <Caption>Accessible naming</Caption>
+        <View style={{ flexDirection: 'row', height: 200, columnGap: 16 }}>
+          <NavigationRail items={A11Y_ITEMS} value="recent" testID="ra" />
         </View>
 
         {/* Colors resolver probes (icon/indicator/state ride these, not the

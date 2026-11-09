@@ -131,6 +131,28 @@ test('presses: each destination counts its own presses only', async () => {
   expect(app.texts()).toContain('1')
 })
 
+test('a11y: descriptive item labels are the spoken destination names', async () => {
+  const app = await open('./tests/fixtures/navigation-rail.tsx', { clock: {} })
+  // The item label override is the spoken destination name
+  // (accessibility.md §Labeling elements: ambiguous visible text gets a more
+  // descriptive accessibility label).
+  expect(app.shows('role:tab[Recent images]')).toBe(true)
+  expect(app.shows('role:tab[Archived]')).toBe(true)
+})
+
+test('android back dismisses the dismissible modal rail', async () => {
+  const app = await open('./tests/fixtures/navigation-rail.tsx', {
+    platform: 'android',
+    clock: {},
+    width: 1000,
+    height: 844,
+  })
+  await app.press('id:mx-open')
+  await app.waitFor('id:mx-scrim')
+  await app.back()
+  await app.waitFor('id:mx-scrim', { state: 'gone' })
+})
+
 test('expanded: presses land on the side-by-side item group', async () => {
   const app = await open('./tests/fixtures/navigation-rail.tsx', { clock: {} })
   await app.press('id:r3-starred')

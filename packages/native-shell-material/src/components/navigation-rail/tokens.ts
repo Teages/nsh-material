@@ -4,7 +4,7 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/navigation-rail/
- *   {specs,guidelines,accessibility}.md
+ *   {overview,specs,guidelines,accessibility}.md
  * - .agents/skills/material-3/references/androidx-material3/
  *   {NavigationRail.kt,WideNavigationRail.kt}
  * - .agents/skills/material-3/references/androidx-material3/tokens/
