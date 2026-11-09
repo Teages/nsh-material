@@ -27,14 +27,14 @@
  * field, so a NavigationBarItem stays assignable to that item type; the
  * coordinator may merge the forms when the suite's contract is widened.)
  *
- * UNIMPLEMENTED(behavior), narrowed: the selected-icon weight fallback (“If a
- * filled version of an icon is unavailable, the icon's weight must increase”,
- * guidelines.md §Icons). The icon set draws fixed 2dp strokes on a Canvas
- * (foundation/icon.tsx:3-20, `cx.lineWidth = 2` :698) or an SVG Image, and
- * `IconProps` (:206-217) has no weight/emphasis channel; the names publish no
- * filled variant either, so there is no weight to raise and no
- * filled-availability query. `activeIcon` (the filled/outline pair) is the
- * caller's channel; nsh's `TextStyle.fontWeight` styles Text, not the canvas.
+ * Selected icons follow the page's §Icons rule (“Use a filled icon for the
+ * active destination … If an icon doesn't have a filled version, apply
+ * semibold weight”, guidelines.md:113-117): `activeIcon` is the caller's
+ * filled-asset channel, and without it a selected BUILT-IN icon's Canvas
+ * stroke rises one house step (`navigationBarIconState`,
+ * `SELECTED_ICON_STROKE_WIDTH`). An SVG/Iconify asset cannot be reweighted, so
+ * it keeps its own asset. One `iconBox()` paints every variant (horizontal,
+ * vertical and baseline), so the rule cannot drift between them.
  */
 
 import type { JSX } from 'nsh'
@@ -65,6 +65,50 @@ import {
 } from './tokens'
 
 export * from './tokens'
+
+/**
+ * The selected-icon weight step: the page asks for **semibold** weight (and
+ * "the icon's weight must increase") but publishes no number
+ * (navigation-bar/guidelines.md §Icons:113-117), so this is a HOUSE DECISION —
+ * one step above the 2-grid-unit build stroke, the same step the button
+ * family's toggle uses. Kept local: families do not depend on each other.
+ */
+export const SELECTED_ICON_STROKE_WIDTH = 2.5
+
+/** The icon a destination paints, and the weight its Canvas glyph takes. */
+export interface NavigationBarIconState {
+  readonly icon: IconSource
+  /**
+   * A Canvas-only weight approximation; `undefined` leaves the icon unchanged
+   * (an asset keeps its own stroke).
+   */
+  readonly strokeWidth: number | undefined
+}
+
+/**
+ * The selected-icon RULE (navigation-bar/guidelines.md §Icons: filled icon for
+ * the active destination; "If an icon doesn't have a filled version, apply
+ * semibold weight"): the selected destination prefers the caller's
+ * `activeIcon`; without it, a built-in name's Canvas stroke rises one house
+ * step. `activeIcon`-supplied and SVG/Iconify asset cases report `undefined` —
+ * there is nothing to reweight.
+ */
+export function navigationBarIconState(state: {
+  icon: IconSource
+  activeIcon?: IconSource
+  selected?: boolean
+}): NavigationBarIconState {
+  const selected = state.selected === true
+  const icon = selected
+    ? (state.activeIcon ?? state.icon)
+    : state.icon
+  const strokeWidth = selected
+    && state.activeIcon === undefined
+    && iconName(icon) !== undefined
+    ? SELECTED_ICON_STROKE_WIDTH
+    : undefined
+  return { icon, strokeWidth }
+}
 
 /**
  * The VALUE form of `NavigationBarItem.badge`: the family draws it with the
@@ -573,15 +617,25 @@ function NavigationBarItemCell(props: {
    * top-trailing corner (the hub's §Measurements insets).
    */
   const iconBox = () => {
-    const source = () => active()
-      ? (item().activeIcon ?? item().icon)
-      : item().icon
+    /**
+     * The selected-icon rule (§Icons): the caller's `activeIcon` when supplied,
+     * otherwise the regular icon — whose Canvas stroke rises one house step
+     * only for a built-in name (an asset cannot be reweighted).
+     */
+    const iconState = () => navigationBarIconState({
+      icon: item().icon,
+      activeIcon: item().activeIcon,
+      selected: active(),
+    })
     const icon = (
       <Icon
-        name={iconName(source())}
-        icon={iconData(source())}
+        name={iconName(iconState().icon)}
+        icon={iconData(iconState().icon)}
         size={iconSize()}
         color={colors().icon}
+        {...(iconState().strokeWidth === undefined
+          ? {}
+          : { strokeWidth: iconState().strokeWidth })}
       />
     )
     if (!badgeShown())

@@ -19,7 +19,11 @@
 
 import { open } from 'nsh/test'
 import { expect, test } from 'vitest'
-import { navigationBarCenteredArrangement } from '../../../src/components/navigation-bar'
+import {
+  navigationBarCenteredArrangement,
+  navigationBarIconState,
+  SELECTED_ICON_STROKE_WIDTH,
+} from '../../../src/components/navigation-bar'
 
 test('selection: an ENABLED item reports through onPress before any disabled test (false-pass guard)', async () => {
   const app = await open('./tests/fixtures/navigation-bar.tsx', { clock: {} })
@@ -123,6 +127,45 @@ test('baseline variant: vertical items only (a start-position item keeps the ver
   await app.press('id:nbb-journeys')
   await app.waitFor('text:baseline: journeys')
   expect(app.texts()).toContain('Journeys')
+})
+
+test('selected icon rule: a built-in fallback gains the house weight; an activeIcon or an asset keeps its own', () => {
+  // The RULE that picks the paint (guidelines.md §Icons "Use a filled icon for
+  // the active destination … If an icon doesn't have a filled version, apply
+  // semibold weight"): the component calls this same helper for every variant.
+  // Unselected destinations keep the build stroke.
+  const unselected = navigationBarIconState({ icon: 'home' })
+  expect(unselected.icon).toBe('home')
+  expect(unselected.strokeWidth).toBeUndefined()
+  expect(navigationBarIconState({ icon: 'home', selected: false }).strokeWidth).toBeUndefined()
+  // Selected with NO activeIcon and a built-in name: the weight rises one
+  // house step (the page publishes no number; house decision = 2.5, the same
+  // step the button family's toggle uses).
+  const fallback = navigationBarIconState({ icon: 'home', selected: true })
+  expect(fallback.icon).toBe('home')
+  expect(fallback.strokeWidth).toBe(SELECTED_ICON_STROKE_WIDTH)
+  expect(SELECTED_ICON_STROKE_WIDTH).toBe(2.5)
+  // The caller's filled asset is the channel that replaces the weight bump.
+  const supplied = navigationBarIconState({
+    icon: 'home',
+    activeIcon: 'star',
+    selected: true,
+  })
+  expect(supplied.icon).toBe('star')
+  expect(supplied.strokeWidth).toBeUndefined()
+  // SVG/Iconify content cannot be reweighted, so it keeps its own stroke.
+  const asset = navigationBarIconState({
+    icon: { body: '<path d="M0 0" />' },
+    selected: true,
+  })
+  expect(asset.strokeWidth).toBeUndefined()
+  // An asset supplied as the activeIcon is equally untouched.
+  const assetActive = navigationBarIconState({
+    icon: 'home',
+    activeIcon: { body: '<path d="M0 0" />' },
+    selected: true,
+  })
+  expect(assetActive.strokeWidth).toBeUndefined()
 })
 
 test('short bar: the centered arrangement matches the androidx group widths', () => {
