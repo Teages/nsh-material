@@ -83,6 +83,11 @@ function NavigationRailDemoApp() {
   const headerOpen = signal(false)
   const headerPresses = signal(0)
   const headerFocused = signal(false)
+  // R27 row #8: the caller runs its own collapsed↔extended FAB transition
+  // from the rail's effective expansion via the header render callback.
+  const cbVariant = signal<'collapsed' | 'expanded'>('collapsed')
+  const cbValue = signal('inbox')
+  const cbPicked = signal('none')
   const bothOpen = signal(false)
   const bothMenuPresses = signal(0)
   const bothHeaderFocused = signal(false)
@@ -166,6 +171,47 @@ function NavigationRailDemoApp() {
           <View style={{ flexDirection: 'column', rowGap: 8 }}>
             <Text testID="c-fab" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
               {fabCount()}
+            </Text>
+          </View>
+        </View>
+
+        {/* 2b — header render callback (row #8): the caller reads the rail's
+            effective expansion and drives its own FAB transition; a caller
+            toggle flips the variant, and the callback re-renders from the
+            same state (the rail owns no FAB). */}
+        <Caption>Header render callback (caller-owned transition)</Caption>
+        <View style={{ flexDirection: 'row', height: 300, columnGap: 16 }}>
+          <NavigationRail
+            items={ITEMS}
+            value={cbValue()}
+            onChange={(id) => {
+              cbValue.set(id)
+              cbPicked.set(id)
+            }}
+            variant={cbVariant()}
+            header={state => (
+              <Text testID="r8-header" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+                {state.expanded
+                  ? 'extended'
+                  : 'collapsed'}
+              </Text>
+            )}
+            testID="r8-cb"
+          />
+          <View style={{ flexDirection: 'column', rowGap: 8 }}>
+            <View
+              role="button"
+              accessibilityLabel="Toggle rail expansion"
+              testID="r8-toggle"
+              onPress={() => cbVariant.update(v => v === 'collapsed'
+                ? 'expanded'
+                : 'collapsed')}
+              style={{ padding: 8, backgroundColor: '#eeeeee', alignSelf: 'flex-start' }}
+            >
+              <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>Toggle variant</Text>
+            </View>
+            <Text testID="r8-picked" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+              {`r8 picked:${cbPicked()}`}
             </Text>
           </View>
         </View>

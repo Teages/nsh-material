@@ -14,6 +14,7 @@ import type { NavigationRailItem, NavigationRailOrientation } from '@teages/nati
 
 import type { Entry } from '../../model'
 import {
+  Fab,
   Icon,
   IconButton,
   NavigationRail,
@@ -115,6 +116,79 @@ const HorizontalDemo = railDemo({
   variant: 'expanded',
   orientation: 'horizontal',
 })
+
+/**
+ * Header render callback (R27): the caller runs its own collapsed↔extended
+ * FAB transition from the rail's expansion state — the rail never owns the
+ * FAB (androidx's header slot is caller-owned too).
+ */
+function HeaderTransitionDemo() {
+  const md = useMaterialTheme()
+  const value = signal('home')
+  const expanded = signal(false)
+  return (
+    <View class="w-full flex-col gap-3">
+      <View
+        style={{
+          borderRadius: md.sys.shape.corner.medium(),
+          borderColor: md.sys.color.outlineVariant(),
+        }}
+        class="h-96 w-full flex-row overflow-hidden border"
+      >
+        <NavigationRail
+          items={RAIL_ITEMS}
+          value={value()}
+          onChange={id => value.set(id)}
+          variant={expanded()
+            ? 'expanded'
+            : 'collapsed'}
+          header={state => (
+            <Fab
+              size="regular"
+              icon="add"
+              label={state.expanded
+                ? 'Compose'
+                : undefined}
+              accessibilityLabel="Compose"
+              testID="demo-rail-header-fab"
+            />
+          )}
+          testID="demo-rail-header"
+        />
+        <View
+          style={{
+            backgroundColor: md.sys.color.surfaceContainerLow(),
+          }}
+          class="flex-1 flex-col gap-3 p-3"
+        >
+          <IconButton
+            variant="standard"
+            icon={expanded()
+              ? 'arrow-back'
+              : 'menu'}
+            accessibilityLabel={expanded()
+              ? 'Collapse the rail'
+              : 'Expand the rail'}
+            testID="demo-rail-header-toggle"
+            onPress={() => expanded.update(v => !v)}
+          />
+          <Text style={{
+            ...typeStyleFrom(md, 'bodyMedium'),
+            color: md.sys.color.onSurfaceVariant(),
+          }}
+          >{labelOf(value())} panel
+          </Text>
+        </View>
+      </View>
+      <Text style={{
+        ...typeStyleFrom(md, 'bodySmall'),
+        color: md.sys.color.onSurfaceVariant(),
+      }}
+      >Selected: {labelOf(value())}
+      </Text>
+    </View>
+  )
+}
 
 /**
  * Dismissible expanded modal: the menu icon opens the rail over the
@@ -250,6 +324,14 @@ export const entry: Entry = {
       title: 'Expanded',
       source: 'catalog',
       Demo: ExpandedDemo,
+    },
+    {
+      id: 'header-callback',
+      title: 'Header callback',
+      description:
+        'The caller receives the rail expansion and runs its own FAB transition (icon-only when collapsed, extended when expanded); the rail never owns the FAB.',
+      source: 'catalog',
+      Demo: HeaderTransitionDemo,
     },
     {
       id: 'modal',

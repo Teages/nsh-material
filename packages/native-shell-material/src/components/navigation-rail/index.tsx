@@ -13,7 +13,7 @@
  * Destination badges, the disabled state, arrow-key roving, the built-in menu
  * affordance (with a caller-supplied expanded glyph), the initial focus on the
  * menu, the caller's header or the first destination, and the modal layer are
- * implemented here. The narrowed remainders:
+ * implemented here. The narrowed remainder:
  *
  * UNIMPLEMENTED(behavior), narrowed (framework): predictive-back PROGRESS for
  * the modal rail — .../navigation-rail/guidelines.md "Predictive back only
@@ -21,12 +21,13 @@
  * Dialog: ModalHost.java:118-119 registers the plain OnBackInvokedCallback
  * (press only, no progress); only the nav stack's StackBox.java:285-290
  * receives predictive progress, and the TS BackHandler exposes press only.
- * UNIMPLEMENTED(component), narrowed: the header FAB's collapsed→expanded
- * extended-FAB transition — .../navigation-rail/guidelines.md "the FAB should
- * transition into an extended FAB". The header is caller-owned (`header?:
- * JSX.Element`); androidx also leaves it to the caller (`WideNavigationRail.kt:
- * 163-188/288-303` `header: (() -> Unit)?`), so the rail has no FAB slot/state
- * to transition. A FAB mode channel is the missing API.
+ * The header FAB's collapsed→expanded extended-FAB transition
+ * (.../navigation-rail/guidelines.md "the FAB should transition into an
+ * extended FAB") runs through the caller's render callback: `header` accepts
+ * `(state: { expanded }) => JSX.Element`, so the caller sizes its own FAB from
+ * the rail's effective expansion. The header stays caller-owned as in
+ * androidx (`WideNavigationRail.kt:163-188/288-303` `header: (() -> Unit)?`);
+ * a FAB slot is intentionally not the rail's.
  */
 
 import type { Bounds, JSX, ViewRef } from 'nsh'
@@ -141,8 +142,20 @@ export interface NavigationRailProps {
   /**
    * Slot above the destinations — menu icon, FAB or logo (top-aligned
    * always, per the hub guidelines).
+   *
+   * A FUNCTION receives the rail's effective expansion
+   * (`{ expanded: variant === 'expanded' }`; the responsive/modal overlays
+   * never change `variant`) so the caller can run its own collapsed↔extended
+   * FAB transition — guidelines.md: "the FAB should transition into an
+   * extended FAB". The rail never owns the FAB: the header is caller-owned in
+   * androidx too (WideNavigationRail.kt:163-188/288-303
+   * `header: (() -> Unit)?`), so a FAB slot is intentionally not this API. The
+   * callback is resolved PER RENDER (the returned JSX is created inside the
+   * rail's render), so the caller's own signals track the variant; a plain
+   * element is used as before. Placement and the `headerRef` focus order are
+   * unchanged.
    */
-  header?: JSX.Element
+  header?: JSX.Element | ((state: { expanded: boolean }) => JSX.Element)
   /**
    * The built-in header menu affordance (navigation-rail/guidelines.md "Use
    * the menu icon to transition between collapsed and expanded navigation
@@ -600,7 +613,21 @@ function NavigationRailSurface(props: SurfaceProps) {
   const modal = props.modalSurface === true || (expandedContainer && (rail.modal ?? false))
   const alignment = rail.alignment ?? 'top'
   const alwaysShowLabel = rail.alwaysShowLabel ?? true
-  const header = rail.header
+  /**
+   * The caller's header, resolved once per render: a render callback gets the
+   * rail's EFFECTIVE expansion (`variant === 'expanded'`) so the caller can
+   * transition its own FAB (guidelines.md: "the FAB should transition into an
+   * extended FAB"). The returned element is created inside this render, so the
+   * caller's signals (its extended-FAB state) track normally; nothing is
+   * cached across renders. Contents are caller-owned — androidx also leaves
+   * the header to the caller (WideNavigationRail.kt:163-188/288-303
+   * `header: (() -> Unit)?`), so the rail has no FAB state of its own.
+   */
+  const header = typeof rail.header === 'function'
+    ? (rail.header as (state: { expanded: boolean }) => JSX.Element)({
+        expanded: variant === 'expanded',
+      })
+    : rail.header
   /**
    * Initial focus (navigation-rail/accessibility.md §Initial focus): the
    * overlay focuses the built-in menu when present, else the caller's own

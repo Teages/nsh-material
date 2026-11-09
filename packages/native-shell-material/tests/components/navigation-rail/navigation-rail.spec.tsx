@@ -161,6 +161,25 @@ test('expanded: presses land on the side-by-side item group', async () => {
   expect(app.shows('id:r4-inbox')).toBe(true)
 })
 
+test('header callback: the caller runs its own collapsed↔extended transition from the rail expansion', async () => {
+  const app = await open('./tests/fixtures/navigation-rail.tsx', { clock: {} })
+  // The callback receives the EFFECTIVE expansion (`variant === 'expanded'`):
+  // collapsed at first, with no FAB state owned by the rail.
+  expect(app.shows('text:collapsed')).toBe(true)
+  expect(app.shows('text:extended')).toBe(false)
+  // The caller's own toggle flips the variant; the callback element is
+  // re-rendered from the same signal (nothing is cached across renders).
+  await app.press('id:r8-toggle')
+  await app.waitFor('text:extended')
+  expect(app.shows('text:collapsed')).toBe(false)
+  // The destinations under the caller's header still press while expanded.
+  await app.press('id:r8-cb-inbox')
+  await app.waitFor('text:r8 picked:inbox')
+  // And back: the callback reports the collapsed state again.
+  await app.press('id:r8-toggle')
+  await app.waitFor('text:collapsed')
+})
+
 test('wide rail: the header FAB reports and the destinations under it still take presses', async () => {
   const app = await open('./tests/fixtures/navigation-rail.tsx', { clock: {} })
   // Header slot (FAB) reports its own presses…
