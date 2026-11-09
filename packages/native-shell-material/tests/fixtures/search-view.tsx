@@ -198,15 +198,20 @@ function DockedSurface(props: { s: DockedState }) {
       query={s.q()}
       onChange={({ value }) => s.q.set(value)}
       placeholder="Docked planets"
-      results={(
-        <List>
-          <ListItem
-            headline="Venus"
-            onPress={() => s.picked.set('Venus')}
-            testID="dk-item-venus"
-          />
-        </List>
-      )}
+      // Autosuggest: the results appear once the user types. An always-on
+      // list would cover the scrim's center with a pressable row before any
+      // query, which is not the docked search flow (and hid the backdrop).
+      results={s.q() === ''
+        ? undefined
+        : (
+            <List>
+              <ListItem
+                headline="Venus"
+                onPress={() => s.picked.set('Venus')}
+                testID="dk-item-venus"
+              />
+            </List>
+          )}
     />
   )
 }

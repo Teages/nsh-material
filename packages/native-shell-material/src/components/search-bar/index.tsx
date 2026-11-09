@@ -344,7 +344,6 @@ export function SearchBar(props: SearchBarProps) {
 
   return (
     <View
-      role="search"
       testID={props.testID}
       class={props.class}
       style={[
@@ -417,6 +416,7 @@ export function SearchBar(props: SearchBarProps) {
         onChange={props.onChange}
         placeholder={props.placeholder}
         returnKeyType="search"
+        role="search"
         accessibilityLabel={props.accessibilityLabel ?? props.placeholder}
         onFocus={() => {
           focused.set(true)

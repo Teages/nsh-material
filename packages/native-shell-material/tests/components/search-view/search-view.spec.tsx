@@ -100,8 +100,51 @@ test('results items press (the app supplies the container\'s content)', async ()
   await app.waitFor('text:fs picked:Mars')
 })
 
+test('a11y: the input is the search field; icons are named; the scrim is a hidden backdrop', async () => {
+  const app = await open('./tests/fixtures/search-view.tsx', { clock: {}, width: 900 })
+  await app.press('id:fs-open')
+  await app.waitFor('id:fs')
+  // The hinted text is the input's label, and the SEARCH role rides the
+  // input itself (not the header container): search/accessibility.md
+  // "The hinted search text should be used as the accessibility label …
+  // iOS: Search field".
+  expect(app.shows('role:search[Search planets]')).toBe(true)
+  // Leading/trailing actions follow icon-button labeling.
+  expect(app.shows('role:button[Back]')).toBe(true)
+  await app.type('id:fs-input', 'm')
+  await app.waitFor('text:fs query:m')
+  expect(app.shows('role:button[Clear search]')).toBe(true)
+  // The app-supplied results are a list (search/accessibility.md
+  // "Search suggestions and results use the list component").
+  expect(app.shows('role:list')).toBe(true)
+  await app.press('id:fs-back')
+  await app.waitFor('id:fs', { state: 'gone' })
+
+  // Docked scrim: a pointer backdrop, not a full-screen "Close search"
+  // control — the back affordance is the named close (the dialog precedent).
+  await app.press('id:dk-open')
+  await app.waitFor('id:dk')
+  expect(app.shows('role:search[Docked planets]')).toBe(true)
+  expect(app.shows('role:button[Close search]')).toBe(false)
+  expect(app.count('label:Close search')).toBe(0)
+})
+
+test('android back closes the open focused-search surface', async () => {
+  const app = await open('./tests/fixtures/search-view.tsx', { platform: 'android', clock: {} })
+  await app.press('id:fs-open')
+  await app.waitFor('id:fs')
+  await app.back()
+  await app.waitFor('id:fs', { state: 'gone' })
+})
+
 test('the docked layout: the scrim press and the back affordance both close; popup results press', async () => {
-  const app = await open('./tests/fixtures/search-view.tsx', { clock: {} })
+  // Docked is the medium/expanded window layout (search/guidelines Focused
+  // search layouts); a 900px window exercises the documented window class.
+  // The old failure had two causes: the transparent full-screen motion stage
+  // swallowed presses outside the popup (fixed with pointerEvents box-none),
+  // and the always-on result row covered the scrim's center before any query
+  // (the fixture now shows results after typing, the autosuggest flow).
+  const app = await open('./tests/fixtures/search-view.tsx', { clock: {}, width: 900 })
   expect(app.shows('id:dk')).toBe(false)
   await app.press('id:dk-open')
   await app.waitFor('id:dk')

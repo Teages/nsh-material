@@ -13,19 +13,27 @@
  * The unfocused entry pill is SearchBar (../search-bar/index.tsx); this file
  * owns `md.comp.search-view` and embeds the bar for the contained header.
  *
+ * UNIMPLEMENTED(behavior): the focused-search surface is a z-50 View, not
+ * nsh's modal — the page behind stays in the accessibility tree and the Tab
+ * order. .agents/skills/material-design/references/components/search/accessibility.md
+ * "Initial focus lands on the first interactive element" (a modal layer or
+ * focus trap needs an nsh modal/focus-trap API; the dialog family records the
+ * same platform limit).
+ *
  * A plain blur never closes the view: the submit guideline keeps the query
  * visible but unfocused, so only the back affordance, the docked scrim press
  * and Escape close it. The hub swaps layouts by window size — a host decision
  * wired to the `layout` prop (the component does not measure the window).
  */
 
-import type { JSX } from 'nsh'
+import type { JSX, ViewRef } from 'nsh'
 import type { IconSource } from '../../foundation/icon'
 import type { TimingPairing } from '../../foundation/motion'
 
 import type { SearchBarTokenContract, SearchBarVariant } from '../search-bar'
 import type { SearchViewTokenContract } from './tokens'
 import {
+  announce,
   cleanup,
   computed,
   createMotion,
@@ -34,10 +42,12 @@ import {
   keymap,
   platform,
   Scroll,
+  setAccessibilityFocus,
   signal,
   View,
 } from 'nsh'
 import { Input } from 'nsh/base'
+import { BackHandler } from 'nsh/mobile'
 import { Icon, iconData, iconName } from '../../foundation/icon'
 import { enterOverlayFrom, exitOverlayFrom, specFromCurrent } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
@@ -94,6 +104,15 @@ export interface SearchViewProps {
    * component to add content").
    */
   results?: JSX.Element
+  /**
+   * The polite announcement when results appear or the query changes
+   * (search/accessibility.md §Autosuggest: "When search suggestions and
+   * results appear, the screen reader must announce the change"). Default
+   * "Search results updated"; pass a count/context-specific string here and
+   * change it when an async result refresh lands (a changed value re-announces
+   * even when the query is unchanged).
+   */
+  resultsAnnouncement?: string
   /**
    * Replaces the default trailing clear affordance (the header's
    * trailing-icon slot) — the element owns its look and handlers.
@@ -208,6 +227,8 @@ function ActionTarget(props: {
   accessibilityLabel: string
   onPress?: () => void
   testID?: string
+  /** Optional focus target (the view's initial focus). */
+  ref?: (node: ViewRef) => void
 }) {
   const md = useMaterialTheme()
   const ripple = createRipple()
@@ -221,6 +242,7 @@ function ActionTarget(props: {
   const focusBg = computed(() => withAlpha(props.color, stateLayerOpacityFrom(md, 'focus')))
   return (
     <View
+      ref={props.ref}
       role="button"
       accessibilityLabel={props.accessibilityLabel}
       onPress={props.onPress}
@@ -265,9 +287,11 @@ function BackAffordance(props: {
   color: string
   iconSize: number
   testID?: string
+  ref?: (node: ViewRef) => void
 }) {
   return (
     <ActionTarget
+      ref={props.ref}
       icon="arrow-back"
       iconSize={props.iconSize}
       color={props.color}
@@ -323,6 +347,20 @@ export function SearchView(props: SearchViewProps) {
       return
     const unbind = keymap.bind('escape', close, { when: 'always' })
     cleanup(unbind)
+  })
+
+  // The Android system back closes the focused-search surface before the page
+  // under it navigates (nsh's back order: modals, then BackHandler listeners,
+  // then the stack); returning true consumes the press. The view is not nsh's
+  // modal Dialog, so it owns the listener while open (the dialog precedent).
+  effect(() => {
+    if (!props.open || platform.os !== 'android')
+      return
+    const off = BackHandler.on('press', () => {
+      close()
+      return true
+    })
+    cleanup(off)
   })
 
   // Branch on state in JSX, not in the body (jsx-and-components.md §Props):
@@ -426,6 +464,42 @@ function SearchSurface(props: SearchSurfaceProps) {
       : tokens.fullScreen.header.container.height()
   const baseID = () => props.testID
 
+  // search/accessibility.md §Initial focus: "Initial focus lands on the
+  // first interactive element. This is often a leading icon button or text
+  // field." The surface's leading back affordance is that element; the
+  // effect runs after the mount pass so its ref exists. (The generic
+  // search-entry bar is not a modal and takes the platform focus itself.)
+  let backNode: ViewRef | undefined
+  effect(() => {
+    if (!props.open || backNode === undefined)
+      return
+    setAccessibilityFocus(backNode)
+  })
+
+  // search/accessibility.md §Autosuggest: "When search suggestions and
+  // results appear, the screen reader must announce the change." Results are
+  // caller-rendered, so the component announces their appearance and each
+  // query-driven update (a polite announcement; no focus move). A results
+  // change without a query change has no signal in this API (the caller can
+  // change `resultsAnnouncement`/remount with a new key if needed).
+  let lastAnnouncedQuery: string | undefined
+  let lastAnnouncedMessage: string | undefined
+  let hadResults = false
+  effect(() => {
+    if (props.results === undefined) {
+      hadResults = false
+      return
+    }
+    const query = props.query
+    const message = props.resultsAnnouncement ?? 'Search results updated'
+    if (hadResults && query === lastAnnouncedQuery && message === lastAnnouncedMessage)
+      return
+    hadResults = true
+    lastAnnouncedQuery = query
+    lastAnnouncedMessage = message
+    announce(message)
+  })
+
   // ── The header stage ─────────────────────────────────────────────────
   // Contained: the EMBEDDED SearchBar, pinned to the view's rows (the
   // style merges after the bar's own — the documented override channel):
@@ -440,6 +514,7 @@ function SearchSurface(props: SearchSurfaceProps) {
       placeholder={props.placeholder}
       leadingIcon={(
         <BackAffordance
+          ref={node => (backNode = node)}
           onClose={props.onClose}
           color={tokens.header.leadingIcon.color()}
           iconSize={barTokens.icon.size()}
@@ -477,16 +552,22 @@ function SearchSurface(props: SearchSurfaceProps) {
 
   // The results Scroll — the "container for search suggestions or
   // results" (the app supplies the content; "Use the list component").
-  const resultsScroll = () => (
-    <Scroll
-      testID={baseID() != null
-        ? `${baseID()}-results`
-        : undefined}
-      style={{ flex: 1 }}
-    >
-      {props.results}
-    </Scroll>
-  )
+  // UNIMPLEMENTED(behavior): Arrow keys move focus between result items —
+  // .agents/skills/material-design/references/components/search/accessibility.md
+  // "Arrows | Navigate between search result items" (the app-supplied List is
+  // a Tab/AT focus set; SearchView has no roving focus).
+  const resultsScroll = () => props.results === undefined
+    ? null
+    : (
+        <Scroll
+          testID={baseID() != null
+            ? `${baseID()}-results`
+            : undefined}
+          style={{ flex: 1 }}
+        >
+          {props.results}
+        </Scroll>
+      )
 
   // The baseline divider (the divided style separates bar and results).
   const divider = () => (
@@ -507,7 +588,6 @@ function SearchSurface(props: SearchSurfaceProps) {
   // from the layout.
   const dividedHeader = () => (
     <View
-      role="search"
       testID={baseID() != null
         ? `${baseID()}-bar`
         : undefined}
@@ -520,6 +600,7 @@ function SearchSurface(props: SearchSurfaceProps) {
       }}
     >
       <BackAffordance
+        ref={node => (backNode = node)}
         onClose={props.onClose}
         color={tokens.header.leadingIcon.color()}
         iconSize={barTokens.icon.size()}
@@ -538,6 +619,7 @@ function SearchSurface(props: SearchSurfaceProps) {
         onChange={props.onChange}
         placeholder={props.placeholder}
         returnKeyType="search"
+        role="search"
         accessibilityLabel={props.accessibilityLabel ?? props.placeholder}
         onFocus={() => props.onFocusChange?.(true)}
         onBlur={() => props.onFocusChange?.(false)}
@@ -600,10 +682,18 @@ function SearchSurface(props: SearchSurfaceProps) {
       testID={baseID() != null
         ? `${baseID()}-surface`
         : undefined}
-      class={`absolute inset-0 z-50 flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] ${
+      class={`flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] ${
         props.class ?? ''
       }`}
       style={[
+        {
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          right: 0,
+          bottom: 0,
+          zIndex: 50,
+        },
         surface.style,
         {
           backgroundColor: contained()
@@ -647,18 +737,34 @@ function SearchSurface(props: SearchSurfaceProps) {
       testID={baseID() != null
         ? `${baseID()}-surface`
         : undefined}
-      class={`absolute inset-0 z-50 ${props.class ?? ''}`}
-      style={props.style}
+      class={props.class}
+      style={[
+        {
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          right: 0,
+          bottom: 0,
+          zIndex: 50,
+        },
+        props.style,
+      ]}
     >
       {/* The scrim covering main content (guidelines; androidx Scrim @
-          0.32) — presses dismiss the popup (onDismissRequest → collapsed). */}
+          0.32) — presses dismiss the popup (onDismissRequest → collapsed).
+          It is a BACKDROP, not a full-screen "Close search" button: the
+          back affordance is the named close control, and a focusable
+          full-screen button would sit before the whole popup in the focus
+          order. Hidden from AT and the Tab order (the dialog precedent);
+          the pointer-only press remains. */}
       <View
-        role="button"
-        accessibilityLabel="Close search"
-        onPress={props.onClose}
         testID={baseID() != null
           ? `${baseID()}-scrim`
           : undefined}
+        focusable={false}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        onPress={props.onClose}
         style={{
           position: 'absolute',
           top: 0,
@@ -679,8 +785,14 @@ function SearchSurface(props: SearchSurfaceProps) {
           left: 0,
           right: 0,
           bottom: 0,
-          flexDirection: 'column',
-          alignItems: 'center',
+          flexDirection: 'row',
+          alignItems: 'flex-start',
+          justifyContent: 'center',
+          // The moving stage is full-screen but only its popup children
+          // should take presses; outside them the backdrop scrim must
+          // receive the tap (a transparent full-screen face would otherwise
+          // swallow it — the docked scrim regression).
+          pointerEvents: 'box-none',
           ...surface.style,
         }}
       >
