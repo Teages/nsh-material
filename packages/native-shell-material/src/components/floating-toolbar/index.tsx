@@ -5,9 +5,20 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/toolbars/
- *   {specs,guidelines,accessibility}.md
+ *   {overview,specs,guidelines,accessibility}.md
  * - .agents/skills/material-3/references/androidx-material3/FloatingToolbar.kt
  * - .agents/skills/material-3/references/androidx-material3/tokens/FloatingToolbarTokens.kt
+ *
+ * a11y: the root is a named role="toolbar" container — one of nsh's
+ * container roles, so the actions stay reachable — and every action keeps its
+ * name in both expansion states (`accessibilityLabel` > label > humanized
+ * icon) plus its selected/disabled state. The trailing "More actions" trigger
+ * opens the audited Menu and declares `accessibilityState.expanded` (nsh has
+ * no hasPopup channel). Placement is the CALLER's: this component hugs its
+ * content; keep the pill fully visible (guidelines §Position & orientation:
+ * "Horizontal toolbars should have a minimum 16dp margin from the edge of the
+ * window." / "Vertical toolbars should have a minimum 24dp margin.") and
+ * don't let it cover the content it acts on (the compact-vertical caution).
  */
 
 import type { Bounds, JSX, ViewRef } from 'nsh'
@@ -46,12 +57,31 @@ export * from './tokens'
 export interface FloatingToolbarProps {
   /** The actions, in order. */
   items: FloatingToolbarItem[]
+  // UNIMPLEMENTED(component): a paired FAB slot — guidelines.md §Floating
+  // toolbar with FAB: "A FAB can be placed next to a floating toolbar to
+  // present one high-priority action alongside a unified set of toolbar
+  // actions."; specs.md "Other elements | With FAB | ... | Available";
+  // androidx HorizontalFloatingToolbar(floatingActionButton). The caller can
+  // place a separate FAB beside this pill; no slot animates it with the
+  // toolbar. Deferred to the post-scan backfill.
+  // UNIMPLEMENTED(component): arbitrary leading/trailing/content slots —
+  // overview.md: "Can display a wide variety of control types, like buttons,
+  // icon buttons, and text fields." / guidelines.md §Anatomy: "These slots
+  // can be populated by buttons, icon buttons, images, text fields, or any
+  // kind of custom component."; androidx leadingContent/trailingContent/
+  // content. `items` is icon-action-only. Deferred to the post-scan backfill.
   /**
    * CONTROLLED: whether the items' labels are revealed (false = the
    * icons-only pill). The caller drives it — a toggle or a
    * scroll-direction signal (the hub's scrollBehavior approximation).
    */
   expanded: boolean
+  // UNIMPLEMENTED(behavior): forced expansion while a screen reader runs —
+  // androidx FloatingToolbar.kt: "This component will stay expanded to
+  // maintain the toolbar visibility for users with touch exploration services
+  // enabled (e.g., TalkBack)." nsh exposes screenReaderEnabled(), but the
+  // effective expansion is caller-controlled here; the collapsed actions keep
+  // their names. Deferred to the post-scan backfill.
   /**
    * The selected item's id — optional; when given, the item draws the
    * pill (md.comp.toolbar.standard.selected.button.container.color) in
@@ -81,6 +111,12 @@ export interface FloatingToolbarProps {
    * its available run).
    */
   overflow?: 'none' | 'menu' | 'scroll'
+  // UNIMPLEMENTED(behavior): the docs' scroll behaviours — guidelines.md
+  // §Behavior: "Floating toolbars can remain on the screen, animate
+  // offscreen, or collapse into a single, high-emphasis action on scroll."
+  // The `"scroll"` mode here scrolls the toolbar's CONTENT (the androidx
+  // Scrollable sample); the toolbar itself never animates offscreen or
+  // collapses to one action. Deferred to the post-scan backfill.
   /**
    * The available main-axis run in points (width horizontal / height
    * vertical). When omitted, the toolbar measures its own rendered frame
@@ -164,6 +200,11 @@ function expandLayoutSpring(md: BaseTheme): import('nsh').LayoutAnimationConfig 
 /** Android draws the native ripple; other platforms render the ink. */
 const IS_ANDROID = platform.os === 'android'
 
+// UNIMPLEMENTED(variant): the vibrant colour configuration — guidelines.md
+// §Color: "There are two color configurations:" (Standard and Vibrant);
+// specs.md: "Color | Vibrant | ... | Available". This renderer resolves
+// `md.comp.toolbar.standard` only (the floating family has no colorway prop).
+// Deferred to the post-scan backfill.
 /**
  * The colors of one item for a selection/disabled state, from the shared
  * `md.comp.toolbar.standard` set (the floating family has no colorway prop).
@@ -411,6 +452,9 @@ function FloatingToolbarOverflowTrigger(props: {
       <View
         role="button"
         accessibilityLabel="More actions"
+        accessibilityState={{
+          expanded: open(),
+        }}
         testID={`${props.testID}-button`}
         onPress={() => open.set(!open())}
         onTouchStart={ripple.touchProps.onTouchStart}
@@ -565,6 +609,7 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
   return (
     <View
       role="toolbar"
+      accessibilityLabel="Toolbar"
       testID={props.testID}
       class={props.class}
       onLayout={({ bounds }) => {
