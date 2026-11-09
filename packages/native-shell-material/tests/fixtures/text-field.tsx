@@ -21,12 +21,12 @@
  * HOST flipping the signal the field and its probes read.
  */
 
-import type { JSX } from 'nsh'
+import type { InputRef, JSX } from 'nsh'
 import type { FilledTextFieldTokenContract, OutlinedTextFieldTokenContract, TextFieldColorState, TextFieldTokenSet, TextFieldVariant } from '../../src/index'
 
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import {
-
+  Button,
   FILLED_TEXT_FIELD_TOKEN_NAME,
   FILLED_TEXT_FIELD_TOKENS,
 
@@ -118,6 +118,107 @@ function FieldRow(props: {
       {props.render(() => value(), (next: string) => value.set(next))}
       <Text testID={`caption-${props.id}`} style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
         {`echo-${props.id}: ${value()}`}
+      </Text>
+    </View>
+  )
+}
+
+/** Read-only: focus must still reach the Input, edits must not. */
+function ReadOnlyRow() {
+  const focused = signal(false)
+  let input: InputRef | undefined
+  return (
+    <View style={{ flexDirection: 'column', rowGap: 6 }}>
+      <TextField
+        testID="tf-readonly"
+        label="Policy"
+        value="Fixed policy"
+        readOnly
+        inputRef={(node) => {
+          input = node
+        }}
+        onFocusChange={next => focused.set(next)}
+      />
+      <Button
+        testID="tf-readonly-focus"
+        label="Focus read-only"
+        onPress={() => input?.focus()}
+      />
+      <Text testID="caption-readonly" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+        {`readonly-focused: ${focused()
+          ? 'yes'
+          : 'no'}`}
+      </Text>
+    </View>
+  )
+}
+
+/** Error state with a caller trailing control: the caller wins the slot. */
+function TrailingErrorRow() {
+  const presses = signal(0)
+  return (
+    <View style={{ flexDirection: 'column', rowGap: 6 }}>
+      <TextField
+        testID="tf-error-trailing"
+        label="Error with action"
+        value=""
+        error
+        trailingIcon={(
+          <View
+            testID="tf-error-trailing-action"
+            role="button"
+            accessibilityLabel="Retry"
+            onPress={() => presses.update(n => n + 1)}
+            style={{ padding: 4 }}
+          >
+            <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>R</Text>
+          </View>
+        )}
+      />
+      <Text testID="caption-error-trailing" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+        {`trailing-presses: ${presses()}`}
+      </Text>
+    </View>
+  )
+}
+
+/** Density is opt-in: measure the two REAL field frames. */
+function DensityRow() {
+  const denseHeight = signal(0)
+  const defaultHeight = signal(0)
+  return (
+    <View style={{ flexDirection: 'column', rowGap: 6 }}>
+      <View onLayout={({ bounds: b }) => denseHeight.set(b.size.height)}>
+        <TextField testID="tf-dense" label="Dense" value="" density="dense" />
+      </View>
+      <View onLayout={({ bounds: b }) => defaultHeight.set(b.size.height)}>
+        <TextField testID="tf-default" label="Default" value="" />
+      </View>
+      <Text testID="caption-density" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+        {`dense-height: ${Math.round(denseHeight())} default-height: ${Math.round(defaultHeight())}`}
+      </Text>
+    </View>
+  )
+}
+
+/** A fixed-height text area: the field frame must not grow as text grows. */
+function TextAreaRow() {
+  const value = signal('Write a longer note that wraps across several lines without changing the field height.')
+  const height = signal(0)
+  return (
+    <View style={{ flexDirection: 'column', rowGap: 6 }}>
+      <View onLayout={({ bounds: b }) => height.set(b.size.height)}>
+        <TextField
+          testID="tf-area"
+          label="Note"
+          multiline
+          rows={4}
+          value={value()}
+          onChange={({ value: next }) => value.set(next)}
+        />
+      </View>
+      <Text testID="caption-area" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+        {`area-height: ${Math.round(height())}`}
       </Text>
     </View>
   )
@@ -232,7 +333,9 @@ function TextFieldDemoApp() {
               testID="tf-counter"
               label="Amount"
               prefix="$"
+              prefixLabel="US dollars"
               suffix=".00"
+              suffixLabel="cents"
               maxChars={12}
               supportingText="Price"
               value={value()}
@@ -246,6 +349,10 @@ function TextFieldDemoApp() {
             <TextField testID="tf-multiline" label="Bio" multiline value={value()} onChange={({ value }) => set(value)} />
           )}
         />
+        <ReadOnlyRow />
+        <TrailingErrorRow />
+        <DensityRow />
+        <TextAreaRow />
         {/* The password field: masked entry whose trailing slot is the
             visibility toggle — the hub's a11y page names its function
             ("Show password" / "Hide password"). The caption echoes the

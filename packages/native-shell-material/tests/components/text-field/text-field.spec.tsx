@@ -22,6 +22,7 @@ import { expect, test } from 'vitest'
 import {
   connectedCornerRadii,
   notchGeometry,
+  textAreaHeight,
 } from '../../../src/components/text-field'
 
 test('typing: the field echoes the text and floats the label', async () => {
@@ -38,7 +39,9 @@ test('error toggle: the real field follows the error prop, and edits still work 
   expect(app.texts()).toContain('error: false')
   // No alert while the field is valid.
   expect(app.count('role:alert')).toBe(0)
+  expect(app.shows('id:tf-error-error-icon')).toBe(false)
   await app.press('id:toggle-error')
+  expect(app.shows('id:tf-error-error-icon')).toBe(true)
   await app.waitFor('text:error: true')
   // accessibility.md §Labeling elements: "When there is an error, 'alert' is
   // applied to the role and the error message to the text label." The
@@ -74,10 +77,14 @@ test('counter: the character counter is display-only — input past maxChars is 
   expect(app.texts()).toContain('20 / 12')
 })
 
-test('prefix/suffix render beside the input', async () => {
+test('prefix/suffix render beside the input with their spoken names', async () => {
   const app = await open('./tests/fixtures/text-field.tsx', { clock: {} })
   expect(app.texts()).toContain('$')
   expect(app.texts()).toContain('.00')
+  // The glyphs are unchanged; only their accessible names are descriptive
+  // (nsh has no aria-labelledby, so each Text carries its own label).
+  expect(app.count('label:US dollars')).toBe(1)
+  expect(app.count('label:cents')).toBe(1)
 })
 
 test('multiline: the growing configuration accepts text (the nsh Input primitive)', async () => {
@@ -183,4 +190,48 @@ test('platform branches: android and web open, type and hover without error', as
   // label/outline retint signals) must not throw.
   await web.hover('id:tf-basic-field')
   await web.hover('id:tf-filled-field')
+})
+
+test('read-only: the field keeps focus and enabled styling but refuses edits', async () => {
+  const app = await open('./tests/fixtures/text-field.tsx', { clock: {} })
+  await app.press('id:tf-readonly-focus')
+  await app.waitFor('text:readonly-focused: yes')
+  // The name carries the honest read-only channel explicitly (no aria-readonly
+  // exists in nsh's AccessibilityState).
+  expect(app.count('label:Policy, read-only')).toBe(1)
+  expect(app.value('id:tf-readonly-input')).toBe('Fixed policy')
+  await expect(() => app.type('id:tf-readonly-input', 'x')).rejects.toThrow()
+  expect(app.value('id:tf-readonly-input')).toBe('Fixed policy')
+})
+
+test('density: dense is opt-in (48dp) and the default stays 56dp', async () => {
+  const app = await open('./tests/fixtures/text-field.tsx', { clock: {} })
+  await app.waitUntil(() => {
+    const text = app.texts().find(t => t.startsWith('dense-height:'))
+    return text !== undefined && !text.endsWith('0')
+  })
+  expect(app.texts()).toContain('dense-height: 48 default-height: 56')
+  // Pure geometry, independent of the token rows.
+  expect(textAreaHeight(20, 4, 8)).toBe(96)
+  expect(textAreaHeight(20, 0, 4)).toBe(28)
+})
+
+test('text area: rows fixes the field height and the input scrolls instead of growing', async () => {
+  const app = await open('./tests/fixtures/text-field.tsx', { clock: {} })
+  await app.waitUntil(() => {
+    const text = app.texts().find(t => t.startsWith('area-height:'))
+    return text !== undefined && !text.endsWith(': 0')
+  })
+  const before = app.texts().find(t => t.startsWith('area-height:'))!
+  await app.type('id:tf-area-input', ' Additional text that would grow an ordinary multiline field.')
+  await app.scroll('id:tf-area-input', 200)
+  expect(app.texts().find(t => t.startsWith('area-height:'))).toBe(before)
+})
+
+test('error icon: a caller trailing control wins the slot and receives its press', async () => {
+  const app = await open('./tests/fixtures/text-field.tsx', { clock: {} })
+  expect(app.shows('id:tf-error-trailing-error-icon')).toBe(false)
+  expect(app.shows('role:button[Retry]')).toBe(true)
+  await app.press('id:tf-error-trailing-action')
+  await app.waitFor('text:trailing-presses: 1')
 })

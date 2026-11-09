@@ -13,32 +13,6 @@
  * - .agents/skills/material-3/references/androidx-material3/tokens/
  *   {Filled,Outlined}TextFieldTokens.kt
  *
- * // UNIMPLEMENTED(variant): the READ-ONLY field — a field that shows
- * // pre-filled text people cannot edit, styled like a regular field and
- * // "clearly labeled as read-only" (guidelines.md §Read-only fields). The API
- * // has only `disabled` (which drops the enabled rows and the label colors);
- * // `Input`'s `readonly` channel is already forwarded for the disabled case.
- * // Deferred to the post-scan backfill.
- * // UNIMPLEMENTED(variant): DENSITY — guidelines.md §Density: "Don't apply
- * // density to text fields by default … give people a way to choose a higher
- * // density, like selecting a denser layout or changing the theme." The token
- * // trees carry the standard rows only.
- * // UNIMPLEMENTED(variant): the TEXT AREA — guidelines.md §Input text:
- * // "Text areas are taller than text fields and wrap overflow text onto a new
- * // line. They are a fixed height and scroll vertically when the cursor
- * // reaches the bottom of the field." `multiline` grows without bound; there is
- * // no fixed-height, vertically scrolling configuration.
- * // UNIMPLEMENTED(variant): the ERROR ICON — guidelines.md §Error icon: "It's
- * // strongly recommended to show an error icon when the text field is in the
- * // error state. This highlights the error for people with visual impairments,
- * // and provides an additional sensory indicator." The trailing slot is
- * // caller-built; the field renders no error icon of its own.
- * // UNIMPLEMENTED(behavior): spoken names for PREFIX and SUFFIX —
- * // accessibility.md §Labeling elements: "The accessibility label for prefix
- * // and suffix needs to have a unique id attribute, for example, the currency
- * // name for a currency symbol prefix." Both are plain Texts that read their
- * // glyphs ("€", "@gmail.com"); naming them needs a label prop the API does
- * // not have. Deferred to the post-scan backfill.
  */
 
 import type { CanvasRenderingContext2D, InputRef, JSX, TextStyle } from 'nsh'
@@ -68,6 +42,9 @@ import {
 export * from './tokens'
 
 export type TextFieldVariant = 'filled' | 'outlined'
+
+/** The opt-in density choice; omitted = the current standard geometry. */
+export type TextFieldDensity = 'default' | 'dense'
 
 /**
  * A field's position in a joined (connected-fields) group: the first
@@ -173,8 +150,12 @@ export interface TextFieldProps {
    * input-text.prefix rows.
    */
   prefix?: string
+  /** The prefix's spoken name (e.g. "US dollars" for "$"). */
+  prefixLabel?: string
   /** Static text after the input (e.g. a unit or email domain). */
   suffix?: string
+  /** The suffix's spoken name (e.g. "email domain"). */
+  suffixLabel?: string
   /**
    * Character counter: renders "n / max" after the supporting text with
    * the supporting-text colors and a "character count" accessibility
@@ -186,6 +167,11 @@ export interface TextFieldProps {
    * grows past its 56dp minimum).
    */
   multiline?: boolean
+  /**
+   * With `multiline`, a fixed text-area height in text rows: the Input gets
+   * a fixed height and scrolls its text vertically instead of growing.
+   */
+  rows?: number
   /**
    * Secure entry: the Input primitive's `masked` channel hides the text
    * (one engine-drawn bullet per character). SecureTextField builds on
@@ -220,6 +206,15 @@ export interface TextFieldProps {
   error?: boolean
   /** Blocks edits and focus, and applies the disabled rows. */
   disabled?: boolean
+  /**
+   * Read-only: keeps the enabled colors, focus and selection, and makes the
+   * Input non-editable. nsh has no `aria-readonly`; the Input's accessible
+   * name is suffixed ", read-only" and the hint is "Read-only" (the honest
+   * channel; see the family report).
+   */
+  readOnly?: boolean
+  /** Opt-in denser geometry (default unchanged; dense = 48dp/4dp). */
+  density?: TextFieldDensity
   /**
    * Receives the base input's node for imperative calls — `node.focus()` /
    * `node.blur()` (jsx-and-components.md §Refs) — to focus the field
@@ -258,6 +253,17 @@ const H_PADDING_WITH_ICONS = 12
 const ICON_TEXT_GAP = 16
 /** The filled table's 'Top/bottom padding 8dp'. */
 const VERTICAL_PADDING = 8
+
+/**
+ * The fixed text-area height: the requested rows at the input's line height
+ * plus the field's vertical padding. Pure and independently testable.
+ */
+export function textAreaHeight(lineHeight: number, rows: number, verticalPadding: number): number {
+  const n = Number.isFinite(rows)
+    ? Math.max(1, Math.floor(rows))
+    : 1
+  return n * lineHeight + 2 * verticalPadding
+}
 /** Centers the idle label slot in the 56dp box: (56 − 16)/2 − 8. */
 const LABEL_IDLE_SHIFT = 12
 /** The label slot sits in flow permanently, so the input row counter-shifts. */
@@ -698,6 +704,44 @@ export function notchGeometry(
   return { gapStart, gapEnd, gapWidth: gapEnd - gapStart }
 }
 
+/** The hub's trailing error icon (circle + exclamation), drawn locally. */
+function ErrorIcon(props: { size: number, color: string, testID?: string }) {
+  return (
+    <View
+      testID={props.testID}
+      style={{
+        pointerEvents: 'none',
+        width: props.size,
+        height: props.size,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Canvas
+        style={{ width: props.size, height: props.size }}
+        draw={(cx) => {
+          const scale = props.size / 24
+          cx.scale(scale, scale)
+          cx.strokeStyle = props.color
+          cx.lineWidth = 2
+          cx.lineCap = 'round'
+          cx.beginPath()
+          cx.arc(12, 12, 9, 0, Math.PI * 2)
+          cx.stroke()
+          cx.beginPath()
+          cx.moveTo(12, 7)
+          cx.lineTo(12, 13.5)
+          cx.stroke()
+          cx.beginPath()
+          cx.arc(12, 17, 1.25, 0, Math.PI * 2)
+          cx.fillStyle = props.color
+          cx.fill()
+        }}
+      />
+    </View>
+  )
+}
+
 /**
  * The MD3 text field: a labeled text input in the outlined and filled
  * variants, with prefix/suffix, character counter and multi-line
@@ -726,9 +770,24 @@ export function TextField(props: TextFieldProps) {
     ? 'outlined'
     : 'filled')
   const hasLeading = () => props.leadingIcon !== undefined
-  const hasTrailing = () => props.trailingIcon !== undefined
+  const hasTrailing = () => props.trailingIcon !== undefined || props.error === true
   const hasIcons = () => hasLeading() || hasTrailing()
   const hasSupportingRow = () => props.supportingText != null || props.maxChars != null
+  const density = () => props.density ?? 'default'
+  const densityTokens = () => outlined()
+    ? tokens.outlined.density
+    : tokens.filled.density
+  const verticalPadding = () => density() === 'dense'
+    ? densityTokens().dense.verticalPadding()
+    : VERTICAL_PADDING
+  const inputAccessibilityLabel = () => {
+    const base = props.accessibilityLabel ?? props.label
+    if (!props.readOnly)
+      return base
+    return base
+      ? `${base}, read-only`
+      : 'read-only'
+  }
 
   // accessibility.md §Labeling elements: "When there is an error, 'alert' is
   // applied to the role and the error message to the text label." nsh's
@@ -766,6 +825,16 @@ export function TextField(props: TextFieldProps) {
       tokens,
     ),
   )
+  const containerHeight = () => density() === 'dense'
+    ? densityTokens().dense.containerHeight()
+    : colors().containerHeight
+  const textAreaHeightPx = () => props.multiline && props.rows != null
+    ? textAreaHeight(
+        colors().inputType.lineHeight ?? 24,
+        props.rows,
+        verticalPadding(),
+      )
+    : undefined
   // The SHARED-outline resolution: a connected group passes the
   // coordinated border state (any-child focus/error) and the Canvas path
   // resolves from it, so the joined ring reads as one control. Standalone
@@ -871,17 +940,17 @@ export function TextField(props: TextFieldProps) {
         style={[
           {
             position: 'relative',
-            minHeight: colors().containerHeight,
+            minHeight: containerHeight(),
             paddingLeft: hPadding(),
             paddingRight: hPadding(),
-            paddingTop: VERTICAL_PADDING,
-            paddingBottom: VERTICAL_PADDING,
+            paddingTop: verticalPadding(),
+            paddingBottom: verticalPadding(),
             justifyContent: 'center',
             ...containerCorners(
               md,
               variant(),
               colors().containerShape,
-              colors().containerHeight,
+              containerHeight(),
               props.connected,
             ),
             backgroundColor: colors().container ?? undefined,
@@ -937,7 +1006,7 @@ export function TextField(props: TextFieldProps) {
                   const inset = sw / 2
                   const corners = connectedCornerRadii(
                     props.connected,
-                    Math.max(0, cornerRadiusFrom(md, colors().containerShape, colors().containerHeight) - inset),
+                    Math.max(0, cornerRadiusFrom(md, colors().containerShape, containerHeight()) - inset),
                   )
                   // The full-open gap (progress 1); the sweep animates gapEnd.
                   const { gapStart, gapEnd } = notchGeometry(hPadding(), labelWidth(), 1, width)
@@ -1049,6 +1118,7 @@ export function TextField(props: TextFieldProps) {
           {props.prefix != null
             ? (
                 <Text
+                  accessibilityLabel={props.prefixLabel}
                   style={[
                     colors().inputType,
                     { color: colors().prefix, flexShrink: 0 },
@@ -1067,10 +1137,14 @@ export function TextField(props: TextFieldProps) {
             value={props.value}
             onChange={props.onChange}
             placeholder={props.placeholder ?? props.label}
-            accessibilityLabel={props.accessibilityLabel ?? props.label}
+            accessibilityLabel={inputAccessibilityLabel()}
+            accessibilityHint={props.readOnly ? 'Read-only' : undefined}
             disabled={props.disabled}
-            readonly={props.disabled}
+            readonly={props.readOnly === true || props.disabled}
             multiline={props.multiline}
+            scrollbar={textAreaHeightPx() !== undefined
+              ? true
+              : undefined}
             masked={props.masked}
             onFocus={() => {
               focused.set(true)
@@ -1093,12 +1167,18 @@ export function TextField(props: TextFieldProps) {
                 ...(props.multiline
                   ? { textAlignVertical: 'top' as const }
                   : {}),
+                ...(textAreaHeightPx() !== undefined
+                  ? {
+                      height: textAreaHeightPx(),
+                    }
+                  : {}),
               },
             ]}
           />
           {props.suffix != null
             ? (
                 <Text
+                  accessibilityLabel={props.suffixLabel}
                   style={[
                     colors().inputType,
                     { color: colors().suffix, flexShrink: 0 },
@@ -1108,7 +1188,19 @@ export function TextField(props: TextFieldProps) {
                 </Text>
               )
             : null}
-          {renderIconSlot(props.trailingIcon, colors().trailingIcon, colors().trailingIconSize)}
+          {props.trailingIcon !== undefined
+            ? renderIconSlot(props.trailingIcon, colors().trailingIcon, colors().trailingIconSize)
+            : props.error === true
+              ? (
+                  <ErrorIcon
+                    size={colors().trailingIconSize}
+                    color={colors().trailingIcon}
+                    testID={props.testID != null
+                      ? `${props.testID}-error-icon`
+                      : undefined}
+                  />
+                )
+              : null}
         </View>
       </View>
       {/* The supporting row: helper text + character counter, 4dp top

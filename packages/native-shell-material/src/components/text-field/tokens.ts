@@ -180,6 +180,19 @@ export interface TextFieldIconTokenContract {
 }
 
 /**
+ * The opt-in dense geometry (guidelines.md §Density: density is not applied by
+ * default). The hub publishes no numeric row; the AndroidX TextField sample
+ * documents density as a smaller content padding (TextField.kt:133-135), so
+ * the family records the 48dp minimum target and 4dp vertical padding here.
+ */
+export interface TextFieldDensityTokenContract {
+  readonly dense: {
+    readonly containerHeight: number
+    readonly verticalPadding: number
+  }
+}
+
+/**
  * One disabled color + opacity pair (the renderer composes
  * `withAlpha(color, opacity)`; both leaves stay overridable).
  */
@@ -204,6 +217,7 @@ export interface FilledTextFieldTokenContract {
     readonly height: number
     readonly shape: CornerToken
   }
+  readonly density: TextFieldDensityTokenContract
   readonly labelText: TextFieldLabelTextTokenContract
   readonly leadingIcon: TextFieldIconTokenContract
   readonly trailingIcon: TextFieldIconTokenContract
@@ -284,6 +298,7 @@ export interface OutlinedTextFieldTokenContract {
     readonly height: number
     readonly shape: CornerToken
   }
+  readonly density: TextFieldDensityTokenContract
   readonly outline: {
     readonly width: number
     /** Static: the Canvas `strokeStyle` (and the disabled `withAlpha` input). */
@@ -436,6 +451,12 @@ export const FILLED_TEXT_FIELD_TOKENS: ComponentDefaults<FilledTextFieldTokenCon
     // md.sys.shape.corner.extra-small.top — the pinned sys tree models
     // `extraSmall`; the renderer squares the bottom corners for filled.
     shape: 'extraSmall',
+  },
+  density: {
+    dense: {
+      containerHeight: 48,
+      verticalPadding: 4,
+    },
   },
   labelText: labelTextDefaults(FILLED_LABEL),
   leadingIcon: {
@@ -596,6 +617,12 @@ export const OUTLINED_TEXT_FIELD_TOKENS: ComponentDefaults<OutlinedTextFieldToke
     height: 56,
     // md.sys.shape.corner.extra-small (all four corners).
     shape: 'extraSmall',
+  },
+  density: {
+    dense: {
+      containerHeight: 48,
+      verticalPadding: 4,
+    },
   },
   outline: {
     width: 1,
