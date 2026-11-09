@@ -16,6 +16,7 @@ import {
   normalizeScrollFieldIndex,
   scrollFieldIndexAfterDrag,
   scrollFieldRowTop,
+  scrollFieldValueText,
   scrollFieldVisibleOffsets,
 } from '../../../src/components/scroll-field'
 
@@ -31,6 +32,16 @@ test('scroll field: index normalization wraps negative and overflowing values', 
   expect(normalizeScrollFieldIndex(-11, 10)).toBe(9)
   expect(normalizeScrollFieldIndex(undefined, 10)).toBe(0)
   expect(normalizeScrollFieldIndex(4, 0)).toBe(0)
+})
+
+test('scroll field: the spoken value composes the option with its range position', () => {
+  expect(scrollFieldValueText('Hue', 0, 5)).toBe('Hue, 1 of 5')
+  expect(scrollFieldValueText('', 4, 5)).toBe(', 5 of 5')
+  // Out-of-range indices normalize exactly like the wheel.
+  expect(scrollFieldValueText('X', 5, 5)).toBe('X, 1 of 5')
+  expect(scrollFieldValueText('Only', 0, 1)).toBe('Only, 1 of 1')
+  // Degenerate counts stay speakable (the component floors its own count).
+  expect(scrollFieldValueText('Zero', 0, 0)).toBe('Zero, 1 of 1')
 })
 
 test('scroll field: a drag moves one row per item height and wraps at both ends', () => {

@@ -19,15 +19,11 @@
  * androidx ScrollFieldState: instant `scrollToOption`, spring-animated
  * `animateScrollToOption`, and live `selectedOption`/`targetOption` reads.
  *
- * // UNIMPLEMENTED(framework): the RANGE and the option TEXT cannot be spoken
- * // together. androidx publishes both (`stateDescription` +
- * // `progressBarRangeInfo`, ScrollField.kt:285-299); nsh's AccessibilityValue
- * // carries one display channel, and both bridges prefer `text` over
- * // `min`/`max`/`now` (crates/nsh-platform-ios/src/native_view.rs:532-548
- * // reads `text` first; crates/nsh-platform-android/java/com/longbridge/nsh/
- * // A11y.java:122-131 appends `valueText` to the state description and sets
- * // the range only in the `else` branch), so the option text wins and the
- * // range is not spoken. Framework work.
+ * Accessibility value: the one display channel composes the current option
+ * with its position (`<option>, <i> of <count>` via scrollFieldValueText),
+ * mirroring androidx's stateDescription; the numeric min/max/now stays for
+ * platforms that read it, and role="adjustable" adds the increment/decrement
+ * actions (the setProgress channel). No second a11y node is created.
  */
 
 import type { JSX } from 'nsh'
@@ -194,6 +190,19 @@ export interface ScrollFieldHandle {
   animateScrollToOption: (option: number) => Promise<boolean>
 }
 
+/** The one spoken value: the visible option plus its position in the range. */
+export function scrollFieldValueText(
+  label: string,
+  index: number,
+  count: number,
+): string {
+  const n = Number.isFinite(count)
+    ? Math.max(1, Math.floor(count))
+    : 1
+  const i = normalizeScrollFieldIndex(index, n)
+  return `${label}, ${i + 1} of ${n}`
+}
+
 export interface ScrollFieldProps {
   /** Number of options (default 1). Ignored when `values` is given. */
   count?: number
@@ -212,6 +221,12 @@ export interface ScrollFieldProps {
   renderItem?: (index: number, selected: boolean, enabled: boolean) => JSX.Element
   /** Formats the default Text row's label. */
   formatItem?: (index: number) => string
+  /**
+   * Localizes/overrides the SPOKEN value only (not the visible row label).
+   * It receives the current index, count and visible label; the default is
+   * `scrollFieldValueText(label, index, count)`.
+   */
+  formatValueText?: (index: number, count: number, label: string) => string
   /** Slot height / distance between rows (default 52dp). */
   itemHeight?: number
   /** Visible box height (default 120dp). */
@@ -539,7 +554,9 @@ export function ScrollField(props: ScrollFieldProps) {
         min: 0,
         max: count() - 1,
         now: index(),
-        text: labelAt(index()),
+        text: props.formatValueText
+          ? props.formatValueText(index(), count(), labelAt(index()))
+          : scrollFieldValueText(labelAt(index()), index(), count()),
       }}
       // AT adjustment (the nsh form of androidx's `setProgress`): the same
       // stepper the arrow keys use, so a screen reader can change the option.
