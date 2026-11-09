@@ -1,20 +1,37 @@
 /**
- * MD3 Expressive connected button group: related ACTIONS laid out as separate
- * rounded segments (each its own press host — the outer silhouette corners on
- * the end segments, the inner-corner morph on the facing edges) with an
- * optional `expandOnPress` width interaction.
+ * MD3 Expressive button groups — the two published variants over the ten
+ * size sets:
+ *
+ * - CONNECTED: related actions laid out as one silhouette (the end segments
+ *   carry the outer corners, the facing edges the inner-corner morph), the
+ *   group spans the surface width and its segments share it (the hub's
+ *   connected width rule). `expandOnPress` adds the Expressive press-width
+ *   interaction; without it a press only changes shape (the connected rule).
+ * - STANDARD: independent buttons separated by the standard sets' between
+ *   space, the group hugs its content (the hub's standard width rule), a press
+ *   grows the held button by the published 15% multiplier while the neighbors
+ *   compress (the measured-width model), and a SELECTED button flips its
+ *   shape (round↔square — the hub's selected-shape rule).
+ *
+ * A trailing `overflow` descriptor moves the options from its index into a
+ * trailing Menu (the caller decides the breakpoint; the group never observes
+ * the window). The group is ONE Tab stop: arrows (the group's axis) move the
+ * focus, disabled segments are skipped, Home/End are the shared roving
+ * helper's contract, and wrap is off (the hub publishes no wrap row).
  *
  * References:
  * - .agents/skills/material-design/references/components/button-groups/
- *   {specs,accessibility}.md
+ *   {overview,specs,guidelines,accessibility}.md
  * - .agents/skills/material-design/references/components/buttons/specs.md
  * - .agents/skills/material-design/references/components/segmented-buttons/specs.md
  * - .agents/skills/material-3/references/androidx-material3/ButtonGroup.kt
+ *   (the standard ButtonGroup + the overflow indicator + the connected shape
+ *   defaults)
  * - .agents/skills/material-3/references/androidx-material3/tokens/
- *   OutlinedSegmentedButtonTokens.kt
+ *   {ButtonGroupSmall,ConnectedButtonGroupSmall,OutlinedSegmentedButton}Tokens.kt
  */
 
-import type { JSX, ViewStyle } from 'nsh'
+import type { Bounds, JSX, ViewRef, ViewStyle } from 'nsh'
 import type { IconSource } from '../../foundation/icon'
 
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
@@ -23,10 +40,12 @@ import { computed, LayoutAnimation, platform, signal, Text, View } from 'nsh'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { layoutAnimationAllowed, noTransitionWhenReduced } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
+import { rovingFocus } from '../../foundation/roving-focus'
 import { hitSlopForTarget, springTransition, stateLayerBackground, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
-import { bezierFrom, stateLayerOpacityFrom, typeStyleFrom } from '../../foundation/token/read'
+import { bezierFrom, cornerRadiusFrom, stateLayerOpacityFrom, typeStyleFrom } from '../../foundation/token/read'
+import { Menu, MenuItem } from '../menu'
 import {
   BUTTON_GROUP_SIZE_TOKENS,
   BUTTON_GROUP_TOKEN_NAME,
@@ -35,9 +54,11 @@ import {
 
 export * from './tokens'
 
-export type ButtonGroupSize = 'sm' | 'md'
-// UNIMPLEMENTED(variant): sizes XS, L, XL — .agents/skills/material-design/references/components/button-groups/specs.md "Size | XS, S, M, L, XL" (only the small and medium rows resolve here).
-// UNIMPLEMENTED(variant): the square default shape — .agents/skills/material-design/references/components/button-groups/specs.md "Default shape | Round, square"; the connected silhouette is container.shape (full) plus the inner-corner rows only.
+export type ButtonGroupSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl'
+/** The two published shapes (button-groups/specs.md "Default shape | Round, square"). */
+export type ButtonGroupShape = 'round' | 'square'
+/** The two published variants (overview/guidelines "Two variants: standard and connected"). */
+export type ButtonGroupVariant = 'connected' | 'standard'
 /**
  * An icon slot: a name from ./icon (sized + colored by the component)
  * or a caller-built element (caller owns size and color).
@@ -71,7 +92,23 @@ export interface ButtonGroupOption {
   disabled?: boolean
 }
 
+/**
+ * The trailing overflow descriptor (guidelines §Behavior: "Buttons at the
+ * trailing edge of the button group can be customized to collapse into an
+ * overflow menu at smaller breakpoints"; the androidx `overflowIndicator`).
+ * The CALLER decides when (a breakpoint observation is not invented); the
+ * group only moves the options and keeps their behavior.
+ */
+export interface ButtonGroupOverflow {
+  /** The index of the first option that collapses into the trailing menu. */
+  from: number
+  /** The trigger's spoken name (default "More options"). */
+  label?: string
+}
+
 export interface ConnectedButtonGroupProps {
+  /** The group's root view (measure it, focus it). */
+  ref?: ViewRef | ((node: ViewRef) => void)
   /** The action segments, in order. */
   options: ButtonGroupOption[]
   /**
@@ -90,8 +127,39 @@ export interface ConnectedButtonGroupProps {
    * and segments share it; without it the group hugs its content.
    */
   expandOnPress?: boolean
-  /** "sm" (40 high) or "md" (56 high, default). */
+  /**
+   * The variant: "connected" (default — the one silhouette, spanning the
+   * surface) or "standard" (independent buttons, hugging the content; the
+   * press-width interaction and the selected-shape flip).
+   */
+  variant?: ButtonGroupVariant
+  /** "xs" 32 / "sm" 40 / "md" 56 (default) / "lg" 96 / "xl" 136 high. */
   size?: ButtonGroupSize
+  /**
+   * The resting silhouette. Default: "round" for connected (the connected
+   * set's container.shape = corner.full row) and "square" for standard (the
+   * page's standard figures). A SELECTED standard button flips round↔square
+   * (guidelines §Behavior: "A selected button should change shape from round
+   * to square, or square to round").
+   */
+  shape?: ButtonGroupShape
+  /**
+   * Connected only: span the surface width (default true — the hub's
+   * "connected button group should span the width of the page or surface";
+   * its segments share that width equally). `false` restores the old
+   * content-hugging group. The STANDARD variant always hugs (the hub's
+   * "standard button group hugs the width of the buttons inside").
+   */
+  stretch?: boolean
+  /**
+   * Collapse the options from `from` onward into a trailing overflow menu
+   * (the caller decides the breakpoint; the group observes no window). The
+   * trailing trigger is a segment-shaped button (the page leaves its look to
+   * the caller; this family uses the group's own trailing segment + the
+   * more-vert glyph), labelled "More options" by default. Those options keep
+   * their disabled state and selection behavior in the menu.
+   */
+  overflow?: ButtonGroupOverflow
   /**
    * Segment arrangement: "horizontal" (default, the pinned connected
    * look) or "vertical" — segments stacked in a column with the same
@@ -109,12 +177,31 @@ export interface ConnectedButtonGroupProps {
   testID?: string
 }
 
+/** The public alias kept alongside the historical prop name. */
+export type ButtonGroupProps = ConnectedButtonGroupProps
+
 /**
  * The segment content metrics, from the button sets the button-groups page
- * defers to (`md.comp.button.small` / `md.comp.button.medium`) — cross-set
- * values, not button-group token rows, so they are renderer constants.
+ * defers to (`md.comp.button.<size>`) — cross-set values, not button-group
+ * token rows, so they are renderer constants. `squareCorner` is the button
+ * set's `container.shape` for the square form (md.comp.button.<size>:
+ * xs/sm corner.medium, md corner.large, lg/xl corner.extraLarge).
+ *
+ * The XS/S rows keep the BUTTON sets' larger inner padding (12/16 — the
+ * accessibility page's "Extra small and small button groups have larger
+ * inner padding to ensure accessible targets") and the 48dp minimum width;
+ * the 32/40 heights reach 48 through the axis hitSlop below.
  */
 const CONTENT = {
+  xs: {
+    leadingSpace: 12,
+    trailingSpace: 12,
+    iconLabelSpace: 8,
+    iconSize: 20,
+    typeRole: 'labelLarge',
+    minSegmentWidth: 48,
+    squareCorner: 'medium',
+  },
   sm: {
     leadingSpace: 16,
     trailingSpace: 16,
@@ -122,6 +209,7 @@ const CONTENT = {
     iconSize: 20,
     typeRole: 'labelLarge',
     minSegmentWidth: 48,
+    squareCorner: 'medium',
   },
   md: {
     leadingSpace: 24,
@@ -132,6 +220,25 @@ const CONTENT = {
     // The hub names a 48dp minimum for XS/S only; md takes androidx's
     // ButtonDefaults.MinWidth (58dp).
     minSegmentWidth: 58,
+    squareCorner: 'large',
+  },
+  lg: {
+    leadingSpace: 48,
+    trailingSpace: 48,
+    iconLabelSpace: 12,
+    iconSize: 32,
+    typeRole: 'headlineSmall',
+    minSegmentWidth: 58,
+    squareCorner: 'extraLarge',
+  },
+  xl: {
+    leadingSpace: 64,
+    trailingSpace: 64,
+    iconLabelSpace: 16,
+    iconSize: 40,
+    typeRole: 'headlineLarge',
+    minSegmentWidth: 58,
+    squareCorner: 'extraLarge',
   },
 } as const
 
@@ -176,6 +283,92 @@ export function segmentGrow(
   return count > 1
     ? 1 - ratio / (count - 1)
     : 1
+}
+
+/**
+ * The STANDARD variant's press-width model: the held button grows by the
+ * published `pressed.item.width.multiplier` (15%) of its own measured width,
+ * and the neighbors together give up exactly that gain in proportion to
+ * their widths — the hub's "pressing a button also affects the width of
+ * adjacent buttons" (guidelines §Behavior). Pure so the model is pinned
+ * independently of layout (the headless API cannot read frames); the
+ * renderer applies the returned widths only while the press is held.
+ */
+export function standardPressWidths(
+  widths: readonly number[],
+  pressedIndex: number,
+  ratio: number,
+): number[] {
+  const rest = [...widths]
+  if (pressedIndex < 0 || pressedIndex >= rest.length)
+    return rest
+  const total = rest.reduce((sum, width) => sum + width, 0)
+  const pressedWidth = rest[pressedIndex] * (1 + ratio)
+  const gain = pressedWidth - rest[pressedIndex]
+  const neighborTotal = total - rest[pressedIndex]
+  const neighborScale = neighborTotal > 0
+    ? Math.max(0, 1 - gain / neighborTotal)
+    : 1
+  return rest.map((width, index) =>
+    index === pressedIndex
+      ? pressedWidth
+      : width * neighborScale,
+  )
+}
+
+/**
+ * The CONNECTED silhouette's corner radii through the published rows: the
+ * outer corners are `container.shape` (corner.full → half the height) in the
+ * ROUND form; the SQUARE form derives them from the set's published
+ * `inner-corner.corner-size` row (the only non-full connected corner row —
+ * no invented square token). Facing edges use the rest/pressed/selected
+ * inner-corner rows; `position` decides which edges are outer.
+ */
+export function buttonGroupSegmentRadii(
+  position: 'start' | 'middle' | 'end' | 'single',
+  shape: ButtonGroupShape,
+  selected: boolean,
+  pressed: boolean,
+  rows: {
+    readonly outer: number
+    readonly inner: number
+    readonly pressedInner: number
+    readonly selectedInner: number
+  },
+  vertical: boolean,
+): ViewStyle {
+  const outer = shape === 'square'
+    ? rows.inner
+    : rows.outer
+  const inner = pressed
+    ? rows.pressedInner
+    : selected
+      ? rows.selectedInner
+      : rows.inner
+  return segmentRadii(position, outer, inner, vertical)
+}
+
+/**
+ * The STANDARD segment's single corner value: the resting shape is the
+ * caller's (`round` = corner.full / half the height, `square` = the button
+ * set's per-size square row), and a SELECTED button FLIPS it
+ * (guidelines §Behavior: "A selected button should change shape from round
+ * to square, or square to round"). Exported pure for the fixture/tests.
+ */
+export function buttonGroupStandardRadius(
+  shape: ButtonGroupShape,
+  selected: boolean,
+  squareRadius: number,
+  fullRadius: number,
+): number {
+  // A selected button flips the resting shape, so a square segment becomes
+  // round and a round one square.
+  const useSquare = selected
+    ? shape !== 'square'
+    : shape === 'square'
+  return useSquare
+    ? squareRadius
+    : fullRadius
 }
 
 /**
@@ -309,7 +502,7 @@ function renderIconSlot(
  * groups should replace the baseline segmented button"), whose single- and
  * multi-select each segment reports as a pressed (toggle) state.
  */
-export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
+export function ButtonGroup(props: ButtonGroupProps) {
   /**
    * The group's own component tokens (md.comp.buttonGroup.*), bound to the
    * nearest theme (a context lookup happens once per mount).
@@ -320,8 +513,19 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
     BUTTON_GROUP_TOKENS,
   )
 
-  // The segment currently held down (expandOnPress mode only).
+  const variant = (): ButtonGroupVariant => props.variant ?? 'connected'
+  const isStandard = () => variant() === 'standard'
+  /** Round is the connected token row (corner.full); the standard figures are square. */
+  const shape = (): ButtonGroupShape =>
+    props.shape ?? (isStandard()
+      ? 'square'
+      : 'round')
+
+  // The segment currently held down (the press width/shape interaction).
   const pressed = signal<string | null>(null)
+  const overflowOpen = signal(false)
+  /** The measured natural widths, keyed by visible-segment index (standard press). */
+  const measured = signal<Record<number, number>>({})
 
   // Reactive: read per use so a later `expandOnPress` change applies (a
   // captured const would keep the mode the component first ran with).
@@ -330,16 +534,75 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
   // Reactive: the segment arrangement axis (default horizontal).
   const vertical = () => props.orientation === 'vertical'
 
-  // The pressed segment's index (−1 when no segment is held). EVERY row
-  // reads this same accessor — passing each row the pressed row's index
-  // (not a self-comparison, which could only ever activate the pressed
-  // branch and left the neighbors at rest weight 1) is what makes
-  // segmentGrow compress the neighbors per the spec model.
+  // The trailing overflow split: visible [0, from), collapsed [from, …).
+  const visibleCount = () => props.overflow
+    ? Math.max(0, Math.min(props.overflow.from, props.options.length))
+    : props.options.length
+  const visibleOptions = () => props.options.slice(0, visibleCount())
+  const collapsedOptions = () => props.options.slice(visibleCount())
+  const hasOverflow = () => collapsedOptions().length > 0
+  const groupItems = () => visibleCount() + (hasOverflow()
+    ? 1
+    : 0)
+
+  /**
+   * ONE Tab stop for the group (accessibility.md §Initial focus: "The button
+   * group container is not a focusable element. Initial focus should land on
+   * the first button"; §Keyboard navigation: "Arrow keys | Navigate inside
+   * the component", "Space or Enter | Activate a focused button"). The helper
+   * gives the group its single stop (the first enabled button), arrows along
+   * the group's axis, skipping disabled, and (its own shared contract, as
+   * adopted by the rail/list/chip group) Home/End. Wrap is OFF: the page's
+   * keyboard table publishes no wrap row and the pinned AndroidX group is a
+   * plain focus traversal that does not wrap.
+   */
+  const roving = rovingFocus({
+    count: groupItems,
+    orientation: vertical()
+      ? 'vertical'
+      : 'horizontal',
+    wrap: false,
+    disabled: index => index < visibleCount()
+      && visibleOptions()[index]?.disabled === true,
+  })
+
+  // The pressed segment's visible index (−1 when none). The connected's
+  // expand weights and the standard's measured-width model both key off it.
   const pressedIndex = computed(() => {
     const id = pressed()
     return id === null
       ? -1
-      : props.options.findIndex(o => o.id === id)
+      : visibleOptions().findIndex(o => o.id === id)
+  })
+
+  /**
+   * The connected width rule (guidelines §Behavior: "The connected button
+   * group should span the width of the page or surface it's placed on,
+   * increasing the button widths inside"): the group spans by default and its
+   * segments share the width equally (the weight shells). `stretch={false}`
+   * is the explicit old hug; `expandOnPress` implies the span (the existing
+   * expressive behavior). The STANDARD variant always hugs (the same page:
+   * "The standard button group hugs the width of the buttons inside").
+   */
+  const stretched = () => !isStandard() && !vertical() && (props.stretch !== false || expand())
+  /** The weight shells: the stretched connected row, or the vertical expand pool. */
+  const shells = () => !isStandard() && (stretched() || (vertical() && expand()))
+
+  /**
+   * The standard press-width model over the MEASURED segment widths (the
+   * page: "pressing a button also affects the width of adjacent buttons"): a
+   * hug group has no definite width to share, so the natural widths come from
+   * each row's own onLayout frame; until measured, a press reports without a
+   * width animation. The pure model is exported and pinned independently.
+   */
+  const standardWidths = computed(() => {
+    if (!isStandard() || pressedIndex() < 0)
+      return undefined
+    const widths = visibleOptions().map((_, index) => measured()[index] ?? 0)
+    if (widths.some(width => width <= 0))
+      return undefined
+    // eslint-disable-next-line ts/no-use-before-define -- `s` is a body-scoped computed read lazily
+    return standardPressWidths(widths, pressedIndex(), s().widthMultiplier)
   })
 
   /**
@@ -353,13 +616,36 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
     update: { type: 'spring', springDamping: s().pressSpring.damping },
   })
 
-  /** Announces the frame change, then grows/compresses the segments. */
+  /** Announces the frame change, then grows/compresses (the connected expand). */
   const setPressed = (id: string | null) => {
+    if (isStandard()) {
+      // The standard's widths transition natively; the pressed id drives them.
+      pressed.set(id)
+      return
+    }
     if (!expand())
       return
     if (layoutAnimationAllowed())
       LayoutAnimation.configureNext(pressLayoutSpring())
     pressed.set(id)
+  }
+
+  /** The shared press action (the segments AND the overflow menu rows). */
+  const pressOption = (option: ButtonGroupOption) => {
+    if (option.disabled)
+      return
+    const id = option.id
+    if (props.multiple) {
+      const current = props.value
+      props.onChange?.(
+        current.includes(id)
+          ? current.filter(value => value !== id)
+          : [...current, id],
+      )
+    }
+    else {
+      props.onChange?.([id])
+    }
   }
 
   // Body runs once: the size row resolves through a computed so a dynamic
@@ -372,8 +658,12 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
     const standard = tokens.standard[key]
     const content = CONTENT[props.size ?? 'md']
     return {
-      height: connected.container.height(),
-      betweenSpace: connected.betweenSpace(),
+      height: isStandard()
+        ? standard.container.height()
+        : connected.container.height(),
+      betweenSpace: isStandard()
+        ? standard.betweenSpace()
+        : connected.betweenSpace(),
       outerCorner: connected.container.shape(),
       innerCorner: connected.innerCorner.cornerSize(),
       pressedInnerCorner: connected.pressed.innerCorner.cornerSize(),
@@ -389,6 +679,7 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
       iconSize: content.iconSize,
       typeRole: content.typeRole,
       minSegmentWidth: content.minSegmentWidth,
+      squareCorner: content.squareCorner,
     }
   })
 
@@ -407,293 +698,439 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
       : { top: v, bottom: v }
   }
 
-  // UNIMPLEMENTED(behavior, platform limitation): arrow-key movement inside
-  // the group — .agents/skills/material-design/references/components/button-groups/accessibility.md
-  // "Arrow keys | Navigate inside the component"; nsh hands key events to
-  // inputs (`onKeyPress`) and to a global `keymap` only, so a View cannot hear
-  // the arrows (Tab/Space/Enter stay the platform's).
-  // UNIMPLEMENTED(behavior): trailing segments collapsing into an overflow
-  // menu — .agents/skills/material-design/references/components/button-groups/guidelines.md
-  // "Buttons at the trailing edge of the button group can be customized to
-  // collapse into an overflow menu at smaller breakpoints".
-  return (
-    <View
-      testID={props.testID}
-      class={props.class}
-      style={[
-        {
-          // The segment arrangement: the pinned horizontal connected look,
-          // or the vertical stack (the between-space token serves both
-          // axes — 2dp rowGap/columnGap per the connected sets).
-          flexDirection: vertical()
-            ? 'column'
-            : 'row',
-          alignItems: 'stretch',
-          // The hub's connected between-space: 2dp at every size.
-          columnGap: vertical()
-            ? 0
-            : s().betweenSpace,
-          rowGap: vertical()
-            ? s().betweenSpace
-            : 0,
-          // Expand mode shares the parent's width (Compose's weighted
-          // children do the same); vertically it shares the caller's
-          // definite height and stretches width instead; otherwise the
-          // group hugs its content.
-          // UNIMPLEMENTED(behavior): the connected group spanning the surface
-          // width — .agents/skills/material-design/references/components/button-groups/guidelines.md
-          // "The connected button group should span the width of the page or
-          // surface it’s placed on"; it stretches only in expandOnPress mode
-          // and otherwise hugs its content.
-          alignSelf: expand()
-            ? 'stretch'
-            : 'flex-start',
-        },
-        props.style,
-      ]}
-    >
-      <Each of={props.options} key={o => o.id}>
-        {(o, index) => {
-          // Per-row state — runs once per row; rows persist across
-          // selection changes, so the ripple instance and the segment's
-          // accessor closures live for the row's lifetime.
-          const ripple = createRipple()
-          const segDisabled = () => o().disabled === true
-          const segSelected = () => props.value.includes(o().id)
-          const colors = () =>
-            buttonGroupColors({
-              selected: segSelected(),
-              disabled: segDisabled(),
-            }, tokens)
-          /**
-           * The flat state-layer for hover/focus (theme helper: the
-           * unselected container is transparent, so the layer renders
-           * semi-transparent over the app surface; the selected segment
-           * gets the layer pre-blended into its fill).
-           */
-          const layered = (alpha: number): string =>
-            stateLayerBackground(colors().container, colors().stateLayer, alpha)
-          /**
-           * This row's position in the silhouette: the end segments
-           * carry the outer (full) corners, every facing edge the inner
-           * tokens. `index` is stable per row; the count is read
-           * reactively in case the option list changes length.
-           */
-          const position = (): 'start' | 'middle' | 'end' | 'single' =>
-            index() === 0
-              ? props.options.length === 1
-                ? 'single'
-                : 'start'
-              : index() === props.options.length - 1
-                ? 'end'
-                : 'middle'
-          /**
-           * The full radius (the outer silhouette + the selected inner
-           * corners — the 50-percent row) — the connected container.shape row
-           * already resolved `full` to half this size row's height.
-           */
-          const outer = () => s().outerCorner
-          const morph = () => ({
-            ...springTransition(s().pressSpring, bezierFrom(md, 'standard')),
-            // The held segment's corner radius/width morph is spatial.
-            ...noTransitionWhenReduced(),
-          })
+  /** The segment transition (the standard set's spring; reduced motion lands). */
+  const morph = () => ({
+    ...springTransition(s().pressSpring, bezierFrom(md, 'standard')),
+    ...noTransitionWhenReduced(),
+  })
 
-          // The press host (visual segment). In expand mode it is wrapped
-          // in the weight shell below; the testID stays here so probes and
-          // tests target the same node either way (its frame equals the
-          // shell's — it fills the shell at width 100%). It reports `pressed`
-          // — ARIA's aria-pressed on the button role (nsh's toggle-button
-          // mapping, and what the web platform encodes); `selected` would
-          // encode to aria-selected, which the button role does not take.
-          // `disabled` is implied by the prop.
-          const segment = (
-            <View
-              role="button"
-              disabled={segDisabled()}
-              accessibilityLabel={o().accessibilityLabel}
-              accessibilityState={{
-                pressed: segSelected(),
-              }}
-              testID={props.testID
-                ? `${props.testID}-${o().id}`
-                : o().id}
-              hitSlop={axisSlop(s().height)}
-              onPressDown={(e) => {
-                // Disabled segments never take the expanded share.
-                setPressed(segDisabled()
-                  ? null
-                  : o().id)
-                if (!segDisabled())
-                  ripple.touchProps.onPressDown(e)
-              }}
-              onTouchStart={(e) => {
-                if (!segDisabled())
-                  ripple.touchProps.onTouchStart(e)
-              }}
-              onPressUp={() => {
-                setPressed(null)
-                if (!segDisabled())
-                  ripple.touchProps.onPressUp()
-              }}
-              onLayout={ripple.touchProps.onLayout}
-              onPress={() => {
-                if (segDisabled())
-                  return
-                setPressed(null)
-                const id = o().id
-                if (props.multiple) {
-                  const current = props.value
-                  props.onChange?.(
-                    current.includes(id)
-                      ? current.filter(v => v !== id)
-                      : [...current, id],
-                  )
-                }
-                else {
-                  props.onChange?.([id])
-                }
-              }}
-              android={{
-                ripple: {
-                  color: withAlpha(colors().stateLayer, stateLayerOpacityFrom(md, 'pressed')),
-                  foreground: true,
-                },
-              }}
-              style={[
-                {
-                  // Expand mode fills its weight shell along the shared
-                  // axis (horizontal: the shell's width; vertical: the
-                  // shell's height share); outside expand mode the fixed
-                  // size token applies on the segment axis.
-                  height: expand() && vertical()
-                    ? '100%'
-                    : s().height,
-                  paddingLeft: s().leadingSpace,
-                  paddingRight: s().trailingSpace,
-                  columnGap: s().iconLabelSpace,
-                  minWidth: s().minSegmentWidth,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: colors().container ?? undefined,
-                  transitionProperty: 'backgroundColor, borderRadius',
-                  ...morph(),
-                  // Clips this segment's ink to its own rounded frame.
-                  overflow: 'hidden',
-                  // Press-expand (undefined outside expand mode): the
-                  // segment fills its weight shell exactly; the weights
-                  // live on the shell (see below).
-                  width: expand() && !vertical()
-                    ? '100%'
-                    : undefined,
-                },
-                segmentRadii(
-                  position(),
-                  outer(),
-                  segSelected()
-                    ? s().selectedInnerCorner
-                    : s().innerCorner,
-                  vertical(),
-                ),
-              ]}
-              hoverStyle={{
-                backgroundColor: layered(stateLayerOpacityFrom(md, 'hover')),
-              }}
-              focusStyle={{
-                backgroundColor: layered(stateLayerOpacityFrom(md, 'focus')),
-              }}
-              activeStyle={segmentRadii(
-                position(),
-                outer(),
-                s().pressedInnerCorner,
-                vertical(),
-              )}
-            >
-              {/* The pressed ink (non-Android): clipped by this segment's
-                  own rounded frame; color = the segment's state-layer
-                  color, selection-aware. */}
-              {IS_ANDROID
-                ? null
-                : ripple.ink(colors().stateLayer)}
-              {/* Custom item: the caller's element IS the content (the
-                  icon/label slots yield). It rides the managed chrome —
-                  press host, silhouette, selection fill, expand weight —
-                  and fades at the disabled content opacity when disabled
-                  (the element-icon contract: the caller owns its color). */}
-              {o().content != null
-                ? (
-                    segDisabled()
-                      ? (
-                          <View style={{
-                            opacity: tokens.unselected.disabled.contentOpacity(),
-                          }}
-                          >
-                            {o().content}
-                          </View>
-                        )
-                      : (
-                          o().content
-                        )
-                  )
-                : (
-                    <>
-                      {renderIconSlot(
-                        o().icon,
-                        s().iconSize,
-                        colors().icon,
-                        segDisabled(),
-                        tokens.unselected.disabled.contentOpacity(),
-                      )}
-                      {o().label != null
-                        ? (
-                            <Text style={[
-                              typeStyleFrom(md, s().typeRole),
-                              { color: colors().labelText },
-                            ]}
-                            >
-                              {o().label}
-                            </Text>
-                          )
-                        : null}
-                    </>
-                  )}
-            </View>
-          )
-          // The press-expand shell: carries the spec weights over a
-          // flexBasis-0 share of the group's width. It MUST stay free of
-          // padding and border — the layout engine floors every flex
-          // item's basis at its padding+border sum, so weights on the
-          // padded segment itself would redistribute only the pool left
-          // over after the three 48dp paddings (the packaged web build
-          // measured ≈3.7% instead of the contracted 15% — the Taffy basis floor) instead
-          // of the full width. On the shell, basis 0 survives the floor
-          // and the weights share the whole (inner − gaps) width: the
-          // pressed segment gains exactly the 15% multiplier of its
-          // resting share. The engine's RN-default min-size 0 (no
-          // automatic content minimum) keeps the shares unclamped.
-          return expand()
-            ? (
-                <View
-                  style={{
-                    flexBasis: 0,
-                    flexGrow: segmentGrow(
-                      props.options.length,
-                      pressedIndex(),
-                      index(),
-                      s().widthMultiplier,
-                    ),
-                    alignItems: 'stretch',
-                  }}
-                >
-                  {segment}
-                </View>
-              )
-            : (
-                segment
-              )
+  /**
+   * The connected silhouette's radius rows (the square form derives its outer
+   * corners from the published inner-corner row — see
+   * buttonGroupSegmentRadii). The standard variant uses one radius per
+   * segment and flips it on selection.
+   */
+  const connectedRows = () => ({
+    outer: s().outerCorner,
+    inner: s().innerCorner,
+    pressedInner: s().pressedInnerCorner,
+    selectedInner: s().selectedInnerCorner,
+  })
+  const squareRadius = () => cornerRadiusFrom(md, s().squareCorner, s().height)
+
+  // The trailing overflow trigger's node (the Menu anchor) and its ripple.
+  let triggerNode: ViewRef | undefined
+  const triggerRipple = createRipple()
+  const triggerColors = () => buttonGroupColors({ selected: false }, tokens)
+
+  /** The trailing overflow trigger: the group's trailing segment + more-vert. */
+  const overflowTrigger = () => {
+    const at = groupItems() - 1
+    const ri = roving.itemProps(at)
+    const segment = (
+      <View
+        ref={(node) => {
+          ri.ref(node)
+          triggerNode = node
         }}
+        role="button"
+        focusable={roving.isStop(at)}
+        accessibilityLabel={props.overflow?.label ?? 'More options'}
+        accessibilityState={{
+          expanded: overflowOpen(),
+        }}
+        testID={props.testID
+          ? `${props.testID}-overflow`
+          : undefined}
+        hitSlop={axisSlop(s().height)}
+        onFocus={() => ri.onFocus()}
+        onBlur={() => ri.onBlur()}
+        onTouchStart={e => triggerRipple.touchProps.onTouchStart(e)}
+        onPressDown={e => triggerRipple.touchProps.onPressDown(e)}
+        onPressUp={() => triggerRipple.touchProps.onPressUp()}
+        onLayout={triggerRipple.touchProps.onLayout}
+        onPress={() => overflowOpen.update(open => !open)}
+        android={{
+          ripple: {
+            color: withAlpha(triggerColors().stateLayer, stateLayerOpacityFrom(md, 'pressed')),
+            foreground: true,
+          },
+        }}
+        style={[
+          {
+            height: shells() && vertical()
+              ? '100%'
+              : s().height,
+            paddingLeft: s().leadingSpace,
+            paddingRight: s().trailingSpace,
+            minWidth: s().minSegmentWidth,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: triggerColors().container ?? undefined,
+            transitionProperty: 'backgroundColor, borderRadius',
+            ...morph(),
+            overflow: 'hidden',
+            width: shells() && !vertical()
+              ? '100%'
+              : undefined,
+          },
+          isStandard()
+            ? {
+                borderRadius: buttonGroupStandardRadius(shape(), false, squareRadius(), s().height / 2),
+              }
+            : buttonGroupSegmentRadii(
+                groupItems() === 1
+                  ? 'single'
+                  : 'end',
+                shape(),
+                false,
+                false,
+                connectedRows(),
+                vertical(),
+              ),
+        ]}
+        hoverStyle={{
+          backgroundColor: stateLayerBackground(
+            triggerColors().container,
+            triggerColors().stateLayer,
+            stateLayerOpacityFrom(md, 'hover'),
+          ),
+        }}
+        focusStyle={{
+          backgroundColor: stateLayerBackground(
+            triggerColors().container,
+            triggerColors().stateLayer,
+            stateLayerOpacityFrom(md, 'focus'),
+          ),
+        }}
+      >
+        {IS_ANDROID
+          ? null
+          : triggerRipple.ink(triggerColors().stateLayer)}
+        <Icon name="more-vert" size={s().iconSize} color={triggerColors().icon} />
+      </View>
+    )
+    // The trigger shares the connected width like any segment.
+    return shells()
+      ? (
+          <View style={{ flexBasis: 0, flexGrow: 1, alignItems: 'stretch' }}>
+            {segment}
+          </View>
+        )
+      : segment
+  }
+
+  /** The trailing overflow Menu (the collapsed options keep their behavior). */
+  const overflowMenu = () => (
+    <Menu
+      open={overflowOpen()}
+      onDismiss={() => overflowOpen.set(false)}
+      anchor={triggerNode}
+      testID={props.testID
+        ? `${props.testID}-overflow-menu`
+        : undefined}
+    >
+      <Each of={collapsedOptions()} key={option => option.id}>
+        {option => (
+          <MenuItem
+            label={option().label ?? option().accessibilityLabel ?? option().id}
+            icon={option().icon}
+            disabled={option().disabled}
+            selected={props.value.includes(option().id)}
+            selectMode={props.multiple
+              ? 'multiple'
+              : 'single'}
+            onPress={() => {
+              overflowOpen.set(false)
+              pressOption(option())
+            }}
+            testID={props.testID
+              ? `${props.testID}-overflow-${option().id}`
+              : undefined}
+          />
+        )}
       </Each>
-    </View>
+    </Menu>
   )
+
+  return (
+    <>
+      <View
+        ref={props.ref}
+        testID={props.testID}
+        class={props.class}
+        style={[
+          {
+            // The segment arrangement axis. The gap is the variant's
+            // between-space row (connected 2dp; standard 18/12/8/8/8dp — the
+            // larger XS/S paddings the a11y target rule asks for).
+            flexDirection: vertical()
+              ? 'column'
+              : 'row',
+            alignItems: 'stretch',
+            columnGap: vertical()
+              ? 0
+              : s().betweenSpace,
+            rowGap: vertical()
+              ? s().betweenSpace
+              : 0,
+            // The connected variant spans the surface width (the hub's width
+            // rule); the standard hugs its buttons; `stretch={false}` is the
+            // explicit connected opt-out.
+            alignSelf: stretched()
+              ? 'stretch'
+              : 'flex-start',
+          },
+          props.style,
+        ]}
+      >
+        <Each of={visibleOptions()} key={o => o.id}>
+          {(o, index) => {
+            // Per-row state — runs once per row; rows persist across
+            // selection changes, so the ripple instance and the segment's
+            // accessor closures live for the row's lifetime.
+            const ripple = createRipple()
+            const segDisabled = () => o().disabled === true
+            const segSelected = () => props.value.includes(o().id)
+            const colors = () =>
+              buttonGroupColors({
+                selected: segSelected(),
+                disabled: segDisabled(),
+              }, tokens)
+            /**
+             * The flat state-layer for hover/focus (theme helper: the
+             * unselected container is transparent, so the layer renders
+             * semi-transparent over the app surface; the selected segment
+             * gets the layer pre-blended into its fill).
+             */
+            const layered = (alpha: number): string =>
+              stateLayerBackground(colors().container, colors().stateLayer, alpha)
+            /** This row's position in the group (the overflow trigger is the end). */
+            const position = (): 'start' | 'middle' | 'end' | 'single' =>
+              index() === 0
+                ? groupItems() === 1
+                  ? 'single'
+                  : 'start'
+                : index() === groupItems() - 1
+                  ? 'end'
+                  : 'middle'
+            const standardRadius = () => buttonGroupStandardRadius(
+              shape(),
+              segSelected(),
+              squareRadius(),
+              s().height / 2,
+            )
+            /**
+             * The segment's corner mask: the connected silhouette (or its
+             * square derivation) or the standard's single radius; `held` is
+             * the pressed inner-corner row (the connected activeStyle).
+             */
+            const mask = (held: boolean): ViewStyle => isStandard()
+              ? {
+                  borderRadius: standardRadius(),
+                }
+              : buttonGroupSegmentRadii(
+                  position(),
+                  shape(),
+                  segSelected(),
+                  held,
+                  connectedRows(),
+                  vertical(),
+                )
+            const rovingItem = roving.itemProps(index())
+            /** The standard's pressed width target (undefined outside a press). */
+            const pressedWidth = () => isStandard()
+              ? standardWidths()?.[index()]
+              : undefined
+            const width = () => shells() && !vertical()
+              ? '100%'
+              : pressedWidth()
+            // The press host (visual segment). In the shell modes it is
+            // wrapped in the weight shell below; the testID stays here so
+            // tests target the same node either way. It reports `pressed` —
+            // ARIA's aria-pressed on the button role (nsh's toggle-button
+            // mapping, and what the web platform encodes).
+            const segment = (
+              <View
+                ref={node => rovingItem.ref(node)}
+                role="button"
+                disabled={segDisabled()}
+                focusable={roving.isStop(index())}
+                accessibilityLabel={o().accessibilityLabel}
+                accessibilityState={{
+                  pressed: segSelected(),
+                }}
+                testID={props.testID
+                  ? `${props.testID}-${o().id}`
+                  : o().id}
+                hitSlop={axisSlop(s().height)}
+                onFocus={() => rovingItem.onFocus()}
+                onBlur={() => rovingItem.onBlur()}
+                onPressDown={(e) => {
+                  // Disabled segments never take the expanded share.
+                  setPressed(segDisabled()
+                    ? null
+                    : o().id)
+                  if (!segDisabled())
+                    ripple.touchProps.onPressDown(e)
+                }}
+                onTouchStart={(e) => {
+                  if (!segDisabled())
+                    ripple.touchProps.onTouchStart(e)
+                }}
+                onPressUp={() => {
+                  setPressed(null)
+                  if (!segDisabled())
+                    ripple.touchProps.onPressUp()
+                }}
+                onLayout={(e: { bounds: Bounds }) => {
+                  ripple.touchProps.onLayout(e)
+                  // The standard press model needs the natural widths; the
+                  // connected's weights do not read frames.
+                  if (isStandard()) {
+                    measured.update(m => m[index()] === e.bounds.size.width
+                      ? m
+                      : { ...m, [index()]: e.bounds.size.width })
+                  }
+                }}
+                onPress={() => {
+                  if (segDisabled())
+                    return
+                  setPressed(null)
+                  pressOption(o())
+                }}
+                android={{
+                  ripple: {
+                    color: withAlpha(colors().stateLayer, stateLayerOpacityFrom(md, 'pressed')),
+                    foreground: true,
+                  },
+                }}
+                style={[
+                  {
+                    // Shell modes fill their weight shell along the shared
+                    // axis; outside them the size token applies. The standard
+                    // press replaces the width with the measured target.
+                    height: shells() && vertical()
+                      ? '100%'
+                      : s().height,
+                    paddingLeft: s().leadingSpace,
+                    paddingRight: s().trailingSpace,
+                    columnGap: s().iconLabelSpace,
+                    minWidth: s().minSegmentWidth,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: colors().container ?? undefined,
+                    transitionProperty: isStandard()
+                      ? 'backgroundColor, borderRadius, width'
+                      : 'backgroundColor, borderRadius',
+                    ...morph(),
+                    // Clips this segment's ink to its own rounded frame.
+                    overflow: 'hidden',
+                    width: width(),
+                  },
+                  mask(false),
+                ]}
+                hoverStyle={{
+                  backgroundColor: layered(stateLayerOpacityFrom(md, 'hover')),
+                }}
+                focusStyle={{
+                  backgroundColor: layered(stateLayerOpacityFrom(md, 'focus')),
+                }}
+                activeStyle={mask(true)}
+              >
+                {/* The pressed ink (non-Android): clipped by this segment's
+                    own rounded frame; color = the segment's state-layer
+                    color, selection-aware. */}
+                {IS_ANDROID
+                  ? null
+                  : ripple.ink(colors().stateLayer)}
+                {/* Custom item: the caller's element IS the content (the
+                    icon/label slots yield). It rides the managed chrome —
+                    press host, silhouette, selection fill, expand weight —
+                    and fades at the disabled content opacity when disabled
+                    (the element-icon contract: the caller owns its color). */}
+                {o().content != null
+                  ? (
+                      segDisabled()
+                        ? (
+                            <View style={{
+                              opacity: tokens.unselected.disabled.contentOpacity(),
+                            }}
+                            >
+                              {o().content}
+                            </View>
+                          )
+                        : (
+                            o().content
+                          )
+                    )
+                  : (
+                      <>
+                        {renderIconSlot(
+                          o().icon,
+                          s().iconSize,
+                          colors().icon,
+                          segDisabled(),
+                          tokens.unselected.disabled.contentOpacity(),
+                        )}
+                        {o().label != null
+                          ? (
+                              <Text style={[
+                                typeStyleFrom(md, s().typeRole),
+                                { color: colors().labelText },
+                              ]}
+                              >
+                                {o().label}
+                              </Text>
+                            )
+                          : null}
+                      </>
+                    )}
+              </View>
+            )
+            // The weight shell: carries the spec weights over a flexBasis-0
+            // share of the group's width (connected stretch) or of the
+            // caller's definite height (vertical expand) — it MUST stay free
+            // of padding and border (the layout engine floors a flex item's
+            // basis at padding+border). Outside the shell modes the segment
+            // sizes itself (the standard hug).
+            return shells()
+              ? (
+                  <View
+                    style={{
+                      flexBasis: 0,
+                      flexGrow: expand()
+                        ? segmentGrow(visibleCount(), pressedIndex(), index(), s().widthMultiplier)
+                        : 1,
+                      alignItems: 'stretch',
+                    }}
+                  >
+                    {segment}
+                  </View>
+                )
+              : (
+                  segment
+                )
+          }}
+        </Each>
+        {hasOverflow()
+          ? overflowTrigger()
+          : null}
+      </View>
+      {hasOverflow()
+        ? overflowMenu()
+        : null}
+    </>
+  )
+}
+
+/**
+ * The historical export: the connected variant kept as an alias of the new
+ * `ButtonGroup` (the default variant; the wrapper pins it so existing call
+ * sites do not depend on the default).
+ */
+export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
+  return <ButtonGroup {...props} variant="connected" />
 }

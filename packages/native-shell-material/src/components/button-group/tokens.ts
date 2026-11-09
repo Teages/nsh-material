@@ -1,33 +1,35 @@
 /**
- * The Connected Button Group's component tokens (`md.comp.button-group.*` →
- * `comp.buttonGroup.*`): the connected sets' geometry/shape rows for the two
- * exposed sizes and the standard sets' pressed-width rows.
+ * The Button Group's component tokens (`md.comp.button-group.*` →
+ * `comp.buttonGroup.*`): all TEN published size sets — five STANDARD and five
+ * CONNECTED — plus the projected color rows (the hub publishes no button-group
+ * color properties; the leaves project the replaced segmented-button set).
  *
  * References:
  * - .agents/skills/material-design/references/components/button-groups/specs.md
+ *   (all 10 sets: standard/connected × xsmall/small/medium/large/xlarge)
  * - .agents/skills/material-design/references/components/segmented-buttons/specs.md
  * - .agents/skills/material-3/references/androidx-material3/ButtonGroup.kt
  * - .agents/skills/material-3/references/androidx-material3/tokens/
- *   OutlinedSegmentedButtonTokens.kt
+ *   {ButtonGroupSmall,ConnectedButtonGroupSmall,OutlinedSegmentedButton}Tokens.kt
  *
- * The hub publishes no button-group color rows ("Button groups have no color
- * properties"), so the color leaves below project the replaced segmented-button
- * set. `container.shape` is `md.sys.shape.corner.full`, which has no numeric
- * entry, so it resolves to `height / 2`.
+ * Override paths (the hub's set rows):
  *
- * Override paths:
- *
- *   md.comp.buttonGroup.connected.<small|medium>.container.{height,shape}
- *   md.comp.buttonGroup.connected.<small|medium>.betweenSpace
- *   md.comp.buttonGroup.connected.<small|medium>.innerCorner.cornerSize
- *   md.comp.buttonGroup.connected.<small|medium>.pressed.innerCorner.cornerSize
- *   md.comp.buttonGroup.connected.<small|medium>.selected.innerCorner.cornerSize
- *   md.comp.buttonGroup.standard.<small|medium>.pressed.item.width.multiplier
- *   md.comp.buttonGroup.standard.<small|medium>.pressed.item.width.motion.spring.{stiffness,damping}
+ *   md.comp.buttonGroup.connected.<xsmall|small|medium|large|xlarge>.container.{height,shape}
+ *   md.comp.buttonGroup.connected.<size>.betweenSpace
+ *   md.comp.buttonGroup.connected.<size>.innerCorner.cornerSize
+ *   md.comp.buttonGroup.connected.<size>.pressed.innerCorner.cornerSize
+ *   md.comp.buttonGroup.connected.<size>.selected.innerCorner.cornerSize
+ *   md.comp.buttonGroup.standard.<size>.container.height
+ *   md.comp.buttonGroup.standard.<size>.betweenSpace
+ *   md.comp.buttonGroup.standard.<size>.pressed.item.width.multiplier
+ *   md.comp.buttonGroup.standard.<size>.pressed.item.width.motion.spring.{stiffness,damping}
  *   md.comp.buttonGroup.<selected|unselected>.{container,stateLayer}
  *   md.comp.buttonGroup.<selected|unselected>.{labelText,icon}.color
  *   md.comp.buttonGroup.<selected|unselected>.disabled.
  *       {container,labelText.color,icon.color,contentOpacity}
+ *
+ * `container.shape` is `md.sys.shape.corner.full`, which has no numeric
+ * entry, so it resolves to `height / 2`.
  */
 
 import type { ComponentDefaults, StaticColor } from '../../foundation/token/component-tokens'
@@ -43,10 +45,13 @@ import { derive } from '../../foundation/token/component-tokens'
  */
 export const BUTTON_GROUP_TOKEN_NAME = 'buttonGroup'
 
-/** The public `size` prop → the hub's size-set segment. */
+/** The public `size` prop → the hub's size-set segment (all five published). */
 export const BUTTON_GROUP_SIZE_TOKENS = {
+  xs: 'xsmall',
   sm: 'small',
   md: 'medium',
+  lg: 'large',
+  xl: 'xlarge',
 } as const
 
 export type ButtonGroupSizeToken
@@ -79,10 +84,14 @@ export interface ButtonGroupConnectedSizeTokenContract {
 }
 
 /**
- * One standard size set's PUBLIC contract: the pressed width rows applied by
- * `expandOnPress`.
+ * One standard size set's PUBLIC contract: the container height/between-space
+ * (the gaps that separate independent buttons — XS/S carry the larger
+ * paddings the a11y target rule needs) and the pressed width rows.
  */
 export interface ButtonGroupStandardSizeTokenContract {
+  readonly container: { readonly height: number }
+  /** `between-space` = 18/12/8/8/8dp, one per size. */
+  readonly betweenSpace: number
   readonly pressed: {
     readonly item: {
       readonly width: {
@@ -125,12 +134,18 @@ export interface ButtonGroupStateTokenContract {
  */
 export interface ButtonGroupTokenContract {
   readonly connected: {
+    readonly xsmall: ButtonGroupConnectedSizeTokenContract
     readonly small: ButtonGroupConnectedSizeTokenContract
     readonly medium: ButtonGroupConnectedSizeTokenContract
+    readonly large: ButtonGroupConnectedSizeTokenContract
+    readonly xlarge: ButtonGroupConnectedSizeTokenContract
   }
   readonly standard: {
+    readonly xsmall: ButtonGroupStandardSizeTokenContract
     readonly small: ButtonGroupStandardSizeTokenContract
     readonly medium: ButtonGroupStandardSizeTokenContract
+    readonly large: ButtonGroupStandardSizeTokenContract
+    readonly xlarge: ButtonGroupStandardSizeTokenContract
   }
   readonly selected: ButtonGroupStateTokenContract
   readonly unselected: ButtonGroupStateTokenContract
@@ -175,12 +190,16 @@ function connectedSize(
 }
 
 /**
- * One standard size set's press-width rows
- * (`md.comp.button-group.standard.<size>.pressed.item.width.*`), referencing
- * the sys fast-spatial (standard scheme) spring row.
+ * One standard size set (`md.comp.button-group.standard.<size>`): the
+ * container height + between-space rows and the press-width interaction,
+ * referencing the sys fast-spatial (standard scheme) spring row. The XS/S
+ * between-space (18/12) is the hub's larger inner padding for the 48×48
+ * accessibility target (accessibility.md §Interaction & style).
  */
-function standardSize(): ComponentDefaults<ButtonGroupStandardSizeTokenContract> {
+function standardSize(height: number, betweenSpace: number): ComponentDefaults<ButtonGroupStandardSizeTokenContract> {
   return {
+    container: { height },
+    betweenSpace,
     pressed: {
       item: {
         width: {
@@ -205,13 +224,19 @@ function standardSize(): ComponentDefaults<ButtonGroupStandardSizeTokenContract>
  */
 export const BUTTON_GROUP_TOKENS: ComponentDefaults<ButtonGroupTokenContract> = {
   connected: {
+    xsmall: connectedSize(32, 'small', 'extraSmall'),
     small: connectedSize(40, 'small', 'extraSmall'),
     medium: connectedSize(56, 'small', 'extraSmall'),
+    large: connectedSize(96, 'large', 'medium'),
+    xlarge: connectedSize(136, 'largeIncreased', 'large'),
   },
-  // The standard sets' press-width interaction, opted into by expandOnPress.
+  // The standard sizes' container/gap + press-width interaction.
   standard: {
-    small: standardSize(),
-    medium: standardSize(),
+    xsmall: standardSize(32, 18),
+    small: standardSize(40, 12),
+    medium: standardSize(56, 8),
+    large: standardSize(96, 8),
+    xlarge: standardSize(136, 8),
   },
   selected: {
     container: colorRef('secondaryContainer'),

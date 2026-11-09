@@ -32,7 +32,13 @@ import { open } from 'nsh/test'
 import { expect, test } from 'vitest'
 
 import { createThemeSource, lightSys, materialRef } from '../../../src'
-import { buttonGroupColors, segmentGrow } from '../../../src/components/button-group'
+import {
+  buttonGroupColors,
+  buttonGroupSegmentRadii,
+  buttonGroupStandardRadius,
+  segmentGrow,
+  standardPressWidths,
+} from '../../../src/components/button-group'
 import {
   BUTTON_GROUP_TOKEN_NAME,
   BUTTON_GROUP_TOKENS,
@@ -216,6 +222,144 @@ test('platforms (new modes): android and web render + press the custom item and 
   await web.press('id:bg-vertical-Shared')
   await web.waitFor('text:Vertical: Shared')
   await web.hover('id:bg-custom-All') // hover state layer path must not throw
+})
+
+test('roving: ONE Tab stop, horizontal arrows (disabled skipped, no wrap), Enter activates', async () => {
+  const app = await open('./tests/fixtures/button-group.tsx', { clock: {}, platform: 'macos' })
+  // The disabled third segment is inert and skipped by the arrows.
+  expect(app.enabled('id:bg-rove-three')).toBe(false)
+  await expect(() => app.press('id:bg-rove-three')).rejects.toThrow()
+  await app.press('id:bg-rove-focus-before')
+  await app.waitFor('text:Rove: one · focus before')
+  // ONE Tab stop: the Tab from the before sink lands on the first enabled
+  // segment; Right/Enter activates the next.
+  await app.keyboard.press('tab')
+  await app.keyboard.press('right')
+  await app.keyboard.press('enter')
+  await app.waitFor('text:Rove: two · focus before')
+  // Right from two skips the disabled three.
+  await app.keyboard.press('right')
+  await app.keyboard.press('enter')
+  await app.waitFor('text:Rove: four · focus before')
+  // No wrap (the hub's keyboard table publishes no wrap row).
+  await app.keyboard.press('right')
+  await app.keyboard.press('enter')
+  await app.waitFor('text:Rove: four · focus before')
+  // The group contributes exactly ONE Tab stop: the next Tab leaves it.
+  await app.keyboard.press('tab')
+  await app.waitFor('text:Rove: four · focus after')
+})
+
+test('standard variant: independent segments report their selection', async () => {
+  const app = await open('./tests/fixtures/button-group.tsx', { clock: {} })
+  expect(app.texts()).toContain('Standard: left')
+  await app.press('id:bg-standard-center')
+  await app.waitFor('text:Standard: center')
+  await app.press('id:bg-standard-right')
+  await app.waitFor('text:Standard: right')
+})
+
+test('sizes: the xs/lg/xl sets report like sm/md', async () => {
+  const app = await open('./tests/fixtures/button-group.tsx', { clock: {} })
+  await app.press('id:bg-xs-xs-one')
+  await app.waitFor('text:Sizes: xs-one')
+  await app.press('id:bg-lg-lg-one')
+  await app.waitFor('text:Sizes: lg-one')
+  await app.press('id:bg-xl-xl-one')
+  await app.waitFor('text:Sizes: xl-one')
+})
+
+test('overflow: the trailing options collapse into the trigger menu and keep their behavior', async () => {
+  const app = await open('./tests/fixtures/button-group.tsx', { clock: {} })
+  // Options from `from` onward are not segments; the trailing trigger is.
+  expect(app.shows('id:bg-overflow-a')).toBe(true)
+  expect(app.shows('id:bg-overflow-b')).toBe(true)
+  expect(app.shows('id:bg-overflow-c')).toBe(false)
+  expect(app.shows('id:bg-overflow-overflow')).toBe(true)
+  await app.press('id:bg-overflow-overflow')
+  await app.waitFor('id:bg-overflow-overflow-c')
+  // The hidden disabled option stays disabled in the menu.
+  expect(app.enabled('id:bg-overflow-overflow-d')).toBe(false)
+  await expect(() => app.press('id:bg-overflow-overflow-d')).rejects.toThrow()
+  // A menu row keeps the group's selection behavior and closes the menu.
+  await app.press('id:bg-overflow-overflow-c')
+  await app.waitFor('text:Overflow: c')
+  await app.waitFor('id:bg-overflow-overflow-c', { state: 'gone' })
+})
+
+test('width rule: the connected group spans its parent, the standard hugs its buttons', async () => {
+  const app = await open('./tests/fixtures/button-group.tsx', { clock: {} })
+  await app.press('id:bg-measure')
+  await app.waitUntil(() => {
+    const caption = app.texts().find(text => text.startsWith('Widths:')) ?? ''
+    return caption.includes('connected 420') && !caption.endsWith('standard 0')
+  })
+  const caption = app.texts().find(text => text.startsWith('Widths:')) ?? ''
+  const standardWidth = Number(caption.split('standard ')[1])
+  expect(standardWidth).toBeGreaterThan(0)
+  expect(standardWidth).toBeLessThan(420)
+})
+
+test('shape: the square silhouette derives its outer corners from the published inner-corner row; a standard selection flips round↔square', () => {
+  const rows = {
+    outer: 20,
+    inner: 8,
+    pressedInner: 4,
+    selectedInner: 20,
+  }
+  // Round: the outer corners are container.shape (the resolved full radius).
+  expect(buttonGroupSegmentRadii('start', 'round', false, false, rows, false)).toEqual({
+    borderTopLeftRadius: 20,
+    borderBottomLeftRadius: 20,
+    borderTopRightRadius: 8,
+    borderBottomRightRadius: 8,
+  })
+  // Square: the outer corners use the published inner-corner row (8) — the
+  // only non-full connected corner row, so the derivation invents no token.
+  expect(buttonGroupSegmentRadii('start', 'square', false, false, rows, false)).toEqual({
+    borderTopLeftRadius: 8,
+    borderBottomLeftRadius: 8,
+    borderTopRightRadius: 8,
+    borderBottomRightRadius: 8,
+  })
+  // The pressed/selected facing edges keep their own published rows.
+  expect(buttonGroupSegmentRadii('middle', 'round', false, true, rows, false)).toEqual({ borderRadius: 4 })
+  expect(buttonGroupSegmentRadii('middle', 'round', true, false, rows, false)).toEqual({ borderRadius: 20 })
+  // A vertical group transposes the outer/facing axes.
+  expect(buttonGroupSegmentRadii('start', 'round', false, false, rows, true)).toEqual({
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    borderBottomLeftRadius: 8,
+    borderBottomRightRadius: 8,
+  })
+  // The standard's single radius flips on selection (round↔square).
+  expect(buttonGroupStandardRadius('square', false, 12, 28)).toBe(12)
+  expect(buttonGroupStandardRadius('square', true, 12, 28)).toBe(28)
+  expect(buttonGroupStandardRadius('round', false, 12, 28)).toBe(28)
+  expect(buttonGroupStandardRadius('round', true, 12, 28)).toBe(12)
+})
+
+test('standard press widths: the held button gains 15% of its width, the neighbors fund it proportionally', () => {
+  const widths = [100, 100, 100]
+  const next = standardPressWidths(widths, 1, 0.15)
+  expect(Math.round(next[1] * 100) / 100).toBe(115)
+  expect(Math.round(next[0] * 100) / 100).toBe(92.5)
+  expect(Math.round(next[2] * 100) / 100).toBe(92.5)
+  // The total is conserved — the growth is funded exactly.
+  const total = next.reduce((sum, width) => sum + width, 0)
+  expect(total).toBeGreaterThan(299.999)
+  expect(total).toBeLessThan(300.001)
+  // Uneven natural widths: the gain comes off the neighbors in proportion to
+  // their own widths (80:60).
+  const uneven = standardPressWidths([80, 160, 60], 1, 0.15)
+  expect(uneven[1]).toBeGreaterThan(183.999)
+  expect(uneven[1]).toBeLessThan(184.001)
+  expect(uneven[0] + uneven[2]).toBeGreaterThan(115.999)
+  expect(uneven[0] + uneven[2]).toBeLessThan(116.001)
+  expect(uneven[0] / uneven[2]).toBeGreaterThan(1.333)
+  expect(uneven[0] / uneven[2]).toBeLessThan(1.334)
+  // No press (or an out-of-range index) passes the widths through.
+  expect(standardPressWidths(widths, -1, 0.15)).toEqual([100, 100, 100])
 })
 
 // The resolver stays import-consistent with the fixture's probes (the

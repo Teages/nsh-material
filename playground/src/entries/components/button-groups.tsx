@@ -14,8 +14,7 @@ import type { ButtonGroupOption } from '@teages/native-shell-material'
 
 import type { Entry } from '../../model'
 import {
-  Button,
-
+  ButtonGroup,
   ConnectedButtonGroup,
   Icon,
   typeStyleFrom,
@@ -29,36 +28,37 @@ const LIBRARY_ACTIONS: ButtonGroupOption[] = [
   { id: 'Shared', label: 'Shared', icon: 'share' },
 ]
 
+/**
+ * The STANDARD variant (button-groups/overview "Two variants: standard and
+ * connected"): independent buttons separated by the standard set's between
+ * space, the group hugging its buttons; a selected button flips its shape
+ * (round↔square) and a press widens the held button while the neighbors
+ * compress. The page's standard figures are square, so the demo opts into
+ * `shape="square"`.
+ */
 function StandardGroupDemo() {
   const md = useMaterialTheme()
-  const pressed = signal(0)
+  const value = signal<string[]>(['save'])
+  const selected = computed(() => value()[0] ?? 'none')
   return (
     <View class="flex-col gap-3">
-      <View class="flex-row flex-wrap items-center gap-2">
-        <Button
-          variant="filled"
-          label="Save"
-          testID="demo-buttongroup-standard-save"
-          onPress={() => pressed.update(n => n + 1)}
-        />
-        <Button
-          variant="tonal"
-          label="Share"
-          testID="demo-buttongroup-standard-share"
-          onPress={() => pressed.update(n => n + 1)}
-        />
-        <Button
-          variant="outlined"
-          label="Cancel"
-          testID="demo-buttongroup-standard-cancel"
-          onPress={() => pressed.update(n => n + 1)}
-        />
-      </View>
+      <ButtonGroup
+        variant="standard"
+        shape="square"
+        options={[
+          { id: 'save', label: 'Save' },
+          { id: 'share', label: 'Share' },
+          { id: 'cancel', label: 'Cancel' },
+        ]}
+        value={value()}
+        onChange={next => value.set(next)}
+        testID="demo-buttongroup-standard"
+      />
       <Text style={{
         ...typeStyleFrom(md, 'bodySmall'),
         color: md.sys.color.onSurfaceVariant(),
       }}
-      >Pressed: {pressed()}
+      >Selected: {selected()}
       </Text>
     </View>
   )

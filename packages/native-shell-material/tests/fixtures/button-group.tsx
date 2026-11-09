@@ -20,10 +20,11 @@
  * Texts). Painted pixels stay with `tools/catalog-visual.mts`.
  */
 
+import type { ViewRef } from 'nsh'
 import type { ButtonGroupOption } from '../../src/index'
 
 import { mount, Scroll, signal, Text, View } from 'nsh'
-import { ConnectedButtonGroup, Icon } from '../../src/index'
+import { ButtonGroup, ConnectedButtonGroup, Icon } from '../../src/index'
 import { BaselineTheme } from './test-theme'
 
 /**
@@ -55,6 +56,24 @@ function ButtonGroupDemoApp() {
   // Vertical stacks: the resting hug stack and the definite-height expand
   // pool share ONE readout (they never share press machinery).
   const vertical = signal('All')
+  // Roving (one Tab stop + arrows), the trailing overflow, the standard
+  // variant and the width-rule measurement.
+  const roveSel = signal('one')
+  const roveFocus = signal('')
+  const overflowSel = signal('a')
+  const standardSel = signal('left')
+  const sizeSel = signal('xs-one')
+  const connectedWidth = signal(0)
+  const standardWidth = signal(0)
+  let roveBeforeNode: ViewRef | undefined
+  let measureConnected: ViewRef | undefined
+  let measureStandard: ViewRef | undefined
+  const measureGroups = async () => {
+    const connected = await measureConnected?.measure()
+    const standard = await measureStandard?.measure()
+    connectedWidth.set(connected?.bounds.size.width ?? 0)
+    standardWidth.set(standard?.bounds.size.width ?? 0)
+  }
 
   const scaleOptions: ButtonGroupOption[] = [
     { id: 'days', label: 'Days' },
@@ -228,6 +247,189 @@ function ButtonGroupDemoApp() {
         </View>
         <Text testID="c-vertical" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
           {`Vertical: ${vertical()}`}
+        </Text>
+
+        {/* Roving: ONE Tab stop (the first enabled segment), arrows along
+            the horizontal axis, disabled skipped; the focus sinks bracket
+            the group so leaving it by Tab is observable. */}
+        <View style={{ flexDirection: 'row', columnGap: 8, alignItems: 'center' }}>
+          <View
+            role="button"
+            accessibilityLabel="Focus before the roving group"
+            focusable
+            ref={node => (roveBeforeNode = node)}
+            onFocus={() => roveFocus.set('before')}
+            testID="bg-rove-before"
+            style={{ padding: 8, backgroundColor: '#eeeeee' }}
+          >
+            <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>Before</Text>
+          </View>
+          <ButtonGroup
+            options={[
+              { id: 'one', label: 'One' },
+              { id: 'two', label: 'Two' },
+              { id: 'three', label: 'Three', disabled: true },
+              { id: 'four', label: 'Four' },
+            ]}
+            value={[
+              roveSel(),
+            ]}
+            stretch={false}
+            testID="bg-rove"
+            onChange={next => roveSel.set(next[0] ?? '')}
+          />
+          <View
+            role="button"
+            accessibilityLabel="After the roving group"
+            focusable
+            onFocus={() => roveFocus.set('after')}
+            testID="bg-rove-after"
+            style={{ padding: 8, backgroundColor: '#eeeeee' }}
+          >
+            <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>After</Text>
+          </View>
+        </View>
+        <View
+          role="button"
+          testID="bg-rove-focus-before"
+          onPress={() => roveBeforeNode?.focus()}
+          style={{ padding: 8, backgroundColor: '#dddddd', alignSelf: 'flex-start' }}
+        >
+          <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>Focus the roving start</Text>
+        </View>
+        <Text testID="c-rove" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+          {`Rove: ${roveSel()} · focus ${roveFocus()}`}
+        </Text>
+
+        {/* Trailing overflow: options from index 2 move into the trailing
+            menu (caller-driven; the group observes no window). */}
+        <View style={{
+          flexDirection: 'row',
+          columnGap: 8,
+          alignItems: 'center',
+          width: 420,
+        }}
+        >
+          <ButtonGroup
+            options={[
+              { id: 'a', label: 'A' },
+              { id: 'b', label: 'B' },
+              { id: 'c', label: 'C' },
+              { id: 'd', label: 'D', disabled: true },
+            ]}
+            value={[
+              overflowSel(),
+            ]}
+            overflow={{ from: 2 }}
+            testID="bg-overflow"
+            onChange={next => overflowSel.set(next[0] ?? '')}
+          />
+        </View>
+        <Text testID="c-overflow" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+          {`Overflow: ${overflowSel()}`}
+        </Text>
+
+        {/* The STANDARD variant: independent buttons, hugging; selection
+            flips the shape (the pure helpers pin the rule). */}
+        <View style={{ flexDirection: 'row', columnGap: 8, alignItems: 'center' }}>
+          <ButtonGroup
+            variant="standard"
+            shape="square"
+            options={[
+              { id: 'left', label: 'Left' },
+              { id: 'center', label: 'Center' },
+              { id: 'right', label: 'Right' },
+            ]}
+            value={[
+              standardSel(),
+            ]}
+            testID="bg-standard"
+            onChange={next => standardSel.set(next[0] ?? '')}
+          />
+        </View>
+        <Text testID="c-standard" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+          {`Standard: ${standardSel()}`}
+        </Text>
+
+        {/* The five published sizes (xs/lg/xl here; sm/md above) report the
+            same way. */}
+        <View style={{ flexDirection: 'row', columnGap: 8, alignItems: 'center' }}>
+          <ButtonGroup
+            size="xs"
+            options={[
+              { id: 'xs-one', label: 'XS' },
+            ]}
+            value={[
+              sizeSel(),
+            ]}
+            stretch={false}
+            testID="bg-xs"
+            onChange={next => sizeSel.set(next[0] ?? '')}
+          />
+          <ButtonGroup
+            size="lg"
+            options={[
+              { id: 'lg-one', label: 'Large' },
+            ]}
+            value={[
+              sizeSel(),
+            ]}
+            stretch={false}
+            testID="bg-lg"
+            onChange={next => sizeSel.set(next[0] ?? '')}
+          />
+          <ButtonGroup
+            size="xl"
+            options={[
+              { id: 'xl-one', label: 'XL' },
+            ]}
+            value={[
+              sizeSel(),
+            ]}
+            stretch={false}
+            testID="bg-xl"
+            onChange={next => sizeSel.set(next[0] ?? '')}
+          />
+        </View>
+        <Text testID="c-sizes" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+          {`Sizes: ${sizeSel()}`}
+        </Text>
+
+        {/* The width rule: the connected group spans a fixed 420dp parent,
+            the standard group hugs its buttons (measured by the trigger). */}
+        <View style={{ width: 420, alignSelf: 'flex-start', rowGap: 8 }} testID="bg-measure-row">
+          <ButtonGroup
+            ref={node => (measureConnected = node)}
+            options={[
+              { id: 'mA', label: 'Alpha' },
+              { id: 'mB', label: 'Beta' },
+            ]}
+            value={[]}
+            testID="bg-measure-connected"
+          />
+          <ButtonGroup
+            ref={node => (measureStandard = node)}
+            variant="standard"
+            options={[
+              { id: 'mA', label: 'Alpha' },
+              { id: 'mB', label: 'Beta' },
+            ]}
+            value={[]}
+            testID="bg-measure-standard"
+          />
+        </View>
+        <View
+          role="button"
+          testID="bg-measure"
+          onPress={() => {
+            void measureGroups()
+          }}
+          style={{ padding: 8, backgroundColor: '#dddddd', alignSelf: 'flex-start' }}
+        >
+          <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>Measure</Text>
+        </View>
+        <Text testID="c-measure" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+          {`Widths: connected ${connectedWidth()} · standard ${standardWidth()}`}
         </Text>
 
         {/* Resolver probes (see the header): content colors AND container
