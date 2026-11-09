@@ -26,6 +26,9 @@ import {
 
 export * from './tokens'
 
+// UNIMPLEMENTED(configuration): the actionable card's link role — .agents/skills/material-design/references/components/cards/accessibility.md §Labeling elements "Directly actionable cards can have the button or link role, depending on how they're used."; `onPress` always reports role="button" (CardProps exposes no role choice; the repo reserves `link` for targets outside the app).
+// UNIMPLEMENTED(behavior): drag/swipe reorder's single-pointer alternative — .agents/skills/material-design/references/components/cards/accessibility.md §Dragging and dismissing "To meet Material's accessibility standards, any dragging and swiping interactions need a single-pointer alternative, like selecting the same actions from a menu."; Card exposes no drag/swipe reorder gesture or menu, so a caller adding one must provide the alternative (a menu/bottom sheet) and keep it off the card while dragging.
+
 export type CardVariant = 'elevated' | 'filled' | 'outlined'
 
 export interface CardProps {
@@ -33,11 +36,24 @@ export interface CardProps {
   variant?: CardVariant
   /**
    * Makes the card pressable (an implied button — accessibility.md:
-   * actionable cards ripple; static ones don't).
+   * actionable cards ripple; static ones don't). The pressable card is ONE
+   * accessibility element named by its content: nsh's pressable wrapper is a
+   * single element on iOS (and an ARIA button's content is presentational), so
+   * it must NOT contain buttons, links or other actionable content —
+   * accessibility.md §Interaction & style: "An action shouldn't be placed on
+   * an actionable surface." Use a non-actionable card with the actions inside
+   * instead.
    */
   onPress?: (e?: PressEvent) => void
   /** Blocks presses and applies the variant's disabled rows. */
   disabled?: boolean
+  /**
+   * Caller-owned content. Decorative media (a purely illustrative image or
+   * icon) must be hidden from assistive tech by the caller —
+   * accessibility.md §Labeling elements: "If an image in a card is purely
+   * decorative, hide it from screen readers." The card does not inspect
+   * children.
+   */
   children?: JSX.Element
   /**
    * Layout-only classes for the caller (visual overrides go through
@@ -125,6 +141,11 @@ export function Card(props: CardProps) {
   return (
     <View
       testID={props.testID}
+      // Actionable: one named button element (its content is the name and is
+      // presentational); non-actionable: a pure container with NO role and no
+      // Tab stop (accessibility.md §Labeling elements "Non-actionable cards
+      // are purely containers, so they don't need a role"), whose actionable
+      // children stay the stops.
       role={props.onPress ? 'button' : undefined}
       disabled={props.disabled}
       onPress={props.disabled ? undefined : props.onPress}

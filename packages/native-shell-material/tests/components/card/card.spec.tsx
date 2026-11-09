@@ -236,3 +236,29 @@ test('state styles consume each state\'s OWN elevation row (focus/disabled inclu
     boxShadow: 'none',
   })
 })
+
+test('a11y: an actionable card is one button stop named by its content; static cards are not stops while their buttons are', async () => {
+  const app = await open('./tests/fixtures/card-actions.tsx', { platform: 'macos', clock: {} })
+  // The directly actionable card is one button element, named by its content.
+  expect(app.shows('role:button[Pressable card]')).toBe(true)
+  // A non-actionable card is a pure container: no role of its own.
+  expect(app.shows('role:button[Static card A]')).toBe(false)
+  // The Tab order: the actionable card, then the first static card's Button,
+  // then the second's. The static cards themselves are not stops (each Tab
+  // press lands on a Button inside them, proved by its own counter).
+  await app.keyboard.press('tab')
+  await app.keyboard.press('space')
+  await app.waitFor('text:presses:1 first:0 second:0')
+  await app.keyboard.press('tab')
+  await app.keyboard.press('space')
+  await app.waitFor('text:presses:1 first:1 second:0')
+  await app.keyboard.press('tab')
+  await app.keyboard.press('space')
+  await app.waitFor('text:presses:1 first:1 second:1')
+})
+
+test('a11y: a disabled actionable card keeps the button role and reports disabled', async () => {
+  const app = await open('./tests/fixtures/card.tsx', { clock: {} })
+  expect(app.shows('role:button[disabled card]')).toBe(true)
+  expect(app.enabled('role:button[disabled card]')).toBe(false)
+})
