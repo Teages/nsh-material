@@ -26,7 +26,7 @@
  * wired to the `layout` prop (the component does not measure the window).
  */
 
-import type { JSX, ViewRef } from 'nsh'
+import type { InputRef, JSX, ViewRef } from 'nsh'
 import type { IconSource } from '../../foundation/icon'
 import type { TimingPairing } from '../../foundation/motion'
 
@@ -491,16 +491,19 @@ function SearchSurface(props: SearchSurfaceProps) {
   // search/accessibility.md §Initial focus: "Initial focus lands on the
   // first interactive element. This is often a leading icon button or text
   // field." The divided layout owns its Input, so the FIELD takes the
-  // initial focus; the contained layout embeds SearchBar, whose input the
-  // family cannot reach (SearchBarProps exposes no input ref), so its
-  // leading back affordance takes it. Both channels: the screen-reader focus
-  // and the keyboard focus (the native dialog does not auto-focus).
+  // initial focus; the contained layout embeds SearchBar and now reaches that
+  // input through `SearchBarProps.inputRef`, so the embedded FIELD takes it
+  // too — the leading back affordance is the last fallback (e.g. a theme that
+  // replaces the input). Both channels: the screen-reader focus and the
+  // keyboard focus (the native dialog does not auto-focus); only the open
+  // edge runs it.
   let backNode: ViewRef | undefined
   let fieldNode: ViewRef | undefined
+  let barInput: InputRef | undefined
   effect(() => {
     if (!props.open)
       return
-    const node = fieldNode ?? backNode
+    const node = fieldNode ?? barInput ?? backNode
     if (node === undefined)
       return
     setAccessibilityFocus(node)
@@ -545,6 +548,9 @@ function SearchSurface(props: SearchSurfaceProps) {
       value={props.query}
       onChange={props.onChange}
       placeholder={props.placeholder}
+      inputRef={(node) => {
+        barInput = node
+      }}
       leadingIcon={(
         <BackAffordance
           ref={node => (backNode = node)}
@@ -656,11 +662,13 @@ function SearchSurface(props: SearchSurfaceProps) {
 
   // The results Scroll — the "container for search suggestions or
   // results". `results` (caller-rendered) wins when both are given.
-  // UNIMPLEMENTED(behavior), narrowed: the caller-supplied `results`
-  // element owns its rows, so the family cannot rove over them; an app
-  // using `results` composes foundation/roving-focus over its own rows.
-  // The `resultItems` contract above DOES answer the hub's
-  // "Arrows | Navigate between search result items".
+  // CALLER OWNERSHIP: the hub says search results use the LIST component
+  // (search/accessibility.md:75), and this library's List rows already rove
+  // (one Tab stop, arrows walking the rows), so a `results` built from List
+  // answers the result keyboard rule. A caller-rendered ARBITRARY subtree
+  // stays app-owned by design — the family does not re-implement focus
+  // navigation over content it did not build. `resultItems` is the
+  // family-rendered alternative with the same one-stop + arrows contract.
   const resultsScroll = () => !hasResults()
     ? null
     : (

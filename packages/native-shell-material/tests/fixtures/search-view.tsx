@@ -84,6 +84,7 @@ function pairingState() {
   return {
     open: signal(false),
     barFocused: signal(false),
+    fieldFocused: signal(false),
     q: signal('Ceres'),
   }
 }
@@ -300,6 +301,12 @@ function PairingControls(props: { s: PairingState }) {
           ? 'yes'
           : 'no'}`}
       />
+      <Caption
+        id="caption-pair-field"
+        text={`pair field:${s.fieldFocused()
+          ? 'yes'
+          : 'no'}`}
+      />
       <View style={{ padding: 8 }}>
         <SearchBar
           testID="pair-bar"
@@ -327,6 +334,7 @@ function PairingSurface(props: { s: PairingState }) {
       query={s.q()}
       onChange={({ value }) => s.q.set(value)}
       placeholder="Paired search"
+      onFocusChange={f => s.fieldFocused.set(f)}
     />
   )
 }

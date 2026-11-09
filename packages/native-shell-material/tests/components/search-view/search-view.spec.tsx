@@ -182,20 +182,22 @@ test('the divided (baseline) style stays live: flat header rows, the clear affor
   await app.waitFor('id:dv-bar', { state: 'gone' })
 })
 
-test('the hub\'s focused-search flow: the entry bar\'s focus opens the view; the view\'s back closes it', async () => {
+test('the hub\'s focused-search flow: the entry bar opens the view and its field takes the focus; back closes it', async () => {
   const app = await open('./tests/fixtures/search-view.tsx', { clock: {} })
   expect(app.shows('id:pair')).toBe(false)
   // Selecting the entry point (typing focuses its input) opens focused
   // search: "When a search entry point is selected, it opens focused
-  // search."
+  // search." The view's embedded field now takes that focus through
+  // SearchBarProps.inputRef — the entry bar RELEASES it (the old residual
+  // focus was the input-ref gap this row closes).
   await app.type('id:pair-bar-input', 'x')
   await app.waitFor('id:pair')
   await app.waitFor('text:pair open:yes')
-  await app.waitFor('text:pair bar focused:yes')
+  await app.waitFor('text:pair field:yes')
+  await app.waitFor('text:pair bar focused:no')
   // The back affordance "releases focus, dismisses any suggestions or
   // results, and returns the search bar to its original state" — the view
-  // closes (the entry bar's residual focus is the documented search-bar
-  // autoFocus/inputRef gap).
+  // closes.
   await app.press('id:pair-back')
   await app.waitFor('id:pair', { state: 'gone' })
   await app.waitFor('text:pair open:no')

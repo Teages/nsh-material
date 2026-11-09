@@ -37,6 +37,34 @@ test('modal: the divided search field has the focus on open; Escape and back clo
   await app.waitFor('id:dv-bar', { state: 'gone' })
 })
 
+test('modal: the contained layout focuses the embedded bar input on open', async () => {
+  const app = await open(FIXTURE, { clock: {}, platform: 'macos' })
+  await app.press('id:fs-open')
+  await app.waitFor('id:fs')
+  // The contained layout embeds SearchBar; its input now takes the initial
+  // focus through SearchBarProps.inputRef. The OLD behavior focused the
+  // leading back affordance — this is the deliberate new contract (the hub's
+  // "Initial focus lands on the first interactive element. This is often a
+  // leading icon button or text field.").
+  await app.waitFor('text:fs focused:yes')
+})
+
+test('modal: caller results built from List join the surface\'s focus walk — Tab, arrows, Enter', async () => {
+  const app = await open(FIXTURE, { clock: {}, platform: 'macos' })
+  await app.press('id:fs-open')
+  await app.waitFor('id:fs')
+  await app.waitFor('text:fs focused:yes')
+  // The hub says search results use the list component (search/
+  // accessibility.md:75); this `results` is a library List, whose rows are
+  // ONE Tab stop with flat arrow roving. From the focused input: Tab reaches
+  // that stop, Down walks to the next row, Enter presses it. ONE walk: the
+  // list's own roving contract stays in the list suite.
+  await app.keyboard.press('tab')
+  await app.keyboard.press('down')
+  await app.keyboard.press('enter')
+  await app.waitFor('text:fs picked:Mercury')
+})
+
 test('modal: the background is not a Tab stop while the surface is open (macOS)', async () => {
   const app = await open(FIXTURE, { clock: {}, platform: 'macos' })
   await app.press('id:fs-open')
