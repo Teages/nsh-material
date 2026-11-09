@@ -20,6 +20,17 @@
  *   measures the thumb and feeds its width into the gap).
  * - No ripple and no state layer: the pressed cue is the handle narrowing
  *   ("the slider handle shrinks in width and the value appears").
+ * - A range renders TWO accessible elements (one per thumb), each with the
+ *   pinned per-thumb value range (Slider.kt:1440-1545, 2891-3030); the ROOT
+ *   drops its role/label (`accessible={false}`) so iOS does not merge the
+ *   tree into one element. The drag/seek keep the documented crossing rule;
+ *   the AT/keyboard stepping clamps each thumb at the other end (the pinned
+ *   keyboard rule). The names are the caller label + the resource-derived
+ *   "range start"/"range end" (the vendored Strings carry identifiers only).
+ * - The coarse step is the pinned PageUp/PageDown scheme (Slider.kt:1101-1175):
+ *   a page of clamped(actualSteps/10,1,10) intervals. The hub's "Space &
+ *   Arrows" wording cannot be expressed in nsh's keymap (no key-up or
+ *   modifier-held-while-arrowing channel; `space` is an ordinary key).
  */
 
 import type { Bounds, JSX, ViewRef } from 'nsh'
@@ -222,6 +233,54 @@ export interface SliderProps {
 type End = 0 | 1
 
 /**
+ * The PageUp/PageDown value delta, from the pinned keyboard scheme
+ * (androidx Slider.kt:1101-1175 `slideOnKeyEvents`): a page is
+ * `clamp(actualSteps / 10, 1, 10)` steps of `range / actualSteps`, where
+ * `actualSteps = steps + 1` (the interval count; 100 when continuous) and
+ * `actualSteps / 10` is KOTLIN INT DIVISION (`/` on `Int`), not a floor of
+ * a float ratio: 16 intervals page by 1, never 1.6. Our `step` IS the grid
+ * interval (the family's last interval may be truncated, so the interval is
+ * `step`, not `range / intervals`), so:
+ * - stepped: `clamp(floor(intervals / 10), 1, 10) × step`
+ *   (0..100 step 10 → 10; step 20 → 20; step 6 → 16 intervals → page 1 → 6);
+ * - continuous: `10 × range / 100` = 10% of the range (0..100 → 10,
+ *   0..10 → 1).
+ *
+ * The hub's "Space & Arrows — increase and decrease the value by one
+ * interval or one stop indicator" (sliders/accessibility.md §Keyboard
+ * navigation) maps to these PageUp/PageDown keys: nsh's keymap exposes no
+ * key-up/modifier-held-while-arrowing channel (`space` is an ordinary key —
+ * the key-name docs in `.nsh/types/nsh/index.d.ts`), so a literal held
+ * Space+Arrow cannot be expressed.
+ */
+export function sliderPageDelta(min: number, max: number, step?: number): number {
+  const range = Math.max(0, max - min)
+  if (range <= 0)
+    return 0
+  // The step grid's interval count (a non-divisible range keeps its
+  // truncated last interval); continuous sliders take androidx's 100.
+  const stepped = step !== undefined && step > 0
+  const intervals = stepped
+    ? Math.max(1, Math.floor(range / step))
+    : 100
+  // Kotlin `Int / Int` truncates: floor, not a float ratio.
+  const page = Math.min(10, Math.max(1, Math.floor(intervals / 10)))
+  return page * (stepped
+    ? step
+    : range / 100)
+}
+
+/**
+ * The range thumbs' assistive-tech box: 44pt is iOS's minimum accessible
+ * target (the frame VoiceOver reports); on Android the 48dp target is
+ * already carried by the slider root's own `hitSlop` (the whole track is
+ * the press host and lifts the 44dp handle row to 48), so the a11y box
+ * stays 44 on every platform. A house measurement — no hub row publishes
+ * the thumb's hit box.
+ */
+const THUMB_A11Y_TARGET = 44
+
+/**
  * The MD3 Expressive slider: a thick rounded track (active `primary`,
  * inactive `secondary-container`) with a vertical handle bar that
  * narrows while pressed/dragged/focused, segment gaps around the
@@ -258,17 +317,26 @@ export function Slider(props: SliderProps) {
     ? height
     : width)
   // The end the current gesture grabbed (decided at claim time by nearest
-  // handle, then HELD for the whole gesture); the keyboard's active end is
-  // the `activeEnd` signal (the last end a gesture or key drove).
-  let dragEnd: End = 0
+  // handle, then HELD for the whole gesture) — a signal so only THAT
+  // handle narrows while dragging (androidx's per-thumb drag interaction);
+  // the keyboard's active end is the `activeEnd` signal (the last end a
+  // gesture or key drove).
+  const dragEnd = signal<End>(0)
   const activeEnd = signal<End>(0)
   // The active axis length in points (root onLayout — width horizontally,
   // height vertically): the per-step stops' px tests read it.
   const axisLength = signal(0)
 
-  // Whether the slider root holds the keyboard focus (drives the arrow
-  // bindings below AND the handle narrowing — focus.handle.width 2dp).
+  // Whether the slider (its root, or one of a range's thumbs) holds the
+  // keyboard focus (drives the arrow bindings below AND the handle
+  // narrowing — focus.handle.width 2dp).
   const focused = signal(false)
+  /**
+   * In range mode, the thumb that holds the focus (0 start, 1 end): only
+   * that handle narrows (androidx's per-thumb focus ring, Slider.kt
+   * 1456-1478), and the keyboard/home/end/page keys drive it.
+   */
+  const focusEnd = signal<End | null>(null)
   // Pointer hover (the hover color row group; the handle width stays 4dp).
   const hovered = signal(false)
   // Whether a granted drag is in flight (drives the narrowing + label).
@@ -530,22 +598,23 @@ export function Slider(props: SliderProps) {
     if (props.disabled || axisLen() <= 0)
       return
     const next = clampStep(valueAt(posInView))
-    dragEnd = isRange()
+    const grabbed = isRange()
       ? nearestEnd(posInView)
       : 0
+    dragEnd.set(grabbed)
     // Only signal on a real end change: in single mode this is always 0,
     // so seeks never re-render through `activeEnd` (the value change does
     // that anyway).
-    if (activeEnd() !== dragEnd)
-      activeEnd.set(dragEnd)
-    applyEnd(dragEnd, next)
+    if (activeEnd() !== grabbed)
+      activeEnd.set(grabbed)
+    applyEnd(grabbed, next)
   }
 
   /** Applies `next` to the end the current gesture grabbed. */
   const moveGrabbedEnd = (posInView: number) => {
     if (props.disabled || axisLen() <= 0)
       return
-    applyEnd(dragEnd, clampStep(valueAt(posInView)))
+    applyEnd(dragEnd(), clampStep(valueAt(posInView)))
   }
 
   /** The step grid's increment: `step`, or one value unit (hub: "one value"). */
@@ -553,17 +622,55 @@ export function Slider(props: SliderProps) {
     ? props.step
     : 1)
 
+  /** The end's current value (slot order: 0 = value, 1 = value2). */
+  const endValue = (end: End) => (end === 1
+    ? props.value2 ?? props.value
+    : props.value)
+
   /**
-   * Moves `end` by `delta` steps, clamped onto the step grid and the range —
-   * the ONE stepper behind both the arrow keys and the accessibility
-   * increment/decrement actions, so an AT user gets exactly the keyboard's
-   * arithmetic.
+   * The bounds the end may move within: single = the whole range; in range
+   * mode each thumb's range ends at the OTHER thumb (pinned Slider.kt:
+   * 2891-2955 start `trackRange.start..endValue`, 2957-3020 end
+   * `startValue..trackRange.endInclusive`). The DRAG path does not use
+   * these — slots may CROSS while dragging (the header's documented
+   * choice) — only the AT/keyboard steppers do.
    */
+  const endBounds = (end: End): [number, number] => {
+    const min = props.min ?? 0
+    const max = props.max ?? 100
+    if (!isRange())
+      return [min, max]
+    return end === 0
+      ? [min, props.value2 ?? props.value]
+      : [props.value, max]
+  }
+
+  /**
+   * Applies `next` to `end`, clamped into the end's own bounds — the ONE
+   * stepper behind the arrow keys, Home/End and the accessibility
+   * increment/decrement actions, so an AT user gets exactly the keyboard's
+   * arithmetic (and a range thumb can never cross its partner by keyboard).
+   */
+  const moveEnd = (end: End, next: number) => {
+    const [lo, hi] = endBounds(end)
+    applyEnd(end, clampStep(Math.min(hi, Math.max(lo, next))))
+  }
+
+  /** Moves `end` by `delta` steps. */
   const stepEnd = (end: End, delta: number) => {
-    const base = end === 1
-      ? props.value2 ?? props.value
-      : props.value
-    applyEnd(end, clampStep(base + delta * stepSize()))
+    moveEnd(end, endValue(end) + delta * stepSize())
+  }
+
+  /**
+   * The PageUp/PageDown jump: the pinned page delta ([[sliderPageDelta]])
+   * added to the end's value, then the same clamping as every other
+   * keyboard step.
+   */
+  const pageEnd = (end: End, sign: number) => {
+    moveEnd(
+      end,
+      endValue(end) + sign * sliderPageDelta(props.min ?? 0, props.max ?? 100, props.step),
+    )
   }
 
   /**
@@ -634,28 +741,34 @@ export function Slider(props: SliderProps) {
     onPanResponderTerminate: () => dragging.set(false),
   })
 
-  // Arrow-key stepping while the slider has keyboard focus — never while
-  // disabled. Bindings are app-global, so they exist only while focused
-  // (effect + cleanup). Handlers read `props` at call time, so the effect
-  // never rebinds on mere value changes; reading `props.disabled` here
-  // means flipping it mid-focus re-runs this effect and unbinds. Every
-  // binding drives the ACTIVE end (slot 0 in single mode — the pre-range
-  // behavior, unchanged; in range mode the last-dragged end).
+  // Arrow/Home/End/Page-key stepping while the slider (or a range thumb)
+  // holds the keyboard focus — never while disabled. Bindings are
+  // app-global, so they exist only while focused (effect + cleanup).
+  // Handlers read `props` at call time, so the effect never rebinds on mere
+  // value changes; reading `props.disabled` here means flipping it mid-focus
+  // re-runs this effect and unbinds. The driven end is the focused thumb in
+  // range mode, else the last-driven end (single mode: always 0). Every
+  // stepper moves within the end's own bounds (Slider.kt:2891-3030), so a
+  // keyboard/AT step can never cross a range's other thumb.
   effect(() => {
     if (!focused() || props.disabled)
       return
-    const stepBy = (delta: number) => stepEnd(activeEnd(), delta)
-    // UNIMPLEMENTED(behavior): the Space+Arrow coarse step ("one interval",
-    // larger than a plain arrow's one value/stop) — .agents/skills/material-design/references/components/sliders/accessibility.md "Space & Arrows — Increase and decrease the value by one interval or one stop indicator".
-    // `repeat: true` on the whole group: it is what lets a HELD arrow walk
-    // (per `KeyBindingOptions`, off means fire once until release); home/end
-    // are idempotent, so repeating them is harmless.
+    const driven = () => focusEnd() ?? activeEnd()
+    // `repeat: true` on the whole group: it is what lets a HELD key walk
+    // (per `KeyBindingOptions`, off means fire once until release); Home/End
+    // are idempotent, so repeating them is harmless, and a held
+    // PageUp/PageDown keeps paging (the pinned KeyDown handling).
     const unbind = keymap.bind(
       {
-        left: () => stepBy(-1),
-        right: () => stepBy(1),
-        home: () => applyEnd(activeEnd(), clampStep(props.min ?? 0)),
-        end: () => applyEnd(activeEnd(), clampStep(props.max ?? 100)),
+        left: () => stepEnd(driven(), -1),
+        right: () => stepEnd(driven(), 1),
+        home: () => moveEnd(driven(), endBounds(driven())[0]),
+        end: () => moveEnd(driven(), endBounds(driven())[1]),
+        // The coarse step: the pinned PageUp/PageDown scheme (Slider.kt:
+        // 1101-1175) instead of the hub's unexpressible "Space & Arrows"
+        // (see [[sliderPageDelta]]).
+        pageup: () => pageEnd(driven(), 1),
+        pagedown: () => pageEnd(driven(), -1),
       },
       { repeat: true },
     )
@@ -820,43 +933,66 @@ export function Slider(props: SliderProps) {
   const vTopOuter = () => !centered() && minAtTop()
   const vBottomOuter = () => !centered() && !minAtTop()
 
-  return (
+  /**
+   * One range thumb's accessible name: the caller's label + the endpoint.
+   * The pinned source names the thumbs from the Strings resources
+   * SliderRangeStart / SliderRangeEnd (Slider.kt:1441-1442); those values
+   * are not vendored (identifiers only), so the resource-name-derived
+   * "range start"/"range end" is the honest fallback, and the caller's
+   * label prefixes it so several range sliders stay distinguishable.
+   */
+  const thumbLabel = (end: End) => {
+    const part = end === 0
+      ? 'range start'
+      : 'range end'
+    return props.accessibilityLabel
+      ? `${props.accessibilityLabel} ${part}`
+      : (end === 0
+          ? 'Range start'
+          : 'Range end')
+  }
+  /**
+   * One range thumb's value: each thumb's range ends at the other thumb
+   * (pinned Slider.kt:2891-3030 — start `min..value2`, end
+   * `value..max`), and the reported now is coerced into that range as
+   * androidx does (`state.startValue.coerceIn(trackRange)`).
+   *
+   * CROSSED state (start > end, which this family allows while dragging
+   * but androidx never reaches): that per-thumb range would name a value the
+   * thumb does NOT hold (100..80 would report the start as 80), so — only
+   * in that state — the value falls back to the WHOLE track and the REAL
+   * now. The pinned per-thumb pair stays whenever it contains the value.
+   */
+  const thumbValue = (end: End) => {
+    const min = props.min ?? 0
+    const max = props.max ?? 100
+    const [lo, hi] = endBounds(end)
+    const now = endValue(end)
+    if (now < lo || now > hi)
+      return { min, max, now }
+    return { min: lo, max: hi, now }
+  }
+
+  /**
+   * One range thumb's accessible layer: a transparent 44dp box centered on
+   * the handle (the visible handle stays 4dp; the box is the a11y frame and
+   * the Tab stop — pointer touches stay on the root, whose hitSlop carries
+   * the 48dp touch target). `pointerEvents: 'box-none'` keeps every
+   * tap-seek/drag on the root. AT's increment/decrement go through the same
+   * `stepEnd` as the arrow keys, bounded by the thumb's own range.
+   */
+  const thumbA11y = (end: End) => (
     <View
-      {...responder.panHandlers}
-      ref={node => (track = node)}
-      // UNIMPLEMENTED(component): one adjustable element PER THUMB for the
-      // range configuration (nsh's own mapping: "each thumb of a Slider is
-      // one"; today both ends share this element, and increment/decrement
-      // move only the ACTIVE end, which assistive tech cannot switch) —
-      // .agents/skills/material-design/references/components/sliders/accessibility.md
-      // "Select a range by controlling a handle along a track".
-      // The hub's "It should have the slider role": nsh has no `slider`
-      // role — `adjustable` IS its form (nsh's accessibility page maps
-      // "adjustable" to sliders and steppers).
       role="adjustable"
-      disabled={props.disabled}
-      // The value channel per platform: iOS reads `now` as a percentage
-      // (native_view.rs accessibility_value), Android as a float range
-      // (A11y.java setRangeInfo). A RANGE has no two-value channel, so its
-      // pair rides the textual form both platforms read as given.
-      accessibilityValue={isRange()
-        ? {
-            min: props.min ?? 0,
-            max: props.max ?? 100,
-            text: `${props.value} to ${props.value2 ?? props.value}`,
-          }
-        : {
-            min: props.min ?? 0,
-            max: props.max ?? 100,
-            now: props.value,
-          }}
-      accessibilityLabel={props.accessibilityLabel ?? 'Slider'}
-      // AT adjustment. `adjustable` alone only ANNOUNCES the role: both
-      // platforms dispatch increment/decrement only when the element
-      // DECLARES them (iOS `standard_action` needs `has_action`; Android's
-      // scroll actions are listed for the role but `performAccessibilityAction`
-      // needs `has("increment")`), so without these the drag would be the
-      // only entrance.
+      testID={props.testID
+        ? `${props.testID}-thumb-${end === 0
+          ? 'start'
+          : 'end'}`
+        : undefined}
+      accessibilityLabel={thumbLabel(end)}
+      accessibilityValue={thumbValue(end)}
+      // The same declaration the single root carries, per thumb: both
+      // platforms only dispatch increment/decrement when DECLARED.
       accessibilityActions={[
         { name: 'increment' },
         { name: 'decrement' },
@@ -865,10 +1001,99 @@ export function Slider(props: SliderProps) {
         if (props.disabled)
           return
         if (e.actionName === 'increment')
-          stepEnd(activeEnd(), 1)
+          stepEnd(end, 1)
         else if (e.actionName === 'decrement')
-          stepEnd(activeEnd(), -1)
+          stepEnd(end, -1)
       }}
+      disabled={props.disabled}
+      focusable
+      onFocus={() => {
+        focusEnd.set(end)
+        activeEnd.set(end)
+        focused.set(true)
+      }}
+      onBlur={() => {
+        // Focus moving to the sibling thumb fires this blur too; only clear
+        // when THIS thumb still owns the focus.
+        if (focusEnd() === end) {
+          focusEnd.set(null)
+          focused.set(false)
+        }
+      }}
+      style={{
+        pointerEvents: 'box-none',
+        position: 'absolute',
+        top: 0,
+        height: '100%',
+        width: THUMB_A11Y_TARGET,
+        left: `${(end === 0
+          ? frac0()
+          : frac1()) * 100}%`,
+        marginLeft: -THUMB_A11Y_TARGET / 2,
+      }}
+    />
+  )
+
+  return (
+    <View
+      {...responder.panHandlers}
+      ref={node => (track = node)}
+      // SINGLE mode: the hub's "It should have the slider role" maps to
+      // nsh's `adjustable` (the framework's slider/stepper role; nsh has no
+      // `slider` role), named by the adjacent label.
+      //
+      // RANGE mode: the ROOT is no longer an element — the TWO thumbs are
+      // (below, one adjustable each). `accessible={false}` is what keeps
+      // iOS from merging the subtree into this press host (native_view.rs
+      // `a11y_element`: a pressable view is one element otherwise), and
+      // `focusable={false}` keeps Tab off the root (the thumbs are the
+      // stops).
+      role={isRange()
+        ? undefined
+        : 'adjustable'}
+      accessible={isRange()
+        ? false
+        : undefined}
+      focusable={isRange()
+        ? false
+        : undefined}
+      disabled={props.disabled}
+      // The single-value channel per platform: iOS reads `now` as a
+      // percentage (native_view.rs accessibility_value), Android as a float
+      // range (A11y.java setRangeInfo). In range mode each thumb carries
+      // its own `accessibilityValue` (below).
+      accessibilityValue={isRange()
+        ? undefined
+        : {
+            min: props.min ?? 0,
+            max: props.max ?? 100,
+            now: props.value,
+          }}
+      accessibilityLabel={isRange()
+        ? undefined
+        : (props.accessibilityLabel ?? 'Slider')}
+      // AT adjustment. `adjustable` alone only ANNOUNCES the role: both
+      // platforms dispatch increment/decrement only when the element
+      // DECLARES them (iOS `standard_action` needs `has_action`; Android's
+      // scroll actions are listed for the role but `performAccessibilityAction`
+      // needs `has("increment")`), so without these the drag would be the
+      // only entrance. Range mode declares them per thumb (below).
+      accessibilityActions={isRange()
+        ? undefined
+        : [
+            { name: 'increment' },
+            { name: 'decrement' },
+          ]}
+      onAccessibilityAction={isRange()
+        ? undefined
+        : (e) => {
+            if (props.disabled)
+              return
+            if (e.actionName === 'increment')
+              stepEnd(activeEnd(), 1)
+            else if (e.actionName === 'decrement')
+              stepEnd(activeEnd(), -1)
+          }}
       testID={props.testID}
       hitSlop={
         vertical()
@@ -1258,7 +1483,10 @@ export function Slider(props: SliderProps) {
       <If when={thumbSlot() === undefined}>
         <Handle
           disabled={props.disabled}
-          interacted={dragging() || focused()}
+          // Per-end narrowing (androidx's per-thumb focus/drag interaction):
+          // the dragged end or the FOCUSED range thumb narrows; in single
+          // mode the root's focus narrows the one handle.
+          interacted={(dragging() && dragEnd() === 0) || focusEnd() === 0 || (!isRange() && focused())}
           color={colors().handle}
           frac={frac0()}
           yFrac={yFracOf(0)}
@@ -1281,7 +1509,7 @@ export function Slider(props: SliderProps) {
         <If when={isRange()}>
           <Handle
             disabled={props.disabled}
-            interacted={dragging() || focused()}
+            interacted={(dragging() && dragEnd() === 1) || focusEnd() === 1}
             color={colors().handle}
             frac={frac1()}
             height={sizeRow().handle}
@@ -1311,6 +1539,13 @@ export function Slider(props: SliderProps) {
             </>
           )
         : null}
+
+      {/* ── Range accessibility: one element per thumb (see thumbA11y),
+          over the track and under the value indicator. */}
+      <If when={isRange()}>
+        {thumbA11y(0)}
+        {thumbA11y(1)}
+      </If>
 
       <If when={labelMounted() && !vertical()}>
         <ValueIndicator

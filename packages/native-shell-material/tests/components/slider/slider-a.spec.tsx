@@ -29,6 +29,7 @@
 
 import { open } from 'nsh/test'
 import { expect, test } from 'vitest'
+import { sliderPageDelta } from '../../../src/components/slider'
 
 /** Parses `"<id> picks: N"` out of the fixture's caption texts. */
 function picksOf(texts: string[], id: string): number {
@@ -108,26 +109,100 @@ test('range mode: an exact tie takes slot 0 and HOLDS it; the report stays in sl
   expect(picksOf(app.texts(), 'range')).toBeGreaterThanOrEqual(2)
 })
 
-test('a11y contract: one adjustable element per slider, named by its label', async () => {
+test('a11y contract: single sliders are one adjustable element; a range is one PER THUMB', async () => {
   // The hub's "It should have the slider role" maps to nsh's `adjustable`
   // (the framework's own slider/stepper role), named by the adjacent label.
   const app = await open('./tests/fixtures/slider.tsx', { clock: {} })
   expect(app.count('role:adjustable[row main]')).toBe(1)
-  // Range: both ends ride ONE element (the textual pair value) — the
-  // per-thumb elements are the open gap the component marks.
-  expect(app.count('role:adjustable[row range]')).toBe(1)
+  // A RANGE is TWO elements, one per thumb — the pinned source gives each
+  // thumb its own semantics, contentDescription and focus
+  // (Slider.kt:1440-1545 `rangeSliderStartThumbSemantics` /
+  // `...EndThumbSemantics` + each thumb's focusable key-event box), and each
+  // thumb's value range ends at the other thumb (Slider.kt:2891-3030). The
+  // names are the caller's label + the endpoint; Strings.SliderRangeStart/
+  // End are identifiers only in the vendored source, so "range start"/
+  // "range end" is the resource-name-derived fallback.
+  expect(app.count('id:slider-range >> role:adjustable')).toBe(2)
+  expect(app.count('role:adjustable[row range range start]')).toBe(1)
+  expect(app.count('role:adjustable[row range range end]')).toBe(1)
+  // The root is a plain press host now (`accessible={false}` keeps iOS from
+  // merging the subtree into one element) — it is not an element.
+  expect(app.count('role:adjustable[row range]')).toBe(0)
 })
 
-test('the AT stepper is the keyboard stepper: arrows move a range slider\'s active end', async () => {
+test('range keyboard: the focused thumb steps alone and clamps at the other end', async () => {
   // `increment`/`decrement` cannot be fired headlessly; they call the SAME
   // `stepEnd` the arrow keys use, so the keyboard pins the arithmetic and
-  // the active-end targeting (the fixture's sliders are its first Tab stops:
-  // main → step → range).
+  // the per-thumb targeting. The fixture's first Tab stops: main, step,
+  // then the range's TWO thumb elements (the root is not a stop).
   const app = await open('./tests/fixtures/slider.tsx', { platform: 'macos', clock: {} })
   for (let i = 0; i < 3; i++)
     await app.keyboard.press('tab')
+  // The start thumb sits at the other end (80): right cannot cross it
+  // (pinned Slider.kt:2891-2955: the start thumb's range is min..endValue).
   await app.keyboard.press('right')
-  await app.waitFor('text:range range: 81..80')
+  await app.waitFor('text:range range: 80..80')
+  // Left moves only the start thumb.
+  await app.keyboard.press('left')
+  await app.waitFor('text:range range: 79..80')
+  // Tab to the END thumb: left clamps at the start value, right moves it.
+  await app.keyboard.press('tab')
+  await app.keyboard.press('left')
+  await app.waitFor('text:range range: 79..79')
+  await app.keyboard.press('right')
+  await app.waitFor('text:range range: 79..80')
+  // Home/End map to the thumb's OWN range ends (pinned: the start thumb
+  // Home=min, End=endValue; the end thumb Home=startValue, End=max).
+  await app.keyboard.press('end')
+  await app.waitFor('text:range range: 79..100')
+  await app.keyboard.press('home')
+  await app.waitFor('text:range range: 79..79')
+})
+
+test('page step: the pinned PageUp/PageDown delta (clamp(intervals/10,1,10) steps)', () => {
+  // The pinned scheme (Slider.kt:1101-1175): actualSteps = steps + 1
+  // (100 when continuous), delta = range/actualSteps, page =
+  // clamp(actualSteps/10, 1, 10), a page key moves page × delta. Our `step`
+  // is the interval, so:
+  // - continuous 0..100: 100 intervals → page 10 × 1 = 10
+  expect(sliderPageDelta(0, 100)).toBe(10)
+  // - continuous 0..10: 100 intervals → page 10 × 0.1 = 1 (10% of the range)
+  expect(sliderPageDelta(0, 10)).toBe(1)
+  // - continuous 50..150: still 10 (1% × 10)
+  expect(sliderPageDelta(50, 150)).toBe(10)
+  // - stepped 0..100 step 10: 10 intervals → page 1 × 10 = 10
+  expect(sliderPageDelta(0, 100, 10)).toBe(10)
+  // - stepped 0..100 step 20: 5 intervals → page clamps to 1 × 20 = 20
+  expect(sliderPageDelta(0, 100, 20)).toBe(20)
+  // - stepped 0..100 step 6: 16 intervals → Kotlin Int division 16/10 = 1
+  //   (NOT a float 1.6) × the real interval 6 = 6 — a float page or a
+  //   range/intervals delta would give 10 and snap to 12.
+  expect(sliderPageDelta(0, 100, 6)).toBe(6)
+  // - stepped 0..100 step 4: 25 intervals → 25/10 = 2 × 4 = 8 (a float page
+  //   would give 2.5 × 4 = 10).
+  expect(sliderPageDelta(0, 100, 4)).toBe(8)
+})
+
+test('page keys: a focused slider jumps by the pinned page, steps the grid and clamps', async () => {
+  const app = await open('./tests/fixtures/slider.tsx', { platform: 'macos', clock: {} })
+  // Main (0..100 continuous, initial 10): the first Tab stop.
+  await app.keyboard.press('tab')
+  await app.keyboard.press('pageup')
+  await app.waitFor('text:main value: 20')
+  await app.keyboard.press('pageup')
+  await app.waitFor('text:main value: 30')
+  await app.keyboard.press('pagedown')
+  await app.waitFor('text:main value: 20')
+  // The step slider (0..10 step 3, initial 3): 3 intervals → Kotlin Int
+  // division 3/10 = 0 → clamped page 1 × the grid interval 3 = 3: 3 → 6.
+  await app.keyboard.press('tab')
+  await app.keyboard.press('pageup')
+  await app.waitFor('text:step value: 6')
+  await app.keyboard.press('pagedown')
+  await app.waitFor('text:step value: 3')
+  // Home/End still anchor (unchanged).
+  await app.keyboard.press('end')
+  await app.waitFor('text:step value: 9')
 })
 
 test('disabled: rejects presses, reports enabled=false, and its value freezes (gating asserted AFTER the enabled rows report)', async () => {
