@@ -105,3 +105,78 @@ test('a real viewport resize swaps the presentation through all three breakpoint
   expect(app.shows('id:demo-nav-suite-bar')).toBe(true)
   expect(app.shows('id:demo-nav-suite-drawer')).toBe(false)
 })
+
+test('a11y: each presentation keeps its audited chrome role/name; the suite root adds no landmark', async () => {
+  // The suite delegates rendering: the bar/rail are tablists with tab items,
+  // the expanded standard drawer is the drawer's audited navigation landmark
+  // (default name "Navigation menu"), and the suite's own root is a
+  // layout-only View (no role of its own to duplicate or mislabel).
+  const compact = await open('./tests/fixtures/navigation-suite.tsx', { clock: {}, width: 390, height: 800 })
+  expect(compact.count('role:tablist')).toBe(1)
+  expect(compact.count('role:tab[Home]')).toBe(1)
+  expect(compact.count('role:navigation')).toBe(0)
+
+  const medium = await open('./tests/fixtures/navigation-suite.tsx', { clock: {}, width: 700, height: 800 })
+  expect(medium.count('role:tablist')).toBe(1)
+  expect(medium.count('role:tab[Home]')).toBe(1)
+  expect(medium.count('role:navigation')).toBe(0)
+
+  const expanded = await open('./tests/fixtures/navigation-suite.tsx', { clock: {}, width: 900, height: 900 })
+  expect(expanded.count('role:navigation[Navigation menu]')).toBe(1)
+  expect(expanded.count('role:tablist')).toBe(0)
+  expect(expanded.count('role:tab[Home]')).toBe(1)
+})
+
+test('a11y: the item badge renders on the bar and drawer; the rail presentation drops it (deferred)', async () => {
+  // The suite's shared item accepts a badge element; the bar's badge slot and
+  // the drawer's row end render it, while the collapsed rail has no badge slot
+  // (its own placeholder). The spoken badge text is deferred with the suite's
+  // item type (see the suite's UNIMPLEMENTED(component)).
+  const compact = await open('./tests/fixtures/navigation-suite.tsx', { clock: {}, width: 390, height: 800 })
+  expect(compact.texts()).toContain('7')
+
+  const medium = await open('./tests/fixtures/navigation-suite.tsx', { clock: {}, width: 700, height: 800 })
+  expect(medium.texts()).not.toContain('7')
+
+  const expanded = await open('./tests/fixtures/navigation-suite.tsx', { clock: {}, width: 900, height: 900 })
+  expect(expanded.texts()).toContain('7')
+})
+
+test('focus order: compact content then the bottom bar; medium rail and expanded drawer before the content', async () => {
+  // The suite adds no stop of its own; the chrome items are the audited
+  // components' stops and the fixture's content contributes five (four
+  // destination rows + the pin). At compact the fifth Tab is the pin, so
+  // Enter pins the bar; at medium/expanded the chrome's four items come
+  // first, so the fifth Tab is the content's first row and Enter does not pin.
+  const compact = await open('./tests/fixtures/navigation-suite.tsx', {
+    clock: {},
+    platform: 'macos',
+    width: 390,
+    height: 800,
+  })
+  for (let i = 0; i < 5; i++) await compact.keyboard.press('tab')
+  await compact.keyboard.press('enter')
+  expect(compact.texts()).toContain('Presentation: bar (pinned)')
+
+  const medium = await open('./tests/fixtures/navigation-suite.tsx', {
+    clock: {},
+    platform: 'macos',
+    width: 700,
+    height: 800,
+  })
+  for (let i = 0; i < 5; i++) await medium.keyboard.press('tab')
+  await medium.keyboard.press('enter')
+  expect(medium.texts()).toContain('Presentation: rail')
+  expect(medium.texts()).not.toContain('Presentation: bar (pinned)')
+
+  const expanded = await open('./tests/fixtures/navigation-suite.tsx', {
+    clock: {},
+    platform: 'macos',
+    width: 900,
+    height: 900,
+  })
+  for (let i = 0; i < 5; i++) await expanded.keyboard.press('tab')
+  await expanded.keyboard.press('enter')
+  expect(expanded.texts()).toContain('Presentation: drawer')
+  expect(expanded.texts()).not.toContain('Presentation: bar (pinned)')
+})

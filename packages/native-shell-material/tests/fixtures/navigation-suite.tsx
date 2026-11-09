@@ -12,6 +12,7 @@ import type { NavigationSuiteItem } from '../../src/index'
 
 import { computed, mount, signal, Text, View, windowSize } from 'nsh'
 import {
+  Badge,
   Button,
   NavigationSuite,
 
@@ -37,11 +38,16 @@ function NavigationSuiteDemoApp() {
   )
   const selectedLabel = () =>
     DESTINATIONS.find(d => d.id === selected())?.label ?? selected()
+  // Built inside the theme provider: the badge element resolves its tokens
+  // when it renders, and a module-level element would run outside the theme.
+  const items = () => DESTINATIONS.map(d => d.id === 'search'
+    ? { ...d, badge: <Badge count={7} pin /> }
+    : d)
 
   return (
     <View style={{ flex: 1, backgroundColor: '#fef7ff' }}>
       <NavigationSuite
-        items={DESTINATIONS}
+        items={items()}
         value={selected()}
         onChange={(id) => {
           selected.set(id)
