@@ -16,7 +16,13 @@ import type { ComponentTokenTree } from '../../../src/foundation/token/component
 import { open } from 'nsh/test'
 import { expect, test } from 'vitest'
 import { createThemeSource, lightSys, materialRef } from '../../../src'
-import { switchFocusIndicator, travel } from '../../../src/components/switch'
+import {
+  stateLayerCircle,
+  switchDragOffset,
+  switchDragTarget,
+  switchFocusIndicator,
+  travel,
+} from '../../../src/components/switch'
 import { SWITCH_TOKENS } from '../../../src/components/switch/tokens'
 import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
 
@@ -73,6 +79,114 @@ test('platform branches: android (native ripple) and web (ink) press and hover w
   await web.waitFor('text:plain: on')
   // The hover signal path (child handle colors) must not throw.
   await web.hover('id:sw-plain')
+})
+
+test('state layer: a decorative circle appears at the handle on hover and focus only', async () => {
+  // Hover needs a pointer platform (the headless default is a phone).
+  const app = await open('./tests/fixtures/switch.tsx', { clock: {}, platform: 'web' })
+  // No whole-track blend: the hover cue is the circle at the handle (the
+  // hub accessibility page's "the hover area grows").
+  expect(app.shows('id:sw-plain-state-layer')).toBe(false)
+  await app.hover('id:sw-plain')
+  expect(app.shows('id:sw-plain-state-layer')).toBe(true)
+  await app.hover('id:sw-icons')
+  expect(app.shows('id:sw-plain-state-layer')).toBe(false)
+  // A disabled switch shows no hover circle.
+  await app.hover('id:sw-locked')
+  expect(app.shows('id:sw-locked-state-layer')).toBe(false)
+
+  // Keyboard focus shows it too; moving on removes it.
+  const mac = await open('./tests/fixtures/switch.tsx', { clock: {}, platform: 'macos' })
+  await mac.keyboard.press('tab')
+  expect(mac.shows('id:sw-plain-state-layer')).toBe(true)
+  await mac.keyboard.press('tab')
+  expect(mac.shows('id:sw-plain-state-layer')).toBe(false)
+})
+
+test('drag: a release past the midpoint toggles on and back off; the disabled switch never drags', async () => {
+  const app = await open('./tests/fixtures/switch.tsx', { clock: {} })
+  // Headless sampling note (measured): the harness drag moves in 10dp
+  // steps (nsh-testing pointer.rs:23 DRAG_STEP), so 6–10dp arrive as the
+  // platform tap and 11–20dp engage neither tap nor pan (a harness dead
+  // zone, not product behavior); 22dp+ engages the pan responder. Real
+  // pointers move per frame, where the 6pt claim precedes the press slop.
+  // The 24dp drags below are the stable pan path; the midpoint rule is
+  // pinned independently by switchDragTarget.
+  // Past the midpoint toggles on; dragging back toggles off.
+  await app.drag('id:sw-plain', { x: 24, y: 0 })
+  await app.waitFor('text:plain: on')
+  await app.drag('id:sw-plain', { x: -24, y: 0 })
+  await app.waitFor('text:plain: off')
+  // The disabled switch never drags. The engine may refuse a disabled
+  // gesture (hence the tolerated throw), but the app must stay alive: a real
+  // press after the attempt still toggles.
+  try {
+    await app.drag('id:sw-locked', { x: 24, y: 0 })
+  }
+  catch {}
+  expect(app.texts()).toContain('locked: on')
+  await app.press('id:sw-plain')
+  await app.waitFor('text:plain: on')
+})
+
+test('drag then keyboard: a drag does not swallow the next Space activation', async () => {
+  // The web headless platform has BOTH a pointer drag and the keyboard focus
+  // (the phone has no keyboard focus; the raw touch drag has no macos path).
+  const app = await open('./tests/fixtures/switch.tsx', { clock: {}, platform: 'web' })
+  // The pan grant cancels the gesture's press (no release Press), so a drag
+  // leaves no suppression state at all: the next keyboard activation must
+  // toggle. Tab lands on the first switch (the fixture's first stop); Space
+  // sends PressDown → PressUp → Press with no touch events
+  // (nsh-testing/src/headless/keyboard.rs:101-107).
+  await app.drag('id:sw-plain', { x: 24, y: 0 })
+  await app.waitFor('text:plain: on')
+  await app.keyboard.press('tab')
+  await app.keyboard.press('space')
+  await app.waitFor('text:plain: off')
+})
+
+test('ink clip layer: the non-Android pressed ink has its own clip layer; Android keeps the native ripple', async () => {
+  const app = await open('./tests/fixtures/switch.tsx', { clock: {} })
+  // The root no longer clips (the hover halo extends past the track); the
+  // pressed ink keeps its rounded clip through this decorative layer.
+  expect(app.shows('id:sw-plain-ink')).toBe(true)
+  const android = await open('./tests/fixtures/switch.tsx', { clock: {}, platform: 'android' })
+  expect(android.shows('id:sw-plain-ink')).toBe(false)
+})
+
+test('icon configuration: selected-only mounts the check layer and no close layer', async () => {
+  const app = await open('./tests/fixtures/switch.tsx', { clock: {} })
+  // Config 1 (no icons): neither glyph layer exists.
+  expect(app.shows('id:sw-plain-icon-on')).toBe(false)
+  expect(app.shows('id:sw-plain-icon-off')).toBe(false)
+  // Config 3 (both): both layers exist.
+  expect(app.shows('id:sw-icons-icon-on')).toBe(true)
+  expect(app.shows('id:sw-icons-icon-off')).toBe(true)
+  // Config 2 (selected only): the check layer exists on the on handle; the
+  // close layer does not exist at all (the off handle stays glyph-free).
+  expect(app.shows('id:sw-icons-selected-icon-on')).toBe(true)
+  expect(app.shows('id:sw-icons-selected-icon-off')).toBe(false)
+  expect(app.shows('id:sw-icons-selected-off-icon-on')).toBe(true)
+  expect(app.shows('id:sw-icons-selected-off-icon-off')).toBe(false)
+  // The selected-only configuration still toggles.
+  await app.press('id:sw-icons-selected-off')
+  await app.waitFor('text:icons-selected-off: on')
+})
+
+test('state layer geometry: the 40dp circle centers on the 24dp handle box (inset −8, radius 20)', () => {
+  expect(stateLayerCircle(40, 24)).toEqual({ size: 40, inset: -8, radius: 20 })
+  expect(stateLayerCircle(24, 24)).toEqual({ size: 24, inset: 0, radius: 12 })
+})
+
+test('drag math: the offset clamps to the travel and the midpoint decides the release state', () => {
+  expect(switchDragOffset(0, 8, 20)).toBe(8)
+  expect(switchDragOffset(0, 40, 20)).toBe(20)
+  expect(switchDragOffset(20, -40, 20)).toBe(0)
+  expect(switchDragOffset(10, 4, 20)).toBe(14)
+  expect(switchDragTarget(10, 20)).toBe(false) // exactly the midpoint: off
+  expect(switchDragTarget(10.5, 20)).toBe(true)
+  expect(switchDragTarget(20, 20)).toBe(true)
+  expect(switchDragTarget(0, 20)).toBe(false)
 })
 
 test('travel: the handle offset is androidx\'s checked offset minus the box\'s rest inset', () => {

@@ -15,11 +15,11 @@ import type { SpringPreset } from '../../foundation/motion'
 import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { SwitchTokenContract } from './tokens'
-import { computed, createAnimatedValue, effect, platform, signal, View } from 'nsh'
+import { computed, createAnimatedValue, effect, PanResponder, platform, signal, View } from 'nsh'
 import { Icon } from '../../foundation/icon'
 import { springPresetFrom, springTo } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
-import { blend, hitSlopForTarget, springTransition, withAlpha } from '../../foundation/style'
+import { hitSlopForTarget, springTransition, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token/read'
@@ -36,12 +36,14 @@ export interface SwitchProps {
   /** Called with the next state when pressed. */
   onChange?: (next: boolean) => void
   /**
-   * Shows the state icons — the hub's "Icon on selected and unselected
-   * switch" configuration: a 16dp check in the on-handle and a 16dp close
-   * in the off-handle (both handles 24dp while showing); neither while
-   * disabled.
+   * The hub's three icon configurations (switch/specs.md §Configurations):
+   * omitted/`false` = "1. Without icons"; `"selected"` = "2. Icon on selected
+   * switch" (a check in the on-handle only; the off-handle keeps its 16dp
+   * rest and no glyph); `true` = "3. Icon on selected and unselected switch"
+   * (the check on, the close off; both handles 24dp while showing). No glyph
+   * is drawn while disabled.
    */
-  icons?: boolean
+  icons?: boolean | 'selected'
   /** Takes no presses and shows the disabled colors. */
   disabled?: boolean
   /**
@@ -203,13 +205,16 @@ export function switchColors(
 /**
  * The handle's resting diameter from the token tree for a value + icons
  * configuration (the spec's with-icon / selected / unselected handle rows).
+ * The `"selected"` configuration shows the glyph only on the selected side,
+ * so only the CHECKED handle takes the with-icon row there (the unselected
+ * handle stays at its 16dp rest).
  */
 function restHandleSize(
   tokens: ComponentTokenTree<SwitchTokenContract>,
-  icons: boolean,
+  icons: boolean | 'selected' | undefined,
   checked: boolean,
 ): number {
-  if (icons)
+  if (icons === true || (icons === 'selected' && checked))
     return tokens.withIcon.handle.height()
   return checked
     ? tokens.selected.handle.height()
@@ -222,7 +227,7 @@ function restHandleSize(
  */
 function scaleFor(
   tokens: ComponentTokenTree<SwitchTokenContract>,
-  icons: boolean,
+  icons: boolean | 'selected' | undefined,
   diameter: number,
 ): number {
   return diameter / restHandleSize(tokens, icons, true)
@@ -250,8 +255,39 @@ export function travel(): number {
  * Scope-aware travel: the same offset math over the token tree the
  * component bound, so themed handle/track sizes move the handle correctly.
  */
-function travelWith(tokens: ComponentTokenTree<SwitchTokenContract>, icons: boolean): number {
+function travelWith(tokens: ComponentTokenTree<SwitchTokenContract>, icons: boolean | 'selected' | undefined): number {
   return CHECKED_OFFSET - restInset(tokens, restHandleSize(tokens, icons, true))
+}
+
+/**
+ * The hover/focus state-layer circle over the handle. androidx draws the
+ * thumb's state layer as an unbounded ripple of radius StateLayerSize / 2
+ * (Switch.kt:194-196), so the circle is the `md.comp.switch.state-layer.size`
+ * square (40dp, SwitchTokens.kt:110) centered on the constant handle box
+ * (24dp): its inset is (box − size)/2 (−8dp here) and its radius size/2 (the
+ * set's state-layer.shape = corner.full). Pure for the headless anatomy
+ * test.
+ */
+export function stateLayerCircle(size: number, box: number): { size: number, inset: number, radius: number } {
+  return {
+    size,
+    inset: (box - size) / 2,
+    radius: size / 2,
+  }
+}
+
+/** The drag offset: the press-start offset + the pointer delta, clamped to the track. */
+export function switchDragOffset(start: number, delta: number, max: number): number {
+  return Math.min(max, Math.max(0, start + delta))
+}
+
+/**
+ * The drag-to-toggle rule: releasing past the MIDPOINT of the handle travel
+ * selects on, otherwise off. Velocity-free — the hub publishes no velocity
+ * rule, so the family uses the positional midpoint (house decision).
+ */
+export function switchDragTarget(offset: number, max: number): boolean {
+  return offset > max / 2
 }
 
 /**
@@ -259,8 +295,10 @@ function travelWith(tokens: ComponentTokenTree<SwitchTokenContract>, icons: bool
  * rebuilt on the token stack (see the header).
  *
  * The track IS the press host — role="switch" (its accessibility role),
- * hitSlop-lifted to the 48dp target, overflow hidden so the pressed ink
- * clips to the track's own rounded frame. The handle renders inside it as
+ * hitSlop-lifted to the 48dp target. The track does NOT clip its children
+ * (the 40dp hover/focus halo at the handle must extend past it, like
+ * androidx's unbounded thumb ripple); the pressed ink lives in its own
+ * absolute, rounded, clipping layer instead. The handle renders inside it as
  * a constant 24dp slot whose translateX springs between the
  * androidx-derived offsets; every visual diameter — the 16dp unselected
  * rest, the 24dp selected/with-icon rest and the 28dp press — is that box
@@ -322,6 +360,9 @@ export function Switch(props: SwitchProps) {
   const hovered = signal(false)
   const focused = signal(false)
   const pressed = signal(false)
+  // Whether a pointer drag currently owns the handle offset (#2); the slide
+  // effect below yields to it.
+  const dragging = signal(false)
 
   // All colors for one state, resolved once (reactive: re-reads on
   // value/disabled/interaction/theme changes inside the JSX below).
@@ -341,20 +382,25 @@ export function Switch(props: SwitchProps) {
   // The handle slide (androidx: FastSpatial on a checked change). The
   // first run restates the mount state, so nothing moves on mount.
   const x = createAnimatedValue(props.checked
-    ? travelWith(tokens, !!props.icons)
+    ? travelWith(tokens, props.icons)
     : 0)
   // The handle's visual diameter — the constant box times ONE scale, the
   // single size owner (androidx's sizeAnim: pressed 28 > checked/with-icon
   // 24 > unselected 16; SnapSpec while pressed, the spring otherwise).
   // Mounted at its rest scale, so nothing moves on mount.
   const handleScale = createAnimatedValue(
-    scaleFor(tokens, !!props.icons, restHandleSize(tokens, !!props.icons, !!props.checked)),
+    scaleFor(tokens, props.icons, restHandleSize(tokens, props.icons, !!props.checked)),
   )
   effect(() => {
     const motion = switchMotion(md)
     const target = props.checked
-      ? travelWith(tokens, !!props.icons)
+      ? travelWith(tokens, props.icons)
       : 0
+    if (dragging()) {
+      // The pointer owns the offset while dragged (onTouchMove sets it
+      // directly); the release springs from where the finger left it.
+      return
+    }
     if (pressed()) {
       // androidx keeps the pressed geometry while the finger is down
       // (ThumbNode: pressed size target 28, offset snapped to the pressed
@@ -365,54 +411,122 @@ export function Switch(props: SwitchProps) {
     void springTo(x, target, motion.toggle)
     void springTo(
       handleScale,
-      scaleFor(tokens, !!props.icons, restHandleSize(tokens, !!props.icons, !!props.checked)),
+      scaleFor(tokens, props.icons, restHandleSize(tokens, props.icons, !!props.checked)),
       motion.toggle,
     )
   })
 
-  // The on/off icon crossfade: resident layers trading places on the
-  // fast-effects spring; both fade out while disabled or without icons.
-  // Values start from the mount state, so mounting doesn't flash.
+  // The icon configuration (switch/specs.md §Configurations). Config 3
+  // (`icons`) mounts BOTH glyph layers; config 2 (`icons="selected"`) mounts
+  // only the check layer, so the off-handle has no glyph at all — that
+  // conditional mount is what makes the configuration rule observable
+  // without reading pixels (the glyphs are Canvas); config 1 mounts neither.
+  const showOnIcon = () => props.icons === true || props.icons === 'selected'
+  const showOffIcon = () => props.icons === true
+  // The crossfade: the resident layers trade places on the fast-effects
+  // spring; both fade while disabled. Values start from the mount state.
   const onIconOpacity = createAnimatedValue(
-    !!props.icons && !props.disabled && !!props.checked
+    showOnIcon() && !props.disabled && !!props.checked
       ? 1
       : 0,
   )
   const offIconOpacity = createAnimatedValue(
-    !!props.icons && !props.disabled && !props.checked
+    showOffIcon() && !props.disabled && !props.checked
       ? 1
       : 0,
   )
   effect(() => {
-    const show = !!props.icons && !props.disabled
     const motion = switchMotion(md)
-    onIconOpacity.spring(show && props.checked
-      ? 1
-      : 0, motion.icon)
-    offIconOpacity.spring(show && !props.checked
-      ? 1
-      : 0, motion.icon)
+    onIconOpacity.spring(
+      showOnIcon() && !props.disabled && props.checked
+        ? 1
+        : 0,
+      motion.icon,
+    )
+    offIconOpacity.spring(
+      showOffIcon() && !props.disabled && !props.checked
+        ? 1
+        : 0,
+      motion.icon,
+    )
   })
 
-  // UNIMPLEMENTED(behavior): the hover/focus state layer as a 40dp circle AT THE HANDLE (androidx's thumb draws an unbounded ripple of radius StateLayerSize/2; this switch blends the state layer over the whole track and the hub's `md.comp.switch.state-layer.size` row has no consumer) — .agents/skills/material-design/references/components/switch/accessibility.md "When hovered (in both on and off states), the hover area grows, providing a visual cue that the handle is interactive."
   /**
-   * The flat state-layer composite for the track's hover/focus styles: the
-   * interaction row's color over the track color (for the selected switch
-   * the set makes the layer = the track color, so the blend is the no-op the
-   * spec defines — the handle carries the feedback).
+   * The hover/focus state layer is a CIRCLE on the handle (the hub's
+   * accessibility page: "When hovered (in both on and off states), the hover
+   * area grows, providing a visual cue that the handle is interactive";
+   * androidx paints it on the thumb as a ripple of radius StateLayerSize/2,
+   * Switch.kt:194-196), not a blend over the whole track. It sits centered on
+   * the constant handle box and follows the handle's translateX; the pressed
+   * state uses the ink/ripple instead.
    */
-  const trackLayerBackground = (layer: string, opacity: number): string =>
-    layer === colors().track
-      ? colors().track
-      : blend(colors().track, layer, opacity)
+  const layerCircle = () =>
+    stateLayerCircle(tokens.stateLayer.size(), restHandleSize(tokens, props.icons, true))
+  const stateLayerVisible = () =>
+    !props.disabled && !pressed() && (hovered() || focused())
+  const stateLayerColor = () => focused()
+    ? withAlpha(colors().focusLayer, colors().focusLayerOpacity)
+    : withAlpha(colors().hoverLayer, colors().hoverLayerOpacity)
+
+  // Drag state (the hub's "When tapped or dragged, the handle size grows";
+  // androidx is tap-only — `enableDragIndication = false`, Switch.kt:163 — so
+  // dragging is the design page over the pinned precedent). nsh's
+  // PanResponder is the library's pointer-drag channel (the Slider's own
+  // pattern): it ignores touch-down, claims a horizontal move past the 6pt
+  // axis lock (so a vertical scroll starting on the switch keeps the touch),
+  // and its grant cancels the press — so a drag leaves no press-suppression
+  // flag behind for the next keyboard activation (the previous raw
+  // onTouchMove path had to swallow a delayed release press and could
+  // swallow the next Space; the responder has no such state).
+  let dragStartChecked = false
+  let dragStartOffset = 0
+  const maxTravel = () => travelWith(tokens, props.icons)
+  const dragResponder = PanResponder.create({
+    onStartShouldSetPanResponder: () => false,
+    onMoveShouldSetPanResponder: (_, g) =>
+      !props.disabled && Math.abs(g.dx) >= 6 && Math.abs(g.dx) > Math.abs(g.dy),
+    onPanResponderGrant: () => {
+      dragStartChecked = !!props.checked
+      dragStartOffset = props.checked
+        ? maxTravel()
+        : 0
+      dragging.set(true)
+      // The handle grows for the whole drag (the hub's feedback).
+      pressed.set(true)
+      handleScale.set(scaleFor(tokens, props.icons, tokens.pressed.handle.height()))
+    },
+    onPanResponderMove: (_, g) => {
+      x.set(switchDragOffset(dragStartOffset, g.dx, maxTravel()))
+    },
+    onPanResponderRelease: (_, g) => {
+      const final = switchDragOffset(dragStartOffset, g.dx, maxTravel())
+      const target = switchDragTarget(final, maxTravel())
+      dragging.set(false)
+      pressed.set(false)
+      if (target !== dragStartChecked)
+        props.onChange?.(target)
+    },
+    onPanResponderTerminate: () => {
+      dragging.set(false)
+      pressed.set(false)
+    },
+  })
 
   return (
     <View
       role="switch"
       disabled={props.disabled}
+      // The pan responder claims a horizontal drag; its grant cancels the
+      // press, so no release Press follows a drag (the Slider's contract).
+      {...dragResponder.panHandlers}
       onPress={() => {
-        if (!props.disabled)
-          props.onChange?.(!props.checked)
+        if (props.disabled)
+          return
+        // A drag owns the release; a keyboard activation (no touch) lands
+        // here directly and always toggles.
+        if (dragging())
+          return
+        props.onChange?.(!props.checked)
       }}
       accessibilityState={{ checked: !!props.checked, disabled: !!props.disabled }}
       accessibilityLabel={props.accessibilityLabel ?? 'Switch'}
@@ -429,7 +543,6 @@ export function Switch(props: SwitchProps) {
       onMouseLeave={() => {
         hovered.set(false)
       }}
-      // UNIMPLEMENTED(behavior): dragging the switch (the handle growing while dragged, and drag-to-toggle) — .agents/skills/material-design/references/components/switch/accessibility.md "When tapped or dragged, the handle size grows, providing interaction feedback." androidx's Switch is tap-only (`toggleable`, its ripple passes `enableDragIndication = false`), so this is the hub over the pinned precedent.
       onPressDown={(e) => {
         if (!props.disabled) {
           ripple.touchProps.onPressDown(e)
@@ -440,17 +553,17 @@ export function Switch(props: SwitchProps) {
           // bounds from the rest position: off 2..30, on 22..50 in track
           // coordinates.
           x.set(props.checked
-            ? travelWith(tokens, !!props.icons)
+            ? travelWith(tokens, props.icons)
             : 0)
-          handleScale.set(scaleFor(tokens, !!props.icons, tokens.pressed.handle.height()))
+          handleScale.set(scaleFor(tokens, props.icons, tokens.pressed.handle.height()))
         }
       }}
       onPressUp={() => {
         ripple.touchProps.onPressUp()
+        // A plain press clears the pressed geometry and lets onPress toggle;
+        // a granted drag already decided in the pan release. The pressed-aware
+        // effect owns both springs.
         pressed.set(false)
-        // The release glides back (androidx springs with FastSpatial);
-        // the pressed-aware effect above owns both springs, and reduced
-        // motion lands them at once.
       }}
       onLayout={ripple.touchProps.onLayout}
       onFocus={() => focused.set(true)}
@@ -476,24 +589,48 @@ export function Switch(props: SwitchProps) {
           alignItems: 'center',
           transitionProperty: 'backgroundColor, borderColor',
           ...springTransition(springFrom(md, 'fastSpatial'), bezierFrom(md, 'standard')),
-          overflow: 'hidden',
         },
         props.style,
       ]}
-      hoverStyle={{
-        backgroundColor: trackLayerBackground(colors().hoverLayer, colors().hoverLayerOpacity),
-      }}
-      focusStyle={{
-        backgroundColor: trackLayerBackground(colors().focusLayer, colors().focusLayerOpacity),
-        ...switchFocusIndicator(tokens),
-      }}
+      // No whole-track hover/focus blend: the state layer is the circle on
+      // the handle below (androidx paints it on the thumb). The interaction
+      // rows' own TRACK colors still reach `backgroundColor: colors().track`;
+      // the focus indicator ring stays on the focus state.
+      focusStyle={switchFocusIndicator(tokens)}
     >
-      {/* The pressed ink (non-Android): clipped by this view's own rounded
-          frame (overflow:hidden above); color = the pressed state-layer
-          color (a no-op blend on the selected track, per the set). */}
+      {/* The pressed ink (non-Android) — inside its own clip layer. The
+          ROOT no longer clips (`overflow` removed): the 40dp hover/focus halo
+          at the handle must extend past the 24dp handle and the 32dp track,
+          matching androidx's unbounded thumb ripple (Switch.kt:176-197
+          `ripple(bounded = false, radius = StateLayerSize / 2)`), and nsh
+          clips children ONLY via the style's overflow switch (core
+          measure.rs:165 `overflow_hidden`, style.rs:3670 K::Overflow) — a
+          background/border radius does not clip by itself. This absolute
+          layer (the track's radius, the border-box inset) restores exactly the
+          old ink clip; nothing else in the root needs one. */}
       {IS_ANDROID
         ? null
-        : ripple.ink(colors().stateLayer)}
+        : (
+            <View
+              testID={props.testID
+                ? `${props.testID}-ink`
+                : undefined}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={{
+                pointerEvents: 'none',
+                position: 'absolute',
+                top: -tokens.track.outline.width(),
+                left: -tokens.track.outline.width(),
+                right: -tokens.track.outline.width(),
+                bottom: -tokens.track.outline.width(),
+                borderRadius: cornerRadiusFrom(md, tokens.track.shape(), tokens.track.height()),
+                overflow: 'hidden',
+              }}
+            >
+              {ripple.ink(colors().stateLayer)}
+            </View>
+          )}
       {/* The handle slot: the constant 24dp box the slide owns —
           marginLeft = restInset(box) − outlineWidth in border-box
           coordinates; the springing translateX moves the circle and the
@@ -503,14 +640,41 @@ export function Switch(props: SwitchProps) {
       <View
         accessibilityElementsHidden
         style={{
-          marginLeft: restInset(tokens, restHandleSize(tokens, !!props.icons, true)) - tokens.track.outline.width(),
-          width: restHandleSize(tokens, !!props.icons, true),
-          height: restHandleSize(tokens, !!props.icons, true),
+          marginLeft: restInset(tokens, restHandleSize(tokens, props.icons, true)) - tokens.track.outline.width(),
+          width: restHandleSize(tokens, props.icons, true),
+          height: restHandleSize(tokens, props.icons, true),
           transform: [
             { translateX: x },
           ],
         }}
       >
+        {/* The hover/focus state-layer circle (40dp from the token row),
+            centered on the constant handle box and riding the slot's
+            translateX with the handle. Decorative. The root does NOT clip, so
+            the halo extends past the 24dp handle and the 32dp track like
+            androidx's unbounded thumb ripple (Switch.kt:176-197); only an
+            ancestor that itself clips (a Scroll/List viewport or any
+            overflow-hidden container) can bound it. */}
+        {stateLayerVisible()
+          ? (
+              <View
+                testID={props.testID
+                  ? `${props.testID}-state-layer`
+                  : undefined}
+                accessibilityElementsHidden
+                style={{
+                  position: 'absolute',
+                  left: layerCircle().inset,
+                  top: layerCircle().inset,
+                  width: layerCircle().size,
+                  height: layerCircle().size,
+                  borderRadius: cornerRadiusFrom(md, tokens.stateLayer.shape(), layerCircle().size),
+                  backgroundColor: stateLayerColor(),
+                  pointerEvents: 'none',
+                }}
+              />
+            )
+          : null}
         {/* The handle circle, inset 0 in the slot: the center-origin scale
             spreads every diameter about the slot's center — 16/24
             unselected rest, 24 selected rest, 28 pressed — landing the
@@ -523,7 +687,7 @@ export function Switch(props: SwitchProps) {
             left: 0,
             right: 0,
             bottom: 0,
-            borderRadius: cornerRadiusFrom(md, tokens.handle.shape(), restHandleSize(tokens, !!props.icons, true)),
+            borderRadius: cornerRadiusFrom(md, tokens.handle.shape(), restHandleSize(tokens, props.icons, true)),
             backgroundColor: colors().handle,
             transform: [
               { scale: handleScale },
@@ -532,42 +696,58 @@ export function Switch(props: SwitchProps) {
             ...springTransition(springFrom(md, 'fastSpatial'), bezierFrom(md, 'standard')),
           }}
         />
-        {/* UNIMPLEMENTED(variant): the icon on the SELECTED switch alone (the hub's configuration 2 of 3 — `icons` shows the check and the close together, its configurations 1 and 3) — .agents/skills/material-design/references/components/switch/specs.md "Configurations 1. Without icons 2. Icon on selected switch 3. Icon on selected and unselected switch" */}
         {/* On/off icons — resident absolute layers (no layout footprint;
             each centers in the slot, so the scale never resizes the glyph
             — androidx keeps the icon 16dp at every handle size), trading
-            places on the fast-effects spring; both fade while disabled or
-            without icons. Decorative (hidden from accessibility). */}
-        <View
-          accessibilityElementsHidden
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            alignItems: 'center',
-            justifyContent: 'center',
-            opacity: onIconOpacity,
-          }}
-        >
-          <Icon name="check" size={tokens.selected.icon.size()} color={colors().icon} />
-        </View>
-        <View
-          accessibilityElementsHidden
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            alignItems: 'center',
-            justifyContent: 'center',
-            opacity: offIconOpacity,
-          }}
-        >
-          <Icon name="close" size={tokens.unselected.icon.size()} color={colors().icon} />
-        </View>
+            places on the fast-effects spring; both fade while disabled.
+            The CHECK layer exists in configurations 2 and 3, the CLOSE layer
+            only in configuration 3 — so the selected-only configuration has
+            no glyph layer on the off handle at all (the anatomy that makes
+            the rule observable headlessly). Decorative (hidden from a11y). */}
+        {showOnIcon()
+          ? (
+              <View
+                testID={props.testID
+                  ? `${props.testID}-icon-on`
+                  : undefined}
+                accessibilityElementsHidden
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  opacity: onIconOpacity,
+                }}
+              >
+                <Icon name="check" size={tokens.selected.icon.size()} color={colors().icon} />
+              </View>
+            )
+          : null}
+        {showOffIcon()
+          ? (
+              <View
+                testID={props.testID
+                  ? `${props.testID}-icon-off`
+                  : undefined}
+                accessibilityElementsHidden
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  opacity: offIconOpacity,
+                }}
+              >
+                <Icon name="close" size={tokens.unselected.icon.size()} color={colors().icon} />
+              </View>
+            )
+          : null}
       </View>
     </View>
   )

@@ -43,7 +43,7 @@ function Probe(props: { id: string, color: TextStyle['color'] }) {
 function Row(props: {
   id: string
   initial?: boolean
-  icons?: boolean
+  icons?: boolean | 'selected'
   disabled?: boolean
 }) {
   const on = signal(!!props.initial)
@@ -100,6 +100,10 @@ function SwitchDemoApp() {
         <Row id="preset" initial />
         <Row id="icons" icons />
         <Row id="preset-icons" initial icons />
+        {/* The selected-only icon configuration (hub config 2): the check
+            layer exists on the on handle; the close layer does NOT exist. */}
+        <Row id="icons-selected" initial icons="selected" />
+        <Row id="icons-selected-off" icons="selected" />
         <Row id="locked" disabled initial />
 
         {/* Resolver probes — enabled rest states (track/outline/handle/
