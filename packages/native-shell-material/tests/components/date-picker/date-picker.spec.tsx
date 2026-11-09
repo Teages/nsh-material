@@ -168,14 +168,18 @@ test('date input: header slots, en-US seed, typed commit through the draft', asy
   expect(app.texts()).toContain('January 15, 2026')
   expect(app.shows('id:fx-dateinput-divider')).toBe(true)
   // Enabled control first: clearing commits the draft to the clear (the
-  // headline shows exactly what confirm would commit), then typing the
-  // en-US digits re-derives the display and the draft live.
+  // headline shows exactly what confirm would commit), then typing re-derives
+  // the draft live — the BUFFER keeps exactly what was typed (no mask), and
+  // Enter writes the canonical display (date-pickers/accessibility.md
+  // §Accessible date input: format after Enter, not while typing).
   await app.clear('id:fx-dateinput-field')
   expect(app.value('id:fx-dateinput-field')).toBe('')
   await app.waitFor('text:No date selected')
   await app.type('id:fx-dateinput-field', '06152025')
-  expect(app.value('id:fx-dateinput-field')).toBe('06/15/2025')
+  expect(app.value('id:fx-dateinput-field')).toBe('06152025')
   await app.waitFor('text:June 15, 2025')
+  await app.keyboard.press('enter')
+  expect(app.value('id:fx-dateinput-field')).toBe('06/15/2025')
   // Confirm commits the strict ISO date and closes.
   await app.press('id:fx-dateinput-confirm')
   await app.waitFor('text:Committed: 2025-06-15')
@@ -189,15 +193,26 @@ test('date input: partial stays quiet but gates confirm; impossible dates show t
   // androidx's dialog would commit a clear here; we disable instead).
   await app.clear('id:fx-dateinput-field')
   await app.type('id:fx-dateinput-field', '0615')
-  expect(app.value('id:fx-dateinput-field')).toBe('06/15')
+  // The partial stays EXACTLY as typed while the user is working; Enter is
+  // what puts it into the display shape (the digit run is unchanged — 4).
+  expect(app.value('id:fx-dateinput-field')).toBe('0615')
   await app.waitFor('text:No date selected')
   expect(app.texts()).not.toContain('Enter a valid date: MM/DD/YYYY.')
   expect(app.enabled('id:fx-dateinput-confirm')).toBe(false)
   await expect(() => app.press('id:fx-dateinput-confirm')).rejects.toThrow()
+  await app.keyboard.press('enter')
+  expect(app.value('id:fx-dateinput-field')).toBe('06/15')
+  expect(app.enabled('id:fx-dateinput-confirm')).toBe(false)
   // Impossible complete date (Feb 30): the pattern error appears as the
   // field's supporting text, confirm still gated.
   await app.clear('id:fx-dateinput-field')
   await app.type('id:fx-dateinput-field', '02302025')
+  expect(app.value('id:fx-dateinput-field')).toBe('02302025')
+  expect(app.enabled('id:fx-dateinput-confirm')).toBe(false)
+  expect(app.texts()).toContain('Enter a valid date: MM/DD/YYYY.')
+  // A complete buffer formats on Enter without becoming committable: the
+  // error stays, the gate stays shut.
+  await app.keyboard.press('enter')
   expect(app.value('id:fx-dateinput-field')).toBe('02/30/2025')
   expect(app.enabled('id:fx-dateinput-confirm')).toBe(false)
   expect(app.texts()).toContain('Enter a valid date: MM/DD/YYYY.')
@@ -225,26 +240,38 @@ test('date input: range and not-allowed errors name the constraint; Escape close
 })
 
 // ---------------------------------------------------------------------------
-// VISIBLE-BUFFER MATRIX (supervisor review): every case asserts the REAL
-// input buffer via app.value — the displayed string and the committable
-// date must never disagree.
+// VISIBLE-BUFFER MATRIX (page contract): every case asserts the REAL input
+// buffer via app.value. The one rule — date-pickers/accessibility.md:52-58
+// §Accessible date input: "Automatically format the date after the user hits
+// Enter or navigates out of the text field. Don't automatically format the
+// date ... while the user is typing ... accept a range of formats including
+// dashes, spaces, slashes, dots" — so the displayed string and the committable
+// date must never disagree, before or after the format step.
 // ---------------------------------------------------------------------------
 
-test('matrix 1: a 9th digit and letters are evicted from the real buffer; the commit matches the display', async () => {
+test('matrix 1: the buffer keeps exactly what was typed; letters and a 9th digit are evicted; Enter formats and the commit matches', async () => {
   const app = await openDateInput()
-  await app.clear('id:fx-dateinput-field')
-  await app.type('id:fx-dateinput-field', '06152025')
-  expect(app.value('id:fx-dateinput-field')).toBe('06/15/2025')
-  // (1a) a 9th digit: evicted from the ACTUAL buffer (the follow-up value
-  // prop differs from the raw one and the engine resyncs), confirm stays
-  // enabled — the display and the committable date agree.
-  await app.type('id:fx-dateinput-field', '7')
-  expect(app.value('id:fx-dateinput-field')).toBe('06/15/2025')
+  const field = 'id:fx-dateinput-field'
+  await app.clear(field)
+  // (1a) typing inserts NO delimiter: the eight digits stay literal, while
+  // the draft derives live from them (the headline names the date) and
+  // confirm is already enabled — display and semantics agree.
+  await app.type(field, '06152025')
+  expect(app.value(field)).toBe('06152025')
+  await app.waitFor('text:June 15, 2025')
   expect(app.enabled('id:fx-dateinput-confirm')).toBe(true)
-  // (1b) letters: evicted too, buffer untouched.
-  await app.type('id:fx-dateinput-field', 'xy')
-  expect(app.value('id:fx-dateinput-field')).toBe('06/15/2025')
-  // And the commit reflects exactly the visible date.
+  // (1b) a 9th digit is EVICTED from the actual buffer, so no digit stays
+  // visible that the commit would ignore.
+  await app.type(field, '7')
+  expect(app.value(field)).toBe('06152025')
+  expect(app.enabled('id:fx-dateinput-confirm')).toBe(true)
+  // (1c) letters are evicted too, the buffer untouched.
+  await app.type(field, 'xy')
+  expect(app.value(field)).toBe('06152025')
+  // (1d) Enter writes the canonical MM/DD/YYYY display…
+  await app.keyboard.press('enter')
+  expect(app.value(field)).toBe('06/15/2025')
+  // …and the commit is exactly the visible date.
   await app.press('id:fx-dateinput-confirm')
   await app.waitFor('text:Committed: 2025-06-15')
   await app.waitFor('id:fx-dateinput', { state: 'gone' })
@@ -255,7 +282,10 @@ test('matrix 2: pure letters on an empty field leave an empty buffer; the clear 
   await app.clear('id:fx-dateinput-field')
   await app.type('id:fx-dateinput-field', 'abcdef')
   // The letters never stick in the actual buffer: the visible empty field
-  // and the committable clear agree, so confirm enables (valid-empty).
+  // and the committable clear agree, so confirm enables (valid-empty). Enter
+  // has nothing to format and leaves it alone.
+  expect(app.value('id:fx-dateinput-field')).toBe('')
+  await app.keyboard.press('enter')
   expect(app.value('id:fx-dateinput-field')).toBe('')
   await app.waitFor('text:No date selected')
   expect(app.enabled('id:fx-dateinput-confirm')).toBe(true)
@@ -264,33 +294,53 @@ test('matrix 2: pure letters on an empty field leave an empty buffer; the clear 
   await app.waitFor('id:fx-dateinput', { state: 'gone' })
 })
 
-test('matrix 3: typed delimiters and mid-shape input canonicalize; tail edits stay consistent', async () => {
+test('matrix 3: every accepted separator form is kept while typing and canonicalizes on Enter (mid-shape included)', async () => {
   const app = await openDateInput()
-  // (3a) a redundant typed delimiter inside the digit run (the mid-buffer
-  // state a cursor-positioned delete would leave): androidx reverts
-  // non-digits, so the slash is evicted and the digits re-group into the
-  // pattern's own reading — visible and semantic agree, partial stays
-  // quiet, confirm gated.
-  await app.clear('id:fx-dateinput-field')
-  await app.type('id:fx-dateinput-field', '061/2025')
-  expect(app.value('id:fx-dateinput-field')).toBe('06/12/025')
+  const field = 'id:fx-dateinput-field'
+  // The page's accepted forms — slashes, dashes, dots, spaces — each stays
+  // EXACTLY as typed (no re-grouping) and formats only on Enter. Clearing
+  // first makes every iteration a real transition (the draft returns to
+  // "No date selected" before the new digits are typed).
+  for (const typed of [
+    '06/15/2025',
+    '06-15-2025',
+    '06.15.2025',
+    '06 15 2025',
+  ]) {
+    await app.clear(field)
+    await app.waitFor('text:No date selected')
+    await app.type(field, typed)
+    expect(app.value(field)).toBe(typed)
+    await app.waitFor('text:June 15, 2025')
+    expect(app.enabled('id:fx-dateinput-confirm')).toBe(true)
+    await app.keyboard.press('enter')
+    expect(app.value(field)).toBe('06/15/2025')
+  }
+  // A digit run with a misplaced separator stays literal and quiet (seven
+  // digits is a partial); Enter re-groups exactly those digits into the
+  // display shape, so the visible digits and the semantic ones stay one.
+  await app.clear(field)
+  await app.type(field, '061/2025')
+  expect(app.value(field)).toBe('061/2025')
   await app.waitFor('text:No date selected')
   expect(app.texts()).not.toContain('Enter a valid date: MM/DD/YYYY.')
   expect(app.enabled('id:fx-dateinput-confirm')).toBe(false)
-  // (3b) slash-adjacent tail edits (backspaces) stay canonical at every
-  // step: quiet partials, no error, confirm gated — display digits ==
-  // semantic digits throughout.
-  await app.clear('id:fx-dateinput-field')
-  await app.type('id:fx-dateinput-field', '06152025')
-  expect(app.value('id:fx-dateinput-field')).toBe('06/15/2025')
+  await app.keyboard.press('enter')
+  expect(app.value(field)).toBe('06/12/025')
+  expect(app.enabled('id:fx-dateinput-confirm')).toBe(false)
+  // Tail edits on a formatted buffer delete one character at a time and stay
+  // honest: the remaining digits are a partial, quiet and gated.
+  await app.clear(field)
+  await app.type(field, '06152025')
+  await app.keyboard.press('enter')
+  expect(app.value(field)).toBe('06/15/2025')
   await app.keyboard.press('backspace')
-  await app.waitFor('text:No date selected')
-  expect(app.value('id:fx-dateinput-field')).toBe('06/15/202')
+  expect(app.value(field)).toBe('06/15/202')
   expect(app.texts()).not.toContain('Enter a valid date: MM/DD/YYYY.')
   expect(app.enabled('id:fx-dateinput-confirm')).toBe(false)
-  // Retyping the digit restores the full valid date and the commit.
-  await app.type('id:fx-dateinput-field', '5')
-  expect(app.value('id:fx-dateinput-field')).toBe('06/15/2025')
+  // Retyping the digit restores the date; Enter formats it again.
+  await app.type(field, '5')
+  expect(app.value(field)).toBe('06/15/2025')
   await app.waitFor('text:June 15, 2025')
   expect(app.enabled('id:fx-dateinput-confirm')).toBe(true)
 })

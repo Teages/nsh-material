@@ -162,9 +162,11 @@ export interface DatePickerProps {
   startWeekday?: 0 | 1
   /**
    * Adds the docked picker's MM/DD/YYYY text field above the calendar. It
-   * commits a complete, constraint-valid date on Enter or blur only (never
-   * while typing) and stays controlled by `value`/`onChange`, so the field
-   * and the calendar are two live entries into the same date.
+   * commits a complete, constraint-valid date on Enter or blur only, and
+   * formats the typed buffer into MM/DD/YYYY at that same moment — never while
+   * the user is typing (date-pickers/accessibility.md §Accessible date
+   * input). It stays controlled by `value`/`onChange`, so the field and the
+   * calendar are two live entries into the same date.
    */
   field?: DatePickerFieldOptions
   testID?: string
@@ -1041,7 +1043,7 @@ export function DatePicker(props: DatePickerProps) {
   // The opt-in docked field (accessibility.md §Use cases: "On the docked date
   // picker, the text field can be used for input"). Its buffer rules are the
   // modal input's, shared through createDateInputState.
-  const fieldInput = createDateInputState(normalizeISO(props.value), props, false)
+  const fieldInput = createDateInputState(normalizeISO(props.value), props)
   const fieldFocused = signal(false)
   const currentValue = () => normalizeISO(props.value)
   const commitField = () => {
@@ -1241,6 +1243,15 @@ function DialogSurface(props: DialogSurfaceProps) {
   // DisplayModeToggleButton). The draft is shared by both modes.
   const mode = signal<'calendar' | 'input'>('calendar')
   const input = createDateInputState(draft(), props)
+  // Enter writes the canonical display while the field keeps the focus (the
+  // page's Enter half; blur is the field's own, `DateInputField`).
+  const inputFocused = signal(false)
+  effect(() => {
+    if (!inputFocused())
+      return
+    const unbind = keymap.bind('enter', () => input.canonicalize(), { when: 'always' })
+    cleanup(unbind)
+  })
 
   // A complete/empty input becomes the shared draft immediately; partial or
   // invalid text never overwrites it. Switching back therefore keeps the last
@@ -1462,6 +1473,7 @@ function DialogSurface(props: DialogSurfaceProps) {
                   accessibilityLabel={`${props.headline ?? 'Date'}, MM/DD/YYYY`}
                   placeholder="MM/DD/YYYY"
                   autoFocus
+                  onFocusChange={focused => inputFocused.set(focused)}
                   testID={props.testID
                     ? `${props.testID}-field`
                     : undefined}
@@ -1638,19 +1650,55 @@ export interface DatePickerInputDialogProps {
 }
 
 /**
- * Digits the en-US MM/DD/YYYY pattern accepts — the SEMANTIC reading of
- * any visible buffer (delimiters and every other character ignored, the
- * digit run capped at the pattern's 8; androidx DateInputTransformation
- * reverts non-digit / over-length changes).
+ * Digits the en-US MM/DD/YYYY pattern accepts — the SEMANTIC reading of any
+ * visible buffer (separators ignored, the run capped at the pattern's 8; the
+ * buffer itself never holds a 9th digit, see `sanitizeDateBuffer`).
  */
 export const dateBufferDigits = (raw: string): string => raw.replace(/\D+/g, '').slice(0, 8)
 
+/** Every character the typed buffer may hold: digits and the page's separators. */
+const DATE_BUFFER_SEPARATORS = '/.\- '
+
 /**
- * The CANONICAL display of a digit run: the pattern's "/" inserted after
- * the second and fourth digit (androidx DateOutputTransformation). The
- * only shape the field rests in — typed delimiters are noise and are
- * canonicalized away exactly like letters (androidx reverts non-digits;
- * the delimiters are the field's output, not the user's input).
+ * The typed buffer after one edit: the page's one entry contract
+ * (date-pickers/accessibility.md §Accessible date input, `:52-58` —
+ * "Accept a range of formats including dashes, spaces, slashes, dots").
+ *
+ * - Accepted characters (digits and `/ . - space`) are kept EXACTLY as typed:
+ *   the component never inserts a delimiter while the user is typing.
+ * - Anything else is evicted as it arrives (androidx `DateInputTransformation`
+ *   reverts non-digits; the page never asks to keep letters).
+ * - The digit run is capped at the pattern's eight by EVICTING the overflow,
+ *   so the displayed string and the committable date never disagree — a 9th
+ *   digit cannot stay visible while the commit ignores it.
+ *
+ * Formatting happens at Enter/blur (`DateInputState.canonicalize`), never
+ * here: androidx's `DateOutputTransformation` inserts delimiters live
+ * (`DateInput.kt:427-442`), but the design page is the authority where the two
+ * differ (material-3 skill: "Where the two differ, follow the page").
+ */
+export function sanitizeDateBuffer(raw: string): string {
+  let digits = 0
+  let out = ''
+  for (const ch of raw) {
+    if (ch >= '0' && ch <= '9') {
+      if (digits === 8)
+        continue
+      digits++
+      out += ch
+      continue
+    }
+    if (DATE_BUFFER_SEPARATORS.includes(ch))
+      out += ch
+  }
+  return out
+}
+
+/**
+ * The CANONICAL display of a digit run: the pattern's "/" inserted after the
+ * second and fourth digit. It is the shape the field RESTS in (the seed, and
+ * the result of Enter/blur — `canonicalize`), never a mask applied while the
+ * user types: a typed `06152025` stays literally that until the entry ends.
  */
 export function displayDateDigits(d: string): string {
   let out = d.slice(0, 2)
@@ -1696,44 +1744,53 @@ export interface DateInputConstraints {
 }
 
 /**
- * The shared MM/DD/YYYY buffer: canonical display, the heuristic heal, the
- * draft parse and the error strings. The modal input and the docked field
- * both use this, so their typed-entry rules cannot drift.
+ * The shared MM/DD/YYYY buffer — ONE typed-entry contract for every surface
+ * (the modal input dialog, the modal mode switch, the docked field and the
+ * range dialog's two fields): what the user typed is what the buffer holds
+ * (`sanitizeDateBuffer`), the draft/validation/error strings read the digit
+ * run, and `canonicalize` writes the MM/DD/YYYY display at Enter/blur —
+ * date-pickers/accessibility.md §Accessible date input: "Automatically format
+ * the date after the user hits Enter or navigates out of the text field. Don't
+ * automatically format the date ... while the user is typing". No surface can
+ * mask live anymore: the rule lives here, not in a caller flag.
  */
 export function createDateInputState(
   initial: string | undefined,
   constraints: DateInputConstraints,
-  autoFormat = true,
 ) {
-  // The VISIBLE buffer — every change lands here raw, then the heal writes
-  // back the canonical display (displayDateDigits). The semantics below read
-  // only this healed signal, so the visible string and the committable date
-  // never disagree.
+  // The VISIBLE buffer — every edit lands here and the heal keeps only what
+  // the contract accepts (`sanitizeDateBuffer`: digits plus separators, no
+  // 9th digit). The semantics below read only this signal, so the visible
+  // string and the committable date never disagree.
   const text = signal<string>(seedDisplayFromISO(initial))
 
   effect(() => {
-    if (!autoFormat)
-      return
     const t = text()
-    const canonical = displayDateDigits(dateBufferDigits(t))
-    if (canonical !== t)
-      text.set(canonical)
+    const sanitized = sanitizeDateBuffer(t)
+    if (sanitized !== t)
+      text.set(sanitized)
   })
 
   const selectable = (iso: string) =>
     isSelectableISO(iso, constraints.min, constraints.max, constraints.disabledDates)
   const digits = () => dateBufferDigits(text())
+  /** The buffer holds only accepted characters (the heal is asynchronous). */
+  const bufferCanonical = () =>
+    text().split('').every(ch => (ch >= '0' && ch <= '9') || DATE_BUFFER_SEPARATORS.includes(ch))
   /**
-   * The buffer is committable-shaped. The modal field canonicalizes as it
-   * types (its legacy contract); the docked field defers that formatting until
-   * Enter/blur (accessibility.md §Accessible date input: "Don't automatically
-   * format the date by adding slashes or other special characters while the
-   * user is typing"), so it accepts the documented dash/space/dot/slash forms
-   * until the commit writes the canonical display.
+   * Write the canonical MM/DD/YYYY display — the Enter/blur half of the page's
+   * rule. A buffer made only of accepted characters is re-grouped from its
+   * digit run into the display shape, so a numeric partial keeps its digits but
+   * takes the separators (0615 → 06/15); a buffer holding a character the
+   * contract does not accept is left alone (it cannot be formatted honestly).
    */
-  const bufferCanonical = () => autoFormat
-    ? text() === displayDateDigits(dateBufferDigits(text()))
-    : /^[\d/.\- ]*$/.test(text())
+  const canonicalize = () => {
+    if (text() === '' || !bufferCanonical())
+      return
+    const canonical = displayDateDigits(digits())
+    if (canonical !== text())
+      text.set(canonical)
+  }
 
   const draftISO = (): string | undefined => {
     if (text() === '')
@@ -1775,6 +1832,7 @@ export function createDateInputState(
     resetFrom: (iso: string | undefined) => text.set(seedDisplayFromISO(normalizeISO(iso))),
     digits,
     bufferCanonical,
+    canonicalize,
     draftISO,
     draftValid,
     errorText,
@@ -1786,7 +1844,9 @@ export type DateInputState = ReturnType<typeof createDateInputState>
 /**
  * The visual field over a shared date-input state. The caller owns the state
  * (a dialog draft or the docked field), so switching modes never resets the
- * typed buffer accidentally.
+ * typed buffer accidentally. Blur canonicalizes the display here (the page's
+ * "navigates out of the text field" half); Enter is each surface's own binding
+ * because it may also commit.
  */
 function DateInputField(props: {
   state: DateInputState
@@ -1819,9 +1879,15 @@ function DateInputField(props: {
       onChange={({ value: raw }) => props.state.setText(raw)}
       error={props.state.errorText() != null}
       supportingText={props.state.errorText() ?? helper}
-      {...(props.onFocusChange === undefined
-        ? {}
-        : { onFocusChange: props.onFocusChange })}
+      // The page's Enter/blur half: leaving the field writes the canonical
+      // MM/DD/YYYY display (never before — see `createDateInputState`). Every
+      // surface goes through this field, so the rule cannot drift; the
+      // caller's own commit (the docked field's blur commit) still runs after.
+      onFocusChange={(focused) => {
+        if (!focused)
+          props.state.canonicalize()
+        props.onFocusChange?.(focused)
+      }}
       testID={props.testID}
     />
   )
@@ -1834,12 +1900,13 @@ function DateInputField(props: {
  * level-3 — holding the 120dp header (the `headline` prop as the
  * supporting text, the live draft as the headline-large display), the
  * outlined MM/DD/YYYY field (androidx DateInputContent), and the family
- * divider + confirm chrome pinned to the card's bottom. Draft semantics
- * are in the DATE INPUT MODE header: the field's visible digits ARE the
- * draft (complete+valid → the ISO, empty → a clear, partial/invalid → the
- * draft resets), confirm gates on the same validity, and reopening
- * re-seeds the field from `value` (normalized — a garbage `value` seeds an
- * empty field).
+ * divider + confirm chrome pinned to the card's bottom. Draft semantics: the
+ * field's typed buffer IS the draft (complete+valid → the ISO, empty → a
+ * clear, partial/invalid → the draft resets); the buffer keeps exactly what
+ * was typed (no live mask — `createDateInputState`) and only Enter/blur writes
+ * the canonical MM/DD/YYYY display. Confirm gates on the same validity, and
+ * reopening re-seeds the field from `value` (normalized — a garbage `value`
+ * seeds an empty field).
  */
 export function DatePickerInputDialog(props: DatePickerInputDialogProps) {
   // The overlay mounts when opened and STAYS mounted until its surface's
@@ -1941,6 +2008,16 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
   // The shared MM/DD/YYYY buffer (the modal input and the docked field use
   // the same rules): canonical display, heuristic heal and draft validation.
   const input = createDateInputState(normalizeISO(props.value), props)
+  // Enter writes the canonical display without leaving the field (the page's
+  // other half: "Automatically format the date after the user hits Enter");
+  // the draft is already the ISO and confirm stays the commit.
+  const fieldFocused = signal(false)
+  effect(() => {
+    if (!fieldFocused())
+      return
+    const unbind = keymap.bind('enter', () => input.canonicalize(), { when: 'always' })
+    cleanup(unbind)
+  })
 
   const commit = () => {
     // Hard block under the disabled button (the DatePickerDialog pattern),
@@ -2122,6 +2199,7 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
             accessibilityLabel={`${props.headline ?? 'Date'}, MM/DD/YYYY`}
             placeholder="MM/DD/YYYY"
             inputRef={node => (fieldNode = node)}
+            onFocusChange={focused => fieldFocused.set(focused)}
             testID={props.testID
               ? `${props.testID}-field`
               : undefined}

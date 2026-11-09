@@ -236,11 +236,11 @@ function RangeDialogSurface(props: RangeDialogSurfaceProps) {
   // DatePicker.kt DisplayModeToggleButton, the date-picker family's landed
   // switch).
   const mode = signal<'calendar' | 'input'>('calendar')
-  // The two MM/DD/YYYY buffers, sharing the date picker's entry rules
-  // (`createDateInputState`, autoFormat=false: accessibility.md:52-54 — format
-  // on Enter/blur, never while typing).
-  const startInput = createDateInputState(draft().start, props, false)
-  const endInput = createDateInputState(draft().end, props, false)
+  // The two MM/DD/YYYY buffers, sharing the date picker's ONE typed-entry
+  // contract (`createDateInputState`: keep what was typed, format on
+  // Enter/blur — accessibility.md:52-54).
+  const startInput = createDateInputState(draft().start, props)
+  const endInput = createDateInputState(draft().end, props)
   // Field focus gates the commit bindings (keymap is app-wide).
   const startFocused = signal(false)
   const endFocused = signal(false)
