@@ -11,6 +11,20 @@
  * icon-only case the hub describes ("the accessibility label describes the
  * action that the button is expressing").
  *
+ * Keyboard (segmented-buttons/accessibility.md "For keyboard navigation, Tab
+ * navigates to the button, and arrow keys navigate between the individual
+ * segments"): the group is ONE Tab stop and Left/Right move the focus between
+ * segments through foundation/roving-focus (the R19 button-group pattern) —
+ * disabled segments are skipped and the focus movement does NOT change the
+ * selection (the page selects with Space/Enter, which nsh's focused pressable
+ * view already activates; no keymap is bound, so a segment cannot be pressed
+ * twice). The initial stop is the selected segment for a single-select group
+ * and the first enabled one for a multi-select group; when the selected
+ * segment is disabled or missing the helper falls back to the first enabled
+ * segment. Home/End and the wrap behaviour are the shared helper's contract —
+ * the page publishes neither, so this group keeps `wrap: false` like its
+ * button-group sibling.
+ *
  * References:
  * - .agents/skills/material-design/references/components/segmented-buttons/
  *   {specs,guidelines,accessibility}.md
@@ -28,6 +42,7 @@ import { createAnimatedValue, effect, platform, signal, Text, View } from 'nsh'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { exitOverlayFrom, springPresetFrom, springTo, timingTo } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
+import { rovingFocus } from '../../foundation/roving-focus'
 import { hitSlopForTarget, springTransition, stateLayerBackground, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -352,11 +367,29 @@ export function SegmentedButton(props: SegmentedButtonProps) {
       : { top: v, bottom: v }
   }
 
-  // UNIMPLEMENTED(behavior): arrow-key navigation inside the group (Tab reaches
-  // the segments today, but Left/Right — and Up/Down for a vertical ramp —
-  // move nothing) — .agents/skills/material-design/references/components/
-  // segmented-buttons/accessibility.md "For keyboard navigation, Tab navigates
-  // to the button, and arrow keys navigate between the individual segments."
+  /**
+   * The group's roving focus (the R19 button-group pattern): ONE Tab stop,
+   * Left/Right between segments, disabled skipped. A single-select group enters
+   * on its selected segment; a multi-select group on the first enabled one
+   * (the helper's default). The focus movement never selects — Space/Enter on
+   * the focused segment press it natively, and no keymap is bound, so a press
+   * cannot fire twice.
+   */
+  const roving = rovingFocus({
+    count: () => props.options.length,
+    orientation: 'horizontal',
+    // The page publishes no wrapping rule; the sibling button group's `wrap:
+    // false` is the house contract (Home/End are the helper's own).
+    wrap: false,
+    disabled: index => props.options[index]?.disabled === true,
+    initial: () => {
+      if (props.multiple === true)
+        return -1
+      const selected = props.options.findIndex(o => props.value.includes(o.id))
+      return selected
+    },
+  })
+
   return (
     <View
       // The group's role follows the selection mode (hub labeling: a
@@ -430,13 +463,23 @@ export function SegmentedButton(props: SegmentedButtonProps) {
           const layered = (layer: SegmentedButtonLayer): string =>
             stateLayerBackground(colors().container, layer.color, layer.opacity)
 
+          const rovingItem = roving.itemProps(index())
+
           return (
             <View
+              ref={(node) => {
+                // The row's node is the roving movement's target (the pressed
+                // ink measures through onLayout, not this ref).
+                rovingItem.ref(node)
+              }}
               // ARIA by selection mode (header): radio in a radiogroup,
               // checkbox in a multi-select set; both carry `checked`.
               role={props.multiple
                 ? 'checkbox'
                 : 'radio'}
+              // One Tab stop for the whole group: only the roving item is
+              // focusable (a disabled segment is never the stop).
+              focusable={roving.isStop(index())}
               accessibilityLabel={o().accessibilityLabel ?? o().label}
               disabled={segDisabled()}
               accessibilityState={{
@@ -474,10 +517,16 @@ export function SegmentedButton(props: SegmentedButtonProps) {
                 hovered.set(false)
               }}
               onFocus={() => {
+                // The roving wiring runs WITH the row's focus state — the
+                // focus looks (and the group's keymap gate) must both see it.
+                rovingItem.onFocus()
                 if (!segDisabled())
                   focused.set(true)
               }}
-              onBlur={() => focused.set(false)}
+              onBlur={() => {
+                rovingItem.onBlur()
+                focused.set(false)
+              }}
               onPressDown={(e) => {
                 if (segDisabled())
                   return
