@@ -97,6 +97,85 @@ test('an explicit trailing icon replaces the auto-clear and reports presses', as
   await app.waitFor('text:actions:2')
 })
 
+test('disabled: the field takes no text, the actions refuse, and the state reads disabled', async () => {
+  const app = await open('./tests/fixtures/search-bar.tsx', { clock: {} })
+  // Positive control FIRST (the false-pass guard): the enabled bars type.
+  await app.type('id:bar-input', 'ok')
+  await app.waitFor('text:query:ok')
+  // androidx "enabled: When false, this component will not respond to user
+  // input … and disabled to accessibility services": the harness reads the
+  // disabled channel through `enabled` (nsh marks the control and refuses
+  // presses), so this is a real observation, not a caption.
+  expect(app.enabled('id:bar-disabled-input')).toBe(false)
+  expect(app.enabled('id:bar-input')).toBe(true)
+  // Typing is refused outright — the harness reports the field as not
+  // editable ("will not respond to user input"), and the controlled value
+  // stays where it was.
+  await expect(() => app.type('id:bar-disabled-input', 'nope')).rejects.toThrow('not editable')
+  expect(app.value('id:bar-disabled-input')).toBe('locked')
+  expect(app.texts()).toContain('disabled-query:locked')
+  // A disabled trailing action refuses its press (the named icon keeps the
+  // caller's label while doing so).
+  expect(app.shows('role:button[Notifications]')).toBe(true)
+  await expect(() => app.press('id:bar-disabled-action')).rejects.toThrow()
+  expect(app.texts()).toContain('disabled-actions:0')
+  // The auto-clear is disabled too: a non-empty query keeps it mounted, but
+  // the press cannot fire onChange.
+  expect(app.shows('id:bar-disabled-clear-clear')).toBe(true)
+  expect(app.enabled('id:bar-disabled-clear-clear')).toBe(false)
+  await expect(() => app.press('id:bar-disabled-clear-clear')).rejects.toThrow()
+  expect(app.texts()).toContain('disabled-clears:0')
+})
+
+test('two trailing icon buttons: each keeps its own name and press, and the clear joins them', async () => {
+  const app = await open('./tests/fixtures/search-bar.tsx', { clock: {} })
+  // search/accessibility.md: trailing icon buttons are labeled individually —
+  // each descriptor is its own named button (no generic "Search action").
+  expect(app.count('role:button[Voice search]')).toBe(1)
+  expect(app.count('role:button[More search options]')).toBe(1)
+  // Each fires its own handler; the first press did not touch the second.
+  await app.press('id:bar-two-action-0')
+  await app.waitFor('text:two-voice:1')
+  expect(app.texts()).toContain('two-overflow:0')
+  await app.press('id:bar-two-action-1')
+  await app.waitFor('text:two-overflow:1')
+  expect(app.texts()).toContain('two-voice:1')
+  // The two-button configuration also carries a clear affordance: while no
+  // `trailingIcon` is set, the auto-clear shows on a non-empty query BESIDE
+  // the caller's actions (it counts toward the hub's two-icon maximum).
+  expect(app.shows('id:bar-two-clear')).toBe(false)
+  await app.type('id:bar-two-input', 'q')
+  await app.waitFor('text:two-query:q')
+  expect(app.shows('id:bar-two-clear')).toBe(true)
+  expect(app.enabled('id:bar-two-clear')).toBe(true)
+  await app.press('id:bar-two-clear')
+  await app.waitFor('text:two-query:')
+  // Clearing left both caller actions in place.
+  expect(app.count('role:button[Voice search]')).toBe(1)
+  expect(app.count('role:button[More search options]')).toBe(1)
+})
+
+test('the trailing icon label: the caller\'s name wins, the legacy generic name stays the default', async () => {
+  const app = await open('./tests/fixtures/search-bar.tsx', { clock: {} })
+  // TrailingRow passes no label → the legacy generic name (one such button).
+  expect(app.count('role:button[Search action]')).toBe(1)
+  // DisabledRow's named slot passes `trailingIconLabel="Notifications"` —
+  // search/accessibility.md wants the caller's own icon-button label.
+  expect(app.count('role:button[Notifications]')).toBe(1)
+})
+
+test('inputRef: the host focuses the bar\'s own input through the ref', async () => {
+  const app = await open('./tests/fixtures/search-bar.tsx', { clock: {} })
+  expect(app.texts()).toContain('ref-focused:no')
+  // The controller button lives outside the bar and focuses the field through
+  // the `inputRef` node; the bar's onFocusChange reports it.
+  await app.press('id:tab-focus-input')
+  await app.waitFor('text:ref-focused:yes')
+  // A focused field types (proves the ref reached the real input).
+  await app.type('id:bar-ref-input', 'abc')
+  expect(app.value('id:bar-ref-input')).toBe('abc')
+})
+
 test('avatar and divided rows stay live; the avatar slot mounts its 48dp target', async () => {
   const app = await open('./tests/fixtures/search-bar.tsx', { clock: {} })
   // The avatar wrapper (the 48dp target the component stages the 30dp

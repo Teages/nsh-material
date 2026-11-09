@@ -15,25 +15,38 @@
  * The bar root is not a press target (it hosts a live input), so the pressed
  * rows render on its interactive children; clearing keeps the input focused.
  *
- * UNIMPLEMENTED(component): disabled search bar — .agents/skills/material-3/references/androidx-material3/SearchBar.kt
- * `enabled: Boolean = true` / "When `false`, this component will not respond
- * to user input, and it will appear visually disabled and disabled to
- * accessibility services." (the search page and its token set document no
- * disabled row; deferred to the post-scan backfill: prop + disabled state +
- * press gating + the disabled visual together).
- * UNIMPLEMENTED(variant): two trailing icon buttons — .agents/skills/material-design/references/components/search/specs.md
- * "3. With two trailing icon buttons" (the bar exposes ONE `trailingIcon`
- * slot plus the optional avatar; a named trailing icon suppresses the
- * built-in clear, so clear + action cannot coexist; deferred).
- * UNIMPLEMENTED(behavior): a specific accessible name for a NAMED
- * `trailingIcon` — .agents/skills/material-design/references/components/search/accessibility.md
- * "Leading and trailing icon buttons should be labeled according to their
- * accessibility guidance." (a named trailing icon gets the generic
- * "Search action"; an element can own its label; a label prop is deferred).
+ * The DISABLED bar (androidx `SearchBar.kt` `enabled: Boolean = true`: "When
+ * `false`, this component will not respond to user input, and it will appear
+ * visually disabled and disabled to accessibility services."): the input stops
+ * taking input and reports the state, every trailing action refuses its press,
+ * and the text/icons/hint take the disabled color rows. `disabled` is that one
+ * switch — androidx's search input field composes the rows from the filled text
+ * field set (`SearchBar.kt` ~2257-2281); see ./tokens.ts for the values.
+ *
+ * The TRAILING side carries one or two icon buttons — search/guidelines.md
+ * "A search bar should have one or two trailing icons or icon buttons", "Use a
+ * maximum of two trailing icons", and specs.md's example "3. With two trailing
+ * icon buttons": the `trailingIcon` slot (one) plus `trailingActions`
+ * descriptors (each its own 48dp target, name and press), rendered in the
+ * bar's element order after the input — auto-clear, `trailingIcon`,
+ * `trailingActions[]`, avatar. The auto-clear keeps its ruled behavior: it
+ * shows only while `trailingIcon` is unset and the query is non-empty, so it
+ * counts toward the hub's two-icon maximum.
+ *
+ * Every trailing button is NAMED — search/accessibility.md "Leading and
+ * trailing icon buttons should be labeled according to their accessibility
+ * guidance.": a named `trailingIcon` takes `trailingIconLabel` (default the
+ * legacy "Search action"), a `trailingActions` descriptor requires its
+ * `accessibilityLabel`, and an element slot owns its own label.
+ *
+ * `inputRef` hands the input's `InputRef` to a host that must focus the field
+ * (search-view's contained layout focuses this input instead of a leading
+ * button).
  */
 
 import type { InputRef, JSX } from 'nsh'
 import type { IconSource } from '../../foundation/icon'
+import type { StaticColor } from '../../foundation/token/component-tokens'
 import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { SearchBarTokenContract } from './tokens'
 
@@ -63,6 +76,29 @@ export type SearchBarVariant = 'contained' | 'divided'
  * removes the slot (leading: no icon; trailing: no actions at all).
  */
 export type SearchBarIcon = IconSource | JSX.Element | null
+
+/**
+ * One extra trailing icon button (search/guidelines.md: "Additional modes of
+ * searching like voice search", "A separate high-level action such as current
+ * location or profile", "An overflow menu", "A decorative search icon"). Each
+ * descriptor is its own 48dp target with its own name and press.
+ */
+export interface SearchBarTrailingAction {
+  /** The visible icon: a name from ./icon or a caller element (it owns its look). */
+  icon: Exclude<SearchBarIcon, null>
+  /**
+   * The action's spoken name — required: icon buttons carry no text and
+   * search/accessibility.md wants them "labeled according to their
+   * accessibility guidance".
+   */
+  accessibilityLabel: string
+  /** The press report (ignored while the bar or the action is disabled). */
+  onPress?: () => void
+  /** Reports `accessibilityState.disabled` and refuses the press. */
+  disabled?: boolean
+  /** Defaults to `${bar testID}-action-<index>` (after the clear/trailing slots). */
+  testID?: string
+}
 
 export interface SearchBarProps {
   /** The controlled query text. */
@@ -96,6 +132,38 @@ export interface SearchBarProps {
   trailingIcon?: SearchBarIcon
   /** Press report for a NAMED trailingIcon (elements handle their own). */
   onTrailingIconPress?: () => void
+  /**
+   * The spoken name for a NAMED `trailingIcon` — search/accessibility.md
+   * "Leading and trailing icon buttons should be labeled according to their
+   * accessibility guidance." Default the legacy generic "Search action"; an
+   * element slot owns its own label.
+   */
+  trailingIconLabel?: string
+  /**
+   * Extra trailing icon buttons — the hub's two-button configuration
+   * (guidelines: "A search bar should have one or two trailing icons or icon
+   * buttons"; specs "3. With two trailing icon buttons"). Each renders after
+   * `trailingIcon` and before the avatar, in order, as its own 48dp target
+   * with its own name and press. The auto-clear is unaffected (it shows while
+   * `trailingIcon` is unset and the query is non-empty); count it toward the
+   * two-icon maximum.
+   */
+  trailingActions?: SearchBarTrailingAction[]
+  /**
+   * The disabled bar (androidx `SearchBar.kt` `enabled`): the input refuses
+   * text and reports the state, the trailing actions refuse presses, and the
+   * text/icons/hint take the disabled rows (./tokens.ts `disabled.*`). The
+   * container keeps its enabled color — no disabled container row exists
+   * upstream.
+   */
+  disabled?: boolean
+  /**
+   * The input's node — a host that must focus the field uses it (search-view's
+   * contained layout focuses this input rather than a leading button). nsh
+   * hands the `InputRef` to the ref callback; the harness observes the focus
+   * through `onFocusChange`.
+   */
+  inputRef?: (node: InputRef) => void
   /**
    * The optional avatar: a 30dp round stage (corner full) inside a 48dp
    * target — an image, initials, any element; it owns its look.
@@ -201,6 +269,8 @@ function TrailingAction(props: {
   pressedOpacity: number
   accessibilityLabel: string
   onPress?: () => void
+  /** Refuses the press and reports the disabled state (nsh's View `disabled`). */
+  disabled?: boolean
   testID?: string
 }) {
   const md = useMaterialTheme()
@@ -211,6 +281,7 @@ function TrailingAction(props: {
       role="button"
       accessibilityLabel={props.accessibilityLabel}
       onPress={props.onPress}
+      disabled={props.disabled}
       testID={props.testID}
       {...ripple.touchProps}
       android={{
@@ -297,7 +368,16 @@ export function SearchBar(props: SearchBarProps) {
   // trailing action removed (trailingIcon = null, no avatar) drops to the
   // no-actions rows.
   const hasLeading = () => leading() !== null
-  const hasTrailing = () => props.trailingIcon !== null || props.avatar !== undefined
+  /** Whether a trailing ICON button group exists (the clear, the slot, the extras). */
+  const hasTrailingActions = () =>
+    props.trailingIcon !== null || (props.trailingActions?.length ?? 0) > 0
+  const hasTrailing = () => hasTrailingActions() || props.avatar !== undefined
+  /**
+   * The disabled slot color: the pair's color at its own opacity (the filled
+   * text field composition androidx borrows — see ./tokens.ts).
+   */
+  const disabledSlotColor = (pair: { readonly color: () => StaticColor, readonly opacity: () => number }) =>
+    withAlpha(pair.color(), pair.opacity())
 
   // Geometry: every value is a token row (the getters keep the reads in the
   // JSX expressions so theme overrides re-resolve).
@@ -342,7 +422,7 @@ export function SearchBar(props: SearchBarProps) {
   const labelTrailingGap = () =>
     contained
       ? tokens.contained.trailingActions.leadingSpace()
-      : props.trailingIcon !== null
+      : hasTrailingActions()
         ? tokens.trailingIcon.labelTrailingIconSpace()
         : 0
   // The gap between two trailing actions (contained.trailing-actions.gap).
@@ -420,7 +500,13 @@ export function SearchBar(props: SearchBarProps) {
             justifyContent: 'center',
           }}
         >
-          {renderIconSlot(leading(), tokens.icon.size(), tokens.leadingIcon.color())}
+          {renderIconSlot(
+            leading(),
+            tokens.icon.size(),
+            props.disabled
+              ? disabledSlotColor(tokens.disabled.leadingIcon)
+              : tokens.leadingIcon.color(),
+          )}
         </View>
       </If>
       <View style={{
@@ -433,6 +519,12 @@ export function SearchBar(props: SearchBarProps) {
         placeholder={props.placeholder}
         returnKeyType="search"
         role="search"
+        // A disabled bar takes no text (androidx: "will not respond to user
+        // input"): `disabled` refuses the press/focus and reports the state,
+        // `readonly` keeps the text uneditable even where the focus arrives.
+        disabled={props.disabled}
+        readonly={props.disabled}
+        caret={!props.disabled}
         accessibilityLabel={props.accessibilityLabel ?? props.placeholder}
         onFocus={() => {
           focused.set(true)
@@ -445,6 +537,7 @@ export function SearchBar(props: SearchBarProps) {
         onSubmit={e => props.onSubmit?.(e.text)}
         ref={(node: InputRef) => {
           input = node
+          props.inputRef?.(node)
         }}
         testID={props.testID != null
           ? `${props.testID}-input`
@@ -456,12 +549,18 @@ export function SearchBar(props: SearchBarProps) {
           {
             flex: 1,
             minWidth: 0,
-            color: tokens.inputText.color(),
+            // The disabled text pair replaces the animated row while off
+            // (androidx composes disabled text from the text field set).
+            color: props.disabled
+              ? disabledSlotColor(tokens.disabled.inputText)
+              : tokens.inputText.color(),
             // md.comp.search-bar.supporting-text.color.
             // md.comp.search-bar.supporting-text.color at rest (the hint IS the
             // supporting text — guidelines), `hover.supporting-text.color`
             // while the pointer is on the bar (searchBarPlaceholderColor).
-            placeholderColor: searchBarPlaceholderColor(tokens, hovered()),
+            placeholderColor: props.disabled
+              ? disabledSlotColor(tokens.disabled.supportingText)
+              : searchBarPlaceholderColor(tokens, hovered()),
           },
         ]}
       />
@@ -469,15 +568,25 @@ export function SearchBar(props: SearchBarProps) {
         width: labelTrailingGap(),
       }}
       />
+      {/* The trailing icon buttons in the bar's element order: the
+          auto-clear (only while `trailingIcon` is unset and the query is
+          non-empty), the `trailingIcon` slot, then the `trailingActions`
+          descriptors — each pair separated by the contained
+          trailing-actions gap. Every action takes the disabled color while
+          the bar is disabled (an action's own `disabled` does the same). */}
       <If when={clearActive()}>
         <TrailingAction
           icon="close"
           iconSize={tokens.icon.size()}
           target={actionTarget()}
-          color={() => tokens.trailingIcon.color()}
+          color={() =>
+            props.disabled
+              ? disabledSlotColor(tokens.disabled.trailingIcon)
+              : tokens.trailingIcon.color()}
           hoverOpacity={tokens.hover.stateLayer.opacity()}
           pressedOpacity={tokens.pressed.stateLayer.opacity()}
           accessibilityLabel="Clear search"
+          disabled={props.disabled}
           onPress={() => {
             props.onChange?.({ value: '' })
             // Clear keeps input focus: the user continues typing after the
@@ -500,12 +609,16 @@ export function SearchBar(props: SearchBarProps) {
           icon={props.trailingIcon as Exclude<SearchBarIcon, null>}
           iconSize={tokens.icon.size()}
           target={actionTarget()}
-          color={() => tokens.trailingIcon.color()}
+          color={() =>
+            props.disabled
+              ? disabledSlotColor(tokens.disabled.trailingIcon)
+              : tokens.trailingIcon.color()}
           hoverOpacity={tokens.hover.stateLayer.opacity()}
           pressedOpacity={tokens.pressed.stateLayer.opacity()}
-          // Named icons get a generic label — callers needing a specific
-          // one pass the element escape hatch (it owns its label).
-          accessibilityLabel="Search action"
+          // The caller's name for the named form; the legacy generic name
+          // stays the default, and an element slot owns its own label.
+          accessibilityLabel={props.trailingIconLabel ?? 'Search action'}
+          disabled={props.disabled}
           onPress={isIconSource(props.trailingIcon)
             ? props.onTrailingIconPress
             : undefined}
@@ -514,6 +627,34 @@ export function SearchBar(props: SearchBarProps) {
             : undefined}
         />
       </If>
+      {(props.trailingActions ?? []).map((action, index) => (
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <If when={index > 0 || props.trailingIcon != null}>
+            <View style={{
+              width: trailingActionsGap(),
+            }}
+            />
+          </If>
+          <TrailingAction
+            icon={action.icon}
+            iconSize={tokens.icon.size()}
+            target={actionTarget()}
+            color={() =>
+              props.disabled || action.disabled
+                ? disabledSlotColor(tokens.disabled.trailingIcon)
+                : tokens.trailingIcon.color()}
+            hoverOpacity={tokens.hover.stateLayer.opacity()}
+            pressedOpacity={tokens.pressed.stateLayer.opacity()}
+            accessibilityLabel={action.accessibilityLabel}
+            disabled={props.disabled || action.disabled}
+            onPress={action.onPress}
+            testID={action.testID
+              ?? (props.testID != null
+                ? `${props.testID}-action-${index}`
+                : undefined)}
+          />
+        </View>
+      ))}
       <If when={props.avatar !== undefined}>
         <View
           testID={props.testID != null

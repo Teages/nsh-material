@@ -25,6 +25,7 @@
  *   focus.indicator.{color,thickness,outline.offset}
  *   leadingIcon.{color,leadingIconLabelSpace}
  *   trailingIcon.{color,labelTrailingIconSpace}
+ *   disabled.{inputText,leadingIcon,trailingIcon,supportingText}.{color,opacity}
  *   icon.size
  *   avatar.{size,shape}
  *   supportingText.{color,font,size,lineHeight,tracking,weight,type}
@@ -55,7 +56,18 @@
  *
  * `pressed.supportingText.color` repeats the enabled row and has no consumer
  * (the bar root is not pressable — it hosts a live input); its HOVER sibling IS
- * consumed through `searchBarPlaceholderColor`. The `supportingText.*` type
+ * consumed through `searchBarPlaceholderColor`.
+ *
+ * The DISABLED rows are not a `md.comp.search-bar` group: `SearchBarTokens.kt`
+ * publishes no disabled row, so androidx's search input field composes them
+ * from the filled text field set — `SearchBar.kt` `inputFieldColors`
+ * (`disabledTextColor = FilledTextFieldTokens.DisabledInputColor @
+ * DisabledInputOpacity`, the leading/trailing icon and placeholder rows the
+ * same way, ~2257-2281) and `tokens/FilledTextFieldTokens.kt:49-70` (on-surface
+ * at 0.38). This set declares that composition under its own namespace, one
+ * row per disabled slot, so a theme can override each pair; there is no
+ * disabled CONTAINER row upstream either (the search bar container keeps its
+ * enabled color while disabled). The `supportingText.*` type
  * columns have no independent channel: nsh's Input exposes `placeholderColor`
  * only and the placeholder inherits the input's text style.
  */
@@ -126,6 +138,17 @@ export interface SearchBarFocusIndicatorTokenContract {
  * `md.comp.searchBar.*` and its overrides; the defaults below are CHECKED
  * against it, never inferred back from `typeof SEARCH_BAR_TOKENS`.
  */
+/**
+ * One disabled color + opacity pair (the renderer composes
+ * `withAlpha(color, opacity)`, keeping both leaves overridable — the filled
+ * text field family's own contract shape, since androidx composes the search
+ * bar's disabled colors from those rows).
+ */
+export interface SearchBarDisabledColorTokenContract {
+  readonly color: StaticColor
+  readonly opacity: number
+}
+
 export interface SearchBarTokenContract {
   readonly container: {
     /** Static: the View fill AND the hover `blend(...)` base. */
@@ -150,6 +173,17 @@ export interface SearchBarTokenContract {
     readonly color: StaticColor
     /** The baseline `label-trailing-icon-space` row (16dp). */
     readonly labelTrailingIconSpace: number
+  }
+  /**
+   * The disabled slot colors — androidx's search input field composes them
+   * from the filled text field rows (see the header); each leaf is a
+   * color + opacity pair the renderer composes with `withAlpha`.
+   */
+  readonly disabled: {
+    readonly inputText: SearchBarDisabledColorTokenContract
+    readonly leadingIcon: SearchBarDisabledColorTokenContract
+    readonly trailingIcon: SearchBarDisabledColorTokenContract
+    readonly supportingText: SearchBarDisabledColorTokenContract
   }
   readonly icon: { readonly size: number }
   readonly avatar: {
@@ -202,6 +236,19 @@ function interaction(
     supportingText: {
       color: colorRef('onSurfaceVariant'),
     },
+  }
+}
+
+/**
+ * One disabled row's default: on-surface at the filled text field's 0.38
+ * content opacity (androidx SearchBar.kt:2261-2281 composing
+ * FilledTextFieldTokens.Disabled*Color/Opacity, tokens/FilledTextFieldTokens.kt
+ * :49-70).
+ */
+function disabledPair(): ComponentDefaults<SearchBarDisabledColorTokenContract> {
+  return {
+    color: colorRef('onSurface'),
+    opacity: 0.38,
   }
 }
 
@@ -260,6 +307,13 @@ export const SEARCH_BAR_TOKENS: ComponentDefaults<SearchBarTokenContract> = {
     color: colorRef('onSurfaceVariant'),
     // md.comp.search-bar.trailing-icon.label-trailing-icon-space = 16dp.
     labelTrailingIconSpace: 16,
+  },
+  // The disabled slots — androidx's composed rows (see the header).
+  disabled: {
+    inputText: disabledPair(),
+    leadingIcon: disabledPair(),
+    trailingIcon: disabledPair(),
+    supportingText: disabledPair(),
   },
   // md.comp.search-bar.icon.size = 24dp.
   icon: { size: 24 },

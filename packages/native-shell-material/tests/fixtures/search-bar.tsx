@@ -13,6 +13,7 @@
  * no spacer.
  */
 
+import type { InputRef } from 'nsh'
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { Icon, SearchBar } from '../../src/index'
 import { BaselineTheme } from './test-theme'
@@ -143,6 +144,119 @@ function DividedRow() {
   )
 }
 
+/**
+ * The disabled bar (androidx `enabled = false`): the input refuses text, the
+ * auto-clear refuses its press, and a NAMED trailing icon keeps the caller's
+ * label while refusing too. Two bars isolate the two trailing states (the
+ * clear needs no `trailingIcon`, the named action needs one).
+ */
+function DisabledRow() {
+  const q = signal('locked')
+  const clearLocked = signal(0)
+  const actionLocked = signal(0)
+  return (
+    <View style={{ flexDirection: 'column', rowGap: 6 }}>
+      <SearchBar
+        testID="bar-disabled"
+        value={q()}
+        placeholder="Search locked items"
+        disabled
+        trailingIcon="bell"
+        trailingIconLabel="Notifications"
+        onTrailingIconPress={() => actionLocked.set(actionLocked() + 1)}
+        onChange={({ value }) => q.set(value)}
+      />
+      <Caption id="caption-disabled-query" text={`disabled-query:${q()}`} />
+      <Caption id="caption-disabled-actions" text={`disabled-actions:${actionLocked()}`} />
+      <SearchBar
+        testID="bar-disabled-clear"
+        value="locked"
+        placeholder="Search locked messages"
+        disabled
+        onChange={() => clearLocked.set(clearLocked() + 1)}
+      />
+      <Caption id="caption-disabled-clears" text={`disabled-clears:${clearLocked()}`} />
+    </View>
+  )
+}
+
+/**
+ * Two trailing icon buttons (search/specs.md example 3, guidelines "Use a
+ * maximum of two trailing icons"): two descriptors, each its own 48dp target
+ * with its own name and press. No `trailingIcon` here, so the auto-clear keeps
+ * its ruled visibility and joins them while the query is non-empty — the
+ * clear + caller action coexistence the two-button configuration needs.
+ */
+function TwoTrailingRow() {
+  const q = signal('')
+  const voice = signal(0)
+  const overflow = signal(0)
+  return (
+    <View style={{ flexDirection: 'column', rowGap: 6 }}>
+      <SearchBar
+        testID="bar-two"
+        value={q()}
+        placeholder="Search files"
+        trailingActions={[
+          {
+            icon: 'bell',
+            accessibilityLabel: 'Voice search',
+            onPress: () => voice.set(voice() + 1),
+          },
+          {
+            icon: 'more-vert',
+            accessibilityLabel: 'More search options',
+            onPress: () => overflow.set(overflow() + 1),
+          },
+        ]}
+        onChange={({ value }) => q.set(value)}
+      />
+      <Caption id="caption-two-query" text={`two-query:${q()}`} />
+      <Caption id="caption-two-voice" text={`two-voice:${voice()}`} />
+      <Caption id="caption-two-overflow" text={`two-overflow:${overflow()}`} />
+    </View>
+  )
+}
+
+/**
+ * The input node (`inputRef`): a controller button focuses the field through
+ * it; the bar's own onFocusChange reports the result (the observable channel —
+ * the harness reads focus through the app, not the ref).
+ */
+function RefRow() {
+  const q = signal('')
+  const focused = signal(false)
+  let node: InputRef | undefined
+  return (
+    <View style={{ flexDirection: 'column', rowGap: 6 }}>
+      <SearchBar
+        testID="bar-ref"
+        value={q()}
+        placeholder="Search by ref"
+        inputRef={(ref) => {
+          node = ref
+        }}
+        onFocusChange={f => focused.set(f)}
+        onChange={({ value }) => q.set(value)}
+      />
+      <View
+        role="button"
+        testID="tab-focus-input"
+        onPress={() => node?.focus()}
+        style={{ padding: 8, backgroundColor: '#eeeeee' }}
+      >
+        <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>Focus the field</Text>
+      </View>
+      <Caption
+        id="caption-ref-focused"
+        text={`ref-focused:${focused()
+          ? 'yes'
+          : 'no'}`}
+      />
+    </View>
+  )
+}
+
 function SearchBarDemoApp() {
   return (
     <Scroll style={{ flex: 1, backgroundColor: '#ffffff' }}>
@@ -151,6 +265,9 @@ function SearchBarDemoApp() {
         <TrailingRow />
         <AvatarRow />
         <DividedRow />
+        <DisabledRow />
+        <TwoTrailingRow />
+        <RefRow />
 
         {/* Resolver probes — md.comp.search-bar's color rows (the hover
             state layer pre-composited into the fill; the focus-indicator
