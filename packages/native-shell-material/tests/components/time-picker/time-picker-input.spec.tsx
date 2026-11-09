@@ -11,7 +11,7 @@
  *
  * What is left is what a declaration cannot answer: the buffer re-seed on a
  * 12h/24h flip, the stepper wrap across midnight, and the dialog surface's
- * press swallowing + scrim dismissal (nothing commits on a dismissal).
+ * sibling backdrop + scrim dismissal (nothing commits on a dismissal).
  */
 
 import { open } from 'nsh/test'
@@ -54,13 +54,14 @@ test('steppers wrap across midnight: 00:01 → 00:00 → 23:59', async () => {
   expect(app.value('id:fx-timeinput-minute')).toBe('59')
 })
 
-test('dialog surface: the card swallows presses; the scrim tap dismisses without committing', async () => {
+test('dialog surface: a press inside the card does not dismiss; the scrim tap dismisses without committing', async () => {
   const app = await open('./tests/fixtures/library.tsx', { clock: {} })
   await app.press('id:fx-timedialog-open')
   await app.waitFor('id:fx-timedialog')
-  // The card is a non-interactive container that swallows presses so they
-  // never reach the scrim (the dialog.json ruling): the dialog stays open.
-  await app.press('id:fx-timedialog')
+  // The card is a non-pressable group over a SIBLING backdrop, so a press on
+  // a control inside it (the 09:00 quick pick) never reaches the scrim: the
+  // dialog stays open and nothing is committed.
+  await app.press('id:fx-timedialog-0900')
   expect(app.shows('id:fx-timedialog')).toBe(true)
   expect(app.texts()).toContain('Time committed: none')
   // The scrim walks onDismiss (keyboard dismissed first) — nothing is

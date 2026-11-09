@@ -26,16 +26,30 @@
  * state, `vibrant` (Expressive colors + metrics) and `contained={false}`
  * (the container-less form).
  *
- * Still NOT implemented, and not claimed: second granularity, the official
- * display-mode / layout-type / selection-mode enums, the horizontal
- * (landscape) layout with its 216×38 period selector, androidx's inline
- * BasicTextField inside the selected dial display field (typing edits the
- * dial value there; here the input mode is the typing surface), and
- * `VibrantTimePickerDialog` as a dialog variant (the vibrant styles are
- * per-component; the dialog card keeps ../dialog/tokens.ts). AM/PM labels
- * are en-US only. Keyboard: the fields are real inputs (Tab reachable);
- * the hour field's return key moves focus to the minute field (androidx
- * ImeAction.Next), whose return key blurs.
+ * UNIMPLEMENTED(variant): second granularity — accessibility.md §Use cases:
+ * "Select or enter hours/minutes, and in some cases, seconds/milliseconds".
+ * The time math is HH:MM. Deferred to the post-scan backfill.
+ *
+ * UNIMPLEMENTED(layout): the horizontal (landscape) layout and its
+ * constrained-viewport fallback — guidelines.md §Landscape orientation: "In
+ * landscape mode, the stacked input and selection options are positioned
+ * side-by-side." / §Density: "Don't apply density to the time picker dial
+ * when the viewport is constrained. Instead, use an input picker."; specs.md
+ * publishes the horizontal period selector at 216×38dp. Only the vertical
+ * dial is pinned. Deferred.
+ *
+ * UNIMPLEMENTED(behavior): the dial display field's inline text entry —
+ * guidelines.md §Behavior: "Select the hour or minute field from the text
+ * input and adjust the clock dial to simultaneously change the corresponding
+ * time field above." The input mode is the typing surface here (the toggle).
+ * Deferred.
+ *
+ * Not claimed / no M3 row: the official display-mode / layout-type /
+ * selection-mode enum types, `VibrantTimePickerDialog` (the vibrant styles
+ * are per-component; the dialog card keeps ../dialog/tokens.ts), and the
+ * en-US-only AM/PM labels. Keyboard: the fields are real inputs (Tab
+ * reachable); the hour field's return key moves focus to the minute field
+ * (androidx ImeAction.Next), whose return key blurs.
  *
  * ## DIAL ANATOMY — the decisions this wave made
  *
@@ -88,10 +102,12 @@
  *
  * a11y: every number is a role="button" labeled "Hour <n> of <12|24>" /
  * "Minute <n> of 60" (hub accessibility.md dial-selector row: "{Value}
- * Hours or minutes of {Total}", role Button) and the face itself carries
- * the live label of the current selection; the 12h halves stay
- * role="radio" with checked state (hub: "Radio button (in list)"). Targets
- * are the hub's 48×48dp.
+ * Hours or minutes of {Total}", role Button); the face is a named
+ * role="group" whose label is the live selection — a label on a bare
+ * wrapper would make it ONE element on iOS and hide the numbers, while
+ * `group` is one of nsh's container roles. The 12h period pair is a named
+ * "AM or PM" group of role="radio" halves with checked state (hub: "Radio
+ * button (in list)"). Targets are the hub's 48×48dp.
  *
  * ## TIME SEMANTICS — read before use (critical)
  *
@@ -188,13 +204,15 @@
  * `edits_text` reason the default binding would drop Escape while a field
  * holds keyboard focus).
  *
- * a11y: the inputs carry "… — hour" / "… — minute" labels (prefixed by
- * `accessibilityLabel` or `label`, default "Time") and report through the
- * inputs' own semantics (hub accessibility.md input-selector table: text
- * inputs); the AM/PM halves are role="radio" pressables reporting
- * `accessibilityState.checked` (hub: "Radio button (in list)"). The
- * dialog scrim carries role="alert" labeled with the headline (the
- * dialog.json ruling). The dial's semantics are in DIAL ANATOMY above.
+ * a11y: the inputs carry the hub's "Hour"/"Minute" names (an explicit
+ * `accessibilityLabel` may prefix them; the visible headline does not) and
+ * report through the inputs' own semantics (hub accessibility.md
+ * input-selector table: text inputs); each AM/PM pair is a named "AM or PM"
+ * role="group" of role="radio" halves reporting `accessibilityState.checked`
+ * (hub: "Radio button (in list)"). The dialog card is a named role="group"
+ * and the scrim is a hidden backdrop (the audited dialog.tsx pattern — a
+ * labelled pressable scrim would hide the card on iOS). The dial's semantics
+ * are in DIAL ANATOMY above.
  */
 
 import type { CanvasRenderingContext2D, InputRef, TextStyle } from 'nsh'
@@ -314,13 +332,17 @@ export interface TimeInputProps {
   /** Blocks edits, the segment and the steppers; dims everything. */
   disabled?: boolean
   /**
-   * Optional small caption above the fields (the token set's headline
-   * row, label-medium); also the a11y prefix for the two inputs ("Time —
-   * hour"). No visible label by default (the M3 time input has none); the
-   * a11y prefix still defaults to "Time".
+   * Optional small caption above the fields (the token set's headline row,
+   * label-medium). No visible label by default (the M3 time input has none).
+   * It does NOT name the inputs: the hub's input-selector table names them
+   * "Hour"/"Minute".
    */
   label?: string
-  /** Overrides the a11y prefix for both inputs and the steppers. */
+  /**
+   * Optional a11y prefix for both inputs and the steppers (the caller's
+   * context, e.g. "Appointment — hour"). Omitted, the inputs read the hub's
+   * "Hour"/"Minute".
+   */
   accessibilityLabel?: string
   /**
    * Caller-driven error state: error outlines on the fields + error
@@ -542,8 +564,16 @@ export function TimeInput(props: TimeInputProps) {
     props.onChange?.(next)
   }
 
-  const hourA11y = () => `${groupLabel()} — hour`
-  const mmA11y = () => `${groupLabel()} — minute`
+  // accessibility.md's input-selector table names the two fields "Hour" and
+  // "Minute"; an explicit accessibilityLabel may prefix them (the caller's
+  // context), but the visible headline (`label`) does not — the hub's field
+  // name stays the name.
+  const hourA11y = () => props.accessibilityLabel
+    ? `${props.accessibilityLabel} — hour`
+    : 'Hour'
+  const mmA11y = () => props.accessibilityLabel
+    ? `${props.accessibilityLabel} — minute`
+    : 'Minute'
 
   // ── Renderer (L4): the official filled field, separator, selector ──────
 
@@ -780,6 +810,8 @@ export function TimeInput(props: TimeInputProps) {
       testID={props.testID
         ? `${props.testID}-ampm`
         : undefined}
+      role="group"
+      accessibilityLabel="AM or PM"
       style={{
         width: pm().periodW,
         height: pm().periodH,
@@ -910,7 +942,9 @@ export function TimeInput(props: TimeInputProps) {
                 <IconButton
                   variant="standard"
                   icon={<Icon name="remove" size={18} />}
-                  accessibilityLabel={`Decrease ${groupLabel()} by ${step()} minutes`}
+                  accessibilityLabel={`Decrease ${groupLabel()} by ${step()} ${step() === 1
+                    ? 'minute'
+                    : 'minutes'}`}
                   disabled={props.disabled}
                   onPress={() => stepBy(-1)}
                   testID={props.testID
@@ -920,7 +954,9 @@ export function TimeInput(props: TimeInputProps) {
                 <IconButton
                   variant="standard"
                   icon={<Icon name="add" size={18} />}
-                  accessibilityLabel={`Increase ${groupLabel()} by ${step()} minutes`}
+                  accessibilityLabel={`Increase ${groupLabel()} by ${step()} ${step() === 1
+                    ? 'minute'
+                    : 'minutes'}`}
                   disabled={props.disabled}
                   onPress={() => stepBy(1)}
                   testID={props.testID
@@ -1113,7 +1149,8 @@ function PeriodSelector(props: {
   return (
     <View
       testID={props.testID}
-      accessibilityLabel={props.accessibilityLabel}
+      role="group"
+      accessibilityLabel={props.accessibilityLabel ?? 'AM or PM'}
       style={{
         width: props.width,
         height: props.height,
@@ -1602,12 +1639,12 @@ export function TimePicker(props: TimePickerProps) {
               ? tokens.vibrant.periodToggleLargePadding()
               : PERIOD_GAP}
             testID={idOf('ampm')}
-            accessibilityLabel={`${groupLabel()} — period`}
           />
         </If>
       </View>
       <View style={{ height: m().displayToDial }} />
       <View
+        role="group"
         accessibilityLabel={faceA11y()}
         style={{
           width: dialSize(),
@@ -2221,6 +2258,15 @@ export interface TimePickerDialogProps {
    * `onChange` (close the dialog there). Omit for a look-at-only dialog.
    */
   confirm?: { label: string, onPress: () => void }
+  // UNIMPLEMENTED(component): a visible Cancel action — accessibility.md
+  // dial/input tables "Cancel button | Cancel | Button"; guidelines.md
+  // "Text buttons are used to exit the dialog (Cancel) and save the selector
+  // input (OK)." The API exposes only `confirm`; the scrim tap and Escape are
+  // the dismiss paths. Deferred to the post-scan backfill.
+  // UNIMPLEMENTED(behavior): modal focus containment — guidelines.md "Unless
+  // one of these actions are taken, a time picker will continue to retain
+  // focus." nsh has no focus trap and this overlay has no initial-focus
+  // channel (the audited dialog's `initialFocus` is not forwarded). Deferred.
   testID?: string
   /** Extra classes for the card, merged after the component's own. */
   class?: string
@@ -2417,13 +2463,9 @@ function TimePickerDialogOverlay(props: TimePickerDialogOverlayProps) {
 
   return (
     <View
-      /* M3 scrim: black @ 32% opacity — androidx ScrimTokens.ContainerOpacity
-         = 0.32f (the dialog.json scrim ruling; the time set has no scrim rows). */
-      testID={props.testID
-        ? `${props.testID}-scrim`
-        : undefined}
-      accessibilityLabel={props.headline ?? 'Select time'}
-      role="alert"
+      /* The layout wrapper: centers the card and holds the scrim behind it;
+         no press, no role — it is not an element of its own (the dialog.tsx
+         pattern). */
       style={{
         position: 'absolute',
         left: 0,
@@ -2432,13 +2474,37 @@ function TimePickerDialogOverlay(props: TimePickerDialogOverlayProps) {
         bottom: 0,
         zIndex: 50,
         justifyContent: 'center',
-        backgroundColor: tokens.dialog.scrim(),
       }}
-      onPress={dismiss}
     >
+      {/* The scrim: M3 black @ 32% (androidx ScrimTokens.ContainerOpacity =
+          0.32f; the time set has no scrim rows). A BACKDROP, not a control:
+          it takes the outside press and is hidden from assistive tech and the
+          Tab order (the audited dialog.tsx pattern — a labelled pressable
+          scrim would be ONE iOS element and hide the card's controls). */}
+      <View
+        testID={props.testID
+          ? `${props.testID}-scrim`
+          : undefined}
+        focusable={false}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        onPress={dismiss}
+        style={[
+          {
+            position: 'absolute',
+            left: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: tokens.dialog.scrim(),
+          },
+          scrim.style,
+        ]}
+      />
       <View
         testID={props.testID}
-        onPress={() => {}}
+        role="group"
+        accessibilityLabel={props.headline ?? 'Select time'}
         focusable={false}
         class={props.class}
         style={[

@@ -1289,6 +1289,11 @@ export function FixtureApp() {
           label: 'OK',
           onPress: () => tdialogOpen.set(false),
         }}
+        // The headless press targets a view's centre; a centred card's
+        // centre is the TimeInput (a pressable), so the scrim's centre must
+        // fall OUTSIDE the card for the scrim-tap test. This fixture is a
+        // test surface, not a showcase; the offset is test-only.
+        style={{ marginTop: 400 }}
         testID="fx-timedialog"
       />
 
