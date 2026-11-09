@@ -5,7 +5,7 @@
  */
 
 import { open } from 'nsh/test'
-import { test } from 'vitest'
+import { expect, test } from 'vitest'
 
 test('communication interactions (3/3)', async () => {
   const app = await open('./App.tsx', { clock: {} })
@@ -17,6 +17,12 @@ test('communication interactions (3/3)', async () => {
   await app.waitFor('text:1 of 4 planets · Tap a planet')
   await app.press('id:demo-searchview-full-open')
   await app.waitFor('id:demo-searchview-full')
+  // The full-screen search view is the native modal layer now (correct M3
+  // full-screen behaviour), so the page header's Back is behind it: a real
+  // user dismisses the search view through its own Back affordance first.
+  await expect(() => app.press('id:back')).rejects.toThrow()
+  await app.press('id:demo-searchview-full-back')
+  await app.waitFor('id:demo-searchview-full', { state: 'gone' })
   await app.press('id:back')
   await app.waitFor('id:index-page')
 

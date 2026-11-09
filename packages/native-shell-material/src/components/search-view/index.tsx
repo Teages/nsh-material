@@ -13,12 +13,12 @@
  * The unfocused entry pill is SearchBar (../search-bar/index.tsx); this file
  * owns `md.comp.search-view` and embeds the bar for the contained header.
  *
- * UNIMPLEMENTED(behavior): the focused-search surface is a z-50 View, not
- * nsh's modal — the page behind stays in the accessibility tree and the Tab
- * order. .agents/skills/material-design/references/components/search/accessibility.md
- * "Initial focus lands on the first interactive element" (a modal layer or
- * focus trap needs an nsh modal/focus-trap API; the dialog family records the
- * same platform limit).
+ * The focused surface rides nsh's native modal layer through
+ * `foundation/modal-surface.tsx` (the dialog family's shipped pattern): the
+ * paper behind is inert and the Tab order is the modal's. The native layer
+ * reports Escape/back/swipe through its onCancel; the family keeps its own
+ * focus-independent Escape binding for the field-editing case (the native
+ * input swallows the keydown) and its scrim press.
  *
  * A plain blur never closes the view: the submit guideline keeps the query
  * visible but unfocused, so only the back affordance, the docked scrim press
@@ -44,17 +44,19 @@ import {
   Scroll,
   setAccessibilityFocus,
   signal,
+  Text,
   View,
 } from 'nsh'
 import { Input } from 'nsh/base'
-import { BackHandler } from 'nsh/mobile'
 import { Icon, iconData, iconName } from '../../foundation/icon'
+import { ModalSurface } from '../../foundation/modal-surface'
 import { enterOverlayFrom, exitOverlayFrom, specFromCurrent } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
+import { rovingFocus } from '../../foundation/roving-focus'
 import { withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
-import { cornerRadiusFrom, stateLayerOpacityFrom } from '../../foundation/token/read'
+import { cornerRadiusFrom, stateLayerOpacityFrom, typeStyleFrom } from '../../foundation/token/read'
 import {
   SEARCH_BAR_TOKEN_NAME,
   SEARCH_BAR_TOKENS,
@@ -77,6 +79,18 @@ export type SearchViewVariant = SearchBarVariant
 /** The focused-search layout (guidelines Focused search layouts). */
 export type SearchViewLayout = 'fullScreen' | 'docked'
 
+/**
+ * One row of the family-owned `resultItems` contract: a labelled list row
+ * with the one-Tab-stop roving focus (see SearchViewProps.resultItems).
+ */
+export interface SearchResultItem {
+  id: string
+  /** The row's visible and accessible name. */
+  label: string
+  /** Pressed from the row (Enter/Space on the focused row). */
+  onPress?: () => void
+}
+
 export interface SearchViewProps {
   /**
    * Controlled focused-search state: false renders nothing, true the
@@ -86,9 +100,11 @@ export interface SearchViewProps {
    */
   open: boolean
   /**
-   * Called with the next state on every close path (back affordance,
-   * docked scrim, Escape). The view animates its own enter/exit; the
-   * caller only flips `open`.
+   * Called with the next state on every close path: the back affordance,
+   * the docked scrim, Escape (the family's focus-independent binding) and
+   * the native modal's Escape/back/swipe attempts (ModalSurface's
+   * onDismissAttempt). The view animates its own enter/exit; the caller
+   * only flips `open`.
    */
   onOpenChange?: (open: boolean) => void
   /** The controlled query text. */
@@ -104,6 +120,17 @@ export interface SearchViewProps {
    * component to add content").
    */
   results?: JSX.Element
+  /**
+   * A family-owned result-row contract, rendered below the header in the
+   * same Scroll and answering the hub's result keyboard rule
+   * (search/accessibility.md "Arrows | Navigate between search result
+   * items"): exactly one row is the Tab stop; Down/Up move the keyboard
+   * focus (wrapping, via foundation/roving-focus) and Home/End jump to the
+   * ends; Enter/Space press the focused row. A minimal labelled list row
+   * (48dp target); the app keeps `results` for the full List anatomy.
+   * When BOTH are given, `results` wins (the app owns the content).
+   */
+  resultItems?: SearchResultItem[]
   /**
    * The polite announcement when results appear or the query changes
    * (search/accessibility.md §Autosuggest: "When search suggestions and
@@ -349,26 +376,22 @@ export function SearchView(props: SearchViewProps) {
     cleanup(unbind)
   })
 
-  // The Android system back closes the focused-search surface before the page
-  // under it navigates (nsh's back order: modals, then BackHandler listeners,
-  // then the stack); returning true consumes the press. The view is not nsh's
-  // modal Dialog, so it owns the listener while open (the dialog precedent).
-  effect(() => {
-    if (!props.open || platform.os !== 'android')
-      return
-    const off = BackHandler.on('press', () => {
-      close()
-      return true
-    })
-    cleanup(off)
-  })
-
   // Branch on state in JSX, not in the body (jsx-and-components.md §Props):
   // closed the view renders nothing; `mounted` (not `open`) gates the
-  // surface so the exit animation plays out before the unmount.
+  // surface so the exit animation plays out before the unmount. The native
+  // modal layer reports Escape/back/swipe through ModalSurface's
+  // onDismissAttempt (all close paths); the family's Escape binding above
+  // stays because the native layer swallows Escape while the query input is
+  // editing.
   return (
     <If when={mounted()}>
-      <SearchSurface {...props} onClose={close} onExited={() => mounted.set(false)} />
+      <ModalSurface
+        open={mounted()}
+        onDismissAttempt={close}
+        placement="center"
+      >
+        <SearchSurface {...props} onClose={close} onExited={() => mounted.set(false)} />
+      </ModalSurface>
     </If>
   )
 }
@@ -382,7 +405,8 @@ export function SearchView(props: SearchViewProps) {
 type SearchSurfaceProps = SearchViewProps & {
   /**
    * SearchView's one close path (Keyboard.dismiss + onOpenChange(false));
-   * the back affordance, the docked scrim and Escape route through it.
+   * the back affordance, the docked scrim, the Escape binding and the
+   * native modal's attempts route through it.
    */
   onClose: () => void
   onExited: () => void
@@ -466,14 +490,21 @@ function SearchSurface(props: SearchSurfaceProps) {
 
   // search/accessibility.md §Initial focus: "Initial focus lands on the
   // first interactive element. This is often a leading icon button or text
-  // field." The surface's leading back affordance is that element; the
-  // effect runs after the mount pass so its ref exists. (The generic
-  // search-entry bar is not a modal and takes the platform focus itself.)
+  // field." The divided layout owns its Input, so the FIELD takes the
+  // initial focus; the contained layout embeds SearchBar, whose input the
+  // family cannot reach (SearchBarProps exposes no input ref), so its
+  // leading back affordance takes it. Both channels: the screen-reader focus
+  // and the keyboard focus (the native dialog does not auto-focus).
   let backNode: ViewRef | undefined
+  let fieldNode: ViewRef | undefined
   effect(() => {
-    if (!props.open || backNode === undefined)
+    if (!props.open)
       return
-    setAccessibilityFocus(backNode)
+    const node = fieldNode ?? backNode
+    if (node === undefined)
+      return
+    setAccessibilityFocus(node)
+    node.focus()
   })
 
   // search/accessibility.md §Autosuggest: "When search suggestions and
@@ -485,8 +516,10 @@ function SearchSurface(props: SearchSurfaceProps) {
   let lastAnnouncedQuery: string | undefined
   let lastAnnouncedMessage: string | undefined
   let hadResults = false
+  const hasResults = () =>
+    props.results !== undefined || (props.resultItems?.length ?? 0) > 0
   effect(() => {
-    if (props.results === undefined) {
+    if (!hasResults()) {
       hadResults = false
       return
     }
@@ -550,13 +583,85 @@ function SearchSurface(props: SearchSurfaceProps) {
     />
   )
 
+  // The family-owned result rows (the `resultItems` contract): one Tab
+  // stop, the arrows moving the keyboard focus (foundation/roving-focus),
+  // Enter/Space pressing the focused row. The hub's list rule
+  // ("Search suggestions and results use the list component") is the
+  // wrapper's list role; the full List anatomy stays the app's `results`.
+  const resultRoving = rovingFocus({
+    count: () => props.resultItems?.length ?? 0,
+    orientation: 'vertical',
+  })
+  const resultRows = () => {
+    const items = props.resultItems
+    if (items === undefined || items.length === 0)
+      return null
+    return (
+      <View
+        role="list"
+        testID={baseID() != null
+          ? `${baseID()}-result-list`
+          : undefined}
+      >
+        <Each of={items} key={item => item.id}>
+          {(item, index) => {
+            const rovingItem = resultRoving.itemProps(index())
+            return (
+              <View
+                role="button"
+                accessibilityLabel={item().label}
+                focusable={resultRoving.isStop(index())}
+                ref={rovingItem.ref}
+                onFocus={() => rovingItem.onFocus()}
+                onBlur={() => rovingItem.onBlur()}
+                onPress={item().onPress}
+                testID={baseID() != null
+                  ? `${baseID()}-result-${item().id}`
+                  : undefined}
+                style={{
+                  minHeight: 48,
+                  justifyContent: 'center',
+                  paddingLeft: 16,
+                  paddingRight: 16,
+                }}
+                hoverStyle={{
+                  backgroundColor: withAlpha(
+                    md.sys.color.onSurface(),
+                    stateLayerOpacityFrom(md, 'hover'),
+                  ),
+                }}
+                focusStyle={{
+                  backgroundColor: withAlpha(
+                    md.sys.color.onSurface(),
+                    stateLayerOpacityFrom(md, 'focus'),
+                  ),
+                }}
+              >
+                <Text style={[
+                  typeStyleFrom(md, 'bodyLarge'),
+                  {
+                    color: md.sys.color.onSurface(),
+                  },
+                ]}
+                >
+                  {item().label}
+                </Text>
+              </View>
+            )
+          }}
+        </Each>
+      </View>
+    )
+  }
+
   // The results Scroll — the "container for search suggestions or
-  // results" (the app supplies the content; "Use the list component").
-  // UNIMPLEMENTED(behavior): Arrow keys move focus between result items —
-  // .agents/skills/material-design/references/components/search/accessibility.md
-  // "Arrows | Navigate between search result items" (the app-supplied List is
-  // a Tab/AT focus set; SearchView has no roving focus).
-  const resultsScroll = () => props.results === undefined
+  // results". `results` (caller-rendered) wins when both are given.
+  // UNIMPLEMENTED(behavior), narrowed: the caller-supplied `results`
+  // element owns its rows, so the family cannot rove over them; an app
+  // using `results` composes foundation/roving-focus over its own rows.
+  // The `resultItems` contract above DOES answer the hub's
+  // "Arrows | Navigate between search result items".
+  const resultsScroll = () => !hasResults()
     ? null
     : (
         <Scroll
@@ -565,7 +670,9 @@ function SearchSurface(props: SearchSurfaceProps) {
             : undefined}
           style={{ flex: 1 }}
         >
-          {props.results}
+          {props.results !== undefined
+            ? props.results
+            : resultRows()}
         </Scroll>
       )
 
@@ -615,6 +722,9 @@ function SearchSurface(props: SearchSurfaceProps) {
       }}
       />
       <Input
+        ref={(node) => {
+          fieldNode = node
+        }}
         value={props.query}
         onChange={props.onChange}
         placeholder={props.placeholder}
@@ -692,7 +802,6 @@ function SearchSurface(props: SearchSurfaceProps) {
           top: 0,
           right: 0,
           bottom: 0,
-          zIndex: 50,
         },
         surface.style,
         {
@@ -745,7 +854,6 @@ function SearchSurface(props: SearchSurfaceProps) {
           top: 0,
           right: 0,
           bottom: 0,
-          zIndex: 50,
         },
         props.style,
       ]}

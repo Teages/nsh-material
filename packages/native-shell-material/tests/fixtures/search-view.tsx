@@ -17,6 +17,10 @@
  * the captions + triggers; only the surface host moved, so every interactive
  * assertion is unchanged.
  *
+ * The family-owned `resultItems` demo (`si`) exercises the one-Tab-stop
+ * result rows and the arrow walk; the divided surface records the initial
+ * field focus; a background probe checks the native modal focus scope.
+ *
  * Colours and typography are DECLARED in the component's `tokens.ts` and
  * resolved by the token suite; this fixture renders behavior only (no probe
  * Texts). Painted pixels stay with `tools/catalog-visual.mts`.
@@ -71,6 +75,7 @@ function dividedState() {
   return {
     open: signal(false),
     q: signal(''),
+    fieldFocused: signal(false),
   }
 }
 type DividedState = ReturnType<typeof dividedState>
@@ -91,6 +96,15 @@ function trailingState() {
   }
 }
 type TrailingState = ReturnType<typeof trailingState>
+
+function resultItemsState() {
+  return {
+    open: signal(false),
+    q: signal(''),
+    picked: signal('none'),
+  }
+}
+type ResultItemsState = ReturnType<typeof resultItemsState>
 
 /**
  * The default full-screen view: open via the button, type to filter, the
@@ -231,6 +245,12 @@ function DividedControls(props: { s: DividedState }) {
           : 'no'}`}
       />
       <Caption id="caption-dv-query" text={`dv query:${s.q()}`} />
+      <Caption
+        id="caption-dv-field"
+        text={`dv field:${s.fieldFocused()
+          ? 'yes'
+          : 'no'}`}
+      />
       <Button
         variant="tonal"
         label="Open divided"
@@ -253,6 +273,7 @@ function DividedSurface(props: { s: DividedState }) {
       query={s.q()}
       onChange={({ value }) => s.q.set(value)}
       placeholder="Divided planets"
+      onFocusChange={f => s.fieldFocused.set(f)}
     />
   )
 }
@@ -365,6 +386,63 @@ function TrailingSurface(props: { s: TrailingState }) {
   )
 }
 
+/** The family-owned result rows' in-flow controls. */
+function ResultItemsControls(props: { s: ResultItemsState }) {
+  const s = props.s
+  return (
+    <View style={{ flexDirection: 'column', rowGap: 6 }}>
+      <Caption
+        id="caption-si-open"
+        text={`si open:${s.open()
+          ? 'yes'
+          : 'no'}`}
+      />
+      <Caption
+        id="caption-si-picked"
+        text={`si picked:${s.picked()}`}
+      />
+      <Button
+        variant="tonal"
+        label="Open result items"
+        onPress={() => s.open.set(true)}
+        testID="si-open"
+      />
+    </View>
+  )
+}
+
+/** The `resultItems` surface: family-rendered rows, one Tab stop, arrows. */
+function ResultItemsSurface(props: { s: ResultItemsState }) {
+  const s = props.s
+  return (
+    <SearchView
+      testID="si"
+      open={s.open()}
+      onOpenChange={o => s.open.set(o)}
+      query={s.q()}
+      onChange={({ value }) => s.q.set(value)}
+      placeholder="Search result items"
+      resultItems={[
+        {
+          id: 'mars',
+          label: 'Mars',
+          onPress: () => s.picked.set('Mars'),
+        },
+        {
+          id: 'mercury',
+          label: 'Mercury',
+          onPress: () => s.picked.set('Mercury'),
+        },
+        {
+          id: 'venus',
+          label: 'Venus',
+          onPress: () => s.picked.set('Venus'),
+        },
+      ]}
+    />
+  )
+}
+
 function SearchViewDemoApp() {
   // Per-row state: the in-flow controls and the root-hosted surfaces share
   // one record per mount (see the header's root-host ruling).
@@ -373,6 +451,10 @@ function SearchViewDemoApp() {
   const dv = dividedState()
   const pair = pairingState()
   const tx = trailingState()
+  const si = resultItemsState()
+  // The native modal focus scope probe: a background Tab stop that must
+  // never gain focus while a surface is open.
+  const bgFocused = signal(false)
   return (
     <View style={{ flex: 1, backgroundColor: '#ffffff' }}>
       <Scroll style={{ flex: 1 }}>
@@ -388,6 +470,28 @@ function SearchViewDemoApp() {
           <DividedControls s={dv} />
           <PairingControls s={pair} />
           <TrailingControls s={tx} />
+          <ResultItemsControls s={si} />
+
+          {/* The focus-scope probe (a background control outside any modal). */}
+          <View
+            role="button"
+            focusable
+            accessibilityLabel="Background probe"
+            testID="bg-probe"
+            onFocus={() => bgFocused.set(true)}
+            onBlur={() => bgFocused.set(false)}
+            style={{ padding: 8, backgroundColor: '#eeeeee' }}
+          >
+            <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+              Background probe
+            </Text>
+          </View>
+          <Caption
+            id="caption-bg-focus"
+            text={`bg-focus:${bgFocused()
+              ? 'yes'
+              : 'no'}`}
+          />
 
           {/* Resolver probes — md.comp.search-view's color rows (see the
               header's evidence boundary): every resolved value rides the
@@ -405,6 +509,7 @@ function SearchViewDemoApp() {
       <DividedSurface s={dv} />
       <PairingSurface s={pair} />
       <TrailingSurface s={tx} />
+      <ResultItemsSurface s={si} />
     </View>
   )
 }
