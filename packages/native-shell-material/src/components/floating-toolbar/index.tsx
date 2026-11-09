@@ -28,11 +28,12 @@
  *   exploration services enabled (e.g., TalkBack)"): the effective expansion is
  *   `expanded || screenReaderEnabled()`, and the scroll behaviour is suspended
  *   while a reader runs (androidx passes `scrollBehavior = null` then);
- * - the SCROLL behaviours `fixed` / `exit-always` (guidelines §Behavior:
- *   floating toolbars "can remain on the screen, animate offscreen, or collapse
- *   into a single, high-emphasis action on scroll"; androidx's only behaviour is
- *   `FloatingToolbarDefaults.exitAlwaysScrollBehavior`). The collapse-to-one-
- *   action half stays narrowed — see the UNIMPLEMENTED note on `scrollBehavior`;
+ * - the SCROLL behaviours `fixed` / `exit-always` / `collapse` (guidelines
+ *   §Behavior: floating toolbars "can remain on the screen, animate offscreen,
+ *   or collapse into a single, high-emphasis action on scroll"). androidx ships
+ *   only `FloatingToolbarDefaults.exitAlwaysScrollBehavior`; the collapse
+ *   survivor is therefore caller data (`collapseAction`), never an invented
+ *   center/first rule. Without a matching id it is a fixed no-op;
  * - the VIBRANT colour configuration (`variant: 'standard' | 'vibrant'`, the
  *   hub's two 33-row sets; guidelines §Color "There are two color
  *   configurations").
@@ -131,22 +132,23 @@ export interface FloatingToolbarProps {
   variant?: 'standard' | 'vibrant'
   /**
    * The docs' container scroll behaviours (guidelines §Behavior): `"fixed"`
-   * (default — the toolbar stays on screen) or `"exit-always"` (hide on
-   * content scrolling down, re-enter when it scrolls back, mirroring the
-   * docked family's channel and androidx's only behaviour,
-   * `FloatingToolbarDefaults.exitAlwaysScrollBehavior`). Suspended while a
-   * screen reader runs (androidx passes `scrollBehavior = null` then).
+   * (default — the toolbar stays on screen), `"exit-always"` (hide on content
+   * scrolling down, re-enter when it scrolls back, mirroring androidx's only
+   * public behaviour `exitAlwaysScrollBehavior`), or `"collapse"` (downward
+   * scroll reduces the pill to `collapseAction`; upward restores it).
+   * Suspended while a screen reader runs (androidx passes `scrollBehavior =
+   * null` then, keeping the effective expansion forced on).
    *
-   * UNIMPLEMENTED(behavior), narrowed: the page's third option — "collapse
-   * into a single, high-emphasis action on scroll" (guidelines.md:366) — is
-   * NOT implemented: androidx's public scroll API has exactly one behaviour
-   * (`exitAlwaysScrollBehavior`, FloatingToolbar.kt:722-735; the only
-   * `FloatingToolbarScrollBehavior` implementation is `ExitAlways…` at :540),
-   * and neither source scopes WHICH action would remain (the page's video
-   * caption "hide all actions except the center one" names a position, not a
-   * rule). Picking one would invent the contract, so the row stays narrowed.
+   * `"collapse"` needs a matching `collapseAction`; without one it is the
+   * documented fixed no-op. androidx does not scope which action survives, so
+   * the survivor is caller data (never a center/first/position rule).
    */
-  scrollBehavior?: 'fixed' | 'exit-always'
+  scrollBehavior?: 'fixed' | 'exit-always' | 'collapse'
+  /**
+   * The id of the one item that survives `scrollBehavior="collapse"`. Missing
+   * or unmatched ids leave the toolbar fixed (no fallback/exit).
+   */
+  collapseAction?: string
   /** The content scroll offset (points), wired from a Scroll's onScroll. */
   scrollOffset?: number
   /** Reports every exit-always visibility flip (`true` = on screen). */
@@ -771,13 +773,71 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
     }
   })
 
+  /**
+   * The collapse-to-one-action state. The survivor is caller data
+   * (`collapseAction`); a missing/unmatched id deliberately leaves the
+   * toolbar fixed. Screen readers force the full toolbar (the effective
+   * expansion rule), and no onVisibilityChange is reported because nothing
+   * leaves the screen.
+   */
+  const collapsed = signal(false)
+  const collapseItem = () =>
+    props.collapseAction === undefined
+      ? undefined
+      : props.items.find(item => item.id === props.collapseAction)
+  const collapseActive = () => collapsed() && collapseItem() !== undefined
+  let prevCollapseOffset = props.scrollOffset ?? 0
+  effect(() => {
+    const behavior = props.scrollBehavior ?? 'fixed'
+    const offset = props.scrollOffset ?? 0
+    const valid = collapseItem() !== undefined
+    if (behavior !== 'collapse' || screenReaderEnabled() || !valid) {
+      prevCollapseOffset = offset
+      if (collapsed())
+        collapsed.set(false)
+      return
+    }
+    const delta = offset - prevCollapseOffset
+    prevCollapseOffset = offset
+    if (Math.abs(delta) < 0.5)
+      return
+    if (delta > 0 && offset > 0) {
+      if (!collapsed())
+        collapsed.set(true)
+    }
+    else if (delta < 0) {
+      if (collapsed())
+        collapsed.set(false)
+    }
+  })
+
+  // Reduce the pill with the same frame spring as the expansion morph;
+  // the mount is seeded so it never animates.
+  let prevCollapsed = false
+  let seededCollapsed = false
+  effect(() => {
+    const active = collapseActive()
+    if (!seededCollapsed) {
+      seededCollapsed = true
+      prevCollapsed = active
+      return
+    }
+    if (active === prevCollapsed)
+      return
+    prevCollapsed = active
+    if (layoutAnimationAllowed())
+      LayoutAnimation.configureNext(expandLayoutSpring(md))
+  })
+
   const itemRow = (item: () => FloatingToolbarItem) => (
     <FloatingToolbarRow
       item={item}
       horiz={horiz}
-      expanded={effectiveExpanded}
+      expanded={() => effectiveExpanded() || collapseActive()}
       variant={variant}
-      selected={() => props.value === item().id}
+      selected={() => collapseActive()
+        ? item().id === props.collapseAction
+        : props.value === item().id}
       disabled={() => props.disabledIds?.includes(item().id) ?? false}
       testID={() => (props.testID
         ? `${props.testID}-${item().id}`
@@ -991,43 +1051,52 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
           props.style,
         ]}
       >
-        {mode() === 'scroll'
+        {collapseActive()
           ? (
-              <Scroll
-                horizontal={horiz()}
-                scrollbar={false}
-                testID={props.testID
-                  ? `${props.testID}-scroller`
-                  : undefined}
-                style={{
-                  flexShrink: 1,
-                  maxWidth: horiz()
-                    ? '100%'
-                    : undefined,
-                  maxHeight: horiz()
-                    ? undefined
-                    : '100%',
-                  minWidth: 0,
-                  minHeight: 0,
-                }}
-              >
-                <View
+              rows(() => {
+                const survivor = collapseItem()
+                return survivor === undefined
+                  ? []
+                  : [survivor]
+              })
+            )
+          : mode() === 'scroll'
+            ? (
+                <Scroll
+                  horizontal={horiz()}
+                  scrollbar={false}
+                  testID={props.testID
+                    ? `${props.testID}-scroller`
+                    : undefined}
                   style={{
-                    flexDirection: horiz()
-                      ? 'row'
-                      : 'column',
-                    gap: tokens.floating.container.betweenSpace(),
-                    alignItems: 'flex-start',
+                    flexShrink: 1,
+                    maxWidth: horiz()
+                      ? '100%'
+                      : undefined,
+                    maxHeight: horiz()
+                      ? undefined
+                      : '100%',
+                    minWidth: 0,
+                    minHeight: 0,
                   }}
                 >
-                  {segments(() => props.items)}
-                </View>
-              </Scroll>
-            )
-          : (
-              segments(visibleItems)
-            )}
-        {overflowing()
+                  <View
+                    style={{
+                      flexDirection: horiz()
+                        ? 'row'
+                        : 'column',
+                      gap: tokens.floating.container.betweenSpace(),
+                      alignItems: 'flex-start',
+                    }}
+                  >
+                    {segments(() => props.items)}
+                  </View>
+                </Scroll>
+              )
+            : (
+                segments(visibleItems)
+              )}
+        {!collapseActive() && overflowing()
           ? (
               <FloatingToolbarOverflowTrigger
                 horiz={horiz}

@@ -16,8 +16,9 @@ test('a11y: the toolbar is a named container; collapsed actions keep their names
   // accessibility.md §Labeling elements: "On web, the toolbar container
   // should have the toolbar role." `toolbar` is one of nsh's container roles,
   // so the named group keeps its actions in the tree — every pill in the
-  // fixture (the original 8 plus the R22 FAB/slot/budget/scroll/variant rows).
-  expect(app.count('role:toolbar[Toolbar]')).toBe(15)
+  // fixture (the original 8 plus the R22 FAB/slot/budget/scroll/variant rows
+  // and the two R28 collapse rows).
+  expect(app.count('role:toolbar[Toolbar]')).toBe(17)
   // The paired FAB is NOT a toolbar item: it is a sibling of the toolbar
   // element, so the count above excludes it and only the pill carries the
   // container role.

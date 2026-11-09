@@ -400,3 +400,47 @@ test('variant: both colour configurations select — the vibrant bar reports its
   await app.press('id:ft-variant-vibrant-v1')
   await app.waitFor('text:Variant: vib:v1')
 })
+
+test('scroll behaviour collapse: down keeps only the caller-named action, up restores the full pill', async () => {
+  const app = await open('./tests/fixtures/floating-toolbar.tsx', { clock: {} })
+  // Initial: all three actions, the caller slots and the paired FAB.
+  expect(app.shows('id:ft-collapse-c1')).toBe(true)
+  expect(app.shows('id:ft-collapse-c2')).toBe(true)
+  expect(app.shows('id:ft-collapse-c3')).toBe(true)
+  expect(app.shows('id:ft-collapse-leading')).toBe(true)
+  expect(app.shows('id:ft-collapse-content')).toBe(true)
+  expect(app.shows('id:ft-collapse-trailing')).toBe(true)
+  expect(app.shows('id:ft-collapse-fab-action')).toBe(true)
+  await app.press('id:ft-collapse-down')
+  // Only the named survivor is in the tree; slots/content/trailing and the
+  // other actions are gone, while the toolbar host and FAB stay.
+  expect(app.shows('id:ft-collapse-c2')).toBe(true)
+  expect(app.shows('id:ft-collapse-c1')).toBe(false)
+  expect(app.shows('id:ft-collapse-c3')).toBe(false)
+  expect(app.shows('id:ft-collapse-leading')).toBe(false)
+  expect(app.shows('id:ft-collapse-content')).toBe(false)
+  expect(app.shows('id:ft-collapse-trailing')).toBe(false)
+  expect(app.shows('id:ft-collapse-fab-action')).toBe(true)
+  expect(app.shows('id:ft-collapse')).toBe(true)
+  // The survivor still reports through the caller's selection path.
+  await app.press('id:ft-collapse-c2')
+  await app.waitFor('text:Collapse: offset 120 pressed c2')
+  await app.press('id:ft-collapse-up')
+  // Up restores the full toolbar and its slots.
+  expect(app.shows('id:ft-collapse-c1')).toBe(true)
+  expect(app.shows('id:ft-collapse-c3')).toBe(true)
+  expect(app.shows('id:ft-collapse-leading')).toBe(true)
+  expect(app.shows('id:ft-collapse-content')).toBe(true)
+  expect(app.shows('id:ft-collapse-trailing')).toBe(true)
+})
+
+test('scroll behaviour collapse without a matching action is a documented fixed no-op', async () => {
+  const app = await open('./tests/fixtures/floating-toolbar.tsx', { clock: {} })
+  expect(app.shows('id:ft-collapse-noop-n1')).toBe(true)
+  expect(app.shows('id:ft-collapse-noop-n2')).toBe(true)
+  expect(app.shows('id:ft-collapse-noop-n3')).toBe(true)
+  await app.press('id:ft-collapse-down')
+  expect(app.shows('id:ft-collapse-noop-n1')).toBe(true)
+  expect(app.shows('id:ft-collapse-noop-n2')).toBe(true)
+  expect(app.shows('id:ft-collapse-noop-n3')).toBe(true)
+})

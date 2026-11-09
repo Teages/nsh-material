@@ -288,6 +288,62 @@ const VerticalOverflowingDemo = overflowingDemo('vertical')
 const HorizontalScrollableDemo = scrollableDemo('horizontal')
 const VerticalScrollableDemo = scrollableDemo('vertical')
 
+/**
+ * Collapse-to-one-action: the caller names the survivor; scrolling down
+ * reduces the pill to that action and the paired FAB stays.
+ */
+function CollapseDemo() {
+  const md = useMaterialTheme()
+  const offset = signal(0)
+  const value = signal('edit')
+  return (
+    <View class="w-full flex-col gap-3">
+      <View
+        class="h-32 w-full items-center justify-center border"
+        style={{
+          borderRadius: md.sys.shape.corner.medium(),
+          borderColor: md.sys.color.outlineVariant(),
+          backgroundColor: md.sys.color.surfaceContainerLowest(),
+        }}
+      >
+        <FloatingToolbar
+          items={TOOLBAR_ITEMS.slice(0, 3)}
+          expanded
+          scrollBehavior="collapse"
+          collapseAction="photos"
+          scrollOffset={offset()}
+          value={value()}
+          onChange={id => value.set(id)}
+          testID="demo-toolbar-collapse"
+        />
+      </View>
+      <View class="flex-row gap-2">
+        <Button
+          variant="outlined"
+          size="sm"
+          label="Scroll down"
+          onPress={() => offset.update(n => n + 120)}
+          testID="demo-toolbar-collapse-down"
+        />
+        <Button
+          variant="outlined"
+          size="sm"
+          label="Scroll up"
+          onPress={() => offset.update(n => Math.max(0, n - 120))}
+          testID="demo-toolbar-collapse-up"
+        />
+      </View>
+      <Text style={{
+        ...typeStyleFrom(md, 'bodySmall'),
+        color: md.sys.color.onSurfaceVariant(),
+      }}
+      >
+        Selected: {labelOf(value())} — scroll down to collapse to Photos
+      </Text>
+    </View>
+  )
+}
+
 function DockedSimpleDemo() {
   const md = useMaterialTheme()
   const value = signal('edit')
@@ -590,6 +646,13 @@ export const entry: Entry = {
       description: 'Vertical actions that scroll within the toolbar.',
       source: 'catalog',
       Demo: VerticalScrollableDemo,
+    },
+    {
+      id: 'floating-horizontal-collapse',
+      title: 'Floating horizontal — collapse',
+      description: 'Scroll down to collapse the pill to one caller-named high-emphasis action.',
+      source: 'catalog',
+      Demo: CollapseDemo,
     },
     {
       id: 'floating-with-fab',

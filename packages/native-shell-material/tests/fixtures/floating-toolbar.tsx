@@ -53,6 +53,8 @@ function FloatingToolbarDemoApp() {
   // The scroll-behaviour bar: the caller's offset and the reported visibility.
   const scrollBehaviorOffset = signal(0)
   const scrollBehaviorVisible = signal(true)
+  const collapseOffset = signal(0)
+  const collapsePressed = signal('none')
   // The variant rows: the selection echo (colour sets are declared rows).
   const variantSelected = signal('v1')
   // Single-select reporting: the echo shows the last-pressed id.
@@ -794,6 +796,52 @@ function FloatingToolbarDemoApp() {
           </View>
           <View role="button" testID="ft-scroll-up" onPress={() => scrollBehaviorOffset.update(n => Math.max(0, n - 120))} style={{ padding: 8 }}>
             <Text>Scroll up</Text>
+          </View>
+        </View>
+
+        {/* Collapse-to-one-action: the caller names the survivor. The
+            second row has no collapseAction and must stay fixed. */}
+        <FloatingToolbar
+          items={[
+            { id: 'c1', label: 'Edit', icon: 'edit' },
+            { id: 'c2', label: 'Two', icon: 'image' },
+            { id: 'c3', label: 'Three', icon: 'share' },
+          ]}
+          expanded
+          scrollBehavior="collapse"
+          collapseAction="c2"
+          scrollOffset={collapseOffset()}
+          onChange={id => collapsePressed.set(id)}
+          leading={<View testID="ft-collapse-leading"><Text>L</Text></View>}
+          content={<View testID="ft-collapse-content"><Text>C</Text></View>}
+          trailing={<View testID="ft-collapse-trailing"><Text>T</Text></View>}
+          fab={(
+            <Fab
+              icon="add"
+              accessibilityLabel="Compose"
+              testID="ft-collapse-fab-action"
+            />
+          )}
+          testID="ft-collapse"
+        />
+        <Text testID="ft-collapse-caption">{`Collapse: offset ${collapseOffset()} pressed ${collapsePressed()}`}</Text>
+        <FloatingToolbar
+          items={[
+            { id: 'n1', label: 'One', icon: 'edit' },
+            { id: 'n2', label: 'Two', icon: 'image' },
+            { id: 'n3', label: 'Three', icon: 'share' },
+          ]}
+          expanded
+          scrollBehavior="collapse"
+          scrollOffset={collapseOffset()}
+          testID="ft-collapse-noop"
+        />
+        <View style={{ flexDirection: 'row', columnGap: 8 }}>
+          <View role="button" testID="ft-collapse-down" onPress={() => collapseOffset.update(n => n + 120)} style={{ padding: 8 }}>
+            <Text>Collapse down</Text>
+          </View>
+          <View role="button" testID="ft-collapse-up" onPress={() => collapseOffset.update(n => Math.max(0, n - 120))} style={{ padding: 8 }}>
+            <Text>Collapse up</Text>
           </View>
         </View>
 
