@@ -97,11 +97,12 @@ function TopAppBarDemoApp() {
               <IconButton
                 variant="standard"
                 icon="arrow-back"
+                accessibilityLabel="Back"
                 onPress={() => presses.update(n => n + 1)}
                 testID="tab-back"
               />
             )}
-            actions={[<IconButton variant="standard" icon="more-vert" testID="tab-large-more" />]}
+            actions={[<IconButton variant="standard" icon="more-vert" accessibilityLabel="More" testID="tab-large-more" />]}
             testID="tab-large"
           />
         </FrameProbe>
@@ -114,11 +115,12 @@ function TopAppBarDemoApp() {
             <IconButton
               variant="standard"
               icon="menu"
+              accessibilityLabel="Menu"
               onPress={() => presses.update(n => n + 1)}
               testID="tab-small-menu"
             />
           )}
-          actions={[<IconButton variant="standard" icon="search" testID="tab-small-search" />]}
+          actions={[<IconButton variant="standard" icon="search" accessibilityLabel="Search" testID="tab-small-search" />]}
           testID="tab-small"
         />
 

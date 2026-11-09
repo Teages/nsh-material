@@ -10,6 +10,12 @@
  * - .agents/skills/material-3/references/androidx-material3/AppBar.kt
  * - .agents/skills/material-3/references/androidx-material3/tokens/
  *   AppBar{,Small,Medium,Large,MediumFlexible,LargeFlexible}Tokens.kt
+ *
+ * UNIMPLEMENTED(behavior): the overflow trigger's expanded state — the
+ * app-bars page names the action but not an expanded state; menus/accessibility.md
+ * "Navigate to, open, and close a menu" (the hosted IconButton has no expanded
+ * channel; the overflow trigger reports only role button + "More options").
+ * Deferred to the post-scan backfill.
  */
 
 import type { Bounds, JSX, Signal, ViewRef } from 'nsh'
@@ -719,6 +725,7 @@ export function TopAppBar(props: TopAppBarProps) {
         }}
       >
         <Text
+          role="header"
           style={[
             // The small set's title row when collapsed, the size's own
             // title TYPOGRAPHY row otherwise.
@@ -794,6 +801,7 @@ export function TopAppBar(props: TopAppBarProps) {
         }}
       >
         <Text
+          role="header"
           style={[
             titleType(size()),
             {
@@ -826,7 +834,6 @@ export function TopAppBar(props: TopAppBarProps) {
   return (
     <View
       testID={props.testID}
-      role="header"
       class={props.class}
       onLayout={({ bounds }) => {
         // The bar's real width feeds the adaptive-actions measure loop;

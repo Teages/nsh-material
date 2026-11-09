@@ -99,6 +99,32 @@ test('flexible variants and the collapse: every bar measures and the large bar y
   await app.waitUntil(() => captionNumber(app.texts(), 'large frame:') === expanded)
 })
 
+test('a11y: the title is the app-bar heading; leading/actions/overflow are named', async () => {
+  const app = await open('./tests/fixtures/top-app-bar.tsx', { clock: {} })
+  // The title is the page's heading (app-bars/accessibility.md: the
+  // headline has role “Title”); the bar container itself carries no header
+  // role, so the heading is the title Text only.
+  expect(app.shows('role:header[Your trip]')).toBe(true)
+  expect(app.shows('role:header[Library]')).toBe(true)
+  expect(app.shows('role:header[Collections]')).toBe(true)
+  expect(app.shows('role:header[Expressive]')).toBe(true)
+  // Leading and action icon buttons are named by the caller (the fixture
+  // passes the labels the icon-button guidance requires).
+  expect(app.shows('role:button[Back]')).toBe(true)
+  expect(app.shows('role:button[Menu]')).toBe(true)
+  expect(app.shows('role:button[More]')).toBe(true)
+  expect(app.shows('role:button[Search]')).toBe(true)
+  // The collapsed medium/large phase still renders the title as the heading.
+  await app.press('id:tab-scroll-down')
+  await app.waitFor('text:large frame: 64')
+  expect(app.shows('role:header[Your trip]')).toBe(true)
+  // The adaptive overflow trigger is named; its missing expanded state is a
+  // deferred placeholder (the hosted IconButton has no expanded channel).
+  await app.setViewport(320, 844)
+  await app.waitFor('label:More options')
+  expect(app.shows('role:button[More options]')).toBe(true)
+})
+
 test('adaptive actions: narrow width moves actions into the overflow menu and back', async () => {
   const app = await open('./tests/fixtures/top-app-bar.tsx', { clock: {} })
   // Wide: all eight actions fit, so no overflow indicator (AppBarRow shows
