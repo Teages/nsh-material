@@ -66,6 +66,18 @@ test('lines: the row type follows the filled text slots (androidx ListItemType)'
   expect(listItemLines({ overline: 'o', supporting: 's' })).toBe(3)
 })
 
+test('naming: a row is ONE element named by its visible text (label + supporting)', async () => {
+  const app = await open('./tests/fixtures/list.tsx', { clock: {} })
+  // accessibility.md §Labeling elements: "The accessibility label for a list
+  // item is typically the same as the label text and supporting text." The
+  // row is one element, so the row's name is the whole visible text — the
+  // supporting line (and the overline / trailing meta, in reading order) is
+  // no longer dropped.
+  expect(app.count('role:button[Bravo, Two-line supporting, 9:41]')).toBe(1)
+  expect(app.count('role:button[Over, Charlie, Three-line supporting]')).toBe(1)
+  expect(app.count('role:button[Alpha]')).toBe(1)
+})
+
 test('additive slots: overline, trailing text and icon names render; segmented rows mount', async () => {
   const app = await open('./tests/fixtures/list.tsx', { clock: {} })
   // the three-line row renders all three text rows (overline + headline +

@@ -10,6 +10,42 @@
  * - .agents/skills/material-3/references/androidx-material3/
  *   {ListItem,ListItemDefaults,SwipeToDismissBox}.kt
  * - .agents/skills/material-3/references/androidx-material3/tokens/ListTokens.kt
+ *
+ * // UNIMPLEMENTED(variant): the SELECTABLE list modes — single-select rows
+ * // (role radio + checked) and multi-select rows (role checkbox + checked),
+ * // with the container carrying the selection-type label. lists/accessibility.md
+ * // §Platform-specific labels: "Single-select lists … Role: List item: Radio
+ * // button; State: Checked or Not-checked" / "Multi-select lists … Role: List
+ * // item: Checkbox; State: Checked or Not-checked" and "On web, a list
+ * // container's accessibility label describes the type of selection that can
+ * // be made, and the role is List box." Today `selected` is a visual flag that
+ * // also reports `accessibilityState.selected` on a `button` row; there is no
+ * // selection-mode prop. Deferred to the post-scan backfill.
+ * // UNIMPLEMENTED(behavior): MULTI-ACTION rows — a primary action plus
+ * // supplementary trailing actions that stay reachable. accessibility.md
+ * // §Multi-action lists: "Multi-action list items contain a primary action and
+ * // at least one supplementary action. The list item as a whole isn't
+ * // selectable; only the individual actions are." The row is ONE element (its
+ * // `accessibilityLabel` makes it one on iOS, `native_view.rs`
+ * // `a11y_element`), so a control placed in `trailing` is swallowed; telling
+ * // the row it is not itself an element needs a prop the API does not have.
+ * // UNIMPLEMENTED(behavior): ARROW-KEY navigation inside the list —
+ * // accessibility.md §Keyboard navigation: "Down and right arrow keys Moves to
+ * // the next element in the list … Up and left arrow keys Moves to the previous
+ * // element"; §Focus: "After an element is focused, a person should be able to
+ * // navigate within the list using arrow keys." Tab walks the rows today;
+ * // nothing binds the arrows.
+ * // UNIMPLEMENTED(variant): the BASELINE list (square corners, the standard
+ * // colors, no segmented style or expressive slot treatment). lists/specs.md
+ * // §Variants: "Baseline lists are still available to use, but don't have the
+ * // latest visual style, selection treatment, and slot functionality." The
+ * // family ships the expressive `md.comp.list` set.
+ * // UNIMPLEMENTED(behavior): the non-gesture alternative for SWIPE-revealed
+ * // actions (a "more" affordance). accessibility.md §Swipe: "List items that
+ * // can be swiped should include alternative ways to access hidden actions,
+ * // such as a more icon." `SwipeToDismiss` is the gesture only; the visible
+ * // alternative is the caller's, and a trailing control hits the multi-action
+ * // limit above.
  */
 
 import type { JSX, LayoutAnimationConfig, PressEvent, ViewStyle } from 'nsh'
@@ -555,6 +591,23 @@ export function ListItem(props: ListItemProps) {
       ? cornerRadiusFrom(md, tokens.listItem.selected.pressed.container.expressive.shape(), 0)
       : cornerRadiusFrom(md, tokens.listItem.pressed.container.expressive.shape(), 0)
 
+  /**
+   * The row is ONE accessibility element (the label below makes it one, even
+   * without a press), so its name carries the visible text in reading order —
+   * accessibility.md §Labeling elements: "The accessibility label for a list
+   * item is typically the same as the label text and supporting text." A
+   * headline-only name dropped the supporting line (and the overline/trailing
+   * meta) for every assistive-technology user.
+   */
+  const accessibilityName = () =>
+    [
+      props.overline,
+      props.headline,
+      props.supporting,
+      props.trailingText,
+    ]
+      .filter((part): part is string => part != null && part !== '')
+      .join(', ')
   return (
     <View
       testID={props.testID}
@@ -562,7 +615,7 @@ export function ListItem(props: ListItemProps) {
       disabled={props.disabled}
       onPress={props.onPress}
       onLongPress={props.onLongPress}
-      accessibilityLabel={props.headline}
+      accessibilityLabel={accessibilityName()}
       accessibilityState={{
         selected: props.selected ?? false,
         disabled: props.disabled,
