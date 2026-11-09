@@ -10,6 +10,19 @@
  *
  * Compose has no SideSheet implementation in the pinned snapshot: only the
  * 32% modal scrim comes from androidx (ScrimDefaults).
+ *
+ * UNIMPLEMENTED(role, platform limitation): nsh's AccessibilityRole has no
+ * `dialog`/`alertdialog` — .agents/skills/material-design/references/components/side-sheets/accessibility.md
+ * "The accessibility role for a side sheet is Dialog" (the dock is a named
+ * `group`; the dialog role itself has no channel).
+ * UNIMPLEMENTED(behavior): modal layer / background inert / focus trap —
+ * .../side-sheets/guidelines.md "must be dismissed in order to interact with
+ * the underlying content" (the sheet is a z-50 View, not nsh's modal; the page
+ * behind stays in the accessibility tree and the Tab order).
+ * UNIMPLEMENTED(component): the optional leading back icon button —
+ * .../side-sheets/guidelines.md "Back icon button (optional) ... provide ways
+ * to exit a side sheet or move to a different experience" (leadingIcon is a
+ * decorative slot with no press action; the close button is always present).
  */
 
 import type { Bounds, JSX } from 'nsh'
@@ -19,7 +32,8 @@ import type { TimingPairing } from '../../foundation/motion'
 import type { CornerToken } from '../../foundation/token/keys'
 import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { SideSheetTokenContract } from './tokens'
-import { cleanup, createMotion, effect, Keyboard, keymap, Scroll, signal, Text, View } from 'nsh'
+import { cleanup, createMotion, effect, Keyboard, keymap, platform, Scroll, signal, Text, View } from 'nsh'
+import { BackHandler } from 'nsh/mobile'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { createSpringFade, enterOverlayFrom, exitOverlayFrom, specFromCurrent } from '../../foundation/motion'
 import { withAlpha } from '../../foundation/style'
@@ -62,7 +76,11 @@ export interface SideSheetProps {
   headline?: string
   /** Optional leading icon in the header (a name or element). */
   leadingIcon?: SideSheetIcon
-  /** Optional bottom action buttons (left-aligned, text buttons). */
+  /**
+   * Optional bottom action buttons (left-aligned, text buttons), rendered
+   * and focused in ARRAY order. Pass dismissive actions before the confirming
+   * one (the hub's focus order: headline, close, cancel, save).
+   */
   actions?: SideSheetAction[]
   /**
    * Draw the optional divider above the action row
@@ -165,10 +183,8 @@ function SideSheetDock(props: SideSheetProps & { modal: boolean, children?: JSX.
   const tokens = useCompTokens<SideSheetTokenContract>(SIDE_SHEET_TOKEN_NAME, SIDE_SHEET_TOKENS)
   return (
     <View
-      role={props.modal ? 'alert' : 'none'}
-      accessibilityLabel={props.modal
-        ? (props.headline ?? 'Side sheet')
-        : undefined}
+      role="group"
+      accessibilityLabel={props.headline ?? (props.modal ? 'Side sheet' : undefined)}
       testID={props.testID}
       class={props.class}
       style={[
@@ -248,6 +264,8 @@ function SideSheetContent(props: SideSheetProps) {
                   testID={props.testID
                     ? `${props.testID}-icon`
                     : undefined}
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
                   style={{
                     width: ICON_SIZE,
                     height: ICON_SIZE,
@@ -276,7 +294,6 @@ function SideSheetContent(props: SideSheetProps) {
                       tokens.docked.headline.type(),
                       {
                         color: tokens.docked.headline.color(),
-                        numberOfLines: 1,
                       },
                     ]}
                   >
@@ -422,6 +439,8 @@ function SideSheetOverlay(props: SideSheetProps & { onExited: () => void }) {
   // Escape: same path as the scrim tap. when:"always" keeps it alive while
   // a focused input holds the keyboard (dialog/drawer precedent).
   effect(() => {
+    if (!open())
+      return
     const unbind = keymap.bind(
       'escape',
       () => {
@@ -465,11 +484,12 @@ function SideSheetOverlay(props: SideSheetProps & { onExited: () => void }) {
   return (
     <>
       <View
-        role="button"
-        accessibilityLabel="Dismiss side sheet"
         testID={props.testID
           ? `${props.testID}-scrim`
           : undefined}
+        focusable={false}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
         style={[
           {
             position: 'absolute',
@@ -561,6 +581,21 @@ export function SideSheet(props: SideSheetProps) {
   effect(() => {
     if (modal() && open())
       mounted.set(true)
+  })
+
+  // The Android system back dismisses a MODAL sheet before the page under it
+  // navigates (nsh's back order: modals, then BackHandler listeners, then the
+  // stack); returning true consumes the press. The sheet is not nsh's modal,
+  // so it owns the listener while open (the dialog precedent).
+  effect(() => {
+    if (!modal() || !open() || platform.os !== 'android')
+      return
+    const off = BackHandler.on('press', () => {
+      Keyboard.dismiss()
+      props.onDismiss?.()
+      return true
+    })
+    cleanup(off)
   })
 
   return (

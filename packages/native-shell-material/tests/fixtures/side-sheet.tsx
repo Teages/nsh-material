@@ -237,19 +237,21 @@ function SideSheetDemoApp() {
         }}
         headline="Photo details"
         leadingIcon="image"
+        // Dismissive before confirming (side-sheets/accessibility.md focus
+        // order: headline, close, cancel, save).
         actions={[
-          {
-            label: 'Save',
-            onPress: () => {
-              bump('modal-save')
-              log('save')
-            },
-          },
           {
             label: 'Cancel',
             onPress: () => {
               modalOpen.set(false)
               log('cancel')
+            },
+          },
+          {
+            label: 'Save',
+            onPress: () => {
+              bump('modal-save')
+              log('save')
             },
           },
         ]}

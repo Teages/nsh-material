@@ -824,9 +824,11 @@ function DrawerOverlay(props: DrawerOverlayProps) {
         // the sheet; nsh has neither that action nor a working `escape`
         // action on iOS (no `accessibilityPerformEscape`; `escape` is filtered
         // out of custom actions in native_view.rs), so the pressable scrim
-        // carries the name instead — the side-sheet precedent. It stays out
-        // of the TAB order (`focusable={false}`): the hub's keyboard table
-        // starts on the first destination, and the scrim is not a destination.
+        // carries the name instead. The drawer has no inline close control;
+        // the side sheet, whose docs require an always-present close, keeps a
+        // hidden backdrop instead. It stays out of the TAB order
+        // (`focusable={false}`): the hub's keyboard table starts on the first
+        // destination, and the scrim is not a destination.
         role={props.onDismiss ? 'button' : undefined}
         accessibilityLabel={props.onDismiss
           ? (props.dismissLabel ?? 'Dismiss navigation drawer')

@@ -101,9 +101,49 @@ test('anatomy: headline, leading icon, close and bottom actions render; disabled
   expect(app.shows('id:ss-modal-headline')).toBe(true)
   expect(app.shows('id:ss-modal-icon')).toBe(true)
   expect(app.shows('id:ss-modal-close')).toBe(true)
-  await app.press('id:ss-modal-action-0')
+  await app.press('id:ss-modal-action-1')
   await app.waitFor('text:Save pressed 1')
   expect(app.shows('id:ss-modal-body')).toBe(true)
+})
+
+test('a11y: the sheet is a named group with an always-present enabled close; the scrim is a hidden backdrop', async () => {
+  const app = await open('./tests/fixtures/side-sheet.tsx', { clock: {}, width: 900, height: 1400 })
+  // Standard dock: the headline names the group; the close icon button is
+  // always present and non-disabled (accessibility.md: a close affordance is
+  // always present; Tab lands on a non-disabled icon button).
+  expect(app.shows('role:group[Filters]')).toBe(true)
+  expect(app.shows('role:button[Close side sheet]')).toBe(true)
+  expect(app.enabled('id:ss-std-close')).toBe(true)
+
+  await app.press('id:ss-modal-open')
+  await app.waitFor('id:ss-modal-scrim')
+  // Modal sheet: named group, always-present close, actions in the documented
+  // dismissive → confirming order (Cancel before Save).
+  expect(app.shows('role:group[Photo details]')).toBe(true)
+  expect(app.shows('role:button[Close side sheet]')).toBe(true)
+  expect(app.enabled('id:ss-modal-close')).toBe(true)
+  const texts = app.texts()
+  expect(texts.indexOf('Cancel')).toBeLessThan(texts.indexOf('Save'))
+  // The scrim is a pointer backdrop, not a second named dismiss control
+  // (the close icon is the named dismissal; a full-screen duplicate would
+  // precede the sheet in the focus order).
+  expect(app.shows('label:Dismiss side sheet')).toBe(false)
+  expect(app.shows('role:button[Dismiss side sheet]')).toBe(false)
+  await app.press('id:ss-modal-scrim')
+  await app.waitFor('id:ss-modal-scrim', { state: 'gone' })
+})
+
+test('android back dismisses the modal side sheet', async () => {
+  const app = await open('./tests/fixtures/side-sheet.tsx', {
+    platform: 'android',
+    clock: {},
+    width: 900,
+    height: 1400,
+  })
+  await app.press('id:ss-modal-open')
+  await app.waitFor('id:ss-modal-scrim')
+  await app.back()
+  await app.waitFor('id:ss-modal-scrim', { state: 'gone' })
 })
 
 test('reactive leadingIcon: one mounted sheet gains/loses the icon and re-resolves the 16/24 header start', async () => {
