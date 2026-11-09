@@ -1,11 +1,12 @@
 /**
  * Pull to refresh — catalog entry. m3.material.io has no page for this topic, so
- * `spec` is empty. All four examples mount the real library `PullToRefresh`
- * (nsh's native refresh host + the androidx threshold/indicator semantics):
- * the platform control, a contained loading indicator while refreshing,
- * an indicator scaled by the pull value, and a fully caller-drawn
- * indicator. Every demo also offers a button, since a desktop mouse cannot
- * pull (website/docs/scrolling.md §Pull to refresh).
+ * `spec` is empty. All five examples mount the real library
+ * `PullToRefresh` (nsh's native refresh host + the androidx
+ * threshold/indicator semantics): the platform control, the Material default
+ * indicator chrome (the androidx PullToRefreshDefaults box), a contained
+ * loading indicator while refreshing, an indicator scaled by the pull value,
+ * and a fully caller-drawn indicator. Every demo also offers a button, since
+ * a desktop mouse cannot pull (website/docs/scrolling.md §Pull to refresh).
  */
 
 import type { Entry } from '../../model'
@@ -113,6 +114,54 @@ function BasicDemo() {
           variant="outlined"
           onPress={() => refreshing.set(false)}
           testID="demo-pull-basic-finish"
+        />
+      </View>
+    </Panel>
+  )
+}
+
+function MaterialDefaultDemo() {
+  const refreshing = signal(false)
+  const refreshes = signal(0)
+  return (
+    <Panel testID="demo-pull-default">
+      <View style={{
+        height: 220,
+        borderWidth: 1,
+        borderColor: 'transparent',
+        borderRadius: 12,
+        overflow: 'hidden',
+      }}
+      >
+        <PullToRefresh
+          testID="demo-pull-default-area"
+          refreshing={refreshing()}
+          onRefresh={() => {
+            refreshes.update(n => n + 1)
+            refreshing.set(true)
+          }}
+        >
+          <RowList />
+        </PullToRefresh>
+      </View>
+      <Caption testID="demo-pull-default-caption">
+        Refreshes: {refreshes()} · the Material default indicator (40dp surfaceContainerHigh, level 2) follows the pull
+      </Caption>
+      <View class="flex-row gap-2">
+        <Button
+          label="Refresh"
+          variant="tonal"
+          onPress={() => {
+            refreshes.update(n => n + 1)
+            refreshing.set(true)
+          }}
+          testID="demo-pull-default-trigger"
+        />
+        <Button
+          label="Finish"
+          variant="outlined"
+          onPress={() => refreshing.set(false)}
+          testID="demo-pull-default-finish"
         />
       </View>
     </Panel>
@@ -329,6 +378,12 @@ export const entry: Entry = {
       title: 'Basic',
       source: 'catalog',
       Demo: BasicDemo,
+    },
+    {
+      id: 'material-default-indicator',
+      title: 'Material default indicator',
+      source: 'catalog',
+      Demo: MaterialDefaultDemo,
     },
     {
       id: 'with-loading-indicator',

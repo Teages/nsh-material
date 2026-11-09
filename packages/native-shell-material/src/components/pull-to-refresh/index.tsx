@@ -15,13 +15,35 @@
  * visible alternate refresh button belongs to app chrome (a menu/toolbar
  * action), which this layout wrapper cannot place without changing the M3
  * surface.
+ *
+ * The DEFAULT indicator is the androidx Material chrome (no caller
+ * `indicator`): the native spinner is hidden and this wrapper always drives
+ * the app-drawn mode (`refreshIndicator` + `pullValue`), drawing the
+ * PullToRefreshDefaults box — 40dp, full corner, surfaceContainerHigh,
+ * Level2 elevation only while pulling/refreshing, translated
+ * `fraction × IndicatorMaxDistance − size` behind the content — with the
+ * pinned content (a 16dp / 2.5dp circular indicator; while pulling, the
+ * pull-bound mark). A caller `indicator` replaces it entirely (the existing
+ * custom path). The decorative chrome is hidden from assistive technologies
+ * (the scroll's refresh action and the status node are the AT path).
+ *
+ * Behavior change vs the old platform spinner: the refresh now triggers at
+ * the pinned 80dp app-drawn pull distance (the native spinner used the
+ * platform's own metric), so a gesture travels farther through the scroll's
+ * resistance before it fires; the gesture, AT action and gating contracts
+ * are unchanged.
  */
 
 import type { AnimatedValue, ScrollEvent, ScrollProps } from 'nsh'
 import type { PullToRefreshTokenContract } from './tokens'
 
 import { announce, createAnimatedValue, Scroll, View } from 'nsh'
+import { Icon } from '../../foundation/icon'
+import { shadowWithColor } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { cornerRadiusFrom } from '../../foundation/token/read'
+import { CircularProgress } from '../progress'
 import {
   PULL_TO_REFRESH_TOKEN_NAME,
   PULL_TO_REFRESH_TOKENS,
@@ -29,6 +51,14 @@ import {
 
 /** androidx `PositionalThreshold`; the pure helper runs outside a component scope. */
 const DEFAULT_THRESHOLD = 80
+
+/**
+ * The default indicator content's glyph size and stroke (PullToRefresh.kt
+ * `SpinnerSize` 16.dp and `StrokeWidth` 2.5.dp — internal vals, not
+ * PullToRefreshDefaults properties, so they stay renderer constants).
+ */
+const SPINNER_SIZE = 16
+const SPINNER_STROKE = 2.5
 
 export * from './tokens'
 
@@ -59,7 +89,11 @@ export interface PullToRefreshProps extends ScrollProps {
   refreshing: boolean
   /** Starts a refresh; never called while `refreshing` or `disabled`. */
   onRefresh?: () => void
-  /** Draws the app's own indicator instead of the platform spinner. */
+  /**
+   * Draws the app's own indicator in place of the Material default (the
+   * PullToRefreshDefaults chrome); the caller's element owns its look while
+   * this wrapper keeps the size/offset/clipping/trigger behavior.
+   */
   indicator?: (pull: AnimatedValue) => import('nsh').JSX.Element
   /**
    * Pull distance that triggers a refresh and the overlay height while
@@ -93,6 +127,83 @@ export function PullToRefresh(props: PullToRefreshProps) {
       ? t
       : fallback
   }
+  const md = useMaterialTheme()
+  const indicatorSize = () => tokens.indicator.size()
+  const indicatorRadius = () => cornerRadiusFrom(md, tokens.indicator.shape(), indicatorSize())
+  const indicatorMaxDistance = () => tokens.indicator.maxDistance()
+  const indicatorColor = () => tokens.indicator.color()
+  const indicatorShadow = () =>
+    shadowWithColor(
+      tokens.indicator.container.elevation().boxShadow,
+      tokens.indicator.container.shadowColor(),
+    )
+  /**
+   * The default indicator's translation: `fraction × maxDistance − size`
+   * (PullToRefreshDefaults.IndicatorBox). The fraction is the pull over the
+   * trigger threshold; `interpolate` clamps it (the box stops at the
+   * threshold instead of following an over-pull). While refreshing the box
+   * holds the threshold position even if a programmatic refresh never pulled
+   * (the pinned distanceFraction animates to 1 there).
+   */
+  const indicatorTranslateY = () => {
+    const size = indicatorSize()
+    const maxDistance = indicatorMaxDistance()
+    if (props.refreshing)
+      return maxDistance - size
+    return pull.interpolate({
+      inputRange: [
+        0,
+        threshold(),
+      ],
+      outputRange: [-size, maxDistance - size],
+    })
+  }
+  /**
+   * The Level2 elevation shows only while pulling or refreshing
+   * (PullToRefreshDefaults.IndicatorBox: `distanceFraction > 0 ||
+   * isRefreshing`); the pull side is an animated near-step over the first
+   * 1dp of pull.
+   */
+  const indicatorShadowOpacity = () =>
+    props.refreshing
+      ? 1
+      : pull.interpolate({
+          inputRange: [0, 1],
+          outputRange: [0, 1],
+        })
+  /**
+   * The pulling content: the existing 'refresh' mark, turned through the
+   * circle as the pull grows (the pinned `ArrowValues` arc END travels about
+   * one turn, −45° → ~315°) with the pinned alpha (`MinAlpha` 0.3 below the
+   * threshold, `MaxAlpha` 1 at it, PullToRefresh.kt:947-948). The pinned
+   * default draws a Canvas arc + arrow head whose sweep follows the native
+   * distanceFraction; a Canvas draw runs in JS and cannot bind the native
+   * pull value, so the glyph carries the cue through native styles.
+   */
+  const pullMarkStyle = () => [
+    {
+      transform: [
+        {
+          rotate: pull.interpolate({
+            inputRange: [
+              0,
+              threshold(),
+            ],
+            outputRange: ['0deg', '360deg'],
+          }),
+        },
+      ],
+      opacity: pull.interpolate({
+        inputRange: [
+          0,
+          threshold(),
+          threshold() + 0.001,
+        ],
+        outputRange: [0.3, 0.3, 1],
+        extrapolate: 'clamp',
+      }),
+    },
+  ]
   const custom = () => props.indicator !== undefined
   const refreshLabel = () => props.refreshLabel ?? 'Refreshing'
   const refreshActionLabel = () => props.refreshActionLabel ?? 'Refresh'
@@ -116,6 +227,97 @@ export function PullToRefresh(props: PullToRefreshProps) {
         props.style,
       ]}
     >
+      {/* The Material default indicator (no caller `indicator`): the
+          PullToRefreshDefaults box behind the content — Level2 elevation
+          only while pulling/refreshing, translated by the clamped pull
+          fraction, clipped by this 80dp strip. Hidden from AT: the scroll's
+          refresh action and the status node below are the accessible path
+          (the pinned IndicatorBox's content is a visual indicator). */}
+      {!custom()
+        ? (
+            <View
+              testID={props.testID !== undefined
+                ? `${props.testID}-default-indicator`
+                : undefined}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={{
+                pointerEvents: 'none',
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                right: 0,
+                height: indicatorMaxDistance(),
+                alignItems: 'center',
+                overflow: 'hidden',
+              }}
+            >
+              <View
+                testID={props.testID !== undefined
+                  ? `${props.testID}-default-indicator-box`
+                  : undefined}
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  width: indicatorSize(),
+                  height: indicatorSize(),
+                  transform: [
+                    {
+                      translateY: indicatorTranslateY(),
+                    },
+                  ],
+                }}
+              >
+                {/* The elevation layer: a duplicate of the container under
+                    it so the Level2 shadow (md.sys.color.shadow tint) can
+                    fade in without a transparent-box shadow. */}
+                <View
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    borderRadius: indicatorRadius(),
+                    backgroundColor: tokens.indicator.container.color(),
+                    boxShadow: indicatorShadow() ?? undefined,
+                    opacity: indicatorShadowOpacity(),
+                  }}
+                />
+                <View
+                  testID={props.testID !== undefined
+                    ? `${props.testID}-default-indicator-content`
+                    : undefined}
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    borderRadius: indicatorRadius(),
+                    backgroundColor: tokens.indicator.container.color(),
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  {props.refreshing
+                    ? (
+                        <CircularProgress
+                          size={SPINNER_SIZE}
+                          strokeWidth={SPINNER_STROKE}
+                          color={indicatorColor()}
+                        />
+                      )
+                    : (
+                        <View style={pullMarkStyle()}>
+                          <Icon name="refresh" size={SPINNER_SIZE} color={indicatorColor()} />
+                        </View>
+                      )}
+                </View>
+              </View>
+            </View>
+          )
+        : null}
       <Scroll
         testID={props.testID !== undefined
           ? `${props.testID}-scroll`
@@ -139,14 +341,13 @@ export function PullToRefresh(props: PullToRefreshProps) {
         scrollEventThrottle={props.scrollEventThrottle}
         refreshing={props.refreshing}
         onRefresh={handleRefresh}
-        refreshIndicator={custom()
-          ? {
-              height: threshold(),
-            }
-          : undefined}
-        pullValue={custom()
-          ? pull
-          : undefined}
+        // Always app-drawn: the native spinner is hidden; the default
+        // Material chrome below (or the caller's indicator) follows
+        // pullValue. The height is the trigger/inset distance.
+        refreshIndicator={{
+          height: threshold(),
+        }}
+        pullValue={pull}
         scrollValue={props.scrollValue}
         // The gesture is the primary path; AT users get the same trigger
         // through the actions rotor/menu (a non-gesture entry) and hear the
