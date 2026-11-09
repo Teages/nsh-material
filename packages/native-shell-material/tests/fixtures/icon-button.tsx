@@ -108,6 +108,7 @@ function DynamicGeometryProbe() {
 function IconButtonDemoApp() {
   const taps = signal(0)
   const selected = signal(false)
+  const iconSelected = signal(false)
   const bump = () => taps.update(c => c + 1)
 
   return (
@@ -147,6 +148,19 @@ function IconButtonDemoApp() {
           {/* Bound to the same `selected` signal the toggle displays: the
               resolver's colors must flip with it (resolver reactivity —
               not the IconButton's own node, see the header). */}
+        </View>
+
+        {/* Toggle icon slot: the selected state paints the caller's asset. */}
+        <View style={{ flexDirection: 'row', columnGap: 8, alignItems: 'center' }}>
+          <IconButton
+            variant="filled"
+            icon="favorite"
+            selected={iconSelected()}
+            selectedIcon={<Text testID="ib-selected-icon">filled</Text>}
+            accessibilityLabel="Favorite icon toggle"
+            testID="ib-toggle-icon"
+            onPress={() => iconSelected.update(v => !v)}
+          />
         </View>
 
         {/* Disabled (unselected + selected): presses must be gated. */}

@@ -2,9 +2,10 @@
  * MD3 icons for nsh — procedural stroke icons drawn on a `<Canvas>`.
  *
  * Every icon is defined as a drawing function on a 24×24 design grid, stroked
- * with lineWidth 2 and round caps/joins (no fill, except tiny accents such as
- * radio-style dots), then scaled to the requested `size`. This keeps the set
- * visually consistent without bundling any font or asset.
+ * with lineWidth 2 by default and round caps/joins (no fill, except tiny
+ * accents such as radio-style dots), then scaled to the requested `size`.
+ * This keeps the set visually consistent without bundling any font or asset.
+ * `strokeWidth` is the Canvas-only weight override (see `IconProps`).
  *
  * ## Adding an icon
  *
@@ -211,6 +212,13 @@ export interface IconProps {
   size?: number
   /** Stroke/fill color; defaults to the scoped `md.sys.color.onSurface`. */
   color?: string
+  /**
+   * Stroke weight in 24-grid units (default 2; omitted = the 2-unit build
+   * default). This is the library's weight approximation: it applies to the
+   * procedural Canvas glyphs only. An Iconify/SVG image cannot be reweighted,
+   * so callers needing a heavier asset supply it themselves.
+   */
+  strokeWidth?: number
   class?: string
   testID?: string
 }
@@ -695,7 +703,7 @@ export function Icon(props: IconProps) {
             const color = props.color ?? md.sys.color.onSurface()
             cx.strokeStyle = color
             cx.fillStyle = color
-            cx.lineWidth = 2
+            cx.lineWidth = props.strokeWidth ?? 2
             cx.lineCap = 'round'
             cx.lineJoin = 'round'
             if (props.name !== undefined)

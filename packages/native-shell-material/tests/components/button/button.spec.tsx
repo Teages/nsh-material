@@ -30,7 +30,7 @@ import type { ComponentTokenTree } from '../../../src/foundation/token/component
 import { open } from 'nsh/test'
 import { expect, test } from 'vitest'
 import { createThemeSource, extendRef, extendSys, lightSys, materialRef } from '../../../src'
-import { iconButtonColors, textActionThemeOverrides } from '../../../src/components/button'
+import { iconButtonColors, textActionThemeOverrides, TOGGLE_SELECTED_STROKE_WIDTH, toggleIconState } from '../../../src/components/button'
 import { ICON_BUTTON_TOKENS } from '../../../src/components/button/icon-button-tokens'
 import {
   BUTTON_SIZES,
@@ -79,6 +79,39 @@ test('loading: not pressable while loading, released after it ends', async () =>
   await app.press('id:b-loading-off')
   await app.press('id:b-loading')
   expect(app.texts()).toContain('100')
+})
+
+test('toggle icon rule: selected assets win; a built-in fallback gains the house stroke', () => {
+  // The pure API→paint rule (the component uses this same helper): selected
+  // prefers selectedIcon, otherwise reuses the regular icon; only a built-in
+  // Canvas glyph with no selected asset gets the weight step.
+  expect(toggleIconState({ icon: 'favorite' }).strokeWidth).toBeUndefined()
+  const fallback = toggleIconState({ icon: 'favorite', selected: true })
+  expect(fallback.icon).toBe('favorite')
+  expect(fallback.strokeWidth).toBe(TOGGLE_SELECTED_STROKE_WIDTH)
+  expect(TOGGLE_SELECTED_STROKE_WIDTH).toBe(2.5)
+  const supplied = toggleIconState({
+    icon: 'favorite',
+    selectedIcon: 'star',
+    selected: true,
+  })
+  expect(supplied.icon).toBe('star')
+  expect(supplied.strokeWidth).toBeUndefined()
+  // SVG/Iconify assets cannot be reweighted, so they keep their own stroke.
+  const iconify = toggleIconState({
+    icon: { body: '<path d="M0 0" />' },
+    selected: true,
+  })
+  expect(iconify.strokeWidth).toBeUndefined()
+})
+
+test('button selectedIcon: the selected toggle paints the caller asset', async () => {
+  const app = await open('./tests/fixtures/button.tsx', { clock: {} })
+  expect(app.shows('id:b-selected-icon')).toBe(false)
+  await app.press('id:b-toggle-icon')
+  expect(app.shows('id:b-selected-icon')).toBe(true)
+  await app.press('id:b-toggle-icon')
+  expect(app.shows('id:b-selected-icon')).toBe(false)
 })
 
 test('icon contract: name slots render and stay pressable', async () => {
@@ -326,6 +359,38 @@ test('icon button icon contract: named icons render and the button stays pressab
   await app.press('id:ib-filled')
   await app.press('id:ib-outlined-selected')
   expect(app.texts()).toContain('Taps: 2')
+})
+
+test('icon button selectedIcon: the selected toggle paints the caller asset', async () => {
+  const app = await open('./tests/fixtures/icon-button.tsx', { clock: {} })
+  expect(app.shows('id:ib-selected-icon')).toBe(false)
+  await app.press('id:ib-toggle-icon')
+  expect(app.shows('id:ib-selected-icon')).toBe(true)
+  await app.press('id:ib-toggle-icon')
+  expect(app.shows('id:ib-selected-icon')).toBe(false)
+})
+
+test('icon button tooltip: hover reveals it and the button remains one named element', async () => {
+  const app = await open('./tests/fixtures/icon-button-tooltip.tsx', { clock: {}, platform: 'macos' })
+  expect(app.count('role:button[Archive]')).toBe(1)
+  expect(app.texts()).not.toContain('Archive item')
+  await app.hover('id:ib-tip')
+  await app.waitFor('text:Archive item')
+  expect(app.count('role:button[Archive]')).toBe(1)
+  // The press still lands on the IconButton, not the neutral wrapper.
+  await app.press('id:ib-tip')
+  await app.waitFor('text:1')
+})
+
+test('icon button tooltip: the neutral wrapper is not a second Tab stop', async () => {
+  const app = await open('./tests/fixtures/icon-button-tooltip.tsx', { clock: {}, platform: 'macos' })
+  // One Tab reaches the button; the neutral wrapper has no focus reveal.
+  await app.keyboard.press('tab')
+  await app.wait(200)
+  expect(app.texts()).not.toContain('Archive item')
+  // Space activates the button itself (it would not press a neutral wrapper).
+  await app.keyboard.press('space')
+  await app.waitFor('text:1')
 })
 
 test('icon button accessibility: the accessibility label is surfaced and pressable', async () => {

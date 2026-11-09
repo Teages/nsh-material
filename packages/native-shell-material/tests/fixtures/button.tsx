@@ -41,6 +41,7 @@ function Counter(props: {
 function ButtonDemoApp() {
   const loading = signal(true)
   const misc = signal(0)
+  const selected = signal(false)
   const bump = () => misc.update(c => c + 1)
 
   return (
@@ -70,6 +71,16 @@ function ButtonDemoApp() {
           trailingIcon="close"
           testID="b-icon-name"
           onPress={bump}
+        />
+
+        {/* Toggle icon slot: the selected state paints the caller's asset. */}
+        <Button
+          label="Save"
+          icon="favorite"
+          selected={selected()}
+          selectedIcon={<Text testID="b-selected-icon">filled</Text>}
+          testID="b-toggle-icon"
+          onPress={() => selected.update(v => !v)}
         />
 
         {/* Disabled: press must not change the counter */}

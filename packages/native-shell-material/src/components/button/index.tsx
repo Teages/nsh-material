@@ -6,7 +6,9 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/buttons/{specs,guidelines}.md
- * - .agents/skills/material-3/references/androidx-material3/ToggleButton.kt
+ * - .agents/skills/material-design/references/components/icon-buttons/
+ *   {guidelines,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/{IconButton,ToggleButton}.kt
  * - .agents/skills/material-3/references/androidx-material3/Ripple.kt
  * - .agents/skills/material-3/references/androidx-material3/tokens/
  *   {Filled,FilledTonal,Elevated,Outlined,Text}ButtonTokens.kt
@@ -46,6 +48,7 @@ import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom } from '../../foundation/token/read'
 import { CircularProgress } from '../progress'
+import { Tooltip } from '../tooltip'
 import {
   ICON_BUTTON_SIZE_TOKENS,
   ICON_BUTTON_TOKENS,
@@ -70,6 +73,44 @@ export type ButtonShape = 'round' | 'square'
  */
 export type ButtonIcon = IconSource | JSX.Element
 
+/**
+ * The selected-toggle stroke step: the page says "increase the weight" but
+ * publishes no number, so this is one house step above the 2-grid-unit build
+ * stroke (and matches CircularProgress's 2.5 stroke).
+ */
+export const TOGGLE_SELECTED_STROKE_WIDTH = 2.5
+
+/** The icon slot a toggle's current state paints. */
+export interface ToggleIconState {
+  readonly icon: ButtonIcon | undefined
+  /** A Canvas-only weight approximation; undefined leaves the icon unchanged. */
+  readonly strokeWidth: number | undefined
+}
+
+/**
+ * The toggle icon RULE: selected prefers the caller's `selectedIcon`, else the
+ * regular `icon`; when no selected asset was supplied and the regular icon is
+ * a built-in name, the Canvas stroke rises one house step. SVG/Iconify content
+ * cannot be reweighted, so it keeps its own asset (the caller supplies a
+ * selected one through `selectedIcon`).
+ */
+export function toggleIconState(state: {
+  icon?: ButtonIcon
+  selectedIcon?: ButtonIcon
+  selected?: boolean
+}): ToggleIconState {
+  const selected = state.selected === true
+  const icon = selected
+    ? state.selectedIcon ?? state.icon
+    : state.icon
+  const strokeWidth = selected
+    && state.selectedIcon === undefined
+    && iconName(icon) !== undefined
+    ? TOGGLE_SELECTED_STROKE_WIDTH
+    : undefined
+  return { icon, strokeWidth }
+}
+
 export interface ButtonProps {
   /** The button's root view (focus it, measure it). */
   ref?: ViewRef | ((node: ViewRef) => void)
@@ -85,6 +126,13 @@ export interface ButtonProps {
   children?: JSX.Element
   /** Leading icon: a name (recommended) or an element. */
   icon?: ButtonIcon
+  /**
+   * The leading icon while this button is a SELECTED toggle. Omitted, the
+   * regular `icon` is reused and a built-in glyph gains a heavier Canvas
+   * stroke; a caller asset (SVG/Iconify/element) is used as-is. The text
+   * variant has no toggle, so this is a no-op there.
+   */
+  selectedIcon?: ButtonIcon
   /** Trailing icon: a name (recommended) or an element. */
   trailingIcon?: ButtonIcon
   /**
@@ -103,7 +151,6 @@ export interface ButtonProps {
    * reports `accessibilityState.busy`.
    */
   loading?: boolean
-  // UNIMPLEMENTED(behavior): the toggle's icon swap — .agents/skills/material-design/references/components/buttons/guidelines.md "Toggle buttons should use an outlined icon when unselected, and a filled version of the icon when selected. If a filled version doesn't exist, increase the weight instead" (the caller owns the icon; one icon paints in both states).
   /**
    * Toggle state: selected containers/colors and the inverted rest shape
    * per the MD3 Expressive toggle spec. Passing it at all makes the button
@@ -288,11 +335,12 @@ function renderIconSlot(
   spec: ButtonIcon | undefined,
   size: number,
   color: string,
+  strokeWidth?: number,
 ): JSX.Element | null {
   if (spec === undefined)
     return null
   return isIconSource(spec)
-    ? <Icon name={iconName(spec)} icon={iconData(spec)} size={size} color={color} />
+    ? <Icon name={iconName(spec)} icon={iconData(spec)} size={size} color={color} strokeWidth={strokeWidth} />
     : spec
 }
 
@@ -453,6 +501,23 @@ export function Button(props: ButtonProps) {
     props.selected !== undefined
     && tokens[props.variant ?? 'filled'].toggle.on()
 
+  // The leading slot's selected state; the text variant has no toggle, so it
+  // never swaps/raises its icon.
+  const leadingIcon = computed(() =>
+    toggleIconState({
+      icon: props.icon,
+      selectedIcon: props.selectedIcon,
+      selected: engaged() && props.selected === true,
+    }),
+  )
+  /** The hidden loading placeholder only accepts a caller-built element. */
+  const loadingIcon = () => {
+    const icon = leadingIcon().icon
+    return typeof icon === 'object' && !isIconifyIcon(icon)
+      ? icon
+      : undefined
+  }
+
   // Toggle semantics: an engaged toggle reports `accessibilityState.pressed`
   // (nsh ≥0.4 maps it to ARIA's `aria-pressed` — the W3C APG toggle-button
   // pattern), NOT `checked`: ARIA's button role supports no checked state,
@@ -612,9 +677,7 @@ export function Button(props: ButtonProps) {
       {props.loading
         ? (
             <LoadingSlot
-              icon={typeof props.icon === 'object' && !isIconifyIcon(props.icon)
-                ? props.icon
-                : undefined}
+              icon={loadingIcon()}
               spinner={(
                 <CircularProgress
                   size={18}
@@ -625,7 +688,7 @@ export function Button(props: ButtonProps) {
             />
           )
         : (
-            renderIconSlot(props.icon, sz.icon.size(), colors().icon)
+            renderIconSlot(leadingIcon().icon, sz.icon.size(), colors().icon, leadingIcon().strokeWidth)
           )}
       {props.children
         ?? (props.label != null
@@ -714,12 +777,17 @@ export interface IconButtonProps {
    * "wide" — the container's horizontal padding around the icon.
    */
   width?: IconButtonWidth
-  // UNIMPLEMENTED(behavior): the toggle's icon fill/weight — .agents/skills/material-design/references/components/icon-buttons/guidelines.md "Toggle buttons should use an outlined icon when unselected, and a filled version of the icon when selected" (no name→filled mapping exists; the caller swaps `icon`).
   /**
    * The icon: a name from ./icon (recommended — colored per the variant,
    * selection and disabled states) or an element (caller owns its color).
    */
   icon: ButtonIcon
+  /**
+   * The icon while this button is a SELECTED toggle. Omitted, the regular
+   * `icon` is reused and a built-in glyph gains a heavier Canvas stroke; a
+   * caller asset (SVG/Iconify/element) is used as-is.
+   */
+  selectedIcon?: ButtonIcon
   /**
    * What screen readers read. Icon-only buttons have no text, so callers
    * should always label them (no default is provided).
@@ -744,7 +812,12 @@ export interface IconButtonProps {
    * reported); the caller owns the flip from `onPress`, like `selected`.
    */
   expanded?: boolean
-  // UNIMPLEMENTED(behavior): the hover tooltip — .agents/skills/material-design/references/components/icon-buttons/accessibility.md "When applicable, a tooltip should be available to help describe the icon button's purpose" (the Tooltip family now offers `wrapper="neutral"`, which keeps the button the one accessibility element and the one Tab stop, so an optional tooltip prop can fold in without nesting pressables; the wiring itself is not done).
+  /**
+   * A hover/long-press tooltip label, rendered through the Tooltip family's
+   * neutral wrapper: the wrapper stays out of the accessibility tree and the
+   * Tab order, so this button remains the one element and the one stop.
+   */
+  tooltip?: string
   onPress?: () => void
   /**
    * Layout-only classes for the caller (visual overrides go through
@@ -983,7 +1056,16 @@ export function IconButton(props: IconButtonProps) {
       : s.container.shape.round()
   }
 
-  return (
+  /** The icon slot the current toggle state paints (and its Canvas weight). */
+  const iconState = computed(() =>
+    toggleIconState({
+      icon: props.icon,
+      selectedIcon: props.selectedIcon,
+      selected: props.selected === true,
+    }),
+  )
+
+  const control = (
     <View
       ref={props.ref}
       role="button"
@@ -1091,7 +1173,21 @@ export function IconButton(props: IconButtonProps) {
       {IS_ANDROID
         ? null
         : ripple.ink(rippleLayer().color)}
-      {renderIconSlot(props.icon, geo().s.icon.size(), colors().content)}
+      {renderIconSlot(iconState().icon, geo().s.icon.size(), colors().content, iconState().strokeWidth)}
     </View>
+  )
+
+  return (
+    <If when={props.tooltip != null} else={control}>
+      <Tooltip
+        label={props.tooltip ?? ''}
+        wrapper="neutral"
+        testID={props.testID
+          ? `${props.testID}-tooltip`
+          : undefined}
+      >
+        {control}
+      </Tooltip>
+    </If>
   )
 }
