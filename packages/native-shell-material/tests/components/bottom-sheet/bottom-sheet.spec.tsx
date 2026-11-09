@@ -70,6 +70,49 @@ test('handle: the labeled button dismisses the modal (hub: cycle presets or clos
   await app.waitFor('id:mx-scrim', { state: 'gone' })
 })
 
+test('a11y tree: the drag handle is the modal\'s one labeled control (role button, named)', async () => {
+  const app = await open('./tests/fixtures/bottom-sheet.tsx', { clock: {} })
+  await app.press('id:dx-open')
+  await app.waitFor('id:mx-scrim')
+  // accessibility.md §Labeling: "Label only the drag handle. The accessibility
+  // role for the drag handle is 'button.'" — the scrim carries no name (it is
+  // hidden from assistive tech), so the handle is the sheet's named control.
+  expect(app.count('role:button[Drag handle]')).toBe(1)
+  // The custom name path (the `accessibilityLabel` prop) on the standard dock.
+  expect(app.count('role:button[Dock handle]')).toBe(1)
+  // Activating the handle (what Space/Enter does on a focused view) dismisses
+  // the modal — the hub's "… or close the sheet" arm.
+  await app.press('role:button[Drag handle]')
+  await app.waitFor('id:mx-scrim', { state: 'gone' })
+  expect(app.texts()).toContain('open|dismiss')
+})
+
+test('back (Android): the system back button dismisses the modal sheet before the page', async () => {
+  const app = await open('./tests/fixtures/bottom-sheet.tsx', { clock: {}, platform: 'android' })
+  await app.press('id:dx-open')
+  await app.waitFor('id:mx-scrim')
+  // androidx ModalBottomSheetProperties defaults shouldDismissOnBackPress
+  // (ModalBottomSheet.kt:193-195): the listener returns true, so the press
+  // never reaches the page under the sheet.
+  await app.back()
+  await app.waitFor('id:mx-scrim', { state: 'gone' })
+  expect(app.texts()).toContain('open|dismiss')
+})
+
+test('no handle: the scrim becomes the sheet\'s named dismissal control', async () => {
+  const app = await open('./tests/fixtures/bottom-sheet.tsx', { clock: {} })
+  await app.press('id:dx-open-nohandle')
+  await app.waitFor('id:mn-scrim')
+  // With the optional handle dropped there is no labeled control inside the
+  // sheet, so — unlike the handle case, where the hub says "label only the
+  // drag handle" — the scrim is the named AT dismissal path (iOS has no back
+  // button and the scrim would otherwise be unreachable).
+  expect(app.count('role:button[Dismiss sheet]')).toBe(1)
+  await app.press('role:button[Dismiss sheet]')
+  await app.waitFor('id:mn-scrim', { state: 'gone' })
+  expect(app.texts().join('|')).toContain('open-nohandle|dismiss-nohandle')
+})
+
 test('drag: a downward drag dismisses; an upward drag settles back', async () => {
   const app = await open('./tests/fixtures/bottom-sheet.tsx', { clock: {} })
   // Downward drag: the synthetic drag releases at ~10pt/frame (≈600pt/s),

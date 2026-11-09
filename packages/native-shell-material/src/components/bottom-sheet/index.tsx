@@ -10,12 +10,31 @@
  * - .agents/skills/material-3/references/androidx-material3/tokens/
  *   {SheetBottom,Scrim}Tokens.kt
  *
- * No detents: nsh exposes no window-height signal, no nested-scroll hand-off
- * between an inner Scroll and the sheet drag, and no multi-anchor settle, so
- * the sheet has ONE content-driven height and drag means dismiss-or-settle.
+ * UNIMPLEMENTED(role, platform limitation): nsh's AccessibilityRole has no
+ * `dialog`/`alertdialog`, and this family's hub pages name no container role at
+ * all — they say "Label only the drag handle. The accessibility role for the
+ * drag handle is 'button.'" (accessibility.md §Labeling), which the handle
+ * carries. A modal surface therefore has no role to declare; the platform limit
+ * is recorded here rather than faked with an unrelated role.
+ * UNIMPLEMENTED(behavior): the modal layer — .agents/skills/material-design/
+ * references/components/bottom-sheets/guidelines.md §Modal bottom sheet "Like
+ * dialogs, modal bottom sheets appear in front of app content, disabling all
+ * other app functionality when they appear". The surface is a plain View above
+ * the app (zIndex 50): the scrim blocks pointers, but the app behind stays in
+ * the accessibility tree and Tab is not cycled inside the sheet (the dialog
+ * family's identical gap).
+ *
+ * No detents: the sheet has ONE content-driven height and a drag means
+ * dismiss-or-settle. The window height itself IS available (`windowSize()`),
+ * so the gap is the settle machinery M3 expects — a multi-anchor state
+ * (collapsed / the 50% cap / expanded), the expansion toggle, and the
+ * nested-scroll hand-off between an inner Scroll and the sheet drag
+ * (guidelines §Expansion, §Behavior) — which is why the handle's press falls
+ * back to the hub's "… or close the sheet" arm (see the UNIMPLEMENTED notes
+ * at handlePress and at the content column).
  */
 
-import type { JSX, ViewStyle } from 'nsh'
+import type { JSX, ViewRef, ViewStyle } from 'nsh'
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { BaseTheme, ElevationRow } from '../../foundation/token/material-theme'
 import type { SheetBottomTokenContract } from './tokens'
@@ -25,11 +44,14 @@ import {
   effect,
   Keyboard,
   keymap,
+  platform,
   reduceMotion,
+  setAccessibilityFocus,
   signal,
   untracked,
   View,
 } from 'nsh'
+import { BackHandler } from 'nsh/mobile'
 import {
   createSpringFade,
   exitOverlayFrom,
@@ -149,11 +171,14 @@ function DragHandle(props: {
   label: string
   testID?: string
   onPress: () => void
+  /** The host node, for the modal's open-edge focus move (dialog precedent). */
+  nodeRef?: (node: ViewRef) => void
 }) {
   const md = useMaterialTheme()
   const tokens = useCompTokens<SheetBottomTokenContract>('sheet.bottom', BOTTOM_SHEET_TOKENS)
   return (
     <View
+      ref={node => props.nodeRef?.(node)}
       role="button"
       accessibilityLabel={props.label}
       testID={props.testID}
@@ -206,6 +231,23 @@ export function BottomSheet(props: BottomSheetProps) {
       { when: 'always' },
     )
     cleanup(unbind)
+  })
+
+  // The Android back button closes the MODAL sheet before the page under it
+  // navigates: androidx ModalBottomSheetProperties defaults
+  // `shouldDismissOnBackPress = true` (ModalBottomSheet.kt:193-195 — the sheet
+  // is a dialog there), and `BackHandler` is the channel the dialog family
+  // uses. Returning true keeps the press from reaching the page stack.
+  // Scoped to `modal && open`, so the standard dock never binds.
+  effect(() => {
+    if (!modal() || !props.open || platform.os !== 'android')
+      return
+    const off = BackHandler.on('press', () => {
+      Keyboard.dismiss()
+      props.onDismiss?.()
+      return true
+    })
+    cleanup(off)
   })
 
   // The sheet enters from below on a FRESH open: parked off-screen, then
@@ -330,6 +372,24 @@ function SheetSurface(props: SheetSurfaceProps) {
   // the first layout, in which case the distance criterion stays silent
   // (velocity alone can dismiss) and the stretch is off.
   const sheetHeight = signal(0)
+  /** Whether the sheet renders its drag handle (the a11y scrim ruling's switch). */
+  const hasHandle = () => props.dragHandle !== false
+
+  // accessibility.md §Initial focus: "The optional drag handle can be focused
+  // in the tab order and interacted with using non-touch inputs, such as
+  // keyboard or switch controls." The surface mounts fresh per open, and it
+  // is the modal's whole content, so moving the screen reader there on the
+  // open edge is what makes the handle the first stop a keyboard/switch user
+  // meets (the dialog and navigation-drawer precedent). A `dragHandle={false}`
+  // sheet has no handle and nothing is moved.
+  let handleNode: ViewRef | undefined
+  let focusedHandle = false
+  effect(() => {
+    if (focusedHandle || handleNode === undefined)
+      return
+    focusedHandle = true
+    setAccessibilityFocus(handleNode)
+  })
 
   // Set by the first layout: that report parks `y` at the card's own height
   // and springs the entrance (androidx's Hidden anchor, so a sheet taller
@@ -338,6 +398,16 @@ function SheetSurface(props: SheetSurfaceProps) {
   // instance (BottomSheet reverses its `y` instead).
   let entered = false
 
+  // UNIMPLEMENTED(behavior): preset heights and the handle cycling through
+  // them (and a standard sheet's expansion/collapse at full-screen height) —
+  // the sheet keeps ONE content-driven height, so the press takes the hub's
+  // "… or close the sheet" arm. Needs the multi-anchor settle (collapsed /
+  // 50% cap / expanded) plus the expansion toggle —
+  // .agents/skills/material-design/references/components/bottom-sheets/accessibility.md
+  // "Drag handles should cycle the bottom sheet through available heights
+  // when selected. If a drag handle can't be used, add a button to do this
+  // action." (guidelines §Expansion: "The drag handle can be dragged or
+  // selected to change the bottom sheet height.")
   // The handle press: the caller's override, else the hub's
   // "toggle through preset heights or close" arm with one content
   // height — close, through the same path as the scrim tap.
@@ -441,6 +511,27 @@ function SheetSurface(props: SheetSurfaceProps) {
           },
           scrim.style,
         ]}
+        // accessibility.md §Labeling: "Label only the drag handle." WITH a
+        // handle, the scrim therefore carries no name — an unnamed full-screen
+        // pressable must not become a control, so it is hidden from assistive
+        // tech and out of the Tab order (the dialog / search-view scrim ruling):
+        // the keyboard table's "Tab | Focus lands on drag handle" holds, and AT
+        // users dismiss through the handle button (plus Escape / Android back).
+        // WITHOUT a handle (`dragHandle={false}`) the sheet would otherwise have
+        // no AT dismissal at all (iOS has no back and the scrim is not exposed),
+        // so the scrim becomes the named dismissal control — the drawer's
+        // ruling. Sighted users tap it either way.
+        accessibilityElementsHidden={hasHandle() || undefined}
+        importantForAccessibility={hasHandle()
+          ? 'no-hide-descendants'
+          : undefined}
+        focusable={false}
+        role={hasHandle()
+          ? undefined
+          : 'button'}
+        accessibilityLabel={hasHandle()
+          ? undefined
+          : 'Dismiss sheet'}
         onPress={() => {
           Keyboard.dismiss()
           props.onDismiss?.()
@@ -493,6 +584,15 @@ function SheetSurface(props: SheetSurfaceProps) {
           props.style,
         ]}
       >
+        {/* UNIMPLEMENTED(behavior): internal scrolling once the content
+            exceeds the initial viewable height — and the nested-scroll
+            hand-off that lets a sheet drag start on top of an inner Scroll —
+            the column below lays the caller's children out at their natural
+            height inside the card's 80% cap (callers can wrap a Scroll
+            themselves, but the engine gets no drag hand-off from it) —
+            .agents/skills/material-design/references/components/bottom-sheets/guidelines.md
+            "Bottom sheets should be scrollable when their content exceeds the
+            initial viewable height" */}
         {/* The card's content, counter-scaled to the stretch above so the
             handle and rows keep their size while the surface fills the gap
             (androidx's Surface > Column: the Column takes
@@ -517,6 +617,9 @@ function SheetSurface(props: SheetSurfaceProps) {
                   testID={props.testID
                     ? `${props.testID}-handle`
                     : undefined}
+                  nodeRef={(node) => {
+                    handleNode = node
+                  }}
                   onPress={handlePress}
                 />
               )
