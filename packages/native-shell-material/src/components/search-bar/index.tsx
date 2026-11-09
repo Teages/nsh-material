@@ -14,6 +14,22 @@
  *
  * The bar root is not a press target (it hosts a live input), so the pressed
  * rows render on its interactive children; clearing keeps the input focused.
+ *
+ * UNIMPLEMENTED(component): disabled search bar — .agents/skills/material-3/references/androidx-material3/SearchBar.kt
+ * `enabled: Boolean = true` / "When `false`, this component will not respond
+ * to user input, and it will appear visually disabled and disabled to
+ * accessibility services." (the search page and its token set document no
+ * disabled row; deferred to the post-scan backfill: prop + disabled state +
+ * press gating + the disabled visual together).
+ * UNIMPLEMENTED(variant): two trailing icon buttons — .agents/skills/material-design/references/components/search/specs.md
+ * "3. With two trailing icon buttons" (the bar exposes ONE `trailingIcon`
+ * slot plus the optional avatar; a named trailing icon suppresses the
+ * built-in clear, so clear + action cannot coexist; deferred).
+ * UNIMPLEMENTED(behavior): a specific accessible name for a NAMED
+ * `trailingIcon` — .agents/skills/material-design/references/components/search/accessibility.md
+ * "Leading and trailing icon buttons should be labeled according to their
+ * accessibility guidance." (a named trailing icon gets the generic
+ * "Search action"; an element can own its label; a label prop is deferred).
  */
 
 import type { InputRef, JSX } from 'nsh'

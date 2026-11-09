@@ -44,6 +44,23 @@ test('controlled value FIRST: typing reports, the clear affordance appears, clea
   expect(app.texts()).toContain('clears:1')
 })
 
+test('a11y: the hinted text names the search field; clear is a named enabled button', async () => {
+  const app = await open('./tests/fixtures/search-bar.tsx', { clock: {} })
+  // The search role and the hinted-text name ride the Input itself (not the
+  // bar container): search/accessibility.md "The hinted search text should be
+  // used as the accessibility label … iOS: Search field".
+  expect(app.shows('role:search[Search messages]')).toBe(true)
+  expect(app.shows('role:search[Voice search]')).toBe(true)
+  expect(app.shows('role:search[Divided baseline]')).toBe(true)
+  await app.type('id:bar-input', 'p')
+  await app.waitFor('text:query:p')
+  expect(app.shows('role:button[Clear search]')).toBe(true)
+  expect(app.enabled('id:bar-clear')).toBe(true)
+  await app.press('id:bar-clear')
+  await app.waitFor('text:query:')
+  expect(app.value('id:bar-input')).toBe('')
+})
+
 test('the return key submits and releases focus; CLEAR keeps input focus (the ruling: blurred → clear → refocused)', async () => {
   const app = await open('./tests/fixtures/search-bar.tsx', { clock: {} })
   // Typing takes the input focus (the fixture captions the report).
