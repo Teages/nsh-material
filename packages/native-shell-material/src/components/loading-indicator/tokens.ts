@@ -1,6 +1,6 @@
 /**
- * The Loading Indicator's component tokens (`md.comp.loading-indicator.*`):
- * the container footprint and the active indicator's size and color.
+ * `md.comp.loadingIndicator.*`: the container footprint and the active
+ * indicator's size and colour.
  *
  * References:
  * - .agents/skills/material-design/references/components/loading-indicator/
@@ -8,12 +8,6 @@
  * - .agents/skills/material-3/references/androidx-material3/LoadingIndicator.kt
  * - .agents/skills/material-3/references/androidx-material3/tokens/
  *   LoadingIndicatorTokens.kt
- *
- * Override paths:
- *
- *   md.comp.loadingIndicator.activeIndicator.{color,size}
- *   md.comp.loadingIndicator.container.{height,width,shape}
- *   md.comp.loadingIndicator.contained.container.color
  */
 
 import type {
@@ -26,11 +20,7 @@ import type { CornerToken } from '../../foundation/token/keys'
 export type LoadingIndicatorCorner = CornerToken | 'full'
 
 /**
- * The loading indicator's PUBLIC value contract.
- *
- * The colors land in slots nsh can animate (CanvasPaint + View
- * backgroundColor), so they are `AnimatedColor`; the geometry rows are plain
- * numbers / corner tokens.
+ * The loading indicator's public value contract.
  */
 export interface LoadingIndicatorTokenContract {
   activeIndicator: {
@@ -48,10 +38,6 @@ export interface LoadingIndicatorTokenContract {
   }
 }
 
-/**
- * `md.comp.loading-indicator.*` — the indicator's token definitions, checked
- * against the contract above.
- */
 export const LOADING_INDICATOR_TOKENS: ComponentDefaults<LoadingIndicatorTokenContract> = {
   activeIndicator: {
     color: md => md.sys.color.primary,

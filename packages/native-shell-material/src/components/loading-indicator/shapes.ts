@@ -1,21 +1,18 @@
 /**
  * The official LoadingIndicator cycle (sequence → radius tables).
  *
- * Construction lives here, not in `foundation/shape.ts`: the generic shape
- * library and the morph maths are foundation, but the 7-shape cycle is this
- * component's own; the dependency runs component → foundation.
+ * References:
+ * - .agents/skills/material-3/references/androidx-material3/LoadingIndicator.kt
+ * - .agents/skills/material-design/references/components/loading-indicator/specs.md
+ *
+ * NOTE: the construction lives here, not in `foundation/shape.ts` — the 7-shape
+ * cycle is this component's own, and the dependency runs component → foundation.
  */
 
 import type { Shape } from '../../foundation/shape'
 import { buildShape, MATERIAL_SHAPES } from '../../foundation/shape'
 
-/**
- * The official indeterminate sequence as radius tables, in cycle order:
- * SoftBurst → Cookie9Sided → Pentagon → Pill → Sunny → Cookie4Sided →
- * Oval (wrapping back to SoftBurst). Constructions:
- * `foundation/shape-data.ts` (verbatim MaterialShapes.kt);
- * sequence: androidx IndeterminateIndicatorPolygons.
- */
+/** The official cycle order (androidx IndeterminateIndicatorPolygons), as radius tables. */
 const SHAPE_SEQUENCE = [
   'softBurst',
   'cookie9Sided',
