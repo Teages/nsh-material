@@ -9,8 +9,8 @@
  * - .agents/skills/material-3/references/androidx-material3/tokens/SnackbarTokens.kt
  *
  * Web keyboard shortcut: while an actionable snackbar is open, Alt+G moves
- * keyboard focus to its action (snackbar/accessibility.md: "On web, a shortcut
- * should exist for users to move focus to snackbars with actions (like Alt+G)").
+ * keyboard focus to the most recently shown action (snackbar/accessibility.md).
+ * Appearing does not move focus. See ./action-shortcut.
  */
 
 import type { JSX, ViewRef, ViewStyle } from 'nsh'
@@ -34,17 +34,24 @@ import {
 import { Icon } from '../../foundation/icon'
 import { springTo } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
-import { hitSlopForTarget, shadowWithColor, stateLayerBackground, withAlpha } from '../../foundation/style'
+import { shadowWithColor, stateLayerBackground, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { cornerRadiusFrom, springConfigFrom } from '../../foundation/token/read'
+import { focusLatestSnackbarAction, registerSnackbarActionFocus } from './action-shortcut'
+import { SNACKBAR_EDGE_MARGIN, SNACKBAR_MAX_WIDTH, snackbarFillsLane } from './placement'
 import { SNACKBAR_TOKENS } from './tokens'
 
 export * from './tokens'
 
 const IS_ANDROID = platform.os === 'android'
 
-/** The pill's padding: 16 horizontal, 14 vertical (derived from the height rows). */
+/**
+ * Horizontal inset of the pill. Vertical inset lives on the supporting
+ * text (AndroidX pads the text, not the action), so a 48dp action fits
+ * the 48dp single-line row: (48 − body-medium 20) / 2 = 14, and the
+ * two-line row is the same inset around two 20dp lines.
+ */
 const PADDING_H = 16
 const PADDING_V = 14
 /** The pre-rebuild content gap; neither snapshot publishes a gap row. */
@@ -273,8 +280,6 @@ function pillFrame(
     minHeight,
     paddingLeft: PADDING_H,
     paddingRight: PADDING_H,
-    paddingTop: PADDING_V,
-    paddingBottom: PADDING_V,
     borderRadius: cornerRadiusFrom(md, tokens.container.shape(), minHeight),
     ...(boxShadow === null
       ? {}
@@ -305,11 +310,36 @@ export function snackbarContainerStyle(
 /* ═══════════════ Shared pill content (./snackbar-host reuses it) ═══════════════ */
 
 /**
- * The action's symmetric hitSlop: the label-sized host is 20dp tall, so 12
- * on each side reaches the 44dp touch target the framework's accessibility
- * page asks for (the pre-rebuild 8 left it at 36dp).
+ * The action is a text button inside the bar. The hub publishes no action
+ * box: horizontal padding is ButtonDefaults.TextButtonContentPadding (12dp).
+ * The border box is the 48dp touch target — web hit-tests that box, so
+ * hitSlop would not grow the state layer the pointer and focus land on.
+ * The corner is full (a text button); the hub publishes no action shape.
  */
-const ACTION_HIT_SLOP = 12
+const ACTION_PADDING_H = 12
+const TOUCH_TARGET = 48
+/** Focus ring: 3dp secondary, 2dp outside the target (no snackbar focus-indicator row). */
+const FOCUS_RING_THICKNESS = 3
+const FOCUS_RING_OFFSET = 2
+/**
+ * Compact supporting text is at most two lines (guidelines Text label).
+ * The container then uses `withTwoLines.container.height`.
+ */
+const SUPPORTING_MAX_LINES = 2
+
+function focusRing(focused: boolean, color: string): ViewStyle {
+  return focused
+    ? {
+        outlineWidth: FOCUS_RING_THICKNESS,
+        outlineColor: color,
+        outlineOffset: FOCUS_RING_OFFSET,
+        outlineStyle: 'solid',
+      }
+    : {
+        outlineWidth: 0,
+        outlineStyle: 'none',
+      }
+}
 
 /**
  * The action text button: ripple + own-frame state layers (see the
@@ -344,11 +374,15 @@ export function SnackbarAction(props: {
           ? 'hover'
           : 'rest'
   const content = computed(() => snackbarColors(props.tokens, interaction()))
+  const pressedLayer = () => stateLayerBackground(
+    props.colors().container,
+    props.tokens.action.pressed.stateLayer.color(),
+    props.tokens.action.pressed.stateLayer.opacity(),
+  )
   return (
     <View
       ref={node => props.nodeRef?.(node)}
       role="button"
-      hitSlop={ACTION_HIT_SLOP}
       accessibilityLabel={props.label}
       onPress={props.onPress}
       testID={props.testID}
@@ -372,13 +406,23 @@ export function SnackbarAction(props: {
         ripple: { color: props.colors().actionRipple, foreground: true },
       }}
       style={{
+        minWidth: TOUCH_TARGET,
+        minHeight: TOUCH_TARGET,
+        paddingLeft: ACTION_PADDING_H,
+        paddingRight: ACTION_PADDING_H,
+        flexShrink: 0,
+        alignItems: 'center',
+        justifyContent: 'center',
         overflow: 'hidden',
-        // The engineering ink-clip radius: the family shape over the
-        // label's 20dp line box (the hub publishes no action shape row).
-        borderRadius: cornerRadiusFrom(md, props.tokens.container.shape(), 20),
+        borderRadius: TOUCH_TARGET / 2,
+        ...focusRing(focused(), md.sys.color.secondary()),
       }}
       hoverStyle={{ backgroundColor: props.colors().actionHover }}
       focusStyle={{ backgroundColor: props.colors().actionFocus }}
+      focusVisibleStyle={{ backgroundColor: props.colors().actionFocus }}
+      activeStyle={{
+        backgroundColor: pressedLayer(),
+      }}
     >
       {/* The pressed ink (non-Android): clipped by this view's own frame
        * (overflow:hidden above); color = the action state-layer color. */}
@@ -399,8 +443,8 @@ export function SnackbarAction(props: {
 
 /**
  * The close affordance (hub icon rows / androidx withDismissAction): a
- * 24dp close icon button pressing to the dismiss path, with its own
- * inverse-on-surface state layers + ripple.
+ * 24dp close glyph in a 48dp target, pressing the dismiss path, with its
+ * own inverse-on-surface state layers + ripple.
  */
 export function SnackbarDismissAction(props: {
   onPress: () => void
@@ -408,6 +452,7 @@ export function SnackbarDismissAction(props: {
   tokens: ComponentTokenTree<SnackbarTokenContract>
   testID?: string
 }) {
+  const md = useMaterialTheme()
   const ripple = createRipple()
   const size = props.tokens.icon.size()
   const hovered = signal(false)
@@ -422,11 +467,15 @@ export function SnackbarDismissAction(props: {
           ? 'hover'
           : 'rest'
   const content = computed(() => snackbarColors(props.tokens, interaction()))
+  const pressedLayer = () => stateLayerBackground(
+    props.colors().container,
+    props.tokens.icon.pressed.stateLayer.color(),
+    props.tokens.icon.pressed.stateLayer.opacity(),
+  )
   return (
     <View
       role="button"
       accessibilityLabel="Dismiss"
-      hitSlop={hitSlopForTarget(size, size)}
       onPress={props.onPress}
       testID={props.testID}
       onTouchStart={ripple.touchProps.onTouchStart}
@@ -449,15 +498,21 @@ export function SnackbarDismissAction(props: {
         ripple: { color: props.colors().iconRipple, foreground: true },
       }}
       style={{
-        width: size,
-        height: size,
+        width: TOUCH_TARGET,
+        height: TOUCH_TARGET,
+        flexShrink: 0,
         alignItems: 'center',
         justifyContent: 'center',
         overflow: 'hidden',
-        borderRadius: size / 2,
+        borderRadius: TOUCH_TARGET / 2,
+        ...focusRing(focused(), md.sys.color.secondary()),
       }}
       hoverStyle={{ backgroundColor: props.colors().iconHover }}
       focusStyle={{ backgroundColor: props.colors().iconFocus }}
+      focusVisibleStyle={{ backgroundColor: props.colors().iconFocus }}
+      activeStyle={{
+        backgroundColor: pressedLayer(),
+      }}
     >
       {IS_ANDROID
         ? null
@@ -488,9 +543,15 @@ export function SnackbarPillBody(props: {
    * `withTwoLines.container.height` (androidx measures the same way).
    */
   onLines?: (lines: number) => void
+  /**
+   * Compact lane: the message grows so the action sits on the trailing
+   * edge of a full-width bar. Wider lanes hug the text instead.
+   */
+  fillWidth?: boolean
   testID?: string
 }) {
   const newLine = props.actionOnNewLine === true && props.actionLabel != null
+  const fill = props.fillWidth !== false
   const message = (
     <Text
       onTextLayout={e => props.onLines?.(e.lines.length)}
@@ -498,11 +559,18 @@ export function SnackbarPillBody(props: {
         props.tokens.supportingText.type(),
         {
           color: props.colors().message,
-          // The row layout flexes the message beside the action; the
-          // new-line column must let the text keep its natural height.
+          paddingTop: PADDING_V,
+          paddingBottom: PADDING_V,
+          flexShrink: 1,
+          numberOfLines: SUPPORTING_MAX_LINES,
+          // The row layout flexes the message beside the action; a hugging
+          // bar keeps the text's own width. The new-line column must let
+          // the text keep its natural height.
           ...(newLine
             ? {}
-            : { flexGrow: 1, flexBasis: 0 }),
+            : fill
+              ? { flexGrow: 1, flexBasis: 0 }
+              : { flexGrow: 0 }),
         },
       ]}
     >
@@ -711,22 +779,32 @@ function SnackbarPill(props: SnackbarPillProps) {
   const tokens = useCompTokens<SnackbarTokenContract>('snackbar', SNACKBAR_TOKENS)
   const colors = computed(() => snackbarColors(tokens))
   // The action's real node for the web shortcut (AndroidX keeps focus where
-  // it is; the web page asks for an Alt+G jump to the action).
+  // it is; the web page asks for an Alt+G jump to the action). Every open
+  // pill binds the shortcut to the shared latest-action registry, so a
+  // page with several snackbars focuses the one that appeared last.
   let actionNode: ViewRef | undefined
   effect(() => {
     if (platform.os !== 'web' || !props.open || props.actionLabel == null)
       return
+    const unregister = registerSnackbarActionFocus(() => actionNode?.focus())
     const unbind = keymap.bind(
       'alt+g',
-      () => actionNode?.focus(),
+      () => focusLatestSnackbarAction(),
       { when: 'always' },
     )
-    cleanup(unbind)
+    cleanup(() => {
+      unregister()
+      unbind()
+    })
   })
   // The measured message line count: >1 selects `withTwoLines.container.height`
   // (androidx Snackbar.kt measures the same way; custom `children` keep the
   // single-line frame — the caller owns its content).
   const twoLines = signal(false)
+  // The lane is the parent minus the fixed insets. Compact fills it;
+  // wider parents hug the text up to ContainerMaxWidth.
+  const laneWidth = signal(0)
+  const fill = () => snackbarFillsLane(laneWidth())
 
   // Exit bookkeeping (dialog.tsx's): `seq` invalidates stale exits —
   // only the LATEST exit may report the unmount. A re-open mid-exit
@@ -749,38 +827,76 @@ function SnackbarPill(props: SnackbarPillProps) {
 
   return (
     <View
-      testID={props.testID}
+      onLayout={({ bounds }) => {
+        const w = bounds.size.width
+        if (w !== laneWidth())
+          laneWidth.set(w)
+      }}
       class={props.class}
       style={[
-        pill.style,
         {
           position: 'absolute',
-          bottom: 16,
-          left: 16,
-          right: 16,
+          bottom: SNACKBAR_EDGE_MARGIN,
+          left: SNACKBAR_EDGE_MARGIN,
+          right: SNACKBAR_EDGE_MARGIN,
           zIndex: 50,
-          ...snackbarContainerStyle(md, tokens, colors, twoLines()),
+          flexDirection: 'column',
+          alignItems: fill()
+            ? 'stretch'
+            : 'flex-start',
         },
         props.style,
       ]}
     >
-      {props.children ?? (
-        <SnackbarPillBody
-          message={props.message ?? ''}
-          actionLabel={props.actionLabel}
-          onActionPress={() => props.onAction?.()}
-          withDismissAction={props.withDismissAction}
-          onDismissPress={() => props.onDismiss?.()}
-          actionOnNewLine={props.actionOnNewLine}
-          actionRef={(node) => {
-            actionNode = node
-          }}
-          colors={colors}
-          tokens={tokens}
-          onLines={lines => twoLines.set(lines > 1)}
-          testID={props.testID}
-        />
-      )}
+      <View
+        testID={props.testID}
+        style={[
+          pill.style,
+          snackbarContainerStyle(md, tokens, colors, twoLines()),
+          {
+            maxWidth: SNACKBAR_MAX_WIDTH,
+            flexShrink: 1,
+            alignSelf: fill()
+              ? 'stretch'
+              : 'flex-start',
+            width: fill()
+              ? '100%'
+              : 'fit-content',
+          },
+        ]}
+      >
+        {props.children
+          ? (
+              <View style={{
+                flexGrow: 1,
+                flexShrink: 1,
+                paddingTop: PADDING_V,
+                paddingBottom: PADDING_V,
+                justifyContent: 'center',
+              }}
+              >
+                {props.children}
+              </View>
+            )
+          : (
+              <SnackbarPillBody
+                message={props.message ?? ''}
+                actionLabel={props.actionLabel}
+                onActionPress={() => props.onAction?.()}
+                withDismissAction={props.withDismissAction}
+                onDismissPress={() => props.onDismiss?.()}
+                actionOnNewLine={props.actionOnNewLine}
+                actionRef={(node) => {
+                  actionNode = node
+                }}
+                colors={colors}
+                tokens={tokens}
+                onLines={lines => twoLines.set(lines > 1)}
+                fillWidth={fill()}
+                testID={props.testID}
+              />
+            )}
+      </View>
     </View>
   )
 }

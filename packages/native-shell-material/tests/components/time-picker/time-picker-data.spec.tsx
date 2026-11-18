@@ -45,12 +45,19 @@ test('metrics: standard / vibrant / uncontained / scroll geometry resolve from t
   expect(vib.shape).toBe('large')
   expect(vib.periodShape).toBe('full')
   expect(timePickerMetrics(TREES, { kind: 'dial', vibrant: true, is24: false }).fieldW).toBe(100)
-  // Landscape (the horizontal layout): the display column keeps the field
-  // rows and swaps the period selector to the published 216×38 horizontal
-  // rows; the display↔face gap is the androidx landscape gap.
+  // Landscape (the horizontal layout): 24h uses the 96dp row, not the
+  // 114dp vertical row; vibrant stays at 100dp unless the layout is the
+  // portrait 24h form (132dp, asserted above).
   const wide = timePickerMetrics(TREES, { kind: 'dial', layout: 'horizontal', is24: false })
   expect(wide.layout).toBe('horizontal')
   expect(wide.fieldW).toBe(96)
+  expect(timePickerMetrics(TREES, { kind: 'dial', layout: 'horizontal', is24: true }).fieldW).toBe(96)
+  expect(timePickerMetrics(TREES, {
+    kind: 'dial',
+    layout: 'horizontal',
+    vibrant: true,
+    is24: true,
+  }).fieldW).toBe(100)
   expect(wide.periodW).toBe(216)
   expect(wide.periodH).toBe(38)
   expect(wide.horizontalGap).toBe(36)
@@ -67,6 +74,8 @@ test('metrics: standard / vibrant / uncontained / scroll geometry resolve from t
   expect(input.fieldH).toBe(72)
   expect(input.periodH).toBe(72)
   expect(timePickerMetrics(TREES, { kind: 'input', vibrant: true }).fieldH).toBe(120)
+  expect(timePickerMetrics(TREES, { kind: 'input', vibrant: true, is24: true }).fieldW).toBe(100)
+  expect(timePickerMetrics(TREES, { kind: 'input', vibrant: true, is24: false }).fieldW).toBe(100)
   expect(timePickerMetrics(TREES, { kind: 'scroll', contained: true }).fieldH).toBe(120)
   expect(timePickerMetrics(TREES, { kind: 'scroll', contained: true }).itemH).toBe(52)
   expect(timePickerMetrics(TREES, { kind: 'scroll', contained: false }).fieldH).toBe(136)

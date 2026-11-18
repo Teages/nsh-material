@@ -23,10 +23,10 @@ test('12h face: a flip with a value re-seeds the buffers; the segments report th
   await app.press('id:fx-timedialog-open')
   await app.waitFor('id:fx-timedialog')
   await app.waitFor('text:09:05 · 9:05 AM')
-  // Flip to the 12h clock while open: the buffers re-seed into the face
-  // form ("9", not "09") with the value's own half-day.
+  // Flip to the 12h clock while open: the hour buffer re-seeds zero-padded,
+  // matching the dial display ("09"), with the value's own half-day.
   await app.press('id:fx-timedialog-variant')
-  expect(app.value('id:fx-timedialog-input-hour')).toBe('9')
+  expect(app.value('id:fx-timedialog-input-hour')).toBe('09')
   expect(app.value('id:fx-timedialog-input-minute')).toBe('05')
   // Positive control (checkbox false-pass precedent): the PM segment
   // reports through the commit path — the draft moves to 21:05.

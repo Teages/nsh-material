@@ -30,6 +30,14 @@ function Row(props: { children?: JSX.Element }) {
   return <View class="flex-row flex-wrap items-center gap-3">{props.children}</View>
 }
 
+/**
+ * accessibility.md Labeling elements: the trailing name says the menu is
+ * more choices for the leading action ("More save options").
+ */
+function menuName(action: string) {
+  return `More ${action.toLowerCase()} options`
+}
+
 /** One color configuration with an action counter. */
 function variantDemo(variant: SplitButtonVariant, testID: string, icon?: IconName) {
   return function SplitButtonDemo() {
@@ -43,6 +51,7 @@ function variantDemo(variant: SplitButtonVariant, testID: string, icon?: IconNam
             variant={variant}
             icon={icon}
             items={SAVE_ITEMS}
+            menuAccessibilityLabel={menuName('Save')}
             onAction={() => actions.update(n => n + 1)}
             testID={testID}
           />
@@ -72,6 +81,7 @@ function UncheckableTrailingDemo() {
         <SplitButton
           label="Save"
           items={SAVE_ITEMS}
+          menuAccessibilityLabel={menuName('Save')}
           onAction={() => actions.update(n => n + 1)}
           testID="demo-splitbutton-uncheckable"
         />
@@ -97,6 +107,7 @@ function DropdownMenuDemo() {
         <SplitButton
           label="Save"
           items={SAVE_ITEMS}
+          menuAccessibilityLabel={menuName('Save')}
           onChange={id => pick.set(id)}
           testID="demo-splitbutton-dropdown"
         />
@@ -121,6 +132,7 @@ function TextOnlyDemo() {
         <SplitButton
           label="Save"
           items={SAVE_ITEMS}
+          menuAccessibilityLabel={menuName('Save')}
           onAction={() => actions.update(n => n + 1)}
           testID="demo-splitbutton-text-only"
         />
@@ -144,6 +156,7 @@ function IconOnlyDemo() {
         <SplitButton
           icon="download"
           actionAccessibilityLabel="Save document"
+          menuAccessibilityLabel={menuName('save document')}
           items={SAVE_ITEMS}
           onAction={() => actions.update(n => n + 1)}
           testID="demo-splitbutton-icon"
@@ -174,6 +187,7 @@ function SizesDemo() {
       label={size.toUpperCase()}
       size={size}
       items={SAVE_ITEMS}
+      menuAccessibilityLabel={menuName(size)}
       onAction={() => last.set(size.toUpperCase())}
       testID={`demo-splitbutton-size-${size}`}
     />

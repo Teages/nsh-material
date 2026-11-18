@@ -92,6 +92,28 @@ test('web: the baseline Menu presentation — the FAB keeps its form and the fir
   await app.waitFor('id:fm-icons-menu', { state: 'gone' })
 })
 
+test('web: the menu hugs its labels, and Down moves to the next item', async () => {
+  const app = await open('./tests/fixtures/fab-menu.tsx', { clock: {}, platform: 'web' })
+  await app.press('id:fm-icons-fab')
+  await app.waitFor('id:fm-icons-menu')
+  await app.waitUntil(() => {
+    const caption = app.texts().find(t => t.startsWith('panel icons:'))
+    return caption != null && !caption.endsWith(': ')
+  })
+  const caption = app.texts().find(t => t.startsWith('panel icons:'))!
+  const panelWidth = Number(caption.match(/(\d+)x(\d+)/)![1])
+  // The baseline menu's floor is 112. "New story" does not fit there, so the
+  // panel grows, and it stays inside the menu's 280 ceiling.
+  expect(panelWidth).toBeGreaterThan(112)
+  expect(panelWidth).toBeLessThanOrEqual(280)
+  // Down leaves the first row; Enter activates the focused one (story), not
+  // the disabled "Go live".
+  await app.keyboard.press('down')
+  await app.keyboard.press('enter')
+  await app.waitFor('text:Pick: story')
+  await app.waitFor('id:fm-icons-menu', { state: 'gone' })
+})
+
 test('sizes: the closed anchor takes the size vocabulary and the open close button stays 56', async () => {
   const app = await open('./tests/fixtures/fab-menu.tsx', { clock: {} })
   await app.waitUntil(() =>

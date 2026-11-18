@@ -21,6 +21,9 @@ import type { Entry } from '../../model'
 import { Icon, Slider, SliderThumb, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { signal, Text, View } from 'nsh'
 
+/** Icon (16) plus the 2dp gap, reserved above the handle so the mark stays in the card. */
+const THUMB_ICON_CLEARANCE = 18
+
 function Caption(props: { testID?: string, children?: JSX.Element }) {
   const md = useMaterialTheme()
   return (
@@ -248,24 +251,25 @@ function TrackIconAtThumbDemo() {
       }}
       >Track icon at the thumb
       </Text>
-      <Slider
-        value={value()}
-        min={0}
-        max={100}
-        size="m"
-        thumb={s => (
-          <View
-            class="w-full items-center"
-            style={{ height: '100%', justifyContent: 'flex-end', rowGap: 2 }}
-          >
-            <Icon name="light-mode" size={16} color={md.sys.color.onSurface()} />
-            <SliderThumb state={s} size="m" />
-          </View>
-        )}
-        onChange={next => value.set(next)}
-        accessibilityLabel="Track icon at the thumb slider"
-        testID="demo-slider-track-icon-at-thumb"
-      />
+      <View style={{ paddingTop: THUMB_ICON_CLEARANCE }}>
+        <Slider
+          value={value()}
+          min={0}
+          max={100}
+          size="m"
+          thumb={s => (
+            <View class="h-full items-center">
+              <View style={{ position: 'absolute', bottom: '100%', marginBottom: 2 }}>
+                <Icon name="light-mode" size={16} color={md.sys.color.onSurface()} />
+              </View>
+              <SliderThumb state={s} size="m" />
+            </View>
+          )}
+          onChange={next => value.set(next)}
+          accessibilityLabel="Track icon at the thumb slider"
+          testID="demo-slider-track-icon-at-thumb"
+        />
+      </View>
       <Caption testID="demo-slider-track-icon-at-thumb-caption">
         Value: {value()} — an icon riding at the thumb: the thumb slot composing
         the default bar (SliderThumb) with an icon.

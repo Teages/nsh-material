@@ -1,9 +1,10 @@
 /**
  * Radio button — catalog entry.
  *
- * A standalone `Radio` (the
- * caller owns its state) and a `RadioGroup` (single selection, pressing the
- * selected row is a no-op).
+ * A standalone `Radio` whose label is part of the control (the text and the
+ * icon are one target; once selected the caller does not clear it) and a
+ * `RadioGroup` (single selection, pressing the selected row is a no-op,
+ * named with the visible title).
  */
 
 import type { JSX } from 'nsh'
@@ -33,24 +34,16 @@ function Caption(props: { testID?: string, children?: JSX.Element }) {
 }
 
 function SingleRadioDemo() {
-  const md = useMaterialTheme()
   const on = signal(false)
   return (
     <View class="flex-col gap-3">
-      <View class="flex-row items-center gap-3">
-        <Radio
-          checked={on()}
-          onChange={() => on.update(v => !v)}
-          accessibilityLabel="Standalone radio"
-          testID="demo-radio-single"
-        />
-        <Text style={{
-          ...typeStyleFrom(md, 'bodyLarge'),
-          color: md.sys.color.onSurface(),
-        }}
-        >Standalone radio
-        </Text>
-      </View>
+      <Radio
+        checked={on()}
+        // A selected radio stays selected; the group demo is the set.
+        onChange={() => on.set(true)}
+        label="Standalone radio"
+        testID="demo-radio-single"
+      />
       <Caption testID="demo-radio-single-caption">Standalone: {on()
         ? 'on'
         : 'off'}
@@ -67,6 +60,8 @@ function RadioGroupDemo() {
         options={RADIO_OPTIONS}
         value={speed()}
         onChange={id => speed.set(id)}
+        // The accessible name is the example title shown above the group.
+        label="Radio group"
         testID="demo-radio-group"
       />
       <Caption testID="demo-radio-caption">

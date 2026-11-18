@@ -37,30 +37,11 @@ test('side sheets: both demos mount the real component and respond', async () =>
   // the long body text is visible inside it.
   expect(app.shows('id:demo-side-sheet-standard')).toBe(true)
   expect(app.shows('id:demo-side-sheet-standard-reopen')).toBe(false)
-  const bodyHeight = () => {
-    for (const text of app.texts()) {
-      const match = /^Body \d+x(\d+)$/.exec(text)
-      if (match)
-        return Number(match[1])
-    }
-    return 0
-  }
-  const hostHeight = () => {
-    for (const text of app.texts()) {
-      const match = /^Host (\d+)$/.exec(text)
-      if (match)
-        return Number(match[1])
-    }
-    return 0
-  }
-  // The dock host must have real allocatable height (the h-96 frame), and
-  // the body content laid out inside it must be well above the collapsed
-  // header+actions-only case. The body text must also be visible.
-  await app.waitUntil(() => hostHeight() >= 300)
-  await app.waitUntil(() => bodyHeight() >= 80)
-  expect(hostHeight()).toBeGreaterThanOrEqual(300)
-  expect(bodyHeight()).toBeGreaterThan(80)
+  // The body copy is the sheet's content. Layout probe readouts (Body / Host
+  // sizes) stay off the pane.
   expect(app.shows('id:demo-side-sheet-standard-body-text')).toBe(true)
+  expect(app.texts().some(text => text.startsWith('Body '))).toBe(false)
+  expect(app.texts().some(text => text.startsWith('Host '))).toBe(false)
 
   // A real bottom action updates the content-pane echo while open.
   await app.press('id:demo-side-sheet-standard-action-0')
@@ -78,8 +59,6 @@ test('side sheets: both demos mount the real component and respond', async () =>
   // Reopen restores the sheet and its measured body; actions still work.
   await app.press('id:demo-side-sheet-standard-reopen')
   await app.waitFor('id:demo-side-sheet-standard-body')
-  await app.waitUntil(() => hostHeight() >= 300)
-  await app.waitUntil(() => bodyHeight() >= 80)
   expect(app.shows('id:demo-side-sheet-standard-body-text')).toBe(true)
   expect(app.shows('id:demo-side-sheet-standard-reopen')).toBe(false)
   await app.press('id:demo-side-sheet-standard-action-0')
@@ -89,7 +68,8 @@ test('side sheets: both demos mount the real component and respond', async () =>
   // dismiss with the always-present close affordance.
   await app.press('id:demo-side-sheet-open')
   await app.waitFor('id:demo-side-sheet-scrim')
-  await app.press('id:demo-side-sheet-action-0')
+  // Cancel is the first action; Save is the confirming one after it.
+  await app.press('id:demo-side-sheet-action-1')
   await app.waitFor('text:Saved to the album')
   await app.waitFor('id:demo-side-sheet-scrim', { state: 'gone' })
   await app.press('id:demo-side-sheet-open')

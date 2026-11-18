@@ -34,6 +34,9 @@ test('chips: a filter chip toggles its selection', async () => {
 
 test('date pickers: pressing a day commits it in the docked picker', async () => {
   const app = await openEntry('date-pickers')
+  // The docked example starts as the field; pressing it drops the calendar.
+  await app.press('id:demo-datepicker-field-host')
+  await app.waitFor('id:demo-datepicker-day-2026-01-20')
   await app.press('id:demo-datepicker-day-2026-01-20')
   await app.waitFor('text:Selected: 2026-01-20')
 })

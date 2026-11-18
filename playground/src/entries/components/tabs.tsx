@@ -26,11 +26,22 @@ const ICON_ITEMS: TabItem[] = [
   { id: 'profile', label: 'Profile', icon: 'person' },
 ]
 
+/**
+ * A folded map (guidelines §Icon: the glyph should say what the tab opens).
+ * The built-in set has no map, so this is a 24-grid stroke asset tinted with
+ * the tab's icon color, the same weight as the stroke icons beside it.
+ */
+const MAP_ICON = {
+  width: 24,
+  height: 24,
+  body: '<path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" d="M9 4.5 4 6.5V19.5L9 17.5 15 19.5 20 17.5V4.5L15 6.5 9 4.5zM9 4.5V17.5M15 6.5V19.5"/>',
+}
+
 const LEADING_ICON_ITEMS: TabItem[] = [
   {
     id: 'map',
     label: 'Map',
-    icon: 'event',
+    icon: MAP_ICON,
     iconPosition: 'leading',
   },
   {

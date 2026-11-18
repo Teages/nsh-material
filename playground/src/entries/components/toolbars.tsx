@@ -151,16 +151,28 @@ function CenteredWithFabDemo() {
           borderColor: md.sys.color.outlineVariant(),
           backgroundColor: md.sys.color.surfaceContainerLowest(),
         }}
-        class="h-48 w-full flex-col items-center justify-center gap-4 overflow-hidden border"
+        class="h-48 w-full flex-col items-center justify-center overflow-hidden border"
       >
-        <FloatingToolbar
-          items={TOOLBAR_ITEMS}
-          expanded={true}
-          value={value()}
-          onChange={id => value.set(id)}
-          testID="demo-toolbar-centered"
-        />
-        <Fab size="regular" icon="add" accessibilityLabel="Create" testID="demo-toolbar-centered-fab" />
+        {/* Shrink to the toolbar, then center the FAB on that width.
+            Both the pill and Fab set alignSelf flex-start, which would
+            pin the FAB to the toolbar's leading edge inside a full-width
+            column. Fab's style wins over its own alignSelf. */}
+        <View style={{ alignSelf: 'center', alignItems: 'center', rowGap: 16 }}>
+          <FloatingToolbar
+            items={TOOLBAR_ITEMS}
+            expanded={true}
+            value={value()}
+            onChange={id => value.set(id)}
+            testID="demo-toolbar-centered"
+          />
+          <Fab
+            size="regular"
+            icon="add"
+            accessibilityLabel="Create"
+            testID="demo-toolbar-centered-fab"
+            style={{ alignSelf: 'center' }}
+          />
+        </View>
       </View>
       <Text style={{
         ...typeStyleFrom(md, 'bodySmall'),

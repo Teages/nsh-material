@@ -36,7 +36,7 @@ import type { IconSource } from '../../foundation/icon'
 
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { ButtonGroupTokenContract } from './tokens'
-import { computed, LayoutAnimation, platform, signal, Text, View } from 'nsh'
+import { cleanup, computed, effect, LayoutAnimation, platform, signal, Text, View } from 'nsh'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { layoutAnimationAllowed, noTransitionWhenReduced } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
@@ -258,6 +258,20 @@ const PRESS_SPRING_DURATION = 250
 const IS_ANDROID = platform.os === 'android'
 
 /**
+ * Outlined container stroke (OutlinedSegmentedButtonTokens.OutlineWidth,
+ * 1dp). The hub publishes no button-group color rows; the stroke is what
+ * makes an unselected button a container instead of a text button.
+ */
+const OUTLINE_WIDTH = 1
+
+/** No stroke when `outline` is null (the selected fill is the container). */
+function containerOutline(outline: string | null): ViewStyle {
+  if (outline == null)
+    return { borderWidth: 0 }
+  return { borderWidth: OUTLINE_WIDTH, borderColor: outline }
+}
+
+/**
  * The flex weight of segment `index` of `count` while `pressedIndex` is
  * held down (expand mode) — the spec weight model: resting 1, the pressed
  * segment 1+ratio, each neighbor 1−ratio/(count−1). The weights ride a
@@ -393,6 +407,7 @@ export function buttonGroupColors(
   tokens: ComponentTokenTree<ButtonGroupTokenContract>,
 ): {
   container: string | null
+  outline: string | null
   labelText: string
   icon: string
   stateLayer: string
@@ -401,6 +416,7 @@ export function buttonGroupColors(
   if (state.disabled) {
     return {
       container: enabled.disabled.container(),
+      outline: enabled.disabled.outline(),
       labelText: enabled.disabled.labelText.color(),
       icon: enabled.disabled.icon.color(),
       // Unused while disabled (the engine skips hover/focus/active);
@@ -410,6 +426,7 @@ export function buttonGroupColors(
   }
   return {
     container: enabled.container(),
+    outline: enabled.outline(),
     labelText: enabled.labelText.color(),
     icon: enabled.icon.color(),
     stateLayer: enabled.stateLayer(),
@@ -566,6 +583,39 @@ export function ButtonGroup(props: ButtonGroupProps) {
     wrap: false,
     disabled: index => index < visibleCount()
       && visibleOptions()[index]?.disabled === true,
+  })
+
+  /**
+   * Web drops the keyboard focus onto the body when a stop loses
+   * `focusable` (the host blurs it, and `focus()` no-ops until the next
+   * stop's tabIndex is 0). The group's session stays up across that
+   * handoff, and the new stop is focused after the commit.
+   */
+  const segmentNodes: (ViewRef | undefined)[] = []
+  let keyboardInside = false
+  const onItemFocus = (notify: () => void) => {
+    keyboardInside = true
+    notify()
+  }
+  const onItemBlur = (index: number, notify: () => void) => {
+    if (roving.active() !== index)
+      return
+    keyboardInside = false
+    notify()
+  }
+  effect(() => {
+    const index = roving.active()
+    if (platform.os !== 'web' || !keyboardInside || index < 0)
+      return
+    const node = segmentNodes[index]
+    if (node === undefined)
+      return
+    const timer = setTimeout(() => {
+      if (!keyboardInside || roving.active() !== index)
+        return
+      node.focus()
+    }, 0)
+    cleanup(() => clearTimeout(timer))
   })
 
   // The pressed segment's visible index (−1 when none). The connected's
@@ -734,6 +784,7 @@ export function ButtonGroup(props: ButtonGroupProps) {
         ref={(node) => {
           ri.ref(node)
           triggerNode = node
+          segmentNodes[at] = node
         }}
         role="button"
         focusable={roving.isStop(at)}
@@ -745,8 +796,8 @@ export function ButtonGroup(props: ButtonGroupProps) {
           ? `${props.testID}-overflow`
           : undefined}
         hitSlop={axisSlop(s().height)}
-        onFocus={() => ri.onFocus()}
-        onBlur={() => ri.onBlur()}
+        onFocus={() => onItemFocus(() => ri.onFocus())}
+        onBlur={() => onItemBlur(at, () => ri.onBlur())}
         onTouchStart={e => triggerRipple.touchProps.onTouchStart(e)}
         onPressDown={e => triggerRipple.touchProps.onPressDown(e)}
         onPressUp={() => triggerRipple.touchProps.onPressUp()}
@@ -770,6 +821,7 @@ export function ButtonGroup(props: ButtonGroupProps) {
             alignItems: 'center',
             justifyContent: 'center',
             backgroundColor: triggerColors().container ?? undefined,
+            ...containerOutline(triggerColors().outline),
             transitionProperty: 'backgroundColor, borderRadius',
             ...morph(),
             overflow: 'hidden',
@@ -961,7 +1013,10 @@ export function ButtonGroup(props: ButtonGroupProps) {
             // mapping, and what the web platform encodes).
             const segment = (
               <View
-                ref={node => rovingItem.ref(node)}
+                ref={(node) => {
+                  rovingItem.ref(node)
+                  segmentNodes[index()] = node
+                }}
                 role="button"
                 disabled={segDisabled()}
                 focusable={roving.isStop(index())}
@@ -973,8 +1028,8 @@ export function ButtonGroup(props: ButtonGroupProps) {
                   ? `${props.testID}-${o().id}`
                   : o().id}
                 hitSlop={axisSlop(s().height)}
-                onFocus={() => rovingItem.onFocus()}
-                onBlur={() => rovingItem.onBlur()}
+                onFocus={() => onItemFocus(() => rovingItem.onFocus())}
+                onBlur={() => onItemBlur(index(), () => rovingItem.onBlur())}
                 onPressDown={(e) => {
                   // Disabled segments never take the expanded share.
                   setPressed(segDisabled()
@@ -996,10 +1051,14 @@ export function ButtonGroup(props: ButtonGroupProps) {
                   ripple.touchProps.onLayout(e)
                   // The standard press model needs the natural widths; the
                   // connected's weights do not read frames.
-                  if (isStandard()) {
-                    measured.update(m => m[index()] === e.bounds.size.width
+                  if (isStandard() && pressed() === null) {
+                    // Resting widths only. A press frame is the 15% model's
+                    // output; recording it multiplies the held button again
+                    // on every layout (the width runs away to the engine max).
+                    const width = e.bounds.size.width
+                    measured.update(m => m[index()] === width
                       ? m
-                      : { ...m, [index()]: e.bounds.size.width })
+                      : { ...m, [index()]: width })
                   }
                 }}
                 onPress={() => {
@@ -1030,6 +1089,7 @@ export function ButtonGroup(props: ButtonGroupProps) {
                     alignItems: 'center',
                     justifyContent: 'center',
                     backgroundColor: colors().container ?? undefined,
+                    ...containerOutline(colors().outline),
                     transitionProperty: isStandard()
                       ? 'backgroundColor, borderRadius, width'
                       : 'backgroundColor, borderRadius',

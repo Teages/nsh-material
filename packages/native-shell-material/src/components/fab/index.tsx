@@ -29,10 +29,12 @@
  * state-layer blends on the element. On top of that the container keeps the
  * Expressive press squash (0.97, fast-spatial spring) — the FAB sets define no
  * pressed shape, so there is no corner morph. Deltas: the hover L3→L4 elevation
- * bump is a CSS box-shadow transition approximating the fast-effects spring,
- * and `AnimatedFab` draws on a Canvas, so it has no elevation shadow and no
- * state layers (a Canvas has no shadow offset, and the state layers need a
- * rounded frame).
+ * bump is a CSS box-shadow transition approximating the fast-effects spring.
+ * Web hit-tests the border box, so a 40dp small FAB grows its press host to
+ * the 48dp target and keeps the drawn container at 40. `AnimatedFab` still
+ * fills its silhouette on a Canvas (a cookie has no borderRadius); the view
+ * carries the elevation box-shadow, and the canvas fill carries the state
+ * layer so the cookie's bites stay transparent.
  */
 
 import type { JSX } from 'nsh'
@@ -53,14 +55,17 @@ import { layoutAnimationAllowed, noTransitionWhenReduced, springPresetFrom, spri
 import { createRipple } from '../../foundation/ripple'
 import { toVertices, VERTEX_COUNT } from '../../foundation/shape'
 import { blend, hitSlopForTarget, shadowWithColor, springLayout, springTransition, withAlpha } from '../../foundation/style'
+import { SYS_A11Y } from '../../foundation/theme/tokens/sys'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token/read'
 import { LOADING_INDICATOR_SHAPES } from '../loading-indicator'
+import { Tooltip } from '../tooltip'
 
 import {
   EXTENDED_FAB_TOKEN_NAME,
   EXTENDED_FAB_TOKENS,
+  extendedMorphMetrics,
   FAB_SPEC_TOKEN_NAME,
   FAB_SPEC_TOKENS,
   fabColorSources,
@@ -106,10 +111,11 @@ export interface FabProps {
   label?: string
   /**
    * CONTROLLED, androidx's ExtendedFloatingActionButton boolean: true
-   * shows icon + label, false collapses to the tier's icon-only FAB
-   * (width/padding spring via one LayoutAnimation, the label fades —
-   * see the header §animated forms). Leave undefined for the static
-   * form (labeled iff `label` is set). Meaningless without a `label`.
+   * shows icon + label, false collapses to a square of the same extended
+   * height (small 56 / medium 80 / large 96 — not the 40dp small FAB).
+   * One container springs its width; the label fades on fast effects.
+   * Leave undefined for the static form (labeled iff `label` is set).
+   * Meaningless without a `label`.
    */
   expanded?: boolean
   /**
@@ -147,6 +153,40 @@ const PRESS_SCALE = 0.97
  * header); other platforms render the ink.
  */
 const IS_ANDROID = platform.os === 'android'
+/** Web hit-tests the border box (`elementFromPoint`), so `hitSlop` never grows it. */
+const IS_WEB = platform.os === 'web'
+
+/**
+ * The press host's frame when the visual container is under the 48dp target.
+ * Equal negative margins keep the margin box on the visual container. Undefined
+ * when the visual already meets the target. The caller gates it to web; native
+ * keeps `hitSlop`.
+ */
+export function fabTouchFrame(
+  width: number,
+  height: number,
+  minTarget: number = SYS_A11Y.minTouchTarget,
+): {
+  width: number
+  height: number
+  marginTop: number
+  marginRight: number
+  marginBottom: number
+  marginLeft: number
+} | undefined {
+  if (width >= minTarget && height >= minTarget)
+    return undefined
+  const targetWidth = Math.max(width, minTarget)
+  const targetHeight = Math.max(height, minTarget)
+  return {
+    width: targetWidth,
+    height: targetHeight,
+    marginTop: (height - targetHeight) / 2,
+    marginRight: (width - targetWidth) / 2,
+    marginBottom: (height - targetHeight) / 2,
+    marginLeft: (width - targetWidth) / 2,
+  }
+}
 
 /**
  * An elevation row's nsh style channel (`boxShadow`), re-tinted with the
@@ -161,31 +201,17 @@ function rowShadow(row: ElevationRow, shadowColor: string): { boxShadow?: string
 }
 
 /**
- * The animated expand/collapse morph (header §animated forms): ONE
- * LayoutAnimation config for both directions — the frames spring carries
- * the width/padding collapse on the theme's FastSpatial, the create/delete
- * opacity phases fade the label on its FastEffects (androidx
- * ExtendedFloatingActionButton: sizeAnimationSpec / opacityAnimationSpec).
- * AnimatedValue cannot bind width.
+ * The width morph of a controlled extended FAB. Only the frame updates:
+ * the label fades on its own fast-effects spring and stays mounted until
+ * that fade ends, so a delete-phase ghost cannot sit on top of the
+ * shrinking container (guidelines §Transforming: one shape, the icon
+ * shifts, the label fades). AnimatedValue cannot bind width.
  */
 function expandLayoutSpring(md: BaseTheme): import('nsh').LayoutAnimationConfig {
   const size = springLayout(springFrom(md, 'fastSpatial'))
-  const fade = springLayout(springFrom(md, 'fastEffects'))
   return {
     duration: size.duration,
     update: { type: 'spring', springDamping: size.springDamping },
-    create: {
-      type: 'spring',
-      springDamping: fade.springDamping,
-      duration: fade.duration,
-      property: 'opacity',
-    },
-    delete: {
-      type: 'spring',
-      springDamping: fade.springDamping,
-      duration: fade.duration,
-      property: 'opacity',
-    },
   }
 }
 
@@ -254,11 +280,13 @@ export function Fab(props: FabProps) {
   )
 
   // The visible label: static (labeled iff `label`) unless the caller
-  // controls `expanded` — then only while expanded (header §animated).
+  // controls `expanded` — then only while expanded. A controlled form keeps
+  // the extended tier for both ends (see extendedMorphMetrics).
   const labeled = () =>
     props.expanded === undefined
       ? props.label != null
       : props.expanded && props.label != null
+  const morphing = () => props.expanded !== undefined && props.label != null
 
   // Announce the frame change BEFORE the caller's commit lands (the
   // floating-toolbar §expanded pattern): the effect re-runs on the
@@ -274,17 +302,55 @@ export function Fab(props: FabProps) {
       LayoutAnimation.configureNext(expandLayoutSpring(md))
   })
 
+  // The label stays mounted through the fade, then unmounts. Removing it in
+  // the same commit as the width change leaves a dying text on top of the
+  // new square (the web delete animation). `labelMounted` is not a signal:
+  // the effect must not re-run when the fade finishes.
+  let labelMounted = labeled()
+  const labelShown = signal(labelMounted)
+  const labelOpacity = createAnimatedValue(labelMounted ? 1 : 0)
+  effect(() => {
+    let alive = true
+    const want = labeled()
+    const fade = springPresetFrom(md, 'fastEffects')
+    if (want) {
+      labelMounted = true
+      labelShown.set(true)
+      void springTo(labelOpacity, 1, fade)
+    }
+    else if (labelMounted) {
+      void springTo(labelOpacity, 0, fade).then(({ finished }) => {
+        if (!alive || !finished || labeled())
+          return
+        labelMounted = false
+        labelShown.set(false)
+      })
+    }
+    return () => {
+      alive = false
+    }
+  })
+
   // Reactive resolution: fab-menu switches size (and label) dynamically,
   // so the resolved form metrics and the color set must track the props. The
   // geometry comes from the token trees (comp.fab.* sizes, comp.extendedFab.*
-  // labeled forms) through the `fabMetrics` resolver; the COLOR rows come from
-  // `fabColorSources`, which switches an icon-only form to comp.fab.<set> and a
-  // labeled form to the separate comp.extendedFab.<set> color rows (surface +
-  // label keeps comp.fab.surface — no hub extended surface set exists).
+  // labeled forms) through the `fabMetrics` resolver; a controlled morph uses
+  // `extendedMorphMetrics` so collapse keeps the extended height. The COLOR
+  // rows come from `fabColorSources`, which switches an icon-only form to
+  // comp.fab.<set> and a labeled form to the separate comp.extendedFab.<set>
+  // color rows (surface + label keeps comp.fab.surface — no hub extended
+  // surface set exists). A morphing form keeps the extended rows at both ends.
   const m = computed(() =>
-    fabMetrics(tokens, extended, props.size ?? 'regular', labeled()),
+    morphing()
+      ? extendedMorphMetrics(extended, props.size ?? 'regular', props.expanded === true)
+      : fabMetrics(tokens, extended, props.size ?? 'regular', labeled()),
   )
-  const set = () => fabColorSources(tokens, extended, props.variant ?? 'primary', labeled())
+  const set = () => fabColorSources(
+    tokens,
+    extended,
+    props.variant ?? 'primary',
+    morphing() || labeled(),
+  )
   // The interaction state the per-state content rows (icon.color, and the
   // extended label-text.color) are painted from. nsh host state styles cannot
   // restyle a child Icon/Text, so the handlers fold hover/focus/press into
@@ -326,124 +392,334 @@ export function Fab(props: FabProps) {
       row.stateLayer.color(),
       row.stateLayer.opacity(),
     )
-
-  return (
-    <View
-      accessible
-      role="button"
-      disabled={props.disabled}
-      onPress={props.disabled ? undefined : props.onPress}
-      accessibilityLabel={props.accessibilityLabel ?? props.label}
-      accessibilityState={props.disabled
-        ? { disabled: true }
-        : undefined}
-      hitSlop={hitSlopForTarget(m().height, m().height)}
-      testID={props.testID}
-      onTouchStart={(e) => {
-        if (!props.disabled)
-          ripple.touchProps.onTouchStart(e)
-      }}
-      onMouseMove={() => {
-        if (!hovered())
-          hovered.set(true)
-      }}
-      onMouseLeave={() => {
-        if (hovered())
-          hovered.set(false)
-      }}
-      onFocus={() => focused.set(true)}
-      onBlur={() => focused.set(false)}
-      onPressDown={(e) => {
-        if (!props.disabled) {
-          down.set(true)
-          ripple.touchProps.onPressDown(e)
-          void springTo(press.scale, PRESS_SCALE, fabMotion(md).press)
-        }
-      }}
-      onPressUp={() => {
-        down.set(false)
-        ripple.touchProps.onPressUp()
-        if (!props.disabled) {
-          void springTo(press.scale, 1, fabMotion(md).press)
-        }
-      }}
-      onLayout={ripple.touchProps.onLayout}
-      android={{
-        ripple: {
-          color: withAlpha(
-            set().pressed.stateLayer.color(),
-            set().pressed.stateLayer.opacity(),
-          ),
-          foreground: true,
-        },
-      }}
-      class={props.class}
-      style={[
-        {
-          height: m().height,
-          width: m().width ?? undefined,
-          paddingLeft: m().leadingSpace ?? undefined,
-          paddingRight: m().trailingSpace ?? undefined,
-          borderRadius: cornerRadiusFrom(md, m().shape, m().height),
-          backgroundColor: set().container.color(),
-          // comp.fab.<set>.container.elevation (md.sys.elevation.level3),
-          // re-tinted with container.shadowColor.
-          ...rowShadow(set().container.elevation(), set().container.shadowColor()),
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'center',
-          columnGap: m().iconLabelSpace ?? undefined,
-          alignSelf: 'flex-start',
-          transitionProperty: 'backgroundColor, boxShadow, borderRadius',
-          ...springTransition(springFrom(md, 'fastEffects'), bezierFrom(md, 'standard')),
-          // The silhouette's corner radius is a shape morph.
-          ...noTransitionWhenReduced(),
-          overflow: 'hidden',
-        },
-        press.style,
-        props.style,
-      ]}
-      hoverStyle={{
-        backgroundColor: layer(set().hovered),
-        // The hub FAB sets KEEP hover elevation (L3 → L4), unlike buttons.
-        ...rowShadow(set().hovered.container.elevation(), set().container.shadowColor()),
-      }}
-      focusStyle={{
-        backgroundColor: layer(set().focused),
-        ...rowShadow(set().focused.container.elevation(), set().container.shadowColor()),
-        // md.comp.fab.surface.focus.indicator.* — no ring while the sys
-        // thickness/offset rows are null; a theme assignment is consumed.
-        ...fabFocusIndicator(set().focus.indicator),
-      }}
-      activeStyle={{
-        ...rowShadow(set().pressed.container.elevation(), set().container.shadowColor()),
-      }}
-      disabledStyle={{
-        backgroundColor: set().disabledContainer(),
-        // No disabled tokens in the hub sets: shadow dropped per the Button
-        // elevated precedent.
-        boxShadow: 'none',
-      }}
-    >
-      {/* The pressed ink (non-Android): clipped by this view's own rounded
-       * frame (overflow:hidden above); color = the pressed state-layer row. */}
+  /**
+   * Icon-only forms name themselves with a tooltip (guidelines: web hover
+   * shows the icon's text label; accessibility: show it again on focus).
+   * A visible label already is that text, so the labeled form skips it.
+   */
+  const tooltipLabel = (): string | undefined => {
+    // Wrapping only the collapsed end would unmount the one container
+    // mid-morph and leave the old extended FAB fading behind the square.
+    if (props.expanded !== undefined || labeled())
+      return undefined
+    const name = props.accessibilityLabel ?? props.label
+    return name != null && name !== ''
+      ? name
+      : undefined
+  }
+  /**
+   * Web paints hover/focus/press from these signals. The hit host is the
+   * 48dp target and stays transparent, so a host hoverStyle would fill that
+   * box instead of the visual container.
+   */
+  const webPaint = () => {
+    const colors = set()
+    if (props.disabled) {
+      return {
+        backgroundColor: colors.disabledContainer(),
+        boxShadow: 'none' as const,
+      }
+    }
+    const shadowOf = (row: ElevationRow) =>
+      rowShadow(row, colors.container.shadowColor())
+    const background = hovered()
+      ? layer(colors.hovered)
+      : focused()
+        ? layer(colors.focused)
+        : undefined
+    const elevation = down()
+      ? colors.pressed.container.elevation()
+      : hovered()
+        ? colors.hovered.container.elevation()
+        : focused()
+          ? colors.focused.container.elevation()
+          : colors.container.elevation()
+    return {
+      ...(background != null
+        ? { backgroundColor: background }
+        : {}),
+      ...shadowOf(elevation),
+      ...(focused()
+        ? fabFocusIndicator(colors.focus.indicator)
+        : {}),
+    }
+  }
+  /** Web host box: the 48dp target when the visual is smaller, otherwise the visual. */
+  const webHost = () => {
+    const height = m().height
+    const width = m().width
+    if (width == null) {
+      return {
+        width: undefined as number | undefined,
+        height,
+        marginTop: 0,
+        marginRight: 0,
+        marginBottom: 0,
+        marginLeft: 0,
+      }
+    }
+    const frame = fabTouchFrame(width, height)
+    if (frame == null) {
+      return {
+        width,
+        height,
+        marginTop: 0,
+        marginRight: 0,
+        marginBottom: 0,
+        marginLeft: 0,
+      }
+    }
+    return frame
+  }
+  /** Host-relative pointer → visual-container coordinates (0 when they match). */
+  const touchInset = () => {
+    const host = webHost()
+    const visualW = m().width ?? host.width ?? 0
+    const hostW = host.width ?? visualW
+    return {
+      x: (hostW - visualW) / 2,
+      y: (host.height - m().height) / 2,
+    }
+  }
+  const faceStyle = () => ({
+    height: m().height,
+    width: m().width ?? undefined,
+    paddingLeft: m().leadingSpace ?? undefined,
+    paddingRight: m().trailingSpace ?? undefined,
+    borderRadius: cornerRadiusFrom(md, m().shape, m().height),
+    backgroundColor: set().container.color(),
+    // comp.fab.<set>.container.elevation (md.sys.elevation.level3),
+    // re-tinted with container.shadowColor.
+    ...rowShadow(set().container.elevation(), set().container.shadowColor()),
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    // While the label is still in the row, start-aligned padding keeps the
+    // icon where the expanded form put it. Centering the overflowing label
+    // would slide the icon. Once the label unmounts, center the icon in the
+    // square (the extended padding already does, for small and medium).
+    justifyContent: (morphing() && labelShown()
+      ? 'flex-start'
+      : 'center') as 'flex-start' | 'center',
+    columnGap: m().iconLabelSpace ?? undefined,
+    transitionProperty: 'backgroundColor, boxShadow, borderRadius',
+    ...springTransition(springFrom(md, 'fastEffects'), bezierFrom(md, 'standard')),
+    // The silhouette's corner radius is a shape morph.
+    ...noTransitionWhenReduced(),
+    overflow: 'hidden' as const,
+  })
+  const contents = (
+    <>
+      {/* The pressed ink (non-Android): clipped by the visual container's
+       * rounded frame; color = the pressed state-layer row. */}
       {IS_ANDROID
         ? null
         : ripple.ink(set().pressed.stateLayer.color())}
       {renderIconSlot(props.icon, m().iconSize, iconColor())}
-      {labeled()
+      {labelShown()
         ? (
             <Text style={[
               m().type ?? undefined,
               {
                 color: labelColor(),
+                opacity: labelOpacity,
               },
             ]}
             >{props.label}
             </Text>
           )
         : null}
-    </View>
+    </>
+  )
+  const control = IS_WEB
+    ? (
+        <View
+          accessible
+          role="button"
+          disabled={props.disabled}
+          onPress={props.disabled ? undefined : props.onPress}
+          accessibilityLabel={props.accessibilityLabel ?? props.label}
+          accessibilityState={props.disabled
+            ? { disabled: true }
+            : undefined}
+          testID={props.testID}
+          onTouchStart={(e) => {
+            if (props.disabled)
+              return
+            const inset = touchInset()
+            ripple.touchProps.onTouchStart({
+              ...e,
+              locationX: e.locationX - inset.x,
+              locationY: e.locationY - inset.y,
+            })
+          }}
+          onMouseEnter={() => {
+            if (!hovered())
+              hovered.set(true)
+          }}
+          onMouseMove={() => {
+            if (!hovered())
+              hovered.set(true)
+          }}
+          onMouseLeave={() => {
+            if (hovered())
+              hovered.set(false)
+          }}
+          onFocus={() => focused.set(true)}
+          onBlur={() => focused.set(false)}
+          onPressDown={(e) => {
+            if (props.disabled)
+              return
+            down.set(true)
+            const inset = touchInset()
+            ripple.touchProps.onPressDown({
+              ...e,
+              position: e.position
+                ? { x: e.position.x - inset.x, y: e.position.y - inset.y }
+                : e.position,
+            })
+            void springTo(press.scale, PRESS_SCALE, fabMotion(md).press)
+          }}
+          onPressUp={() => {
+            down.set(false)
+            ripple.touchProps.onPressUp()
+            if (!props.disabled)
+              void springTo(press.scale, 1, fabMotion(md).press)
+          }}
+          android={{
+            ripple: {
+              color: withAlpha(
+                set().pressed.stateLayer.color(),
+                set().pressed.stateLayer.opacity(),
+              ),
+              foreground: true,
+            },
+          }}
+          class={props.class}
+          style={[
+            {
+              width: webHost().width,
+              height: webHost().height,
+              marginTop: webHost().marginTop,
+              marginRight: webHost().marginRight,
+              marginBottom: webHost().marginBottom,
+              marginLeft: webHost().marginLeft,
+              alignItems: 'center' as const,
+              justifyContent: 'center' as const,
+              alignSelf: 'flex-start' as const,
+            },
+            press.style,
+          ]}
+        >
+          <View
+            onLayout={ripple.touchProps.onLayout}
+            style={[
+              faceStyle(),
+              webPaint(),
+              { pointerEvents: 'none' as const },
+              props.style,
+            ]}
+          >
+            {contents}
+          </View>
+        </View>
+      )
+    : (
+        <View
+          accessible
+          role="button"
+          disabled={props.disabled}
+          onPress={props.disabled ? undefined : props.onPress}
+          accessibilityLabel={props.accessibilityLabel ?? props.label}
+          accessibilityState={props.disabled
+            ? { disabled: true }
+            : undefined}
+          hitSlop={hitSlopForTarget(m().height, m().height)}
+          testID={props.testID}
+          onTouchStart={(e) => {
+            if (!props.disabled)
+              ripple.touchProps.onTouchStart(e)
+          }}
+          onMouseMove={() => {
+            if (!hovered())
+              hovered.set(true)
+          }}
+          onMouseLeave={() => {
+            if (hovered())
+              hovered.set(false)
+          }}
+          onFocus={() => focused.set(true)}
+          onBlur={() => focused.set(false)}
+          onPressDown={(e) => {
+            if (!props.disabled) {
+              down.set(true)
+              ripple.touchProps.onPressDown(e)
+              void springTo(press.scale, PRESS_SCALE, fabMotion(md).press)
+            }
+          }}
+          onPressUp={() => {
+            down.set(false)
+            ripple.touchProps.onPressUp()
+            if (!props.disabled) {
+              void springTo(press.scale, 1, fabMotion(md).press)
+            }
+          }}
+          onLayout={ripple.touchProps.onLayout}
+          android={{
+            ripple: {
+              color: withAlpha(
+                set().pressed.stateLayer.color(),
+                set().pressed.stateLayer.opacity(),
+              ),
+              foreground: true,
+            },
+          }}
+          class={props.class}
+          style={[
+            faceStyle(),
+            { alignSelf: 'flex-start' as const },
+            press.style,
+            props.style,
+          ]}
+          hoverStyle={{
+            backgroundColor: layer(set().hovered),
+            // The hub FAB sets KEEP hover elevation (L3 → L4), unlike buttons.
+            ...rowShadow(set().hovered.container.elevation(), set().container.shadowColor()),
+          }}
+          focusStyle={{
+            backgroundColor: layer(set().focused),
+            ...rowShadow(set().focused.container.elevation(), set().container.shadowColor()),
+            // md.comp.fab.surface.focus.indicator.* — no ring while the sys
+            // thickness/offset rows are null; a theme assignment is consumed.
+            ...fabFocusIndicator(set().focus.indicator),
+          }}
+          activeStyle={{
+            ...rowShadow(set().pressed.container.elevation(), set().container.shadowColor()),
+          }}
+          disabledStyle={{
+            backgroundColor: set().disabledContainer(),
+            // No disabled tokens in the hub sets: shadow dropped per the Button
+            // elevated precedent.
+            boxShadow: 'none',
+          }}
+        >
+          {contents}
+        </View>
+      )
+
+  return (
+    <If when={tooltipLabel() != null} else={control}>
+      <Tooltip
+        label={tooltipLabel() ?? ''}
+        wrapper="neutral"
+        reveal={focused()}
+        style={{ alignSelf: 'flex-start' }}
+        testID={props.testID != null
+          ? `${props.testID}-tooltip`
+          : undefined}
+      >
+        {control}
+      </Tooltip>
+    </If>
   )
 }
 
@@ -524,10 +800,11 @@ export interface AnimatedFabProps {
 /**
  * The Expressive "Animated" FAB: the container draws as a Canvas path
  * (a cookie silhouette has no borderRadius form) and springs between
- * the circle and the official 9-sided cookie behind the icon. Press
- * feedback is the morph plus the shared 0.97 squash — no elevation
- * shadow, no state layers, no ink/ripple on the morphing silhouette
- * (header §animated forms records the framework limits).
+ * the circle and the official 9-sided cookie behind the icon. The view
+ * keeps the colorway's elevation box-shadow (circular, so the resting
+ * circle matches the other FABs). The canvas fill carries the hover /
+ * focus / pressed state layer — a view background would fill the
+ * cookie's bites. Press feedback adds the shared 0.97 squash.
  */
 export function AnimatedFab(props: AnimatedFabProps) {
   const press = createMotion()
@@ -554,14 +831,47 @@ export function AnimatedFab(props: AnimatedFabProps) {
 
   const set = () =>
     fabColorSources(tokens, null, props.variant ?? 'primary', false)
-  const containerColor = () =>
-    props.disabled
-      ? set().disabledContainer()
-      : set().container.color()
-  const contentColor = () =>
-    props.disabled
-      ? set().disabledContent()
-      : set().icon.color()
+  const hovered = signal(false)
+  const focused = signal(false)
+  const down = signal(false)
+  const state = (): 'rest' | 'hovered' | 'focused' | 'pressed' =>
+    down()
+      ? 'pressed'
+      : hovered()
+        ? 'hovered'
+        : focused()
+          ? 'focused'
+          : 'rest'
+  /** Canvas fill: the container, or the flat state layer while interacting. */
+  const fillColor = () => {
+    if (props.disabled)
+      return set().disabledContainer()
+    const current = state()
+    if (current === 'rest')
+      return set().container.color()
+    return layerBackground(
+      set().container.color(),
+      set()[current].stateLayer.color(),
+      set()[current].stateLayer.opacity(),
+    )
+  }
+  const contentColor = () => {
+    if (props.disabled)
+      return set().disabledContent()
+    const current = state()
+    return current === 'rest'
+      ? set().icon.color()
+      : set()[current].icon.color()
+  }
+  /**
+   * Circle rests on an opaque circular background so the elevation reads
+   * like the other FABs. Cookie keeps the view transparent: the canvas
+   * path is the only fill, and a circular background would paint the bites.
+   */
+  const shapeBackground = (color: string) =>
+    props.shape === 'cookie'
+      ? 'transparent'
+      : color
 
   // The Expressive recommended tier (comp.fab.container / comp.fab.icon —
   // the 56dp regular FAB) pins the footprint and the icon size.
@@ -570,8 +880,14 @@ export function AnimatedFab(props: AnimatedFabProps) {
     width: tokens.container.width(),
     iconSize: tokens.icon.size(),
   }))
+  const tooltipLabel = () => {
+    const name = props.accessibilityLabel
+    return name != null && name !== ''
+      ? name
+      : undefined
+  }
 
-  return (
+  const control = (
     <View
       accessible
       role="button"
@@ -582,36 +898,90 @@ export function AnimatedFab(props: AnimatedFabProps) {
         ? { disabled: true }
         : undefined}
       testID={props.testID}
+      onMouseEnter={() => {
+        if (!props.disabled && !hovered())
+          hovered.set(true)
+      }}
+      onMouseMove={() => {
+        if (!props.disabled && !hovered())
+          hovered.set(true)
+      }}
+      onMouseLeave={() => {
+        if (hovered())
+          hovered.set(false)
+      }}
+      onFocus={() => {
+        if (!props.disabled)
+          focused.set(true)
+      }}
+      onBlur={() => focused.set(false)}
       onPressDown={() => {
         if (!props.disabled) {
+          down.set(true)
           void springTo(press.scale, PRESS_SCALE, fabMotion(md).press)
         }
       }}
       onPressUp={() => {
-        if (!props.disabled) {
+        down.set(false)
+        if (!props.disabled)
           void springTo(press.scale, 1, fabMotion(md).press)
-        }
       }}
       class={props.class}
       style={[
         {
           height: size().height,
           width: size().width,
-          alignItems: 'center',
-          justifyContent: 'center',
-          alignSelf: 'flex-start',
+          // The resting silhouette is a circle; the shadow follows that
+          // border box (the elevation row is a box-shadow).
+          borderRadius: cornerRadiusFrom(md, 'full', size().height),
+          backgroundColor: shapeBackground(set().container.color()),
+          ...rowShadow(set().container.elevation(), set().container.shadowColor()),
+          alignItems: 'center' as const,
+          justifyContent: 'center' as const,
+          alignSelf: 'flex-start' as const,
+          transitionProperty: 'backgroundColor, boxShadow',
+          ...springTransition(springFrom(md, 'fastEffects'), bezierFrom(md, 'standard')),
+          ...noTransitionWhenReduced(),
         },
         press.style,
         props.style,
       ]}
+      hoverStyle={{
+        backgroundColor: shapeBackground(layerBackground(
+          set().container.color(),
+          set().hovered.stateLayer.color(),
+          set().hovered.stateLayer.opacity(),
+        )),
+        ...rowShadow(set().hovered.container.elevation(), set().container.shadowColor()),
+      }}
+      focusStyle={{
+        backgroundColor: shapeBackground(layerBackground(
+          set().container.color(),
+          set().focused.stateLayer.color(),
+          set().focused.stateLayer.opacity(),
+        )),
+        ...rowShadow(set().focused.container.elevation(), set().container.shadowColor()),
+      }}
+      activeStyle={{
+        backgroundColor: shapeBackground(layerBackground(
+          set().container.color(),
+          set().pressed.stateLayer.color(),
+          set().pressed.stateLayer.opacity(),
+        )),
+        ...rowShadow(set().pressed.container.elevation(), set().container.shadowColor()),
+      }}
+      disabledStyle={{
+        backgroundColor: shapeBackground(set().disabledContainer()),
+        boxShadow: 'none',
+      }}
     >
       {/* The morphing silhouette: per-vertex radius interpolation on the
        * shared grid (the loading-indicator draw pattern — animated
        * values replay natively, no JS per frame). The points come from
        * [[animatedFabPoints]] — already CENTERED in canvas space (the
        * bounds pin in fab.test.tsx guards the origin). The draw re-runs
-       * when the colorway/disabled signals change; the morph animates
-       * without re-running it. */}
+       * when the colorway/disabled/interaction signals change; the morph
+       * animates without re-running it. */}
       <Canvas
         style={{
           position: 'absolute',
@@ -623,7 +993,7 @@ export function AnimatedFab(props: AnimatedFabProps) {
         draw={(cx, { width }) => {
           const circle = animatedFabPoints('circle', width)
           const cookie = animatedFabPoints('cookie', width)
-          cx.fillStyle = containerColor()
+          cx.fillStyle = fillColor()
           cx.beginPath()
           for (let i = 0; i < VERTEX_COUNT; i++) {
             const x = morph.interpolate({
@@ -647,5 +1017,21 @@ export function AnimatedFab(props: AnimatedFabProps) {
       />
       {renderIconSlot(props.icon, size().iconSize, contentColor())}
     </View>
+  )
+
+  return (
+    <If when={tooltipLabel() != null} else={control}>
+      <Tooltip
+        label={tooltipLabel() ?? ''}
+        wrapper="neutral"
+        reveal={focused()}
+        style={{ alignSelf: 'flex-start' }}
+        testID={props.testID != null
+          ? `${props.testID}-tooltip`
+          : undefined}
+      >
+        {control}
+      </Tooltip>
+    </If>
   )
 }

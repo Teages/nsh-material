@@ -159,8 +159,8 @@ export interface SliderTrackTokenContract {
 export interface SliderActiveTrackTokenContract extends SliderTrackTokenContract {
   readonly outerCorner: { readonly cornerSize: CornerToken | 'full' }
   /**
-   * The hub's literal "rounded corners 0" (a SHAPE row with a numeric
-   * value): the edge facing the handle is square.
+   * The hub's `active.track.inner-corner.corner-size`: 2dp on the edge
+   * facing the handle (androidx `TrackInsideCornerSize`).
    */
   readonly innerCorner: { readonly cornerSize: number }
 }
@@ -303,7 +303,8 @@ const LENGTH = {
   interactedHandleWidth: 2,
   hoverHandleWidth: 4,
   valueIndicatorBottomSpace: 12,
-  innerCorner: 0,
+  // specs.md active.track.inner-corner.corner-size: top-right 2dp, bottom-right 2dp.
+  innerCorner: 2,
 } as const
 
 /**
@@ -327,7 +328,7 @@ export const SLIDER_TOKENS: ComponentDefaults<SliderTokenContract> = {
       shape: 'full',
       // active.track.outer-corner.corner-size = corner.full
       outerCorner: { cornerSize: 'full' },
-      // active.track.inner-corner.corner-size = rounded corners 0
+      // active.track.inner-corner.corner-size = 2dp on the handle side
       innerCorner: { cornerSize: LENGTH.innerCorner },
       // active.track.color = primary
       color: md => md.sys.color.primary,

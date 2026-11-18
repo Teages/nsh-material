@@ -62,46 +62,28 @@ function BasicCheckboxDemo() {
 }
 
 function WithLabelCheckboxDemo() {
-  const md = useMaterialTheme()
   const sync = signal(false)
   const autoplay = signal(true)
   return (
     <View class="flex-col gap-3">
-      <Row>
-        <Checkbox
-          checked={sync()}
-          onChange={next => sync.set(next)}
-          accessibilityLabel="Sync automatically"
-          testID="demo-checkbox-label-sync"
-        />
-        <Text style={{
-          ...typeStyleFrom(md, 'bodyLarge'),
-          color: md.sys.color.onSurface(),
-        }}
-        >Sync automatically
-        </Text>
-      </Row>
-      <Row>
-        <Checkbox
-          checked={autoplay()}
-          onChange={next => autoplay.set(next)}
-          accessibilityLabel="Autoplay videos"
-          testID="demo-checkbox-label-autoplay"
-        />
-        <Text style={{
-          ...typeStyleFrom(md, 'bodyLarge'),
-          color: md.sys.color.onSurface(),
-        }}
-        >Autoplay videos
-        </Text>
-      </Row>
+      <Checkbox
+        checked={sync()}
+        onChange={next => sync.set(next)}
+        label="Sync automatically"
+        testID="demo-checkbox-label-sync"
+      />
+      <Checkbox
+        checked={autoplay()}
+        onChange={next => autoplay.set(next)}
+        label="Autoplay videos"
+        testID="demo-checkbox-label-autoplay"
+      />
       <Caption>Labels name each box for both sighted and screen-reader users.</Caption>
     </View>
   )
 }
 
 function TriStateCheckboxDemo() {
-  const md = useMaterialTheme()
   const mail = signal(true)
   const contacts = signal(false)
   const calendar = signal(false)
@@ -130,66 +112,34 @@ function TriStateCheckboxDemo() {
   )
   return (
     <View class="flex-col gap-2">
-      <Row>
-        <Checkbox
-          checked={allState()}
-          onChange={(next) => {
-            mail.set(next)
-            contacts.set(next)
-            calendar.set(next)
-          }}
-          accessibilityLabel="Select all"
-          testID="demo-checkbox-mixed"
-        />
-        <Text style={{
-          ...typeStyleFrom(md, 'bodyLarge'),
-          color: md.sys.color.onSurface(),
+      <Checkbox
+        checked={allState()}
+        onChange={(next) => {
+          mail.set(next)
+          contacts.set(next)
+          calendar.set(next)
         }}
-        >Select all
-        </Text>
-      </Row>
-      <Row>
-        <Checkbox
-          checked={mail()}
-          onChange={next => mail.set(next)}
-          accessibilityLabel="Mail"
-          testID="demo-selectall-mail"
-        />
-        <Text style={{
-          ...typeStyleFrom(md, 'bodyLarge'),
-          color: md.sys.color.onSurface(),
-        }}
-        >Mail
-        </Text>
-      </Row>
-      <Row>
-        <Checkbox
-          checked={contacts()}
-          onChange={next => contacts.set(next)}
-          accessibilityLabel="Contacts"
-          testID="demo-selectall-contacts"
-        />
-        <Text style={{
-          ...typeStyleFrom(md, 'bodyLarge'),
-          color: md.sys.color.onSurface(),
-        }}
-        >Contacts
-        </Text>
-      </Row>
-      <Row>
-        <Checkbox
-          checked={calendar()}
-          onChange={next => calendar.set(next)}
-          accessibilityLabel="Calendar"
-          testID="demo-selectall-calendar"
-        />
-        <Text style={{
-          ...typeStyleFrom(md, 'bodyLarge'),
-          color: md.sys.color.onSurface(),
-        }}
-        >Calendar
-        </Text>
-      </Row>
+        label="Select all"
+        testID="demo-checkbox-mixed"
+      />
+      <Checkbox
+        checked={mail()}
+        onChange={next => mail.set(next)}
+        label="Mail"
+        testID="demo-selectall-mail"
+      />
+      <Checkbox
+        checked={contacts()}
+        onChange={next => contacts.set(next)}
+        label="Contacts"
+        testID="demo-selectall-contacts"
+      />
+      <Checkbox
+        checked={calendar()}
+        onChange={next => calendar.set(next)}
+        label="Calendar"
+        testID="demo-selectall-calendar"
+      />
       <Caption testID="demo-checkbox-mixed-caption">
         {allWord()} · {allCount()} of 3
       </Caption>
@@ -198,41 +148,26 @@ function TriStateCheckboxDemo() {
 }
 
 function ErrorCheckboxDemo() {
-  const md = useMaterialTheme()
   const terms = signal(false)
   const updates = signal(true)
   return (
     <View class="flex-col gap-3">
-      <Row>
-        <Checkbox
-          checked={terms()}
-          onChange={next => terms.set(next)}
-          error
-          accessibilityLabel="Accept terms"
-          testID="demo-checkbox-error"
-        />
-        <Text style={{
-          ...typeStyleFrom(md, 'bodyLarge'),
-          color: md.sys.color.onSurface(),
-        }}
-        >Accept terms
-        </Text>
-      </Row>
-      <Row>
-        <Checkbox
-          checked={updates()}
-          onChange={next => updates.set(next)}
-          error
-          accessibilityLabel="Send updates"
-          testID="demo-checkbox-error-checked"
-        />
-        <Text style={{
-          ...typeStyleFrom(md, 'bodyLarge'),
-          color: md.sys.color.onSurface(),
-        }}
-        >Send updates
-        </Text>
-      </Row>
+      <Checkbox
+        checked={terms()}
+        onChange={next => terms.set(next)}
+        error
+        label="Accept terms"
+        accessibilityHint="Required"
+        testID="demo-checkbox-error"
+      />
+      <Checkbox
+        checked={updates()}
+        onChange={next => updates.set(next)}
+        error
+        label="Send updates"
+        accessibilityHint="Required"
+        testID="demo-checkbox-error-checked"
+      />
       <Caption testID="demo-checkbox-error-caption">
         Terms: {word(terms())} · Updates: {word(updates())} — the error set recolors the outline,
         container, mark and state layers.
@@ -249,42 +184,45 @@ function word3(state: boolean | 'mixed'): string {
       : 'off'
 }
 
+function DisabledCheckboxDemo() {
+  return (
+    <View class="flex-col gap-3">
+      <Checkbox
+        disabled
+        checked={false}
+        label="Notifications paused"
+        testID="demo-checkbox-disabled"
+      />
+      <Checkbox
+        disabled
+        checked
+        label="Archive kept"
+        testID="demo-checkbox-disabled-checked"
+      />
+      <Caption>Disabled boxes use on-surface at 38% and take no presses.</Caption>
+    </View>
+  )
+}
+
 function RoundedStrokesCheckboxDemo() {
-  const md = useMaterialTheme()
   const sync = signal(false)
   const parent = signal<boolean | 'mixed'>('mixed')
   return (
     <View class="flex-col gap-2">
-      <Row>
-        <Checkbox
-          roundedStrokes
-          checked={sync()}
-          onChange={next => sync.set(next)}
-          accessibilityLabel="Rounded sync"
-          testID="demo-checkbox-rounded-sync"
-        />
-        <Text style={{
-          ...typeStyleFrom(md, 'bodyLarge'),
-          color: md.sys.color.onSurface(),
-        }}
-        >Rounded-stroke check
-        </Text>
-      </Row>
-      <Row>
-        <Checkbox
-          roundedStrokes
-          checked={parent()}
-          onChange={next => parent.set(next)}
-          accessibilityLabel="Rounded select all"
-          testID="demo-checkbox-rounded-parent"
-        />
-        <Text style={{
-          ...typeStyleFrom(md, 'bodyLarge'),
-          color: md.sys.color.onSurface(),
-        }}
-        >Rounded tri-state
-        </Text>
-      </Row>
+      <Checkbox
+        roundedStrokes
+        checked={sync()}
+        onChange={next => sync.set(next)}
+        label="Rounded-stroke check"
+        testID="demo-checkbox-rounded-sync"
+      />
+      <Checkbox
+        roundedStrokes
+        checked={parent()}
+        onChange={next => parent.set(next)}
+        label="Rounded tri-state"
+        testID="demo-checkbox-rounded-parent"
+      />
       <Caption testID="demo-checkbox-rounded-caption">
         Sync: {word(sync())} · Select all: {word3(parent())} — 2dp rounded strokes.
       </Caption>
@@ -324,6 +262,12 @@ export const entry: Entry = {
       title: 'Error',
       source: 'catalog',
       Demo: ErrorCheckboxDemo,
+    },
+    {
+      id: 'disabled',
+      title: 'Disabled',
+      source: 'catalog',
+      Demo: DisabledCheckboxDemo,
     },
     {
       id: 'rounded-strokes',

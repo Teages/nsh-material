@@ -527,3 +527,16 @@ export function resolveToolbarItemColors(
     ripple,
   }
 }
+
+/**
+ * The hover state layer as its own translucent ink (on-surface-variant at
+ * the hovered opacity row). Painted as a child, not a `hoverStyle` fill:
+ * the item's background-color transition would otherwise ease that layer
+ * in, and a quick hover reads as no change.
+ */
+export function toolbarHoverInk(set: ToolbarColorSetTree, selected: boolean): string {
+  const color = selected
+    ? set.selected.hovered.stateLayer.color()
+    : set.hovered.stateLayer.color()
+  return withAlpha(color, set.hovered.stateLayer.opacity())
+}

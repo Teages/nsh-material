@@ -33,7 +33,11 @@ function LinearDemo() {
           >
             {`Determinate · ${Math.round(value() * 100)}%`}
           </Text>
-          <LinearProgress value={value()} testID="demo-progress-linear-determinate" />
+          <LinearProgress
+            value={value()}
+            accessibilityLabel="Loading news article"
+            testID="demo-progress-linear-determinate"
+          />
         </View>
         <View class="w-full flex-col gap-2">
           <Text style={{
@@ -42,7 +46,10 @@ function LinearDemo() {
           }}
           >Indeterminate
           </Text>
-          <LinearProgress testID="demo-progress-linear-indeterminate" />
+          <LinearProgress
+            accessibilityLabel="Loading my episodes"
+            testID="demo-progress-linear-indeterminate"
+          />
         </View>
       </View>
       <Button
@@ -84,6 +91,7 @@ function EmbeddedDemo() {
             value={0.4}
             color={md.sys.color.onPrimary()}
             trackColor={null}
+            accessibilityLabel="Saving document"
             testID="demo-progress-embedded-determinate"
           />
         </View>
@@ -99,6 +107,7 @@ function EmbeddedDemo() {
           <LinearProgress
             color={md.sys.color.onPrimary()}
             trackColor={null}
+            accessibilityLabel="Loading page"
             testID="demo-progress-embedded-indeterminate"
           />
         </View>
@@ -118,7 +127,11 @@ function LinearWavyDemo() {
         }}
         >Determinate · 60%
         </Text>
-        <WavyLinearProgress value={0.6} testID="demo-wavy-linear-determinate" />
+        <WavyLinearProgress
+          value={0.6}
+          accessibilityLabel="Downloading album"
+          testID="demo-wavy-linear-determinate"
+        />
       </View>
       <View class="w-full flex-col gap-2">
         <Text style={{
@@ -127,7 +140,10 @@ function LinearWavyDemo() {
         }}
         >Indeterminate
         </Text>
-        <WavyLinearProgress testID="demo-wavy-linear-indeterminate" />
+        <WavyLinearProgress
+          accessibilityLabel="Refreshing page"
+          testID="demo-wavy-linear-indeterminate"
+        />
       </View>
     </View>
   )
@@ -138,7 +154,12 @@ function CircularDemo() {
   return (
     <View class="flex-row flex-wrap items-end gap-8">
       <View class="items-center gap-2">
-        <CircularProgress value={0.7} size={48} testID="demo-progress-circular-determinate" />
+        <CircularProgress
+          value={0.7}
+          size={48}
+          accessibilityLabel="Downloading file"
+          testID="demo-progress-circular-determinate"
+        />
         <Text style={{
           ...typeStyleFrom(md, 'labelMedium'),
           color: md.sys.color.onSurfaceVariant(),
@@ -147,7 +168,11 @@ function CircularDemo() {
         </Text>
       </View>
       <View class="items-center gap-2">
-        <CircularProgress size={48} testID="demo-progress-circular-indeterminate" />
+        <CircularProgress
+          size={48}
+          accessibilityLabel="Loading container"
+          testID="demo-progress-circular-indeterminate"
+        />
         <Text style={{
           ...typeStyleFrom(md, 'labelMedium'),
           color: md.sys.color.onSurfaceVariant(),
@@ -167,6 +192,7 @@ function CircularWavyDemo() {
         <CircularWavyProgress
           indeterminate={false}
           value={0.6}
+          accessibilityLabel="Uploading photo"
           testID="demo-wavy-circular-determinate"
         />
         <Text style={{
@@ -177,7 +203,10 @@ function CircularWavyDemo() {
         </Text>
       </View>
       <View class="items-center gap-2">
-        <CircularWavyProgress testID="demo-wavy-circular-indeterminate" />
+        <CircularWavyProgress
+          accessibilityLabel="Refreshing feed"
+          testID="demo-wavy-circular-indeterminate"
+        />
         <Text style={{
           ...typeStyleFrom(md, 'labelMedium'),
           color: md.sys.color.onSurfaceVariant(),

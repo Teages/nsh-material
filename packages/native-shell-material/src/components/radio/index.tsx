@@ -22,6 +22,7 @@ import { exitOverlayFrom, springPresetFrom, springTo, timingTo } from '../../fou
 import { createRipple } from '../../foundation/ripple'
 import { rovingFocus } from '../../foundation/roving-focus'
 import { hitSlopForTarget, springTransition, withAlpha } from '../../foundation/style'
+import { SYS_A11Y } from '../../foundation/theme/tokens/sys'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom, cornerRadiusFrom, springFrom, typeStyleFrom } from '../../foundation/token/read'
@@ -44,6 +45,35 @@ const ROW_PADDING = 8
 const IS_ANDROID = platform.os === 'android'
 /** iOS: the one platform that cannot carry a labeled radiogroup (see its `label`). */
 const IS_IOS = platform.os === 'ios'
+/** Web hit-tests the border box, so `hitSlop` never grows it (see `radioWebTouchFrame`). */
+const IS_WEB = platform.os === 'web'
+
+/**
+ * Web's hit test is the border box (`elementFromPoint`), and the 40dp state
+ * layer is under the 48dp target. The press host grows to that target; equal
+ * negative margins keep the margin box on the visual circle. Native keeps
+ * `hitSlop`. Undefined when the circle already meets the target, or off web.
+ */
+function radioWebTouchFrame(visual: number): {
+  width: number
+  height: number
+  marginTop: number
+  marginRight: number
+  marginBottom: number
+  marginLeft: number
+} | undefined {
+  if (!IS_WEB || visual >= SYS_A11Y.minTouchTarget)
+    return undefined
+  const inset = (visual - SYS_A11Y.minTouchTarget) / 2
+  return {
+    width: SYS_A11Y.minTouchTarget,
+    height: SYS_A11Y.minTouchTarget,
+    marginTop: inset,
+    marginRight: inset,
+    marginBottom: inset,
+    marginLeft: inset,
+  }
+}
 
 export interface RadioColorsState {
   /** The hub's `selected` states. */
@@ -252,7 +282,7 @@ export interface RadioProps {
    * name alone cannot say it.
    */
   accessibilityHint?: string
-  /** On the 40×40 press target (hitSlop lifts it to the 48dp minimum). */
+  /** On the press host (40dp circle; web border box and native hitSlop reach 48dp). */
   testID?: string
   /**
    * Layout-only classes for the caller (visual overrides go through
@@ -264,14 +294,16 @@ export interface RadioProps {
 }
 
 /**
- * A single radio button: the 40dp state-layer circle IS the press
- * host, lifted to the 48dp target with hitSlop. Pressed feedback per
- * the single ripple strategy — Android: androidx's exact unbounded
- * ripple (borderless, radius 20, selection-aware pressed color); other
- * platforms: the ported ink clipped by the circle. Hover/focus paint
- * the circle's state layer natively (hoverStyle/focusStyle) and drive
- * the glyph's interacted color through JS signals (child views cannot
- * react to the host's native state styles).
+ * A single radio button: the 40dp state-layer circle is the visual.
+ * Native lifts the press host to the 48dp target with hitSlop. Web
+ * hit-tests the border box, so there the host grows to 48dp and negative
+ * margins keep the margin box on the circle; hover, focus and the ink
+ * stay on the 40dp circle (a host hoverStyle would fill the 48dp box).
+ * Pressed feedback per the single ripple strategy — Android: androidx's
+ * exact unbounded ripple (borderless, radius 20, selection-aware pressed
+ * color); other platforms: the ported ink clipped by the circle. Hover
+ * and focus drive the glyph's interacted color through JS signals (child
+ * views cannot react to the host's native state styles).
  */
 export function Radio(props: RadioProps) {
   const ripple = createRipple()
@@ -323,14 +355,41 @@ export function Radio(props: RadioProps) {
     hovered.set(false)
   }
   const onTouchStart = (e: GestureResponderEvent) => {
-    if (!props.disabled)
+    if (props.disabled)
+      return
+    const visual = tokens.stateLayer.size()
+    const frame = radioWebTouchFrame(visual)
+    if (!frame) {
       ripple.touchProps.onTouchStart(e)
+      return
+    }
+    // The ink is laid out in the 40dp circle, inside the 48dp host.
+    const dx = (frame.width - visual) / 2
+    const dy = (frame.height - visual) / 2
+    ripple.touchProps.onTouchStart({
+      ...e,
+      locationX: e.locationX - dx,
+      locationY: e.locationY - dy,
+    })
   }
   const onPressDown = (e: PressEvent) => {
     if (props.disabled)
       return
     pressed.set(true)
-    ripple.touchProps.onPressDown(e)
+    const visual = tokens.stateLayer.size()
+    const frame = radioWebTouchFrame(visual)
+    if (!frame) {
+      ripple.touchProps.onPressDown(e)
+      return
+    }
+    const dx = (frame.width - visual) / 2
+    const dy = (frame.height - visual) / 2
+    ripple.touchProps.onPressDown({
+      ...e,
+      position: e.position
+        ? { x: e.position.x - dx, y: e.position.y - dy }
+        : e.position,
+    })
   }
   const onPressUp = () => {
     pressed.set(false)
@@ -447,7 +506,9 @@ export function Radio(props: RadioProps) {
       accessibilityLabel={controlName()}
       accessibilityHint={props.accessibilityHint}
       testID={props.testID}
-      hitSlop={hitSlopForTarget(tokens.stateLayer.size(), tokens.stateLayer.size())}
+      hitSlop={radioWebTouchFrame(tokens.stateLayer.size())
+        ? undefined
+        : hitSlopForTarget(tokens.stateLayer.size(), tokens.stateLayer.size())}
       onPress={() => {
         if (!props.disabled)
           props.onChange?.()
@@ -456,7 +517,9 @@ export function Radio(props: RadioProps) {
       {...trackHoverFocus}
       onPressDown={onPressDown}
       onPressUp={onPressUp}
-      onLayout={ripple.touchProps.onLayout}
+      onLayout={radioWebTouchFrame(tokens.stateLayer.size())
+        ? undefined
+        : ripple.touchProps.onLayout}
       android={{
         // androidx RadioButton.kt: ripple(bounded = false,
         // radius = StateLayerSize / 2) — the 40dp circle.
@@ -468,32 +531,87 @@ export function Radio(props: RadioProps) {
       }}
       class={props.class}
       style={[
-        {
-          width: tokens.stateLayer.size(),
-          height: tokens.stateLayer.size(),
-          borderRadius: cornerRadiusFrom(md, 'full', tokens.stateLayer.size()),
-          alignItems: 'center',
-          justifyContent: 'center',
-          // Clips the (non-Android) ink at the circle.
-          overflow: 'hidden',
-        },
+        (() => {
+          const visual = tokens.stateLayer.size()
+          const frame = radioWebTouchFrame(visual)
+          if (!frame) {
+            return {
+              width: visual,
+              height: visual,
+              borderRadius: cornerRadiusFrom(md, 'full', visual),
+              alignItems: 'center' as const,
+              justifyContent: 'center' as const,
+              // Clips the (non-Android) ink at the circle.
+              overflow: 'hidden' as const,
+            }
+          }
+          return {
+            width: frame.width,
+            height: frame.height,
+            marginTop: frame.marginTop,
+            marginRight: frame.marginRight,
+            marginBottom: frame.marginBottom,
+            marginLeft: frame.marginLeft,
+            alignItems: 'center' as const,
+            justifyContent: 'center' as const,
+          }
+        })(),
         props.style,
       ]}
-      hoverStyle={{ backgroundColor: colors().hoverLayer }}
-      focusStyle={{ backgroundColor: colors().focusLayer }}
+      hoverStyle={radioWebTouchFrame(tokens.stateLayer.size())
+        ? undefined
+        : { backgroundColor: colors().hoverLayer }}
+      focusStyle={radioWebTouchFrame(tokens.stateLayer.size())
+        ? undefined
+        : { backgroundColor: colors().focusLayer }}
     >
-      {/* The pressed ink (non-Android): clipped by this view's own
-          circle; color = the selection-aware pressed state layer. */}
-      {IS_ANDROID
-        ? null
-        : ripple.ink(colors().pressedBase)}
-      <RadioGlyph
-        selected={props.checked}
-        iconColor={glyphColors().icon}
-        layerColor={undefined}
-        hidden={false}
-        tokens={tokens}
-      />
+      {radioWebTouchFrame(tokens.stateLayer.size())
+        ? (
+            <View
+              onLayout={ripple.touchProps.onLayout}
+              style={{
+                width: tokens.stateLayer.size(),
+                height: tokens.stateLayer.size(),
+                borderRadius: cornerRadiusFrom(md, 'full', tokens.stateLayer.size()),
+                alignItems: 'center',
+                justifyContent: 'center',
+                overflow: 'hidden',
+                pointerEvents: 'none',
+                backgroundColor: focused()
+                  ? colors().focusLayer
+                  : hovered()
+                    ? colors().hoverLayer
+                    : undefined,
+              }}
+            >
+              {IS_ANDROID
+                ? null
+                : ripple.ink(colors().pressedBase)}
+              <RadioGlyph
+                selected={props.checked}
+                iconColor={glyphColors().icon}
+                layerColor={undefined}
+                hidden={false}
+                tokens={tokens}
+              />
+            </View>
+          )
+        : (
+            <>
+              {/* The pressed ink (non-Android): clipped by this view's own
+                  circle; color = the selection-aware pressed state layer. */}
+              {IS_ANDROID
+                ? null
+                : ripple.ink(colors().pressedBase)}
+              <RadioGlyph
+                selected={props.checked}
+                iconColor={glyphColors().icon}
+                layerColor={undefined}
+                hidden={false}
+                tokens={tokens}
+              />
+            </>
+          )}
     </View>
   )
 }
@@ -553,12 +671,10 @@ export interface RadioGroupProps {
 /**
  * A single-select group of radios: `role="radiogroup"` with one
  * `role="radio"` row per option (the whole row — circle + label — is
- * the press host, per hub accessibility). The pressed feedback is the
- * row's ripple (Android native at the selection-aware pressed alpha;
- * the ported ink clipped by the row's rounded frame elsewhere), and
- * the row's hover/focus signals paint the 40dp circle's state layer
- * inside it — the row itself carries no background layer (the state
- * layer belongs to the radio's circle).
+ * the press host, per hub accessibility). Hover, focus and pressed all
+ * paint the 40dp circle's state layer — the row itself has no
+ * background. A ripple on the row would dye the label; the hub's state
+ * layer is the circle (same piece the labelled radio uses).
  *
  * The group is ONE Tab stop (foundation/roving-focus): the selected row, else
  * the first enabled one, answers Tab; the arrows move the focus and select
@@ -619,10 +735,8 @@ export function RadioGroup(props: RadioGroupProps) {
       <Each of={props.options} key={o => o.id}>
         {(o, index) => {
           // Per-row state — runs once per row; rows persist across
-          // selection changes, so the ripple instance, the hover/focus
-          // signals and the dot's animated values live for the row's
-          // lifetime.
-          const ripple = createRipple()
+          // selection changes, so the hover/focus/pressed signals and the
+          // dot's animated values live for the row's lifetime.
           const hovered = signal(false)
           const focused = signal(false)
           const pressed = signal(false)
@@ -644,13 +758,16 @@ export function RadioGroup(props: RadioGroupProps) {
               tokens,
             )
           /**
-           * The glyph circle's state layer while the ROW is hovered or
-           * focused (the press host is the row; the layer is the
-           * circle's).
+           * The glyph circle's state layer while the ROW is pressed,
+           * hovered or focused. The press host is the row; the layer
+           * stays the 40dp circle (pressed wins, then the existing
+           * hover-over-focus order).
            */
           const layerColor = () => {
             if (disabled())
               return undefined
+            if (pressed())
+              return colors().pressedRipple
             return hovered()
               ? colors().hoverLayer
               : focused()
@@ -661,19 +778,12 @@ export function RadioGroup(props: RadioGroupProps) {
           const onMouseLeave = () => {
             hovered.set(false)
           }
-          const onTouchStart = (e: GestureResponderEvent) => {
+          const onPressDown = () => {
             if (!disabled())
-              ripple.touchProps.onTouchStart(e)
-          }
-          const onPressDown = (e: PressEvent) => {
-            if (disabled())
-              return
-            pressed.set(true)
-            ripple.touchProps.onPressDown(e)
+              pressed.set(true)
           }
           const onPressUp = () => {
             pressed.set(false)
-            ripple.touchProps.onPressUp()
           }
 
           // The row's roving-focus callbacks (one Tab stop per group, arrows
@@ -705,7 +815,6 @@ export function RadioGroup(props: RadioGroupProps) {
                   return
                 props.onChange?.(o().id)
               }}
-              onTouchStart={onTouchStart}
               onMouseEnter={() => hovered.set(true)}
               onMouseLeave={onMouseLeave}
               onFocus={() => {
@@ -718,34 +827,15 @@ export function RadioGroup(props: RadioGroupProps) {
               }}
               onPressDown={onPressDown}
               onPressUp={onPressUp}
-              onLayout={ripple.touchProps.onLayout}
-              android={{
-                // The row is the press host (segmented-button per-row
-                // precedent): a bounded foreground ripple over the row
-                // frame — the bare Radio keeps androidx's exact
-                // unbounded circle ripple (see Radio above).
-                ripple: { color: colors().pressedRipple, foreground: true },
+              style={{
+                minHeight: ROW_HEIGHT,
+                flexDirection: 'row',
+                alignItems: 'center',
+                columnGap: LABEL_GAP,
+                paddingLeft: ROW_PADDING,
+                paddingRight: ROW_PADDING,
               }}
-              style={[
-                {
-                  minHeight: ROW_HEIGHT,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  columnGap: LABEL_GAP,
-                  paddingLeft: ROW_PADDING,
-                  paddingRight: ROW_PADDING,
-                  // The row's press silhouette; clips the ink.
-                  borderRadius: cornerRadiusFrom(md, 'medium', ROW_HEIGHT),
-                  overflow: 'hidden',
-                },
-              ]}
             >
-              {/* The pressed ink (non-Android): clipped by this row's
-                  rounded frame; color = the selection-aware pressed
-                  state layer. */}
-              {IS_ANDROID
-                ? null
-                : ripple.ink(colors().pressedBase)}
               <RadioGlyph
                 selected={selected()}
                 iconColor={colors().icon}

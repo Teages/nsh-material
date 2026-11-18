@@ -38,25 +38,46 @@ function advance(value: { update: (fn: (v: number) => number) => void }) {
     : Math.round((v + 0.2) * 100) / 100))
 }
 
-function IndeterminateDemo() {
+/**
+ * Guidelines: don't transition a loading indicator into a progress
+ * indicator. The determinate rows freeze a known value; they are not
+ * that transition.
+ */
+const DETERMINATE_USAGE = 'Known progress freezes the shape. Material 3 does not recommend transitioning a loading indicator into a progress indicator.'
+
+function Caption(props: { text: string }) {
   const md = useMaterialTheme()
+  return (
+    <Text style={{
+      ...typeStyleFrom(md, 'bodyMedium'),
+      color: md.sys.color.onSurfaceVariant(),
+    }}
+    >
+      {props.text}
+    </Text>
+  )
+}
+
+function IndeterminateDemo() {
   const shown = signal(true)
   return (
     <View class="flex-col items-start gap-3">
       <View class="h-20 w-full flex-row items-center justify-center gap-4">
         <If when={shown()}>
           <View class="flex-row items-center gap-4">
-            <LoadingIndicator testID="demo-loading-plain" />
-            <LoadingIndicator size={32} testID="demo-loading-plain-small" />
+            <LoadingIndicator
+              accessibilityLabel="Loading the indeterminate example"
+              testID="demo-loading-plain"
+            />
+            <LoadingIndicator
+              size={32}
+              accessibilityLabel="Loading the small indeterminate example"
+              testID="demo-loading-plain-small"
+            />
           </View>
         </If>
         <If when={!shown()}>
-          <Text style={{
-            ...typeStyleFrom(md, 'bodyMedium'),
-            color: md.sys.color.onSurfaceVariant(),
-          }}
-          >Indicator hidden
-          </Text>
+          <Caption text="Indicator hidden" />
         </If>
       </View>
       <Button
@@ -78,9 +99,19 @@ function ContainedDemo() {
       <View class="h-20 w-full flex-row items-center justify-center gap-4">
         <If when={shown()}>
           <View class="flex-row items-center gap-4">
-            <ContainedLoadingIndicator testID="demo-loading-contained" />
-            <ContainedLoadingIndicator size={32} testID="demo-loading-contained-small" />
+            <ContainedLoadingIndicator
+              accessibilityLabel="Loading the contained example"
+              testID="demo-loading-contained"
+            />
+            <ContainedLoadingIndicator
+              size={32}
+              accessibilityLabel="Loading the small contained example"
+              testID="demo-loading-contained-small"
+            />
           </View>
+        </If>
+        <If when={!shown()}>
+          <Caption text="Indicator hidden" />
         </If>
       </View>
       <Button
@@ -96,21 +127,24 @@ function ContainedDemo() {
 }
 
 function DeterminateDemo() {
-  const md = useMaterialTheme()
   const value = signal(0.4)
   return (
     <View class="flex-col items-start gap-3">
       <View class="h-20 w-full flex-row items-center justify-center gap-4">
-        <LoadingIndicator progress={value()} testID="demo-loading-determinate" />
-        <LoadingIndicator size={32} progress={value()} testID="demo-loading-determinate-small" />
+        <LoadingIndicator
+          progress={value()}
+          accessibilityLabel="Loading the determinate example"
+          testID="demo-loading-determinate"
+        />
+        <LoadingIndicator
+          size={32}
+          progress={value()}
+          accessibilityLabel="Loading the small determinate example"
+          testID="demo-loading-determinate-small"
+        />
       </View>
-      <Text style={{
-        ...typeStyleFrom(md, 'bodyMedium'),
-        color: md.sys.color.onSurfaceVariant(),
-      }}
-      >
-        {`Determinate · ${Math.round(value() * 100)}%`}
-      </Text>
+      <Caption text={`Determinate · ${Math.round(value() * 100)}%`} />
+      <Caption text={DETERMINATE_USAGE} />
       <Button
         variant="outlined"
         label="Advance"
@@ -122,25 +156,24 @@ function DeterminateDemo() {
 }
 
 function DeterminateContainedDemo() {
-  const md = useMaterialTheme()
   const value = signal(0.4)
   return (
     <View class="flex-col items-start gap-3">
       <View class="h-20 w-full flex-row items-center justify-center gap-4">
-        <ContainedLoadingIndicator progress={value()} testID="demo-loading-determinate-contained" />
+        <ContainedLoadingIndicator
+          progress={value()}
+          accessibilityLabel="Loading the contained determinate example"
+          testID="demo-loading-determinate-contained"
+        />
         <ContainedLoadingIndicator
           size={32}
           progress={value()}
+          accessibilityLabel="Loading the small contained determinate example"
           testID="demo-loading-determinate-contained-small"
         />
       </View>
-      <Text style={{
-        ...typeStyleFrom(md, 'bodyMedium'),
-        color: md.sys.color.onSurfaceVariant(),
-      }}
-      >
-        {`Determinate · ${Math.round(value() * 100)}%`}
-      </Text>
+      <Caption text={`Determinate · ${Math.round(value() * 100)}%`} />
+      <Caption text={DETERMINATE_USAGE} />
       <Button
         variant="outlined"
         label="Advance"

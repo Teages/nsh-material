@@ -4,11 +4,12 @@
  * to the button, and arrow keys navigate between the individual segments";
  * Space/Enter select the focused segment).
  *
- * What is pinned: ONE Tab stop per group (the initial-stop RULE: the selected
- * segment for a single-select group, the first enabled one for a multi-select
- * group), Left/Right moving the focus WITHOUT selecting, disabled segments
- * skipped, and Space/Enter selecting the focused segment — all through the
- * fixture's own captions (a11y/perceivable state, not colours or geometry).
+ * What is pinned: ONE Tab stop per group (accessibility.md "Initial focus":
+ * the first enabled segment, selected or not, for both selection modes),
+ * Left/Right moving the focus WITHOUT selecting, disabled segments skipped,
+ * and Space/Enter selecting the focused segment — all through the fixture's
+ * own captions (a11y/perceivable state, not colours or geometry). On web the
+ * arrow must leave the DOM focus on the target, or Enter never selects it.
  */
 
 import { open } from 'nsh/test'
@@ -21,21 +22,19 @@ async function openKeyboardFixture() {
   })
 }
 
-test('keyboard: ONE Tab stop per group, on the selected segment (single) / first enabled (multi)', async () => {
+test('keyboard: ONE Tab stop per group, on the first enabled segment regardless of selection', async () => {
   const app = await openKeyboardFixture()
-  // First Tab: the first group's ONLY stop is its selected segment ('days').
+  // First Tab: the first group's only stop is its first segment ('days').
   await app.keyboard.press('tab')
   await app.keyboard.press('enter')
   await app.waitFor('text:Pick: days')
-  // Second Tab: the next group's stop is its SELECTED segment — the LAST one
-  // ('months'), not the first: from there a Right step clamps (no wrap) and
-  // Enter keeps 'months', while a Left step reaches 'weeks' — which proves
-  // where the stop was.
+  // Second Tab: the next group is selected on its LAST segment ('months'),
+  // but the stop is the FIRST ('days'). Enter selects it; a Right step then
+  // reaches 'weeks' — which proves where the stop was.
   await app.keyboard.press('tab')
-  await app.keyboard.press('right')
   await app.keyboard.press('enter')
-  await app.waitFor('text:Last: months')
-  await app.keyboard.press('left')
+  await app.waitFor('text:Last: days')
+  await app.keyboard.press('right')
   await app.keyboard.press('enter')
   await app.waitFor('text:Last: weeks')
   // Third Tab: the multi-select group enters on its first enabled segment
@@ -48,7 +47,7 @@ test('keyboard: ONE Tab stop per group, on the selected segment (single) / first
 test('keyboard: the arrows move the FOCUS but never change the selection', async () => {
   const app = await openKeyboardFixture()
   await app.keyboard.press('tab')
-  // The initial stop is the selected 'days'.
+  // The initial stop is the first segment ('days'), which is also selected.
   await app.keyboard.press('right')
   // The disabled 'weeks' is skipped: the focus is now on 'months', while the
   // SELECTION still reads 'days' (the page selects with Space/Enter).
@@ -75,4 +74,17 @@ test('keyboard: Space selects the focused segment in a single-select group too',
   // one id (the group is single-select, not a toggle-off set).
   await app.keyboard.press('space')
   expect(app.texts()).toContain('Pick: months')
+})
+
+test('keyboard: on web, an arrow keeps focus so Enter selects that segment', async () => {
+  const app = await open('./tests/fixtures/segmented-button-keyboard.tsx', {
+    clock: {},
+    platform: 'web',
+  })
+  await app.keyboard.press('tab')
+  // Right skips the disabled middle segment. Enter must select 'months';
+  // a dropped DOM focus would leave the selection on 'days'.
+  await app.keyboard.press('right')
+  await app.keyboard.press('enter')
+  await app.waitFor('text:Pick: months')
 })

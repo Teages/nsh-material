@@ -137,6 +137,14 @@ function StandardSheetDemo() {
 }
 
 /**
+ * Collapsed peek that still shows one action. The handle block is 22 + 4 + 22
+ * and a one-line list row is 56. androidx's 56dp SheetPeekHeight leaves only
+ * the handle (guidelines §Behavior: a collapsed sheet keeps a focused set of
+ * actions).
+ */
+const ANCHORED_PEEK = 22 + 4 + 22 + 56
+
+/**
  * The ANCHORED standard dock (R27): `peekHeight` gives the inline dock
  * androidx BottomSheetScaffold's collapsed/expanded anchors — the handle press
  * and a drag toggle them, the body scrolls inside the peek height, and the
@@ -170,7 +178,7 @@ function AnchoredStandardSheetDemo() {
       <BottomSheet
         variant="standard"
         open
-        peekHeight={56}
+        peekHeight={ANCHORED_PEEK}
         expanded={expanded()}
         onExpandedChange={next => expanded.set(next)}
         accessibilityLabel="Anchored dock handle"

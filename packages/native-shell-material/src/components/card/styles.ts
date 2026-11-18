@@ -2,7 +2,8 @@
  * The Card press-host's state styles, as pure functions of each state's own
  * resolved token row. Level-0 rows emit `boxShadow: "none"` so a state clears
  * the hover lift; absent border/container channels stay `undefined` so the
- * base style keeps them.
+ * base style keeps them. The focus indicator is an outline outside the
+ * container (specs.md Focused › Focus indicator), separate from the state layer.
  */
 
 import type { ViewStyle } from 'nsh'
@@ -26,6 +27,35 @@ export function cardHoverStyle(stateLayer: string, elevation: ElevationRow): Vie
   return {
     backgroundColor: stateLayer,
     ...shadow(elevation),
+  }
+}
+
+/**
+ * specs.md Focused › Focus indicator, used when the sys thickness/offset rows
+ * are still null.
+ */
+const FOCUS_RING_THICKNESS = 3
+const FOCUS_RING_OFFSET = 2
+
+/**
+ * The hub's focus-indicator ring as an nsh outline: a line outside the
+ * container, so it never replaces the outlined card's own border. A theme
+ * that assigns the thickness/offset rows wins; otherwise the specs.md 3dp
+ * thickness and 2dp outer offset. A non-positive thickness draws nothing.
+ */
+export function cardFocusIndicator(
+  color: string,
+  thickness: number | null,
+  offset: number | null,
+): ViewStyle {
+  const width = thickness ?? FOCUS_RING_THICKNESS
+  if (width <= 0)
+    return {}
+  return {
+    outlineWidth: width,
+    outlineColor: color,
+    outlineOffset: offset ?? FOCUS_RING_OFFSET,
+    outlineStyle: 'solid',
   }
 }
 

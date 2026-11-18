@@ -219,8 +219,18 @@ export interface ListItemProps {
 
 /** androidx ListItem.kt:1504 — the shape/color morph spring (no hub motion row). */
 const PRESS_SPRING: SpringToken = 'fastSpatial'
-/** Renderer decision: the corner-full expand chip (20dp icon + 10dp padding). */
-const EXPAND_CHIP_SIZE = 40
+/**
+ * Hub `md.comp.list.focus.indicator.thickness` / `outline.offset` resolve to
+ * 3dp and an inner offset of -3dp. The sys snapshot leaves both null, so
+ * `listFocusIndicator` stays empty until a theme assigns them; the row still
+ * paints this ring (specs.md "Color › Focused › Focus indicator").
+ */
+const FOCUS_RING_THICKNESS = 3
+const FOCUS_RING_OFFSET = -3
+/** accessibility.md minimum touch target. The expand chip used to lay out at 40. */
+const MIN_TOUCH_TARGET = 48
+/** The selection mark drawn beside a `selectionMode` row (20dp, the row's icon size). */
+const SELECTION_MARK = 20
 /** androidx SwipeToDismissBoxDefaults.positionalThreshold. */
 const DISMISS_POSITIONAL_THRESHOLD = 56
 
@@ -379,14 +389,20 @@ export function listItemColors(
   let trailingIcon: string
   if (dragged) {
     // The dragged group wins over the selection/interaction rows (androidx
-    // checks `dragged` before `selected`).
+    // checks `dragged` before `selected`). Token nodes are proxies with no
+    // `has` trap, so `'icon' in node` is always false and the unselected
+    // `leading-icon.icon.color` row (on-surface-variant) was skipped — the
+    // Icon then fell back to on-surface. The hub's two spellings are known
+    // from `selected`: unselected `*.icon.color`, selected `*.color`.
     headline = draggedRow.labelText.color()
-    leadingIcon = 'icon' in draggedRow.leadingIcon
-      ? draggedRow.leadingIcon.icon.color()
-      : draggedRow.leadingIcon.color()
-    trailingIcon = 'icon' in draggedRow.trailingIcon
-      ? draggedRow.trailingIcon.icon.color()
-      : draggedRow.trailingIcon.color()
+    if (selected) {
+      leadingIcon = selectedRow.dragged.leadingIcon.color()
+      trailingIcon = selectedRow.dragged.trailingIcon.color()
+    }
+    else {
+      leadingIcon = item.dragged.leadingIcon.icon.color()
+      trailingIcon = item.dragged.trailingIcon.icon.color()
+    }
   }
   else if (selected) {
     const row = interaction === 'hover'
@@ -540,6 +556,31 @@ export function listFocusIndicator(tokens: ComponentTokenTree<ListTokenContract>
 }
 
 /**
+ * The ring a focused row paints. A theme that assigns the indicator rows wins;
+ * otherwise the hub's resolved 3dp / -3dp ring is drawn. Call inside JSX.
+ */
+function focusCue(tokens: ComponentTokenTree<ListTokenContract>): ViewStyle {
+  const published = listFocusIndicator(tokens)
+  if (published.outlineWidth != null)
+    return published
+  return {
+    outlineWidth: FOCUS_RING_THICKNESS,
+    outlineColor: tokens.focus.indicator.color(),
+    outlineOffset: FOCUS_RING_OFFSET,
+    outlineStyle: 'solid',
+  }
+}
+
+/** Clears the ring when the row is not the keyboard focus. */
+function focusCueOff(): ViewStyle {
+  return {
+    outlineWidth: 0,
+    outlineStyle: 'none',
+    outlineColor: 'transparent',
+  }
+}
+
+/**
  * Renders a slot per the icon contract (name → sized + colored Icon;
  * element → untouched).
  */
@@ -576,6 +617,15 @@ interface ListContextValue {
   register: (disabled: () => boolean) => number
   /** Leaves it (the row unmounted). */
   unregister: (index: number) => void
+  /** The element nodes the arrows move (web focuses them after the tab stop updates). */
+  remember: (index: number, node: ViewRef | undefined) => void
+  /** The keyboard focus entered an element of this list. */
+  enter: () => void
+  /**
+   * The keyboard focus left element `index`. A move inside the list keeps the
+   * group's keymap; leaving the stop itself drops it.
+   */
+  leave: (index: number) => void
 }
 
 const listContext = context<ListContextValue | undefined>(undefined)
@@ -606,6 +656,11 @@ export function List(props: ListProps) {
   // back to the top of the list"). Non-interactive rows never join.
   const entries: { disabled: () => boolean }[] = []
   const registered = signal(0)
+  const rowNodes: (ViewRef | undefined)[] = []
+  // True while the keyboard focus is inside the list. Cleared only when the
+  // focused element is still the group's tab stop (focus left the list), so an
+  // arrow's blur of the previous row does not drop the keymap first.
+  const keying = signal(false)
   const roving = rovingFocus({
     count: () => registered(),
     // The hub's list keyboard table: "Down and right arrow keys Moves to the
@@ -617,6 +672,19 @@ export function List(props: ListProps) {
     // grid orientation is the table's own.
     orientation: 'grid',
     disabled: index => entries[index]?.disabled() ?? true,
+  })
+  // Web's `focus()` only moves a view that is already a tab stop. The roving
+  // helper focuses in the same turn it changes the stop, before the new row's
+  // tabIndex is 0, and the old stop's blur then drops focus on the document.
+  // Focusing again after the commit lands the arrow on the next row.
+  effect(() => {
+    const index = roving.active()
+    if (platform.os !== 'web' || !keying() || index < 0)
+      return
+    const timer = setTimeout(() => {
+      rowNodes[index]?.focus()
+    }, 0)
+    cleanup(() => clearTimeout(timer))
   })
   const sharing: ListContextValue = {
     selectionMode: () => props.selectionMode,
@@ -631,7 +699,16 @@ export function List(props: ListProps) {
       entries[index] = {
         disabled: () => true,
       }
+      rowNodes[index] = undefined
       registered.set(entries.length)
+    },
+    remember: (index, node) => {
+      rowNodes[index] = node
+    },
+    enter: () => keying.set(true),
+    leave: (index) => {
+      if (roving.isStop(index))
+        keying.set(false)
     },
   }
 
@@ -847,8 +924,10 @@ export function ListItem(props: ListItemProps) {
         return
       const index = list.register(() => props.disabled === true)
       rowIndex.set(index)
-      if (rowNode !== undefined)
+      if (rowNode !== undefined) {
+        list.remember(index, rowNode)
         list.roving.itemProps(index).ref(rowNode)
+      }
       cleanup(() => list.unregister(index))
       return
     }
@@ -890,21 +969,38 @@ export function ListItem(props: ListItemProps) {
     (list !== undefined && index !== undefined
       ? list.roving.itemProps(index)
       : undefined)
+  /** Remembers the element for the web arrow-focus pass, then the roving ref. */
+  const bindRef = (index: number | undefined) => (node: ViewRef) => {
+    if (list !== undefined && index !== undefined)
+      list.remember(index, node)
+    if (list !== undefined && index !== undefined)
+      list.roving.itemProps(index).ref(node)
+  }
   const multiStop = (index: number | undefined) =>
     (list !== undefined && index !== undefined
       ? list.roving.isStop(index)
       : undefined)
 
-  /** The row's own role: the selection model's radio/checkbox, else a button. */
+  /**
+   * The row's own role: the selection model's radio/checkbox, else a button.
+   * A row with no press is `none` so a host that treats every press-listener
+   * as a button (web maps `onPressDown` to `onPressIn`) does not put it in
+   * the tab order (guidelines.md "Non-interactive").
+   */
   const rowRole = () => {
     if (selectionMode() === 'single')
       return 'radio'
     if (selectionMode() === 'multiple')
       return 'checkbox'
-    return props.onPress
+    return props.onPress != null || props.onLongPress != null
       ? 'button'
-      : undefined
+      : 'none'
   }
+  /** A row the keyboard should be able to land on (press, long-press, or selection). */
+  const keyRow = () =>
+    props.onPress != null || props.onLongPress != null || selectionMode() !== undefined
+  /** Focus visuals: the state layer, the focused corner, and the indicator ring. */
+  const showFocus = () => focused() && !multiAction() && keyRow() && props.disabled !== true
   /**
    * The row's state: CHECKED in a selection model (hub table), else the
    *  plain button states.
@@ -973,7 +1069,9 @@ export function ListItem(props: ListItemProps) {
         focusable={multiStop(primaryIndex())}
         {...(roving === undefined
           ? {}
-          : { ref: roving.ref })}
+          : {
+              ref: bindRef(primaryIndex()),
+            })}
         accessibilityLabel={accessibilityName()}
         accessibilityState={{
           selected: props.selected ?? false,
@@ -986,10 +1084,16 @@ export function ListItem(props: ListItemProps) {
         onPress={props.onPress}
         onLongPress={props.onLongPress}
         onFocus={() => {
+          focused.set(true)
+          list?.enter()
           roving?.onFocus()
         }}
         onBlur={() => {
+          focused.set(false)
+          const index = primaryIndex()
           roving?.onBlur()
+          if (index !== undefined)
+            list?.leave(index)
         }}
         onTouchStart={(e) => {
           if (!props.disabled)
@@ -1017,7 +1121,15 @@ export function ListItem(props: ListItemProps) {
             : 'center',
           columnGap: tokens.listItem.betweenSpace(),
           overflow: 'hidden',
-          borderRadius: radiusRest(),
+          borderRadius: focused()
+            ? radiusFocus()
+            : radiusRest(),
+          backgroundColor: focused()
+            ? colors().focusBackground
+            : undefined,
+          ...(focused()
+            ? focusCue(tokens)
+            : focusCueOff()),
         }}
         // The primary action carries its own interaction rows (the container has
         // no press in this form): hover/focus paint the hub's state layer on the
@@ -1027,7 +1139,8 @@ export function ListItem(props: ListItemProps) {
         }}
         focusStyle={{
           backgroundColor: colors().focusBackground,
-          ...listFocusIndicator(tokens),
+          borderRadius: radiusFocus(),
+          ...focusCue(tokens),
         }}
       >
         {IS_ANDROID
@@ -1043,6 +1156,64 @@ export function ListItem(props: ListItemProps) {
           >
             {props.trailingText}
           </Text>
+        </If>
+      </View>
+    )
+  }
+
+  /**
+   * A decorative radio (single) or checkbox (multiple) so selection is not
+   * color alone (accessibility.md "Indicate selection with more than color").
+   * The row itself is the control; this mark has no role of its own.
+   */
+  const selectionMark = () => {
+    const mode = selectionMode()
+    if (mode === undefined)
+      return null
+    const color = colors().trailingIcon
+    const on = props.selected === true
+    if (mode === 'single') {
+      return (
+        <View style={{
+          width: SELECTION_MARK,
+          height: SELECTION_MARK,
+          borderRadius: SELECTION_MARK / 2,
+          borderWidth: 2,
+          borderColor: color,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+        >
+          <If when={on}>
+            <View style={{
+              width: SELECTION_MARK / 2,
+              height: SELECTION_MARK / 2,
+              borderRadius: SELECTION_MARK / 4,
+              backgroundColor: color,
+            }}
+            />
+          </If>
+        </View>
+      )
+    }
+    return (
+      <View style={{
+        width: SELECTION_MARK,
+        height: SELECTION_MARK,
+        borderRadius: 2,
+        borderWidth: on
+          ? 0
+          : 2,
+        borderColor: color,
+        backgroundColor: on
+          ? color
+          : 'transparent',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+      >
+        <If when={on}>
+          <Icon name="check" size={14} color={colors().container} />
         </If>
       </View>
     )
@@ -1071,15 +1242,24 @@ export function ListItem(props: ListItemProps) {
       accessibilityState={multiAction()
         ? undefined
         : rowState()}
-      focusable={focusStop()}
+      focusable={multiAction()
+        ? undefined
+        : keyRow()
+          ? focusStop()
+          : false}
       ref={(node) => {
         rowNode = node
+        const index = rowIndex()
+        if (index >= 0)
+          list?.remember(index, node)
         rovingItem()?.ref(node)
       }}
-      onTouchStart={(e) => {
-        if (!props.disabled && !multiAction())
-          ripple.touchProps.onTouchStart(e)
-      }}
+      onTouchStart={keyRow() && !multiAction()
+        ? (e) => {
+            if (!props.disabled)
+              ripple.touchProps.onTouchStart(e)
+          }
+        : undefined}
       onMouseEnter={() => {
         if (interactive())
           hovered.set(true)
@@ -1088,25 +1268,35 @@ export function ListItem(props: ListItemProps) {
         hovered.set(false)
       }}
       onFocus={() => {
-        if (interactive())
+        if (keyRow() && props.disabled !== true)
           focused.set(true)
-        rovingItem()?.onFocus()
+        if (rowIndex() >= 0) {
+          list?.enter()
+          rovingItem()?.onFocus()
+        }
       }}
       onBlur={() => {
         focused.set(false)
-        rovingItem()?.onBlur()
-      }}
-      onPressDown={(e) => {
-        if (!props.disabled && !multiAction()) {
-          pressed.set(true)
-          ripple.touchProps.onPressDown(e)
+        const index = rowIndex()
+        if (index >= 0) {
+          rovingItem()?.onBlur()
+          list?.leave(index)
         }
       }}
-      onPressUp={() => {
-        pressed.set(false)
-        if (!multiAction())
-          ripple.touchProps.onPressUp()
-      }}
+      onPressDown={keyRow() && !multiAction()
+        ? (e) => {
+            if (!props.disabled) {
+              pressed.set(true)
+              ripple.touchProps.onPressDown(e)
+            }
+          }
+        : undefined}
+      onPressUp={keyRow() && !multiAction()
+        ? () => {
+            pressed.set(false)
+            ripple.touchProps.onPressUp()
+          }
+        : undefined}
       onLayout={multiAction()
         ? undefined
         : ripple.touchProps.onLayout}
@@ -1133,17 +1323,32 @@ export function ListItem(props: ListItemProps) {
           paddingTop: tokens.listItem.topSpace(),
           paddingBottom: tokens.listItem.bottomSpace(),
           columnGap: tokens.listItem.betweenSpace(),
-          borderRadius: radiusRest(),
-          backgroundColor: colors().container,
+          borderRadius: showFocus()
+            ? radiusFocus()
+            : radiusRest(),
+          backgroundColor: showFocus()
+            ? colors().focusBackground
+            : colors().container,
           // md.comp.list.list-item.container.elevation = level0 (no shadow);
           // a dragged row reads its own row (md.sys.elevation.level4).
           boxShadow: (dragged()
             ? tokens.listItem.dragged.container.elevation()
             : tokens.listItem.container.elevation()).boxShadow ?? undefined,
+          // A lifted row paints above its neighbours so the level-4 shadow
+          // and the selected 16dp corners are not covered by the next row.
+          zIndex: dragged()
+            ? 1
+            : 0,
           ...shapeTransition(md),
+          ...(showFocus()
+            ? focusCue(tokens)
+            : focusCueOff()),
           // The row's own frame clips its pressed ink (the morphing
-          // borderRadius above moves the clip with the state).
-          overflow: 'hidden',
+          // borderRadius above moves the clip with the state). A dragged
+          // row leaves the frame open so the level-4 shadow is not cut.
+          overflow: dragged()
+            ? 'visible'
+            : 'hidden',
         },
         props.style,
       ]}
@@ -1164,9 +1369,7 @@ export function ListItem(props: ListItemProps) {
           ? {
               backgroundColor: colors().focusBackground,
               borderRadius: radiusFocus(),
-              // md.comp.list.focus.indicator.* on the native outline channel
-              // ({} while the sys thickness/offset rows are the pinned nulls).
-              ...listFocusIndicator(tokens),
+              ...focusCue(tokens),
             }
           : undefined
       }
@@ -1206,18 +1409,29 @@ export function ListItem(props: ListItemProps) {
                     </View>
                   )
                 : null}
+              {selectionMark()}
               {(props.actions ?? []).map((action, index) => {
-                const roving = multiItem(actionIndex(index))
+                const flat = actionIndex(index)
+                const roving = multiItem(flat)
                 return (
                   <ListItemActionButton
                     action={action}
                     color={colors().trailingIcon}
                     size={tokens.listItem.trailingIcon.expressive.size()}
+                    rowHeight={listItemHeight(lines(), tokens)}
+                    padY={tokens.listItem.topSpace()}
                     rowDisabled={props.disabled}
-                    tabStop={multiStop(actionIndex(index))}
-                    itemRef={roving?.ref}
-                    itemOnFocus={roving?.onFocus}
-                    itemOnBlur={roving?.onBlur}
+                    tabStop={multiStop(flat)}
+                    itemRef={bindRef(flat)}
+                    itemOnFocus={() => {
+                      list?.enter()
+                      roving?.onFocus()
+                    }}
+                    itemOnBlur={() => {
+                      roving?.onBlur()
+                      if (flat !== undefined)
+                        list?.leave(flat)
+                    }}
                     testID={action.testID ?? (props.testID
                       ? `${props.testID}-action-${index}`
                       : undefined)}
@@ -1254,6 +1468,7 @@ export function ListItem(props: ListItemProps) {
                   )}
                 </View>
               </If>
+              {selectionMark()}
             </>
           )}
     </View>
@@ -1269,6 +1484,10 @@ function ListItemActionButton(props: {
   action: ListItemAction
   color: string
   size: number
+  /** The row's container height; the target fills it (specs.md Measurements). */
+  rowHeight: number
+  /** The row's vertical padding the target cancels so it reaches the row edges. */
+  padY: number
   rowDisabled?: boolean
   /** The element's flat-run Tab stop (a disabled action is never one). */
   tabStop?: boolean
@@ -1278,7 +1497,10 @@ function ListItemActionButton(props: {
   testID?: string
 }) {
   const ripple = createRipple()
+  const tokens = useCompTokens<ListTokenContract>(LIST_TOKEN_NAME, LIST_TOKENS)
+  const focused = signal(false)
   const disabled = () => props.rowDisabled === true || props.action.disabled === true
+  const target = () => Math.max(MIN_TOUCH_TARGET, props.rowHeight)
   return (
     <View
       // An undefined `ref`/handler is not a no-op in the engine ("no setter
@@ -1292,12 +1514,14 @@ function ListItemActionButton(props: {
       focusable={props.tabStop}
       accessibilityLabel={props.action.accessibilityLabel}
       testID={props.testID}
-      {...(props.itemOnFocus === undefined
-        ? {}
-        : { onFocus: props.itemOnFocus })}
-      {...(props.itemOnBlur === undefined
-        ? {}
-        : { onBlur: props.itemOnBlur })}
+      onFocus={() => {
+        focused.set(true)
+        props.itemOnFocus?.()
+      }}
+      onBlur={() => {
+        focused.set(false)
+        props.itemOnBlur?.()
+      }}
       onPress={disabled()
         ? undefined
         : () => props.action.onPress?.()}
@@ -1315,13 +1539,19 @@ function ListItemActionButton(props: {
         ripple: { color: props.color, foreground: true },
       }}
       style={{
-        width: 48,
-        height: 48,
+        width: MIN_TOUCH_TARGET,
+        height: target(),
+        marginTop: -props.padY,
+        marginBottom: -props.padY,
         alignItems: 'center',
         justifyContent: 'center',
         overflow: 'hidden',
-        borderRadius: 24,
+        borderRadius: target() / 2,
+        ...(focused()
+          ? focusCue(tokens)
+          : focusCueOff()),
       }}
+      focusStyle={focusCue(tokens)}
     >
       {IS_ANDROID
         ? null
@@ -1388,6 +1618,16 @@ export function ListExpandGroup(props: ListExpandGroupProps) {
     if (layoutAnimationAllowed())
       LayoutAnimation.configureNext(EXPAND_LAYOUT_SPRING)
   })
+  // The chip's box is the header row's height (specs.md Measurements: the
+  // trailing icon button fills the item) and at least the 48dp target. The
+  // negative margin cancels the row's vertical padding so the box reaches
+  // the row edges.
+  const chipSize = () => {
+    const lines = props.supporting != null
+      ? 2
+      : 1
+    return Math.max(MIN_TOUCH_TARGET, listItemHeight(lines, tokens))
+  }
   const toggle = () => {
     const next = !expanded()
     // Controlled: the prop is the truth (the owner flips it through
@@ -1428,10 +1668,12 @@ export function ListExpandGroup(props: ListExpandGroupProps) {
               ? `${props.testID}-chip`
               : undefined}
             style={{
-              width: EXPAND_CHIP_SIZE,
-              height: EXPAND_CHIP_SIZE,
+              width: chipSize(),
+              height: chipSize(),
+              marginTop: -tokens.listItem.topSpace(),
+              marginBottom: -tokens.listItem.bottomSpace(),
               // md.comp.list.expand.trailing-icon.shape = corner.full.
-              borderRadius: cornerRadiusFrom(md, tokens.expand.trailingIcon.shape(), EXPAND_CHIP_SIZE),
+              borderRadius: cornerRadiusFrom(md, tokens.expand.trailingIcon.shape(), chipSize()),
               alignItems: 'center',
               justifyContent: 'center',
               backgroundColor: colors().chipContainer,
@@ -1565,9 +1807,54 @@ export function SwipeToDismiss(props: SwipeToDismissProps) {
       return
     reset()
   })
+  // The last move's dx. A release on web can report dx 0; without this the
+  // row was left wherever the finger let go (half-open, dismiss text stuck).
+  let dragX = 0
+  let ended = false
+  const finishDrag = (reportedDx: number, velocity: number) => {
+    if (ended)
+      return
+    ended = true
+    if (props.disabled) {
+      reset()
+      dragX = 0
+      return
+    }
+    const dx = reportedDx !== 0
+      ? reportedDx
+      : dragX
+    dragX = 0
+    // vx is points/s (the responder gesture, nsh 0.4); the projection
+    // and the spring velocity share the unit.
+    const projected = dx + velocity * 0.2
+    const projectedDirection: SwipeDismissDirection | null
+      = projected > 0
+        ? 'startToEnd'
+        : projected < 0
+          ? 'endToStart'
+          : null
+    const direction = props.direction ?? 'either'
+    const allowed
+      = projectedDirection != null
+        && (direction === 'either' || direction === projectedDirection)
+    if (allowed && Math.abs(projected) >= DISMISS_POSITIONAL_THRESHOLD) {
+      const span
+        = width() > 0
+          ? width() + DISMISS_POSITIONAL_THRESHOLD
+          : 1200
+      settle(projectedDirection === 'startToEnd'
+        ? span
+        : -span, velocity)
+    }
+    else {
+      settle(0, velocity)
+    }
+  }
   // The responder claims only on a horizontally dominant MOVE (the
   // slider's recipe) — reads props at call time, so a disable or a
-  // direction change applies to the very next gesture.
+  // direction change applies to the very next gesture. panActivation lets
+  // the scroll view around wait until the drag is clearly horizontal, so a
+  // single fast swipe still follows the pointer.
   const responder = PanResponder.create({
     onStartShouldSetPanResponder: () => false,
     onMoveShouldSetPanResponder: (_, g) => {
@@ -1576,6 +1863,8 @@ export function SwipeToDismiss(props: SwipeToDismissProps) {
       return Math.abs(g.dx) >= 6 && Math.abs(g.dx) > Math.abs(g.dy)
     },
     onPanResponderGrant: () => {
+      ended = false
+      dragX = 0
       if (settling)
         reset()
     },
@@ -1583,45 +1872,26 @@ export function SwipeToDismiss(props: SwipeToDismissProps) {
       // A disable mid-drag lands the row home on every later move — the
       // finger keeps sliding over an inert row.
       if (props.disabled) {
+        dragX = 0
         x.set(0)
         return
       }
+      dragX = g.dx
       x.set(g.dx)
     },
     onPanResponderRelease: (_, g) => {
-      if (props.disabled) {
-        reset()
-        return
-      }
-      // vx is points/s (the responder gesture, nsh 0.4); the projection
-      // and the spring velocity share the unit.
-      const velocity = g.vx
-      const projected = g.dx + velocity * 0.2
-      const projectedDirection: SwipeDismissDirection | null
-        = projected > 0
-          ? 'startToEnd'
-          : projected < 0
-            ? 'endToStart'
-            : null
-      const direction = props.direction ?? 'either'
-      const allowed
-        = projectedDirection != null
-          && (direction === 'either' || direction === projectedDirection)
-      if (allowed && Math.abs(projected) >= DISMISS_POSITIONAL_THRESHOLD) {
-        const span
-          = width() > 0
-            ? width() + DISMISS_POSITIONAL_THRESHOLD
-            : 1200
-        settle(projectedDirection === 'startToEnd'
-          ? span
-          : -span, velocity)
-      }
-      else if (g.dx !== 0) {
-        settle(0, velocity)
-      }
+      finishDrag(g.dx, g.vx)
+    },
+    onPanResponderEnd: (_, g) => {
+      finishDrag(g.dx, g.vx)
     },
     // The system took the touch (a scroll claimed it): spring home.
+    // A release that already settled must not be pulled back by a later end.
     onPanResponderTerminate: () => {
+      if (ended)
+        return
+      ended = true
+      dragX = 0
       if (!props.disabled)
         settle(0, 0)
     },
@@ -1632,6 +1902,7 @@ export function SwipeToDismiss(props: SwipeToDismissProps) {
       // The panHandlers ride the component ROOT — the view a drag NAMES
       // (the slider/drawer precedent: the touch path anchors at the
       // selected view, so a gesture host one level down is never asked).
+      panActivation={{ activeOffsetX: 10, failOffsetY: 16 }}
       {...responder.panHandlers}
       // The background shares the row's rest frame (the row's own shape
       // still morphs on press inside it).

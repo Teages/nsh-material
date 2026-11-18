@@ -106,20 +106,21 @@ test('anatomy: headline, leading icon, close and bottom actions render; disabled
   expect(app.shows('id:ss-modal-body')).toBe(true)
 })
 
-test('a11y: the sheet is a named group with an always-present enabled close; the scrim is a hidden backdrop', async () => {
+test('a11y: the sheet is a named dialog with an always-present enabled close; the scrim is a hidden backdrop', async () => {
   const app = await open('./tests/fixtures/side-sheet.tsx', { clock: {}, width: 900, height: 1400 })
-  // Standard dock: the headline names the group; the close icon button is
-  // always present and non-disabled (accessibility.md: a close affordance is
-  // always present; Tab lands on a non-disabled icon button).
-  expect(app.shows('role:group[Filters]')).toBe(true)
+  // Standard dock: the headline names the dialog; the close icon button is
+  // always present and non-disabled (accessibility.md: the role is Dialog,
+  // and a close affordance is always present; Tab lands on a non-disabled
+  // icon button).
+  expect(app.shows('role:dialog[Filters]')).toBe(true)
   expect(app.shows('role:button[Close side sheet]')).toBe(true)
   expect(app.enabled('id:ss-std-close')).toBe(true)
 
   await app.press('id:ss-modal-open')
   await app.waitFor('id:ss-modal-scrim')
-  // Modal sheet: named group, always-present close, actions in the documented
+  // Modal sheet: named dialog, always-present close, actions in the documented
   // dismissive → confirming order (Cancel before Save).
-  expect(app.shows('role:group[Photo details]')).toBe(true)
+  expect(app.shows('role:dialog[Photo details]')).toBe(true)
   expect(app.shows('role:button[Close side sheet]')).toBe(true)
   expect(app.enabled('id:ss-modal-close')).toBe(true)
   const texts = app.texts()
@@ -227,6 +228,11 @@ test('modal focus scope: the background stays unreachable by Tab while open (mac
   // focus scope must keep the background probe unfocused.
   for (let i = 0; i < 8; i++) await app.keyboard.press('tab')
   expect(app.texts().find(t => t.startsWith('bg-focus:'))).toBe('bg-focus:no')
+  // Eight tabs from the close button land on it again (leading, close,
+  // cancel, save, then the cycle). Enter dismisses through that close stop,
+  // which a focus that had left the sheet would not.
+  await app.keyboard.press('enter')
+  await app.waitFor('id:ss-modal-scrim', { state: 'gone' })
 })
 
 test('leading action: a labelled button fires its handler without dismissing the sheet', async () => {

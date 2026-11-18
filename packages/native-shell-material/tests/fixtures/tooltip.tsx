@@ -437,6 +437,7 @@ function TooltipDemoApp() {
           label="Manual tooltip"
           trigger="controlled"
           open={manualOpen()}
+          onDismiss={() => manualOpen.set(false)}
           testID="tt-manual"
         >
           <Tile id="tt-manual-tile" glyph="M" />

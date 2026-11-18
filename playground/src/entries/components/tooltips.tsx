@@ -26,13 +26,26 @@ import { signal, Text, View } from 'nsh'
 function PlainDemo() {
   const md = useMaterialTheme()
   const likes = signal(0)
+  // The icon button is the one Tab stop. A second stop on the tooltip
+  // wrapper would be an unnamed button, and moving focus onto the icon
+  // would dismiss the tip (accessibility.md: keyboard can reveal a tooltip,
+  // and focus stays on the control the tip describes).
+  const focused = signal(false)
   return (
     <View class="flex-row flex-wrap items-center gap-4 pt-12">
-      <Tooltip label="Loved it" testID="demo-tooltip">
+      <Tooltip
+        label="Loved it"
+        wrapper="neutral"
+        reveal={focused()}
+        testID="demo-tooltip"
+      >
         <IconButton
+          accessibilityLabel="Loved it"
           variant="standard"
           icon={<Icon name="favorite" size={24} color={md.sys.color.primary()} />}
           onPress={() => likes.update(n => n + 1)}
+          onFocus={() => focused.set(true)}
+          onBlur={() => focused.set(false)}
           testID="demo-tooltip-like"
         />
       </Tooltip>
@@ -55,7 +68,13 @@ function PlainManualInvocationDemo() {
   return (
     <View class="flex-col items-start gap-3 pt-12">
       <View class="flex-row flex-wrap items-center gap-3">
-        <Tooltip trigger="controlled" open={open()} label="Loved it" testID="demo-tooltip-manual">
+        <Tooltip
+          trigger="controlled"
+          open={open()}
+          onDismiss={() => open.set(false)}
+          label="Loved it"
+          testID="demo-tooltip-manual"
+        >
           <View class="h-12 w-12 items-center justify-center" testID="demo-tooltip-manual-trigger">
             <Icon name="favorite" size={24} color={md.sys.color.primary()} />
           </View>
@@ -194,11 +213,18 @@ function RichManualInvocationDemo() {
   )
 }
 
+/**
+ * Room above the anchor for an upward rich card (padding 12 + subhead +
+ * body + action ≈ 136) plus the 8dp caret and the 4dp gap, so the card
+ * stays inside the demo instead of covering the section title.
+ */
+const RICH_CARET_CLEARANCE = 168
+
 function RichWithCaretDemo() {
   const md = useMaterialTheme()
   const restores = signal(0)
   return (
-    <View class="flex-row flex-wrap items-center gap-4 pt-24">
+    <View class="flex-row flex-wrap items-center gap-4" style={{ paddingTop: RICH_CARET_CLEARANCE }}>
       <RichTooltip
         caret="above"
         headline="Photo archived"

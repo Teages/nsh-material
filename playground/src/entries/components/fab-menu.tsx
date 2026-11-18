@@ -42,7 +42,7 @@ function BasicDemo() {
         </Text>
       </View>
       <View
-        class="relative h-64 self-stretch overflow-hidden border"
+        class="relative h-64 self-stretch border"
         style={{
           borderRadius: md.sys.shape.corner.medium(),
           borderColor: md.sys.color.outlineVariant(),

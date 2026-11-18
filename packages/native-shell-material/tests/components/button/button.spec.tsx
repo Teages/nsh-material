@@ -30,7 +30,7 @@ import type { ComponentTokenTree } from '../../../src/foundation/token/component
 import { open } from 'nsh/test'
 import { expect, test } from 'vitest'
 import { createThemeSource, extendRef, extendSys, lightSys, materialRef } from '../../../src'
-import { iconButtonColors, textActionThemeOverrides, TOGGLE_SELECTED_STROKE_WIDTH, toggleIconState } from '../../../src/components/button'
+import { iconButtonColors, iconButtonTouchFrame, textActionThemeOverrides, TOGGLE_SELECTED_STROKE_WIDTH, toggleIconState } from '../../../src/components/button'
 import { ICON_BUTTON_TOKENS } from '../../../src/components/button/icon-button-tokens'
 import {
   BUTTON_SIZES,
@@ -81,13 +81,21 @@ test('loading: not pressable while loading, released after it ends', async () =>
   expect(app.texts()).toContain('100')
 })
 
-test('toggle icon rule: selected assets win; a built-in fallback gains the house stroke', () => {
+test('toggle icon rule: selected assets win; a closed built-in fills, otherwise the house stroke', () => {
   // The pure API→paint rule (the component uses this same helper): selected
-  // prefers selectedIcon, otherwise reuses the regular icon; only a built-in
-  // Canvas glyph with no selected asset gets the weight step.
+  // prefers selectedIcon; a closed built-in fills; any other built-in with
+  // no selected asset gets the weight step. An unselected toggle stays outlined.
+  expect(toggleIconState({ icon: 'favorite' }).filled).toBe(false)
   expect(toggleIconState({ icon: 'favorite' }).strokeWidth).toBeUndefined()
-  const fallback = toggleIconState({ icon: 'favorite', selected: true })
-  expect(fallback.icon).toBe('favorite')
+  expect(toggleIconState({ icon: 'favorite', preferFilled: true }).filled).toBe(true)
+  const heart = toggleIconState({ icon: 'favorite', selected: true })
+  expect(heart.icon).toBe('favorite')
+  expect(heart.filled).toBe(true)
+  expect(heart.strokeWidth).toBeUndefined()
+  expect(toggleIconState({ icon: 'favorite', selected: false }).filled).toBe(false)
+  const fallback = toggleIconState({ icon: 'add', selected: true })
+  expect(fallback.icon).toBe('add')
+  expect(fallback.filled).toBe(false)
   expect(fallback.strokeWidth).toBe(TOGGLE_SELECTED_STROKE_WIDTH)
   expect(TOGGLE_SELECTED_STROKE_WIDTH).toBe(2.5)
   const supplied = toggleIconState({
@@ -96,6 +104,7 @@ test('toggle icon rule: selected assets win; a built-in fallback gains the house
     selected: true,
   })
   expect(supplied.icon).toBe('star')
+  expect(supplied.filled).toBe(false)
   expect(supplied.strokeWidth).toBeUndefined()
   // SVG/Iconify assets cannot be reweighted, so they keep their own stroke.
   const iconify = toggleIconState({
@@ -103,6 +112,7 @@ test('toggle icon rule: selected assets win; a built-in fallback gains the house
     selected: true,
   })
   expect(iconify.strokeWidth).toBeUndefined()
+  expect(iconify.filled).toBe(false)
 })
 
 test('button selectedIcon: the selected toggle paints the caller asset', async () => {
@@ -479,6 +489,28 @@ test('icon button widths: container width = icon + the width config\'s per-side 
   expect(t.xlarge.icon.size() + t.xlarge.wide.leadingSpace() + t.xlarge.wide.trailingSpace()).toBe(184)
 })
 
+test('icon button touch frame: the border box is at least 48dp and the margin box stays visual', () => {
+  // Web hit-tests the border box. Negative margins keep a parent's measurement
+  // on the visual container (xs/narrow 28×32, default small 40×40).
+  const xs = iconButtonTouchFrame(28, 32)
+  expect(xs.width).toBe(48)
+  expect(xs.height).toBe(48)
+  expect(xs.width + xs.marginLeft + xs.marginRight).toBe(28)
+  expect(xs.height + xs.marginTop + xs.marginBottom).toBe(32)
+  const small = iconButtonTouchFrame(40, 40)
+  expect(small.width).toBe(48)
+  expect(small.width + small.marginLeft + small.marginRight).toBe(40)
+  const medium = iconButtonTouchFrame(56, 56)
+  expect(medium).toEqual({
+    width: 56,
+    height: 56,
+    marginTop: 0,
+    marginRight: 0,
+    marginBottom: 0,
+    marginLeft: 0,
+  })
+})
+
 test('icon button widths: sub-48dp narrow targets are lifted by hit-slop on BOTH axes', () => {
   // hub specs.md Target sizes: "Extra small and small icon buttons must
   // have a target size of 48x48dp or larger" — the narrow widths of the
@@ -498,6 +530,17 @@ test('icon button sizes and widths: non-default configurations render and stay p
   await app.press('id:ib-width-narrow')
   await app.press('id:ib-width-wide')
   expect(app.texts()).toContain('Taps: 4')
+})
+
+test('icon button web target: the measured frame stays the visual size', async () => {
+  const app = await open('./tests/fixtures/icon-button.tsx', { platform: 'web', clock: {} })
+  // The press host is 48dp with negative margins. The hugging wrapper reads
+  // the margin box: xs/narrow 28×32, then lg/wide 128×96, then sm 40×40.
+  await app.waitFor('text:28x32')
+  await app.press('id:ib-dynamic')
+  await app.waitFor('text:128x96')
+  await app.press('id:ib-dynamic')
+  await app.waitFor('text:40x40')
 })
 
 test('icon button size/width: ONE instance re-resolves its frame when the props flip after mount', async () => {

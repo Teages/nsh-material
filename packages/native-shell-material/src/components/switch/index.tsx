@@ -84,6 +84,19 @@ const CHECKED_OFFSET = 24
  * header); other platforms render the ported ink.
  */
 const IS_ANDROID = platform.os === 'android'
+/**
+ * Web hit-tests the border box (`elementFromPoint`). `hitSlop` never grows
+ * that box, so the press host expands by [[switchWebOutset]] instead.
+ */
+const IS_WEB = platform.os === 'web'
+
+/**
+ * specs.md Focused › Focus indicator: 3dp secondary, 2dp outside the track.
+ * The pinned `md.sys.state.focusIndicator` rows are null, so these are the
+ * fallback when a theme has not assigned the token.
+ */
+const FOCUS_RING_THICKNESS = 3
+const FOCUS_RING_OFFSET = 2
 
 /**
  * The state a resolver call resolves. Precedence mirrors the engine's
@@ -294,8 +307,11 @@ export function switchDragTarget(offset: number, max: number): boolean {
  * The MD3 switch: a 52×32 full-round track with a spring-animated handle,
  * rebuilt on the token stack (see the header).
  *
- * The track IS the press host — role="switch" (its accessibility role),
- * hitSlop-lifted to the 48dp target. The track does NOT clip its children
+ * The track IS the press host — role="switch" (its accessibility role).
+ * Native lifts it to the 48dp target with hitSlop. Web hit-tests the border
+ * box, so there the host grows by `switchWebOutset` and negative margins keep
+ * the margin box on the 52×32 track; the painted track and the focus ring
+ * stay on that visual face. The track does NOT clip its children
  * (the 40dp hover/focus halo at the handle must extend past it, like
  * androidx's unbounded thumb ripple); the pressed ink lives in its own
  * absolute, rounded, clipping layer instead. The handle renders inside it as
@@ -308,18 +324,16 @@ export function switchDragTarget(offset: number, max: number): boolean {
  */
 /**
  * The hub's `focus.indicator.*` ring as an nsh OUTLINE (the native channel for
- * a line outside the border). The thickness/offset VALUES are absent from both
- * pinned snapshots (sys.json `focusIndicator` note), so the defaults read
- * `null` and no ring is drawn — the focus state layer remains the cue. A theme
- * that assigns `comp.switch.focus.indicator.thickness` / `.offset` gets a real
- * ring here: the channel is wired, not an inert null.
+ * a line outside the border). Thickness and offset fall back to the specs.md
+ * 3dp / 2dp rows while the pinned sys values are null; a theme that assigns
+ * the tokens wins. A non-positive thickness draws nothing.
  */
 export function switchFocusIndicator(
   tokens: ComponentTokenTree<SwitchTokenContract>,
 ): ViewStyle {
-  const thickness = tokens.focus.indicator.thickness()
-  const offset = tokens.focus.indicator.offset()
-  if (thickness === null || offset === null)
+  const thickness = tokens.focus.indicator.thickness() ?? FOCUS_RING_THICKNESS
+  const offset = tokens.focus.indicator.offset() ?? FOCUS_RING_OFFSET
+  if (thickness <= 0)
     return {}
   return {
     outlineWidth: thickness,
@@ -327,6 +341,27 @@ export function switchFocusIndicator(
     outlineOffset: offset,
     outlineStyle: 'solid',
   }
+}
+
+/**
+ * How far a track must grow on every side to meet the 48dp target.
+ * `hitSlopForTarget`'s symmetric slop: the 32dp track → 8dp, so the border
+ * box is at least 48×48 (a 52×32 track becomes 68×48). Zero when the track
+ * already meets the target on its shorter side.
+ */
+export function switchTargetOutset(width: number, height: number): number {
+  return hitSlopForTarget(width, height) ?? 0
+}
+
+/**
+ * [[switchTargetOutset]] on web, where `hitSlop` does not grow the border box
+ * `elementFromPoint` uses. Zero off web (native keeps `hitSlop`). Negative
+ * margins of this outset keep the margin box on the 52×32 track.
+ */
+function switchWebOutset(width: number, height: number): number {
+  if (!IS_WEB)
+    return 0
+  return switchTargetOutset(width, height)
 }
 
 /**
@@ -512,6 +547,22 @@ export function Switch(props: SwitchProps) {
     },
   })
 
+  /**
+   * The painted track (border, fill, handle). On web it is inset inside the
+   * expanded press host; elsewhere it IS the host.
+   */
+  const trackChrome = () => ({
+    borderRadius: cornerRadiusFrom(md, tokens.track.shape(), tokens.track.height()),
+    borderWidth: tokens.track.outline.width(),
+    borderColor: colors().trackOutline ?? 'transparent',
+    backgroundColor: colors().track,
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    transitionProperty: 'backgroundColor, borderColor',
+    ...springTransition(springFrom(md, 'fastSpatial'), bezierFrom(md, 'standard')),
+  })
+  const outset = () => switchWebOutset(tokens.track.width(), tokens.track.height())
+
   return (
     <View
       role="switch"
@@ -530,11 +581,24 @@ export function Switch(props: SwitchProps) {
       }}
       accessibilityState={{ checked: !!props.checked, disabled: !!props.disabled }}
       accessibilityLabel={props.accessibilityLabel ?? 'Switch'}
-      hitSlop={hitSlopForTarget(tokens.track.width(), tokens.track.height())}
+      hitSlop={outset() > 0
+        ? undefined
+        : hitSlopForTarget(tokens.track.width(), tokens.track.height())}
       testID={props.testID}
       onTouchStart={(e) => {
-        if (!props.disabled)
+        if (props.disabled)
+          return
+        const o = outset()
+        if (o === 0) {
           ripple.touchProps.onTouchStart(e)
+          return
+        }
+        // The ink is laid out in the 52×32 track, inside the expanded host.
+        ripple.touchProps.onTouchStart({
+          ...e,
+          locationX: e.locationX - o,
+          locationY: e.locationY - o,
+        })
       }}
       onMouseMove={() => {
         if (!hovered())
@@ -545,7 +609,18 @@ export function Switch(props: SwitchProps) {
       }}
       onPressDown={(e) => {
         if (!props.disabled) {
-          ripple.touchProps.onPressDown(e)
+          const o = outset()
+          if (o === 0) {
+            ripple.touchProps.onPressDown(e)
+          }
+          else {
+            ripple.touchProps.onPressDown({
+              ...e,
+              position: e.position
+                ? { x: e.position.x - o, y: e.position.y - o }
+                : e.position,
+            })
+          }
           pressed.set(true)
           // androidx presses with SnapSpec: the pressed size and the
           // pressed offset land at once (ThumbNode's pressed measure
@@ -565,7 +640,9 @@ export function Switch(props: SwitchProps) {
         // effect owns both springs.
         pressed.set(false)
       }}
-      onLayout={ripple.touchProps.onLayout}
+      onLayout={outset() > 0
+        ? undefined
+        : ripple.touchProps.onLayout}
       onFocus={() => focused.set(true)}
       onBlur={() => focused.set(false)}
       android={{
@@ -578,27 +655,74 @@ export function Switch(props: SwitchProps) {
       }}
       class={props.class}
       style={[
-        {
-          width: tokens.track.width(),
-          height: tokens.track.height(),
-          borderRadius: cornerRadiusFrom(md, tokens.track.shape(), tokens.track.height()),
-          borderWidth: tokens.track.outline.width(),
-          borderColor: colors().trackOutline ?? 'transparent',
-          backgroundColor: colors().track,
-          flexDirection: 'row',
-          alignItems: 'center',
-          transitionProperty: 'backgroundColor, borderColor',
-          ...springTransition(springFrom(md, 'fastSpatial'), bezierFrom(md, 'standard')),
-        },
+        (() => {
+          const width = tokens.track.width()
+          const height = tokens.track.height()
+          const o = outset()
+          // accessibility.md Cursor: a hand pointer while the control can be used.
+          const cursor = props.disabled ? 'default' as const : 'pointer' as const
+          if (o === 0) {
+            return {
+              width,
+              height,
+              cursor,
+            }
+          }
+          // Border box meets the 48dp target. Negative margins keep the
+          // margin box on the 52×32 track so neighboring rows do not move.
+          return {
+            width: width + o * 2,
+            height: height + o * 2,
+            marginTop: -o,
+            marginRight: -o,
+            marginBottom: -o,
+            marginLeft: -o,
+            cursor,
+            // The spec ring is drawn on the visual track, not this hit box.
+            outlineStyle: 'none' as const,
+          }
+        })(),
         props.style,
       ]}
       // No whole-track hover/focus blend: the state layer is the circle on
-      // the handle below (androidx paints it on the thumb). The interaction
-      // rows' own TRACK colors still reach `backgroundColor: colors().track`;
-      // the focus indicator ring stays on the focus state.
-      focusStyle={switchFocusIndicator(tokens)}
+      // the handle (androidx paints it on the thumb). Native draws the focus
+      // ring on this box (it is the track). Web draws it on the visual face.
+      hoverStyle={props.disabled
+        ? undefined
+        : { cursor: 'pointer' }}
+      activeStyle={props.disabled
+        ? undefined
+        : { cursor: 'pointer' }}
+      focusStyle={outset() > 0
+        ? { outlineStyle: 'none' }
+        : switchFocusIndicator(tokens)}
     >
-      {/* The pressed ink (non-Android) — inside its own clip layer. The
+      {/* The painted track. On web it sits inside the expanded hit box so the
+          52×32 pill does not stretch to the 48dp target; elsewhere it fills
+          the host. pointerEvents none on web lets the host own the hit. */}
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        onLayout={outset() > 0
+          ? ripple.touchProps.onLayout
+          : undefined}
+        style={outset() > 0
+          ? {
+              position: 'absolute',
+              top: outset(),
+              right: outset(),
+              bottom: outset(),
+              left: outset(),
+              pointerEvents: 'none',
+              ...trackChrome(),
+            }
+          : {
+              width: tokens.track.width(),
+              height: tokens.track.height(),
+              ...trackChrome(),
+            }}
+      >
+        {/* The pressed ink (non-Android) — inside its own clip layer. The
           ROOT no longer clips (`overflow` removed): the 40dp hover/focus halo
           at the handle must extend past the 24dp handle and the 32dp track,
           matching androidx's unbounded thumb ripple (Switch.kt:176-197
@@ -608,95 +732,95 @@ export function Switch(props: SwitchProps) {
           background/border radius does not clip by itself. This absolute
           layer (the track's radius, the border-box inset) restores exactly the
           old ink clip; nothing else in the root needs one. */}
-      {IS_ANDROID
-        ? null
-        : (
-            <View
-              testID={props.testID
-                ? `${props.testID}-ink`
-                : undefined}
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-              style={{
-                pointerEvents: 'none',
-                position: 'absolute',
-                top: -tokens.track.outline.width(),
-                left: -tokens.track.outline.width(),
-                right: -tokens.track.outline.width(),
-                bottom: -tokens.track.outline.width(),
-                borderRadius: cornerRadiusFrom(md, tokens.track.shape(), tokens.track.height()),
-                overflow: 'hidden',
-              }}
-            >
-              {ripple.ink(colors().stateLayer)}
-            </View>
-          )}
-      {/* The handle slot: the constant 24dp box the slide owns —
+        {IS_ANDROID
+          ? null
+          : (
+              <View
+                testID={props.testID
+                  ? `${props.testID}-ink`
+                  : undefined}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                style={{
+                  pointerEvents: 'none',
+                  position: 'absolute',
+                  top: -tokens.track.outline.width(),
+                  left: -tokens.track.outline.width(),
+                  right: -tokens.track.outline.width(),
+                  bottom: -tokens.track.outline.width(),
+                  borderRadius: cornerRadiusFrom(md, tokens.track.shape(), tokens.track.height()),
+                  overflow: 'hidden',
+                }}
+              >
+                {ripple.ink(colors().stateLayer)}
+              </View>
+            )}
+        {/* The handle slot: the constant 24dp box the slide owns —
           marginLeft = restInset(box) − outlineWidth in border-box
           coordinates; the springing translateX moves the circle and the
           icons together (checked offset lands the RIGHT edge per androidx
           ThumbNode: box left edge 4 + travel 20 = 24). A constant box is
           what lets ONE scale own every visual diameter (HANDLE_BOX). */}
-      <View
-        accessibilityElementsHidden
-        style={{
-          marginLeft: restInset(tokens, restHandleSize(tokens, props.icons, true)) - tokens.track.outline.width(),
-          width: restHandleSize(tokens, props.icons, true),
-          height: restHandleSize(tokens, props.icons, true),
-          transform: [
-            { translateX: x },
-          ],
-        }}
-      >
-        {/* The hover/focus state-layer circle (40dp from the token row),
+        <View
+          accessibilityElementsHidden
+          style={{
+            marginLeft: restInset(tokens, restHandleSize(tokens, props.icons, true)) - tokens.track.outline.width(),
+            width: restHandleSize(tokens, props.icons, true),
+            height: restHandleSize(tokens, props.icons, true),
+            transform: [
+              { translateX: x },
+            ],
+          }}
+        >
+          {/* The hover/focus state-layer circle (40dp from the token row),
             centered on the constant handle box and riding the slot's
             translateX with the handle. Decorative. The root does NOT clip, so
             the halo extends past the 24dp handle and the 32dp track like
             androidx's unbounded thumb ripple (Switch.kt:176-197); only an
             ancestor that itself clips (a Scroll/List viewport or any
             overflow-hidden container) can bound it. */}
-        {stateLayerVisible()
-          ? (
-              <View
-                testID={props.testID
-                  ? `${props.testID}-state-layer`
-                  : undefined}
-                accessibilityElementsHidden
-                style={{
-                  position: 'absolute',
-                  left: layerCircle().inset,
-                  top: layerCircle().inset,
-                  width: layerCircle().size,
-                  height: layerCircle().size,
-                  borderRadius: cornerRadiusFrom(md, tokens.stateLayer.shape(), layerCircle().size),
-                  backgroundColor: stateLayerColor(),
-                  pointerEvents: 'none',
-                }}
-              />
-            )
-          : null}
-        {/* The handle circle, inset 0 in the slot: the center-origin scale
+          {stateLayerVisible()
+            ? (
+                <View
+                  testID={props.testID
+                    ? `${props.testID}-state-layer`
+                    : undefined}
+                  accessibilityElementsHidden
+                  style={{
+                    position: 'absolute',
+                    left: layerCircle().inset,
+                    top: layerCircle().inset,
+                    width: layerCircle().size,
+                    height: layerCircle().size,
+                    borderRadius: cornerRadiusFrom(md, tokens.stateLayer.shape(), layerCircle().size),
+                    backgroundColor: stateLayerColor(),
+                    pointerEvents: 'none',
+                  }}
+                />
+              )
+            : null}
+          {/* The handle circle, inset 0 in the slot: the center-origin scale
             spreads every diameter about the slot's center — 16/24
             unselected rest, 24 selected rest, 28 pressed — landing the
             official rest insets (8) and pressed bounds (off 2..30, on
             22..50 in track coordinates) exactly. */}
-        <View
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            borderRadius: cornerRadiusFrom(md, tokens.handle.shape(), restHandleSize(tokens, props.icons, true)),
-            backgroundColor: colors().handle,
-            transform: [
-              { scale: handleScale },
-            ],
-            transitionProperty: 'backgroundColor',
-            ...springTransition(springFrom(md, 'fastSpatial'), bezierFrom(md, 'standard')),
-          }}
-        />
-        {/* On/off icons — resident absolute layers (no layout footprint;
+          <View
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              borderRadius: cornerRadiusFrom(md, tokens.handle.shape(), restHandleSize(tokens, props.icons, true)),
+              backgroundColor: colors().handle,
+              transform: [
+                { scale: handleScale },
+              ],
+              transitionProperty: 'backgroundColor',
+              ...springTransition(springFrom(md, 'fastSpatial'), bezierFrom(md, 'standard')),
+            }}
+          />
+          {/* On/off icons — resident absolute layers (no layout footprint;
             each centers in the slot, so the scale never resizes the glyph
             — androidx keeps the icon 16dp at every handle size), trading
             places on the fast-effects spring; both fade while disabled.
@@ -704,51 +828,70 @@ export function Switch(props: SwitchProps) {
             only in configuration 3 — so the selected-only configuration has
             no glyph layer on the off handle at all (the anatomy that makes
             the rule observable headlessly). Decorative (hidden from a11y). */}
-        {showOnIcon()
-          ? (
-              <View
-                testID={props.testID
-                  ? `${props.testID}-icon-on`
-                  : undefined}
-                accessibilityElementsHidden
-                style={{
-                  position: 'absolute',
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  opacity: onIconOpacity,
-                }}
-              >
-                <Icon name="check" size={tokens.selected.icon.size()} color={colors().icon} />
-              </View>
-            )
-          : null}
-        {showOffIcon()
-          ? (
-              <View
-                testID={props.testID
-                  ? `${props.testID}-icon-off`
-                  : undefined}
-                accessibilityElementsHidden
-                style={{
-                  position: 'absolute',
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  opacity: offIconOpacity,
-                }}
-              >
-                <Icon name="close" size={tokens.unselected.icon.size()} color={colors().icon} />
-              </View>
-            )
-          : null}
+          {showOnIcon()
+            ? (
+                <View
+                  testID={props.testID
+                    ? `${props.testID}-icon-on`
+                    : undefined}
+                  accessibilityElementsHidden
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    opacity: onIconOpacity,
+                  }}
+                >
+                  <Icon name="check" size={tokens.selected.icon.size()} color={colors().icon} />
+                </View>
+              )
+            : null}
+          {showOffIcon()
+            ? (
+                <View
+                  testID={props.testID
+                    ? `${props.testID}-icon-off`
+                    : undefined}
+                  accessibilityElementsHidden
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    opacity: offIconOpacity,
+                  }}
+                >
+                  <Icon name="close" size={tokens.unselected.icon.size()} color={colors().icon} />
+                </View>
+              )
+            : null}
+        </View>
       </View>
+      {outset() > 0 && focused() && !props.disabled
+        ? (
+            <View
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={{
+                position: 'absolute',
+                top: outset(),
+                right: outset(),
+                bottom: outset(),
+                left: outset(),
+                borderRadius: cornerRadiusFrom(md, tokens.track.shape(), tokens.track.height()),
+                pointerEvents: 'none',
+                ...switchFocusIndicator(tokens),
+              }}
+            />
+          )
+        : null}
     </View>
   )
 }

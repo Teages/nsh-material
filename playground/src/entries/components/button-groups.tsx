@@ -112,6 +112,29 @@ function MultiSelectDemo() {
 }
 
 /**
+ * Custom-item count. Its color follows the segment: the caller owns the
+ * content paint, and a selected toggle's label is on-secondary-container
+ * (button-groups/specs.md "States").
+ */
+function SharedCount(props: { selected: () => boolean }) {
+  const md = useMaterialTheme()
+  const color = () => props.selected()
+    ? md.sys.color.onSecondaryContainer()
+    : md.sys.color.onSurface()
+  return (
+    <View class="flex-row items-center gap-1">
+      <Icon name="share" size={20} color={color()} />
+      <Text style={{
+        ...typeStyleFrom(md, 'labelLarge'),
+        color: color(),
+      }}
+      >3
+      </Text>
+    </View>
+  )
+}
+
+/**
  * The hub's mixed common layout: a labeled segment, an icon-only segment
  * and a custom item — the custom element (icon + count) replaces the
  * icon/label slots while the group keeps the press host, silhouette,
@@ -126,20 +149,10 @@ function CustomItemDemo() {
       <ConnectedButtonGroup
         options={[
           { id: 'All', label: 'All', icon: 'image' },
-          { id: 'Starred', icon: 'star' },
+          { id: 'Starred', icon: 'star', accessibilityLabel: 'Starred' },
           {
             id: 'Shared',
-            content: (
-              <View class="flex-row items-center gap-1">
-                <Icon name="share" size={20} />
-                <Text style={{
-                  ...typeStyleFrom(md, 'labelLarge'),
-                  color: md.sys.color.onSurface(),
-                }}
-                >3
-                </Text>
-              </View>
-            ),
+            content: <SharedCount selected={() => value().includes('Shared')} />,
           },
         ]}
         value={value()}
@@ -165,22 +178,24 @@ function CustomItemDemo() {
  */
 function VerticalGroupDemo() {
   const md = useMaterialTheme()
-  const value = signal<string[]>(['All'])
-  const selected = computed(() => value()[0] ?? 'none')
+  const resting = signal<string[]>(['All'])
+  const expanding = signal<string[]>(['All'])
+  const restingSelected = computed(() => resting()[0] ?? 'none')
+  const expandingSelected = computed(() => expanding()[0] ?? 'none')
   return (
     <View class="flex-col gap-3">
       <View class="flex-row items-start gap-6">
         <ConnectedButtonGroup
           options={LIBRARY_ACTIONS}
-          value={value()}
-          onChange={next => value.set(next)}
+          value={resting()}
+          onChange={next => resting.set(next)}
           orientation="vertical"
           testID="demo-buttongroup-vertical"
         />
         <ConnectedButtonGroup
           options={LIBRARY_ACTIONS}
-          value={value()}
-          onChange={next => value.set(next)}
+          value={expanding()}
+          onChange={next => expanding.set(next)}
           orientation="vertical"
           expandOnPress
           style={{ height: 172 }}
@@ -191,7 +206,13 @@ function VerticalGroupDemo() {
         ...typeStyleFrom(md, 'bodySmall'),
         color: md.sys.color.onSurfaceVariant(),
       }}
-      >Selected: {selected()}
+      >Resting: {restingSelected()}
+      </Text>
+      <Text style={{
+        ...typeStyleFrom(md, 'bodySmall'),
+        color: md.sys.color.onSurfaceVariant(),
+      }}
+      >Expand: {expandingSelected()}
       </Text>
     </View>
   )

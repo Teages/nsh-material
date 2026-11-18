@@ -372,6 +372,7 @@ test('resolver surface: exported colors shape matches the fixture probes', () =>
     'container',
     'icon',
     'labelText',
+    'outline',
     'stateLayer',
   ])
 })

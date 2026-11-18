@@ -1,7 +1,9 @@
 /**
  * MD3 tri-state checkbox: an 18dp box at a 2dp corner inside the 40dp
- * corner-full state-layer circle (the press host, lifted to the 48dp target
- * with hitSlop). Boolean and `"mixed"` states, an optional error set, and the
+ * corner-full state-layer circle. Native lifts the press host to the 48dp
+ * target with hitSlop; web grows the border box to 48dp (hit-testing ignores
+ * hitSlop) and keeps the 40dp circle, with its 3dp secondary focus ring,
+ * inside. Boolean and `"mixed"` states, an optional error set, and the
  * androidx Expressive `roundedStrokes` check. Given `label`, the same box
  * renders as the Material checkbox row: the 48dp row — label included — is
  * the one control, the box inside it presenting only (the hub's "select
@@ -19,7 +21,7 @@
  * this component; the `roundedStrokes` branch owns its stroke.
  */
 
-import type { CanvasRenderingContext2D } from 'nsh'
+import type { CanvasRenderingContext2D, GestureResponderEvent, PressEvent, ViewStyle } from 'nsh'
 import type { SpringPreset } from '../../foundation/motion'
 
 import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
@@ -41,6 +43,7 @@ import { Icon } from '../../foundation/icon'
 import { exitOverlayFrom, springPresetFrom, springTo, timingTo } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { hitSlopForTarget, springTransition, withAlpha } from '../../foundation/style'
+import { SYS_A11Y } from '../../foundation/theme/tokens/sys'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom, durationFrom, easingFrom, springFrom, typeStyleFrom } from '../../foundation/token/read'
@@ -100,12 +103,13 @@ export interface CheckboxProps {
    */
   accessibilityLabel?: string
   /**
-   * `accessibilityHint` on the control: what activating it does, when the
-   * name alone cannot say it (a validation rule, say — the accessibility
-   * state set has no invalid state to announce).
+   * `accessibilityHint` on the control: what activating it does, or why an
+   * `error` box is invalid. `error` already sets `accessibilityState.invalid`
+   * (aria-invalid); when that flag is set and this hint is omitted, the
+   * control announces "Invalid".
    */
   accessibilityHint?: string
-  /** On the press host (the 40×40 circle, or the row when `label` is set). */
+  /** On the press host (40dp circle, web 48dp border box, or the row when `label` is set). */
   testID?: string
   /** Extra classes for the press host, merged after the component's own. */
   class?: string
@@ -216,6 +220,64 @@ export function checkmarkPath(size: number, gravitation: number): Array<{ x: num
  * header); other platforms render the ink.
  */
 const IS_ANDROID = platform.os === 'android'
+/** Web hit-tests the border box, so `hitSlop` never grows `elementFromPoint`. */
+const IS_WEB = platform.os === 'web'
+
+/**
+ * specs.md Focused › Focus indicator. The pinned
+ * `md.sys.state.focusIndicator` rows are null, so these are the fallback
+ * when a theme has not assigned the token.
+ */
+const FOCUS_RING_THICKNESS = 3
+const FOCUS_RING_OFFSET = 2
+
+/**
+ * Web's hit test is the border box, and the 40dp state layer is under the
+ * 48dp target. The press host grows to that target; equal negative margins
+ * keep the margin box on the visual circle. Native keeps `hitSlop`.
+ * Undefined when the circle already meets the target, or off web.
+ */
+function checkboxWebTouchFrame(visual: number): {
+  width: number
+  height: number
+  marginTop: number
+  marginRight: number
+  marginBottom: number
+  marginLeft: number
+} | undefined {
+  if (!IS_WEB || visual >= SYS_A11Y.minTouchTarget)
+    return undefined
+  const inset = (visual - SYS_A11Y.minTouchTarget) / 2
+  return {
+    width: SYS_A11Y.minTouchTarget,
+    height: SYS_A11Y.minTouchTarget,
+    marginTop: inset,
+    marginRight: inset,
+    marginBottom: inset,
+    marginLeft: inset,
+  }
+}
+
+/**
+ * The hub's `focus.indicator.*` ring as an nsh outline — a line outside the
+ * 40dp state layer, never a `borderWidth` on the 18dp box. Thickness and
+ * offset fall back to the specs.md 3dp / 2dp rows while the pinned sys
+ * values are null; a theme that assigns the tokens wins.
+ */
+function checkboxFocusIndicator(
+  tokens: ComponentTokenTree<CheckboxTokenContract>,
+): ViewStyle {
+  const thickness = tokens.focus.indicator.thickness() ?? FOCUS_RING_THICKNESS
+  const offset = tokens.focus.indicator.outline.offset() ?? FOCUS_RING_OFFSET
+  if (thickness <= 0)
+    return { outlineStyle: 'none', outlineWidth: 0 }
+  return {
+    outlineWidth: thickness,
+    outlineColor: tokens.focus.indicator.color(),
+    outlineOffset: offset,
+    outlineStyle: 'solid',
+  }
+}
 
 /**
  * The colors of a Checkbox for a selection/error/disabled/interaction
@@ -315,8 +377,8 @@ export function checkboxColors(
 
 /**
  * The MD3 tri-state checkbox: an 18dp box at a 2dp corner centered in the
- * 40dp corner-full state-layer circle (the press host), lifted to the
- * 48dp target with hitSlop.
+ * 40dp corner-full state-layer circle. Native lifts the press host to the
+ * 48dp target with hitSlop; web grows the border box instead.
  */
 /**
  * The Checkbox's motion specs in the reading theme scope: the check
@@ -537,10 +599,22 @@ export function Checkbox(props: CheckboxProps) {
    * "Photo album access"), else the visible label, else "Checkbox".
    */
   const controlName = () => props.accessibilityLabel ?? props.label ?? 'Checkbox'
+  /** Error is ignored while disabled (no disabled+error rows), so the flag follows. */
+  const invalid = () => props.error === true && props.disabled !== true
+  const controlState = () => ({
+    checked: props.checked ?? false,
+    disabled: props.disabled,
+    invalid: invalid(),
+  })
+  const controlHint = () => props.accessibilityHint ?? (invalid()
+    ? 'Invalid'
+    : undefined)
 
   /**
    * The 40dp corner-full state-layer circle (the hub's state-layer size and
    * shape): the press host in the bare layout, the glyph's frame in the row.
+   * The ink clips itself; this frame stays overflow-visible so the focus
+   * ring (drawn outside the circle) is not cut off.
    */
   const circleStyle = () => ({
     width: tokens.stateLayer.size(),
@@ -548,9 +622,30 @@ export function Checkbox(props: CheckboxProps) {
     borderRadius: tokens.stateLayer.shape(),
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
-    // Clips the non-Android ink to the circle (the ripple contract).
-    overflow: 'hidden' as const,
   })
+
+  /**
+   * The non-Android ink, clipped to the 40dp circle. `color` is the hub's
+   * pressed row. Rendered inside the view whose layout the ripple measured.
+   */
+  const ink = (color: string) => IS_ANDROID
+    ? null
+    : (
+        <View
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            borderRadius: tokens.stateLayer.shape(),
+            overflow: 'hidden',
+            pointerEvents: 'none',
+          }}
+        >
+          {ripple.ink(color)}
+        </View>
+      )
 
   /**
    * The row layout's circle feedback: the ROW is the hovered/focused element,
@@ -600,9 +695,9 @@ export function Checkbox(props: CheckboxProps) {
         // control, not a second stop (nsh `accessible`).
         accessible
         disabled={props.disabled}
-        accessibilityState={{ checked: props.checked ?? false, disabled: props.disabled }}
+        accessibilityState={controlState()}
         accessibilityLabel={controlName()}
-        accessibilityHint={props.accessibilityHint}
+        accessibilityHint={controlHint()}
         testID={props.testID}
         // The row is 48dp tall, so it IS the target (no hitSlop needed).
         onPress={props.disabled ? undefined : toggle}
@@ -621,8 +716,10 @@ export function Checkbox(props: CheckboxProps) {
             flexDirection: 'row',
             alignItems: 'center',
             // The box's 40dp circle supplies the leading inset; the label
-            // follows one 8dp gap after it.
+            // follows one 8dp gap after it. The ring sits on that circle,
+            // not as a rectangle around the row.
             columnGap: LABEL_GAP,
+            outlineStyle: 'none',
           },
           props.style,
         ]}
@@ -634,6 +731,9 @@ export function Checkbox(props: CheckboxProps) {
             circleStyle(),
             {
               backgroundColor: rowLayer(),
+              ...(focused() && !props.disabled
+                ? checkboxFocusIndicator(tokens)
+                : { outlineStyle: 'none' as const }),
             },
           ]}
         >
@@ -656,34 +756,71 @@ export function Checkbox(props: CheckboxProps) {
     )
   }
 
+  const webFrame = checkboxWebTouchFrame(tokens.stateLayer.size())
+  const layerColor = withAlpha(colors().stateLayer, colors().stateLayerOpacity)
+  const onTouchStart = (e: GestureResponderEvent) => {
+    if (props.disabled)
+      return
+    const visual = tokens.stateLayer.size()
+    const frame = checkboxWebTouchFrame(visual)
+    if (!frame) {
+      ripple.touchProps.onTouchStart(e)
+      return
+    }
+    // The ink is laid out in the 40dp circle, inside the 48dp host.
+    const dx = (frame.width - visual) / 2
+    const dy = (frame.height - visual) / 2
+    ripple.touchProps.onTouchStart({
+      ...e,
+      locationX: e.locationX - dx,
+      locationY: e.locationY - dy,
+    })
+  }
+  const onPressDown = (e: PressEvent) => {
+    if (props.disabled)
+      return
+    pressed.set(true)
+    const visual = tokens.stateLayer.size()
+    const frame = checkboxWebTouchFrame(visual)
+    if (!frame) {
+      ripple.touchProps.onPressDown(e)
+      return
+    }
+    const dx = (frame.width - visual) / 2
+    const dy = (frame.height - visual) / 2
+    ripple.touchProps.onPressDown({
+      ...e,
+      position: e.position
+        ? { x: e.position.x - dx, y: e.position.y - dy }
+        : e.position,
+    })
+  }
+  const onPressUp = () => {
+    pressed.set(false)
+    ripple.touchProps.onPressUp()
+  }
+
   return (
     <View
       role="checkbox"
       disabled={props.disabled}
-      accessibilityState={{ checked: props.checked ?? false, disabled: props.disabled }}
+      accessibilityState={controlState()}
       accessibilityLabel={controlName()}
-      accessibilityHint={props.accessibilityHint}
-      // The 40dp state-layer circle + hitSlop 4 = the 48dp target (hub
-      // measurements "Target size: 48dp"; hitSlopForTarget precedent).
-      hitSlop={hitSlopForTarget(tokens.stateLayer.size(), tokens.stateLayer.size())}
+      accessibilityHint={controlHint()}
+      // Native: 40dp circle + hitSlop = 48dp. Web hit-tests the border box,
+      // so the host itself is 48dp and hitSlop stays off.
+      hitSlop={webFrame
+        ? undefined
+        : hitSlopForTarget(tokens.stateLayer.size(), tokens.stateLayer.size())}
       testID={props.testID}
       onPress={props.disabled ? undefined : toggle}
+      onTouchStart={onTouchStart}
       {...trackHoverFocus}
-      onTouchStart={(e) => {
-        if (!props.disabled)
-          ripple.touchProps.onTouchStart(e)
-      }}
-      onPressDown={(e) => {
-        if (!props.disabled) {
-          pressed.set(true)
-          ripple.touchProps.onPressDown(e)
-        }
-      }}
-      onPressUp={() => {
-        pressed.set(false)
-        ripple.touchProps.onPressUp()
-      }}
-      onLayout={ripple.touchProps.onLayout}
+      onPressDown={onPressDown}
+      onPressUp={onPressUp}
+      onLayout={webFrame
+        ? undefined
+        : ripple.touchProps.onLayout}
       android={{
         ripple: {
           // The hub's swapped PRESSED row (unselected primary / selected
@@ -694,23 +831,66 @@ export function Checkbox(props: CheckboxProps) {
       }}
       class={props.class}
       style={[
-        circleStyle(),
+        webFrame
+          ? {
+              width: webFrame.width,
+              height: webFrame.height,
+              marginTop: webFrame.marginTop,
+              marginRight: webFrame.marginRight,
+              marginBottom: webFrame.marginBottom,
+              marginLeft: webFrame.marginLeft,
+              alignItems: 'center' as const,
+              justifyContent: 'center' as const,
+              // The ring belongs on the 40dp circle, not this hit box.
+              outlineStyle: 'none' as const,
+            }
+          : {
+              ...circleStyle(),
+              // Clips the native ripple to the circle. The focus ring is an
+              // outline, drawn outside this border.
+              overflow: 'hidden' as const,
+            },
         props.style,
       ]}
-      hoverStyle={{
-        backgroundColor: withAlpha(colors().stateLayer, colors().stateLayerOpacity),
-      }}
-      focusStyle={{
-        backgroundColor: withAlpha(colors().stateLayer, colors().stateLayerOpacity),
-      }}
+      hoverStyle={webFrame
+        ? undefined
+        : { backgroundColor: layerColor }}
+      focusStyle={webFrame
+        ? undefined
+        : {
+            backgroundColor: layerColor,
+            ...checkboxFocusIndicator(tokens),
+          }}
     >
-      {/* The pressed ink (non-Android): clipped by this view's own
-          corner-full frame (overflow:hidden above); color = the hub's
-          pressed row, selection-aware. */}
-      {IS_ANDROID
-        ? null
-        : ripple.ink(colors().pressedLayer)}
-      {boxFrame()}
+      {webFrame
+        ? (
+            <View
+              onLayout={ripple.touchProps.onLayout}
+              style={{
+                width: tokens.stateLayer.size(),
+                height: tokens.stateLayer.size(),
+                borderRadius: tokens.stateLayer.shape(),
+                alignItems: 'center',
+                justifyContent: 'center',
+                pointerEvents: 'none',
+                backgroundColor: focused() || hovered()
+                  ? layerColor
+                  : undefined,
+                ...(focused() && !props.disabled
+                  ? checkboxFocusIndicator(tokens)
+                  : { outlineStyle: 'none' as const }),
+              }}
+            >
+              {ink(colors().pressedLayer)}
+              {boxFrame()}
+            </View>
+          )
+        : (
+            <>
+              {ink(colors().pressedLayer)}
+              {boxFrame()}
+            </>
+          )}
     </View>
   )
 }

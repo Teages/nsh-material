@@ -40,7 +40,7 @@ test('a11y: the input fields carry the hub names Hour/Minute; the steppers read 
   // optional prefix; the visible headline does not rename them.
   expect(app.count('label:Hour')).toBe(1)
   expect(app.count('label:Minute')).toBe(1)
-  expect(app.value('id:tpvinput-hour')).toBe('7')
+  expect(app.value('id:tpvinput-hour')).toBe('07')
   expect(app.value('id:tpvinput-minute')).toBe('15')
   // The legacy steppers are outside the M3 table; their spoken step is still
   // grammatical at one (the old string said "1 minutes").

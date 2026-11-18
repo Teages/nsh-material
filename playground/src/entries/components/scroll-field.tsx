@@ -79,6 +79,7 @@ function TimeDemo() {
         <View class="pt-12">
           <Text style={{
             ...typeStyleFrom(md, 'headlineMedium'),
+            color: md.sys.color.onSurface(),
           }}
           >:
           </Text>

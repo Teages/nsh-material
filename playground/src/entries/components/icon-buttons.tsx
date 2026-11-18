@@ -42,7 +42,7 @@ function variantDemo(variant: IconButtonVariant, label: string, testID: string) 
           color: md.sys.color.onSurfaceVariant(),
         }}
         >
-          {label}: unselected, selected, disabled.
+          {label}: default, selected, disabled.
         </Text>
       </View>
     )
@@ -120,7 +120,7 @@ function sizeDemo(size: IconButtonSize, caption: string, testID: string) {
   }
 }
 
-const SizeXSDemo = sizeDemo('xs', 'The 32dp extra-small container (XS); the 48dp target is lifted by hit-slop.', 'demo-iconbutton-size-xs')
+const SizeXSDemo = sizeDemo('xs', 'The 32dp extra-small container (XS). The press target is 48×48dp.', 'demo-iconbutton-size-xs')
 const SizeMDemo = sizeDemo('md', 'The 56dp medium container (M).', 'demo-iconbutton-size-m')
 const SizeLDemo = sizeDemo('lg', 'The 96dp large container (L).', 'demo-iconbutton-size-l')
 const SizeXLDemo = sizeDemo('xl', 'The 136dp extra-large container (XL).', 'demo-iconbutton-size-xl')

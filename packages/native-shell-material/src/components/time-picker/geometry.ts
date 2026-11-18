@@ -31,6 +31,11 @@ export type TimePickerVariant = 24 | 12
 
 /** The card's content padding (hub measurements: 24dp on all sides). */
 export const CARD_PADDING = 24
+/**
+ * accessibility.md Targets: icon buttons and the input's steppers are
+ * 48×48, the same minimum as a dial number. A renderer length, not a token.
+ */
+export const CONTROL_TARGET = 48
 /** androidx PeriodTogglePaddingOld: the gap before the 12h period toggle. */
 export const PERIOD_GAP = 12
 /** androidx SupportLabelTop: the supporting text's gap under the fields. */
@@ -425,6 +430,10 @@ export function timePickerMetrics(
   const containerPad = contained ? CARD_PADDING : 0
   if (kind === 'dial') {
     const horizontal = layout === 'horizontal'
+    // Hub time-selector width is 96dp; the 114dp row is the 24h vertical
+    // (portrait) form only. Vibrant follows androidx ClockDisplayNumbers:
+    // 132dp only when portrait AND 24-hour, otherwise 100dp.
+    const portrait24 = is24 && !horizontal
     return {
       kind,
       layout,
@@ -438,10 +447,10 @@ export function timePickerMetrics(
       containerElevation: readNode(picker.container.elevation),
       padding: containerPad,
       fieldW: vibrant
-        ? is24
+        ? portrait24
           ? readNode(picker.vibrant.fieldWidthPortrait24h)
           : readNode(picker.vibrant.fieldWidth)
-        : is24
+        : portrait24
           ? readNode(picker.timeSelector['24hVertical'].container.width)
           : readNode(picker.timeSelector.container.width),
       fieldH: vibrant
@@ -515,10 +524,10 @@ export function timePickerMetrics(
     containerShape: readNode(input.container.shape),
     containerElevation: readNode(input.container.elevation),
     padding: containerPad,
+    // androidx TimePickerTextField: the vibrant width is 100dp in every
+    // orientation. The 132dp portrait row belongs to the dial display only.
     fieldW: vibrant
-      ? is24
-        ? readNode(input.vibrant.fieldWidthPortrait24h)
-        : readNode(input.vibrant.fieldWidth)
+      ? readNode(input.vibrant.fieldWidth)
       : readNode(input.timeInputField.container.width),
     fieldH: vibrant
       ? readNode(input.vibrant.fieldHeight)

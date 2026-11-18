@@ -62,6 +62,9 @@ test('scrollbar demo: a real scroll updates the measured caption and overlays th
   const before = app.texts().find(t => t.startsWith('offset '))
   expect(before !== undefined).toBe(true)
   expect(before).toContain('scrollbar hidden')
+  // Layout writes content / viewport before the first scroll.
+  expect(before).not.toContain('content 0')
+  expect(before).not.toContain('viewport 0')
   await app.scroll('id:demo-scrollbar-area-scroll', 260)
   const after = app.texts().find(t => t.startsWith('offset '))
   expect(after !== undefined).toBe(true)

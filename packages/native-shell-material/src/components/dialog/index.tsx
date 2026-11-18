@@ -16,7 +16,7 @@ import type { IconSource } from '../../foundation/icon'
 
 import type { TimingPairing } from '../../foundation/motion'
 import type { DialogTokenContract, FullScreenDialogTokenContract } from './tokens'
-import { cleanup, createMotion, effect, Keyboard, keymap, Scroll, setAccessibilityFocus, signal, Text, View } from 'nsh'
+import { cleanup, createMotion, effect, Keyboard, keymap, Scroll, setAccessibilityFocus, signal, Text, View, windowSize } from 'nsh'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { ModalSurface } from '../../foundation/modal-surface'
 import { createSpringFade, enterOverlayFrom, exitOverlayFrom, specFromCurrent } from '../../foundation/motion'
@@ -38,7 +38,9 @@ import {
 
 export * from './tokens'
 
-// UNIMPLEMENTED(role, platform limitation): nsh's AccessibilityRole has no `dialog` or `alertdialog` — .agents/skills/material-design/references/components/dialogs/accessibility.md "On web, basic dialogs should have the alert dialog role" / "The accessibility label for a dialog is typically the same as the dialog's title or headline". The title names the card's `group` through `accessibilityLabel` (nsh has no `aria-labelledby` association); the alertdialog role itself has no channel.
+// accessibility.md "Labeling elements": a basic dialog is an alert dialog, named by its
+// headline (`accessibilityLabel`; nsh has no aria-labelledby). A full-screen
+// dialog is a task surface, so it takes the dialog role with the same label.
 
 /**
  * An icon slot: a name from ./icon (rendered by the dialog at the
@@ -134,9 +136,57 @@ const ROW_GAP = 16
 const ACTION_GAP = 8
 /** body→actions 24dp = the 16dp row gap + this 8dp (hub Measurements). */
 const ACTION_EXTRA_SPACE_ABOVE = 8
-/** The full-screen header's own horizontal inset (nsh constant). */
-const HEADER_INSET = 16
+/**
+ * Full-screen header's left/right inset. specs.md "Full-screen dialog
+ * measurements": top/left/right padding 24dp. The 56dp header centers its
+ * 40dp controls, so the 24dp is horizontal; a 24dp top pad would push them
+ * out of the bar.
+ */
+const HEADER_INSET = 24
 const CONTENT_PADDING = 24
+/**
+ * Full-screen dialogs are for compact windows only (guidelines.md
+ * "Full-screen dialog"). At 600dp and wider the surface stays the full-screen
+ * anatomy and caps at the measurements' max width, centered.
+ */
+const COMPACT_BREAKPOINT = 600
+const FULL_SCREEN_MAX_WIDTH = 560
+
+/**
+ * A Tab stop with no box of its own. Shift+Tab off the first control and
+ * Tab off the last land here and move to the other end, so focus stays in
+ * the dialog (accessibility.md "Keyboard navigation"). Not hidden from
+ * assistive technologies: that also removes the stop from the Tab order.
+ */
+function FocusTrapSentinel(props: { onFocus: () => void }) {
+  return (
+    <View
+      focusable
+      onFocus={props.onFocus}
+      style={{
+        position: 'absolute',
+        width: 1,
+        height: 1,
+        opacity: 0,
+        pointerEvents: 'none',
+      }}
+    />
+  )
+}
+
+/** The caller's initial-focus ref, read at the moment focus moves. */
+function requestedFocus(initial: DialogProps['initialFocus']): ViewRef | undefined {
+  return typeof initial === 'function'
+    ? initial()
+    : initial
+}
+
+/** An action's view when that action is shown and accepts focus. */
+function enabledAction(action: DialogAction | undefined, node: ViewRef | undefined): ViewRef | undefined {
+  return action != null && action.disabled !== true
+    ? node
+    : undefined
+}
 
 /** "start" alignment → the engine's flex-start. */
 function toAlign(a: 'center' | 'start'): 'center' | 'flex-start' {
@@ -335,6 +385,23 @@ function DialogOverlay(props: DialogOverlayProps) {
   // it, without the divider. The condition reads INSIDE the JSX expression, so
   // a content change on the mounted overlay re-derives it.
 
+  // Tab cycle (accessibility.md "Keyboard navigation"). The sentinels sit
+  // outside the caller's form, so a field the caller named with initialFocus
+  // is the first stop and the last enabled action is the last. The closures
+  // read the refs when Tab arrives (the body runs once).
+  const focusFirst = () => {
+    const node = requestedFocus(props.initialFocus)
+      ?? enabledAction(props.dismiss, dismissNode)
+      ?? enabledAction(props.confirm, confirmNode)
+    node?.focus()
+  }
+  const focusLast = () => {
+    const node = enabledAction(props.confirm, confirmNode)
+      ?? enabledAction(props.dismiss, dismissNode)
+      ?? requestedFocus(props.initialFocus)
+    node?.focus()
+  }
+
   return (
     <>
       {/* The family's scrim + card inside the native modal popup (the
@@ -344,15 +411,21 @@ function DialogOverlay(props: DialogOverlayProps) {
           md.comp.dialog set defines no scrim rows, so the two leaves are the
           recorded extension. `withAlpha` composes them at read time. A
           BACKDROP, not a control: it takes the outside press (the card is its
-          SIBLING above, so a press inside the card never reaches it) and is
-          hidden from assistive technologies and the Tab order — an unnamed
-          full-screen press target would add nothing (the controls name
-          themselves). */}
+          SIBLING above, so a press inside the card never reaches it). A
+          pressable with no role is a button on web, so it carries the name
+          "Dismiss". accessibilityElementsHidden keeps that button out of the
+          platform trees — a labelled scrim that stays visible would be one
+          iOS element and hide the card — and focusable={false} keeps it out
+          of the Tab order. */}
       <View
         testID={props.testID
           ? `${props.testID}-scrim`
           : undefined}
         focusable={false}
+        // Web turns a pressable with no role into a button. Name that
+        // button; the hidden flag keeps it out of the platform trees.
+        role="button"
+        accessibilityLabel="Dismiss"
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
         onPress={() => {
@@ -374,14 +447,12 @@ function DialogOverlay(props: DialogOverlayProps) {
       <View
         testID={props.testID}
         ref={node => (cardNode = node)}
-        // nsh has no dialog/alertdialog role (see the UNIMPLEMENTED note at
-        // the top): a named `group` is the honest label channel for the card
-        // — accessibility.md §Labeling elements: "The accessibility label for
-        // a dialog is typically the same as the dialog's title or headline."
-        role="group"
+        // accessibility.md §Labeling elements: basic dialogs take the alert
+        // dialog role, named by the headline.
+        role="alertdialog"
         accessibilityLabel={props.headline}
         // NOT pressable: a pressable container would be one accessibility
-        // ELEMENT on iOS (its children, the actions, hidden); the group must
+        // ELEMENT on iOS (its children, the actions, hidden); the dialog must
         // stay a container so the controls inside are read. The scrim is a
         // SIBLING behind it, so a press on the card never reaches the
         // backdrop without a handler here.
@@ -417,6 +488,7 @@ function DialogOverlay(props: DialogOverlayProps) {
           props.style,
         ]}
       >
+        <FocusTrapSentinel onFocus={focusLast} />
         {props.icon != null
           ? (
               <View
@@ -604,6 +676,7 @@ function DialogOverlay(props: DialogOverlayProps) {
               </MaterialThemeProvider>
             )
           : null}
+        <FocusTrapSentinel onFocus={focusFirst} />
       </View>
     </>
   )
@@ -722,12 +795,12 @@ function surfaceExit(timing: TimingPairing): import('nsh').MotionSpec {
  * family keeps the dismissal gate). The header's
  * on-scroll `header.onScroll.container.*` rows are transcribed as tokens but
  * have NO channel (no scroll signal in this API — listed unconsumed in
- * ./tokens.ts); the adaptive full-screen↔basic swap needs a window
- * size class nsh does not expose. a11y: the surface is a named `group` (the
- * headline labels the dialog; nsh has no dialog role — see the UNIMPLEMENTED
- * note at the top), the open pass focuses the header's close button (the
- * first interactive element), and the controls (close icon, action, content
- * fields) label themselves.
+ * ./tokens.ts). On compact windows the surface fills the host; from 600dp it
+ * stays this anatomy, capped at 560dp and centered (guidelines.md
+ * "Full-screen dialog", specs.md container width). a11y: the surface is a
+ * named `dialog` (the headline is the label), the open pass focuses the
+ * header's close button (the first interactive element), and the controls
+ * (close icon, action, content fields) label themselves.
  */
 export function FullScreenDialog(props: FullScreenDialogProps) {
   // The same open/exit machinery as the basic dialog: the surface mounts
@@ -847,31 +920,50 @@ function FullScreenSurface(props: FullScreenSurfaceProps) {
     }
   })
 
+  // Compact fills the window. Read inside the style expression: the body
+  // runs once, and windowSize() is a signal.
+  const fullBleed = () => windowSize().width < COMPACT_BREAKPOINT
+  // Close is the first header control. The header action is the last
+  // dialog-owned stop; caller fields in the content sit between the header
+  // and the trailing sentinel, so Tab off the real last stop still wraps.
+  const focusFirst = () => {
+    closeNode?.focus()
+  }
+  const focusLast = () => {
+    const node = enabledAction(props.confirm, confirmNode) ?? closeNode
+    node?.focus()
+  }
+
   return (
     <View
       ref={node => (surfaceNode = node)}
-      // The dialog's label (accessibility.md §Labeling elements: "The
-      // accessibility label for a dialog is typically the same as the
-      // dialog's title or headline"); nsh has no dialog/alertdialog role.
-      role="group"
+      // A full-screen task is a dialog, named by its headline
+      // (accessibility.md §Labeling elements). Basic dialogs use alertdialog.
+      role="dialog"
       accessibilityLabel={props.headline}
-      /* The full-bleed container: comp.fullScreenDialog.container.color /
-         .elevation / .shape (surface @ level0 @ corner-none — the hub
-         measurements' "Container shape | 0dp corner radius": no radius, no
-         scrim; the surface IS the screen). "Container width | Container
-         width; Max 560dp" is recorded-not-applied: the width cap matters
-         only on non-compact windows, where the guideline says to use the
-         basic dialog instead — this API exposes no window size class, so
-         the surface fills its host. */
+      /* The container: comp.fullScreenDialog.container.color / .elevation /
+         .shape (surface @ level0 @ corner-none — measurements' "Container
+         shape | 0dp corner radius": no radius, no scrim). Compact windows
+         fill the host. From the compact breakpoint the width caps at 560dp
+         and the surface stays centered (measurements' max width). */
       testID={props.testID}
       class={props.class}
       style={[
+        fullBleed()
+          ? {
+              position: 'absolute',
+              left: 0,
+              top: 0,
+              right: 0,
+              bottom: 0,
+            }
+          : {
+              width: FULL_SCREEN_MAX_WIDTH,
+              maxWidth: '100%',
+              alignSelf: 'center',
+              height: '100%',
+            },
         {
-          position: 'absolute',
-          left: 0,
-          top: 0,
-          right: 0,
-          bottom: 0,
           flexDirection: 'column',
           backgroundColor: tokens.container.color(),
           // corner.none resolves to 0 (the shape row is still the source).
@@ -882,6 +974,7 @@ function FullScreenSurface(props: FullScreenSurfaceProps) {
         props.style,
       ]}
     >
+      <FocusTrapSentinel onFocus={focusLast} />
       {/* The 56dp header: close icon (start), headline, text action (end).
           comp.fullScreenDialog.header.container.{height,color,elevation}
           are the header's own rows. The on-scroll container rows have no
@@ -1000,6 +1093,10 @@ function FullScreenSurface(props: FullScreenSurfaceProps) {
                     Keyboard.dismiss()
                     props.confirm?.onPress()
                   }}
+                  // The text button's own alignSelf is flex-start, which in
+                  // this row pins the 40dp control to the top of the 56dp
+                  // header. Center it with the close icon and the title.
+                  style={{ alignSelf: 'center' }}
                   testID={props.testID
                     ? `${props.testID}-confirm`
                     : undefined}
@@ -1033,6 +1130,7 @@ function FullScreenSurface(props: FullScreenSurfaceProps) {
       >
         {props.children}
       </View>
+      <FocusTrapSentinel onFocus={focusFirst} />
     </View>
   )
 }

@@ -2,11 +2,11 @@
  * The segmented button group's keyboard walk: three groups and nothing else
  * pressable, so Tab lands on each group's single stop in tree order (the
  * date-picker-keyboard.tsx / docked-toolbar-keyboard.tsx precedent). The
- * groups cover the initial-stop rules: a single-select group entering on its
- * selected segment, a single-select group whose selected segment is the LAST
- * one (to prove where the stop is), and a multi-select group entering on its
- * first enabled segment. One segment in the first group is disabled, so a
- * Right/Left step must skip it.
+ * groups cover the initial-stop rule (the first enabled segment, selected or
+ * not): a single-select group whose selection is the first segment, a
+ * single-select group whose selection is the LAST segment (to prove the stop
+ * is still the first), and a multi-select group. One segment in the first
+ * group is disabled, so a Right/Left step must skip it.
  *
  * References:
  * - .agents/skills/material-design/references/components/segmented-buttons/
@@ -23,7 +23,7 @@ import { BaselineTheme } from './test-theme'
 function SegmentedKeyboardApp() {
   // Group 1: the first segment is the initial stop; the middle one is disabled.
   const pick = signal<string[]>(['days'])
-  // Group 2: the SELECTED segment is the last one — the stop must be there.
+  // Group 2: the selected segment is the last one — the stop is still the first.
   const last = signal<string[]>(['months'])
   // Group 3: multi-select — the stop is the first enabled segment.
   const filters = signal<string[]>([])

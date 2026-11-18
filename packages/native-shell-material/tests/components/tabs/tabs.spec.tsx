@@ -102,15 +102,25 @@ test('helpers: the primary indicator length is the tab width minus the 2dp inset
   expect(primaryIndicatorLength(20)).toBe(24)
 })
 
-test('focus indicator: the unresolved sys rows draw no ring, so the native outline channel stays empty', () => {
+test('focus indicator: null sys thickness and offset fall back to the specs 3dp secondary ring', () => {
   const trees = bareTrees()
   // Both sets read the same sys rows, whose numeric values are absent from the
-  // pinned snapshots (the sys `focusIndicator` note): the resolver produces no
-  // outline and the focus state layer stays the cue. A theme assignment at
-  // those rows is consumed — the stub mapping is `tests/components/list`'s and
-  // `switch`'s (same channel, same three rows).
-  expect(tabsFocusIndicator('primary', trees)).toEqual({})
-  expect(tabsFocusIndicator('secondary', trees)).toEqual({})
+  // pinned snapshots. The ring is still drawn: specs.md Focused › Focus
+  // indicator is secondary, 3dp, inner offset −3dp. A theme assignment at
+  // those rows replaces the fallback (`??` in tabsFocusIndicator).
+  const ring = {
+    outlineWidth: 3,
+    outlineOffset: -3,
+    outlineStyle: 'solid' as const,
+  }
+  expect(tabsFocusIndicator('primary', trees)).toEqual({
+    ...ring,
+    outlineColor: trees.primary.focus.indicator.color(),
+  })
+  expect(tabsFocusIndicator('secondary', trees)).toEqual({
+    ...ring,
+    outlineColor: trees.secondary.focus.indicator.color(),
+  })
 })
 
 test('custom indicator: the slot replaces the default bar and follows the selection', async () => {

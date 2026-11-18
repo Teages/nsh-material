@@ -75,6 +75,26 @@ export * from './tokens'
  */
 export const SELECTED_ICON_STROKE_WIDTH = 2.5
 
+/**
+ * Badge pin measured from the icon box, the same edges as the badge
+ * family's `pinSlot` (badges specs §Measurements: the large pill overlaps
+ * the icon 14×12dp and hangs 2dp above it; the dot is inset 6dp). Named
+ * here because a percentage `bottom`/`left` pin does not land on that
+ * corner in this host — the bar places the badge with these lengths.
+ */
+const BADGE_DOT_INSET = 6
+const BADGE_LARGE_HORIZONTAL_INSET = 12
+const BADGE_LARGE_VERTICAL_OVERLAP = 14
+const BADGE_LARGE_SIZE = 16
+
+/**
+ * Expressive keyboard focus ring. The flexible set publishes no
+ * `focus.indicator` row; the states figure draws a ring around the
+ * indicator, and the baseline row is 3dp secondary. Placed outside the
+ * capsule (the briefing's outer ring).
+ */
+const EXPRESSIVE_FOCUS_RING = 3
+
 /** The icon a destination paints, and the weight its Canvas glyph takes. */
 export interface NavigationBarIconState {
   readonly icon: IconSource
@@ -149,21 +169,21 @@ export interface NavigationBarItem {
    */
   activeIcon?: IconSource
   /**
-   * Element pinned to the icon's top-trailing corner — typically
-   * `<Badge pin …/>` (`pin` because an item badge is built in the caller's
-   * items array, before the slot's provider exists), or any custom element,
-   * which gets the corner as-is. The item is ONE element, so this JSX cannot
-   * be read on its own: its spoken text is `badgeLabel`. The family cannot
-   * classify a custom element, so its lifetime stays the caller's; for a
-   * badge the family owns (the unread rule), use `badgeValue`.
+   * Element anchored to the icon's top-trailing corner — a `<Badge>` (leave
+   * `pin` off; the bar places it) or any custom element, which gets that
+   * corner as-is. The item is ONE element, so this JSX cannot be read on
+   * its own: its spoken text is `badgeLabel`. The family cannot classify a
+   * custom element, so its lifetime stays the caller's; for a badge the
+   * family owns (the unread rule, and a dot vs a count anchor), use
+   * `badgeValue`.
    */
   badge?: JSX.Element
   /**
    * A badge VALUE the family draws and announces: `{ count?, dot?, showZero?,
    * label?, unread? }` (count/dot/showZero as in the badge family's `BadgeProps`;
    * `label` here is the SPOKEN override, not the badge's visible text;
-   * `unread`). The family renders `<Badge … pin />` and derives the spoken text
-   * with `badgeAnnouncement(...)`.
+   * `unread`). The family renders `<Badge …/>` at the icon's top-trailing
+   * corner and derives the spoken text with `badgeAnnouncement(...)`.
    *
    * `unread: true` marks an UNREAD-NOTIFICATION badge: while this destination
    * is selected the badge is hidden AND not spoken (badges/accessibility.md
@@ -211,7 +231,9 @@ export interface NavigationBarItem {
    * the vertical/compact-window item: icon above the label, 56×32 pill)
    * or "start" (the horizontal/medium-window item, md.comp.nav-bar.item
    * .horizontal.*: icon before the label in a content-wrapping 40dp-tall
-   * pill; the selected label takes the active-icon color).
+   * pill). The selected label is secondary in both positions
+   * (`item.active.label-text.color`; the horizontal set publishes no
+   * other label color).
    */
   iconPosition?: 'top' | 'start'
 }
@@ -278,14 +300,6 @@ export function navigationBarItemColors(
   state: {
     selected?: boolean
     disabled?: boolean
-    /**
-     * The item renders its icon at the START position (the horizontal
-     * item): androidx ShortNavigationBarItemDefaults resolves a selected
-     * start-position label to the ACTIVE ICON color (on-secondary-container)
-     * instead of the top-position secondary row — the hub publishes no
-     * per-position label row; applied verbatim (androidxAddition).
-     */
-    iconPositionStart?: boolean
   },
   tokens: ComponentTokenTree<NavigationBarTokenContract>,
 ): {
@@ -293,7 +307,11 @@ export function navigationBarItemColors(
   indicator: AnimatedColor
   /** The item icon's color (the static `Icon` paint). */
   icon: StaticColor
-  /** The label's Text color (animatable; the disabled dim is a string). */
+  /**
+   * The label's Text color (animatable; the disabled dim is a string).
+   * specs.md prints one `item.active.label-text.color` (secondary) for
+   * both item positions; the horizontal set adds no label color.
+   */
   label: AnimatedColor
   /** The hub state-layer color (the ripple/ink base, full alpha). */
   stateLayer: StaticColor
@@ -305,6 +323,9 @@ export function navigationBarItemColors(
   /** The pre-blended hover/focus backgrounds over the bar fill. */
   hoverBackground: string
   focusBackground: string
+  /** The hover/focus state layer as its own alpha, painted on the indicator. */
+  hoverOverlay: string
+  focusOverlay: string
 } {
   const selected = state.selected ?? false
   const container = tokens.container.color()
@@ -320,6 +341,10 @@ export function navigationBarItemColors(
   // stateLayerBackground semantics).
   const hoverBackground = blend(container, hovered.color, hovered.opacity)
   const focusBackground = blend(container, focused.color, focused.opacity)
+  // Translucent layers, so a selected pill shows through them. An opaque
+  // blend over the bar would paint the whole cell and hide the indicator.
+  const hoverOverlay = withAlpha(hovered.color, hovered.opacity)
+  const focusOverlay = withAlpha(focused.color, focused.opacity)
   // The native ripple / ported ink: the pressed row's color at its own alpha.
   const ripple = withAlpha(pressed.color, pressed.opacity)
   if (state.disabled) {
@@ -333,23 +358,24 @@ export function navigationBarItemColors(
       ripple,
       hoverBackground,
       focusBackground,
+      hoverOverlay,
+      focusOverlay,
     }
   }
-  const activeLabel = state.iconPositionStart
-    ? tokens.item.active.icon.color()
-    : tokens.item.active.labelText.color()
   return {
     indicator: tokens.item.active.indicator.color(),
     icon: selected
       ? tokens.item.active.icon.color()
       : tokens.item.inactive.icon.color(),
     label: selected
-      ? activeLabel
+      ? tokens.item.active.labelText.color()
       : tokens.item.inactive.labelText.color(),
     stateLayer: pressed.color,
     ripple,
     hoverBackground,
     focusBackground,
+    hoverOverlay,
+    focusOverlay,
   }
 }
 
@@ -381,6 +407,8 @@ function baselineItemColors(
   }
   const hoverBackground = blend(container, hovered.color, hovered.opacity)
   const focusBackground = blend(container, focused.color, focused.opacity)
+  const hoverOverlay = withAlpha(hovered.color, hovered.opacity)
+  const focusOverlay = withAlpha(focused.color, focused.opacity)
   const ripple = withAlpha(pressed.color, pressed.opacity)
   if (state.disabled) {
     return {
@@ -391,6 +419,8 @@ function baselineItemColors(
       ripple,
       hoverBackground,
       focusBackground,
+      hoverOverlay,
+      focusOverlay,
     }
   }
   return {
@@ -405,6 +435,8 @@ function baselineItemColors(
     ripple,
     hoverBackground,
     focusBackground,
+    hoverOverlay,
+    focusOverlay,
   }
 }
 
@@ -464,7 +496,6 @@ function NavigationBarItemCell(props: {
           {
             selected: active(),
             disabled: disabled(),
-            iconPositionStart: horizontal(),
           },
           tokens,
         ),
@@ -516,7 +547,6 @@ function NavigationBarItemCell(props: {
         dot={value.dot}
         showZero={value.showZero}
         accessibilityLabel={value.label}
-        pin
       />
     )
   }
@@ -593,28 +623,79 @@ function NavigationBarItemCell(props: {
         ? tokens.item.horizontal.labelText.type()
         : tokens.item.vertical.labelText.type())
   /**
-   * The baseline focus indicator: the hub's `focus.indicator.*` rows drawn as
-   * an outline on the indicator pill while the item has keyboard focus (the
-   * tabs family's outline channel; the pinned baseline's focus ring shape is
-   * the indicator shape, NavigationBar.kt:271). The expressive set publishes
-   * no focus-indicator rows, so the ring is baseline-only.
+   * Keyboard focus draws an outline on the indicator. Baseline uses its
+   * `focus.indicator.*` rows; the expressive set publishes none, so that
+   * ring is 3dp secondary placed outside the capsule (the states figure).
    */
   const focused = signal(false)
+  const hovered = signal(false)
+  /**
+   * The state layer's own alpha, drawn ON the indicator (specs §States).
+   * Focus wins over hover when both are set (10% over 8%). Pressed is the
+   * ripple, clipped to the same shape.
+   */
+  const overlayColor = () => {
+    if (disabled() || (!hovered() && !focused()))
+      return 'transparent'
+    const paint = colors()
+    return focused()
+      ? paint.focusOverlay
+      : paint.hoverOverlay
+  }
   const focusRingStyle = () => {
-    if (!baseline() || !focused())
+    if (!focused() || disabled())
       return {}
+    if (baseline()) {
+      return {
+        outlineWidth: baselineTokens.focus.indicator.thickness(),
+        outlineColor: baselineTokens.focus.indicator.color(),
+        outlineOffset: baselineTokens.focus.indicator.outlineOffset(),
+        outlineStyle: 'solid' as const,
+      }
+    }
     return {
-      outlineWidth: baselineTokens.focus.indicator.thickness(),
-      outlineColor: baselineTokens.focus.indicator.color(),
-      outlineOffset: baselineTokens.focus.indicator.outlineOffset(),
+      outlineWidth: EXPRESSIVE_FOCUS_RING,
+      outlineColor: md.sys.color.secondary(),
+      outlineOffset: EXPRESSIVE_FOCUS_RING,
       outlineStyle: 'solid' as const,
     }
   }
+  /**
+   * Hover, focus and the pressed ripple share the indicator's shape.
+   * A vertical item that is not selected uses the reduced capsule from the
+   * states figure: the indicator's height on both axes (a circle around the
+   * icon), centered in the selected pill's slot. The page publishes no
+   * width for that reduced state.
+   */
+  const stateLayer = (frame: {
+    top: number
+    left?: number
+    right?: number
+    bottom?: number
+    width?: number
+    height?: number
+    borderRadius: number
+  }) => (
+    <View
+      onLayout={ripple.touchProps.onLayout}
+      style={{
+        pointerEvents: 'none',
+        position: 'absolute',
+        overflow: 'hidden',
+        backgroundColor: overlayColor(),
+        ...frame,
+        ...focusRingStyle(),
+      }}
+    >
+      {IS_ANDROID
+        ? null
+        : ripple.ink(colors().stateLayer)}
+    </View>
+  )
 
   /**
-   * The icon pair with its badge anchor: a 24dp relative box centered in
-   * the indicator slot, holding the badge family's pin slot on its
-   * top-trailing corner (the hub's §Measurements insets).
+   * The icon pair with its badge anchor: a 24dp relative box. The badge
+   * sits on the icon's top-trailing corner (badges specs §Measurements).
    */
   const iconBox = () => {
     /**
@@ -640,6 +721,22 @@ function NavigationBarItemCell(props: {
     )
     if (!badgeShown())
       return icon
+    // A value badge is placed with lengths. The badge family's percentage
+    // pin (`bottom`/`left` at 100%) lands on the icon's bottom-leading edge
+    // in this host and covers the label. An element badge keeps `BadgeSlot`
+    // (its `pin` is the caller's).
+    const valuePlaced = item().badge === undefined && item().badgeValue !== undefined
+    const anchor = () => {
+      const size = iconSize()
+      const value = item().badgeValue
+      const dot = value?.dot === true || value?.count === undefined
+      return dot
+        ? { top: 0, start: size - BADGE_DOT_INSET }
+        : {
+            top: BADGE_LARGE_VERTICAL_OVERLAP - BADGE_LARGE_SIZE,
+            start: size - BADGE_LARGE_HORIZONTAL_INSET,
+          }
+    }
     return (
       <View
         style={{
@@ -657,8 +754,18 @@ function NavigationBarItemCell(props: {
         <View
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
+          style={valuePlaced
+            ? {
+                pointerEvents: 'none',
+                position: 'absolute',
+                top: anchor().top,
+                start: anchor().start,
+              }
+            : undefined}
         >
-          <BadgeSlot>{badgeElement()}</BadgeSlot>
+          {valuePlaced
+            ? badgeElement()
+            : <BadgeSlot>{badgeElement()}</BadgeSlot>}
         </View>
       </View>
     )
@@ -694,17 +801,28 @@ function NavigationBarItemCell(props: {
           ripple.touchProps.onPressDown(e)
       }}
       onPressUp={ripple.touchProps.onPressUp}
-      onLayout={ripple.touchProps.onLayout}
-      // The baseline focus indicator's outline is drawn only while the item
-      // has keyboard focus; the expressive set has no ring, so it costs
-      // nothing there.
+      onMouseEnter={() => {
+        if (!disabled())
+          hovered.set(true)
+      }}
+      onMouseLeave={() => hovered.set(false)}
       onFocus={() => focused.set(true)}
       onBlur={() => focused.set(false)}
       android={{
         ripple: { color: colors().ripple, foreground: true },
       }}
       style={{
-        flex: 1,
+        // Horizontal items keep their content width (specs: fixed width,
+        // extra space at the bar's ends). flexShrink 0 stops a narrow bar
+        // from clipping the label; flexBasis auto is that content width,
+        // and leftover space is still shared when the group is wider.
+        flexGrow: 1,
+        flexShrink: horizontal()
+          ? 0
+          : 1,
+        flexBasis: horizontal()
+          ? 'auto'
+          : 0,
         flexDirection: horizontal()
           ? 'row'
           : 'column',
@@ -724,18 +842,8 @@ function NavigationBarItemCell(props: {
         rowGap: horizontal()
           ? 0
           : pill().iconLabelSpace,
-        // The cell clips its own pressed ink (the host-frame ripple bound,
-        // data behavior.rippleBounds).
-        overflow: 'hidden',
       }}
-      hoverStyle={{ backgroundColor: colors().hoverBackground }}
-      focusStyle={{ backgroundColor: colors().focusBackground }}
     >
-      {/* The pressed ink (non-Android): clipped by this cell's frame
-          (overflow:hidden above); color = the hub state-layer color. */}
-      {IS_ANDROID
-        ? null
-        : ripple.ink(colors().stateLayer)}
       {horizontal()
         ? (
       /* The horizontal item (md.comp.nav-bar.item.horizontal.*): the
@@ -761,6 +869,13 @@ function NavigationBarItemCell(props: {
                   ],
                 }}
               />
+              {stateLayer({
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                borderRadius: horizontalPillRadius(),
+              })}
               <View
                 style={{
                   flexDirection: 'row',
@@ -801,6 +916,7 @@ function NavigationBarItemCell(props: {
               own transform/opacity values. */}
               <View
                 style={{
+                  position: 'relative',
                   width: pill().width,
                   height: pill().height,
                   alignItems: 'center',
@@ -823,28 +939,23 @@ function NavigationBarItemCell(props: {
                     ],
                   }}
                 />
-                {/* The BASELINE keyboard focus indicator: a 3dp secondary
-                    outline at the -3dp inner offset (`focus.indicator.*`),
-                    on the pill's shape (androidx's focusRingShape =
-                    ItemActiveIndicatorShape, NavigationBar.kt:271). */}
-                {baseline()
-                  ? (
-                      <View
-                        style={[
-                          {
-                            pointerEvents: 'none',
-                            position: 'absolute',
-                            top: 0,
-                            left: 0,
-                            right: 0,
-                            bottom: 0,
-                            borderRadius: pillRadius(),
-                          },
-                          focusRingStyle(),
-                        ]}
-                      />
-                    )
-                  : null}
+                {stateLayer(active()
+                  ? {
+                      top: 0,
+                      left: 0,
+                      width: pill().width,
+                      height: pill().height,
+                      borderRadius: pillRadius(),
+                    }
+                  : {
+                      // Reduced capsule: a circle the indicator's height,
+                      // centered in the selected pill's slot.
+                      top: 0,
+                      left: (pill().width - pill().height) / 2,
+                      width: pill().height,
+                      height: pill().height,
+                      borderRadius: pillRadius(),
+                    })}
                 {iconBox()}
               </View>
               {/* A selected destination always shows its label (androidx

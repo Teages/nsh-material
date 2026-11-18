@@ -389,9 +389,10 @@ export function searchBarPlaceholderColor(
 
 /**
  * The hub's `focus.indicator.*` ring as an nsh OUTLINE. The thickness/offset
- * defaults are the unpublished sys gap (`null` → no ring, so the default
- * rendering is unchanged); a theme assignment at either row is consumed through
- * this helper.
+ * defaults are the unpublished sys gap (`null` → this helper draws nothing).
+ * The bar then paints the spec's resolved 3dp / outer-offset 2dp ring
+ * (`searchBarFocusRing` in ./index.tsx); a theme assignment at either row is
+ * consumed through this helper and wins over that fallback.
  */
 export function searchBarFocusIndicator(tokens: {
   focus: {

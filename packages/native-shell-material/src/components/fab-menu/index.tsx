@@ -50,7 +50,7 @@ import { blend, hitSlopForTarget, shadowWithColor, springTransition, withAlpha }
 
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
-import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token/read'
+import { bezierFrom, cornerRadiusFrom, springFrom, typeStyleFrom } from '../../foundation/token/read'
 import {
   EXTENDED_FAB_TOKEN_NAME,
   EXTENDED_FAB_TOKENS,
@@ -189,6 +189,37 @@ const FAB_MENU_MIN_WIDTH = 56
  * anchor gap is 8; this caller is the one that passes its own.)
  */
 const FAB_MENU_WEB_GAP = 4
+
+/**
+ * The baseline menu's width band and row chrome (menu/index.tsx — not
+ * exported). The web panel is that menu: its label column shrinks
+ * (`minWidth: 0`) instead of growing the surface, so the width is chosen
+ * here and the surface is given that width.
+ */
+const WEB_MENU_MIN_WIDTH = 112
+const WEB_MENU_MAX_WIDTH = 280
+const WEB_MENU_PADDING_H = 12
+const WEB_MENU_ICON = 24
+const WEB_MENU_ICON_GAP = 12
+
+/**
+ * An upper bound on one label's width in the baseline menu's body-large
+ * face (the list row MenuItem paints), so the panel is wide enough before
+ * the off-screen measure lands and never ellipsizes a short label.
+ */
+function estimatedWebLabelWidth(label: string, fontSize: number): number {
+  let em = 0
+  for (const ch of label) {
+    const code = ch.codePointAt(0) ?? 0
+    if (ch === ' ')
+      em += 0.34
+    else if (code > 0x2E80)
+      em += 1
+    else
+      em += 0.85
+  }
+  return Math.ceil(em * fontSize + Math.max(0, label.length - 1) * 0.5)
+}
 
 /** The FAB's window margin (specs/gudelines: "The FAB should always have 16dp margins"). */
 const FAB_MENU_WINDOW_MARGIN = 16
@@ -637,8 +668,37 @@ export function FabMenu(props: FabMenuProps) {
       : (anchorColors().label ?? anchorColors().content)
   // The extended form's label typescale (icon-only forms carry no label).
   const labelTypeStyle = computed(() => closed().type ?? undefined)
-  /** The wrapper view: the menu column's Overlay anchor. */
+  /** The wrapper view: the expressive column's Overlay anchor. */
   let host: ViewRef | undefined
+  /**
+   * The WEB menu's overlay anchor. Menu lines the panel up with the
+   * anchor's leading edge and does not take a trailing alignment, so this
+   * box is as wide as the panel and shares the FAB's trailing edge
+   * (guidelines.md: align the menu to the window's trailing edge). A plain
+   * `let` read at Menu's creation is still unset — the ref has not run —
+   * and Menu would keep the in-place panel that a clipping ancestor cuts
+   * off. The signal is what MenuSurface reads when the menu opens.
+   */
+  const menuAnchor = signal<ViewRef | undefined>(undefined)
+  /** Off-screen label widths, keyed by item id (body-large, the menu row). */
+  const labelWidths = signal<Record<string, number>>({})
+  const webPanelWidth = () => {
+    const type = typeStyleFrom(md, 'bodyLarge')
+    const fontSize = typeof type.fontSize === 'number'
+      ? type.fontSize
+      : 16
+    const measured = labelWidths()
+    let longest = 0
+    for (const item of props.items) {
+      const text = Math.max(measured[item.id] ?? 0, estimatedWebLabelWidth(item.label, fontSize))
+      const chrome = WEB_MENU_PADDING_H * 2
+        + (item.icon != null
+          ? WEB_MENU_ICON + WEB_MENU_ICON_GAP
+          : 0)
+      longest = Math.max(longest, text + chrome)
+    }
+    return Math.min(WEB_MENU_MAX_WIDTH, Math.max(WEB_MENU_MIN_WIDTH, Math.ceil(longest)))
+  }
   /**
    * Bumped on every (re-)placement of the column: the core follows the
    * anchor, and each report re-measures the catcher's anchor hole
@@ -667,12 +727,16 @@ export function FabMenu(props: FabMenuProps) {
   const webMenu = (
     <Menu
       open={props.open && !props.disabled}
-      anchor={host}
+      anchor={menuAnchor()}
       gap={FAB_MENU_WEB_GAP}
       onDismiss={() => props.onChange?.(false)}
+      onLayout={props.onPanelLayout}
       testID={props.testID
         ? `${props.testID}-menu`
         : undefined}
+      style={{
+        width: webPanelWidth(),
+      }}
     >
       <Each of={props.items} key={item => item.id}>
         {item => (
@@ -705,7 +769,56 @@ export function FabMenu(props: FabMenuProps) {
       ]}
     >
       {web
-        ? webMenu
+        ? (
+            <>
+              {/* Trailing-edge anchor for Menu's start-aligned overlay.
+                  Shares the FAB's box on the cross axis and the FAB's
+                  trailing edge; wider than the FAB so the panel, the same
+                  width, ends where the FAB ends. Hits fall through to the
+                  FAB. */}
+              <View
+                ref={menuAnchor}
+                style={{
+                  position: 'absolute',
+                  end: 0,
+                  top: 0,
+                  width: webPanelWidth(),
+                  height: closed().height,
+                  pointerEvents: 'none',
+                }}
+              />
+              <View
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                style={{ position: 'absolute', opacity: 0, pointerEvents: 'none' }}
+              >
+                <Each of={props.items} key={item => item.id}>
+                  {item => (
+                    <Text
+                      style={{
+                        ...typeStyleFrom(md, 'bodyLarge'),
+                        position: 'absolute',
+                        left: 0,
+                        top: -1000,
+                      }}
+                      onLayout={({ bounds }) => {
+                        const width = bounds.size.width
+                        const id = item().id
+                        labelWidths.update((all) => {
+                          if (all[id] === width)
+                            return all
+                          return { ...all, [id]: width }
+                        })
+                      }}
+                    >
+                      {item().label}
+                    </Text>
+                  )}
+                </Each>
+              </View>
+              {webMenu}
+            </>
+          )
         : (
             <If when={mounted()}>
               <>

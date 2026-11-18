@@ -46,6 +46,7 @@ import {
   signal,
   Text,
   View,
+  windowSize,
 } from 'nsh'
 import { Input } from 'nsh/base'
 import { Icon, iconData, iconName } from '../../foundation/icon'
@@ -568,6 +569,10 @@ function SearchSurface(props: SearchSurfaceProps) {
       onSubmit={q => props.onSubmit?.(q)}
       onFocusChange={f => props.onFocusChange?.(f)}
       accessibilityLabel={props.accessibilityLabel}
+      // The header spans the stage (full-screen) or the docked column,
+      // which already clamps to 360–720. The standalone bar's own clamp
+      // would cap a full-screen header at 720.
+      constrainWidth={false}
       style={
         docked()
           ? {
@@ -671,14 +676,20 @@ function SearchSurface(props: SearchSurfaceProps) {
   // stays app-owned by design — the family does not re-implement focus
   // navigation over content it did not build. `resultItems` is the
   // family-rendered alternative with the same one-stop + arrows contract.
-  const resultsScroll = () => !hasResults()
+  const resultsScroll = (fill: boolean) => !hasResults()
     ? null
     : (
         <Scroll
           testID={baseID() != null
             ? `${baseID()}-results`
             : undefined}
-          style={{ flex: 1 }}
+          // Full-screen fills the stage. Docked sizes to its rows
+          // (flexShrink only) so the panel can grow past the 240dp
+          // minimum up to the screen budget — flex:1 basis 0 pinned it
+          // at minHeight.
+          style={fill
+            ? { flex: 1 }
+            : { flexShrink: 1 }}
         >
           {props.results !== undefined
             ? props.results
@@ -829,18 +840,20 @@ function SearchSurface(props: SearchSurfaceProps) {
       {contained()
         ? null
         : divider()}
-      {resultsScroll()}
+      {resultsScroll(true)}
     </View>
   )
 
   // ── Docked ───────────────────────────────────────────────────────────
-  // The popup's height budget: the results min 240dp / max 2/3 of the
-  // screen height (specs Measurements — percentage form, the engine's
-  // LengthValue).
-  const popupHeight = (): import('nsh').ViewStyle => ({
-    minHeight: DOCKED_HEIGHT_MIN,
-    maxHeight: `${Math.round(DOCKED_HEIGHT_MAX_FRACTION * 10000) / 100}%` as `${number}%`,
-  })
+  // specs.md Measurements · Focused search: the docked container is at
+  // least 240dp and at most 2/3 of the screen. A percentage maxHeight
+  // does not resolve against this shrink-wrapped column, so the ceiling
+  // is a length from the window. The minimum yields when the window
+  // itself is shorter (androidx coerceAtMost).
+  const dockedMaxHeight = () =>
+    Math.round(windowSize().height * DOCKED_HEIGHT_MAX_FRACTION)
+  const dockedMinHeight = () =>
+    Math.min(DOCKED_HEIGHT_MIN, dockedMaxHeight())
   /**
    * md.comp.search-view.container.elevation's nsh shadow channel (level3 on
    * both docked panels; the full-screen surface casts none).
@@ -850,6 +863,40 @@ function SearchSurface(props: SearchSurfaceProps) {
     return shadow === null
       ? {}
       : { boxShadow: shadow }
+  }
+  /**
+   * The floating panel: shadow and fill on the outer frame (overflow stays
+   * visible so the level3 shadow is not cut), and a same-radius clip inside
+   * so a result row's hover cannot paint past the 12dp corners.
+   */
+  const dockedFrame = (
+    shape: Parameters<typeof cornerRadiusFrom>[1],
+    body: JSX.Element | null,
+  ) => {
+    const radius = cornerRadiusFrom(md, shape, 1)
+    return (
+      <View
+        style={{
+          borderRadius: radius,
+          backgroundColor: tokens.container.color(),
+          ...panelShadow(),
+          minHeight: dockedMinHeight(),
+          maxHeight: dockedMaxHeight(),
+          flexDirection: 'column',
+        }}
+      >
+        <View
+          style={{
+            flexShrink: 1,
+            borderRadius: radius,
+            overflow: 'hidden',
+            flexDirection: 'column',
+          }}
+        >
+          {body}
+        </View>
+      </View>
+    )
   }
   const dockedSurface = () => (
     <View
@@ -931,37 +978,23 @@ function SearchSurface(props: SearchSurfaceProps) {
                     height: tokens.contained.docked.barResults.gap(),
                   }}
                   />
-                  <View
-                    style={{
-                      // contained.docked.results.shape = corner medium;
-                      // container.elevation = level3 on the floating panel.
-                      borderRadius: cornerRadiusFrom(md, tokens.contained.docked.results.shape(), 1),
-                      backgroundColor: tokens.container.color(),
-                      ...panelShadow(),
-                      ...popupHeight(),
-                      flexDirection: 'column',
-                    }}
-                  >
-                    {resultsScroll()}
-                  </View>
+                  {/* contained.docked.results.shape = corner medium;
+                      container.elevation = level3 on the floating panel. */}
+                  {dockedFrame(
+                    tokens.contained.docked.results.shape(),
+                    resultsScroll(false),
+                  )}
                 </View>
               )
             : (
-                <View
-                  style={{
-                    // docked.container.shape = corner extra-large (baseline panel);
-                    // the docked panel carries container.elevation (level3).
-                    borderRadius: cornerRadiusFrom(md, tokens.docked.container.shape(), 1),
-                    backgroundColor: tokens.container.color(),
-                    ...panelShadow(),
-                    ...popupHeight(),
-                    flexDirection: 'column',
-                  }}
-                >
-                  {dividedHeader()}
-                  {divider()}
-                  {resultsScroll()}
-                </View>
+                dockedFrame(
+                  tokens.docked.container.shape(),
+                  <View style={{ flexDirection: 'column', flexShrink: 1 }}>
+                    {dividedHeader()}
+                    {divider()}
+                    {resultsScroll(false)}
+                  </View>,
+                )
               )}
         </View>
       </View>

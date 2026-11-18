@@ -26,6 +26,7 @@ import {
   effect,
   Keyboard,
   keymap,
+  Scroll,
   setAccessibilityFocus,
 
   signal,
@@ -48,8 +49,9 @@ import {
   WEEKDAY_LETTERS,
   WEEKDAY_NAMES,
 } from '../../foundation/calendar'
-import { createSpringFade, enterOverlayFrom, exitOverlayFrom, specFromCurrent } from '../../foundation/motion'
+import { Icon } from '../../foundation/icon'
 
+import { createSpringFade, enterOverlayFrom, exitOverlayFrom, specFromCurrent } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { blend, hitSlopForTarget, springTransition, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -57,8 +59,8 @@ import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token/read'
 import { Button, IconButton } from '../button'
 import { Divider } from '../divider'
-import { Menu, MenuItem } from '../menu'
 import { TextField } from '../text-field'
+import { Tooltip } from '../tooltip'
 // Design-data view + pure color resolvers live in ./data.
 import {
   datePickerDayColors,
@@ -66,9 +68,11 @@ import {
   IS_ANDROID,
   MENU_BUTTON_HEIGHT,
   MENU_BUTTON_SHAPE,
+  MENU_LIST_ITEM_HEIGHT,
   MODAL_HEADLINE_PADDING,
   MODAL_NAV_ROW_HEIGHT,
   MODAL_TITLE_PADDING,
+  NAV_TARGET,
 } from './data'
 import {
   bindCalendarKeys,
@@ -100,9 +104,11 @@ export {
   IS_ANDROID,
   MENU_BUTTON_HEIGHT,
   MENU_BUTTON_SHAPE,
+  MENU_LIST_ITEM_HEIGHT,
   MODAL_HEADLINE_PADDING,
   MODAL_NAV_ROW_HEIGHT,
   MODAL_TITLE_PADDING,
+  NAV_TARGET,
 } from './data'
 
 // The calendar keyboard table, shared with the date range picker's grid (one
@@ -142,6 +148,8 @@ export interface DatePickerFieldOptions {
   helperText?: string
   /** Placeholder shown while empty (default "MM/DD/YYYY"). */
   placeholder?: string
+  /** Called when the field gains or loses focus. */
+  onFocusChange?: (focused: boolean) => void
 }
 
 export interface DatePickerProps {
@@ -169,6 +177,12 @@ export interface DatePickerProps {
    * calendar are two live entries into the same date.
    */
   field?: DatePickerFieldOptions
+  /**
+   * Whether the docked calendar is mounted under `field`. `false` leaves
+   * only the input (guidelines: the calendar drops down once the field is
+   * focused). Omitted keeps the calendar mounted.
+   */
+  calendar?: boolean
   testID?: string
   /** Extra classes for the root, merged after the component's own. */
   class?: string
@@ -376,6 +390,35 @@ function DayCell(props: {
  * (selection sync + boundary clamps — the legacy rules, boundary-tested),
  * so the docked and modal grids cannot drift.
  */
+/**
+ * 48dp circle for the nav arrows and the modal mode switch. The expressive
+ * icon-button `sm` frame is 40; this style wins over it. `box-only` keeps
+ * the glyph from taking the press away from the button on web.
+ */
+const NAV_TARGET_STYLE = {
+  width: NAV_TARGET,
+  height: NAV_TARGET,
+  borderRadius: NAV_TARGET / 2,
+  pointerEvents: 'box-only' as const,
+}
+
+/**
+ * Escape binding for an open month/year pane. It mounts WITH the pane, so
+ * its binding is newer than the dialog's and than a tooltip that appeared
+ * when the trigger took focus (keymap runs only the newest).
+ */
+function PaneDismiss(props: { onDismiss: () => void }) {
+  effect(() => {
+    const unbind = keymap.bind(
+      'escape',
+      () => props.onDismiss(),
+      { when: 'always' },
+    )
+    cleanup(unbind)
+  })
+  return <View focusable={false} accessible={false} style={{ width: 0, height: 0 }} />
+}
+
 function PickerGrid(props: {
   mode: 'docked' | 'modal'
   value?: string
@@ -664,6 +707,16 @@ function PickerGrid(props: {
     cleanup(unbind)
   })
 
+  const closePanes = () => {
+    monthOpen.set(false)
+    yearOpen.set(false)
+  }
+  // Shortcut hints use the plain tooltip (keymap), not the view `tooltip`
+  // prop: the native hint takes Escape while the trigger is focused, before
+  // the pane's own binding can close it.
+  const monthFocused = signal(false)
+  const yearFocused = signal(false)
+
   // Navigation bounds: cannot page before min's month or after max's month.
   const atStart = () => {
     const lo = normalizeISO(props.min)
@@ -725,6 +778,63 @@ function PickerGrid(props: {
     return out
   }
 
+  const menuSurface = () => mode === 'docked'
+    ? tokens.docked.container.color()
+    : tokens.modal.container.color()
+  const menuRow = (
+    label: string,
+    selected: boolean,
+    disabled: boolean,
+    onPress: () => void,
+    testID: string | undefined,
+  ) => (
+    <View
+      role="menuitem"
+      focusable={!disabled}
+      disabled={disabled}
+      accessibilityState={{
+        selected,
+        ...(disabled
+          ? { disabled: true }
+          : {}),
+      }}
+      onPress={disabled ? undefined : onPress}
+      testID={testID}
+      style={{
+        height: MENU_LIST_ITEM_HEIGHT,
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingLeft: 16,
+        paddingRight: 12,
+        columnGap: 12,
+        backgroundColor: selected
+          ? md.sys.color.surfaceVariant()
+          : undefined,
+        opacity: disabled ? 0.38 : 1,
+      }}
+    >
+      <Text
+        accessibilityElementsHidden
+        style={[
+          tokens.docked.menuButton.labelText.type(),
+          {
+            color: tokens.docked.menuButton.labelText.color(),
+            flex: 1,
+          },
+        ]}
+      >
+        {label}
+      </Text>
+      {selected
+        ? (
+            <View style={{ pointerEvents: 'none' }}>
+              <Icon name="check" size={18} color={md.sys.color.primary()} />
+            </View>
+          )
+        : null}
+    </View>
+  )
+
   return (
     <View style={{ flexDirection: 'column' }}>
       {/* flex-row is what lays the label + chevrons side by side. GEOMETRY
@@ -740,285 +850,318 @@ function PickerGrid(props: {
             '{label}' | Button". The old static month label is now the two
             menu triggers; the docked menu-button rows style both. */}
         <View class="relative" style={{ flex: 1, flexDirection: 'row', zIndex: 30 }}>
-          <View
-            ref={(node) => {
-              monthButtonNode = node
-            }}
-            role="button"
-            focusable
-            accessibilityLabel={MONTH_NAMES[shown().m]}
-            accessibilityState={{
-              expanded: monthOpen(),
-            }}
-            hitSlop={hitSlopForTarget(MENU_BUTTON_HEIGHT, MENU_BUTTON_HEIGHT)}
-            tooltip={<Text>Month list (Shift + M)</Text>}
-            onPress={() => monthOpen.update(v => !v)}
-            testID={props.testID
-              ? `${props.testID}-month`
-              : undefined}
-            style={{
-              height: MENU_BUTTON_HEIGHT,
-              borderRadius: cornerRadiusFrom(md, MENU_BUTTON_SHAPE, MENU_BUTTON_HEIGHT),
-              justifyContent: 'center',
-              paddingLeft: 12,
-              paddingRight: 8,
-            }}
-          >
-            <Text
-              accessibilityElementsHidden
-              style={[
-                tokens.docked.menuButton.labelText.type(),
-                {
-                  color: tokens.docked.menuButton.labelText.color(),
-                },
-              ]}
-            >
-              {MONTH_NAMES[shown().m]}
-            </Text>
-          </View>
-          <View
-            ref={(node) => {
-              yearButtonNode = node
-            }}
-            role="button"
-            focusable
-            accessibilityLabel={String(shown().y)}
-            accessibilityState={{
-              expanded: yearOpen(),
-            }}
-            hitSlop={hitSlopForTarget(MENU_BUTTON_HEIGHT, MENU_BUTTON_HEIGHT)}
-            tooltip={<Text>Year list (Shift + Y)</Text>}
-            onPress={() => yearOpen.update(v => !v)}
-            testID={props.testID
-              ? `${props.testID}-year`
-              : undefined}
-            style={{
-              height: MENU_BUTTON_HEIGHT,
-              borderRadius: cornerRadiusFrom(md, MENU_BUTTON_SHAPE, MENU_BUTTON_HEIGHT),
-              justifyContent: 'center',
-              paddingLeft: 8,
-              paddingRight: 8,
-            }}
-          >
-            <Text
-              accessibilityElementsHidden
-              style={[
-                tokens.docked.menuButton.labelText.type(),
-                {
-                  color: tokens.docked.menuButton.labelText.color(),
-                },
-              ]}
-            >
-              {shown().y}
-            </Text>
-          </View>
-        </View>
-        <View
-          tooltip={<Text>Previous month (Page Up)</Text>}
-        >
-          <IconButton
-            ref={node => (prevNode = node)}
-            variant="standard"
-            icon="arrow-back"
-            accessibilityLabel="Previous month"
-            disabled={atStart()}
-            onPress={() => stepMonth(-1)}
-            testID={props.testID
-              ? `${props.testID}-prev`
-              : undefined}
-          />
-        </View>
-        <View
-          tooltip={<Text>Next month (Page Down)</Text>}
-        >
-          <IconButton
-            variant="standard"
-            icon="arrow-forward"
-            accessibilityLabel="Next month"
-            disabled={atEnd()}
-            onPress={() => stepMonth(1)}
-            testID={props.testID
-              ? `${props.testID}-next`
-              : undefined}
-          />
-        </View>
-        {/* In-place by design: androidx's year picker is an in-place PANE
-            inside the picker (DatePicker.kt YearPicker/MonthsNavigation), and
-            the panel overlays the calendar grid inside the same card. The
-            anchored Overlay's rows are not pointer-pressable in the headless
-            harness (report), so this surface is pinned and its geometry is a
-            visual-probe item. */}
-        <Menu
-          open={monthOpen()}
-          onDismiss={() => monthOpen.set(false)}
-          scrollable
-          maxHeight={320}
-          testID={props.testID
-            ? `${props.testID}-month-menu`
-            : undefined}
-        >
-          {MONTH_NAMES.map((name, index) => (
-            <MenuItem
-              label={name}
-              selected={shown().m === index}
-              disabled={!monthAvailable(index)}
-              onPress={() => showMonth(index)}
-              testID={props.testID
-                ? `${props.testID}-month-item-${index}`
-                : undefined}
-            />
-          ))}
-        </Menu>
-        <Menu
-          open={yearOpen()}
-          onDismiss={() => yearOpen.set(false)}
-          scrollable
-          maxHeight={320}
-          testID={props.testID
-            ? `${props.testID}-year-menu`
-            : undefined}
-        >
-          {yearOpen()
-            ? years().map(year => (
-                <MenuItem
-                  label={String(year)}
-                  selected={shown().y === year}
-                  onPress={() => showYear(year)}
-                  testID={props.testID
-                    ? `${props.testID}-year-item-${year}`
-                    : undefined}
-                />
-              ))
-            : null}
-        </Menu>
-      </View>
-      <View
-        role="grid"
-        accessibilityHint={CALENDAR_GRID_HINT}
-        testID={props.testID
-          ? `${props.testID}-grid`
-          : undefined}
-      >
-        <View role="row" style={{ flexDirection: 'row' }}>
-          {WEEKDAY_LETTERS.map((_, i) => (
+          <Tooltip label="Month list (Shift + M)" wrapper="neutral" reveal={monthFocused()}>
             <View
-              role="columnheader"
-              accessibilityLabel={WEEKDAY_NAMES[(i + start()) % 7]}
-              tooltip={<Text>{WEEKDAY_NAMES[(i + start()) % 7]}</Text>}
+              ref={(node) => {
+                monthButtonNode = node
+              }}
+              role="button"
+              focusable={!yearOpen()}
+              disabled={yearOpen()}
+              accessibilityLabel={MONTH_NAMES[shown().m]}
+              accessibilityState={{
+                expanded: monthOpen(),
+                disabled: yearOpen(),
+              }}
+              hitSlop={hitSlopForTarget(MENU_BUTTON_HEIGHT, MENU_BUTTON_HEIGHT)}
+              onFocus={() => monthFocused.set(true)}
+              onBlur={() => monthFocused.set(false)}
+              onPress={() => {
+                if (yearOpen())
+                  return
+                yearOpen.set(false)
+                monthOpen.update(v => !v)
+              }}
+              testID={props.testID
+                ? `${props.testID}-month`
+                : undefined}
               style={{
-                width: size(),
-                height: size(),
-                alignItems: 'center',
+                height: MENU_BUTTON_HEIGHT,
+                borderRadius: cornerRadiusFrom(md, MENU_BUTTON_SHAPE, MENU_BUTTON_HEIGHT),
                 justifyContent: 'center',
+                paddingLeft: 12,
+                paddingRight: 8,
+                // specs.md docked menu: the other menu button is disabled.
+                opacity: yearOpen()
+                  ? 0.38
+                  : 1,
               }}
             >
               <Text
-                // The header's NAME is the full weekday (androidx
-                // clearAndSetSemantics on the same cell): the bare letter
-                // would be a second stop reading "T" beside "Tuesday".
                 accessibilityElementsHidden
                 style={[
-                  // <set>.weekdays.label-text.type (body-large, derived).
-                  weekdays.labelText.type(),
+                  tokens.docked.menuButton.labelText.type(),
                   {
-                    color: weekdays.labelText.color(),
+                    color: tokens.docked.menuButton.labelText.color(),
                   },
                 ]}
               >
-                {WEEKDAY_LETTERS[(i + start()) % 7]}
+                {MONTH_NAMES[shown().m]}
               </Text>
             </View>
-          ))}
-        </View>
-        {slots()
-          .reduce<DaySlot[][]>((rows, slot, i) => {
-            if (i % 7 === 0)
-              rows.push([])
-            rows[rows.length - 1]!.push(slot)
-            return rows
-          }, [])
-          .map(week => (
+          </Tooltip>
+          <Tooltip label="Year list (Shift + Y)" wrapper="neutral" reveal={yearFocused()}>
             <View
-              role="row"
+              ref={(node) => {
+                yearButtonNode = node
+              }}
+              role="button"
+              focusable={!monthOpen()}
+              disabled={monthOpen()}
+              accessibilityLabel={String(shown().y)}
+              accessibilityState={{
+                expanded: yearOpen(),
+                disabled: monthOpen(),
+              }}
+              hitSlop={hitSlopForTarget(MENU_BUTTON_HEIGHT, MENU_BUTTON_HEIGHT)}
+              onFocus={() => yearFocused.set(true)}
+              onBlur={() => yearFocused.set(false)}
+              onPress={() => {
+                if (monthOpen())
+                  return
+                monthOpen.set(false)
+                yearOpen.update(v => !v)
+              }}
+              testID={props.testID
+                ? `${props.testID}-year`
+                : undefined}
               style={{
-                flexDirection: 'row',
-                height: size(),
+                height: MENU_BUTTON_HEIGHT,
+                borderRadius: cornerRadiusFrom(md, MENU_BUTTON_SHAPE, MENU_BUTTON_HEIGHT),
+                justifyContent: 'center',
+                paddingLeft: 8,
+                paddingRight: 8,
+                opacity: monthOpen()
+                  ? 0.38
+                  : 1,
               }}
             >
-              {week.map((slot) => {
-                if (slot === null) {
-                  return (
+              <Text
+                accessibilityElementsHidden
+                style={[
+                  tokens.docked.menuButton.labelText.type(),
+                  {
+                    color: tokens.docked.menuButton.labelText.color(),
+                  },
+                ]}
+              >
+                {shown().y}
+              </Text>
+            </View>
+          </Tooltip>
+        </View>
+        <IconButton
+          ref={node => (prevNode = node)}
+          variant="standard"
+          icon="arrow-back"
+          accessibilityLabel="Previous month"
+          tooltip="Previous month (Page Up)"
+          focusable
+          disabled={atStart() || monthOpen() || yearOpen()}
+          onPress={() => stepMonth(-1)}
+          testID={props.testID
+            ? `${props.testID}-prev`
+            : undefined}
+          style={NAV_TARGET_STYLE}
+        />
+        <IconButton
+          variant="standard"
+          icon="arrow-forward"
+          accessibilityLabel="Next month"
+          tooltip="Next month (Page Down)"
+          focusable
+          disabled={atEnd() || monthOpen() || yearOpen()}
+          onPress={() => stepMonth(1)}
+          testID={props.testID
+            ? `${props.testID}-next`
+            : undefined}
+          style={NAV_TARGET_STYLE}
+        />
+      </View>
+      {monthOpen()
+        ? (
+            <Scroll
+              role="menu"
+              accessibilityLabel="Month list"
+              testID={props.testID
+                ? `${props.testID}-month-menu`
+                : undefined}
+              style={{
+                height: size() * 7,
+                backgroundColor: menuSurface(),
+              }}
+            >
+              <PaneDismiss onDismiss={closePanes} />
+              {MONTH_NAMES.map((name, index) => menuRow(
+                name,
+                shown().m === index,
+                !monthAvailable(index),
+                () => showMonth(index),
+                props.testID
+                  ? `${props.testID}-month-item-${index}`
+                  : undefined,
+              ))}
+            </Scroll>
+          )
+        : yearOpen()
+          ? (
+              <Scroll
+                role="menu"
+                accessibilityLabel="Year list"
+                testID={props.testID
+                  ? `${props.testID}-year-menu`
+                  : undefined}
+                style={{
+                  height: size() * 7,
+                  backgroundColor: menuSurface(),
+                }}
+              >
+                <PaneDismiss onDismiss={closePanes} />
+                {years().map(year => menuRow(
+                  String(year),
+                  shown().y === year,
+                  false,
+                  () => showYear(year),
+                  props.testID
+                    ? `${props.testID}-year-item-${year}`
+                    : undefined,
+                ))}
+              </Scroll>
+            )
+          : (
+              <View
+                role="grid"
+                accessibilityHint={CALENDAR_GRID_HINT}
+                testID={props.testID
+                  ? `${props.testID}-grid`
+                  : undefined}
+              >
+                <View role="row" style={{ flexDirection: 'row' }}>
+                  {WEEKDAY_LETTERS.map((_, i) => (
+                    <Tooltip
+                      label={WEEKDAY_NAMES[(i + start()) % 7]}
+                      caret="below"
+                      wrapper="neutral"
+                    >
+                      <View
+                        role="columnheader"
+                        accessibilityLabel={WEEKDAY_NAMES[(i + start()) % 7]}
+                        style={{
+                          width: size(),
+                          height: size(),
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <Text
+                          // The header's NAME is the full weekday (androidx
+                          // clearAndSetSemantics on the same cell): the bare letter
+                          // would be a second stop reading "T" beside "Tuesday".
+                          accessibilityElementsHidden
+                          style={[
+                            // <set>.weekdays.label-text.type (body-large, derived).
+                            weekdays.labelText.type(),
+                            {
+                              color: weekdays.labelText.color(),
+                            },
+                          ]}
+                        >
+                          {WEEKDAY_LETTERS[(i + start()) % 7]}
+                        </Text>
+                      </View>
+                    </Tooltip>
+                  ))}
+                </View>
+                {slots()
+                  .reduce<DaySlot[][]>((rows, slot, i) => {
+                    if (i % 7 === 0)
+                      rows.push([])
+                    rows[rows.length - 1]!.push(slot)
+                    return rows
+                  }, [])
+                  .map(week => (
                     <View
-                      role="none"
+                      role="row"
                       style={{
-                        width: size(),
+                        flexDirection: 'row',
                         height: size(),
-                      }}
-                    />
-                  )
-                }
-                if (slot.outside) {
-                  return (
-                    <View
-                      role="none"
-                      testID={props.testID
-                        ? `${props.testID}-day-${slot.iso}`
-                        : undefined}
-                      style={{
-                        width: size(),
-                        height: size(),
-                        alignItems: 'center',
-                        justifyContent: 'center',
                       }}
                     >
-                      <Text
-                        style={[
-                          // date.label-text.type, the docked-only
-                          // outside-month label color.
-                          date.labelText.type(),
-                          {
-                            // The DOCKED set's own row (this branch only runs
-                            // in docked mode; the modal grid pads with blanks).
-                            color: tokens.docked.date.unselected.outsideMonth.labelText.color(),
-                          },
-                        ]}
-                      >
-                        {slot.day}
-                      </Text>
+                      {week.map((slot) => {
+                        if (slot === null) {
+                          return (
+                            <View
+                              role="none"
+                              style={{
+                                width: size(),
+                                height: size(),
+                              }}
+                            />
+                          )
+                        }
+                        if (slot.outside) {
+                          return (
+                            <View
+                              role="none"
+                              testID={props.testID
+                                ? `${props.testID}-day-${slot.iso}`
+                                : undefined}
+                              style={{
+                                width: size(),
+                                height: size(),
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                              }}
+                            >
+                              <Text
+                                style={[
+                                  // date.label-text.type, the docked-only
+                                  // outside-month label color.
+                                  date.labelText.type(),
+                                  {
+                                    // The DOCKED set's own row (this branch only runs
+                                    // in docked mode; the modal grid pads with blanks).
+                                    color: tokens.docked.date.unselected.outsideMonth.labelText.color(),
+                                  },
+                                ]}
+                              >
+                                {slot.day}
+                              </Text>
+                            </View>
+                          )
+                        }
+                        return (
+                          <DayCell
+                            iso={slot.iso}
+                            day={slot.day}
+                            selected={selected() === slot.iso}
+                            today={slot.iso === today}
+                            enabled={isEnabled(slot.iso)}
+                            date={date}
+                            onChange={props.onChange}
+                            tabStop={activeISO() === slot.iso}
+                            ref={(node) => {
+                              nodes[slot.iso] = node
+                              if (pendingFocus() === slot.iso) {
+                                pendingFocus.set(undefined)
+                                node.focus()
+                              }
+                            }}
+                            onFocus={() => {
+                              activeISO.set(slot.iso)
+                              gridFocused.set(true)
+                            }}
+                            onBlur={() => gridFocused.set(false)}
+                            testID={props.testID
+                              ? `${props.testID}-day-${slot.iso}`
+                              : undefined}
+                          />
+                        )
+                      })}
                     </View>
-                  )
-                }
-                return (
-                  <DayCell
-                    iso={slot.iso}
-                    day={slot.day}
-                    selected={selected() === slot.iso}
-                    today={slot.iso === today}
-                    enabled={isEnabled(slot.iso)}
-                    date={date}
-                    onChange={props.onChange}
-                    tabStop={activeISO() === slot.iso}
-                    ref={(node) => {
-                      nodes[slot.iso] = node
-                      if (pendingFocus() === slot.iso) {
-                        pendingFocus.set(undefined)
-                        node.focus()
-                      }
-                    }}
-                    onFocus={() => {
-                      activeISO.set(slot.iso)
-                      gridFocused.set(true)
-                    }}
-                    onBlur={() => gridFocused.set(false)}
-                    testID={props.testID
-                      ? `${props.testID}-day-${slot.iso}`
-                      : undefined}
-                  />
-                )
-              })}
-            </View>
-          ))}
-      </View>
+                  ))}
+              </View>
+            )}
     </View>
   )
 }
@@ -1085,6 +1228,7 @@ export function DatePicker(props: DatePickerProps) {
   // rows. The hub's docked picker shows the field by default; this component
   // keeps the prior calendar-only geometry unless `field` opts in.
   const FIELD_ROW_HEIGHT = 88
+  const showCalendar = () => props.calendar !== false
   return (
     <View
       testID={props.testID}
@@ -1092,7 +1236,9 @@ export function DatePicker(props: DatePickerProps) {
       style={[
         {
           width: container.width(),
-          height: container.height() + (props.field ? FIELD_ROW_HEIGHT : 0),
+          height: (showCalendar()
+            ? container.height()
+            : 0) + (props.field ? FIELD_ROW_HEIGHT : 0),
           flexDirection: 'column',
           justifyContent: 'center',
           // ENGINEERING inset (data container.horizontalPadding) — not a row.
@@ -1110,7 +1256,17 @@ export function DatePicker(props: DatePickerProps) {
     >
       {props.field
         ? (
-            <View style={{ paddingBottom: 8 }}>
+            <View
+              style={{ paddingBottom: 8 }}
+              // A press on the field row asks the calendar to drop down.
+              // The input itself is not a press target for the test driver.
+              onPress={props.field.onFocusChange
+                ? () => props.field?.onFocusChange?.(true)
+                : undefined}
+              testID={props.field.onFocusChange && props.testID
+                ? `${props.testID}-field-host`
+                : undefined}
+            >
               <DateInputField
                 state={fieldInput}
                 label={props.field.label}
@@ -1119,6 +1275,7 @@ export function DatePicker(props: DatePickerProps) {
                 accessibilityLabel={`${props.field.label ?? 'Date'}, ${props.field.helperText ?? 'MM/DD/YYYY'}`}
                 onFocusChange={(focused) => {
                   fieldFocused.set(focused)
+                  props.field?.onFocusChange?.(focused)
                   if (!focused)
                     commitField()
                 }}
@@ -1129,16 +1286,20 @@ export function DatePicker(props: DatePickerProps) {
             </View>
           )
         : null}
-      <PickerGrid
-        mode="docked"
-        value={props.value}
-        onChange={props.onChange}
-        min={props.min}
-        max={props.max}
-        disabledDates={props.disabledDates}
-        startWeekday={props.startWeekday}
-        testID={props.testID}
-      />
+      {showCalendar()
+        ? (
+            <PickerGrid
+              mode="docked"
+              value={props.value}
+              onChange={props.onChange}
+              min={props.min}
+              max={props.max}
+              disabledDates={props.disabledDates}
+              startWeekday={props.startWeekday}
+              testID={props.testID}
+            />
+          )
+        : null}
     </View>
   )
 }
@@ -1301,7 +1462,16 @@ function DialogSurface(props: DialogSurfaceProps) {
     commitValue(currentDraft())
   }
 
+  // A web click can deliver the press twice in one turn; the second read
+  // would toggle straight back to the calendar. Ignore that re-entry.
+  let modeToggleGuard = false
   const toggleMode = () => {
+    if (modeToggleGuard)
+      return
+    modeToggleGuard = true
+    Promise.resolve().then(() => {
+      modeToggleGuard = false
+    })
     if (mode() === 'input') {
       mode.set('calendar')
       return
@@ -1362,11 +1532,9 @@ function DialogSurface(props: DialogSurfaceProps) {
       />
       <View
         testID={props.testID}
-        // nsh has no dialog/alertdialog role: a named `group` is the honest
-        // label channel (the Dialog ruling) — `group` is one of the container
-        // roles, so the label names the surface without swallowing the
-        // calendar inside it.
-        role="group"
+        // accessibility.md: the modal is a dialog. `dialog` names the surface
+        // and keeps the calendar inside it reachable.
+        role="dialog"
         accessibilityLabel={props.headline ?? 'Select date'}
         focusable={false}
         class={props.class}
@@ -1405,6 +1573,7 @@ function DialogSurface(props: DialogSurfaceProps) {
               paddingTop: MODAL_TITLE_PADDING.top,
               flexDirection: 'row',
               alignItems: 'center',
+              zIndex: 2,
             }}
           >
             <Text
@@ -1430,10 +1599,12 @@ function DialogSurface(props: DialogSurfaceProps) {
               accessibilityLabel={mode() === 'input'
                 ? 'Switch to calendar'
                 : 'Switch to date input'}
+              focusable
               onPress={toggleMode}
               testID={props.testID
                 ? `${props.testID}-mode`
                 : undefined}
+              style={NAV_TARGET_STYLE}
             />
           </View>
           <View
@@ -1510,15 +1681,19 @@ function DialogSurface(props: DialogSurfaceProps) {
             only when a confirm action exists). */}
         {props.confirm != null
           ? (
-              <Divider
-                testID={props.testID
-                  ? `${props.testID}-divider`
-                  : undefined}
-                style={{
-                  marginLeft: GRID_HORIZONTAL_PADDING,
-                  marginRight: GRID_HORIZONTAL_PADDING,
-                }}
-              />
+              // Padding, not Divider margins: a 100% rule plus margins
+              // overflows the extra-large corner on the end side.
+              <View style={{
+                paddingLeft: GRID_HORIZONTAL_PADDING,
+                paddingRight: GRID_HORIZONTAL_PADDING,
+              }}
+              >
+                <Divider
+                  testID={props.testID
+                    ? `${props.testID}-divider`
+                    : undefined}
+                />
+              </View>
             )
           : null}
         {props.confirm != null
@@ -1527,11 +1702,21 @@ function DialogSurface(props: DialogSurfaceProps) {
                 style={{
                   flexDirection: 'row',
                   justifyContent: 'flex-end',
+                  columnGap: 8,
                   paddingLeft: GRID_HORIZONTAL_PADDING,
                   paddingRight: GRID_HORIZONTAL_PADDING,
                   paddingTop: 8,
                 }}
               >
+                <Button
+                  variant="text"
+                  size="sm"
+                  label="Cancel"
+                  onPress={dismiss}
+                  testID={props.testID
+                    ? `${props.testID}-cancel`
+                    : undefined}
+                />
                 <Button
                   variant="text"
                   size="sm"
@@ -2099,10 +2284,7 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
       />
       <View
         testID={props.testID}
-        // nsh has no dialog/alertdialog role: a named `group` (the Dialog
-        // ruling) — a container role, so the label names the surface without
-        // hiding the field and actions inside it.
-        role="group"
+        role="dialog"
         accessibilityLabel={props.headline ?? 'Select date'}
         focusable={false}
         class={props.class}
@@ -2214,12 +2396,13 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
             padding is the nearest published value). */}
         {props.confirm != null
           ? (
-              <Divider
-                testID={props.testID
-                  ? `${props.testID}-divider`
-                  : undefined}
-                style={{ marginLeft: 24, marginRight: 24 }}
-              />
+              <View style={{ paddingLeft: 24, paddingRight: 24 }}>
+                <Divider
+                  testID={props.testID
+                    ? `${props.testID}-divider`
+                    : undefined}
+                />
+              </View>
             )
           : null}
         {props.confirm != null
@@ -2228,12 +2411,22 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
                 style={{
                   flexDirection: 'row',
                   justifyContent: 'flex-end',
+                  columnGap: 8,
                   paddingLeft: 24,
                   paddingRight: 24,
                   paddingTop: 8,
                   paddingBottom: 12,
                 }}
               >
+                <Button
+                  variant="text"
+                  size="sm"
+                  label="Cancel"
+                  onPress={dismiss}
+                  testID={props.testID
+                    ? `${props.testID}-cancel`
+                    : undefined}
+                />
                 <Button
                   variant="text"
                   size="sm"

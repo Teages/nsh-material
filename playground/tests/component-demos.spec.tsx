@@ -15,30 +15,20 @@
 import { open } from 'nsh/test'
 import { expect, test } from 'vitest'
 
-test('trailing icon slot: the catalog\'s filter-with-trailing-icon demo renders (no placeholder) and the whole chip still carries the press', async () => {
-  // The real-component surface is the catalog entry: the demo chip carries a
-  // static trailing "close" while the compact-window ruling keeps the
-  // secondary action on the whole-chip press.
+test('trailing remove: the catalog filter chip keeps selection on the body and Remove on its own control', async () => {
   const app = await open('./App.tsx', { clock: {} })
   await app.press('id:entry-chips')
   await app.waitFor('id:detail-page')
-  // The example panel renders the demo — no "Not implemented" slot.
   expect(app.shows('id:example-chips-filter-with-trailing-icon')).toBe(true)
   expect(app.shows('id:not-implemented-chips-filter-with-trailing-icon')).toBe(false)
-  // The chip body toggles selection with the trailing icon mounted (the
-  // static slot takes no presses — the caption flips through the demo's own
-  // caption text).
-  expect(app.texts()).toContain(
-    'Trailing remove icon: selected — the slot rides on-secondary-container',
-  )
+  expect(app.texts()).toContain('Selection: selected · Remove pressed: 0')
+  expect(app.shows('role:button[Remove Starred]')).toBe(true)
   await app.press('id:demo-chip-filter-trailing')
-  await app.waitFor(
-    'text:Trailing remove icon: unselected — on-surface-variant',
-  )
+  await app.waitFor('text:Selection: unselected · Remove pressed: 0')
+  await app.press('id:demo-chip-filter-trailing-delete')
+  await app.waitFor('text:Selection: unselected · Remove pressed: 1')
   await app.press('id:demo-chip-filter-trailing')
-  await app.waitFor(
-    'text:Trailing remove icon: selected — the slot rides on-secondary-container',
-  )
+  await app.waitFor('text:Selection: selected · Remove pressed: 1')
 })
 
 test('corner morph demo: the catalog chip toggles unselected -> selected -> unselected', async () => {

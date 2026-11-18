@@ -20,9 +20,11 @@
  * undimmed. The secondary set's `container.shadow-color` stays unpublishable —
  * a level-0 tab draws no shadow, so the leaf would paint nothing.
  *
- * nsh limits: width is not animatable (and native transitions have no width), so
- * the indicator's width snaps while its position springs. Scrollable off-screen
- * tabs are scrolled into view through ScrollRef.scrollTo.
+ * nsh limits: width is not an animatable style (transitions cover color,
+ * opacity, transform and shape, not layout width), so the indicator keeps the
+ * first measured width and springs `scaleX` from its leading edge together
+ * with the position spring. Scrollable off-screen tabs are scrolled into view
+ * through ScrollRef.scrollTo.
  */
 
 import type { Bounds, JSX, ScrollRef, ViewRef, ViewStyle } from 'nsh'
@@ -235,6 +237,13 @@ const scrollableMinTabWidth = 90
 const scrollableEdgePadding = 52
 const badgeInlineGap = 4
 /**
+ * specs.md Focused › Focus indicator: secondary, 3dp, inner offset −3dp.
+ * The pinned `md.sys.state.focusIndicator` rows are null, so the ring uses
+ * these measurements until a theme assigns the token.
+ */
+const FOCUS_RING_THICKNESS = 3
+const FOCUS_RING_OFFSET = -3
+/**
  * Neither hub set nor androidx defines a disabled row: the treatment projects
  * the md.sys disabled content opacity onto the rest content colors.
  */
@@ -295,19 +304,18 @@ export function primaryIndicatorLength(tabWidth: number): number {
 }
 
 /**
- * The `focus.indicator.*` ring as an nsh OUTLINE (the native channel for a
- * line outside the border — the Switch / SegmentedButton precedent). The
- * pinned snapshots publish no numeric thickness/offset, so the sys rows read
- * null and no ring is drawn; a theme that assigns them gets a real ring.
+ * The `focus.indicator.*` ring as an nsh OUTLINE. The pinned sys rows are
+ * null, so the ring falls back to the specs.md 3dp / −3dp measurements
+ * (secondary). A theme that assigns `focus.indicator.thickness` /
+ * `.outline.offset` replaces that fallback. The 10% focus state layer stays
+ * on `focusStyle` beside this ring.
  */
 export function tabsFocusIndicator(variant: TabsVariant, tokens: TabsTokenTrees): ViewStyle {
   const indicator = variant === 'secondary'
     ? tokens.secondary.focus.indicator
     : tokens.primary.focus.indicator
-  const thickness = indicator.thickness()
-  const offset = indicator.outline.offset()
-  if (thickness === null || offset === null)
-    return {}
+  const thickness = indicator.thickness() ?? FOCUS_RING_THICKNESS
+  const offset = indicator.outline.offset() ?? FOCUS_RING_OFFSET
   return {
     outlineWidth: thickness,
     outlineColor: indicator.color(),
@@ -369,11 +377,13 @@ export function tabColors(
   /** pressedLayer at the pressed state-layer alpha (the android bag). */
   ripple: string
   /**
-   * Flat hover/focus composites over the surface container (the state
-   * layer sandwich for an opaque container, theme.blend semantics).
+   * Flat hover/focus/pressed composites over the surface container (the
+   * state layer sandwich for an opaque container, theme.blend semantics).
+   * Pressed is the hub's swapped row (primary on an inactive primary tab).
    */
   hoverBackground: string
   focusBackground: string
+  pressedBackground: string
 } {
   const selected = state.selected ?? false
   const disabled = state.disabled === true
@@ -476,6 +486,7 @@ export function tabColors(
     ripple: withAlpha(pressedColor, pressedOpacity),
     hoverBackground: blend(container, hoverColor, hoverOpacity),
     focusBackground: blend(container, focusColor, focusOpacity),
+    pressedBackground: blend(container, pressedColor, pressedOpacity),
   }
 }
 
@@ -806,8 +817,10 @@ function TabCell(props: {
         overflow: 'hidden',
       }}
       hoverStyle={{ backgroundColor: colors().hoverBackground }}
-      // The hub's `focus.indicator.*` ring rides the native outline channel
-      // (no invented thickness/offset — both sys rows are null by default).
+      // Pressed replaces the hover layer (active outranks hover). Inactive
+      // primary tabs use the swapped primary 10% row, not the hover gray.
+      // The ink above this background is the clipped ripple.
+      activeStyle={{ backgroundColor: colors().pressedBackground }}
       focusStyle={{
         backgroundColor: colors().focusBackground,
         ...tabsFocusIndicator(variant(), props.tokens),
@@ -936,12 +949,17 @@ export function Tabs(props: TabsProps) {
   // tab at the widest one and fits the group to the available row width.
   const intrinsicWidths = signal<Record<string, number>>({})
   const rowWidth = signal(0)
-  // The sliding bar's width (snaps per selected tab — see the header).
+  // The sliding bar's layout width. Width is not animatable, so this stays
+  // the first measured length and `barScale` springs the visual width.
   const barWidth = signal(0)
-  // The one bar's x offset, animated on the UI thread.
+  // The one bar's x offset and width scale, animated on the UI thread.
   const x = createAnimatedValue(0)
+  const barScale = createAnimatedValue(1)
   // Spring only after the first placement (no slide-in on mount).
   let placed = false
+  // Layout width the scale is relative to, and the scale already requested.
+  let widthBasis = 0
+  let scaleTarget = 1
 
   const reportLayout = (id: string, bounds: Bounds) => {
     // The first pass measures the natural (un-capped) cell width; later
@@ -983,8 +1001,11 @@ export function Tabs(props: TabsProps) {
 
   // Slide the bar to the selected tab: its measured origin + the variant
   // geometry (inset 2dp per side for primary; full width for secondary).
-  // Width snaps, position springs (androidx DefaultSpatial) — the engine has
-  // no animatable width.
+  // Position springs on translateX. Width is not an animatable style, so the
+  // layout width stays the first measurement and scaleX (origin at the
+  // leading edge, applied before the translation) springs with the same
+  // spatial preset — the visual width tracks the position instead of jumping
+  // to the destination on the first frame. Reduced motion sets both at once.
   effect(() => {
     const bounds = layouts()[props.value]
     if (bounds === undefined)
@@ -997,16 +1018,25 @@ export function Tabs(props: TabsProps) {
       = variant() === 'secondary'
         ? bounds.size.width
         : primaryIndicatorLength(bounds.size.width)
-    barWidth.set(width)
-    if (placed) {
-      // Retargets a running spring (keeps its velocity); reduced motion
-      // jumps the indicator to the selected tab at once.
-      void springTo(x, target, springPresetFrom(md, 'defaultSpatial'))
-    }
-    else {
+    if (width <= 0)
+      return
+    const preset = springPresetFrom(md, 'defaultSpatial')
+    if (!placed || widthBasis <= 0) {
       placed = true
+      widthBasis = width
+      scaleTarget = 1
+      barWidth.set(width)
+      barScale.set(1)
       x.set(target)
+      return
     }
+    const nextScale = width / widthBasis
+    if (nextScale !== scaleTarget) {
+      scaleTarget = nextScale
+      void springTo(barScale, nextScale, preset)
+    }
+    // Retargets a running spring (keeps its velocity).
+    void springTo(x, target, preset)
   })
 
   // Selection from a press or an arrow key. While the row is unmeasured
@@ -1203,10 +1233,11 @@ export function Tabs(props: TabsProps) {
           right: 0,
         }}
       />
-      {/* The ONE sliding indicator (width snaps, position springs; geometry
-          per variant) — suppressed while a custom indicator slot is mounted
-          (androidx: the caller's `indicator` replaces the default). The
-          `-default-indicator` testID lets headless tests pin its presence. */}
+      {/* The ONE sliding indicator (position and width share one spatial
+          spring; geometry per variant) — suppressed while a custom indicator
+          slot is mounted (androidx: the caller's `indicator` replaces the
+          default). The `-default-indicator` testID lets headless tests pin
+          its presence. */}
       {!props.indicator && selectedHasLayout()
         ? (
             <View
@@ -1233,8 +1264,13 @@ export function Tabs(props: TabsProps) {
                       borderTopRightRadius: tokens.primary.activeIndicator.shape(),
                     }
                   : {}),
+                // scaleX is listed after translateX so it applies first
+                // (transform lists apply the last entry first) around the
+                // leading edge; the translation then moves that edge.
+                transformOrigin: 'left center',
                 transform: [
                   { translateX: x },
+                  { scaleX: barScale },
                 ],
               }}
             />

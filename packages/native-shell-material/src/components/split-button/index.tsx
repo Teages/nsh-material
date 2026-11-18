@@ -96,8 +96,8 @@ export interface SplitButtonProps {
    */
   variant?: SplitButtonVariant
   /**
-   * "xs" (32), "sm" (40), "md" (56, default), "lg" (96), "xl" (136) high
-   * — the hub's five size sets.
+   * "xs" (32), "sm" (40, default), "md" (56), "lg" (96), "xl" (136) high
+   * — the hub's five size sets. guidelines.md Usage lists Small as the default.
    */
   size?: SplitButtonSize
   /** Disables both segments (the menu can no longer be opened). */
@@ -165,8 +165,42 @@ const SPLIT_BUTTON_MENU_GAP = 4
 /** Android draws the native ripple; other platforms render the ink. */
 const IS_ANDROID = platform.os === 'android'
 
+/**
+ * Web hit-tests the border box (`elementFromPoint` ignores `hitSlop`).
+ * A sub-48dp segment grows that box and pulls the margin box back.
+ */
+const IS_WEB = platform.os === 'web'
+
+/** guidelines.md Usage: Small (40dp) is the default of the five sizes. */
+const DEFAULT_SIZE: SplitButtonSize = 'sm'
+
 /** androidx LeadingButtonMinWidth; the hub publishes no icon-only width row. */
 const ICON_ONLY_MIN_WIDTH = 48
+
+/**
+ * The web press host when the visual segment is under the 48dp target.
+ * `width` omitted: the leading segment hugs its label, and the horizontal
+ * padding is the same outset `hitSlopForTarget` would have added.
+ */
+function webTargetBox(height: number, outset: number, width?: number): ViewStyle {
+  return {
+    height: height + outset * 2,
+    ...(width === undefined
+      ? {}
+      : { width: width + outset * 2 }),
+    marginTop: -outset,
+    marginRight: -outset,
+    marginBottom: -outset,
+    marginLeft: -outset,
+    paddingTop: outset,
+    paddingRight: outset,
+    paddingBottom: outset,
+    paddingLeft: outset,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  }
+}
 
 /**
  * The four-corner radii of one segment: the inline-START side carries the
@@ -255,25 +289,31 @@ export function SplitButton(props: SplitButtonProps) {
   // token's damping is the androidx fraction, Animated takes the coefficient).
   // The initial translateX starts collapsed so mounting never plays the slide.
   const chevron = createMotion({
-    initial: { translateX: -MENU_ICON_OFFSET[props.size ?? 'md'] },
+    initial: { translateX: -MENU_ICON_OFFSET[props.size ?? DEFAULT_SIZE] },
   })
   effect(() => {
     const spec = springConfigFrom(md, 'fastSpatial', 'standard')
     const opened = open()
+    const offset = MENU_ICON_OFFSET[props.size ?? DEFAULT_SIZE]
     void springTo(chevron.rotate, opened ? 180 : 0, spec)
-    void springTo(
-      chevron.translateX,
-      opened
-        ? 0
-        : -MENU_ICON_OFFSET[props.size ?? 'md'],
-      spec,
-    )
+    void springTo(chevron.translateX, opened
+      ? 0
+      : -offset, spec)
   })
+
+  // Web paints hover/focus/press on the visual face. The hit host is the
+  // 48dp box and stays transparent, so a host hoverStyle would fill it.
+  const actionHover = signal(false)
+  const actionFocus = signal(false)
+  const actionPress = signal(false)
+  const menuHover = signal(false)
+  const menuFocus = signal(false)
+  const menuPress = signal(false)
 
   // Reactive closures, called inside JSX expressions only (a component body
   // runs once — a resolved value captured here would freeze).
   const variant = () => props.variant ?? 'filled'
-  const size = () => props.size ?? 'md'
+  const size = () => props.size ?? DEFAULT_SIZE
   const s = () => tokens[SPLIT_BUTTON_SIZE_TOKENS[size()]]
   /** The cross-referenced Button size row (icon size, label type, gaps, stroke). */
   const b = () => buttonTokens[SPLIT_BUTTON_SIZE_TOKENS[size()]]
@@ -309,6 +349,23 @@ export function SplitButton(props: SplitButtonProps) {
     // A corner morph is spatial: land it at once under reduced motion.
     ...noTransitionWhenReduced(),
   })
+  /**
+   * The trailing corner, on the menu button's standard fast-spatial spring
+   * (guidelines.md Behavior: standard scheme, same clock as the chevron).
+   * DefaultEffects projects to an ease-in with no initial slope; on web the
+   * engine republishes the radius every frame and that curve stays put.
+   */
+  const menuMorph = () => ({
+    ...springTransition(springFrom(md, 'fastSpatial', 'standard'), bezierFrom(md, 'standard')),
+    ...noTransitionWhenReduced(),
+  })
+  /**
+   * Pressed and selected share this layer. specs.md pressed opacity is 0.1;
+   * SplitButton.kt draws the checked trailing button at
+   * TrailingButtonStateLayerAlpha (the pressed state-layer opacity) and
+   * guidelines.md Behavior's selected menu button is that 10% layer.
+   */
+  const pressedFill = () => layerBg(stateLayerOpacityFrom(md, 'pressed'))
   /** The disabled container color; undefined for the transparent rows. */
   const disabledContainerBg = (): string | undefined =>
     colors().container ?? undefined
@@ -329,6 +386,19 @@ export function SplitButton(props: SplitButtonProps) {
             cornerRadiusFrom(md, s().innerCorner.hovered.cornerSize(), height()),
           ),
         ]
+  /** Web outset matching the native hitSlop; 0 when the segment already meets 48dp. */
+  const leadingOutset = () =>
+    IS_WEB
+      ? (hitSlopForTarget(height(), height()) ?? 0)
+      : 0
+  const trailingOutset = () =>
+    IS_WEB
+      ? (hitSlopForTarget(trailingWidth(), height()) ?? 0)
+      : 0
+  const restInner = () => cornerRadiusFrom(md, s().innerCorner.cornerSize(), height())
+  const hoveredInner = () => cornerRadiusFrom(md, s().innerCorner.hovered.cornerSize(), height())
+  const pressedInner = () => cornerRadiusFrom(md, s().innerCorner.pressed.cornerSize(), height())
+  const selectedInner = () => s().trailingButton.innerCorner.selected.cornerSize()
 
   return (
     <View
@@ -354,107 +424,222 @@ export function SplitButton(props: SplitButtonProps) {
           disabled={props.disabled}
           accessibilityLabel={props.actionAccessibilityLabel}
           onPress={props.disabled ? undefined : props.onAction}
-          hitSlop={hitSlopForTarget(height(), height())}
+          hitSlop={leadingOutset() > 0
+            ? undefined
+            : hitSlopForTarget(height(), height())}
           testID={props.testID
             ? `${props.testID}-action`
             : undefined}
+          onMouseEnter={() => {
+            if (!props.disabled && leadingOutset() > 0)
+              actionHover.set(true)
+          }}
+          onMouseLeave={() => {
+            actionHover.set(false)
+          }}
+          onFocus={() => {
+            if (!props.disabled && leadingOutset() > 0)
+              actionFocus.set(true)
+          }}
+          onBlur={() => {
+            actionFocus.set(false)
+          }}
           onTouchStart={(e) => {
-            if (!props.disabled)
-              actionRipple.touchProps.onTouchStart(e)
+            if (props.disabled)
+              return
+            const o = leadingOutset()
+            actionRipple.touchProps.onTouchStart(o === 0
+              ? e
+              : { ...e, locationX: e.locationX - o, locationY: e.locationY - o })
           }}
           onPressDown={(e) => {
-            if (!props.disabled)
-              actionRipple.touchProps.onPressDown(e)
+            if (props.disabled)
+              return
+            const o = leadingOutset()
+            if (o > 0)
+              actionPress.set(true)
+            actionRipple.touchProps.onPressDown(o === 0
+              ? e
+              : {
+                  ...e,
+                  position: e.position
+                    ? { x: e.position.x - o, y: e.position.y - o }
+                    : e.position,
+                })
           }}
-          onPressUp={actionRipple.touchProps.onPressUp}
-          onLayout={actionRipple.touchProps.onLayout}
+          onPressUp={() => {
+            actionPress.set(false)
+            actionRipple.touchProps.onPressUp()
+          }}
+          onLayout={leadingOutset() > 0
+            ? undefined
+            : actionRipple.touchProps.onLayout}
           android={{
             ripple: {
               color: withAlpha(colors().stateLayer, stateLayerOpacityFrom(md, 'pressed')),
               foreground: true,
             },
           }}
-          style={[
-            {
-              height: height(),
-              paddingLeft: s().leadingButton.leadingSpace(),
-              paddingRight: s().leadingButton.trailingSpace(),
-              columnGap: b().iconLabelSpace(),
-              flexDirection: 'row',
-              alignItems: 'center',
-              overflow: 'hidden',
-              backgroundColor: colors().container ?? undefined,
-              borderWidth: colors().outline
-                ? b().outlined.outline.width()
-                : 0,
-              borderColor: colors().outline ?? undefined,
-              boxShadow: elevation().boxShadow ?? undefined,
-              transitionProperty: 'backgroundColor, borderColor, borderRadius',
-              ...morph(),
-              // Icon-only: the symmetrical segment centers its content at the
-              // androidx leading min width.
-              ...(props.label == null
-                ? { justifyContent: 'center', minWidth: ICON_ONLY_MIN_WIDTH }
-                : {}),
-            },
-            segmentRadii(
-              'leading',
-              outerRadius(),
-              cornerRadiusFrom(md, s().innerCorner.cornerSize(), height()),
-            ),
-          ]}
-          hoverStyle={[
-            segmentRadii(
-              'leading',
-              outerRadius(),
-              cornerRadiusFrom(md, s().innerCorner.hovered.cornerSize(), height()),
-            ),
-            {
-              backgroundColor: layerBg(stateLayerOpacityFrom(md, 'hover')),
-            },
-          ]}
-          focusStyle={[
-            segmentRadii(
-              'leading',
-              outerRadius(),
-              cornerRadiusFrom(md, s().innerCorner.hovered.cornerSize(), height()),
-            ),
-            {
-              backgroundColor: layerBg(stateLayerOpacityFrom(md, 'focus')),
-            },
-          ]}
-          activeStyle={segmentRadii(
-            'leading',
-            outerRadius(),
-            cornerRadiusFrom(md, s().innerCorner.pressed.cornerSize(), height()),
-          )}
-          disabledStyle={{
-            backgroundColor: disabledContainerBg(),
-          }}
+          style={leadingOutset() > 0
+            ? webTargetBox(height(), leadingOutset())
+            : [
+                {
+                  height: height(),
+                  paddingLeft: s().leadingButton.leadingSpace(),
+                  paddingRight: s().leadingButton.trailingSpace(),
+                  columnGap: b().iconLabelSpace(),
+                  flexDirection: 'row' as const,
+                  alignItems: 'center' as const,
+                  overflow: 'hidden' as const,
+                  backgroundColor: colors().container ?? undefined,
+                  borderWidth: colors().outline
+                    ? b().outlined.outline.width()
+                    : 0,
+                  borderColor: colors().outline ?? undefined,
+                  boxShadow: elevation().boxShadow ?? undefined,
+                  transitionProperty: 'backgroundColor, borderColor, borderRadius',
+                  ...morph(),
+                  // Icon-only: the symmetrical segment centers its content at the
+                  // androidx leading min width.
+                  ...(props.label == null
+                    ? { justifyContent: 'center' as const, minWidth: ICON_ONLY_MIN_WIDTH }
+                    : {}),
+                },
+                segmentRadii('leading', outerRadius(), restInner()),
+              ]}
+          hoverStyle={leadingOutset() > 0
+            ? undefined
+            : [
+                segmentRadii('leading', outerRadius(), hoveredInner()),
+                {
+                  backgroundColor: layerBg(stateLayerOpacityFrom(md, 'hover')),
+                },
+              ]}
+          focusStyle={leadingOutset() > 0
+            ? undefined
+            : [
+                segmentRadii('leading', outerRadius(), hoveredInner()),
+                {
+                  backgroundColor: layerBg(stateLayerOpacityFrom(md, 'focus')),
+                },
+              ]}
+          activeStyle={leadingOutset() > 0
+            ? undefined
+            : [
+                segmentRadii('leading', outerRadius(), pressedInner()),
+                // specs.md pressed.state-layer.opacity is 0.1. Without this,
+                // a held press keeps the hover style's 0.08 composite.
+                {
+                  backgroundColor: pressedFill(),
+                },
+              ]}
+          disabledStyle={leadingOutset() > 0
+            ? undefined
+            : {
+                backgroundColor: disabledContainerBg(),
+              }}
         >
-          {/* The pressed ink (non-Android); Android draws the native ripple. */}
-          {IS_ANDROID
-            ? null
-            : actionRipple.ink(colors().stateLayer)}
-          {renderIconSlot(props.icon, b().icon.size(), contentColor())}
-          {props.label != null
+          {leadingOutset() > 0
             ? (
-                <Text style={[
-                  b().labelText(),
-                  {
-                    color: contentColor(),
-                  },
-                ]}
-                >{props.label}
-                </Text>
+                <View
+                  onLayout={actionRipple.touchProps.onLayout}
+                  style={[
+                    {
+                      height: height(),
+                      paddingLeft: s().leadingButton.leadingSpace(),
+                      paddingRight: s().leadingButton.trailingSpace(),
+                      columnGap: b().iconLabelSpace(),
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      overflow: 'hidden',
+                      borderWidth: colors().outline
+                        ? b().outlined.outline.width()
+                        : 0,
+                      borderColor: colors().outline ?? undefined,
+                      boxShadow: elevation().boxShadow ?? undefined,
+                      // The layer color snaps. A background transition here
+                      // restarts every frame on web and never leaves hover.
+                      transitionProperty: 'borderRadius',
+                      ...menuMorph(),
+                      pointerEvents: 'none',
+                      ...(props.label == null
+                        ? { justifyContent: 'center', minWidth: ICON_ONLY_MIN_WIDTH }
+                        : {}),
+                    },
+                    segmentRadii(
+                      'leading',
+                      outerRadius(),
+                      actionPress()
+                        ? pressedInner()
+                        : actionFocus() || actionHover()
+                          ? hoveredInner()
+                          : restInner(),
+                    ),
+                    {
+                      backgroundColor: props.disabled
+                        ? disabledContainerBg()
+                        : actionPress()
+                          ? pressedFill()
+                          : actionFocus()
+                            ? layerBg(stateLayerOpacityFrom(md, 'focus'))
+                            : actionHover()
+                              ? layerBg(stateLayerOpacityFrom(md, 'hover'))
+                              : colors().container ?? undefined,
+                    },
+                  ]}
+                >
+                  {IS_ANDROID
+                    ? null
+                    : actionRipple.ink(colors().stateLayer)}
+                  {renderIconSlot(props.icon, b().icon.size(), contentColor())}
+                  {props.label != null
+                    ? (
+                        <Text style={[
+                          b().labelText(),
+                          {
+                            color: contentColor(),
+                          },
+                        ]}
+                        >{props.label}
+                        </Text>
+                      )
+                    : null}
+                </View>
               )
-            : null}
+            : (
+                <>
+                  {/* The pressed ink (non-Android); Android draws the native ripple. */}
+                  {IS_ANDROID
+                    ? null
+                    : actionRipple.ink(colors().stateLayer)}
+                  {renderIconSlot(props.icon, b().icon.size(), contentColor())}
+                  {props.label != null
+                    ? (
+                        <Text style={[
+                          b().labelText(),
+                          {
+                            color: contentColor(),
+                          },
+                        ]}
+                        >{props.label}
+                        </Text>
+                      )
+                    : null}
+                </>
+              )}
         </View>
 
         {/* Trailing menu toggle — its own press host; while the menu is open
-            its inner corners go FULL (inner-corner.selected). */}
+            its inner corners go FULL (inner-corner.selected) and the pressed
+            state layer stays on (the color itself does not change). */}
         <View
-          ref={node => (trailing = node)}
+          {...(trailingOutset() > 0
+            ? {}
+            : {
+                ref: (node: ViewRef) => {
+                  trailing = node
+                },
+              })}
           role="button"
           disabled={props.disabled}
           accessibilityLabel={props.menuAccessibilityLabel ?? 'More options'}
@@ -471,77 +656,202 @@ export function SplitButton(props: SplitButtonProps) {
           onPress={props.disabled
             ? undefined
             : () => open.update(o => !o)}
-          hitSlop={hitSlopForTarget(trailingWidth(), height())}
+          hitSlop={trailingOutset() > 0
+            ? undefined
+            : hitSlopForTarget(trailingWidth(), height())}
+          onMouseEnter={() => {
+            if (!props.disabled && trailingOutset() > 0)
+              menuHover.set(true)
+          }}
+          onMouseLeave={() => {
+            menuHover.set(false)
+          }}
+          onFocus={() => {
+            if (!props.disabled && trailingOutset() > 0)
+              menuFocus.set(true)
+          }}
+          onBlur={() => {
+            menuFocus.set(false)
+          }}
           onTouchStart={(e) => {
-            if (!props.disabled)
-              menuRipple.touchProps.onTouchStart(e)
+            if (props.disabled)
+              return
+            const o = trailingOutset()
+            menuRipple.touchProps.onTouchStart(o === 0
+              ? e
+              : { ...e, locationX: e.locationX - o, locationY: e.locationY - o })
           }}
           onPressDown={(e) => {
-            if (!props.disabled)
-              menuRipple.touchProps.onPressDown(e)
+            if (props.disabled)
+              return
+            const o = trailingOutset()
+            if (o > 0)
+              menuPress.set(true)
+            menuRipple.touchProps.onPressDown(o === 0
+              ? e
+              : {
+                  ...e,
+                  position: e.position
+                    ? { x: e.position.x - o, y: e.position.y - o }
+                    : e.position,
+                })
           }}
-          onPressUp={menuRipple.touchProps.onPressUp}
-          onLayout={menuRipple.touchProps.onLayout}
+          onPressUp={() => {
+            menuPress.set(false)
+            menuRipple.touchProps.onPressUp()
+          }}
+          onLayout={trailingOutset() > 0
+            ? undefined
+            : menuRipple.touchProps.onLayout}
           android={{
             ripple: {
               color: withAlpha(colors().stateLayer, stateLayerOpacityFrom(md, 'pressed')),
               foreground: true,
             },
           }}
-          style={[
-            {
-              height: height(),
-              width: trailingWidth(),
-              alignItems: 'center',
-              justifyContent: 'center',
-              overflow: 'hidden',
-              backgroundColor: colors().container ?? undefined,
-              borderWidth: colors().outline
-                ? b().outlined.outline.width()
-                : 0,
-              borderColor: colors().outline ?? undefined,
-              boxShadow: elevation().boxShadow ?? undefined,
-              transitionProperty: 'backgroundColor, borderColor, borderRadius',
-              ...morph(),
-            },
-            segmentRadii(
-              'trailing',
-              outerRadius(),
-              cornerRadiusFrom(md, s().innerCorner.cornerSize(), height()),
-            ),
-          ]}
-          hoverStyle={[
-            ...hoverCorners(),
-            {
-              backgroundColor: layerBg(stateLayerOpacityFrom(md, 'hover')),
-            },
-          ]}
-          focusStyle={[
-            ...hoverCorners(),
-            {
-              backgroundColor: layerBg(stateLayerOpacityFrom(md, 'focus')),
-            },
-          ]}
-          activeStyle={segmentRadii(
-            'trailing',
-            outerRadius(),
-            cornerRadiusFrom(md, s().innerCorner.pressed.cornerSize(), height()),
-          )}
-          expandedStyle={segmentRadii(
-            'trailing',
-            outerRadius(),
-            s().trailingButton.innerCorner.selected.cornerSize(),
-          )}
-          disabledStyle={{
-            backgroundColor: disabledContainerBg(),
-          }}
+          style={trailingOutset() > 0
+            ? webTargetBox(height(), trailingOutset(), trailingWidth())
+            : [
+                {
+                  height: height(),
+                  width: trailingWidth(),
+                  alignItems: 'center' as const,
+                  justifyContent: 'center' as const,
+                  overflow: 'hidden' as const,
+                  // Selected keeps the container color and adds the 10% layer
+                  // (specs.md Color: the split button color doesn't change).
+                  backgroundColor: open()
+                    ? pressedFill()
+                    : colors().container ?? undefined,
+                  borderWidth: colors().outline
+                    ? b().outlined.outline.width()
+                    : 0,
+                  borderColor: colors().outline ?? undefined,
+                  boxShadow: elevation().boxShadow ?? undefined,
+                  // Radius only: the layer must snap on. A background
+                  // transition republished every frame never leaves rest.
+                  transitionProperty: 'borderRadius',
+                  ...menuMorph(),
+                },
+                segmentRadii(
+                  'trailing',
+                  outerRadius(),
+                  open()
+                    ? selectedInner()
+                    : restInner(),
+                ),
+              ]}
+          hoverStyle={trailingOutset() > 0
+            ? undefined
+            : [
+                ...hoverCorners(),
+                {
+                  backgroundColor: open()
+                    ? pressedFill()
+                    : layerBg(stateLayerOpacityFrom(md, 'hover')),
+                },
+              ]}
+          focusStyle={trailingOutset() > 0
+            ? undefined
+            : [
+                ...hoverCorners(),
+                {
+                  backgroundColor: open()
+                    ? pressedFill()
+                    : layerBg(stateLayerOpacityFrom(md, 'focus')),
+                },
+              ]}
+          activeStyle={trailingOutset() > 0
+            ? undefined
+            : [
+                segmentRadii(
+                  'trailing',
+                  outerRadius(),
+                  open()
+                    ? selectedInner()
+                    : pressedInner(),
+                ),
+                {
+                  backgroundColor: pressedFill(),
+                },
+              ]}
+          expandedStyle={trailingOutset() > 0
+            ? undefined
+            : [
+                segmentRadii('trailing', outerRadius(), selectedInner()),
+                {
+                  backgroundColor: pressedFill(),
+                },
+              ]}
+          disabledStyle={trailingOutset() > 0
+            ? undefined
+            : {
+                backgroundColor: disabledContainerBg(),
+              }}
         >
-          {IS_ANDROID
-            ? null
-            : menuRipple.ink(colors().stateLayer)}
-          <View style={chevron.style}>
-            <Icon name="expand-more" size={s().trailingButton.icon.size()} color={contentColor()} />
-          </View>
+          {trailingOutset() > 0
+            ? (
+                <View
+                  ref={node => (trailing = node)}
+                  onLayout={menuRipple.touchProps.onLayout}
+                  style={[
+                    {
+                      height: height(),
+                      width: trailingWidth(),
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      overflow: 'hidden',
+                      borderWidth: colors().outline
+                        ? b().outlined.outline.width()
+                        : 0,
+                      borderColor: colors().outline ?? undefined,
+                      boxShadow: elevation().boxShadow ?? undefined,
+                      transitionProperty: 'borderRadius',
+                      ...menuMorph(),
+                      pointerEvents: 'none',
+                    },
+                    segmentRadii(
+                      'trailing',
+                      outerRadius(),
+                      open()
+                        ? selectedInner()
+                        : menuPress()
+                          ? pressedInner()
+                          : menuFocus() || menuHover()
+                            ? hoveredInner()
+                            : restInner(),
+                    ),
+                    {
+                      backgroundColor: props.disabled
+                        ? disabledContainerBg()
+                        : open() || menuPress()
+                          ? pressedFill()
+                          : menuFocus()
+                            ? layerBg(stateLayerOpacityFrom(md, 'focus'))
+                            : menuHover()
+                              ? layerBg(stateLayerOpacityFrom(md, 'hover'))
+                              : colors().container ?? undefined,
+                    },
+                  ]}
+                >
+                  {IS_ANDROID
+                    ? null
+                    : menuRipple.ink(colors().stateLayer)}
+                  <View style={chevron.style}>
+                    <Icon name="expand-more" size={s().trailingButton.icon.size()} color={contentColor()} />
+                  </View>
+                </View>
+              )
+            : (
+                <>
+                  {IS_ANDROID
+                    ? null
+                    : menuRipple.ink(colors().stateLayer)}
+                  <View style={chevron.style}>
+                    <Icon name="expand-more" size={s().trailingButton.icon.size()} color={contentColor()} />
+                  </View>
+                </>
+              )}
         </View>
       </View>
 

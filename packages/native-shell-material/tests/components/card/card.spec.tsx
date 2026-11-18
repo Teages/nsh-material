@@ -31,7 +31,7 @@ import type { ComponentDefaults } from '../../../src/foundation/token/component-
 import type { ComponentOverrides } from '../../../src/foundation/token/define-theme'
 import { open } from 'nsh/test'
 import { expect, test } from 'vitest'
-import { cardActiveStyle, cardDisabledStyle, cardFocusStyle, cardHoverStyle } from '../../../src/components/card/styles'
+import { cardActiveStyle, cardDisabledStyle, cardFocusIndicator, cardFocusStyle, cardHoverStyle } from '../../../src/components/card/styles'
 
 /**
  * Type-only: the REAL Card token table's app override surface, derived from
@@ -102,11 +102,19 @@ function cardDefaultsTypeOnly() {
     container: { elevation },
     outline: { color: null },
   }
+  const focus = {
+    ...state,
+    indicator: {
+      color: '#625B71',
+      thickness: null,
+      outline: { offset: null },
+    },
+  }
   const ok = check({
     container: { color: '#ffffff', elevation, shape: 12 },
     outline: { color: null, width: 0 },
     hover: state,
-    focus: state,
+    focus,
     pressed: state,
     disabled: {
       container: { color: null, elevation, opacity: 0.38 },
@@ -118,7 +126,7 @@ function cardDefaultsTypeOnly() {
     container: { color: node, elevation, shape: 12 },
     outline: { color: null, width: 0 },
     hover: state,
-    focus: state,
+    focus,
     pressed: state,
     disabled: {
       container: { color: null, elevation, opacity: 0.38 },
@@ -129,7 +137,7 @@ function cardDefaultsTypeOnly() {
   const missing = check({
     container: { color: '#ffffff', elevation, shape: 12 },
     outline: { color: null, width: 0 },
-    focus: state,
+    focus,
     pressed: state,
     disabled: {
       container: { color: null, elevation, opacity: 0.38 },
@@ -235,6 +243,25 @@ test('state styles consume each state\'s OWN elevation row (focus/disabled inclu
   expect(cardDisabledStyle(undefined, undefined, { dp: 0, boxShadow: null })).toEqual({
     boxShadow: 'none',
   })
+})
+
+test('focus indicator is the specs.md ring: 3dp secondary, 2dp outside, unless the rows say otherwise', () => {
+  // The pinned sys thickness/offset rows are null, so the builder falls back
+  // to the hub's resolved 3dp / 2dp. An assigned theme wins; a non-positive
+  // thickness draws no ring (the focus state layer stays the only cue).
+  expect(cardFocusIndicator('#625B71', null, null)).toEqual({
+    outlineWidth: 3,
+    outlineColor: '#625B71',
+    outlineOffset: 2,
+    outlineStyle: 'solid',
+  })
+  expect(cardFocusIndicator('#CCC2DC', 4, 1)).toEqual({
+    outlineWidth: 4,
+    outlineColor: '#CCC2DC',
+    outlineOffset: 1,
+    outlineStyle: 'solid',
+  })
+  expect(cardFocusIndicator('#625B71', 0, 2)).toEqual({})
 })
 
 test('a11y: an actionable card is one button stop named by its content; static cards are not stops while their buttons are', async () => {

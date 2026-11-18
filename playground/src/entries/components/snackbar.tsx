@@ -10,19 +10,14 @@
  * It opens on mount (indefinite) so the slot is visible without a press.
  */
 
-import type { SnackbarTokenContract } from '@teages/native-shell-material'
 import type { JSX } from 'nsh'
 
 import type { Entry } from '../../model'
 import {
   Button,
-  Icon,
   Snackbar,
-  SNACKBAR_TOKENS,
-  snackbarColors,
 
   typeStyleFrom,
-  useCompTokens,
   useMaterialTheme,
 } from '@teages/native-shell-material'
 import { signal, Text, View } from 'nsh'
@@ -35,9 +30,9 @@ function Stage(props: { children?: JSX.Element }) {
         borderRadius: md.sys.shape.corner.medium(),
         borderColor: md.sys.color.outlineVariant(),
       }}
-      class="relative h-64 w-full overflow-hidden border"
+      class="relative h-96 w-full overflow-hidden border"
     >
-      <View class="flex-1 flex-col items-center justify-center gap-3 px-4">{props.children}</View>
+      <View class="flex-1 flex-col items-center justify-center gap-3 px-4 pb-16">{props.children}</View>
     </View>
   )
 }
@@ -45,18 +40,28 @@ function Stage(props: { children?: JSX.Element }) {
 function SimpleDemo() {
   const md = useMaterialTheme()
   const open = signal(false)
+  // Auto-dismiss must leave the same sentence beside the trigger
+  // (guidelines / accessibility: inline feedback).
+  const saved = signal(false)
   return (
     <Stage>
       <Text style={{
         ...typeStyleFrom(md, 'bodyMedium'),
         color: md.sys.color.onSurfaceVariant(),
       }}
-      >A brief confirmation
+      >{saved()
+          ? 'Draft saved'
+          : 'A brief confirmation'}
       </Text>
       <Button
         variant="tonal"
-        label="Show snackbar"
-        onPress={() => open.set(true)}
+        label={saved()
+          ? 'Saved'
+          : 'Show snackbar'}
+        onPress={() => {
+          saved.set(true)
+          open.set(true)
+        }}
         testID="demo-snackbar-simple-open"
       />
       <Snackbar
@@ -92,7 +97,6 @@ function WithActionDemo() {
         open={open()}
         message="Photo archived"
         actionLabel="Undo"
-        duration={4000}
         onAction={() => {
           undos.update(n => n + 1)
           open.set(false)
@@ -160,7 +164,7 @@ function MultiLineDemo() {
       />
       <Snackbar
         open={open()}
-        message="Five files were moved to the archive. You can restore them from the archive for thirty days."
+        message="Five files were moved to the archive. Restore them within thirty days."
         duration={6000}
         onDismiss={() => open.set(false)}
         testID="demo-snackbar-multiline"
@@ -234,9 +238,6 @@ function LongActionDemo() {
 function CustomDemo() {
   const md = useMaterialTheme()
   const open = signal(true)
-  // The demo reads the pill's icon row through the component's own token
-  // tree (snackbarColors takes the tree the resolver reads).
-  const snackbarTokens = useCompTokens<SnackbarTokenContract>('snackbar', SNACKBAR_TOKENS)
   return (
     <Stage>
       <Text style={{
@@ -259,7 +260,6 @@ function CustomDemo() {
         testID="demo-snackbar-custom"
       >
         <View class="flex-row items-center gap-3">
-          <Icon name="check-circle" size={20} color={snackbarColors(snackbarTokens).icon} />
           <Text
             style={{
               ...typeStyleFrom(md, 'bodyMedium'),

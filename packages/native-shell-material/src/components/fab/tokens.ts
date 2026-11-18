@@ -442,12 +442,11 @@ export const FAB_SPEC_TOKENS: ComponentDefaults<FabSpecTokenContract> = {
   // md.comp.fab.icon.size = 24dp.
   icon: { size: 24 },
   // The hub omits a small token set ("The small FAB is still available, but
-  // no longer recommended"). Height/width/icon come from pinned
-  // FabSmallTokens.kt (40/40/24); the hub publishes no small shape, so it
-  // uses the regular set's corner.large (16dp) rather than androidx's
-  // CornerMedium.
+  // no longer recommended"). Height/width/icon and the shape come from
+  // pinned FabSmallTokens.kt: 40/40/24 and CornerMedium (12dp). The hub
+  // publishes no small shape row, so androidx supplies it.
   small: {
-    container: { height: 40, width: 40, shape: 'large' },
+    container: { height: 40, width: 40, shape: 'medium' },
     icon: { size: 24 },
   },
   // md.comp.fab.medium.container.{height,width,shape} / medium.icon.size =
@@ -531,8 +530,9 @@ export const EXTENDED_FAB_TOKENS: ComponentDefaults<ExtendedFabTokenContract> = 
  * `md.comp.extended-fab` size sets (56dp `small`, 80dp `medium`, 96dp
  * `large`, with `regular`/`extended` aliasing the 56dp labeled form); an
  * icon-only form uses `md.comp.fab`'s own sets (40/56/80/96), with
- * `extended` collapsing to the REGULAR 56dp row (androidx's baseline pair: a
- * collapsed extended FAB is the regular FAB).
+ * `extended` collapsing to the REGULAR 56dp row. A controlled expand/collapse
+ * does not use that icon-only row: [[extendedMorphMetrics]] keeps the
+ * extended tier's height (small 56, not the deprecated 40dp small FAB).
  */
 export interface FabMetrics {
   readonly height: number
@@ -592,6 +592,51 @@ export function fabMetrics(
     iconLabelSpace: null,
     trailingSpace: null,
     type: null,
+  }
+}
+
+/**
+ * The extended size row a controlled expand/collapse morphs (`regular` and
+ * `extended` alias small). AndroidX `Small/Medium/LargeExtendedFabMinimumWidth`
+ * is that row's container height, so the collapsed form is a square of the
+ * same height — the hub's "same height as the FAB" — not `md.comp.fab.small`
+ * (40dp, no longer recommended).
+ */
+function extendedMorphRow(
+  extended: ComponentTokenTree<ExtendedFabTokenContract>,
+  size: FabSizeToken,
+) {
+  return size === 'large'
+    ? extended.large
+    : size === 'medium'
+      ? extended.medium
+      : extended.small
+}
+
+/**
+ * Geometry of a controlled extended FAB. Expanded hugs its content on the
+ * extended size row; collapsed is the square of that row's height, with the
+ * same padding so the icon stays put while the width springs and the label
+ * fades. `type` stays on the collapsed row so the fading label keeps its
+ * typography until it unmounts.
+ */
+export function extendedMorphMetrics(
+  extended: ComponentTokenTree<ExtendedFabTokenContract>,
+  size: FabSizeToken,
+  expanded: boolean,
+): FabMetrics {
+  const row = extendedMorphRow(extended, size)
+  return {
+    height: row.container.height(),
+    width: expanded
+      ? null
+      : row.container.height(),
+    iconSize: row.icon.size(),
+    shape: row.container.shape(),
+    leadingSpace: row.leadingSpace(),
+    iconLabelSpace: row.iconLabelSpace(),
+    trailingSpace: row.trailingSpace(),
+    type: row.labelText.type(),
   }
 }
 

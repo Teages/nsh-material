@@ -119,12 +119,12 @@ test('a11y contract: single sliders are one adjustable element; a range is one P
   // (Slider.kt:1440-1545 `rangeSliderStartThumbSemantics` /
   // `...EndThumbSemantics` + each thumb's focusable key-event box), and each
   // thumb's value range ends at the other thumb (Slider.kt:2891-3030). The
-  // names are the caller's label + the endpoint; Strings.SliderRangeStart/
-  // End are identifiers only in the vendored source, so "range start"/
-  // "range end" is the resource-name-derived fallback.
+  // names are the caller's label plus the endpoint ("start" / "end").
+  // Strings.SliderRangeStart/End are identifiers only; a label that
+  // already says "range" is not repeated.
   expect(app.count('id:slider-range >> role:adjustable')).toBe(2)
-  expect(app.count('role:adjustable[row range range start]')).toBe(1)
-  expect(app.count('role:adjustable[row range range end]')).toBe(1)
+  expect(app.count('role:adjustable[row range, start]')).toBe(1)
+  expect(app.count('role:adjustable[row range, end]')).toBe(1)
   // The root is a plain press host now (`accessible={false}` keeps iOS from
   // merging the subtree into one element) — it is not an element.
   expect(app.count('role:adjustable[row range]')).toBe(0)
@@ -203,6 +203,24 @@ test('page keys: a focused slider jumps by the pinned page, steps the grid and c
   // Home/End still anchor (unchanged).
   await app.keyboard.press('end')
   await app.waitFor('text:step value: 9')
+})
+
+test('space does not seek to min: keyboard activation is consumed, not a press at the origin', async () => {
+  const app = await open('./tests/fixtures/slider.tsx', { platform: 'macos', clock: {} })
+  // Main (0..100 continuous, initial 10): the first Tab stop.
+  await app.keyboard.press('tab')
+  await app.keyboard.press('end')
+  await app.waitFor('text:main value: 100')
+  await app.waitFor('text:main picks: 1')
+  await app.keyboard.press('space')
+  const clock = app.clock
+  if (!clock)
+    throw new Error('expected a manual clock')
+  await clock.runFor(50)
+  // Space used to activate the press host. A press with no pointer seeks
+  // to the track origin and writes min.
+  expect(app.texts()).toContain('main value: 100')
+  expect(app.texts()).toContain('main picks: 1')
 })
 
 test('disabled: rejects presses, reports enabled=false, and its value freezes (gating asserted AFTER the enabled rows report)', async () => {

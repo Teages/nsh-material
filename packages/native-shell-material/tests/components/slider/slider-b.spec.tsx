@@ -191,7 +191,7 @@ test('the five Expressive size sets + common geometry are token leaves', () => {
 
   // The common set-root rows: the 6dp handle spaces (androidx
   // ThumbTrackGapSize agrees), the handle-width ladder (4 resting → 2
-  // interacted, SNAPPED), the square inner corner, the 4dp stop dot.
+  // interacted, SNAPPED), the 2dp inner corner, the 4dp stop dot.
   expect(tokens.active.handle.leadingSpace()).toBe(6)
   expect(tokens.active.handle.trailingSpace()).toBe(6)
   expect(tokens.active.handle.padding()).toBe(6)
@@ -203,7 +203,7 @@ test('the five Expressive size sets + common geometry are token leaves', () => {
   expect(tokens.hover.handle.width()).toBe(4)
   expect(tokens.focus.handle.width()).toBe(2)
   expect(tokens.pressed.handle.width()).toBe(2)
-  expect(tokens.active.track.innerCorner.cornerSize()).toBe(0)
+  expect(tokens.active.track.innerCorner.cornerSize()).toBe(2)
   expect(tokens.active.track.outerCorner.cornerSize()).toBe('full')
   expect(tokens.handle.shape()).toBe('full')
   expect(tokens.active.handle.shape()).toBe('full')

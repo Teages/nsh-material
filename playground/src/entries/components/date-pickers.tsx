@@ -40,13 +40,20 @@ function Caption(props: { testID?: string, children?: JSX.Element }) {
 function DockedDatePickerDemo() {
   const md = useMaterialTheme()
   const date = signal<string | undefined>('2026-01-15')
+  // guidelines.md: the docked picker is a field until it is focused, then
+  // the calendar drops down. Padding keeps the level-3 shadow inside the
+  // demo frame on a narrow viewport.
+  const calendar = signal(false)
   return (
     <View class="flex-col gap-4 self-stretch">
       <View
-        class="items-center self-stretch py-4 border"
+        class="items-center self-stretch border"
         style={{
           borderRadius: md.sys.shape.corner.medium(),
           borderColor: md.sys.color.outlineVariant(),
+          paddingTop: 24,
+          paddingBottom: 24,
+          overflow: 'visible',
         }}
       >
         <DatePicker
@@ -54,6 +61,14 @@ function DockedDatePickerDemo() {
           onChange={iso => date.set(iso)}
           min="2024-01-01"
           max="2030-12-31"
+          calendar={calendar()}
+          field={{
+            label: 'Date',
+            onFocusChange: (focused) => {
+              if (focused)
+                calendar.set(true)
+            },
+          }}
           testID="demo-datepicker"
         />
       </View>
@@ -111,10 +126,13 @@ function ConstraintDatePickerDemo() {
   return (
     <View class="flex-col gap-4 self-stretch">
       <View
-        class="items-center self-stretch py-4 border"
+        class="items-center self-stretch border"
         style={{
           borderRadius: md.sys.shape.corner.medium(),
           borderColor: md.sys.color.outlineVariant(),
+          paddingTop: 24,
+          paddingBottom: 24,
+          overflow: 'visible',
         }}
       >
         <DatePicker

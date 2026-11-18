@@ -54,6 +54,27 @@ test('the plain tooltip reveals on hover and lingers 1.5s after the pointer leav
   await app.waitFor('id:tt-plain-tooltip', { state: 'gone', timeout: 3500 })
 })
 
+test('a newly shown plain tooltip immediately closes any other open tooltip (web)', async () => {
+  const app = await open('./tests/fixtures/tooltip.tsx', { platform: 'web', clock: {} })
+  await app.hover('id:tt-caret-above')
+  await app.waitFor('id:tt-caret-above-tooltip')
+  await app.hover('id:tt-caret-below')
+  await app.waitFor('id:tt-caret-below-tooltip')
+  // The linger timer would keep the first pill up for 1.5s. Closing is
+  // immediate (guidelines §Behavior), so the exit starts without a clock step.
+  await app.waitFor('id:tt-caret-above-tooltip', { state: 'gone', timeout: 3000 })
+})
+
+test('showing another tooltip closes a controlled plain tooltip through onDismiss (web)', async () => {
+  const app = await open('./tests/fixtures/tooltip.tsx', { platform: 'web', clock: {} })
+  await app.press('id:tt-manual-toggle')
+  await app.waitFor('id:tt-manual-tooltip')
+  await app.hover('id:tt-caret-above')
+  await app.waitFor('id:tt-caret-above-tooltip')
+  await app.waitFor('id:tt-manual-tooltip', { state: 'gone', timeout: 3000 })
+  expect(app.texts()).toContain('Show plain tooltip')
+})
+
 test('the plain tooltip auto-hides after the 1500ms transient duration (touch)', async () => {
   const app = await open('./tests/fixtures/tooltip.tsx', { clock: {} })
   await app.longPress('id:tt-plain')

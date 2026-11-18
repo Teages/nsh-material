@@ -24,6 +24,7 @@ function KeyboardCarousel() {
   const index = signal(0)
   const pressed = signal(-1)
   const focus = signal(-1)
+  const widths = signal<number[]>([])
   return (
     <View class="flex-col gap-3 p-4">
       <Carousel
@@ -35,14 +36,27 @@ function KeyboardCarousel() {
         onIndexChange={next => index.set(next)}
         onItemFocus={next => focus.set(next ?? -1)}
         onItemPress={(_item, i) => pressed.set(i)}
-        renderItem={item => (
-          <View class="h-full w-full items-center justify-center">
+        renderItem={(item, ctx) => (
+          <View
+            class="h-full w-full items-center justify-center"
+            onLayout={({ bounds }) => {
+              const width = Math.round(bounds.size.width)
+              widths.update((prev) => {
+                if (prev[ctx.index] === width)
+                  return prev
+                const next = prev.slice()
+                next[ctx.index] = width
+                return next
+              })
+            }}
+          >
             <Text>{item.label}</Text>
           </View>
         )}
         testID="kb"
       />
       <Text testID="kb-caption">{`index ${index()} focus ${focus()} pressed ${pressed()}`}</Text>
+      <Text testID="kb-widths">{`w0 ${widths()[0] ?? 0} w1 ${widths()[1] ?? 0}`}</Text>
     </View>
   )
 }

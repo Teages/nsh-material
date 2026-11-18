@@ -76,17 +76,15 @@ test('a11y: a day cell and a weekday header name the complete date', async () =>
   expect(app.count('role:columnheader[Sunday]')).toBeGreaterThan(0)
 })
 
-test('a11y: the modal calendar is a named group with the calendar inside', async () => {
+test('a11y: the modal calendar is a named dialog with the calendar inside', async () => {
   const app = await open('./tests/fixtures/library.tsx', {
     clock: { time: JUNE_15_2025 },
   })
   await app.press('id:fx-datedialog-open')
   await app.waitFor('id:fx-datedialog')
-  // nsh has no dialog role: the card is a named `group` (the audited Dialog
-  // ruling) — a CONTAINER, so the calendar inside stays reachable instead of
-  // collapsing into one element. The scrim is a hidden sibling, not a
-  // wrapping labelled element.
-  expect(app.count('role:group[Select date]')).toBe(1)
+  // The card is a named dialog, and a container: the calendar inside stays
+  // reachable. The scrim is a hidden sibling, not a wrapping labelled element.
+  expect(app.count('role:dialog[Select date]')).toBe(1)
   expect(app.count('id:fx-datedialog >> role:grid')).toBe(1)
   expect(app.count('id:fx-datedialog >> role:button[Sunday, June 15, 2025]')).toBe(1)
   // The month navigation is named (the page's table: "Previous / next month
@@ -99,13 +97,13 @@ test('a11y: the modal calendar is a named group with the calendar inside', async
   await app.waitFor('id:fx-datedialog', { state: 'gone' })
 })
 
-test('a11y: the modal date input is a named group and its field states the purpose', async () => {
+test('a11y: the modal date input is a named dialog and its field states the purpose', async () => {
   const app = await open('./tests/fixtures/library.tsx', {
     clock: { time: JUNE_15_2025 },
   })
   await app.press('id:fx-dateinput-open')
   await app.waitFor('id:fx-dateinput')
-  expect(app.count('role:group[Select date]')).toBe(1)
+  expect(app.count('role:dialog[Select date]')).toBe(1)
   // accessibility.md §Labeling elements: "The text field's accessibility label
   // should clearly state the purpose of the input" — the caller's headline is
   // that purpose; the format stays in the name (the helper-text convention).
@@ -425,6 +423,11 @@ test('month/year menus navigate the shown month without committing a date', asyn
   const app = await openKeyboardFixture()
   await app.press('id:fx-key-grid-month')
   await app.waitFor('id:fx-key-grid-month-menu')
+  // The year control and the month arrows are disabled while the month
+  // pane replaces the grid (specs.md "Year selection (disabled)").
+  expect(app.enabled('id:fx-key-grid-year')).toBe(false)
+  expect(app.enabled('id:fx-key-grid-prev')).toBe(false)
+  expect(app.count('id:fx-key-grid-grid')).toBe(0)
   await app.press('id:fx-key-grid-month-item-7')
   await app.waitFor('id:fx-key-grid-month-menu', { state: 'gone' })
   expect(app.texts()).toContain('August')

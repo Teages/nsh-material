@@ -7,15 +7,26 @@
 import type { Entry } from '../../model'
 
 import { Button, SideSheet, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
-import { signal, Text, View } from 'nsh'
+import { signal, Text, View, windowSize } from 'nsh'
+
+/** Compact window class ends at 600dp (foundations/layout/breakpoints). */
+const COMPACT_WINDOW = 600
+/**
+ * Stacked under the primary pane on a compact window. The dock's height is
+ * 100% of this host, so the host needs a real height of its own.
+ */
+const COMPACT_SHEET_HEIGHT = 320
 
 function StandardSideSheetDemo() {
   const md = useMaterialTheme()
   const applied = signal(0)
   const dismissed = signal(0)
   const open = signal(true)
-  const bodyFrame = signal('Body 0x0')
-  const hostHeight = signal(0)
+  // guidelines.md Usage: a standard sheet sits beside primary content on
+  // medium and expanded windows. On compact, that 256dp dock leaves the
+  // primary column too narrow to wrap on word boundaries, so the sheet
+  // stacks under the pane instead.
+  const compact = () => windowSize().width < COMPACT_WINDOW
 
   return (
     // A determinate host height: the dock's height:100% and the body's
@@ -26,13 +37,17 @@ function StandardSideSheetDemo() {
         borderRadius: md.sys.shape.corner.medium(),
         borderColor: md.sys.color.outlineVariant(),
       }}
-      class="h-96 w-full flex-row items-stretch overflow-hidden border"
+      class={compact()
+        ? 'w-full flex-col items-stretch overflow-hidden border'
+        : 'h-96 w-full flex-row items-stretch overflow-hidden border'}
     >
       <View
         style={{
           backgroundColor: md.sys.color.surfaceContainerLowest(),
         }}
-        class="flex-1 flex-col gap-2 p-4"
+        class={compact()
+          ? 'flex-col gap-2 p-4'
+          : 'flex-1 flex-col gap-2 p-4'}
       >
         <Text style={{
           ...typeStyleFrom(md, 'titleMedium'),
@@ -57,24 +72,6 @@ function StandardSideSheetDemo() {
         >
           {`Applied ${applied()} times · dismissed ${dismissed()} times`}
         </Text>
-        <Text
-          style={{
-            ...typeStyleFrom(md, 'bodySmall'),
-            color: md.sys.color.onSurfaceVariant(),
-          }}
-          testID="demo-side-sheet-standard-body-frame"
-        >
-          {bodyFrame()}
-        </Text>
-        <Text
-          style={{
-            ...typeStyleFrom(md, 'bodySmall'),
-            color: md.sys.color.onSurfaceVariant(),
-          }}
-          testID="demo-side-sheet-standard-host-frame"
-        >
-          {`Host ${hostHeight()}`}
-        </Text>
         {!open()
           ? (
               <Button
@@ -88,9 +85,15 @@ function StandardSideSheetDemo() {
           : null}
       </View>
       <View
-        style={{ alignSelf: 'stretch' }}
+        style={{
+          alignSelf: compact()
+            ? 'flex-end'
+            : 'stretch',
+          height: compact()
+            ? COMPACT_SHEET_HEIGHT
+            : undefined,
+        }}
         testID="demo-side-sheet-standard-host"
-        onLayout={({ bounds: frame }) => hostHeight.set(Math.round(frame.size.height))}
       >
         <SideSheet
           variant="standard"
@@ -119,8 +122,6 @@ function StandardSideSheetDemo() {
         >
           <View
             testID="demo-side-sheet-standard-body"
-            onLayout={({ bounds: frame }) =>
-              bodyFrame.set(`Body ${Math.round(frame.size.width)}x${Math.round(frame.size.height)}`)}
             class="flex-col gap-2"
           >
             <Text
@@ -187,17 +188,18 @@ function ModalSideSheetDemo() {
         headline="Photo details"
         leadingIcon="image"
         actions={[
-          {
-            label: 'Save',
-            onPress: () => {
-              choice.set('Saved to the album')
-              open.set(false)
-            },
-          },
+          // accessibility.md Initial focus: Cancel, then Save.
           {
             label: 'Cancel',
             onPress: () => {
               choice.set('Cancelled')
+              open.set(false)
+            },
+          },
+          {
+            label: 'Save',
+            onPress: () => {
+              choice.set('Saved to the album')
               open.set(false)
             },
           },

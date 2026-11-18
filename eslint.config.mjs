@@ -3,6 +3,8 @@ import antfu from '@antfu/eslint-config'
 export default antfu({
   ignores: [
     '.agents/skills/**/*',
+    // Visual-test reports: Markdown with prose and code samples, not linted code.
+    'issues/**/*',
   ],
   gitignore: { recursive: true },
   typescript: true,

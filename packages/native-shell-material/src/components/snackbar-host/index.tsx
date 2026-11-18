@@ -57,9 +57,9 @@
  * state layers per the hub rows; the pre-rebuild overlay-child layer is
  * gone) and the inverse-on-surface close affordance. Rows ride the
  * shared createSnackbarMotion springs (./snackbar). On the web, every
- * live actionable row binds the page's Alt+G shortcut to its action; nsh
- * fires the newest matching binding, so the newest/last visible actionable
- * row wins. DEPARTING rows bind nothing.
+ * live actionable row records itself and binds Alt+G to the shared
+ * latest-action registry (../snackbar/action-shortcut), so the snackbar
+ * that appeared most recently takes focus. DEPARTING rows bind nothing.
  *
  * ## MOTION + THE EXITING OVERLAY (audit overlay-exit fix)
  *
@@ -180,6 +180,8 @@ import {
 
   SnackbarPillBody,
 } from '../snackbar'
+import { focusLatestSnackbarAction, registerSnackbarActionFocus } from '../snackbar/action-shortcut'
+import { SNACKBAR_EDGE_MARGIN, SNACKBAR_MAX_WIDTH, snackbarFillsLane } from '../snackbar/placement'
 import { SNACKBAR_TOKENS } from '../snackbar/tokens'
 
 export interface SnackbarEntry {
@@ -265,6 +267,8 @@ function SnackbarHostEntry(props: {
   onExited?: (id: string) => void
   onDismiss?: (id: string) => void
   onAction?: (id: string) => void
+  /** Compact lane: the row fills the anchor. Wider lanes hug the text. */
+  fillLane?: boolean
   testID?: string
 }) {
   // LIVE rows start hidden below and enter from the effects below;
@@ -277,18 +281,22 @@ function SnackbarHostEntry(props: {
   const tokens = useCompTokens<SnackbarTokenContract>('snackbar', SNACKBAR_TOKENS)
   const colors = computed(() => snackbarColors(tokens))
   // The web shortcut (snackbar/accessibility.md: Alt+G moves focus to an
-  // actionable snackbar). Every live actionable row binds; nsh runs the
-  // newest matching binding, so the newest visible row wins.
+  // actionable snackbar). Each live row records itself; the binding focuses
+  // whichever action appeared most recently, including a standalone pill.
   let actionNode: ViewRef | undefined
   effect(() => {
     if (props.departing || platform.os !== 'web' || props.entry.actionLabel == null)
       return
+    const unregister = registerSnackbarActionFocus(() => actionNode?.focus())
     const unbind = keymap.bind(
       'alt+g',
-      () => actionNode?.focus(),
+      () => focusLatestSnackbarAction(),
       { when: 'always' },
     )
-    cleanup(unbind)
+    cleanup(() => {
+      unregister()
+      unbind()
+    })
   })
   // The message's measured line count: >1 grows the pill to the hub's
   // `with-two-lines.container.height` row (androidx Snackbar.kt measures it).
@@ -475,6 +483,12 @@ function SnackbarHostEntry(props: {
           ? { opacity: 0 }
           : pill.style,
         snackbarContainerStyle(md, tokens, colors, twoLines()),
+        {
+          maxWidth: SNACKBAR_MAX_WIDTH,
+          flexShrink: 1,
+          alignSelf: props.fillLane ? 'stretch' : 'flex-start',
+          width: props.fillLane ? '100%' : 'fit-content',
+        },
       ]}
     >
       <SnackbarPillBody
@@ -490,6 +504,7 @@ function SnackbarHostEntry(props: {
         colors={colors}
         tokens={tokens}
         onLines={lines => twoLines.set(lines > 1)}
+        fillWidth={props.fillLane === true}
         testID={props.testID}
       />
     </View>
@@ -499,6 +514,10 @@ function SnackbarHostEntry(props: {
 export function SnackbarHost(props: SnackbarHostProps) {
   const max = () => Math.max(1, Math.floor(props.maxVisible ?? 1))
   const visible = () => props.queue.slice(0, max())
+  // The anchor is already inset by the fixed margins. Compact fills that
+  // lane; a wider parent hugs each row up to ContainerMaxWidth.
+  const laneWidth = signal(0)
+  const fill = () => snackbarFillsLane(laneWidth())
 
   // The EXITING OVERLAY (header §MOTION): id → snapshot of entries left
   // the visible window and playing their exit. Captured at report time and
@@ -566,15 +585,23 @@ export function SnackbarHost(props: SnackbarHostProps) {
       <View
         testID={props.testID}
         class={props.class}
+        onLayout={({ bounds }) => {
+          const w = bounds.size.width
+          if (w !== laneWidth())
+            laneWidth.set(w)
+        }}
         style={[
           {
             position: 'absolute',
-            bottom: 16,
-            left: 16,
-            right: 16,
+            bottom: SNACKBAR_EDGE_MARGIN,
+            left: SNACKBAR_EDGE_MARGIN,
+            right: SNACKBAR_EDGE_MARGIN,
             zIndex: 50,
             flexDirection: 'column',
             rowGap: 8,
+            alignItems: fill()
+              ? 'stretch'
+              : 'flex-start',
           },
           props.style,
         ]}
@@ -584,6 +611,7 @@ export function SnackbarHost(props: SnackbarHostProps) {
             <SnackbarHostEntry
               entry={entry()}
               departing={false}
+              fillLane={fill()}
               onDepart={(e, swiped) => {
                 // Report-time capture (header §MOTION). The swiped mark
                 // rides on BOTH the snapshot and the reconcile mirror:
@@ -612,6 +640,7 @@ export function SnackbarHost(props: SnackbarHostProps) {
               entry={de().entry}
               swiped={de().swiped}
               departing={true}
+              fillLane={fill()}
               onExited={dropExited}
               testID={props.testID
                 ? `${props.testID}-item-${de().entry.id}`

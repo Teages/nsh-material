@@ -11,10 +11,9 @@
  * Compose has no SideSheet implementation in the pinned snapshot: only the
  * 32% modal scrim comes from androidx (ScrimDefaults).
  *
- * UNIMPLEMENTED(role, platform limitation): nsh's AccessibilityRole has no
- * `dialog`/`alertdialog` — .agents/skills/material-design/references/components/side-sheets/accessibility.md
- * "The accessibility role for a side sheet is Dialog" (the dock is a named
- * `group`; the dialog role itself has no channel).
+ * accessibility.md: the dock's role is dialog, named by the headline. The
+ * modal variant also sits in the native modal layer; Tab sentinels cycle
+ * focus inside the sheet when that layer does not keep it there.
  */
 
 import type { Bounds, JSX, ViewRef } from 'nsh'
@@ -127,20 +126,31 @@ export interface SideSheetProps {
 const MAX_WIDTH = 400
 const PADDING_H = 24
 const PADDING_H_WITH_ICON = 16
-/** 12dp between the top elements; the body reuses it top and bottom. */
-const HEADLINE_SPACE_BELOW = 12
+/** Padding between the icon, headline and close (specs "Padding between top elements"). */
+const HEADER_GAP = 12
+/** Body padding above and below the content; the measurements table does not list it. */
 const BODY_PADDING_V = 12
 /** 16dp above and 24dp below the action row, 8dp between actions. */
 const ACTIONS_PADDING_TOP = 16
 const ACTIONS_PADDING_BOTTOM = 24
 const ACTION_GAP = 8
 /**
- * Engineering constants: the 24dp header glyph (the set publishes no icon
- * row) and its 8dp insets/gap.
+ * The close control is the small icon button (40dp) with a 24dp glyph
+ * centered in it. The measurement figure puts that glyph 24dp from the top
+ * and end edges, so the button's margin is 16dp.
  */
 const ICON_SIZE = 24
-const HEADER_PADDING = 8
-const HEADER_GAP = 8
+const CLOSE_BUTTON_SIZE = 40
+const GLYPH_EDGE = 24
+const HEADER_EDGE = GLYPH_EDGE - (CLOSE_BUTTON_SIZE - ICON_SIZE) / 2
+/**
+ * Keyboard focus ring. specs.md `docked.focus.indicator` is secondary, 3dp
+ * thick, 2dp outside. The pinned `md.sys.state.focusIndicator` rows are
+ * null, so the ring is these classes (`outline-<n>` is solid). The
+ * control's `color` is secondary so the ring's currentColor matches;
+ * labels and glyphs set their own color.
+ */
+const FOCUS_RING_CLASS = 'focus:outline-3 focus:outline-offset-2'
 /** Engineering constant: the 1dp hairline above the action row. */
 const DIVIDER_HEIGHT = 1
 
@@ -189,8 +199,8 @@ function SideSheetDock(props: SideSheetProps & { modal: boolean, children?: JSX.
   const tokens = useCompTokens<SideSheetTokenContract>(SIDE_SHEET_TOKEN_NAME, SIDE_SHEET_TOKENS)
   return (
     <View
-      role="group"
-      accessibilityLabel={props.headline ?? (props.modal ? 'Side sheet' : undefined)}
+      role="dialog"
+      accessibilityLabel={props.headline ?? 'Side sheet'}
       testID={props.testID}
       class={props.class}
       style={[
@@ -235,12 +245,68 @@ function SideSheetDock(props: SideSheetProps & { modal: boolean, children?: JSX.
   )
 }
 
+/**
+ * A Tab stop with no box of its own. Shift+Tab off the first control and
+ * Tab off the last land here and move to the other end, so focus stays in
+ * the modal sheet. Not hidden from assistive technologies: that also
+ * removes the stop from the Tab order.
+ */
+function FocusTrapSentinel(props: { onFocus: () => void }) {
+  return (
+    <View
+      focusable
+      onFocus={props.onFocus}
+      style={{
+        position: 'absolute',
+        width: 1,
+        height: 1,
+        opacity: 0,
+        pointerEvents: 'none',
+      }}
+    />
+  )
+}
+
 /** The header + scrollable body + bottom actions shared by both variants. */
-function SideSheetContent(props: SideSheetProps & { closeRef?: (node: ViewRef) => void }) {
+function SideSheetContent(props: SideSheetProps & {
+  closeRef?: (node: ViewRef) => void
+  /** Cycle Tab inside the sheet (the modal overlay). */
+  trapFocus?: boolean
+}) {
   const tokens = useCompTokens<SideSheetTokenContract>(SIDE_SHEET_TOKEN_NAME, SIDE_SHEET_TOKENS)
   const themeSource = useMaterialThemeSource()
+  const md = useMaterialTheme()
+  // Refs assigned from JSX callbacks. The body runs once; the closures
+  // below read the current nodes when Tab arrives.
+  let leadingNode: ViewRef | undefined
+  let closeNode: ViewRef | undefined
+  const actionNodes: Array<ViewRef | undefined> = []
+  const focusRing = () => ({
+    color: md.sys.color.secondary(),
+  })
+  const focusFirst = () => {
+    if (props.onLeadingPress !== undefined && leadingNode !== undefined) {
+      leadingNode.focus()
+      return
+    }
+    closeNode?.focus()
+  }
+  const focusLast = () => {
+    const actions = props.actions ?? []
+    for (let i = actions.length - 1; i >= 0; i--) {
+      const node = actionNodes[i]
+      if (node !== undefined && actions[i]?.disabled !== true) {
+        node.focus()
+        return
+      }
+    }
+    closeNode?.focus()
+  }
   return (
     <>
+      {props.trapFocus === true
+        ? <FocusTrapSentinel onFocus={focusLast} />
+        : null}
       {/* The header must read props.leadingIcon INSIDE JSX: a body-level
           `const hasIcon = ...` freezes on the first render (component
           bodies run once), so a live undefined→icon→undefined toggle would
@@ -251,8 +317,9 @@ function SideSheetContent(props: SideSheetProps & { closeRef?: (node: ViewRef) =
             props.leadingIcon != null
               ? PADDING_H_WITH_ICON
               : PADDING_H,
-          paddingRight: HEADER_PADDING,
-          paddingTop: HEADER_PADDING,
+          // Glyph 24dp from the end: the 40dp button insets the 24dp glyph by 8dp.
+          paddingRight: HEADER_EDGE,
+          paddingTop: HEADER_EDGE,
         }}
       >
         <View
@@ -268,6 +335,9 @@ function SideSheetContent(props: SideSheetProps & { closeRef?: (node: ViewRef) =
             ? props.onLeadingPress !== undefined
               ? (
                   <IconButton
+                    ref={(node) => {
+                      leadingNode = node
+                    }}
                     variant="standard"
                     size="sm"
                     icon={renderIconSlot(props.leadingIcon, ICON_SIZE, tokens.docked.headline.color() as string)}
@@ -276,6 +346,8 @@ function SideSheetContent(props: SideSheetProps & { closeRef?: (node: ViewRef) =
                       Keyboard.dismiss()
                       props.onLeadingPress?.()
                     }}
+                    class={FOCUS_RING_CLASS}
+                    style={focusRing()}
                     testID={props.testID
                       ? `${props.testID}-icon`
                       : undefined}
@@ -309,7 +381,7 @@ function SideSheetContent(props: SideSheetProps & { closeRef?: (node: ViewRef) =
                   testID={props.testID
                     ? `${props.testID}-headline`
                     : undefined}
-                  style={{ flex: 1, minWidth: 0, paddingBottom: HEADLINE_SPACE_BELOW }}
+                  style={{ flex: 1, minWidth: 0 }}
                 >
                   <Text
                     style={[
@@ -330,15 +402,20 @@ function SideSheetContent(props: SideSheetProps & { closeRef?: (node: ViewRef) =
           <IconButton
             // Always a function: the compiler writes anything a ref is not (a
             // signal or a function) back into `props`, which is read-only.
-            ref={node => props.closeRef?.(node)}
+            ref={(node) => {
+              closeNode = node
+              props.closeRef?.(node)
+            }}
             variant="standard"
             size="sm"
-            icon={<Icon name="close" size={24} color={tokens.docked.headline.color() as string} />}
+            icon={<Icon name="close" size={ICON_SIZE} color={tokens.docked.headline.color() as string} />}
             accessibilityLabel="Close side sheet"
             onPress={() => {
               Keyboard.dismiss()
               props.onDismiss?.()
             }}
+            class={FOCUS_RING_CLASS}
+            style={focusRing()}
             testID={props.testID
               ? `${props.testID}-close`
               : undefined}
@@ -423,11 +500,16 @@ function SideSheetContent(props: SideSheetProps & { closeRef?: (node: ViewRef) =
               >
                 {props.actions.map((action, i) => (
                   <Button
+                    ref={(node) => {
+                      actionNodes[i] = node
+                    }}
                     variant="text"
                     size="sm"
                     label={action.label}
                     disabled={action.disabled}
                     onPress={action.onPress}
+                    class={FOCUS_RING_CLASS}
+                    style={focusRing()}
                     testID={props.testID
                       ? `${props.testID}-action-${i}`
                       : undefined}
@@ -436,6 +518,9 @@ function SideSheetContent(props: SideSheetProps & { closeRef?: (node: ViewRef) =
               </View>
             </MaterialThemeProvider>
           )
+        : null}
+      {props.trapFocus === true
+        ? <FocusTrapSentinel onFocus={focusFirst} />
         : null}
     </>
   )
@@ -557,7 +642,7 @@ function SideSheetOverlay(props: SideSheetProps & { onExited: () => void }) {
           ]}
         >
           <SideSheetDock {...props} modal>
-            <SideSheetContent {...props} onDismiss={dismiss} closeRef={node => closeNode.set(node)} />
+            <SideSheetContent {...props} trapFocus onDismiss={dismiss} closeRef={node => closeNode.set(node)} />
           </SideSheetDock>
         </View>
       </>

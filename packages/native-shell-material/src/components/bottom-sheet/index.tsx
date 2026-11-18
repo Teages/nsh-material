@@ -71,7 +71,7 @@
  * caller app-bar chrome (guidelines.md:93-99), not this component's.
  */
 
-import type { JSX, LayoutAnimationConfig, ViewRef, ViewStyle } from 'nsh'
+import type { JSX, ViewRef, ViewStyle } from 'nsh'
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { BaseTheme, ElevationRow } from '../../foundation/token/material-theme'
 import type { SheetBottomTokenContract } from './tokens'
@@ -81,7 +81,6 @@ import {
   effect,
   Keyboard,
   keymap,
-  LayoutAnimation,
   reduceMotion,
   Scroll,
   setAccessibilityFocus,
@@ -94,7 +93,6 @@ import { ModalSurface } from '../../foundation/modal-surface'
 import {
   createSpringFade,
   exitOverlayFrom,
-  layoutAnimationAllowed,
   springPresetFrom,
   springTo,
   timingTo,
@@ -130,21 +128,6 @@ const MIN_PARK = 400
 const PARTIAL_FRACTION = 0.5
 /** 1pt of layout rounding tolerance between the two anchors. */
 const ANCHOR_EPSILON = 1
-
-/**
- * The STANDARD dock's anchor settle — a layout spring (fastSpatial projected:
- * 250 ms, damping 0.9; Animated cannot bind height, the navigation-rail
- * finding), because the inline dock switches its HEIGHT between the peek and
- * the natural content height; it lands at once under reduced motion
- * (`layoutAnimationAllowed`). The MODAL needs no layout animation: its card
- * keeps one height and an anchor is a translate on the offset spring.
- */
-const ANCHOR_LAYOUT_SPRING: LayoutAnimationConfig = {
-  duration: 250,
-  update: { type: 'spring', springDamping: 0.9 },
-  create: { type: 'spring', springDamping: 0.9, property: 'opacity' },
-  delete: { type: 'spring', springDamping: 0.9, property: 'opacity' },
-}
 
 /** The two hub variants. */
 export type BottomSheetVariant = 'modal' | 'standard'
@@ -217,6 +200,13 @@ const MAX_HEIGHT = '80%'
 const CONTENT_PADDING_H = 16
 /** The measurements row: 22dp above and below the 32×4 handle. */
 const HANDLE_PADDING_V = 22
+/**
+ * specs.md “Enabled › Focus indicator”: secondary, 3dp thick, 2dp outside.
+ * The pinned `md.sys.state.focus-indicator` rows are null, so the handle
+ * paints these unless a theme assigns the rows (`sheetFocusIndicator`).
+ */
+const FOCUS_RING_THICKNESS = 3
+const FOCUS_RING_OFFSET = 2
 
 /**
  * The container style shared by both sheets: the container color/shape rows,
@@ -246,6 +236,47 @@ function contentInsets(): ViewStyle {
     paddingLeft: CONTENT_PADDING_H,
     paddingRight: CONTENT_PADDING_H,
   }
+}
+
+/**
+ * The hub's focus ring on the drag handle. A theme that assigns the
+ * indicator rows wins; otherwise the spec's 3dp / 2dp secondary ring is
+ * drawn (the sys snapshot leaves both null). Call inside JSX.
+ */
+function dragHandleFocusStyle(
+  tokens: Parameters<typeof sheetFocusIndicator>[0],
+): ViewStyle {
+  const published = sheetFocusIndicator(tokens)
+  if (published.outlineWidth != null)
+    return published
+  return {
+    outlineWidth: FOCUS_RING_THICKNESS,
+    outlineColor: tokens.focus.indicator.color(),
+    outlineOffset: FOCUS_RING_OFFSET,
+    outlineStyle: 'solid',
+  }
+}
+
+/**
+ * A Tab stop with no box of its own. Tab off either end of the modal lands
+ * here and returns to the drag handle, so focus stays in the sheet
+ * (guidelines §Modal: the sheet disables the app behind it). Not hidden
+ * from assistive technologies: that also removes the stop from the Tab order.
+ */
+function FocusTrapSentinel(props: { onFocus: () => void }) {
+  return (
+    <View
+      focusable
+      onFocus={props.onFocus}
+      style={{
+        position: 'absolute',
+        width: 1,
+        height: 1,
+        opacity: 0,
+        pointerEvents: 'none',
+      }}
+    />
+  )
 }
 
 /**
@@ -280,7 +311,8 @@ function DragHandle(props: {
         paddingTop: HANDLE_PADDING_V,
         paddingBottom: HANDLE_PADDING_V,
       }}
-      focusStyle={sheetFocusIndicator(tokens)}
+      focusable
+      focusStyle={dragHandleFocusStyle(tokens)}
     >
       <View
         style={{
@@ -444,17 +476,14 @@ function StandardSheet(props: BottomSheetProps) {
     anchored() && handleBlock + bodyNatural() > (peek() ?? 0) + ANCHOR_EPSILON
 
   /**
-   * Reports the requested anchor and, when uncontrolled, takes it — on the
-   * anchor layout spring so BOTH the handle press and a drag release animate
-   * the height change the same way (reduced motion lands at once). Announced
-   * before the state write/report: nsh flushes layout-animation commands
-   * ahead of the ops in the same turn (the modal's expand precedent).
+   * Reports the requested anchor and, when uncontrolled, takes it. The dock's
+   * height is an explicit number on both anchors and updates in this same
+   * turn: a layout spring held the collapsed frame for its whole settle on
+   * web after the label had already flipped (Animated cannot bind height).
    */
   const askExpanded = (next: boolean) => {
     if (!anchored() || next === isExpanded())
       return
-    if (layoutAnimationAllowed())
-      LayoutAnimation.configureNext(ANCHOR_LAYOUT_SPRING)
     if (props.expanded === undefined)
       internalExpanded.set(next)
     props.onExpandedChange?.(next)
@@ -477,11 +506,38 @@ function StandardSheet(props: BottomSheetProps) {
    * The dock's own drag: the SAME pinned 56dp/125dp·s⁻¹ rule as the modal
    * (./geometry.ts). The inline dock has no Hidden anchor — its dismissal is
    * the caller's render gate (androidx's `skipHiddenState`) — so a downward
-   * drag from the collapsed anchor settles instead of dismissing. The value is
-   * reset on start/end, so each drag is measured from 0 and the dock never
-   * translates while dragged.
+   * drag from the collapsed anchor settles instead of dismissing.
+   *
+   * Height cannot bind an animated value, so the live drag is a plain
+   * offset (`lift`, points added to the resting height) written from the
+   * touch. Pointer motion is set, not eased. The release still settles
+   * through `pan` / `bottomSheetDragTarget`.
    */
   const dragY = createAnimatedValue(0)
+  /** Extra height during a drag (positive grows the sheet). Cleared on release. */
+  const lift = signal(0)
+  let touchStartY = 0
+  const collapsedHeight = () => peek() ?? 0
+  /** Handle block plus the measured body — the expanded anchor's height. */
+  const expandedHeight = () => Math.max(collapsedHeight(), handleBlock + bodyNatural())
+  const restingHeight = () => (isExpanded()
+    ? expandedHeight()
+    : collapsedHeight())
+  const shownHeight = () => {
+    const min = collapsedHeight()
+    const max = expandedHeight()
+    return Math.min(max, Math.max(min, restingHeight() + lift()))
+  }
+  const trackTouch = (pageY: number, moving: boolean) => {
+    if (!twoAnchors() || !Number.isFinite(pageY))
+      return
+    if (!moving) {
+      touchStartY = pageY
+      return
+    }
+    // Upward (pageY decreasing) grows the sheet.
+    lift.set(touchStartY - pageY)
+  }
 
   /** The dock's anchor OFFSETS (down from fully open; no Hidden anchor). */
   const dragAnchors = () => {
@@ -499,6 +555,7 @@ function StandardSheet(props: BottomSheetProps) {
   const panEnd = (e: import('nsh').PanEvent) => {
     const y = e.value?.y
     dragY.set(0)
+    lift.set(0)
     if (e.cancelled || !twoAnchors())
       return
     const target = bottomSheetDragTarget({
@@ -527,6 +584,10 @@ function StandardSheet(props: BottomSheetProps) {
       pan={{ y: dragY }}
       onPanStart={() => dragY.set(0)}
       onPanEnd={panEnd}
+      onTouchStart={e => trackTouch(e.pageY, false)}
+      onTouchMove={e => trackTouch(e.pageY, true)}
+      onTouchEnd={() => lift.set(0)}
+      onTouchCancel={() => lift.set(0)}
       style={[
         {
           width: '100%',
@@ -536,13 +597,10 @@ function StandardSheet(props: BottomSheetProps) {
           ...contentInsets(),
           ...(anchored()
             ? {
-                // Collapsed: the peek height; expanded: the natural content
-                // height (under the house cap).
-                ...(isExpanded()
-                  ? {}
-                  : {
-                      height: peek(),
-                    }),
+                // Both anchors are an explicit height (collapsed = peek,
+                // expanded = handle + measured body) so the frame changes in
+                // the same turn as the anchor label. A drag adds `lift`.
+                height: shownHeight(),
                 maxHeight: MAX_HEIGHT,
                 overflow: 'hidden',
               }
@@ -744,11 +802,21 @@ function SheetSurface(props: SheetSurfaceProps) {
   // sheet has no handle and nothing is moved.
   let handleNode: ViewRef | undefined
   let focusedHandle = false
+  let movingFocus = false
+  /** Tab off either end of the sheet returns here (accessibility.md: Tab lands on the drag handle). */
+  const focusHandle = () => {
+    if (movingFocus || handleNode === undefined)
+      return
+    movingFocus = true
+    handleNode.focus()
+    setAccessibilityFocus(handleNode)
+    movingFocus = false
+  }
   effect(() => {
     if (focusedHandle || handleNode === undefined)
       return
     focusedHandle = true
-    setAccessibilityFocus(handleNode)
+    focusHandle()
   })
 
   // Set by the first layout: that report parks `y` at the card's own height
@@ -1084,6 +1152,9 @@ function SheetSurface(props: SheetSurfaceProps) {
             ],
           }}
         >
+          {hasHandle()
+            ? <FocusTrapSentinel onFocus={focusHandle} />
+            : null}
           {props.dragHandle !== false
             ? (
                 <DragHandle
@@ -1110,6 +1181,9 @@ function SheetSurface(props: SheetSurfaceProps) {
           >
             {props.children}
           </Scroll>
+          {hasHandle()
+            ? <FocusTrapSentinel onFocus={focusHandle} />
+            : null}
         </View>
       </View>
     </>

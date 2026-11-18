@@ -517,8 +517,9 @@ test('the neutral wrapper still reveals a transient rich tooltip on hover while 
 
 /* ─── R21: link, two buttons, outside press, one-at-a-time, placement ─── */
 
-test('placement: default is below-trailing, flips above at the bottom edge, and snaps clamps to 8dp', () => {
-  // Free space: trailing edge exactly aligned, below with the 4dp anchor gap.
+test('placement: default is below and extends right, flips above at the bottom edge, and snaps clamps to 8dp', () => {
+  // Free space: leading edge aligned so the card extends to the right of
+  // the parent, below with the 4dp anchor gap.
   const free = richTooltipPlacement({
     anchor: {
       x: 300,
@@ -530,9 +531,9 @@ test('placement: default is below-trailing, flips above at the bottom edge, and 
     window: { width: 600, height: 800 },
   })
   expect(free.side).toBe('below')
-  expect(free.x).toBe(100)
+  expect(free.x).toBe(300)
   expect(free.y).toBe(144)
-  expect(free.x + 280).toBe(380)
+  expect(free.x + 280).toBe(580)
   // Right window edge: the clamp lands on the 8dp grid and stays on-screen.
   const right = richTooltipPlacement({
     anchor: {

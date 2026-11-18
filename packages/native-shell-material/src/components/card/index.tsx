@@ -34,7 +34,7 @@ import { blend, springTransition, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom, springFrom } from '../../foundation/token/read'
-import { cardActiveStyle, cardDisabledStyle, cardFocusStyle, cardHoverStyle } from './styles'
+import { cardActiveStyle, cardDisabledStyle, cardFocusIndicator, cardFocusStyle, cardHoverStyle } from './styles'
 import {
   CARD_TOKEN_NAMES,
   CARD_TOKENS,
@@ -308,13 +308,21 @@ export function Card(props: CardProps) {
       }
       focusStyle={
         props.onPress
-          // The focus row's own elevation (rest in every set) and —
-          // outlined only — the row's border swap to on-surface.
-          ? cardFocusStyle(
-              focusLayer(),
-              t.focus.container.elevation(),
-              t.focus.outline.color() ?? undefined,
-            )
+          // The focus row's own elevation (rest in every set), the
+          // outlined border swap to on-surface, and the indicator ring
+          // outside the container (state layer stays underneath).
+          ? {
+              ...cardFocusStyle(
+                focusLayer(),
+                t.focus.container.elevation(),
+                t.focus.outline.color() ?? undefined,
+              ),
+              ...cardFocusIndicator(
+                t.focus.indicator.color(),
+                t.focus.indicator.thickness(),
+                t.focus.indicator.outline.offset(),
+              ),
+            }
           : undefined
       }
       activeStyle={

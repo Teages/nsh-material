@@ -75,7 +75,7 @@ import {
   resolveToolbarItemColors,
   TOOLBAR_TOKEN_NAME,
   TOOLBAR_TOKENS,
-
+  toolbarHoverInk,
 } from './tokens'
 
 export {
@@ -495,14 +495,29 @@ function DockedItem(props: {
         minHeight: ITEM_CELL,
         alignItems: 'center',
         justifyContent: 'center',
+        position: 'relative',
         // md.comp.toolbar.<variant>.button/selected.button.container.color.
         backgroundColor: colors().container,
         borderRadius: cornerRadiusFrom(md, 'full', ITEM_CELL),
         overflow: 'hidden',
       }}
-      hoverStyle={{ backgroundColor: colors().hoverBackground }}
       focusStyle={{ backgroundColor: colors().focusBackground }}
     >
+      {hovered() && !pressed()
+        ? (
+            <View
+              style={{
+                pointerEvents: 'none',
+                position: 'absolute',
+                top: 0,
+                right: 0,
+                bottom: 0,
+                left: 0,
+                backgroundColor: toolbarHoverInk(tokens[props.variant()], props.selected()),
+              }}
+            />
+          )
+        : null}
       {IS_ANDROID
         ? null
         : ripple.ink(colors().stateLayer)}
@@ -546,6 +561,7 @@ function DockedOverflowTrigger(props: {
 }) {
   const open = signal(false)
   const ripple = createRipple()
+  const hovered = signal(false)
   /** The item cell: the overflow menu's overlay anchor. */
   let cell: ViewRef | undefined
   /** The trigger's own component tokens (md.comp.toolbar.*). */
@@ -569,6 +585,8 @@ function DockedOverflowTrigger(props: {
         accessibilityState={{
           expanded: open(),
         }}
+        onMouseEnter={() => hovered.set(true)}
+        onMouseLeave={() => hovered.set(false)}
         onFocus={props.triggerOnFocus}
         onBlur={props.triggerOnBlur}
         testID={`${props.testID}-button`}
@@ -588,13 +606,28 @@ function DockedOverflowTrigger(props: {
           height: ITEM_CELL,
           alignItems: 'center',
           justifyContent: 'center',
+          position: 'relative',
           backgroundColor: colors().container,
           borderRadius: ITEM_CELL / 2,
           overflow: 'hidden',
         }}
-        hoverStyle={{ backgroundColor: colors().hoverBackground }}
         focusStyle={{ backgroundColor: colors().focusBackground }}
       >
+        {hovered()
+          ? (
+              <View
+                style={{
+                  pointerEvents: 'none',
+                  position: 'absolute',
+                  top: 0,
+                  right: 0,
+                  bottom: 0,
+                  left: 0,
+                  backgroundColor: toolbarHoverInk(tokens[props.variant()], false),
+                }}
+              />
+            )
+          : null}
         {IS_ANDROID
           ? null
           : ripple.ink(colors().stateLayer)}
@@ -617,6 +650,9 @@ function DockedOverflowTrigger(props: {
               selected={props.selected(item().id)}
               disabled={props.disabled(item().id)}
               testID={`${props.testID}-menu-${item().id}`}
+              // Toolbar actions are at least 48dp. The menu row's own
+              // minimum is shorter; the later style wins.
+              style={{ minHeight: ITEM_CELL }}
               onPress={() => {
                 props.onPress(item().id)
                 open.set(false)
@@ -906,6 +942,7 @@ export function DockedToolbar(props: DockedToolbarProps) {
   return (
     <View
       role="toolbar"
+      accessibilityLabel="Docked toolbar"
       testID={props.testID}
       class={props.class}
       onLayout={({ bounds }) => {
@@ -927,11 +964,13 @@ export function DockedToolbar(props: DockedToolbarProps) {
           // Between-item spacing is a trailing margin on each action cell
           // (0 after the last action), so the FAB's own gap is exact and
           // each item's onLayout origin stays relative to the bar.
-          // md.comp.toolbar.<variant>.container.{color,shape}.
+          // Color from the variant set; shape from the docked row
+          // (corner.none). The standard/vibrant color rows also publish a
+          // container shape of full, which is the floating pill.
           backgroundColor: tokens[variant()].container.color(),
           borderRadius: cornerRadiusFrom(
             md,
-            tokens[variant()].container.shape(),
+            tokens.docked.container.shape(),
             tokens.docked.container.height(),
           ),
           transform: [

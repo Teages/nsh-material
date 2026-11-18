@@ -25,22 +25,27 @@
  * (.../navigation-rail/guidelines.md "the FAB should transition into an
  * extended FAB") runs through the caller's render callback: `header` accepts
  * `(state: { expanded }) => JSX.Element`, so the caller sizes its own FAB from
- * the rail's effective expansion. The header stays caller-owned as in
- * androidx (`WideNavigationRail.kt:163-188/288-303` `header: (() -> Unit)?`);
+ * the rail's effective expansion. The rail's own width morphs on that same
+ * surface (one LayoutAnimation; the inline collapsed and expanded presentations
+ * are not two trees). The header stays caller-owned as in androidx
+ * (`WideNavigationRail.kt:163-188/288-303` `header: (() -> Unit)?`);
  * a FAB slot is intentionally not the rail's.
  */
 
 import type { Bounds, JSX, ViewRef } from 'nsh'
 import type { IconSource } from '../../foundation/icon'
 import type { TimingPairing } from '../../foundation/motion'
-
 import type { AnimatedColor, ComponentTokenTree, StaticColor } from '../../foundation/token/component-tokens'
+
+import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { NavigationRailTokenContract } from './tokens'
 import {
   createMotion,
   effect,
   Keyboard,
+  LayoutAnimation,
   platform,
+  Scroll,
   setAccessibilityFocus,
   signal,
   Text,
@@ -49,10 +54,10 @@ import {
 } from 'nsh'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { ModalSurface } from '../../foundation/modal-surface'
-import { createSpringFade, enterOverlayFrom, exitOverlayFrom, noTransitionWhenReduced } from '../../foundation/motion'
+import { createSpringFade, enterOverlayFrom, exitOverlayFrom, layoutAnimationAllowed, noTransitionWhenReduced } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { rovingFocus } from '../../foundation/roving-focus'
-import { springTransition, withAlpha } from '../../foundation/style'
+import { springLayout, springTransition, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token/read'
@@ -291,6 +296,34 @@ const IS_ANDROID = platform.os === 'android'
  * NavigationRailVerticalPadding (4dp) — the recorded androidx addition.
  */
 const RAIL_BOTTOM_PAD = 4
+
+/**
+ * Collapsed↔expanded width (guidelines.md Presentation: the rail's contents
+ * expand to fill the space). Width is a layout frame, so it rides one
+ * LayoutAnimation on the fast-spatial spring; labels that appear or leave
+ * fade on fast-effects. The same config the FAB uses for its extended form,
+ * kept local so this family does not import that one.
+ */
+function railWidthLayout(md: BaseTheme): import('nsh').LayoutAnimationConfig {
+  const size = springLayout(springFrom(md, 'fastSpatial'))
+  const fade = springLayout(springFrom(md, 'fastEffects'))
+  return {
+    duration: size.duration,
+    update: { type: 'spring', springDamping: size.springDamping },
+    create: {
+      type: 'spring',
+      springDamping: fade.springDamping,
+      duration: fade.duration,
+      property: 'opacity',
+    },
+    delete: {
+      type: 'spring',
+      springDamping: fade.springDamping,
+      duration: fade.duration,
+      property: 'opacity',
+    },
+  }
+}
 /** androidx ColorScheme.kt:1544 DisabledAlpha — the disabled content dim. */
 const DISABLED_OPACITY = 0.38
 
@@ -476,10 +509,10 @@ function RailMenuButton(props: {
 
 /**
  * The rail: picks the presentation (inline vs dismissible/responsive
- * overlay) reactively, then mounts the matching surface. The surface's
- * body runs only when its `<If>` mounts it, so every structural read
- * (variant, container set, orientation) happens at the right time and
- * follows responsive width-class changes by remounting.
+ * overlay) reactively, then mounts the matching surface. The inline
+ * collapsed and expanded presentations are ONE surface so a variant change
+ * morphs the width instead of swapping trees. The overlay mounts on its own
+ * `<If>` and stays through its exit.
  */
 export function NavigationRail(props: NavigationRailProps) {
   const responsive = props.responsive ?? false
@@ -551,17 +584,12 @@ export function NavigationRail(props: NavigationRailProps) {
           />
         </ModalSurface>
       </If>
-      <If when={inline() && !expandedInline()}>
+      <If when={inline()}>
         <NavigationRailSurface
           rail={props}
-          variant="collapsed"
-          orientation={inlineOrientation()}
-        />
-      </If>
-      <If when={inline() && expandedInline()}>
-        <NavigationRailSurface
-          rail={props}
-          variant="expanded"
+          variant={expandedInline()
+            ? 'expanded'
+            : 'collapsed'}
           orientation={inlineOrientation()}
         />
       </If>
@@ -583,8 +611,8 @@ interface SurfaceProps {
 
 /**
  * The rail surface: collapsed (vertical items) or expanded
- * (horizontal items by default), standard or modal. Structural props
- * bind here, when the presenting `<If>` mounts it.
+ * (horizontal items by default), standard or modal. `variant` is read
+ * inside accessors so one mounted surface can morph when it changes.
  */
 function NavigationRailSurface(props: SurfaceProps) {
   /**
@@ -598,38 +626,51 @@ function NavigationRailSurface(props: SurfaceProps) {
     NAVIGATION_RAIL_TOKEN_NAME,
     NAVIGATION_RAIL_TOKENS,
   )
-  // The reading scope for the item indicator transitions.
+  // The reading scope for the item indicator transitions and the width spring.
   const md = useMaterialTheme()
   const rail = props.rail
-  const variant = props.variant
-  const orientation = props.orientation ?? (variant === 'expanded'
-    ? 'horizontal'
-    : 'vertical')
-  const horizontalItems = orientation === 'horizontal'
+  // Read on every access: the inline surface stays mounted across a
+  // collapsed↔expanded change so the width can morph.
+  const variant = () => props.variant
+  const orientation = (): NavigationRailOrientation =>
+    props.orientation ?? (variant() === 'expanded'
+      ? 'horizontal'
+      : 'vertical')
+  const horizontalItems = () => orientation() === 'horizontal'
   // The horizontal item set needs the expanded container's 220–360dp
   // box; orientation="horizontal" therefore selects it even when
   // variant="collapsed" (the token set is the item set of the expanded
   // rail, specs.md item-horizontal).
-  const expandedContainer = variant === 'expanded' || horizontalItems
+  const expandedContainer = () => variant() === 'expanded' || horizontalItems()
   const width = rail.width ?? 'narrow'
-  const modal = props.modalSurface === true || (expandedContainer && (rail.modal ?? false))
+  const modal = () => props.modalSurface === true || (expandedContainer() && (rail.modal ?? false))
   const alignment = rail.alignment ?? 'top'
   const alwaysShowLabel = rail.alwaysShowLabel ?? true
   /**
-   * The caller's header, resolved once per render: a render callback gets the
-   * rail's EFFECTIVE expansion (`variant === 'expanded'`) so the caller can
-   * transition its own FAB (guidelines.md: "the FAB should transition into an
-   * extended FAB"). The returned element is created inside this render, so the
-   * caller's signals (its extended-FAB state) track normally; nothing is
-   * cached across renders. Contents are caller-owned — androidx also leaves
-   * the header to the caller (WideNavigationRail.kt:163-188/288-303
+   * The caller's header, resolved when the surface renders: a render callback
+   * gets the rail's EFFECTIVE expansion (`variant === 'expanded'`) so the
+   * caller can transition its own FAB (guidelines.md: "the FAB should
+   * transition into an extended FAB"). The returned element is created inside
+   * this render, so the caller's signals (its extended-FAB state) track
+   * normally. Contents are caller-owned — androidx also leaves the header to
+   * the caller (WideNavigationRail.kt:163-188/288-303
    * `header: (() -> Unit)?`), so the rail has no FAB state of its own.
    */
-  const header = typeof rail.header === 'function'
-    ? (rail.header as (state: { expanded: boolean }) => JSX.Element)({
-        expanded: variant === 'expanded',
-      })
-    : rail.header
+  const headerNode = () =>
+    typeof rail.header === 'function'
+      ? rail.header({ expanded: variant() === 'expanded' })
+      : rail.header
+  // Announce the width change BEFORE the commit lands (the FAB's expanded
+  // pattern): a layout-animation command leads the batch it lands in.
+  let prevVariant = props.variant
+  effect(() => {
+    const next = props.variant
+    if (next === prevVariant)
+      return
+    prevVariant = next
+    if (layoutAnimationAllowed())
+      LayoutAnimation.configureNext(railWidthLayout(md))
+  })
   /**
    * Initial focus (navigation-rail/accessibility.md §Initial focus): the
    * overlay focuses the built-in menu when present, else the caller's own
@@ -645,11 +686,18 @@ function NavigationRailSurface(props: SurfaceProps) {
   // row (the focus-only contract — the selection stays the caller's value),
   // and a disabled destination is skipped. The group's stop is the first
   // enabled destination — the hub's "first navigation item" entry.
+  // The arrow's destination. While the focus is outside the group the shared
+  // helper follows `initial`; pinning it to the item the arrow just chose
+  // keeps a dropped focus() from snapping the stop back to the first item.
+  const keyboardStop = signal(-1)
   const roving = rovingFocus({
     count: () => rail.items.length,
     orientation: 'vertical',
     disabled: index => rail.items[index]?.disabled === true,
+    initial: () => keyboardStop(),
   })
+  /** Item nodes by index, so a dropped focus() can be retried once the stop exists. */
+  const itemNodes: (ViewRef | undefined)[] = []
   const firstEnabledId = () => {
     const index = roving.active()
     return index >= 0
@@ -682,26 +730,26 @@ function NavigationRailSurface(props: SurfaceProps) {
   // The container rows of the selected presentation (both geometry and the
   // modal-only fill/elevation/shape).
   const containerColor = () =>
-    expandedContainer && modal
+    expandedContainer() && modal()
       ? tokens.expanded.modal.container.color()
-      : expandedContainer
+      : expandedContainer()
         ? tokens.expanded.container.color()
         : tokens.collapsed.container.color()
   const containerElevation = () =>
-    expandedContainer && modal
+    expandedContainer() && modal()
       ? tokens.expanded.modal.container.elevation().boxShadow
-      : expandedContainer
+      : expandedContainer()
         ? tokens.expanded.container.elevation().boxShadow
         : tokens.collapsed.container.elevation().boxShadow
   const containerRadius = () => {
-    if (expandedContainer && modal) {
+    if (expandedContainer() && modal()) {
       return cornerRadiusFrom(
         md,
         tokens.expanded.modal.container.shape(),
         tokens.expanded.container.width.minimum(),
       )
     }
-    if (expandedContainer) {
+    if (expandedContainer()) {
       return cornerRadiusFrom(
         md,
         tokens.expanded.container.shape(),
@@ -716,6 +764,23 @@ function NavigationRailSurface(props: SurfaceProps) {
         : tokens.collapsed.narrow.container.width(),
     )
   }
+  /**
+   * Modal overlay docks on the start edge. The large corner applies to the
+   * edge facing the content; the leading corners stay square so the scrim
+   * does not show through the window corner (specs.md modal container shape).
+   * LTR assumed — RTL mirroring is a framework gap, same as the drawer.
+   */
+  const containerShape = () => {
+    const radius = containerRadius()
+    if (!props.overlay)
+      return { borderRadius: radius }
+    return {
+      borderTopLeftRadius: 0,
+      borderBottomLeftRadius: 0,
+      borderTopRightRadius: radius,
+      borderBottomRightRadius: radius,
+    }
+  }
 
   return (
     <View
@@ -729,8 +794,11 @@ function NavigationRailSurface(props: SurfaceProps) {
       // never reaches it anyway.
       style={[
         {
-          ...(expandedContainer
+          ...(expandedContainer()
             ? {
+                // `null` clears a collapsed `width` (undefined leaves the
+                // previous value). The 220–360 range is the min/max pair.
+                width: null,
                 minWidth: tokens.expanded.container.width.minimum(),
                 maxWidth: tokens.expanded.container.width.maximum(),
               }
@@ -739,6 +807,8 @@ function NavigationRailSurface(props: SurfaceProps) {
                   width === 'wide'
                     ? tokens.collapsed.container.width()
                     : tokens.collapsed.narrow.container.width(),
+                minWidth: null,
+                maxWidth: null,
               }),
           ...(props.overlay
             ? {
@@ -751,7 +821,7 @@ function NavigationRailSurface(props: SurfaceProps) {
             : {}),
           ...props.panelStyle,
           alignSelf: 'stretch',
-          paddingTop: expandedContainer
+          paddingTop: expandedContainer()
             ? tokens.expanded.topSpace()
             : tokens.collapsed.topSpace(),
           paddingBottom: RAIL_BOTTOM_PAD,
@@ -764,7 +834,7 @@ function NavigationRailSurface(props: SurfaceProps) {
           ...(containerElevation()
             ? { boxShadow: containerElevation() ?? undefined }
             : {}),
-          borderRadius: containerRadius(),
+          ...containerShape(),
           alignItems: 'center',
           overflow: 'hidden',
         },
@@ -774,41 +844,78 @@ function NavigationRailSurface(props: SurfaceProps) {
       {/* Header (menu / FAB / logo) — always top-aligned (hub guidelines);
            the header-space-minimum row gaps it from the destinations. The
            family-owned menu sits above the caller's header; the caller keeps
-           full control of its own header. */}
-      {rail.menu != null || header != null
-        ? (
-            <View
-              style={{
-                alignSelf: 'stretch',
-                alignItems: 'center',
-                rowGap: tokens.item.headerSpaceMinimum(),
-                marginBottom: tokens.item.headerSpaceMinimum(),
-              }}
-            >
-              {rail.menu != null
-                ? (
-                    <RailMenuButton
-                      ref={node => (menuNode = node)}
-                      menu={rail.menu}
-                      expanded={variant === 'expanded'}
-                      tokens={tokens}
-                      testID={rail.testID
-                        ? `${rail.testID}-menu`
-                        : undefined}
-                    />
-                  )
-                : null}
-              {header}
-            </View>
-          )
-        : null}
-      <View
+           full control of its own header. A nested FAB sets alignSelf
+           flex-start, which would pin it to the rail's leading edge; the
+           inner row centers it on the icon column while collapsed. */}
+      {(() => {
+        const header = headerNode()
+        if (rail.menu == null && header == null)
+          return null
+        const expanded = variant() === 'expanded'
+        return (
+          <View
+            style={{
+              alignSelf: 'stretch',
+              alignItems: expanded
+                ? 'flex-start'
+                : 'center',
+              paddingLeft: expanded
+                ? tokens.item.horizontal.fullWidth.leadingSpace()
+                : 0,
+              rowGap: tokens.item.headerSpaceMinimum(),
+              marginBottom: tokens.item.headerSpaceMinimum(),
+            }}
+          >
+            {rail.menu != null
+              ? (
+                  <RailMenuButton
+                    ref={node => (menuNode = node)}
+                    menu={rail.menu}
+                    expanded={expanded}
+                    tokens={tokens}
+                    testID={rail.testID
+                      ? `${rail.testID}-menu`
+                      : undefined}
+                  />
+                )
+              : null}
+            {header != null
+              ? (
+                  <View
+                    style={{
+                      alignSelf: expanded
+                        ? 'flex-start'
+                        : 'stretch',
+                      flexDirection: 'row',
+                      justifyContent: expanded
+                        ? 'flex-start'
+                        : 'center',
+                    }}
+                  >
+                    {header}
+                  </View>
+                )
+              : null}
+          </View>
+        )
+      })()}
+      {/* Destinations scroll when a header (FAB) pushes the last item past
+          the rail. The page's scrolling rule keeps destinations fixed while
+          the BODY scrolls; overflow inside the rail itself must stay
+          reachable (guidelines.md Behavior). minHeight 0 lets the flex child
+          shrink on the web, where the default minimum is the content size. */}
+      <Scroll
+        scrollbar={false}
         style={{
           alignSelf: 'stretch',
           flex: 1,
+          minHeight: 0,
+        }}
+        contentStyle={{
+          flexGrow: 1,
           alignItems: 'stretch',
           justifyContent: navigationRailJustifyContent(alignment),
-          rowGap: expandedContainer
+          rowGap: expandedContainer()
             ? tokens.expanded.betweenItemSpace()
             : tokens.collapsed.item.verticalSpace(),
         }}
@@ -827,7 +934,9 @@ function NavigationRailSurface(props: SurfaceProps) {
               navigationRailItemColors(
                 {
                   selected: selected(),
-                  orientation: horizontalItems ? 'horizontal' : 'vertical',
+                  orientation: horizontalItems()
+                    ? 'horizontal'
+                    : 'vertical',
                 },
                 tokens,
               )
@@ -880,6 +989,7 @@ function NavigationRailSurface(props: SurfaceProps) {
               <View
                 ref={(node: ViewRef) => {
                   rovingItem.ref(node)
+                  itemNodes[index()] = node
                   if (item().id === firstEnabledId())
                     firstItem = node
                 }}
@@ -899,7 +1009,25 @@ function NavigationRailSurface(props: SurfaceProps) {
                     rail.onChange?.(item().id)
                 }}
                 onFocus={rovingItem.onFocus}
-                onBlur={rovingItem.onBlur}
+                onBlur={() => {
+                  const from = index()
+                  const target = roving.active()
+                  // Pin the stop before the shared helper treats the blur as
+                  // "focus left the group" and walks back to the first item.
+                  if (target !== from)
+                    keyboardStop.set(target)
+                  rovingItem.onBlur()
+                  if (target === from)
+                    return
+                  // Web applies `focusable` in the commit after this turn.
+                  // The helper's focus() in the same turn hits a node that is
+                  // not a Tab stop yet, and the keyboard focus falls to the
+                  // body (Enter then activates nothing). Retry once the stop
+                  // exists.
+                  setTimeout(() => {
+                    itemNodes[target]?.focus()
+                  }, 0)
+                }}
                 onTouchStart={(e) => {
                   if (!disabled())
                     ripple.touchProps.onTouchStart(e)
@@ -921,7 +1049,7 @@ function NavigationRailSurface(props: SurfaceProps) {
                   },
                 }}
                 style={[
-                  horizontalItems
+                  horizontalItems()
                     ? {
                         // The full-width row (target-area rule); the
                         // 56dp indicator pill hugs the content inside. The
@@ -974,7 +1102,7 @@ function NavigationRailSurface(props: SurfaceProps) {
                 {IS_ANDROID
                   ? null
                   : ripple.ink(colors().stateLayer)}
-                {horizontalItems
+                {horizontalItems()
                   ? (
                 /* Expanded item: the indicator hugs icon + label
                      (hub guidelines) and fades on the alpha spring;
@@ -1113,7 +1241,7 @@ function NavigationRailSurface(props: SurfaceProps) {
                         )}
                       </View>
                     )}
-                {horizontalItems
+                {horizontalItems()
                   ? null
                   : (
                 /* Label — label-medium under the pill; alwaysShowLabel
@@ -1142,7 +1270,7 @@ function NavigationRailSurface(props: SurfaceProps) {
             )
           }}
         </Each>
-      </View>
+      </Scroll>
     </View>
   )
 }

@@ -24,10 +24,11 @@ import { open } from 'nsh/test'
 import { expect, test } from 'vitest'
 
 import { createThemeSource, lightSys, materialRef } from '../../../src'
-import { ANIMATED_FAB_SHAPES, animatedFabPoints } from '../../../src/components/fab'
+import { ANIMATED_FAB_SHAPES, animatedFabPoints, fabTouchFrame } from '../../../src/components/fab'
 import {
   EXTENDED_FAB_TOKEN_NAME,
   EXTENDED_FAB_TOKENS,
+  extendedMorphMetrics,
   FAB_COLOR_SET,
   FAB_SPEC_TOKEN_NAME,
   FAB_SPEC_TOKENS,
@@ -65,15 +66,16 @@ function leafPaths(defaults: Record<string, unknown>, namespace: string[]): stri
 test('sizes: the token tree pins every hub size (small through large) and its shape/icon rows', () => {
   const fab = componentTokenTree(FAB_SPEC_TOKENS, BASE, FAB_SPEC_TOKEN_NAME)
   // icon-only: regular 56 is md.comp.fab's default set; small 40 is the
-  // pinned FabSmallTokens.kt value with the hub regular shape (16dp); medium
-  // is the hub 80/28/large-increased row; large is 96/36/extra-large.
+  // pinned FabSmallTokens.kt value with CornerMedium (12dp — the hub
+  // publishes no small shape); medium is the hub 80/28/large-increased
+  // row; large is 96/36/extra-large.
   expect(fab.container.height()).toBe(56)
   expect(fab.container.width()).toBe(56)
   expect(fab.icon.size()).toBe(24)
   expect(fab.small.container.height()).toBe(40)
   expect(fab.small.container.width()).toBe(40)
   expect(fab.small.icon.size()).toBe(24)
-  expect(cornerRadius(fab.small.container.shape(), fab.small.container.height())).toBe(16)
+  expect(cornerRadius(fab.small.container.shape(), fab.small.container.height())).toBe(12)
   expect(fab.medium.container.height()).toBe(80)
   expect(fab.medium.container.width()).toBe(80)
   expect(fab.medium.icon.size()).toBe(28)
@@ -113,6 +115,23 @@ test('sizes: the token tree pins every hub size (small through large) and its sh
   expect(ext.large.labelText.weight()).toBe(400)
 })
 
+test('touch target: a 40dp small FAB grows its web host to 48 and keeps the margin box on the visual', () => {
+  // 4px on each side: a click 3px outside the 40dp visual lands in the
+  // host, and one 8px outside does not. regular / medium / large already
+  // meet 48, so the host stays the visual.
+  expect(fabTouchFrame(40, 40)).toEqual({
+    width: 48,
+    height: 48,
+    marginTop: -4,
+    marginRight: -4,
+    marginBottom: -4,
+    marginLeft: -4,
+  })
+  expect(fabTouchFrame(56, 56)).toBeUndefined()
+  expect(fabTouchFrame(80, 80)).toBeUndefined()
+  expect(fabTouchFrame(96, 96)).toBeUndefined()
+})
+
 test('fabMetrics: hub size names map to their size rows; legacy aliases keep 56', () => {
   const fab = componentTokenTree(FAB_SPEC_TOKENS, BASE, FAB_SPEC_TOKEN_NAME)
   const ext = componentTokenTree(EXTENDED_FAB_TOKENS, BASE, EXTENDED_FAB_TOKEN_NAME)
@@ -129,6 +148,27 @@ test('fabMetrics: hub size names map to their size rows; legacy aliases keep 56'
   expect(fabMetrics(fab, ext, 'regular', true).height).toBe(56)
   expect(fabMetrics(fab, ext, 'extended', true).height).toBe(56)
   expect(fabMetrics(fab, ext, 'extended', false).height).toBe(56)
+})
+
+test('extended morph: collapse keeps the extended tier height as a square', () => {
+  const ext = componentTokenTree(EXTENDED_FAB_TOKENS, BASE, EXTENDED_FAB_TOKEN_NAME)
+  // Small extended (56) collapses to a 56 square, not the 40dp small FAB.
+  const small = extendedMorphMetrics(ext, 'small', false)
+  expect(small.height).toBe(56)
+  expect(small.width).toBe(56)
+  expect(small.iconSize).toBe(24)
+  expect(small.leadingSpace).toBe(16)
+  expect(small.trailingSpace).toBe(16)
+  expect(small.shape).toBe(ext.small.container.shape())
+  const expanded = extendedMorphMetrics(ext, 'small', true)
+  expect(expanded.height).toBe(56)
+  expect(expanded.width).toBe(null)
+  expect(expanded.iconLabelSpace).toBe(8)
+  // Medium and large stay their own heights. regular/extended alias small.
+  expect(extendedMorphMetrics(ext, 'medium', false).width).toBe(80)
+  expect(extendedMorphMetrics(ext, 'large', false).width).toBe(96)
+  expect(extendedMorphMetrics(ext, 'regular', false).height).toBe(56)
+  expect(extendedMorphMetrics(ext, 'extended', false).height).toBe(56)
 })
 
 test('tone variants: selectable, named, and mapped to the plain (non-container) sets', async () => {
@@ -174,6 +214,21 @@ test('tone variants: selectable, named, and mapped to the plain (non-container) 
   }
 })
 
+test('icon-only fab: hover reveals the accessibility label as a tooltip and the press stays on the button', async () => {
+  const app = await open('./tests/fixtures/fab.tsx', { clock: {}, platform: 'web' })
+  // The label is the caller's accessibility name, not a second button.
+  expect(app.count('role:button[size-regular]')).toBe(1)
+  expect(app.texts()).not.toContain('size-regular')
+  expect(app.shows('id:f-size-regular-tooltip-tooltip')).toBe(false)
+  // A labeled form already shows its text, so it does not add a tooltip.
+  expect(app.shows('id:f-primary-tooltip-tooltip')).toBe(false)
+  await app.hover('id:f-size-regular')
+  await app.waitFor('text:size-regular')
+  expect(app.count('role:button[size-regular]')).toBe(1)
+  await app.press('id:f-size-regular')
+  expect(app.texts().filter(t => t === '1').length).toBe(1)
+})
+
 test('icon contract: a named icon renders and the FAB stays pressable', async () => {
   const app = await open('./tests/fixtures/fab.tsx', { clock: {} })
   await app.press('id:f-icon-name')
@@ -196,8 +251,10 @@ test('expand/collapse: the controlled expanded prop swaps icon-only ↔ labeled'
   expect(app.texts()).toContain('expanded')
   await app.press('id:f-expand-collapse')
   await app.waitFor('text:collapsed')
-  // Collapsed: the label unmounts (androidx drops it once fully
-  // collapsed); the FAB itself stays pressable.
+  // The label fades on fast effects, then unmounts (androidx drops it
+  // once fully collapsed). The manual clock does not advance during
+  // waitFor, so step the fade explicitly.
+  await app.clock!.runFor(400)
   expect(app.texts()).not.toContain('Send')
   await app.press('id:f-expand-collapse')
   await app.waitFor('text:expanded')
@@ -211,7 +268,9 @@ test('a11y: the visible label names the one button in expanded and collapsed sta
   expect(app.count('role:button[Send]')).toBe(1)
   await app.press('id:f-expand-collapse')
   await app.waitFor('text:collapsed')
-  // Collapsed drops the visible Text but keeps the action name.
+  // Collapsed drops the visible Text once the fade ends, and keeps the
+  // action name on the one button.
+  await app.clock!.runFor(400)
   expect(app.texts()).not.toContain('Send')
   expect(app.count('role:button[Send]')).toBe(1)
   // Icon-only and the animated form use their caller labels; disabled is a

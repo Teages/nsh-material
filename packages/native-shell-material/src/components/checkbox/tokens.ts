@@ -18,6 +18,7 @@
  *   md.comp.checkbox.container.{width,height,size,shape}
  *   md.comp.checkbox.icon.size
  *   md.comp.checkbox.state-layer.{size,shape}
+ *   md.comp.checkbox.focus.indicator.{color,thickness,outline.offset}
  *   md.comp.checkbox.<unselected|selected>.{container.color,outline.{color,width},icon.color}
  *   md.comp.checkbox.<unselected|selected>.<hover|focus|pressed>.
  *       {container.color,outline.{color,width},icon.color,stateLayer.{color,opacity}}
@@ -83,11 +84,23 @@ export interface CheckboxSetTokenContract extends CheckboxRowTokenContract {
  */
 export type CheckboxErrorSetTokenContract = Omit<CheckboxSetTokenContract, 'disabled'>
 
+/**
+ * specs.md Focused › Focus indicator. Thickness and offset read the sys rows
+ * (both null in the pinned snapshot); the renderer falls back to 3dp / 2dp.
+ */
+export interface CheckboxFocusIndicatorTokenContract {
+  /** Static: the native outline color slot. */
+  color: StaticColor
+  thickness: number | null
+  outline: { offset: number | null }
+}
+
 /** `md.comp.checkbox.*` — the Checkbox's PUBLIC value contract. */
 export interface CheckboxTokenContract {
   container: { width: number, height: number, size: number, shape: number }
   icon: { size: number }
   stateLayer: { size: number, shape: number }
+  focus: { indicator: CheckboxFocusIndicatorTokenContract }
   unselected: CheckboxSetTokenContract
   selected: CheckboxSetTokenContract
   error: {
@@ -108,6 +121,7 @@ function colorRef(role:
   | 'onSurfaceVariant'
   | 'primary'
   | 'onPrimary'
+  | 'secondary'
   | 'error'
   | 'onError'
   | 'surface') {
@@ -264,6 +278,17 @@ export const CHECKBOX_TOKENS: ComponentDefaults<CheckboxTokenContract> = {
     size: 40,
     // `state-layer.shape` = md.sys.shape.corner.full: half the 40dp layer.
     shape: 20,
+  },
+  // specs.md Focused › Focus indicator: secondary, thickness and outer
+  // offset from the sys rows (null here — the renderer supplies 3dp / 2dp).
+  focus: {
+    indicator: {
+      color: colorRef('secondary'),
+      thickness: md => md.sys.state.focusIndicator.thickness,
+      outline: {
+        offset: md => md.sys.state.focusIndicator.outerOffset,
+      },
+    },
   },
   unselected: unselectedSet('onSurfaceVariant', 'onSurface', 'primary'),
   selected: selectedSet('primary', 'onPrimary', 'onSurface'),

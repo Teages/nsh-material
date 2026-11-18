@@ -1102,8 +1102,12 @@ export interface CarouselColors {
   focusContent: string
   /** `container.color` blended with hover.stateLayer.{color,opacity}. */
   hoverLayer: string
+  /** `hover.stateLayer.opacity` — the overlay painted above item content. */
+  hoverOpacity: number
   /** `container.color` blended with focus.stateLayer.{color,opacity}. */
   focusLayer: string
+  /** `focus.stateLayer.opacity` — the overlay painted above item content. */
+  focusOpacity: number
   /** The ripple/ink input color (pressed.stateLayer.color, non-Android). */
   pressedBase: string
   /** The Android native ripple color (pressed color @ the pressed opacity). */
@@ -1145,29 +1149,33 @@ export interface CarouselColors {
   /** `disabled.container.elevation.boxShadow` (`undefined` at level0). */
   disabledShadow: string | undefined
   /**
-   * The native focus-indicator ring (`focus.indicator.*`); `{}` when the sys
-   * rows publish no thickness/offset.
+   * The native focus-indicator ring (`focus.indicator.*`). Thickness and
+   * offset fall back to the hub's 3dp / 2dp while the sys rows are null.
    */
   focusRing: ViewStyle
 }
 
 /**
+ * specs.md Focus indicator, used while `md.sys.state.focusIndicator` publishes
+ * no thickness or outer offset. A theme that assigns the component rows wins.
+ */
+const FOCUS_RING_THICKNESS = 3
+const FOCUS_RING_OFFSET = 2
+
+/**
  * The hub's `focus.indicator.*` ring as an nsh OUTLINE (the native channel
  * for a line outside the border — the Switch/SegmentedButton precedent). The
- * pinned snapshots publish no numeric thickness/offset, so the sys rows read
- * null and no ring is drawn; a theme that assigns them gets a real ring here.
+ * pinned snapshots publish no numeric thickness/offset, so a null sys read
+ * falls back to the hub's resolved 3dp thickness and 2dp outer offset; a
+ * theme that assigns the rows gets that ring instead.
  */
 export function carouselFocusIndicator(
   tokens: ComponentTokenTree<CarouselTokenContract>,
 ): ViewStyle {
-  const thickness = tokens.focus.indicator.thickness()
-  const offset = tokens.focus.indicator.outline.offset()
-  if (thickness === null || offset === null)
-    return {}
   return {
-    outlineWidth: thickness,
+    outlineWidth: tokens.focus.indicator.thickness() ?? FOCUS_RING_THICKNESS,
     outlineColor: tokens.focus.indicator.color(),
-    outlineOffset: offset,
+    outlineOffset: tokens.focus.indicator.outline.offset() ?? FOCUS_RING_OFFSET,
     outlineStyle: 'solid',
   }
 }
@@ -1202,7 +1210,9 @@ export function carouselColors(md: BaseTheme, tokens: ComponentTokenTree<Carouse
     hoverContent,
     focusContent,
     hoverLayer: blend(item, hoverContent, tokens.hover.stateLayer.opacity()),
+    hoverOpacity: tokens.hover.stateLayer.opacity(),
     focusLayer: blend(item, focusContent, tokens.focus.stateLayer.opacity()),
+    focusOpacity: tokens.focus.stateLayer.opacity(),
     pressedBase: pressedContent,
     pressedRipple: withAlpha(pressedContent, tokens.pressed.stateLayer.opacity()),
     boxShadow: tokens.container.elevation().boxShadow ?? undefined,
@@ -1379,6 +1389,10 @@ function CarouselItemFrame(props: {
 }) {
   const ripple = createRipple()
   const isSelected = () => props.selected() === props.index
+  // Hover and keyboard focus paint their state layer ABOVE the item content.
+  // The container blend sits under an opaque media fill, so it never reads.
+  const hovered = signal(false)
+  const focused = signal(false)
   return (
     <View
       ref={node => props.nodeRef?.(node)}
@@ -1386,8 +1400,16 @@ function CarouselItemFrame(props: {
       role="button"
       focusable={!props.disabled}
       accessibilityLabel={props.label}
-      onFocus={props.onFocus}
-      onBlur={props.onBlur}
+      onMouseEnter={() => hovered.set(true)}
+      onMouseLeave={() => hovered.set(false)}
+      onFocus={() => {
+        focused.set(true)
+        props.onFocus?.()
+      }}
+      onBlur={() => {
+        focused.set(false)
+        props.onBlur?.()
+      }}
       accessibilityState={{
         selected: isSelected(),
         disabled: props.disabled,
@@ -1420,10 +1442,8 @@ function CarouselItemFrame(props: {
             ]
           : undefined,
         borderRadius: props.colors.corner,
-        overflow: 'hidden',
-        backgroundColor: props.disabled
-          ? props.colors.disabledContainer
-          : props.colors.item,
+        // The ring is an outline on this view. Clipping lives on the inner
+        // frame so a 2dp outer offset is not cut off by the item's own mask.
         boxShadow: props.disabled
           ? props.colors.disabledShadow
           : props.colors.boxShadow,
@@ -1442,20 +1462,18 @@ function CarouselItemFrame(props: {
         opacity: props.alpha,
       }}
       hoverStyle={{
-        backgroundColor: props.colors.hoverLayer,
         boxShadow: props.colors.hoverShadow,
         ...(props.outlined
           ? { outlineColor: props.colors.outlineHover }
           : {}),
       }}
       focusStyle={{
-        backgroundColor: props.colors.focusLayer,
         boxShadow: props.colors.focusShadow,
         ...(props.outlined
           ? { outlineColor: props.colors.outlineFocus }
           : {}),
-        // The focus INDICATOR is the accessibility ring; when the sys rows
-        // publish a thickness/offset it wins the shared outline channel.
+        // The focus INDICATOR is the accessibility ring (3dp secondary,
+        // 2dp outside). It wins the shared outline channel.
         ...props.colors.focusRing,
       }}
       activeStyle={{
@@ -1470,21 +1488,55 @@ function CarouselItemFrame(props: {
           : undefined
       }
     >
-      {props.renderItem(props.item, {
-        index: props.index,
-        count: props.count,
-        width: props.width,
-        height: props.height,
-        selected: isSelected(),
-        keylineSize: props.width,
-        parallax: props.parallax,
-        alpha: props.alpha,
-      })}
-      {/* The ink sits above the content (a carousel item is a visual, so its
-          ripple reads across the whole item — accessibility.md). */}
-      {IS_ANDROID
-        ? null
-        : ripple.ink(props.colors.pressedBase)}
+      <View
+        style={{
+          width: '100%',
+          height: '100%',
+          borderRadius: props.colors.corner,
+          overflow: 'hidden',
+          backgroundColor: props.disabled
+            ? props.colors.disabledContainer
+            : props.colors.item,
+        }}
+      >
+        {props.renderItem(props.item, {
+          index: props.index,
+          count: props.count,
+          width: props.width,
+          height: props.height,
+          selected: isSelected(),
+          keylineSize: props.width,
+          parallax: props.parallax,
+          alpha: props.alpha,
+        })}
+        {/* specs.md state layer, above the media so an opaque fill cannot
+            hide it. Focus wins over hover. */}
+        <If when={!props.disabled && (focused() || hovered())}>
+          <View
+            style={{
+              pointerEvents: 'none',
+              position: 'absolute',
+              left: 0,
+              top: 0,
+              width: '100%',
+              height: '100%',
+              backgroundColor: withAlpha(
+                focused()
+                  ? props.colors.focusContent
+                  : props.colors.hoverContent,
+                focused()
+                  ? props.colors.focusOpacity
+                  : props.colors.hoverOpacity,
+              ),
+            }}
+          />
+        </If>
+        {/* The ink sits above the content (a carousel item is a visual, so its
+            ripple reads across the whole item — accessibility.md). */}
+        {IS_ANDROID
+          ? null
+          : ripple.ink(props.colors.pressedBase)}
+      </View>
     </View>
   )
 }
@@ -1524,6 +1576,15 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
   // movement (the page says Tab also walks the items, so the carousel is
   // never one Tab stop). Up/Down stay unbound — they leave the carousel.
   const focusInside = signal(false)
+  /**
+   * The snap offset an arrow key must land on. Focusing the next item asks
+   * the host to scroll that item into view; on the web, mandatory snap then
+   * pulls a neighbor that is already mostly visible back to offset 0, so the
+   * selection changes and the large card does not. The pin wins until that
+   * focus scroll has had a chance to settle.
+   */
+  let keyboardPin: { index: number } | undefined
+  let keyboardPinTimer: ReturnType<typeof setTimeout> | undefined
   const focusedIndex = signal<number | undefined>(undefined)
   const itemNodes: Array<ViewRef | undefined> = []
 
@@ -1633,8 +1694,20 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
     // rows use their center crossing); pressing or arrowing to an item also
     // brings it into view there.
     const target = next.itemSnapOffsets[index]
-    if (target !== undefined)
-      scroller?.scrollTo({ x: target, animated })
+    if (target === undefined)
+      return
+    scroller?.scrollTo({ x: target, animated })
+  }
+
+  const armKeyboardPin = (index: number) => {
+    keyboardPin = { index }
+    if (keyboardPinTimer !== undefined)
+      clearTimeout(keyboardPinTimer)
+    keyboardPinTimer = setTimeout(() => {
+      if (keyboardPin?.index === index)
+        keyboardPin = undefined
+      keyboardPinTimer = undefined
+    }, 200)
   }
 
   const itemDisabled = (index: number) =>
@@ -1649,10 +1722,17 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
       return
     focusedIndex.set(next)
     selectedIndex.set(next)
+    armKeyboardPin(next)
+    // Instant, not eased: a smooth scroll is cancelled by the focus()
+    // scroll-into-view below before scrollLeft ever leaves 0.
+    moveTo(next, false)
     // The selected state re-renders the row; focus the node after that flush
-    // so the frame that receives focus is the one still mounted.
-    setTimeout(() => itemNodes[next]?.focus(), 0)
-    moveTo(next, !reduced())
+    // so the frame that receives focus is the one still mounted, then re-pin
+    // in case that focus scrolled the row off the snap.
+    setTimeout(() => {
+      itemNodes[next]?.focus()
+      moveTo(next, false)
+    }, 0)
   }
 
   // Only while an item owns the keyboard focus: arrows must not steal the key
@@ -1715,6 +1795,14 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
     const current = geometry()
     if (!current.snapping)
       return
+    const pin = keyboardPin
+    if (pin !== undefined) {
+      const target = current.itemSnapOffsets[pin.index]
+      if (target !== undefined && Math.abs(target - event.offset.x) > 0.5) {
+        scroller?.scrollTo({ x: target, animated: false })
+        return
+      }
+    }
     const next = carouselSelectedIndex(current, event.offset.x)
     if (next !== selectedIndex())
       selectedIndex.set(next)
@@ -1728,9 +1816,19 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
 
   const trackScroll = (offset: number) => {
     const current = geometry()
+    const pin = keyboardPin
+    if (pin !== undefined) {
+      const target = current.itemSnapOffsets[pin.index]
+      // The focus scroll's detour. Keep the morph on the snap until the pin
+      // puts the offset back; don't let the detour change the focal item.
+      if (target !== undefined && Math.abs(offset - target) > 0.5)
+        return
+    }
     // The morphing widths and the fading alpha read the offset per frame.
     if (current.morphing || fading())
       scrollPosition.set(offset)
+    if (pin !== undefined)
+      return
     const next = carouselSelectedIndex(current, offset)
     if (next !== selectedIndex())
       selectedIndex.set(next)
@@ -1742,6 +1840,11 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
     // callers).
     if (props.disabledItems?.(item, index) === true)
       return
+    keyboardPin = undefined
+    if (keyboardPinTimer !== undefined) {
+      clearTimeout(keyboardPinTimer)
+      keyboardPinTimer = undefined
+    }
     if (index !== selectedIndex()) {
       selectedIndex.set(index)
       moveTo(index, true)

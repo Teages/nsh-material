@@ -105,7 +105,7 @@ function IconsDemo() {
         accessibilityLabel="Search"
         value=""
         leadingIcon={<Icon name="search" size={24} color={md.sys.color.onSurfaceVariant()} />}
-        supportingText="Leading and trailing icon slots"
+        supportingText="Leading icon slot"
         testID="demo-textfield-icons-filled"
       />
     </FieldColumn>

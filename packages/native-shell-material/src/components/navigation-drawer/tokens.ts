@@ -109,7 +109,8 @@ export interface NavigationDrawerContainerSetTokenContract {
 
 /**
  * The hub's `focus.indicator.*` ring. `null` thickness/offset = the
- * unpublished sys rows (no ring drawn); a theme assignment is consumed.
+ * unpublished sys rows; the renderer then draws the specs.md 3dp / −3dp
+ * ring. A theme assignment is consumed.
  */
 export interface NavigationDrawerFocusIndicatorTokenContract {
   readonly color: StaticColor
@@ -371,9 +372,9 @@ export const NAVIGATION_DRAWER_TOKENS: ComponentDefaults<NavigationDrawerTokenCo
   hover: stateOpacity('hover'),
   focus: {
     ...stateOpacity('focus'),
-    // md.comp.navigation-drawer.focus.indicator.* — `secondary`, plus the
-    // hub's thickness/offset rows referencing the unpublished sys
-    // focus-indicator values (null → no ring by default).
+    // md.comp.navigation-drawer.focus.indicator.* — `secondary`. The
+    // thickness/offset rows reference the unpublished sys focus-indicator
+    // values (null here); the renderer fills specs.md's 3dp / −3dp.
     indicator: {
       color: colorRef('secondary'),
       thickness: null,
@@ -395,10 +396,10 @@ export const NAVIGATION_DRAWER_TOKENS: ComponentDefaults<NavigationDrawerTokenCo
 }
 
 /**
- * The hub's `focus.indicator.*` ring as an nsh OUTLINE. The thickness/offset
- * defaults are the unpublished sys gap (`null` → no ring, so the default
- * rendering is unchanged); a theme assignment at either row is consumed
- * through this helper.
+ * The hub's `focus.indicator.*` ring as an nsh OUTLINE. `null` thickness or
+ * offset (the unpublished sys rows) returns no outline, and the renderer
+ * paints the specs.md 3dp / −3dp ring instead. A theme assignment at either
+ * row is consumed through this helper.
  */
 export function drawerFocusIndicator(tokens: {
   focus: {

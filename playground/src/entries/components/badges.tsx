@@ -40,7 +40,7 @@ function BadgedIcon(props: { name: IconName, color: string, badge: JSX.Element }
 function SmallDotDemo() {
   const md = useMaterialTheme()
   return (
-    <View class="flex-row flex-wrap items-center gap-6">
+    <View class="flex-row flex-wrap items-end gap-6">
       <View class="items-center gap-2">
         <IconButton
           variant="standard"

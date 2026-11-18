@@ -10,8 +10,9 @@
  * `tokens/CarouselItemTokens.kt`, so the hub table is authoritative. Pressed
  * state layers use the PRESSED sys opacity (the hub's pressed row cites the
  * focus opacity, numerically the same). The pinned snapshots publish no
- * numeric focus-indicator thickness/offset: those leaves resolve to the sys
- * `null` defaults (a theme may assign them) and no ring is drawn until then.
+ * numeric focus-indicator thickness/offset: those leaves stay the sys `null`
+ * defaults (a theme may assign them). The renderer fills the hub's resolved
+ * 3dp / 2dp when they read null.
  *
  * Override paths:
  *
@@ -78,7 +79,7 @@ export interface CarouselInteractionTokenContract {
 
 /**
  * The hub's `focus.indicator.*` rows. `null` thickness/offset = the pinned
- * sys rows publish no value → no ring is drawn.
+ * sys rows publish no value; the renderer then draws the hub's 3dp / 2dp.
  */
 export interface CarouselFocusIndicatorTokenContract {
   readonly color: StaticColor
@@ -194,7 +195,8 @@ export const CAROUSEL_TOKENS: ComponentDefaults<CarouselTokenContract> = {
     indicator: {
       color: colorRef('secondary'),
       // The pinned snapshots publish no numeric thickness/offset: the sys rows
-      // are addressable null defaults (a theme may assign them).
+      // are addressable null defaults (a theme may assign them). The renderer
+      // substitutes the hub's resolved 3dp / 2dp while they stay null.
       thickness: md => md.sys.state.focusIndicator.thickness,
       outline: {
         offset: md => md.sys.state.focusIndicator.outerOffset,

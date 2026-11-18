@@ -26,14 +26,15 @@
  * actions (the setProgress channel). No second a11y node is created.
  */
 
-import type { JSX } from 'nsh'
+import type { JSX, ViewRef } from 'nsh'
 import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
 
 import type { CornerToken, TypeRole, TypeSet } from '../../foundation/token/keys'
 import type { ScrollFieldTokenContract } from './tokens'
-import { cleanup, createAnimatedValue, effect, keymap, signal, Text, View } from 'nsh'
+import { cleanup, createAnimatedValue, effect, keymap, platform, signal, Text, View } from 'nsh'
 import { springPresetFrom, springTo } from '../../foundation/motion'
-import { withAlpha } from '../../foundation/style'
+import { createRipple } from '../../foundation/ripple'
+import { blend, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { cornerRadiusFrom, typeStyleFrom } from '../../foundation/token/read'
@@ -55,6 +56,21 @@ const DEFAULT_ITEM_HEIGHT = 52
 /** The default row type roles: displayMedium, displayLarge when selected. */
 const ITEM_TYPE_ROLE: TypeRole = 'displayMedium'
 const SELECTED_TYPE_ROLE: TypeRole = 'displayLarge'
+/**
+ * androidx `ScrollFieldDefaults.Item` prints `index.toLocalString(minDigits = 2)`.
+ * Caller `formatItem` / `values` replace this.
+ */
+const DEFAULT_ITEM_MIN_DIGITS = 2
+/**
+ * Keyboard focus ring. Ripple.kt's inset ring draws a 3dp stroke in
+ * `colorScheme.secondary` (the outer stroke color); the hub's focus-indicator
+ * thickness is unpublished, so the ring is this component's own constant.
+ */
+const FOCUS_RING_WIDTH = 3
+/** Movement below this (pt) is still a tap. Matches `panActivation.activeOffsetY`. */
+const DRAG_SLOP = 4
+/** Android draws the native ripple; every other platform uses the shared ink. */
+const IS_ANDROID = platform.os === 'android'
 /**
  * androidx lerps to `displayLargeEmphasized` for the selected row; the
  * emphasized set is its own typescale branch, not a separate role.
@@ -314,7 +330,7 @@ export function ScrollField(props: ScrollFieldProps) {
       return values[i] ?? String(i)
     if (props.formatItem !== undefined)
       return props.formatItem(i)
-    return String(i)
+    return String(i).padStart(DEFAULT_ITEM_MIN_DIGITS, '0')
   }
 
   const commit = (next: number) => {
@@ -325,8 +341,15 @@ export function ScrollField(props: ScrollFieldProps) {
       props.onValueChange?.(wrapped)
   }
 
-  /** One option up/down, wrapped — the arrows and the AT actions share it. */
-  const step = (delta: number) => commit(index() + delta)
+  /**
+   * The integer wheel position congruent to `option` nearest `from`
+   * (a wrap travels one short arc, the same reduction `animateScrollToOption`
+   * uses for the spring).
+   */
+  const nearestStop = (option: number, from: number) => {
+    const n = count()
+    return option + Math.round((from - option) / n) * n
+  }
 
   // ── ScrollFieldState (androidx ScrollField.kt:90-135) ──────────────────
   // The controlled `value` is the committed option; `displayIndex` is the
@@ -368,7 +391,9 @@ export function ScrollField(props: ScrollFieldProps) {
     previousValue = current
     if (animating())
       cancelAnimation()
-    displayIndex.set(current)
+    // Stay on the congruent stop so a wrap (0 → count-1) does not spin the
+    // wheel through every row.
+    displayIndex.set(nearestStop(current, displayIndex()))
     targetOption.set(current)
   })
 
@@ -377,7 +402,7 @@ export function ScrollField(props: ScrollFieldProps) {
   const resetIfUncommitted = (target: number) => {
     setTimeout(() => {
       if (!animating() && index() !== target) {
-        displayIndex.set(index())
+        displayIndex.set(nearestStop(index(), displayIndex()))
         targetOption.set(index())
       }
     }, 0)
@@ -400,10 +425,9 @@ export function ScrollField(props: ScrollFieldProps) {
     const target = clampOption(option)
     cancelAnimation()
     const from = displayIndex()
-    const n = count()
     // Land on the integer row congruent to `target`, nearest the current
     // visual position (wraps stay one short travel).
-    const destination = target + Math.round((from - target) / n) * n
+    const destination = nearestStop(target, from)
     if (Math.abs(destination - from) < 0.0001) {
       displayIndex.set(destination)
       targetOption.set(target)
@@ -447,6 +471,16 @@ export function ScrollField(props: ScrollFieldProps) {
         resolve(true)
       })
     })
+  }
+
+  /** One option up/down, wrapped — the arrows and the AT actions share it. */
+  const step = (delta: number) => {
+    if (!enabled())
+      return
+    const base = animating()
+      ? targetOption()
+      : index()
+    void animateScrollToOption(normalizeScrollFieldIndex(base + delta, count()))
   }
 
   const handle: ScrollFieldHandle = {
@@ -510,14 +544,68 @@ export function ScrollField(props: ScrollFieldProps) {
   /**
    * One drag at a time: the grant's y and index stay in the body so a
    * re-render mid-drag cannot reset the origin (the time-picker rule).
-   * No fling inertia — the drag moves one row at a time (androidx gets it
-   * from the native pager).
+   * The finger sets the wheel 1:1 (a pager follows the pointer); the release
+   * springs to the nearest row. `pressSuppressed` keeps that release from
+   * also running the row's tap.
    */
   const drag = {
     y: 0,
     index: 0,
     active: false,
     moved: false,
+  }
+  let pressSuppressed = false
+
+  const hovered = signal(false)
+  const ripple = createRipple()
+  let fieldNode: ViewRef | undefined
+  let rippleOpen = false
+
+  const focusField = () => {
+    if (enabled())
+      fieldNode?.focus()
+  }
+
+  /** Ink in container coordinates. The row press retargets its own point. */
+  const rippleAt = (x: number, y: number) => {
+    if (!enabled() || IS_ANDROID || rippleOpen)
+      return
+    rippleOpen = true
+    ripple.touchProps.onPressDown({
+      position: { x, y },
+      pagePosition: { x, y },
+      modifiers: {
+        control: false,
+        alt: false,
+        shift: false,
+        platform: false,
+      },
+      clickCount: 1,
+    })
+  }
+  const rippleEnd = () => {
+    if (!rippleOpen)
+      return
+    rippleOpen = false
+    ripple.touchProps.onPressUp()
+  }
+
+  const positionAfter = (locationY: number) =>
+    drag.index + (drag.y - locationY) / itemH()
+
+  const settleDrag = (locationY: number) => {
+    // Keep the finger's last point, then spring to the nearest row. Setting
+    // the integer first would make the spring a no-op. A release without a
+    // point keeps the position the last move already published.
+    const followed = Number.isFinite(locationY)
+      ? positionAfter(locationY)
+      : displayIndex()
+    const position = Number.isFinite(followed)
+      ? followed
+      : index()
+    displayIndex.set(position)
+    const snapped = Math.round(position)
+    void animateScrollToOption(normalizeScrollFieldIndex(snapped, count()))
   }
 
   // Arrow keys move one option while focused (androidx DirectionUp/Down).
@@ -534,8 +622,39 @@ export function ScrollField(props: ScrollFieldProps) {
     cleanup(unbind)
   })
 
+  const radius = () => cornerRadiusFrom(md, props.shape ?? tokens.container.shape(), boxH())
+  const baseFill = () => {
+    const colors = scrollFieldColors(tokens)
+    return enabled()
+      ? (props.containerColor ?? colors.container)
+      : (props.disabledContainerColor ?? colors.disabledContainer)
+  }
+  /** Hover/focus state layer over the container. Animated overrides stay as-is. */
+  const layered = (opacity: number) => {
+    const base = baseFill()
+    if (!enabled() || typeof base !== 'string')
+      return base
+    return blend(base, md.sys.color.onSurface(), opacity)
+  }
+  const fill = () => {
+    if (!enabled())
+      return baseFill()
+    if (focused())
+      return layered(md.sys.state.focus.stateLayerOpacity())
+    if (hovered())
+      return layered(md.sys.state.hover.stateLayerOpacity())
+    return baseFill()
+  }
+  const focusRing = () =>
+    focused() && enabled()
+      ? `0 0 0 ${FOCUS_RING_WIDTH}px ${md.sys.color.secondary()}`
+      : undefined
+
   return (
     <View
+      ref={(node) => {
+        fieldNode = node
+      }}
       role="adjustable"
       disabled={props.disabled}
       // The pager is the field's ONE focusable node (androidx
@@ -575,47 +694,101 @@ export function ScrollField(props: ScrollFieldProps) {
       testID={props.testID}
       class={props.class}
       onFocus={() => focused.set(true)}
-      onBlur={() => focused.set(false)}
-      panActivation={{ activeOffsetY: 4, failOffsetX: 40 }}
+      onBlur={() => {
+        focused.set(false)
+      }}
+      onMouseEnter={() => {
+        if (enabled())
+          hovered.set(true)
+      }}
+      onMouseLeave={() => hovered.set(false)}
+      panActivation={{ activeOffsetY: DRAG_SLOP, failOffsetX: 40 }}
       onStartShouldSetResponder={() => enabled()}
       onResponderGrant={(e) => {
+        if (!enabled())
+          return
+        // A running spring would keep writing displayIndex over the finger.
+        cancelAnimation()
+        focusField()
+        rippleAt(e.locationX, e.locationY)
         drag.y = e.locationY
-        drag.index = index()
+        drag.index = displayIndex()
         drag.active = true
         drag.moved = false
+        pressSuppressed = false
       }}
       onResponderMove={(e) => {
         if (!drag.active)
           return
         const delta = drag.y - e.locationY
-        if (Math.abs(delta) < 4 && !drag.moved)
+        if (Math.abs(delta) < DRAG_SLOP && !drag.moved)
           return
         drag.moved = true
-        const next = scrollFieldIndexAfterDrag(drag.index, delta, itemH(), count())
-        if (next !== index())
-          commit(next)
+        pressSuppressed = true
+        displayIndex.set(positionAfter(e.locationY))
       }}
-      onResponderRelease={() => {
+      onResponderRelease={(e) => {
+        const moved = drag.moved
         drag.active = false
         drag.moved = false
+        if (moved)
+          settleDrag(e.locationY)
+        rippleEnd()
+        if (moved) {
+          setTimeout(() => {
+            pressSuppressed = false
+          }, 0)
+        }
       }}
-      onResponderTerminate={() => {
+      onResponderTerminate={(e) => {
+        const moved = drag.moved
         drag.active = false
         drag.moved = false
+        if (moved)
+          settleDrag(e.locationY)
+        rippleEnd()
+        if (moved) {
+          setTimeout(() => {
+            pressSuppressed = false
+          }, 0)
+        }
+      }}
+      onLayout={ripple.touchProps.onLayout}
+      hoverStyle={{
+        backgroundColor: layered(md.sys.state.hover.stateLayerOpacity()),
+      }}
+      focusStyle={{
+        backgroundColor: layered(md.sys.state.focus.stateLayerOpacity()),
+        outlineWidth: FOCUS_RING_WIDTH,
+        outlineStyle: 'solid',
+        outlineColor: md.sys.color.secondary(),
+        boxShadow: `0 0 0 ${FOCUS_RING_WIDTH}px ${md.sys.color.secondary()}`,
       }}
       style={[
         {
           width: props.width ?? '100%',
           height: boxH(),
-          borderRadius: cornerRadiusFrom(md, props.shape ?? tokens.container.shape(), boxH()),
-          backgroundColor: enabled()
-            ? (props.containerColor ?? scrollFieldColors(tokens).container)
-            : (props.disabledContainerColor ?? scrollFieldColors(tokens).disabledContainer),
+          borderRadius: radius(),
+          backgroundColor: fill(),
+          // Outline is the ring the web focus check reads (`outline`); the
+          // shadow is the same 3dp secondary stroke for backends that paint
+          // boxShadow. Both sit outside the border and take no layout space.
+          outlineWidth: focused() && enabled()
+            ? FOCUS_RING_WIDTH
+            : 0,
+          outlineStyle: focused() && enabled()
+            ? 'solid'
+            : 'none',
+          outlineColor: md.sys.color.secondary(),
+          boxShadow: focusRing() ?? 'none',
           overflow: 'hidden',
         },
         props.style,
       ]}
     >
+      {IS_ANDROID
+        ? null
+        : ripple.ink(md.sys.color.onSurface())}
       {rows().map((row) => {
         const selected = () => row.index === index()
         return (
@@ -632,8 +805,35 @@ export function ScrollField(props: ScrollFieldProps) {
             testID={props.testID !== undefined && !row.duplicate
               ? `${props.testID}-${row.index}`
               : undefined}
+            onPressDown={enabled()
+              ? (e) => {
+                  focusField()
+                  rippleAt(
+                    e.position.x,
+                    e.position.y + scrollFieldRowTop(row.offset, itemH(), boxH()),
+                  )
+                }
+              : undefined}
+            onPressUp={() => rippleEnd()}
             onPress={enabled()
-              ? () => commit(row.index)
+              ? () => {
+                  if (pressSuppressed)
+                    return
+                  focusField()
+                  void animateScrollToOption(row.index)
+                }
+              : undefined}
+            android={IS_ANDROID
+              ? {
+                  ripple: {
+                    color: withAlpha(
+                      md.sys.color.onSurface(),
+                      md.sys.state.pressed.stateLayerOpacity(),
+                    ),
+                    borderless: true,
+                    foreground: true,
+                  },
+                }
               : undefined}
             style={{
               position: 'absolute',

@@ -21,6 +21,7 @@ import {
   switchDragOffset,
   switchDragTarget,
   switchFocusIndicator,
+  switchTargetOutset,
   travel,
 } from '../../../src/components/switch'
 import { SWITCH_TOKENS } from '../../../src/components/switch/tokens'
@@ -198,27 +199,54 @@ test('travel: the handle offset is androidx\'s checked offset minus the box\'s r
   expect(travel()).toBe(20)
 })
 
-test('focus indicator: the unpublished sys values draw no ring; assigned thickness/offset wire the nsh outline channel', () => {
-  // Defaults are the hub's sys references, whose numeric values are absent
-  // from both pinned snapshots (sys.json focusIndicator note): the resolver
-  // returns no outline and the focus state layer stays the cue.
+test('focus indicator: null sys thickness/offset fall back to the 3dp/2dp ring; an assignment wins', () => {
+  // specs.md Focused › Focus indicator is 3dp secondary, 2dp outside the
+  // track. The pinned sys rows are null, so the renderer supplies those
+  // page values; the color still comes from the token (secondary).
   const defaults = componentTokenTree(SWITCH_TOKENS, BASE, 'switch')
-  expect(switchFocusIndicator(defaults)).toEqual({})
+  expect(defaults.focus.indicator.thickness()).toBeNull()
+  expect(defaults.focus.indicator.offset()).toBeNull()
+  expect(switchFocusIndicator(defaults)).toEqual({
+    outlineWidth: 3,
+    outlineOffset: 2,
+    outlineColor: defaults.focus.indicator.color(),
+    outlineStyle: 'solid',
+  })
   // A theme assignment at the published rows is CONSUMED (nsh's outline is
   // the native channel for a line outside the border).
   const stub = {
     focus: {
       indicator: {
-        thickness: () => 3,
-        offset: () => 2,
+        thickness: () => 4,
+        offset: () => 1,
         color: () => '#6750a4',
       },
     },
   } as ComponentTokenTree<SwitchTokenContract>
   expect(switchFocusIndicator(stub)).toEqual({
-    outlineWidth: 3,
-    outlineOffset: 2,
+    outlineWidth: 4,
+    outlineOffset: 1,
     outlineColor: '#6750a4',
     outlineStyle: 'solid',
   })
+  // A non-positive thickness draws nothing, so a theme can turn the ring off.
+  const hidden = {
+    focus: {
+      indicator: {
+        thickness: () => 0,
+        offset: () => 2,
+        color: () => '#6750a4',
+      },
+    },
+  } as ComponentTokenTree<SwitchTokenContract>
+  expect(switchFocusIndicator(hidden)).toEqual({})
+})
+
+test('target outset: the 32dp track needs 8dp on every side to reach 48dp', () => {
+  // The shorter side decides (hitSlopForTarget). 52×32 → 8, so the web border
+  // box is 68×48 and the painted track stays 52×32 inside it. A track that
+  // already meets 48dp on both sides does not grow.
+  expect(switchTargetOutset(52, 32)).toBe(8)
+  expect(switchTargetOutset(52, 48)).toBe(0)
+  expect(switchTargetOutset(48, 48)).toBe(0)
 })

@@ -183,8 +183,17 @@ export interface SearchBarProps {
    */
   accessibilityLabel?: string
   /**
+   * Clamp the pill to specs.md's 360–720dp, shrinking the contained margin
+   * before the pill drops under 360. SearchView passes false: its
+   * full-screen header spans the window, and its docked column already
+   * carries that width budget.
+   */
+  constrainWidth?: boolean
+  /**
    * Layout-only classes for the caller (visual overrides go through
-   * `style`, which merges after the component's own styles).
+   * `style`, which merges after the component's own styles). When the
+   * width clamp is on, `class` sits on the measuring slot so `flex-1`
+   * sizes the slot and the pill clamps inside it.
    */
   class?: string
   /** Extra style, merged over the component's own (wins). */
@@ -203,6 +212,60 @@ const ACTION_TARGET = 48
  * row, held here as a constant so the bar never reads the view's data.
  */
 const FOCUSED_MARGIN = 12
+/**
+ * specs.md Measurements · Search bar: the pill is 360–720dp. The contained
+ * 24/12dp margin shrinks before the pill drops under 360 (a narrow slot
+ * keeps the minimum and may extend a few points into the host's padding).
+ */
+const BAR_WIDTH_MIN = 360
+const BAR_WIDTH_MAX = 720
+/**
+ * specs.md Color › Focused: 3dp, secondary, outer offset 2dp. The pinned
+ * `md.sys.state.focusIndicator` rows are null, so the ring uses these until
+ * a theme assigns the token (searchBarFocusIndicator).
+ */
+const FOCUS_RING_THICKNESS = 3
+const FOCUS_RING_OFFSET = 2
+
+/**
+ * The pill's width inside a measured slot. A slot of 0 (before the first
+ * layout) keeps the bar stretched; once the slot is known the pill clamps
+ * to 360–720 and the contained margin yields first.
+ */
+function searchBarWidthBudget(
+  slot: number,
+  margin: number,
+): { width: number | '100%', margin: number } {
+  if (!(slot > 0))
+    return { width: '100%', margin }
+  const inner = slot - margin * 2
+  if (inner >= BAR_WIDTH_MIN) {
+    return {
+      width: Math.min(BAR_WIDTH_MAX, inner),
+      margin,
+    }
+  }
+  return {
+    width: BAR_WIDTH_MIN,
+    margin: Math.max(0, Math.min(margin, (slot - BAR_WIDTH_MIN) / 2)),
+  }
+}
+
+/**
+ * The focused pill's outline. A theme that assigns the indicator rows wins;
+ * otherwise the hub's resolved 3dp / +2dp ring is drawn.
+ */
+function searchBarFocusRing(tokens: Parameters<typeof searchBarFocusIndicator>[0]): import('nsh').ViewStyle {
+  const published = searchBarFocusIndicator(tokens)
+  if (published.outlineWidth != null)
+    return published
+  return {
+    outlineWidth: FOCUS_RING_THICKNESS,
+    outlineColor: tokens.focus.indicator.color(),
+    outlineOffset: FOCUS_RING_OFFSET,
+    outlineStyle: 'solid',
+  }
+}
 
 /**
  * Android gets its pressed feedback from the native ripple (see the
@@ -437,18 +500,32 @@ export function SearchBar(props: SearchBarProps) {
         ? FOCUSED_MARGIN
         : tokens.contained.leadingMargin()
       : 0
+  // The width clamp measures the slot (the bar's parent) and sizes the pill
+  // inside it. SearchView opts out — it owns the header's width itself.
+  const clampWidth = props.constrainWidth !== false
+  const slotWidth = signal(0)
+  const budget = () => searchBarWidthBudget(slotWidth(), margin())
 
-  return (
+  const bar = (
     <View
       testID={props.testID}
-      class={props.class}
+      class={clampWidth
+        ? undefined
+        : props.class}
       style={[
         {
           height: barHeight(),
           borderRadius: barRadius(),
           backgroundColor: tokens.container.color(),
-          marginLeft: margin(),
-          marginRight: margin(),
+          marginLeft: clampWidth
+            ? budget().margin
+            : margin(),
+          marginRight: clampWidth
+            ? budget().margin
+            : margin(),
+          ...(clampWidth
+            ? { width: budget().width }
+            : {}),
           // md.comp.search-bar.container.elevation = level3.
           ...(tokens.container.elevation().boxShadow === null
             ? {}
@@ -461,11 +538,14 @@ export function SearchBar(props: SearchBarProps) {
           paddingRight: hasTrailing()
             ? slotTrailingSpace()
             : bareTrailingSpace(),
-          // md.comp.search-bar.focus.indicator.* — an OUTLINE ring once a
-          // theme assigns the two unpublished sys rows (null → no ring).
+          // md.comp.search-bar.focus.indicator.* — 3dp secondary, 2dp
+          // outside, once the input holds focus (the sys rows are null).
           ...(focused()
-            ? searchBarFocusIndicator(tokens)
-            : {}),
+            ? searchBarFocusRing(tokens)
+            : {
+                outlineWidth: 0,
+                outlineStyle: 'none' as const,
+              }),
         },
         props.style,
       ]}
@@ -683,6 +763,28 @@ export function SearchBar(props: SearchBarProps) {
           </View>
         </View>
       </If>
+    </View>
+  )
+  if (!clampWidth)
+    return bar
+  // The slot is what the pill clamps against. `class` (flex-1 in a bar
+  // row) sizes this slot; the pill centers inside it.
+  return (
+    <View
+      class={props.class}
+      style={{
+        alignItems: 'center',
+        alignSelf: 'stretch',
+        justifyContent: 'center',
+        minWidth: 0,
+      }}
+      onLayout={({ bounds }) => {
+        const next = bounds.size.width
+        if (next !== slotWidth())
+          slotWidth.set(next)
+      }}
+    >
+      {bar}
     </View>
   )
 }

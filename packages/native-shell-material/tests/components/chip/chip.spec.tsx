@@ -29,6 +29,7 @@ import { expect, test } from 'vitest'
 import { createThemeSource, extendSys, lightSys, materialRef, themeOf } from '../../../src'
 import {
   CHIP_SHAPES,
+  chipColors,
   chipContainer,
   chipCornerRadius,
   chipFocusIndicator,
@@ -375,14 +376,30 @@ test('hit slop: a 32dp chip lifts +8 and the 18dp ✕ lifts to the hub\'s 48dp t
   expect(hitSlopForTarget(18, 18, 48)).toBe(15)
 })
 
-test('focus indicator: the unpublished sys values draw no ring; assigned thickness/offset wire the nsh outline channel', () => {
-  // Defaults are the hub's sys references, whose numeric values are absent
-  // from both pinned snapshots (sys.json focusIndicator note): every set
-  // resolves to no outline and the focus state layer stays the cue.
-  expect(chipFocusIndicator(TREE, 'assist')).toEqual({})
-  expect(chipFocusIndicator(TREE, 'filter')).toEqual({})
-  expect(chipFocusIndicator(TREE, 'input')).toEqual({})
-  expect(chipFocusIndicator(TREE, 'suggestion')).toEqual({})
+test('elevated chips draw no flat outline', () => {
+  for (const variant of ['assist', 'filter', 'suggestion'] as const) {
+    const row = chipColors({ variant, elevated: true }, TREE)
+    expect(row.outline).toBeNull()
+    expect(row.outlineWidth).toBe(0)
+  }
+  const disabled = chipColors({ variant: 'assist', elevated: true, disabled: true }, TREE)
+  expect(disabled.outline).toBeNull()
+  expect(disabled.outlineWidth).toBe(0)
+})
+
+test('focus indicator: null sys thickness/offset fall back to the 3dp / 2dp spec ring; an assigned row wins', () => {
+  // The pinned sys rows are null. specs.md still publishes 3dp / 2dp, so the
+  // ring draws; the color stays the set's own secondary indicator row.
+  const specRing = (variant: 'assist' | 'filter' | 'input' | 'suggestion') => ({
+    outlineWidth: 3,
+    outlineOffset: 2,
+    outlineColor: TREE[variant].focus.indicator.color(),
+    outlineStyle: 'solid' as const,
+  })
+  expect(chipFocusIndicator(TREE, 'assist')).toEqual(specRing('assist'))
+  expect(chipFocusIndicator(TREE, 'filter')).toEqual(specRing('filter'))
+  expect(chipFocusIndicator(TREE, 'input')).toEqual(specRing('input'))
+  expect(chipFocusIndicator(TREE, 'suggestion')).toEqual(specRing('suggestion'))
 
   // A theme assignment at the published rows is CONSUMED: nsh's outline is
   // the native channel for a line OUTSIDE the chip's own outline row (a

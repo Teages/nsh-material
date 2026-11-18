@@ -26,6 +26,16 @@ export const GRID_HORIZONTAL_PADDING = 12
 /** md.comp.date-picker.docked.menu-button.container.{height,shape}. */
 export const MENU_BUTTON_HEIGHT = 40
 export const MENU_BUTTON_SHAPE: CornerToken | 'full' = 'full'
+/**
+ * md.comp.date-picker.docked.menu.list-item.container.height — the month and
+ * year rows that replace the day grid.
+ */
+export const MENU_LIST_ITEM_HEIGHT = 48
+/**
+ * Prev/next and the modal mode switch. androidx's icon button is 48dp;
+ * the expressive icon-button `sm` row is 40, under the 48dp target.
+ */
+export const NAV_TARGET = 48
 /** MonthYearHeight: the modal month/year navigation row above the grid. */
 export const MODAL_NAV_ROW_HEIGHT = 56
 /** DatePickerTitlePadding. */

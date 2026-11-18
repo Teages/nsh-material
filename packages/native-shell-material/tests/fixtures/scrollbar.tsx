@@ -69,6 +69,7 @@ function ScrollbarApp() {
   const alwaysVisible = signal(false)
   const horizontalOffset = signal(0)
   const horizontalVisible = signal(false)
+  const focused = signal(false)
   // Non-square frame probes: the cross-axis end edge is the bug surface.
   const frameWidth = signal(300)
   const vThumb = signal('')
@@ -82,10 +83,12 @@ function ScrollbarApp() {
         <ScrollArea
           testID="sb-area"
           scrollbarTestID="sb-bar"
-          onScroll={(e) => {
-            offset.set(e.offset.y)
-            content.set(e.contentSize.height)
-            viewport.set(e.size.height)
+          onFocus={() => focused.set(true)}
+          onBlur={() => focused.set(false)}
+          onMetricsChange={(metrics) => {
+            offset.set(metrics.offset)
+            content.set(metrics.contentSize)
+            viewport.set(metrics.viewportSize)
           }}
           onScrollbarVisibilityChange={next => barVisible.set(next)}
         >
@@ -95,6 +98,11 @@ function ScrollbarApp() {
       <Caption testID="sb-caption">
         offset:{Math.round(offset())} content:{Math.round(content())} viewport:{Math.round(viewport())} visible:
         {barVisible()
+          ? 'yes'
+          : 'no'}
+      </Caption>
+      <Caption testID="sb-focus">
+        focus:{focused()
           ? 'yes'
           : 'no'}
       </Caption>

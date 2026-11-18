@@ -23,6 +23,7 @@ import {
   Chip,
   CHIP_SHAPES,
   chipContainer,
+  ChipGroup,
   chipShape,
   FILTER_CHIP_TOKEN_NAME,
   FILTER_CHIP_TOKENS,
@@ -101,22 +102,27 @@ function FilterChipDemo() {
   const free = signal(false)
   return (
     <View class="flex-col gap-3">
-      <Row>
-        <Chip
-          variant="filter"
-          label="On sale"
-          selected={sale()}
-          onPress={() => sale.update(v => !v)}
-          testID="demo-chip-filter-1"
-        />
-        <Chip
-          variant="filter"
-          label="Free delivery"
-          selected={free()}
-          onPress={() => free.update(v => !v)}
-          testID="demo-chip-filter-2"
-        />
-      </Row>
+      <ChipGroup
+        testID="demo-chip-filter-group"
+        items={[
+          {
+            id: 'sale',
+            variant: 'filter',
+            label: 'On sale',
+            selected: sale(),
+            onPress: () => sale.update(v => !v),
+            testID: 'demo-chip-filter-1',
+          },
+          {
+            id: 'free',
+            variant: 'filter',
+            label: 'Free delivery',
+            selected: free(),
+            onPress: () => free.update(v => !v),
+            testID: 'demo-chip-filter-2',
+          },
+        ]}
+      />
       <Caption testID="demo-chip-filter-caption">
         On sale: {sale()
           ? 'selected'
@@ -154,33 +160,39 @@ function CornerMorphingChipDemo() {
     ).radius
   return (
     <View class="flex-col gap-3">
-      <Row>
-        <Chip
-          variant="filter"
-          label="Corner morph"
-          selected={filter()}
-          shapes={CHIP_SHAPES}
-          onPress={() => filter.update(v => !v)}
-          testID="demo-chip-corner-morph"
-        />
-        <Chip
-          variant="filter"
-          elevated
-          label="Elevated morph"
-          selected={elevated()}
-          shapes={CHIP_SHAPES}
-          onPress={() => elevated.update(v => !v)}
-          testID="demo-chip-corner-morph-elevated"
-        />
-        <Chip
-          variant="input"
-          label="morph@example.com"
-          selected={input()}
-          shapes={CHIP_SHAPES}
-          onPress={() => input.update(v => !v)}
-          testID="demo-chip-corner-morph-input"
-        />
-      </Row>
+      <ChipGroup
+        testID="demo-chip-corner-morph-group"
+        items={[
+          {
+            id: 'filter',
+            variant: 'filter',
+            label: 'Corner morph',
+            selected: filter(),
+            shapes: CHIP_SHAPES,
+            onPress: () => filter.update(v => !v),
+            testID: 'demo-chip-corner-morph',
+          },
+          {
+            id: 'elevated',
+            variant: 'filter',
+            elevated: true,
+            label: 'Elevated morph',
+            selected: elevated(),
+            shapes: CHIP_SHAPES,
+            onPress: () => elevated.update(v => !v),
+            testID: 'demo-chip-corner-morph-elevated',
+          },
+          {
+            id: 'input',
+            variant: 'input',
+            label: 'morph@example.com',
+            selected: input(),
+            shapes: CHIP_SHAPES,
+            onPress: () => input.update(v => !v),
+            testID: 'demo-chip-corner-morph-input',
+          },
+        ]}
+      />
       <Caption testID="demo-chip-corner-morph-caption">
         Corner morph: {filter()
           ? 'selected'
@@ -205,24 +217,29 @@ function ElevatedFilterChipDemo() {
   const free = signal(false)
   return (
     <View class="flex-col gap-3">
-      <Row>
-        <Chip
-          variant="filter"
-          elevated
-          label="On sale"
-          selected={sale()}
-          onPress={() => sale.update(v => !v)}
-          testID="demo-chip-elevated-filter-1"
-        />
-        <Chip
-          variant="filter"
-          elevated
-          label="Free delivery"
-          selected={free()}
-          onPress={() => free.update(v => !v)}
-          testID="demo-chip-elevated-filter-2"
-        />
-      </Row>
+      <ChipGroup
+        testID="demo-chip-elevated-filter-group"
+        items={[
+          {
+            id: 'sale',
+            variant: 'filter',
+            elevated: true,
+            label: 'On sale',
+            selected: sale(),
+            onPress: () => sale.update(v => !v),
+            testID: 'demo-chip-elevated-filter-1',
+          },
+          {
+            id: 'free',
+            variant: 'filter',
+            elevated: true,
+            label: 'Free delivery',
+            selected: free(),
+            onPress: () => free.update(v => !v),
+            testID: 'demo-chip-elevated-filter-2',
+          },
+        ]}
+      />
       <Caption testID="demo-chip-elevated-filter-caption">
         Elevated — On sale: {sale()
           ? 'selected'
@@ -260,6 +277,7 @@ function FilterLeadingIconChipDemo() {
 
 function FilterTrailingIconChipDemo() {
   const starred = signal(true)
+  const removed = signal(0)
   return (
     <View class="flex-col gap-3">
       <Row>
@@ -267,15 +285,15 @@ function FilterTrailingIconChipDemo() {
           variant="filter"
           label="Starred"
           selected={starred()}
-          trailingIcon="close"
           onPress={() => starred.update(v => !v)}
+          onDelete={() => removed.update(n => n + 1)}
           testID="demo-chip-filter-trailing"
         />
       </Row>
       <Caption testID="demo-chip-filter-trailing-caption">
-        Trailing remove icon: {starred()
-          ? 'selected — the slot rides on-secondary-container'
-          : 'unselected — on-surface-variant'}
+        Selection: {starred()
+          ? 'selected'
+          : 'unselected'} · Remove pressed: {removed()}
       </Caption>
     </View>
   )
@@ -313,10 +331,13 @@ function InputAvatarChipDemo() {
         <Chip
           variant="input"
           label={people[index()]}
-          icon={(
+          avatar={(
             <View
-              class="h-[18px] w-[18px] items-center justify-center rounded-full"
               style={{
+                width: '100%',
+                height: '100%',
+                alignItems: 'center',
+                justifyContent: 'center',
                 backgroundColor: md.sys.color.primary(),
               }}
             >
@@ -332,7 +353,7 @@ function InputAvatarChipDemo() {
           testID="demo-chip-input-avatar"
         />
       </Row>
-      <Caption>The leading slot carries a caller-built avatar element.</Caption>
+      <Caption>24dp avatar, 12dp corners, 4dp from the leading edge.</Caption>
     </View>
   )
 }
@@ -398,29 +419,36 @@ function ChipGroupDemo() {
         }}
         >Single line
         </Text>
-        <View class="mt-2 flex-row items-center gap-2">
-          <Chip
-            variant="filter"
-            label="On sale"
-            selected={filters().sale}
-            onPress={toggle('sale')}
-            testID="demo-chip-group-sale"
-          />
-          <Chip
-            variant="filter"
-            label="Free delivery"
-            selected={filters().free}
-            onPress={toggle('free')}
-            testID="demo-chip-group-free"
-          />
-          <Chip
-            variant="filter"
-            label="Pickup"
-            selected={filters().pickup}
-            onPress={toggle('pickup')}
-            testID="demo-chip-group-pickup"
-          />
-        </View>
+        <ChipGroup
+          class="mt-2"
+          testID="demo-chip-group-line"
+          items={[
+            {
+              id: 'sale',
+              variant: 'filter',
+              label: 'On sale',
+              selected: filters().sale,
+              onPress: toggle('sale'),
+              testID: 'demo-chip-group-sale',
+            },
+            {
+              id: 'free',
+              variant: 'filter',
+              label: 'Free delivery',
+              selected: filters().free,
+              onPress: toggle('free'),
+              testID: 'demo-chip-group-free',
+            },
+            {
+              id: 'pickup',
+              variant: 'filter',
+              label: 'Pickup',
+              selected: filters().pickup,
+              onPress: toggle('pickup'),
+              testID: 'demo-chip-group-pickup',
+            },
+          ]}
+        />
       </View>
       <View>
         <Text style={{
@@ -429,11 +457,16 @@ function ChipGroupDemo() {
         }}
         >Reflow
         </Text>
-        <View class="mt-2 flex-row flex-wrap items-center gap-2">
-          {many.map(label => (
-            <Chip variant="suggestion" label={label} testID={`demo-chip-group-${label}`} />
-          ))}
-        </View>
+        <ChipGroup
+          class="mt-2"
+          testID="demo-chip-group-reflow"
+          items={many.map(label => ({
+            id: label,
+            variant: 'suggestion' as const,
+            label,
+            testID: `demo-chip-group-${label}`,
+          }))}
+        />
       </View>
       <Caption testID="demo-chip-group-caption">
         Single line: {['sale', 'free', 'pickup'].filter(id => filters()[id]).length} selected ·
@@ -486,7 +519,7 @@ export const entry: Entry = {
     {
       id: 'filter-with-trailing-icon',
       title: 'Filter with trailing icon',
-      description: 'An icon after the label, alongside the check.',
+      description: 'Selection and Remove are separate controls.',
       source: 'catalog',
       Demo: FilterTrailingIconChipDemo,
     },

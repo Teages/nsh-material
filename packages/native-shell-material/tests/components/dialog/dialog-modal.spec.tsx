@@ -81,6 +81,31 @@ test('modal: the open pass gives the first action the keyboard focus (macOS)', a
   await app.waitFor('id:mx', { state: 'gone' })
 })
 
+test('keyboard: Tab and Shift+Tab cycle inside the dialog (web)', async () => {
+  const app = await open(FIXTURE, { clock: {}, platform: 'web' })
+  await app.press('id:dx-open')
+  await app.waitFor('id:mx')
+  expect(app.texts()).toContain('bg-focus:no')
+  // Open focus is Cancel. One Tab reaches Reset; the next wraps to Cancel
+  // (accessibility.md "Keyboard navigation") instead of leaving the dialog.
+  await app.keyboard.press('tab')
+  await app.keyboard.press('tab')
+  await app.keyboard.press('enter')
+  await app.waitFor('text:open|dismiss-action')
+  expect(app.texts()).toContain('bg-focus:no')
+  await app.clock!.runFor(1000)
+  await app.waitFor('id:mx', { state: 'gone' })
+
+  await app.press('id:dx-open')
+  await app.waitFor('id:mx')
+  // Shift+Tab from the first action wraps to the last (Reset). The event
+  // log is one text row, so the second commit lengthens it.
+  await app.keyboard.press('shift+tab')
+  await app.keyboard.press('enter')
+  await app.waitUntil(() => app.texts().join('\n').includes('open|dismiss-action|open|confirm'))
+  expect(app.texts()).toContain('bg-focus:no')
+})
+
 test('modal: the background never gains the keyboard focus while open (macOS)', async () => {
   const app = await open(FIXTURE, { clock: {}, platform: 'macos' })
   await app.press('id:dx-open')

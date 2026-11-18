@@ -15,10 +15,12 @@
  * ## HONESTY — what is implemented (read before use)
  *
  * `TimePicker` — the dial: a 256dp clock face drawn on `Canvas` (face,
- * the 60-mark minute rim, the selector track + handle + centre dot) with
- * the 12 clock numbers as real 48×48 pressable views on top of it (the
+ * the 60-mark minute rim, the selector track + centre dot) with the 12
+ * clock numbers as real 48×48 pressable views on top of the face (the
  * hub's Targets rule, and the reason every number is individually
- * addressable/testable), two phases (hour, minute), 12 outer numbers plus
+ * addressable/testable). The 48dp handle is a view above those numbers,
+ * so the other ring's glyphs cannot show through the circle. Two phases
+ * (hour, minute), 12 outer numbers plus
  * the second ring of 12 on the 24-hour clock, tap-to-select (quantized to
  * the hour / 5-minute marks) AND drag-to-select (nearest hour / nearest
  * minute), the androidx automatic hour→minute advance, the display row
@@ -187,8 +189,9 @@
  * The value and the dial PHASE survive the swap (both live above the mode
  * branch); the TimeInput's half-typed buffers do not — the input remounts
  * on switch and re-seeds from the committed value, which is the documented
- * consequence of two independent modes. The toggle is an IconButton with
- * the official glyph pair (keyboard ⇄ clock) drawn locally (../../foundation/icon.tsx
+ * consequence of two independent modes. The toggle is an IconButton in the
+ * card's lower left (guidelines.md) with the official glyph pair
+ * (keyboard ⇄ clock) drawn locally (../../foundation/icon.tsx
  * does not carry them and this wave must not edit other components).
  *
  * ## SCROLL POLICY (TimeScroll)
@@ -274,6 +277,7 @@ import { ScrollField } from '../scroll-field'
 // re-exported so the family keeps one public surface.
 import {
   CARD_PADDING,
+  CONTROL_TARGET,
   DEG,
   DIAL_METRICS,
   dialFaceHour,
@@ -402,6 +406,18 @@ export interface TimeInputProps {
 }
 
 /**
+ * Select the whole field on focus. A click places the caret on mouseup,
+ * after `onFocus`, which lands it between the two digits; the timeout
+ * runs after that placement.
+ */
+function selectFieldContents(node: InputRef | null, length: number) {
+  if (node == null || length <= 0)
+    return
+  node.setSelection(0, length)
+  setTimeout(() => node.setSelection(0, length), 0)
+}
+
+/**
  * The MD3 time input: the official filled hh/mm field pair with its ":"
  * separator (96×72, corner small, display-medium digits), the 12h clock's
  * vertical AM/PM selector and the legacy +/- minute steppers.
@@ -449,7 +465,8 @@ export function TimeInput(props: TimeInputProps) {
       return // unreachable: t is normalized
     if (is12()) {
       const v = to12h(p.hour)
-      hhText.set(String(v.hour12))
+      // Same two-digit hour the dial display prints ("09", not "9").
+      hhText.set(String(v.hour12).padStart(2, '0'))
       ampm.set(v.ampm)
     }
     else {
@@ -558,8 +575,8 @@ export function TimeInput(props: TimeInputProps) {
   const digits = (raw: string) => raw.replace(/\D+/g, '').slice(0, 2)
 
   // Blur = normalize: clamp a non-empty buffer into the field's range and
-  // zero-pad (hour + minute on the 24h clock; the minute only on the 12h
-  // face, whose hour keeps its face form — "9", not "09") — then commit.
+  // zero-pad both fields (the dial display is two digits on either clock)
+  // — then commit.
   const blurHour = () => {
     hourFocused.set(false)
     const raw = hhText()
@@ -574,9 +591,7 @@ export function TimeInput(props: TimeInputProps) {
     else {
       n = Math.min(23, Math.max(0, n))
     }
-    hhText.set(is12()
-      ? String(n)
-      : String(n).padStart(2, '0'))
+    hhText.set(String(n).padStart(2, '0'))
     commit()
   }
   const blurMinute = () => {
@@ -623,7 +638,7 @@ export function TimeInput(props: TimeInputProps) {
       {
         kind: 'input',
         vibrant: props.vibrant,
-        is24: is12(),
+        is24: !is12(),
       },
     )
   const pcs = () =>
@@ -675,6 +690,7 @@ export function TimeInput(props: TimeInputProps) {
     testID: string | undefined
   }) => {
     const focused = () => opts.focused() && !props.disabled
+    let fieldNode: InputRef | null = null
     return (
       <View
         style={{
@@ -708,10 +724,16 @@ export function TimeInput(props: TimeInputProps) {
           // Always a function: the compiler writes anything a ref is not (a
           // signal or a function) back into `opts`, and a props object refuses
           // that write (the Button groups / Text fields crash).
-          ref={node => opts.ref?.(node)}
+          ref={(node) => {
+            fieldNode = node
+            opts.ref?.(node)
+          }}
           value={opts.text()}
           onChange={({ value }) => opts.onDigit(value)}
-          onFocus={() => opts.onFocusChange(true)}
+          onFocus={() => {
+            opts.onFocusChange(true)
+            selectFieldContents(fieldNode, opts.text().length)
+          }}
           onBlur={opts.blur}
           onSubmit={opts.submit}
           placeholder={opts.placeholder}
@@ -991,12 +1013,14 @@ export function TimeInput(props: TimeInputProps) {
                     : 'minutes'}`}
                   disabled={props.disabled}
                   onPress={() => stepBy(-1)}
+                  style={{ width: CONTROL_TARGET, height: CONTROL_TARGET }}
                   testID={props.testID
                     ? `${props.testID}-step-down`
                     : undefined}
                 />
                 <IconButton
                   variant="standard"
+                  style={{ width: CONTROL_TARGET, height: CONTROL_TARGET }}
                   icon={<Icon name="add" size={18} />}
                   accessibilityLabel={`Increase ${groupLabel()} by ${step()} ${step() === 1
                     ? 'minute'
@@ -1636,6 +1660,23 @@ export function TimePicker(props: TimePickerProps) {
   })
 
   /**
+   * specs.md time-selector hover: an 8% state layer of the side's label
+   * color over the container. Both the active and resting fields take it.
+   */
+  const displayHoverFill = (selected: boolean) => {
+    const set = c()
+    const container = selected
+      ? set.timeSelectorSelectedContainer
+      : set.timeSelectorUnselectedContainer
+    const layer = selected
+      ? set.timeSelectorSelectedLabel
+      : set.timeSelectorUnselectedLabel
+    if (typeof container !== 'string' || typeof layer !== 'string')
+      return undefined
+    return blend(container, layer, stateLayerOpacityFrom(md, 'hover'))
+  }
+
+  /**
    * One display field: the token-row field box (selected/unselected
    * containers, display-large text) around a REAL text input. Tab/pointer
    * focus selects the phase; typing edits the value inline.
@@ -1657,6 +1698,13 @@ export function TimePicker(props: TimePickerProps) {
           alignItems: 'center',
           justifyContent: 'center',
         }}
+        hoverStyle={
+          props.disabled
+            ? undefined
+            : {
+                backgroundColor: displayHoverFill(active()),
+              }
+        }
       >
         <Input
           ref={(node: InputRef) => {
@@ -1675,6 +1723,7 @@ export function TimePicker(props: TimePickerProps) {
             const node = fieldNode()
             if (node)
               props.activeFieldRef?.(node)
+            selectFieldContents(node, fieldText(field)().length)
           }}
           onBlur={() => {
             editing.set(null)
@@ -1796,8 +1845,9 @@ export function TimePicker(props: TimePickerProps) {
       )
       cx.fill()
     }
-    // The selector: track from the centre to the handle's edge, the handle
-    // on the value's ring, the fixed centre dot.
+    // The selector track stops at the handle's edge. The handle itself is a
+    // view above the numbers (see dialFace): drawing it here would leave
+    // the other ring's glyphs on top of the circle.
     const value = phase() === 'hour'
       ? hour()
       : minute()
@@ -1812,10 +1862,6 @@ export function TimePicker(props: TimePickerProps) {
     cx.moveTo(cx0, cy0)
     cx.lineTo(cx0 + at.x * (1 - handle / len), cy0 + at.y * (1 - handle / len))
     cx.stroke()
-    cx.fillStyle = dim(set.handle)
-    cx.beginPath()
-    cx.arc(cx0 + at.x, cy0 + at.y, handle, 0, Math.PI * 2)
-    cx.fill()
     cx.fillStyle = dim(set.center)
     cx.beginPath()
     cx.arc(cx0, cy0, tokens.clockDial.selector.center.container.size() / 2, 0, Math.PI * 2)
@@ -1905,6 +1951,71 @@ export function TimePicker(props: TimePickerProps) {
       <If when={phase() === 'minute'}>
         {dialLabels('minute', variant()).map(label => renderLabel(label))}
       </If>
+      {/* The handle sits above every number (pointerEvents none, so a
+          press still reaches the label or the face). The selected glyph is
+          drawn again on top of the circle — androidx drawSelector's
+          "redraw the selected number" step, without a blend mode. */}
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={{
+          position: 'absolute',
+          zIndex: 2,
+          pointerEvents: 'none',
+          width: tokens.clockDial.selector.handle.container.size(),
+          height: tokens.clockDial.selector.handle.container.size(),
+          borderRadius: tokens.clockDial.selector.handle.container.size() / 2,
+          backgroundColor: dim(c().handle),
+          left: dialSize() / 2
+            + dialPoint(
+              phase(),
+              phase() === 'hour'
+                ? hour()
+                : minute(),
+              variant(),
+            ).x
+            - tokens.clockDial.selector.handle.container.size() / 2,
+          top: dialSize() / 2
+            + dialPoint(
+              phase(),
+              phase() === 'hour'
+                ? hour()
+                : minute(),
+              variant(),
+            ).y
+            - tokens.clockDial.selector.handle.container.size() / 2,
+        }}
+      />
+      {dialLabels(phase(), variant()).map(label => (
+        <If when={dialLabelSelected(label, hour(), minute(), variant())}>
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={{
+              position: 'absolute',
+              zIndex: 3,
+              pointerEvents: 'none',
+              left: dialSize() / 2 + label.x - DIAL_METRICS.labelBox / 2,
+              top: dialSize() / 2 + label.y - DIAL_METRICS.labelBox / 2,
+              width: DIAL_METRICS.labelBox,
+              height: DIAL_METRICS.labelBox,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Text
+              style={[
+                tokens.clockDial.labelText.type(),
+                {
+                  color: dim(c().dialSelected),
+                },
+              ]}
+            >
+              {label.text}
+            </Text>
+          </View>
+        </If>
+      ))}
     </View>
   )
 
@@ -2238,44 +2349,21 @@ export function SwitchableTimePicker(props: SwitchableTimePickerProps) {
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          justifyContent: 'space-between',
-          columnGap: 8,
-          marginBottom: 8,
+          marginBottom: props.label != null
+            ? 8
+            : 0,
         }}
       >
-        <View style={{ flex: 1 }}>
-          {props.label != null
-            ? (
-                <Text style={[
-                  tokens.headline.type(),
-                  { color: c().headline },
-                ]}
-                >{props.label}
-                </Text>
-              )
-            : null}
-        </View>
-        <IconButton
-          variant="standard"
-          disabled={props.disabled}
-          icon={(
-            <ToggleGlyph
-              name={mode() === 'dial'
-                ? 'keyboard'
-                : 'clock'}
-              size={20}
-            />
-          )}
-          accessibilityLabel={mode() === 'dial'
-            ? 'Toggle input picker'
-            : 'Toggle dial picker'}
-          onPress={() => setMode(mode() === 'dial'
-            ? 'input'
-            : 'dial')}
-          testID={props.testID
-            ? `${props.testID}-toggle`
-            : 'timepicker-toggle'}
-        />
+        {props.label != null
+          ? (
+              <Text style={[
+                tokens.headline.type(),
+                { color: c().headline },
+              ]}
+              >{props.label}
+              </Text>
+            )
+          : null}
       </View>
       <If when={mode() === 'dial'}>
         <TimePicker
@@ -2310,6 +2398,38 @@ export function SwitchableTimePicker(props: SwitchableTimePickerProps) {
             : undefined}
         />
       </If>
+      {/* guidelines.md "Toggle between dial & input": the keyboard icon
+          sits in the lower left. The 48dp frame is the hub target. */}
+      <View
+        style={{
+          flexDirection: 'row',
+          justifyContent: 'flex-start',
+          marginTop: 8,
+        }}
+      >
+        <IconButton
+          variant="standard"
+          disabled={props.disabled}
+          style={{ width: CONTROL_TARGET, height: CONTROL_TARGET }}
+          icon={(
+            <ToggleGlyph
+              name={mode() === 'dial'
+                ? 'keyboard'
+                : 'clock'}
+              size={24}
+            />
+          )}
+          accessibilityLabel={mode() === 'dial'
+            ? 'Toggle input picker'
+            : 'Toggle dial picker'}
+          onPress={() => setMode(mode() === 'dial'
+            ? 'input'
+            : 'dial')}
+          testID={props.testID
+            ? `${props.testID}-toggle`
+            : 'timepicker-toggle'}
+        />
+      </View>
     </View>
   )
 }

@@ -69,9 +69,9 @@ test('center-aligned: the merged configuration renders (title present)', async (
   // headless check is presence (the alignment projection is reviewed with
   // the pixels in tools/catalog-visual.mts).
   expect(app.texts()).toContain('Expressive')
-  // The name-slot contract renders the leading icon + the decorative
-  // trailing icon in the same bar (Canvas — unreadable headlessly; the
-  // icon path is covered by the bars rendering at all).
+  // Name slots are labeled buttons (leading Back, trailing Search).
+  expect(app.shows('role:button[Back]')).toBe(true)
+  expect(app.shows('role:button[Search]')).toBe(true)
 })
 
 test('flexible variants and the collapse: every bar measures and the large bar yields to the small height', async () => {
@@ -157,6 +157,10 @@ test('badge slot: a descriptor action is ONE element whose name carries the badg
 test('badge slot: the overflow row keeps the badge text after the row name (and the descriptor handler)', async () => {
   const app = await open('./tests/fixtures/top-app-bar.tsx', { clock: {} })
   // Wide: all eight descriptor actions fit, so the badge action is inline.
+  // The title keeps its width, so "wide" is a viewport the row actually
+  // fits in — the phone default is not that once the headline is reserved.
+  await app.setViewport(1000, 844)
+  await app.waitUntil(() => app.count('role:button[Notifications, 12]') === 1)
   expect(app.count('role:button[Notifications, 12]')).toBe(1)
   await app.setViewport(320, 844)
   await app.waitFor('id:tab-badge-adaptive-overflow')
@@ -184,16 +188,17 @@ test('adaptive actions: narrow width moves actions into the overflow menu and ba
   await app.waitFor('label:More options')
   await app.press('id:tab-adaptive-overflow')
   await app.waitFor('id:tab-adaptive-overflow-panel')
-  // Every overflowed action is reachable and real: choosing Settings
-  // reports its index through onActionPress.
-  // The four that did not fit are the menu's rows (the first eight stayed
-  // in the row), so the overflowed labels are present and the inline
-  // ones are not duplicated into the menu.
+  // The headline keeps a full word (the bar reserves the title before
+  // fitting actions). Search stays inline; the tail (Mail onward) is in
+  // the menu, and choosing Photos still reports its index.
+  expect(app.shows('role:header[Files]')).toBe(true)
+  expect(app.shows('id:tab-adaptive-action-0')).toBe(true)
+  expect(app.shows('id:tab-adaptive-overflow-item-0')).toBe(false)
   await app.waitFor('text:Mail')
+  expect(app.shows('id:tab-adaptive-overflow-item-8')).toBe(true)
   expect(app.shows('text:Phone')).toBe(true)
   expect(app.shows('text:Camera')).toBe(true)
   expect(app.shows('text:Photos')).toBe(true)
-  expect(app.shows('text:Search')).toBe(false)
   await app.press('id:tab-adaptive-overflow-item-11')
   await app.waitFor('text:Overflow: 12')
   // "These actions become visible again at larger sizes" (guidelines):

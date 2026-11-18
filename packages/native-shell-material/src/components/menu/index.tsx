@@ -20,8 +20,10 @@
  * outside press anywhere in the window dismisses (androidx's Popup). Without
  * one the panel stays absolutely positioned against the caller's `relative`
  * parent (the legacy in-place mode: no paint-order escape, the outside
- * catcher covers the anchor ±64pt). Up/Down/Enter inside a menu or its field
- * forms stay the framework's focus machinery.
+ * catcher covers the anchor ±64pt). While a row holds keyboard focus the
+ * surface binds Up/Down, letters, Enter/Space and Escape (accessibility.md
+ * Keyboard navigation). A filtering field keeps that focus (`focusOnOpen:
+ * false`) so typing is not stolen.
  */
 
 import type { Bounds, JSX, ViewRef, ViewStyle } from 'nsh'
@@ -291,6 +293,24 @@ export interface MenuDividerProps {
  */
 const CONTAINER_MIN_WIDTH = 112
 const CONTAINER_MAX_WIDTH = 280
+/**
+ * specs.md Menu (baseline) focus indicator: 3dp, secondary, inner offset
+ * -3dp. The pinned `md.sys.state.focusIndicator` rows are null, so the ring
+ * uses these measurements until a theme assigns the token.
+ */
+const FOCUS_RING_THICKNESS = 3
+const FOCUS_RING_OFFSET = -3
+
+/**
+ * A field-anchored menu takes the field's width, clamped to the baseline
+ * 112–280dp pair (specs.md container width). `0` before the first layout
+ * leaves the panel content-sized.
+ */
+function fieldMenuWidth(anchorWidth: number): number | undefined {
+  if (!(anchorWidth > 0))
+    return undefined
+  return Math.min(CONTAINER_MAX_WIDTH, Math.max(CONTAINER_MIN_WIDTH, anchorWidth))
+}
 /** androidx `DropdownMenuVerticalPadding`. */
 const CONTAINER_PADDING_V = 8
 /** The legacy gap between the trigger's edge and the panel. */
@@ -381,6 +401,15 @@ interface MenuFocusRow {
   /** A cascading row's submenu can be opened by Right. */
   hasSubmenu: () => boolean
   openSubmenu: () => void
+  /**
+   * Latches this row as the keyboard focus. The web player only emits
+   * `onFocus` for `:focus-visible` or an in-flight `focus()` call; the open
+   * pass also moves accessibility focus, which focuses the DOM node without
+   * that event. Without this latch the roving keymap never binds.
+   */
+  noteFocus: () => void
+  /** Enter/Space: the same action as pressing the row. */
+  activate: () => void
 }
 
 const NO_ROVING: RovingFocus = {
@@ -665,19 +694,15 @@ export function expressiveMenuItemColors(
 
 /**
  * The hub's `focus.indicator.*` ring as an nsh OUTLINE (the native channel
- * for a line outside the border). The thickness/offset VALUES are absent from
- * both pinned snapshots (sys.json `focusIndicator` note), so the defaults read
- * `null` and no ring is drawn — the focus state layer remains the cue. A theme
- * that assigns `focus.indicator.thickness` / `.outline.offset` gets a real
- * ring here: the channel is wired, not an inert null (the switch precedent).
+ * for a line outside the border). The pinned sys rows are null, so the ring
+ * falls back to the specs.md 3dp / -3dp measurements. A theme that assigns
+ * `focus.indicator.thickness` / `.outline.offset` replaces that fallback.
  */
 export function menuFocusIndicator(
   tokens: ComponentTokenTree<MenuTokenContract>,
 ): ViewStyle {
-  const thickness = tokens.focus.indicator.thickness()
-  const offset = tokens.focus.indicator.outline.offset()
-  if (thickness === null || offset === null)
-    return {}
+  const thickness = tokens.focus.indicator.thickness() ?? FOCUS_RING_THICKNESS
+  const offset = tokens.focus.indicator.outline.offset() ?? FOCUS_RING_OFFSET
   return {
     outlineWidth: thickness,
     outlineColor: tokens.focus.indicator.color(),
@@ -882,17 +907,23 @@ function MenuSurface(props: MenuSurfaceProps) {
     if (!props.open || props.focusOnOpen === false)
       return
     rowsVersion()
-    const node = rows[roving.active()]?.node()
-    if (node) {
+    const row = rows[roving.active()]
+    const node = row?.node()
+    if (node && row) {
       node.focus()
       setAccessibilityFocus(node)
+      // Accessibility focus lands on the DOM node without the keyboard
+      // `onFocus` the web player requires (`:focus-visible` / `_focusCall`).
+      // Latch here so the roving keymap and the focus ring install anyway.
+      row.noteFocus()
     }
   })
 
-  // Arrow/type-ahead extensions beyond the roving helper's Up/Down/Home/End:
-  // Left closes an open submenu, Right opens the focused row's submenu, and a
-  // letter moves the roving focus to the first enabled row starting with it.
-  // Bound only while a row holds the menu focus.
+  // Extensions beyond the roving helper's Up/Down/Home/End: Left closes an
+  // open submenu, Right opens the focused row's submenu, a letter moves to
+  // the first enabled row starting with it, and Enter/Space/Escape select or
+  // dismiss. Bound only while a row holds the menu focus. `notEditing` keeps
+  // a filtering field's keys.
   effect(() => {
     if (!props.open || !focusWithin())
       return
@@ -905,6 +936,15 @@ function MenuSurface(props: MenuSurfaceProps) {
         const row = rows[roving.active()]
         if (row?.hasSubmenu())
           row.openSubmenu()
+      },
+      // Enter/Space select the focused row (accessibility.md keyboard table).
+      // Bound here, not only via the platform's press-on-Enter path: a
+      // menuitem that received accessibility focus never gets that press.
+      enter: () => rows[roving.active()]?.activate(),
+      space: () => rows[roving.active()]?.activate(),
+      escape: () => {
+        Keyboard.dismiss()
+        props.onDismiss?.()
       },
     }
     for (const letter of 'abcdefghijklmnopqrstuvwxyz') {
@@ -1184,6 +1224,12 @@ export function MenuItem(props: MenuItemProps) {
   // event handler would build the submenu outside the render pass, where no
   // theme is in reach.
   const hasSubmenu = props.submenu != null
+  // Filled in once `rovingItem` exists; the open-focus effect calls them
+  // after this render, so the empty defaults never run.
+  const focusApi: { note: () => void, activate: () => void } = {
+    note: () => {},
+    activate: () => {},
+  }
   const row: MenuFocusRow = {
     node: () => rowNode,
     label: () => props.label,
@@ -1194,6 +1240,8 @@ export function MenuItem(props: MenuItemProps) {
       if (!props.disabled && hasSubmenu)
         menuCtx.openAt(token, parentToken)
     },
+    noteFocus: () => focusApi.note(),
+    activate: () => focusApi.activate(),
   }
   cleanup(menuCtx.registerRow(row))
   const rowIndex = menuCtx.indexOf(row)
@@ -1231,6 +1279,26 @@ export function MenuItem(props: MenuItemProps) {
           listTokens,
           tokens,
         )
+
+  focusApi.note = () => {
+    menuCtx.setFocus(true)
+    if (!props.disabled)
+      focused.set(true)
+    rovingItem.onFocus()
+  }
+  focusApi.activate = () => {
+    if (props.disabled)
+      return
+    Keyboard.dismiss()
+    if (hasSubmenu) {
+      if (submenuOpen())
+        menuCtx.closeAll()
+      else menuCtx.openAt(token, parentToken)
+      return
+    }
+    menuCtx.closeAll()
+    props.onPress?.()
+  }
 
   /** One accessible name for the row; the supporting/badge text is composed here. */
   const accessibleLabel = () => [
@@ -1288,24 +1356,9 @@ export function MenuItem(props: MenuItemProps) {
       }
       testID={props.testID}
       disabled={props.disabled}
-      onPress={
-        props.disabled
-          ? undefined
-          : () => {
-              Keyboard.dismiss()
-              if (hasSubmenu) {
-                // A cascading row opens/ closes its submenu instead of
-                // activating an action (the indicator's contract).
-                if (submenuOpen())
-                  menuCtx.closeAll()
-                else menuCtx.openAt(token, parentToken)
-                return
-              }
-              // Any press outside an open submenu closes the chain.
-              menuCtx.closeAll()
-              props.onPress?.()
-            }
-      }
+      onPress={props.disabled
+        ? undefined
+        : () => focusApi.activate()}
       onMouseEnter={() => {
         if (!props.disabled)
           hovered.set(true)
@@ -1317,11 +1370,7 @@ export function MenuItem(props: MenuItemProps) {
       onFocus={() => {
         // The focus state only: opening the submenu here would cascade it on
         // the open pass's own focus placement (the `submenu` prop).
-        if (!props.disabled) {
-          focused.set(true)
-          menuCtx.setFocus(true)
-          rovingItem.onFocus()
-        }
+        focusApi.note()
       }}
       onBlur={() => {
         focused.set(false)
@@ -1369,7 +1418,15 @@ export function MenuItem(props: MenuItemProps) {
           columnGap: rowGap(),
           paddingLeft: rowPadding(),
           paddingRight: rowPadding(),
-          backgroundColor: colors().container ?? undefined,
+          // The focus fill and the 3dp ring are painted here, not only in
+          // `focusStyle`: the web player skips that channel when the open
+          // pass focuses the row without `:focus-visible`.
+          backgroundColor: focused() && !props.disabled
+            ? colors().focusBackground
+            : colors().container ?? undefined,
+          ...(focused()
+            ? menuFocusIndicator(tokens)
+            : {}),
           // Expressive selection shape morph: selected rows take the medium
           // corner; others the extra-small row corner.
           borderRadius: expressive()
@@ -1399,7 +1456,6 @@ export function MenuItem(props: MenuItemProps) {
       }}
       focusStyle={{
         backgroundColor: colors().focusBackground,
-        // md.comp.menu.focus.indicator.* — wired, null by default.
         ...menuFocusIndicator(tokens),
       }}
     >
@@ -1436,15 +1492,23 @@ export function MenuItem(props: MenuItemProps) {
         <View style={{
           flexDirection: 'row',
           alignItems: 'center',
+          alignSelf: 'stretch',
           columnGap: rowGap(),
         }}
         >
           <Text
             style={[
+              // specs.md baseline list-item label-text is label-large. The
+              // standalone list row is body-large and would paint 16/400.
               expressive()
                 ? menus.labelText.type()
-                : listTokens.listItem.labelText.type(),
-              { color: colors().label, flexShrink: 1, numberOfLines: 1 },
+                : typeStyleFrom(md, 'labelLarge'),
+              {
+                color: colors().label,
+                flexGrow: 1,
+                flexShrink: 1,
+                numberOfLines: 1,
+              },
             ]}
           >
             {props.label}
@@ -1678,13 +1742,15 @@ export function MenuGap(props: MenuGapProps) {
 }
 
 export function MenuDivider(props: MenuDividerProps) {
+  const md = useMaterialTheme()
   return (
     <View
       class={props.class}
       style={[
         {
-          // Measurements only: the rule consumes the standalone
-          // md.comp.divider.color/thickness through ../divider.
+          // Measurements only: thickness stays the standalone divider's.
+          // Color is the baseline menu row (surface-variant). The standalone
+          // divider token is outline-variant, which paints darker.
           paddingTop: DIVIDER_PADDING_V,
           paddingBottom: DIVIDER_PADDING_V,
           paddingLeft: DIVIDER_INSET_H,
@@ -1693,7 +1759,13 @@ export function MenuDivider(props: MenuDividerProps) {
         props.style,
       ]}
     >
-      <Divider testID={props.testID} onLayout={props.onLayout} />
+      <Divider
+        testID={props.testID}
+        onLayout={props.onLayout}
+        style={{
+          backgroundColor: md.sys.color.surfaceVariant(),
+        }}
+      />
     </View>
   )
 }
@@ -1757,6 +1829,7 @@ export interface ExposedDropdownProps {
 /** The exposed dropdown: a read-only field + a value menu. */
 export function ExposedDropdown(props: ExposedDropdownProps) {
   const open = signal(false)
+  const anchorWidth = signal(0)
   /** The wrapper view: the options menu's overlay anchor. */
   let host: ViewRef | undefined
   /**
@@ -1783,6 +1856,7 @@ export function ExposedDropdown(props: ExposedDropdownProps) {
   return (
     <View
       ref={node => (host = node)}
+      onLayout={({ bounds }) => anchorWidth.set(bounds.size.width)}
       class={`relative self-stretch ${props.class ?? ''}`}
       style={props.style}
     >
@@ -1864,6 +1938,11 @@ export function ExposedDropdown(props: ExposedDropdownProps) {
         anchor={host}
         open={open()}
         onDismiss={() => open.set(false)}
+        style={fieldMenuWidth(anchorWidth()) == null
+          ? undefined
+          : {
+              width: fieldMenuWidth(anchorWidth()),
+            }}
         testID={props.menuTestID ?? (props.testID
           ? `${props.testID}-menu`
           : undefined)}
@@ -1922,12 +2001,14 @@ export interface AutocompleteFieldProps {
 /** The editable exposed dropdown: typing filters the menu (autocomplete). */
 export function AutocompleteField(props: AutocompleteFieldProps) {
   const open = signal(false)
+  const anchorWidth = signal(0)
   /** The wrapper view: the options menu's overlay anchor. */
   let host: ViewRef | undefined
   const filtered = () => filterMenuOptions(props.options, props.value)
   return (
     <View
       ref={node => (host = node)}
+      onLayout={({ bounds }) => anchorWidth.set(bounds.size.width)}
       class={`relative self-stretch ${props.class ?? ''}`}
       style={props.style}
     >
@@ -1970,6 +2051,11 @@ export function AutocompleteField(props: AutocompleteFieldProps) {
         // The editable field keeps the focus while it filters (MenuProps
         // `focusOnOpen`): typing continues as the list narrows.
         focusOnOpen={false}
+        style={fieldMenuWidth(anchorWidth()) == null
+          ? undefined
+          : {
+              width: fieldMenuWidth(anchorWidth()),
+            }}
         testID={props.menuTestID ?? (props.testID
           ? `${props.testID}-menu`
           : undefined)}
@@ -2023,6 +2109,7 @@ export interface MultiAutocompleteFieldProps {
 export function MultiAutocompleteField(props: MultiAutocompleteFieldProps) {
   const open = signal(false)
   const query = signal('')
+  const anchorWidth = signal(0)
   /** The wrapper view: the options menu's overlay anchor. */
   let host: ViewRef | undefined
   const filtered = () => filterMenuOptions(props.options, query())
@@ -2037,6 +2124,7 @@ export function MultiAutocompleteField(props: MultiAutocompleteFieldProps) {
   return (
     <View
       ref={node => (host = node)}
+      onLayout={({ bounds }) => anchorWidth.set(bounds.size.width)}
       class={`relative self-stretch ${props.class ?? ''}`}
       style={props.style}
     >
@@ -2106,6 +2194,11 @@ export function MultiAutocompleteField(props: MultiAutocompleteFieldProps) {
         // The editable field keeps the focus while it filters (MenuProps
         // `focusOnOpen`): typing continues as the list narrows.
         focusOnOpen={false}
+        style={fieldMenuWidth(anchorWidth()) == null
+          ? undefined
+          : {
+              width: fieldMenuWidth(anchorWidth()),
+            }}
         testID={props.menuTestID ?? (props.testID
           ? `${props.testID}-menu`
           : undefined)}

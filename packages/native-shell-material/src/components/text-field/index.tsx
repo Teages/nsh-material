@@ -26,7 +26,7 @@ import { announce, Canvas, computed, createAnimatedValue, effect, signal, Text, 
 import { Input } from 'nsh/base'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { noTransitionWhenReduced, springPresetFrom, springTo } from '../../foundation/motion'
-import { hitSlopForTarget, springTransition, stateLayerBackground, withAlpha } from '../../foundation/style'
+import { springTransition, stateLayerBackground, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token/read'
@@ -116,22 +116,25 @@ export interface TextFieldProps {
    */
   variant?: TextFieldVariant
   /**
-   * Floating label; stands in as the placeholder while the field is idle.
-   * Hub guidelines: every text field should have one.
+   * Floating label. Always visible: it rests in the middle of the field and
+   * moves to the top when the field is selected or populated. Hub
+   * guidelines: every text field should have one.
    */
   label?: string
   /**
-   * What screen readers read for the input. Defaults to the `label`: nsh
-   * has no label-for association (the floating label is a separate text
-   * that only doubles as the placeholder while the field is empty), so the
-   * input is named this way at all times, filled or not.
+   * What screen readers read for the input. Defaults to the `label`. nsh
+   * has no label-for association (the visible label is a separate text,
+   * hidden from the tree), so the input carries the name at all times.
    */
   accessibilityLabel?: string
   /** The controlled text. */
   value: string
   /** Called with the next text on every edit. */
   onChange?: (e: { value: string }) => void
-  /** Shown while the input is empty (overrides the idle label). */
+  /**
+   * Hint in the input line after the label has floated, while the value
+   * is still empty. It does not replace the label.
+   */
   placeholder?: string
   /**
    * Leading icon: a name from ./icon (colored per state) or an element
@@ -274,6 +277,11 @@ const COUNTER_GAP = 16
 const SUPPORTING_H_PADDING = 16
 /** 'Left/right padding populated label text 4dp' (also the outline cutout pad). */
 const NOTCH_PADDING = 4
+/**
+ * Password visibility press box. The glyph stays the trailing-icon 24dp;
+ * guidelines Density keeps an operable icon at least 48×48 CSS pixels.
+ */
+const VISIBILITY_TARGET = 48
 /** The floated label straddles the border: its 16dp line centers on the top edge. */
 const LABEL_FLOAT_SHIFT = -16
 
@@ -708,6 +716,8 @@ export function notchGeometry(
 function ErrorIcon(props: { size: number, color: string, testID?: string }) {
   return (
     <View
+      // accessibility.md: an icon with no actionable role is named "Error".
+      accessibilityLabel="Error"
       testID={props.testID}
       style={{
         pointerEvents: 'none',
@@ -844,8 +854,8 @@ export function TextField(props: TextFieldProps) {
       ? textFieldColors('outlined', props.outlineState, tokens)
       : colors()
 
-  // The label's motion progress: 0 = idle (the placeholder stands in for
-  // the label), 1 = floating. A spring, not a fixed-duration timing: a new
+  // The label's motion progress: 0 = idle (centered in the field), 1 =
+  // floating at the top. A spring, not a fixed-duration timing: a new
   // animation continues the value's velocity (animation.md), so rapid
   // focus/blur taps reverse mid-flight; the fast-effects spring is what
   // ./motion reserves for brief indicator moves (the hub sets define no
@@ -870,7 +880,9 @@ export function TextField(props: TextFieldProps) {
   // line (16) centered on the top edge (−8..8), inside the notch the
   // canvas cuts for it, scaling from the idle body-large size down to
   // the floated body-small size (an approximation in kind of the
-  // font-size step — exact at both rests), opacity 0 → 1.
+  // font-size step — exact at both rests). The label stays opaque the
+  // whole way (guidelines: label text is always visible). A custom
+  // placeholder fades in on the input line as the label leaves it.
   const labelShift = t.interpolate({
     inputRange: [0, 1],
     outputRange: [LABEL_IDLE_SHIFT, LABEL_FLOAT_SHIFT],
@@ -882,7 +894,7 @@ export function TextField(props: TextFieldProps) {
       1,
     ],
   })
-  const labelOpacity = t.interpolate({
+  const placeholderOpacity = t.interpolate({
     inputRange: [0, 1],
     outputRange: [0, 1],
   })
@@ -913,6 +925,15 @@ export function TextField(props: TextFieldProps) {
     hasIcons()
       ? H_PADDING_WITH_ICONS
       : H_PADDING_NO_ICONS
+  // A custom placeholder belongs on the input line only after the label
+  // has left it. While idle the label occupies that line, so the hint
+  // stays mounted at opacity 0 and fades in with the float.
+  const showPlaceholderHint = () =>
+    props.label != null
+    && props.placeholder != null
+    && props.placeholder !== ''
+    && props.placeholder !== props.label
+    && props.value === ''
 
   // The label Text itself stays in the POPULATED body-small style at every
   // rest — the idle body-large row is the scale transform's start, which
@@ -1066,11 +1087,12 @@ export function TextField(props: TextFieldProps) {
             )}
         {/* The floating label is PERMANENT — no hard cut (checkbox.tsx's
             "always in the tree" precedent). The wrapper carries the
-            animated transform + opacity + the slot height; the Text
-            inside stays in the populated body-small token style (the
-            idle body-large size is the scale transform's start — exact
-            at both rests). transform-origin top left: M3 labels anchor
-            their leading edge while floating. */}
+            animated transform + the slot height; the Text inside stays in
+            the populated body-small token style (the idle body-large size
+            is the scale transform's start — exact at both rests).
+            transform-origin top left: M3 labels anchor their leading edge
+            while floating. pointerEvents none: the label sits over the
+            input line while idle and must not take the press. */}
         {props.label != null
           ? (
               <View
@@ -1082,8 +1104,12 @@ export function TextField(props: TextFieldProps) {
                 accessibilityElementsHidden
                 importantForAccessibility="no-hide-descendants"
                 style={{
+                  pointerEvents: 'none',
+                  // Above the input line: the idle label occupies that line,
+                  // and the floated label sits in the outline notch.
+                  zIndex: 1,
                   height: colors().labelPopulatedLineHeight,
-                  opacity: labelOpacity,
+                  opacity: 1,
                   transformOrigin: 'top left',
                   transform: [
                     { translateY: labelShift },
@@ -1128,55 +1154,98 @@ export function TextField(props: TextFieldProps) {
                 </Text>
               )
             : null}
-          <Input
-            // Always a function: the compiler writes anything a ref is not
-            // (a signal or a function) back into `props`, which is read-only.
-            ref={node => props.inputRef?.(node)}
-            autoFocus={props.autoFocus}
-            testID={props.testID != null
-              ? `${props.testID}-input`
-              : undefined}
-            value={props.value}
-            onChange={props.onChange}
-            placeholder={props.placeholder ?? props.label}
-            accessibilityLabel={inputAccessibilityLabel()}
-            accessibilityHint={props.readOnly ? 'Read-only' : undefined}
-            disabled={props.disabled}
-            readonly={props.readOnly === true || props.disabled}
-            multiline={props.multiline}
-            scrollbar={textAreaHeightPx() !== undefined
-              ? true
-              : undefined}
-            masked={props.masked}
-            onFocus={() => {
-              focused.set(true)
-              props.onFocusChange?.(true)
-            }}
-            onBlur={() => {
-              focused.set(false)
-              props.onFocusChange?.(false)
-            }}
-            style={[
-              colors().inputType,
-              {
-                minWidth: 0,
-                flex: 1,
-                color: colors().input,
-                placeholderColor: colors().placeholder,
-                // The caret rides the selection channel (the hub's
-                // caret.color: primary; error.focus → error).
-                selectionColor: colors().caret,
-                ...(props.multiline
-                  ? { textAlignVertical: 'top' as const }
-                  : {}),
-                ...(textAreaHeightPx() !== undefined
-                  ? {
-                      height: textAreaHeightPx(),
-                    }
-                  : {}),
-              },
-            ]}
-          />
+          <View style={{
+            flex: 1,
+            minWidth: 0,
+            flexDirection: 'row',
+            alignItems: 'center',
+          }}
+          >
+            <Input
+              // Always a function: the compiler writes anything a ref is not
+              // (a signal or a function) back into `props`, which is read-only.
+              ref={node => props.inputRef?.(node)}
+              autoFocus={props.autoFocus}
+              testID={props.testID != null
+                ? `${props.testID}-input`
+                : undefined}
+              value={props.value}
+              onChange={props.onChange}
+              // Web's textbox name falls back to the DOM placeholder. The
+              // visible label is a separate text, so a labeled field keeps
+              // its name in this channel and paints it transparent — a
+              // custom hint is the overlay below, not a second label.
+              placeholder={props.label != null
+                ? inputAccessibilityLabel()
+                : props.placeholder}
+              accessibilityLabel={inputAccessibilityLabel()}
+              accessibilityHint={props.readOnly ? 'Read-only' : undefined}
+              disabled={props.disabled}
+              readonly={props.readOnly === true || props.disabled}
+              multiline={props.multiline}
+              scrollbar={textAreaHeightPx() !== undefined
+                ? true
+                : undefined}
+              masked={props.masked}
+              onFocus={() => {
+                focused.set(true)
+                props.onFocusChange?.(true)
+              }}
+              onBlur={() => {
+                focused.set(false)
+                props.onFocusChange?.(false)
+              }}
+              style={[
+                colors().inputType,
+                {
+                  minWidth: 0,
+                  flex: 1,
+                  color: colors().input,
+                  placeholderColor: props.label != null
+                    ? 'transparent'
+                    : colors().placeholder,
+                  // The caret rides the selection channel (the hub's
+                  // caret.color: primary; error.focus → error).
+                  selectionColor: colors().caret,
+                  ...(props.multiline
+                    ? { textAlignVertical: 'top' as const }
+                    : {}),
+                  ...(textAreaHeightPx() !== undefined
+                    ? {
+                        height: textAreaHeightPx(),
+                      }
+                    : {}),
+                },
+              ]}
+            />
+            {showPlaceholderHint()
+              ? (
+                  <View
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
+                    style={{
+                      pointerEvents: 'none',
+                      position: 'absolute',
+                      left: 0,
+                      right: 0,
+                      top: 0,
+                      bottom: 0,
+                      justifyContent: props.multiline ? 'flex-start' : 'center',
+                      opacity: placeholderOpacity,
+                    }}
+                  >
+                    <Text
+                      style={[
+                        colors().inputType,
+                        { color: colors().placeholder },
+                      ]}
+                    >
+                      {props.placeholder}
+                    </Text>
+                  </View>
+                )
+              : null}
+          </View>
           {props.suffix != null
             ? (
                 <Text
@@ -1249,7 +1318,14 @@ export function TextField(props: TextFieldProps) {
                       accessibilityLabel={`character count ${props.value.length} of ${props.maxChars}`}
                       style={[
                         colors().supportingType,
-                        { color: colors().supporting, flexShrink: 0 },
+                        {
+                          color: colors().supporting,
+                          flexShrink: 0,
+                          // Trailing edge even when this is the row's only
+                          // child (specs: the counter sits opposite the
+                          // supporting text, and alone it stays at the end).
+                          marginLeft: 'auto',
+                        },
                       ]}
                     >
                       {`${props.value.length} / ${props.maxChars}`}
@@ -1387,6 +1463,9 @@ export function SecureTextField(props: SecureTextFieldProps) {
   return (
     <TextField
       {...props}
+      // The toggle owns masking: hidden text rides the Input `masked`
+      // channel (web draws it as a password field). Revealing clears it.
+      masked={!visible()}
       trailingIcon={(
         <View
           role="button"
@@ -1400,19 +1479,18 @@ export function SecureTextField(props: SecureTextFieldProps) {
           testID={props.testID != null
             ? `${props.testID}-visibility`
             : undefined}
-          hitSlop={hitSlopForTarget(
-            iconSize(),
-            iconSize(),
-            48,
-          )}
           onMouseEnter={() => {
             if (!props.disabled)
               hovered.set(true)
           }}
           onMouseLeave={() => hovered.set(false)}
           style={{
-            width: iconSize(),
-            height: iconSize(),
+            // Border box is the 48dp target; the negative margin keeps the
+            // 24dp slot, so the field's 56dp row does not grow. The glyph
+            // stays 24, centered.
+            width: VISIBILITY_TARGET,
+            height: VISIBILITY_TARGET,
+            margin: (iconSize() - VISIBILITY_TARGET) / 2,
             alignItems: 'center',
             justifyContent: 'center',
           }}

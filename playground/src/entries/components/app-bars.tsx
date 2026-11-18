@@ -19,7 +19,7 @@
 
 import type { Entry } from '../../model'
 
-import { Button, Chip, IconButton, TopAppBar, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
+import { Button, Chip, SearchBar, SearchView, TopAppBar, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { createAnimatedValue, Scroll, signal, Text, View } from 'nsh'
 
 function SmallDemo() {
@@ -36,28 +36,13 @@ function SmallDemo() {
       >
         <TopAppBar
           title="Library"
-          leading={(
-            <IconButton
-              variant="standard"
-              icon="menu"
-              accessibilityLabel="Menu"
-              onPress={() => presses.update(n => n + 1)}
-              testID="demo-appbar-small-menu"
-            />
-          )}
+          leading="menu"
+          leadingAccessibilityLabel="Menu"
+          leadingTestID="demo-appbar-small-menu"
+          onLeadingPress={() => presses.update(n => n + 1)}
           actions={[
-            <IconButton
-              variant="standard"
-              icon="search"
-              accessibilityLabel="Search"
-              testID="demo-appbar-small-search"
-            />,
-            <IconButton
-              variant="standard"
-              icon="more-vert"
-              accessibilityLabel="More"
-              testID="demo-appbar-small-more"
-            />,
+            { icon: 'search', accessibilityLabel: 'Search', testID: 'demo-appbar-small-search' },
+            { icon: 'more-vert', accessibilityLabel: 'More', testID: 'demo-appbar-small-more' },
           ]}
           testID="demo-appbar-small"
         />
@@ -67,6 +52,82 @@ function SmallDemo() {
         color: md.sys.color.onSurfaceVariant(),
       }}
       >Menu pressed: {presses()}
+      </Text>
+    </View>
+  )
+}
+
+/**
+ * Search app bar: a search field in place of the headline. Focusing it
+ * opens the search view (guidelines: "Selecting the search bar should
+ * open the search view").
+ */
+function SearchAppBarDemo() {
+  const md = useMaterialTheme()
+  const open = signal(false)
+  const query = signal('')
+  const picked = signal('none')
+  const results = [
+    { id: 'inbox', label: 'Inbox' },
+    { id: 'files', label: 'Files' },
+    { id: 'photos', label: 'Photos' },
+  ]
+  return (
+    <View
+      class="relative h-72 w-full overflow-hidden border"
+      style={{
+        borderRadius: md.sys.shape.corner.medium(),
+        borderColor: md.sys.color.outlineVariant(),
+      }}
+    >
+      <View
+        class="w-full flex-row items-center"
+        style={{
+          height: 64,
+          backgroundColor: md.sys.color.surface(),
+          paddingLeft: 4,
+          paddingRight: 4,
+        }}
+      >
+        <SearchBar
+          class="flex-1"
+          value={query()}
+          onChange={({ value }) => query.set(value)}
+          placeholder="Search"
+          onFocusChange={(focused) => {
+            if (focused)
+              open.set(true)
+          }}
+          testID="demo-appbar-search"
+        />
+      </View>
+      <SearchView
+        open={open()}
+        onOpenChange={next => open.set(next)}
+        layout="fullScreen"
+        query={query()}
+        onChange={({ value }) => query.set(value)}
+        placeholder="Search"
+        resultItems={results.map(item => ({
+          id: item.id,
+          label: item.label,
+          onPress: () => {
+            picked.set(item.label)
+            open.set(false)
+          },
+        }))}
+        testID="demo-appbar-search-view"
+      />
+      <Text
+        class="px-4 py-2"
+        style={{
+          ...typeStyleFrom(md, 'bodySmall'),
+          color: md.sys.color.onSurfaceVariant(),
+        }}
+      >
+        {open()
+          ? 'Search view open'
+          : `Picked: ${picked()}`}
       </Text>
     </View>
   )
@@ -438,6 +499,13 @@ export const entry: Entry = {
     'App bars are placed at the top of the screen to help people navigate through a product.',
   spec: 'components/app-bars',
   examples: [
+    {
+      id: 'search',
+      title: 'Search',
+      description: 'A search field instead of a headline. Selecting it opens the search view.',
+      source: 'catalog',
+      Demo: SearchAppBarDemo,
+    },
     {
       id: 'small',
       title: 'Small',

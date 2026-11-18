@@ -31,10 +31,11 @@
  * are never defined here — the hub itself points callers at the
  * `standard`/`modal` container rows.
  *
- * `docked.focus.indicator.*` and `detached.container.shape` are
- * transcribed-not-applied: the sheet owns no focusable stop (the close
- * IconButton and the action Buttons draw their own focus styles) and the API
- * offers no detached configuration. The action rows ARE consumed: they are
+ * `docked.focus.indicator.*` is transcribed from the sys rows, which are
+ * null in the pinned theme. The renderer therefore draws the spec's 3dp
+ * secondary ring, 2dp outside, on the close control and the action buttons.
+ * `detached.container.shape` is transcribed-not-applied: the API offers no
+ * detached configuration. The action rows ARE consumed: they are
  * projected into the nested scope the hosted text Buttons resolve in
  * (../button/action-theme.ts), so the Button's own hover/focus/press machinery
  * paints the sheet's values (the set publishes no rest label row, so rest stays
@@ -101,8 +102,8 @@ export interface SideSheetActionStateContract {
 }
 
 /**
- * The hub's `docked.focus.indicator.*` rows. `null` thickness/offset = the
- * pinned sys rows publish no value → no ring is drawn.
+ * The hub's `docked.focus.indicator.*` rows. The pinned sys rows are null;
+ * the renderer draws the spec's 3dp / 2dp ring instead of reading these.
  */
 export interface SideSheetFocusIndicatorContract {
   readonly color: StaticColor
@@ -147,7 +148,10 @@ export interface SideSheetTokenContract {
       readonly focus: SideSheetActionStateContract
       readonly pressed: SideSheetActionStateContract
     }
-    /** Transcribed-not-applied: no sheet-owned keyboard focus stop. */
+    /**
+     * Transcribed from the null sys rows. The renderer draws the spec ring
+     * (3dp secondary, 2dp outside) on the close control and action buttons.
+     */
     readonly focus: { readonly indicator: SideSheetFocusIndicatorContract }
   }
   /** Transcribed-not-applied: the API offers no detached configuration. */

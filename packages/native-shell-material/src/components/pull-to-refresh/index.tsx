@@ -74,6 +74,8 @@ const ARROW_WIDTH = 10
 const ARROW_HEIGHT = 5
 const MIN_ALPHA = 0.3
 const MAX_ALPHA = 1
+/** Level2 penumbra room (`0 2px 6px 2px`, ~13px); the strip still clips above its top. */
+const INDICATOR_SHADOW_BLEED = 16
 
 export * from './tokens'
 
@@ -453,9 +455,12 @@ export function PullToRefresh(props: PullToRefreshProps) {
       {/* The Material default indicator (no caller `indicator`): the
           PullToRefreshDefaults box behind the content — Level2 elevation
           only while pulling/refreshing, translated by the clamped pull
-          fraction, clipped by this 80dp strip. Hidden from AT: the scroll's
-          refresh action and the status node below are the accessible path
-          (the pinned IndicatorBox's content is a visual indicator). */}
+          fraction. The strip clips above its top (the resting box sits at
+          −size) and extends past the travel distance so the Level2 shadow
+          is not cut off (IndicatorBox's clipRect leaves the bottom open).
+          Hidden from AT: the scroll's refresh action and the status node
+          below are the accessible path (the pinned IndicatorBox's content
+          is a visual indicator). */}
       {!custom()
         ? (
             <View
@@ -470,7 +475,7 @@ export function PullToRefresh(props: PullToRefreshProps) {
                 top: 0,
                 left: 0,
                 right: 0,
-                height: indicatorMaxDistance(),
+                height: indicatorMaxDistance() + INDICATOR_SHADOW_BLEED,
                 alignItems: 'center',
                 overflow: 'hidden',
               }}

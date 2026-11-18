@@ -969,7 +969,17 @@ export function FixtureApp() {
             action (knob) must go persistent (killing a running auto-hide
             timer), and an explicit autoHideMs (other knob) must time it
             even with an action. The component must re-read these props per
-            effect run; a creation-time capture would freeze them. */}
+            effect run; a creation-time capture would freeze them.
+            The autoHide knob sits before the anchor: the caret-less card
+            opens below the anchor and extends to its right, and a knob on
+            that side would be under the card. */}
+        <Button
+          variant="outlined"
+          size="sm"
+          label="Set autoHide 600"
+          testID="fx-rt-dynamic-autohide"
+          onPress={() => rtDynAutoHide.set(600)}
+        />
         <RichTooltip
           text="Dynamic tooltip"
           action={rtDynAction()}
@@ -979,9 +989,9 @@ export function FixtureApp() {
         >
           <Icon name="favorite" size={24} color={md.sys.color.onSurfaceVariant()} />
         </RichTooltip>
-        {/* Knobs for fx-rt-dynamic. "Give action" toggles the action
-            on/off; the autoHide knob pins 600 ms (one-way — the tests only
-            tighten into the timed state). */}
+        {/* "Give action" toggles the action on/off. It stays beside the
+            anchor: the tests press it while the card is open, and its hit
+            target is the icon's row, above the card. */}
         <Button
           variant="outlined"
           size="sm"
@@ -990,13 +1000,6 @@ export function FixtureApp() {
             : 'Give action'}
           testID="fx-rt-dynamic-give-action"
           onPress={() => rtDynHasAction.update(v => !v)}
-        />
-        <Button
-          variant="outlined"
-          size="sm"
-          label="Set autoHide 600"
-          testID="fx-rt-dynamic-autohide"
-          onPress={() => rtDynAutoHide.set(600)}
         />
         <View class="relative">
           <Button

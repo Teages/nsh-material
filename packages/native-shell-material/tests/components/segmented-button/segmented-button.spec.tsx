@@ -23,7 +23,7 @@ import type { ComponentTokenTree } from '../../../src/foundation/token/component
 import { open } from 'nsh/test'
 import { expect, test } from 'vitest'
 import { createThemeSource, lightSys, materialRef } from '../../../src'
-import { segmentedButtonColors } from '../../../src/components/segmented-button'
+import { equalSegmentWidth, reservedSegmentWidth, segmentedButtonColors } from '../../../src/components/segmented-button'
 import { SEGMENTED_BUTTON_TOKENS } from '../../../src/components/segmented-button/tokens'
 import { hitSlopForTarget } from '../../../src/foundation/style'
 import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
@@ -136,8 +136,20 @@ test('presses: every group reports through onChange', async () => {
 
 test('touch targets: the 40dp container lifts to 48 vertically (connected group — no horizontal slop)', () => {
   // The component applies this math to { top, bottom } only; a symmetric
-  // slop would overlap the adjacent segment's target.
+  // slop would overlap the adjacent segment's target. The 1dp outline is
+  // inside the 40dp frame, so the slop is taken from the 38dp inner box.
   expect(hitSlopForTarget(40, 40)).toBe(4)
+  expect(hitSlopForTarget(38, 38)).toBe(5)
+})
+
+test('segment widths: the check slot is reserved and every segment shares the widest', () => {
+  // Unselected label-only content grows by the 18dp check and the 8dp gap,
+  // so selecting it does not change the reserved width. The floor is 58.
+  expect(reservedSegmentWidth(50, false, true, 18)).toBe(76)
+  expect(reservedSegmentWidth(76, true, true, 18)).toBe(76)
+  expect(reservedSegmentWidth(20, false, true, 18)).toBe(58)
+  expect(equalSegmentWidth([76, 88, 76], 3)).toBe(88)
+  expect(equalSegmentWidth([76], 3)).toBeUndefined()
 })
 
 test('platforms: android (native ripple) and web (ink) both render and press', async () => {

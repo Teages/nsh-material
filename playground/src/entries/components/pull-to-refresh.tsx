@@ -3,10 +3,10 @@
  * `spec` is empty. All five examples mount the real library
  * `PullToRefresh` (nsh's native refresh host + the androidx
  * threshold/indicator semantics): the platform control, the Material default
- * indicator chrome (the androidx PullToRefreshDefaults box), a contained
- * loading indicator while refreshing, an indicator scaled by the pull value,
- * and a fully caller-drawn indicator. Every demo also offers a button, since
- * a desktop mouse cannot pull (website/docs/scrolling.md §Pull to refresh).
+ * indicator chrome (the androidx PullToRefreshDefaults box), the contained
+ * loading indicator drawn in the pull slot, an indicator scaled by the pull
+ * value, and a fully caller-drawn indicator. Every demo also offers a button,
+ * since a desktop mouse cannot pull (website/docs/scrolling.md §Pull to refresh).
  */
 
 import type { Entry } from '../../model'
@@ -14,8 +14,12 @@ import type { Entry } from '../../model'
 import {
   Button,
   ContainedLoadingIndicator,
+  LOADING_INDICATOR_TOKENS,
+  PULL_TO_REFRESH_TOKEN_NAME,
+  PULL_TO_REFRESH_TOKENS,
   PullToRefresh,
   typeStyleFrom,
+  useCompTokens,
   useMaterialTheme,
   withAlpha,
 } from '@teages/native-shell-material'
@@ -171,6 +175,12 @@ function MaterialDefaultDemo() {
 function LoadingIndicatorDemo() {
   const refreshing = signal(false)
   const refreshes = signal(0)
+  // PullToRefreshDefaults.LoadingIndicator: the contained indicator lives in
+  // the slot (LoadingIndicatorTokens 48dp, primaryContainer /
+  // onPrimaryContainer, Level0) and IndicatorBox pulls it from the top by
+  // `distanceFraction × maxDistance − size`.
+  const pullTokens = useCompTokens(PULL_TO_REFRESH_TOKEN_NAME, PULL_TO_REFRESH_TOKENS)
+  const loadTokens = useCompTokens('loadingIndicator', LOADING_INDICATOR_TOKENS)
   return (
     <Panel testID="demo-pull-indicator">
       <View style={{ height: 220, borderRadius: 12, overflow: 'hidden' }}>
@@ -181,19 +191,55 @@ function LoadingIndicatorDemo() {
             refreshes.update(n => n + 1)
             refreshing.set(true)
           }}
-          contentStyle={{ paddingTop: 8 }}
+          indicator={(pull) => {
+            const size = loadTokens.container.width()
+            const maxDistance = pullTokens.indicator.maxDistance()
+            const settled = maxDistance - size
+            return (
+              <View
+                testID="demo-pull-indicator-spinner"
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                style={{
+                  pointerEvents: 'none',
+                  position: 'absolute',
+                  top: 0,
+                  width: size,
+                  height: size,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  opacity: refreshing()
+                    ? 1
+                    : pull.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [0, 1],
+                        extrapolate: 'clamp',
+                      }),
+                  transform: [
+                    {
+                      translateY: refreshing()
+                        ? settled
+                        : pull.interpolate({
+                            inputRange: [0, maxDistance],
+                            outputRange: [-size, settled],
+                          }),
+                    },
+                  ],
+                }}
+              >
+                <ContainedLoadingIndicator size={size} />
+              </View>
+            )
+          }}
         >
           <RowList />
         </PullToRefresh>
       </View>
-      <View class="flex-row items-center gap-3">
-        <ContainedLoadingIndicator size={28} testID="demo-pull-indicator-spinner" />
-        <Caption testID="demo-pull-indicator-caption">
-          Refreshes: {refreshes()} · {refreshing()
-            ? 'refreshing'
-            : 'idle'}
-        </Caption>
-      </View>
+      <Caption testID="demo-pull-indicator-caption">
+        Refreshes: {refreshes()} · {refreshing()
+          ? 'refreshing'
+          : 'idle'}
+      </Caption>
       <View class="flex-row gap-2">
         <Button
           label="Refresh"

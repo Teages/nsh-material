@@ -46,6 +46,7 @@ function BasicDialogDemo() {
           variant="tonal"
           label="Show dialog"
           onPress={() => open.set(true)}
+          style={{ alignSelf: 'center' }}
           testID="demo-dialog-basic-open"
         />
       </View>
@@ -103,6 +104,7 @@ function IconDialogDemo() {
           variant="tonal"
           label="Show icon dialog"
           onPress={() => open.set(true)}
+          style={{ alignSelf: 'center' }}
           testID="demo-dialog-icon-open"
         />
       </View>
@@ -161,6 +163,7 @@ function CustomContentDialogDemo() {
           variant="tonal"
           label="Edit profile"
           onPress={() => open.set(true)}
+          style={{ alignSelf: 'center' }}
           testID="demo-dialog-custom-open"
         />
       </View>
@@ -228,6 +231,7 @@ function FullScreenDialogDemo() {
           variant="tonal"
           label="Edit profile"
           onPress={() => open.set(true)}
+          style={{ alignSelf: 'center' }}
           testID="demo-dialog-fullscreen-open"
         />
       </View>

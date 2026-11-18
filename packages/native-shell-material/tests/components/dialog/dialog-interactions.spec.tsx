@@ -80,11 +80,9 @@ test('a11y: the card names the dialog with the headline (the scrim stays out); E
   await app.press('id:dx-open')
   await app.waitFor('id:mx')
   // accessibility.md: 'The accessibility label for a dialog is typically
-  // the same as the dialog's title or headline'. nsh has no dialog /
-  // alertdialog role (the UNIMPLEMENTED note in ./dialog/index.tsx), so the
-  // card is a named `group`; the scrim is the backdrop and is out of the
-  // tree (no role, no label of its own).
-  expect(app.shows('role:group[Reset settings?]')).toBe(true)
+  // the same as the dialog's title or headline', and on web a basic dialog
+  // is an alert dialog. The scrim is the backdrop.
+  expect(app.shows('role:alertdialog[Reset settings?]')).toBe(true)
   expect(app.count('label:Reset settings?')).toBe(1)
   expect(app.shows('role:alert')).toBe(false)
   await app.press('id:mx-scrim')

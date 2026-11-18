@@ -20,9 +20,23 @@
  * public resolved-direction accessor, so both components take an explicit
  * `direction: 'ltr' | 'rtl'` (default `'ltr'`, which keeps the pre-R25 output
  * byte-identical) and the caller passes its own layout direction.
+ *
+ * KEYBOARD: the thumb stays visual-only (Scrollbar.kt:49-52). The scroll
+ * view itself is a `group` Tab stop so content that does not fit can still
+ * be reached from the keyboard (text-resizing.md "Enable content to scroll").
+ * nsh does not move the keyboard focus on a click, so a touch focuses this
+ * stop; arrows, Page Up / Down, Home / End and Space then scroll it on the
+ * platform. `focusable={false}` opts out of both.
  */
 
-import type { AnimatedNode, Bounds, ScrollEvent, ScrollProps } from 'nsh'
+import type {
+  AnimatedNode,
+  Bounds,
+  GestureResponderEvent,
+  ScrollEvent,
+  ScrollProps,
+  ScrollRef,
+} from 'nsh'
 import type { AnimatedColor } from '../../foundation/token/component-tokens'
 
 import type { ScrollbarTokenContract } from './tokens'
@@ -403,6 +417,21 @@ export interface ScrollAreaProps extends ScrollProps {
    * state callback usable by callers — the demos echo it in a caption).
    */
   onScrollbarVisibilityChange?: (visible: boolean) => void
+  /**
+   * The measured main-axis offset, content extent and viewport extent.
+   * Fires from layout, before the first scroll, and again on every scroll.
+   */
+  onMetricsChange?: (metrics: ScrollAreaMetrics) => void
+}
+
+/** What `ScrollArea` has measured along its scroll axis. */
+export interface ScrollAreaMetrics {
+  /** Current main-axis scroll offset in points. */
+  offset: number
+  /** Content extent along the scroll axis. */
+  contentSize: number
+  /** Viewport extent along the scroll axis. */
+  viewportSize: number
 }
 
 /**
@@ -490,6 +519,16 @@ export function ScrollArea(props: ScrollAreaProps) {
     }
   })
 
+  // Layout already knows the content and the viewport; report them before
+  // the first scroll so a caption is not stuck at 0 until `onScroll`.
+  effect(() => {
+    props.onMetricsChange?.({
+      offset: offset(),
+      contentSize: contentSize(),
+      viewportSize: viewportSize(),
+    })
+  })
+
   // A non-fading scrollbar is always visible while overflowing.
   effect(() => {
     if (!useFade() && overflow()) {
@@ -504,11 +543,23 @@ export function ScrollArea(props: ScrollAreaProps) {
     void fade.stop()
   })
 
+  // nsh leaves the keyboard focus where a click found it. A touch in this
+  // area moves it here so the next arrow / page key scrolls (the platform
+  // scrolls the focused scroll view). Not a press handler: a pressable
+  // scroll view is one accessibility element and would hide its rows.
+  let scrollNode: ScrollRef | undefined
+  const focusForKeys = (e: GestureResponderEvent) => {
+    if (props.focusable !== false && props.scrollable !== false)
+      scrollNode?.focus()
+    props.onTouchStart?.(e)
+  }
+
   return (
     <View
       testID={props.testID}
       class={props.class}
-      onLayout={({ bounds: b }) => {
+      onLayout={(e) => {
+        const b = e.bounds
         const vertical = orientation() === 'vertical'
         const v = vertical ? b.size.height : b.size.width
         const cross = vertical ? b.size.width : b.size.height
@@ -516,6 +567,7 @@ export function ScrollArea(props: ScrollAreaProps) {
           viewportSize.set(v)
         if (cross > 0)
           crossAxisSize.set(cross)
+        props.onLayout?.(e)
       }}
       style={[
         { flexDirection: 'column', position: 'relative', flex: 1 },
@@ -526,6 +578,18 @@ export function ScrollArea(props: ScrollAreaProps) {
         testID={props.testID !== undefined
           ? `${props.testID}-scroll`
           : undefined}
+        // `group` is a container role, so the rows stay reachable. The view
+        // is a Tab stop (unless the caller opts out) and the platform then
+        // scrolls it with the arrow, page, home and end keys.
+        ref={(node: ScrollRef) => {
+          scrollNode = node
+        }}
+        focusable={props.focusable !== false && props.scrollable !== false}
+        role={props.role ?? 'group'}
+        accessibilityLabel={props.accessibilityLabel}
+        onFocus={props.onFocus}
+        onBlur={props.onBlur}
+        onTouchStart={focusForKeys}
         horizontal={props.horizontal}
         scrollable={props.scrollable}
         bounces={props.bounces}

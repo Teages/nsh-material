@@ -64,6 +64,7 @@ import { effect, LayoutAnimation, platform, screenReaderEnabled, Scroll, signal,
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { layoutAnimationAllowed } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
+import { rovingFocus } from '../../foundation/roving-focus'
 import { springLayout, springTransition } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -73,7 +74,7 @@ import {
   resolveToolbarItemColors,
   TOOLBAR_TOKEN_NAME,
   TOOLBAR_TOKENS,
-
+  toolbarHoverInk,
 } from './tokens'
 
 export type {
@@ -265,18 +266,33 @@ const EXPANDED_STACK_SPACE = 4
 const MORPH_SPRING_TOKEN = 'fastSpatial'
 
 /**
- * The one LayoutAnimation config for both directions of the collapsed↔expanded
- * morph (AnimatedValue cannot bind width/height): frames spring (update),
- * entering/leaving labels fade (create/delete), all on the theme's morph spring.
+ * The frame spring for both directions of the collapsed↔expanded morph
+ * (AnimatedValue cannot bind width/height). Create/delete opacity is
+ * omitted: a fading label stays readable on top of the incoming one for
+ * the whole spring (two copies of the same action during collapse).
  */
 function expandLayoutSpring(md: BaseTheme): import('nsh').LayoutAnimationConfig {
   const { duration, springDamping } = springLayout(springFrom(md, MORPH_SPRING_TOKEN))
   return {
     duration,
     update: { type: 'spring', springDamping },
-    create: { type: 'spring', springDamping, property: 'opacity' },
-    delete: { type: 'spring', springDamping, property: 'opacity' },
   }
+}
+
+/**
+ * How far a centered `cell` icon must sit from the end of a full-round bar
+ * of `cross` dp before the cap cuts its corners. Derived from the circle:
+ * at ±cell/2 from the center the remaining half-chord is
+ * sqrt(r² − (cell/2)²), and the end inset is r minus that.
+ */
+export function floatingToolbarScrollEndInset(cross: number, cell: number): number {
+  const radius = cross / 2
+  const half = cell / 2
+  if (half <= 0 || radius <= 0)
+    return 0
+  if (half >= radius)
+    return Math.ceil(radius)
+  return Math.ceil(radius - Math.sqrt(radius * radius - half * half))
 }
 
 /**
@@ -371,9 +387,18 @@ function FloatingToolbarRow(props: {
   expanded: () => boolean
   variant: () => FloatingToolbarVariant
   selected: () => boolean
+  /**
+   * The toolbar owns a selection (`value` was passed). The item is a toggle
+   * button: `pressed` is aria-pressed. Unselected items still report false.
+   */
+  selectable: () => boolean
   disabled: () => boolean
   testID: () => string
   onPress: (id: string) => void
+  /** Arrow-key target. Every enabled item stays its own Tab stop. */
+  itemRef?: (node: ViewRef) => void
+  itemOnFocus?: () => void
+  itemOnBlur?: () => void
 }) {
   const ripple = createRipple()
   /** The row's own component tokens (md.comp.toolbar.*). */
@@ -415,11 +440,16 @@ function FloatingToolbarRow(props: {
 
   return (
     <View
+      {...(props.itemRef === undefined
+        ? {}
+        : { ref: props.itemRef })}
       role="button"
       disabled={props.disabled()}
       accessibilityLabel={a11yLabel()}
-      accessibilityState={props.selected()
-        ? { selected: true }
+      accessibilityState={props.selectable()
+        ? {
+            pressed: props.selected(),
+          }
         : undefined}
       testID={props.testID()}
       onPress={() => {
@@ -441,8 +471,12 @@ function FloatingToolbarRow(props: {
       onFocus={() => {
         if (!props.disabled())
           focused.set(true)
+        props.itemOnFocus?.()
       }}
-      onBlur={() => focused.set(false)}
+      onBlur={() => {
+        focused.set(false)
+        props.itemOnBlur?.()
+      }}
       onPressDown={(e) => {
         if (props.disabled())
           return
@@ -491,18 +525,34 @@ function FloatingToolbarRow(props: {
             : 'column',
           alignItems: 'center',
           justifyContent: 'center',
+          position: 'relative',
           backgroundColor: colors().container,
           // corner-full cell: floating toolbars avoid square icon buttons.
           borderRadius: ITEM_CELL / 2,
           transitionProperty: 'backgroundColor',
           ...springTransition(springFrom(md, MORPH_SPRING_TOKEN), bezierFrom(md, 'standard')),
-          // Clips this item's ink to its own rounded frame.
+          // Clips this item's ink to its own rounded frame, including a
+          // label that is wider than the cell while the bar is still growing.
           overflow: 'hidden',
         },
       ]}
-      hoverStyle={{ backgroundColor: colors().hoverBackground }}
       focusStyle={{ backgroundColor: colors().focusBackground }}
     >
+      {hovered() && !pressed()
+        ? (
+            <View
+              style={{
+                pointerEvents: 'none',
+                position: 'absolute',
+                top: 0,
+                right: 0,
+                bottom: 0,
+                left: 0,
+                backgroundColor: toolbarHoverInk(tokens[props.variant()], props.selected()),
+              }}
+            />
+          )
+        : null}
       {/* The pressed ink (non-Android): clipped by this item's own rounded
           frame; color = the item's state-layer color, selection-aware. */}
       {IS_ANDROID
@@ -550,9 +600,14 @@ function FloatingToolbarOverflowTrigger(props: {
   disabled: (id: string) => boolean
   onPress: (id: string) => void
   testID: string
+  /** Arrow-key target. The trigger stays its own Tab stop. */
+  triggerRef: (node: ViewRef) => void
+  triggerOnFocus: () => void
+  triggerOnBlur: () => void
 }) {
   const open = signal(false)
   const ripple = createRipple()
+  const hovered = signal(false)
   /** The item cell: the overflow menu's overlay anchor. */
   let cell: ViewRef | undefined
   /** The trigger's own component tokens (md.comp.toolbar.*). */
@@ -568,6 +623,7 @@ function FloatingToolbarOverflowTrigger(props: {
       style={{ position: 'relative', width: ITEM_CELL, height: ITEM_CELL }}
     >
       <View
+        ref={node => props.triggerRef(node)}
         role="button"
         accessibilityLabel="More actions"
         accessibilityState={{
@@ -575,6 +631,10 @@ function FloatingToolbarOverflowTrigger(props: {
         }}
         testID={`${props.testID}-button`}
         onPress={() => open.set(!open())}
+        onMouseEnter={() => hovered.set(true)}
+        onMouseLeave={() => hovered.set(false)}
+        onFocus={props.triggerOnFocus}
+        onBlur={props.triggerOnBlur}
         onTouchStart={ripple.touchProps.onTouchStart}
         onPressDown={ripple.touchProps.onPressDown}
         onPressUp={ripple.touchProps.onPressUp}
@@ -590,13 +650,28 @@ function FloatingToolbarOverflowTrigger(props: {
           height: ITEM_CELL,
           alignItems: 'center',
           justifyContent: 'center',
+          position: 'relative',
           backgroundColor: colors().container,
           borderRadius: ITEM_CELL / 2,
           overflow: 'hidden',
         }}
-        hoverStyle={{ backgroundColor: colors().hoverBackground }}
         focusStyle={{ backgroundColor: colors().focusBackground }}
       >
+        {hovered()
+          ? (
+              <View
+                style={{
+                  pointerEvents: 'none',
+                  position: 'absolute',
+                  top: 0,
+                  right: 0,
+                  bottom: 0,
+                  left: 0,
+                  backgroundColor: toolbarHoverInk(tokens[props.variant()], false),
+                }}
+              />
+            )
+          : null}
         {IS_ANDROID
           ? null
           : ripple.ink(colors().stateLayer)}
@@ -617,6 +692,9 @@ function FloatingToolbarOverflowTrigger(props: {
               selected={props.selected(item().id)}
               disabled={props.disabled(item().id)}
               testID={`${props.testID}-menu-${item().id}`}
+              // Toolbar actions are at least 48dp. The menu row's own
+              // minimum is shorter; the later style wins.
+              style={{ minHeight: ITEM_CELL }}
               onPress={() => {
                 props.onPress(item().id)
                 open.set(false)
@@ -829,7 +907,49 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
       LayoutAnimation.configureNext(expandLayoutSpring(md))
   })
 
-  const itemRow = (item: () => FloatingToolbarItem) => (
+  /**
+   * The actions actually in the run. Collapse keeps the survivor in THIS
+   * list (same Each, same key) so the leaving actions unmount instead of
+   * a second copy fading in beside them.
+   */
+  const shownItems = () => {
+    if (collapseActive()) {
+      const survivor = collapseItem()
+      return survivor === undefined
+        ? []
+        : [survivor]
+    }
+    return mode() === 'menu'
+      ? visibleItems()
+      : props.items
+  }
+  /**
+   * Arrows move between the actions (accessibility.md "Tab or Arrows").
+   * Every enabled item stays a Tab stop — the floating bar's keyboard
+   * test walks them with Tab — so this does not use the roving single-stop.
+   */
+  const roving = rovingFocus({
+    count: () => shownItems().length + ((!collapseActive() && overflowing())
+      ? 1
+      : 0),
+    orientation: horiz()
+      ? 'horizontal'
+      : 'vertical',
+    wrap: false,
+    disabled: (index) => {
+      const item = shownItems()[index]
+      if (item === undefined)
+        return false
+      return props.disabledIds?.includes(item.id) ?? false
+    },
+  })
+  /** Scroll mode only: keep a peeking icon out of the capsule's end cap. */
+  const mainEndPad = (base: number) =>
+    mode() === 'scroll' && !collapseActive()
+      ? Math.max(base, floatingToolbarScrollEndInset(crossSize(), ITEM_CELL))
+      : base
+
+  const itemRow = (item: () => FloatingToolbarItem, index: number) => (
     <FloatingToolbarRow
       item={item}
       horiz={horiz}
@@ -838,6 +958,7 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
       selected={() => collapseActive()
         ? item().id === props.collapseAction
         : props.value === item().id}
+      selectable={() => props.value !== undefined}
       disabled={() => props.disabledIds?.includes(item().id) ?? false}
       testID={() => (props.testID
         ? `${props.testID}-${item().id}`
@@ -846,12 +967,15 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
         props.onItemPress?.(id)
         props.onChange?.(id)
       }}
+      itemRef={roving.itemProps(index).ref}
+      itemOnFocus={roving.itemProps(index).onFocus}
+      itemOnBlur={roving.itemProps(index).onBlur}
     />
   )
 
   const rows = (items: () => FloatingToolbarItem[]) => (
     <Each of={items()} key={item => item.id}>
-      {item => itemRow(item)}
+      {(item, index) => itemRow(item, index())}
     </Each>
   )
 
@@ -893,12 +1017,14 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
    */
   const segments = (items: () => FloatingToolbarItem[]) => (
     <>
-      {effectiveExpanded()
+      {effectiveExpanded() && !collapseActive()
         ? slotSegment(props.leading, 'leading', main => leadingMain.set(main))
         : null}
       {rows(items)}
-      {slotSegment(props.content, 'content', main => contentMain.set(main))}
-      {effectiveExpanded()
+      {!collapseActive()
+        ? slotSegment(props.content, 'content', main => contentMain.set(main))
+        : null}
+      {effectiveExpanded() && !collapseActive()
         ? slotSegment(props.trailing, 'trailing', main => trailingMain.set(main))
         : null}
     </>
@@ -1008,11 +1134,20 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
                 : props.maxSize ?? '100%'
               : undefined,
             // md.comp.toolbar.floating container.leading/trailing-space + the
-            // androidx top/bottom ContentPadding.
-            paddingTop: CONTENT_PADDING,
-            paddingBottom: CONTENT_PADDING,
-            paddingLeft: tokens.floating.container.leadingSpace(),
-            paddingRight: tokens.floating.container.trailingSpace(),
+            // androidx top/bottom ContentPadding. Scroll mode lengthens the
+            // main-axis ends so a peeking icon clears the full-round cap.
+            paddingTop: horiz()
+              ? CONTENT_PADDING
+              : mainEndPad(CONTENT_PADDING),
+            paddingBottom: horiz()
+              ? CONTENT_PADDING
+              : mainEndPad(CONTENT_PADDING),
+            paddingLeft: horiz()
+              ? mainEndPad(tokens.floating.container.leadingSpace())
+              : tokens.floating.container.leadingSpace(),
+            paddingRight: horiz()
+              ? mainEndPad(tokens.floating.container.trailingSpace())
+              : tokens.floating.container.trailingSpace(),
             // md.comp.toolbar.floating container.between-space.
             gap: tokens.floating.container.betweenSpace(),
             flexDirection: horiz()
@@ -1026,6 +1161,9 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
             // published colour configurations — and floating.container.elevation.
             backgroundColor: tokens[variant()].container.color(),
             borderRadius: containerRadius(),
+            // Clips the morph to the pill so a growing label cannot paint
+            // across its neighbour. The overflow menu is an Overlay.
+            overflow: 'hidden',
             // md.comp.toolbar.floating.container.elevation — the row's dp +
             // nsh boxShadow channel (the hub's level3; androidx rests at 0).
             boxShadow: tokens.floating.container.elevation().boxShadow ?? undefined,
@@ -1051,51 +1189,40 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
           props.style,
         ]}
       >
-        {collapseActive()
+        {mode() === 'scroll' && !collapseActive()
           ? (
-              rows(() => {
-                const survivor = collapseItem()
-                return survivor === undefined
-                  ? []
-                  : [survivor]
-              })
-            )
-          : mode() === 'scroll'
-            ? (
-                <Scroll
-                  horizontal={horiz()}
-                  scrollbar={false}
-                  testID={props.testID
-                    ? `${props.testID}-scroller`
-                    : undefined}
+              <Scroll
+                horizontal={horiz()}
+                scrollbar={false}
+                testID={props.testID
+                  ? `${props.testID}-scroller`
+                  : undefined}
+                style={{
+                  flexShrink: 1,
+                  maxWidth: horiz()
+                    ? '100%'
+                    : undefined,
+                  maxHeight: horiz()
+                    ? undefined
+                    : '100%',
+                  minWidth: 0,
+                  minHeight: 0,
+                }}
+              >
+                <View
                   style={{
-                    flexShrink: 1,
-                    maxWidth: horiz()
-                      ? '100%'
-                      : undefined,
-                    maxHeight: horiz()
-                      ? undefined
-                      : '100%',
-                    minWidth: 0,
-                    minHeight: 0,
+                    flexDirection: horiz()
+                      ? 'row'
+                      : 'column',
+                    gap: tokens.floating.container.betweenSpace(),
+                    alignItems: 'flex-start',
                   }}
                 >
-                  <View
-                    style={{
-                      flexDirection: horiz()
-                        ? 'row'
-                        : 'column',
-                      gap: tokens.floating.container.betweenSpace(),
-                      alignItems: 'flex-start',
-                    }}
-                  >
-                    {segments(() => props.items)}
-                  </View>
-                </Scroll>
-              )
-            : (
-                segments(visibleItems)
-              )}
+                  {segments(() => props.items)}
+                </View>
+              </Scroll>
+            )
+          : segments(shownItems)}
         {!collapseActive() && overflowing()
           ? (
               <FloatingToolbarOverflowTrigger
@@ -1109,6 +1236,9 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
                   props.onChange?.(id)
                 }}
                 testID={`${props.testID ?? 'toolbar'}-overflow`}
+                triggerRef={roving.itemProps(shownItems().length).ref}
+                triggerOnFocus={roving.itemProps(shownItems().length).onFocus}
+                triggerOnBlur={roving.itemProps(shownItems().length).onBlur}
               />
             )
           : null}

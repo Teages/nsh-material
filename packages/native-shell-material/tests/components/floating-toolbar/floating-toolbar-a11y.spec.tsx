@@ -59,4 +59,10 @@ test('keyboard: Tab lands on the caller toggle then the toolbar actions; Enter a
   await app.keyboard.press('tab')
   await app.keyboard.press('enter')
   await app.waitFor('text:Selected: edit')
+
+  // Arrows move inside the toolbar (the same table: "Tab or Arrows").
+  // Focus is on Edit; Right reaches Save, the next action.
+  await app.keyboard.press('right')
+  await app.keyboard.press('enter')
+  await app.waitFor('text:Selected: fav')
 })

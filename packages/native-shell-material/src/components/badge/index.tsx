@@ -5,9 +5,11 @@
  * or disabled rows.
  *
  * Content is the hub's four characters or fewer — "Limit content to four
- * characters, including a **+**" (badges/overview.md) against the 16×34dp
- * max-character pill (specs.md §Measurements) — so the count renderer caps at
- * "999+" and a `label` is documented as a short (four-character) string.
+ * characters, including a +" (badges/overview.md). The count renderer caps at
+ * "999+" and a `label` is documented as a short (four-character) string. The
+ * pill stays 16dp tall and widens with the label (guidelines.md: "their width
+ * expands") so the label stays inside the capsule. specs.md §Measurements'
+ * 16×34dp row is that pill measured in Roboto, not a clip width.
  *
  * A pinned badge OVERFLOWS the anchor's box, so a host that clips its content
  * (`overflow: hidden` — the IconButton's ripple bound, for one) crops a count
@@ -43,9 +45,10 @@ export interface BadgeProps {
    * numbers" (badges/overview.md), "Large badges with one to four characters"
    * (guidelines.md). A non-empty label makes the large pill on its own (no
    * count needed) and wins over `count` for both the drawn text and the spoken
-   * name. Keep it to four characters: the pinned slot is the hub's 16×34dp
-   * max-character pill, so a longer label may clip. `dot` still forces the
-   * 6dp dot — the label is then not drawn (it still names the badge).
+   * name. Keep it to four characters (badges/overview.md). The pill widens
+   * with the label so those characters stay inside the 16dp capsule. `dot`
+   * still forces the 6dp dot — the label is then not drawn (it still names
+   * the badge).
    */
   label?: string
   /**
@@ -104,21 +107,18 @@ const LARGE_VERTICAL_OFFSET = 14
 const LABEL_HORIZONTAL_PADDING = 4
 /** androidx `BadgeTokens.LargeSize`: the pill's one-digit box, its minimum. */
 const LARGE_MIN_SIZE = 16
-/**
- * The pin slot's width, sized for the hub's max-character-count pill
- * (16×34dp) so a four-character label ("999+") lays out in one line; that
- * limit is what `badgeCountText` enforces and what a caller's `label` is
- * documented to respect.
- */
-const LARGE_MAX_WIDTH = 34
 
 /**
- * An invisible, pointer-transparent pin slot: a box one max-width pill wide
- * whose leading edge sits `inset` points inside the anchor box's trailing edge
- * and whose bottom sits `overlap` points below the anchor's top. The badge box
- * is a flow child at that leading edge, so a count pill keeps its inset, grows
- * outward, and still has the room to lay its label out in one line — a slot
- * that spans only the inset squeezes "999+" into a column.
+ * An invisible, pointer-transparent pin slot. Its leading edge sits `inset`
+ * points inside the anchor box's trailing edge and its bottom sits `overlap`
+ * points below the anchor's top. The badge box is a flow child at that
+ * leading edge, so a count pill keeps its inset and grows outward.
+ *
+ * Width is the pill's max-content, not the hub's 16×34dp Roboto measure
+ * (specs.md §Measurements). A fixed 34dp slot wraps a wider face's "999+"
+ * onto a second line that leaves the 16dp capsule (guidelines.md: the width
+ * expands, and the label stays inside the container). A slot with no width
+ * is only as wide as the inset and squeezes the label into a column.
  */
 function pinSlot(inset: number, overlap: number): ViewStyle {
   return {
@@ -128,7 +128,7 @@ function pinSlot(inset: number, overlap: number): ViewStyle {
     marginBottom: -overlap,
     left: '100%',
     marginLeft: -inset,
-    width: LARGE_MAX_WIDTH,
+    width: 'max-content',
     alignItems: 'flex-start',
   }
 }
@@ -141,10 +141,10 @@ const badgePinContext = context<boolean>(false)
 
 /**
  * The pill's visible count text, capped at the hub's four characters:
- * "Limit content to four characters, including a **+**" (badges/overview.md;
- * the max-character pill is 16×34dp, specs.md §Measurements) — so 999 prints
- * as is and 1000 prints "999+". One renderer feeds the flow box, the pinned
- * slot and `badgeAnnouncement` (the spoken text mirrors what is drawn).
+ * "Limit content to four characters, including a +" (badges/overview.md) —
+ * so 999 prints as is and 1000 prints "999+". One renderer feeds the flow
+ * box, the pinned slot and `badgeAnnouncement` (the spoken text mirrors what
+ * is drawn).
  */
 function badgeCountText(count: number): string {
   const value = Math.max(0, count)
@@ -298,6 +298,9 @@ export function Badge(props: BadgeProps) {
           accessible
           role="text"
           accessibilityLabel={spokenLabel()}
+          // One line, measured at its natural width, so the pill grows with
+          // the label instead of wrapping "999+" out of the 16dp capsule.
+          class="whitespace-nowrap"
           style={{
             pointerEvents: 'none',
             minWidth: LARGE_MIN_SIZE,

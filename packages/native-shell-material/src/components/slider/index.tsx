@@ -25,12 +25,15 @@
  *   drops its role/label (`accessible={false}`) so iOS does not merge the
  *   tree into one element. The drag/seek keep the documented crossing rule;
  *   the AT/keyboard stepping clamps each thumb at the other end (the pinned
- *   keyboard rule). The names are the caller label + the resource-derived
- *   "range start"/"range end" (the vendored Strings carry identifiers only).
+ *   keyboard rule). The names are the caller label plus ", start"/", end"
+ *   (the vendored Strings carry identifiers only; repeating "range" doubles
+ *   a label that already says it). The root is a `group`, not a press
+ *   button, so the two thumbs stay the only controls.
  * - The coarse step is the pinned PageUp/PageDown scheme (Slider.kt:1101-1175):
- *   a page of clamped(actualSteps/10,1,10) intervals. The hub's "Space &
- *   Arrows" wording cannot be expressed in nsh's keymap (no key-up or
- *   modifier-held-while-arrowing channel; `space` is an ordinary key).
+ *   a page of clamped(actualSteps/10,1,10) intervals. Space and Enter are
+ *   consumed while focused: nsh activates a press host with them, and that
+ *   press has no pointer, so seeking it would land on min. A held
+ *   Space+Arrow chord has no keymap channel.
  */
 
 import type { Bounds, JSX, ViewRef } from 'nsh'
@@ -246,12 +249,11 @@ type End = 0 | 1
  * - continuous: `10 × range / 100` = 10% of the range (0..100 → 10,
  *   0..10 → 1).
  *
- * The hub's "Space & Arrows — increase and decrease the value by one
- * interval or one stop indicator" (sliders/accessibility.md §Keyboard
- * navigation) maps to these PageUp/PageDown keys: nsh's keymap exposes no
- * key-up/modifier-held-while-arrowing channel (`space` is an ordinary key —
- * the key-name docs in `.nsh/types/nsh/index.d.ts`), so a literal held
- * Space+Arrow cannot be expressed.
+ * The hub's "Space & Arrows" coarse step (sliders/accessibility.md
+ * §Keyboard navigation) maps to these PageUp/PageDown keys: nsh's keymap
+ * has no key-up channel, so a held Space+Arrow chord cannot be expressed.
+ * Space and Enter themselves are consumed while focused (see the binding
+ * below) so they do not activate the press host.
  */
 export function sliderPageDelta(min: number, max: number, step?: number): number {
   const range = Math.max(0, max - min)
@@ -341,6 +343,9 @@ export function Slider(props: SliderProps) {
   const hovered = signal(false)
   // Whether a granted drag is in flight (drives the narrowing + label).
   const dragging = signal(false)
+  // Pointer down before a drag claims. specs.md Pressed narrows the handle
+  // and accessibility.md shows the value on press, not only after a move.
+  const pressed = signal(false)
   // The value indicator mounts on drag start and STAYS mounted until its
   // fade-out finishes (the value label reports back via `onExited`).
   const labelMounted = signal(false)
@@ -384,13 +389,21 @@ export function Slider(props: SliderProps) {
   const interaction = (): SliderInteraction | undefined =>
     props.disabled
       ? undefined
-      : dragging()
+      : dragging() || pressed()
         ? 'pressed'
         : focused()
           ? 'focus'
           : hovered()
             ? 'hover'
             : undefined
+  /**
+   * One end's handle is in the narrowed state: the drag grabbed it, the
+   * pointer is down on it, or (single mode) the root holds focus.
+   */
+  const endEngaged = (end: End) =>
+    ((dragging() || pressed()) && dragEnd() === end)
+    || focusEnd() === end
+    || (!isRange() && focused() && end === 0)
   const colors = () =>
     sliderColors({
       disabled: props.disabled === true,
@@ -510,6 +523,23 @@ export function Slider(props: SliderProps) {
   }
 
   /**
+   * How far a stop's center sits from `g * length`, measured from the min
+   * end. androidx draws ticks with `lerp(corner, length - corner, tick)`
+   * (`Slider.kt` drawTrack), so the 0 and 1 stops sit inside the rounded
+   * caps instead of on the outer edge.
+   */
+  const stopCenterShift = (g: number) => {
+    const lead = sizeRow().trackCornerLeading
+    const trail = sizeRow().trackCornerTrailing
+    return lead * (1 - g) - trail * g
+  }
+  /** The same shift in screen space (a bottom-min vertical track flips). */
+  const stopScreenShift = (g: number) =>
+    vertical() && !minAtTop()
+      ? -stopCenterShift(g)
+      : stopCenterShift(g)
+
+  /**
    * A grid stop hides inside a handle's gap (androidx skips ticks within
    * endGap = half handle + 6dp of a thumb center); px test, so it needs
    * the measured width (0 pre-layout → nothing skipped, harmless).
@@ -519,7 +549,7 @@ export function Slider(props: SliderProps) {
     if (w <= 0)
       return false
     const gap = activeHandleWidth() / 2 + gapToken()
-    const px = g * w
+    const px = g * w + stopCenterShift(g)
     const near = (f: number) => Math.abs(px - f * w) < gap
     return isRange()
       ? near(frac0()) || near(frac1())
@@ -711,6 +741,37 @@ export function Slider(props: SliderProps) {
     })
   }
 
+  /**
+   * Records which range thumb the pointer is over, without seeking. A
+   * press that has not moved yet still narrows that handle and shows the
+   * value indicator (specs Pressed). The geometry refresh matches
+   * [[measureAndSeekAt]] so the first press, before any drag, has an origin.
+   */
+  const pinPressedEnd = (page: { x: number, y: number }) => {
+    const pick = () => {
+      if (!isRange() || axisLen() <= 0)
+        return
+      const pos = vertical()
+        ? page.y - originY
+        : page.x - originX
+      const end = nearestEnd(pos)
+      dragEnd.set(end)
+      if (activeEnd() !== end)
+        activeEnd.set(end)
+    }
+    if (axisLen() > 0)
+      pick()
+    void track?.measure().then((m) => {
+      if (!m || !pressed())
+        return
+      originX = m.pagePosition.x
+      width = m.bounds.size.width
+      originY = m.pagePosition.y
+      height = m.bounds.size.height
+      pick()
+    })
+  }
+
   const responder = PanResponder.create({
     // Never claim on touch down: a scroll beginning on the slider must
     // keep the touch. Claim on move instead, once the slider's OWN axis
@@ -765,10 +826,18 @@ export function Slider(props: SliderProps) {
         home: () => moveEnd(driven(), endBounds(driven())[0]),
         end: () => moveEnd(driven(), endBounds(driven())[1]),
         // The coarse step: the pinned PageUp/PageDown scheme (Slider.kt:
-        // 1101-1175) instead of the hub's unexpressible "Space & Arrows"
-        // (see [[sliderPageDelta]]).
+        // 1101-1175). See [[sliderPageDelta]].
         pageup: () => pageEnd(driven(), 1),
         pagedown: () => pageEnd(driven(), -1),
+        // nsh presses the focused view on Space and Enter. That press has
+        // no pointer, and seeking it writes min. Consume both; the coarse
+        // step stays on PageUp/PageDown.
+        space: () => {
+          // Consumed: a press with no pointer would seek to min.
+        },
+        enter: () => {
+          // Same press-activation path as Space.
+        },
       },
       { repeat: true },
     )
@@ -780,7 +849,7 @@ export function Slider(props: SliderProps) {
   // indicator's own finished fade-out unmounts it. Horizontal-only — no
   // hub row places a vertical bubble (recorded, not improvised).
   effect(() => {
-    if (props.labeled && dragging() && !vertical())
+    if (props.labeled && (dragging() || pressed()) && !vertical())
       labelMounted.set(true)
   })
 
@@ -820,19 +889,51 @@ export function Slider(props: SliderProps) {
     && sizeRow().insetIconSize !== undefined
       ? props.insetIcon
       : undefined
+  /**
+   * Guidelines §Inset icon: when the active segment cannot hold the icon
+   * (a low value), it moves onto the inactive track. Named icons then use
+   * on-secondary-container so they stay readable on secondary-container;
+   * on the active track they stay on-primary. A caller element keeps its
+   * own color.
+   */
+  const insetOnInactive = () => {
+    const w = axisLength()
+    const icon = sizeRow().insetIconSize
+    const pad = sizeRow().insetIconPadding
+    if (w <= 0 || icon === undefined || pad === undefined)
+      return false
+    return frac0() * w - gapPx < pad + icon
+  }
   const renderInsetIcon = (spec: SliderIcon | undefined): JSX.Element | null => {
     if (spec === undefined)
       return null
     const size = sizeRow().insetIconSize ?? 24
+    const color = insetOnInactive()
+      ? md.sys.color.onSecondaryContainer()
+      : md.sys.color.onPrimary()
     return isIconSource(spec)
       ? (
-    // No hub row colors the inset icon; it sits on the active track, so
-    // the hub color section's on-primary role is applied.
-          <Icon name={iconName(spec)} icon={iconData(spec)} size={size} color={md.sys.color.onPrimary()} />
+          <Icon name={iconName(spec)} icon={iconData(spec)} size={size} color={color} />
         )
       : (
           spec
         )
+  }
+  /** Padding edge for the inset icon: the min end, or the far end when it moved. */
+  const insetEdge = () => {
+    const pad = sizeRow().insetIconPadding
+    const atMin = !insetOnInactive()
+    if (vertical()) {
+      const atTop = minAtTop()
+        ? atMin
+        : !atMin
+      return atTop
+        ? { top: pad }
+        : { bottom: pad }
+    }
+    return atMin
+      ? { left: pad }
+      : { right: pad }
   }
 
   /**
@@ -876,6 +977,7 @@ export function Slider(props: SliderProps) {
               top: 0,
               height: sizeRow().handle,
               alignItems: 'center',
+              justifyContent: 'center',
             }}
           >
             {thumbSlot()?.(slotState(frac))}
@@ -929,27 +1031,26 @@ export function Slider(props: SliderProps) {
         ? gapPx
         : 0
   // Outer (rounded) ends: standard only — a centered active span is
-  // square on both edges (androidx isCentered: inside corners).
+  // 2dp inside corners on both edges (androidx isCentered).
   const vTopOuter = () => !centered() && minAtTop()
   const vBottomOuter = () => !centered() && !minAtTop()
 
   /**
-   * One range thumb's accessible name: the caller's label + the endpoint.
-   * The pinned source names the thumbs from the Strings resources
-   * SliderRangeStart / SliderRangeEnd (Slider.kt:1441-1442); those values
-   * are not vendored (identifiers only), so the resource-name-derived
-   * "range start"/"range end" is the honest fallback, and the caller's
-   * label prefixes it so several range sliders stay distinguishable.
+   * One range thumb's accessible name. The pinned source names the thumbs
+   * from SliderRangeStart / SliderRangeEnd (Slider.kt:1441-1442); those
+   * strings are not vendored, so the endpoint is "start"/"end". The caller
+   * label is the visible text; a comma keeps a label that already says
+   * "range" from reading "range range start".
    */
   const thumbLabel = (end: End) => {
     const part = end === 0
-      ? 'range start'
-      : 'range end'
+      ? 'start'
+      : 'end'
     return props.accessibilityLabel
-      ? `${props.accessibilityLabel} ${part}`
+      ? `${props.accessibilityLabel}, ${part}`
       : (end === 0
-          ? 'Range start'
-          : 'Range end')
+          ? 'Start'
+          : 'End')
   }
   /**
    * One range thumb's value: each thumb's range ends at the other thumb
@@ -1042,14 +1143,14 @@ export function Slider(props: SliderProps) {
       // nsh's `adjustable` (the framework's slider/stepper role; nsh has no
       // `slider` role), named by the adjacent label.
       //
-      // RANGE mode: the ROOT is no longer an element — the TWO thumbs are
-      // (below, one adjustable each). `accessible={false}` is what keeps
-      // iOS from merging the subtree into this press host (native_view.rs
-      // `a11y_element`: a pressable view is one element otherwise), and
-      // `focusable={false}` keeps Tab off the root (the thumbs are the
-      // stops).
+      // RANGE mode: the TWO thumbs are the controls (below, one adjustable
+      // each). The root stays a `group` so a pressable view is not exposed
+      // as an unnamed button (web gives a press host with no role the
+      // button role). `accessible={false}` keeps iOS from merging the
+      // subtree into this press host, and `focusable={false}` keeps Tab
+      // off the root.
       role={isRange()
-        ? undefined
+        ? 'group'
         : 'adjustable'}
       accessible={isRange()
         ? false
@@ -1111,12 +1212,30 @@ export function Slider(props: SliderProps) {
           hovered.set(true)
       }}
       onMouseLeave={() => hovered.set(false)}
+      onPressDown={(e) => {
+        if (props.disabled)
+          return
+        // A pointer press (not keyboard Space/Enter, which carry no point).
+        if (e?.pagePosition)
+          pinPressedEnd({ x: e.pagePosition.x, y: e.pagePosition.y })
+        pressed.set(true)
+      }}
+      onPressUp={() => pressed.set(false)}
       onPress={(e) => {
-        // A tap seeks to where it landed (the same measured path a drag uses).
-        if (e)
+        // A tap seeks to where it landed. Keyboard Space/Enter are consumed
+        // by the keymap and never reach here; a press with no point must
+        // not seek (that point is the origin, which writes min).
+        if (e?.pagePosition)
           measureAndSeekAt({ x: e.pagePosition.x, y: e.pagePosition.y })
       }}
       style={[
+        // Horizontal resize over a horizontal track; vertical over a
+        // vertical one (accessibility.md §Cursor).
+        {
+          cursor: vertical()
+            ? 'ns-resize'
+            : 'ew-resize',
+        },
         // Vertical: a track-thick full-height column (androidx's track
         // Canvas: width TrackHeight, fillMaxHeight) — the CALLER sizes the
         // height through style/class.
@@ -1152,7 +1271,7 @@ export function Slider(props: SliderProps) {
       {/* ── The leading inactive segment (range mode, or a centered slider
           whose value left the track's start): from the track's leading
           edge to the drawn span's start. Outer (leading) corners round;
-          the inner edge is square and carries the thumb gap when the
+          the inner edge is the 2dp inside corner and carries the thumb gap when the
           handle abuts it, else the centered seam (6dp). When it exists,
           the LEADING end stop sits at the segment's start, inset by the
           corner (androidx drawTrack). */}
@@ -1178,6 +1297,8 @@ export function Slider(props: SliderProps) {
               backgroundColor: colors().inactiveTrack,
               borderTopLeftRadius: sizeRow().trackCornerLeading,
               borderBottomLeftRadius: sizeRow().trackCornerLeading,
+              borderTopRightRadius: innerCorner(),
+              borderBottomRightRadius: innerCorner(),
             }}
           >
             <View
@@ -1200,7 +1321,7 @@ export function Slider(props: SliderProps) {
           mode, or between the sorted range slots), or — centered —
           between the center axis and the value. Leading corners round in
           standard single mode; range and centered edges face handles (or
-          the center seam) and stay square. At the spans' minimum widths
+          the center seam) and use the 2dp inside corner. At the spans' minimum widths
           the inner views clamp to 0 and draw nothing. */}
       <If when={trackSlot() === undefined && !vertical()}>
         <View
@@ -1255,6 +1376,8 @@ export function Slider(props: SliderProps) {
               flex: 1,
               marginLeft: trailingGap(),
               backgroundColor: colors().inactiveTrack,
+              borderTopLeftRadius: innerCorner(),
+              borderBottomLeftRadius: innerCorner(),
               borderTopRightRadius: sizeRow().trackCornerTrailing,
               borderBottomRightRadius: sizeRow().trackCornerTrailing,
             }}
@@ -1278,7 +1401,7 @@ export function Slider(props: SliderProps) {
       {/* ── The vertical track (standard sliders, transposed): the
           above/below inactive segments around the active span, each with
           its outer corners + end stop at its outer end; the active span's
-          outer end rounds in standard orientation, both edges stay square
+          outer end rounds in standard orientation, both edges use the 2dp inside corner
           when centered. */}
       <If when={trackSlot() === undefined && vertical() && vScreen().aTop > 0}>
         <View
@@ -1300,6 +1423,8 @@ export function Slider(props: SliderProps) {
               backgroundColor: colors().inactiveTrack,
               borderTopLeftRadius: sizeRow().trackCornerLeading,
               borderTopRightRadius: sizeRow().trackCornerLeading,
+              borderBottomLeftRadius: innerCorner(),
+              borderBottomRightRadius: innerCorner(),
             }}
           >
             <View
@@ -1370,6 +1495,8 @@ export function Slider(props: SliderProps) {
               flex: 1,
               marginTop: vBelowGap(),
               backgroundColor: colors().inactiveTrack,
+              borderTopLeftRadius: innerCorner(),
+              borderTopRightRadius: innerCorner(),
               borderBottomLeftRadius: sizeRow().trackCornerTrailing,
               borderBottomRightRadius: sizeRow().trackCornerTrailing,
             }}
@@ -1422,9 +1549,11 @@ export function Slider(props: SliderProps) {
                           ? g
                           : 1 - g) * 100}%`
                         : (sizeRow().handle - stopSize()) / 2,
-                      marginLeft: -stopSize() / 2,
-                      marginTop: vertical()
+                      marginLeft: vertical()
                         ? -stopSize() / 2
+                        : stopScreenShift(g) - stopSize() / 2,
+                      marginTop: vertical()
+                        ? stopScreenShift(g) - stopSize() / 2
                         : 0,
                       width: stopSize(),
                       height: stopSize(),
@@ -1440,31 +1569,26 @@ export function Slider(props: SliderProps) {
         </View>
       </If>
 
-      {/* ── The inset icon: inside the track's leading end (sizes m/l/xl,
-          standard sliders only). Icon padding from the leading edge;
-          drawn under the handles. Vertical transposes: pinned just inside
-          the track's min end (the hub rows size the icon, none moves it
-          per value — the horizontal build pins it the same way). */}
+      {/* ── The inset icon (sizes m/l/xl, standard sliders only): on the
+          active track's min end, or on the inactive end when the active
+          segment is shorter than the icon (guidelines §Inset icon). */}
       <If when={trackSlot() === undefined && insetIconSpec() !== undefined}>
         <View
           style={{
             pointerEvents: 'none',
+            position: 'absolute',
             ...(vertical()
               ? {
-                  position: 'absolute',
                   left: 0,
                   right: 0,
                   alignItems: 'center',
-                  ...(minAtTop()
-                    ? { top: sizeRow().insetIconPadding }
-                    : { bottom: sizeRow().insetIconPadding }),
+                  ...insetEdge(),
                 }
               : {
-                  position: 'absolute',
-                  left: sizeRow().insetIconPadding,
                   top: trackTop(),
                   height: sizeRow().track,
                   justifyContent: 'center',
+                  ...insetEdge(),
                 }),
           }}
         >
@@ -1483,10 +1607,10 @@ export function Slider(props: SliderProps) {
       <If when={thumbSlot() === undefined}>
         <Handle
           disabled={props.disabled}
-          // Per-end narrowing (androidx's per-thumb focus/drag interaction):
-          // the dragged end or the FOCUSED range thumb narrows; in single
-          // mode the root's focus narrows the one handle.
-          interacted={(dragging() && dragEnd() === 0) || focusEnd() === 0 || (!isRange() && focused())}
+          // Per-end narrowing: the pressed or dragged end, or the focused
+          // range thumb; in single mode the root's focus narrows the one
+          // handle. Pressed is the pointer-down state, before a drag claims.
+          interacted={endEngaged(0)}
           color={colors().handle}
           frac={frac0()}
           yFrac={yFracOf(0)}
@@ -1509,7 +1633,7 @@ export function Slider(props: SliderProps) {
         <If when={isRange()}>
           <Handle
             disabled={props.disabled}
-            interacted={(dragging() && dragEnd() === 1) || focusEnd() === 1}
+            interacted={endEngaged(1)}
             color={colors().handle}
             frac={frac1()}
             height={sizeRow().handle}
@@ -1549,7 +1673,7 @@ export function Slider(props: SliderProps) {
 
       <If when={labelMounted() && !vertical()}>
         <ValueIndicator
-          shown={dragging()}
+          shown={dragging() || pressed()}
           onExited={() => labelMounted.set(false)}
           pct={(activeEnd() === 1
             ? frac1()
@@ -1739,15 +1863,14 @@ interface ValueIndicatorProps {
  * accelerate, 200 ms) with the unmount waiting for it — the tooltip's
  * exit bookkeeping.
  *
- * Positioning: a zero-width anchor View sits at the active handle's x
- * (`pct`%); `items-start` lets the pill shrink-wrap its nowrap label
- * instead of stretching to the 0-width anchor, and the middle wrapper's
- * `-translate-x-1/2` centers the pill ON the handle (the pill itself
- * cannot carry a class translate — the motion's `style` owns the
- * transform while it plays). The pill rides `bottomSpace` (12dp) above
- * the handle top (`value-indicator.active.bottom-space`); its paddings and
- * extra-small corner are the pre-rebuild values (no active token row sizes
- * the container).
+ * Positioning: the pill shrink-wraps its nowrap label and sits with its
+ * bottom edge `bottomSpace` (12dp) above the handle top
+ * (`value-indicator.active.bottom-space`). A zero-size anchor wrapped each
+ * digit onto its own line and painted the pill down over the handle. The
+ * `-translate-x-1/2` wrapper centers the pill on the handle (the pill
+ * itself cannot carry a class translate — the motion's `style` owns the
+ * transform while it plays). Paddings and the extra-small corner are the
+ * pre-rebuild values (no active token row sizes the container).
  */
 /**
  * The pill's enter motion (the createMotion `enter` and a re-grab's replay
@@ -1814,9 +1937,10 @@ function ValueIndicator(props: ValueIndicatorProps) {
   })
 
   return (
-    // Zero-width anchor at the handle's x (12dp above the handle top =
-    // value-indicator.active.bottom-space); `pointerEvents="none"` so the
-    // bubble never intercepts the drag (badge.tsx precedent).
+    // The pill's bottom edge is 12dp above the handle top
+    // (value-indicator.active.bottom-space). `pointerEvents="none"` so the
+    // bubble never intercepts the drag. The label stays one line: a
+    // zero-width anchor was wrapping each digit.
     <View
       testID={props.testID}
       // Decorative text: the slider's own `accessibilityValue` already speaks
@@ -1824,42 +1948,40 @@ function ValueIndicator(props: ValueIndicatorProps) {
       // hides a pressable ancestor's children anyway; Android would expose
       // the Text on its own).
       accessibilityElementsHidden
+      class="-translate-x-1/2"
       style={{
         pointerEvents: 'none',
         position: 'absolute',
         bottom: '100%',
         left: `${props.pct}%`,
-        width: 0,
-        height: 0,
-        alignItems: 'flex-start',
         marginBottom: tokens.valueIndicator.active.bottomSpace(),
+        flexDirection: 'row',
+        alignSelf: 'flex-start',
       }}
     >
-      {/* The pill centers ON the handle via a -50% translate — the one
-          class carry-over from the pre-rebuild build: nsh's TransformStep
-          takes numeric translates only, so the percentage form has no
-          structured equivalent (the motion owns the pill's transform while
-          it plays, hence the wrapper). */}
-      <View class="-translate-x-1/2">
-        <View
-          style={{
-            borderRadius: cornerRadiusFrom(md, 'extraSmall', 20),
-            backgroundColor: colors().valueIndicatorContainer,
-            paddingHorizontal: 8,
-            paddingVertical: 2,
-            flexShrink: 0,
-            ...pill.style,
-          }}
+      {/* `-translate-x-1/2` is on the wrapper: nsh's TransformStep takes
+          numeric translates only, and the motion owns the pill's transform
+          while it plays. */}
+      <View
+        style={{
+          borderRadius: cornerRadiusFrom(md, 'extraSmall', 20),
+          backgroundColor: colors().valueIndicatorContainer,
+          paddingHorizontal: 8,
+          paddingVertical: 2,
+          flexShrink: 0,
+          flexDirection: 'row',
+          ...pill.style,
+        }}
+      >
+        <Text
+          class="whitespace-nowrap"
+          style={[
+            sliderValueTextStyle(tokens),
+            { color: colors().valueIndicatorText },
+          ]}
         >
-          <Text
-            style={[
-              sliderValueTextStyle(tokens),
-              { color: colors().valueIndicatorText },
-            ]}
-          >
-            {props.text}
-          </Text>
-        </View>
+          {props.text}
+        </Text>
       </View>
     </View>
   )

@@ -14,6 +14,7 @@
  *   md.comp.<variant>Card.{hover,focus,pressed}.stateLayer.{color,opacity}
  *   md.comp.<variant>Card.{hover,focus,pressed}.container.elevation
  *   md.comp.<variant>Card.{hover,focus,pressed}.outline.color
+ *   md.comp.<variant>Card.focus.indicator.{color,thickness,outline.offset}
  *   md.comp.<variant>Card.disabled.container.{color,elevation,opacity}
  *   md.comp.<variant>Card.disabled.outline.{color,opacity}
  */
@@ -31,6 +32,18 @@ export interface CardStateTokenContract {
 }
 
 /**
+ * `md.comp.<variant>Card.focus.indicator.*` — the keyboard ring outside the
+ * container. Thickness and offset reference the sys rows (null until a theme
+ * assigns them); the renderer falls back to the specs.md 3dp / 2dp values.
+ */
+export interface CardFocusIndicatorTokenContract {
+  /** Static: the native outline color slot. */
+  readonly color: StaticColor
+  readonly thickness: number | null
+  readonly outline: { readonly offset: number | null }
+}
+
+/**
  * One card set's public contract (`md.comp.<variant>Card.*`).
  *
  * `container.color`/`stateLayer.color` stay `StaticColor` because the card
@@ -42,7 +55,7 @@ export interface CardVariantTokenContract {
   container: { color: StaticColor, elevation: ElevationRow, shape: number }
   outline: { color: AnimatedColor | null, width: number }
   hover: CardStateTokenContract
-  focus: CardStateTokenContract
+  focus: CardStateTokenContract & { indicator: CardFocusIndicatorTokenContract }
   pressed: CardStateTokenContract
   disabled: {
     container: { color: StaticColor | null, elevation: ElevationRow, opacity: number }
@@ -134,9 +147,18 @@ function variantTokens(
     hover: state('hover', variant === 'outlined'
       ? 'outlineVariant'
       : null),
-    focus: state('focus', variant === 'outlined'
-      ? 'onSurface'
-      : null),
+    focus: {
+      ...state('focus', variant === 'outlined'
+        ? 'onSurface'
+        : null),
+      indicator: {
+        color: colorRef('secondary'),
+        thickness: md => md.sys.state.focusIndicator.thickness,
+        outline: {
+          offset: md => md.sys.state.focusIndicator.outerOffset,
+        },
+      },
+    },
     pressed: state('pressed', variant === 'outlined'
       ? 'outlineVariant'
       : null),

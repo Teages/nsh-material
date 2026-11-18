@@ -16,7 +16,7 @@ function CardVariantDemo(props: { variant: CardVariant, label: string }) {
   const presses = signal(0)
 
   return (
-    <View class="w-full flex-col gap-3">
+    <View class="w-full flex-col gap-2">
       <Card variant={props.variant} testID={`demo-card-${props.variant}-static`}>
         <View class="gap-1">
           <Text style={{

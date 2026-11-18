@@ -14,9 +14,14 @@
  * nsh limits: the pill is a FIXED 280pt width — absolutely-positioned children
  * are measured against the anchor's box, so an auto-width pill would collapse
  * and wrap one word per line (the official intrinsic sizing up to
- * `richTooltipMaxWidth` 320dp is the recorded approximation). The measured
- * window clamp lives in ./placement (below/trailing default, 8dp-snapped).
- * The pill container has no tooltip ROLE in nsh (see the UNIMPLEMENTED note):
+ * `richTooltipMaxWidth` 320dp is the recorded approximation). The caret-less
+ * pill is an Overlay below the anchor and aligned to its leading edge
+ * (guidelines "bottom right": the card extends into the free space beside
+ * the parent, and the core flips/clamps it to stay on screen). An Overlay
+ * sits outside ancestor clipping and above later siblings, so a scroll view
+ * cannot crop it and the next section cannot paint over it. ./placement is
+ * the 8dp-snapped form of that rule. The pill container has no tooltip ROLE
+ * in nsh (see the UNIMPLEMENTED note):
  * it stays neutral, its headline/text/link/actions are labeled by their own
  * guidance, and the show edge announces the text. The wrapper mirrors the plain tooltip's anchor/neutral
  * contracts; the pill is a SIBLING of the pressable wrapper (not its child),
@@ -38,6 +43,7 @@ import {
   effect,
   Keyboard,
   keymap,
+  Overlay,
   platform,
   signal,
   Text,
@@ -51,7 +57,8 @@ import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { cornerRadiusFrom } from '../../foundation/token/read'
 import { TOOLTIP_TRANSIENT_MS, TooltipCaret, tooltipPillPlacement } from '../tooltip'
-import { RICH_TOOLTIP_ANCHOR_GAP, richTooltipPlacement } from './placement'
+import { holdTooltip } from '../tooltip/open-tooltips'
+import { RICH_TOOLTIP_ANCHOR_GAP, RICH_TOOLTIP_WINDOW_MARGIN } from './placement'
 import { RICH_TOOLTIP_TOKENS } from './tokens'
 
 export * from './placement'
@@ -80,13 +87,10 @@ const PILL_PADDING_BOTTOM = 8
 const ACTION_MIN_HEIGHT = 36
 
 /**
- * The one-at-a-time registry (guidelines §Transient by default: "Only display
- * one tooltip at a time"). A newly shown tooltip asks every still-shown
- * instance to close. Controlled instances are never force-hidden — their
- * caller receives the existing `onDismiss` request.
+ * Keyboard-focus ring on the anchor. Same local 3dp secondary outline as
+ * the plain tooltip: the hub publishes no tooltip focus-indicator row.
  */
-const richTooltipClosers = new Map<number, () => void>()
-let nextRichTooltipId = 0
+const FOCUS_RING = 3
 
 /**
  * The action host's horizontal padding. Neither source publishes an action
@@ -216,7 +220,7 @@ const IS_ANDROID = platform.os === 'android'
  * with an optional headline, inline link and up to two pressable actions.
  */
 export function RichTooltip(props: RichTooltipProps) {
-  const instanceId = nextRichTooltipId++
+  const md = useMaterialTheme()
   const visible = signal(false)
   // Pointer-over flag (desktop): suspends the transient timer while the
   // pointer rests on the wrapper, and reveals TRANSIENT tooltips on the
@@ -252,15 +256,15 @@ export function RichTooltip(props: RichTooltipProps) {
   // `wrapper="neutral"` keeps the wrapper out of the tree and the Tab order
   // (props doc): the control inside stays the one element and the one stop.
   const neutral = () => props.wrapper === 'neutral'
-  // Measured page-space frames for the default placement and the persistent
-  // tooltip's outside-press hole. The pill is absolute inside this wrapper;
-  // the outer wrapper's page origin converts page coords to local left/top.
+  // The anchor's page frame feeds the persistent tooltip's outside-press
+  // hole. The caret-less pill itself is placed by an Overlay on this anchor,
+  // so it follows the anchor and is not clipped by a scroll ancestor.
   const anchorPage = signal<RichTooltipFrame | undefined>(undefined)
-  const outerPage = signal<{ x: number, y: number } | undefined>(undefined)
-  const pillSize = signal<{ width: number, height: number } | undefined>(undefined)
   const pillPage = signal<RichTooltipFrame | undefined>(undefined)
-  let outerNode: ViewRef | undefined
-  let anchorNode: ViewRef | undefined
+  // A signal, not a plain let: the Overlay's `anchor` is read from JSX, and
+  // the ref is assigned after the first commit. A let captured at body time
+  // would stay undefined.
+  const anchorRef = signal<ViewRef | undefined>(undefined)
   let pillNode: ViewRef | undefined
   /**
    * What the show edge announces and what the anchor's accessibility action
@@ -280,48 +284,36 @@ export function RichTooltip(props: RichTooltipProps) {
       mounted.set(true)
   })
 
-  // One tooltip at a time: a newly shown instance closes every other shown
-  // instance. The registry is a plain Map (not a signal), so closing another
-  // tooltip never feeds back into an effect that re-closes this one.
-  let registered = false
+  // One tooltip at a time, shared with plain tooltips. A controlled
+  // instance cannot clear `open` itself — it asks through `onDismiss`.
+  let releaseSlot: (() => void) | undefined
   effect(() => {
     const isShown = shown()
-    if (isShown && !registered) {
-      for (const [id, close] of richTooltipClosers) {
-        if (id !== instanceId)
-          close()
-      }
-      richTooltipClosers.set(instanceId, () => {
+    if (isShown && releaseSlot === undefined) {
+      releaseSlot = holdTooltip(() => {
         if (props.trigger === 'controlled')
           props.onDismiss?.()
         else
           visible.set(false)
       })
-      registered = true
     }
-    else if (!isShown && registered) {
-      richTooltipClosers.delete(instanceId)
-      registered = false
+    else if (!isShown && releaseSlot !== undefined) {
+      releaseSlot()
+      releaseSlot = undefined
     }
     cleanup(() => {
-      if (registered) {
-        richTooltipClosers.delete(instanceId)
-        registered = false
+      if (releaseSlot !== undefined) {
+        releaseSlot()
+        releaseSlot = undefined
       }
     })
   })
 
   const measureWrapper = () => {
-    const outer = outerNode
-    const anchor = anchorNode
-    if (outer === undefined || anchor === undefined)
+    const anchor = anchorRef()
+    if (anchor === undefined)
       return
-    void Promise.all([
-      outer.measure(),
-      anchor.measure(),
-    ]).then(([o, a]) => {
-      if (o !== null)
-        outerPage.set({ x: o.pagePosition.x, y: o.pagePosition.y })
+    void anchor.measure().then((a) => {
       if (a !== null) {
         anchorPage.set({
           x: a.pagePosition.x,
@@ -366,31 +358,6 @@ export function RichTooltip(props: RichTooltipProps) {
   const persistent = () =>
     (props.action != null || props.secondaryAction != null || props.link != null)
     && props.autoHideMs == null
-
-  // The rich default (no caret) is measured here: page coords from the anchor
-  // and pill, the window clamp from ./placement, then converted back to the
-  // pill's local left/top in this relative wrapper. Before the first measure
-  // the pill's CSS fallback is already below+trailing.
-  const defaultPlacement = computed(() => {
-    if (props.caret != null)
-      return null
-    const anchor = anchorPage()
-    const outer = outerPage()
-    if (anchor === undefined || outer === undefined)
-      return null
-    // Before the pill's first layout, the fixed width is known and the
-    // height is not needed for the preferred below side; the measured height
-    // then enables the bottom-edge flip.
-    const placed = richTooltipPlacement({
-      anchor,
-      pill: pillSize() ?? { width: PILL_WIDTH, height: 0 },
-      window: windowSize(),
-    })
-    return {
-      left: placed.x - outer.x,
-      top: placed.y - outer.y,
-    }
-  })
 
   // A persistent tooltip's outside-interaction layer: four fixed views around
   // the measured anchor+pill union, leaving the anchor and the pill pressable
@@ -495,13 +462,12 @@ export function RichTooltip(props: RichTooltipProps) {
     // the pill's action on iOS (a pressable element hides its children) —
     // the focus order stays parent -> tooltip elements.
     <View
-      ref={node => (outerNode = node)}
       class={`relative ${props.class ?? ''}`}
       style={props.style}
       onLayout={() => measureWrapper()}
     >
       <View
-        ref={node => (anchorNode = node)}
+        ref={node => anchorRef.set(node)}
         testID={props.testID}
         accessible={neutral()
           ? false
@@ -581,6 +547,18 @@ export function RichTooltip(props: RichTooltipProps) {
                 dismissIfFocusLeft()
               }
         }
+        focusStyle={neutral()
+          ? undefined
+          : {
+              backgroundColor: withAlpha(
+                md.sys.color.onSurface(),
+                md.sys.state.focus.stateLayerOpacity(),
+              ),
+              outlineWidth: FOCUS_RING,
+              outlineColor: md.sys.color.secondary(),
+              outlineOffset: FOCUS_RING,
+              outlineStyle: 'solid' as const,
+            }}
         onPress={
           props.trigger === 'controlled'
             ? undefined
@@ -624,12 +602,16 @@ export function RichTooltip(props: RichTooltipProps) {
           }}
         />
       ))}
-      <If when={mounted()}>
+      {/* Caret placements stay in the anchor's box: the triangle is
+          positioned against that box. The caret-less card is an Overlay
+          so a scroll ancestor cannot clip it and the next section cannot
+          paint over it. `shown` is a prop of a stable pill either way, so
+          the exit fade runs on the same instance. */}
+      <If when={mounted() && props.caret != null}>
         <RichTooltipPill
           {...props}
           shown={shown()}
           anchorMid={anchorMid()}
-          defaultPlacement={defaultPlacement()}
           onHide={dismiss}
           onActionFocus={() => actionFocused.set(true)}
           onActionBlur={() => {
@@ -644,8 +626,7 @@ export function RichTooltip(props: RichTooltipProps) {
           onPillRef={(node) => {
             pillNode = node
           }}
-          onPillSize={(size) => {
-            pillSize.set(size)
+          onPillSize={() => {
             void pillNode?.measure().then((frame) => {
               if (frame !== null) {
                 pillPage.set({
@@ -659,6 +640,49 @@ export function RichTooltip(props: RichTooltipProps) {
           }}
           onExited={() => mounted.set(false)}
         />
+      </If>
+      <If when={mounted() && props.caret == null && anchorRef() != null}>
+        <Overlay
+          anchor={anchorRef() ?? null}
+          placement="bottom"
+          align="start"
+          offset={RICH_TOOLTIP_ANCHOR_GAP}
+          margin={RICH_TOOLTIP_WINDOW_MARGIN}
+        >
+          <RichTooltipPill
+            {...props}
+            portaled
+            shown={shown()}
+            anchorMid={anchorMid()}
+            onHide={dismiss}
+            onActionFocus={() => actionFocused.set(true)}
+            onActionBlur={() => {
+              actionFocused.set(false)
+              dismissIfFocusLeft()
+            }}
+            onLinkFocus={() => linkFocused.set(true)}
+            onLinkBlur={() => {
+              linkFocused.set(false)
+              dismissIfFocusLeft()
+            }}
+            onPillRef={(node) => {
+              pillNode = node
+            }}
+            onPillSize={() => {
+              void pillNode?.measure().then((frame) => {
+                if (frame !== null) {
+                  pillPage.set({
+                    x: frame.pagePosition.x,
+                    y: frame.pagePosition.y,
+                    width: frame.bounds.size.width,
+                    height: frame.bounds.size.height,
+                  })
+                }
+              })
+            }}
+            onExited={() => mounted.set(false)}
+          />
+        </Overlay>
       </If>
     </View>
   )
@@ -674,8 +698,11 @@ export function RichTooltip(props: RichTooltipProps) {
 type RichTooltipPillProps = RichTooltipProps & {
   shown: boolean
   anchorMid?: number
-  /** Measured below+trailing local placement for a caret-less tooltip. */
-  defaultPlacement: { left: number, top: number } | null
+  /**
+   * Caret-less pills are placed by the surrounding Overlay, so the pill
+   * itself stays in normal flow. Caret pills keep their absolute frame.
+   */
+  portaled?: boolean
   onHide: () => void
   onActionFocus: () => void
   onActionBlur: () => void
@@ -760,28 +787,21 @@ function RichTooltipPill(props: RichTooltipPillProps) {
   // centering (a percentage translate does not exist): measured from the
   // first layout — 0 until then, corrected on the next frame.
   const halfHeight = signal(0)
-  // Explicit caret placements keep the shared plain-tooltip geometry. The
-  // caret-less default is the rich rule: below+trailing, clamped to the
-  // measured window and snapped by ./placement. Before measurement the CSS
-  // fallback is already below+trailing.
+  // Explicit caret placements keep the shared plain-tooltip geometry.
+  // A portaled caret-less pill is positioned by its Overlay (below, leading
+  // edge, window clamp). The absolute fallback is the same leading edge,
+  // used only if the pill is mounted before the anchor ref exists.
   const placement = () => {
+    if (props.portaled)
+      return { class: '', style: {} }
     if (props.caret != null) {
       return tooltipPillPlacement(props.caret, {
         align: 'leading',
         halfHeight: halfHeight(),
       })
     }
-    if (props.defaultPlacement !== null) {
-      return {
-        class: 'absolute left-0 top-0 z-50',
-        style: {
-          left: props.defaultPlacement.left,
-          top: props.defaultPlacement.top,
-        },
-      }
-    }
     return {
-      class: 'absolute top-full right-0 z-50',
+      class: 'absolute top-full left-0 z-50',
       style: { marginTop: RICH_TOOLTIP_ANCHOR_GAP },
     }
   }

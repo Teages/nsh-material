@@ -29,7 +29,8 @@
  * `borderColor` (`AnimatedColor`); track containers, icon colors and state
  * layers stay `StaticColor` because they feed `blend`/`withAlpha`, the ripple
  * ink and the Icon's Canvas paint. The focus indicator's sys thickness/offset
- * have no published values, so the focus state layer is the cue.
+ * are null in the pinned snapshot; the renderer falls back to the specs.md
+ * 3dp thickness and 2dp outer offset.
  */
 
 import type {
@@ -100,7 +101,10 @@ export interface SwitchTokenContract {
   focus: {
     indicator: {
       color: StaticColor
-      /** null: the sys row has no numeric value in either snapshot. */
+      /**
+       * null: the pinned sys row has no numeric value. The renderer then
+       * uses the specs.md 3dp thickness / 2dp outer offset.
+       */
       thickness: number | null
       offset: number | null
     }
@@ -280,8 +284,10 @@ export const SWITCH_TOKENS: ComponentDefaults<SwitchTokenContract> = {
   focus: {
     indicator: {
       color: colorRef('secondary'),
-      thickness: null,
-      offset: null,
+      // Pinned `md.sys.state.focusIndicator` rows are null. specs.md resolves
+      // them to 3dp / 2dp; the renderer applies that fallback (FOCUS_RING_*).
+      thickness: md => md.sys.state.focusIndicator.thickness,
+      offset: md => md.sys.state.focusIndicator.outerOffset,
     },
   },
 }

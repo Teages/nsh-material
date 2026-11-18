@@ -23,10 +23,10 @@
  *   md.comp.buttonGroup.standard.<size>.betweenSpace
  *   md.comp.buttonGroup.standard.<size>.pressed.item.width.multiplier
  *   md.comp.buttonGroup.standard.<size>.pressed.item.width.motion.spring.{stiffness,damping}
- *   md.comp.buttonGroup.<selected|unselected>.{container,stateLayer}
+ *   md.comp.buttonGroup.<selected|unselected>.{container,outline,stateLayer}
  *   md.comp.buttonGroup.<selected|unselected>.{labelText,icon}.color
  *   md.comp.buttonGroup.<selected|unselected>.disabled.
- *       {container,labelText.color,icon.color,contentOpacity}
+ *       {container,outline,labelText.color,icon.color,contentOpacity}
  *
  * `container.shape` is `md.sys.shape.corner.full`, which has no numeric
  * entry, so it resolves to `height / 2`.
@@ -117,11 +117,18 @@ export interface ButtonGroupStandardSizeTokenContract {
  */
 export interface ButtonGroupStateTokenContract {
   container: StaticColor | null
+  /**
+   * The outlined container stroke. Null means the fill is the container
+   * (the selected secondary-container). The hub publishes no color rows
+   * and forbids a container-less text button (specs.md "Color").
+   */
+  outline: StaticColor | null
   labelText: { color: StaticColor }
   icon: { color: StaticColor }
   stateLayer: StaticColor
   disabled: {
     container: StaticColor | null
+    outline: StaticColor | null
     labelText: { color: StaticColor }
     icon: { color: StaticColor }
     contentOpacity: number
@@ -157,6 +164,12 @@ export interface ButtonGroupTokenContract {
  * caller-owned icon element or `content` node fades at.
  */
 const DISABLED_CONTENT_OPACITY = 0.38
+
+/**
+ * Outlined segmented-button disabled outline opacity (0.12). The hub has no
+ * button-group disabled outline row; the stroke stays visible at rest.
+ */
+const DISABLED_OUTLINE_OPACITY = 0.12
 
 /** A `md.sys.shape.corner.*` reference in a resolved-radius slot. */
 function cornerRef(corner: CornerToken): (md: BaseTheme) => TokenNode<number> {
@@ -240,6 +253,8 @@ export const BUTTON_GROUP_TOKENS: ComponentDefaults<ButtonGroupTokenContract> = 
   },
   selected: {
     container: colorRef('secondaryContainer'),
+    // The fill is the container; a second stroke would stack on it.
+    outline: null,
     labelText: {
       color: colorRef('onSecondaryContainer'),
     },
@@ -251,6 +266,7 @@ export const BUTTON_GROUP_TOKENS: ComponentDefaults<ButtonGroupTokenContract> = 
     disabled: {
       // androidx: a selected segment keeps its fill at full opacity.
       container: derive(md => withAlpha(md.sys.color.secondaryContainer(), 1)),
+      outline: null,
       labelText: {
         color: derive(md => withAlpha(md.sys.color.onSurface(), DISABLED_CONTENT_OPACITY)),
       },
@@ -261,8 +277,10 @@ export const BUTTON_GROUP_TOKENS: ComponentDefaults<ButtonGroupTokenContract> = 
     },
   },
   unselected: {
-    // No unselected container token — androidx draws Color.Transparent.
+    // Transparent fill plus the outline stroke: specs.md "Color" requires a
+    // container style and the outlined one keeps this selected fill.
     container: null,
+    outline: colorRef('outline'),
     labelText: {
       color: colorRef('onSurface'),
     },
@@ -272,6 +290,7 @@ export const BUTTON_GROUP_TOKENS: ComponentDefaults<ButtonGroupTokenContract> = 
     stateLayer: colorRef('onSurface'),
     disabled: {
       container: null,
+      outline: derive(md => withAlpha(md.sys.color.onSurface(), DISABLED_OUTLINE_OPACITY)),
       labelText: {
         color: derive(md => withAlpha(md.sys.color.onSurface(), DISABLED_CONTENT_OPACITY)),
       },

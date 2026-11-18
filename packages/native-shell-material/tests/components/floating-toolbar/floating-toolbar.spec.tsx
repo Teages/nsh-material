@@ -22,6 +22,7 @@ import { createThemeSource, lightSys, materialRef } from '../../../src'
 import {
   floatingToolbarEffectiveExpanded,
   floatingToolbarOverflowCapacity,
+  floatingToolbarScrollEndInset,
 } from '../../../src/components/floating-toolbar'
 import {
   TOOLBAR_DISABLED_OPACITY,
@@ -213,6 +214,12 @@ test('overflow capacity: the measured run decides how many trailing actions move
       padding: 8,
     }),
   ).toBe(5)
+})
+
+test('scroll end inset: a 48dp icon clears the cap of a 64dp full-round bar', () => {
+  // r − sqrt(r² − (cell/2)²) = 32 − sqrt(1024 − 576) ≈ 10.83, rounded up.
+  expect(floatingToolbarScrollEndInset(64, 48)).toBe(11)
+  expect(floatingToolbarScrollEndInset(64, 0)).toBe(0)
 })
 
 test('floating overflow horizontal: measured frame clamps, hidden actions stay reachable through the menu', async () => {

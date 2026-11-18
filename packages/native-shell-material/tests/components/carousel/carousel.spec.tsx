@@ -957,6 +957,15 @@ test('with-outline variant + per-item disabled: a disabled item ignores a press,
 
 /* ─── R22: arrow keys and the header show-all arrow ─── */
 
+function kbWidths(app: { texts: () => string[] }): { w0: number, w1: number } {
+  const text = app.texts().find(entry => entry.startsWith('w0 ')) ?? 'w0 0 w1 0'
+  const match = text.match(/^w0 (\d+) w1 (\d+)$/)
+  return {
+    w0: Number(match?.[1] ?? 0),
+    w1: Number(match?.[2] ?? 0),
+  }
+}
+
 test('keyboard arrows walk the enabled items, skip disabled ones and do not wrap', async () => {
   const app = await open('./tests/fixtures/carousel-keyboard.tsx', { platform: 'macos', clock: {} })
   expect(app.texts()).toContain('index 0 focus -1 pressed -1')
@@ -964,8 +973,17 @@ test('keyboard arrows walk the enabled items, skip disabled ones and do not wrap
   // real focus and the focal/current index together.
   await app.keyboard.press('tab')
   await app.waitFor('text:index 0 focus 0 pressed -1')
+  await app.waitUntil(() => {
+    const { w0, w1 } = kbWidths(app)
+    return w0 > w1 && w1 > 0
+  })
+  const large = kbWidths(app).w0
   await app.keyboard.press('right')
   await app.waitFor('text:index 1 focus 1 pressed -1')
+  // The arrow takes the same snap path as a press: item 1 becomes the large
+  // card, not only the "index" caption.
+  await app.waitUntil(() => kbWidths(app).w1 === large)
+  expect(kbWidths(app).w0 < large).toBe(true)
   // The next Right skips disabled item 2 and lands on 3. This only works
   // while the moved focus has re-bound the carousel keymap (a failed focus
   // leaves the keymap unbound and the index at 1).

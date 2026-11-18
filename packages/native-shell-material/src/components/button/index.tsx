@@ -33,17 +33,18 @@
  */
 
 import type { JSX, ViewRef } from 'nsh'
-import type { IconSource } from '../../foundation/icon'
+import type { IconName, IconSource } from '../../foundation/icon'
 import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
 
 import type { ElevationRow } from '../../foundation/token/material-theme'
 import type { IconButtonInteractionContract, IconButtonTokenContract } from './icon-button-tokens'
 import type { ButtonDisabledContract, ButtonSizeTokenContract, ButtonStateSetContract, ButtonToggleStateContract, ButtonTokenContract } from './tokens'
-import { computed, platform, signal, Text, View } from 'nsh'
+import { Canvas, computed, platform, signal, Text, View } from 'nsh'
 import { Icon, iconData, iconName, isIconifyIcon, isIconSource } from '../../foundation/icon'
 import { noTransitionWhenReduced } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { blend, hitSlopForTarget, settleTransition, springTransition, withAlpha } from '../../foundation/style'
+import { SYS_A11Y } from '../../foundation/theme/tokens/sys'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom } from '../../foundation/token/read'
@@ -76,39 +77,109 @@ export type ButtonIcon = IconSource | JSX.Element
 /**
  * The selected-toggle stroke step: the page says "increase the weight" but
  * publishes no number, so this is one house step above the 2-grid-unit build
- * stroke (and matches CircularProgress's 2.5 stroke).
+ * stroke (and matches CircularProgress's 2.5 stroke). Closed shapes fill
+ * instead (see `FILLED_BUILTIN_ICONS`); the stroke is only the fallback when
+ * no filled glyph exists.
  */
 export const TOGGLE_SELECTED_STROKE_WIDTH = 2.5
+
+/**
+ * Built-in glyphs whose outline is a closed shape. The shared icon set only
+ * strokes; guidelines.md "Icon" wants that shape filled on a default icon
+ * button and on a selected toggle.
+ */
+const FILLED_BUILTIN_ICONS: ReadonlySet<IconName> = new Set(['favorite', 'star'])
 
 /** The icon slot a toggle's current state paints. */
 export interface ToggleIconState {
   readonly icon: ButtonIcon | undefined
   /** A Canvas-only weight approximation; undefined leaves the icon unchanged. */
   readonly strokeWidth: number | undefined
+  /** Paint a built-in closed shape filled instead of stroking it. */
+  readonly filled: boolean
 }
 
 /**
  * The toggle icon RULE: selected prefers the caller's `selectedIcon`, else the
- * regular `icon`; when no selected asset was supplied and the regular icon is
- * a built-in name, the Canvas stroke rises one house step. SVG/Iconify content
- * cannot be reweighted, so it keeps its own asset (the caller supplies a
- * selected one through `selectedIcon`).
+ * regular `icon`. A built-in closed shape fills when this is a default button
+ * (`preferFilled`) or a selected toggle; any other built-in name with no
+ * selected asset takes the house stroke. SVG/Iconify content cannot be
+ * reweighted, so it keeps its own asset.
  */
 export function toggleIconState(state: {
   icon?: ButtonIcon
   selectedIcon?: ButtonIcon
   selected?: boolean
+  /** Default (non-toggle) icon buttons paint a filled glyph. */
+  preferFilled?: boolean
 }): ToggleIconState {
   const selected = state.selected === true
   const icon = selected
     ? state.selectedIcon ?? state.icon
     : state.icon
+  const name = iconName(icon)
+  const supplied = selected && state.selectedIcon !== undefined
+  const filled = !supplied
+    && name !== undefined
+    && FILLED_BUILTIN_ICONS.has(name)
+    && (selected || state.preferFilled === true)
   const strokeWidth = selected
-    && state.selectedIcon === undefined
-    && iconName(icon) !== undefined
+    && !supplied
+    && name !== undefined
+    && !filled
     ? TOGGLE_SELECTED_STROKE_WIDTH
     : undefined
-  return { icon, strokeWidth }
+  return { icon, strokeWidth, filled }
+}
+
+/**
+ * A number a caller put on `style.width` / `style.height` (the last entry
+ * wins, matching style-array merge). Strings and signals are left to the
+ * style prop itself.
+ */
+function readStyleLength(style: unknown, key: 'width' | 'height'): number | undefined {
+  if (Array.isArray(style)) {
+    let found: number | undefined
+    for (const entry of style)
+      found = readStyleLength(entry, key) ?? found
+    return found
+  }
+  if (style !== null && typeof style === 'object' && key in style) {
+    const value = (style as Record<string, unknown>)[key]
+    if (typeof value === 'number')
+      return value
+  }
+  return undefined
+}
+
+/**
+ * The press host's frame. The border box is at least the 48dp target
+ * (specs.md "Target sizes"); equal negative margins keep the margin box —
+ * what a parent measures — on the visual container. Web hit-tests
+ * `elementFromPoint` against the border box, so `hitSlop` never grows it.
+ */
+export function iconButtonTouchFrame(
+  width: number,
+  height: number,
+  minTarget: number = SYS_A11Y.minTouchTarget,
+): {
+  width: number
+  height: number
+  marginTop: number
+  marginRight: number
+  marginBottom: number
+  marginLeft: number
+} {
+  const targetWidth = Math.max(width, minTarget)
+  const targetHeight = Math.max(height, minTarget)
+  return {
+    width: targetWidth,
+    height: targetHeight,
+    marginTop: (height - targetHeight) / 2,
+    marginRight: (width - targetWidth) / 2,
+    marginBottom: (height - targetHeight) / 2,
+    marginLeft: (width - targetWidth) / 2,
+  }
 }
 
 export interface ButtonProps {
@@ -116,7 +187,7 @@ export interface ButtonProps {
   ref?: ViewRef | ((node: ViewRef) => void)
   /** Visual emphasis: "filled" (default) > "tonal" > "elevated" > "outlined" > "text". */
   variant?: ButtonVariant
-  /** Expressive size: xs 32, sm 40, md 56 (default), lg 96, xl 136 high. */
+  /** Expressive size: xs 32, sm 40 (default), md 56, lg 96, xl 136 high. */
   size?: ButtonSize
   /** Container silhouette: "round" (default, pill) or "square" (per-size corner). */
   shape?: ButtonShape
@@ -328,19 +399,69 @@ export function buttonColors(
 }
 
 /**
+ * Filled favorite / star, tracing the same 24-grid as foundation/icon.tsx
+ * and painting the interior. The shared set only strokes, and that module
+ * is shared, so the fill lives with the button that needs it.
+ */
+function FilledBuiltinIcon(props: { name: 'favorite' | 'star', size: number, color: string }) {
+  return (
+    <Canvas
+      style={{ width: props.size, height: props.size, flexShrink: 0 }}
+      draw={(cx) => {
+        const scale = props.size / 24
+        cx.scale(scale, scale)
+        cx.fillStyle = props.color
+        cx.strokeStyle = props.color
+        cx.lineWidth = 2
+        cx.lineCap = 'round'
+        cx.lineJoin = 'round'
+        cx.beginPath()
+        if (props.name === 'favorite') {
+          cx.arc(7.5, 8.5, 4.5, Math.PI, Math.PI * 2)
+          cx.arc(16.5, 8.5, 4.5, Math.PI, Math.PI * 2)
+          cx.lineTo(12, 20)
+          cx.lineTo(3, 8.5)
+        }
+        else {
+          const points: [number, number][] = []
+          for (let i = 0; i < 10; i++) {
+            const a = -Math.PI / 2 + (i * Math.PI) / 5
+            const r = i % 2 === 0
+              ? 8.8
+              : 3.7
+            points.push([12 + r * Math.cos(a), 13 + r * Math.sin(a)])
+          }
+          cx.moveTo(points[0][0], points[0][1])
+          for (let i = 1; i < 10; i++)
+            cx.lineTo(points[i][0], points[i][1])
+        }
+        cx.closePath()
+        cx.fill()
+        cx.stroke()
+      }}
+    />
+  )
+}
+
+/**
  * Renders an icon slot per the icon contract (name → sized + colored Icon;
- * element → untouched).
+ * element → untouched). `filled` swaps a closed built-in for
+ * {@link FilledBuiltinIcon}.
  */
 function renderIconSlot(
   spec: ButtonIcon | undefined,
   size: number,
   color: string,
   strokeWidth?: number,
+  filled?: boolean,
 ): JSX.Element | null {
   if (spec === undefined)
     return null
+  const name = iconName(spec)
+  if (filled && (name === 'favorite' || name === 'star'))
+    return <FilledBuiltinIcon name={name} size={size} color={color} />
   return isIconSource(spec)
-    ? <Icon name={iconName(spec)} icon={iconData(spec)} size={size} color={color} strokeWidth={strokeWidth} />
+    ? <Icon name={name} icon={iconData(spec)} size={size} color={color} strokeWidth={strokeWidth} />
     : spec
 }
 
@@ -399,7 +520,8 @@ function LoadingSlot(props: { icon?: JSX.Element, spinner: JSX.Element }) {
  */
 export function Button(props: ButtonProps) {
   const variant = props.variant ?? 'filled'
-  const size = props.size ?? 'md'
+  // specs.md Configurations: Size defaults to Small (40dp) for M3 and Expressive.
+  const size = props.size ?? 'sm'
   const shape = props.shape ?? 'round'
   const ripple = createRipple()
   /**
@@ -485,6 +607,22 @@ export function Button(props: ButtonProps) {
     return c.container === null
       ? withAlpha(layer.color, layer.opacity)
       : blend(c.container, layer.color, layer.opacity)
+  }
+
+  /**
+   * Resting fill, with the hover/focus layer composited in. The layer also
+   * lives on hoverStyle/focusStyle; repeating it here is what paints it on a
+   * transparent container (text, outlined), whose focusStyle fill does not
+   * show on the web in light.
+   */
+  const containerBackground = (): string | undefined => {
+    if (!props.disabled && !props.loading && !pressedState()) {
+      if (focusedState())
+        return layeredBackground(colors().focused) ?? undefined
+      if (hoveredState())
+        return layeredBackground(colors().hovered) ?? undefined
+    }
+    return colors().container ?? undefined
   }
 
   /**
@@ -612,7 +750,7 @@ export function Button(props: ButtonProps) {
             ? sz.outlined.outline.width()
             : 0,
           borderColor: colors().outline ?? undefined,
-          backgroundColor: colors().container ?? undefined,
+          backgroundColor: containerBackground(),
           ...(colors().elevation.boxShadow === null
             ? {}
             : { boxShadow: colors().elevation.boxShadow }),
@@ -625,7 +763,12 @@ export function Button(props: ButtonProps) {
           ...(props.fullWidth
             ? { width: '100%' }
             : {}),
-          transitionProperty: 'backgroundColor, borderRadius, borderColor',
+          // Snap the fill on a transparent container: a background-color
+          // transition from an omitted transparent color never paints the
+          // light focus layer on the web.
+          transitionProperty: colors().container === null
+            ? 'borderRadius, borderColor'
+            : 'backgroundColor, borderRadius, borderColor',
           // One curve per view covers both the colors and the corner morph.
           // The spring projection folds fastSpatial's overshoot into its
           // bezier (y peaks ≈1.09); Android's transition engine lerps colors
@@ -662,6 +805,9 @@ export function Button(props: ButtonProps) {
       focusStyle={{
         backgroundColor: layeredBackground(colors().focused) ?? undefined,
       }}
+      focusVisibleStyle={{
+        backgroundColor: layeredBackground(colors().focused) ?? undefined,
+      }}
       activeStyle={{
         borderRadius: pressedCorner(sz),
       }}
@@ -693,7 +839,7 @@ export function Button(props: ButtonProps) {
             />
           )
         : (
-            renderIconSlot(leadingIcon().icon, sz.icon.size(), colors().icon, leadingIcon().strokeWidth)
+            renderIconSlot(leadingIcon().icon, sz.icon.size(), colors().icon, leadingIcon().strokeWidth, leadingIcon().filled)
           )}
       {props.children
         ?? (props.label != null
@@ -788,9 +934,9 @@ export interface IconButtonProps {
    */
   icon: ButtonIcon
   /**
-   * The icon while this button is a SELECTED toggle. Omitted, the regular
-   * `icon` is reused and a built-in glyph gains a heavier Canvas stroke; a
-   * caller asset (SVG/Iconify/element) is used as-is.
+   * The icon while this button is a SELECTED toggle. Omitted, a closed
+   * built-in (favorite, star) fills and any other built-in gains a heavier
+   * Canvas stroke; a caller asset (SVG/Iconify/element) is used as-is.
    */
   selectedIcon?: ButtonIcon
   /**
@@ -826,6 +972,9 @@ export interface IconButtonProps {
    * control's own keyboard focus also reveals it. With no explicit
    * `accessibilityLabel`, the tooltip text is the button's accessible name
    * (tooltips/guidelines.md: "Use plain tooltips to label icon-only buttons").
+   * When this is omitted, the accessibility label is the tooltip
+   * (icon-buttons/accessibility.md "Hover": on web, show a tooltip with the
+   * accessibility label).
    */
   tooltip?: string
   /**
@@ -977,9 +1126,9 @@ export function iconButtonColors(
  * for the same reason: bodies run once, so post-mount prop flips must
  * re-resolve there or the frame/colors would freeze at mount. The 48dp
  * accessibility target (hub: "Extra small and small icon buttons must
- * have a target size of 48x48dp or larger") is lifted by hit-slop over
- * BOTH axes — the narrow widths of the two small sizes are under 48dp
- * wide.
+ * have a target size of 48x48dp or larger") is hit-slop on native. Web
+ * hit-tests the border box (`elementFromPoint`), so there the press host
+ * grows to 48dp and negative margins keep the visual margin box.
  */
 export function IconButton(props: IconButtonProps) {
   const ripple = createRipple()
@@ -1090,8 +1239,79 @@ export function IconButton(props: IconButtonProps) {
       icon: props.icon,
       selectedIcon: props.selectedIcon,
       selected: props.selected === true,
+      // Default buttons fill; a passed `selected` (true or false) is a toggle.
+      preferFilled: props.selected === undefined,
     }),
   )
+
+  /**
+   * The visible container. A caller `style` width/height wins, matching the
+   * merge below. Called from JSX.
+   */
+  const visualSize = () => ({
+    width: readStyleLength(props.style, 'width') ?? geo().width,
+    height: readStyleLength(props.style, 'height') ?? geo().s.container.height(),
+  })
+  const faceStyle = () => [
+    {
+      width: geo().width,
+      height: geo().s.container.height(),
+      borderRadius: restRadius(),
+      borderWidth: colors().outline
+        ? geo().s.outlined.outline.width()
+        : 0,
+      borderColor: colors().outline ?? undefined,
+      backgroundColor: colors().container ?? undefined,
+      alignItems: 'center' as const,
+      justifyContent: 'center' as const,
+      transitionProperty: 'backgroundColor, borderRadius, borderColor',
+      // Android settles instead of the overshoot bezier — Button's
+      // rationale above (the engine's unclamped color lerp wraps the
+      // overshoot lobe into garbage frames on a toggle flip).
+      ...(IS_ANDROID
+        ? settleTransition(
+            geo().s.pressed.container.cornerSize.motion.spring(),
+            bezierFrom(md, 'standard'),
+          )
+        : springTransition(
+            geo().s.pressed.container.cornerSize.motion.spring(),
+            bezierFrom(md, 'standard'),
+          )),
+      ...noTransitionWhenReduced(),
+      overflow: 'hidden' as const,
+    },
+    props.style,
+  ]
+  /**
+   * Web paints hover/focus/press on the visual element (its own background
+   * and radius — not an overlay child). The hit host is larger and
+   * transparent, so a host hoverStyle would fill the 48dp box.
+   */
+  const webFaceState = () => {
+    const background = focusedState()
+      ? layeredBackground(colors().focused)
+      : hoveredState()
+        ? layeredBackground(colors().hovered)
+        : undefined
+    return {
+      ...(background != null
+        ? { backgroundColor: background }
+        : {}),
+      ...(pressedState()
+        ? {
+            borderRadius: geo().s.pressed.container.shape(),
+          }
+        : {}),
+      pointerEvents: 'none' as const,
+    }
+  }
+  const tooltipLabel = () => {
+    if (props.tooltip != null && props.tooltip !== '')
+      return props.tooltip
+    if (props.accessibilityLabel != null && props.accessibilityLabel !== '')
+      return props.accessibilityLabel
+    return undefined
+  }
 
   const control = (
     <View
@@ -1120,13 +1340,25 @@ export function IconButton(props: IconButtonProps) {
             }
           : undefined
       }
-      hitSlop={hitSlopForTarget(geo().width, geo().s.container.height())}
+      hitSlop={platform.os === 'web'
+        ? undefined
+        : hitSlopForTarget(geo().width, geo().s.container.height())}
       testID={props.testID}
       onTouchStart={(e) => {
-        if (!props.disabled) {
-          captureRippleLayer()
+        if (props.disabled)
+          return
+        captureRippleLayer()
+        if (platform.os !== 'web') {
           ripple.touchProps.onTouchStart(e)
+          return
         }
+        const visual = visualSize()
+        const frame = iconButtonTouchFrame(visual.width, visual.height)
+        ripple.touchProps.onTouchStart({
+          ...e,
+          locationX: e.locationX - (frame.width - visual.width) / 2,
+          locationY: e.locationY - (frame.height - visual.height) / 2,
+        })
       }}
       onMouseEnter={() => {
         if (!props.disabled)
@@ -1153,13 +1385,28 @@ export function IconButton(props: IconButtonProps) {
           return
         captureRippleLayer()
         pressedState.set(true)
-        ripple.touchProps.onPressDown(e)
+        if (platform.os !== 'web') {
+          ripple.touchProps.onPressDown(e)
+          return
+        }
+        const visual = visualSize()
+        const frame = iconButtonTouchFrame(visual.width, visual.height)
+        const dx = (frame.width - visual.width) / 2
+        const dy = (frame.height - visual.height) / 2
+        ripple.touchProps.onPressDown({
+          ...e,
+          position: e.position
+            ? { x: e.position.x - dx, y: e.position.y - dy }
+            : e.position,
+        })
       }}
       onPressUp={() => {
         pressedState.set(false)
         ripple.touchProps.onPressUp()
       }}
-      onLayout={ripple.touchProps.onLayout}
+      onLayout={platform.os === 'web'
+        ? undefined
+        : ripple.touchProps.onLayout}
       android={{
         ripple: {
           color: withAlpha(rippleLayer().color, rippleLayer().opacity),
@@ -1167,62 +1414,73 @@ export function IconButton(props: IconButtonProps) {
         },
       }}
       class={props.class}
-      style={[
-        {
-          width: geo().width,
-          height: geo().s.container.height(),
-          borderRadius: restRadius(),
-          borderWidth: colors().outline
-            ? geo().s.outlined.outline.width()
-            : 0,
-          borderColor: colors().outline ?? undefined,
-          backgroundColor: colors().container ?? undefined,
-          alignItems: 'center',
-          justifyContent: 'center',
-          transitionProperty: 'backgroundColor, borderRadius, borderColor',
-          // Android settles instead of the overshoot bezier — Button's
-          // rationale above (the engine's unclamped color lerp wraps the
-          // overshoot lobe into garbage frames on a toggle flip).
-          ...(IS_ANDROID
-            ? settleTransition(
-                geo().s.pressed.container.cornerSize.motion.spring(),
-                bezierFrom(md, 'standard'),
-              )
-            : springTransition(
-                geo().s.pressed.container.cornerSize.motion.spring(),
-                bezierFrom(md, 'standard'),
-              )),
-          ...noTransitionWhenReduced(),
-          overflow: 'hidden',
-        },
-        props.style,
-      ]}
-      hoverStyle={{
-        backgroundColor: layeredBackground(colors().hovered) ?? undefined,
-      }}
-      focusStyle={{
-        backgroundColor: layeredBackground(colors().focused) ?? undefined,
-      }}
-      activeStyle={{
-        borderRadius: geo().s.pressed.container.shape(),
-      }}
+      style={platform.os === 'web'
+        ? (() => {
+            const visual = visualSize()
+            const frame = iconButtonTouchFrame(visual.width, visual.height)
+            return {
+              width: frame.width,
+              height: frame.height,
+              marginTop: frame.marginTop,
+              marginRight: frame.marginRight,
+              marginBottom: frame.marginBottom,
+              marginLeft: frame.marginLeft,
+              alignItems: 'center' as const,
+              justifyContent: 'center' as const,
+            }
+          })()
+        : faceStyle()}
+      hoverStyle={platform.os === 'web'
+        ? undefined
+        : {
+            backgroundColor: layeredBackground(colors().hovered) ?? undefined,
+          }}
+      focusStyle={platform.os === 'web'
+        ? undefined
+        : {
+            backgroundColor: layeredBackground(colors().focused) ?? undefined,
+          }}
+      activeStyle={platform.os === 'web'
+        ? undefined
+        : {
+            borderRadius: geo().s.pressed.container.shape(),
+          }}
     >
-      {/* The pressed ink (non-Android): clipped by this view's own rounded,
-       morphing frame (overflow:hidden above); color = the press-time state
-       layer (frozen per press, see rippleLayer). */}
-      {IS_ANDROID
-        ? null
-        : ripple.ink(rippleLayer().color)}
-      {renderIconSlot(iconState().icon, geo().s.icon.size(), colors().content, iconState().strokeWidth)}
+      {platform.os === 'web'
+        ? (
+            <View
+              onLayout={ripple.touchProps.onLayout}
+              style={[
+                ...faceStyle(),
+                webFaceState(),
+              ]}
+            >
+              {IS_ANDROID
+                ? null
+                : ripple.ink(rippleLayer().color)}
+              {renderIconSlot(iconState().icon, geo().s.icon.size(), colors().content, iconState().strokeWidth, iconState().filled)}
+            </View>
+          )
+        : (
+            <>
+              {/* The pressed ink (non-Android): clipped by this view's own rounded,
+               morphing frame (overflow:hidden above); color = the press-time state
+               layer (frozen per press, see rippleLayer). */}
+              {IS_ANDROID
+                ? null
+                : ripple.ink(rippleLayer().color)}
+              {renderIconSlot(iconState().icon, geo().s.icon.size(), colors().content, iconState().strokeWidth, iconState().filled)}
+            </>
+          )}
     </View>
   )
 
   return (
-    <If when={props.tooltip != null} else={control}>
+    <If when={tooltipLabel() != null} else={control}>
       <Tooltip
-        label={props.tooltip ?? ''}
+        label={tooltipLabel() ?? ''}
         wrapper="neutral"
-        reveal={props.tooltip != null && tooltipFocused()}
+        reveal={tooltipFocused()}
         testID={props.testID
           ? `${props.testID}-tooltip`
           : undefined}

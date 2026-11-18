@@ -120,8 +120,9 @@ export const MENU_TOKENS: ComponentDefaults<MenuTokenContract> = {
     color: colorRef('onSurfaceVariant'),
     ...typescaleColumns(TRAILING_TEXT_ROLE, TRAILING_TEXT_COLUMNS),
   },
-  // The two numeric rows are addressable nulls: neither snapshot publishes
-  // them, so no ring is drawn until a theme assigns both.
+  // Addressable sys rows. Both snapshots leave them null; the renderer then
+  // draws the specs.md 3dp / -3dp ring (FOCUS_RING_* in ./index.tsx). A theme
+  // that assigns either value replaces that fallback.
   focus: {
     indicator: {
       color: colorRef('secondary'),

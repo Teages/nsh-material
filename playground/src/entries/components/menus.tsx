@@ -323,6 +323,9 @@ function ScrollableMenuDemo() {
             open={open()}
             onDismiss={() => open.set(false)}
             scrollable
+            // Below the window cap (14 × 48dp + padding), so a 900px viewport
+            // still shows the persistent scrollbar.
+            maxHeight={240}
             testID="demo-menu-scroll"
           >
             {SCROLL_CHOICES.map((choice, index) => (

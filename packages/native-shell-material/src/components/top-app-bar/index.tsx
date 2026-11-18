@@ -139,10 +139,24 @@ export interface TopAppBarProps {
    */
   subtitle?: string
   /**
-   * Leading element — a navigation icon NAME or usually a menu/back
-   * `<IconButton>` / `<Icon name="…" size={24} />` element.
+   * Leading element — a navigation icon NAME (the bar renders a labeled
+   * 48dp button in the leading-icon color) or a caller-built element
+   * (usually a menu/back `<IconButton>`, which owns its own press).
    */
   leading?: TopAppBarIcon
+  /**
+   * Press on a NAME leading icon (the bar's own button). An element
+   * `leading` owns its press and ignores this.
+   */
+  onLeadingPress?: () => void
+  /**
+   * Spoken name of a NAME leading icon. Defaults to the navigation
+   * convention: "menu" → Menu, "arrow-back" → Back, otherwise the
+   * humanized icon name.
+   */
+  leadingAccessibilityLabel?: string
+  /** testID of a NAME leading button. Defaults to `${testID}-leading`. */
+  leadingTestID?: string
   /**
    * Trailing action elements (usually IconButtons), spaced with the
    * 0dp icon-button-space token. With `adaptiveActions` the actions that
@@ -165,10 +179,11 @@ export interface TopAppBarProps {
    */
   actionLabels?: string[]
   /**
-   * Called with the action's index when it is chosen from the OVERFLOW
-   * menu. Caller elements own their inline `onPress`; the menu path
-   * cannot invoke it (androidx items carry both a slot and a menu
-   * content — a JSX element cannot be introspected).
+   * Called with the action's index when a NAME action is pressed inline
+   * or chosen from the OVERFLOW menu. A descriptor uses its own
+   * `onPress`. A caller element owns its inline `onPress`; the menu path
+   * cannot invoke it (a JSX element cannot be introspected), so the
+   * index is reported instead.
    */
   onActionPress?: (index: number) => void
   /**
@@ -253,13 +268,91 @@ const TITLE_BOTTOM_PADDING: Readonly<Record<'medium' | 'large', number>> = {
   large: 28,
 }
 /**
- * The overflow indicator's width and an unmeasured action's estimate: neither
- * source publishes them, so both use the 48dp minimum target.
+ * Flexible headlines wrap to two lines (guidelines Headline: "two lines
+ * maximum") and the bar grows to keep that stack under the icon row.
  */
-const OVERFLOW_INDICATOR_WIDTH = 48
-const ACTION_WIDTH_ESTIMATE = 48
+const FLEXIBLE_TITLE_LINES = 2
+/**
+ * The icon button's box. accessibility.md requires a 48dp target; the hub's
+ * focus ring is 3dp secondary with a 2dp outer offset (the search-bar focus
+ * indicator rows). `md.sys.state.focusIndicator` is null in the pinned theme,
+ * so the ring lives here rather than reading that empty row.
+ */
+const TOUCH_TARGET = 48
+const FOCUS_RING_THICKNESS = 3
+const FOCUS_RING_OFFSET = 2
+/**
+ * The overflow indicator's width and an unmeasured action's estimate: both
+ * are the touch target the bar's own buttons lay out at.
+ */
+const OVERFLOW_INDICATOR_WIDTH = TOUCH_TARGET
+const ACTION_WIDTH_ESTIMATE = TOUCH_TARGET
 /** No source publishes a scroll distance: the legacy 8dp tint/elevation threshold. */
 const ELEVATE_THRESHOLD = 8
+
+/**
+ * Spoken name for a name-slot navigation icon. The common glyphs use the
+ * action they perform (guidelines Leading button: Menu or Back).
+ */
+function navigationLabel(spec: IconSource): string {
+  const name = iconName(spec)
+  if (name === 'menu')
+    return 'Menu'
+  if (name === 'arrow-back')
+    return 'Back'
+  if (name === 'search')
+    return 'Search'
+  if (name === 'close')
+    return 'Close'
+  if (name === 'more-vert')
+    return 'More'
+  if (name === undefined)
+    return 'Navigation'
+  return name.replace(/-/g, ' ').replace(/\b\w/g, letter => letter.toUpperCase())
+}
+
+/**
+ * An app-bar icon button: 48dp target, the slot's icon color, the focus
+ * state layer (IconButton) plus the 3dp secondary ring on the focused
+ * element itself.
+ */
+function AppBarIconButton(props: {
+  icon: JSX.Element
+  accessibilityLabel: string
+  onPress?: () => void
+  disabled?: boolean
+  expanded?: boolean
+  testID?: string
+}) {
+  const md = useMaterialTheme()
+  const focused = signal(false)
+  return (
+    <IconButton
+      variant="standard"
+      icon={props.icon}
+      accessibilityLabel={props.accessibilityLabel}
+      disabled={props.disabled}
+      expanded={props.expanded}
+      onPress={props.onPress}
+      onFocus={() => focused.set(true)}
+      onBlur={() => focused.set(false)}
+      testID={props.testID}
+      style={{
+        width: TOUCH_TARGET,
+        height: TOUCH_TARGET,
+        borderRadius: TOUCH_TARGET / 2,
+        outlineWidth: focused()
+          ? FOCUS_RING_THICKNESS
+          : 0,
+        outlineColor: md.sys.color.secondary(),
+        outlineOffset: FOCUS_RING_OFFSET,
+        outlineStyle: focused()
+          ? 'solid'
+          : 'none',
+      }}
+    />
+  )
+}
 
 /**
  * Renders an icon slot per the icon contract (name → sized + colored
@@ -293,6 +386,7 @@ function OverflowActions(props: {
   count: number
   actionLabel: (action: TopAppBarActionItem, index: number) => string
   onActionPress?: (index: number) => void
+  icon: JSX.Element
 }) {
   /** The host view: the overflow menu's overlay anchor. */
   let host: ViewRef | undefined
@@ -301,9 +395,8 @@ function OverflowActions(props: {
       ref={node => (host = node)}
       style={{ position: 'relative', flexDirection: 'row', alignItems: 'center' }}
     >
-      <IconButton
-        variant="standard"
-        icon="more-vert"
+      <AppBarIconButton
+        icon={props.icon}
         accessibilityLabel="More options"
         expanded={props.overflowOpen()}
         onPress={() => props.overflowOpen.update(open => !open)}
@@ -458,6 +551,10 @@ export function TopAppBar(props: TopAppBarProps) {
   const leadingWidth = signal(0)
   const actionWidths = signal<number[]>([])
   const overflowOpen = signal(false)
+  // Intrinsic single-line title width (adaptive actions reserve it before
+  // fitting icons) and the wrapped flexible title stack's height.
+  const titleWidth = signal(0)
+  const titleStackHeight = signal(0)
   // The custom second row's measured height (when `secondRowHeight` is
   // not given).
   const secondRowHeight = signal(0)
@@ -624,10 +721,16 @@ export function TopAppBar(props: TopAppBarProps) {
       : (props.size ?? 'small')
 
   // The size's expanded height (with-subtitle honored) before any offset.
-  const baseHeight = () =>
-    collapsed()
-      ? chromeHeight()
-      : expandedHeightOf(chromeSize())
+  // A flexible bar grows past the token when a wrapped headline (two lines)
+  // no longer fits under the icon row — the title stays below the icons.
+  const baseHeight = () => {
+    if (collapsed())
+      return chromeHeight()
+    const token = expandedHeightOf(chromeSize())
+    if (chromeSize() === 'small' || titleStackHeight() <= 0)
+      return token
+    return Math.max(token, chromeHeight() + titleStackHeight())
+  }
 
   // The custom second row's contribution (measured unless given).
   const secondRowExtra = () =>
@@ -668,15 +771,42 @@ export function TopAppBar(props: TopAppBarProps) {
   // label "More options", rows labeled).
   const actionList = () => props.actions ?? []
 
+  /**
+   * Width held for the headline before any trailing action is placed
+   * (guidelines: don't truncate the headline; resizing moves actions into
+   * the overflow). Capped so the overflow indicator can still show when
+   * the title itself is wider than the bar.
+   */
+  const titleReserve = () => {
+    if (!props.adaptiveActions)
+      return 0
+    const measured = titleWidth()
+    if (measured <= 0)
+      return 0
+    const pads = (props.leading !== undefined
+      ? TITLE_HORIZONTAL_PADDING
+      : TITLE_INSET + TITLE_HORIZONTAL_PADDING) + TITLE_HORIZONTAL_PADDING
+    const wanted = measured + pads
+    const ceiling = barWidth()
+      - leadingWidth()
+      - tokens.leadingSpace()
+      - tokens.trailingSpace()
+      - OVERFLOW_INDICATOR_WIDTH
+    return Math.max(0, Math.min(wanted, ceiling))
+  }
+
   const visibleActionCount = () => {
     const list = actionList()
     if (!props.adaptiveActions || list.length === 0)
       return list.length
-    const available
-      = barWidth() - leadingWidth() - tokens.leadingSpace() - tokens.trailingSpace()
+    const available = barWidth()
+      - leadingWidth()
+      - tokens.leadingSpace()
+      - tokens.trailingSpace()
+      - titleReserve()
     // Not measured yet (the first layout pass): render everything, then
     // converge once onLayout reports the real geometry.
-    if (available <= 0)
+    if (barWidth() <= 0)
       return list.length
     const cap = props.maxVisibleActions ?? Number.POSITIVE_INFINITY
     const widths = actionWidths()
@@ -736,27 +866,28 @@ export function TopAppBar(props: TopAppBarProps) {
   }
 
   /**
-   * An action's visible slot. A descriptor is rendered by the app bar as an
-   * IconButton so the action is ONE element whose name carries the badge
-   * text; the badge pins to the icon's top-trailing corner and its subtree is
-   * hidden from assistive tech (its text is already in the button's name).
-   * The legacy forms are unchanged: a name draws the trailing icon, an
-   * element passes through.
+   * An action's visible slot. A name or a descriptor is the bar's own
+   * button (one element; a descriptor's name carries the badge text). The
+   * badge pins to the icon's top-trailing corner and its subtree is hidden
+   * from assistive tech. A caller element passes through.
    */
   const actionSlot = (action: TopAppBarActionItem, index: number): JSX.Element => {
     if (!isActionDescriptor(action)) {
-      return isIconSource(action)
-        ? (
-            <Icon
-              name={iconName(action)}
-              icon={iconData(action)}
-              size={chromeIconSize()}
-              color={tokens.trailingIcon.color()}
-            />
-          )
-        : (
-            action
-          )
+      if (!isIconSource(action))
+        return action
+      const icon = renderSlot(action, tokens.trailingIcon.color(), chromeIconSize())
+      if (icon === null)
+        return <View />
+      return (
+        <AppBarIconButton
+          icon={icon}
+          accessibilityLabel={actionSpokenName(action, index)}
+          onPress={() => props.onActionPress?.(index)}
+          testID={props.testID
+            ? `${props.testID}-action-${index}`
+            : undefined}
+        />
+      )
     }
     // The icon source/element at the chrome row's icon size, in the app
     // bar's trailing-icon color (the same slot contract the row uses).
@@ -784,10 +915,12 @@ export function TopAppBar(props: TopAppBarProps) {
         </View>
       )
     }
+    const control = badgedIcon()
+    if (control === null)
+      return <View />
     return (
-      <IconButton
-        variant="standard"
-        icon={badgedIcon()}
+      <AppBarIconButton
+        icon={control}
         accessibilityLabel={actionSpokenName(action, index)}
         disabled={action.disabled}
         onPress={action.onPress}
@@ -831,7 +964,21 @@ export function TopAppBar(props: TopAppBarProps) {
         })}
         {overflowed > 0
           ? (
-              <OverflowActions testID={props.testID} overflowOpen={overflowOpen} list={list} count={count} actionLabel={actionLabel} onActionPress={props.onActionPress} />
+              <OverflowActions
+                testID={props.testID}
+                overflowOpen={overflowOpen}
+                list={list}
+                count={count}
+                actionLabel={actionLabel}
+                onActionPress={props.onActionPress}
+                icon={(
+                  <Icon
+                    name="more-vert"
+                    size={chromeIconSize()}
+                    color={tokens.trailingIcon.color()}
+                  />
+                )}
+              />
             )
           : null}
       </View>
@@ -845,11 +992,34 @@ export function TopAppBar(props: TopAppBarProps) {
   // size's own. Small/collapsed titles clamp to 1 line (hub: don't wrap
   // small); flexible titles wrap freely (hub: don't truncate).
 
-  // The leading slot: measured when the bar adapts (its real width is
-  // subtracted from the bar's width before fitting actions); otherwise
-  // rendered exactly as before (no extra node in the legacy tree).
+  // The leading slot. A name is the bar's own navigation button (labeled,
+  // 48dp, leading-icon color, focus ring). An element passes through.
+  // Measured when the bar adapts so its real width is subtracted before
+  // fitting actions.
+  const leadingControl = () => {
+    const spec = props.leading
+    if (spec === undefined)
+      return null
+    if (!isIconSource(spec))
+      return spec
+    const icon = renderSlot(spec, tokens.leadingIcon.color(), chromeIconSize())
+    if (icon === null)
+      return null
+    return (
+      <AppBarIconButton
+        icon={icon}
+        accessibilityLabel={props.leadingAccessibilityLabel ?? navigationLabel(spec)}
+        onPress={props.onLeadingPress}
+        testID={props.leadingTestID
+          ?? (props.testID
+            ? `${props.testID}-leading`
+            : undefined)}
+      />
+    )
+  }
+
   const measureLeading = () => {
-    const slot = renderSlot(props.leading, tokens.leadingIcon.color(), chromeIconSize())
+    const slot = leadingControl()
     if (!props.adaptiveActions || props.leading === undefined)
       return slot
     return (
@@ -881,7 +1051,11 @@ export function TopAppBar(props: TopAppBarProps) {
       {measureLeading()}
       <View
         style={{
-          flex: 1,
+          flexGrow: 1,
+          flexShrink: props.adaptiveActions ? 0 : 1,
+          minWidth: props.adaptiveActions
+            ? titleReserve()
+            : undefined,
           flexDirection: 'column',
           justifyContent: 'center',
           alignItems: props.centerAligned ? 'center' : 'stretch',
@@ -958,7 +1132,8 @@ export function TopAppBar(props: TopAppBarProps) {
       </View>
       <View
         style={{
-          flex: 1,
+          flexGrow: 1,
+          flexShrink: 0,
           flexDirection: 'column',
           justifyContent: 'flex-end',
           alignItems: props.centerAligned ? 'center' : 'stretch',
@@ -974,6 +1149,7 @@ export function TopAppBar(props: TopAppBarProps) {
             {
               color: tokens.title.color(),
               textAlign: props.centerAligned ? 'center' : undefined,
+              numberOfLines: FLEXIBLE_TITLE_LINES,
             },
           ]}
         >
@@ -1011,8 +1187,13 @@ export function TopAppBar(props: TopAppBarProps) {
       style={[
         {
           height: barHeight(),
+          position: 'relative',
           // Scrolled state (on-scroll rows): surface → surface-container.
-          backgroundColor: scrollBg ?? tokens.container.color(),
+          // `scrollValue` interpolates; a scalar `scrollOffset` (pinned /
+          // enter-always) flips to the on-scroll fill with the elevation.
+          backgroundColor: scrollBg ?? (elevated()
+            ? tokens.onScroll.container.color()
+            : tokens.container.color()),
           ...(scrollBg
             ? {
                 transitionProperty: 'box-shadow',
@@ -1032,6 +1213,94 @@ export function TopAppBar(props: TopAppBarProps) {
         props.style,
       ]}
     >
+      {props.adaptiveActions
+        ? (
+            <View
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              onLayout={({ bounds }) => {
+                const next = Math.ceil(bounds.size.width)
+                if (next !== titleWidth())
+                  titleWidth.set(next)
+              }}
+              style={{
+                position: 'absolute',
+                opacity: 0,
+                left: 0,
+                top: 0,
+                alignItems: 'flex-start',
+                pointerEvents: 'none',
+              }}
+            >
+              <Text style={[
+                titleType(collapsed()
+                  ? 'small'
+                  : size()),
+                { numberOfLines: 1 },
+              ]}
+              >
+                {props.title}
+              </Text>
+              {props.subtitle !== undefined
+                ? (
+                    <Text style={[
+                      subtitleType(collapsed()
+                        ? 'small'
+                        : size()),
+                      { numberOfLines: 1 },
+                    ]}
+                    >
+                      {props.subtitle}
+                    </Text>
+                  )
+                : null}
+            </View>
+          )
+        : null}
+      {chromeSize() !== 'small'
+        ? (
+            <View
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={{
+                position: 'absolute',
+                opacity: 0,
+                left: 0,
+                right: 0,
+                top: 0,
+                pointerEvents: 'none',
+              }}
+            >
+              <View
+                onLayout={({ bounds }) => {
+                  const next = Math.ceil(bounds.size.height)
+                  if (next !== titleStackHeight())
+                    titleStackHeight.set(next)
+                }}
+                style={{
+                  paddingLeft: TITLE_HORIZONTAL_PADDING,
+                  paddingRight: TITLE_HORIZONTAL_PADDING,
+                  paddingBottom: titleBottomPaddingOf(size()),
+                }}
+              >
+                <Text style={[
+                  titleType(size()),
+                  { numberOfLines: FLEXIBLE_TITLE_LINES },
+                ]}
+                >
+                  {props.title}
+                </Text>
+                {props.subtitle !== undefined
+                  ? (
+                      <Text style={subtitleType(size())}>
+                        {props.subtitle}
+                      </Text>
+                    )
+                  : null}
+              </View>
+            </View>
+          )
+        : null}
       {singleRowPhase()
         ? singleRow()
         : twoRows()}

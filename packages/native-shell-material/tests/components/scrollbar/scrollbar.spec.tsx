@@ -229,8 +229,43 @@ test('a11y: the visual scrollbar exposes no scrollbar role and leaves the conten
   // real scroll view's content is what assistive technology reads. The root
   // hides it with accessibilityElementsHidden + importantForAccessibility
   // (source-verified on iOS/Android/web; the headless model has no hidden flag).
+  // The scroll view itself is a group, so the rows stay inside it.
   expect(app.count('role:scrollbar')).toBe(0)
+  expect(app.count('role:group')).toBeGreaterThan(0)
   expect(app.shows('text:Scroll row 1')).toBe(true)
+})
+
+test('scroll area: Tab lands on the scroll view so the platform can scroll it', async () => {
+  // Headless does not simulate the platform's arrow / page scrolling. What it
+  // does simulate is the Tab stop: once the scroll view holds the focus, web
+  // and the desktops scroll it (arrows 40pt, page keys, home / end).
+  const app = await open('./tests/fixtures/scrollbar.tsx', { clock: {}, platform: 'macos' })
+  await app.waitFor('id:sb-focus')
+  expect(app.texts().find(t => t.startsWith('focus:'))).toBe('focus:no')
+  await app.keyboard.press('tab')
+  expect(app.texts().find(t => t.startsWith('focus:'))).toBe('focus:yes')
+})
+
+test('scroll area: a touch moves keyboard focus onto the scroll view', async () => {
+  const app = await open('./tests/fixtures/scrollbar.tsx', { clock: {}, platform: 'macos' })
+  await app.waitFor('id:sb-focus')
+  expect(app.texts().find(t => t.startsWith('focus:'))).toBe('focus:no')
+  // `scroll` moves the offset without a touch. A drag is a finger landing
+  // inside the area, which is what focuses it.
+  await app.drag('id:sb-area-scroll', { y: -40 })
+  expect(app.texts().find(t => t.startsWith('focus:'))).toBe('focus:yes')
+})
+
+test('scroll area: content and viewport are measured before the first scroll', async () => {
+  const app = await open('./tests/fixtures/scrollbar.tsx', { clock: {} })
+  await app.waitFor('id:sb-caption')
+  await app.waitUntil(() => {
+    const text = captionText(app.texts(), 'offset:')
+    return text !== undefined && !text.includes('content:0') && !text.includes('viewport:0')
+  })
+  const caption = captionText(app.texts(), 'offset:')
+  expect(caption).toContain('offset:0')
+  expect(caption).toContain('visible:no')
 })
 
 test('scroll area: a real scroll updates offset and shows the fading scrollbar', async () => {

@@ -32,9 +32,10 @@
  *
  * `focus.indicator.thickness` / `.offset` reference
  * `md.sys.state.focus-indicator.*`, whose numeric values are absent from both
- * pinned snapshots, so they resolve `null` and draw no ring by default; a theme
- * assignment at those rows is consumed through `sheetFocusIndicator`. The focus
- * COLOR row is live.
+ * pinned snapshots, so they resolve `null`. specs.md resolves the same rows
+ * to 3dp and an outer offset of 2dp; the drag handle paints that ring when
+ * the rows are null. A theme assignment is consumed through
+ * `sheetFocusIndicator`. The focus COLOR row is live.
  */
 
 import type { ViewStyle } from 'nsh'
@@ -129,8 +130,9 @@ export const BOTTOM_SHEET_TOKENS: ComponentDefaults<SheetBottomTokenContract> = 
 
 /**
  * The hub's `focus.indicator.*` ring as an nsh OUTLINE. The thickness/offset
- * defaults are the unpublished sys gap (null → no ring); a theme assignment is
- * consumed. Shared with the drag handle's focus style.
+ * defaults are the unpublished sys gap (null → no ring from this function);
+ * the drag handle paints the spec's 3dp/2dp ring in that case. A theme
+ * assignment is consumed.
  */
 export function sheetFocusIndicator(
   tokens: { focus: { indicator: { thickness: () => number | null, offset: () => number | null, color: () => string } } },

@@ -31,6 +31,8 @@ interface CatalogItem {
   id: string
   label: string
   description: string
+  /** The label painted when the item is too narrow for `label`. */
+  brief: string
   background: RoleName
   foreground: RoleName
   aspectRatio?: number
@@ -56,15 +58,23 @@ const ASPECTS: { aspectRatio: number, aspectLabel: string }[] = [
 ]
 
 const NAMES = [
-  ['Alpine lake', 'Landscapes'],
-  ['Night market', 'City'],
-  ['Studio session', 'Music'],
-  ['Coastal trail', 'Outdoors'],
-  ['Street food', 'Food'],
-  ['Museum light', 'Art'],
-  ['Desert road', 'Travel'],
-  ['Garden study', 'Nature'],
+  ['Alpine lake', 'Landscapes', 'Land'],
+  ['Night market', 'City', 'City'],
+  ['Studio session', 'Music', 'Music'],
+  ['Coastal trail', 'Outdoors', 'Out'],
+  ['Street food', 'Food', 'Food'],
+  ['Museum light', 'Art', 'Art'],
+  ['Desert road', 'Travel', 'Trip'],
+  ['Garden study', 'Nature', 'Nature'],
 ]
+
+/**
+ * guidelines.md "Item text": a large item keeps the title and the label, a
+ * medium item hides the title, and a small item (40–56dp) does not paint a
+ * sentence that would collapse to an ellipsis.
+ */
+const SMALL_TEXT_MAX_WIDTH = 56
+const TITLE_MIN_WIDTH = 148
 
 function makeItems(count: number, withAspects: boolean): CatalogItem[] {
   const items: CatalogItem[] = []
@@ -78,6 +88,7 @@ function makeItems(count: number, withAspects: boolean): CatalogItem[] {
       id: `item-${index}`,
       label: name[0],
       description: name[1],
+      brief: name[2],
       background: palette.background,
       foreground: palette.foreground,
       aspectRatio: aspect?.aspectRatio,
@@ -97,6 +108,10 @@ function ItemContent(props: {
   showGeometry?: boolean
 }) {
   const md = useMaterialTheme()
+  // Read inside JSX: the item width changes every scroll frame, and a read
+  // during setup would freeze the first frame's copy.
+  const showText = () => props.ctx.width > SMALL_TEXT_MAX_WIDTH
+  const showTitle = () => props.ctx.width >= TITLE_MIN_WIDTH
   return (
     <View style={{ width: '100%', height: '100%', overflow: 'hidden' }}>
       {/* The parallax media layer: 160dp of slack on each side so the
@@ -117,41 +132,63 @@ function ItemContent(props: {
       <View
         style={{
           flex: 1,
-          padding: 12,
+          padding: showTitle()
+            ? 12
+            : 8,
           justifyContent: 'space-between',
         }}
       >
-        <View style={{ flexDirection: 'column' }}>
-          <Text
-            style={{
-              color: md.sys.color[props.item.foreground](),
-              fontSize: 16,
-              fontWeight: '700',
-              numberOfLines: 1,
-            }}
-          >
-            {props.item.label}
-          </Text>
-          <Text
-            style={{
-              color: md.sys.color[props.item.foreground](),
-              fontSize: 12,
-              numberOfLines: 1,
-            }}
-          >
-            {props.item.description}
-          </Text>
-        </View>
+        <If when={showText()}>
+          <View style={{ flexDirection: 'column' }}>
+            <If when={showTitle()}>
+              <Text
+                style={{
+                  color: md.sys.color[props.item.foreground](),
+                  fontSize: 16,
+                  fontWeight: '700',
+                  numberOfLines: 1,
+                }}
+              >
+                {props.item.label}
+              </Text>
+              <Text
+                style={{
+                  color: md.sys.color[props.item.foreground](),
+                  fontSize: 12,
+                  numberOfLines: 1,
+                }}
+              >
+                {props.item.description}
+              </Text>
+            </If>
+            <If when={!showTitle()}>
+              <Text
+                style={{
+                  color: md.sys.color[props.item.foreground](),
+                  fontSize: 12,
+                  fontWeight: '700',
+                  numberOfLines: 1,
+                }}
+              >
+                {props.item.brief}
+              </Text>
+            </If>
+          </View>
+        </If>
         <If when={props.showGeometry === true}>
-          <Text
-            testID={`demo-carousel-item-geometry-${props.ctx.index}`}
-            style={{
-              color: md.sys.color[props.item.foreground](),
-              fontSize: 11,
-            }}
-          >
-            {`${props.item.aspectLabel ?? 'item'} ${props.ctx.width}×${props.ctx.height}`}
-          </Text>
+          {/* Trailing, so a leading peek of the next item does not show the
+              first glyphs of this measurement caption. */}
+          <View style={{ width: '100%', alignItems: 'flex-end' }}>
+            <Text
+              testID={`demo-carousel-item-geometry-${props.ctx.index}`}
+              style={{
+                color: md.sys.color[props.item.foreground](),
+                fontSize: 11,
+              }}
+            >
+              {`${props.item.aspectLabel ?? 'item'} ${props.ctx.width}×${props.ctx.height}`}
+            </Text>
+          </View>
         </If>
       </View>
     </View>
@@ -176,7 +213,13 @@ function ShowAllPage(props: {
           accessibilityLabel="Back"
           testID={`${props.id}-show-all-back`}
           onPress={props.onBack}
-          style={{ paddingVertical: 8, paddingHorizontal: 4 }}
+          style={{
+            minWidth: 48,
+            minHeight: 48,
+            paddingHorizontal: 12,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
         >
           <Text style={{
             color: md.sys.color.primary(),

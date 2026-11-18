@@ -10,7 +10,7 @@
  *   NavigationDrawerTokens.kt
  */
 
-import type { Bounds, JSX, ViewRef } from 'nsh'
+import type { Bounds, JSX, ViewRef, ViewStyle } from 'nsh'
 import type { IconSource } from '../../foundation/icon'
 
 import type { TimingPairing } from '../../foundation/motion'
@@ -202,6 +202,49 @@ const SECTION_LABEL_PAD = 12
 const DISABLED_OPACITY = 0.38
 
 /**
+ * accessibility.md Visual indicators: a selected destination's icon must not
+ * stay the unselected outline. The built-in set is stroke-only, so a selected
+ * name without `activeIcon` takes one heavier stroke (the navigation bar's
+ * semibold stand-in). A caller-supplied `activeIcon` (the filled pair) is
+ * drawn as given.
+ */
+const SELECTED_ICON_STROKE_WIDTH = 2.5
+
+/**
+ * specs.md Focused › Focus indicator: 3dp, `secondary`, inner offset −3dp.
+ * The pinned `md.sys.state.focusIndicator` rows are null, so
+ * `drawerFocusIndicator` stays empty until a theme assigns them; the row
+ * still paints this ring.
+ */
+const FOCUS_RING_THICKNESS = 3
+const FOCUS_RING_OFFSET = -3
+
+/**
+ * The ring a focused destination paints. A theme that assigns the indicator
+ * rows wins; otherwise the specs.md 3dp / −3dp ring is drawn. Call inside JSX.
+ */
+function focusCue(tokens: ComponentTokenTree<NavigationDrawerTokenContract>): ViewStyle {
+  const published = drawerFocusIndicator(tokens)
+  if (published.outlineWidth != null)
+    return published
+  return {
+    outlineWidth: FOCUS_RING_THICKNESS,
+    outlineColor: tokens.focus.indicator.color(),
+    outlineOffset: FOCUS_RING_OFFSET,
+    outlineStyle: 'solid',
+  }
+}
+
+/** Clears the ring when the destination is not the keyboard focus. */
+function focusCueOff(): ViewStyle {
+  return {
+    outlineWidth: 0,
+    outlineStyle: 'none',
+    outlineColor: 'transparent',
+  }
+}
+
+/**
  * The colors of a drawer item for a selection state, read from the component
  * token tree (comp.navigationDrawer.*). Exported because the headless
  * tests can only read TEXT spans (spanStyle) while icons and pills draw on
@@ -251,9 +294,24 @@ export function navigationDrawerItemColors(
  * Renders an icon slot per the icon contract (name → sized + colored Icon;
  * element → untouched).
  */
-function renderIconSlot(spec: NavigationDrawerIcon, size: number, color: string): JSX.Element {
+function renderIconSlot(
+  spec: NavigationDrawerIcon,
+  size: number,
+  color: string,
+  strokeWidth?: number,
+): JSX.Element {
   return isIconSource(spec)
-    ? <Icon name={iconName(spec)} icon={iconData(spec)} size={size} color={color} />
+    ? (
+        <Icon
+          name={iconName(spec)}
+          icon={iconData(spec)}
+          size={size}
+          color={color}
+          {...(strokeWidth === undefined
+            ? {}
+            : { strokeWidth })}
+        />
+      )
     : spec
 }
 
@@ -578,6 +636,12 @@ function DrawerContent(props: NavigationDrawerProps & {
                     transitionProperty: 'backgroundColor',
                     ...springTransition(springFrom(md, 'defaultEffects'), bezierFrom(md, 'standard')),
                     overflow: 'hidden',
+                    // The ring is also in the resting style: the web player
+                    // skips `focusStyle` when focus lands without :focus-visible
+                    // (the list/menu precedent). specs.md 3dp secondary, −3dp.
+                    ...(interaction().focus && !disabled()
+                      ? focusCue(tokens)
+                      : focusCueOff()),
                   }}
                   hoverStyle={{
                     // Each selection state keeps its OWN layer color; the
@@ -598,10 +662,7 @@ function DrawerContent(props: NavigationDrawerProps & {
                           tokens.focus.stateLayer.opacity(),
                         )
                       : withAlpha(colors().focus, tokens.focus.stateLayer.opacity()),
-                    // md.comp.navigationDrawer.focus.indicator.* — no ring by
-                    // default (the pinned snapshots publish no thickness /
-                    // offset); a theme assignment is consumed here.
-                    ...drawerFocusIndicator(tokens),
+                    ...focusCue(tokens),
                   }}
                 >
                   {/* The pressed ink (non-Android): clipped by this
@@ -631,6 +692,11 @@ function DrawerContent(props: NavigationDrawerProps & {
                             : it().icon,
                           tokens.icon.size(),
                           colors().icon,
+                          selected()
+                          && it().activeIcon === undefined
+                          && iconName(it().icon) !== undefined
+                            ? SELECTED_ICON_STROKE_WIDTH
+                            : undefined,
                         )
                       : null}
                     {/* The label: the label-text TYPOGRAPHY row's derived

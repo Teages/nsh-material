@@ -24,6 +24,10 @@
  * - `dragged.*` rows stay addressable with no consumer (nsh has no drag
  *   interaction). The input chip's `withAvatar.*` rows are consumed by
  *   `Chip.avatar` (below).
+ * - The pinned sys focus-indicator thickness/offset are null. The ring still
+ *   draws at the specs.md 3dp / 2dp values; a theme that assigns the rows wins.
+ * - Web hit-tests the border box, so the press host grows to the 48dp target
+ *   and negative margins keep the visual margin box at 32dp.
  *
  * The input chip's avatar: `Chip.avatar` renders the caller's element in the
  * hub's 24dp `with-avatar` slot — full corner (12dp on 24), clipped, disabled
@@ -324,14 +328,20 @@ export function chipContainer(
 }
 
 /**
+ * specs.md Focused › Focus indicator: 3dp secondary, 2dp outside the chip.
+ * The pinned `md.sys.state.focusIndicator` rows are null, so these are the
+ * fallback when a theme has not assigned the token.
+ */
+const FOCUS_RING_THICKNESS = 3
+const FOCUS_RING_OFFSET = 2
+
+/**
  * The hub's `focus.indicator.*` ring of one variant's set as an nsh OUTLINE —
- * the native channel for a line OUTSIDE the border (the Switch/Carousel/Tabs
- * precedent; never a `borderWidth`, which would eat into the chip's own
- * outline row). The pinned snapshots publish no numeric thickness/offset, so
- * the sys rows read `null` and no ring is drawn — the focus state layer stays
- * the cue. A theme that assigns the two rows gets a real ring here: the
- * channel is wired, not an inert null. Call it inside a JSX style expression
- * so a scope change re-resolves the rows.
+ * the native channel for a line OUTSIDE the border (never a `borderWidth`,
+ * which would eat into the chip's own outline row). Thickness and offset fall
+ * back to the specs.md 3dp / 2dp rows while the pinned sys values are null; a
+ * theme that assigns the tokens wins. A non-positive thickness draws nothing.
+ * Call it inside a JSX style expression so a scope change re-resolves the rows.
  */
 export function chipFocusIndicator(trees: ChipTokenTrees, variant: ChipVariant = 'assist'): ViewStyle {
   const indicator = variant === 'filter'
@@ -341,9 +351,9 @@ export function chipFocusIndicator(trees: ChipTokenTrees, variant: ChipVariant =
       : variant === 'suggestion'
         ? trees.suggestion.focus.indicator
         : trees.assist.focus.indicator
-  const thickness = indicator.thickness()
-  const offset = indicator.outline.offset()
-  if (thickness === null || offset === null)
+  const thickness = indicator.thickness() ?? FOCUS_RING_THICKNESS
+  const offset = indicator.outline.offset() ?? FOCUS_RING_OFFSET
+  if (thickness <= 0)
     return {}
   return {
     outlineWidth: thickness,
@@ -452,6 +462,22 @@ export function chipShapeMotion(state: {
  * header); other platforms render the ink.
  */
 const IS_ANDROID = platform.os === 'android'
+/** Web hit-tests the border box; `hitSlop` never grows `elementFromPoint`. */
+const IS_WEB = platform.os === 'web'
+
+/**
+ * The 1dp outline row belongs to the flat container. Elevated is
+ * surface-container-low plus elevation and draws no stroke.
+ */
+function paintedOutline(
+  elevated: boolean,
+  outline: AnimatedColor | null,
+  outlineWidth: number,
+): { outline: AnimatedColor | null, outlineWidth: number } {
+  return elevated
+    ? { outline: null, outlineWidth: 0 }
+    : { outline, outlineWidth }
+}
 
 /**
  * One resolved row: every channel the renderer consumes, for one
@@ -526,8 +552,11 @@ function assistRows(
       container: elevated
         ? withAlpha(t.elevated.disabled.container.color(), t.elevated.disabled.container.opacity())
         : null,
-      outline: withAlpha(t.flat.disabled.outline.color(), t.flat.disabled.outline.opacity()),
-      outlineWidth: t.flat.outline.width(),
+      ...paintedOutline(
+        elevated,
+        withAlpha(t.flat.disabled.outline.color(), t.flat.disabled.outline.opacity()),
+        t.flat.outline.width(),
+      ),
       label: withAlpha(t.disabled.labelText.color(), t.disabled.labelText.opacity()),
       leadingIcon: withAlpha(t.withIcon.disabled.icon.color(), t.withIcon.disabled.icon.opacity()),
       trailingIcon: withAlpha(
@@ -550,10 +579,14 @@ function assistRows(
       ? t.elevated.container.color()
       : null,
     // Only the FOCUS row swaps the outline color in the flat sets.
-    outline: interaction === 'focus'
-      ? t.flat.focus.outline.color()
-      : t.flat.outline.color(),
-    outlineWidth: t.flat.outline.width(),
+    // Elevated draws no stroke (surface-container-low + elevation).
+    ...paintedOutline(
+      elevated,
+      interaction === 'focus'
+        ? t.flat.focus.outline.color()
+        : t.flat.outline.color(),
+      t.flat.outline.width(),
+    ),
     // Every interaction owns its label color row.
     label: state
       ? state.labelText.color()
@@ -608,8 +641,11 @@ function suggestionRows(
       container: elevated
         ? withAlpha(t.elevated.disabled.container.color(), t.elevated.disabled.container.opacity())
         : null,
-      outline: withAlpha(t.flat.disabled.outline.color(), t.flat.disabled.outline.opacity()),
-      outlineWidth: t.flat.outline.width(),
+      ...paintedOutline(
+        elevated,
+        withAlpha(t.flat.disabled.outline.color(), t.flat.disabled.outline.opacity()),
+        t.flat.outline.width(),
+      ),
       label: withAlpha(t.disabled.labelText.color(), t.disabled.labelText.opacity()),
       leadingIcon: withAlpha(
         t.withLeadingIcon.disabled.leadingIcon.color(),
@@ -632,10 +668,13 @@ function suggestionRows(
     container: elevated
       ? t.elevated.container.color()
       : null,
-    outline: interaction === 'focus'
-      ? t.flat.focus.outline.color()
-      : t.flat.outline.color(),
-    outlineWidth: t.flat.outline.width(),
+    ...paintedOutline(
+      elevated,
+      interaction === 'focus'
+        ? t.flat.focus.outline.color()
+        : t.flat.outline.color(),
+      t.flat.outline.width(),
+    ),
     label: state
       ? state.labelText.color()
       : t.labelText.color(),
@@ -706,13 +745,16 @@ function filterRows(
           ? withAlpha(t.flat.disabled.selected.container.color(), t.flat.disabled.selected.container.opacity())
           : null,
       // A disabled SELECTED flat chip fills (on-surface @0.12) instead of
-      // drawing its width-0 border.
-      outline: selected
-        ? null
-        : withAlpha(t.flat.disabled.unselected.outline.color(), t.flat.disabled.unselected.outline.opacity()),
-      outlineWidth: selected
-        ? t.flat.selected.outline.width()
-        : t.flat.unselected.outline.width(),
+      // drawing its width-0 border. Elevated draws no stroke.
+      ...paintedOutline(
+        elevated,
+        selected
+          ? null
+          : withAlpha(t.flat.disabled.unselected.outline.color(), t.flat.disabled.unselected.outline.opacity()),
+        selected
+          ? t.flat.selected.outline.width()
+          : t.flat.unselected.outline.width(),
+      ),
       label: withAlpha(t.disabled.labelText.color(), t.disabled.labelText.opacity()),
       leadingIcon: withAlpha(t.withLeadingIcon.disabled.leadingIcon.color(), t.withLeadingIcon.disabled.leadingIcon.opacity()),
       trailingIcon: withAlpha(
@@ -758,15 +800,19 @@ function filterRows(
       : selected
         ? t.flat.selected.container.color()
         : null,
-    // Only the unselected side draws a border; the selected row's width is 0.
-    outline: selected
-      ? null
-      : interaction === 'focus'
-        ? t.flat.unselected.focus.outline.color()
-        : t.flat.unselected.outline.color(),
-    outlineWidth: selected
-      ? t.flat.selected.outline.width()
-      : t.flat.unselected.outline.width(),
+    // Only the unselected flat side draws a border; elevated and the
+    // selected row's width-0 border draw none.
+    ...paintedOutline(
+      elevated,
+      selected
+        ? null
+        : interaction === 'focus'
+          ? t.flat.unselected.focus.outline.color()
+          : t.flat.unselected.outline.color(),
+      selected
+        ? t.flat.selected.outline.width()
+        : t.flat.unselected.outline.width(),
+    ),
     label: state
       ? state.labelText.color()
       : sel.labelText.color(),
@@ -989,6 +1035,8 @@ export function Chip(props: ChipProps) {
   const hovered = signal(false)
   const focused = signal(false)
   const pressed = signal(false)
+  const deleteHovered = signal(false)
+  const deleteFocused = signal(false)
 
   /**
    * The chip's four component-token namespaces (md.comp.assistChip.* /
@@ -1238,62 +1286,167 @@ export function Chip(props: ChipProps) {
     </View>
   )
 
+  /**
+   * Web grows the border box to the 48dp target (`elementFromPoint` ignores
+   * hitSlop). The outset is the slop a native chip already applies.
+   */
+  const outset = () => IS_WEB
+    ? (hitSlopForTarget(container().height, container().height) ?? 0)
+    : 0
+  const contentPadLeft = () => inputAvatar() !== undefined
+    ? PADDING_EDGE_WITH_AVATAR
+    : hasLeading()
+      ? PADDING_EDGE_WITH_ELEMENT
+      : PADDING_EDGE
+  const contentPadRight = () => twoActions()
+    ? PADDING_EDGE_WITH_ELEMENT + iconSize() + PADDING_BETWEEN
+    : hasTrailing()
+      ? PADDING_EDGE_WITH_ELEMENT
+      : PADDING_EDGE
+  /** The remove glyph's extra hit box on web (18dp icon → 48dp target). */
+  const deleteOutset = () => IS_WEB
+    ? (DELETE_TARGET - iconSize()) / 2
+    : 0
+
   /** The separate remove action when the chip also has a body action. */
-  const deleteAction = () => (
-    <View
-      role="button"
-      disabled={props.disabled}
-      onPress={props.disabled
-        ? undefined
-        : () => props.onDelete?.()}
-      accessibilityLabel={removeLabel()}
-      testID={props.testID
-        ? `${props.testID}-delete`
-        : undefined}
-      hitSlop={deleteTargetHitSlop}
-      onTouchStart={(e) => {
-        if (!props.disabled)
-          deleteRipple.touchProps.onTouchStart(e)
-      }}
-      onPressDown={(e) => {
-        if (!props.disabled)
-          deleteRipple.touchProps.onPressDown(e)
-      }}
-      onPressUp={deleteRipple.touchProps.onPressUp}
-      onLayout={deleteRipple.touchProps.onLayout}
-      android={{
-        ripple: {
-          color: withAlpha(colors().trailingIcon, stateLayerOpacityFrom(md, 'pressed')),
-          foreground: true,
-        },
-      }}
-      style={[
-        {
-          position: 'absolute',
-          top: (container().height - iconSize()) / 2,
-          right: PADDING_EDGE_WITH_ELEMENT,
-          width: iconSize(),
-          height: iconSize(),
-          borderRadius: iconSize() / 2,
-          alignItems: 'center',
-          justifyContent: 'center',
-          overflow: 'hidden',
-        },
-      ]}
-      hoverStyle={{
-        backgroundColor: withAlpha(colors().trailingIcon, stateLayerOpacityFrom(md, 'hover')),
-      }}
-      focusStyle={{
-        backgroundColor: withAlpha(colors().trailingIcon, stateLayerOpacityFrom(md, 'focus')),
-      }}
-    >
-      {/* The pressed ink (non-Android): clipped by its own circular frame. */}
-      {IS_ANDROID
-        ? null
-        : deleteRipple.ink(colors().trailingIcon)}
-      <Icon name="close" size={iconSize()} color={colors().trailingIcon} />
-    </View>
-  )
+  const deleteAction = () => {
+    const glyph = iconSize()
+    const slop = deleteOutset()
+    const layer = (state: 'hover' | 'focus') =>
+      withAlpha(colors().trailingIcon, stateLayerOpacityFrom(md, state))
+    return (
+      <View
+        role="button"
+        disabled={props.disabled}
+        onPress={props.disabled
+          ? undefined
+          : () => props.onDelete?.()}
+        accessibilityLabel={removeLabel()}
+        testID={props.testID
+          ? `${props.testID}-delete`
+          : undefined}
+        hitSlop={IS_WEB
+          ? undefined
+          : deleteTargetHitSlop}
+        onTouchStart={(e) => {
+          if (props.disabled)
+            return
+          if (!IS_WEB) {
+            deleteRipple.touchProps.onTouchStart(e)
+            return
+          }
+          deleteRipple.touchProps.onTouchStart({
+            ...e,
+            locationX: e.locationX - slop,
+            locationY: e.locationY - slop,
+          })
+        }}
+        onPressDown={(e) => {
+          if (props.disabled)
+            return
+          if (!IS_WEB) {
+            deleteRipple.touchProps.onPressDown(e)
+            return
+          }
+          deleteRipple.touchProps.onPressDown({
+            ...e,
+            position: e.position
+              ? { x: e.position.x - slop, y: e.position.y - slop }
+              : e.position,
+          })
+        }}
+        onPressUp={deleteRipple.touchProps.onPressUp}
+        onLayout={IS_WEB
+          ? undefined
+          : deleteRipple.touchProps.onLayout}
+        onMouseEnter={() => {
+          if (!props.disabled)
+            deleteHovered.set(true)
+        }}
+        onMouseLeave={() => {
+          deleteHovered.set(false)
+        }}
+        onFocus={() => {
+          if (!props.disabled)
+            deleteFocused.set(true)
+        }}
+        onBlur={() => {
+          deleteFocused.set(false)
+        }}
+        android={{
+          ripple: {
+            color: withAlpha(colors().trailingIcon, stateLayerOpacityFrom(md, 'pressed')),
+            foreground: true,
+          },
+        }}
+        style={IS_WEB
+          ? {
+              position: 'absolute',
+              top: (container().height - glyph) / 2 - slop,
+              right: PADDING_EDGE_WITH_ELEMENT - slop,
+              width: DELETE_TARGET,
+              height: DELETE_TARGET,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }
+          : {
+              position: 'absolute',
+              top: (container().height - glyph) / 2,
+              right: PADDING_EDGE_WITH_ELEMENT,
+              width: glyph,
+              height: glyph,
+              borderRadius: glyph / 2,
+              alignItems: 'center',
+              justifyContent: 'center',
+              overflow: 'hidden',
+            }}
+        hoverStyle={IS_WEB
+          ? undefined
+          : {
+              backgroundColor: layer('hover'),
+            }}
+        focusStyle={IS_WEB
+          ? undefined
+          : {
+              backgroundColor: layer('focus'),
+            }}
+      >
+        {IS_WEB
+          ? (
+              <View
+                onLayout={deleteRipple.touchProps.onLayout}
+                style={{
+                  width: glyph,
+                  height: glyph,
+                  borderRadius: glyph / 2,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  overflow: 'hidden',
+                  pointerEvents: 'none',
+                  backgroundColor: deleteFocused()
+                    ? layer('focus')
+                    : deleteHovered()
+                      ? layer('hover')
+                      : undefined,
+                }}
+              >
+                {IS_ANDROID
+                  ? null
+                  : deleteRipple.ink(colors().trailingIcon)}
+                <Icon name="close" size={glyph} color={colors().trailingIcon} />
+              </View>
+            )
+          : (
+              <>
+                {IS_ANDROID
+                  ? null
+                  : deleteRipple.ink(colors().trailingIcon)}
+                <Icon name="close" size={glyph} color={colors().trailingIcon} />
+              </>
+            )}
+      </View>
+    )
+  }
 
   const chip = (
     <View
@@ -1322,10 +1475,22 @@ export function Chip(props: ChipProps) {
       onPress={props.disabled
         ? undefined
         : rootPress()}
-      hitSlop={hitSlopForTarget(container().height, container().height)}
+      hitSlop={IS_WEB
+        ? undefined
+        : hitSlopForTarget(container().height, container().height)}
       onTouchStart={(e) => {
-        if (!props.disabled && rootPress())
-          ripple.touchProps.onTouchStart(e)
+        if (!props.disabled && rootPress()) {
+          if (!IS_WEB) {
+            ripple.touchProps.onTouchStart(e)
+            return
+          }
+          const o = outset()
+          ripple.touchProps.onTouchStart({
+            ...e,
+            locationX: e.locationX - o,
+            locationY: e.locationY - o,
+          })
+        }
       }}
       onMouseLeave={() => {
         hovered.set(false)
@@ -1347,7 +1512,17 @@ export function Chip(props: ChipProps) {
       onPressDown={(e) => {
         if (!props.disabled && rootPress()) {
           pressed.set(true)
-          ripple.touchProps.onPressDown(e)
+          if (!IS_WEB) {
+            ripple.touchProps.onPressDown(e)
+            return
+          }
+          const o = outset()
+          ripple.touchProps.onPressDown({
+            ...e,
+            position: e.position
+              ? { x: e.position.x - o, y: e.position.y - o }
+              : e.position,
+          })
         }
       }}
       onPressUp={() => {
@@ -1355,7 +1530,9 @@ export function Chip(props: ChipProps) {
         if (rootPress())
           ripple.touchProps.onPressUp()
       }}
-      onLayout={ripple.touchProps.onLayout}
+      onLayout={IS_WEB
+        ? undefined
+        : ripple.touchProps.onLayout}
       android={
         rootPress()
           ? {
@@ -1369,61 +1546,142 @@ export function Chip(props: ChipProps) {
           : undefined
       }
       class={props.class}
-      style={[
-        {
-          height: container().height,
-          paddingLeft: inputAvatar() !== undefined
-            ? PADDING_EDGE_WITH_AVATAR
-            : hasLeading()
-              ? PADDING_EDGE_WITH_ELEMENT
-              : PADDING_EDGE,
-          paddingRight: twoActions()
-            ? PADDING_EDGE_WITH_ELEMENT + iconSize() + PADDING_BETWEEN
-            : hasTrailing()
-              ? PADDING_EDGE_WITH_ELEMENT
-              : PADDING_EDGE,
-          borderRadius: shape().radius,
-          borderWidth: colors().outline
-            ? colors().outlineWidth
-            : 0,
-          borderColor: colors().outline ?? undefined,
-          backgroundColor: colors().container ?? undefined,
-          // The live interaction's elevation ROW (dp + nsh boxShadow).
-          boxShadow: colors().elevation.boxShadow ?? undefined,
-          flexDirection: 'row',
-          alignItems: 'center',
-          columnGap: PADDING_BETWEEN,
-          alignSelf: 'flex-start',
-          ...shapeMotion(),
-          // Clips the non-Android ink to the chip's rounded frame.
-          overflow: 'hidden',
-        },
-        props.style,
-      ]}
-      hoverStyle={{
-        // `colors()` resolves the HOVER interaction here, so this is the hover
-        // row's own opacity (and the elevated hover elevation row).
-        backgroundColor: layerBackground(colors().stateLayerOpacity),
-        boxShadow: colors().hoverElevation.boxShadow ?? undefined,
-      }}
-      focusStyle={{
-        // `colors()` resolves the FOCUS interaction here (focus wins over
-        // hover), so this is the focus row's own opacity + elevation.
-        backgroundColor: layerBackground(colors().stateLayerOpacity),
-        boxShadow: colors().focusElevation.boxShadow ?? undefined,
-        // The hub's focus.indicator.* ring on the native outline channel
-        // ({} while the sys thickness/offset rows are the pinned nulls).
-        ...chipFocusIndicator(trees, variant()),
-      }}
+      style={IS_WEB
+        ? (() => {
+            const o = outset()
+            return {
+              // Border box is the 48dp target; negative margins keep the
+              // margin box on the 32dp visual chip.
+              height: container().height + o * 2,
+              marginTop: -o,
+              marginRight: -o,
+              marginBottom: -o,
+              marginLeft: -o,
+              paddingTop: o,
+              paddingBottom: o,
+              paddingLeft: contentPadLeft() + o,
+              paddingRight: contentPadRight() + o,
+              flexDirection: 'row' as const,
+              alignItems: 'center' as const,
+              columnGap: PADDING_BETWEEN,
+              alignSelf: 'flex-start' as const,
+              position: 'relative' as const,
+              // The spec ring is drawn on the visual face, not this hit box.
+              outlineStyle: 'none' as const,
+            }
+          })()
+        : [
+            {
+              height: container().height,
+              paddingLeft: contentPadLeft(),
+              paddingRight: contentPadRight(),
+              borderRadius: shape().radius,
+              borderWidth: colors().outline
+                ? colors().outlineWidth
+                : 0,
+              borderColor: colors().outline ?? undefined,
+              backgroundColor: colors().container ?? undefined,
+              // The live interaction's elevation ROW (dp + nsh boxShadow).
+              boxShadow: colors().elevation.boxShadow ?? undefined,
+              flexDirection: 'row' as const,
+              alignItems: 'center' as const,
+              columnGap: PADDING_BETWEEN,
+              alignSelf: 'flex-start' as const,
+              ...shapeMotion(),
+              // Clips the non-Android ink to the chip's rounded frame.
+              overflow: 'hidden' as const,
+            },
+            props.style,
+          ]}
+      hoverStyle={IS_WEB
+        ? undefined
+        : {
+            // `colors()` resolves the HOVER interaction here, so this is the hover
+            // row's own opacity (and the elevated hover elevation row).
+            backgroundColor: layerBackground(colors().stateLayerOpacity),
+            boxShadow: colors().hoverElevation.boxShadow ?? undefined,
+          }}
+      focusStyle={IS_WEB
+        ? undefined
+        : {
+            // `colors()` resolves the FOCUS interaction here (focus wins over
+            // hover), so this is the focus row's own opacity + elevation.
+            backgroundColor: layerBackground(colors().stateLayerOpacity),
+            boxShadow: colors().focusElevation.boxShadow ?? undefined,
+            // specs.md focus indicator: 3dp secondary, 2dp outside the chip.
+            ...chipFocusIndicator(trees, variant()),
+          }}
       disabledStyle={elevated()
         ? { boxShadow: 'none' }
         : {}}
     >
-      {/* The pressed ink (non-Android): clipped by this view's own rounded
-          frame (overflow:hidden above); color = the set's pressed row. */}
-      {IS_ANDROID || !rootPress()
-        ? null
-        : ripple.ink(pressedInk())}
+      {IS_WEB
+        ? (
+            <>
+              <View
+                onLayout={ripple.touchProps.onLayout}
+                style={[
+                  (() => {
+                    const o = outset()
+                    const showLayer = !props.disabled && !pressed() && (focused() || hovered())
+                    return {
+                      position: 'absolute' as const,
+                      top: o,
+                      right: o,
+                      bottom: o,
+                      left: o,
+                      borderRadius: shape().radius,
+                      borderWidth: colors().outline
+                        ? colors().outlineWidth
+                        : 0,
+                      borderColor: colors().outline ?? undefined,
+                      backgroundColor: showLayer
+                        ? layerBackground(colors().stateLayerOpacity)
+                        : colors().container ?? undefined,
+                      boxShadow: props.disabled && elevated()
+                        ? 'none'
+                        : focused()
+                          ? colors().focusElevation.boxShadow ?? undefined
+                          : hovered()
+                            ? colors().hoverElevation.boxShadow ?? undefined
+                            : colors().elevation.boxShadow ?? undefined,
+                      overflow: 'hidden' as const,
+                      pointerEvents: 'none' as const,
+                      ...shapeMotion(),
+                    }
+                  })(),
+                  props.style,
+                ]}
+              >
+                {IS_ANDROID || !rootPress()
+                  ? null
+                  : ripple.ink(pressedInk())}
+              </View>
+              {focused() && !props.disabled
+                ? (
+                    <View
+                      style={{
+                        position: 'absolute',
+                        top: outset(),
+                        right: outset(),
+                        bottom: outset(),
+                        left: outset(),
+                        borderRadius: shape().radius,
+                        pointerEvents: 'none',
+                        ...chipFocusIndicator(trees, variant()),
+                      }}
+                    />
+                  )
+                : null}
+            </>
+          )
+        : (
+      /* The pressed ink (non-Android): clipped by this view's own rounded
+         frame (overflow:hidden above); color = the set's pressed row. */
+            IS_ANDROID || !rootPress()
+              ? null
+              : ripple.ink(pressedInk())
+          )}
       {/* Leading slot: with an `icon` the icon and the check share one
           18dp slot (the icon hard-swaps off while a check-contract variant
           is selected; the resident check layer springs in over it). The
@@ -1635,6 +1893,28 @@ export function ChipGroup(props: ChipGroupProps) {
     wrap: props.wrap ?? false,
     disabled: index => props.items[index]?.disabled === true,
   })
+  /**
+   * Web drops keyboard focus onto the body when a stop loses `focusable`
+   * (`focus()` no-ops until the next stop's tabIndex is 0). Refocus after
+   * the commit. A handoff blur (active already moved) must not end the
+   * session, or the keymap unbinds before the next arrow.
+   */
+  const nodes: (ViewRef | undefined)[] = []
+  let keyboardInside = false
+  effect(() => {
+    const index = roving.active()
+    if (!IS_WEB || !keyboardInside || index < 0)
+      return
+    const node = nodes[index]
+    if (node === undefined)
+      return
+    const timer = setTimeout(() => {
+      if (!keyboardInside || roving.active() !== index)
+        return
+      node.focus()
+    }, 0)
+    cleanup(() => clearTimeout(timer))
+  })
   return (
     <View
       role="group"
@@ -1666,16 +1946,21 @@ export function ChipGroup(props: ChipGroupProps) {
             <Chip
               {...config}
               ref={(node) => {
+                nodes[index()] = node
                 rovingItem.ref(node)
                 if (typeof callerRef === 'function')
                   callerRef(node)
               }}
               focusable={roving.isStop(index())}
               onFocus={() => {
+                keyboardInside = true
                 rovingItem.onFocus()
                 item().onFocus?.()
               }}
               onBlur={() => {
+                if (roving.active() !== index())
+                  return
+                keyboardInside = false
                 rovingItem.onBlur()
                 item().onBlur?.()
               }}

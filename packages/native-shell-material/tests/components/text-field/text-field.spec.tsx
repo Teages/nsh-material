@@ -42,6 +42,8 @@ test('error toggle: the real field follows the error prop, and edits still work 
   expect(app.shows('id:tf-error-error-icon')).toBe(false)
   await app.press('id:toggle-error')
   expect(app.shows('id:tf-error-error-icon')).toBe(true)
+  // accessibility.md: an error icon with no actionable role is named "Error".
+  expect(app.count('label:Error')).toBe(1)
   await app.waitFor('text:error: true')
   // accessibility.md §Labeling elements: "When there is an error, 'alert' is
   // applied to the role and the error message to the text label." The

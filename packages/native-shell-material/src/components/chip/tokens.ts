@@ -125,11 +125,10 @@
  *
  * - `dragged.*` on all four sets — nsh has no drag interaction.
  * - `focus.indicator.*` — WIRED through the native outline channel
- *   (`chipFocusIndicator` → `outlineWidth/outlineColor/outlineOffset`): the
- *   pinned snapshots publish NO numeric thickness/offset (the sys rows are
- *   `null`), so the default draws no ring and the focus state layer stays the
- *   cue. A theme that assigns the two rows gets a real ring; nothing is
- *   invented.
+ *   (`chipFocusIndicator` → `outlineWidth/outlineColor/outlineOffset`). The
+ *   pinned sys thickness/offset rows are null; the renderer falls back to the
+ *   specs.md 3dp thickness and 2dp outer offset. A theme that assigns the
+ *   rows wins.
  * - `withAvatar.*` (input) — consumed by `Chip.avatar`: the family renders
  *   the caller's element in the 24dp full-corner slot (clipped) and applies
  *   the disabled 0.38 alpha; the avatar takes precedence over a leading icon

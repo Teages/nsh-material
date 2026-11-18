@@ -90,7 +90,9 @@ export interface NavigationTabLabelTextContract {
 
 /**
  * The hub's `focus.indicator.*` rows. `null` thickness/offset = the pinned
- * sys rows publish no value → no ring is drawn.
+ * sys rows publish no value; the renderer then draws the specs 3dp / −3dp
+ * ring (`FOCUS_RING_*` in ./index.tsx). A theme that assigns either value
+ * replaces that fallback.
  */
 export interface NavigationTabFocusIndicatorContract {
   readonly color: StaticColor
@@ -257,9 +259,10 @@ function stateLayer(
 function focusIndicator(): ComponentDefaults<NavigationTabFocusIndicatorContract> {
   return {
     color: colorRef('secondary'),
-    // The pinned snapshots publish no numeric values: the sys rows are
-    // addressable null defaults (a theme may assign them). The hub's tabs rows
-    // name `focus-indicator.inner-offset`; the vendored sys tree models
+    // The pinned snapshots publish no numeric values: the sys rows stay
+    // addressable null defaults (a theme may assign them). The renderer
+    // falls back to specs.md 3dp / −3dp while they are null. The hub's tabs
+    // rows name `focus-indicator.inner-offset`; the vendored sys tree models
     // `focusIndicator.outerOffset` (the only published address) — recorded.
     thickness: md => md.sys.state.focusIndicator.thickness,
     outline: {

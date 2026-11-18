@@ -1,9 +1,15 @@
 /**
  * The rich tooltip's default placement rule: below the parent, aligned to its
- * trailing edge on the page, flipped above when the bottom would leave the
- * window, clamped inside the window and snapped to the 8dp grid the design
- * page specifies. Pure data-in/data-out so the rule is unit-testable without a
- * renderer.
+ * leading edge (the card extends into the space to the right — guidelines
+ * "bottom right"), shifted to the trailing edge only when that would leave
+ * the window, flipped above when the bottom would leave the window, clamped
+ * and snapped to the 8dp grid. Pure data-in/data-out so the rule is
+ * unit-testable without a renderer.
+ *
+ * The mounted caret-less pill is an Overlay with the same preference
+ * (`placement="bottom"`, `align="start"`, the 4dp gap, the 8dp margin): the
+ * core follows the anchor and keeps the card outside ancestor clipping.
+ * This function is the 8dp-snapped form of that rule.
  *
  * References:
  * - .agents/skills/material-design/references/components/tooltips/guidelines.md
@@ -63,11 +69,13 @@ function fitOrSnap(value: number, min: number, max: number): number {
 }
 
 /**
- * The default rich-tooltip placement. It prefers below+trailing, flips above
- * only when below cannot fit, clamps horizontally into the window, and snaps
- * both axes to 8dp. When neither side fits (a pill taller than the window) it
- * chooses the side with more space and clamps; the parent cannot also be
- * avoided in that impossible geometry.
+ * The default rich-tooltip placement. It prefers below and the leading edge
+ * (the card extends to the right of the parent), shifts to the trailing edge
+ * when the leading edge would leave the window, flips above only when below
+ * cannot fit, and snaps a position to 8dp only once it has left the window.
+ * When neither side fits (a pill taller than the window) it chooses the side
+ * with more space and clamps; the parent cannot also be avoided in that
+ * impossible geometry.
  */
 export function richTooltipPlacement(
   input: RichTooltipPlacementInput,
@@ -75,7 +83,15 @@ export function richTooltipPlacement(
   const { anchor, pill, window } = input
   const margin = RICH_TOOLTIP_WINDOW_MARGIN
   const maxX = Math.max(margin, window.width - pill.width - margin)
-  const preferredX = anchor.x + anchor.width - pill.width
+  // Leading edge first: the card occupies the space to the right of the
+  // parent (guidelines "bottom right", the four-corner figure). Trailing
+  // is the shift that keeps a right-edge parent on screen.
+  const leadingX = anchor.x
+  const trailingX = anchor.x + anchor.width - pill.width
+  const leadingFits = leadingX >= margin && leadingX <= maxX
+  const preferredX = leadingFits
+    ? leadingX
+    : trailingX
   const x = fitOrSnap(preferredX, margin, maxX)
 
   const below = anchor.y + anchor.height + RICH_TOOLTIP_ANCHOR_GAP

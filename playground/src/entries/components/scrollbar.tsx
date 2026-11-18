@@ -12,6 +12,16 @@ import type { Entry } from '../../model'
 import { ScrollArea, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { signal, Text, View } from 'nsh'
 
+/**
+ * Room between the rounded frame and the scroll viewport. The thumb is 4dp,
+ * flush to the viewport's end edge, with a 2dp cap; a 12dp corner
+ * (`sys.shape.corner.medium`) clips that cap when the viewport sits on the
+ * frame's edge. 4dp of padding keeps the cap inside the curve.
+ */
+const FRAME_CORNER_INSET = 4
+/** 240pt frame plus the inset, so the viewport stays 238pt under a 1pt border. */
+const FRAME_HEIGHT = 240 + FRAME_CORNER_INSET * 2
+
 function Caption(props: { testID?: string, children?: unknown }) {
   const md = useMaterialTheme()
   return (
@@ -42,20 +52,21 @@ function VerticalDemo() {
       class="flex-col items-stretch gap-3 self-stretch border p-4"
     >
       <View style={{
-        height: 240,
-        borderRadius: 12,
+        height: FRAME_HEIGHT,
+        borderRadius: md.sys.shape.corner.medium(),
         borderWidth: 1,
         borderColor: md.sys.color.outlineVariant(),
         overflow: 'hidden',
+        padding: FRAME_CORNER_INSET,
       }}
       >
         <ScrollArea
           testID="demo-scrollbar-area"
           scrollbarTestID="demo-scrollbar-bar"
-          onScroll={(e) => {
-            offset.set(e.offset.y)
-            content.set(e.contentSize.height)
-            viewport.set(e.size.height)
+          onMetricsChange={(metrics) => {
+            offset.set(metrics.offset)
+            content.set(metrics.contentSize)
+            viewport.set(metrics.viewportSize)
           }}
           onScrollbarVisibilityChange={next => visible.set(next)}
         >

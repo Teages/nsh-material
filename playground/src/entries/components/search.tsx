@@ -9,7 +9,7 @@
 
 import type { Entry } from '../../model'
 
-import { Button, Icon, List, ListItem, SearchBar, SearchView, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
+import { Button, Icon, List, ListItem, SearchBar, SearchView, stateLayerOpacityFrom, typeStyleFrom, useMaterialTheme, withAlpha } from '@teages/native-shell-material'
 import { signal, Text, View } from 'nsh'
 
 const PLANETS = [
@@ -113,6 +113,7 @@ function SearchViewDemo(props: { layout: 'fullScreen' | 'docked', testID: string
           style={{
             ...typeStyleFrom(md, 'bodyMedium'),
             color: md.sys.color.onSurfaceVariant(),
+            textAlign: 'center',
           }}
           testID={`${props.testID}-status`}
         >
@@ -120,12 +121,17 @@ function SearchViewDemo(props: { layout: 'fullScreen' | 'docked', testID: string
             ? 'Search view open'
             : 'Search view closed'} · ${picked()}`}
         </Text>
-        <Button
-          variant="tonal"
-          label="Open search"
-          onPress={() => open.set(true)}
-          testID={`${props.testID}-open`}
-        />
+        {/* Button sets alignSelf flex-start, which pins it to the stage's
+            leading edge. A hug-width slot lets the column's items-center
+            place the control under the caption. */}
+        <View>
+          <Button
+            variant="tonal"
+            label="Open search"
+            onPress={() => open.set(true)}
+            testID={`${props.testID}-open`}
+          />
+        </View>
       </View>
       <SearchView
         open={open()}
@@ -147,23 +153,56 @@ function SearchViewDemo(props: { layout: 'fullScreen' | 'docked', testID: string
                 No planets match “{query()}”
               </Text>
             </If>
-            <List>
-              <Each of={matches()} key={p => p.id}>
-                {p => (
-                  <ListItem
-                    headline={p().name}
-                    supporting={p().note}
-                    leading={(
-                      <View class="h-10 w-10 items-center justify-center">
-                        <Icon name="star" size={24} color={md.sys.color[p().role]()} />
-                      </View>
-                    )}
-                    onPress={() => picked.set(p().name)}
-                    testID={`${props.testID}-item-${p().id}`}
-                  />
-                )}
-              </Each>
-            </List>
+            <Each of={matches()} key={p => p.id}>
+              {p => (
+                <View
+                  role="button"
+                  accessibilityLabel={p().name}
+                  onPress={() => picked.set(p().name)}
+                  testID={`${props.testID}-item-${p().id}`}
+                  style={{
+                    minHeight: 72,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    paddingLeft: 16,
+                    paddingRight: 16,
+                    columnGap: 16,
+                  }}
+                  hoverStyle={{
+                    backgroundColor: withAlpha(
+                      md.sys.color.onSurface(),
+                      stateLayerOpacityFrom(md, 'hover'),
+                    ),
+                  }}
+                  focusStyle={{
+                    backgroundColor: withAlpha(
+                      md.sys.color.onSurface(),
+                      stateLayerOpacityFrom(md, 'focus'),
+                    ),
+                  }}
+                >
+                  <View class="h-10 w-10 items-center justify-center">
+                    <Icon name="star" size={24} color={md.sys.color[p().role]()} />
+                  </View>
+                  <View class="min-w-0 flex-1 flex-col">
+                    <Text style={{
+                      ...typeStyleFrom(md, 'bodyLarge'),
+                      color: md.sys.color.onSurface(),
+                    }}
+                    >
+                      {p().name}
+                    </Text>
+                    <Text style={{
+                      ...typeStyleFrom(md, 'bodyMedium'),
+                      color: md.sys.color.onSurfaceVariant(),
+                    }}
+                    >
+                      {p().note}
+                    </Text>
+                  </View>
+                </View>
+              )}
+            </Each>
           </View>
         )}
         testID={props.testID}

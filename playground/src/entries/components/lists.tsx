@@ -197,6 +197,7 @@ function ChildActionListDemo() {
           trailing={(
             <IconButton
               variant="standard"
+              size="md"
               icon="star"
               accessibilityLabel="Star report"
               onPress={() => actionPresses.update(n => n + 1)}
@@ -236,6 +237,8 @@ function SingleSelectionListDemo() {
   return (
     <View class="w-full flex-col gap-3">
       <List
+        selectionMode="single"
+        accessibilityLabel="Choose a setting"
         class="overflow-hidden border"
         style={{
           borderColor: md.sys.color.outlineVariant(),
@@ -282,6 +285,8 @@ function MultiSelectionListDemo() {
   return (
     <View class="w-full flex-col gap-3">
       <List
+        selectionMode="multiple"
+        accessibilityLabel="Choose settings"
         class="overflow-hidden border"
         style={{
           borderColor: md.sys.color.outlineVariant(),
@@ -566,9 +571,13 @@ function DraggedListDemo() {
     <View class="w-full flex-col gap-3">
       <List
         variant="baseline"
-        class="overflow-hidden border"
+        class="border"
         style={{
           borderColor: md.sys.color.outlineVariant(),
+          // Room for the level-4 shadow and the selected row's 16dp corners
+          // to clear the card edge (the list must not clip them).
+          padding: 16,
+          overflow: 'visible',
         }}
       >
         <ListItem

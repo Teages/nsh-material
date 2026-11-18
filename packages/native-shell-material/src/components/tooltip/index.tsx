@@ -25,6 +25,13 @@
  * case: icon buttons), so the control stays the one element; its `reveal`
  * prop carries the control's focus into the same reveal channel. Escape
  * dismisses a shown plain tooltip (androidx BasicTooltip keyboardBehavior).
+ * One tooltip at a time (guidelines §Behavior) is shared with the rich
+ * tooltip (`./open-tooltips`): a newly shown instance closes every other
+ * open one, and a controlled instance reports that through `onDismiss`.
+ * Keyboard focus on the anchor draws the focus state layer plus a 3dp
+ * secondary ring. The hub publishes no tooltip focus-indicator row
+ * (`md.sys.state.focusIndicator` is null); the ring is the states figure,
+ * drawn by this component.
  *
  * The caret is an androidx-only surface (the hub sets publish no caret
  * rows): the 16×8 triangle draws on a 0.4 `Canvas` (under 0.3 it was the
@@ -39,10 +46,12 @@ import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { TooltipTokenContract } from './tokens'
 import { announce, Canvas, cleanup, effect, keymap, signal, Text, View } from 'nsh'
 import { createSpringFade } from '../../foundation/motion'
+import { withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { cornerRadiusFrom } from '../../foundation/token/read'
 
+import { holdTooltip } from './open-tooltips'
 import { TOOLTIP_TOKENS } from './tokens'
 
 export * from './tokens'
@@ -56,6 +65,13 @@ export const TOOLTIP_TRANSIENT_MS = 1500
 
 /** The anchor gap: androidx `SpacingBetweenTooltipAndAnchor` (4dp). */
 const ANCHOR_GAP = 4
+
+/**
+ * Keyboard-focus ring on the anchor. The hub's focus-indicator thickness is
+ * unpublished (null); the states figure's 3dp secondary outline is drawn
+ * here, outside the control, with the focus state layer behind it.
+ */
+const FOCUS_RING = 3
 
 /**
  * The pill's measurements: the hub's "Plain tooltip measurements" table (24dp
@@ -282,10 +298,16 @@ export interface TooltipProps {
   reveal?: boolean
   /**
    * Controlled visibility (read only when `trigger` is `"controlled"`).
-   * No `onDismiss` exists here — the plain tooltip has no internal hide
-   * events to report (header §CONTROLLED).
+   * The caller's `open` stays the source of truth; `onDismiss` is only the
+   * one-at-a-time hide request.
    */
   open?: boolean
+  /**
+   * Called when another tooltip takes the single open slot (guidelines
+   * §Behavior). Controlled visibility stays the caller's: this is the hide
+   * request, the same contract as the rich tooltip's `onDismiss`.
+   */
+  onDismiss?: () => void
   /**
    * Observes the caret's REAL rendered frame within the pill (the
    * headless-evidence channel — no frame reads exist in the test API, so
@@ -301,6 +323,7 @@ export interface TooltipProps {
 }
 
 export function Tooltip(props: TooltipProps) {
+  const md = useMaterialTheme()
   const visible = signal(false)
   // Whether the pointer is over the wrapper (desktop): while it is, the
   // transient timer suspends — the tooltip stays while hovering (hub
@@ -351,6 +374,32 @@ export function Tooltip(props: TooltipProps) {
     if (props.reveal === true)
       revealDismissed.set(true)
   }
+  // One tooltip at a time, shared with rich tooltips. A controlled instance
+  // cannot clear `open` itself — it asks the caller through `onDismiss`.
+  // `revealDismissed` keeps a still-focused neutral control from popping
+  // straight back open.
+  let releaseSlot: (() => void) | undefined
+  effect(() => {
+    const isShown = shown()
+    if (isShown && releaseSlot === undefined) {
+      releaseSlot = holdTooltip(() => {
+        if (props.trigger === 'controlled')
+          props.onDismiss?.()
+        else
+          dismissShown()
+      })
+    }
+    else if (!isShown && releaseSlot !== undefined) {
+      releaseSlot()
+      releaseSlot = undefined
+    }
+    cleanup(() => {
+      if (releaseSlot !== undefined) {
+        releaseSlot()
+        releaseSlot = undefined
+      }
+    })
+  })
   // Escape dismisses a shown plain tooltip (androidx BasicTooltip
   // keyboardBehavior: "Escape key should dismiss a currently displayed
   // tooltip"). The binding exists only while the pill is shown, so a hidden
@@ -381,7 +430,32 @@ export function Tooltip(props: TooltipProps) {
     <View
       testID={props.testID}
       class={`relative ${props.class ?? ''}`}
-      style={props.style}
+      style={[
+        props.style,
+        // A neutral wrapper is not a stop: the control inside owns focus
+        // and passes it through `reveal`. The ring follows that focus so
+        // the icon button shows one outline while its tooltip stays up.
+        props.reveal === true
+          ? {
+              outlineWidth: FOCUS_RING,
+              outlineColor: md.sys.color.secondary(),
+              outlineOffset: FOCUS_RING,
+              outlineStyle: 'solid' as const,
+            }
+          : {},
+      ]}
+      focusStyle={neutral()
+        ? undefined
+        : {
+            backgroundColor: withAlpha(
+              md.sys.color.onSurface(),
+              md.sys.state.focus.stateLayerOpacity(),
+            ),
+            outlineWidth: FOCUS_RING,
+            outlineColor: md.sys.color.secondary(),
+            outlineOffset: FOCUS_RING,
+            outlineStyle: 'solid' as const,
+          }}
       // The wrapper's accessibility contract (props `wrapper`): a neutral
       // wrapper is not an element and not a stop, so a control inside keeps
       // its own role/name/focus (nsh `accessible` also keeps pressable
