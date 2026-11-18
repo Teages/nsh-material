@@ -1,50 +1,19 @@
 /**
- * The Tabs family's component tokens: the hub's two navigation-tab sets, each
- * its own namespace and override address (`comp.primaryNavigationTab.*` /
- * `comp.secondaryNavigationTab.*`, see TABS_TOKEN_NAMES). The `variant` prop
- * picks which tree the renderer reads.
+ * The Tabs family's component tokens: the hub's two navigation-tab sets, each its own
+ * namespace and override address (`comp.primaryNavigationTab.*` /
+ * `comp.secondaryNavigationTab.*`, see TABS_TOKEN_NAMES).
  *
  * References:
  * - .agents/skills/material-design/references/components/tabs/specs.md
- * - .agents/skills/material-3/references/androidx-material3/Tab.kt
- * - .agents/skills/material-3/references/androidx-material3/TabRow.kt
+ * - .agents/skills/material-3/references/androidx-material3/{Tab,TabRow}.kt
  * - .agents/skills/material-3/references/androidx-material3/tokens/
  *   {Primary,Secondary}NavigationTabTokens.kt
  *
- * The primary set's inactive PRESSED layer is primary while hover/focus are
- * on-surface (the swapped pressed pair the checkbox/radio rebuilds applied);
- * androidx instead colors the ripple with the selected color. `activeIndicator
- * .shape` is the hub's "3, 3, 0, 0" (top corners only — a single 3pt radius),
- * where androidx rounds all four. The secondary set's `container.shadow-color`
- * stays unpublished: a level-0 tab draws no shadow. Neither set has disabled
- * rows (the projection lives in ./index.tsx).
- *
- * Override paths:
- *
- *   PrimaryNavigationTab (`comp.primaryNavigationTab.*`)
- *   md.comp.primaryNavigationTab.container.{color,shape,height,elevation}
- *   md.comp.primaryNavigationTab.withIconAndLabelText.container.height
- *   md.comp.primaryNavigationTab.withLabelText.labelText.{font,size,lineHeight,tracking,weight,type}
- *   md.comp.primaryNavigationTab.withLabelText.<active|inactive>.labelText.color
- *   md.comp.primaryNavigationTab.withLabelText.<active|inactive>.<hover|focus|pressed>.labelText.color
- *   md.comp.primaryNavigationTab.withIcon.icon.size
- *   md.comp.primaryNavigationTab.withIcon.<active|inactive>.icon.color
- *   md.comp.primaryNavigationTab.withIcon.<active|inactive>.<hover|focus|pressed>.icon.color
- *   md.comp.primaryNavigationTab.activeIndicator.{color,height,shape}
- *   md.comp.primaryNavigationTab.<active|inactive>.<hover|focus|pressed>.stateLayer.{color,opacity}
- *   md.comp.primaryNavigationTab.focus.indicator.{color,thickness,outline.offset}
- *
- *   SecondaryNavigationTab (`comp.secondaryNavigationTab.*`)
- *   md.comp.secondaryNavigationTab.container.{color,shape,height,elevation}
- *   md.comp.secondaryNavigationTab.labelText.{font,size,lineHeight,tracking,weight,type}
- *   md.comp.secondaryNavigationTab.<active|inactive>.labelText.color
- *   md.comp.secondaryNavigationTab.withIcon.icon.size
- *   md.comp.secondaryNavigationTab.withIcon.<active|inactive>.icon.color
- *   md.comp.secondaryNavigationTab.withIcon.<hover|focus|pressed>.icon.color
- *   md.comp.secondaryNavigationTab.activeIndicator.{color,height}
- *   md.comp.secondaryNavigationTab.<hover|focus|pressed>.labelText.color
- *   md.comp.secondaryNavigationTab.<hover|focus|pressed>.stateLayer.{color,opacity}
- *   md.comp.secondaryNavigationTab.focus.indicator.{color,thickness,outline.offset}
+ * The primary set's inactive PRESSED layer is primary while hover/focus are on-surface
+ * (androidx instead colors the ripple with the selected color). `activeIndicator.shape`
+ * is the hub's "3, 3, 0, 0" (top corners only), where androidx rounds all four. The
+ * secondary set's `container.shadow-color` stays unpublished: a level-0 tab draws no
+ * shadow. Neither set has disabled rows (the projection lives in ./index.tsx).
  */
 
 import type { TextStyle } from 'nsh'
@@ -64,21 +33,13 @@ import { colorRef, componentNode, typescaleRowFrom } from '../../foundation/toke
 import { derive, textStyleFromColumns } from '../../foundation/token/component-tokens'
 import { typeStyleFrom } from '../../foundation/token/read'
 
-/**
- * The hub's two navigation-tab namespaces, camelCased the same way
- * `iconButton` / `outlinedSegmentedButton` are. The registration key IS the
- * override address: `md.comp.primaryNavigationTab.*` /
- * `md.comp.secondaryNavigationTab.*`.
- */
+/** The hub's two navigation-tab namespaces; the registration key IS the override address. */
 export const TABS_TOKEN_NAMES = {
   primary: 'primaryNavigationTab',
   secondary: 'secondaryNavigationTab',
 } as const
 
-/**
- * The hub's five TYPOGRAPHY columns plus the derived aggregate they define
- * (`label-text.type` = font + weight + size + tracking + line-height).
- */
+/** The hub's five TYPOGRAPHY columns plus the derived aggregate they define. */
 export interface NavigationTabLabelTextContract {
   readonly font: string | null
   readonly size: number
@@ -89,10 +50,8 @@ export interface NavigationTabLabelTextContract {
 }
 
 /**
- * The hub's `focus.indicator.*` rows. `null` thickness/offset = the pinned
- * sys rows publish no value; the renderer then draws the specs 3dp / −3dp
- * ring (`FOCUS_RING_*` in ./index.tsx). A theme that assigns either value
- * replaces that fallback.
+ * The hub's `focus.indicator.*` rows. `null` thickness/offset = the pinned sys rows publish
+ * no value; the renderer then draws the specs 3dp / −3dp ring.
  */
 export interface NavigationTabFocusIndicatorContract {
   readonly color: StaticColor
@@ -100,10 +59,7 @@ export interface NavigationTabFocusIndicatorContract {
   readonly outline: { readonly offset: number | null }
 }
 
-/**
- * One selection state's label-text rows (primary nests them under
- * `withLabelText.<state>`; every interaction row repeats its own leaf).
- */
+/** One selection state's label-text rows (primary nests them under `withLabelText.<state>`). */
 export interface NavigationTabLabelStateContract {
   readonly labelText: { readonly color: StaticColor }
   readonly hover: { readonly labelText: { readonly color: StaticColor } }
@@ -111,10 +67,7 @@ export interface NavigationTabLabelStateContract {
   readonly pressed: { readonly labelText: { readonly color: StaticColor } }
 }
 
-/**
- * One selection state's icon rows (primary nests them under
- * `withIcon.<state>`).
- */
+/** One selection state's icon rows (primary nests them under `withIcon.<state>`). */
 export interface NavigationTabIconStateContract {
   readonly icon: { readonly color: StaticColor }
   readonly hover: { readonly icon: { readonly color: StaticColor } }
@@ -127,11 +80,7 @@ export interface NavigationTabStateLayerContract {
   readonly stateLayer: { readonly color: StaticColor, readonly opacity: number }
 }
 
-/**
- * The `md.comp.primaryNavigationTab.*` token set — the PRIMARY tabs' PUBLIC
- * value contract, the single source for the component read, the resolver
- * tree, the app's `md.comp.primaryNavigationTab.*` and its overrides.
- */
+/** The `md.comp.primaryNavigationTab.*` token set — the PRIMARY tabs' PUBLIC value contract. */
 export interface PrimaryNavigationTabTokenContract {
   readonly container: {
     readonly color: StaticColor
@@ -153,16 +102,13 @@ export interface PrimaryNavigationTabTokenContract {
   readonly activeIndicator: {
     readonly color: AnimatedColor
     readonly height: number
-    /** The hub's per-corner "3, 3, 0, 0" as one top-corner radius (pt). */
     readonly shape: number
   }
-  /** `active.<hover|focus|pressed>.state-layer.*` — the selected tab. */
   readonly active: {
     readonly hover: NavigationTabStateLayerContract
     readonly focus: NavigationTabStateLayerContract
     readonly pressed: NavigationTabStateLayerContract
   }
-  /** `inactive.<hover|focus|pressed>.state-layer.*` — the unselected tab. */
   readonly inactive: {
     readonly hover: NavigationTabStateLayerContract
     readonly focus: NavigationTabStateLayerContract
@@ -172,9 +118,8 @@ export interface PrimaryNavigationTabTokenContract {
 }
 
 /**
- * The `md.comp.secondaryNavigationTab.*` token set. The set has no
- * `with-label-text` prefix, no indicator shape row and one interaction row set
- * for both selection states.
+ * The `md.comp.secondaryNavigationTab.*` token set. The set has no `with-label-text`
+ * prefix, no indicator shape row and one interaction row set for both selection states.
  */
 export interface SecondaryNavigationTabTokenContract {
   readonly container: {
@@ -194,7 +139,6 @@ export interface SecondaryNavigationTabTokenContract {
     readonly focus: { readonly icon: { readonly color: StaticColor } }
     readonly pressed: { readonly icon: { readonly color: StaticColor } }
   }
-  /** The hub's secondary set publishes NO active-indicator shape row. */
   readonly activeIndicator: { readonly color: AnimatedColor, readonly height: number }
   readonly hover: {
     readonly labelText: { readonly color: StaticColor }
@@ -211,19 +155,13 @@ export interface SecondaryNavigationTabTokenContract {
   }
 }
 
-/**
- * Both definitions under one handle (the two override addresses stay
- * separate; see `TABS_TOKEN_NAMES`).
- */
+/** Both definitions under one handle (the two override addresses stay separate). */
 export interface TabsTokenContract {
   readonly primary: PrimaryNavigationTabTokenContract
   readonly secondary: SecondaryNavigationTabTokenContract
 }
 
-/**
- * The label-text columns as token DEFAULTS (references), read from the sys
- * typescale row (the hub's `md.sys.typescale.title-small.*`).
- */
+/** The label-text columns as token DEFAULTS, read from the sys typescale row. */
 function labelColumns(
   role: TypeRole,
 ): ComponentDefaults<Omit<NavigationTabLabelTextContract, 'type'>> {
@@ -239,10 +177,7 @@ function labelColumns(
 /** The five columns of one label-text row (both hub sets use title-small). */
 const TITLE_SMALL: TypeRole = 'titleSmall'
 
-/**
- * One interaction row's state layer: the hub's color row plus the sys
- * `state.<kind>.state-layer-opacity` row.
- */
+/** One interaction row's state layer: the hub's color row plus the sys opacity row. */
 function stateLayer(
   kind: 'hover' | 'focus' | 'pressed',
   role: RoleName,
@@ -259,11 +194,9 @@ function stateLayer(
 function focusIndicator(): ComponentDefaults<NavigationTabFocusIndicatorContract> {
   return {
     color: colorRef('secondary'),
-    // The pinned snapshots publish no numeric values: the sys rows stay
-    // addressable null defaults (a theme may assign them). The renderer
-    // falls back to specs.md 3dp / −3dp while they are null. The hub's tabs
-    // rows name `focus-indicator.inner-offset`; the vendored sys tree models
-    // `focusIndicator.outerOffset` (the only published address) — recorded.
+    // The pinned snapshots publish no numeric values: the sys rows stay addressable null
+    // defaults. The hub's tabs rows name `focus-indicator.inner-offset`; the vendored sys
+    // tree models `focusIndicator.outerOffset` (the only published address).
     thickness: md => md.sys.state.focusIndicator.thickness,
     outline: {
       offset: md => md.sys.state.focusIndicator.outerOffset,
@@ -272,9 +205,8 @@ function focusIndicator(): ComponentDefaults<NavigationTabFocusIndicatorContract
 }
 
 /**
- * Primary: one selection state's label rows (rest + the three interaction
- * rows). The active set repeats primary in every state; the inactive set
- * darkens to on-surface.
+ * Primary: one selection state's label rows (rest + the three interaction rows). The
+ * active set repeats primary in every state; the inactive set darkens to on-surface.
  */
 function labelStates(
   rest: RoleName,
@@ -329,10 +261,7 @@ function iconStates(
   }
 }
 
-/**
- * The container row both sets share: surface / corner none / 48dp /
- * level0 (androidx agrees on all four).
- */
+/** The container row both sets share: surface / corner none / 48dp / level0. */
 function containerRow(): ComponentDefaults<PrimaryNavigationTabTokenContract['container']> {
   return {
     color: colorRef('surface'),
@@ -346,19 +275,17 @@ function containerRow(): ComponentDefaults<PrimaryNavigationTabTokenContract['co
 export const PRIMARY_NAVIGATION_TAB_TOKENS: ComponentDefaults<PrimaryNavigationTabTokenContract>
   = {
     container: containerRow(),
-    // `with-icon-and-label-text.container.height`.
     withIconAndLabelText: {
       container: { height: 64 },
     },
     withLabelText: {
       labelText: {
         ...labelColumns(TITLE_SMALL),
-        // The hub's TYPOGRAPHY row composed from EXACTLY its five columns.
         type: derive((md, comp) =>
           textStyleFromColumns(typeStyleFrom(md, TITLE_SMALL), componentNode<TypeColumnNodes>(comp, 'withLabelText', 'labelText'))),
       },
-      // The active rows keep primary in every interaction state; the inactive
-      // rows darken to on-surface under hover/focus/pressed.
+      // The active rows keep primary in every interaction state; the inactive rows
+      // darken to on-surface under hover/focus/pressed.
       active: labelStates('primary', 'primary'),
       inactive: labelStates('onSurfaceVariant', 'onSurface'),
     },
@@ -398,8 +325,8 @@ export const SECONDARY_NAVIGATION_TAB_TOKENS: ComponentDefaults<SecondaryNavigat
       type: derive((md, comp) =>
         textStyleFromColumns(typeStyleFrom(md, TITLE_SMALL), componentNode<TypeColumnNodes>(comp, 'labelText'))),
     },
-    // The secondary set has NO with-label-text prefix: the selection rows sit
-    // directly under the namespace.
+    // The secondary set has NO with-label-text prefix: the selection rows sit directly
+    // under the namespace.
     active: {
       labelText: {
         color: colorRef('onSurface'),
@@ -465,10 +392,7 @@ export const SECONDARY_NAVIGATION_TAB_TOKENS: ComponentDefaults<SecondaryNavigat
     },
   }
 
-/**
- * Both definitions under one handle — the two registration names stay the
- * override addresses (`TABS_TOKEN_NAMES`).
- */
+/** Both definitions under one handle — the two registration names stay the override addresses. */
 export const TABS_TOKENS = {
   primary: PRIMARY_NAVIGATION_TAB_TOKENS,
   secondary: SECONDARY_NAVIGATION_TAB_TOKENS,

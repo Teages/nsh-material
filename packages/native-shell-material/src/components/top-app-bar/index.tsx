@@ -1,8 +1,5 @@
 /**
- * MD3 Expressive app bars: the `TopAppBar` family. The hub renamed the
- * component to APP BAR; the active sets are `md.comp.app-bar` (common) plus
- * `.small`, `.medium-flexible` and `.large-flexible`, and this file keeps the
- * legacy top-app-bar name/API on top of them.
+ * MD3 Expressive app bars: `TopAppBar`, over the hub's `md.comp.app-bar` sets.
  *
  * References:
  * - .agents/skills/material-design/references/components/app-bars/
@@ -10,24 +7,6 @@
  * - .agents/skills/material-3/references/androidx-material3/AppBar.kt
  * - .agents/skills/material-3/references/androidx-material3/tokens/
  *   AppBar{,Small,Medium,Large,MediumFlexible,LargeFlexible}Tokens.kt
- *
- * App-bar actions accept a DESCRIPTOR (`TopAppBarAction`) so an action can
- * carry a badge slot: the hub lists app bars among the badge hosts
- * (.../badges/guidelines.md "Badges are most commonly used within other
- * components, such as navigation bar, navigation rail, app bars, and tabs.")
- * and picks the small badge for them ("Use a small badge when spaces are
- * tightly constrained, such as app bars."). A descriptor makes the app bar
- * own the control (an IconButton), so its ONE name can carry the badge's
- * spoken text after the action name — the same `badgeLabel` /
- * `badgeAnnouncement` contract the navigation bar, rail and tabs use.
- *
- * The OVERFLOW TRIGGER reports its expanded state: menus/accessibility.md
- * §Screen reader support lists "Navigate to, open, and close a menu" as the
- * requirement, so the "More options" button carries
- * `accessibilityState.expanded` (the IconButton's `expanded` prop) driven by
- * the overflow Menu's open state — the element that owns the role, name and
- * press says whether its surface is open. The menu surface keeps reporting
- * its own `expanded` (../menu/index.tsx:1776).
  */
 
 import type { Bounds, JSX, Signal, ViewRef } from 'nsh'
@@ -49,251 +28,99 @@ export * from './tokens'
 
 export type TopAppBarSize = 'small' | 'medium' | 'large'
 
-/**
- * The scroll behaviors of the hub/androidx bar family:
- * - `none` (default): the legacy caller-controlled bar — `scrollValue`
- *   only drives the on-scroll tint/elevation (and `collapseOnScroll`'s
- *   phase flip); the bar never leaves its space.
- * - `pinned`: the bar stays in place while content scrolls under it; the
- *   offset drives the same tint/elevation (`PinnedScrollBehavior`:
- *   "A pinned app bar will stay fixed in place when content is scrolled
- *   and will not react to any drag gestures" — AppBar.kt ~1412).
- * - `enterAlways`: the bar's height follows the scroll offset
- *   (`EnterAlwaysScrollBehavior`, AppBar.kt ~3325/3400): it collapses as
- *   the content moves down and RE-ENTERS immediately as soon as the
- *   content moves back up. Needs `scrollOffset` (a scalar offset carries
- *   no direction; the bar derives the delta).
- */
+/** `none` (default), `pinned`, or `enterAlways` (height follows the offset; needs `scrollOffset`). */
 export type TopAppBarScrollBehavior = 'none' | 'pinned' | 'enterAlways'
 
-/**
- * An icon slot: a name from ./icon (rendered at the icon-size token in
- * the slot's color) or a caller-built element (caller owns size, color
- * and interaction — typically an IconButton).
- */
+/** An icon slot: a name from ./icon (sized and colored by the slot) or a caller element. */
 export type TopAppBarIcon = IconSource | JSX.Element
 
 /**
- * An action DESCRIPTOR — the additive form for an action that needs its own
- * composed name or a badge slot. The legacy forms keep working: a name
- * renders the trailing icon, a JSX element is the caller's own control (the
- * app bar never introspects it). A descriptor makes the app bar render the
- * control (an IconButton), so the action stays ONE accessibility element
- * while `badgeLabel` joins its name.
+ * An action descriptor: the bar renders the control (an IconButton), so the
+ * action stays ONE accessibility element and its name can carry `badgeLabel`.
  */
 export interface TopAppBarAction {
-  /** The visible icon: a name from ./icon, or a caller element (its size/color are the caller's). */
   icon: TopAppBarIcon
-  /**
-   * The action's spoken name. Defaults to `actionLabels[index]`, then the
-   * icon name humanized, then `Action <n>` — the overflow rows' fallback.
-   */
+  /** `actionLabels[index]`, then the humanized icon name, then `Action <n>`. */
   accessibilityLabel?: string
-  /** The press handler (the IconButton's `onPress`). */
   onPress?: () => void
   /**
-   * The badge element pinned to the icon's top-trailing corner — typically
-   * `<Badge count={7} pin />`. The hub's app-bar form is the SMALL badge
-   * (.../badges/guidelines.md "Use a small badge when spaces are tightly
-   * constrained, such as app bars."), which is also what the icon button's
-   * clipped 40dp box fits; a wide count pill that must hang outside the
-   * button needs the legacy element form with its own unclipped host.
+   * NOTE: the hub's app-bar badge is the SMALL badge, and the icon button's
+   * clipped 40dp box only fits that; a wider pill needs an unclipped host.
    */
   badge?: JSX.Element
-  /**
-   * The badge's SPOKEN text, composed into this action's ONE accessibility
-   * name AFTER the action name — badges/accessibility.md §Labeling elements:
-   * "The accessibility label for a badge item will be read after its
-   * navigation destination. Any numerical badges will have their number
-   * read, while non-counting badges will simply announce New notification."
-   * Feed it `badgeAnnouncement({ count, dot, showZero,
-   * accessibilityLabel })` from ../badge ("7", "999+", "New notification", or
-   * '' when the badge draws nothing). Omitted or '' ⇒ the badge is
-   * decoration to screen readers.
-   */
+  /** The action's ONE spoken name, then the badge text (badges/accessibility.md). */
   badgeLabel?: string
   /** Reports `accessibilityState.disabled` and refuses the press. */
   disabled?: boolean
-  /** The control's testID; defaults to `${bar testID}-action-<index>`. */
   testID?: string
 }
 
 /** An `actions` entry: the legacy icon form or a descriptor. */
 export type TopAppBarActionItem = TopAppBarIcon | TopAppBarAction
 
-/**
- * True for the descriptor form. A string/iconify object is an icon source and
- * a JSX element is a caller control, so the discriminant is the `icon` key on
- * a non-source object.
- */
 function isActionDescriptor(spec: TopAppBarActionItem): spec is TopAppBarAction {
   return typeof spec === 'object' && spec !== null && 'icon' in spec && !isIconSource(spec)
 }
 
 export interface TopAppBarProps {
-  /** The page title. */
   title: string
-  /**
-   * Optional subtitle under the title (hub anatomy; drives the
-   * with-subtitle heights 136/152 on medium/large).
-   */
   subtitle?: string
-  /**
-   * Leading element — a navigation icon NAME (the bar renders a labeled
-   * 48dp button in the leading-icon color) or a caller-built element
-   * (usually a menu/back `<IconButton>`, which owns its own press).
-   */
+  /** A navigation icon NAME (the bar renders a 48dp button) or a caller element. */
   leading?: TopAppBarIcon
-  /**
-   * Press on a NAME leading icon (the bar's own button). An element
-   * `leading` owns its press and ignores this.
-   */
   onLeadingPress?: () => void
-  /**
-   * Spoken name of a NAME leading icon. Defaults to the navigation
-   * convention: "menu" → Menu, "arrow-back" → Back, otherwise the
-   * humanized icon name.
-   */
+  /** "menu" → Menu, "arrow-back" → Back, else the humanized icon name. */
   leadingAccessibilityLabel?: string
-  /** testID of a NAME leading button. Defaults to `${testID}-leading`. */
   leadingTestID?: string
-  /**
-   * Trailing action elements (usually IconButtons), spaced with the
-   * 0dp icon-button-space token. With `adaptiveActions` the actions that
-   * do not fit move into the overflow menu (the hub Resizing rule).
-   */
   actions?: TopAppBarActionItem[]
-  /**
-   * Adaptive actions (AppBarRow/OverflowMeasurePolicy): the actions row
-   * measures the bar's width and moves trailing actions that no longer
-   * fit into an overflow Menu — and they "become visible again at larger
-   * sizes" (guidelines Adaptive design > Resizing). Off by default
-   * (legacy bars render every action).
-   */
+  /** Measure the row and move actions that no longer fit into an overflow Menu (off by default). */
   adaptiveActions?: boolean
-  /**
-   * The overflow menu's row labels, by action index — overflow rows need
-   * a text label (androidx `ClickableAppBarItem(label)`); a missing entry
-   * falls back to the icon NAME humanized ("arrow-back" → "arrow back"),
-   * then `Action <n>`.
-   */
+  /** Overflow row labels by action index (a missing entry falls back to the humanized icon name). */
   actionLabels?: string[]
   /**
-   * Called with the action's index when a NAME action is pressed inline
-   * or chosen from the OVERFLOW menu. A descriptor uses its own
-   * `onPress`. A caller element owns its inline `onPress`; the menu path
-   * cannot invoke it (a JSX element cannot be introspected), so the
-   * index is reported instead.
+   * Pressed NAME action index, inline or from the overflow menu. A descriptor
+   * uses its own `onPress`; a caller element's cannot be invoked from the menu.
    */
   onActionPress?: (index: number) => void
-  /**
-   * androidx AppBarRow's `maxItemCount`: the most actions that render in
-   * the row before the rest move into the overflow menu. When it caps the
-   * row, at most `maxVisibleActions - 1` items stay visible (the last
-   * slot is the overflow indicator) — the androidx measure-policy rule.
-   */
+  /** androidx `maxItemCount`: when it caps the row, at most `maxVisibleActions - 1` stay visible. */
   maxVisibleActions?: number
-  /** The scroll behavior (see `TopAppBarScrollBehavior`). Default "none". */
   scrollBehavior?: TopAppBarScrollBehavior
-  /**
-   * The caller's scroll offset in points (the nsh scroll-offset
-   * contract: feed it from a `Scroll`'s `onScroll` —
-   * `onScroll={(e) => offset.set(e.offset.y)}` — or from `scrollValue`
-   * read through `onChange`). `pinned` uses it for the on-scroll
-   * fill/elevation; `enterAlways` derives the direction from its deltas
-   * (a scalar offset has none) and drives the bar's height.
-   */
   scrollOffset?: number
-  /**
-   * A custom second row under the 64dp chrome row — the hub's "another
-   * bar of controls, like a row of chips" (overview) / androidx
-   * TwoRowsTopAppBar composition. The bar measures the row (onLayout) and
-   * adds its height; the chrome row uses the small set's title styles.
-   * The row is caller-composed, so AppBarColumn's vertical item overflow
-   * stays with the caller.
-   */
+  /** A custom second row under the 64dp chrome row; the bar adds its measured height. */
   secondRow?: JSX.Element
-  /**
-   * The second row's height in points; when omitted the bar uses the
-   * row's measured height (onLayout).
-   */
   secondRowHeight?: number
-  /**
-   * Reports the bar's real frame (the same measurement the adaptive
-   * actions use; headless tests read frames through it).
-   */
   onLayout?: (e: { bounds: Bounds }) => void
-  /**
-   * "small" 64 (default), "medium" 112/136 or "large" 120/152 high —
-   * the hub's small / medium-flexible / large-flexible sets.
-   */
+  /** "small" 64 (default), "medium" 112/136 or "large" 120/152 high. */
   size?: TopAppBarSize
-  /**
-   * Centered title configuration (hub: the center-aligned top app bar
-   * merged into the small bar's configuration; applied on ALL sizes —
-   * androidx expressive centers every bar's title on request).
-   */
   centerAligned?: boolean
-  /**
-   * A `Scroll`'s `scrollValue` (caller-owned): past 8dp of scroll the
-   * bar tints `surface-container` and gains the level-2 elevation; with
-   * `collapseOnScroll` it also drives the medium/large → small collapse.
-   */
   scrollValue?: import('nsh').AnimatedValue
-  /**
-   * Collapse to the small phase on scroll: only effective on
-   * medium/large bars that also receive `scrollValue` or `scrollOffset` — past
-   * expandedHeight − 64 the bar springs to the small phase (64 high,
-   * title-large title, label-medium subtitle) and scrolling back past
-   * the threshold re-expands it. Ignored on small bars (nothing to
-   * collapse) and without `scrollValue`.
-   */
+  /** Collapse past expandedHeight − 64 once scrolled (medium/large with a scroll input only). */
   collapseOnScroll?: boolean
-  /** Extra classes, merged after the component's own (can override). */
   class?: string
-  /** Extra style, merged over the component's own. */
   style?: any
   testID?: string
 }
 
-/**
- * androidx TopAppBarLayout measurements that are not token rows: the 4dp title
- * column padding, the 12dp start inset with no navigation icon (16 − 4) and the
- * expanded title's bottom padding per size (Medium/LargeTitleBottomPadding).
- */
+/** androidx TopAppBarLayout measurements that are not token rows. */
 const TITLE_HORIZONTAL_PADDING = 4
 const TITLE_INSET = 12
 const TITLE_BOTTOM_PADDING: Readonly<Record<'medium' | 'large', number>> = {
   medium: 24,
   large: 28,
 }
-/**
- * Flexible headlines wrap to two lines (guidelines Headline: "two lines
- * maximum") and the bar grows to keep that stack under the icon row.
- */
 const FLEXIBLE_TITLE_LINES = 2
 /**
- * The icon button's box. accessibility.md requires a 48dp target; the hub's
- * focus ring is 3dp secondary with a 2dp outer offset (the search-bar focus
- * indicator rows). `md.sys.state.focusIndicator` is null in the pinned theme,
- * so the ring lives here rather than reading that empty row.
+ * NOTE: `md.sys.state.focusIndicator` is null in the pinned theme, so the
+ * hub's 3dp secondary ring / 2dp offset live here.
  */
 const TOUCH_TARGET = 48
 const FOCUS_RING_THICKNESS = 3
 const FOCUS_RING_OFFSET = 2
-/**
- * The overflow indicator's width and an unmeasured action's estimate: both
- * are the touch target the bar's own buttons lay out at.
- */
+/** The overflow indicator's width and an unmeasured action's estimate. */
 const OVERFLOW_INDICATOR_WIDTH = TOUCH_TARGET
 const ACTION_WIDTH_ESTIMATE = TOUCH_TARGET
-/** No source publishes a scroll distance: the legacy 8dp tint/elevation threshold. */
+/** No source publishes a scroll distance; the legacy 8dp threshold. */
 const ELEVATE_THRESHOLD = 8
 
-/**
- * Spoken name for a name-slot navigation icon. The common glyphs use the
- * action they perform (guidelines Leading button: Menu or Back).
- */
 function navigationLabel(spec: IconSource): string {
   const name = iconName(spec)
   if (name === 'menu')
@@ -311,11 +138,6 @@ function navigationLabel(spec: IconSource): string {
   return name.replace(/-/g, ' ').replace(/\b\w/g, letter => letter.toUpperCase())
 }
 
-/**
- * An app-bar icon button: 48dp target, the slot's icon color, the focus
- * state layer (IconButton) plus the 3dp secondary ring on the focused
- * element itself.
- */
 function AppBarIconButton(props: {
   icon: JSX.Element
   accessibilityLabel: string
@@ -342,9 +164,9 @@ function AppBarIconButton(props: {
         height: TOUCH_TARGET,
         borderRadius: TOUCH_TARGET / 2,
         // On the control's own box through its `focused` signal: the app-bar
-        // passes only `style` to the IconButton, and on the web that root is a
-        // transparent hit host whose face is a child. A press never focuses an
-        // icon button, so the ring stays the keyboard's.
+        // passes only `style`, and on the web that root is a transparent hit
+        // host whose face is a child. A press never focuses it, so the ring
+        // stays the keyboard's.
         outlineWidth: focused()
           ? FOCUS_RING_THICKNESS
           : 0,
@@ -358,10 +180,6 @@ function AppBarIconButton(props: {
   )
 }
 
-/**
- * Renders an icon slot per the icon contract (name → sized + colored
- * Icon; element → untouched). The size is the chrome row's icon token.
- */
 function renderSlot(
   spec: TopAppBarIcon | undefined,
   color: string,
@@ -378,11 +196,7 @@ function renderSlot(
       )
 }
 
-/**
- * The overflow actions host: the more-options IconButton and its attached
- * menu in one anchored view — the menu's Overlay anchor (the panel shows
- * above the page content instead of under the bar's later siblings).
- */
+/** The more-options button and its menu in one anchored view. */
 function OverflowActions(props: {
   testID?: string
   overflowOpen: Signal<boolean>
@@ -392,7 +206,6 @@ function OverflowActions(props: {
   onActionPress?: (index: number) => void
   icon: JSX.Element
 }) {
-  /** The host view: the overflow menu's overlay anchor. */
   let host: ViewRef | undefined
   return (
     <View
@@ -402,6 +215,8 @@ function OverflowActions(props: {
       <AppBarIconButton
         icon={props.icon}
         accessibilityLabel="More options"
+        // The trigger reports whether its surface is open (menus/
+        // accessibility.md §Screen reader support); the menu keeps its own.
         expanded={props.overflowOpen()}
         onPress={() => props.overflowOpen.update(open => !open)}
         testID={props.testID
@@ -421,9 +236,7 @@ function OverflowActions(props: {
           return (
             <MenuItem
               label={props.actionLabel(action, index)}
-              // A descriptor keeps its badge in the overflow row too: the menu
-              // row composes `badgeLabel` after its name (one element, the same
-              // ", " join the inline control uses).
+              // A descriptor keeps its badge in the overflow row too.
               badge={isActionDescriptor(action)
                 ? action.badge
                 : undefined}
@@ -457,22 +270,10 @@ function OverflowActions(props: {
 }
 
 /**
- * The top app bar of a screen: a title (and optional subtitle) with a
- * leading navigation icon and trailing actions, in the three Expressive
- * sizes, tinting/elevating on scroll and (medium/large, opted in)
- * collapsing to the small phase.
- *
- * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component bodies
- * (the body runs once per mount) — every token read therefore lives directly
- * inside a JSX expression (colors, geometry, elevations and the title/
- * subtitle TYPOGRAPHY aggregates alike), so theme and appearance switches
- * re-resolve them.
+ * The top app bar of a screen: title (and optional subtitle), leading
+ * navigation icon and trailing actions, in the three Expressive sizes.
  */
 export function TopAppBar(props: TopAppBarProps) {
-  /**
-   * The bar's own component tokens (md.comp.appBar.*), bound to the nearest
-   * theme — an unregistered bar still renders its defaults.
-   */
   const tokens = useCompTokens<TopAppBarTokenContract>(
     TOP_APP_BAR_TOKEN_NAME,
     TOP_APP_BAR_TOKENS,
@@ -480,23 +281,12 @@ export function TopAppBar(props: TopAppBarProps) {
   const md = useMaterialTheme()
 
   // ── The size token rows ─────────────────────────────────────────────
-  // Every read below happens inside a JSX expression (or an effect running in
-  // the reading scope), so a theme/appearance override re-resolves.
   const size = (): TopAppBarSize => props.size ?? 'small'
 
-  /**
-   * The chrome (small) row's icon size — `small.icon.size`, whose default
-   * derives from the common `icon.size` row.
-   */
   const chromeIconSize = () => tokens.small.icon.size()
 
-  /** The small/chrome row height — the small set's container.height token. */
   const chromeHeight = () => tokens.small.container.height()
 
-  /**
-   * The expanded height of an API size: its set's container.height, or its
-   * with-subtitle row when a subtitle is present (the small set has none).
-   */
   const expandedHeightOf = (s: TopAppBarSize) => {
     if (s === 'small')
       return tokens.small.container.height()
@@ -508,7 +298,6 @@ export function TopAppBar(props: TopAppBarProps) {
       : flex.container.height()
   }
 
-  /** One size set's title TYPOGRAPHY aggregate (derived from its columns). */
   const titleType = (s: TopAppBarSize) =>
     s === 'small'
       ? tokens.small.title.type()
@@ -516,7 +305,6 @@ export function TopAppBar(props: TopAppBarProps) {
         ? tokens.mediumFlexible.title.type()
         : tokens.largeFlexible.title.type()
 
-  /** One size set's subtitle TYPOGRAPHY aggregate. */
   const subtitleType = (s: TopAppBarSize) =>
     s === 'small'
       ? tokens.small.subtitle.type()
@@ -524,11 +312,7 @@ export function TopAppBar(props: TopAppBarProps) {
         ? tokens.mediumFlexible.subtitle.type()
         : tokens.largeFlexible.subtitle.type()
 
-  /**
-   * The fit-clamped bottom padding of an expanded title block: the androidx
-   * constant, never exceeding what the row can hold (androidx measures from the
-   * baseline; nsh projects it onto the line boxes).
-   */
+  /** androidx measures from the baseline; nsh projects onto the line boxes, so clamp. */
   const titleBottomPaddingOf = (s: TopAppBarSize) => {
     const token = s === 'small'
       ? 0
@@ -542,31 +326,20 @@ export function TopAppBar(props: TopAppBarProps) {
     return Math.max(0, Math.min(token, row - titleLh - subtitleLh))
   }
 
-  // Elevated (scrolled past the threshold) — flips the box-shadow.
   const elevated = signal(false)
 
   // ── Adaptive actions (androidx AppBarRow measure policy) ────────────
-  // The bar's own width, the leading slot's real width and each rendered
-  // action's real width are captured through onLayout (the only geometry
-  // channel nsh exposes to a component); the visible count then follows
-  // the androidx OverflowMeasurePolicy loop. Unmeasured values fall back
-  // to the data's projected estimate.
+  // The bar's own width, the leading slot's and each action's real width,
+  // captured through onLayout (the only geometry channel nsh exposes to a
+  // component); the visible count then follows androidx's measure loop.
   const barWidth = signal(0)
   const leadingWidth = signal(0)
   const actionWidths = signal<number[]>([])
   const overflowOpen = signal(false)
-  // Intrinsic single-line title width (adaptive actions reserve it before
-  // fitting icons) and the wrapped flexible title stack's height.
   const titleWidth = signal(0)
   const titleStackHeight = signal(0)
-  // The custom second row's measured height (when `secondRowHeight` is
-  // not given).
   const secondRowHeight = signal(0)
-  // The enterAlways height offset: 0 = fully expanded, negative = the bar
-  // has yielded that many points (androidx TopAppBarState.heightOffset).
   const heightOffset = signal(0)
-  // The previous caller offset — enterAlways derives the direction (the
-  // delta) from consecutive offsets; a scalar offset carries none.
   let previousOffset = 0
 
   const recordActionWidth = (index: number, width: number) => {
@@ -578,15 +351,10 @@ export function TopAppBar(props: TopAppBarProps) {
       return next
     })
   }
-  // Collapsed (scrolled past the collapse threshold) — flips the bar's
-  // layout phase (height + title styles). Only ever set when a
-  // medium/large bar gets both `collapseOnScroll` and a scroll input
-  // (`scrollValue` poll or `scrollOffset`), guarded at the write sites.
+  // Only set when a medium/large bar gets both `collapseOnScroll` and a scroll input.
   const collapsed = signal(false)
 
-  // Scroll-linked background, built once per instance: 0..threshold dp of
-  // scroll maps surface → surface-container (the on-scroll rows), clamped
-  // and evaluated on the UI thread. The color pair is sampled at MOUNT — an
+  // Scroll-linked background: the color pair is sampled at MOUNT — an
   // appearance switch mid-scroll keeps the mounted pair until remount.
   const scrollBg = props.scrollValue
     ? props.scrollValue
@@ -600,11 +368,10 @@ export function TopAppBar(props: TopAppBarProps) {
         })
     : undefined
 
-  // The shadow can't be bound (boxShadow is outside the bindable set) and
-  // AnimatedValue has no change event, so poll `getValue()` every
-  // duration short2 (100ms); the flip itself eases over short3 with the
-  // standard easing. The same read drives the
-  // collapse phase below — one poll, two threshold flips, no extra timer.
+  /**
+   * NOTE: `boxShadow` is outside the bindable set and `AnimatedValue` has no
+   * change event, so this polls `getValue()` every `short2`.
+   */
   effect(() => {
     const scrollValue = props.scrollValue
     if (!scrollValue)
@@ -619,12 +386,8 @@ export function TopAppBar(props: TopAppBarProps) {
         if (!alive)
           return
         elevated.set(y >= ELEVATE_THRESHOLD)
-        // Collapse phase flip (guidelines: flexible bars "can transform
-        // into small app bars… until the page is scrolled back to the
-        // top"): only when the bar opted in via `collapseOnScroll` and is
-        // actually a medium/large bar. Reads of `props.*` here run after
-        // the first `await`, outside the effect's tracking scope, so a
-        // prop change is picked up per tick without re-subscribing.
+        // Reads of `props.*` here run after the first await, outside the
+        // effect's tracking scope, so a prop change is picked up per tick.
         const collapsingSize
           = props.collapseOnScroll && (props.size === 'medium' || props.size === 'large')
             ? props.size
@@ -633,11 +396,8 @@ export function TopAppBar(props: TopAppBarProps) {
           const next
             = y >= expandedHeightOf(collapsingSize) - chromeHeight()
           if (next !== collapsed()) {
-            // CSS can't morph continuously between the two phases (the
-            // height and the title styles swap in one commit), so the
-            // switch is a phase flip: configure the spring for the NEXT
-            // commit (animation.md §LayoutAnimation), then flip. Reduced
-            // motion flips without the layout spring.
+            // CSS cannot morph between the phases (height and title styles swap
+            // in one commit), so configure the spring for the NEXT commit.
             if (layoutAnimationAllowed())
               LayoutAnimation.spring()
             collapsed.set(next)
@@ -656,10 +416,7 @@ export function TopAppBar(props: TopAppBarProps) {
   })
 
   // ── The caller-driven offset (pinned / enterAlways) ─────────────────
-  // nsh's scroll channel is `Scroll`'s onScroll (and its scrollValue); the
-  // bar takes the scalar offset so the offset-driven behaviors stay
-  // library code, not demo logic. Precedence: `scrollOffset` wins over a
-  // `scrollValue` poll when both are present (one bar, one authority).
+  // `scrollOffset` wins over a `scrollValue` poll when both are present.
   effect(() => {
     const offset = props.scrollOffset
     if (offset === undefined) {
@@ -669,20 +426,16 @@ export function TopAppBar(props: TopAppBarProps) {
     }
     const delta = offset - previousOffset
     previousOffset = offset
-    // Pinned/None: no height change (PinnedScrollBehavior adjusts colors
-    // only, AppBar.kt ~3267). enterAlways: heightOffset += scroll delta,
-    // clamped to the bar's limit (AppBar.kt ~3347-3352 / ~3417-3431).
+    // Pinned/none leaves the height alone; enterAlways adds the delta, clamped
+    // to the bar's limit (AppBar.kt ~3347-3352 / ~3417-3431).
     if ((props.scrollBehavior ?? 'none') !== 'enterAlways') {
       heightOffset.set(0)
       return
     }
     // eslint-disable-next-line ts/no-use-before-define -- body-scoped accessors read lazily
     const expanded = baseHeight() + secondRowExtra()
-    // androidx limits: the whole single-row bar (TopAppBar's
-    // adjustHeightOffsetLimit over its own height), but only the expanded
-    // section of a two-row bar — the 64dp chrome row never leaves
-    // (TwoRowsTopAppBar passes expandedHeight − collapsedHeight to its
-    // second row; AppBar.kt ~2915/~2922).
+    // androidx limits the whole single-row bar but only the expanded section
+    // of a two-row bar — the 64dp chrome row never leaves (AppBar.kt ~2915).
     const floor
       = props.secondRow === undefined && (props.size ?? 'small') !== 'small'
         ? -(expanded - chromeHeight())
@@ -690,11 +443,7 @@ export function TopAppBar(props: TopAppBarProps) {
     heightOffset.update(v => Math.min(0, Math.max(floor, v - delta)))
   })
 
-  // The offset also drives the scrolled fill/elevation and — when the bar
-  // opted in and the size can collapse — the small phase (the same two
-  // threshold rules as the AnimatedValue poll above). enterAlways owns the
-  // height, so it does not double-collapse the phase; and it needs no
-  // phase flip: the shrinking bar renders the small row (singleRowPhase).
+  // The same threshold rules as the poll above; enterAlways owns the height.
   effect(() => {
     const offset = props.scrollOffset
     if (offset === undefined)
@@ -716,17 +465,11 @@ export function TopAppBar(props: TopAppBarProps) {
     }
   })
 
-  // The chrome row's size: a custom second row forces the small chrome row
-  // (androidx TwoRowsTopAppBar composes its chrome row at the collapsed
-  // height with the small title styles).
   const chromeSize = (): TopAppBarSize =>
     props.secondRow !== undefined
       ? 'small'
       : (props.size ?? 'small')
 
-  // The size's expanded height (with-subtitle honored) before any offset.
-  // A flexible bar grows past the token when a wrapped headline (two lines)
-  // no longer fits under the icon row — the title stays below the icons.
   const baseHeight = () => {
     if (collapsed())
       return chromeHeight()
@@ -736,16 +479,12 @@ export function TopAppBar(props: TopAppBarProps) {
     return Math.max(token, chromeHeight() + titleStackHeight())
   }
 
-  // The custom second row's contribution (measured unless given).
   const secondRowExtra = () =>
     props.secondRow === undefined
       ? 0
       : (props.secondRowHeight ?? secondRowHeight())
 
-  // Height follows the collapse phase, the appended second row and — for
-  // enterAlways — the offset: androidx lays out
-  // `placeable.height + heightOffset` with a floor (0 for a single-row
-  // bar; the chrome row for two-row bars).
+  // androidx lays out `placeable.height + heightOffset` with a floor.
   const barHeight = () => {
     const base = baseHeight() + secondRowExtra()
     if ((props.scrollBehavior ?? 'none') !== 'enterAlways' || props.scrollOffset === undefined) {
@@ -757,30 +496,14 @@ export function TopAppBar(props: TopAppBarProps) {
     return Math.max(floor, base + heightOffset())
   }
 
-  // The small (single-row) phase: small bars always, flexible bars when
-  // collapsed, a custom-two-row bar (its chrome row is the small row), and
-  // an enterAlways bar whose expanded section has yielded (androidx clips
-  // the expanded section; the chrome row is what remains).
   const singleRowPhase = () =>
     chromeSize() === 'small' || collapsed() || heightOffset() < 0
 
   // ── The trailing actions region ─────────────────────────────────────
-  // Legacy: every action renders (icon names at the icon-size token in the
-  // trailing-icon color; elements pass through). adaptiveActions: the
-  // androidx OverflowMeasurePolicy loop decides how many fit — the
-  // overflow indicator's space is reserved first, each action is measured,
-  // the last action may use the reserved space, and maxVisibleActions
-  // stops at max − 1 (its last slot is the indicator). The rest go into
-  // the Menu (AppBarRow + AppBarOverflowIndicator: IconButton more-vert,
-  // label "More options", rows labeled).
+  // Unmeasured values fall back to the data's projected estimate.
   const actionList = () => props.actions ?? []
 
-  /**
-   * Width held for the headline before any trailing action is placed
-   * (guidelines: don't truncate the headline; resizing moves actions into
-   * the overflow). Capped so the overflow indicator can still show when
-   * the title itself is wider than the bar.
-   */
+  /** Capped so the overflow indicator can still show when the title is wider than the bar. */
   const titleReserve = () => {
     if (!props.adaptiveActions)
       return 0
@@ -837,11 +560,7 @@ export function TopAppBar(props: TopAppBarProps) {
       overflowOpen.set(false)
   })
 
-  /**
-   * An action's NAME (no badge text): the descriptor's own label, then the
-   * caller's `actionLabels` row, then the icon name humanized, then the
-   * index. Shared by the visible row and the overflow menu.
-   */
+  /** An action's NAME (no badge text), shared by the visible row and the overflow menu. */
   const actionLabel = (action: TopAppBarActionItem, index: number) => {
     const named = isActionDescriptor(action)
       ? (action.accessibilityLabel
@@ -852,13 +571,7 @@ export function TopAppBar(props: TopAppBarProps) {
     return named ?? `Action ${index + 1}`
   }
 
-  /**
-   * The action's ONE spoken name: its name, then the badge's text —
-   * badges/accessibility.md §Labeling elements "The accessibility label for
-   * a badge item will be read after its navigation destination." Both the
-   * inline control and the overflow row use it, so a badge reads the same
-   * before and after the action moves into the menu.
-   */
+  /** The action's ONE spoken name: its name, then the badge's text. */
   const actionSpokenName = (action: TopAppBarActionItem, index: number) => {
     const name = actionLabel(action, index)
     const badge = isActionDescriptor(action)
@@ -869,12 +582,7 @@ export function TopAppBar(props: TopAppBarProps) {
       : `${name}, ${badge}`
   }
 
-  /**
-   * An action's visible slot. A name or a descriptor is the bar's own
-   * button (one element; a descriptor's name carries the badge text). The
-   * badge pins to the icon's top-trailing corner and its subtree is hidden
-   * from assistive tech. A caller element passes through.
-   */
+  /** A name or descriptor renders the bar's own button; a badge's subtree is hidden from AT. */
   const actionSlot = (action: TopAppBarActionItem, index: number): JSX.Element => {
     if (!isActionDescriptor(action)) {
       if (!isIconSource(action))
@@ -893,8 +601,6 @@ export function TopAppBar(props: TopAppBarProps) {
         />
       )
     }
-    // The icon source/element at the chrome row's icon size, in the app
-    // bar's trailing-icon color (the same slot contract the row uses).
     const icon = () => renderSlot(action.icon, tokens.trailingIcon.color(), chromeIconSize())
     const badgedIcon = () => {
       if (action.badge === undefined)
@@ -945,14 +651,11 @@ export function TopAppBar(props: TopAppBarProps) {
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          // md.comp.app-bar.icon-button-space.
           columnGap: tokens.iconButtonSpace(),
         }}
       >
         {list.slice(0, count).map((action, index) => {
           const slot = actionSlot(action, index)
-          // Each visible action reports its real width (the adaptive
-          // measure channel). The wrapper is layout-neutral.
           return (
             <View
               style={{ flexDirection: 'row', alignItems: 'center' }}
@@ -989,17 +692,9 @@ export function TopAppBar(props: TopAppBarProps) {
     )
   }
 
-  // The title + subtitle texts of the CURRENT phase, inlined per phase
-  // (nsh re-evaluates JSX expressions, so the reads below are live).
-  // Collapsed uses the SMALL set's styles (androidx renders the small
-  // title/subtitle in its top row); the expanded flexible phase uses the
-  // size's own. Small/collapsed titles clamp to 1 line (hub: don't wrap
-  // small); flexible titles wrap freely (hub: don't truncate).
-
-  // The leading slot. A name is the bar's own navigation button (labeled,
-  // 48dp, leading-icon color, focus ring). An element passes through.
-  // Measured when the bar adapts so its real width is subtracted before
-  // fitting actions.
+  // Collapsed uses the SMALL set's styles; the expanded flexible phase uses
+  // the size's own. Small/collapsed titles clamp to 1 line, flexible titles
+  // wrap freely (hub: don't wrap small, don't truncate).
   const leadingControl = () => {
     const spec = props.leading
     if (spec === undefined)
@@ -1036,11 +731,9 @@ export function TopAppBar(props: TopAppBarProps) {
     )
   }
 
-  // The single-row phase: small bars always, flexible bars when collapsed.
-  // Title start inset: the title's own 4dp horizontal padding, plus the
-  // 12dp inset only when no leading icon fills it (androidx
-  // TopAppBarTitleInset). The title centers within the leading↔actions
-  // span (deviation — androidx centers across the full bar width).
+  // The title's own 4dp horizontal padding, plus the 12dp inset only when no
+  // leading icon fills it (androidx TopAppBarTitleInset). The title centers
+  // within the leading↔actions span — androidx centers across the full bar.
   const singleRow = () => (
     <View
       style={{
@@ -1072,8 +765,6 @@ export function TopAppBar(props: TopAppBarProps) {
         <Text
           role="header"
           style={[
-            // The small set's title row when collapsed, the size's own
-            // title TYPOGRAPHY row otherwise.
             titleType(collapsed()
               ? 'small'
               : size()),
@@ -1113,16 +804,12 @@ export function TopAppBar(props: TopAppBarProps) {
     </View>
   )
 
-  // The two-row phase (expanded medium/large): chrome row on top at the
-  // small height (androidx row 1 = collapsedHeight with the small styles
-  // — the phase flip replaces the nodes, so only the bottom row carries
-  // text here), the expanded title stack bottom-arranged below with the
-  // fit-clamped titleBottomPadding (data layout projection).
+  // The two-row phase: the chrome row on top at the small height, the expanded
+  // title stack bottom-arranged below with the fit-clamped padding.
   const twoRows = () => (
     <View style={{ flex: 1, flexDirection: 'column' }}>
       <View
         style={{
-          // The chrome row IS the small set's container height.
           height: chromeHeight(),
           flexDirection: 'row',
           alignItems: 'center',
@@ -1183,8 +870,6 @@ export function TopAppBar(props: TopAppBarProps) {
       testID={props.testID}
       class={props.class}
       onLayout={({ bounds }) => {
-        // The bar's real width feeds the adaptive-actions measure loop;
-        // the caller's onLayout sees the same frame (measurement hook).
         barWidth.set(bounds.size.width)
         props.onLayout?.({ bounds })
       }}
@@ -1192,9 +877,8 @@ export function TopAppBar(props: TopAppBarProps) {
         {
           height: barHeight(),
           position: 'relative',
-          // Scrolled state (on-scroll rows): surface → surface-container.
-          // `scrollValue` interpolates; a scalar `scrollOffset` (pinned /
-          // enter-always) flips to the on-scroll fill with the elevation.
+          // Scrolled state: `scrollValue` interpolates; a scalar
+          // `scrollOffset` flips to the on-scroll fill with the elevation.
           backgroundColor: scrollBg ?? (elevated()
             ? tokens.onScroll.container.color()
             : tokens.container.color()),
@@ -1205,13 +889,11 @@ export function TopAppBar(props: TopAppBarProps) {
                 transitionTimingFunction: bezierFrom(md, 'standard'),
               }
             : {}),
-          // The elevation ROWS: level0 at rest, level2 on scroll (the
-          // row's boxShadow channel; `null` = no shadow).
+          // The elevation ROWS: level0 at rest, level2 on scroll (`null` = no shadow).
           boxShadow: elevated()
             ? (tokens.onScroll.container.elevation().boxShadow ?? 'none')
             : (tokens.container.elevation().boxShadow ?? 'none'),
-          // md.comp.app-bar.container.shape = corner.none — the radius
-          // channel (0 for none, container-relative for "full").
+          // corner.none resolves to 0 (the radius channel).
           borderRadius: cornerRadiusFrom(md, tokens.container.shape(), barHeight()),
         },
         props.style,
