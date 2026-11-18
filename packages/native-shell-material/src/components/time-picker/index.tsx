@@ -705,7 +705,10 @@ export function TimeInput(props: TimeInputProps) {
         }
       >
         <Input
-          ref={opts.ref}
+          // Always a function: the compiler writes anything a ref is not (a
+          // signal or a function) back into `opts`, and a props object refuses
+          // that write (the Button groups / Text fields crash).
+          ref={node => opts.ref?.(node)}
           value={opts.text()}
           onChange={({ value }) => opts.onDigit(value)}
           onFocus={() => opts.onFocusChange(true)}

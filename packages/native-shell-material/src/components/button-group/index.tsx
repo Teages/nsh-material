@@ -859,7 +859,13 @@ export function ButtonGroup(props: ButtonGroupProps) {
   return (
     <>
       <View
-        ref={props.ref}
+        // Spread, never `ref={props.ref}`: the compiler writes a ref value
+        // that is neither a signal nor a function back into `props`, and a
+        // props object (a spread/merge proxy here) is read-only — the write
+        // throws. Absent from the spread when the caller passed none.
+        {...(props.ref
+          ? { ref: props.ref }
+          : {})}
         testID={props.testID}
         class={props.class}
         style={[

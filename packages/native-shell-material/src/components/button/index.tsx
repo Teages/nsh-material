@@ -534,7 +534,12 @@ export function Button(props: ButtonProps) {
 
   return (
     <View
-      ref={props.ref}
+      // Spread, never `ref={props.ref}`: the compiler writes a ref value that
+      // is neither a signal nor a function back into `props`, and a props
+      // object (a spread/merge proxy) is read-only — the write throws.
+      {...(props.ref
+        ? { ref: props.ref }
+        : {})}
       role="button"
       accessibilityLabel={props.accessibilityLabel}
       accessibilityHint={props.accessibilityHint}
@@ -1090,7 +1095,10 @@ export function IconButton(props: IconButtonProps) {
 
   const control = (
     <View
-      ref={props.ref}
+      // The caller's ref as a prop (see the note above): absent when unset.
+      {...(props.ref
+        ? { ref: props.ref }
+        : {})}
       role="button"
       focusable={props.focusable}
       disabled={props.disabled}

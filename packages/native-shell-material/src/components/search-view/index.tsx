@@ -269,7 +269,9 @@ function ActionTarget(props: {
   const focusBg = computed(() => withAlpha(props.color, stateLayerOpacityFrom(md, 'focus')))
   return (
     <View
-      ref={props.ref}
+      // Always a function: the compiler writes anything a ref is not (a
+      // signal or a function) back into `props`, which is read-only.
+      ref={node => props.ref?.(node)}
       role="button"
       accessibilityLabel={props.accessibilityLabel}
       onPress={props.onPress}
@@ -318,7 +320,7 @@ function BackAffordance(props: {
 }) {
   return (
     <ActionTarget
-      ref={props.ref}
+      ref={node => props.ref?.(node)}
       icon="arrow-back"
       iconSize={props.iconSize}
       color={props.color}

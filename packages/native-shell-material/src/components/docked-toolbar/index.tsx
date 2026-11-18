@@ -420,7 +420,12 @@ function DockedItem(props: {
 
   return (
     <View
-      ref={props.itemRef}
+      // Spread, never `ref={props.itemRef}`: the compiler writes a ref value
+      // that is neither a signal nor a function back into `props`, and a
+      // props object (a spread/merge proxy) is read-only — the write throws.
+      {...(props.itemRef === undefined
+        ? {}
+        : { ref: props.itemRef })}
       role="button"
       focusable={props.tabStop?.()}
       disabled={props.disabled()}
@@ -555,7 +560,9 @@ function DockedOverflowTrigger(props: {
       style={{ position: 'relative', width: ITEM_CELL, height: ITEM_CELL }}
     >
       <View
-        ref={props.triggerRef}
+        // Always a function: the compiler writes anything a ref is not (a
+        // signal or a function) back into `props`, which is read-only.
+        ref={node => props.triggerRef(node)}
         role="button"
         focusable={props.tabStop()}
         accessibilityLabel="More actions"

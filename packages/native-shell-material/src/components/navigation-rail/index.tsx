@@ -437,7 +437,9 @@ function RailMenuButton(props: {
   const colors = () => navigationRailItemColors({ selected: false }, props.tokens)
   return (
     <View
-      ref={props.ref}
+      // Always a function: the compiler writes anything a ref is not (a
+      // signal or a function) back into `props`, which is read-only.
+      ref={node => props.ref?.(node)}
       role="button"
       accessibilityLabel={props.menu.label ?? 'Menu'}
       accessibilityState={{ expanded: props.expanded }}

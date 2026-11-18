@@ -383,7 +383,9 @@ function DayCell(props: {
 
   return (
     <View
-      ref={props.ref}
+      // Always a function: the compiler writes anything a ref is not (a
+      // signal or a function) back into `props`, which is read-only.
+      ref={node => props.ref?.(node)}
       role="button"
       focusable={props.tabStop}
       onFocus={props.onFocus}

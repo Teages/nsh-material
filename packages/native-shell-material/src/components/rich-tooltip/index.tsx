@@ -818,7 +818,9 @@ function RichTooltipPill(props: RichTooltipPillProps) {
     // be one iOS element that hides the action inside. The children are
     // labeled by their own guidance; the show edge announces the text.
     <View
-      ref={props.onPillRef}
+      // Always a function: the compiler writes anything a ref is not (a
+      // signal or a function) back into `props`, which is read-only.
+      ref={node => props.onPillRef(node)}
       testID={props.testID
         ? `${props.testID}-tooltip`
         : undefined}

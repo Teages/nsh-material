@@ -1298,7 +1298,12 @@ export function Chip(props: ChipProps) {
   const chip = (
     <View
       testID={props.testID}
-      ref={props.ref}
+      // Spread, never `ref={props.ref}`: the compiler writes a ref value that
+      // is neither a signal nor a function back into `props`, and a props
+      // object (a spread/merge proxy) is read-only — the write throws.
+      {...(props.ref
+        ? { ref: props.ref }
+        : {})}
       // The native default (a pressable body is a Tab stop) when omitted;
       // ChipGroup forces its one active chip on and the others off.
       focusable={props.focusable}

@@ -328,7 +328,9 @@ function SideSheetContent(props: SideSheetProps & { closeRef?: (node: ViewRef) =
               )}
           {/* accessibility.md: a close affordance is ALWAYS present. */}
           <IconButton
-            ref={props.closeRef}
+            // Always a function: the compiler writes anything a ref is not (a
+            // signal or a function) back into `props`, which is read-only.
+            ref={node => props.closeRef?.(node)}
             variant="standard"
             size="sm"
             icon={<Icon name="close" size={24} color={tokens.docked.headline.color() as string} />}

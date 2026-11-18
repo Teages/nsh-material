@@ -1129,7 +1129,9 @@ export function TextField(props: TextFieldProps) {
               )
             : null}
           <Input
-            ref={props.inputRef}
+            // Always a function: the compiler writes anything a ref is not
+            // (a signal or a function) back into `props`, which is read-only.
+            ref={node => props.inputRef?.(node)}
             autoFocus={props.autoFocus}
             testID={props.testID != null
               ? `${props.testID}-input`
@@ -1441,6 +1443,10 @@ export interface ConnectedTextFieldsProps {
    * The group forces `variant: "outlined"`, squares the seam corners and
    * drops each field's `supportingText`/`maxChars` (the helper row would
    * break the shared box — put helper text outside the group).
+   *
+   * Read once, as the group's composition: a field that follows caller state
+   * carries getters (`{ get value() { return amount() } }`), which stay live
+   * through the spread; plain values are the field's seed.
    */
   fields: TextFieldProps[]
   testID?: string
@@ -1462,6 +1468,18 @@ export interface ConnectedTextFieldsProps {
  */
 export function ConnectedTextFields(props: ConnectedTextFieldsProps) {
   const focusCount = signal(0)
+  /**
+   * The array is the composition's DECLARATION, read once (a component body
+   * runs once per mount). Reading it again in the children below would rebuild
+   * every field whenever a getter inside it re-evaluated (a caller's
+   * `fields={[{ value: amount() }]}` array re-reads `amount`), which drops the
+   * input holding the keyboard focus mid-edit. A field that must follow caller
+   * state carries its own getter (`{ get value() { return amount() } }`): the
+   * spread keeps getters and TextField's `bindProp`s re-read them.
+   */
+  const fields = props.fields
+  // The ring's state stays LIVE (a caller flipping `error`/`disabled` restyles
+  // it): this read feeds the fields' draw bindings, never the children list.
   const outlineState = (): TextFieldColorState => ({
     focused: focusCount() > 0,
     error: props.fields.some(f => f.error === true),
@@ -1476,8 +1494,8 @@ export function ConnectedTextFields(props: ConnectedTextFieldsProps) {
         props.style,
       ]}
     >
-      {props.fields.map((field, i) => {
-        const count = props.fields.length
+      {fields.map((field, i) => {
+        const count = fields.length
         const edge: ConnectedEdge | undefined
           = count <= 1
             ? undefined
