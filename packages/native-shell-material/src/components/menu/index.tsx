@@ -1018,8 +1018,14 @@ function MenuSurface(props: MenuSurfaceProps) {
                   left: 0,
                   zIndex: 20,
                   ...(props.align === 'top'
-                    ? { bottom: '100%', marginBottom: menuAnchorGap(props.gap) }
-                    : { top: '100%', marginTop: menuAnchorGap(props.gap) }),
+                    ? {
+                        bottom: '100%',
+                        marginBottom: menuAnchorGap(props.gap),
+                      }
+                    : {
+                        top: '100%',
+                        marginTop: menuAnchorGap(props.gap),
+                      }),
                 }),
           },
           panel.style,
