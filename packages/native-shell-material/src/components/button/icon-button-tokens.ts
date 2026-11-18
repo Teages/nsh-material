@@ -1,7 +1,6 @@
 /**
- * The IconButton family's component tokens (`md.comp.icon-button.*`): the four
- * hub variants plus the component-owned `tinted` variant, and the five hub size
- * sets, all in the hub's one namespace (`comp.iconButton.*`).
+ * `md.comp.icon-button.*`: the four hub variants plus the component-owned
+ * `tinted`, and the five hub size sets.
  *
  * References:
  * - .agents/skills/material-design/references/components/icon-buttons/specs.md
@@ -9,32 +8,10 @@
  * - .agents/skills/material-3/references/androidx-material3/tokens/
  *   {Standard,Filled,FilledTonal,Outlined}IconButtonTokens.kt
  *
- * Override paths:
- *
- *   md.comp.iconButton.<variant>.{container,icon,outline}.color
- *   md.comp.iconButton.<variant>.{hovered,focused,pressed}.stateLayer.{color,opacity}
- *   md.comp.iconButton.<variant>.{hovered,focused,pressed}.icon.color
- *   md.comp.iconButton.<variant>.disabled.{container.{color,opacity},icon.{color,opacity},outline.color}
- *   md.comp.iconButton.<variant>.<unselected|selected>.{container,icon,outline}.color
- *   md.comp.iconButton.<variant>.<unselected|selected>.{hovered,focused,pressed}.stateLayer.color
- *   md.comp.iconButton.<variant>.<unselected|selected>.disabled.{container,icon,outline}.*
- *   md.comp.iconButton.<size>.container.{height,shape.round,shape.square}
- *   md.comp.iconButton.<size>.icon.size
- *   md.comp.iconButton.<size>.<narrow|default|wide>.{leadingSpace,trailingSpace}
- *   md.comp.iconButton.<size>.selected.container.shape.{round,square}
- *   md.comp.iconButton.<size>.pressed.container.{shape,cornerSize.motion.spring.*}
- *   md.comp.iconButton.<size>.outlined.outline.width
- *
- * Variant-level rows are the nontoggle default; `unselected`/`selected` are the
- * toggle rows and carry their own disabled rows. `standard` has no container
- * rows, and `outlined`'s disabled outline stays at full opacity (the hub row;
- * androidx dims it). `tinted` is component-owned: the hub publishes four colour
- * styles, so its rows are the androidx tinted sample (primary-container pair).
- *
- * `outline.color` is the only animated leaf (View `borderColor`); containers,
- * icons and state layers are static. Size leaves are plain numbers, shapes are
- * resolved radii (`full` = height / 2), and the pressed spring is a live
- * `md.sys.motion.spring.fast.spatial` reference.
+ * NOTE: the hub publishes four colour styles, so `tinted` is component-owned
+ * (the androidx tinted sample, primary-container pair). `standard` has no
+ * container rows, and the outlined disabled border keeps full opacity
+ * (androidx dims it).
  */
 
 import type { IconButtonSize, IconButtonVariant } from '.'
@@ -47,39 +24,23 @@ import type { CornerToken, RoleName, SpringToken } from '../../foundation/token/
 import type { BaseTheme, TokenNode } from '../../foundation/token/material-theme'
 import { colorRef } from '../../foundation/token/component-refs'
 
-/** One variant's enabled row (`container` / `icon` / `outline`). */
 export interface IconButtonColorRowContract {
   container: { color: StaticColor | null }
   icon: { color: StaticColor }
   outline: { color: AnimatedColor | null }
 }
 
-/**
- * One interaction row (`hovered` / `focused` / `pressed`): the state layer's
- * color AND opacity as separate tokens, plus the state's icon color (the hub
- * prints `hovered.icon.color` etc.; every set's state icon equals its rest
- * icon, which the tests pin).
- */
 export interface IconButtonInteractionContract {
   stateLayer: { color: StaticColor, opacity: number }
   icon: { color: StaticColor }
 }
 
-/**
- * The disabled row: both channels the hub splits into color + opacity, plus
- * the (possibly absent) border.
- */
 export interface IconButtonDisabledContract {
   container: { color: StaticColor | null, opacity: number }
   icon: { color: StaticColor, opacity: number }
   outline: { color: AnimatedColor | null }
 }
 
-/**
- * One toggle set (`unselected` / `selected`): the enabled row, its three
- * interaction rows and its disabled row (the disabled value must follow
- * `selected`).
- */
 export interface IconButtonToggleContract extends IconButtonColorRowContract {
   hovered: IconButtonInteractionContract
   focused: IconButtonInteractionContract
@@ -87,10 +48,6 @@ export interface IconButtonToggleContract extends IconButtonColorRowContract {
   disabled: IconButtonDisabledContract
 }
 
-/**
- * One variant's full row set: the nontoggle default row, the three toggle
- * sets' rows and the disabled row.
- */
 export interface IconButtonVariantContract extends IconButtonColorRowContract {
   hovered: IconButtonInteractionContract
   focused: IconButtonInteractionContract
@@ -100,10 +57,6 @@ export interface IconButtonVariantContract extends IconButtonColorRowContract {
   selected: IconButtonToggleContract
 }
 
-/**
- * One size row's PUBLIC contract: the spec's LENGTH / SHAPE / MOTION columns
- * as nsh-native values (see the header's "Leaf contracts").
- */
 export interface IconButtonSizeContract {
   container: { height: number, shape: { round: number, square: number } }
   selected: { container: { shape: { round: number, square: number } } }
@@ -111,7 +64,13 @@ export interface IconButtonSizeContract {
     container: {
       shape: number
       cornerSize: {
-        motion: { spring: { stiffness: number, damping: number } }
+        motion: {
+          spring: {
+            stiffness: number
+            /** The spec's damping fraction; `springTransition` reads it as ζ. */
+            damping: number
+          }
+        }
       }
     }
   }
@@ -122,13 +81,6 @@ export interface IconButtonSizeContract {
   wide: { leadingSpace: number, trailingSpace: number }
 }
 
-/**
- * `md.comp.icon-button.*` — the IconButton family's PUBLIC value contract,
- * the single source for the component read
- * (`useCompTokens<IconButtonTokenContract>`), the resolver tree, the app's
- * `md.comp.iconButton.*` and its overrides. Never derived from `typeof
- * ICON_BUTTON_TOKENS`.
- */
 export interface IconButtonTokenContract {
   standard: IconButtonVariantContract
   filled: IconButtonVariantContract
@@ -142,7 +94,6 @@ export interface IconButtonTokenContract {
   xlarge: IconButtonSizeContract
 }
 
-/** The variants, in token order (the renderer's union). */
 export const ICON_BUTTON_VARIANTS = [
   'standard',
   'filled',
@@ -151,10 +102,9 @@ export const ICON_BUTTON_VARIANTS = [
   'tinted',
 ] as const satisfies readonly IconButtonVariant[]
 
-/** The spec's size row names, keyed by the library's `size` prop. */
+/** The hub's size row names, keyed by the library's `size` prop. */
 export type IconButtonSizeToken = 'xsmall' | 'small' | 'medium' | 'large' | 'xlarge'
 
-/** `size` prop → `md.comp.icon-button.<size>` address. */
 export const ICON_BUTTON_SIZE_TOKENS: Readonly<Record<IconButtonSize, IconButtonSizeToken>> = {
   xs: 'xsmall',
   sm: 'small',
@@ -163,7 +113,6 @@ export const ICON_BUTTON_SIZE_TOKENS: Readonly<Record<IconButtonSize, IconButton
   xl: 'xlarge',
 }
 
-/** One size row's non-colour columns (the hub's size sets). */
 interface IconButtonSizeData {
   height: number
   iconSize: number
@@ -182,7 +131,6 @@ interface IconButtonSizeData {
   outlineWidth: number
 }
 
-/** The hub's five size rows (`md.comp.icon-button.<size>.*`). */
 const SIZES: Record<IconButtonSizeToken, IconButtonSizeData> = {
   xsmall: {
     height: 32,
@@ -271,10 +219,6 @@ const SIZES: Record<IconButtonSizeToken, IconButtonSizeData> = {
   },
 }
 
-/**
- * A corner default: `full` resolves to half the row's own height (the nsh
- * clamp target), a named corner stays a live `md.sys.shape.corner` reference.
- */
 function cornerDefault(
   shape: CornerToken | 'full',
   height: number,
@@ -284,23 +228,14 @@ function cornerDefault(
   return md => md.sys.shape.corner[shape]
 }
 
-/** The hub's state name for an interaction row (`hovered` → `hover`). */
 const STATE_KEY = { hovered: 'hover', focused: 'focus', pressed: 'pressed' } as const
 
-/**
- * The color roles of one row (the design data; the builders below only add
- * the spec's nesting and the shared tokens).
- */
 interface RowSpec {
   container: RoleName | null
   icon: RoleName
   outline: RoleName | null
 }
 
-/**
- * One enabled row. The state layer references the same role the spec gives
- * that row's `state-layer.color` (identical to the icon role in every hub set).
- */
 function row(spec: RowSpec): ComponentDefaults<IconButtonColorRowContract> {
   return {
     container: {
@@ -319,11 +254,6 @@ function row(spec: RowSpec): ComponentDefaults<IconButtonColorRowContract> {
   }
 }
 
-/**
- * One interaction row. The hub prints `hovered|focused|pressed.icon.color`;
- * in every set it equals that set's rest icon (pinned by the tests), so the
- * definition references the same role and keeps all four rows addressable.
- */
 function interaction(spec: RowSpec, state: keyof typeof STATE_KEY): ComponentDefaults<IconButtonInteractionContract> {
   return {
     stateLayer: {
@@ -336,18 +266,11 @@ function interaction(spec: RowSpec, state: keyof typeof STATE_KEY): ComponentDef
   }
 }
 
-/** The shared disabled CONTENT row (on-surface @0.38, hub `disabled.icon.*`). */
 const DISABLED_ICON: ComponentDefaults<IconButtonDisabledContract['icon']> = {
   color: colorRef('onSurface'),
   opacity: 0.38,
 }
 
-/**
- * A disabled row. `container` is the hub's `disabled.container.color`:
- * on-surface@0.10 for the contained sets, `null` where the set has no
- * container row (standard, outlined unselected). `outline` is the border that
- * survives the disabled state (outlined: outline-variant at full opacity).
- */
 function disabledRow(
   container: RoleName | null,
   outline: RoleName | null,
@@ -370,7 +293,6 @@ function disabledRow(
   }
 }
 
-/** One enabled row + its interaction rows. */
 function stateSet(spec: RowSpec): ComponentDefaults<
   IconButtonColorRowContract & {
     hovered: IconButtonInteractionContract
@@ -386,10 +308,6 @@ function stateSet(spec: RowSpec): ComponentDefaults<
   }
 }
 
-/**
- * One toggle set: its enabled/interaction rows plus a disabled row whose
- * container/border follow that toggle state.
- */
 function toggleSet(
   spec: RowSpec,
   disabled: { container: RoleName | null, outline: RoleName | null },
@@ -400,11 +318,6 @@ function toggleSet(
   }
 }
 
-/**
- * One variant: the nontoggle default row, the toggle sets and the disabled
- * row. `disabled` is the hub's variant-level disabled row; the toggle sets
- * repeat the same content/container roles (see the header's fallback note).
- */
 function variant(
   spec: RowSpec,
   disabled: { container: RoleName | null, outline: RoleName | null },
@@ -419,10 +332,6 @@ function variant(
   }
 }
 
-/**
- * The role sets of the five variants, transcribed from the hub color tables
- * (see the header for the source rulings on every divergent row).
- */
 const STANDARD = { container: null, icon: 'onSurfaceVariant', outline: null } as const
 const FILLED = { container: 'primary', icon: 'onPrimary', outline: null } as const
 const FILLED_UNSELECTED = { container: 'surfaceContainer', icon: 'onSurfaceVariant', outline: null } as const
@@ -432,23 +341,10 @@ const OUTLINED = { container: null, icon: 'onSurfaceVariant', outline: 'outlineV
 const OUTLINED_SELECTED = { container: 'inverseSurface', icon: 'inverseOnSurface', outline: null } as const
 const TINTED = { container: 'primaryContainer', icon: 'onPrimaryContainer', outline: null } as const
 
-/**
- * The contained sets' disabled row: on-surface@0.10 fill (hub
- * `disabled.container.*`), no border.
- */
 const DISABLED_CONTAINED = { container: 'onSurface', outline: null } as const
-/** The standard/variant rows that keep a transparent disabled container. */
 const DISABLED_TRANSPARENT = { container: null, outline: null } as const
-/**
- * The outlined UNSELECTED disabled row: transparent container, the border
- * survives (hub `unselected.disabled.outline.color` = outline-variant).
- */
 const DISABLED_OUTLINED = { container: null, outline: 'outlineVariant' } as const
 
-/**
- * One size row's definition, built from the size table above — the spec's
- * LENGTH / SHAPE / MOTION rows as nsh-native nodes.
- */
 function sizeTokens(size: IconButtonSizeToken): ComponentDefaults<IconButtonSizeContract> {
   const s = SIZES[size]
   return {
@@ -472,8 +368,6 @@ function sizeTokens(size: IconButtonSizeToken): ComponentDefaults<IconButtonSize
         shape: cornerDefault(s.pressedShape, s.height),
         cornerSize: {
           motion: {
-            // The hub's pressed-corner rows both reference
-            // md.sys.motion.spring.fast.spatial.* — one live reference each.
             spring: {
               stiffness: md => md.sys.motion.spring.fast.spatial.stiffness,
               damping: md => md.sys.motion.spring.fast.spatial.damping,
@@ -492,12 +386,6 @@ function sizeTokens(size: IconButtonSizeToken): ComponentDefaults<IconButtonSize
   }
 }
 
-/**
- * `md.comp.icon-button.*` — the IconButton family's token definitions,
- * CHECKED against the contract above (a wrong or missing default is a
- * compile error; the public type never comes from `typeof
- * ICON_BUTTON_TOKENS`).
- */
 export const ICON_BUTTON_TOKENS: ComponentDefaults<IconButtonTokenContract> = {
   xsmall: sizeTokens('xsmall'),
   small: sizeTokens('small'),

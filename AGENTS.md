@@ -44,9 +44,17 @@ This is a **pnpm workspace** with one published library and one nsh **app** that
   (plus `shape-data.ts`, the vendored shape constructions) and the vendored `color/`.
 - **Component values and comments:** follow the material-3 skill's
   "Component conventions": values written directly in `tokens.ts` / the
-  renderer, a `References` path list in each file header, and a one-line
-  comment only for a choice the references leave open. `src/components/card/`
-  is the reference family; every family follows this shape (no `token-data.ts`).
+  renderer, a `References` path list in each file header, and only an
+  **anomaly** commented. A file header is one line of "what this is" plus
+  its `References:` paths; a component's doc comment says what it renders; a
+  prop's comment describes the field and its values. If the code says what it
+  does, it gets no comment. Anything else must name the original problem (the
+  symptom that forced the deviation); upstream-caused workarounds carry a
+  removal condition, `TODO(<owner>): <symptom> — remove when <condition>`, and
+  house-owned divergences are `NOTE: <symptom>`. Global decisions (hub vs
+  androidx, reactivity, reduced motion, focus rings) live in
+  `src/CONVENTIONS.md`, never repeated per file. `src/components/card/` is the
+  reference family; every family follows this shape (no `token-data.ts`).
 - **`.nsh/`** — generated editor types and build artifacts. Gitignored; never edit or commit.
 
 The library has **no runtime npm dependencies**: imports like `nsh` and `nsh/test` resolve through the nsh toolchain itself (generated `.nsh/types`), never from `node_modules`, and its only dependency at all is the workspace link the catalog app uses (`@teages/native-shell-material: workspace:*`). Repo tooling (ESLint, Vitest) lives in the root `devDependencies`; don't add app or library *runtime* code that imports from `node_modules` (the specs' `vitest` import is the one sanctioned exception).

@@ -1,8 +1,5 @@
 /**
- * MD3 Expressive buttons: `Button` (five variants × five sizes, with a toggle
- * form) and `IconButton`, which follows the same layering. Sizes, shapes and
- * the press morph come from the component tokens in ./tokens.ts; the icon
- * button's own `md.comp.icon-button.*` sets live in ./icon-button-tokens.ts.
+ * MD3 buttons: `Button` and `IconButton`.
  *
  * References:
  * - .agents/skills/material-design/references/components/buttons/{specs,guidelines}.md
@@ -12,24 +9,6 @@
  * - .agents/skills/material-3/references/androidx-material3/Ripple.kt
  * - .agents/skills/material-3/references/androidx-material3/tokens/
  *   {Filled,FilledTonal,Elevated,Outlined,Text}ButtonTokens.kt
- *
- * Single press-feedback strategy: nsh applies `activeStyle` on every platform
- * and also draws `android.ripple` on Android, so layering both would double the
- * pressed feedback. On Android the pressed feedback is the ripple alone and
- * `activeStyle` carries only the shape morph; on other platforms the pressed
- * state layer is flat. Hover/focus layers stay on every platform. The
- * ripple/ink color is captured once per press (androidx evaluates its ripple
- * color at press start, Ripple.kt `calculateColor`) so the toggle flip — which
- * lands while Android's native ripple is still fading — cannot recolor the
- * in-flight press feedback. The label rides the container's color clock (same
- * press-spring settle duration) on the settle projection, so a toggle flip
- * moves container and content together instead of snapping the content color
- * against a still-animating container — the contrast-inversion flash. On
- * Android the container itself settles too (same monotonic projection): the
- * Android engine lerps transition colors unclamped, so the spring
- * projection's overshoot lobe wraps out-of-range channels into garbage
- * frames (the one-frame toggle flash); engines that clamp (Rust core, web)
- * keep the overshooting shape morph.
  */
 
 import type { JSX, ViewRef } from 'nsh'
@@ -68,44 +47,28 @@ export * from './tokens'
 export type ButtonVariant = 'filled' | 'tonal' | 'outlined' | 'text' | 'elevated'
 export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl'
 export type ButtonShape = 'round' | 'square'
-/**
- * An icon slot: a name from ./icon (component sizes + colors it) or a
- * caller-built element (caller owns size and color).
- */
+/** An icon slot: a name from ./icon (sized and coloured by the button) or a caller element. */
 export type ButtonIcon = IconSource | JSX.Element
 
 /**
- * The selected-toggle stroke step: the page says "increase the weight" but
- * publishes no number, so this is one house step above the 2-grid-unit build
- * stroke (and matches CircularProgress's 2.5 stroke). Closed shapes fill
- * instead (see `FILLED_BUILTIN_ICONS`); the stroke is only the fallback when
- * no filled glyph exists.
+ * NOTE: the page says "increase the weight" but publishes no number; 2.5 is one
+ * step above the 2-grid build stroke and matches CircularProgress's.
  */
 export const TOGGLE_SELECTED_STROKE_WIDTH = 2.5
 
 /**
- * Built-in glyphs whose outline is a closed shape. The shared icon set only
- * strokes; guidelines.md "Icon" wants that shape filled on a default icon
- * button and on a selected toggle.
+ * NOTE: the shared icon set only strokes, and the guidelines want a closed shape
+ * filled on a default icon button and on a selected toggle.
  */
 const FILLED_BUILTIN_ICONS: ReadonlySet<IconName> = new Set(['favorite', 'star'])
 
-/** The icon slot a toggle's current state paints. */
 export interface ToggleIconState {
   readonly icon: ButtonIcon | undefined
   /** A Canvas-only weight approximation; undefined leaves the icon unchanged. */
   readonly strokeWidth: number | undefined
-  /** Paint a built-in closed shape filled instead of stroking it. */
   readonly filled: boolean
 }
 
-/**
- * The toggle icon RULE: selected prefers the caller's `selectedIcon`, else the
- * regular `icon`. A built-in closed shape fills when this is a default button
- * (`preferFilled`) or a selected toggle; any other built-in name with no
- * selected asset takes the house stroke. SVG/Iconify content cannot be
- * reweighted, so it keeps its own asset.
- */
 export function toggleIconState(state: {
   icon?: ButtonIcon
   selectedIcon?: ButtonIcon
@@ -132,11 +95,6 @@ export function toggleIconState(state: {
   return { icon, strokeWidth, filled }
 }
 
-/**
- * A number a caller put on `style.width` / `style.height` (the last entry
- * wins, matching style-array merge). Strings and signals are left to the
- * style prop itself.
- */
 function readStyleLength(style: unknown, key: 'width' | 'height'): number | undefined {
   if (Array.isArray(style)) {
     let found: number | undefined
@@ -153,10 +111,9 @@ function readStyleLength(style: unknown, key: 'width' | 'height'): number | unde
 }
 
 /**
- * The press host's frame. The border box is at least the 48dp target
- * (specs.md "Target sizes"); equal negative margins keep the margin box —
- * what a parent measures — on the visual container. Web hit-tests
- * `elementFromPoint` against the border box, so `hitSlop` never grows it.
+ * NOTE: web hit-tests `elementFromPoint` against the border box (`hitSlop` never
+ * grows it), so the press host grows to the 48dp target (specs.md "Target
+ * sizes") and equal negative margins keep the margin box on the visual box.
  */
 export function iconButtonTouchFrame(
   width: number,
@@ -198,70 +155,41 @@ export interface ButtonProps {
   /** Leading icon: a name (recommended) or an element. */
   icon?: ButtonIcon
   /**
-   * The leading icon while this button is a SELECTED toggle. Omitted, the
-   * regular `icon` is reused and a built-in glyph gains a heavier Canvas
-   * stroke; a caller asset (SVG/Iconify/element) is used as-is. The text
-   * variant has no toggle, so this is a no-op there.
+   * The leading icon while selected. Omitted, `icon` is reused; a built-in glyph
+   * gains a heavier stroke and a caller asset is used as-is.
    */
   selectedIcon?: ButtonIcon
   /** Trailing icon: a name (recommended) or an element. */
   trailingIcon?: ButtonIcon
-  /**
-   * What screen readers read instead of the label text — buttons/
-   * accessibility.md: "It can contain extra contextual information if
-   * necessary". The only name a `children`-only button has.
-   */
+  /** What screen readers read instead of the label; the only name a `children`-only button has. */
   accessibilityLabel?: string
   /** What activating it does, read after a pause (nsh's `accessibilityHint`). */
   accessibilityHint?: string
   /** Ignores presses and applies the disabled container/content tokens. */
   disabled?: boolean
-  /**
-   * Swaps the leading slot to an indeterminate spinner and gates presses
-   * (like `disabled`) while keeping the variant colors and the label;
-   * reports `accessibilityState.busy`.
-   */
+  /** Swaps the leading slot to a spinner, gates presses and reports `busy`. */
   loading?: boolean
   /**
-   * Toggle state: selected containers/colors and the inverted rest shape
-   * per the MD3 Expressive toggle spec. Passing it at all makes the button
-   * a toggle (its accessibility state reports `pressed`); the caller flips
-   * it from `onPress` (controlled, like IconButton's contract). A toggle
-   * uses the TOGGLE color rows — a toggle-filled button rests
-   * surface-container/on-surface-variant, not primary/on-primary (hub
-   * color table). The text variant has no toggle per the hub spec
-   * ("There is no toggle text button") — `selected` is a documented no-op
-   * there.
+   * Toggle state. Passing it at all makes the button a toggle: it uses the
+   * variant's toggle rows, inverts the resting shape and reports `pressed`.
+   * A no-op on the text variant.
    */
   selected?: boolean
   /** Stretch to the parent's width instead of hugging the content. */
   fullWidth?: boolean
   onPress?: () => void
-  /**
-   * Layout-only classes for the caller (visual overrides go through
-   * `style`, which merges after the component's own styles).
-   */
+  /** Layout-only; visual overrides go through `style`, which merges last. */
   class?: string
   /** Extra style, merged over the component's own (wins). */
   style?: any
   testID?: string
 }
 
-/**
- * Android gets its pressed feedback from the native ripple (see the
- * header); other platforms render the pressed state layer.
- */
 const IS_ANDROID = platform.os === 'android'
 
-/** androidx `ButtonDefaults.MinWidth` — not a hub token row. */
+/** NOTE: the hub publishes no minimum width; androidx `ButtonDefaults.MinWidth` supplies it. */
 const BUTTON_MIN_WIDTH = 58
 
-/**
- * The enabled/rest corner radius of a size + shape + toggle state: a
- * selected toggle inverts its configuration (specs.md "When selected" —
- * round rests on the per-size selected corner, square on full). The values
- * are `md.comp.button.<size>.*` tokens (already radius numbers in pt).
- */
 function restCorner(
   sz: ComponentTokenTree<ButtonSizeTokenContract>,
   shape: ButtonShape,
@@ -277,29 +205,19 @@ function restCorner(
     : sz.container.shape.round()
 }
 
-/** The pressed corner radius (the Expressive shape-shift target). */
 function pressedCorner(sz: ComponentTokenTree<ButtonSizeTokenContract>): number {
   return sz.pressed.container.shape()
 }
 
-/**
- * The interaction whose CONTENT rows paint (hub names: `hovered`/`focused`/
- * `pressed`). The renderer tracks hover/focus/press with signals and passes
- * the live one to `buttonColors`; `rest` reads the selection's resting rows.
- */
+/** Which interaction row's content colours paint (`rest` reads the selection's resting row). */
 export type ButtonInteraction = 'rest' | 'hovered' | 'focused' | 'pressed'
 
-/** One interaction row's state layer as the renderer consumes it. */
 export interface ButtonStateLayer {
   color: string
   opacity: number
 }
 
-/**
- * The resolved colors of a Button for one variant + toggle/disabled state.
- * `container`/`outline` null = transparent / no border; the interaction rows
- * carry the spec's state-layer COLOR and OPACITY as separate values.
- */
+/** The resolved colours; `container` / `outline` `null` = transparent / no border. */
 export interface ButtonColors {
   container: string | null
   labelText: string
@@ -312,20 +230,10 @@ export interface ButtonColors {
 }
 
 /**
- * The colors of a Button for a variant + toggle/disabled state, read from the
- * component token tree (`md.comp.button.*`) — the spec's row shape:
- * enabled / `disabled` / `selected` / `unselected`, each with
- * `hovered`/`focused`/`pressed` interaction rows.
- *
- * This is the SAME resolver the component runs and the same paths a theme's
- * `useTheme().comp.button.*` reads, so a caller cannot observe a different
- * value than the one painted. Pure data: call it inside JSX/computed when it
- * must be reactive (each token read is tracked).
- *
- * The toggle sets engage only when the caller passed `selected` (making the
- * button a toggle) AND the variant has a toggle — the hub has no toggle text
- * button, and `comp.button.text.toggle.on` carries that fact. A toggle state
- * whose `disabled` row is `null` falls back to the variant's own disabled row.
+ * The colours of a `Button` for a variant and toggle/disabled state, read from
+ * the component token tree — the same resolver the component runs and the same
+ * paths a theme's `useTheme().comp.button.*` reads. Pure data: call it inside
+ * JSX/computed when it must be reactive.
  */
 export function buttonColors(
   variant: ButtonVariant,
@@ -351,9 +259,6 @@ export function buttonColors(
       : toggleSet.disabled
   const off = state.disabled === true
   const interaction = state.interaction ?? 'rest'
-  // The hub prints label-text/icon color per interaction row. Their values
-  // equal the resting row in the table, so only a theme override proves the
-  // live row is read; the real Text/Icon take it below.
   const contentRow = off || interaction === 'rest'
     ? null
     : set[interaction]
@@ -398,11 +303,6 @@ export function buttonColors(
   }
 }
 
-/**
- * Filled favorite / star, tracing the same 24-grid as foundation/icon.tsx
- * and painting the interior. The shared set only strokes, and that module
- * is shared, so the fill lives with the button that needs it.
- */
 function FilledBuiltinIcon(props: { name: 'favorite' | 'star', size: number, color: string }) {
   return (
     <Canvas
@@ -443,11 +343,6 @@ function FilledBuiltinIcon(props: { name: 'favorite' | 'star', size: number, col
   )
 }
 
-/**
- * Renders an icon slot per the icon contract (name → sized + colored Icon;
- * element → untouched). `filled` swaps a closed built-in for
- * {@link FilledBuiltinIcon}.
- */
 function renderIconSlot(
   spec: ButtonIcon | undefined,
   size: number,
@@ -466,9 +361,8 @@ function renderIconSlot(
 }
 
 /**
- * The leading slot while loading: with an icon, the icon stays mounted but
- * hidden so the slot keeps its size and the spinner overlays it (no width
- * change); without one the spinner is the slot and the button widens.
+ * NOTE: with an icon the slot keeps its width (the icon stays mounted, hidden,
+ * and the spinner overlays it); without one the spinner widens the button.
  */
 function LoadingSlot(props: { icon?: JSX.Element, spinner: JSX.Element }) {
   if (!props.icon)
@@ -492,59 +386,23 @@ function LoadingSlot(props: { icon?: JSX.Element, spinner: JSX.Element }) {
   )
 }
 
-/**
- * The primary action buttons of MD3: filled, tonal, elevated, outlined
- * and text, in the five Expressive sizes.
- *
- * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component bodies
- * (the body runs once per mount) — the theme is bound once with
- * `useMaterialTheme()` and every color is READ (`md.sys.color.*()`) inside a
- * `computed` or a JSX expression, so theme, provider and appearance switches
- * re-resolve the colors.
- *
- * Press feedback: hover/focus are state layers on every platform; the
- * PRESSED indication is the Material ink ripple — Android's native
- * `android.ripple`, the ported ./ripple ink elsewhere (the ink REPLACES
- * the former flat pressed blend, matching Android and material-web). The
- * root carries overflow:hidden so its (morphing) corner clips the ink.
- *
- * Toggle behavior (M3 Expressive): passing `selected` at all makes the
- * button a toggle — it reports `accessibilityState.pressed` (nsh ≥0.4's
- * `aria-pressed`; see the body comment for why button+checked is not a
- * valid combo), uses the variant's TOGGLE color rows (a toggle-filled
- * button rests surface-container/on-surface-variant, selected fills
- * primary), and inverts its resting shape (round → the per-size selected
- * corner, square → full); pressed still wins with the shared pressed
- * shape. The text variant has no toggle per the hub spec ("There is no
- * toggle text button") — `selected` is a documented no-op there.
- */
+/** The primary action buttons of MD3: filled, tonal, elevated, outlined and text. */
 export function Button(props: ButtonProps) {
   const variant = props.variant ?? 'filled'
-  // specs.md Configurations: Size defaults to Small (40dp) for M3 and Expressive.
+  // specs.md Configurations: size defaults to Small (40dp) for M3 and Expressive.
   const size = props.size ?? 'sm'
   const shape = props.shape ?? 'round'
   const ripple = createRipple()
   /**
-   * The Button's own component tokens (md.comp.button.*), bound to the
-   * nearest theme. Bound here, in the body, because a context lookup happens
-   * once; this is also why an UNREGISTERED button still renders: the defaults
-   * live in the component's definition, not in the app's theme type.
+   * NOTE: nsh looks a context up once, so the tokens bind in the body; the
+   * component's own defaults keep an unregistered button rendering.
    */
   const tokens = useCompTokens<ButtonTokenContract>('button', BUTTON_TOKENS)
-  // The reading scope: the press-morph transition reads `md.sys.motion.easing`
-  // inside the JSX below, so an easing override re-resolves.
   const md = useMaterialTheme()
-  /**
-   * This instance's size row (`md.comp.button.<size>.*`). The handle is
-   * bound here; every VALUE is read inside a JSX expression below, so a
-   * theme override of a size token re-resolves instead of freezing.
-   */
   const sz = tokens[BUTTON_SIZE_TOKENS[size]]
   /**
-   * The live interaction for the label/icon content rows. nsh gives no
-   * press-cancel callback, but `onPressUp` IS "the press ended: released,
-   * moved away or cancelled" (ops.rs), and `onMouseLeave` / `onBlur` end the
-   * other two, so no signal can stick past its state.
+   * NOTE: nsh has no press-cancel callback; `onPressUp` is the press end
+   * (release, move away or cancel), and leave/blur end the other two.
    */
   const hoveredState = signal(false)
   const focusedState = signal(false)
@@ -558,12 +416,6 @@ export function Button(props: ButtonProps) {
           ? 'hovered'
           : 'rest'
 
-  /**
-   * The button's colors for its current variant/toggle/disabled state (null
-   * container = transparent; null outline = no border). Every input is read
-   * inside the computed — the props AND the token accessors — so a prop flip, a
-   * provider change or a theme override re-resolves the colors.
-   */
   const colors = computed(() =>
     buttonColors(
       props.variant ?? 'filled',
@@ -577,31 +429,18 @@ export function Button(props: ButtonProps) {
   )
 
   /**
-   * The pressed state layer, captured when a press begins. androidx evaluates
-   * its ripple color once per press, at press start (Ripple.kt
-   * `calculateColor` reads LocalContentColor then), and a running ripple
-   * never recolors — Android's native ripple keeps fading after release,
-   * exactly when the toggle flip lands, and a live `colors().pressed`
-   * binding would repaint that fading ripple in the new state's layer color.
-   * The ink shader takes the same frozen layer so the platforms stay
-   * symmetric. Recaptured on every press (touch start covers the native
-   * ripple's own ACTION_DOWN start), so a state or theme change between
-   * presses applies from the next one.
+   * NOTE: androidx evaluates the ripple colour once per press (Ripple.kt
+   * `calculateColor`), and Android's native ripple keeps fading after release —
+   * exactly when the toggle flip lands — so a live binding would recolour the
+   * in-flight feedback. The ink takes the same frozen layer.
    */
   const rippleLayer = signal<ButtonStateLayer>({
     color: colors().pressed.color,
     opacity: colors().pressed.opacity,
   })
-  /** Reads the live layer once — the press handlers' capture step. */
   const captureRippleLayer = () =>
     rippleLayer.set({ color: colors().pressed.color, opacity: colors().pressed.opacity })
 
-  /**
-   * The flat state-layer composite for hover/focus over the CURRENT
-   * toggle state's container (theme helper: a null container gets the
-   * layer color at alpha, an opaque one a pre-blended background). Reads
-   * `colors()` → reactive to selection.
-   */
   const layeredBackground = (layer: ButtonStateLayer): string | null => {
     const c = colors()
     return c.container === null
@@ -610,10 +449,8 @@ export function Button(props: ButtonProps) {
   }
 
   /**
-   * Resting fill, with the hover/focus layer composited in. The layer also
-   * lives on hoverStyle/focusStyle; repeating it here is what paints it on a
-   * transparent container (text, outlined), whose focusStyle fill does not
-   * show on the web in light.
+   * NOTE: on the web a transparent container paints no `focusStyle` fill, so the
+   * resting background composites the hover/focus layer itself.
    */
   const containerBackground = (): string | undefined => {
     if (!props.disabled && !props.loading && !pressedState()) {
@@ -625,22 +462,10 @@ export function Button(props: ButtonProps) {
     return colors().container ?? undefined
   }
 
-  /**
-   * Toggle engagement: the caller passed `selected` and the variant has
-   * toggle rows (text has none).
-   */
-  /**
-   * Whether this instance is a toggle: the caller passed `selected` at all AND
-   * the variant HAS a toggle. Asked of the component TOKEN
-   * (`comp.button.<variant>.toggle.on`), not of the data, so the rendering
-   * decision and the color rows read one source.
-   */
   const engaged = () =>
     props.selected !== undefined
     && tokens[props.variant ?? 'filled'].toggle.on()
 
-  // The leading slot's selected state; the text variant has no toggle, so it
-  // never swaps/raises its icon.
   const leadingIcon = computed(() =>
     toggleIconState({
       icon: props.icon,
@@ -648,7 +473,6 @@ export function Button(props: ButtonProps) {
       selected: engaged() && props.selected === true,
     }),
   )
-  /** The hidden loading placeholder only accepts a caller-built element. */
   const loadingIcon = () => {
     const icon = leadingIcon().icon
     return typeof icon === 'object' && !isIconifyIcon(icon)
@@ -656,25 +480,14 @@ export function Button(props: ButtonProps) {
       : undefined
   }
 
-  // Toggle semantics: an engaged toggle reports `accessibilityState.pressed`
-  // (nsh ≥0.4 maps it to ARIA's `aria-pressed` — the W3C APG toggle-button
-  // pattern), NOT `checked`: ARIA's button role supports no checked state,
-  // and `role="button" aria-checked` renders as the invalid web combo.
-  // (nsh 0.3.0 had no pressed state, so this library reported `checkbox` +
-  // checked instead — androidx's ToggleButton Role.Checkbox reading. The
-  // pressed state is the valid button mapping on every platform mapping,
-  // and the component sets no `pressedStyle`, so the state carries no
-  // visual side effect.) The expression stays inline in the JSX, not a
-  // body local: nsh runs component bodies once per mount, so a frozen
-  // `const` would desync the state from the (reactive) `selected` crossing
-  // the undefined boundary (undefined→false must add `pressed: false`,
-  // false→undefined must drop it).
+  // NOTE: ARIA's button role supports no checked state, so an engaged toggle
+  // reports `pressed` (aria-pressed) rather than `checked`. The expression stays
+  // inline because a body const would freeze across the undefined→false edge.
 
   return (
     <View
-      // Spread, never `ref={props.ref}`: the compiler writes a ref value that
-      // is neither a signal nor a function back into `props`, and a props
-      // object (a spread/merge proxy) is read-only — the write throws.
+      // NOTE: spread, never `ref={props.ref}` — the compiler writes a ref value
+      // back into the read-only props proxy and the write throws.
       {...(props.ref
         ? { ref: props.ref }
         : {})}
@@ -739,9 +552,6 @@ export function Button(props: ButtonProps) {
       class={props.class}
       style={[
         {
-          // minHeight (not height): at large text sizes the label wraps and
-          // the container grows with it instead of clipping it — buttons/
-          // accessibility.md "200% text size" (the rest height is the token).
           minHeight: sz.container.height(),
           paddingLeft: sz.leadingSpace(),
           paddingRight: sz.trailingSpace(),
@@ -763,26 +573,16 @@ export function Button(props: ButtonProps) {
           ...(props.fullWidth
             ? { width: '100%' }
             : {}),
-          // Snap the fill on a transparent container: a background-color
-          // transition from an omitted transparent color never paints the
-          // light focus layer on the web.
+          // NOTE: a background-color transition from an omitted transparent
+          // colour never paints the web focus layer, so that container snaps.
           transitionProperty: colors().container === null
             ? 'borderRadius, borderColor'
             : 'backgroundColor, borderRadius, borderColor',
-          // One curve per view covers both the colors and the corner morph.
-          // The spring projection folds fastSpatial's overshoot into its
-          // bezier (y peaks ≈1.09); Android's transition engine lerps colors
-          // WITHOUT the clamp the Rust core applies (nsh-core transition.rs
-          // clamps the progress and each channel), so the overshoot lobe
-          // wraps out-of-range channels into garbage frames — the Android
-          // toggle flash: deselecting tonal lerps secondary →
-          // secondaryContainer and its blue channel wraps past 255 to ~0
-          // (a yellow frame), filled/elevated wrap red → cyan, outlined
-          // wraps alpha → white/black. Android therefore settles the whole
-          // transition on the monotonic curve (same settle duration, no
-          // overshoot), which also keeps the label below riding the same
-          // clock; elsewhere the engine clamps colors, so the shape morph
-          // keeps its bounce.
+          // TODO(nsh-android): the Android transition engine lerps colour
+          // channels unclamped, so fastSpatial's overshoot lobe wraps out of
+          // range (a yellow/cyan/white flash on a toggle flip). Settle the whole
+          // transition on the monotonic curve until Android clamps like the Rust
+          // core (nsh-core transition.rs).
           ...(IS_ANDROID
             ? settleTransition(
                 sz.pressed.container.cornerSize.motion.spring(),
@@ -792,8 +592,6 @@ export function Button(props: ButtonProps) {
                 sz.pressed.container.cornerSize.motion.spring(),
                 bezierFrom(md, 'standard'),
               )),
-          // The pressed corner size is a shape morph: land it at once when
-          // the user asked for less motion (color snaps with it).
           ...noTransitionWhenReduced(),
           overflow: 'hidden',
         },
@@ -812,16 +610,9 @@ export function Button(props: ButtonProps) {
         borderRadius: pressedCorner(sz),
       }}
       disabledStyle={{
-        // The disabled container/content/outline colors come from the
-        // base style via `colors()` (disabled-aware); the patch only has
-        // to strip the elevated shadow.
         boxShadow: 'none',
       }}
     >
-      {/* The pressed ink (non-Android): clipped by this view's own rounded,
-       morphing frame (overflow:hidden above); color = the press-time state
-       layer (frozen per press, see rippleLayer — same recolor hazard as the
-       native ripple). */}
       {IS_ANDROID
         ? null
         : ripple.ink(rippleLayer().color)}
@@ -848,17 +639,8 @@ export function Button(props: ButtonProps) {
                 sz.labelText(),
                 {
                   color: colors().labelText,
-                  // The label rides the container's own color clock (same
-                  // press-spring settle duration, started by the same commit):
-                  // the toggle flip changes container AND content at once, and
-                  // a content color that snaps while the container still
-                  // animates inverts the contrast for the transition's first
-                  // frames — white on surface-container, then dark on primary.
-                  // That desync was the toggle flash. The curve is the settle
-                  // projection (settleTransition), NOT the container's
-                  // overshoot curve: the engine does not clamp interpolated
-                  // color channels, so an overshoot past the near-white
-                  // on-primary endpoint wraps the label to black mid-curve.
+                  // The label rides the container's clock: same settle curve,
+                  // so a toggle flip cannot invert the contrast mid-fade.
                   transitionProperty: 'color',
                   ...settleTransition(
                     sz.pressed.container.cornerSize.motion.spring(),
@@ -876,145 +658,73 @@ export function Button(props: ButtonProps) {
   )
 }
 
-/* ═══════════════════════════════════════════════════════════════════════
- * IconButton — rebuilt on the token stack (md.comp.icon-button.*, see
- * ./icon-button-tokens.ts): the same L1→L4 layering and the single
- * ripple strategy as Button above. Expressive configurations are on the
- * API: the five hub size sets via `size` (Button's xs/sm/md/lg/xl names)
- * and the three hub width configurations via `width` (narrow/default/
- * wide); the `tinted` variant is component-owned (no hub or androidx token
- * set exists).
- * ═══════════════════════════════════════════════════════════════════════ */
+/* ── IconButton ──────────────────────────────────────────────────────── */
 
 export type IconButtonVariant = 'standard' | 'filled' | 'tonal' | 'outlined' | 'tinted'
 
-/**
- * The five hub size sets (md.comp.icon-button.xsmall…xlarge), named
- * like Button's scale — "sm" (40dp) is the default.
- */
 export type IconButtonSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl'
 
-/**
- * The three hub width configurations (specs.md Measurements: "Default
- * width size; Narrow width size; Wide width size") — the container grows
- * around the icon via the width's per-size leading/trailing spaces.
- */
+/** The hub's width configurations; the container grows around the icon. */
 export type IconButtonWidth = 'narrow' | 'default' | 'wide'
 
-/**
- * The interaction whose CONTENT row paints (hub names
- * `hovered`/`focused`/`pressed`). The renderer tracks hover/focus/press with
- * signals and passes the live one to `iconButtonColors`; `rest` reads the
- * selection's resting row.
- */
+/** Which interaction row's content colour paints (`rest` reads the selection's resting row). */
 export type IconButtonInteraction = 'rest' | 'hovered' | 'focused' | 'pressed'
 
 export interface IconButtonProps {
   /** The button's root view (focus it, measure it). */
   ref?: ViewRef | ((node: ViewRef) => void)
-  /**
-   * Emphasis: "standard" (icon only, default), "filled", "tonal",
-   * "outlined" (contained) or "tinted" (component-owned tint — see the
-   * data's variant.tinted.sourceNote).
-   */
+  /** Emphasis: "standard" (default), "filled", "tonal", "outlined" or "tinted". */
   variant?: IconButtonVariant
-  /**
-   * The hub size set: "xs" (32dp), "sm" (40dp, default), "md" (56dp),
-   * "lg" (96dp) or "xl" (136dp).
-   */
+  /** Size: "xs" (32dp), "sm" (40dp, default), "md" (56dp), "lg" (96dp) or "xl" (136dp). */
   size?: IconButtonSize
-  /**
-   * The hub width configuration: "narrow", "default" (the default) or
-   * "wide" — the container's horizontal padding around the icon.
-   */
+  /** The container's horizontal padding around the icon. */
   width?: IconButtonWidth
-  /**
-   * The icon: a name from ./icon (recommended — colored per the variant,
-   * selection and disabled states) or an element (caller owns its color).
-   */
+  /** The icon: a name from ./icon (coloured by the button) or a caller element. */
   icon: ButtonIcon
   /**
-   * The icon while this button is a SELECTED toggle. Omitted, a closed
-   * built-in (favorite, star) fills and any other built-in gains a heavier
-   * Canvas stroke; a caller asset (SVG/Iconify/element) is used as-is.
+   * The icon while selected. Omitted, `icon` is reused; a built-in closed shape
+   * fills, any other built-in gains a heavier stroke and a caller asset is used
+   * as-is.
    */
   selectedIcon?: ButtonIcon
-  /**
-   * What screen readers read. Icon-only buttons have no text, so callers
-   * should always label them. When omitted, `tooltip` is the fallback name
-   * (the page's "Use plain tooltips to label icon-only buttons"); an explicit
-   * label always wins over the tooltip text.
-   */
+  /** What screen readers read. Omitted, `tooltip` is the fallback name. */
   accessibilityLabel?: string
   /**
-   * Toggle state: selected containers/colors and the inverted rest shape
-   * per the MD3 icon button spec. Passing it at all makes the button a
-   * toggle (its accessibility state reports `pressed`); the caller flips
-   * it from `onPress` (controlled, like Button's contract).
+   * Toggle state. Passing it at all makes the button a toggle: it uses the
+   * toggle rows, inverts the resting shape and reports `pressed`.
    */
   selected?: boolean
   /** Ignores presses and applies the disabled container/content tokens. */
   disabled?: boolean
-  /**
-   * The expansion state of the surface this control opens — a menu, a
-   * disclosure panel. Reports `accessibilityState.expanded` (nsh's state
-   * channel; `aria-expanded` on the web): menus/accessibility.md §Screen
-   * reader support requires people to be able to "Navigate to, open, and
-   * close a menu", which a trigger cannot convey without saying whether its
-   * surface is open. Omit it for a plain button (no expanded state is
-   * reported); the caller owns the flip from `onPress`, like `selected`.
-   */
+  /** Reports `expanded` (`aria-expanded`) for a surface this control opens. */
   expanded?: boolean
   /**
-   * A hover/long-press tooltip label, rendered through the Tooltip family's
-   * neutral wrapper: the wrapper stays out of the accessibility tree and the
-   * Tab order, so this button remains the one element and the one stop. The
-   * control's own keyboard focus also reveals it. With no explicit
-   * `accessibilityLabel`, the tooltip text is the button's accessible name
-   * (tooltips/guidelines.md: "Use plain tooltips to label icon-only buttons").
-   * When this is omitted, the accessibility label is the tooltip
-   * (icon-buttons/accessibility.md "Hover": on web, show a tooltip with the
-   * accessibility label).
+   * A hover/long-press tooltip; the wrapper is neutral (out of the a11y tree and
+   * the Tab order), so this button stays the one element and the one stop.
    */
   tooltip?: string
   /**
-   * Whether the button is a stop of the keyboard focus. Unset keeps nsh's
-   * default for a pressable view (it IS a stop). `false` lets an OWNER make a
-   * run of buttons one Tab stop and move the focus between them itself
-   * (foundation/roving-focus): e.g. a toolbar whose actions are arrow-walked
-   * (toolbars/accessibility.md:66 "Tab or Arrows | Navigate between
-   * interactive elements").
+   * Whether the button is a keyboard focus stop; `false` lets an owner run the
+   * stops itself (roving focus).
    */
   focusable?: boolean
-  /**
-   * The caller's own focus/blur actions, run IN ADDITION to the button's
-   * internal state (hover/focus layers, the tooltip reveal) — the roving-focus
-   * `itemProps` wiring. They never replace the built-in handling.
-   */
+  /** Run in ADDITION to the built-in focus state (roving-focus wiring). */
   onFocus?: () => void
   onBlur?: () => void
   onPress?: () => void
-  /**
-   * Layout-only classes for the caller (visual overrides go through
-   * `style`, which merges after the component's own styles).
-   */
+  /** Layout-only; visual overrides go through `style`, which merges last. */
   class?: string
   /** Extra style, merged over the component's own (wins). */
   style?: any
   testID?: string
 }
 
-/** One interaction row's state layer as the renderer consumes it. */
 export interface IconButtonStateLayerValues {
   color: string
   opacity: number
 }
 
-/**
- * The resolved colors of an IconButton for one variant + toggle/disabled
- * state. `container`/`outline` null = transparent / no border; the three
- * interaction rows carry the spec's state-layer COLOR and OPACITY.
- */
+/** The resolved colours; `container` / `outline` `null` = transparent / no border. */
 export interface IconButtonColors {
   container: string | null
   content: string
@@ -1025,23 +735,10 @@ export interface IconButtonColors {
 }
 
 /**
- * The colors of an IconButton for a variant + toggle/disabled state, read
- * from the component token tree (`md.comp.icon-button.*`) — the spec's row
- * shape: the nontoggle default row, `disabled`, `unselected` and `selected`,
- * each with `hovered`/`focused`/`pressed` interaction rows.
- *
- * The TOGGLE sets engage only when the caller passed `selected`; a button
- * without it uses the variant's default row (filled default = primary, NOT
- * the toggle-unselected surface-container row). This is the SAME resolver the
- * component runs and the same paths a theme's
- * `useTheme().comp.iconButton.*` reads, so a caller cannot observe a
- * different value than the one painted. Exported because the headless tests
- * can only read TEXT spans (spanStyle) and the button's content is a Canvas
- * icon — the fixture binds probe Texts to this same resolver; the CDP probe
- * is the visual cross-check. `tokens` is REQUIRED: it comes from
- * `useCompTokens` in a component body, never from a context lookup in a
- * parameter default. Pure data: call it inside JSX/computed when it must be
- * reactive (each token read is tracked).
+ * The colours of an `IconButton` for a variant and toggle/disabled state, read
+ * from the component token tree — the same resolver the component runs. `tokens`
+ * is required because a context lookup happens once, in the body. Pure data:
+ * call it inside JSX/computed when it must be reactive.
  */
 export function iconButtonColors(
   variant: IconButtonVariant,
@@ -1062,9 +759,6 @@ export function iconButtonColors(
   const disabled = toggle?.disabled ?? v.disabled
   const off = state.disabled === true
   const interaction = state.interaction ?? 'rest'
-  // The hub prints `hovered|focused|pressed.icon.color`; every value equals
-  // that set's rest icon, so only a theme override proves the live row is
-  // read. The real Canvas icon takes this color below.
   const contentRow = off || interaction === 'rest'
     ? null
     : set[interaction]
@@ -1094,62 +788,19 @@ export function iconButtonColors(
     outline: off
       ? disabled.outline.color()
       : set.outline.color(),
-    // While disabled the engine skips hover/focus/active; the enabled rows
-    // are reported for completeness (the resolved sets still switch with
-    // `selected`).
     hovered: layer(set.hovered),
     focused: layer(set.focused),
     pressed: layer(set.pressed),
   }
 }
 
-/**
- * The icon-only actions of MD3: standard (icon only), filled, tonal,
- * outlined and the component-owned tinted (see the data's
- * variant.tinted.sourceNote), in the Expressive round configuration at
- * any of the five hub sizes (`size`, default sm/40dp) and the three hub
- * width configurations (`width`, default) — width grows the container
- * around the icon via the width's per-size leading/trailing spaces.
- *
- * Toggle behavior: passing `selected` at all makes the button a toggle —
- * it reports `accessibilityState.pressed`, and the selected state swaps
- * the container/content/state-layer colors AND inverts the rest shape
- * (round full → the per-size selected.container.shape.round, per the
- * data's selectedShapeRound); pressed still wins with the shared pressed
- * shape.
- *
- * Reactivity + press feedback: identical to Button (see its notes) —
- * colors resolve in a `computed`/JSX, hover/focus are flat state layers
- * on the element, the PRESSED indication is the ink (Android native
- * ripple, ported ink elsewhere), and the host's own rounded frame clips
- * it. The size/width/variant lookups sit inside `computed`s (geo/colors)
- * for the same reason: bodies run once, so post-mount prop flips must
- * re-resolve there or the frame/colors would freeze at mount. The 48dp
- * accessibility target (hub: "Extra small and small icon buttons must
- * have a target size of 48x48dp or larger") is hit-slop on native. Web
- * hit-tests the border box (`elementFromPoint`), so there the press host
- * grows to 48dp and negative margins keep the visual margin box.
- */
+/** The icon-only actions of MD3: standard, filled, tonal, outlined and tinted. */
 export function IconButton(props: IconButtonProps) {
   const ripple = createRipple()
 
-  /**
-   * The component's own tokens (`md.comp.iconButton.*`), bound in the body
-   * exactly as the app registers/overrides them.
-   */
   const tokens = useCompTokens<IconButtonTokenContract>('iconButton', ICON_BUTTON_TOKENS)
-  // The reading scope: the press-morph transition reads `md.sys.motion.easing`
-  // inside the JSX below, so an easing override re-resolves.
   const md = useMaterialTheme()
 
-  /**
-   * The configured size token row + the width configuration's spaces and the
-   * resulting container width. The props are read INSIDE the computed —
-   * component bodies run once (CONVENTIONS.md expression-level reactivity), so
-   * a post-mount `size`/`width` flip must re-resolve here or the frame would
-   * freeze at the mount-time values. Every value is a
-   * `md.comp.icon-button.<size>.*` token, not a data field.
-   */
   const geo = computed(() => {
     const s = tokens[ICON_BUTTON_SIZE_TOKENS[props.size ?? 'sm']]
     const spaces
@@ -1160,13 +811,7 @@ export function IconButton(props: IconButtonProps) {
             : s.default
     return { s, width: s.icon.size() + spaces.leadingSpace() + spaces.trailingSpace() }
   })
-  /**
-   * The live interaction for the icon content row. `onPressUp` is "the
-   * press ended: released, moved away or cancelled" (nsh ops.rs), and
-   * `onMouseLeave` / `onBlur` end the other two, so no signal sticks past its
-   * state. Disabled presses never set them (the resolver also reads the
-   * disabled row first).
-   */
+  /** See Button's interaction signals. */
   const hoveredState = signal(false)
   const focusedState = signal(false)
   const pressedState = signal(false)
@@ -1192,13 +837,7 @@ export function IconButton(props: IconButtonProps) {
     ),
   )
 
-  /**
-   * The pressed state layer frozen at press start — Button's `rippleLayer`
-   * rationale applies verbatim (androidx Ripple.kt's per-press color
-   * evaluation): the toggle flip lands while the native ripple (or the ink)
-   * is still fading, and a live binding would recolor the in-flight press
-   * feedback at that moment.
-   */
+  /** Frozen per press, as Button's `rippleLayer`. */
   const rippleLayer = signal<IconButtonStateLayerValues>({
     color: colors().pressed.color,
     opacity: colors().pressed.opacity,
@@ -1206,12 +845,6 @@ export function IconButton(props: IconButtonProps) {
   const captureRippleLayer = () =>
     rippleLayer.set({ color: colors().pressed.color, opacity: colors().pressed.opacity })
 
-  /**
-   * The flat state-layer composite for one interaction row (theme helper: a
-   * null container gets the layer color at its alpha, an opaque one a
-   * pre-blended background). Reads `colors()` → reactive to selection; the
-   * alpha is the spec's state-layer opacity token, not a hardcoded constant.
-   */
   const layeredBackground = (layer: IconButtonStateLayerValues): string | null => {
     const c = colors()
     return c.container === null
@@ -1219,13 +852,6 @@ export function IconButton(props: IconButtonProps) {
       : blend(c.container, layer.color, layer.opacity)
   }
 
-  /**
-   * Rest corner: the selected toggle's per-size shape inverts; the pressed
-   * shape overrides it in activeStyle. The values are already resolved
-   * `borderRadius` numbers from `md.comp.icon-button.<size>.container.shape.*`
-   * (`full` = half the row's height). Called from JSX style expressions, so
-   * the `props.selected` read re-runs with them.
-   */
   const restRadius = () => {
     const { s } = geo()
     return props.selected
@@ -1233,7 +859,6 @@ export function IconButton(props: IconButtonProps) {
       : s.container.shape.round()
   }
 
-  /** The icon slot the current toggle state paints (and its Canvas weight). */
   const iconState = computed(() =>
     toggleIconState({
       icon: props.icon,
@@ -1244,10 +869,6 @@ export function IconButton(props: IconButtonProps) {
     }),
   )
 
-  /**
-   * The visible container. A caller `style` width/height wins, matching the
-   * merge below. Called from JSX.
-   */
   const visualSize = () => ({
     width: readStyleLength(props.style, 'width') ?? geo().width,
     height: readStyleLength(props.style, 'height') ?? geo().s.container.height(),
@@ -1265,9 +886,7 @@ export function IconButton(props: IconButtonProps) {
       alignItems: 'center' as const,
       justifyContent: 'center' as const,
       transitionProperty: 'backgroundColor, borderRadius, borderColor',
-      // Android settles instead of the overshoot bezier — Button's
-      // rationale above (the engine's unclamped color lerp wraps the
-      // overshoot lobe into garbage frames on a toggle flip).
+      // Settled like Button's (the Android colour lerp).
       ...(IS_ANDROID
         ? settleTransition(
             geo().s.pressed.container.cornerSize.motion.spring(),
@@ -1282,11 +901,7 @@ export function IconButton(props: IconButtonProps) {
     },
     props.style,
   ]
-  /**
-   * Web paints hover/focus/press on the visual element (its own background
-   * and radius — not an overlay child). The hit host is larger and
-   * transparent, so a host hoverStyle would fill the 48dp box.
-   */
+  /** The web face; the hit host stays transparent, so it cannot carry the layers. */
   const webFaceState = () => {
     const background = focusedState()
       ? layeredBackground(colors().focused)
@@ -1330,7 +945,6 @@ export function IconButton(props: IconButtonProps) {
               ...(props.selected !== undefined
                 ? { pressed: !!props.selected }
                 : {}),
-              // A menu/disclosure trigger's open state (aria-expanded).
               ...(props.expanded !== undefined
                 ? { expanded: props.expanded }
                 : {}),
@@ -1372,7 +986,6 @@ export function IconButton(props: IconButtonProps) {
           focusedState.set(true)
           tooltipFocused.set(true)
         }
-        // The caller's own focus wiring runs IN ADDITION (never instead).
         props.onFocus?.()
       }}
       onBlur={() => {
@@ -1463,9 +1076,6 @@ export function IconButton(props: IconButtonProps) {
           )
         : (
             <>
-              {/* The pressed ink (non-Android): clipped by this view's own rounded,
-               morphing frame (overflow:hidden above); color = the press-time state
-               layer (frozen per press, see rippleLayer). */}
               {IS_ANDROID
                 ? null
                 : ripple.ink(rippleLayer().color)}

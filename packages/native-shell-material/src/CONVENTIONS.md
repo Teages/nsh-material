@@ -108,6 +108,13 @@ Validation commands: `pnpm typecheck` (type check), `pnpm test` (headless tests)
 - Exact TypeScript surface of nsh exports: `.nsh/types/nsh/*.d.ts` (index.d.ts, base.d.ts, types.d.ts).
 - MD3 specs: `.agents/skills/material-design/references/` (components, styles, foundations; `.agents/skills/material-design/SKILL.md` says which page answers what) and `.agents/skills/material-3/` — its `SKILL.md` plus `references/androidx-material3/` — for implementation evidence. These are written for Compose/web — map tokens to the nsh classes defined below.
 
+**The hub wins; androidx fills the gaps.** The goal is m3.material.io
+behaviour. Where the hub and the vendored androidx source disagree (a role,
+an opacity, an elevation row, a toggle rule), follow the hub. Where the hub
+publishes nothing at all (a minimum width, a numeric stroke step, a rest row
+for a host's action set), take androidx's value and mark it as an exception
+where it is used — never invent a number and never average the two.
+
 ## Token contract (implemented in `src/foundation/token/`)
 
 **The library owns every token.** A design value exists in exactly one place —
@@ -150,6 +157,24 @@ wrong shape fails `nsh check` at the definition, not at a distant consumer.
 Renderer-only lengths live as named constants in the renderer or its helper
 modules. A file header names the reference paths the values follow; per-value
 provenance prose is not repeated in code.
+
+**Comments: the header says what, only an anomaly earns a why.** The file
+header is two things — one line saying what the module is, and its
+`References:` paths. A component's doc comment says what it renders. A prop's
+comment describes the field and its values (default, unit, what `null`
+means). If the code already says what it does, it gets no comment; the code is
+the specification. The one exception is an anomaly: a point where this
+library deliberately does not do what a normal reading of the references would
+suggest. An anomaly comment states the original problem — the symptom that
+forced the deviation — and, when the cause is upstream (an nsh engine
+behaviour, a missing API), the condition under which both the workaround and
+the comment go away. Mark upstream debt `TODO(<owner>): <symptom> — remove
+when <condition>.` and a house-owned divergence `NOTE: <symptom>.` A "missing"
+thing (a row the hub never publishes, a platform behaviour that changes the
+shape of the code) is an anomaly too, and lives at the missing location or in
+the file header. Decisions that apply to every family — hub vs androidx,
+reactivity rules, reduced motion, focus rings — live in this document, never
+repeated in a file.
 
 | File | Holds |
 |---|---|
