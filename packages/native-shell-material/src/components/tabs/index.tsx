@@ -823,8 +823,10 @@ function TabCell(props: {
       activeStyle={{ backgroundColor: colors().pressedBackground }}
       focusStyle={{
         backgroundColor: colors().focusBackground,
-        ...tabsFocusIndicator(variant(), props.tokens),
       }}
+      // The ring is the KEYBOARD cue (`focus-visible:`); the 10% focus state
+      // layer above stays on `focus:` (tabsFocusIndicator's doc).
+      focusVisibleStyle={tabsFocusIndicator(variant(), props.tokens)}
     >
       {/* The pressed ink (non-Android): clipped by this cell's frame
           (overflow:hidden above); color = the swapped pressed row. */}

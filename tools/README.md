@@ -108,6 +108,14 @@ autocomplete keeps the focus in its input while the menu filters
 (menus/guidelines.md §Filtering). Same lifecycle ownership as the other
 probes; exit 0 only when every assertion held.
 
+That pointer-moved row also shows NO focus ring, and the first key after it
+paints one: the ring is the KEYBOARD focus indicator
+(`foundations/interaction/states/applying-states.md` §Focused › Keyboard focus
+indicator), and the engine reports `focus-visible` only for a focus the
+keyboard moved. The check reads the row's computed DOM `outline` — the
+regression gate for the "aggressive" focus state the rows used to paint in the
+resting style (so every mouse-opened menu framed its first item).
+
 The focus-cascade case is why this probe exists: the headless suite sees the
 open pass do nothing (a platform command), while the web runtime's
 `a11yFocus` -> `focus()` fires the first row's `onFocus` — which used to open
@@ -128,6 +136,18 @@ headline; nsh has no dialog/alertdialog role) while the scrim is
 interactive element (dialogs/accessibility.md §Initial focus): the first
 action, the form field the caller names with `initialFocus`, or the
 full-screen dialog's header close button.
+
+**Known red lines (2026-11-18, pre-existing).** The run still exits 1 on
+assertions that went stale as the catalog and the components moved on, none of
+them about the ring: the submenu trigger now reports `aria-expanded="false"`
+when closed (correct ARIA; the probe wanted the attribute absent), the exposed
+dropdown's test id/role moved, the FAB anchor is named "Create", the FAB menu
+focuses its first row on the WEB by design (the web FAB is the baseline menu's
+trigger, so the Menu's own open pass owns the focus — the close-button rule is
+the native one), the dialog cards now carry `alertdialog`/`dialog` roles
+instead of `group`, and the form dialog's initial focus lands on the inner
+`INPUT` rather than the field wrapper. Re-baselining them is its own change;
+the ring assertions above pass and are the ones this probe gates today.
 
 ```sh
 node tools/probe-menu-a11y.mts   # SKIP_BUILD=1 reuses the packaged build

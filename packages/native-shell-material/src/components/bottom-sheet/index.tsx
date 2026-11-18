@@ -255,7 +255,8 @@ function contentInsets(): ViewStyle {
 /**
  * The hub's focus ring on the drag handle. A theme that assigns the
  * indicator rows wins; otherwise the spec's 3dp / 2dp secondary ring is
- * drawn (the sys snapshot leaves both null). Call inside JSX.
+ * drawn (the sys snapshot leaves both null). Spread it into
+ * `focusVisibleStyle` only. Call inside JSX.
  */
 function dragHandleFocusStyle(
   tokens: Parameters<typeof sheetFocusIndicator>[0],
@@ -326,7 +327,8 @@ function DragHandle(props: {
         paddingBottom: HANDLE_PADDING_V,
       }}
       focusable
-      focusStyle={dragHandleFocusStyle(tokens)}
+      // The ring is the KEYBOARD cue (`focus-visible:`).
+      focusVisibleStyle={dragHandleFocusStyle(tokens)}
     >
       <View
         style={{

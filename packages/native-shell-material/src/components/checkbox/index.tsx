@@ -731,6 +731,9 @@ export function Checkbox(props: CheckboxProps) {
             circleStyle(),
             {
               backgroundColor: rowLayer(),
+              // The ring sits on the circle (the row's own box is the target,
+              // not the visual). A projected frame, not a stop: it cannot carry
+              // `focusVisibleStyle`, so the control's `focused` gate stands in.
               ...(focused() && !props.disabled
                 ? checkboxFocusIndicator(tokens)
                 : { outlineStyle: 'none' as const }),
@@ -857,10 +860,13 @@ export function Checkbox(props: CheckboxProps) {
         : { backgroundColor: layerColor }}
       focusStyle={webFrame
         ? undefined
-        : {
-            backgroundColor: layerColor,
-            ...checkboxFocusIndicator(tokens),
-          }}
+        : { backgroundColor: layerColor }}
+      // The ring is the KEYBOARD cue (`focus-visible:`, the menu row's rule);
+      // the state layer above stays on `focus:`. Under the web frame the root
+      // is only the hit box, so the circle inside carries the ring itself.
+      focusVisibleStyle={webFrame
+        ? undefined
+        : checkboxFocusIndicator(tokens)}
     >
       {webFrame
         ? (
@@ -876,6 +882,9 @@ export function Checkbox(props: CheckboxProps) {
                 backgroundColor: focused() || hovered()
                   ? layerColor
                   : undefined,
+                // A projected frame, not a stop: it cannot carry
+                // `focusVisibleStyle`, so the control's `focused` gate stands in
+                // for it (on the web `onFocus` IS the keyboard's focus).
                 ...(focused() && !props.disabled
                   ? checkboxFocusIndicator(tokens)
                   : { outlineStyle: 'none' as const }),

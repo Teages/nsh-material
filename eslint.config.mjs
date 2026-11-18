@@ -73,6 +73,22 @@ export default antfu({
         selector: 'Literal[value=/^#[0-9a-fA-F]{3,8}$/]',
         message: 'Hard-coded colour: read it from the token tree (md.sys.color.* / md.comp.* / colorRef) instead.',
       },
+      // The focus ring is the KEYBOARD cue (src/CONVENTIONS.md: "The ring is
+      // the KEYBOARD cue"). `focusStyle` is the focus on ANY keyboard focus and
+      // `hoverStyle`/`activeStyle` are no focus at all, so a ring there shows
+      // after a mouse click (the menu-row bug this rule keeps out).
+      {
+        selector: 'JSXAttribute[name.name=/^(hoverStyle|focusStyle|activeStyle|focusWithinStyle|disabledStyle)$/] Property[key.name=\'outlineWidth\']',
+        message: 'A focus ring belongs in `focusVisibleStyle` (the keyboard\'s cue), never in another state style.',
+      },
+      {
+        selector: 'JSXAttribute[name.name=/^(hoverStyle|focusStyle|activeStyle|focusWithinStyle|disabledStyle)$/] Property[key.name=\'outlineStyle\'][value.value=\'solid\']',
+        message: 'A focus ring belongs in `focusVisibleStyle` (the keyboard\'s cue), never in another state style.',
+      },
+      {
+        selector: 'JSXAttribute[name.name=/^(hoverStyle|focusStyle|activeStyle|focusWithinStyle|disabledStyle)$/] SpreadElement > CallExpression[callee.name=/[Ff]ocus(Indicator|Cue|Ring)$/]',
+        message: 'A focus ring belongs in `focusVisibleStyle` (the keyboard\'s cue), never in another state style.',
+      },
     ],
   },
 })

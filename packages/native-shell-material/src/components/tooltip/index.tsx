@@ -434,7 +434,9 @@ export function Tooltip(props: TooltipProps) {
         props.style,
         // A neutral wrapper is not a stop: the control inside owns focus
         // and passes it through `reveal`. The ring follows that focus so
-        // the icon button shows one outline while its tooltip stays up.
+        // the icon button shows one outline while its tooltip stays up — a
+        // projected frame, so the caller's `reveal` gate stands in for
+        // `focus-visible:` (the wrapper itself carries the one below).
         props.reveal === true
           ? {
               outlineWidth: FOCUS_RING,
@@ -451,6 +453,12 @@ export function Tooltip(props: TooltipProps) {
               md.sys.color.onSurface(),
               md.sys.state.focus.stateLayerOpacity(),
             ),
+          }}
+      // The anchor wrapper's ring: the KEYBOARD cue (`focus-visible:`); the
+      // state layer above stays on `focus:`.
+      focusVisibleStyle={neutral()
+        ? undefined
+        : {
             outlineWidth: FOCUS_RING,
             outlineColor: md.sys.color.secondary(),
             outlineOffset: FOCUS_RING,

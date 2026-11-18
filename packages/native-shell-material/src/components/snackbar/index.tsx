@@ -327,18 +327,17 @@ const FOCUS_RING_OFFSET = 2
  */
 const SUPPORTING_MAX_LINES = 2
 
-function focusRing(focused: boolean, color: string): ViewStyle {
-  return focused
-    ? {
-        outlineWidth: FOCUS_RING_THICKNESS,
-        outlineColor: color,
-        outlineOffset: FOCUS_RING_OFFSET,
-        outlineStyle: 'solid',
-      }
-    : {
-        outlineWidth: 0,
-        outlineStyle: 'none',
-      }
+/**
+ * The pill's ring: spread it into `focusVisibleStyle` only (the keyboard's
+ * cue — a focus the app moves after a press shows the state layer alone).
+ */
+function focusRing(color: string): ViewStyle {
+  return {
+    outlineWidth: FOCUS_RING_THICKNESS,
+    outlineColor: color,
+    outlineOffset: FOCUS_RING_OFFSET,
+    outlineStyle: 'solid',
+  }
 }
 
 /**
@@ -415,11 +414,13 @@ export function SnackbarAction(props: {
         justifyContent: 'center',
         overflow: 'hidden',
         borderRadius: TOUCH_TARGET / 2,
-        ...focusRing(focused(), md.sys.color.secondary()),
       }}
       hoverStyle={{ backgroundColor: props.colors().actionHover }}
       focusStyle={{ backgroundColor: props.colors().actionFocus }}
-      focusVisibleStyle={{ backgroundColor: props.colors().actionFocus }}
+      focusVisibleStyle={{
+        backgroundColor: props.colors().actionFocus,
+        ...focusRing(md.sys.color.secondary()),
+      }}
       activeStyle={{
         backgroundColor: pressedLayer(),
       }}
@@ -505,11 +506,13 @@ export function SnackbarDismissAction(props: {
         justifyContent: 'center',
         overflow: 'hidden',
         borderRadius: TOUCH_TARGET / 2,
-        ...focusRing(focused(), md.sys.color.secondary()),
       }}
       hoverStyle={{ backgroundColor: props.colors().iconHover }}
       focusStyle={{ backgroundColor: props.colors().iconFocus }}
-      focusVisibleStyle={{ backgroundColor: props.colors().iconFocus }}
+      focusVisibleStyle={{
+        backgroundColor: props.colors().iconFocus,
+        ...focusRing(md.sys.color.secondary()),
+      }}
       activeStyle={{
         backgroundColor: pressedLayer(),
       }}

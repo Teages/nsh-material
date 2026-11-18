@@ -556,8 +556,10 @@ export function listFocusIndicator(tokens: ComponentTokenTree<ListTokenContract>
 }
 
 /**
- * The ring a focused row paints. A theme that assigns the indicator rows wins;
- * otherwise the hub's resolved 3dp / -3dp ring is drawn. Call inside JSX.
+ * The ring a row paints while it shows the keyboard focus. A theme that assigns
+ * the indicator rows wins; otherwise the hub's resolved 3dp / -3dp ring is
+ * drawn. Spread it into `focusVisibleStyle` only (the hub's KEYBOARD focus
+ * indicator; the focus state layer stays on `focusStyle`). Call inside JSX.
  */
 function focusCue(tokens: ComponentTokenTree<ListTokenContract>): ViewStyle {
   const published = listFocusIndicator(tokens)
@@ -568,15 +570,6 @@ function focusCue(tokens: ComponentTokenTree<ListTokenContract>): ViewStyle {
     outlineColor: tokens.focus.indicator.color(),
     outlineOffset: FOCUS_RING_OFFSET,
     outlineStyle: 'solid',
-  }
-}
-
-/** Clears the ring when the row is not the keyboard focus. */
-function focusCueOff(): ViewStyle {
-  return {
-    outlineWidth: 0,
-    outlineStyle: 'none',
-    outlineColor: 'transparent',
   }
 }
 
@@ -1127,21 +1120,20 @@ export function ListItem(props: ListItemProps) {
           backgroundColor: focused()
             ? colors().focusBackground
             : undefined,
-          ...(focused()
-            ? focusCue(tokens)
-            : focusCueOff()),
         }}
         // The primary action carries its own interaction rows (the container has
         // no press in this form): hover/focus paint the hub's state layer on the
-        // action's area, the ink/ripple is the pressed feedback.
+        // action's area, the ink/ripple is the pressed feedback. The ring is the
+        // keyboard's cue (`focus-visible:`, the menu row's rule), so a focus the
+        // app moves after a press shows the layer without it.
         hoverStyle={{
           backgroundColor: colors().hoverBackground,
         }}
         focusStyle={{
           backgroundColor: colors().focusBackground,
           borderRadius: radiusFocus(),
-          ...focusCue(tokens),
         }}
+        focusVisibleStyle={focusCue(tokens)}
       >
         {IS_ANDROID
           ? null
@@ -1340,9 +1332,6 @@ export function ListItem(props: ListItemProps) {
             ? 1
             : 0,
           ...shapeTransition(md),
-          ...(showFocus()
-            ? focusCue(tokens)
-            : focusCueOff()),
           // The row's own frame clips its pressed ink (the morphing
           // borderRadius above moves the clip with the state). A dragged
           // row leaves the frame open so the level-4 shadow is not cut.
@@ -1369,10 +1358,12 @@ export function ListItem(props: ListItemProps) {
           ? {
               backgroundColor: colors().focusBackground,
               borderRadius: radiusFocus(),
-              ...focusCue(tokens),
             }
           : undefined
       }
+      // The ring is the keyboard's: `focus-visible` only (the row's focus
+      // layer above stays on `focus:`).
+      focusVisibleStyle={focusCue(tokens)}
       activeStyle={props.onPress && !multiAction()
         ? {
             borderRadius: radiusPressed(),
@@ -1547,11 +1538,8 @@ function ListItemActionButton(props: {
         justifyContent: 'center',
         overflow: 'hidden',
         borderRadius: target() / 2,
-        ...(focused()
-          ? focusCue(tokens)
-          : focusCueOff()),
       }}
-      focusStyle={focusCue(tokens)}
+      focusVisibleStyle={focusCue(tokens)}
     >
       {IS_ANDROID
         ? null

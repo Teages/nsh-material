@@ -645,11 +645,6 @@ export function ScrollField(props: ScrollFieldProps) {
       return layered(md.sys.state.hover.stateLayerOpacity())
     return baseFill()
   }
-  const focusRing = () =>
-    focused() && enabled()
-      ? `0 0 0 ${FOCUS_RING_WIDTH}px ${md.sys.color.secondary()}`
-      : undefined
-
   return (
     <View
       ref={(node) => {
@@ -759,6 +754,13 @@ export function ScrollField(props: ScrollFieldProps) {
       }}
       focusStyle={{
         backgroundColor: layered(md.sys.state.focus.stateLayerOpacity()),
+      }}
+      // The ring is the KEYBOARD cue (`focus-visible:`); the state layer above
+      // stays on `focus:`. Outline is the ring the web focus check reads
+      // (`outline`); the shadow is the same 3dp secondary stroke for backends
+      // that paint boxShadow. Both sit outside the border and take no layout
+      // space.
+      focusVisibleStyle={{
         outlineWidth: FOCUS_RING_WIDTH,
         outlineStyle: 'solid',
         outlineColor: md.sys.color.secondary(),
@@ -770,17 +772,6 @@ export function ScrollField(props: ScrollFieldProps) {
           height: boxH(),
           borderRadius: radius(),
           backgroundColor: fill(),
-          // Outline is the ring the web focus check reads (`outline`); the
-          // shadow is the same 3dp secondary stroke for backends that paint
-          // boxShadow. Both sit outside the border and take no layout space.
-          outlineWidth: focused() && enabled()
-            ? FOCUS_RING_WIDTH
-            : 0,
-          outlineStyle: focused() && enabled()
-            ? 'solid'
-            : 'none',
-          outlineColor: md.sys.color.secondary(),
-          boxShadow: focusRing() ?? 'none',
           overflow: 'hidden',
         },
         props.style,

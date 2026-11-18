@@ -744,6 +744,11 @@ export function expressiveMenuItemColors(
  * for a line outside the border). The pinned sys rows are null, so the ring
  * falls back to the specs.md 3dp / -3dp measurements. A theme that assigns
  * `focus.indicator.thickness` / `.outline.offset` replaces that fallback.
+ *
+ * It belongs in `focusVisibleStyle` only: the hub names it the KEYBOARD focus
+ * indicator (foundations/interaction/states/applying-states.md §Focused), and
+ * the engine shows `focus-visible` for a focus the keyboard moved, not one
+ * moved after a press or a tap (`focus_shows`).
  */
 export function menuFocusIndicator(
   tokens: ComponentTokenTree<MenuTokenContract>,
@@ -1607,15 +1612,7 @@ export function MenuItem(props: MenuItemProps) {
           columnGap: rowGap(),
           paddingLeft: rowPadding(),
           paddingRight: rowPadding(),
-          // The focus fill and the 3dp ring are painted here, not only in
-          // `focusStyle`: the web player skips that channel when the open
-          // pass focuses the row without `:focus-visible`.
-          backgroundColor: focused() && !props.disabled
-            ? colors().focusBackground
-            : colors().container ?? undefined,
-          ...(focused()
-            ? menuFocusIndicator(tokens)
-            : {}),
+          backgroundColor: colors().container ?? undefined,
           // Expressive selection shape morph: selected rows take the medium
           // corner; others the extra-small row corner. The corner rides the
           // transition too (the hub's "menu items change shape and color when
@@ -1649,10 +1646,15 @@ export function MenuItem(props: MenuItemProps) {
       hoverStyle={{
         backgroundColor: colors().hoverBackground,
       }}
+      // The focus state layer follows the keyboard focus (`focus:`); the
+      // ring is its keyboard cue (`focus-visible:`), so a row the open pass
+      // focuses after a press or a tap shows the layer and no ring — the
+      // engine decides that from the last input (the row's own `focused`
+      // signal still resolves the interaction color rows).
       focusStyle={{
         backgroundColor: colors().focusBackground,
-        ...menuFocusIndicator(tokens),
       }}
+      focusVisibleStyle={menuFocusIndicator(tokens)}
     >
       {/* The pressed ink (non-Android): clipped by this row's own frame
           (overflow:hidden above) and the panel's rounded corners; color =

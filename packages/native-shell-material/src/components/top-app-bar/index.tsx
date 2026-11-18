@@ -341,6 +341,10 @@ function AppBarIconButton(props: {
         width: TOUCH_TARGET,
         height: TOUCH_TARGET,
         borderRadius: TOUCH_TARGET / 2,
+        // On the control's own box through its `focused` signal: the app-bar
+        // passes only `style` to the IconButton, and on the web that root is a
+        // transparent hit host whose face is a child. A press never focuses an
+        // icon button, so the ring stays the keyboard's.
         outlineWidth: focused()
           ? FOCUS_RING_THICKNESS
           : 0,

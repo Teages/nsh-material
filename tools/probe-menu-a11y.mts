@@ -14,7 +14,10 @@
  *      aria-checked true/false, a plain action row a menuitem;
  *   2. opening a menu moves the DOM focus to its FIRST row
  *      (menus/accessibility.md §Focus: "When a menu opens, focus should be
- *      placed on the first menu item");
+ *      placed on the first menu item"), and that row shows NO focus ring:
+ *      the ring is the KEYBOARD focus indicator, so a pointer open shows the
+ *      state layer alone and the first key after it paints the ring
+ *      (foundations/interaction/states/applying-states.md §Focused);
  *   3. a submenu trigger reports aria-expanded=false/true as its panel
  *      opens;
  *   4. the exposed dropdown is a labelled role=combobox whose
@@ -460,6 +463,29 @@ function activeTestId() {
 })()`)
 }
 
+/**
+ * The painted focus ring of one test id: an nsh focus indicator is an
+ * `outline` on the view (`menuFocusIndicator`), so a ring that is not the
+ * keyboard's reports `outline-style: none` (nothing paints, whatever width the
+ * browser leaves on the shorthand).
+ */
+function ringOf(tid: string) {
+  return evalJs(`(() => {
+  const el = document.querySelector('[data-testid="${tid}"]');
+  if (!el) return null;
+  const s = getComputedStyle(el);
+  return { style: s.outlineStyle, width: s.outlineWidth, color: s.outlineColor };
+})()`)
+}
+
+/** The painted background of one test id (the focus STATE LAYER check). */
+function bgOf(tid: string) {
+  return evalJs(`(() => {
+  const el = document.querySelector('[data-testid="${tid}"]');
+  return el ? getComputedStyle(el).backgroundColor : null;
+})()`)
+}
+
 /** Whether the DOM focus is on the input inside `box` (a TextField's test id). */
 function focusInField(box: string) {
   return evalJs(`(() => {
@@ -516,6 +542,21 @@ async function pressEscape() {
       code: 'Escape',
       windowsVirtualKeyCode: 27,
       nativeVirtualKeyCode: 27,
+    })
+    await pump()
+    await sleep(120)
+  }
+  await sleep(300)
+}
+
+async function pressKey(key: string, code: string, vk: number) {
+  for (const type of ['keyDown', 'keyUp']) {
+    await send('Input.dispatchKeyEvent', {
+      type,
+      key,
+      code,
+      windowsVirtualKeyCode: vk,
+      nativeVirtualKeyCode: vk,
     })
     await pump()
     await sleep(120)
@@ -584,6 +625,34 @@ async function main() {
   check('unselected row aria-checked=false', row?.checked === 'false', row)
   const active = await activeTestId()
   check('open moves the focus to the first menu item', active === 'demo-menu-list', active)
+  // 1b. The open pass' focus is the MOUSE's: it moves the focus into the panel
+  //     (menus/accessibility.md §Focus) and shows NO ring — the hub names the
+  //     ring the KEYBOARD focus indicator (foundations/interaction/states/
+  //     applying-states.md §Focused › Keyboard focus indicator), and the engine
+  //     reports `focus-visible` only for a focus the keyboard moved.
+  let ring = await ringOf('demo-menu-list')
+  // No ring paints: `outline-style` stays `none` (the browser's own `outline:
+  // none` leaves a 3px width behind, which paints nothing).
+  check('a pointer-open row shows no focus ring', ring?.style !== 'solid', ring)
+  // ... while the focus STATE LAYER is there (it follows `focus:`, so the
+  // pointer-moved row is still marked; the unfocused row under it is not).
+  const restBg = await bgOf('demo-menu-grid')
+  check('an unfocused row paints no layer', restBg === 'rgba(0, 0, 0, 0)', restBg)
+  // ... and the first key after it shows the ring (the engine's rule: a key
+  // typed while the focus does not show makes it show).
+  await pressKey('ArrowDown', 'ArrowDown', 40)
+  const moved = await activeTestId()
+  check('ArrowDown moves the menu focus', moved === 'demo-menu-grid', moved)
+  ring = await ringOf(moved ?? 'demo-menu-grid')
+  // The ring is the token's: 3dp `secondary` (#625b71 → rgb(98, 91, 113)).
+  check(
+    'a keyboard-moved row shows the ring',
+    ring?.style === 'solid' && ring?.width === '3px' && ring?.color === 'rgb(98, 91, 113)',
+    ring,
+  )
+  const focusBg = await bgOf('demo-menu-grid')
+  check('the focused row paints its state layer', focusBg !== 'rgba(0, 0, 0, 0)', focusBg)
+  await pressKey('ArrowUp', 'ArrowUp', 38)
   await pressEscape()
   await waitFor(`!${tidExists('demo-menu-list')}`, 15000, 'basic menu closed')
 

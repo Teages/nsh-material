@@ -1472,10 +1472,11 @@ function CarouselItemFrame(props: {
         ...(props.outlined
           ? { outlineColor: props.colors.outlineFocus }
           : {}),
-        // The focus INDICATOR is the accessibility ring (3dp secondary,
-        // 2dp outside). It wins the shared outline channel.
-        ...props.colors.focusRing,
       }}
+      // The focus INDICATOR is the accessibility ring (3dp secondary, 2dp
+      // outside) — the KEYBOARD cue, so it wins the shared outline channel on
+      // `focus-visible:` only.
+      focusVisibleStyle={props.colors.focusRing}
       activeStyle={{
         boxShadow: props.colors.pressedShadow,
         ...(props.outlined

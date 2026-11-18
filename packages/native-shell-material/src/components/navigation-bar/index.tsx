@@ -642,6 +642,12 @@ function NavigationBarItemCell(props: {
       ? paint.focusOverlay
       : paint.hoverOverlay
   }
+  /**
+   * The item's ring, on the indicator overlay rather than the item: the ring
+   * follows the pill, not the item's wider box (a projected frame cannot carry
+   * `focusVisibleStyle`, so the item's `focused` signal stands in for the
+   * keyboard gate — a press never focuses it).
+   */
   const focusRingStyle = () => {
     if (!focused() || disabled())
       return {}

@@ -147,6 +147,25 @@ fab/fab-menu/tabs/chip/carousel suites, and the policy unit tests in
   removed — when a variant has no fixture row, add the row to
   `tests/fixtures/<family>.tsx` instead of opening the app.
 - **Reduced motion:** animate with `springTo`/`timingTo` (they land at once under `reduceMotion()`), guard `LayoutAnimation` with `layoutAnimationAllowed()`, and spread `noTransitionWhenReduced()` after spatial/shape style transitions. Opacity/color fades and essential progress loops keep playing; `createMotion` lands itself through nsh. The policy is documented at the top of `foundation/motion.ts`.
+- **Focus rings are the keyboard's cue (2026-11-18):** the Material focus
+  indicator is the *keyboard* focus indicator
+  (`.agents/skills/material-design/references/foundations/interaction/states/applying-states.md`
+  §Focused), and nsh already decides it: `focus-visible` shows for a focus the
+  keyboard moved, while a focus the app moves after a press or a tap — an
+  open pass (`ref.focus()` on the first row, the first control, a drawer
+  destination) — shows `focus:` alone
+  (`crates/nsh-core/src/core/classes.rs` `focus_shows`). So the focus *state
+  layer* goes on `focusStyle` / `focus:`, the *ring* on `focusVisibleStyle` /
+  `focus-visible:` only, and the resting `style` paints no ring at all. A ring
+  on `focusStyle` or on the resting style frames the first item after every
+  mouse click — the menu rows, the drawer destinations, cards, FABs and the
+  scroll field all did. The one exception is a frame that is not itself a stop
+  (a state-layer overlay, a web chip/checkbox face, a segmented shell): it
+  paints from the control's `focused` signal and says why in a comment. The
+  rule is written at `packages/native-shell-material/src/CONVENTIONS.md`
+  ("The ring is the KEYBOARD cue"), guarded by `no-restricted-syntax` in
+  `eslint.config.mjs`, and probed in the live DOM by
+  `tools/probe-menu-a11y.mts` (pointer open: no ring; first key: ring).
 - **Test ownership (audited 2026-11-04):** one declaration per contract. A suite split for parallelism (`slider-a`/`slider-b`, `dialog-*`, `menu-*`, `snackbar-*`, `fab-menu-*`, the `playground` batch splits) must not repeat a declaration in the other half — two halves re-testing the same fixture/actions are a duplicate, not coverage.
 - **Never test the wiring (user directive 2026-11-04):** `comp.x.row → md.sys.color.y → md.ref.palette.y40 → #hex` is a pure declaration resolution, and the declarative `tokens.ts` / theme layers ARE the spec. No family test may probe a rendered color/type/geometry to re-prove a row resolves to its declared role, and no per-family `*-override.tsx` fixture may re-prove that an override wins — the token core owns both (`tests/foundation/component-tokens.spec.tsx`, `comp-tokens-direct.spec.tsx`, `material-theme.spec.tsx`, `token-node.spec.tsx`). Scheme flips (`appearance:` / `theme switching:`) and per-family token path/leaf-kind inventories are the same replay: the global walks in `tests/foundation/token-naming.spec.tsx` own the row addresses and the form rule (every `*.color` leaf must be a role reference, a `derive`, `null` or `transparent`). What a family suite keeps is what a declaration cannot answer: interactions, gating, state machines, anatomy/slots, a11y strings, event ordering, the pure math whose expectation comes from an independent derivation, and the RULE that picks a declared row (the slot → line-count derivation stays; the line-count → height-row table does not — trust the comp declaration). Painted pixels are `tools/catalog-visual.mts`'s job; the renderer-side "does this component read its token tree" is review plus the no-literal-colour lint, not a probe.
 

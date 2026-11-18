@@ -439,6 +439,10 @@ export function Fab(props: FabProps) {
         ? { backgroundColor: background }
         : {}),
       ...shadowOf(elevation),
+      // The ring follows the visual face, not the transparent hit host, so it
+      // is painted here from the control's `focused` signal (a projected
+      // frame cannot carry `focusVisibleStyle`; on the web `onFocus` IS the
+      // keyboard's focus).
       ...(focused()
         ? fabFocusIndicator(colors.focus.indicator)
         : {}),
@@ -688,10 +692,11 @@ export function Fab(props: FabProps) {
           focusStyle={{
             backgroundColor: layer(set().focused),
             ...rowShadow(set().focused.container.elevation(), set().container.shadowColor()),
-            // md.comp.fab.surface.focus.indicator.* — no ring while the sys
-            // thickness/offset rows are null; a theme assignment is consumed.
-            ...fabFocusIndicator(set().focus.indicator),
           }}
+          // md.comp.fab.surface.focus.indicator.* — the KEYBOARD cue
+          // (`focus-visible:`), so the resting/hover faces never ring; no ring
+          // while the sys thickness/offset rows are null.
+          focusVisibleStyle={fabFocusIndicator(set().focus.indicator)}
           activeStyle={{
             ...rowShadow(set().pressed.container.elevation(), set().container.shadowColor()),
           }}

@@ -1608,9 +1608,15 @@ export function Chip(props: ChipProps) {
             // hover), so this is the focus row's own opacity + elevation.
             backgroundColor: layerBackground(colors().stateLayerOpacity),
             boxShadow: colors().focusElevation.boxShadow ?? undefined,
-            // specs.md focus indicator: 3dp secondary, 2dp outside the chip.
-            ...chipFocusIndicator(trees, variant()),
           }}
+      // specs.md focus indicator: 3dp secondary, 2dp outside the chip — the
+      // KEYBOARD cue (the focus layer above stays on `focus:`). On the web the
+      // ring follows the visual face instead (the root is the hit box), so the
+      // frame below paints it from the row's `focused` signal, which the web
+      // player reports for the keyboard's focus only.
+      focusVisibleStyle={IS_WEB
+        ? undefined
+        : chipFocusIndicator(trees, variant())}
       disabledStyle={elevated()
         ? { boxShadow: 'none' }
         : {}}
@@ -1668,6 +1674,10 @@ export function Chip(props: ChipProps) {
                         left: outset(),
                         borderRadius: shape().radius,
                         pointerEvents: 'none',
+                        // A projected frame, not a stop: it cannot carry
+                        // `focusVisibleStyle`, so the row's `focused` gate stands
+                        // in for it (on the web `onFocus` IS the keyboard's
+                        // focus; a click presses without focusing).
                         ...chipFocusIndicator(trees, variant()),
                       }}
                     />

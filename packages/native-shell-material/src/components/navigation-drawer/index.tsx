@@ -220,8 +220,9 @@ const FOCUS_RING_THICKNESS = 3
 const FOCUS_RING_OFFSET = -3
 
 /**
- * The ring a focused destination paints. A theme that assigns the indicator
- * rows wins; otherwise the specs.md 3dp / −3dp ring is drawn. Call inside JSX.
+ * The ring a destination paints while it shows the keyboard focus. A theme that
+ * assigns the indicator rows wins; otherwise the specs.md 3dp / −3dp ring is
+ * drawn. Spread it into `focusVisibleStyle` only. Call inside JSX.
  */
 function focusCue(tokens: ComponentTokenTree<NavigationDrawerTokenContract>): ViewStyle {
   const published = drawerFocusIndicator(tokens)
@@ -232,15 +233,6 @@ function focusCue(tokens: ComponentTokenTree<NavigationDrawerTokenContract>): Vi
     outlineColor: tokens.focus.indicator.color(),
     outlineOffset: FOCUS_RING_OFFSET,
     outlineStyle: 'solid',
-  }
-}
-
-/** Clears the ring when the destination is not the keyboard focus. */
-function focusCueOff(): ViewStyle {
-  return {
-    outlineWidth: 0,
-    outlineStyle: 'none',
-    outlineColor: 'transparent',
   }
 }
 
@@ -636,12 +628,6 @@ function DrawerContent(props: NavigationDrawerProps & {
                     transitionProperty: 'backgroundColor',
                     ...springTransition(springFrom(md, 'defaultEffects'), bezierFrom(md, 'standard')),
                     overflow: 'hidden',
-                    // The ring is also in the resting style: the web player
-                    // skips `focusStyle` when focus lands without :focus-visible
-                    // (the list/menu precedent). specs.md 3dp secondary, −3dp.
-                    ...(interaction().focus && !disabled()
-                      ? focusCue(tokens)
-                      : focusCueOff()),
                   }}
                   hoverStyle={{
                     // Each selection state keeps its OWN layer color; the
@@ -662,8 +648,11 @@ function DrawerContent(props: NavigationDrawerProps & {
                           tokens.focus.stateLayer.opacity(),
                         )
                       : withAlpha(colors().focus, tokens.focus.stateLayer.opacity()),
-                    ...focusCue(tokens),
                   }}
+                  // specs.md 3dp secondary, −3dp — the KEYBOARD cue only
+                  // (`focus-visible:`; the open pass may move the focus after a
+                  // tap, which shows the state layer above and no ring).
+                  focusVisibleStyle={focusCue(tokens)}
                 >
                   {/* The pressed ink (non-Android): clipped by this
                       pill's own frame; color = the pressed state-layer

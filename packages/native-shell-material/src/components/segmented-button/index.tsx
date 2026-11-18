@@ -472,6 +472,12 @@ export function SegmentedButton(props: SegmentedButtonProps) {
 
   /** Where each shell sits, so the focus ring can be drawn outside the clip. */
   const frames = signal<Array<{ x: number, width: number } | undefined>>([])
+  /**
+   * The ring on the focused segment's measured shell, outside the row's clip.
+   * A projected frame cannot carry `focusVisibleStyle`, so the segment's own
+   * `onFocus` signal stands in for the keyboard gate (a press never focuses a
+   * segment; the arrows and Tab do).
+   */
   const focusRing = () => {
     const index = keyFocus()
     if (index < 0 || index !== roving.active())

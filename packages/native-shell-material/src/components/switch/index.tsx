@@ -693,8 +693,12 @@ export function Switch(props: SwitchProps) {
       activeStyle={props.disabled
         ? undefined
         : { cursor: 'pointer' }}
-      focusStyle={outset() > 0
-        ? { outlineStyle: 'none' }
+      // The ring is the KEYBOARD cue (`focus-visible:`). Native draws it on
+      // this box (it IS the track); web draws it on the visual face below,
+      // because the host is the 48dp hit box and the ring must follow the
+      // 52×32 pill.
+      focusVisibleStyle={outset() > 0
+        ? undefined
         : switchFocusIndicator(tokens)}
     >
       {/* The painted track. On web it sits inside the expanded hit box so the
@@ -887,6 +891,9 @@ export function Switch(props: SwitchProps) {
                 left: outset(),
                 borderRadius: cornerRadiusFrom(md, tokens.track.shape(), tokens.track.height()),
                 pointerEvents: 'none',
+                // A projected frame, not a stop: it cannot carry
+                // `focusVisibleStyle`, so the control's `focused` gate stands in
+                // for it (on the web `onFocus` IS the keyboard's focus).
                 ...switchFocusIndicator(tokens),
               }}
             />

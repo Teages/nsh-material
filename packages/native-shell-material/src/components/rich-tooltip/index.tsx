@@ -554,6 +554,12 @@ export function RichTooltip(props: RichTooltipProps) {
                 md.sys.color.onSurface(),
                 md.sys.state.focus.stateLayerOpacity(),
               ),
+            }}
+        // The action's ring is the KEYBOARD cue (`focus-visible:`); the state
+        // layer above stays on `focus:`.
+        focusVisibleStyle={neutral()
+          ? undefined
+          : {
               outlineWidth: FOCUS_RING,
               outlineColor: md.sys.color.secondary(),
               outlineOffset: FOCUS_RING,

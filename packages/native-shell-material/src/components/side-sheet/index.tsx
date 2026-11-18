@@ -150,7 +150,11 @@ const HEADER_EDGE = GLYPH_EDGE - (CLOSE_BUTTON_SIZE - ICON_SIZE) / 2
  * control's `color` is secondary so the ring's currentColor matches;
  * labels and glyphs set their own color.
  */
-const FOCUS_RING_CLASS = 'focus:outline-3 focus:outline-offset-2'
+/**
+ * The keyboard's ring on a sheet control: `focus-visible:`, so a focus the
+ * open pass moves after a tap shows no ring.
+ */
+const FOCUS_RING_CLASS = 'focus-visible:outline-3 focus-visible:outline-offset-2'
 /** Engineering constant: the 1dp hairline above the action row. */
 const DIVIDER_HEIGHT = 1
 

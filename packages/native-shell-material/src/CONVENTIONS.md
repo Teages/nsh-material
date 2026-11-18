@@ -316,6 +316,25 @@ because the pinned snapshots publish no numeric values; a theme may assign
 them, and a component reads `null` as "draw no ring" (the focus state layer
 stays the cue). No component invents a number for them.
 
+**The ring is the KEYBOARD cue: `focusVisibleStyle`, never `focusStyle`.**
+The hub names it the keyboard focus indicator and starts focus states from Tab
+(`foundations/interaction/states/applying-states.md` §Focused › Keyboard focus
+indicator), and the engine already reports `focus-visible` for a focus the
+keyboard moved — a focus the app moves after a press or a tap
+(`ref.focus()` in an open pass, per `focus_shows` in the core) shows `focus:`
+alone. So: the focus **state layer** goes on `focusStyle`, the **ring** on
+`focusVisibleStyle` (or the `focus-visible:` class), and the resting `style`
+paints no ring at all. A ring on `focusStyle` or on the resting style rings
+after a mouse click — the menu row, the drawer destination and the FAB's
+open-pass focus were exactly that. `tools/probe-menu-a11y.mts` asserts it in
+the live DOM (pointer open: no ring; first key: ring).
+
+The one exception is a frame that is not itself a stop (a state-layer
+overlay, the web face of a chip or checkbox, a segmented shell): it cannot
+carry `focusVisibleStyle`, so it paints from the control's `focused` signal
+and says so in a comment. A press never focuses such a control, so the cue
+stays the keyboard's.
+
 **Component size rows** follow the hub's LENGTH / SHAPE / TYPOGRAPHY columns:
 `md.comp.button.<size>.container.height`, `.container.shape.round`,
 `leadingSpace`, `labelText`, `outlined.outline.width`, … . Values are

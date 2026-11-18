@@ -317,12 +317,18 @@ export function Card(props: CardProps) {
                 t.focus.container.elevation(),
                 t.focus.outline.color() ?? undefined,
               ),
-              ...cardFocusIndicator(
-                t.focus.indicator.color(),
-                t.focus.indicator.thickness(),
-                t.focus.indicator.outline.offset(),
-              ),
             }
+          : undefined
+      }
+      // The indicator ring is the KEYBOARD cue (`focus-visible:`); the focus
+      // state layer and border swap above stay on `focus:`.
+      focusVisibleStyle={
+        props.onPress
+          ? cardFocusIndicator(
+              t.focus.indicator.color(),
+              t.focus.indicator.thickness(),
+              t.focus.indicator.outline.offset(),
+            )
           : undefined
       }
       activeStyle={
