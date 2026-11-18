@@ -1,7 +1,6 @@
 /**
- * MD3 Expressive floating toolbar: a contextual action pill that reveals its
- * items' labels when the caller-controlled `expanded` flips, with an optional
- * trailing overflow menu or an opt-in scroll mode.
+ * MD3 Expressive floating toolbar: a contextual action pill whose item labels
+ * appear while the caller-controlled `expanded` is on.
  *
  * References:
  * - .agents/skills/material-design/references/components/toolbars/
@@ -9,47 +8,10 @@
  * - .agents/skills/material-3/references/androidx-material3/FloatingToolbar.kt
  * - .agents/skills/material-3/references/androidx-material3/tokens/FloatingToolbarTokens.kt
  *
- * The family's five additions (all additive):
- * - a paired FAB SLOT (`fab` + `fabPosition`, guidelines §Floating toolbar
- *   with FAB: "A FAB can be placed next to a floating toolbar to present one
- *   high-priority action alongside a unified set of toolbar actions",
- *   androidx `HorizontalFloatingToolbar(floatingActionButton, kind =
- *   FloatingToolbarHorizontalFabPosition)`) at the published
- *   `floating.fab.betweenSpace` gap, present in BOTH states;
- * - caller SLOTS (`leading`/`trailing`/`content`, overview "Can display a
- *   wide variety of control types" / §Anatomy "These slots can be populated by
- *   buttons, icon buttons, images, text fields, or any kind of custom
- *   component", androidx `leadingContent`/`trailingContent`/`content`);
- *   leading/trailing reveal with the expansion (androidx wraps them in
- *   `AnimatedVisibility(visible = expandedState)`) and the measured slots are
- *   subtracted from the overflow budget, so nothing is silently clipped;
- * - SCREEN-READER forced expansion (androidx FloatingToolbar.kt "will stay
- *   expanded to maintain the toolbar visibility for users with touch
- *   exploration services enabled (e.g., TalkBack)"): the effective expansion is
- *   `expanded || screenReaderEnabled()`, and the scroll behaviour is suspended
- *   while a reader runs (androidx passes `scrollBehavior = null` then);
- * - the SCROLL behaviours `fixed` / `exit-always` / `collapse` (guidelines
- *   §Behavior: floating toolbars "can remain on the screen, animate offscreen,
- *   or collapse into a single, high-emphasis action on scroll"). androidx ships
- *   only `FloatingToolbarDefaults.exitAlwaysScrollBehavior`; the collapse
- *   survivor is therefore caller data (`collapseAction`), never an invented
- *   center/first rule. Without a matching id it is a fixed no-op;
- * - the VIBRANT colour configuration (`variant: 'standard' | 'vibrant'`, the
- *   hub's two 33-row sets; guidelines §Color "There are two color
- *   configurations").
- *
- * a11y: the root is a named role="toolbar" container — one of nsh's
- * container roles, so the actions stay reachable — and every action keeps its
- * name in both expansion states (`accessibilityLabel` > label > humanized
- * icon) plus its selected/disabled state. The trailing "More actions" trigger
- * opens the audited Menu and declares `accessibilityState.expanded` (nsh has
- * no hasPopup channel). Placement is the CALLER's: this component hugs its
- * content; keep the pill fully visible (guidelines §Position & orientation:
- * "Horizontal toolbars should have a minimum 16dp margin from the edge of the
- * window." / "Vertical toolbars should have a minimum 24dp margin.") and
- * don't let it cover the content it acts on (the compact-vertical caution).
+ * NOTE: an action is named in both expansion states (`accessibilityLabel` >
+ * label > humanized icon); the overflow trigger reports
+ * `accessibilityState.expanded` because nsh has no hasPopup channel.
  */
-
 import type { Bounds, JSX, ViewRef } from 'nsh'
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { BaseTheme } from '../../foundation/token/material-theme'
@@ -87,78 +49,29 @@ export * from './tokens'
 export interface FloatingToolbarProps {
   /** The actions, in order. */
   items: FloatingToolbarItem[]
-  /**
-   * CONTROLLED: whether the items' labels are revealed (false = the
-   * icons-only pill). The caller still owns this state — a screen reader only
-   * FORCES the effective expansion on top of it (`floatingToolbarEffectiveExpanded`),
-   * the prop's value is never rewritten.
-   */
+  /** CONTROLLED: whether the item labels are revealed (false = icons-only pill); never rewritten. */
   expanded: boolean
-  /**
-   * A caller FAB beside the pill (guidelines §Floating toolbar with FAB; androidx
-   * `HorizontalFloatingToolbar(floatingActionButton)`): rendered in BOTH
-   * expansion states at the published `floating.fab.betweenSpace` gap. The
-   * element is the caller's — typically the library's `Fab` — and owns its
-   * own size/look (androidx constrains the slot's size and shrinks it while
-   * expanded; here the element sizes itself, a documented house choice).
-   */
+  /** A caller FAB beside the pill (guidelines §Floating toolbar with FAB), in both expansion states. */
   fab?: JSX.Element
   /** Which side of the pill the FAB sits on (androidx default: end). */
   fabPosition?: 'start' | 'end'
-  /**
-   * A caller slot BEFORE the item run inside the pill (androidx
-   * `leadingContent`). Like androidx's `AnimatedVisibility(visible =
-   * expandedState)`, it reveals with the expansion (and is always visible
-   * while a screen reader forces the expansion). Its measured main-axis size
-   * is subtracted from the overflow budget, so a wide slot is never clipped
-   * silently — the actions overflow instead.
-   */
+  /** A caller slot BEFORE the item run (androidx `leadingContent`); reveals with the expansion. */
   leading?: JSX.Element
-  /** A caller slot AFTER the item run, before the overflow trigger (androidx `trailingContent`); same reveal/budget rules as `leading`. */
+  /** A caller slot AFTER the item run (androidx `trailingContent`); same reveal/budget rules. */
   trailing?: JSX.Element
-  /**
-   * Caller CONTENT beside the item run (androidx's `content` row: the family
-   * renders `items` as its own segment of that row). Unlike leading/trailing it
-   * is always visible — it is part of the toolbar content, not an expansion
-   * reveal — and it is measured into the overflow budget.
-   */
+  /** Caller CONTENT beside the item run (androidx's `content` row); always visible. */
   content?: JSX.Element
-  /**
-   * The colour configuration: `"standard"` (default, low emphasis) or
-   * `"vibrant"` (guidelines §Color "There are two color configurations";
-   * the hub's `md.comp.toolbar.standard` / `.vibrant` 33-row sets). Every
-   * container/item/state-layer read follows it (the docked family's
-   * `variant` precedent).
-   */
+  /** The colour configuration: `"standard"` (default, low emphasis) or `"vibrant"`. */
   variant?: 'standard' | 'vibrant'
-  /**
-   * The docs' container scroll behaviours (guidelines §Behavior): `"fixed"`
-   * (default — the toolbar stays on screen), `"exit-always"` (hide on content
-   * scrolling down, re-enter when it scrolls back, mirroring androidx's only
-   * public behaviour `exitAlwaysScrollBehavior`), or `"collapse"` (downward
-   * scroll reduces the pill to `collapseAction`; upward restores it).
-   * Suspended while a screen reader runs (androidx passes `scrollBehavior =
-   * null` then, keeping the effective expansion forced on).
-   *
-   * `"collapse"` needs a matching `collapseAction`; without one it is the
-   * documented fixed no-op. androidx does not scope which action survives, so
-   * the survivor is caller data (never a center/first/position rule).
-   */
+  /** guidelines §Behavior: `"fixed"` (default), `"exit-always"` or `"collapse"`; suspended under a screen reader. */
   scrollBehavior?: 'fixed' | 'exit-always' | 'collapse'
-  /**
-   * The id of the one item that survives `scrollBehavior="collapse"`. Missing
-   * or unmatched ids leave the toolbar fixed (no fallback/exit).
-   */
+  /** The item that survives `scrollBehavior="collapse"`; missing or unmatched ids stay fixed. */
   collapseAction?: string
   /** The content scroll offset (points), wired from a Scroll's onScroll. */
   scrollOffset?: number
   /** Reports every exit-always visibility flip (`true` = on screen). */
   onVisibilityChange?: (visible: boolean) => void
-  /**
-   * The selected item's id — optional; when given, the item draws the
-   * pill (md.comp.toolbar.standard.selected.button.container.color) in
-   * both states.
-   */
+  /** The selected item's id; when given, that item draws the selected pill in both states. */
   value?: string
   /** Called with a pressed item's id (single-select reporting). */
   onChange?: (id: string) => void
@@ -174,42 +87,20 @@ export interface FloatingToolbarProps {
   style?: any
   /** Test id of the toolbar; each item gets `<testID>-<id>`. */
   testID?: string
-  /**
-   * How actions that do not fit behave (default `"none"`, the legacy
-   * hugging pill). `"menu"` is the hub's overflow treatment (the trailing
-   * actions move into a MoreVert menu); `"scroll"` is the opt-in androidx
-   * toolbar-content scroll technique. The capacity is computed from the
-   * measured main-axis frame (or `maxSize` when the host already knows
-   * its available run).
-   */
+  /** How actions that do not fit behave (default `"none"`, the hugging pill): `"menu"` or `"scroll"`. */
   overflow?: 'none' | 'menu' | 'scroll'
   /**
-   * The available main-axis run in points (width horizontal / height
-   * vertical). When omitted, the toolbar measures its own rendered frame
-   * with `onLayout`. Demos inside an explicitly narrow/short box pass the
-   * box's run so the measurement cannot feed back into the overflow
-   * decision.
+   * The available main-axis run in points (width horizontal / height vertical);
+   * omitted, the toolbar measures its own frame with `onLayout`.
    */
   maxSize?: number
-  /**
-   * Reports the real toolbar frame (`onLayout`) — headless geometry
-   * evidence for the overflow/scroll tests.
-   */
+  /** Reports the real toolbar frame. */
   onLayout?: (e: { bounds: Bounds }) => void
-  /**
-   * Reports the resolved overflow state whenever the measured capacity,
-   * item count or mode changes: how many actions are hidden behind the
-   * trailing overflow menu (0 with `"scroll"`/`"none"`).
-   */
+  /** Reports the resolved overflow state whenever the capacity, count or mode changes. */
   onOverflowChange?: (state: FloatingToolbarOverflowState) => void
 }
 
-/**
- * The pure capacity resolver behind `overflow: "menu"`: how many leading
- * actions fit before the trailing overflow trigger, given the main-axis run,
- * the item cell, the between-space, the padding and the trigger width.
- * Exported so the tests can pin the arithmetic without a layout engine.
- */
+/** The pure capacity resolver behind `overflow: "menu"`: how many actions fit. */
 export function floatingToolbarOverflowCapacity(input: {
   count: number
   available: number
@@ -217,20 +108,14 @@ export function floatingToolbarOverflowCapacity(input: {
   overflowMain: number
   betweenSpace: number
   padding: number
-  /**
-   * The measured main-axis size of the caller's slots (`leading`/`trailing`/
-   * `content`, and a paired FAB's slot + gap): the run keeps them in view and
-   * shrinks the ITEM capacity instead, so a slot is never silently clipped.
-   * Default 0 (the pre-R22 arithmetic).
-   */
+  /** Measured main-axis run of the caller slots and the FAB; it shrinks the item capacity. */
   reserved?: number
 }): number {
   const count = Math.max(0, input.count)
   const reserved = Math.max(0, input.reserved ?? 0)
   if (input.available <= 0)
     return count
-  // Each segment after the first costs one between-space; the caller slots
-  // are separate segments of the same row.
+  // Each segment after the first costs one between-space.
   const slots = reserved > 0
     ? 1
     : 0
@@ -266,10 +151,8 @@ const EXPANDED_STACK_SPACE = 4
 const MORPH_SPRING_TOKEN = 'fastSpatial'
 
 /**
- * The frame spring for both directions of the collapsed↔expanded morph
- * (AnimatedValue cannot bind width/height). Create/delete opacity is
- * omitted: a fading label stays readable on top of the incoming one for
- * the whole spring (two copies of the same action during collapse).
+ * The morph's frame spring: AnimatedValue cannot bind width/height, and no
+ * create/delete opacity — a fading label would stay readable over the incoming one.
  */
 function expandLayoutSpring(md: BaseTheme): import('nsh').LayoutAnimationConfig {
   const { duration, springDamping } = springLayout(springFrom(md, MORPH_SPRING_TOKEN))
@@ -279,12 +162,7 @@ function expandLayoutSpring(md: BaseTheme): import('nsh').LayoutAnimationConfig 
   }
 }
 
-/**
- * How far a centered `cell` icon must sit from the end of a full-round bar
- * of `cross` dp before the cap cuts its corners. Derived from the circle:
- * at ±cell/2 from the center the remaining half-chord is
- * sqrt(r² − (cell/2)²), and the end inset is r minus that.
- */
+/** How far a centered `cell` icon must sit from a full-round bar's end before the cap cuts it. */
 export function floatingToolbarScrollEndInset(cross: number, cell: number): number {
   const radius = cross / 2
   const half = cell / 2
@@ -296,30 +174,19 @@ export function floatingToolbarScrollEndInset(cross: number, cell: number): numb
 }
 
 /**
- * The exit-always hide travel. androidx moves the toolbar with the scroll and
- * snaps it on the behaviour's snap spec (MotionSchemeKeyTokens.DefaultEffects,
- * FloatingToolbar.kt:725); nsh hides it on a scroll-direction change instead,
- * by this distance on that spring — the same HOUSE distance the docked sibling
- * uses (64dp), so both toolbars leave by one step.
+ * The exit-always hide travel: androidx moves the toolbar with the scroll, nsh
+ * slides it by this HOUSE distance (the docked sibling's 64dp).
  */
 const EXIT_HIDE_DISTANCE = 64
 
 /** Android draws the native ripple; other platforms render the ink. */
 const IS_ANDROID = platform.os === 'android'
 
-/** The hub's two colour configurations (`md.comp.toolbar.standard` / `.vibrant`). */
 export type FloatingToolbarVariant = 'standard' | 'vibrant'
 
 /**
- * The colors of one item for a selection/disabled state, from the requested
- * colour configuration (`md.comp.toolbar.<standard|vibrant>`, the hub's two
- * 33-row sets — guidelines §Color "There are two color configurations").
- * Omitting `variant` keeps the pre-R22 standard set.
- *
- * `tokens` is the tree the caller bound in its body, REQUIRED so the resolver
- * never binds one itself. Exported for the headless probes (spanStyle reads
- * TEXT spans only). Pure token reads: call it inside JSX/computed when it must
- * be reactive.
+ * One item's colors for a selection/disabled state. `tokens` is REQUIRED so the
+ * resolver never binds a tree itself; pure, so call it inside JSX/computed.
  */
 export function floatingToolbarColors(
   state: {
@@ -327,7 +194,6 @@ export function floatingToolbarColors(
     disabled?: boolean
     /** The live interaction whose content rows paint (default `rest`). */
     interaction?: ToolbarItemInteraction
-    /** The colour configuration (default `standard`). */
     variant?: FloatingToolbarVariant
   },
   tokens: ComponentTokenTree<ToolbarTokenContract>,
@@ -336,17 +202,8 @@ export function floatingToolbarColors(
 }
 
 /**
- * The screen-reader forced-expansion RULE (androidx FloatingToolbar.kt: "This
- * component will stay expanded to maintain the toolbar visibility for users
- * with touch exploration services enabled (e.g., TalkBack)"): the effective
- * expansion is the caller's `expanded` OR a running screen reader. The caller
- * still owns the `expanded` value — this only derives the painted/revealed
- * state (and, with it, the labels' visibility).
- *
- * Pure and exported so the rule is testable without a fake screen-reader
- * option in the harness (nsh exposes `screenReaderEnabled()`; the headless
- * engine has no screen-reader channel, so the component passes the real
- * accessor's value in).
+ * The screen-reader forced-expansion rule (androidx FloatingToolbar.kt's touch
+ * exploration): the caller's `expanded` OR a running screen reader, never rewritten.
  */
 export function floatingToolbarEffectiveExpanded(input: {
   expanded: boolean
@@ -355,10 +212,7 @@ export function floatingToolbarEffectiveExpanded(input: {
   return input.expanded || input.screenReader
 }
 
-/**
- * An icon slot: name → sized + colored Icon, element → untouched (a disabled
- * element fades at the disabled content opacity; it owns its color).
- */
+/** An icon slot: a name becomes a sized, colored Icon; an element fades when disabled. */
 function renderIconSlot(
   spec: FloatingToolbarIcon,
   size: number,
@@ -375,37 +229,26 @@ function renderIconSlot(
     : icon
 }
 
-/**
- * One action row: its own ripple instance and accessor closures live for the
- * row's lifetime (Each keeps rows by id). Module-level so the visible and the
- * scroll-mode rows share one renderer — every direction/expansion read stays
- * inside the closures.
- */
+/** One action row; module-level so the visible and scroll-mode rows share it. */
 function FloatingToolbarRow(props: {
   item: () => FloatingToolbarItem
   horiz: () => boolean
   expanded: () => boolean
   variant: () => FloatingToolbarVariant
   selected: () => boolean
-  /**
-   * The toolbar owns a selection (`value` was passed). The item is a toggle
-   * button: `pressed` is aria-pressed. Unselected items still report false.
-   */
+  /** The toolbar owns a selection: the item reports aria-pressed. */
   selectable: () => boolean
   disabled: () => boolean
   testID: () => string
   onPress: (id: string) => void
-  /** Arrow-key target. Every enabled item stays its own Tab stop. */
+  /** Arrow-key target; every enabled item stays its own Tab stop. */
   itemRef?: (node: ViewRef) => void
   itemOnFocus?: () => void
   itemOnBlur?: () => void
 }) {
   const ripple = createRipple()
-  /** The row's own component tokens (md.comp.toolbar.*). */
   const tokens = useCompTokens<ToolbarTokenContract>(TOOLBAR_TOKEN_NAME, TOOLBAR_TOKENS)
-  // The reading scope for the row's morph transition (sys.motion overrides).
   const md = useMaterialTheme()
-  // The live interaction drives the icon AND the label's per-state content rows.
   const hovered = signal(false)
   const focused = signal(false)
   const pressed = signal(false)
@@ -418,8 +261,6 @@ function FloatingToolbarRow(props: {
           ? 'hovered'
           : 'rest'
   const label = () => props.item().label
-  // Accessible name in BOTH states (the collapsed pill is icon-only):
-  // `accessibilityLabel` > `label` > humanized icon name.
   const a11yLabel = () =>
     props.item().accessibilityLabel
     ?? props.item().label
@@ -435,7 +276,6 @@ function FloatingToolbarRow(props: {
       },
       tokens,
     )
-  /** The label reveals only while expanded. */
   const showLabel = () => props.expanded() && label() != null
 
   return (
@@ -496,8 +336,7 @@ function FloatingToolbarRow(props: {
       }}
       style={[
         {
-          // The 48dp minimum touch target in BOTH states: the cross axis pins
-          // at the cell size, the label grows the main axis (the container hugs).
+          // The 48dp cell is pinned on the cross axis; the label grows the main one.
           height: props.horiz()
             ? ITEM_CELL
             : undefined,
@@ -506,8 +345,6 @@ function FloatingToolbarRow(props: {
             : ITEM_CELL,
           minHeight: ITEM_CELL,
           minWidth: ITEM_CELL,
-          // Expanded labeled metrics: 8dp side padding + 8dp icon-label gap
-          // inline / 4dp under the icon.
           paddingLeft: props.horiz() && showLabel()
             ? EXPANDED_PADDING
             : 0,
@@ -531,8 +368,6 @@ function FloatingToolbarRow(props: {
           borderRadius: ITEM_CELL / 2,
           transitionProperty: 'backgroundColor',
           ...springTransition(springFrom(md, MORPH_SPRING_TOKEN), bezierFrom(md, 'standard')),
-          // Clips this item's ink to its own rounded frame, including a
-          // label that is wider than the cell while the bar is still growing.
           overflow: 'hidden',
         },
       ]}
@@ -553,8 +388,6 @@ function FloatingToolbarRow(props: {
             />
           )
         : null}
-      {/* The pressed ink (non-Android): clipped by this item's own rounded
-          frame; color = the item's state-layer color, selection-aware. */}
       {IS_ANDROID
         ? null
         : ripple.ink(colors().stateLayer)}
@@ -569,7 +402,6 @@ function FloatingToolbarRow(props: {
         ? (
             <Text
               style={[
-                // (house extension) comp.toolbar.item.labelText.type
                 tokens.item.labelText.type(),
                 {
                   color: colors().label,
@@ -587,11 +419,7 @@ function FloatingToolbarRow(props: {
   )
 }
 
-/**
- * The trailing overflow trigger: a 48dp MoreVert pill opening the existing
- * Menu with the actions that do not fit (guidelines § Resizing/Floating: "put
- * them in an overflow menu in the trailing slot").
- */
+/** The trailing overflow trigger: a 48dp MoreVert pill opening the actions that do not fit. */
 function FloatingToolbarOverflowTrigger(props: {
   horiz: () => boolean
   variant: () => FloatingToolbarVariant
@@ -600,7 +428,7 @@ function FloatingToolbarOverflowTrigger(props: {
   disabled: (id: string) => boolean
   onPress: (id: string) => void
   testID: string
-  /** Arrow-key target. The trigger stays its own Tab stop. */
+  /** Arrow-key target; the trigger stays its own Tab stop. */
   triggerRef: (node: ViewRef) => void
   triggerOnFocus: () => void
   triggerOnBlur: () => void
@@ -608,9 +436,7 @@ function FloatingToolbarOverflowTrigger(props: {
   const open = signal(false)
   const ripple = createRipple()
   const hovered = signal(false)
-  /** The item cell: the overflow menu's overlay anchor. */
   let cell: ViewRef | undefined
-  /** The trigger's own component tokens (md.comp.toolbar.*). */
   const tokens = useCompTokens<ToolbarTokenContract>(TOOLBAR_TOKEN_NAME, TOOLBAR_TOKENS)
   const colors = () => floatingToolbarColors({
     variant: props.variant(),
@@ -692,8 +518,7 @@ function FloatingToolbarOverflowTrigger(props: {
               selected={props.selected(item().id)}
               disabled={props.disabled(item().id)}
               testID={`${props.testID}-menu-${item().id}`}
-              // Toolbar actions are at least 48dp. The menu row's own
-              // minimum is shorter; the later style wins.
+              // Toolbar actions are at least 48dp; the later style wins.
               style={{ minHeight: ITEM_CELL }}
               onPress={() => {
                 props.onPress(item().id)
@@ -709,37 +534,21 @@ function FloatingToolbarOverflowTrigger(props: {
 
 /** A contextual action pill that collapses and expands. */
 export function FloatingToolbar(props: FloatingToolbarProps) {
-  // A closure, not a captured boolean, so a later `direction` prop change
-  // re-lays the toolbar.
   const horiz = () => props.direction !== 'vertical'
   const mode = () => props.overflow ?? 'none'
-  /** The colour configuration (the hub's two 33-row sets). */
   const variant = (): FloatingToolbarVariant => props.variant ?? 'standard'
-  /**
-   * The EFFECTIVE expansion: the caller's `expanded`, forced on while a screen
-   * reader runs (androidx FloatingToolbar.kt's touch-exploration rule). The
-   * prop itself is never rewritten — the caller keeps owning it.
-   */
   const effectiveExpanded = () =>
     floatingToolbarEffectiveExpanded({
       expanded: props.expanded,
       screenReader: screenReaderEnabled(),
     })
-  /** The toolbar's own component tokens (md.comp.toolbar.*). */
   const tokens = useCompTokens<ToolbarTokenContract>(TOOLBAR_TOKEN_NAME, TOOLBAR_TOKENS)
-  // The theme for the color morph and the expand layout spring.
   const md = useMaterialTheme()
-  // The measured main-axis run is the overflow input when the host does
-  // not already pin `maxSize` (onLayout reports the real frame; the
-  // demos' narrow/short boxes pass maxSize so hiding rows cannot feed
-  // back into the available run).
+  // Without `maxSize` the overflow input is the measured frame; a host that pins
+  // it keeps the budget stable while rows hide.
   const measuredMain = signal(0)
   const availableMain = () => props.maxSize ?? measuredMain()
-  /**
-   * The caller slots' MEASURED main-axis sizes (leading + trailing + content
-   * and the paired FAB + its gap). They are reserved in the overflow budget,
-   * so a wide slot makes ACTIONS overflow instead of being clipped.
-   */
+  /** Caller slots' and the FAB's measured main-axis sizes, reserved in the overflow budget. */
   const leadingMain = signal(0)
   const trailingMain = signal(0)
   const contentMain = signal(0)
@@ -747,10 +556,8 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
   const reservedMain = () =>
     leadingMain() + trailingMain() + contentMain() + fabMain()
 
-  // Announce the frame change BEFORE the caller's commit lands: the
-  // effect re-runs when the controlled `expanded` prop changes; nsh
-  // flushes ops after a turn's JS has run and a layout-animation command
-  // LEADS the batch it lands in, so the very commit the caller's signal
+  // Announce the frame change in an effect: nsh flushes ops after a turn's JS and
+  // a layout-animation command leads its batch, so the commit the caller's signal
   // write produces animates.
   let prevExpanded = false
   let seededExpanded = false
@@ -775,13 +582,10 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
       available: availableMain(),
       itemMain: ITEM_CELL,
       overflowMain: ITEM_CELL,
-      // md.comp.toolbar.floating.container.between-space.
       betweenSpace: tokens.floating.container.betweenSpace(),
       // androidx's symmetric ContentPadding (the hub publishes only the
       // leading/trailing rows).
       padding: CONTENT_PADDING,
-      // The caller slots and the paired FAB keep their room; actions
-      // overflow instead of clipping a slot.
       reserved: reservedMain(),
     })
   const visibleCount = () => (mode() === 'menu'
@@ -791,8 +595,7 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
   const hiddenItems = () => props.items.slice(visibleCount())
   const overflowing = () => mode() === 'menu' && hiddenItems().length > 0
 
-  // Report the resolved overflow state (headless caption evidence); keyed
-  // on the counts so a re-layout with the same fit does not re-fire.
+  // Keyed on the counts so a re-layout with the same fit does not re-fire.
   let prevReport = ''
   effect(() => {
     const visible = visibleCount()
@@ -804,8 +607,6 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
     props.onOverflowChange?.({ visible, hidden, overflow: mode() === 'menu' && hidden > 0 })
   })
 
-  // md.comp.toolbar.floating: 64dp horizontal height / vertical width and
-  // the container shape row (corner.full of the cross size).
   const crossSize = () =>
     horiz()
       ? tokens.floating.horizontal.container.height()
@@ -813,11 +614,9 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
   const containerRadius = () => cornerRadiusFrom(md, tokens.floating.container.shape(), crossSize())
 
   /**
-   * The exit-always visibility (guidelines §Behavior "animate offscreen";
-   * androidx's only behaviour, `exitAlwaysScrollBehavior`): a growing offset
-   * hides the toolbar, a shrinking one re-enters it. Suspended while a screen
-   * reader runs — androidx passes `scrollBehavior = null` then, because a
-   * disappearing control breaks touch exploration.
+   * Exit-always visibility (guidelines §Behavior "animate offscreen"): a growing
+   * offset hides the toolbar, a shrinking one re-enters. Suspended under a screen
+   * reader — a disappearing control breaks touch exploration.
    */
   const hidden = signal(false)
   let prevOffset = props.scrollOffset ?? 0
@@ -851,13 +650,7 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
     }
   })
 
-  /**
-   * The collapse-to-one-action state. The survivor is caller data
-   * (`collapseAction`); a missing/unmatched id deliberately leaves the
-   * toolbar fixed. Screen readers force the full toolbar (the effective
-   * expansion rule), and no onVisibilityChange is reported because nothing
-   * leaves the screen.
-   */
+  /** Collapse keeps only `collapseAction`; a missing or unmatched id leaves the toolbar fixed. */
   const collapsed = signal(false)
   const collapseItem = () =>
     props.collapseAction === undefined
@@ -889,8 +682,6 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
     }
   })
 
-  // Reduce the pill with the same frame spring as the expansion morph;
-  // the mount is seeded so it never animates.
   let prevCollapsed = false
   let seededCollapsed = false
   effect(() => {
@@ -908,9 +699,8 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
   })
 
   /**
-   * The actions actually in the run. Collapse keeps the survivor in THIS
-   * list (same Each, same key) so the leaving actions unmount instead of
-   * a second copy fading in beside them.
+   * The actions in the run. Collapse keeps the survivor in THIS list (same Each,
+   * same key) so the leaving actions unmount instead of a copy fading in beside them.
    */
   const shownItems = () => {
     if (collapseActive()) {
@@ -924,9 +714,8 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
       : props.items
   }
   /**
-   * Arrows move between the actions (accessibility.md "Tab or Arrows").
-   * Every enabled item stays a Tab stop — the floating bar's keyboard
-   * test walks them with Tab — so this does not use the roving single-stop.
+   * Arrows move between the actions (accessibility.md "Tab or Arrows"), but every
+   * enabled item stays its own Tab stop, so this is not the roving single-stop.
    */
   const roving = rovingFocus({
     count: () => shownItems().length + ((!collapseActive() && overflowing())
@@ -979,7 +768,6 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
     </Each>
   )
 
-  /** One caller slot with its measured main-axis size (the budget evidence). */
   const slotSegment = (
     element: JSX.Element | undefined,
     testID: string,
@@ -1007,13 +795,8 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
   }
 
   /**
-   * The pill's segments in androidx's order: `leadingContent`, the item run
-   * (with the caller's `content` beside it), `trailingContent`. The leading and
-   * trailing slots reveal with the EFFECTIVE expansion — androidx wraps them in
-   * `AnimatedVisibility(visible = expandedState)` — while `content` is part of
-   * the run and always visible. Every measured slot is reserved in the overflow
-   * budget (`reservedMain`), so the actions overflow rather than a slot being
-   * clipped.
+   * The pill's segments in androidx's order: `leadingContent`, the run (with the
+   * caller's `content`), `trailingContent`; only `content` is always visible.
    */
   const segments = (items: () => FloatingToolbarItem[]) => (
     <>
@@ -1031,11 +814,8 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
   )
 
   /**
-   * The paired FAB (androidx `HorizontalFloatingToolbar(floatingActionButton)`):
-   * a sibling of the pill at the published `floating.fab.betweenSpace` gap,
-   * present in BOTH expansion states. The element is the caller's and sizes
-   * itself (a documented house choice — androidx constrains the slot and
-   * shrinks it while expanded).
+   * The paired FAB, a sibling of the pill at `floating.fab.betweenSpace` in both
+   * expansion states; the element sizes itself (androidx constrains the slot).
    */
   const fabSegment = () => {
     if (props.fab === undefined)
@@ -1049,8 +829,7 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
           (horiz()
             ? bounds.size.width
             : bounds.size.height)
-          // The gap is part of the FAB's reserved room (androidx's
-          // ToolbarToFabGap sits between the pill and the slot).
+          // The gap is part of the FAB's reserved room (androidx's ToolbarToFabGap).
           + tokens.floating.fab.betweenSpace(),
         )}
         style={{
@@ -1065,11 +844,8 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
   }
 
   return (
-    // The pill and its paired FAB share one row/column: the FAB is a SIBLING of
-    // the `role="toolbar"` element (it is a separate high-priority action, not
-    // a toolbar item), placed at `floating.fab.betweenSpace`. The exit-always
-    // hide travels the whole group (androidx's behaviour modifier wraps the
-    // with-FAB layout too).
+    // The FAB is a SIBLING of the `role="toolbar"` element (a separate
+    // high-priority action, not a toolbar item); the hide travels the whole group.
     <View
       testID={props.testID
         ? `${props.testID}-group`
@@ -1112,17 +888,14 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
         }}
         style={[
           {
-          // The 64dp cross-axis token: height for rows, width for columns;
-          // the main axis hugs the items.
             height: horiz()
               ? crossSize()
               : undefined,
             width: horiz()
               ? undefined
               : crossSize(),
-            // Overflow/scroll modes cap the main axis at the host's run.
-            // An explicit maxSize is the stable input; without one the
-            // measured frame is capped at 100% of the parent.
+            // Overflow/scroll modes cap the main axis at the host's run (or 100%
+            // of the parent when no `maxSize` is given).
             maxWidth: horiz()
               ? mode() === 'none'
                 ? undefined
@@ -1133,9 +906,8 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
                 ? undefined
                 : props.maxSize ?? '100%'
               : undefined,
-            // md.comp.toolbar.floating container.leading/trailing-space + the
-            // androidx top/bottom ContentPadding. Scroll mode lengthens the
-            // main-axis ends so a peeking icon clears the full-round cap.
+            // container.leading/trailing-space + androidx's ContentPadding; scroll
+            // mode lengthens the main-axis ends so a peeking icon clears the cap.
             paddingTop: horiz()
               ? CONTENT_PADDING
               : mainEndPad(CONTENT_PADDING),
@@ -1148,32 +920,22 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
             paddingRight: horiz()
               ? mainEndPad(tokens.floating.container.trailingSpace())
               : tokens.floating.container.trailingSpace(),
-            // md.comp.toolbar.floating container.between-space.
             gap: tokens.floating.container.betweenSpace(),
             flexDirection: horiz()
               ? 'row'
               : 'column',
-            // Hug the items: the container is only as big as needed
-            // (guidelines Resizing/Floating) — never stretch to the parent.
+            // Hug the items (guidelines Resizing/Floating) — never stretch to the parent.
             alignSelf: 'flex-start',
             alignItems: 'flex-start',
-            // md.comp.toolbar.<standard|vibrant>.container.color — the two
-            // published colour configurations — and floating.container.elevation.
             backgroundColor: tokens[variant()].container.color(),
             borderRadius: containerRadius(),
-            // Clips the morph to the pill so a growing label cannot paint
-            // across its neighbour. The overflow menu is an Overlay.
+            // Clips the morph to the pill so a growing label cannot paint across its neighbour.
             overflow: 'hidden',
-            // md.comp.toolbar.floating.container.elevation — the row's dp +
-            // nsh boxShadow channel (the hub's level3; androidx rests at 0).
+            // floating.container.elevation through nsh's boxShadow channel (the hub's level3).
             boxShadow: tokens.floating.container.elevation().boxShadow ?? undefined,
-            // The selection re-fill springs like every sibling's color morph.
-            // Read HERE, in the JSX expression: a body-level const would freeze
-            // the mount theme's spring for the whole instance.
+            // Read HERE, in the JSX expression: a body-level const would freeze the
+            // mount theme's spring for the whole instance.
             ...springTransition(springFrom(md, MORPH_SPRING_TOKEN), bezierFrom(md, 'standard')),
-            // Exit-always: the hide travel mirrors the docked sibling (a
-            // cross-axis slide on the same fast-spatial spring; the page and
-            // androidx publish the direction, not a distance — HOUSE value).
             transform: [
               {
                 translateX: hidden() && !horiz()

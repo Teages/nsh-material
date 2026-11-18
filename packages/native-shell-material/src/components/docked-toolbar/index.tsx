@@ -5,42 +5,14 @@
  * References:
  * - .agents/skills/material-design/references/components/toolbars/
  *   {specs,guidelines,accessibility}.md
- * - .agents/skills/material-3/references/androidx-material3/AppBar.kt (FlexibleBottomAppBar, BottomAppBarDefaults)
+ * - .agents/skills/material-3/references/androidx-material3/AppBar.kt
+ *   (FlexibleBottomAppBar, BottomAppBarDefaults)
  *
- * The run is a sequence of ITEM KINDS (./shared.ts): icon ACTIONS
- * (`DockedToolbarActionItem`, which overflow into the menu), custom SLOTS
- * (`DockedToolbarSlotItem`, any caller component —
- * guidelines.md:168 "These slots can be populated by buttons, icon buttons,
- * images, text fields, or any kind of custom component") and decorative
- * DIVIDERS (`DockedToolbarDividerItem` — §Docked "Dividers can be used to
- * organize large amounts of items"). Slots and dividers stay in the run; only
- * actions overflow, so nothing is silently dropped.
- *
- * DECISION (docked-only kinds): slot/divider/emphasis are docked additions;
- * `FloatingToolbar` keeps taking `FloatingToolbarItem`, so passing one of them
- * to the floating surface is a TYPE error rather than a silent drop. The
- * floating pill's measured overflow budget assumes uniform icon cells — its
- * slot contract would be a floating-toolbar row, not this one.
- *
- * Per-action emphasis and width pass the button family's values through
- * (`IconButton.variant` / `.width` — guidelines.md:178 "Use different icon
- * button color styles, such as filled, tonal, and standard" / "Use wide and
- * narrow icon buttons"); an item without them keeps the toolbar's own 48dp
- * standard cell, byte for byte.
- *
- * DENSITY follows the page's breakpoint rule (guidelines.md:269-271): compact
- * (`< 600dp`, the Material compact class) spaces the run EVENLY
- * (`justifyContent: space-between`, no between-gap), while medium and larger
- * keep the comfortable `md.comp.toolbar.docked.container.max-spacing` gap with
- * the caller's `arrangement`. `density: 'auto'` derives from `windowSize()`.
- *
- * Keyboard: the ACTIONS are ONE Tab stop (foundation/roving-focus, horizontal,
- * no wrap — the page's table says "Tab or Arrows | Navigate between
- * interactive elements" and says nothing about wrapping) — standard cells and
- * emphasized IconButtons alike, through IconButton's additive
- * `focusable`/`onFocus`/`onBlur` channels. The overflow trigger is the run's
- * last roving item; a custom slot's own control keeps its own stop (a slot is
- * not an action) and dividers never take focus.
+ * NOTE: the run also takes custom SLOTS and decorative DIVIDERS (./shared.ts);
+ * only ACTIONS overflow, so a slot is never silently dropped. Compact spreads
+ * the run evenly (guidelines.md:269) instead of using the `max-spacing` gap,
+ * and the actions share ONE Tab stop while a slot's own control keeps its own
+ * (the page names Tab/Arrows and says nothing about wrapping).
  */
 
 import type { Bounds, JSX, ViewRef } from 'nsh'
@@ -96,32 +68,19 @@ export type {
 } from './shared'
 export * from './tokens'
 
-/**
- * Single press feedback: Android draws the native ripple; other
- * platforms render the ported ./ripple ink (the floating-toolbar
- * precedent).
- */
+/** Android draws the native ripple; other platforms render the ported ./ripple ink. */
 const IS_ANDROID = platform.os === 'android'
 
 export type DockedToolbarArrangement = 'start' | 'center' | 'end'
-/**
- * The docked run's density. `"auto"` reads the Material window-size class from
- * `windowSize().width`; the page's rule (toolbars/guidelines.md:269-271):
- * compact breaks space elements EVENLY, medium and larger use a comfortable
- * padding between controls.
- */
+/** The docked run's density: `"auto"` (default) reads the Material window-size class. */
 export type DockedToolbarDensity = 'auto' | 'compact' | 'comfortable'
 
-/**
- * Where the compact window-size class ends: the Material breakpoint table
- * (compact < 600dp, medium 600–839dp; foundations/layout/breakpoints).
- */
+/** Where the compact class ends: compact < 600dp, medium 600–839dp (foundations/layout/breakpoints). */
 export const DOCKED_TOOLBAR_COMPACT_MAX_WIDTH = 600
 
 /**
- * The resolved density: an explicit channel wins; `"auto"` (and an unmeasured
- * zero width) falls back to the comfortable layout rather than guessing a
- * class the window has not reported yet.
+ * An explicit density wins; `"auto"` falls back to comfortable on an unmeasured
+ * zero width rather than guessing a class the window has not reported yet.
  */
 export function dockedToolbarResolvedDensity(
   density: DockedToolbarDensity | undefined,
@@ -135,10 +94,8 @@ export function dockedToolbarResolvedDensity(
 }
 
 /**
- * The between-control space of a resolved density. Comfortable uses the hub's
- * `md.comp.toolbar.docked.container.max-spacing` row (32dp); the page publishes
- * no compact gap because compact is DISTRIBUTED (space-between), so compact's
- * between-control space is 0 and the distribution is the spacing.
+ * Comfortable uses the hub's `docked.container.max-spacing` row (32dp); compact
+ * publishes no gap because compact is DISTRIBUTED (space-between is the spacing).
  */
 export function dockedToolbarBetweenSpace(
   density: 'compact' | 'comfortable',
@@ -153,25 +110,16 @@ export type DockedToolbarScrollBehavior = 'fixed' | 'exit-always'
 
 export interface DockedToolbarProps {
   /**
-   * The run, in order: icon ACTIONS (the shared `FloatingToolbarItem` shape,
-   * optionally with `emphasis`/`width`), custom SLOTS (`{ id, slot }`) and
-   * decorative DIVIDERS (`{ id, divider: true }`). Only actions overflow into
-   * the menu; slots and dividers stay in the run.
+   * The run in order: icon ACTIONS (optionally with `emphasis`/`width`), custom
+   * SLOTS (`{ id, slot }`) and decorative DIVIDERS (`{ id, divider: true }`).
    */
   items: DockedToolbarItem[]
-  /**
-   * The run's density: `"auto"` (default) derives it from the window-size
-   * class, compact spaces the run evenly, comfortable keeps the hub's
-   * max-spacing gap with `arrangement`.
-   */
+  /** The run's density: `"auto"` (default) derives it from the window-size class. */
   density?: DockedToolbarDensity
   /** The selected action's id (standard/vibrant selected button rows). */
   value?: string
   onChange?: (id: string) => void
-  /**
-   * Momentary action reporting (fires for enabled visible and overflow
-   * actions).
-   */
+  /** Momentary action reporting (enabled visible and overflow actions). */
   onItemPress?: (id: string) => void
   disabledIds?: string[]
   /** Leading / centered / trailing group (default "start"). */
@@ -182,15 +130,9 @@ export interface DockedToolbarProps {
   fab?: JSX.Element
   /** Which end the attached FAB sits at (default "end"). */
   fabPosition?: 'start' | 'end'
-  /**
-   * "menu" (default, the hub overflow treatment) moves trailing actions
-   * that do not fit into a MoreVert menu; "none" always renders them.
-   */
+  /** "menu" (default) moves actions that do not fit into a MoreVert menu; "none" always renders them. */
   overflow?: 'none' | 'menu'
-  /**
-   * `"exit-always"` hides the bar when `scrollOffset` grows (content
-   * scrolling down) and re-enters it when the offset shrinks.
-   */
+  /** `"exit-always"` hides the bar on a growing `scrollOffset`, re-enters on a shrinking one. */
   scrollBehavior?: DockedToolbarScrollBehavior
   /** The content scroll offset (points), wired from a Scroll's onScroll. */
   scrollOffset?: number
@@ -198,14 +140,11 @@ export interface DockedToolbarProps {
   onVisibilityChange?: (visible: boolean) => void
   /** Reports the resolved overflow state (same shape as FloatingToolbar). */
   onOverflowChange?: (state: FloatingToolbarOverflowState) => void
-  /** Reports the real root frame (headless geometry evidence). */
+  /** Reports the real root frame. */
   onLayout?: (e: { bounds: Bounds }) => void
-  /** Reports each item's real frame (arrangement evidence). */
+  /** Reports each item's real frame. */
   onItemLayout?: (id: string, bounds: Bounds) => void
-  /**
-   * Reports the attached FAB slot's real frame (overflow/clipping
-   * evidence; relative to the docked bar).
-   */
+  /** Reports the attached FAB slot's real frame, relative to the bar. */
   onFabLayout?: (bounds: Bounds) => void
   class?: string
   style?: any
@@ -215,23 +154,18 @@ export interface DockedToolbarProps {
 const ITEM_ICON_SIZE = 24
 const ITEM_CELL = 48
 /**
- * The height of a group divider's rule. The toolbars pages publish no divider
- * height (§Docked only says dividers organize large runs), so this is a HOUSE
- * value: half the 48dp action cell, which reads as a separator between 48dp
- * neighbours without matching either their height or the 64dp bar's edges.
+ * The divider rule's height: the toolbars pages publish none, so this HOUSE value
+ * is half the 48dp action cell.
  */
 const DIVIDER_HEIGHT = 24
 /**
- * The exit-always hide travel. androidx moves the bar with the scroll and
- * snaps it on BottomAppBarDefaults.snapAnimationSpec (FastSpatial); nsh hides
- * it on a scroll-direction change instead, by this distance on that spring.
+ * androidx moves the bar with the scroll and snaps it on
+ * BottomAppBarDefaults.snapAnimationSpec (FastSpatial); nsh hides it on a
+ * scroll-direction change instead, by this distance on that spring.
  */
 const EXIT_HIDE_DISTANCE = 64
 
-/**
- * The flexbox main-axis resolver behind `arrangement` (exported for the
- * arrangement tests; the hub's three docked layouts map to the box ends).
- */
+/** The flexbox main-axis resolver behind `arrangement`. */
 export function dockedToolbarJustifyContent(
   arrangement: DockedToolbarArrangement,
 ): 'flex-start' | 'center' | 'flex-end' {
@@ -243,13 +177,9 @@ export function dockedToolbarJustifyContent(
 }
 
 /**
- * The pure capacity resolver behind the docked overflow menu. The FAB
- * slot is reserved like a visible child: `fabReserve` = the MEASURED FAB
- * slot width + its 8dp gap (56dp is only the pre-measurement fallback in
- * the renderer; the data's docked.fab houseProjection records both
- * numbers), so a bar with a wider caller-supplied FAB engages overflow
- * earlier than one with a 56dp FAB. All lengths are points; `available`
- * is the measured bar width.
+ * The pure capacity resolver behind the docked overflow menu. `fabReserve` is the
+ * MEASURED FAB slot width + its 8dp gap, reserved like a visible child, so a wide
+ * caller FAB engages overflow earlier than a 56dp one. All lengths are points.
  */
 export function dockedToolbarOverflowCapacity(input: {
   count: number
@@ -281,11 +211,8 @@ export function dockedToolbarOverflowCapacity(input: {
 }
 
 /**
- * The resolved colors of one docked action for a variant + state, read from
- * the shared component token tree (md.comp.toolbar.*). Same evidence boundary
- * as floatingToolbarColors: headless tests can only read TEXT spans, so the
- * fixture binds probe Texts to this resolver. Pure token reads: call it inside
- * JSX/computed when it must be reactive.
+ * One docked action's colors for a variant + state, read from the shared token
+ * tree (pure reads: call it inside JSX/computed when it must be reactive).
  */
 export function dockedToolbarColors(
   state: {
@@ -296,8 +223,6 @@ export function dockedToolbarColors(
   },
   tokens: ComponentTokenTree<ToolbarTokenContract>,
 ): ToolbarResolvedItemColors {
-  // The `variant` prop selects one of the hub's two 33-row color
-  // configurations; the shared resolver reads its per-state rows.
   const set = tokens[state.variant ?? 'standard']
   return resolveToolbarItemColors(set, state)
 }
@@ -317,10 +242,7 @@ function DockedItem(props: {
   disabled: () => boolean
   testID: () => string
   onPress: (id: string) => void
-  /**
-   * The docked between-item spacing after this cell (0 for the last
-   * action when no overflow trigger follows).
-   */
+  /** Docked between-item spacing after this cell (0 after the last action). */
   trailingSpace: () => number
   onItemLayout?: (id: string, bounds: Bounds) => void
   /** Roving: whether this STANDARD cell is the run's single Tab stop. */
@@ -330,15 +252,8 @@ function DockedItem(props: {
   itemOnBlur?: () => void
 }) {
   const ripple = createRipple()
-  /**
-   * The cell's own component tokens (md.comp.toolbar.*), bound to the nearest
-   * theme — a cell renders unregistered through its defaults.
-   */
   const tokens = useCompTokens<ToolbarTokenContract>(TOOLBAR_TOKEN_NAME, TOOLBAR_TOKENS)
   const md = useMaterialTheme()
-  // The live interaction drives the icon's per-state content row (the hub
-  // prints hovered/focused/pressed icon colors; their defaults equal the
-  // resting row, so only an override proves the row is read).
   const hovered = signal(false)
   const focused = signal(false)
   const pressed = signal(false)
@@ -366,11 +281,8 @@ function DockedItem(props: {
     ?? iconName(props.item().icon)?.replace(/-/g, ' ')
     ?? 'action'
   /**
-   * An emphasized action is the button family's own `IconButton` with the
-   * caller's variant/width (the only source of the page's filled/tonal/wide
-   * styles). It is a ROVING item like a standard cell: IconButton's additive
-   * `focusable`/`onFocus`/`onBlur` channels carry the group's one Tab stop and
-   * its focus wiring, so a mixed run stays one stop.
+   * An emphasized action is the button family's own `IconButton` with the caller's
+   * variant/width; it stays a roving item through IconButton's additive focus channels.
    */
   const emphasized = () =>
     props.item().emphasis !== undefined || props.item().width !== undefined
@@ -395,8 +307,6 @@ function DockedItem(props: {
               }
             : {})}
           disabled={props.disabled()}
-          // The roving group's single stop + its focus wiring (additive
-          // IconButton channels; the button's own focus layers still run).
           focusable={props.tabStop?.()}
           {...(props.itemRef === undefined
             ? {}
@@ -420,9 +330,8 @@ function DockedItem(props: {
 
   return (
     <View
-      // Spread, never `ref={props.itemRef}`: the compiler writes a ref value
-      // that is neither a signal nor a function back into `props`, and a
-      // props object (a spread/merge proxy) is read-only — the write throws.
+      // Spread, never `ref={props.itemRef}`: the compiler writes a ref value that is
+      // neither a signal nor a function back into `props`, which is read-only — the write throws.
       {...(props.itemRef === undefined
         ? {}
         : { ref: props.itemRef })}
@@ -430,11 +339,8 @@ function DockedItem(props: {
       focusable={props.tabStop?.()}
       disabled={props.disabled()}
       accessibilityLabel={a11yLabel()}
-      // A selectable toolbar item is a toggle button: `pressed` is the
-      // button role's state (ARIA's aria-pressed; nsh accessibility.md
-      // names "bold in a toolbar"). `selected` would be aria-selected,
-      // which a button does not take; unselected items still need
-      // pressed=false so the group reads as toggle buttons.
+      // A selectable item is a toggle button: `pressed` is the button role's state
+      // (aria-pressed; `selected` would be aria-selected, which a button does not take).
       accessibilityState={props.selectable()
         ? {
             pressed: props.selected(),
@@ -482,7 +388,6 @@ function DockedItem(props: {
       }}
       android={{
         ripple: {
-          // md.comp.toolbar.*.pressed.state-layer.color at ITS OWN opacity row.
           color: colors().ripple,
           foreground: true,
         },
@@ -496,7 +401,6 @@ function DockedItem(props: {
         alignItems: 'center',
         justifyContent: 'center',
         position: 'relative',
-        // md.comp.toolbar.<variant>.button/selected.button.container.color.
         backgroundColor: colors().container,
         borderRadius: cornerRadiusFrom(md, 'full', ITEM_CELL),
         overflow: 'hidden',
@@ -562,9 +466,7 @@ function DockedOverflowTrigger(props: {
   const open = signal(false)
   const ripple = createRipple()
   const hovered = signal(false)
-  /** The item cell: the overflow menu's overlay anchor. */
   let cell: ViewRef | undefined
-  /** The trigger's own component tokens (md.comp.toolbar.*). */
   const tokens = useCompTokens<ToolbarTokenContract>(TOOLBAR_TOKEN_NAME, TOOLBAR_TOKENS)
   const colors = () => dockedToolbarColors({
     variant: props.variant(),
@@ -576,8 +478,6 @@ function DockedOverflowTrigger(props: {
       style={{ position: 'relative', width: ITEM_CELL, height: ITEM_CELL }}
     >
       <View
-        // Always a function: the compiler writes anything a ref is not (a
-        // signal or a function) back into `props`, which is read-only.
         ref={node => props.triggerRef(node)}
         role="button"
         focusable={props.tabStop()}
@@ -643,15 +543,13 @@ function DockedOverflowTrigger(props: {
         <Each of={props.hiddenItems()} key={item => item.id}>
           {item => (
             <MenuItem
-              // The hidden action keeps the toolbar item's accessible name
-              // (`accessibilityLabel` overrides `label`, shared item type).
+              // The hidden action keeps its accessible name (`accessibilityLabel` over `label`).
               label={item().accessibilityLabel ?? item().label ?? item().id}
               icon={item().icon}
               selected={props.selected(item().id)}
               disabled={props.disabled(item().id)}
               testID={`${props.testID}-menu-${item().id}`}
-              // Toolbar actions are at least 48dp. The menu row's own
-              // minimum is shorter; the later style wins.
+              // Toolbar actions are at least 48dp; the menu row's own minimum is shorter.
               style={{ minHeight: ITEM_CELL }}
               onPress={() => {
                 props.onPress(item().id)
@@ -667,46 +565,30 @@ function DockedOverflowTrigger(props: {
 
 /** The docked toolbar: a full-width 64dp bar for global page actions. */
 export function DockedToolbar(props: DockedToolbarProps) {
-  /**
-   * The bar's own component tokens (md.comp.toolbar.*), bound to the nearest
-   * theme — an unregistered bar still renders its defaults.
-   */
   const tokens = useCompTokens<ToolbarTokenContract>(TOOLBAR_TOKEN_NAME, TOOLBAR_TOKENS)
   const md = useMaterialTheme()
   const measuredWidth = signal(0)
-  // The caller's `fab` is arbitrary JSX: measure its real slot width and
-  // use it for the capacity. 56dp is only the first-layout fallback
-  // (md.comp.toolbar.floating.fab.container.width); the wrapper is
-  // flexShrink:0 so an oversized FAB
-  // overflows the bar instead of silently compressing the measured slot.
+  // The FAB is arbitrary JSX, so its real slot width feeds the capacity (56dp is
+  // only the first-layout fallback); the wrapper is flexShrink:0 so a wide FAB
+  // overflows the bar instead of compressing the slot.
   const fabSlotWidth = signal(0)
   const hidden = signal(false)
   const variant = () => props.variant ?? 'standard'
   const arrangement = () => props.arrangement ?? 'start'
   /**
-   * A toolbar that reports a selected id (`value` and/or `onChange`) is a
-   * toggle group: every action is a toggle button, and the overflow rows
-   * are one choice of a group. Without either, the actions are momentary
-   * buttons and the overflow rows are plain menu items.
+   * A toolbar reporting a selected id (`value` and/or `onChange`) is a toggle group;
+   * without either, actions are momentary buttons and overflow rows are plain menu items.
    */
   const selectable = () => props.value !== undefined || props.onChange !== undefined
-  /**
-   * The run's ACTIONS (the only items that can overflow). Slots and dividers
-   * stay in place — the menu carries actions, so nothing is silently dropped.
-   */
   const actionItems = (): DockedToolbarActionItem[] => props.items.filter(isDockedToolbarActionItem)
-  /** The resolved density and its between-control space (the page's rule). */
   const density = () => dockedToolbarResolvedDensity(props.density, windowSize().width)
   const betweenSpace = () => dockedToolbarBetweenSpace(density(), tokens.docked.container.maxSpacing())
   const availableWidth = () => measuredWidth()
   const capacity = () => {
-    // md.comp.toolbar.docked.container.{leading,trailing,max}-spacing.
     const padding
       = tokens.docked.container.leadingSpace() + tokens.docked.container.trailingSpace()
-    // The attached FAB occupies a real child slot at either end of the row:
-    // reserve its MEASURED width + the hub's floating.fab.between-space gap.
-    // Until the wrapper has laid out once, use the published 56dp FAB width
-    // row as the fallback.
+    // The FAB occupies a real child slot: reserve its MEASURED width + the
+    // between-space gap, falling back to the published 56dp row before first layout.
     const measuredFab = fabSlotWidth()
     const fabReserve
       = props.fab != null
@@ -731,10 +613,8 @@ export function DockedToolbar(props: DockedToolbarProps) {
   const hiddenActions = () => actionItems().slice(visibleCount())
   const overflowing = () => props.overflow !== 'none' && hiddenActions().length > 0
   /**
-   * The run's rows in caller order. Only ACTIONS obey the capacity (their
-   * action index is what overflows); a slot or divider always renders. The
-   * roving index counts the visible ACTIONS — standard cells and emphasized
-   * IconButtons alike; slots and dividers are never roving items.
+   * The run's rows in caller order. Only ACTIONS obey the capacity; a slot or
+   * divider always renders. The roving index counts the visible ACTIONS only.
    */
   const rows = () => {
     const visible = visibleCount()
@@ -753,9 +633,6 @@ export function DockedToolbar(props: DockedToolbarProps) {
       const index = actionIndex++
       if (index >= visible)
         continue
-      // Every ACTION is a roving item (standard cell or emphasized
-      // IconButton): the run is ONE Tab stop and the arrows cross every
-      // boundary — the page's "Tab or Arrows".
       out.push({
         kind: 'action',
         item,
@@ -765,9 +642,8 @@ export function DockedToolbar(props: DockedToolbarProps) {
     return { rows: out, rovingCount: rovingIndex }
   }
   /**
-   * The ACTIONS are ONE Tab stop (foundation/roving-focus): horizontal arrows,
-   * no wrap (the page's table names Tab/Arrows and says nothing about
-   * wrapping), disabled actions skipped, the overflow trigger last.
+   * The ACTIONS are ONE Tab stop (foundation/roving-focus): horizontal arrows, no
+   * wrap, disabled actions skipped, the overflow trigger last.
    */
   const roving = rovingFocus({
     count: () => rows().rovingCount + (overflowing()
@@ -783,16 +659,14 @@ export function DockedToolbar(props: DockedToolbarProps) {
     },
   })
   /**
-   * The main-axis alignment: compact spreads the run EVENLY (the page's
-   * compact rule supersedes the arrangement ends — guidelines.md:269);
-   * comfortable keeps the caller's `arrangement`.
+   * Compact spreads the run EVENLY (guidelines.md:269 supersedes the arrangement
+   * ends); comfortable keeps the caller's `arrangement`.
    */
   const justify = () => (density() === 'compact'
     ? 'space-between'
     : dockedToolbarJustifyContent(arrangement()))
 
-  // Exit-always: compare successive offsets; a growing offset (content
-  // scrolling down) hides the bar, a shrinking one re-enters it.
+  // A growing offset (content scrolling down) hides the bar, a shrinking one re-enters.
   let prevOffset = props.scrollOffset ?? 0
   effect(() => {
     const behavior = props.scrollBehavior ?? 'fixed'
@@ -845,9 +719,8 @@ export function DockedToolbar(props: DockedToolbarProps) {
     props.onChange?.(id)
   }
 
-  // Only the FAB wrapper reports here, and it exists only while `props.fab`
-  // does: re-reading the JSX prop in a callback would build the element
-  // outside the render pass, where no theme is in reach.
+  // Only the FAB wrapper reports here: re-reading the JSX prop in a callback would
+  // build the element outside the render pass, where no theme is in reach.
   const handleFabLayout = ({ bounds }: { bounds: Bounds }) => {
     fabSlotWidth.set(bounds.size.width)
     props.onFabLayout?.(bounds)
@@ -865,9 +738,8 @@ export function DockedToolbar(props: DockedToolbarProps) {
       {(row, index) => {
         const data = row()
         if (data.kind === 'divider') {
-          // Decorative (divider/accessibility.md "Dividers are decorative
-          // elements"): the wrapper keeps it out of the accessibility tree and
-          // the roving group, and the family's divider rows draw the rule.
+          // Decorative (divider/accessibility.md): the wrapper keeps it out of the
+          // accessibility tree and the roving group.
           return (
             <View
               testID={props.testID
@@ -891,9 +763,8 @@ export function DockedToolbar(props: DockedToolbarProps) {
           )
         }
         if (data.kind === 'slot') {
-          // The caller's element as-is (guidelines §Flexibility & slots); its
-          // own controls keep their own Tab stops, so the roving group never
-          // claims it.
+          // The caller's element as-is (guidelines §Flexibility & slots); its own
+          // controls keep their own Tab stops, so the roving group never claims it.
           return (
             <View
               testID={props.testID
@@ -952,7 +823,6 @@ export function DockedToolbar(props: DockedToolbarProps) {
       style={[
         {
           width: '100%',
-          // md.comp.toolbar.docked.container.height.
           height: tokens.docked.container.height(),
           paddingLeft: tokens.docked.container.leadingSpace(),
           paddingRight: tokens.docked.container.trailingSpace(),
@@ -961,12 +831,8 @@ export function DockedToolbar(props: DockedToolbarProps) {
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: justify(),
-          // Between-item spacing is a trailing margin on each action cell
-          // (0 after the last action), so the FAB's own gap is exact and
-          // each item's onLayout origin stays relative to the bar.
-          // Color from the variant set; shape from the docked row
-          // (corner.none). The standard/vibrant color rows also publish a
-          // container shape of full, which is the floating pill.
+          // Spacing is a trailing margin on each cell (0 after the last), so the
+          // FAB's gap is exact and each onLayout origin stays bar-relative.
           backgroundColor: tokens[variant()].container.color(),
           borderRadius: cornerRadiusFrom(
             md,
@@ -982,8 +848,6 @@ export function DockedToolbar(props: DockedToolbarProps) {
           ],
           transitionProperty: 'transform',
           ...springTransition(springFrom(md, 'fastSpatial'), bezierFrom(md, 'standard')),
-          // Hiding/showing the dock slides it: spatial, so it lands at once
-          // when the user asked for less motion.
           ...noTransitionWhenReduced(),
         },
         props.style,
