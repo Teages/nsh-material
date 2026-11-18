@@ -1,36 +1,14 @@
 /**
- * The Date Range Picker's component tokens (namespace `comp.dateRangePicker.*`).
- * The hub has no range-picker namespace: the rows live inside the modal set as
- * `md.comp.date-picker.modal.{range-selection,date,weekdays}.*` and are
- * published here under the family's own namespace with the hub's row names.
+ * The Date Range Picker's component tokens (`comp.dateRangePicker.*`).
  *
  * References:
  * - .agents/skills/material-design/references/components/date-pickers/specs.md
- * - .agents/skills/material-3/references/androidx-material3/
- *   {DatePicker.kt,DateRangePicker.kt}
+ * - .agents/skills/material-3/references/androidx-material3/{DatePicker,DateRangePicker}.kt
  * - .agents/skills/material-3/references/androidx-material3/tokens/DatePickerModalTokens.kt
  *
- * Override paths:
- *
- *   comp.dateRangePicker.date.container.{shape,width,height}
- *   comp.dateRangePicker.date.labelText.{font,size,lineHeight,tracking,weight,type}
- *   comp.dateRangePicker.date.unselected.{labelText.color,hover,focus,pressed}
- *   comp.dateRangePicker.date.today.container.outline.{color,width}
- *   comp.dateRangePicker.date.today.{labelText.color,hover,focus,pressed}
- *   comp.dateRangePicker.date.selected.container.color
- *   comp.dateRangePicker.date.selected.{labelText.color,hover,focus,pressed}
- *   comp.dateRangePicker.date.inRange.{labelText.color,hover,focus,pressed}
- *   comp.dateRangePicker.date.{hover,focus,pressed}.stateLayer.opacity
- *   comp.dateRangePicker.rangeSelection.activeIndicator.container.{color,shape,height}
- *   comp.dateRangePicker.rangeSelection.header.container.height
- *   comp.dateRangePicker.rangeSelection.header.headline.{font,size,lineHeight,tracking,weight,type,color}
- *   comp.dateRangePicker.rangeSelection.month.subhead.{font,size,lineHeight,tracking,weight,type,color}
- *   comp.dateRangePicker.weekdays.labelText.{font,size,lineHeight,tracking,weight,type,color}
- *   comp.dateRangePicker.date.disabled.{labelText.color,selectedContainer,selectedContent}
- *
- * The disabled rows are NOT hub rows: they are the androidx `DisabledAlpha`
- * 0.38 evidence. Typography rows publish the five columns plus the derived
- * `type` aggregate; state-layer opacities use the sys rates.
+ * NOTE: the hub publishes no range-picker namespace; these rows live inside its modal set as
+ * `md.comp.date-picker.modal.{range-selection,date,weekdays}.*` and are republished here under the
+ * family's own namespace with the hub's row names.
  */
 
 import type { TextStyle } from 'nsh'
@@ -45,13 +23,10 @@ import { withAlpha } from '../../foundation/style'
 import { columnsAt, typescaleColumns } from '../../foundation/token/component-refs'
 import { derive } from '../../foundation/token/component-tokens'
 
-/** The registration key / override address (`md.comp.dateRangePicker.*`). */
+/** The registration key / override address: `comp.dateRangePicker.*`. */
 export const DATE_RANGE_PICKER_TOKEN_NAME = 'dateRangePicker'
 
-/**
- * One hub TYPOGRAPHY row: its five columns plus the `type` aggregate the
- * renderer hands the Text.
- */
+/** One hub typography row: its five columns plus the derived `type` aggregate. */
 export interface DateRangePickerTypeTokenContract {
   /** `null` = no published family (host default face). */
   readonly font: string | null
@@ -63,10 +38,7 @@ export interface DateRangePickerTypeTokenContract {
   readonly type: TextStyle
 }
 
-/**
- * One interaction row (`hover.*` / `focus.*` / `pressed.*`): the state
- * layer color plus its sys opacity.
- */
+/** One interaction row: the state-layer color plus its sys opacity. */
 export interface DateRangePickerStateLayerTokenContract {
   /** Static: `withAlpha`, `ripple.ink` and the hover/focus blend. */
   readonly color: StaticColor
@@ -74,24 +46,21 @@ export interface DateRangePickerStateLayerTokenContract {
   readonly opacity: number
 }
 
-/**
- * The three interaction rows a day state publishes (the hub repeats the
- * enabled row for every state).
- */
+/** The three interaction rows a day state publishes (the hub repeats the enabled row). */
 export interface DateRangePickerStateTokenContract {
   readonly hover: { readonly stateLayer: DateRangePickerStateLayerTokenContract }
   readonly focus: { readonly stateLayer: DateRangePickerStateLayerTokenContract }
   readonly pressed: { readonly stateLayer: DateRangePickerStateLayerTokenContract }
 }
 
-/** A plain day row: the label color + the three interaction rows. */
+/** A plain day row: the label color plus the three interaction rows. */
 export interface DateRangePickerDayStateTokenContract
   extends DateRangePickerStateTokenContract {
   /** The cell Text's `color` (animated). */
   readonly labelText: { readonly color: AnimatedColor }
 }
 
-/** The today row adds the ring that draws on every non-selected today cell. */
+/** The today row adds the ring every non-selected today cell draws. */
 export interface DateRangePickerTodayTokenContract
   extends DateRangePickerDayStateTokenContract {
   readonly container: {
@@ -107,19 +76,12 @@ export interface DateRangePickerTodayTokenContract
 export interface DateRangePickerSelectedTokenContract
   extends DateRangePickerDayStateTokenContract {
   readonly container: {
-    /**
-     * Static: the fill is also pre-blended into the hover/focus composite
-     * (`stateLayerBackground` → `blend`).
-     */
+    /** Static: the fill is also pre-blended into the hover/focus composite. */
     readonly color: StaticColor
   }
 }
 
-/**
- * A disabled day row — NOT a hub row: the androidx `DisabledAlpha` 0.38
- * evidence, kept as its own addressable rows (the labels are Texts, the
- * endpoint circle a View fill).
- */
+/** NOTE: no hub disabled day row; androidx `DisabledAlpha` 0.38 supplies these addressable rows. */
 export interface DateRangePickerDisabledTokenContract {
   readonly labelText: {
     /** The plain disabled label (`onSurface` @ 0.38). */
@@ -131,7 +93,7 @@ export interface DateRangePickerDisabledTokenContract {
   readonly selectedContent: AnimatedColor
 }
 
-/** `comp.dateRangePicker.date.*` — the shared modal date grid rows. */
+/** `comp.dateRangePicker.date.*`: the shared modal date grid rows. */
 export interface DateRangePickerDateTokenContract {
   readonly container: {
     /** `md.sys.shape.corner.full` — the endpoint circle. */
@@ -143,30 +105,20 @@ export interface DateRangePickerDateTokenContract {
   readonly unselected: DateRangePickerDayStateTokenContract
   readonly today: DateRangePickerTodayTokenContract
   readonly selected: DateRangePickerSelectedTokenContract
-  /**
-   * The in-range row: label + state layers; the band FILL is
-   * `rangeSelection.activeIndicator.container.color`.
-   */
+  /** The in-range row: label + state layers; the band fill is `rangeSelection.activeIndicator`. */
   readonly inRange: DateRangePickerDayStateTokenContract
   readonly disabled: DateRangePickerDisabledTokenContract
-  /** The shared per-state opacities (`date.hover.stateLayer.opacity`). */
+  /** The shared per-state opacities (`date.<state>.stateLayer.opacity`). */
   readonly hover: { readonly stateLayer: { readonly opacity: number } }
   readonly focus: { readonly stateLayer: { readonly opacity: number } }
   readonly pressed: { readonly stateLayer: { readonly opacity: number } }
 }
 
 /**
- * `comp.dateRangePicker.rangeSelection.*` — the hub's range-selection
- * override rows that the bare grid renders.
- */
-/**
- * The range header (the hub's "Headline" / "Selected date range" anatomy, the
- * start–end display of androidx's `DateRangePickerDefaults.DateRangePickerHeadline`,
- * DateRangePicker.kt:414-522): the 128dp header box and the title-large
- * headline row. The color has no range-selection row of its own — androidx
- * passes the modal set's `headlineContentColor`
- * (`DatePickerModalTokens.HeaderHeadlineColor`, on-surface-variant) into the
- * headline (`DateRangePicker.kt:420`).
+ * The range header: the 128dp box and the title-large headline row.
+ *
+ * NOTE: the headline color has no range-selection row of its own; androidx passes the modal set's
+ * `headlineContentColor` (on-surface-variant) into it.
  */
 export interface DateRangePickerHeaderTokenContract {
   readonly container: { readonly height: number }
@@ -192,10 +144,7 @@ export interface DateRangePickerRangeSelectionTokenContract {
   } }
 }
 
-/**
- * `md.comp.date-range-picker.*` — the Date Range Picker's public value
- * contract, declared BEFORE its defaults.
- */
+/** The Date Range Picker's public value contract. */
 export interface DateRangePickerTokenContract {
   readonly date: DateRangePickerDateTokenContract
   readonly rangeSelection: DateRangePickerRangeSelectionTokenContract
@@ -218,7 +167,7 @@ const SUBHEAD_ROLE: TypeRole = 'titleSmall'
 const HEADLINE_ROLE: TypeRole = 'titleLarge'
 const WEEKDAY_ROLE: TypeRole = 'bodyLarge'
 
-/** One state layer row: the sys color reference plus its own sys rate. */
+/** One state-layer row: the sys color reference plus its own sys rate. */
 function stateLayer(
   role: 'onSurfaceVariant' | 'primary' | 'onPrimary' | 'onPrimaryContainer',
   state: 'hover' | 'focus' | 'pressed',
@@ -244,63 +193,44 @@ function states(role: 'onSurfaceVariant' | 'primary' | 'onPrimary' | 'onPrimaryC
   }
 }
 
-/**
- * `comp.dateRangePicker.*` — the Date Range Picker's token definitions,
- * CHECKED against the contract above.
- */
 export const DATE_RANGE_PICKER_TOKENS: ComponentDefaults<DateRangePickerTokenContract> = {
   date: {
-    // md.comp.date-picker.modal.date.container.* — the 40dp modal cell.
     container: { shape: 'full', width: 40, height: 40 },
-    // md.comp.date-picker.modal.date.label-text.* = body-large.
     labelText: typescaleColumns(DATE_ROLE, DATE_COLUMNS),
     unselected: {
-      // md...modal.date.unselected.label-text.color = on-surface.
       labelText: {
         color: md => md.sys.color.onSurface,
       },
-      // md...modal.date.unselected.<state>.state-layer.color =
-      // on-surface-variant.
       ...states('onSurfaceVariant'),
     },
     today: {
       container: {
         outline: {
-          // md...modal.date.today.container.outline.color / .width.
           color: md => md.sys.color.primary,
           width: 1,
         },
       },
-      // md...modal.date.today.label-text.color = primary.
       labelText: {
         color: md => md.sys.color.primary,
       },
-      // md...modal.date.today.<state>.state-layer.color = primary.
       ...states('primary'),
     },
     selected: {
       container: {
-        // md...modal.date.selected.container.color = primary (STATIC: the
-        // fill is pre-blended into the hover/focus composite).
         color: md => md.sys.color.primary,
       },
-      // md...modal.date.selected.label-text.color = on-primary.
       labelText: {
         color: md => md.sys.color.onPrimary,
       },
-      // md...modal.date.selected.<state>.state-layer.color = on-primary.
       ...states('onPrimary'),
     },
     inRange: {
-      // range-selection.date.in-range.label-text.color = on-secondary-container.
       labelText: {
         color: md => md.sys.color.onSecondaryContainer,
       },
-      // range-selection.date.in-range.<state>.state-layer.color =
-      // on-primary-container.
       ...states('onPrimaryContainer'),
     },
-    // NOT hub rows — androidx DisabledAlpha evidence (see the header).
+    // NOTE: no hub disabled day rows; androidx `DisabledAlpha` 0.38 supplies them.
     disabled: {
       labelText: {
         color: derive(md => withAlpha(md.sys.color.onSurface(), 0.38)),
@@ -308,7 +238,6 @@ export const DATE_RANGE_PICKER_TOKENS: ComponentDefaults<DateRangePickerTokenCon
       selectedContainer: derive(md => withAlpha(md.sys.color.primary(), 0.38)),
       selectedContent: derive(md => withAlpha(md.sys.color.onPrimary(), 0.38)),
     },
-    // md...modal.date.<state>.state-layer.opacity.
     hover: {
       stateLayer: {
         opacity: md => md.sys.state.hover.stateLayerOpacity,
@@ -327,10 +256,7 @@ export const DATE_RANGE_PICKER_TOKENS: ComponentDefaults<DateRangePickerTokenCon
   },
   rangeSelection: {
     header: {
-      // range-selection.header.container.height = 128dp.
       container: { height: 128 },
-      // range-selection.header.headline.* = title-large + the modal
-      // headline content color (see the contract's note).
       headline: {
         ...typescaleColumns(HEADLINE_ROLE, HEADLINE_COLUMNS),
         color: md => md.sys.color.onSurfaceVariant,
@@ -338,18 +264,13 @@ export const DATE_RANGE_PICKER_TOKENS: ComponentDefaults<DateRangePickerTokenCon
     },
     activeIndicator: {
       container: {
-        // range-selection.active-indicator.container.color =
-        // secondary-container (STATIC: the band fill feeds the blend).
         color: md => md.sys.color.secondaryContainer,
-        // range-selection.active-indicator.container.shape = corner.full.
         shape: 'full',
-        // range-selection.active-indicator.container.height = 40dp.
         height: 40,
       },
     },
     month: {
       subhead: {
-        // range-selection.month.subhead.* = title-small + on-surface-variant.
         ...typescaleColumns(SUBHEAD_ROLE, SUBHEAD_COLUMNS),
         color: md => md.sys.color.onSurfaceVariant,
       },
@@ -357,7 +278,6 @@ export const DATE_RANGE_PICKER_TOKENS: ComponentDefaults<DateRangePickerTokenCon
   },
   weekdays: {
     labelText: {
-      // md...modal.weekdays.label-text.* = body-large + on-surface.
       ...typescaleColumns(WEEKDAY_ROLE, WEEKDAY_COLUMNS),
       color: md => md.sys.color.onSurface,
     },

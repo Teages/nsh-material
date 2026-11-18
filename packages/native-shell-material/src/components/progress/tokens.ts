@@ -1,5 +1,6 @@
 /**
- * The Progress indicators' component tokens (`md.comp.progress-indicator.*`).
+ * The Progress indicators' component tokens (`md.comp.progress-indicator.*`): one row set shared by
+ * linear and circular, flat and wavy, determinate and indeterminate.
  *
  * References:
  * - .agents/skills/material-design/references/components/progress-indicators/
@@ -9,31 +10,8 @@
  * - .agents/skills/material-3/references/androidx-material3/
  *   {ProgressIndicator,WavyProgressIndicator}.kt
  *
- * One row set is shared by linear and circular, flat and wavy, determinate and
- * indeterminate. Every row keeps the hub's own name (multi-word ids camelCased:
- * `active-indicator` → `activeIndicator`, `with-wave` → `withWave`,
- * `track-active-indicator-space` → `trackActiveIndicatorSpace`, …).
- *
- * Override paths:
- *
- *   md.comp.progress-indicator.{activeIndicator,track,stopIndicator}.{color,shape}
- *   md.comp.progress-indicator.linear.{height,withWave.height,
- *       activeIndicator.{thickness,wave.amplitude,wave.wavelength},
- *       track.thickness,stopIndicator.{size,trailingSpace},
- *       trackActiveIndicatorSpace,indeterminate.activeIndicator.wave.wavelength}
- *   md.comp.progress-indicator.circular.{size,withWave.size,
- *       activeIndicator.{thickness,wave.amplitude,wave.wavelength},
- *       track.thickness,trackActiveIndicatorSpace}
- *
- * The obsolete rows are never published: the common set's four `[Deprecated]`
- * rows (the per-form rows carry the current numbers), the
- * `[Deprecated] linear.thick.*` / `circular.thick.*` variants (the hub: "No
- * longer tokenized as a variant, but rather a sample configuration in code"),
- * and the two deprecated baseline sets (`md.comp.linear-progress-indicator`,
- * `md.comp.circular-progress-indicator`).
- *
- * There are no TYPOGRAPHY rows in this family, so no `derive` aggregate is
- * needed. Colors are system role references; the geometry rows are literals.
+ * NOTE: the hub's `[Deprecated]` rows are never published — the common set's four, `linear.thick.*`
+ * / `circular.thick.*`, and the two baseline sets; the per-form rows carry the current numbers.
  */
 
 import type {
@@ -42,16 +20,15 @@ import type {
 } from '../../foundation/token/component-tokens'
 import type { CornerToken } from '../../foundation/token/keys'
 
-/** A shape row: `md.sys.shape.corner.*`, including the `full` alias. */
+/** A shape row (`md.sys.shape.corner.*`), including the `full` alias. */
 export type ProgressCorner = CornerToken | 'full'
 
-/** The color+shape slots shared by the three common indicator elements. */
 export interface ProgressElementTokenContract {
   color: AnimatedColor
   shape: ProgressCorner
 }
 
-/** `md.comp.progress-indicator.linear.*` — the horizontal form's rows. */
+/** `md.comp.progress-indicator.linear.*`: the horizontal form's rows. */
 export interface ProgressLinearTokenContract {
   height: number
   withWave: { height: number }
@@ -67,7 +44,7 @@ export interface ProgressLinearTokenContract {
   }
 }
 
-/** `md.comp.progress-indicator.circular.*` — the ring's rows. */
+/** `md.comp.progress-indicator.circular.*`: the ring's rows. */
 export interface ProgressCircularTokenContract {
   size: number
   withWave: { size: number }
@@ -79,7 +56,7 @@ export interface ProgressCircularTokenContract {
   trackActiveIndicatorSpace: number
 }
 
-/** The Progress indicator's PUBLIC value contract. */
+/** The Progress indicator's public value contract. */
 export interface ProgressTokenContract {
   activeIndicator: ProgressElementTokenContract
   track: ProgressElementTokenContract
@@ -88,10 +65,6 @@ export interface ProgressTokenContract {
   circular: ProgressCircularTokenContract
 }
 
-/**
- * `md.comp.progress-indicator.*` — the merged progress-indicator
- * definitions, checked against the contract above.
- */
 export const PROGRESS_TOKENS: ComponentDefaults<ProgressTokenContract> = {
   activeIndicator: {
     color: md => md.sys.color.primary,

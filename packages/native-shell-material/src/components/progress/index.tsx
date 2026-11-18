@@ -1,6 +1,5 @@
 /**
- * MD3 progress indicators: linear and circular, flat and wavy, determinate and
- * indeterminate — the hub's merged `md.comp.progress-indicator` set.
+ * MD3 progress indicators: linear and circular, flat and wavy, determinate and indeterminate.
  *
  * References:
  * - .agents/skills/material-design/references/components/progress-indicators/
@@ -10,19 +9,11 @@
  * - .agents/skills/material-3/references/androidx-material3/tokens/
  *   {ProgressIndicator,LinearProgressIndicator,CircularProgressIndicator}Tokens.kt
  *
- * The hub tables set the rows; androidx supplies the behavior evidence they
- * leave silent (draw math, indeterminate choreography, wavy amplitude
- * envelope, wave speed).
+ * Display-only, no press machinery: every form is `role="progressbar"` with accessibilityValue 0..100
+ * when determinate and accessibilityState `busy` when indeterminate (the platform's
+ * "indeterminate range" semantic).
  *
- * Display-only: no press machinery, no ripple. Every form carries
- * role="progressbar" with accessibilityValue 0..100 on determinate ones and
- * accessibilityState busy on indeterminate ones (the platform's
- * "indeterminate range" semantic); labels default "Loading".
- *
- * `value` clamps into 0..1 (NaN/±Infinity report 0, androidx
- * progressBarRangeInfo semantics); the wavy geometry props take the documented
- * defaults for NaN/±Infinity and drawable clamps otherwise. The hard circular
- * size clamp stays [12, 400] so escape-hatch uses keep working (Button's 18dp
+ * NOTE: the hard circular size clamp is [12, 400] so escape-hatch uses keep working (Button's 18dp
  * in-button spinner); the hub's 24..240 range is placement guidance.
  */
 
@@ -46,22 +37,15 @@ import {
   sinTurns,
   wavePhase,
 } from './animated'
-// Pure geometry (exported for the tests) and the animated primitives live in
-// sibling modules; the geometry surface stays public through the family.
 import { circularArcGeometry, clamp01, linearSegments, TWO_PI, wavyLinearGeometry, wavyRingGeometry } from './geometry'
 import { PROGRESS_TOKENS } from './tokens'
 
-// Public surface of the split-out module.
 export { circularArcGeometry, clamp01, linearSegments, wavyLinearGeometry, wavyRingGeometry } from './geometry'
 
 export type { CircularArc, LinearSegments, WavyLinearGeometry, WavyRingGeometry } from './geometry'
 export * from './tokens'
 
-/**
- * The official indeterminate linear choreography (androidx
- * ProgressIndicator.kt): two lines chasing each other over the 1750ms cycle,
- * each ramp on EmphasizedAccelerate with explicit holds elsewhere.
- */
+/** The official indeterminate linear choreography (androidx ProgressIndicator.kt): two lines over a 1750ms cycle. */
 const LINEAR_INDETERMINATE = {
   cycle: 1750,
   lines: [
@@ -80,190 +64,108 @@ const LINEAR_INDETERMINATE = {
   ],
 } as const
 
-/* ═══════════════════════ resolution (L2) ══════════════════════════════ */
-
-/* ═══════════════════════ pure geometry (exported for tests) ═══════════ */
-
-/**
- * Clamps a progress value into 0..1; NaN reports 0 and infinite values
- * coerce into the range (androidx progressBarRangeInfo: coerceIn + the
- * "if NaN then 0" guard).
- */
-
-/* ═══════════════════════ public props + components (L4) ═══════════════ */
-
 export type ProgressShape = 'flat' | 'wavy'
 
 export interface LinearProgressProps {
-  /** Progress from 0 to 1; leave out for the indeterminate animation. */
+  /** Progress from 0 to 1 (NaN/±Infinity report 0); leave out for the indeterminate animation. */
   value?: number
-  /**
-   * Track thickness in points (default 4; the hub's wavy height 10
-   * applies when `shape` is "wavy" and no height is given).
-   */
+  /** Bar height in points (default 4, or the 10dp wavy row for `shape="wavy"`). */
   height?: number
-  /**
-   * Active-indicator shape — the hub Configuration table's flat (default)
-   * / wavy axis.
-   */
+  /** Active-indicator shape: flat (default) or wavy. */
   shape?: ProgressShape
-  /**
-   * The 4dp stop-indicator dot at the track's end (determinate only;
-   * default true — required below 3:1 track contrast, removable above).
-   */
+  /** The 4dp stop dot at the track's end (determinate only, default true; required below 3:1 track contrast). */
   stopIndicator?: boolean
   /**
-   * Active-indicator color; defaults to the theme-reactive active role.
-   * Embedded in another component (a button, a row), pass the same color as
-   * its label/icon (accessibility.md: "For the active indicator, use the same
-   * color as the label text or icon").
+   * Active color (default: the active-indicator role). Embedded in another component, pass the same
+   * color as its label/icon (accessibility.md).
    */
   color?: string
-  /**
-   * Track color. `null` removes the track for embedded use
-   * (accessibility.md: "The track should be removed"); omit it for the
-   * theme-reactive track role.
-   */
+  /** Track color; `null` removes the track for embedded use (accessibility.md: "The track should be removed"). */
   trackColor?: string | null
   testID?: string
   /** Announced to assistive technologies (default "Loading"). */
   accessibilityLabel?: string
-  /** Extra classes, merged after the indicator's own (later classes win). */
+  /** Layout-only; visual overrides go through `style`, which merges last. */
   class?: string
+  /** Extra style, merged over the component's own (wins). */
   style?: any
 }
 
 export interface CircularProgressProps {
-  /** Progress from 0 to 1; leave out for the indeterminate animation. */
+  /** Progress from 0 to 1 (NaN/±Infinity report 0); leave out for the indeterminate animation. */
   value?: number
-  /**
-   * Rendered square edge in points (default 40; the wavy row 48 applies
-   * when `shape` is "wavy" and no size is given).
-   */
+  /** Rendered square edge in points (default 40, or the 48dp wavy row for `shape="wavy"`). */
   size?: number
   /** Stroke thickness in points (default 4). */
   strokeWidth?: number
   /** Arc color; defaults to the theme-reactive active-indicator role. */
   color?: string
-  /**
-   * Track color. The indeterminate ring draws NO track unless this is
-   * passed (androidx default transparent — pass a color to restore one).
-   */
+  /** Track color; the indeterminate ring draws no track unless this is passed (androidx default transparent). */
   trackColor?: string
-  /**
-   * Active-indicator shape — the hub Configuration table's flat (default)
-   * / wavy axis.
-   */
+  /** Active-indicator shape: flat (default) or wavy. */
   shape?: ProgressShape
   testID?: string
   /** Announced to assistive technologies (default "Loading"). */
   accessibilityLabel?: string
-  /** Extra classes, merged after the indicator's own (later classes win). */
+  /** Layout-only; visual overrides go through `style`, which merges last. */
   class?: string
+  /** Extra style, merged over the component's own (wins). */
   style?: any
 }
 
 export interface WavyLinearProgressProps {
-  /**
-   * Progress from 0 to 1 (determinate wavy — an official hub
-   * configuration); leave out for the indeterminate two-line wavy loop.
-   */
+  /** Progress from 0 to 1; leave out for the indeterminate two-line wavy loop. */
   value?: number
-  /**
-   * Full drawn height in points (default the 10dp with-wave row).
-   * NaN/±Infinity → default; finite values < 4 → 4.
-   */
+  /** Full drawn height in points (default the 10dp row); finite values < 4 clamp to 4. */
   height?: number
   /** Wave color; defaults to the theme-reactive active-indicator role. */
   color?: string
   /** Track color; defaults to the theme-reactive track role. */
   trackColor?: string
-  /**
-   * Wave height above/below the centerline in points (default the 3dp
-   * row). NaN/±Infinity → default; otherwise clamped to
-   * [0.5, height/2 − 1] so the wave always fits the bar.
-   */
+  /** Wave height around the centerline in points (default 3, clamped to [0.5, height/2 − 1]). */
   amplitude?: number
-  /**
-   * Distance between wave crests in points (default the 40dp determinate
-   * / 20dp indeterminate rows). NaN/±Infinity → default; otherwise
-   * clamped to [8, 400].
-   */
+  /** Crest-to-crest distance in points (default 40 determinate / 20 indeterminate, clamped to [8, 400]). */
   wavelength?: number
-  /**
-   * The 4dp stop-indicator dot at the track's end (determinate only;
-   * default true).
-   */
+  /** The 4dp stop dot at the track's end (determinate only, default true). */
   stopIndicator?: boolean
   testID?: string
   /** Announced to assistive technologies (default "Loading"). */
   accessibilityLabel?: string
-  /** Extra classes, merged after the indicator's own (later classes win). */
+  /** Layout-only; visual overrides go through `style`, which merges last. */
   class?: string
+  /** Extra style, merged over the component's own (wins). */
   style?: any
 }
 
 export interface CircularWavyProgressProps {
-  /**
-   * Rendered square edge in points — the ring's outer diameter (default
-   * the 48dp with-wave row). NaN/±Infinity → default; finite values
-   * clamped to [12, 400].
-   */
+  /** Outer diameter in points (default the 48dp row, clamped to [12, 400]). */
   size?: number
   /** Wave color; defaults to the theme-reactive active-indicator role. */
   color?: string
-  /**
-   * Track color; the indeterminate loop draws NO track unless this is
-   * passed (androidx default transparent).
-   */
+  /** Track color; the indeterminate loop draws no track unless this is passed (androidx default transparent). */
   trackColor?: string
-  /**
-   * Radial wave depth above/below the base radius in points (default the
-   * 1.6dp row). NaN/±Infinity → default; otherwise clamped to
-   * [0.5, size/4 − strokeWidth/4].
-   */
+  /** Radial wave depth in points (default 1.6, clamped to [0.5, size/4 − strokeWidth/4]). */
   amplitude?: number
-  /**
-   * Wave count around the ring — an explicit override (clamped 3..24);
-   * when absent the count derives from `wavelength`
-   * (waves = round(2πr / wavelength)).
-   */
+  /** Wave count around the ring, clamped 3..24; derived from `wavelength` when absent. */
   waves?: number
-  /**
-   * Distance between wave crests in points (default the 15dp row); the
-   * wave count derives from it when `waves` is not given.
-   */
+  /** Crest-to-crest distance in points (default 15); derives the wave count when `waves` is absent. */
   wavelength?: number
-  /**
-   * Stroke thickness in points (default 4). NaN/±Infinity → default;
-   * otherwise clamped to [1, size/4].
-   */
+  /** Stroke thickness in points (default 4, clamped to [1, size/4]). */
   strokeWidth?: number
-  /**
-   * Leave true (the default) for the looping wavy ring — the wavy family
-   * is indeterminate first. `false` renders the determinate wavy arc
-   * spanning `value` (0..1) with the amplitude envelope.
-   */
+  /** Default true: the looping wavy ring. `false` renders `value` as a determinate wavy arc. */
   indeterminate?: boolean
-  /**
-   * Determinate progress from 0 to 1; only used when `indeterminate` is
-   * false.
-   */
+  /** Determinate progress 0..1; used when `indeterminate` is false. */
   value?: number
   testID?: string
   /** Announced to assistive technologies (default "Loading"). */
   accessibilityLabel?: string
-  /** Extra classes, merged after the indicator's own (later classes win). */
+  /** Layout-only; visual overrides go through `style`, which merges last. */
   class?: string
+  /** Extra style, merged over the component's own (wins). */
   style?: any
 }
 
-/**
- * The MD3 linear progress indicator: the 4dp flat bar (determinate with
- * gap + stop dot, or the official two-line indeterminate cycle), or the
- * Expressive wavy form via `shape="wavy"` (the hub's Shape configuration —
- * the same renderers `WavyLinearProgress` drives).
- */
+/** The linear progress bar: the 4dp flat form, or the Expressive wavy form via `shape="wavy"`. */
 export function LinearProgress(props: LinearProgressProps) {
   const wavy = props.shape === 'wavy'
   const height = props.height
@@ -327,12 +229,7 @@ export function LinearProgress(props: LinearProgressProps) {
   )
 }
 
-/**
- * The MD3 circular progress indicator: the 40dp flat ring (determinate
- * with gap, or the 6s rotation/sweep indeterminate cycle), or the
- * Expressive wavy form via `shape="wavy"` (48dp default — the same
- * renderers `CircularWavyProgress` drives).
- */
+/** The circular progress ring: the 40dp flat form, or the Expressive wavy ring via `shape="wavy"`. */
 export function CircularProgress(props: CircularProgressProps) {
   const wavy = props.shape === 'wavy'
   const size = props.size
@@ -398,11 +295,7 @@ export function CircularProgress(props: CircularProgressProps) {
   )
 }
 
-/**
- * The Expressive wavy linear indicator (the hub's wavy Shape at the wavy
- * geometry): indeterminate by default; pass `value` for the determinate
- * wavy bar (gap + stop dot + the 0.1/0.95 amplitude flatline).
- */
+/** The Expressive wavy linear bar: indeterminate by default, determinate when `value` is given. */
 export function WavyLinearProgress(props: WavyLinearProgressProps) {
   const height = props.height
   const stop = props.stopIndicator ?? true
@@ -441,12 +334,7 @@ export function WavyLinearProgress(props: WavyLinearProgressProps) {
   )
 }
 
-/**
- * The Expressive wavy ring (the hub's circular wavy geometry): the
- * indeterminate rotating wavy arc by default (the flat ring's exact 6s
- * choreography with the wave riding the arc); `indeterminate={false}`
- * renders the determinate wavy arc spanning `value`.
- */
+/** The Expressive wavy ring: looping by default, determinate when `indeterminate` is false. */
 export function CircularWavyProgress(props: CircularWavyProgressProps) {
   return (
     <>
@@ -486,14 +374,6 @@ export function CircularWavyProgress(props: CircularWavyProgressProps) {
   )
 }
 
-/* ═══════════════════════ internal implementations ═════════════════════ */
-
-/**
- * Shared props of the internal implementations: the color overrides stay
- * `undefined` when unset (the draw resolves the roles); the wavy geometry
- * props stay raw (possibly undefined) so the guard policy applies
- * reactively.
- */
 interface ImplProps {
   color?: string
   trackColor?: string | null
@@ -503,12 +383,6 @@ interface ImplProps {
   style?: any
 }
 
-/**
- * The ink/track colors for a draw: the per-instance overrides win, else
- * the merged common roles resolve (reactive — the draw re-records on
- * theme/appearance changes). The stop dot has no per-instance override
- * (no legacy prop) — it rides the common row.
- */
 function drawColors(
   props: ImplProps,
   tokens: ComponentTokenTree<ProgressTokenContract>,
@@ -521,21 +395,14 @@ function drawColors(
   }
 }
 
-/**
- * A shape row → the canvas cap it draws: corner-full is the round cap; the
- * deprecated corner-none rows would be butt caps. Non-none corners still ride
- * the round cap (nsh strokes have no per-corner radius).
- */
+/** A shape row → the canvas cap: `none` draws butt, every other corner the round cap. */
 function capForShape(shape: string): 'round' | 'butt' {
   return shape === 'none'
     ? 'butt'
     : 'round'
 }
 
-/**
- * The stop dot: the hub's corner-full row draws a circle; a corner-none
- * override draws the square marker instead (no current token uses it).
- */
+/** The stop dot: `full` draws a circle, a `none` override the square marker (no current token uses it). */
 function fillStopMarker(
   cx: any,
   x: number,
@@ -552,8 +419,6 @@ function fillStopMarker(
   }
   cx.fill()
 }
-
-/* ── linear · flat ─────────────────────────────────────────────────────── */
 
 function DeterminateLinear(
   props: ImplProps & { value: number, height?: number, stop: boolean },
@@ -619,12 +484,7 @@ function DeterminateLinear(
   )
 }
 
-/**
- * The official indeterminate linear: two EmphasizedAccelerate lines
- * chasing each other over the 1750ms cycle, the track split around them
- * with the 4dp gap (androidx drawIndeterminateLinearIndicator; the
- * presence conditionals are the node emulations above).
- */
+/** The official indeterminate linear: two EmphasizedAccelerate lines over the 1750ms cycle, the track split around them. */
 function IndeterminateLinear(props: ImplProps & { height?: number }) {
   const tokens = useCompTokens<ProgressTokenContract>('progressIndicator', PROGRESS_TOKENS)
   const md = useMaterialTheme()
@@ -667,8 +527,6 @@ function IndeterminateLinear(props: ImplProps & { height?: number }) {
         ).gapFraction
         const span = width - activeStroke // barEnd − barStart (round caps inset)
         const at = (f: AnimatedNode) => f.mul(span).add(activeStroke / 2)
-        // Track segment 1: from line 1's head to the end (full width at
-        // the cycle start, collapsing once the head nears the end).
         if (colors.trackVisible) {
           cx.lineCap = capForShape(tokens.track.shape())
           cx.lineWidth = trackStroke
@@ -680,7 +538,6 @@ function IndeterminateLinear(props: ImplProps & { height?: number }) {
           cx.stroke()
           cx.globalAlpha = 1
         }
-        // Line 1.
         cx.lineCap = capForShape(tokens.activeIndicator.shape())
         cx.lineWidth = activeStroke
         cx.strokeStyle = colors.ink
@@ -688,8 +545,6 @@ function IndeterminateLinear(props: ImplProps & { height?: number }) {
         cx.moveTo(at(tail1), mid)
         cx.lineTo(at(head1), mid)
         cx.stroke()
-        // Track segment 2: between the lines (right of line 2's head, left
-        // of line 1's tail).
         if (colors.trackVisible) {
           cx.lineCap = capForShape(tokens.track.shape())
           cx.lineWidth = trackStroke
@@ -701,7 +556,6 @@ function IndeterminateLinear(props: ImplProps & { height?: number }) {
           cx.stroke()
           cx.globalAlpha = 1
         }
-        // Line 2.
         cx.lineCap = capForShape(tokens.activeIndicator.shape())
         cx.lineWidth = activeStroke
         cx.strokeStyle = colors.ink
@@ -709,7 +563,6 @@ function IndeterminateLinear(props: ImplProps & { height?: number }) {
         cx.moveTo(at(tail2), mid)
         cx.lineTo(at(head2), mid)
         cx.stroke()
-        // Track segment 3: left of line 2's tail (no following head).
         if (colors.trackVisible) {
           cx.lineCap = capForShape(tokens.track.shape())
           cx.lineWidth = trackStroke
@@ -725,8 +578,6 @@ function IndeterminateLinear(props: ImplProps & { height?: number }) {
     />
   )
 }
-
-/* ── circular · flat ───────────────────────────────────────────────────── */
 
 function DeterminateRing(
   props: ImplProps & { value: number, size?: number, strokeWidth?: number },
@@ -783,13 +634,7 @@ function DeterminateRing(
   )
 }
 
-/**
- * The official indeterminate ring: the 6s cycle — global rotation 1080°
- * linear, an additional +360° in four 90°/300ms decelerate steps (holds
- * between), and the arc progress sweeping 0.1→0.87→0.1 (Standard easing
- * to the max). The whole canvas rotation composes into the start angle;
- * no track unless `trackColor` is passed (androidx default transparent).
- */
+/** The official indeterminate ring: the 6s cycle's rotation and sweep, no track unless `trackColor` is passed. */
 function IndeterminateRing(props: ImplProps & { size?: number, strokeWidth?: number }) {
   const tokens = useCompTokens<ProgressTokenContract>('progressIndicator', PROGRESS_TOKENS)
   const md = useMaterialTheme()
@@ -814,15 +659,11 @@ function IndeterminateRing(props: ImplProps & { size?: number, strokeWidth?: num
         const trackStroke = tokens.circular.track.thickness()
         const c = s / 2
         const r = Math.max(0, c - activeStroke / 2)
-        // The arc starts at 12 o'clock and sweeps clockwise; androidx
-        // rotates the whole canvas (global + additional) — composed here
-        // into the start angle.
+        // 12 o'clock; androidx rotates the whole canvas, composed into the start angle here.
         const startRad = rotationDeg.add(270).mul(Math.PI / 180)
         const sweepRad = progress.mul(TWO_PI)
         if (props.trackColor !== undefined) {
-          // androidx draws the (normally transparent) track behind the
-          // arc with the same gap sweep as the determinate form;
-          // min(sweep, gap) rides a piecewise node on the progress value.
+          // The normally transparent track: the determinate form's gap sweep, min(sweep, gap) as a node.
           const gapRad
             = ((tokens.circular.trackActiveIndicatorSpace() + activeStroke) / (Math.PI * s)) * TWO_PI
           const gapApplied = progress.interpolate({
@@ -848,8 +689,6 @@ function IndeterminateRing(props: ImplProps & { size?: number, strokeWidth?: num
   )
 }
 
-/* ── linear · wavy ─────────────────────────────────────────────────────── */
-
 function DeterminateWavyLinear(
   props: ImplProps & {
     value: number
@@ -861,8 +700,6 @@ function DeterminateWavyLinear(
 ) {
   const tokens = useCompTokens<ProgressTokenContract>('progressIndicator', PROGRESS_TOKENS)
   const md = useMaterialTheme()
-  // The wave phase (2π/s) and the amplitude envelope (timed on value
-  // changes) are nodes; the vertices re-record when `value` changes.
   const phase = wavePhase()
   const env = amplitudeEnvelope(() => props.value, md)
   const height = () => props.height ?? tokens.linear.withWave.height()
@@ -951,13 +788,7 @@ function DeterminateWavyLinear(
   )
 }
 
-/**
- * The indeterminate wavy linear: the SAME two-line choreography as the
- * flat form, each line a wave sampled at fixed fractional positions
- * between its node endpoints (the phase is anchored to absolute x, so the
- * shape travels through the moving segment at the official 1 λ/s).
- * Amplitude is constant (androidx) — the pre-rebuild breathing is gone.
- */
+/** The indeterminate wavy linear: the flat form's two-line choreography, each line a wave anchored to absolute x. */
 function IndeterminateWavyLinear(
   props: ImplProps & { height?: number, amplitude?: number, wavelength?: number },
 ) {
@@ -1018,8 +849,6 @@ function IndeterminateWavyLinear(
         const barStart = g.stroke / 2
         const k = TWO_PI / g.wavelength
         cx.lineJoin = 'round'
-        // The straight track segments (androidx splits the track around
-        // the lines with the gap — the same node emulations as flat).
         const trackSeg = (from: AnimatedNode, to: AnimatedNode | number, gateNode: AnimatedNode) => {
           if (!colors.trackVisible)
             return
@@ -1039,8 +868,6 @@ function IndeterminateWavyLinear(
           cx.globalAlpha = 1
         }
         trackSeg(segmentStartAfter(head1, gapFraction), 1, collapseAfter(head1, gapFraction, g.stroke))
-        // Line 1 as a wave: vertices at fixed fractions between the moving
-        // endpoints; sin(k·x − 2π·phase) through the node tables.
         const waveLine = (tail: AnimatedNode, head: AnimatedNode) => {
           cx.lineCap = capForShape(tokens.activeIndicator.shape())
           cx.lineWidth = g.stroke
@@ -1097,22 +924,10 @@ function atX(f: AnimatedNode, barStart: number, span: number): AnimatedNode {
   return f.mul(span).add(barStart)
 }
 
-/* ── circular · wavy ───────────────────────────────────────────────────── */
-
-/**
- * Samples per wave around the ring: 8 keeps the polyline smooth at any
- * wave count (all vertices evaluated natively). Shared by the determinate
- * ring's steps and the indeterminate arc's sample grid.
- */
+/** Samples per wave around the ring: 8 keeps the polyline smooth at any wave count. */
 const RING_SAMPLES_PER_WAVE = 8
 
-/**
- * The indeterminate wavy-arc sample topology (pure; the draw and the
- * tests share this one spec): the ring splits into `samples`
- * single-sample stroked sub-paths (8 per wave — the closed-loop grid),
- * and the moving arc boundary fades over `fadeTurns` of arc length
- * (≈ 2.5 samples) through per-sample animated globalAlpha.
- */
+/** The wavy arc's sample grid: 8 single-sample sub-paths per wave, the moving boundary fading over ~2.5 samples. */
 export function wavyArcTopology(waves: number): {
   samples: number
   samplesPerWave: number
@@ -1123,34 +938,20 @@ export function wavyArcTopology(waves: number): {
 }
 
 /**
- * The per-sample visibility gate (pure spec of the draw's node chain —
- * the draw expresses exactly this as sub/div/interpolate on globalAlpha):
- * 0 when the sample sits beyond the arc end (`dTurns > progress`), 1 one
- * fade in, linear in between (the interpolate clamps both sides). The
- * gate rides globalAlpha, NOT stroke width: the web canvas IGNORES a
- * `lineWidth = 0` assignment (the Canvas2D spec keeps the previous
- * value), leaving a hairline — alpha 0 renders nothing on every engine.
+ * The per-sample visibility gate: 0 beyond the arc end, 1 one fade in, linear between.
+ *
+ * TODO(nsh): the gate rides `globalAlpha` because the web canvas IGNORES a `lineWidth = 0` assignment
+ * and leaves a hairline — remove when the setter honours 0.
  */
 export function wavyArcGate(progress: number, dTurns: number, fadeTurns: number): number {
   return Math.min(1, Math.max(0, (progress - dTurns) / fadeTurns))
 }
 
 /**
- * The indeterminate wavy ring: androidx's ROTATING WAVY ARC on the flat
- * ring's exact 6s values (shared indeterminateCycle — internal/
- * CircularWavyProgressModifiers.kt), zero JS per frame. The sample grid
- * is static; the ARC lives in the node math: each sample's arc-length
- * coordinate d_i = ((θ_i − rot) mod 2π)·r moves with the rotation, the
- * wave reads ARC LENGTH from the arc start (androidx anchor,
- * sin(waves·2π·d_i − 2π·phase) through the sine tables at the official
- * 1 λ/s), and per-sample visibility gates the sweep through ANIMATED
- * globalAlpha (wavyArcGate — alpha 0 renders nothing on every engine;
- * the linear form's zero-width trick is NOT portable to the web canvas,
- * which ignores a `lineWidth = 0` assignment and leaves a hairline).
- * Residue: the arc ends FADE through the ~2.5-sample alpha gate instead of
- * crisp round caps; single-sample sub-paths meet in overlapping round caps
- * (no joins, sub-pixel bumps). No track unless `trackColor` is passed (then
- * the FLAT track arc, as androidx draws).
+ * The indeterminate wavy ring: androidx's rotating wavy arc on the flat ring's 6s cycle, zero JS per frame.
+ *
+ * NOTE: the arc ends fade through the ~2.5-sample alpha gate instead of crisp round caps, and
+ * single-sample sub-paths meet in overlapping round caps (no joins, sub-pixel bumps).
  */
 function IndeterminateWavyRing(
   props: ImplProps & {
@@ -1189,13 +990,10 @@ function IndeterminateWavyRing(
         const { samples, fadeTurns } = wavyArcTopology(waves)
         cx.lineCap = capForShape(tokens.activeIndicator.shape())
         cx.lineJoin = 'round'
-        // The arc start: 12 o'clock (0.75 turns) + the composed rotation,
-        // in turns; negated once so every sample resolves
-        // (θ_i − rot) mod 1 with a single static add.
+        // 12 o'clock (0.75 turns) + the composed rotation, negated once so every sample resolves (θ_i − rot) mod 1.
         const negRotTurns = cycle.rotationDeg.div(360).add(0.75).mul(-1)
         if (props.trackColor !== undefined) {
-          // androidx draws the (normally transparent) FLAT track behind
-          // the wavy arc with the same gap sweep as the flat form.
+          // The normally transparent FLAT track, with the determinate form's gap sweep.
           const size = geo().size
           const rotRad = negRotTurns.mul(-TWO_PI)
           const sweepRad = cycle.progress.mul(TWO_PI)
@@ -1213,9 +1011,7 @@ function IndeterminateWavyRing(
           cx.arc(c, c, r, trackStart, trackStart.add(TWO_PI).sub(sweepRad).sub(gapApplied.mul(2)))
           cx.stroke()
         }
-        // One node chain per sample: d_i in turns (moves with the arc),
-        // the wave radius off the arc length, the xy vertex, the alpha
-        // gate. The node chain mirrors the pure wavyArcGate spec above.
+        // One node chain per sample: d_i in turns, the wave radius off the arc length, the vertex, the alpha gate.
         const xs: AnimatedNode[] = []
         const ys: AnimatedNode[] = []
         const alphas: AnimatedNode[] = []
@@ -1237,9 +1033,7 @@ function IndeterminateWavyRing(
               }),
           )
         }
-        // Single-sample stroked sub-paths: adjacent ones share the vertex
-        // and their round caps overlap into a continuous stroke wherever
-        // their alphas agree (mid-arc); the boundary fades per sample.
+        // Single-sample sub-paths: adjacent round caps overlap into a continuous stroke where their alphas agree.
         cx.lineWidth = strokeWidth
         cx.strokeStyle = colors.ink
         for (let i = 0; i < samples; i++) {
@@ -1256,13 +1050,7 @@ function IndeterminateWavyRing(
   )
 }
 
-/**
- * The determinate wavy arc: spans `value` from the top with the
- * amplitude envelope flatlining outside 0.1..0.95 (androidx
- * indicatorAmplitude), the 4dp-gap track behind, the wave traveling at
- * 1 λ/s. The wave number is waves/radius (exact closure for the derived
- * count).
- */
+/** The determinate wavy arc: `value` of the ring, the amplitude envelope and the gap-split track. */
 function DeterminateWavyRing(
   props: ImplProps & {
     value: number

@@ -1,15 +1,5 @@
 /**
- * The range header — the hub's range anatomy "Headline" / "Selected date
- * range" (date-pickers/guidelines.md:111, "13. Selected date range start
- * date") and androidx's `DateRangePickerDefaults.DateRangePickerHeadline`
- * (`DateRangePicker.kt:414-522`).
- *
- * androidx draws the start, a "-" delimiter and the end, and exposes the row
- * as ONE element: `clearAndSetSemantics { contentDescription = "$start:
- * $verbose, $end: $verbose" }` with a polite live region (`:497-518`). The
- * visible texts are therefore hidden from assistive technologies and the row
- * carries the composed name; the change announcement rides the family's
- * `announce()` channel instead (one announcement per change, not two).
+ * The range header: the supporting label and the start–end headline row.
  *
  * References:
  * - .agents/skills/material-design/references/components/date-pickers/
@@ -26,18 +16,12 @@ import { useCompTokens } from '../../foundation/token/component-tokens'
 import { DATE_RANGE_PICKER_TOKEN_NAME, DATE_RANGE_PICKER_TOKENS } from './tokens'
 
 /**
- * The range header's spoken no-selection phrases — androidx takes them from
- * strings.xml (`DatePickerNoSelectionDescription`), which is not in the
- * vendored source, so the family states the same meaning in its own words.
+ * NOTE: androidx takes the spoken no-selection phrases from strings.xml (not in the vendored source),
+ * so the family words them itself.
  */
 const NO_START = 'No start date selected'
 const NO_END = 'No end date selected'
-/**
- * The range header: the supporting label (the hub anatomy's "Supporting
- * text") and the start–end headline in the 128dp header box
- * (`range-selection.header.*`). See the module header.
- */
-
+/** The range header: the supporting label and the start–end row in the 128dp box. */
 export function DateRangeHeadline(props: {
   start?: string
   end?: string
@@ -88,8 +72,7 @@ export function DateRangeHeadline(props: {
               {props.label}
             </Text>
           )}
-      {/* The start–end row is the ONE element androidx's clearAndSetSemantics
-          names; its visible texts are decoration for assistive technologies. */}
+      {/* The row is the one element androidx's clearAndSetSemantics names; its texts are decoration. */}
       <View
         accessible
         role="text"

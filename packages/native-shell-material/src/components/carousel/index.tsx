@@ -1,8 +1,5 @@
 /**
- * MD3 Carousel: the hub's six layouts (multi-browse, uncontained, uncontained
- * multi-aspect, hero, center-aligned hero, full-screen) plus a labelled
- * `fading` extension, resolved from a line-for-line port of the AndroidX
- * keyline providers and arrangement search (./keyline).
+ * MD3 Carousel: the hub's six layouts plus the library's `fading` extension, on ported AndroidX keylines.
  *
  * References:
  * - .agents/skills/material-design/references/components/carousel/
@@ -10,36 +7,12 @@
  * - .agents/skills/material-3/references/androidx-material3/carousel/
  *   {Carousel,Keylines,KeylineList,Arrangement,CarouselParallaxScrollEffect}.kt
  *
- * // UNIMPLEMENTED(role, platform limitation): the CAROUSEL role itself —
- * // AndroidX marks the container `Role.Carousel` (Carousel.kt:368/413) and
- * // the hub says "The carousel container has the **container** role"; nsh's
- * // AccessibilityRole union has neither carousel nor container
- * // (.nsh/types/nsh/types.d.ts:644). The container stays a named `group`
- * // (see the note at the Scroll): a container role keeps the item children
- * // reachable on iOS, while a labelled non-container role would swallow
- * // them. A new role is framework work, not a component fix.
+ * UNIMPLEMENTED(role, platform limitation): nsh's AccessibilityRole has no carousel/container role, so
+ * the container stays a named `group` — a labelled non-container role is ONE iOS element and would
+ * swallow every item.
  *
- * The items are laid out in uniform focal-size slots (the AndroidX pager page
- * size) and each item is re-laid out every scroll frame at the width of the
- * keyline it currently occupies: the provider's mask is reproduced by sizing
- * the item frame to the interpolated keyline width (so the 28dp corners stay
- * true at every width) and translating its CENTER onto the keyline lattice —
- * the frame's center is bound natively, so the motion itself never lags the
- * scroll. Every rendered slot is floored at the page's 40dp minimum small
- * width (specs.md / guidelines.md), so no visible frame ever renders below it;
- * the contained layouts also clip at the content padding (specs.md: only the
- * uncontained layout bleeds over it), so the off-arrangement filler never
- * shows at rest and guidelines.md's "items must be fully visible on-screen"
- * holds for every resting arrangement. The provider's END SHIFT
- * (`Strategy.getEndKeylineSteps`) is a second lattice blended in over the
- * last `shiftEnd` points — the arrangement's trailing keylines move before
- * the focal and the pivot slides to the trailing edge — so the last items
- * reach the focal keyline with the arrangement intact instead of stopping
- * short. nsh
- * limits: the item's content reflows into the visible width instead of being
- * centre-cropped (AndroidX lays it out at the full focal width and clips), the
- * headless engine does not apply `snapToOffsets`, and the parallax translation
- * and the fading alpha stay visual evidence.
+ * NOTE: an item's content reflows into its visible width instead of being centre-cropped; the headless
+ * engine applies no `snapToOffsets`; the parallax translation and the fading alpha stay visual evidence.
  */
 
 import type { AnimatedNode, AnimatedValue, Bounds, JSX, Point, ScrollRef, ViewRef, ViewStyle } from 'nsh'
@@ -67,8 +40,7 @@ import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { cornerRadiusFrom } from '../../foundation/token/read'
 import { Button, IconButton } from '../button'
 
-// Design-data view + the ported keyline geometry live in ./keyline (pure,
-// pinned against the AndroidX fixtures); re-exported for one public surface.
+// Keyline geometry lives in ./keyline (pure, ported from AndroidX).
 import {
   CAROUSEL_DEFAULTS,
   clamp,
@@ -84,15 +56,10 @@ import {
 
 } from './tokens'
 
-// Public surface of the split-out module (data views stay internal).
 export { CAROUSEL_DEFAULTS, createCenterAlignedKeylineList, createLeftAlignedKeylineList, findLowestCostArrangement, fullScreenKeylineList, heroKeylineList, multiBrowseKeylineList, uncontainedKeylineList } from './keyline'
 
 export type { CarouselArrangement, CarouselArrangementSearch, CarouselKeyline, HeroKeylineOptions, MultiBrowseKeylineOptions, UncontainedKeylineOptions } from './keyline'
 export * from './tokens'
-
-// ---------------------------------------------------------------------------
-// Resolved layout for a measured container
-// ---------------------------------------------------------------------------
 
 export type CarouselLayout
   = | 'multi-browse'
@@ -110,12 +77,7 @@ const SNAP_LAYOUTS: ReadonlySet<CarouselLayout> = new Set<CarouselLayout>([
   'full-screen',
 ])
 
-/**
- * The layouts whose item widths follow the keyline lattice as the scroll
- * moves (the provider arrangement layouts). Full-screen keeps one page size
- * per item, and the uncontained layouts never change an item's size
- * (guidelines.md: "since items don't change size").
- */
+/** The layouts whose item widths follow the keyline lattice per scroll frame. */
 const MORPH_LAYOUTS: ReadonlySet<CarouselLayout> = new Set<CarouselLayout>([
   'multi-browse',
   'hero',
@@ -138,16 +100,14 @@ export interface CarouselGeometryOptions {
   /** Per-item aspect ratios for the multi-aspect layout (16:9 max, 9:16 min). */
   aspectRatios?: readonly number[]
   /**
-   * The user asked for less motion (accessibility.md: the parallax is
-   * removed and the items stop changing size — all become the focal size).
+   * Reduced motion (accessibility.md): the parallax goes away and every item becomes the focal size.
    */
   reducedMotion?: boolean
 }
 
 /**
- * The keyline lattice: one slot per provider keyline (the first and last are
- * the anchor-sized fillers), indexed by the provider keyline index. The pivot
- * slot is the first focal keyline, pinned to `focalOffset` in the viewport.
+ * The keyline lattice: one slot per provider keyline, the pivot being the first focal one, pinned to
+ * `focalOffset`. The first and last slots are the anchor-sized fillers.
  */
 export interface CarouselLattice {
   /** The provider keyline index of the pivot (focal) slot. */
@@ -184,9 +144,8 @@ export interface CarouselGeometry {
   /** The unique, ascending offsets handed to the native Scroll. */
   snapOffsets: number[]
   /**
-   * The x of the focal keyline in the Scroll's viewport (the selection
-   * reference): the inner area's origin for the clipped layouts, the
-   * container's for the free-scrolling ones.
+   * The focal keyline's x in the Scroll's viewport: the inner area's origin for the clipped layouts,
+   * the container's for the free-scrolling ones.
    */
   focalOffset: number
   /** The index of the first focal item of the provider's arrangement. */
@@ -207,12 +166,7 @@ export interface CarouselGeometry {
   initialOffset: number
   /** The keyline lattice (empty for the non-morphing layouts). */
   lattice: CarouselLattice
-  /**
-   * The lattice at the end of the list: the provider's end-shift step
-   * (Strategy.kt `getEndKeylineSteps`) — the arrangement's trailing keylines
-   * move before the focal and the pivot sits at the trailing edge, so the
-   * last items can reach the focal keyline with the arrangement intact.
-   */
+  /** The lattice at the list's end: the provider's end-shift step (`getEndKeylineSteps`). */
   endLattice: CarouselLattice
   /** The scroll offset where the end shift starts (0 when there is none). */
   shiftStart: number
@@ -261,20 +215,10 @@ function EMPTY_GEOMETRY(layout: CarouselLayout, alignment: CarouselAlignment, co
 }
 
 /**
- * Builds the keyline lattice: the slot sizes and viewport centers around the
- * pivot keyline. Slots before/after the provider list continue at the filler
- * size (AndroidX keeps the off-arrangement items pinned near the container
- * edge, which is what the lattice extrapolation reproduces).
- *
- * Every rendered slot is floored at `minSize`, the minimum small item width:
- * the provider's end anchors are AndroidX's internal `AnchorSize` fillers
- * (10dp), but the item they hold is the partially shown preview at the
- * container edge (accessibility.md: "the small carousel item is only partially
- * shown on screen"), and the page's small items are 40–56dp (specs.md,
- * guidelines.md) with only three dynamic widths — so a visible sub-40 frame
- * would break the minimum (and mid-scroll it would even fit fully inside the
- * trailing padding). The visible peek is unchanged either way: the filler's
- * leading edge is the previous keyline's trailing edge + the item spacing.
+ * Builds the lattice around the pivot keyline. Slots beyond the provider list continue at the filler
+ * size and keyline spacing, which is what keeps the off-arrangement items near the container edge.
+ * Every slot is floored at the minimum small item width (the page's 40–56dp small items), because
+ * AndroidX's 10dp end anchors would otherwise render a sub-40 visible frame.
  */
 function buildLattice(
   sizes: number[],
@@ -317,12 +261,8 @@ function resolveLattice(
 }
 
 /**
- * The lattice at the end of the list (Strategy.kt `getEndKeylineSteps`): the
- * arrangement's trailing keylines move before the focal keyline, so the last
- * items can sit at the focal keyline with the arrangement intact and the
- * focal pinned to the trailing edge (AndroidX
- * `isLastFocalItemAtEndOfContainer`). The slots after the focal take the
- * filler size.
+ * The lattice at the list's end (`getEndKeylineSteps`): the trailing keylines move before the focal so
+ * the last items reach it with the arrangement intact; the slots after the focal take the filler size.
  */
 function resolveEndLattice(
   keylines: CarouselKeyline[],
@@ -351,11 +291,7 @@ function resolveEndLattice(
   return buildLattice(sizes, pivot, focalOffset, spacing, anchorSize)
 }
 
-/**
- * One lattice slot at a (possibly fractional) offset from the pivot: the
- * interpolated item size and its viewport center. Slots outside the provider
- * list keep the anchor size and continue at the keyline spacing.
- */
+/** One lattice slot at a (possibly fractional) offset from the pivot: its interpolated size and center. */
 export function carouselLatticeSlot(
   lattice: CarouselLattice,
   offset: number,
@@ -391,12 +327,8 @@ export function carouselLatticeSlot(
 }
 
 /**
- * Resolves the official geometry for one measured container: the paddings, the
- * provider's keyline arrangement, the item widths at the rest arrangement,
- * the uniform layout slots, the keyline lattice, the snap offsets and the
- * content width. The arrangement layouts morph — their rendered widths follow
- * the lattice per scroll frame (`carouselFrameAt`); the uncontained layouts
- * keep one item size.
+ * The geometry for one measured container: paddings, the provider's arrangement, the rest item widths,
+ * the layout slots, the lattice, the snap offsets and the content width.
  */
 export function resolveCarouselGeometry(
   options: CarouselGeometryOptions,
@@ -452,8 +384,6 @@ export function resolveCarouselGeometry(
     })
   }
 
-  // The layouts that keep one item size (uncontained / multi-aspect /
-  // full-screen): a plain cumulative row, no lattice.
   let keylines: CarouselKeyline[] = []
   let widths: number[] = []
   let focalSize = 0
@@ -505,9 +435,8 @@ export function resolveCarouselGeometry(
       : 0
   const maxScrollOffset = Math.max(0, contentWidth - containerWidth)
   const snapping = SNAP_LAYOUTS.has(layout)
-  // Start-aligned snap layouts center the focal slot at the leading edge;
-  // centered layouts and the free-scrolling layouts reference the middle of
-  // the carousel (an item crossing the middle is the current one).
+  // Start-aligned snap layouts center the focal slot at the leading edge; centred and free-scrolling
+  // layouts reference the middle of the carousel.
   const focalOffset = snapping
     ? leadingPadding
     + (alignment === 'center'
@@ -557,12 +486,9 @@ export function resolveCarouselGeometry(
 }
 
 /**
- * The provider arrangement layouts (multi-browse, hero and the fading
- * extension): every item is laid out in a focal-size slot (the AndroidX pager
- * page size, so the content geometry never shifts under the finger) and the
- * visible width/position come from the keyline lattice per scroll frame. The
- * slots live inside the Scroll's viewport — the content padding is a clip
- * inset the renderer applies around the Scroll, not content.
+ * The provider arrangement layouts: every item sits in a focal-size slot (the AndroidX pager page size)
+ * and its visible width/position come from the keyline lattice per scroll frame. The slots live inside
+ * the Scroll's viewport — the content padding is a clip inset around it, not content.
  */
 function resolveArrangementGeometry(options: {
   layout: CarouselLayout
@@ -626,17 +552,13 @@ function resolveArrangementGeometry(options: {
     ? 0
     : firstFocal
   const focalSize = Math.max(1, Math.round(nonAnchor[arrangementFocal].size))
-  // accessibility.md reduced motion: "carousel items should no longer expand
-  // as they come into view. All items are the same size." The row flattens to
-  // the focal size, starts on item 0 and stops following the lattice.
+  // accessibility.md reduced motion: every item is the focal size and the lattice is not followed.
   const reduced = options.reducedMotion === true
   const focalIndex = reduced
     ? 0
     : arrangementFocal
   const morphing = !reduced
-  // The Scroll's viewport is the inner area (the content padding is a clip
-  // inset, not content), so the focal keyline and the slots are measured from
-  // its leading edge.
+  // The focal keyline and the slots are measured from the Scroll viewport's leading edge.
   const focalOffset
     = alignment === 'center'
       ? innerWidth / 2
@@ -648,13 +570,9 @@ function resolveArrangementGeometry(options: {
     itemSpacing,
     options.minSmallItemWidth,
   )
-  // The provider's END SHIFT (Strategy.kt `getEndKeylineSteps`): near the end
-  // of the list the focal keyline moves to the trailing edge so the last
-  // items can pin themselves there with the arrangement intact (AndroidX
-  // `isLastFocalItemAtEndOfContainer`). Without it the last items' snap
-  // offsets sit past the content end and the settle bounces back to the
-  // previous item. Reduced motion keeps one size, so it only gets the extra
-  // content the last snap needs.
+  // The provider's END SHIFT (`getEndKeylineSteps`): near the list's end the focal keyline moves to the
+  // trailing edge, or the last items' snap offsets would sit past the content end and the settle would
+  // bounce back.
   const shiftEnd = reduced
     ? 0
     : Math.max(
@@ -677,9 +595,7 @@ function resolveArrangementGeometry(options: {
         options.minSmallItemWidth,
       )
     : lattice
-  // The pager content: one focal-size page per item plus spacing, laid out
-  // inside the viewport (the padding is not part of the content), plus the
-  // end-shift room that lets the last item reach the trailing focal keyline.
+  // One focal-size page per item plus spacing, plus the end-shift room the last snap needs.
   const contentWidth = (itemCount - 1) * stride - shiftEnd + innerWidth
   const maxScrollOffset = Math.max(0, contentWidth - innerWidth)
   const shiftStart = Math.max(0, Math.round(maxScrollOffset) - shiftEnd)
@@ -697,9 +613,8 @@ function resolveArrangementGeometry(options: {
     )
     itemStarts.push(index * stride)
     itemCenters.push(index * stride + focalSize / 2)
-    // An item's rest offset is the scroll that pins it to the focal keyline:
-    // `index*stride` until the end shift starts, then the shifted (halved)
-    // crossing of `offset + shift(offset) = index*stride`.
+    // The scroll that pins the item to the focal keyline: `index*stride` until the end shift starts,
+    // then the shifted crossing of `offset + shift(offset) = index*stride`.
     const plain = index * stride
     itemSnapOffsets.push(
       plain <= shiftStart
@@ -743,16 +658,12 @@ function resolveArrangementGeometry(options: {
   }
 }
 
-/** The resolved item widths for a container (the pure width oracle tests pin). */
+/** The resolved item widths for a container (the pure width oracle). */
 export function carouselItemWidths(options: CarouselGeometryOptions): number[] {
   return resolveCarouselGeometry(options).itemWidths
 }
 
-/**
- * How far the end shift has run at a scroll offset (0..1): the provider's end
- * steps blend in over the last `shiftEnd` points of the scroll, moving the
- * focal keyline from the layout's focal position to the trailing edge.
- */
+/** How far the end shift has run at a scroll offset (0..1). */
 export function carouselShiftProgress(
   geometry: CarouselGeometry,
   scrollOffset: number,
@@ -762,11 +673,7 @@ export function carouselShiftProgress(
   return clamp((scrollOffset - geometry.shiftStart) / geometry.shiftEnd, 0, 1)
 }
 
-/**
- * One lattice slot at a scroll offset: the layout's lattice blended with the
- * end lattice as the end shift runs (the trailing keylines move before the
- * focal, the pivot moves to the trailing edge).
- */
+/** One lattice slot at a scroll offset: the lattice blended with the end lattice as the shift runs. */
 function slotAt(
   geometry: CarouselGeometry,
   scrollOffset: number,
@@ -786,10 +693,8 @@ function slotAt(
 }
 
 /**
- * The continuous scroll position: the (real) item index whose slot sits at
- * the focal keyline. Item i is at the focal keyline when it equals i. The end
- * shift moves the lattice right, which advances the position by the same
- * share of a stride.
+ * The continuous scroll position: the item index whose slot sits at the focal keyline (the end shift
+ * advances it by the same share of a stride).
  */
 export function carouselPosition(geometry: CarouselGeometry, scrollOffset: number): number {
   if (!geometry.morphing || geometry.lattice.stride <= 0)
@@ -799,22 +704,15 @@ export function carouselPosition(geometry: CarouselGeometry, scrollOffset: numbe
     + geometry.focalIndex
 }
 
-/**
- * The Scroll's viewport width: the inner width for the clipped (contained)
- * layouts, the container for the free-scrolling ones (whose padding is
- * content).
- */
+/** The Scroll's viewport width: the inner width for clipped layouts, the container for free-scrolling. */
 export function carouselViewportWidth(geometry: CarouselGeometry): number {
   return geometry.snapping ? geometry.innerWidth : geometry.containerWidth
 }
 
 /**
- * The visible frame of one item at a scroll offset (the AndroidX keyline
- * interpolation): its visible width and its center ride the lattice, so an
- * item shrinks/grows while it moves between keylines (guidelines.md: "items
- * automatically change size and snap into place"). `left` is in CONTENT
- * space (what the Scroll's own coordinates see) in every layout — the
- * viewport position is `left - scrollOffset`.
+ * One item's visible frame at a scroll offset (the AndroidX keyline interpolation): its width and centre
+ * ride the lattice, so it grows/shrinks between keylines. `left` is in CONTENT space in every layout —
+ * the viewport position is `left - scrollOffset`.
  */
 export interface CarouselFrame {
   /** The item's left edge in content space. */
@@ -854,12 +752,9 @@ export function carouselFrameAt(
 }
 
 /**
- * The translateX that pins an item's CENTER to the keyline lattice (0 for a
- * non-morphing layout, whose frame already sits at its layout position). The
- * item's layout slot is uniform — the content geometry never changes — so
- * this is the whole visible motion; it is piecewise linear in the scroll
- * offset (one stop per keyline the item passes), which is what lets the
- * component bind it natively and run it on the UI thread.
+ * The translateX that pins an item's centre to the lattice (0 for a non-morphing layout). The layout slot
+ * is uniform, so this is the whole visible motion, piecewise linear in the scroll — which is what lets
+ * it bind natively.
  */
 export function carouselCenterOffset(
   geometry: CarouselGeometry,
@@ -873,10 +768,8 @@ export function carouselCenterOffset(
 }
 
 /**
- * The native translateX that pins an item's CENTER to the keyline lattice
- * (`carouselCenterOffset` as an interpolate node). The width itself is
- * re-laid out per frame and is centred on this translated center, so a frame
- * of width lag only moves the item's edges — never the item's position.
+ * `carouselCenterOffset` as a native interpolate node. The width is re-laid out per frame and centred
+ * on this node, so a lagging frame only moves the item's edges, never its position.
  */
 export function carouselCenterTranslate(
   geometry: CarouselGeometry,
@@ -893,8 +786,7 @@ export function carouselCenterTranslate(
   const inputRange: number[] = []
   const outputRange: number[] = []
   for (let slot = first; slot >= last; slot--) {
-    // The offset where the item's slot is `slot`: the plain crossing until
-    // the end shift starts, then the shifted (halved) one.
+    // The offset where the item's slot is `slot`: the plain crossing until the end shift, then the halved one.
     const plain = geometry.initialOffset + (index - slot - geometry.focalIndex) * stride
     const offset = plain <= geometry.shiftStart
       ? plain
@@ -954,18 +846,14 @@ export function carouselItemAspectRatio(item: unknown): number | undefined {
 // extension)
 // ---------------------------------------------------------------------------
 
-/**
- * CarouselParallaxScrollEffect.kt `getMaskIntensity`: the share of an item's
- * width it may translate as it enters/leaves, by aspect ratio.
- */
+/** `getMaskIntensity`: the share of an item's width it may translate as it enters/leaves, by aspect. */
 export function carouselMaskIntensity(itemWidth: number, itemHeight: number): number {
   if (itemWidth <= 0 || itemHeight <= 0)
     return 0
   const aspectRatio = itemWidth / itemHeight
   const maxAspect = 16 / 9
   const minAspect = 9 / 16
-  // Ported branch-for-branch (the exact bounds included: exactly 16:9 falls
-  // through to 1/4 in the AndroidX source).
+  // Ported branch-for-branch, exact bounds included (exactly 16:9 falls through to 1/4 in AndroidX).
   if (aspectRatio > maxAspect)
     return 1 / 2
   if (aspectRatio < maxAspect && aspectRatio > 1) {
@@ -995,11 +883,7 @@ export interface CarouselParallaxState {
   maskEnd: number
 }
 
-/**
- * CarouselParallaxScrollEffect.kt `calculateItemInfo`: the item enters with
- * negative parallax and leaves with positive parallax, scaled by
- * [[carouselMaskIntensity]].
- */
+/** `calculateItemInfo`: negative parallax entering, positive leaving, scaled by `carouselMaskIntensity`. */
 export function carouselParallax(input: CarouselParallaxInput): CarouselParallaxState {
   const size = input.itemWidth
   const height = input.itemHeight
@@ -1043,9 +927,8 @@ export function carouselParallax(input: CarouselParallaxInput): CarouselParallax
 }
 
 /**
- * The library's `fading` extension: alpha 1 while the item is comfortably
- * visible, falling linearly to 0 as it leaves (fading over its trailing
- * half), so items dissolve instead of being cut by the viewport edge.
+ * The library's `fading` extension: alpha 1 while the item is comfortably visible, falling to 0 as it
+ * leaves (over its trailing half), so items dissolve instead of being cut by the viewport edge.
  */
 export function carouselFadeAlpha(input: {
   itemStart: number
@@ -1065,10 +948,8 @@ export function carouselFadeAlpha(input: {
 }
 
 /**
- * The `fading` extension's alpha for one item at a scroll offset: read from
- * the item's VISIBLE frame in the Scroll's viewport (the morphing frame
- * leaves later than its unmasked slot does). 1 while the item is comfortably
- * visible, falling to 0 as it leaves.
+ * The `fading` alpha at a scroll offset, read from the item's VISIBLE frame (the
+ * morphing frame leaves later than its unmasked slot does).
  */
 export function carouselItemAlpha(
   geometry: CarouselGeometry,
@@ -1116,29 +997,16 @@ export interface CarouselColors {
   boxShadow: string | undefined
   /** `hover.container.elevation.boxShadow` (level1 — the one lifting row). */
   hoverShadow: string
-  /**
-   * `focus.container.elevation.boxShadow` (level0 → "none": the focus row
-   * must CANCEL the hover lift, the Card `focusShadow` rule).
-   */
+  /** `focus.container.elevation.boxShadow`: "none", so the focus row CANCELS the hover lift. */
   focusShadow: string
-  /**
-   * `pressed.container.elevation.boxShadow` (level0 → "none": a pressed
-   * item must not keep the hover lift either).
-   */
+  /** `pressed.container.elevation.boxShadow`: "none", so a pressed item keeps no hover lift. */
   pressedShadow: string
   /** The item corner radius in points (`container.shape` = extra-large, 28dp). */
   corner: number
-  /**
-   * The optional with-outline variant's ENABLED rule
-   * (`withOutline.outline.{color,width}`), painted on the native outline
-   * channel for an item the `outlinedItems` prop selects.
-   */
+  /** The with-outline variant's enabled rule, painted on the native outline channel. */
   outline: string
   outlineWidth: number
-  /**
-   * The variant's per-state outline colors: hover/pressed = `outline`,
-   * focus = `on-surface` (`withOutline.<state>.outline.color`).
-   */
+  /** The variant's per-state outline colours: hover/pressed `outline`, focus `on-surface`. */
   outlineHover: string
   outlineFocus: string
   outlinePressed: string
@@ -1149,25 +1017,19 @@ export interface CarouselColors {
   /** `disabled.container.elevation.boxShadow` (`undefined` at level0). */
   disabledShadow: string | undefined
   /**
-   * The native focus-indicator ring (`focus.indicator.*`). Thickness and
-   * offset fall back to the hub's 3dp / 2dp while the sys rows are null.
+   * The native focus-indicator ring. Thickness and offset fall back to the hub's 3dp / 2dp while the sys
+   * rows are null.
    */
   focusRing: ViewStyle
 }
 
-/**
- * specs.md Focus indicator, used while `md.sys.state.focusIndicator` publishes
- * no thickness or outer offset. A theme that assigns the component rows wins.
- */
+/** specs.md Focus indicator: the fallback while `md.sys.state.focusIndicator` publishes no values. */
 const FOCUS_RING_THICKNESS = 3
 const FOCUS_RING_OFFSET = 2
 
 /**
- * The hub's `focus.indicator.*` ring as an nsh OUTLINE (the native channel
- * for a line outside the border — the Switch/SegmentedButton precedent). The
- * pinned snapshots publish no numeric thickness/offset, so a null sys read
- * falls back to the hub's resolved 3dp thickness and 2dp outer offset; a
- * theme that assigns the rows gets that ring instead.
+ * The set's `focus.indicator.*` ring as an nsh OUTLINE (the channel for a line outside the border): a null
+ * sys read falls back to the hub's 3dp / 2dp; a theme that assigns the rows gets its own.
  */
 export function carouselFocusIndicator(
   tokens: ComponentTokenTree<CarouselTokenContract>,
@@ -1181,25 +1043,14 @@ export function carouselFocusIndicator(
 }
 
 /**
- * The nsh shadow channel of one STATE elevation row. Level 0 (`boxShadow`
- * null) is emitted as `"none"` — not `undefined` — so a state style CLEARS a
- * shadow another (higher-priority) state left behind: a focused or pressed
- * item must not keep the hover lift. This is the Card `styles.ts` `shadow()`
- * rule (a state row owns its elevation; `undefined` only means "inherit").
- * Exported so the state → row wiring is directly assertable.
+ * The nsh shadow channel of one state elevation row. A null `boxShadow` is emitted as `"none"`, not
+ * `undefined`, so a state style CLEARS a lower-priority state's shadow (`undefined` means "inherit").
  */
 export function carouselStateShadow(row: ElevationRow): string {
   return row.boxShadow ?? 'none'
 }
 
-/**
- * Resolves the carousel item's colors/geometry from the component token tree
- * (md.comp.carouselItem.*). `tokens` is REQUIRED — the component passes the
- * tree it bound in its body, so a caller can never observe a different value
- * than the one painted; `md` is the theme bound beside it (the corner reads
- * `md.sys.shape.corner`). Exported for probe-based tests (the headless API
- * reads text spans only).
- */
+/** The item's colours and geometry from `md.comp.carouselItem.*`; call it inside JSX/computed. */
 export function carouselColors(md: BaseTheme, tokens: ComponentTokenTree<CarouselTokenContract>): CarouselColors {
   const item = tokens.container.color()
   const hoverContent = tokens.hover.stateLayer.color()
@@ -1247,9 +1098,8 @@ export interface CarouselItemContext {
   index: number
   count: number
   /**
-   * The item's visible main-axis width at the current scroll frame: the
-   * interpolated keyline width, which changes continuously while the
-   * carousel scrolls (the design hides text on the small items).
+   * The item's visible width at the current scroll frame: it changes continuously while scrolling (the
+   * design hides text on the small items).
    */
   width: number
   height: number
@@ -1257,10 +1107,7 @@ export interface CarouselItemContext {
   selected: boolean
   /** The keyline size the item occupies (its visible width). */
   keylineSize: number
-  /**
-   * The official per-item parallax translation (translateX, points),
-   * normally applied to media that is allowed to move inside the item.
-   */
+  /** The per-item parallax translation (translateX, points), for media allowed to move inside the item. */
   parallax?: AnimatedNode
   /** Scroll-linked opacity for the `fading` layout (1 → 0 as it leaves). */
   alpha?: AnimatedNode | number
@@ -1283,64 +1130,28 @@ export interface CarouselProps<T = unknown> {
   renderItem: (item: T, ctx: CarouselItemContext) => JSX.Element
   /** A press on an item: it is also moved to the focal keyline first. */
   onItemPress?: (item: T, index: number) => void
-  /**
-   * Draws the hub's optional with-outline item VARIANT
-   * (`md.comp.carousel-item.with-outline.*`: a 1dp `outline`, outlined on
-   * hover/pressed, `on-surface` on focus, `outline` @0.12 when disabled).
-   * `true` outlines every item, a predicate outlines the matching items.
-   * Default `false` — the hub's default item set paints no outline, so the
-   * existing calls render exactly as before.
-   */
+  /** Draws the with-outline variant (1dp `outline`, `on-surface` on focus); default `false`. */
   outlinedItems?: boolean | ((item: T, index: number) => boolean)
-  /**
-   * Marks individual items DISABLED: they take the hub's per-item disabled
-   * rows (`disabled.container.color` @0.38, its level0 elevation, and the
-   * dimmed outline when `outlinedItems` is on) and ignore presses, while the
-   * rest of the carousel keeps scrolling. Default: no item is disabled
-   * (androidx's CarouselState has no disabled item either).
-   */
+  /** Marks items disabled: the hub's per-item disabled rows, ignoring presses; the row keeps scrolling. */
   disabledItems?: (item: T, index: number) => boolean
-  /**
-   * The item at the focal keyline changed: while scrolling it flips at the
-   * half stride (the nearest item to the focal keyline, like AndroidX's
-   * `CarouselState.currentItem`), and a press selects the pressed item.
-   */
+  /** The item at the focal keyline changed: it flips at the half stride, and a press selects its item. */
   onIndexChange?: (index: number) => void
-  /**
-   * Reports the item that holds the keyboard focus (`undefined` when focus
-   * leaves the item row). Useful to coordinate surrounding controls; the
-   * selected/focal item stays separately reported by `onIndexChange`.
-   */
+  /** The item holding the keyboard focus (`undefined` when focus leaves the row). */
   onItemFocus?: (index: number | undefined) => void
-  /**
-   * Optional header content (a title row). With `showAll`, the show-all
-   * action renders as a trailing arrow IconButton in this row; without a
-   * header, the existing text button below the carousel is kept. When both
-   * are supplied, the header arrow wins and the text button is omitted
-   * (accessibility.md §Requirements on scrolling pages).
-   */
+  /** Optional header row; with `showAll` the action renders as its trailing arrow IconButton. */
   header?: JSX.Element
   showAll?: CarouselShowAll
-  /**
-   * The item height in points (the carousel adds the 8dp top/bottom
-   * padding); default 180. Multi-aspect widths derive from it.
-   */
+  /** The item height in points (the carousel adds 8dp top/bottom); default 180. Multi-aspect uses it. */
   itemHeight?: number
-  /**
-   * The large item's desired width (multi-browse/hero); defaults to 60% of
-   * the inner width for multi-browse and the whole viewport for hero.
-   */
+  /** The large item's width: default 60% of the inner width (hero: the whole viewport). */
   preferredItemWidth?: number
-  /** The uncontained layout's item width; defaults to 75% of the inner width. */
+  /** The uncontained layout's item width; default 75% of the inner width. */
   itemWidth?: number
   /** Overrides the 8dp between-items spacing (8dp is the spec value). */
   itemSpacing?: number
   minSmallItemWidth?: number
   maxSmallItemWidth?: number
-  /**
-   * Scroll-linked alpha as items leave (the `fading` extension). Implied by
-   * `layout: "fading"`.
-   */
+  /** Scroll-linked alpha as items leave (implied by `layout: "fading"`). */
   fading?: boolean
   /** The accessibility label of the carousel container. */
   accessibilityLabel?: string
@@ -1355,12 +1166,7 @@ export interface CarouselProps<T = unknown> {
 
 const IS_ANDROID = platform.os === 'android'
 
-/**
- * One pressable carousel item: the surface frame (radius 28, clipped), the
- * caller's content, the single press-feedback strategy and its accessibility
- * label. A component of its own so only the selection-dependent JSX
- * re-evaluates when the focal item changes.
- */
+/** One pressable carousel item: the clipped 28dp surface, the caller's content and its press feedback. */
 function CarouselItemFrame(props: {
   index: number
   count: number
@@ -1389,8 +1195,7 @@ function CarouselItemFrame(props: {
 }) {
   const ripple = createRipple()
   const isSelected = () => props.selected() === props.index
-  // Hover and keyboard focus paint their state layer ABOVE the item content.
-  // The container blend sits under an opaque media fill, so it never reads.
+  // The state layer paints ABOVE the item content: the container blend sits under opaque media.
   const hovered = signal(false)
   const focused = signal(false)
   return (
@@ -1430,11 +1235,8 @@ function CarouselItemFrame(props: {
       style={{
         width: props.width,
         height: props.height,
-        // A morphing layout lays every item out in a focal-size slot: the
-        // visible frame is centred in the slot and translated onto the
-        // keyline lattice, so the row's content geometry never changes under
-        // the scroll (the frame's CENTER is the native-bound translate, its
-        // width is re-laid out per frame).
+        // A morphing layout centres the frame in its focal-size slot and translates it onto the lattice,
+        // so the content geometry never changes under the scroll (the centre is bound, the width re-lays).
         marginHorizontal: Math.max(0, (props.slotWidth - props.width) / 2),
         transform: props.translate
           ? [
@@ -1442,13 +1244,11 @@ function CarouselItemFrame(props: {
             ]
           : undefined,
         borderRadius: props.colors.corner,
-        // The ring is an outline on this view. Clipping lives on the inner
-        // frame so a 2dp outer offset is not cut off by the item's own mask.
+        // The ring is an outline on this view; clipping lives on the inner frame so its offset survives.
         boxShadow: props.disabled
           ? props.colors.disabledShadow
           : props.colors.boxShadow,
-        // The default item set draws no outline; the optional with-outline
-        // VARIANT paints its rows on the native outline channel.
+        // The default item set draws no outline; the with-outline variant paints its rows here.
         ...(props.outlined
           ? {
               outlineWidth: props.colors.outlineWidth,
@@ -1473,8 +1273,7 @@ function CarouselItemFrame(props: {
           ? { outlineColor: props.colors.outlineFocus }
           : {}),
       }}
-      // The focus INDICATOR is the accessibility ring (3dp secondary, 2dp
-      // outside) — the KEYBOARD cue, so it wins the shared outline channel on
+      // The ring is the KEYBOARD cue (3dp secondary, 2dp outside), so it takes the outline channel on
       // `focus-visible:` only.
       focusVisibleStyle={props.colors.focusRing}
       activeStyle={{
@@ -1510,8 +1309,7 @@ function CarouselItemFrame(props: {
           parallax: props.parallax,
           alpha: props.alpha,
         })}
-        {/* specs.md state layer, above the media so an opaque fill cannot
-            hide it. Focus wins over hover. */}
+        {/* The state layer sits above the media (an opaque fill would hide it); focus wins over hover. */}
         <If when={!props.disabled && (focused() || hovered())}>
           <View
             style={{
@@ -1532,8 +1330,7 @@ function CarouselItemFrame(props: {
             }}
           />
         </If>
-        {/* The ink sits above the content (a carousel item is a visual, so its
-            ripple reads across the whole item — accessibility.md). */}
+        {/* The ink sits above the content: an item is a visual, so its ripple reads across it. */}
         {IS_ANDROID
           ? null
           : ripple.ink(props.colors.pressedBase)}
@@ -1542,47 +1339,25 @@ function CarouselItemFrame(props: {
   )
 }
 
-/**
- * MD3 Carousel: a native horizontal Scroll over pressable item frames. Every
- * item occupies a focal-size layout slot (the AndroidX pager page size), and
- * each frame's visible width and center follow the keyline lattice as the
- * scroll moves — items shrink and grow between keylines instead of jumping
- * when the scroll settles (guidelines.md: "items automatically change size and
- * snap into place to maintain the same layout").
- */
+/** MD3 Carousel: a native horizontal Scroll whose item frames follow the keyline lattice as it scrolls. */
 export function Carousel<T = unknown>(props: CarouselProps<T>) {
-  /**
-   * The Carousel's own component tokens (md.comp.carouselItem.*), bound to
-   * the nearest theme in the body (a context lookup happens once).
-   */
+  // nsh looks a context up once: bind the tokens in the body.
   const tokens = useCompTokens<CarouselTokenContract>(CAROUSEL_TOKEN_NAME, CAROUSEL_TOKENS)
   const md = useMaterialTheme()
   /** The measured container width (0 before the first layout). */
   const measuredWidth = signal(0)
   /** The item at the focal keyline. */
   const selectedIndex = signal(0)
-  /**
-   * The native scroll offset, bound to the Scroll and read by the
-   * scroll-linked effects.
-   */
+  /** The native scroll offset, bound to the Scroll and read by the scroll-linked effects. */
   const scrollOffset = createAnimatedValue(0)
-  /**
-   * The engine-side scroll offset: the morphing item widths follow it every
-   * scroll frame (the frame's CENTER is bound natively, so only the width
-   * re-lays out).
-   */
+  /** The engine-side offset the morphing widths follow every frame (only the width re-lays out). */
   const scrollPosition = signal(0)
   let scroller: ScrollRef | undefined
-  // Keyboard focus inside the item row: the family owns the Left/Right
-  // movement (the page says Tab also walks the items, so the carousel is
-  // never one Tab stop). Up/Down stay unbound — they leave the carousel.
+  // The family owns Left/Right inside the item row (Tab also walks the items); Up/Down leave the carousel.
   const focusInside = signal(false)
   /**
-   * The snap offset an arrow key must land on. Focusing the next item asks
-   * the host to scroll that item into view; on the web, mandatory snap then
-   * pulls a neighbor that is already mostly visible back to offset 0, so the
-   * selection changes and the large card does not. The pin wins until that
-   * focus scroll has had a chance to settle.
+   * NOTE: on the web, mandatory snap pulls a mostly-visible neighbour back to offset 0 after a focus
+   * scroll, which would change the selection. The pin holds until that scroll settles.
    */
   let keyboardPin: { index: number } | undefined
   let keyboardPinTimer: ReturnType<typeof setTimeout> | undefined
@@ -1612,19 +1387,14 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
   )
 
   /**
-   * The contained layouts clip at the content padding: specs.md says only the
-   * uncontained layout's items bleed over it while scrolling, and
-   * guidelines.md requires every item to be fully visible on-screen (so the
-   * off-arrangement filler must not peek out of the trailing padding at rest).
+   * NOTE: the contained layouts clip at the content padding — only the uncontained layout's items bleed
+   * over it (specs.md), so the off-arrangement filler never peeks out at rest (guidelines.md).
    */
   const clippedAtPadding = () => geometry().snapping
 
   /**
-   * The official per-item parallax translation (the AndroidX
-   * `CarouselParallaxScrollEffect` input). The effect's home is the
-   * uncontained multi-aspect row, where an item keeps its own width; for the
-   * morphing layouts the item's rest (keyline) width is the nominal size the
-   * translation is scaled from, so it stays a stable native node.
+   * The per-item parallax node. Its home is the uncontained multi-aspect row; a morphing item scales the
+   * translation from its rest (keyline) width, so the node stays stable.
    */
   const parallaxNode = (current: CarouselGeometry, index: number): AnimatedNode | undefined => {
     if (reduced())
@@ -1649,9 +1419,7 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
     })
   }
 
-  // The native center translations and parallax nodes, one per item: rebuilt
-  // when the geometry changes (a resize, a layout prop), never per scroll
-  // frame.
+  // One native centre translation and parallax node per item: rebuilt on a geometry change, not per frame.
   const translates = computed<Array<AnimatedNode | undefined>>(() =>
     props.items.map((_, index) => carouselCenterTranslate(geometry(), index, scrollOffset)),
   )
@@ -1659,10 +1427,7 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
     props.items.map((_, index) => parallaxNode(geometry(), index)),
   )
 
-  /**
-   * The item's visible width at the current scroll frame: the interpolated
-   * keyline size for a morphing layout, the fixed item width otherwise.
-   */
+  /** The item's visible width now: the interpolated keyline size when morphing, its fixed width otherwise. */
   const frameWidth = (current: CarouselGeometry, index: number): number => {
     if (!current.morphing)
       return current.itemWidths[index] ?? 0
@@ -1672,11 +1437,7 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
     )
   }
 
-  /**
-   * The `fading` extension's alpha at the current scroll frame, read from the
-   * item's VISIBLE frame (the morphing frame leaves the viewport later than
-   * its unmasked slot does).
-   */
+  /** The `fading` alpha now, read from the item's VISIBLE frame (the morphing frame leaves later). */
   const alphaAt = (current: CarouselGeometry, index: number): number | undefined => {
     if (!fading() || reduced())
       return undefined
@@ -1691,9 +1452,7 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
 
   const moveTo = (index: number, animated: boolean) => {
     const next = geometry()
-    // `itemSnapOffsets` is resolved for every layout (the free-scrolling
-    // rows use their center crossing); pressing or arrowing to an item also
-    // brings it into view there.
+    // `itemSnapOffsets` exists for every layout (free-scrolling rows use their centre crossing).
     const target = next.itemSnapOffsets[index]
     if (target === undefined)
       return
@@ -1724,21 +1483,16 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
     focusedIndex.set(next)
     selectedIndex.set(next)
     armKeyboardPin(next)
-    // Instant, not eased: a smooth scroll is cancelled by the focus()
-    // scroll-into-view below before scrollLeft ever leaves 0.
+    // Instant, not eased: the focus() scroll-into-view below cancels a smooth scroll before it moves.
     moveTo(next, false)
-    // The selected state re-renders the row; focus the node after that flush
-    // so the frame that receives focus is the one still mounted, then re-pin
-    // in case that focus scrolled the row off the snap.
+    // Focus after the selection's re-render so the focused frame is the mounted one, then re-pin.
     setTimeout(() => {
       itemNodes[next]?.focus()
       moveTo(next, false)
     }, 0)
   }
 
-  // Only while an item owns the keyboard focus: arrows must not steal the key
-  // from the rest of the page. Up/Down are deliberately absent (the page:
-  // "Use the up and down arrow keys to leave the carousel").
+  // Only while an item owns the focus, so arrows never steal the key from the rest of the page.
   effect(() => {
     if (!focusInside())
       return
@@ -1749,9 +1503,8 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
     cleanup(unbind)
   })
 
-  // A layout/geometry prop change starts the new arrangement on its focal
-  // item (a switch to a centered hero lands the large item in the middle,
-  // not at whatever item was selected before).
+  // A layout/geometry change starts the new arrangement on its focal item (a centred hero lands its
+  // large item in the middle, not on whatever was selected before).
   let lastConfig = ''
   effect(() => {
     const config = `${layout()}:${props.alignment ?? 'start'}:${itemHeight()}:${
@@ -1776,15 +1529,12 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
     measuredWidth.set(width)
     const next = geometry()
     if (firstMeasurement) {
-      // Only the FIRST measurement picks the initial focal item (a centered
-      // hero starts with its large item at the focal keyline, not item 0).
+      // Only the FIRST measurement picks the initial focal item (a centred hero starts on its large item).
       selectedIndex.set(next.focalIndex)
       scrollPosition.set(next.initialOffset)
       return
     }
-    // A resize keeps the user's selection: the snapping layouts re-pin it to
-    // its new slot (their stride follows the container width), while the free
-    // scrolling layouts keep their offset and just re-resolve their sizes.
+    // A resize keeps the selection: snapping layouts re-pin it, free-scrolling ones keep their offset.
     if (!next.snapping)
       return
     const target = next.itemSnapOffsets[selectedIndex()] ?? next.initialOffset
@@ -1807,9 +1557,7 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
     const next = carouselSelectedIndex(current, event.offset.x)
     if (next !== selectedIndex())
       selectedIndex.set(next)
-    // A release between two slots snaps to the nearest rest arrangement (the
-    // real platforms snap natively through `snapToOffsets`; the headless and
-    // web hosts have no native snap).
+    // TODO(nsh-web): no native `snapToOffsets` there, so a release between slots snaps here instead.
     const target = current.itemSnapOffsets[next]
     if (target !== undefined && Math.abs(target - event.offset.x) > 0.5)
       scroller?.scrollTo({ x: target, animated: true })
@@ -1820,8 +1568,7 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
     const pin = keyboardPin
     if (pin !== undefined) {
       const target = current.itemSnapOffsets[pin.index]
-      // The focus scroll's detour. Keep the morph on the snap until the pin
-      // puts the offset back; don't let the detour change the focal item.
+      // The focus scroll's detour: keep the morph on the snap and the focal item unchanged.
       if (target !== undefined && Math.abs(offset - target) > 0.5)
         return
     }
@@ -1836,9 +1583,7 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
   }
 
   const pressItem = (item: T, index: number) => {
-    // A disabled item never becomes the focal one through a press (the View's
-    // own `disabled` already blocks the event; this also covers programmatic
-    // callers).
+    // A disabled item never becomes focal through a press (this also covers programmatic callers).
     if (props.disabledItems?.(item, index) === true)
       return
     keyboardPin = undefined
@@ -1907,12 +1652,8 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
         }}
       >
         <If when={measuredWidth() > 0 && geometry().itemWidths.length > 0}>
-          {/* The contained layouts clip at the content padding (specs.md:
-              only the uncontained layout "bleed[s] over the padding on each
-              side when scrolling"), so the off-arrangement filler never
-              shows at rest and no item renders inside the 16dp inset —
-              guidelines.md: "Carousel items must be fully visible on-screen
-              (except for the uncontained layout)". */}
+          {/* Contained layouts clip at the content padding (only the uncontained one bleeds over it), so no
+              filler shows at rest and no item renders inside the 16dp inset. */}
           <View
             style={{
               width: '100%',
@@ -1929,17 +1670,9 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
               testID={props.testID != null
                 ? `${props.testID}-scroll`
                 : undefined}
-              // accessibility.md §Labeling elements: "The carousel container
-              // has the **container** role" and its label reads the item
-              // count. nsh has no carousel/container role (the
-              // AccessibilityRole union in props.rs, and AndroidX's
-              // `Role.Carousel` has no counterpart), and `group` is the
-              // container role that both NAMES the carousel and keeps its
-              // items reachable — a labelled non-container role is ONE
-              // accessibility element on iOS (`native_view.rs`
-              // `a11y_element`/`is_container`), which would swallow every
-              // item. The items stay the Tab stops the page asks for ("Tab to
-              // place initial focus on the first carousel item").
+              // accessibility.md wants the container role, which nsh lacks (see the header). `group` names
+              // the carousel and keeps its items reachable — a labelled non-container role becomes ONE iOS
+              // element and would swallow them; the items stay the Tab stops the page asks for.
               role="group"
               accessibilityLabel={
                 props.accessibilityLabel
@@ -1970,9 +1703,7 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
                   flexDirection: 'row',
                   alignItems: 'center',
                   height: '100%',
-                  // The row is as wide as the pager content (slot stride x
-                  // items) plus the end-shift room, so the last item can be
-                  // pinned to the trailing focal keyline.
+                  // The row spans the pager content plus the end-shift room, so the last item can pin.
                   width: geometry().contentWidth,
                   paddingLeft: clippedAtPadding()
                     ? 0

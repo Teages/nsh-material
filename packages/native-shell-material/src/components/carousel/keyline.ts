@@ -1,7 +1,6 @@
 /**
- * The Carousel's measurement-table constants and its pure keyline geometry (the
- * AndroidX `KeylineList` / arrangement-search port), split out so the ported
- * maths stays free of the renderer, the ripple and the theme layer.
+ * The Carousel's measurement-table constants and its pure keyline geometry (the AndroidX `KeylineList`
+ * / arrangement-search port), kept free of the renderer, the ripple and the theme.
  *
  * References:
  * - .agents/skills/material-design/references/components/carousel/
@@ -21,12 +20,7 @@ export const CAROUSEL_DEFAULTS = {
   /** Small items clamp to 40–56dp (specs.md / guidelines.md). */
   minSmallItemWidth: 40,
   maxSmallItemWidth: 56,
-  /**
-   * androidx `CarouselDefaults.AnchorSize`: the provider's off-arrangement
-   * fillers. The rendered lattice floors these slots at `minSmallItemWidth`
-   * (the page's small items are 40–56dp and the edge preview is a partially
-   * shown small item — see `resolveLattice`).
-   */
+  /** androidx `CarouselDefaults.AnchorSize`: off-arrangement fillers, floored at `minSmallItemWidth`. */
   anchorSize: 10,
   mediumLargeItemDiffThreshold: 0.85,
   /** Neither source defaults the large size: 60% of the inner width. */
@@ -42,13 +36,9 @@ export const CAROUSEL_DEFAULTS = {
   showAllPadding: 4,
 } as const
 
-// ---------------------------------------------------------------------------
-// Keyline types + pure geometry (the AndroidX port)
-// ---------------------------------------------------------------------------
-
 /**
- * One keyline: a fixed position along the scroll axis and the state an item
- * has when its center sits there (KeylineList.kt's `Keyline`).
+ * One keyline: a fixed position along the scroll axis, and the state an item has when its centre sits
+ * there (KeylineList.kt's `Keyline`).
  */
 export interface CarouselKeyline {
   /** The item's size in the main axis at this keyline. */
@@ -105,10 +95,8 @@ export function lerp(from: number, to: number, fraction: number): number {
 }
 
 /**
- * Arrangement.kt `fit`: sizes the arrangement into the available space,
- * growing/shrinking small items within their clamp first, then solving the
- * large size with media fixed at `(large + small) / 2`, then trading the
- * ±10% medium flex against the large items.
+ * Arrangement.kt `fit`: fits the arrangement into the available space — small items within their clamp,
+ * then the large size with media at `(large + small) / 2`, then the ±10% medium flex.
  */
 function fitArrangement(
   priority: number,
@@ -145,8 +133,7 @@ function fitArrangement(
   if (smallCount === 0)
     arrangedSmallSize = 0
 
-  // Solve availableSpace = large*largeCount + ((large+small)/2)*mediumCount
-  // + small*smallCount for large.
+  // Solve availableSpace = large*largeCount + ((large+small)/2)*mediumCount + small*smallCount for large.
   arrangedLargeSize
     = (availableSpaceWithoutSpacing
       - (smallCount + mediumCount / 2) * arrangedSmallSize)
@@ -198,9 +185,8 @@ function arrangementCost(
 }
 
 /**
- * Arrangement.kt `findLowestCostArrangement`: every permutation of the given
- * counts, fitted, keeping the lowest cost (closest to the target large size,
- * earlier priorities winning ties). Stops at the first zero-cost fit.
+ * Arrangement.kt `findLowestCostArrangement`: every permutation of the counts, fitted, keeping the
+ * lowest cost (closest to the target large size); earlier priorities win ties.
  */
 export function findLowestCostArrangement(
   search: CarouselArrangementSearch,
@@ -243,9 +229,8 @@ function isCutoffRight(size: number, offset: number, mainAxisSize: number): bool
 }
 
 /**
- * KeylineList.kt `keylineListOf(carouselMainAxisSize, itemSpacing,
- * carouselAlignment)`: turns sizes into offsets/unadjusted offsets/cutoffs
- * around a pivot keyline placed for the requested alignment.
+ * KeylineList.kt `keylineListOf`: sizes to offsets/cutoffs around a pivot keyline placed for the
+ * requested alignment.
  */
 function keylineListOf(
   inputs: readonly KeylineInput[],
@@ -426,9 +411,8 @@ export interface MultiBrowseKeylineOptions {
 }
 
 /**
- * Keylines.kt `multiBrowseKeylineList`: finds the lowest-cost arrangement of
- * large/medium/small items that fits the container, trims it to the item
- * count, and builds the start-aligned keyline list.
+ * Keylines.kt `multiBrowseKeylineList`: the lowest-cost large/medium/small arrangement that fits,
+ * trimmed to the item count, as a start-aligned keyline list.
  */
 export function multiBrowseKeylineList(
   options: MultiBrowseKeylineOptions,
@@ -478,8 +462,7 @@ export function multiBrowseKeylineList(
 
   let arrangement = search(smallCounts, mediumCounts)
 
-  // More keylines than items: drop smalls first, then mediums (keeping at
-  // least one medium), and re-find the arrangement.
+  // More keylines than items: drop smalls first, then mediums (keeping at least one), and re-find.
   if (arrangement !== null && arrangementItemCount(arrangement) > options.itemCount) {
     let surplus = arrangementItemCount(arrangement) - options.itemCount
     let smallCount = arrangement.smallCount
@@ -516,8 +499,7 @@ function calculateMediumChildSize(
   remainingSpace: number,
 ): number {
   let mediumItemSize = Math.max(remainingSpace * 1.5, minimumMediumSize)
-  // A medium item too similar to the large one creates no motion between
-  // them: cap it, keeping at most a 20% cut-off.
+  // A medium too similar to the large one creates no motion: cap it, keeping at most a 20% cut-off.
   const largeItemThreshold
     = largeItemSize * CAROUSEL_DEFAULTS.mediumLargeItemDiffThreshold
   if (mediumItemSize > largeItemThreshold) {
@@ -537,8 +519,8 @@ export interface UncontainedKeylineOptions {
 }
 
 /**
- * Keylines.kt `uncontainedKeylineList`: as many large items as fit, then the
- * cut-off medium item that keeps enough motion when items scroll off-screen.
+ * Keylines.kt `uncontainedKeylineList`: as many large items as fit, then the cut-off medium that keeps
+ * enough motion as items scroll off-screen.
  */
 export function uncontainedKeylineList(
   options: UncontainedKeylineOptions,
@@ -586,10 +568,8 @@ export interface HeroKeylineOptions {
 }
 
 /**
- * Keylines.kt `heroKeylineList`: one large item plus (usually) one small
- * preview item; centered arrangements add the second small item and center
- * the focal range. Fewer than three items cannot center (the provider falls
- * back to the start-aligned arrangement).
+ * Keylines.kt `heroKeylineList`: one large item plus (usually) a small preview; centred arrangements add
+ * the second small and centre the focal range. Under three items cannot centre.
  */
 export function heroKeylineList(options: HeroKeylineOptions): CarouselKeyline[] {
   const size = options.carouselMainAxisSize
@@ -660,10 +640,9 @@ export function heroKeylineList(options: HeroKeylineOptions): CarouselKeyline[] 
 }
 
 /**
- * The full-screen layout: one edge-to-edge focal item per viewport, no
- * content padding, 16dp between items (specs.md Full-screen table). The
- * pinned AndroidX snapshot exposes no full-screen keyline provider, so this
- * is the measurement table expressed through the same pivot math.
+ * The full-screen layout: one edge-to-edge focal item per viewport, no content padding, 16dp between
+ * items (specs.md). AndroidX exposes no full-screen keyline provider, so this is the table through the
+ * same pivot math.
  */
 export function fullScreenKeylineList(options: {
   carouselMainAxisSize: number

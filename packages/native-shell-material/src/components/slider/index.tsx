@@ -1,39 +1,12 @@
 /**
- * MD3 Expressive slider: five size sets, the standard/centered/range variants,
- * horizontal or vertical, with an optional inset icon, a value indicator and
- * the `thumb`/`track` render slots.
+ * MD3 Expressive slider: five size sets, standard/centered/range, horizontal or
+ * vertical, with an inset icon, a value indicator and `thumb`/`track` slots.
  *
  * References:
  * - .agents/skills/material-design/references/components/sliders/
  *   {specs,guidelines,overview,accessibility}.md
  * - .agents/skills/material-3/references/androidx-material3/Slider.kt
  * - .agents/skills/material-3/references/androidx-material3/tokens/SliderTokens.kt
- *
- * nsh choices the references leave open:
- * - The drag is DIRECTION-LOCKED (`|dx| >= 6 && |dx| > |dy|`): the slider
- *   claims on move, not on start, so a surrounding Scroll keeps the touch.
- * - Range slots may CROSS while dragging ("whichever end you grab is the end
- *   you drag"); androidx's thumbs never cross. Reports ride `onChangeRange`.
- * - Vertical defaults to zero-at-the-bottom (the hub's vertical slider);
- *   androidx's `topToBottom` defaults true.
- * - A custom `thumb` keeps the standard 4dp-bar gap geometry (androidx
- *   measures the thumb and feeds its width into the gap).
- * - No ripple and no state layer: the pressed cue is the handle narrowing
- *   ("the slider handle shrinks in width and the value appears").
- * - A range renders TWO accessible elements (one per thumb), each with the
- *   pinned per-thumb value range (Slider.kt:1440-1545, 2891-3030); the ROOT
- *   drops its role/label (`accessible={false}`) so iOS does not merge the
- *   tree into one element. The drag/seek keep the documented crossing rule;
- *   the AT/keyboard stepping clamps each thumb at the other end (the pinned
- *   keyboard rule). The names are the caller label plus ", start"/", end"
- *   (the vendored Strings carry identifiers only; repeating "range" doubles
- *   a label that already says it). The root is a `group`, not a press
- *   button, so the two thumbs stay the only controls.
- * - The coarse step is the pinned PageUp/PageDown scheme (Slider.kt:1101-1175):
- *   a page of clamped(actualSteps/10,1,10) intervals. Space and Enter are
- *   consumed while focused: nsh activates a press host with them, and that
- *   press has no pointer, so seeking it would land on min. A held
- *   Space+Arrow chord has no keymap channel.
  */
 
 import type { Bounds, JSX, ViewRef } from 'nsh'
@@ -50,7 +23,6 @@ import { hitSlopForTarget } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { cornerRadiusFrom } from '../../foundation/token/read'
-// Size-set geometry and the pure colour/metric resolvers live in ./data.
 import {
   sliderColors,
   sliderHandleWidth,
@@ -59,7 +31,6 @@ import {
 } from './data'
 import { SLIDER_TOKENS } from './tokens'
 
-// Public surface of the split-out module (data views stay internal).
 export { sliderColors, sliderHandleWidth, sliderSize, sliderValueTextStyle } from './data'
 
 export type {
@@ -71,162 +42,68 @@ export type {
 } from './data'
 export * from './tokens'
 
-/**
- * An inset icon slot: a name from ./icon (sized + colored by the
- * slider) or a caller-built element (caller owns size and color).
- */
+/** An inset icon slot: a name from ./icon (sized and coloured by the slider) or a caller element. */
 export type SliderIcon = IconSource | JSX.Element
 
-/**
- * The layout axis (hub configuration "Orientation"; androidx
- * state.orientation).
- */
+/** Layout axis (hub "Orientation"; androidx `state.orientation`). */
 export type SliderOrientation = 'horizontal' | 'vertical'
 
-/**
- * What a custom `thumb`/`track` slot receives — androidx SliderState's
- * public surface mapped to data (Slider.kt: value, trackRange, the
- * coercedValueAsFraction, isDragging; isFocused is androidx-internal but
- * the default thumb's narrowing needs it). Built fresh inside the JSX
- * expression that calls the slot, so every field is live per evaluation
- * (reactivity.md: components do not re-render — slot FUNCTIONS do).
- */
+/** What a `thumb`/`track` slot receives: androidx SliderState's surface as live data. */
 export interface SliderState {
   /** The first end's value (single mode: THE value). */
   value: number
   /** The second end's value in range mode; undefined otherwise. */
   value2: number | undefined
-  /**
-   * The rendered handle's fraction along the track, clamped 0..1
-   * (androidx coercedValueAsFraction). With a `thumb` slot in range mode
-   * the slot runs once PER HANDLE — `fraction` is that handle's; with a
-   * `track` slot it is slot 0's (the caller derives the rest from
-   * value/value2).
-   */
+  /** The handle's fraction along the track, 0..1 (per handle in a range; `track` gets slot 0's). */
   fraction: number
   /** A drag is in flight (androidx isDragging). */
   dragged: boolean
-  /**
-   * The slider holds keyboard focus (drives the default bar's
-   * narrowing; androidx keeps isFocused internal).
-   */
+  /** Keyboard focus (drives the default bar's narrowing; androidx keeps isFocused internal). */
   focused: boolean
   disabled: boolean
   orientation: SliderOrientation
 }
 
 export interface SliderProps {
-  /**
-   * The current value (the source of truth; seek calls report, never own).
-   * In range mode this is the FIRST end (the "start" handle's slot).
-   */
+  /** The value (the source of truth; a seek only reports). Range mode: the FIRST end. */
   value: number
-  /**
-   * The second end's value — its PRESENCE turns on range (dual-handle)
-   * mode (hub variant table "Range"). Slots may cross; the drawn track
-   * sorts them.
-   */
+  /** The second end — its presence turns on range mode. Slots may cross; the track sorts them. */
   value2?: number
   /** Lowest value (default 0). */
   min?: number
   /** Highest value (default 100). */
   max?: number
-  /**
-   * Value granularity (default 1); the value rounds onto the step grid
-   * measured from `min` — which is also the `stops` grid.
-   */
+  /** Value granularity (default 1): values snap onto the grid measured from `min` — the stops grid. */
   step?: number
-  /**
-   * Called continuously while the value follows a drag or a tap — single
-   * mode only (range mode reports through `onChangeRange`).
-   */
+  /** Called continuously while a drag or tap moves the value (single mode). */
   onChange?: (next: number) => void
-  /**
-   * Range mode's callback, called continuously with BOTH slots in slot
-   * order `[value, value2]` (not sorted) while either end follows a drag,
-   * tap or key.
-   */
+  /** Range mode's callback: both slots in slot order `[value, value2]` (not sorted). */
   onChangeRange?: (next: [number, number]) => void
-  /**
-   * Shows the value indicator above the active handle while dragging
-   * (hub "Value Indicator: No (default), Yes").
-   */
+  /** Shows the value indicator above the active handle while dragging (hub "Value Indicator"). */
   labeled?: boolean
-  /**
-   * Expressive size (hub size sets): xs 16dp track (default) / s 24 /
-   * m 40 / l 56 / xl 96, handles 44/44/44/68/108 × 4dp.
-   */
+  /** Expressive size: xs 16dp track (default), s 24, m 40, l 56, xl 96. */
   size?: SliderSize
-  /**
-   * The hub's stops configuration: one 4dp stop indicator per selectable
-   * step-grid value. The trailing end stop is NOT this — it is part of
-   * the standard track (guidelines contrast rule) and always renders
-   * while its inactive segment exists.
-   */
+  /** One 4dp indicator per step-grid value; the trailing end stop is part of the track, not this. */
   stops?: boolean
-  /**
-   * Inset icon (standard sliders only, sizes m/l/xl — the hub gives XS
-   * and S no icon rows): a name (colored on-primary on the active track)
-   * or an element. Ignored in range mode and on centered sliders
-   * (guidelines don't-use).
-   */
+  /** Inset icon (sizes m/l/xl, standard sliders): a name recoloured from the track, or an element. */
   insetIcon?: SliderIcon
-  /**
-   * The centered variant (hub variants table "Centered — Available";
-   * androidx SliderDefaults.CenteredTrack — "This track starts from the
-   * center of the slider"): the active fill grows from the track's
-   * midpoint toward the value — use it when zero (or the default) sits in
-   * the middle of a positive-and-negative range. Single mode only; a
-   * range slider ignores it.
-   */
+  /** The fill grows from the track's midpoint (single mode): for ranges that straddle zero. */
   centered?: boolean
-  /**
-   * Layout axis (hub configuration "Orientation: Horizontal (default),
-   * Vertical"; androidx funnels VerticalSlider through the same impl).
-   * Vertical roots a track-thick full-height column — the CALLER sizes
-   * the height — and applies to standard sliders only: a range slider
-   * renders horizontal (guidelines "Avoid using range sliders
-   * vertically").
-   */
+  /** Layout axis (default "horizontal"); vertical applies to standard sliders only. */
   orientation?: SliderOrientation
-  /**
-   * Vertical direction (androidx VerticalSlider's `topToBottom`). The
-   * default FALSE is the hub's own vertical slider — "Zero is at the
-   * bottom" (bottom = min, top = max); androidx's default TRUE (top =
-   * min) loses.
-   */
+  /** Vertical direction: false (default) is the hub's zero-at-the-bottom; true is androidx's top-min. */
   topToBottom?: boolean
-  /**
-   * The thumb render slot (androidx `thumb` — "the thumb to be displayed
-   * on the slider, it is placed on top of the track. The lambda receives
-   * a [SliderState]"): replaces the default bar while the anchor
-   * positioning stays the component's. Compose the default bar with
-   * `SliderThumb`.
-   */
+  /** The thumb slot: replaces the default bar while the anchor positioning stays the component's. */
   thumb?: (state: SliderState) => JSX.Element
-  /**
-   * The track render slot (androidx `track` — "the track to be displayed
-   * on the slider, it is placed underneath the thumb"): replaces the
-   * WHOLE default track layer — segments, end stops, the stops
-   * configuration and the inset icon (androidx keeps all of that inside
-   * SliderDefaults.Track). The element fills the root's box.
-   */
+  /** The track slot: replaces the whole default track layer; the element fills the root's box. */
   track?: (state: SliderState) => JSX.Element
   /** Shows the disabled colors and takes no touches or keys. */
   disabled?: boolean
-  /**
-   * What screen readers read for the control. Defaults to "Slider": the
-   * track draws no text, so with no label at all the control would be
-   * unnamed in the accessibility tree — pass the adjacent label's text
-   * (accessibility.md labeling).
-   */
+  /** Screen-reader name; defaults to "Slider" (the track draws no text — pass the adjacent label). */
   accessibilityLabel?: string
   /** On the track container (the drag/press host). */
   testID?: string
-  /**
-   * Layout-only classes for the caller (visual overrides go through
-   * `style`, which merges after the component's own styles).
-   */
+  /** Layout-only classes; visual overrides go through `style`, which merges last. */
   class?: string
   /** Style passthrough for the track container. */
   style?: any
@@ -236,36 +113,21 @@ export interface SliderProps {
 type End = 0 | 1
 
 /**
- * The PageUp/PageDown value delta, from the pinned keyboard scheme
- * (androidx Slider.kt:1101-1175 `slideOnKeyEvents`): a page is
- * `clamp(actualSteps / 10, 1, 10)` steps of `range / actualSteps`, where
- * `actualSteps = steps + 1` (the interval count; 100 when continuous) and
- * `actualSteps / 10` is KOTLIN INT DIVISION (`/` on `Int`), not a floor of
- * a float ratio: 16 intervals page by 1, never 1.6. Our `step` IS the grid
- * interval (the family's last interval may be truncated, so the interval is
- * `step`, not `range / intervals`), so:
- * - stepped: `clamp(floor(intervals / 10), 1, 10) × step`
- *   (0..100 step 10 → 10; step 20 → 20; step 6 → 16 intervals → page 1 → 6);
- * - continuous: `10 × range / 100` = 10% of the range (0..100 → 10,
- *   0..10 → 1).
- *
- * The hub's "Space & Arrows" coarse step (sliders/accessibility.md
- * §Keyboard navigation) maps to these PageUp/PageDown keys: nsh's keymap
- * has no key-up channel, so a held Space+Arrow chord cannot be expressed.
- * Space and Enter themselves are consumed while focused (see the binding
- * below) so they do not activate the press host.
+ * The PageUp/PageDown delta (androidx Slider.kt `slideOnKeyEvents`):
+ * `clamp(intervals / 10, 1, 10)` grid steps, with Kotlin Int division — 16
+ * intervals page by one step, not 1.6; continuous sliders page 10% of the range.
+ * The hub's "Space & Arrows" coarse step maps here: nsh's keymap has no key-up
+ * channel, so a held Space+Arrow chord cannot be expressed.
  */
 export function sliderPageDelta(min: number, max: number, step?: number): number {
   const range = Math.max(0, max - min)
   if (range <= 0)
     return 0
-  // The step grid's interval count (a non-divisible range keeps its
-  // truncated last interval); continuous sliders take androidx's 100.
+  // The step grid's interval count (a non-divisible range keeps its truncated last interval).
   const stepped = step !== undefined && step > 0
   const intervals = stepped
     ? Math.max(1, Math.floor(range / step))
     : 100
-  // Kotlin `Int / Int` truncates: floor, not a float ratio.
   const page = Math.min(10, Math.max(1, Math.floor(intervals / 10)))
   return page * (stepped
     ? step
@@ -273,91 +135,45 @@ export function sliderPageDelta(min: number, max: number, step?: number): number
 }
 
 /**
- * The range thumbs' assistive-tech box: 44pt is iOS's minimum accessible
- * target (the frame VoiceOver reports); on Android the 48dp target is
- * already carried by the slider root's own `hitSlop` (the whole track is
- * the press host and lifts the 44dp handle row to 48), so the a11y box
- * stays 44 on every platform. A house measurement — no hub row publishes
- * the thumb's hit box.
+ * The range thumbs' assistive-tech box: 44pt is iOS's minimum accessible target
+ * (the frame VoiceOver reports), and the root's `hitSlop` already lifts the 44dp
+ * handle row to 48 on Android. The hub publishes no thumb hit box (house measure).
  */
 const THUMB_A11Y_TARGET = 44
 
-/**
- * The MD3 Expressive slider: a thick rounded track (active `primary`,
- * inactive `secondary-container`) with a vertical handle bar that
- * narrows while pressed/dragged/focused, segment gaps around the
- * handle, a trailing end stop, optional per-step stops, an optional
- * inset icon, five sizes, a range mode, the centered variant, the vertical
- * orientation and androidx-style thumb/track render slots. Drag or tap to
- * seek; arrows step while keyboard-focused.
- */
+/** The MD3 Expressive slider: a rounded track with a handle bar that narrows on press, drag and focus. */
 export function Slider(props: SliderProps) {
-  /**
-   * The Slider's own component tokens (md.comp.slider.*), bound to the
-   * nearest theme once per body — an unregistered slider still resolves the
-   * defaults in ./tokens.ts.
-   */
+  // nsh looks a context up once: bind the tokens in the body (the defaults keep it rendering).
   const tokens = useCompTokens<SliderTokenContract>('slider', SLIDER_TOKENS)
-  // The inset icon has NO hub color row: it sits on the active (primary)
-  // track, so the color section's on-primary role is applied. Reading sys
-  // directly keeps the invented row out of the token namespace.
+  // NOTE: the inset icon has no hub color row — it sits on the active track, so it reads on-primary from sys.
   const md = useMaterialTheme()
   let track: ViewRef | undefined
-  // Gesture state, kept in plain closures: measured once per drag on grant,
-  // then reused for every move — per axis (a slider renders on ONE axis;
-  // the measure fills both, the seek reads the active one).
+  // Gesture geometry: measured once per drag on grant, then reused by every move.
   let originX = 0
   let width = 0
   let originY = 0
   let height = 0
-  /**
-   * The measured length along the ACTIVE axis (the px denominator of
-   * every seek).
-   */
   // eslint-disable-next-line ts/no-use-before-define -- body-scoped accessors read lazily
   const axisLen = () => (vertical()
     ? height
     : width)
-  // The end the current gesture grabbed (decided at claim time by nearest
-  // handle, then HELD for the whole gesture) — a signal so only THAT
-  // handle narrows while dragging (androidx's per-thumb drag interaction);
-  // the keyboard's active end is the `activeEnd` signal (the last end a
-  // gesture or key drove).
+  // The end the gesture grabbed, HELD for the whole gesture (a drag never re-picks mid-way).
   const dragEnd = signal<End>(0)
   const activeEnd = signal<End>(0)
-  // The active axis length in points (root onLayout — width horizontally,
-  // height vertically): the per-step stops' px tests read it.
   const axisLength = signal(0)
 
-  // Whether the slider (its root, or one of a range's thumbs) holds the
-  // keyboard focus (drives the arrow bindings below AND the handle
-  // narrowing — focus.handle.width 2dp).
   const focused = signal(false)
-  /**
-   * In range mode, the thumb that holds the focus (0 start, 1 end): only
-   * that handle narrows (androidx's per-thumb focus ring, Slider.kt
-   * 1456-1478), and the keyboard/home/end/page keys drive it.
-   */
+  /** In range mode, the thumb holding the focus: only it narrows, and the keys drive it. */
   const focusEnd = signal<End | null>(null)
-  // Pointer hover (the hover color row group; the handle width stays 4dp).
   const hovered = signal(false)
-  // Whether a granted drag is in flight (drives the narrowing + label).
   const dragging = signal(false)
-  // Pointer down before a drag claims. specs.md Pressed narrows the handle
-  // and accessibility.md shows the value on press, not only after a move.
+  // Pointer down before a drag claims (specs.md Pressed narrows the handle).
   const pressed = signal(false)
-  // The value indicator mounts on drag start and STAYS mounted until its
-  // fade-out finishes (the value label reports back via `onExited`).
   const labelMounted = signal(false)
 
-  // The render slots, as accessors (the JSX gates re-read them).
   const thumbSlot = () => props.thumb
   const trackSlot = () => props.track
-  /**
-   * The slot state, built inside the CALLING JSX expression so every
-   * field is a live read (a closure choice rebuilds per change —
-   * jsx-and-components.md; an <If> branch would freeze it).
-   */
+  // Built inside the calling JSX expression so every field is a live read.
   const slotState = (fraction: number): SliderState => ({
     value: props.value,
     value2: props.value2,
@@ -371,21 +187,15 @@ export function Slider(props: SliderProps) {
       : 'horizontal',
   })
 
-  // Range mode is "value2 is present" — evaluated per render (reactive).
   const isRange = () => props.value2 !== undefined
-  // One size set's geometry (md.comp.slider.<xsmall..xlarge>.*) — a fresh
-  // token read per evaluation, so a theme override follows.
   const sizeRow = () => sliderSize(props.size ?? 'xs', tokens)
-  // Common geometry rows (the hub's set-root leaves).
   const stopSize = () => tokens.stopIndicator.size()
   const stopShape = () => tokens.stopIndicator.shape()
   const innerCorner = () => tokens.active.track.innerCorner.cornerSize()
   const gapToken = () => tokens.active.handle.leadingSpace()
   const restHandleWidth = () => tokens.handle.width()
   const activeHandleWidth = () => tokens.active.handle.width()
-  // The per-state color row group to read: press (= drag) outranks focus,
-  // focus outranks hover. A disabled slider paints the disabled rows (the
-  // hub's own disabled colors/opacities — composed by the resolver).
+  /** The interaction whose colour rows paint: press (drag) outranks focus, focus outranks hover. */
   const interaction = (): SliderInteraction | undefined =>
     props.disabled
       ? undefined
@@ -396,10 +206,7 @@ export function Slider(props: SliderProps) {
           : hovered()
             ? 'hover'
             : undefined
-  /**
-   * One end's handle is in the narrowed state: the drag grabbed it, the
-   * pointer is down on it, or (single mode) the root holds focus.
-   */
+  /** This end's handle is narrowed: dragged, pressed, or (single mode) the root holds focus. */
   const endEngaged = (end: End) =>
     ((dragging() || pressed()) && dragEnd() === end)
     || focusEnd() === end
@@ -409,21 +216,12 @@ export function Slider(props: SliderProps) {
       disabled: props.disabled === true,
       interaction: interaction(),
     }, tokens)
-  // The layout axes of the gap wave — both reactive prop reads. VERTICAL
-  // applies to STANDARD sliders only (guidelines "Avoid using range
-  // sliders vertically"; androidx ships no vertical range): a range slider
-  // renders horizontal. CENTERED applies to single mode only (no centered
-  // range in the hub/androidx).
+  // NOTE: vertical and centered apply to standard single-mode sliders only (guidelines: no vertical
+  // or centered range; androidx ships neither).
   const vertical = () => props.orientation === 'vertical' && !isRange()
   const centered = () => props.centered === true && !isRange()
-  // Vertical direction: the hub's own vertical slider reads "Zero is at
-  // the bottom" (bottom = min) — the DEFAULT; topToBottom = true flips to
-  // androidx's VerticalSlider default (top = min).
   const minAtTop = () => vertical() && props.topToBottom === true
-  /**
-   * An end's fraction measured from the TOP of a vertical track
-   * (bottom-to-top sliders mirror: max at top).
-   */
+  /** An end's fraction measured from the TOP of a vertical track. */
   const yFracOf = (end: End) => {
     const f = end === 1
       // eslint-disable-next-line ts/no-use-before-define -- body-scoped accessors read lazily
@@ -436,14 +234,8 @@ export function Slider(props: SliderProps) {
   }
 
   /**
-   * Clamps `raw` to the range and snaps it to the nearest step value that
-   * lies within the range.
-   *
-   * MD3 semantics (pre-rebuild decision): the value is always a multiple of
-   * `step` measured from `min` — the step grid, which is also the stops
-   * grid — and always inside `[min, max]`. A non-divisible range therefore
-   * never reports its `max`, and rounding cannot overshoot into an
-   * out-of-range step.
+   * Clamps `raw` into the range and snaps it onto the step grid measured from `min`, so a
+   * non-divisible range never reports its `max`.
    */
   const clampStep = (raw: number) => {
     const min = props.min ?? 0
@@ -455,7 +247,6 @@ export function Slider(props: SliderProps) {
     const lastIndex = Math.floor((max - min) / step)
     const index = Math.min(lastIndex, Math.max(0, Math.round((clamped - min) / step)))
     const stepped = index * step + min
-    // Clean up float noise so equal values compare equal.
     return Math.round(stepped * 1e6) / 1e6
   }
 
@@ -468,14 +259,10 @@ export function Slider(props: SliderProps) {
     return Math.min(1, Math.max(0, (v - min) / (max - min)))
   }
 
-  /** The two ends' fractions (accessors — reactive in JSX). */
+  // The two ends' fractions, 0..1.
   const frac0 = () => fracOf(props.value)
   const frac1 = () => fracOf(props.value2 ?? props.value)
-  /**
-   * The drawn active span (the SORTED pair in range mode; centered
-   * single mode draws between the CENTER axis and the value — androidx
-   * isCentered).
-   */
+  /** The drawn span: the sorted pair in range mode, the center axis..value when centered. */
   const drawnLo = () => (centered()
     ? Math.min(frac0(), 0.5)
     // eslint-disable-next-line ts/no-use-before-define -- body-scoped accessors read lazily
@@ -484,7 +271,6 @@ export function Slider(props: SliderProps) {
     ? Math.max(frac0(), 0.5)
     // eslint-disable-next-line ts/no-use-before-define -- body-scoped accessors read lazily
     : hi())
-  /** The drawn active span (the SORTED pair in range mode). */
   const lo = () => (isRange()
     ? Math.min(frac0(), frac1())
     : 0)
@@ -492,12 +278,7 @@ export function Slider(props: SliderProps) {
     ? Math.max(frac0(), frac1())
     : frac0())
 
-  /**
-   * The step-grid fractions for the stops configuration: one per
-   * selectable grid value. The LAST point coincides with the trailing
-   * end stop (androidx skips it whenever the stop indicator draws), and
-   * in range mode the first coincides with the LEADING end stop.
-   */
+  /** The step-grid fractions: one dot per grid value, minus the ends the end stops own. */
   const stopFractions = (): number[] => {
     const min = props.min ?? 0
     const max = props.max ?? 100
@@ -511,9 +292,9 @@ export function Slider(props: SliderProps) {
     for (let i = 0; i <= lastIndex; i++) {
       const g = (i * step) / (max - min)
       if (g >= 1)
-        break // the trailing end stop owns the last position
+        break
       if (isRange() && g <= 0)
-        continue // the leading end stop owns 0
+        continue
       // eslint-disable-next-line ts/no-use-before-define -- body-scoped constant
       if (all.length >= MAX_STOPS)
         break
@@ -522,12 +303,7 @@ export function Slider(props: SliderProps) {
     return all
   }
 
-  /**
-   * How far a stop's center sits from `g * length`, measured from the min
-   * end. androidx draws ticks with `lerp(corner, length - corner, tick)`
-   * (`Slider.kt` drawTrack), so the 0 and 1 stops sit inside the rounded
-   * caps instead of on the outer edge.
-   */
+  /** A stop's center sits `lerp(corner, length - corner, g)` from the min end (androidx drawTrack). */
   const stopCenterShift = (g: number) => {
     const lead = sizeRow().trackCornerLeading
     const trail = sizeRow().trackCornerTrailing
@@ -539,11 +315,7 @@ export function Slider(props: SliderProps) {
       ? -stopCenterShift(g)
       : stopCenterShift(g)
 
-  /**
-   * A grid stop hides inside a handle's gap (androidx skips ticks within
-   * endGap = half handle + 6dp of a thumb center); px test, so it needs
-   * the measured width (0 pre-layout → nothing skipped, harmless).
-   */
+  /** A stop inside a handle's gap (half handle + 6dp) is skipped; pre-layout nothing is. */
   const inHandleGap = (g: number) => {
     const w = axisLength()
     if (w <= 0)
@@ -556,28 +328,14 @@ export function Slider(props: SliderProps) {
       : near(frac0())
   }
 
-  /**
-   * A grid stop hides inside the centered SEAM — the 6dp gap-token dead
-   * zone at the center axis (androidx tickCenterGap: the fill's opposite
-   * edge retreats by the token, leaving no room for a dot).
-   */
+  /** A stop inside the centered seam — the 6dp dead zone at the center axis (androidx tickCenterGap). */
   const inCenterSeam = (g: number) =>
     centered() && axisLength() > 0 && Math.abs(g - 0.5) * axisLength() < gapToken()
 
-  /**
-   * The stops layer's hard cap (guidelines: "Avoid having too many stop
-   * indicators on a slider, because it can become visually crowded") —
-   * also the guard against an unsane step flooding the tree with dots.
-   */
+  /** The stops layer's cap: guidelines "Avoid having too many stop indicators". */
   const MAX_STOPS = 100
 
-  /**
-   * Reports `next` for slot `end`: slot 1 — or slot 0 in range mode — goes
-   * through `onChangeRange` with both slots in slot order; slot 0 in single
-   * mode keeps the plain `onChange` (identical to the pre-range behavior).
-   * Ends are NOT clamped against each other: slots may cross, and the
-   * drawn track sorts them ("whichever end you grab is the end you drag").
-   */
+  // NOTE: slots may CROSS while dragging (androidx never reaches that) — the drawn track sorts them.
   const applyEnd = (end: End, next: number) => {
     if (isRange()) {
       props.onChangeRange?.(end === 0
@@ -589,10 +347,7 @@ export function Slider(props: SliderProps) {
     }
   }
 
-  /**
-   * In range mode, the end whose handle lies NEAREST `xInView` (track
-   * positions in points; needs `width`, so only valid after a measure).
-   */
+  /** In range mode, the end whose handle is NEAREST `xInView` (needs the measured width). */
   const nearestEnd = (xInView: number): End => {
     const d0 = Math.abs(xInView - frac0() * width)
     const d1 = Math.abs(xInView - frac1() * width)
@@ -601,12 +356,7 @@ export function Slider(props: SliderProps) {
       : 1
   }
 
-  /**
-   * Maps a position along the ACTIVE axis (points from the axis origin)
-   * to a value: clamped to the track, and mirrored on a bottom-to-top
-   * vertical slider (screen down = decreasing — the hub's "zero at the
-   * bottom"; topToBottom un-mirrors).
-   */
+  /** Maps a position along the active axis to a value (mirrored on a bottom-to-top track). */
   const valueAt = (posInView: number) => {
     const min = props.min ?? 0
     const max = props.max ?? 100
@@ -617,13 +367,7 @@ export function Slider(props: SliderProps) {
     return min + along * (max - min)
   }
 
-  /**
-   * Seeks to a position in the track container, in points along the
-   * active axis. This is the CLAIM/TAP moment: in range mode it decides
-   * which end the gesture drives — the handle NEAREST the touch — and
-   * remembers it for the moves that follow (a drag never re-picks
-   * mid-gesture).
-   */
+  /** The claim/tap moment: picks the nearest end (held for the gesture) and reports the value. */
   const seek = (posInView: number) => {
     if (props.disabled || axisLen() <= 0)
       return
@@ -632,38 +376,29 @@ export function Slider(props: SliderProps) {
       ? nearestEnd(posInView)
       : 0
     dragEnd.set(grabbed)
-    // Only signal on a real end change: in single mode this is always 0,
-    // so seeks never re-render through `activeEnd` (the value change does
-    // that anyway).
     if (activeEnd() !== grabbed)
       activeEnd.set(grabbed)
     applyEnd(grabbed, next)
   }
 
-  /** Applies `next` to the end the current gesture grabbed. */
   const moveGrabbedEnd = (posInView: number) => {
     if (props.disabled || axisLen() <= 0)
       return
     applyEnd(dragEnd(), clampStep(valueAt(posInView)))
   }
 
-  /** The step grid's increment: `step`, or one value unit (hub: "one value"). */
+  /** The grid increment: `step`, or one value unit (hub: "one value"). */
   const stepSize = () => (props.step && props.step > 0
     ? props.step
     : 1)
 
-  /** The end's current value (slot order: 0 = value, 1 = value2). */
   const endValue = (end: End) => (end === 1
     ? props.value2 ?? props.value
     : props.value)
 
   /**
-   * The bounds the end may move within: single = the whole range; in range
-   * mode each thumb's range ends at the OTHER thumb (pinned Slider.kt:
-   * 2891-2955 start `trackRange.start..endValue`, 2957-3020 end
-   * `startValue..trackRange.endInclusive`). The DRAG path does not use
-   * these — slots may CROSS while dragging (the header's documented
-   * choice) — only the AT/keyboard steppers do.
+   * The bounds a keyboard/AT step respects: each thumb ends at the other. The drag path
+   * deliberately does not use these — slots may cross.
    */
   const endBounds = (end: End): [number, number] => {
     const min = props.min ?? 0
@@ -675,27 +410,16 @@ export function Slider(props: SliderProps) {
       : [props.value, max]
   }
 
-  /**
-   * Applies `next` to `end`, clamped into the end's own bounds — the ONE
-   * stepper behind the arrow keys, Home/End and the accessibility
-   * increment/decrement actions, so an AT user gets exactly the keyboard's
-   * arithmetic (and a range thumb can never cross its partner by keyboard).
-   */
+  /** The one stepper behind the arrow keys, Home/End and the a11y increment/decrement. */
   const moveEnd = (end: End, next: number) => {
     const [lo, hi] = endBounds(end)
     applyEnd(end, clampStep(Math.min(hi, Math.max(lo, next))))
   }
 
-  /** Moves `end` by `delta` steps. */
   const stepEnd = (end: End, delta: number) => {
     moveEnd(end, endValue(end) + delta * stepSize())
   }
 
-  /**
-   * The PageUp/PageDown jump: the pinned page delta ([[sliderPageDelta]])
-   * added to the end's value, then the same clamping as every other
-   * keyboard step.
-   */
   const pageEnd = (end: End, sign: number) => {
     moveEnd(
       end,
@@ -704,20 +428,9 @@ export function Slider(props: SliderProps) {
   }
 
   /**
-   * Measures the track and seeks to `pageX`. The GRAB is decided
-   * SYNCHRONOUSLY whenever the geometry is already known (width > 0 — a
-   * previous gesture measured it): a pan-responder move can be
-   * dispatched BETWEEN the grant and the measure resolution (headless
-   * engine pointer.rs), and it would run `moveGrabbedEnd` on the STALE
-   * `dragEnd` of the previous gesture before the async seek could pick
-   * the nearest end. So a grant-time seek runs at once from the
-   * last-measured geometry, deciding `dragEnd`/`activeEnd` and applying
-   * the value before any move can run; the async measure then only
-   * REFRESHES originX/width — no re-pick, no value re-apply (a late
-   * re-pick is exactly the bug this guards). On the very first gesture
-   * (width <= 0) there is no geometry to decide from: the .then sets it
-   * and runs the seek once, and earlier moves no-op on the width guard,
-   * as before.
+   * NOTE: the grab is decided synchronously whenever the geometry is known — a pan move can
+   * be dispatched between the grant and the async measure and would run on the previous
+   * gesture's `dragEnd`; the measure then only refreshes the origin/size.
    */
   const measureAndSeekAt = (page: { x: number, y: number }) => {
     const known = axisLen() > 0
@@ -741,12 +454,7 @@ export function Slider(props: SliderProps) {
     })
   }
 
-  /**
-   * Records which range thumb the pointer is over, without seeking. A
-   * press that has not moved yet still narrows that handle and shows the
-   * value indicator (specs Pressed). The geometry refresh matches
-   * [[measureAndSeekAt]] so the first press, before any drag, has an origin.
-   */
+  /** Records which range thumb the pointer is over, without seeking (Pressed narrows it). */
   const pinPressedEnd = (page: { x: number, y: number }) => {
     const pick = () => {
       if (!isRange() || axisLen() <= 0)
@@ -773,10 +481,8 @@ export function Slider(props: SliderProps) {
   }
 
   const responder = PanResponder.create({
-    // Never claim on touch down: a scroll beginning on the slider must
-    // keep the touch. Claim on move instead, once the slider's OWN axis
-    // dominates (the vertical transpose claims on VERTICAL intent — see
-    // the header's note on the scrolling-parent trade).
+    // NOTE: claim on move, never on touch-down, so a scroll that begins on the slider keeps
+    // the touch; the vertical transpose claims on vertical intent.
     onStartShouldSetPanResponder: () => false,
     onMoveShouldSetPanResponder: (_, g) => {
       if (props.disabled)
@@ -796,47 +502,31 @@ export function Slider(props: SliderProps) {
           : g.x0 + g.dx - originX)
       }
     },
-    // Release (and the system stealing the touch) end the drag — and with
-    // it the value indicator's shown state (its exit fade plays first).
     onPanResponderRelease: () => dragging.set(false),
     onPanResponderTerminate: () => dragging.set(false),
   })
 
-  // Arrow/Home/End/Page-key stepping while the slider (or a range thumb)
-  // holds the keyboard focus — never while disabled. Bindings are
-  // app-global, so they exist only while focused (effect + cleanup).
-  // Handlers read `props` at call time, so the effect never rebinds on mere
-  // value changes; reading `props.disabled` here means flipping it mid-focus
-  // re-runs this effect and unbinds. The driven end is the focused thumb in
-  // range mode, else the last-driven end (single mode: always 0). Every
-  // stepper moves within the end's own bounds (Slider.kt:2891-3030), so a
-  // keyboard/AT step can never cross a range's other thumb.
+  // Keys bind app-globally, so only while focused; handlers read `props` at call time. The
+  // driven end is the focused thumb (else the last one driven), and every step stays inside
+  // that end's own bounds (Slider.kt:2891-3030).
   effect(() => {
     if (!focused() || props.disabled)
       return
     const driven = () => focusEnd() ?? activeEnd()
-    // `repeat: true` on the whole group: it is what lets a HELD key walk
-    // (per `KeyBindingOptions`, off means fire once until release); Home/End
-    // are idempotent, so repeating them is harmless, and a held
-    // PageUp/PageDown keeps paging (the pinned KeyDown handling).
+    // `repeat: true` lets a HELD key walk (off fires once until release).
     const unbind = keymap.bind(
       {
         left: () => stepEnd(driven(), -1),
         right: () => stepEnd(driven(), 1),
         home: () => moveEnd(driven(), endBounds(driven())[0]),
         end: () => moveEnd(driven(), endBounds(driven())[1]),
-        // The coarse step: the pinned PageUp/PageDown scheme (Slider.kt:
-        // 1101-1175). See [[sliderPageDelta]].
         pageup: () => pageEnd(driven(), 1),
         pagedown: () => pageEnd(driven(), -1),
       },
       { repeat: true },
     )
-    // nsh presses the focused view on Space and Enter. That press has no
-    // pointer, and seeking it writes min. Both are consumed instead (nsh
-    // 0.6.0 `KeyBindingOptions.forFocus`: a binding of the focus's own keys
-    // takes them before the platform presses the control); the coarse step
-    // stays on PageUp/PageDown.
+    // TODO(nsh): a press host is activated by Space/Enter with no pointer, so seeking would
+    // land on min — `forFocus` consumes those keys until the activation source is reported.
     const unbindFocusKeys = keymap.bind(
       {
         'space': () => {
@@ -857,29 +547,19 @@ export function Slider(props: SliderProps) {
     })
   })
 
-  // Value-indicator mount/unmount (tooltip.tsx's pattern): drag start
-  // mounts the indicator (its `enter` motion plays at creation); only the
-  // indicator's own finished fade-out unmounts it. Horizontal-only — no
-  // hub row places a vertical bubble (recorded, not improvised).
+  // The indicator mounts on drag start; only its own finished fade-out unmounts it.
+  // It stays horizontal-only: no hub row places a vertical bubble.
   effect(() => {
     if (props.labeled && (dragging() || pressed()) && !vertical())
       labelMounted.set(true)
   })
 
-  // ── Geometry (all resolved inside JSX accessors — reactive) ──────────
-  // The track sits vertically centered in the handle-height root.
   const trackTop = () => (sizeRow().handle - sizeRow().track) / 2
-  // The gap each side of a handle center: half the ACTIVE handle width
-  // (active.handle.width) + the leading-space token (androidx
-  // ThumbTrackGapSize = ActiveHandleLeadingSpace; the drawn bar narrows
-  // inside an unchanged footprint).
+  // androidx's ThumbTrackGapSize: half the active handle + the leading-space token (a custom
+  // thumb keeps this 4dp-bar geometry).
   const gapPx = activeHandleWidth() / 2 + gapToken()
-  // ── Centered-seam gaps (androidx drawTrack(isCentered)) ──────────────
-  // A segment's inner edge carries the THUMB gap (half handle + 6dp) when
-  // the handle abuts it — at exactly 0.5 BOTH do (androidx's
-  // !isThumbAfter/BeforeCenter both hold) — else the 6dp gap-token seam:
-  // the active span's opposite edge sits ON the center axis and the
-  // segment beyond it retreats by the token.
+  // Centered: a segment's inner edge carries the thumb gap when the handle abuts it, else the
+  // 6dp token seam (at exactly 0.5 both do — androidx's !isThumbAfter/BeforeCenter).
   const leadingGap = () => (!centered() || frac0() <= 0.5
     ? gapPx
     : gapToken())
@@ -892,9 +572,6 @@ export function Slider(props: SliderProps) {
   const activeRightGap = () => (centered() && frac0() <= 0.5
     ? 0
     : gapPx)
-  // The inset icon renders only on standard sliders at sizes with icon
-  // rows (m/l/xl; the hub gives xs/s none) — and never on centered
-  // sliders (guidelines don't-use).
   const insetIconSpec = () =>
     props.insetIcon !== undefined
     && !isRange()
@@ -903,11 +580,8 @@ export function Slider(props: SliderProps) {
       ? props.insetIcon
       : undefined
   /**
-   * Guidelines §Inset icon: when the active segment cannot hold the icon
-   * (a low value), it moves onto the inactive track. Named icons then use
-   * on-secondary-container so they stay readable on secondary-container;
-   * on the active track they stay on-primary. A caller element keeps its
-   * own color.
+   * Guidelines §Inset icon: a low value cannot hold the icon on the active segment, so it
+   * moves onto the inactive track (named icons switch to on-secondary-container there).
    */
   const insetOnInactive = () => {
     const w = axisLength()
@@ -932,7 +606,7 @@ export function Slider(props: SliderProps) {
           spec
         )
   }
-  /** Padding edge for the inset icon: the min end, or the far end when it moved. */
+  /** Padding edge for the inset icon: the min end, or the far end once it moved. */
   const insetEdge = () => {
     const pad = sizeRow().insetIconPadding
     const atMin = !insetOnInactive()
@@ -949,14 +623,8 @@ export function Slider(props: SliderProps) {
       : { right: pad }
   }
 
-  /**
-   * One thumb-slot anchor: the component keeps the POSITIONING (a 4dp
-   * box centered on the handle's fraction; transposed on a vertical
-   * track) and the caller's element renders centered on the handle line.
-   * The slot is CALLED here — inside the JSX expression — so its state
-   * snapshot is rebuilt on every read change (a ternary choice, not an
-   * <If> branch, which builds once).
-   */
+  // The anchor positioning stays ours; the slot runs inside the JSX expression so its state
+  // snapshot is rebuilt per read change (an <If> branch would build it once).
   const renderThumbSlot = (end: End) => {
     const frac = end === 1
       ? frac1()
@@ -998,12 +666,8 @@ export function Slider(props: SliderProps) {
         )
   }
 
-  // ── Vertical track geometry (screen fractions measured from the TOP;
-  // the direction flip lives in yFracOf, so the markup is
-  // direction-agnostic). Active span between its screen edges; inactive
-  // segments beyond them carry their outer corners + end stop at their
-  // outer end, the thumb gap on the handle side and the 6dp token seam on
-  // the center side (androidx drawTrack transposed).
+  // Screen fractions measured from the TOP (the direction flip lives in yFracOf, so the markup
+  // stays direction-agnostic).
   const vScreen = () => {
     const ys = yFracOf(0)
     if (!centered()) {
@@ -1017,10 +681,6 @@ export function Slider(props: SliderProps) {
       ys,
     }
   }
-  // Edge gaps: standard segments always face the handle; centered, the
-  // handle side carries the thumb gap and the opposite side retreats by
-  // the token (at exactly 0.5 both carry the thumb gap — androidx's
-  // !isThumbBefore/AfterCenter both hold there).
   const vAboveGap = () => (centered() && vScreen().ys > 0.5
     ? gapToken()
     : gapPx)
@@ -1043,17 +703,13 @@ export function Slider(props: SliderProps) {
       : minAtTop()
         ? gapPx
         : 0
-  // Outer (rounded) ends: standard only — a centered active span is
-  // 2dp inside corners on both edges (androidx isCentered).
   const vTopOuter = () => !centered() && minAtTop()
   const vBottomOuter = () => !centered() && !minAtTop()
 
   /**
-   * One range thumb's accessible name. The pinned source names the thumbs
-   * from SliderRangeStart / SliderRangeEnd (Slider.kt:1441-1442); those
-   * strings are not vendored, so the endpoint is "start"/"end". The caller
-   * label is the visible text; a comma keeps a label that already says
-   * "range" from reading "range range start".
+   * A thumb's accessible name: the caller label plus ", start"/", end" (androidx names them
+   * SliderRangeStart/End, whose strings are not vendored); the comma keeps a label that
+   * already says "range" from reading twice.
    */
   const thumbLabel = (end: End) => {
     const part = end === 0
@@ -1066,16 +722,9 @@ export function Slider(props: SliderProps) {
           : 'End')
   }
   /**
-   * One range thumb's value: each thumb's range ends at the other thumb
-   * (pinned Slider.kt:2891-3030 — start `min..value2`, end
-   * `value..max`), and the reported now is coerced into that range as
-   * androidx does (`state.startValue.coerceIn(trackRange)`).
-   *
-   * CROSSED state (start > end, which this family allows while dragging
-   * but androidx never reaches): that per-thumb range would name a value the
-   * thumb does NOT hold (100..80 would report the start as 80), so — only
-   * in that state — the value falls back to the WHOLE track and the REAL
-   * now. The pinned per-thumb pair stays whenever it contains the value.
+   * A thumb's value: its range ends at the other thumb (Slider.kt start `min..value2`, end
+   * `value..max`). In the CROSSED state that pair would name a value the thumb does not
+   * hold, so the whole track and the real now are reported instead.
    */
   const thumbValue = (end: End) => {
     const min = props.min ?? 0
@@ -1088,12 +737,8 @@ export function Slider(props: SliderProps) {
   }
 
   /**
-   * One range thumb's accessible layer: a transparent 44dp box centered on
-   * the handle (the visible handle stays 4dp; the box is the a11y frame and
-   * the Tab stop — pointer touches stay on the root, whose hitSlop carries
-   * the 48dp touch target). `pointerEvents: 'box-none'` keeps every
-   * tap-seek/drag on the root. AT's increment/decrement go through the same
-   * `stepEnd` as the arrow keys, bounded by the thumb's own range.
+   * A thumb's a11y layer: a transparent 44dp box (the a11y frame and the Tab stop) over the
+   * 4dp handle; `pointerEvents: 'box-none'` keeps every tap-seek and drag on the root.
    */
   const thumbA11y = (end: End) => (
     <View
@@ -1105,8 +750,7 @@ export function Slider(props: SliderProps) {
         : undefined}
       accessibilityLabel={thumbLabel(end)}
       accessibilityValue={thumbValue(end)}
-      // The same declaration the single root carries, per thumb: both
-      // platforms only dispatch increment/decrement when DECLARED.
+      // Both platforms only dispatch increment/decrement when DECLARED.
       accessibilityActions={[
         { name: 'increment' },
         { name: 'decrement' },
@@ -1127,8 +771,7 @@ export function Slider(props: SliderProps) {
         focused.set(true)
       }}
       onBlur={() => {
-        // Focus moving to the sibling thumb fires this blur too; only clear
-        // when THIS thumb still owns the focus.
+        // A sibling focus fires this blur too: only clear when THIS thumb still owns the focus.
         if (focusEnd() === end) {
           focusEnd.set(null)
           focused.set(false)
@@ -1152,16 +795,10 @@ export function Slider(props: SliderProps) {
     <View
       {...responder.panHandlers}
       ref={node => (track = node)}
-      // SINGLE mode: the hub's "It should have the slider role" maps to
-      // nsh's `adjustable` (the framework's slider/stepper role; nsh has no
-      // `slider` role), named by the adjacent label.
-      //
-      // RANGE mode: the TWO thumbs are the controls (below, one adjustable
-      // each). The root stays a `group` so a pressable view is not exposed
-      // as an unnamed button (web gives a press host with no role the
-      // button role). `accessible={false}` keeps iOS from merging the
-      // subtree into this press host, and `focusable={false}` keeps Tab
-      // off the root.
+      // Single mode: nsh has no `slider` role, so `adjustable` (its stepper role) carries it,
+      // named by the adjacent label. Range mode: the two thumbs are the controls — the root stays
+      // a `group` so the press host is not an unnamed button, `accessible={false}` keeps iOS from
+      // merging the subtree into it, and `focusable={false}` keeps Tab off it.
       role={isRange()
         ? 'group'
         : 'adjustable'}
@@ -1172,10 +809,7 @@ export function Slider(props: SliderProps) {
         ? false
         : undefined}
       disabled={props.disabled}
-      // The single-value channel per platform: iOS reads `now` as a
-      // percentage (native_view.rs accessibility_value), Android as a float
-      // range (A11y.java setRangeInfo). In range mode each thumb carries
-      // its own `accessibilityValue` (below).
+      // iOS reads `now` as a percentage, Android as a float range; range mode carries one per thumb.
       accessibilityValue={isRange()
         ? undefined
         : {
@@ -1186,12 +820,8 @@ export function Slider(props: SliderProps) {
       accessibilityLabel={isRange()
         ? undefined
         : (props.accessibilityLabel ?? 'Slider')}
-      // AT adjustment. `adjustable` alone only ANNOUNCES the role: both
-      // platforms dispatch increment/decrement only when the element
-      // DECLARES them (iOS `standard_action` needs `has_action`; Android's
-      // scroll actions are listed for the role but `performAccessibilityAction`
-      // needs `has("increment")`), so without these the drag would be the
-      // only entrance. Range mode declares them per thumb (below).
+      // `adjustable` alone only announces the role: both platforms dispatch increment/decrement
+      // only when the element DECLARES them, so the drag would be the only entrance otherwise.
       accessibilityActions={isRange()
         ? undefined
         : [
@@ -1228,42 +858,32 @@ export function Slider(props: SliderProps) {
       onPressDown={(e) => {
         if (props.disabled)
           return
-        // A pointer press (not keyboard Space/Enter, which carry no point).
+        // A pointer press, not a keyboard Space/Enter (which carries no point).
         if (e?.pagePosition)
           pinPressedEnd({ x: e.pagePosition.x, y: e.pagePosition.y })
         pressed.set(true)
       }}
       onPressUp={() => pressed.set(false)}
       onPress={(e) => {
-        // A tap seeks to where it landed. Keyboard Space/Enter are consumed
-        // by the keymap and never reach here; a press with no point must
-        // not seek (that point is the origin, which writes min).
+        // A press with no point must not seek: that point is the origin, which writes min.
         if (e?.pagePosition)
           measureAndSeekAt({ x: e.pagePosition.x, y: e.pagePosition.y })
       }}
       style={[
-        // Horizontal resize over a horizontal track; vertical over a
-        // vertical one (accessibility.md §Cursor).
         {
           cursor: vertical()
             ? 'ns-resize'
             : 'ew-resize',
         },
-        // Vertical: a track-thick full-height column (androidx's track
-        // Canvas: width TrackHeight, fillMaxHeight) — the CALLER sizes the
-        // height through style/class.
+        // Vertical: a track-thick full-height column; the CALLER sizes the height.
         vertical()
           ? { width: sizeRow().track, height: '100%' }
           : { width: '100%', height: sizeRow().handle, justifyContent: 'center' },
         props.style,
       ]}
     >
-      {/* ── The caller's track slot (androidx `track`): its element fills
-          the root's box in an under-handles layer and owns every pixel —
-          the WHOLE default track layer (segments, end stops, the stops
-          configuration, the inset icon) is suppressed while it is set.
-          The ternary choice re-runs the slot on every read change, so its
-          state is live (an <If> branch would build it once). */}
+      {/* The track slot fills the root's box and owns every pixel: the whole default track
+          layer (segments, end stops, stops, inset icon) is suppressed while it is set. */}
       {trackSlot() !== undefined
         ? (
             <View
@@ -1281,13 +901,8 @@ export function Slider(props: SliderProps) {
           )
         : null}
 
-      {/* ── The leading inactive segment (range mode, or a centered slider
-          whose value left the track's start): from the track's leading
-          edge to the drawn span's start. Outer (leading) corners round;
-          the inner edge is the 2dp inside corner and carries the thumb gap when the
-          handle abuts it, else the centered seam (6dp). When it exists,
-          the LEADING end stop sits at the segment's start, inset by the
-          corner (androidx drawTrack). */}
+      {/* The leading inactive segment (range mode, or a centered value past the start): outer
+          corners round, the leading end stop sits inset by the corner. */}
       <If
         when={
           trackSlot() === undefined && !vertical() && (isRange() || centered()) && drawnLo() > 0
@@ -1330,12 +945,7 @@ export function Slider(props: SliderProps) {
         </View>
       </If>
 
-      {/* ── The horizontal active span: leading-anchored (0..value single
-          mode, or between the sorted range slots), or — centered —
-          between the center axis and the value. Leading corners round in
-          standard single mode; range and centered edges face handles (or
-          the center seam) and use the 2dp inside corner. At the spans' minimum widths
-          the inner views clamp to 0 and draw nothing. */}
+      {/* The horizontal active span: corners round only on a standard single-mode end. */}
       <If when={trackSlot() === undefined && !vertical()}>
         <View
           disabled={props.disabled}
@@ -1368,11 +978,8 @@ export function Slider(props: SliderProps) {
         </View>
       </If>
 
-      {/* ── The trailing inactive segment (horizontal): from the drawn
-          span's end to the track end. Outer (trailing) corners round; the
-          TRAILING end stop sits at the segment's end, inset by the corner
-          — the guidelines' contrast anchor. Exists only below the max
-          (the segment — and the stop with it — disappears at the end). */}
+      {/* The trailing inactive segment: its end stop is the guidelines' contrast anchor, and
+          it exists only below the max (segment and stop disappear together). */}
       <If when={trackSlot() === undefined && !vertical() && drawnHi() < 1}>
         <View
           disabled={props.disabled}
@@ -1411,11 +1018,8 @@ export function Slider(props: SliderProps) {
         </View>
       </If>
 
-      {/* ── The vertical track (standard sliders, transposed): the
-          above/below inactive segments around the active span, each with
-          its outer corners + end stop at its outer end; the active span's
-          outer end rounds in standard orientation, both edges use the 2dp inside corner
-          when centered. */}
+      {/* The vertical track: the same segments transposed, each with its outer corners and
+          end stop at its outer end. */}
       <If when={trackSlot() === undefined && vertical() && vScreen().aTop > 0}>
         <View
           disabled={props.disabled}
@@ -1530,12 +1134,7 @@ export function Slider(props: SliderProps) {
         </View>
       </If>
 
-      {/* ── The stops configuration: one 4dp dot per step-grid value,
-          active side inside the drawn span, skipping the dots that fall
-          in a handle's gap or (centered) the center seam (androidx
-          tick-gap rules) — the handles draw over the layer regardless.
-          Vertical dots transpose onto the axis (screen fraction flipped
-          with the direction). */}
+      {/* One 4dp dot per grid value, skipping the handle gaps and the centered seam. */}
       <If when={trackSlot() === undefined && props.stops === true}>
         <View
           style={{
@@ -1582,9 +1181,8 @@ export function Slider(props: SliderProps) {
         </View>
       </If>
 
-      {/* ── The inset icon (sizes m/l/xl, standard sliders only): on the
-          active track's min end, or on the inactive end when the active
-          segment is shorter than the icon (guidelines §Inset icon). */}
+      {/* On the active track's min end, or the inactive end when the active segment is too
+          short (guidelines §Inset icon). */}
       <If when={trackSlot() === undefined && insetIconSpec() !== undefined}>
         <View
           style={{
@@ -1609,20 +1207,10 @@ export function Slider(props: SliderProps) {
         </View>
       </If>
 
-      {/* ── The handles: 4dp-wide anchors centered on their values (the
-          anchor keeps the gap geometry stable while the inner bar NARROWS
-          4→2 — pressed/dragged/focused, snapping per androidx
-          ThumbContent; disabled rests at the full width). Vertical
-          transposes the anchor and the bar (VerticalThumbSize 44×4; the
-          bar's HEIGHT narrows). While a `thumb` slot is set the default
-          bars are suppressed but the anchors stay ours (the ternary
-          re-runs the slot per read change). */}
+      {/* One alternating `thumb` slot per handle; the anchors stay ours. */}
       <If when={thumbSlot() === undefined}>
         <Handle
           disabled={props.disabled}
-          // Per-end narrowing: the pressed or dragged end, or the focused
-          // range thumb; in single mode the root's focus narrows the one
-          // handle. Pressed is the pointer-down state, before a drag claims.
           interacted={endEngaged(0)}
           color={colors().handle}
           frac={frac0()}
@@ -1677,8 +1265,7 @@ export function Slider(props: SliderProps) {
           )
         : null}
 
-      {/* ── Range accessibility: one element per thumb (see thumbA11y),
-          over the track and under the value indicator. */}
+      {/* Range accessibility: one element per thumb, over the track and under the indicator. */}
       <If when={isRange()}>
         {thumbA11y(0)}
         {thumbA11y(1)}
@@ -1704,15 +1291,9 @@ export function Slider(props: SliderProps) {
 }
 
 /**
- * One handle: a 4dp anchor centered on its fraction (marginLeft −half
- * keeps the position fixed while the inner bar snaps 4↔2 — horizontal the
- * bar's WIDTH, vertical the bar's HEIGHT, per ThumbContent's isVertical
- * `thumbSize.copy(height = height / 2)`). Vertical transposes the whole
- * box to androidx VerticalThumbSize = DpSize(ThumbHeight, ThumbWidth)
- * (44×4): a full-width anchor at `yFrac` from the top holding a
- * handle-length bar. ONE tree — the orientation lives inside the style
- * expressions (a body-level branch would freeze a mounted handle on its
- * mount-time axis; components run once, styles re-evaluate).
+ * NOTE: one tree — the orientation lives inside the style expressions, because a body-level
+ * branch would freeze a mounted handle on its mount-time axis (components run once, styles
+ * re-evaluate).
  */
 function Handle(props: {
   disabled?: boolean
@@ -1784,24 +1365,14 @@ function Handle(props: {
 }
 
 /**
- * The DEFAULT thumb bar (androidx SliderDefaults.Thumb): the 4dp handle
- * bar that NARROWS to 2dp while pressed/dragged/focused (snap — no
- * transition; disabled rests at the full width, disabled.handle.width).
- * Exported so a custom `thumb` slot can compose the default bar with
- * caller art (androidx's own samples compose SliderDefaults.Thumb inside
- * custom thumb slots — the track-icon-at-thumb example). Horizontal bars
- * fill the component's handle-height anchor (height 100%, width 4→2);
- * vertical bars transpose (androidx VerticalThumbSize: width 44, height
- * 4→2 — ThumbContent halves the HEIGHT when isVertical). Reads its handle
- * color reactively — call it from JSX/slots, not bodies.
+ * The default thumb bar (androidx SliderDefaults.Thumb): 4dp, narrowing to 2dp while pressed,
+ * dragged or focused (snap, no transition). Exported so a `thumb` slot can compose it under
+ * caller art; call it from JSX/slots so the handle colour stays reactive.
  */
 export function SliderThumb(props: {
   state: SliderState
   size?: SliderSize
-  /**
-   * Standard container observation, forwarded to the bar (native-components
-   * `onLayout` rule) — headless tests pin the bar's real laid-out frame.
-   */
+  /** Standard container observation, forwarded to the bar. */
   onLayout?: (e: { bounds: Bounds }) => void
 }) {
   const md = useMaterialTheme()
@@ -1825,9 +1396,8 @@ export function SliderThumb(props: {
       return restWidth()
     return sliderHandleWidth(props.state.dragged || props.state.focused, tokens, interaction())
   }
-  // ONE tree — the orientation lives inside the style expression (a
-  // body-level branch would freeze a mounted thumb on its mount-time
-  // axis; components run once, styles re-evaluate).
+  // One tree: the orientation lives in the style expression (a body-level branch would
+  // freeze a mounted thumb on its mount-time axis).
   return (
     <View
       onLayout={props.onLayout}
@@ -1851,11 +1421,7 @@ export function SliderThumb(props: {
   )
 }
 
-/**
- * Props of the mounted value indicator: `shown` (a getter-backed boolean —
- * `shown={dragging()}` stays reactive), the unmount report, and where/what
- * to draw.
- */
+/** Props of the mounted value indicator: where and what to draw. */
 interface ValueIndicatorProps {
   shown: boolean
   onExited: () => void
@@ -1866,29 +1432,17 @@ interface ValueIndicatorProps {
 }
 
 /**
- * The slider's value indicator (catalog value-indicator rows; hub
- * accessibility: "the value appears to provide a visual cue that the
- * handle is being pressed"). Mounted fresh per drag (Slider's `<If>`
- * re-creates it), so the `enter` motion — which plays when
- * `createMotion` runs, i.e. when this body runs — animates every
- * appearance. Enter: fade + small rise at `enterTransientFrom` (emphasized
- * decelerate, 150 ms, ./motion); exit: fade at `exitOverlayFrom` (emphasized
- * accelerate, 200 ms) with the unmount waiting for it — the tooltip's
- * exit bookkeeping.
+ * The slider's value indicator — the visual cue that the handle is pressed (accessibility.md).
+ * Fresh per drag, so the enter motion plays on every appearance.
  *
- * Positioning: the pill shrink-wraps its nowrap label and sits with its
- * bottom edge `bottomSpace` (12dp) above the handle top
- * (`value-indicator.active.bottom-space`). A zero-size anchor wrapped each
- * digit onto its own line and painted the pill down over the handle. The
- * `-translate-x-1/2` wrapper centers the pill on the handle (the pill
- * itself cannot carry a class translate — the motion's `style` owns the
- * transform while it plays). Paddings and the extra-small corner are the
- * pre-rebuild values (no active token row sizes the container).
+ * NOTE: the pill sits `bottomSpace` above the handle top; a zero-size anchor wrapped each digit
+ * onto its own line, and the pill cannot carry a class translate (the motion owns its
+ * transform), so the `-translate-x-1/2` sits on a wrapper. Paddings and the corner are house
+ * values — no active token row sizes the container.
  */
 /**
- * The pill's enter motion (the createMotion `enter` and a re-grab's replay
- * share it): opacity 0→1 with a 4pt rise. A re-grab during the fade
- * reverses from the held progress (specFromCurrent).
+ * The pill's enter motion: opacity 0→1 with a 4pt rise (a re-grab reverses from the held
+ * progress).
  */
 function pillEnter(): import('nsh').MotionSpec {
   return {
@@ -1901,20 +1455,15 @@ function pillEnter(): import('nsh').MotionSpec {
 
 function ValueIndicator(props: ValueIndicatorProps) {
   const tokens = useCompTokens<SliderTokenContract>('slider', SLIDER_TOKENS)
-  // The reading scope: the enter/exit pairings are read at each animation
-  // setup below, so a motion override reaches the real transitions.
   const md = useMaterialTheme()
   const colors = () => sliderColors({}, tokens)
   const pill = createMotion({
-    // A motion of our own (pillEnter below): opacity 0→1 with a 4pt rise —
-    // no new timing values; the transient enter pairing supplies both.
     enter: pillEnter(),
     ...enterTransientFrom(md),
   })
 
-  // Exit bookkeeping (tooltip.tsx's): `exiting` marks a fade-out in flight
-  // (a re-open then reverses from the held progress); `seq` invalidates stale fades —
-  // only the LATEST may report the unmount.
+  // `exiting` marks a fade-out in flight; `seq` invalidates stale fades, so only the latest
+  // reports the unmount.
   let exiting = false
   const seq = { n: 0 }
   effect(() => {
@@ -1934,9 +1483,8 @@ function ValueIndicator(props: ValueIndicatorProps) {
     exiting = true
     const s = seq.n
     void (async () => {
-      // The fadeOut preset spelled out (opacity 1→0), so the exit starts
-      // where the channels really are: a release during the enter reverses
-      // the held progress instead of jumping to rest.
+      // Spelled out so the exit starts where the channels really are: a release during the
+      // enter reverses the held progress instead of jumping to rest.
       await pill.play(await specFromCurrent(pill, {
         ...exitOverlayFrom(md),
         keyframes: {
@@ -1950,16 +1498,11 @@ function ValueIndicator(props: ValueIndicatorProps) {
   })
 
   return (
-    // The pill's bottom edge is 12dp above the handle top
-    // (value-indicator.active.bottom-space). `pointerEvents="none"` so the
-    // bubble never intercepts the drag. The label stays one line: a
-    // zero-width anchor was wrapping each digit.
     <View
       testID={props.testID}
-      // Decorative text: the slider's own `accessibilityValue` already speaks
-      // the number, so the bubble must not become a second text stop (iOS
-      // hides a pressable ancestor's children anyway; Android would expose
-      // the Text on its own).
+      // Decorative: the slider's own `accessibilityValue` speaks the number, so the bubble must
+      // not become a second text stop (iOS hides a pressable ancestor's children; Android would
+      // expose the Text on its own).
       accessibilityElementsHidden
       class="-translate-x-1/2"
       style={{
@@ -1972,9 +1515,8 @@ function ValueIndicator(props: ValueIndicatorProps) {
         alignSelf: 'flex-start',
       }}
     >
-      {/* `-translate-x-1/2` is on the wrapper: nsh's TransformStep takes
-          numeric translates only, and the motion owns the pill's transform
-          while it plays. */}
+      {/* The wrapper carries `-translate-x-1/2`: nsh's TransformStep takes numeric translates only,
+          and the motion owns the pill's transform while it plays. */}
       <View
         style={{
           borderRadius: cornerRadiusFrom(md, 'extraSmall', 20),

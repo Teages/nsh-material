@@ -1,12 +1,10 @@
 /**
- * Slider's pure resolvers over its component tokens: the per-size geometry
- * view, the per-state color projection, the handle width and the
- * value-indicator type.
+ * Slider's pure resolvers over its component tokens: the size geometry, the per-state colours, the
+ * handle width and the value-indicator type.
  *
- * Every resolver takes the resolved `comp.slider` token tree, so a theme
- * override (or a mode switch) is followed at read time. No data mirror
- * remains: the size sets, the track/handle/stop geometry and the
- * value-indicator type are leaves in ./tokens.ts.
+ * References:
+ * - .agents/skills/material-design/references/components/sliders/{specs,guidelines}.md
+ * - .agents/skills/material-3/references/androidx-material3/Slider.kt
  */
 
 import type { TextStyle } from 'nsh'
@@ -26,15 +24,15 @@ export const SLIDER_SIZE_SET = {
   xl: 'xlarge',
 } as const
 
-/** One size set's resolved geometry (the hub's LENGTH rows). */
+/** One size set's resolved geometry. */
 export interface SliderSizeGeometry {
-  /** `active.track.height` — the active segment thickness. */
+  /** The active segment thickness (`active.track.height`). */
   track: number
-  /** `inactive.track.height` — the inactive segments' thickness. */
+  /** The inactive segments' thickness. */
   inactiveTrack: number
-  /** `active.track.shape.leading` — the leading outer corner radius. */
+  /** The leading outer corner radius. */
   trackCornerLeading: number
-  /** `inactive.track.shape.trailing` — the trailing outer corner radius. */
+  /** The trailing outer corner radius. */
   trackCornerTrailing: number
   /** `active.handle.height`. */
   handle: number
@@ -46,10 +44,7 @@ export interface SliderSizeGeometry {
   insetIconPadding: number | undefined
 }
 
-/**
- * Resolves one size set (`md.comp.slider.{xsmall..xlarge}.*`) plus the
- * common handle width. Read inside JSX accessors to stay reactive.
- */
+/** Resolves one size set plus the common handle width. */
 export function sliderSize(
   size: SliderSize,
   tokens: ComponentTokenTree<SliderTokenContract>,
@@ -72,10 +67,8 @@ export type SliderInteraction = 'hover' | 'focus' | 'pressed'
 export interface SliderColorsState {
   disabled?: boolean
   /**
-   * Which per-state row group to read (the current generation colors the
-   * track like rest in every interaction state and only narrows the
-   * handle; the groups exist so a theme can retune one state without
-   * touching its siblings).
+   * The per-state row group to read: the generation paints the track like rest in every state and
+   * only narrows the handle, so a theme can retune one state without touching its siblings.
    */
   interaction?: SliderInteraction
 }
@@ -84,30 +77,17 @@ export interface SliderColors {
   activeTrack: AnimatedColor
   inactiveTrack: AnimatedColor
   handle: AnimatedColor
-  /**
-   * Per-step stop indicators on the active span (`active.stop-indicator
-   * .container.color` at its opacity row).
-   */
+  /** Per-step stops on the active span (`active.stop-indicator.container.color` at its opacity). */
   stopActive: AnimatedColor
   /** Stop indicators on an inactive segment. */
   stopInactive: AnimatedColor
-  /**
-   * The trailing/leading END stops (`stop-indicator.color`; the disabled
-   * slider keeps the disabled inactive container row).
-   */
+  /** The end stops (`stop-indicator.color`; disabled keeps the disabled inactive container row). */
   endStop: AnimatedColor
   valueIndicatorContainer: AnimatedColor
   valueIndicatorText: AnimatedColor
 }
 
-/**
- * The slider's colors for a state, resolved through the token tree.
- * Exported because the headless tests can only read TEXT spans and the
- * track/handle/stops are View-drawn — the fixture binds probe Texts to this
- * same resolver; that verifies the RESOLVER's values and reactivity, NOT
- * the rendered visuals. Pure token reads: call it inside JSX/computed when
- * it must be reactive.
- */
+/** The colours for a state, resolved through the token tree. Pure reads: JSX/computed for reactivity. */
 export function sliderColors(
   state: SliderColorsState,
   tokens: ComponentTokenTree<SliderTokenContract>,
@@ -132,10 +112,7 @@ export function sliderColors(
         : interaction === 'focus'
           ? tokens.focus.inactive.track.color()
           : tokens.inactive.track.color(),
-    // The current pressed row owns the handle color; the focus/hover handle
-    // color rows are deprecated and fall back to the rest row. A disabled
-    // slider paints the disabled derivation (the narrowing is suppressed
-    // separately).
+    // Only the pressed row owns a handle colour: `focus`/`hover.handle.color` are deprecated.
     handle: disabled
       ? withAlpha(tokens.disabled.handle.color(), tokens.disabled.handle.opacity())
       : interaction === 'pressed'
@@ -153,25 +130,18 @@ export function sliderColors(
           tokens.inactive.stopIndicator.container.color(),
           tokens.inactive.stopIndicator.container.opacity(),
         ),
-    // The end stops read the hub's set-root stop-indicator.color row (the
-    // inactive/mixed side); a disabled slider keeps the disabled inactive
-    // container row (the hub publishes no separate disabled end-stop row).
+    // The hub publishes no separate disabled end-stop row: the disabled slider reuses this one.
     endStop: disabled
       ? tokens.disabled.inactive.stopIndicator.container.color()
       : tokens.stopIndicator.color(),
-    // The value indicator never shows while disabled (it rides a drag);
-    // its rows are state-independent.
     valueIndicatorContainer: tokens.valueIndicator.container.color(),
     valueIndicatorText: tokens.valueIndicator.label.labelText.color(),
   }
 }
 
 /**
- * The handle width for an interaction state: `handle.width` resting,
- * `pressed.handle.width` while pressed/dragged/focused (androidx
- * ThumbContent halves the thumb width and it SNAPS — no transition). The
- * caller passes `false` while disabled (disabled.handle.width is the full
- * rest width).
+ * The handle width for an interaction state: `handle.width` resting, the pressed/focus row while
+ * interacted (androidx halves the thumb width and it SNAPS).
  */
 export function sliderHandleWidth(
   interacted: boolean,
@@ -188,11 +158,7 @@ export function sliderHandleWidth(
     : tokens.pressed.handle.width()
 }
 
-/**
- * The value indicator's text style — the hub's VERBATIM mixed row:
- * size/line-height/font from label-large, weight/tracking from body-large,
- * composed by the `type` aggregate over the five column tokens.
- */
+/** The value indicator's text style: the `type` aggregate over its five mixed-scale columns. */
 export function sliderValueTextStyle(
   tokens: ComponentTokenTree<SliderTokenContract>,
 ): TextStyle {

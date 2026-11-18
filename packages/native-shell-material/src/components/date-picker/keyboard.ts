@@ -1,40 +1,27 @@
 /**
- * The M3 calendar keyboard table, shared by the date picker's month grid and
- * the date range picker's month grid — one movement model, one key set. The
- * pure step functions know nothing about signals, so both families drive the
- * same math from their own state.
+ * The M3 calendar keyboard table, shared by the date picker's and the date range picker's month grids.
  *
  * References:
- * - .agents/skills/material-design/references/components/date-pickers/
- *   accessibility.md §Keyboard navigation (Page up/down = the same date on
- *   the next/previous month, Home/End = the first day of the month, Shift +
- *   Page up/down = the same date the next/previous year, Shift + M/Y = the
- *   month/year list dropdown) and §Affordance for keyboard shortcuts.
- * - .agents/skills/material-3/references/androidx-material3/DatePicker.kt
- *   (the calendar grid's key handling and the month/year move helpers).
- * - .agents/skills/material-3/references/androidx-material3/DateRangePicker.kt
- *   (the range grid shares the same table).
+ * - .agents/skills/material-design/references/components/date-pickers/accessibility.md (§Keyboard
+ *   navigation, §Affordance)
+ * - .agents/skills/material-3/references/androidx-material3/{DatePicker,DateRangePicker}.kt
  *
- * Why not `foundation/roving-focus.ts`: its contract is a flat ±1 list whose
- * Home/End are the first/last ITEM. A calendar's Home/End are the month's
- * first/last DAY, Page Up/Down change the month and Shift+Page the year, so
- * the grid keeps its own movement; only `rovingFirstIndex`/`rovingLastIndex`
- * (the first/last enabled day) and the one-Tab-stop `focusable` pattern are
- * reused from that module.
+ * NOTE: `foundation/roving-focus.ts` has no calendar movement — its Home/End are the list's first/last
+ * item, a calendar's the month's first/last day — so only `rovingFirstIndex`/`rovingLastIndex` and
+ * the one-Tab-stop pattern are reused here.
  */
 
 import { keymap } from 'nsh'
 import { clampMonthIndex, daysInMonth, isoOf, isSelectableISO, noonDate, parseISODate } from '../../foundation/calendar'
 import { rovingFirstIndex, rovingLastIndex } from '../../foundation/roving-focus'
 
-/** The constraints both grids navigate within (local ISO strings). */
+/** The navigation bounds (local ISO dates). */
 export interface CalendarBounds {
   min?: string
   max?: string
   disabledDates?: string[]
 }
 
-/** The movement keys of the table (everything but the dropdown/activate keys). */
 export const CALENDAR_MOVE_KEYS = [
   'left',
   'right',
@@ -50,7 +37,7 @@ export const CALENDAR_MOVE_KEYS = [
 
 export type CalendarMoveKey = typeof CALENDAR_MOVE_KEYS[number]
 
-/** The day-relative steps of the four arrows (a week is seven days). */
+/** The four arrows' day-relative steps (a week is seven days). */
 const DAY_STEPS: Readonly<Record<'left' | 'right' | 'up' | 'down', number>> = {
   left: -1,
   right: 1,
@@ -66,7 +53,6 @@ export function monthIndexOfDate(iso: string): number | undefined {
     : d.getFullYear() * 12 + d.getMonth()
 }
 
-/** The ISO date of `y`/`m`'s day at a zero-based index (the grid's helper). */
 export function calendarDayAt(y: number, m: number, index: number): string {
   return isoOf(noonDate(y, m, index + 1))
 }
@@ -75,7 +61,6 @@ function enabledAt(bounds: CalendarBounds, iso: string): boolean {
   return isSelectableISO(iso, bounds.min, bounds.max, bounds.disabledDates)
 }
 
-/** The first enabled day of a month, or `undefined` when none is. */
 export function calendarFirstEnabled(bounds: CalendarBounds, y: number, m: number): string | undefined {
   const total = daysInMonth(y, m)
   const index = rovingFirstIndex(total, {
@@ -86,7 +71,6 @@ export function calendarFirstEnabled(bounds: CalendarBounds, y: number, m: numbe
     : calendarDayAt(y, m, index)
 }
 
-/** The last enabled day of a month, or `undefined` when none is. */
 export function calendarLastEnabled(bounds: CalendarBounds, y: number, m: number): string | undefined {
   const total = daysInMonth(y, m)
   const index = rovingLastIndex(total, {
@@ -97,11 +81,7 @@ export function calendarLastEnabled(bounds: CalendarBounds, y: number, m: number
     : calendarDayAt(y, m, index)
 }
 
-/**
- * The enabled day nearest `day` in `y`/`m` — the same date when it is
- * selectable, then outward from it (androidx's "nearest selectable date"
- * move for Page Up/Down and the year jumps).
- */
+/** The enabled day nearest `day` in `y`/`m` (androidx's nearest-selectable-date move). */
 export function calendarNearestEnabled(
   bounds: CalendarBounds,
   y: number,
@@ -125,12 +105,7 @@ export function calendarNearestEnabled(
   return undefined
 }
 
-/**
- * The first enabled date `delta` days away from `fromISO` (the arrows): a
- * day at a time so disabled runs are skipped, stopping when the walk leaves
- * `[min, max]` (no further date in that direction is reachable). `undefined`
- * when there is no such day.
- */
+/** The first enabled date `delta` days from `fromISO`, walking day by day and stopping outside [min, max]. */
 export function calendarMoveByDays(
   bounds: CalendarBounds,
   fromISO: string,
@@ -163,18 +138,7 @@ export interface CalendarStep {
   iso?: string
 }
 
-/**
- * The movement table applied to one key:
- * - Left/Right/Up/Down: one day / one week, skipping disabled days;
- * - Page Up/Down: the same date one month back/forward (clamped into the
- *   bounds, then moved to the nearest enabled day);
- * - Home/End: the shown month's first/last enabled day;
- * - Shift + Page Up/Down: the same date one year back/forward.
- *
- * `current.shownIndex` is the month currently shown; the result's
- * `shownIndex` is what the caller should show afterwards (equal when the key
- * stays in the month).
- */
+/** The movement table applied to one key; `shownIndex` is the month to show afterwards. */
 export function calendarStep(
   key: CalendarMoveKey,
   current: { activeISO?: string, shownIndex: number, today: string },
@@ -224,7 +188,6 @@ export function calendarStep(
       iso: calendarNearestEnabled(bounds, y, m, day),
     }
   }
-  // Home / End: the shown month's first / last enabled day.
   const y = Math.floor(current.shownIndex / 12)
   const m = ((current.shownIndex % 12) + 12) % 12
   const iso = key === 'home'
@@ -248,15 +211,10 @@ export interface CalendarKeyHandlers {
 }
 
 /**
- * Binds the M3 calendar table (movement keys, Shift+M/Y, Enter) app-wide for
- * as long as the caller keeps the binding. The caller scopes it to "a day
- * holds the keyboard focus and no dropdown covers the grid" — `keymap` itself
- * is app-wide — and unregisters it with its scope's `cleanup`, exactly like
- * the family-owned bindings this replaces.
+ * Binds the calendar table (movement keys, Shift+M/Y, Enter) app-wide until the caller unregisters it —
+ * the caller scopes it to "a day holds the keyboard focus and no dropdown covers the grid".
  *
- * Space is not in the hub's table; a grid that wants the standard
- * button-activation key binds it to its own `onActivate` (see the range
- * picker's grid).
+ * NOTE: Space is not in the hub's table; a grid that wants it binds it to its own `onActivate`.
  */
 export function bindCalendarKeys(handlers: CalendarKeyHandlers): () => void {
   return keymap.bind({
@@ -276,11 +234,7 @@ export function bindCalendarKeys(handlers: CalendarKeyHandlers): () => void {
   }, { repeat: true })
 }
 
-/**
- * The spoken grid hint (date-pickers/accessibility.md §Affordance: the
- * shortcut "should be included in the hint description to be read out by the
- * screen reader"). One string for both grids — the table is the same.
- */
+/** The spoken grid hint, so the shortcuts reach screen-reader users (accessibility.md §Affordance). */
 export const CALENDAR_GRID_HINT
   = 'Arrow keys move between days. Page Up and Page Down move by month. '
     + 'Home and End jump to the first and last day of the month. '

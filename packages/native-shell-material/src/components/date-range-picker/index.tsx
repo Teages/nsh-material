@@ -1,40 +1,12 @@
 /**
- * MD3 date range picker: the 7×6 day grid with endpoint circles, the in-range
- * band and a today outline — its range header, month/year dropdowns, calendar
- * keyboard table and the modal dialog that hosts it.
+ * MD3 date range picker: the 7×6 day grid with endpoint circles, the in-range band and a today outline,
+ * plus its range header, month/year dropdowns and the modal dialog that hosts it.
  *
  * References:
  * - .agents/skills/material-design/references/components/date-pickers/
  *   {specs,guidelines,accessibility}.md
- * - .agents/skills/material-3/references/androidx-material3/
- *   {DateRangePicker.kt,DatePicker.kt}
- * - .agents/skills/material-3/references/androidx-material3/tokens/
- *   DatePickerModalTokens.kt
- *
- * The family ships two surfaces, both on the same grid:
- * - `DateRangePicker` — the month grid with its RANGE HEADER (the hub's
- *   range anatomy "Headline" / "Selected date range"; androidx's
- *   `DateRangePickerDefaults.DateRangePickerHeadline` is a polite live region
- *   naming the start and the end, DateRangePicker.kt:414-522), the month/year
- *   dropdowns (date-pickers/accessibility.md §Labeling elements "Month and
- *   year dropdowns | “{label}” | Button"), and the calendar keyboard table
- *   (§Keyboard navigation) as ONE Tab stop. The keyboard movement and its key
- *   table live in ../date-picker/keyboard.ts — shared with the date picker's
- *   grid, because both publish the same table and `foundation/roving-focus.ts`
- *   is a flat ±1 list that cannot express Home/End = the month's first/last
- *   DAY or Page Up/Down = months (see that module's header).
- * - `DateRangePickerDialog` (./dialog.tsx) — the modal range picker
- *   (guidelines §Modal date picker "On compact breakpoints, such as mobile, a
- *   full-screen modal date picker is recommended ... They're often used for
- *   selecting a date range") on the audited native modal layer
- *   (foundation/modal-surface.tsx), with the header, the calendar/input mode
- *   switch (accessibility.md §Use cases "the date input option should be
- *   available using the edit icon"), the two MM/DD/YYYY fields (the date
- *   picker's shared `createDateInputState`: format on Enter/blur, never while
- *   typing — §Accessible date input) and the text-button actions.
- *
- * The selection is controlled; see the RANGE STATE MACHINE below for the press
- * transitions and ./tokens.ts for every token source.
+ * - .agents/skills/material-3/references/androidx-material3/{DateRangePicker,DatePicker}.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/DatePickerModalTokens.kt
  */
 
 import type { ViewRef } from 'nsh'
@@ -89,8 +61,6 @@ import {
   monthIndexOfDate,
 } from '../date-picker'
 import { Menu, MenuItem } from '../menu'
-// The range header (headline) lives in ./headline.tsx so the dialog can import
-// it without a cycle through this module.
 import { DateRangeHeadline } from './headline'
 
 import {
@@ -106,46 +76,26 @@ export interface DateRangePickerProps {
   start?: string
   /** Range end (inclusive) as a local ISO string; `undefined` = unset. */
   end?: string
-  /**
-   * Called with the next range state on every accepted day press (the
-   * state machine in this file's header defines the transitions).
-   */
+  /** Called with the next range state on every accepted day press. */
   onChange?: (range: { start?: string, end?: string }) => void
   /** Earliest selectable date (inclusive); clamps navigation too. */
   min?: string
   /** Latest selectable date (inclusive); clamps navigation too. */
   max?: string
-  /**
-   * Dates that cannot be picked as endpoints (a range may still span
-   * them — DECISION in this file's header).
-   */
+  /** Dates that cannot be endpoints (a range may still span them). */
   disabledDates?: string[]
-  /** First day of week: 0 = Sunday (default), 1 = Monday (v1 convention). */
+  /** First day of week: 0 = Sunday (default), 1 = Monday. */
   startWeekday?: 0 | 1
-  /**
-   * The header label above the start–end headline (the range anatomy's
-   * "Supporting text"; the dialog passes its own title). Default "Select date
-   * range". Ignored when `header` is false.
-   */
+  /** The label above the start–end headline (default "Select date range"); ignored when `header` is false. */
   headline?: string
-  /**
-   * Draws the range header above the grid: the hub's range anatomy
-   * "Headline" / "Selected date range" and androidx's default headline
-   * (`DateRangePickerDefaults.DateRangePickerHeadline`, DateRangePicker.kt
-   * 414-522 — a polite live region naming the start and the end). On by
-   * default, as upstream; `false` keeps the bare grid.
-   */
+  /** Draws the range header above the grid (default true); `false` keeps the bare grid. */
   header?: boolean
-  /**
-   * Moves the screen-reader and keyboard focus onto the grid's active day when
-   * the grid mounts (the dialog's opening focus: androidx's
-   * `rangePickerTopFocusTarget` lands on the selected/current day).
-   */
+  /** Moves the screen-reader and keyboard focus onto the grid's active day when it mounts. */
   focusOnMount?: boolean
   testID?: string
-  /** Extra classes for the root, merged after the component's own. */
+  /** Layout-only; visual overrides go through `style`, which merges last. */
   class?: string
-  /** Style passthrough for the root. */
+  /** Extra style, merged over the component's own (wins). */
   style?: any
 }
 
@@ -155,25 +105,14 @@ const GRID_WEEKS = 6
 const WEEKDAY_CELL = 40
 const HEADER_GAP = 4
 const HEADER_SPACE_BELOW = 4
-/** The dropdown panels' ceiling (the date-picker's in-place menus use 320). */
+/** The dropdown panels' ceiling (the date picker's in-place menus use the same). */
 const MENU_MAX_HEIGHT = 320
 
-/**
- * Android gets its pressed feedback from the native ripple (see the
- * header); other platforms render the ported ink.
- */
 const IS_ANDROID = platform.os === 'android'
 
 /**
- * The colors of one day cell, resolved through the theme roles.
- * Exported because the headless tests can only read TEXT spans
- * (spanStyle) while the cell fill, the band and the state layers draw on
- * Views — probe Texts can bind this same resolver; the CDP probe is the
- * visual cross-check. Precedence is
- * the androidx dayContentColor order: selected > inRange > today >
- * unselected. `tokens` is the component token tree (md.comp.date-range-picker.*)
- * — the component passes the tree it bound in its body. Pure data
- * resolution: call it inside JSX/computed when it must be reactive.
+ * The colors of one day cell, in androidx's dayContentColor precedence: selected > inRange > today >
+ * unselected. Pure data resolution — call it inside JSX/computed when it must be reactive.
  */
 export function dateRangePickerColors(
   state: {
@@ -186,23 +125,11 @@ export function dateRangePickerColors(
 ): {
   /** The day number's color (the cell Text's animatable slot). */
   label: AnimatedColor
-  /**
-   * The cell fill: the endpoint circle (primary), the in-range band
-   * (secondary-container) or null = transparent (the surface shows
-   * through). STATIC: every non-null fill is also pre-blended into the
-   * hover/focus composite (`stateLayerBackground`).
-   */
+  /** The cell fill: the endpoint circle, the in-range band, or `null` = transparent (static). */
   container: StaticColor | null
-  /**
-   * The state-layer/ink color — consumed through `withAlpha`, `ripple.ink`
-   * and the composite (static).
-   */
+  /** The state-layer/ink color (static; fed to `withAlpha`, `ripple.ink` and the composite). */
   layer: StaticColor
-  /**
-   * The today outline color (`borderColor`, animatable), or null when no
-   * outline draws (androidx Day: `today && !selected`, regardless of
-   * enabled/in-range).
-   */
+  /** The today outline color (animatable), or `null` when no ring draws (androidx: `today && !selected`). */
   outline: AnimatedColor | null
 } {
   const selected = state.selected ?? false
@@ -217,10 +144,8 @@ export function dateRangePickerColors(
           ? tokens.date.today.hover.stateLayer.color()
           : tokens.date.unselected.hover.stateLayer.color()
   if (state.disabled) {
-    // androidx dayContentColor: selected && !enabled takes the disabled
-    // SELECTED content color; every other disabled cell (in-range, today,
-    // plain) takes the plain disabled color. The band container stays
-    // full-alpha (no disabled row in either source — tokens.date.disabled).
+    // androidx dayContentColor: a disabled selected cell keeps the selected content color; every other
+    // disabled cell takes the plain one. The band stays full-alpha (no disabled row in either source).
     return {
       label: selected
         ? tokens.date.disabled.selectedContent()
@@ -230,8 +155,6 @@ export function dateRangePickerColors(
         : inRange
           ? tokens.rangeSelection.activeIndicator.container.color()
           : null,
-      // Unused while disabled (the engine skips hover/focus/active);
-      // reported for completeness.
       layer: layerFor(),
       outline:
         today && !selected
@@ -277,13 +200,10 @@ export function dateRangePickerColors(
 type DaySlot = { iso: string, day: number } | null
 
 /**
- * One day cell: the press host (ink ripple, state layers, disabled
- * gating) and the selection visuals for a single day. A COMPONENT, not an
- * inline render, so its body — and its ripple instance — runs once per
- * mount instead of once per parent re-evaluation (a fresh ripple per
- * selection change would cut a running ink mid-press). Props are read
- * through `props.` inside JSX/accessors: every reactive read stays
- * reactive (jsx-and-components.md — never destructure in the param list).
+ * One day cell: the press host (ripple, state layers, disabled gating) and its selection visuals.
+ *
+ * NOTE: a component, not an inline render, so its ripple instance survives a parent re-evaluation — a
+ * fresh ripple per selection change would cut a running ink mid-press.
  */
 function DayCell(props: {
   /** The cell's local ISO date (normalized upstream, static per cell). */
@@ -292,10 +212,8 @@ function DayCell(props: {
   day: number
   /** Today as a local ISO string (the picker's mount-time today). */
   today: string
-  /** Range endpoints, normalized or undefined — reactive. */
   start?: string
   end?: string
-  /** Selection constraints, normalized or undefined — reactive. */
   min?: string
   max?: string
   disabledDates?: string[]
@@ -309,26 +227,16 @@ function DayCell(props: {
   testID?: string
 }) {
   const ripple = createRipple()
-  // The reading scope for the cell's color transition.
   const md = useMaterialTheme()
-  /**
-   * This component's tokens (md.comp.date-range-picker.*), bound to the
-   * nearest theme — each cell resolves the same paths an override reads.
-   */
   const tokens = useCompTokens<DateRangePickerTokenContract>(
     DATE_RANGE_PICKER_TOKEN_NAME,
     DATE_RANGE_PICKER_TOKENS,
   )
 
-  /**
-   * The cell size/shape come from the hub's `date.container.*` rows, so an
-   * override reaches the real layout, not just a probe tree.
-   */
   const cellSize = () => tokens.date.container.width()
   const cellHeight = () => tokens.date.container.height()
 
-  // 48dp target, vertical only (the connected-segmented-button ruling —
-  // a symmetric slop would push the target into the flush neighbors).
+  // 48dp target, vertical only: a symmetric slop would push into the flush neighbors.
   const verticalSlop = (): { top: number, bottom: number } | undefined => {
     const v = hitSlopForTarget(cellSize(), cellHeight())
     return v === undefined
@@ -336,8 +244,6 @@ function DayCell(props: {
       : { top: v, bottom: v }
   }
 
-  // The cell's state accessors — called from JSX so selection/constraint
-  // and theme changes re-resolve (reactivity rule).
   const startHit = () => props.iso === props.start
   const endHit = () => props.iso === props.end
   const band = () => !startHit() && !endHit() && props.start !== undefined && props.end !== undefined && props.iso > props.start! && props.iso < props.end!
@@ -353,10 +259,7 @@ function DayCell(props: {
       tokens,
     )
 
-  /**
-   * a11y: long date + range role hint + ", today" (the header's a11y
-   * block; androidx dayContentDescription stack).
-   */
+  /** The spoken name: the long date, the range role and ", today" (androidx's dayContentDescription). */
   const label = () => {
     const s = startHit()
     const e = endHit()
@@ -377,14 +280,12 @@ function DayCell(props: {
       : `${formatLongISO(props.iso)}, ${hint}${todaySuffix}`
   }
 
-  // The today ring draws on band and disabled cells too (androidx Day:
-  // border when today && !selected — data todayOutline.appliesWhen).
+  // The today ring draws on band and disabled cells too (androidx: today && !selected).
   const outlineColor = () => colors().outline
 
   return (
     <View
-      // Always a function: the compiler writes anything a ref is not (a
-      // signal or a function) back into `props`, which is read-only.
+      // TODO(nsh): a ref that is not a function is written back into read-only `props` — remove when fixed.
       ref={node => props.ref?.(node)}
       role="button"
       focusable={props.tabStop}
@@ -410,8 +311,6 @@ function DayCell(props: {
       onLayout={ripple.touchProps.onLayout}
       android={{
         ripple: {
-          // The cell's layer role at the pressed alpha
-          // (comp.dateRangePicker.date.pressed.stateLayer.opacity).
           color: withAlpha(colors().layer, tokens.date.pressed.stateLayer.opacity()),
           foreground: true,
         },
@@ -422,8 +321,7 @@ function DayCell(props: {
           height: cellHeight(),
           alignItems: 'center',
           justifyContent: 'center',
-          // Band cells clip SQUARE so the per-cell band tiles seamlessly
-          // (data band.shapeNote); every other cell is the 40dp circle.
+          // Band cells clip square so the per-cell band tiles seamlessly; every other cell is the circle.
           borderRadius: band()
             ? 0
             : cornerRadiusFrom(md, tokens.date.container.shape(), cellSize()),
@@ -453,8 +351,6 @@ function DayCell(props: {
         ),
       }}
     >
-      {/* The pressed ink (non-Android): clipped by this cell's own frame
-          (overflow:hidden above; square on band cells). */}
       {IS_ANDROID
         ? null
         : ripple.ink(colors().layer)}
@@ -473,28 +369,20 @@ export { DateRangeHeadline }
 export type { DateRangePickerDialogProps } from './dialog-types'
 export * from './tokens'
 
-/**
- * Docked month grid for a start→end range. The selection is controlled;
- * see the header's RANGE STATE MACHINE for the press transitions and the
- * data for every token source.
- */
+/** The docked month grid for a start→end range; the selection is controlled. */
 export function DateRangePicker(props: DateRangePickerProps) {
   const tokens = useCompTokens<DateRangePickerTokenContract>(
     DATE_RANGE_PICKER_TOKEN_NAME,
     DATE_RANGE_PICKER_TOKENS,
   )
-  // The dropdown pills resolve their corner through the theme (corner.full).
   const md = useMaterialTheme()
   const startWd = () => props.startWeekday ?? 0
   const today = todayISO() // local date when the picker mounted
   const startDate = () => normalizeISO(props.start)
   const endDate = () => normalizeISO(props.end)
 
-  // androidx's DateRangePickerHeadline is a polite live region
-  // (DateRangePicker.kt:517-518: liveRegion = Polite, contentDescription =
-  // "$start, $end"); this grid has no visual headline, so the same state change
-  // is announced here. The mount values are recorded so an existing range does
-  // not announce on mount; a start without an end tells the user what to do.
+  // androidx's headline is a polite live region; this grid has no visual headline, so the same state change
+  // is announced here (mount values are recorded, so an existing range stays silent).
   let announcedStart = normalizeISO(props.start)
   let announcedEnd = normalizeISO(props.end)
   effect(() => {
@@ -516,8 +404,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
       announce(`Start date ${formatLongISO(s)}. End date ${formatLongISO(e)}.`)
   })
 
-  // Shown month, anchored on the range (end when complete, else start,
-  // else today) and clamped into [min, max]. Kept as a separate signal:
+  // Shown month, anchored on the range (end, else start, else today) and clamped into [min, max];
   // navigating never touches the selection.
   const initialIndex = clampMonthIndex(
     monthIndexOf(endDate() ?? startDate() ?? todayISO()),
@@ -529,11 +416,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
     m: ((initialIndex % 12) + 12) % 12,
   })
 
-  // Follow external changes to `start` OR `end` OR the boundaries (e.g. a
-  // caller resetting the range): jump to the anchor's month, clamped as
-  // above. Day presses only ever target the shown month, so this sync is
-  // a no-op during normal selection; `untracked` keeps this effect's deps
-  // to the three props (reactivity.md).
+  // Follow external `start`/`end`/boundary changes: jump to the anchor's month, clamped as above.
   effect(() => {
     const anchor = endDate() ?? startDate() ?? todayISO()
     const d = parseISODate(anchor)
@@ -561,7 +444,6 @@ export function DateRangePicker(props: DateRangePickerProps) {
     })
   }
 
-  // Navigation bounds: cannot page before min's month or after max's month.
   const atStart = () => {
     const lo = normalizeISO(props.min)
     return lo !== undefined && shownIndex() <= monthIndexOf(lo)
@@ -571,13 +453,6 @@ export function DateRangePicker(props: DateRangePickerProps) {
     return hi !== undefined && shownIndex() >= monthIndexOf(hi)
   }
 
-  // ── The grid's roving focus + keyboard table ────────────────────────
-  // One Tab stop for the whole grid (the a11y page's keyboard table); the
-  // movement model is the shared calendar table in ../date-picker/keyboard.ts
-  // (Home/End = the month's first/last DAY, Page Up/Down = months,
-  // Shift+Page = years), so the range grid's keys and the date picker's
-  // cannot drift. `foundation/roving-focus.ts` is a flat ±1 list and cannot
-  // express those steps; only its one-Tab-stop pattern is reused.
   const boundsOf = () => ({
     min: normalizeISO(props.min),
     max: normalizeISO(props.max),
@@ -599,10 +474,8 @@ export function DateRangePicker(props: DateRangePickerProps) {
   const gridFocused = signal(false)
   let monthButtonNode: ViewRef | undefined
   let yearButtonNode: ViewRef | undefined
-  // Leave the grid explicitly before moving the focus (the date-picker's
-  // rule: a programmatic focus() does not deliver onBlur on every platform,
-  // and the grid's keymap must be gone before the next Enter can activate a
-  // dropdown item).
+  // NOTE: a programmatic `focus()` does not deliver `onBlur` on every platform, so the grid leaves
+  // explicitly before the focus moves.
   const focusMonthButton = () => {
     gridFocused.set(false)
     monthButtonNode?.focus()
@@ -615,9 +488,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
   const nodes: Record<string, ViewRef | undefined> = {}
   let lastActiveKey = ''
 
-  // Follow external selection/constraint/shown-month changes while the focus
-  // is outside the grid (the date-picker's rule); a cross-month arrow keeps
-  // the exact day it landed on.
+  // Follow external changes while the focus is outside the grid; a cross-month arrow keeps its day.
   effect(() => {
     const key = [
       shown().y,
@@ -647,7 +518,6 @@ export function DateRangePicker(props: DateRangePickerProps) {
     pendingFocus.set(iso)
   }
 
-  /** Show a month index and focus its day (the dropdowns' navigation). */
   const showIndexAt = (idx: number, day: number) => {
     const clamped = clampMonthIndex(idx, normalizeISO(props.min), normalizeISO(props.max))
     const y = Math.floor(clamped / 12)
@@ -660,7 +530,6 @@ export function DateRangePicker(props: DateRangePickerProps) {
     }
   }
 
-  /** One keyboard-table step through the shared movement model. */
   const applyCalendarKey = (key: CalendarMoveKey) => {
     const step = calendarStep(
       key,
@@ -685,13 +554,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
     }
   }
 
-  // ── Month/year dropdowns ────────────────────────────────────────────
-  // The a11y table's "Month and year dropdowns | “{label}” | Button": two
-  // buttons naming the shown month and year, each expanding an in-place
-  // Menu (androidx's year picker is an in-place pane inside the picker;
-  // the date-picker family pinned the same surface — see its keyboard doc).
-  // Choosing a row only navigates the shown window; the selection is
-  // untouched.
+  // The a11y table's two dropdown buttons; choosing a row only navigates the shown window.
   const monthOpen = signal(false)
   const yearOpen = signal(false)
   const showMonth = (m: number) => {
@@ -730,10 +593,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
     return out
   }
 
-  /**
-   * `grid.weeks` × 7 slots for the shown month; leading/trailing blanks
-   * pad the weeks (the constant grid keeps the height stable).
-   */
+  /** `GRID_WEEKS` × 7 slots for the shown month; blanks pad the weeks so the height stays stable. */
   const slots = (): DaySlot[] => {
     const { y, m } = shown()
     const firstWeekday = noonDate(y, m, 1).getDay()
@@ -752,7 +612,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
     return out
   }
 
-  /** The RANGE STATE MACHINE from the header, one press at a time. */
+  /** One press: no start → start; start only → end (earlier restarts, same clears); complete → fresh start. */
   const pressDay = (iso: string) => {
     const s = startDate()
     if (s === undefined) {
@@ -777,8 +637,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
     pressDay(iso)
   }
 
-  // The table is bound only while a day holds the keyboard focus and no
-  // dropdown covers the grid (keymap is app-wide).
+  // Bound only while a day holds the keyboard focus and no dropdown covers the grid (keymap is app-wide).
   effect(() => {
     if (!gridFocused() || monthOpen() || yearOpen())
       return
@@ -789,16 +648,13 @@ export function DateRangePicker(props: DateRangePickerProps) {
       onActivate: activateActive,
     })
     cleanup(unbind)
-    // Space is not in the hub's table but is the standard button-activation
-    // key, so a focused day selects its endpoint with it too.
+    // NOTE: Space is not in the hub's table, but it is the standard activation key.
     const unbindSpace = keymap.bind('space', () => activateActive())
     cleanup(unbindSpace)
   })
 
-  // The dialog's opening focus: the selected/current day (androidx's
-  // rangePickerTopFocusTarget). The cells do not exist when the body runs, so
-  // the focus is taken from the ACTIVE cell's ref callback (the pendingFocus
-  // mechanism below), once per mount; the inline grid never opts in.
+  // The opening focus: the active day (androidx's rangePickerTopFocusTarget), taken from its ref callback
+  // because the cells do not exist when the body runs; once per mount.
   let mountedFocusDone = false
   const focusOnMountNow = (iso: string, node: ViewRef) => {
     if (!props.focusOnMount || mountedFocusDone || iso !== activeISO())
@@ -848,10 +704,8 @@ export function DateRangePicker(props: DateRangePickerProps) {
           paddingBottom: HEADER_SPACE_BELOW,
         }}
       >
-        {/* The menu triggers and their panels share one RELATIVE container
-            with a z-index above the grid (the date-picker's nav row): the
-            in-place Menu panel is absolutely positioned from its parent, so
-            without it the panel's rows would not be hit where they draw. */}
+        {/* The triggers and their panels share one relative container above the grid, so the panel's rows
+            are hit where they draw. */}
         <View
           class="relative"
           style={{
@@ -958,9 +812,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
               : undefined}
           />
         </View>
-        {/* In-place panels inside the picker (androidx's year picker is an
-            in-place pane; the anchored Overlay's rows are not pointer-pressable
-            in the headless harness — the date-picker family's finding). */}
+        {/* In-place panels, as androidx's year picker: an anchored Overlay's rows are not pointer-pressable. */}
         <Menu
           open={monthOpen()}
           onDismiss={() => monthOpen.set(false)}
@@ -1012,9 +864,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
           ? `${props.testID}-grid`
           : undefined}
       >
-        {/* Weekday headers: role row/columnheader per the hub labeling
-            table; the letters rotate with startWeekday, the a11y labels
-            carry the full weekday names (the S/T disambiguation). */}
+        {/* The letters rotate with startWeekday; the a11y labels carry the full weekday names. */}
         <View role="row" style={{ flexDirection: 'row' }}>
           {WEEKDAY_LETTERS.map((_, i) => (
             <View

@@ -1,22 +1,10 @@
 /**
- * The Card family's component tokens: one namespace per hub set
- * (`md.comp.filled-card` → `filledCard`, see CARD_TOKEN_NAMES).
+ * The Card family's component tokens: one namespace per hub set (`md.comp.filled-card` → `filledCard`).
  *
  * References:
  * - .agents/skills/material-design/references/components/cards/specs.md
  * - .agents/skills/material-3/references/androidx-material3/tokens/
  *   {Filled,Elevated,Outlined}CardTokens.kt
- *
- * Override paths:
- *
- *   md.comp.<variant>Card.container.{color,elevation,shape}
- *   md.comp.<variant>Card.outline.{color,width}
- *   md.comp.<variant>Card.{hover,focus,pressed}.stateLayer.{color,opacity}
- *   md.comp.<variant>Card.{hover,focus,pressed}.container.elevation
- *   md.comp.<variant>Card.{hover,focus,pressed}.outline.color
- *   md.comp.<variant>Card.focus.indicator.{color,thickness,outline.offset}
- *   md.comp.<variant>Card.disabled.container.{color,elevation,opacity}
- *   md.comp.<variant>Card.disabled.outline.{color,opacity}
  */
 
 import type { AnimatedColor, ComponentDefaults, StaticColor } from '../../foundation/token/component-tokens'
@@ -31,11 +19,7 @@ export interface CardStateTokenContract {
   outline: { color: AnimatedColor | null }
 }
 
-/**
- * `md.comp.<variant>Card.focus.indicator.*` — the keyboard ring outside the
- * container. Thickness and offset reference the sys rows (null until a theme
- * assigns them); the renderer falls back to the specs.md 3dp / 2dp values.
- */
+/** `md.comp.<variant>Card.focus.indicator.*`: `null` thickness/offset fall back to the specs' 3dp / 2dp. */
 export interface CardFocusIndicatorTokenContract {
   /** Static: the native outline color slot. */
   readonly color: StaticColor
@@ -43,14 +27,7 @@ export interface CardFocusIndicatorTokenContract {
   readonly outline: { readonly offset: number | null }
 }
 
-/**
- * One card set's public contract (`md.comp.<variant>Card.*`).
- *
- * `container.color`/`stateLayer.color` stay `StaticColor` because the card
- * composes them with `blend`/`withAlpha`; `outline.color` only lands in View
- * `borderColor`, so it may be animated. `disabled.container.color: null`
- * keeps the enabled container.
- */
+/** One card set's public contract (`md.comp.<variant>Card.*`); `null` colors keep the enabled row. */
 export interface CardVariantTokenContract {
   container: { color: StaticColor, elevation: ElevationRow, shape: number }
   outline: { color: AnimatedColor | null, width: number }
@@ -63,7 +40,6 @@ export interface CardVariantTokenContract {
   }
 }
 
-/** `md.comp.{filled,elevated,outlined}Card.*` — one contract per hub set. */
 export interface CardTokenContract {
   elevated: CardVariantTokenContract
   filled: CardVariantTokenContract

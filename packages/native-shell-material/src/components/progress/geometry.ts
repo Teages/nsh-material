@@ -1,10 +1,5 @@
 /**
- * Progress's pure geometry (the M3 Expressive wavy/linear/circular formulae).
- *
- * Split out of `./index` so the maths the tests pin stays free of the
- * renderer and the animated-node layer. The renderer passes the resolved
- * `comp.progressIndicator.*` rows in; the constants below are the standalone
- * defaults for callers that omit them (same numbers as the token rows).
+ * Progress's pure geometry: the M3 Expressive wavy, linear and circular formulae.
  *
  * References:
  * - .agents/skills/material-design/references/components/progress-indicators/specs.md
@@ -19,7 +14,7 @@ export interface LinearMotionLine {
   tailDuration: number
 }
 
-/** The linear rows the helpers fall back to (`comp.progressIndicator.linear.*`). */
+/** The `comp.progressIndicator.linear.*` rows these helpers fall back to. */
 const LINEAR_THICKNESS = 4
 const LINEAR_STOP_SIZE = 4
 const LINEAR_TRACK_ACTIVE_SPACE = 4
@@ -29,7 +24,7 @@ const LINEAR_WAVE_AMPLITUDE = 3
 const LINEAR_WAVE_WAVELENGTH = 40
 const LINEAR_INDETERMINATE_WAVE_WAVELENGTH = 20
 
-/** The circular rows the helpers fall back to (`comp.progressIndicator.circular.*`). */
+/** The `comp.progressIndicator.circular.*` rows these helpers fall back to. */
 const CIRCULAR_THICKNESS = 4
 const CIRCULAR_TRACK_ACTIVE_SPACE = 4
 const CIRCULAR_WITH_WAVE_SIZE = 48
@@ -44,11 +39,7 @@ export function clamp01(value: number): number {
   return Math.min(1, Math.max(0, value))
 }
 
-/**
- * Clamps one wavy-geometry prop into its drawable range: `undefined` and
- * non-finite values (NaN / ±Infinity) take the documented default; finite
- * values are clamped to [min, max].
- */
+/** `undefined` and non-finite values take the fallback; finite ones clamp to [min, max]. */
 function clampWavy(value: number | undefined, fallback: number, min: number, max: number): number {
   if (value === undefined || !Number.isFinite(value))
     return fallback
@@ -62,25 +53,17 @@ export interface LinearSegments {
   frac: number
   /** androidx gapSizeFraction: (gap + stroke) / width (round caps). */
   gapFraction: number
-  /** The active indicator span (round-cap inset). */
+  /** The active indicator span, round-cap inset. */
   activeStart: number
   activeEnd: number
-  /**
-   * The track's leading edge: androidx trackStartFraction = progress +
-   * min(progress, gapSizeFraction), clamped before the stop dot / bar end.
-   */
+  /** androidx `trackStartFraction`, clamped before the stop dot / bar end. */
   trackStart: number
-  /** The stop-indicator dot (center x, radius; trailing space applied). */
+  /** The stop-indicator dot: center x and radius, trailing space applied. */
   stopCenterX: number
   stopRadius: number
 }
 
-/**
- * Determinate linear draw geometry — androidx drawLinearIndicator math
- * (round caps inset by half the stroke; the gap adjusts by the stroke;
- * the track start follows the head until it clears the gap). Pure: no
- * md.sys.color reads, callable anywhere.
- */
+/** Determinate linear geometry per androidx `drawLinearIndicator`; pure (no token reads). */
 export function linearSegments(
   width: number,
   value: number,
@@ -131,18 +114,12 @@ export interface CircularArc {
   /** The active arc, degrees clockwise from 12 o'clock (270°). */
   startDeg: number
   sweepDeg: number
-  /**
-   * The track arc behind it: both ends retreat by min(sweep, gap sweep),
-   * androidx drawCircularIndicator: gapSweep = (gap + stroke)/(π·d)·360°.
-   */
+  /** The track arc behind it: both ends retreat by min(sweep, gap sweep). */
   trackStartDeg: number
   trackSweepDeg: number
 }
 
-/**
- * Determinate circular draw geometry — androidx-exact. Pure: no md.sys.color
- * reads, callable anywhere.
- */
+/** Determinate circular geometry per androidx `drawCircularIndicator`; pure (no token reads). */
 export function circularArcGeometry(
   size: number,
   value: number,
@@ -176,13 +153,7 @@ export interface WavyLinearGeometry {
   stroke: number
 }
 
-/**
- * Wavy-linear geometry: height defaults to the 10dp with-wave row (finite
- * values < 4 clamp to 4 — the straight bar's own minimum), amplitude to
- * the 3dp row clamped to [0.5, height/2 − 1] (the wave always fits), and
- * the wavelength to the 40dp determinate / 20dp indeterminate rows clamped
- * to [8, 400]. Pure: no md.sys.color reads, callable anywhere.
- */
+/** Defaults/clamps: height 10 [4, ∞), amplitude 3 [0.5, h/2 − 1], wavelength 40/20 [8, 400]. */
 export function wavyLinearGeometry(
   height: number | undefined,
   amplitude: number | undefined,
@@ -197,8 +168,7 @@ export function wavyLinearGeometry(
     8,
     400,
   )
-  // The guard guarantees 0.5 ≤ amp ≤ h/2 − 1, so the stroke stays ≥ 2pt
-  // and the bulging wave (plus half the stroke) never leaves the canvas.
+  // 0.5 ≤ amp ≤ h/2 − 1 keeps stroke ≥ 2, so the wave's crest + half stroke stays on the canvas.
   const stroke = Math.max(2, Math.min(LINEAR_THICKNESS, h - 2 * amp))
   return {
     height: h,
@@ -212,25 +182,13 @@ export interface WavyRingGeometry {
   size: number
   strokeWidth: number
   amplitude: number
-  /**
-   * Base radius: R = size/2 − stroke/2 − amplitude (a crest exactly
-   * reaches the edge; a valley never crosses the center).
-   */
+  /** Base radius: R = size/2 − stroke/2 − amplitude. */
   radius: number
-  /**
-   * Whole waves around the ring (the loop stays seamless): the explicit
-   * `waves` override clamped to 3..24, else round(2πr / wavelength) from
-   * the 15dp row.
-   */
+  /** Whole waves around the ring: the `waves` override clamped to 3..24, else round(2πr / wavelength). */
   waves: number
 }
 
-/**
- * Wavy-ring geometry: size defaults to the 48dp with-wave row (clamped
- * [12, 400]), stroke to the 4dp row ([1, size/4]), amplitude to the 1.6dp
- * row ([0.5, size/4 − stroke/4]), and the wave count to the wavelength
- * derivation. Pure: no md.sys.color reads, callable anywhere.
- */
+/** Defaults/clamps: size 48 [12, 400], stroke 4 [1, size/4], amplitude 1.6 [0.5, size/4 − stroke/4]. */
 export function wavyRingGeometry(
   size: number | undefined,
   strokeWidth: number | undefined,

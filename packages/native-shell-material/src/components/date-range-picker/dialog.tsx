@@ -1,33 +1,13 @@
 /**
- * The modal date RANGE picker: the range grid (or its two date-input fields)
- * on the audited native modal layer, with the range header, the calendar/input
- * mode switch, the divider and the text-button actions.
+ * The modal date range picker: the range grid (or its two date-input fields) on the native modal layer,
+ * with the range header, the calendar/input switch, the divider and the text-button actions.
  *
  * References:
  * - .agents/skills/material-design/references/components/date-pickers/
- *   {specs,guidelines,accessibility}.md — "On compact breakpoints, such as
- *   mobile, a full-screen modal date picker is recommended ... They're often
- *   used for selecting a date range" (guidelines §Modal date picker); the
- *   modal anatomy "1. Headline 2. Supporting text 3. Icon button 4. Container
- *   5. Text button 6. Icon button 7. Divider 8. Day of week labels ..."
- *   (guidelines.md:111); §Use cases "Enter dates manually by inputting text,
- *   without using the picker" and "On the modal date picker, the date input
- *   option should be available using the edit icon" (accessibility.md:19-25);
- *   §Accessible date input "Automatically format the date after the user hits
- *   Enter or navigates out of the text field. Don't automatically format the
- *   date ... while the user is typing" (accessibility.md:52-54).
+ *   {specs,guidelines,accessibility}.md
  * - .agents/skills/material-3/references/androidx-material3/
- *   {DateRangePicker,DateRangeInput,DatePicker}.kt — the headline
- *   (DateRangePicker.kt:414-522), the two fields labelled "Start date"/
- *   "End date" with a "{label}, {pattern}" description (DateRangeInput.kt:
- *   76-121) and the range validation "start after end / end before start"
- *   (DateInput.kt:333-343).
- * - .agents/skills/material-3/references/androidx-material3/tokens/
- *   DatePickerModalTokens.kt — the modal card and header rows (shared with the
- *   date picker: the range picker is the same modal, so this file reads the
- *   `comp.datePicker` modal rows — the SearchView-embeds-SearchBar precedent).
- * - .zcode/ledger-notes.md — R12's modal-layer ruling, R17's input-state and
- *   dropdown records.
+ *   {DateRangePicker,DateRangeInput,DateInput,DatePicker}.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/DatePickerModalTokens.kt
  */
 
 import type { JSX } from 'nsh'
@@ -61,11 +41,7 @@ import { DateRangeHeadline } from './headline'
 import { DateRangePicker } from './index'
 import { DATE_RANGE_PICKER_TOKEN_NAME, DATE_RANGE_PICKER_TOKENS } from './tokens'
 
-/**
- * The card's enter: fades in while growing from 80% (the M3 dialog scale-in
- * approximation — the Dialog's documented values, no numeric spec in either
- * date-picker source; the date picker's own dialogs use the same pair).
- */
+/** The card's enter: fade in while growing from 80% (the M3 dialog scale-in approximation). */
 function cardEnter(timing: import('../../foundation/motion').TimingPairing): import('nsh').MotionSpec {
   return {
     duration: timing.duration,
@@ -77,7 +53,7 @@ function cardEnter(timing: import('../../foundation/motion').TimingPairing): imp
   }
 }
 
-/** The card's exit: the mirror image — shrinks to 90% while fading out. */
+/** The card's exit: the mirror image, shrinking to 90% while fading out. */
 function cardExit(timing: import('../../foundation/motion').TimingPairing): import('nsh').MotionSpec {
   return {
     duration: timing.duration,
@@ -89,14 +65,13 @@ function cardExit(timing: import('../../foundation/motion').TimingPairing): impo
   }
 }
 
-/** The range's spoken/typed validation for the two manual-entry fields. */
+/** The range's cross-field validation for the two manual-entry fields. */
 function rangeInputErrors(
   start: DateInputState,
   end: DateInputState,
 ): { start?: string, end?: string } {
-  // androidx DateInput.kt:333-343 — "start after end" and "end before start"
-  // are the range input's two cross-field errors (strings.xml is not in the
-  // vendored source, so the family states the same meaning in its own words).
+  // androidx DateInput.kt:333-343 — the range input's two cross-field errors (strings.xml is not in
+  // the vendored source, so the family words them itself).
   const s = start.draftISO()
   const e = end.draftISO()
   if (s === undefined || e === undefined)
@@ -107,23 +82,18 @@ function rangeInputErrors(
 }
 
 /**
- * The modal range picker. The draft range is owned here (day presses and the
- * two fields write it); `onChange` fires only when the confirm action is
- * pressed, and closing discards an uncommitted draft (the date-picker dialog's
- * confirm policy, unchanged for the range). Reopening re-seeds the draft from
- * `start`/`end`.
+ * The modal range picker: the draft range is owned here and `onChange` fires only on confirm, so closing
+ * discards an uncommitted draft; reopening re-seeds it from `start`/`end`.
  */
 export function DateRangePickerDialog(props: DateRangePickerDialogProps) {
-  // The native layer mounts while the family's lifecycle says shown and stays
-  // mounted through the exit animation (the Dialog/ModalSurface pattern).
+  // Mounts while shown and stays mounted through the exit animation (the Dialog/ModalSurface pattern).
   const mounted = signal(false)
   effect(() => {
     if (props.open)
       mounted.set(true)
   })
 
-  // The draft range: day presses and the input fields write it; confirm
-  // commits it. Reseeded on every opening.
+  // Day presses and the two fields write the draft; confirm commits it. Reseeded on every opening.
   const draft = signal<{ start?: string, end?: string }>({
     start: normalizeISO(props.start),
     end: normalizeISO(props.end),
@@ -137,9 +107,7 @@ export function DateRangePickerDialog(props: DateRangePickerDialogProps) {
     })
   })
 
-  // One dismissal path: the scrim press, the native attempts (Escape, back,
-  // the iOS sheet swipe — routed by ModalSurface's onDismissAttempt) and the
-  // family's dismiss button all land here.
+  // One dismissal path: the scrim press, the native attempts (via `onDismissAttempt`) and the button.
   const dismiss = signal<() => void>(() => {})
   dismiss.set(() => {
     Keyboard.dismiss()
@@ -180,16 +148,10 @@ type RangeDialogSurfaceProps = DateRangePickerDialogProps & {
   onExited: () => void
 }
 
-/**
- * The dialog card: scrim + card, each with its own motion. Mounted fresh per
- * open (the `<If>` above re-creates it), so the enter motions replay on every
- * opening.
- */
+/** The dialog card: scrim + card, each with its own motion; mounted fresh per open so enter replays. */
 function RangeDialogSurface(props: RangeDialogSurfaceProps) {
-  // The card chrome is the date picker's modal set: the range picker is the
-  // same modal (md.comp.date-picker.modal.container/header.*), and reading it
-  // here keeps one card definition (the SearchView-embeds-SearchBar
-  // precedent for cross-family token reads).
+  // NOTE: the card chrome is the date picker's modal set — the range picker is the same modal, so one card
+  // definition (the SearchView-embeds-SearchBar precedent for cross-family token reads).
   const picker = useCompTokens<DatePickerTokenContract>(DATE_PICKER_TOKEN_NAME, DATE_PICKER_TOKENS)
   const range = useCompTokens<DateRangePickerTokenContract>(
     DATE_RANGE_PICKER_TOKEN_NAME,
@@ -202,8 +164,7 @@ function RangeDialogSurface(props: RangeDialogSurfaceProps) {
     enter: cardEnter(enterOverlayFrom(md)),
   })
 
-  // Exit bookkeeping (the Dialog pattern): only the LATEST exit may report the
-  // unmount, and only while still closed.
+  // Only the LATEST exit may report the unmount, and only while still closed.
   let exiting = false
   const seq = { n: 0 }
   effect(() => {
@@ -231,14 +192,10 @@ function RangeDialogSurface(props: RangeDialogSurfaceProps) {
   })
 
   const draft = props.draft
-  // The display-mode switch (accessibility.md §Use cases: the edit icon on the
-  // modal picker opens the manual entry; the calendar glyph swaps back —
-  // DatePicker.kt DisplayModeToggleButton, the date-picker family's landed
-  // switch).
+  // The mode switch: the edit glyph opens manual entry, the calendar glyph swaps back (androidx
+  // DisplayModeToggleButton).
   const mode = signal<'calendar' | 'input'>('calendar')
-  // The two MM/DD/YYYY buffers, sharing the date picker's ONE typed-entry
-  // contract (`createDateInputState`: keep what was typed, format on
-  // Enter/blur — accessibility.md:52-54).
+  // The two MM/DD/YYYY buffers, sharing the date picker's one typed-entry contract.
   const startInput = createDateInputState(draft().start, props)
   const endInput = createDateInputState(draft().end, props)
   // Field focus gates the commit bindings (keymap is app-wide).
@@ -262,8 +219,7 @@ function RangeDialogSurface(props: RangeDialogSurfaceProps) {
     draft.set({ start: draft().start, end: iso })
   }
 
-  // Enter commits a focused field without waiting for blur (the date-picker
-  // dialogs' rule).
+  // Enter commits a focused field without waiting for blur (the date-picker dialogs' rule).
   effect(() => {
     if (!startFocused() && !endFocused())
       return
@@ -323,10 +279,8 @@ function RangeDialogSurface(props: RangeDialogSurfaceProps) {
       <TextField
         variant="outlined"
         label={label}
-        // date-pickers/accessibility.md §Labeling elements: the field's name
-        // states its purpose and the helper text specifies the format —
-        // androidx composes "{label}, {pattern}" as the description
-        // (DateRangeInput.kt:79-80).
+        // accessibility.md §Labeling elements: the label names the purpose, the pattern the format
+        // (androidx composes "{label}, {pattern}").
         accessibilityLabel={`${label}, MM/DD/YYYY`}
         placeholder="MM/DD/YYYY"
         value={state.text()}
@@ -365,9 +319,7 @@ function RangeDialogSurface(props: RangeDialogSurfaceProps) {
         justifyContent: 'center',
       }}
     >
-      {/* The scrim: md.sys.color.scrim @ 32% (androidx ScrimDefaults) — a
-          BACKDROP, hidden from assistive technologies and the Tab order (the
-          Dialog ruling): the card's own controls dismiss it. */}
+      {/* The scrim: a backdrop hidden from assistive tech and the Tab order (the Dialog ruling). */}
       <View
         testID={props.testID
           ? `${props.testID}-scrim`
@@ -390,9 +342,8 @@ function RangeDialogSurface(props: RangeDialogSurfaceProps) {
       />
       <View
         testID={props.testID}
-        // nsh has no dialog/alertdialog role: a named `group` is the honest
-        // label channel (the audited ruling — a container role, so the grid
-        // inside remains reachable).
+        // NOTE: nsh has no dialog role, so a named `group` carries the label (a container, so the grid
+        // stays reachable).
         role="group"
         accessibilityLabel={headline()}
         focusable={false}
@@ -411,10 +362,7 @@ function RangeDialogSurface(props: RangeDialogSurfaceProps) {
           props.style,
         ]}
       >
-        {/* The header: the range headline (start – end) and the mode switch
-            (the hub's modal range anatomy: headline, supporting text, icon
-            button). The supporting text rides the headline's own label slot;
-            the 128dp header box is the range set's row. */}
+        {/* The header: the range headline (with the supporting label in its own slot) and the mode switch. */}
         <View
           style={{
             height: range.rangeSelection.header.container.height(),
