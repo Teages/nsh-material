@@ -1,7 +1,5 @@
 /**
- * MD3 dialogs: `Dialog` (a modal card over a scrim, with optional icon,
- * headline, supporting text, form slot, divider and up to two text actions) and
- * `FullScreenDialog` (a full-bleed surface with a pinned 56dp header).
+ * MD3 dialogs: `Dialog` (a modal card over a scrim) and `FullScreenDialog`.
  *
  * References:
  * - .agents/skills/material-design/references/components/dialogs/
@@ -38,125 +36,70 @@ import {
 
 export * from './tokens'
 
-// accessibility.md "Labeling elements": a basic dialog is an alert dialog, named by its
-// headline (`accessibilityLabel`; nsh has no aria-labelledby). A full-screen
-// dialog is a task surface, so it takes the dialog role with the same label.
+// accessibility.md "Labeling elements": a basic dialog is an alertdialog named
+// by its headline (nsh has no aria-labelledby); a full-screen dialog is a task
+// surface, so it takes the dialog role with the same label.
 
-/**
- * An icon slot: a name from ./icon (rendered by the dialog at the
- * `withIcon.icon` token size in the `withIcon.icon` token color — the
- * spec-true path) or a caller-built element (caller owns its size and
- * color).
- */
+/** An icon slot: a name (sized/colored by the withIcon.icon tokens) or a caller element. */
 export type DialogIcon = IconSource | JSX.Element
 
 /** A dialog action button, rendered as a text button. */
 export interface DialogAction {
-  /** The action's label. */
   label: string
-  /** Called when the action is pressed (close the dialog yourself). */
+  /** Called when pressed (close the dialog yourself). */
   onPress: () => void
-  /**
-   * Ignores presses (hub guidelines: confirming actions may disable
-   * until a choice is made — dismissive actions are never disabled).
-   */
+  /** Hub: confirming actions may disable; dismissive actions never do. */
   disabled?: boolean
 }
 
 export interface DialogProps {
-  /** Whether the dialog shows. */
   open: boolean
-  /**
-   * Called for a dismissal attempt: the scrim press, Escape, the Android
-   * back button and the iOS sheet swipe (the native modal reports Escape/
-   * back/swipe through onCancel; the keyboard is dismissed first). The
-   * dialogs page does not say where the focus goes after the close (unlike
-   * the FAB menu's close button); the card unmounts, so the caller owns the
-   * return to its trigger. Omitted, attempts are refused.
-   */
+  /** Scrim press, Escape, back or swipe. Omitted = attempts refused. */
   onDismiss?: () => void
-  /**
-   * The dialog's initial focus — the ref of the FIRST interactive element in
-   * it (accessibility.md §Initial focus: "When a dialog appears, focus should
-   * automatically land on the first interactive element within the dialog").
-   * nsh has no "first focusable" query, so a form's first field is named by
-   * the caller; a function is read when the dialog opens (a field inside the
-   * card mounts with it). Omitted: the first action (dismiss, else confirm),
-   * else the card.
-   */
+  /** The FIRST interactive element (a function is read at open); default: first action, else card. */
   initialFocus?: ViewRef | (() => ViewRef | undefined)
-  /**
-   * Leading icon above the headline (centered): an icon NAME (the
-   * `withIcon.icon` token size/color) or an element.
-   */
+  /** An icon NAME (the withIcon.icon tokens) or an element, centered above the headline. */
   icon?: DialogIcon
-  /**
-   * The dialog's title (headline-small; the hub marks it optional — it
-   * also labels the dialog for assistive technology).
-   */
+  /** Headline-small; optional in the hub, and labels the dialog for AT. */
   headline?: string
   /** Body content, rendered inside the supporting-text-styled `<Text>`. */
   children?: JSX.Element
-  /**
-   * Block content between the body text and the actions — a form: text
-   * fields, switches and the like (the M3 text-field dialog pattern).
-   * Rendered as a plain view, NOT inside the body `<Text>` (a view in
-   * text lays out inline on the text baseline).
-   */
+  /** A form slot rendered as a plain view, NOT inside the body `<Text>`. */
   form?: JSX.Element
-  /**
-   * The hub anatomy's optional divider above the actions, rendered with
-   * the standalone ../divider component (md.comp.divider.color/thickness).
-   * Rendered only when actions exist.
-   */
+  /** The hub's optional divider above the actions; only when actions exist. */
   divider?: boolean
-  /** Reports the actual divider rule's frame (geometry evidence). */
   onDividerLayout?: (e: { bounds: Bounds }) => void
-  /** The primary action (rightmost — closest to the trailing edge). */
+  /** The primary action (rightmost). */
   confirm?: DialogAction
   /** The cancel action, left of `confirm`. */
   dismiss?: DialogAction
   testID?: string
-  /** Extra classes for the card, merged after the component's own. */
   class?: string
-  /** Style passthrough for the card. */
   style?: any
 }
 
-/**
- * The hub's dialog Measurements that are not token rows: the 280/560dp width
- * bounds, the 24dp card padding and 16dp row gap, the action row's 8dp gaps.
- */
+/** The hub's dialog measurements that are not token rows. */
 const CARD_MIN_WIDTH = 280
 const CARD_MAX_WIDTH = 560
 const CARD_PADDING = 24
-/** Keeps a content-wide card off a narrow screen's edges (nsh constant). */
+/** Keeps a content-wide card off a narrow screen's edges. */
 const CARD_SIDE_INSET = 24
 const ROW_GAP = 16
 const ACTION_GAP = 8
-/** body→actions 24dp = the 16dp row gap + this 8dp (hub Measurements). */
+/** body→actions 24dp = the 16dp row gap + this 8dp. */
 const ACTION_EXTRA_SPACE_ABOVE = 8
-/**
- * Full-screen header's left/right inset. specs.md "Full-screen dialog
- * measurements": top/left/right padding 24dp. The 56dp header centers its
- * 40dp controls, so the 24dp is horizontal; a 24dp top pad would push them
- * out of the bar.
- */
+// specs.md pads top/left/right 24dp, but a top pad would push the 40dp
+// controls out of the 56dp header — so only the horizontal inset applies.
 const HEADER_INSET = 24
 const CONTENT_PADDING = 24
-/**
- * Full-screen dialogs are for compact windows only (guidelines.md
- * "Full-screen dialog"). At 600dp and wider the surface stays the full-screen
- * anatomy and caps at the measurements' max width, centered.
- */
+// Full-screen dialogs are compact-only; wider windows cap and center the surface.
 const COMPACT_BREAKPOINT = 600
 const FULL_SCREEN_MAX_WIDTH = 560
 
 /**
- * A Tab stop with no box of its own. Shift+Tab off the first control and
- * Tab off the last land here and move to the other end, so focus stays in
- * the dialog (accessibility.md "Keyboard navigation"). Not hidden from
- * assistive technologies: that also removes the stop from the Tab order.
+ * A Tab stop with no box of its own: Shift+Tab off the first control and Tab
+ * off the last wrap, so focus stays in the dialog. Not hidden from assistive
+ * tech — that would also drop it from the Tab order.
  */
 function FocusTrapSentinel(props: { onFocus: () => void }) {
   return (
@@ -174,31 +117,24 @@ function FocusTrapSentinel(props: { onFocus: () => void }) {
   )
 }
 
-/** The caller's initial-focus ref, read at the moment focus moves. */
 function requestedFocus(initial: DialogProps['initialFocus']): ViewRef | undefined {
   return typeof initial === 'function'
     ? initial()
     : initial
 }
 
-/** An action's view when that action is shown and accepts focus. */
 function enabledAction(action: DialogAction | undefined, node: ViewRef | undefined): ViewRef | undefined {
   return action != null && action.disabled !== true
     ? node
     : undefined
 }
 
-/** "start" alignment → the engine's flex-start. */
 function toAlign(a: 'center' | 'start'): 'center' | 'flex-start' {
   return a === 'center'
     ? 'center'
     : 'flex-start'
 }
 
-/**
- * Renders an icon slot per the icon contract (name → Icon at the token size
- * and color; element → untouched).
- */
 function renderIconSlot(spec: DialogIcon, color: string, size: number): JSX.Element {
   return isIconSource(spec)
     ? (
@@ -209,10 +145,7 @@ function renderIconSlot(spec: DialogIcon, color: string, size: number): JSX.Elem
       )
 }
 
-/**
- * The card's enter: fades in while growing from 80% (the M3 dialog scale-in
- * approximation — neither source publishes a numeric spec).
- */
+/** The card's enter: fade in while growing from 80% (no source publishes a number). */
 function cardEnter(timing: TimingPairing): import('nsh').MotionSpec {
   return {
     duration: timing.duration,
@@ -224,11 +157,7 @@ function cardEnter(timing: TimingPairing): import('nsh').MotionSpec {
   }
 }
 
-/**
- * The card's exit: the mirror image — shrinks to 90% while fading out
- * (the exit never returns to the enter scale's 80%), with the exit
- * pairing's timing.
- */
+/** The mirror-image exit: shrink to 90% (the exit never returns to 80%). */
 function cardExit(timing: TimingPairing): import('nsh').MotionSpec {
   return {
     duration: timing.duration,
@@ -241,35 +170,24 @@ function cardExit(timing: TimingPairing): import('nsh').MotionSpec {
 }
 
 export function Dialog(props: DialogProps) {
-  // The overlay mounts when opened and STAYS mounted until its surface's
-  // exit animation finishes (DialogOverlay reports back via `onExited`):
-  // the unmount decision lives with the motions, so a close always
-  // animates out. The native modal layer is held open for the whole exit
-  // (`ModalSurface.open` follows `mounted`, not `props.open`), so the
-  // scrim/card animate out inside it.
+  // The overlay mounts on open and STAYS mounted until its exit finishes, so a
+  // close always animates out (the native modal layer is held open too).
   const mounted = signal(false)
   effect(() => {
     if (props.open)
       mounted.set(true)
   })
 
-  // One dismissal path for the native attempts (Escape, Android back, the
-  // iOS sheet swipe — nsh's Dialog `onCancel`, which fires even when its
-  // closeOn* flags refuse) and for the family's own scrim press. The
-  // caller's `onDismiss` is optional: without it the attempt is refused
-  // and the layer stays up; with it the caller flips `open` and the exit
-  // runs before this surface unmounts.
+  // One dismissal path for the native attempts (nsh's Dialog `onCancel`) and
+  // the family's scrim press. Omitted `onDismiss` refuses the attempt.
   const dismiss = () => {
     Keyboard.dismiss()
     props.onDismiss?.()
   }
 
-  // Escape is the ONE native attempt that a focused form field swallows: the
-  // platform's input editing consumes the keydown before the modal's cancel,
-  // so the family keeps a focus-independent binding (the audited
-  // Escape-while-editing rule; when:"always"). Back, the backdrop and the
-  // sheet swipe come from the native layer through ModalSurface; nesting
-  // keeps the newest dialog's binding, so the top layer closes first.
+  // NOTE: a focused form field swallows the native Escape (input editing
+  // consumes the keydown before the modal's cancel), so the family keeps a
+  // focus-independent binding; nesting keeps the newest dialog's binding.
   effect(() => {
     if (!props.open)
       return
@@ -283,8 +201,7 @@ export function Dialog(props: DialogProps) {
         open={mounted()}
         onDismissAttempt={dismiss}
         placement="center"
-        // The hub's dialogs keep clear of the window edges; 24dp on all
-        // sides bounds the card (its content scroll starts below).
+        // 24dp bounds the card off the window edges.
         style={{ padding: CARD_SIDE_INSET }}
       >
         <DialogOverlay {...props} onExited={() => mounted.set(false)} />
@@ -293,26 +210,19 @@ export function Dialog(props: DialogProps) {
   )
 }
 
-/**
- * Props of the mounted dialog surface: the dialog's own plus the
- * unmount report. `{...props}` keeps every prop a getter, so the surface
- * follows `open` reactively (jsx-and-components.md §Spreading props).
- */
+/** Props of the mounted dialog surface: the dialog's own plus the unmount report. */
 type DialogOverlayProps = DialogProps & { onExited: () => void }
 
 /**
- * The dialog surface: scrim + card, each with its own motion. Mounted
- * fresh per open (Dialog's `<If>` re-creates it), so the `enter` motions
- * — which play when `createMotion` runs, i.e. when this body runs —
- * animate every opening.
+ * The dialog surface: scrim + card, each with its own motion. Mounted fresh per
+ * open, so the enter motions animate every opening.
  */
 function DialogOverlay(props: DialogOverlayProps) {
   const themeSource = useMaterialThemeSource()
   const tokens = useCompTokens<DialogTokenContract>(DIALOG_TOKEN_NAME, DIALOG_TOKENS)
   const md = useMaterialTheme()
   // Scrim: one opacity spring on the default-effects token (androidx's
-  // ScrimAlphaAnimation spec — see createSpringFade; NOT the enter/exit
-  // screen pairings, which snap an opacity).
+  // ScrimAlphaAnimation; not the enter/exit pairings, which snap an opacity).
   const scrim = createSpringFade('defaultEffects', md)
   const card = createMotion({
     enter: cardEnter(enterOverlayFrom(md)),
@@ -322,11 +232,8 @@ function DialogOverlay(props: DialogOverlayProps) {
   let dismissNode: ViewRef | undefined
   let confirmNode: ViewRef | undefined
 
-  // Exit bookkeeping: `exiting` marks an exit in flight (a re-open then reverses from the held progress,
-  // specFromCurrent); `seq` invalidates stale exits —
-  // only the LATEST exit may report the unmount, so a late-resolving
-  // interrupted exit (superseded by a re-open → close) can never unmount a
-  // newly-playing one.
+  // `exiting` marks an exit in flight; `seq` invalidates stale exits so only
+  // the LATEST may report the unmount.
   let exiting = false
   const seq = { n: 0 }
   effect(() => {
@@ -335,8 +242,7 @@ function DialogOverlay(props: DialogOverlayProps) {
       scrim.fadeIn() // re-targets an in-flight exit smoothly (one spring)
       if (exiting) {
         exiting = false
-        // The re-enter reverses from the held progress (a re-open during
-        // the exit), not from the spec's first frame.
+        // The re-enter reverses from the held progress, not the spec's first frame.
         void (async () => {
           card.play(await specFromCurrent(card, cardEnter(enterOverlayFrom(md))))
         })()
@@ -358,12 +264,8 @@ function DialogOverlay(props: DialogOverlayProps) {
     })()
   })
 
-  // accessibility.md §Initial focus: "When a dialog appears, focus should
-  // automatically land on the first interactive element within the dialog."
-  // The caller's `initialFocus` names a form's first field; otherwise the
-  // first rendered action (dismiss, left of confirm), else the card. The
-  // effect runs after this pass's elements exist (reactivity.md §effect), so
-  // every ref is set; a re-open while the exit still runs re-runs the pass.
+  // accessibility.md §Initial focus: the caller's `initialFocus`, else the
+  // first rendered action, else the card. Runs after this pass's elements exist.
   effect(() => {
     if (!props.open)
       return
@@ -372,23 +274,16 @@ function DialogOverlay(props: DialogOverlayProps) {
       : props.initialFocus
     const node = requested ?? dismissNode ?? confirmNode ?? cardNode
     if (node) {
-      // The screen reader's focus (the hub's initial-focus rule) AND the
-      // keyboard focus the Tab model uses (macOS/web; the native dialog has
-      // no auto-focus of its own). A `focusable={false}` node (the card
-      // fallback) ignores the keyboard call and keeps the a11y one.
+      // Screen-reader focus AND keyboard focus (the native dialog has no
+      // auto-focus). A `focusable={false}` node (the card fallback) ignores the
+      // keyboard call and keeps the a11y one.
       setAccessibilityFocus(node)
       node.focus()
     }
   })
 
-  // The action row adds its 8dp only when a body or form sits directly above
-  // it, without the divider. The condition reads INSIDE the JSX expression, so
-  // a content change on the mounted overlay re-derives it.
-
-  // Tab cycle (accessibility.md "Keyboard navigation"). The sentinels sit
-  // outside the caller's form, so a field the caller named with initialFocus
-  // is the first stop and the last enabled action is the last. The closures
-  // read the refs when Tab arrives (the body runs once).
+  // The sentinels sit outside the caller's form, so a caller-named field is
+  // the first stop and the last enabled action is the last.
   const focusFirst = () => {
     const node = requestedFocus(props.initialFocus)
       ?? enabledAction(props.dismiss, dismissNode)
@@ -404,26 +299,19 @@ function DialogOverlay(props: DialogOverlayProps) {
 
   return (
     <>
-      {/* The family's scrim + card inside the native modal popup (the
-         ModalSurface centers the popup; the scrim fills the layer). The
-         scrim: comp.dialog.scrim.color @ comp.dialog.scrim.opacity —
-          androidx ScrimDefaults (ScrimTokens.ContainerOpacity = 0.32f); the
-          md.comp.dialog set defines no scrim rows, so the two leaves are the
-          recorded extension. `withAlpha` composes them at read time. A
-          BACKDROP, not a control: it takes the outside press (the card is its
-          SIBLING above, so a press inside the card never reaches it). A
-          pressable with no role is a button on web, so it carries the name
-          "Dismiss". accessibilityElementsHidden keeps that button out of the
-          platform trees — a labelled scrim that stays visible would be one
-          iOS element and hide the card — and focusable={false} keeps it out
-          of the Tab order. */}
+      {/* The family's scrim + card inside the native modal popup. The scrim:
+         comp.dialog.scrim.{color,opacity} — androidx ScrimDefaults; the dialog
+         set defines no scrim rows, so the two leaves are the recorded extension.
+         A BACKDROP, not a control: the card is its SIBLING above. Web turns a
+         pressable with no role into a button, so it is named and hidden from
+         the platform trees (a labelled visible scrim would hide the card). */}
       <View
         testID={props.testID
           ? `${props.testID}-scrim`
           : undefined}
         focusable={false}
-        // Web turns a pressable with no role into a button. Name that
-        // button; the hidden flag keeps it out of the platform trees.
+        // Web turns a pressable with no role into a button; name it, and the
+        // hidden flag keeps it out of the platform trees.
         role="button"
         accessibilityLabel="Dismiss"
         accessibilityElementsHidden
@@ -447,15 +335,11 @@ function DialogOverlay(props: DialogOverlayProps) {
       <View
         testID={props.testID}
         ref={node => (cardNode = node)}
-        // accessibility.md §Labeling elements: basic dialogs take the alert
-        // dialog role, named by the headline.
+        // accessibility.md: basic dialogs take the alertdialog role, named by the headline.
         role="alertdialog"
         accessibilityLabel={props.headline}
-        // NOT pressable: a pressable container would be one accessibility
-        // ELEMENT on iOS (its children, the actions, hidden); the dialog must
-        // stay a container so the controls inside are read. The scrim is a
-        // SIBLING behind it, so a press on the card never reaches the
-        // backdrop without a handler here.
+        // NOTE: NOT pressable — a pressable container would be one accessibility
+        // ELEMENT on iOS and hide the actions; the scrim is a sibling behind it.
         focusable={false}
         class={props.class}
         style={[
@@ -463,25 +347,22 @@ function DialogOverlay(props: DialogOverlayProps) {
             alignSelf: 'center',
             minWidth: CARD_MIN_WIDTH,
             maxWidth: CARD_MAX_WIDTH,
-            // The bounded card: the body/form scrolls between the pinned
-            // title and the pinned actions (guidelines §Scrolling).
+            // The body/form scrolls between the pinned title and actions.
             maxHeight: '100%',
             flexDirection: 'column',
             paddingTop: CARD_PADDING,
             paddingLeft: CARD_PADDING,
             paddingRight: CARD_PADDING,
             paddingBottom: CARD_PADDING,
-            // comp.dialog.container.shape (extra-large) resolved against the
-            // card's minimum side (the corner row is a CornerToken).
+            // comp.dialog.container.shape resolved against the card's minimum side.
             borderRadius: cornerRadiusFrom(
               md,
               tokens.container.shape(),
               CARD_MIN_WIDTH,
             ),
             backgroundColor: tokens.container.color(),
-            // comp.dialog.container.elevation (level3) — the row's own shadow.
             boxShadow: tokens.container.elevation().boxShadow ?? undefined,
-            // The card column's base gap (icon→title / title→body).
+            // icon→title / title→body.
             rowGap: ROW_GAP,
           },
           card.style,
@@ -495,10 +376,8 @@ function DialogOverlay(props: DialogOverlayProps) {
                 testID={props.testID
                   ? `${props.testID}-icon`
                   : undefined}
-                // The icon is decorative: the headline names the dialog and
-                // the action text carries the meaning (foundations'
-                // "hide what adds nothing"); a CALLER element inside must not
-                // become a second, redundant stop.
+                // Decorative: the headline names the dialog; a caller element
+                // inside must not become a second, redundant stop.
                 accessibilityElementsHidden
                 importantForAccessibility="no-hide-descendants"
                 style={{ alignSelf: 'center' }}
@@ -518,7 +397,6 @@ function DialogOverlay(props: DialogOverlayProps) {
                   ? `${props.testID}-headline`
                   : undefined}
                 style={{
-                  // The hub: centered under an icon, start-aligned without.
                   alignSelf: toAlign(props.icon != null
                     ? 'center'
                     : 'start'),
@@ -577,14 +455,8 @@ function DialogOverlay(props: DialogOverlayProps) {
           : null}
         {props.dismiss != null || props.confirm != null
           ? (
-        // The action row's own md.comp.dialog.action.* set, PROJECTED into
-        // the nested scope the hosted text Buttons resolve in: the rest
-        // label color, the three interaction rows (label color + state
-        // layer color/opacity) and the action typography aggregate are the
-        // dialog's rows, consumed through the Button's single renderer
-        // (TextActionTheme in ../button/action-theme.ts — no second button
-        // renderer, no new Button prop, no global state). The reads sit in
-        // the JSX expression, so a host-token / theme override re-mirrors.
+        // The action rows projected into the hosted text Buttons' nested scope
+        // (../button/action-theme.ts); no second button renderer.
               <MaterialThemeProvider
                 reference={themeSource.reference()}
                 system={themeSource.system()}
@@ -682,79 +554,37 @@ function DialogOverlay(props: DialogOverlayProps) {
   )
 }
 
-// ---------------------------------------------------------------------------
 // FullScreenDialog (the hub's second variant)
 // ---------------------------------------------------------------------------
 
 export interface FullScreenDialogProps {
-  /** Whether the full-screen dialog shows. */
   open: boolean
-  /**
-   * Called for a dismissal attempt: the close (X) icon, Escape, the Android
-   * back button and the iOS sheet swipe (the native modal reports Escape/
-   * back/swipe through onCancel; the keyboard is dismissed first). Closing
-   * is the caller's job — flipping `open`. There is no scrim: a full-screen
-   * dialog is not a floating modal (hub "Dialog windows"), so there is no
-   * outside tap to catch. The dialogs page does not say where the focus goes
-   * after the close; the caller owns the return to its trigger. Omitted,
-   * attempts are refused.
-   */
+  /** The close icon, Escape, back or swipe. Omitted = attempts refused (no scrim here). */
   onDismiss?: () => void
-  /**
-   * The initial focus (accessibility.md §Initial focus: "When a dialog
-   * appears, focus should automatically land on the first interactive element
-   * within the dialog"). The first interactive element here is the header's
-   * close button — the default; pass a field's ref (or a function read at
-   * open) when the task starts in the content.
-   */
+  /** Defaults to the header's close button; a function is read at open. */
   initialFocus?: ViewRef | (() => ViewRef | undefined)
-  /**
-   * The header's title (title-large, start-aligned; optional — the hub
-   * marks it so). Long titles belong in the content instead (hub
-   * guidelines: truncated app-bar headlines mislead).
-   */
+  /** Header title-large (optional in the hub); long titles belong in the content. */
   headline?: string
-  /**
-   * The content, filling below the header in a plain stretch view with
-   * the measurements' 24dp top/left/right padding. Full-screen content is
-   * forms and task blocks, so it renders as a plain view — NOT inside a
-   * styled `<Text>` (wrap strings in `<Text>` yourself). The measurements'
-   * 8dp "between elements" spacing is the content's own layout: sibling
-   * spacing inside the slot belongs to the caller (the set publishes no
-   * inter-slot rows).
-   */
+  /** A plain view below the header, NOT inside a styled `<Text>`; sibling spacing is the caller's. */
   children?: JSX.Element
   /**
-   * The header's end-side text action (e.g. Save) — label-large primary
-   * per the header.action rows, hosted as Button variant "text" size "sm"
-   * (the state layers ride the button token machinery). Hub guidance
-   * differs from the basic dialog: the confirmation action should never be
-   * disabled and must not open a second dialog on success — `DialogAction`
-   * is reused for API symmetry, the disabled flag is the caller's to
-   * misuse (documented, not blocked).
+   * The header's end-side text action (e.g. Save). The hub wants it never
+   * disabled and never opening a second dialog; `DialogAction` is reused for
+   * API symmetry, so that is the caller's to honour.
    */
   confirm?: DialogAction
-  /**
-   * The optional divider under the header, rendered with the standalone
-   * ../divider component (md.comp.divider.color/thickness).
-   */
+  /** The optional divider under the header. */
   divider?: boolean
-  /** Reports the actual divider rule's frame (geometry evidence). */
+  /** Reports the actual divider rule's frame. */
   onDividerLayout?: (e: { bounds: Bounds }) => void
   testID?: string
-  /** Extra classes for the surface, merged after the component's own. */
   class?: string
-  /** Style passthrough for the surface. */
   style?: any
 }
 
 /**
- * The full-screen surface's enter: a plain fade (opacity 0→1) on the
- * overlay pairing's timing. The hub directs a container-transform entry
- * (FAB → dialog) that this API cannot express — no shared-element source —
- * so the fade is the documented approximation, recorded here rather than
- * silently scaling a screen-filling surface (a scale would read as camera
- * zoom, not material).
+ * NOTE: the hub's container-transform entry cannot be expressed here (no
+ * shared-element source), and a scale would read as camera zoom.
  */
 function surfaceEnter(timing: TimingPairing): import('nsh').MotionSpec {
   return {
@@ -766,7 +596,7 @@ function surfaceEnter(timing: TimingPairing): import('nsh').MotionSpec {
   }
 }
 
-/** The mirror-image exit fade (the same approximation). */
+/** The mirror-image exit fade. */
 function surfaceExit(timing: TimingPairing): import('nsh').MotionSpec {
   return {
     duration: timing.duration,
@@ -778,46 +608,19 @@ function surfaceExit(timing: TimingPairing): import('nsh').MotionSpec {
 }
 
 /**
- * The hub's second dialog variant: a full-bleed task surface (container
- * surface @ level0 @ corner-none — no scrim, no radius) holding a 56dp
- * header — the 24dp on-surface close (X) icon on the start side, the
- * optional start-aligned title-large headline, the optional label-large
- * primary text action on the end — the optional divider, and the caller's
- * content filling below. PLATFORM NOTE: androidx ships NO full-screen
- * dialog composable (the pinned snapshot has only AlertDialog.kt /
- * DatePickerDialog.kt / TimePickerDialog.kt), so there is no Compose
- * counterpart to trace — the hub guidance is the authority here (compact
- * windows only; close-icon-only navigation; a discard-confirmation basic
- * dialog on unsaved close is CALLER behavior, composable over this
- * surface; nested dialogs now stack in the native modal layer). Motion
- * approximates the container-transform entry with a fade (see surfaceEnter).
- * Escape/back/swipe come from the native Dialog through ModalSurface (the
- * family keeps the dismissal gate). The header's
- * on-scroll `header.onScroll.container.*` rows are transcribed as tokens but
- * have NO channel (no scroll signal in this API — listed unconsumed in
- * ./tokens.ts). On compact windows the surface fills the host; from 600dp it
- * stays this anatomy, capped at 560dp and centered (guidelines.md
- * "Full-screen dialog", specs.md container width). a11y: the surface is a
- * named `dialog` (the headline is the label), the open pass focuses the
- * header's close button (the first interactive element), and the controls
- * (close icon, action, content fields) label themselves.
+ * The hub's second dialog variant: a full-bleed task surface with a 56dp header,
+ * an optional divider and content.
+ *
+ * NOTE: androidx ships no full-screen dialog composable in the pinned snapshot.
  */
 export function FullScreenDialog(props: FullScreenDialogProps) {
-  // The same open/exit machinery as the basic dialog: the surface mounts
-  // when opened and stays mounted until its exit fade finishes (the
-  // surface reports back via `onExited`), so a close always animates out.
-  // The native modal layer is held open for the whole exit.
   const mounted = signal(false)
   effect(() => {
     if (props.open)
       mounted.set(true)
   })
 
-  // One dismissal path for the native attempts (Escape, Android back, the
-  // iOS sheet swipe — nsh's Dialog onCancel) and the header's close icon
-  // below. The caller's `onDismiss` is optional: without it attempts are
-  // refused. There is no scrim to tap (the full-screen surface is not a
-  // floating modal).
+  // One dismissal path for the native attempts and the header's close icon.
   const dismiss = () => {
     Keyboard.dismiss()
     props.onDismiss?.()
@@ -846,20 +649,12 @@ export function FullScreenDialog(props: FullScreenDialogProps) {
   )
 }
 
-/**
- * Props of the mounted full-screen surface: the dialog's own plus the
- * unmount report. `{...props}` keeps every prop a getter (jsx-and-
- * components.md §Spreading props).
- */
+/** Props of the mounted full-screen surface: the dialog's own plus the unmount report. */
 type FullScreenSurfaceProps = FullScreenDialogProps & { onExited: () => void }
 
-/**
- * The full-bleed surface. Mounted fresh per open (FullScreenDialog's
- * `<If>` re-creates it), so the enter fade plays on every opening.
- */
+/** The full-bleed surface; mounted fresh per open, so the enter fade plays every time. */
 function FullScreenSurface(props: FullScreenSurfaceProps) {
-  // The hub's SECOND set (`md.comp.full-screen-dialog` → comp.fullScreenDialog.*),
-  // registered under its own name — NOT a `dialog` sub-tree.
+  // The hub's second set, registered under its own name (not a `dialog` sub-tree).
   const tokens = useCompTokens<FullScreenDialogTokenContract>(
     FULL_SCREEN_DIALOG_TOKEN_NAME,
     FULL_SCREEN_DIALOG_TOKENS,
@@ -869,15 +664,10 @@ function FullScreenSurface(props: FullScreenSurfaceProps) {
   const surface = createMotion({
     enter: surfaceEnter(enterOverlayFrom(md)),
   })
-  /** The surface and its header controls, for the open focus pass. */
   let surfaceNode: ViewRef | undefined
   let closeNode: ViewRef | undefined
   let confirmNode: ViewRef | undefined
 
-  // Exit bookkeeping (the basic-dialog pattern, one motion): `exiting`
-  // marks an exit in flight; `seq` invalidates stale exits — only the
-  // LATEST exit may report the unmount, so an interrupted exit can never
-  // tear down a newer one.
   let exiting = false
   const seq = { n: 0 }
   effect(() => {
@@ -895,16 +685,11 @@ function FullScreenSurface(props: FullScreenSurfaceProps) {
     const s = seq.n
     void (async () => {
       await surface.play(await specFromCurrent(surface, surfaceExit(exitOverlayFrom(md))))
-      // Only the latest exit unmounts, and only while still closed.
       if (s === seq.n && !props.open)
         props.onExited()
     })()
   })
 
-  // accessibility.md §Initial focus: the header's close button is the first
-  // interactive element (the caller's `initialFocus` overrides it for a task
-  // that starts in the content). The effect runs after this pass's elements
-  // exist, so the refs are set.
   effect(() => {
     if (!props.open)
       return
@@ -913,19 +698,12 @@ function FullScreenSurface(props: FullScreenSurfaceProps) {
       : props.initialFocus
     const node = requested ?? closeNode ?? confirmNode ?? surfaceNode
     if (node) {
-      // The screen reader focus and the keyboard focus (macOS/web; the
-      // native dialog has no auto-focus).
       setAccessibilityFocus(node)
       node.focus()
     }
   })
 
-  // Compact fills the window. Read inside the style expression: the body
-  // runs once, and windowSize() is a signal.
   const fullBleed = () => windowSize().width < COMPACT_BREAKPOINT
-  // Close is the first header control. The header action is the last
-  // dialog-owned stop; caller fields in the content sit between the header
-  // and the trailing sentinel, so Tab off the real last stop still wraps.
   const focusFirst = () => {
     closeNode?.focus()
   }
@@ -937,15 +715,11 @@ function FullScreenSurface(props: FullScreenSurfaceProps) {
   return (
     <View
       ref={node => (surfaceNode = node)}
-      // A full-screen task is a dialog, named by its headline
-      // (accessibility.md §Labeling elements). Basic dialogs use alertdialog.
+      // Basic dialogs use alertdialog; a full-screen task is a `dialog`.
       role="dialog"
       accessibilityLabel={props.headline}
-      /* The container: comp.fullScreenDialog.container.color / .elevation /
-         .shape (surface @ level0 @ corner-none — measurements' "Container
-         shape | 0dp corner radius": no radius, no scrim). Compact windows
-         fill the host. From the compact breakpoint the width caps at 560dp
-         and the surface stays centered (measurements' max width). */
+      /* Surface @ level0 @ corner-none: no radius, no scrim. Compact windows
+         fill the host; wider ones cap at the measurements' 560dp, centered. */
       testID={props.testID}
       class={props.class}
       style={[
@@ -966,7 +740,6 @@ function FullScreenSurface(props: FullScreenSurfaceProps) {
         {
           flexDirection: 'column',
           backgroundColor: tokens.container.color(),
-          // corner.none resolves to 0 (the shape row is still the source).
           borderRadius: cornerRadiusFrom(md, tokens.container.shape(), 0),
           boxShadow: tokens.container.elevation().boxShadow ?? undefined,
         },
@@ -975,10 +748,8 @@ function FullScreenSurface(props: FullScreenSurfaceProps) {
       ]}
     >
       <FocusTrapSentinel onFocus={focusLast} />
-      {/* The 56dp header: close icon (start), headline, text action (end).
-          comp.fullScreenDialog.header.container.{height,color,elevation}
-          are the header's own rows. The on-scroll container rows have no
-          channel (no scroll signal) and stay transcribed-not-applied. */}
+      {/* The 56dp header: close icon, headline, text action. Its on-scroll
+          rows have no channel and stay transcribed-not-applied. */}
       <View
         testID={props.testID
           ? `${props.testID}-header`
@@ -1039,10 +810,6 @@ function FullScreenSurface(props: FullScreenSurfaceProps) {
             )}
         {props.confirm != null
           ? (
-        // The full-screen header's OWN action set
-        // (md.comp.full-screen-dialog.header.action.*) projected into the
-        // hosted text Button's scope — the basic card's mechanism
-        // (../button/action-theme.ts).
               <MaterialThemeProvider
                 reference={themeSource.reference()}
                 system={themeSource.system()}

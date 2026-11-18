@@ -1,11 +1,9 @@
 /**
  * Web Alt+G focuses the most recently shown actionable snackbar.
  *
- * accessibility.md: a shortcut such as Alt+G moves focus to a snackbar
- * that has an action, and appearing does not move focus by itself.
- * Several pills can be open on one catalog page. keymap match order
- * follows the tree, so each open pill records itself and every binding
- * focuses the latest record.
+ * accessibility.md: appearing never moves focus; a shortcut moves it to an
+ * actionable snackbar. Several pills can be open, so each records itself and
+ * every binding focuses the latest record.
  */
 
 let nextSeq = 0
