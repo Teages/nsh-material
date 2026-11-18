@@ -479,7 +479,7 @@ const SPEC_PREFIX: Record<string, RegExp> = {
   'list': /^comp\.list\./,
   'top-app-bar': /^comp\.appBar\.(container|onScroll|title|subtitle|leadingIcon|trailingIcon|icon|small|mediumFlexible|largeFlexible)\.|^comp\.appBar\.(leadingSpace|trailingSpace|iconButtonSpace)$/,
   'navigation-drawer': /^comp\.navigationDrawer\.(container|standard|modal|icon|activeIndicator|labelText|active|inactive|hover|focus|pressed|focusIndicator|headline|scrim)\./,
-  'menu': /^comp\.menu\.(container|trailingText|focus)\.|^comp\.menus\.(standard|vibrant|containerShape|itemShape|selectedItemShape|groupShape|itemHeight|gap|leadingSpace|trailingSpace|betweenSpace|iconSize|hoverOpacity|focusOpacity|pressedOpacity|disabledOpacity|labelText|supportingText|sectionLabelText)(?:\.|$)/,
+  'menu': /^comp\.menu\.(container|trailingText|focus)\.|^comp\.menus\.(standard|vibrant|containerShape|itemShape|selectedItemShape|itemHeight|gap|leadingSpace|trailingSpace|betweenSpace|iconSize|hoverOpacity|focusOpacity|pressedOpacity|disabledOpacity|labelText|supportingText|sectionLabelText)(?:\.|$)/,
   'split-button': /^comp\.splitButton\.(xsmall|small|medium|large|xlarge)\./,
   'text-field': /^comp\.(filledTextField|outlinedTextField)\./,
   'search': /^comp\.(searchBar|searchView)\./,

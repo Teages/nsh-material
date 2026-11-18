@@ -59,6 +59,9 @@ function CascadingDemo() {
             open.set(false)
             log('dismiss')
           }}
+          // The panel's accessible name (MenuProps panelLabel): the role="menu"
+          // container is a landmark, so the tree carries its name.
+          panelLabel="Cascading"
           testID="mx-cascade"
         >
           <MenuItem

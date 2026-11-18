@@ -43,6 +43,9 @@ test('a11y: a submenu is its own menu surface and its rows join the tree as menu
   const app = await open('./tests/fixtures/menu-gaps.tsx', { clock: {} })
   await app.press('id:dx-cascade-open')
   await app.waitFor('id:mx-cascade')
+  // The panel's own name (MenuProps panelLabel) names the role="menu"
+  // landmark; a menu with no label falls back to the texts inside it.
+  expect(app.shows('role:menu[Cascading]')).toBe(true)
   expect(app.count('role:menu')).toBe(1)
   await app.press('id:mx-cascade-spacing')
   await app.waitFor('id:mx-cascade-sub')

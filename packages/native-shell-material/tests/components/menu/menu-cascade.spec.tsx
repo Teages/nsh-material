@@ -131,16 +131,52 @@ test('scrollable: the height is capped and the last entry is reachable by scroll
   await app.waitFor('id:mx-scroll', { state: 'gone' })
 })
 
-test('keyboard: Right opens the focused row submenu and Left closes it', async () => {
+test('keyboard: Right opens the focused row submenu and moves the focus into it', async () => {
   const app = await open('./tests/fixtures/menu-gaps.tsx', { clock: {}, platform: 'macos' })
   await app.press('id:dx-cascade-open')
   await app.waitFor('id:mx-cascade')
   // The open pass focuses the first row (Line spacing); Right opens its
-  // cascading panel, Left closes the chain while the parent menu stays open.
+  // cascading panel AND moves the focus to its first row
+  // (accessibility.md §Keyboard navigation: Left/Right "Opens or closes a
+  // submenu"; guidelines §Focus: "focus follows the current hovered or
+  // focused submenu").
   await app.keyboard.press('right')
   await app.waitFor('id:mx-cascade-sub')
   expect(app.count('role:menu')).toBe(2)
+  // The arrows now move INSIDE the submenu: Down lands on 1.2 and Enter
+  // selects it — a submenu is reachable by keyboard, not only by pointer.
+  await app.keyboard.press('down')
+  await app.keyboard.press('enter')
+  await app.waitFor('text:Picked: 1.2')
+  await app.waitFor('id:mx-cascade', { state: 'gone' })
+})
+
+test('keyboard: Left closes the submenu and returns the focus to its row', async () => {
+  const app = await open('./tests/fixtures/menu-gaps.tsx', { clock: {}, platform: 'macos' })
+  await app.press('id:dx-cascade-open')
+  await app.waitFor('id:mx-cascade')
+  await app.keyboard.press('right')
+  await app.waitFor('id:mx-cascade-sub')
   await app.keyboard.press('left')
   await app.waitFor('id:mx-cascade-sub', { state: 'gone' })
   expect(app.shows('id:mx-cascade')).toBe(true)
+  // The focus is back on the row that opened the submenu: Down moves to the
+  // next ROOT row (Copy) and Enter activates it.
+  await app.keyboard.press('down')
+  await app.keyboard.press('enter')
+  expect(app.texts()).toContain('open|copy')
+})
+
+test('keyboard: letters type ahead inside the focused panel and cycle', async () => {
+  const app = await open('./tests/fixtures/menu-gaps.tsx', { clock: {}, platform: 'macos' })
+  await app.press('id:dx-scroll-open')
+  await app.waitFor('id:mx-scroll')
+  // Every row starts with "Item": the first press lands on the first match
+  // (already focused), the second cycles to the next one
+  // (accessibility.md keyboard table: "Letters — Focus moves to the next menu
+  // item starting with letter").
+  await app.keyboard.press('i')
+  await app.keyboard.press('i')
+  await app.keyboard.press('enter')
+  await app.waitFor('text:Picked: Item 02')
 })

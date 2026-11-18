@@ -11,10 +11,15 @@
  * The baseline set's nested `list-item.*` and `divider.*` rows are deprecated in
  * favor of the standalone components: the renderer reads `comp.list.listItem.*`
  * for the row content/state/icon rows and `../divider` for the rules, so this
- * family publishes no list-item or divider leaves. The cascading indicator has
- * the same annotation — it paints with the list's trailing-icon color at the
- * Menu's own 24dp measurement. `container.surface-tint-layer.color` is
- * deprecated with the tonal-surface update and is not published. The Menu's
+ * family publishes no list-item or divider leaves — tests/foundation/
+ * token-naming.spec.tsx pins `comp.menu.divider.*` as ABSENT. The one value the
+ * Menu paints differently from the standalone divider (the baseline rule is
+ * surface-variant, the standalone's outline-variant) reads the SYS row
+ * `md.sys.color.surface-variant` directly, so it stays themeable through the
+ * sys layer. The cascading indicator has the same annotation — it paints with
+ * the list's trailing-icon color at the Menu's own 24dp measurement.
+ * `container.surface-tint-layer.color` is deprecated with the tonal-surface
+ * update and is not published. The Menu's
  * own measurements (112–280dp widths, 8dp container padding, the 48dp row
  * height, the 24dp icons, the divider padding/inset, the anchor gap, the
  * submenu geometry and androidx's scroll cap) are renderer constants in
@@ -139,6 +144,15 @@ export const MENU_TOKENS: ComponentDefaults<MenuTokenContract> = {
  * namespace because the hub publishes it as a different component family from
  * the baseline `md.comp.menu` set.
  *
+ * Not published (no channel in this renderer yet, so a row would be a dead
+ * override path): `active.container.shape` / `inactive.container.shape` (the
+ * focus-indication corner morph between a menu and its focused submenu),
+ * `menu-item.first-child.shape` / `last-child.shape` (the grouped layout —
+ * guidelines §"Menu groups" groups with a gap or a divider, not a container),
+ * `menu-item.top-space` / `bottom-space` (the row's 44dp minimum plus its
+ * content sets the height), and the `horizontal.*` / `icon-only.*` rows (this
+ * family implements the vertical menu only).
+ *
  * References:
  * - .agents/skills/material-design/references/components/menus/specs.md
  *   ("Menus - Common", "Menus - Color - Standard", "Menus - Color - Vibrant")
@@ -176,7 +190,6 @@ export interface MenusTokenContract {
   readonly containerShape: CornerToken
   readonly itemShape: CornerToken
   readonly selectedItemShape: CornerToken
-  readonly groupShape: CornerToken
   readonly itemHeight: number
   readonly gap: number
   readonly leadingSpace: number
@@ -256,11 +269,13 @@ export const MENUS_TOKENS: ComponentDefaults<MenusTokenContract> = {
     stateLayer: 'onTertiaryContainer',
     sectionLabel: 'onTertiaryContainer',
   }),
-  // md.comp.menus.container.shape / menu-item.shape / selected.shape / group.shape.
+  // md.comp.menus.container.shape / menu-item.shape / selected.shape. The
+  // hub's `group.shape` has no channel here: guidelines §"Menu groups" groups
+  // items with a gap or a divider (MenuGap / MenuDivider), not a group
+  // container, so publishing the row would be a dead override path.
   containerShape: 'large',
   itemShape: 'extraSmall',
   selectedItemShape: 'medium',
-  groupShape: 'small',
   // md.comp.menus.menu-item.height / gap / menu-item leading/trailing/between spaces / icon sizes.
   itemHeight: 44,
   gap: 2,

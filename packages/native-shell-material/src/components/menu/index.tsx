@@ -21,15 +21,17 @@
  * one the panel stays absolutely positioned against the caller's `relative`
  * parent (the legacy in-place mode: no paint-order escape, the outside
  * catcher covers the anchor ±64pt). While a row holds keyboard focus the
- * surface binds Up/Down, letters, Enter/Space and Escape (accessibility.md
- * Keyboard navigation). A filtering field keeps that focus (`focusOnOpen:
- * false`) so typing is not stolen.
+ * surface binds Up/Down, Home/End, letters, Left/Right, Enter/Space and
+ * Escape (accessibility.md Keyboard navigation). The arrows move WITHIN the
+ * panel that holds the focus, Right opens the focused row's submenu and moves
+ * into it, and Left closes it back to the row that opened it — so a cascading
+ * submenu is reachable by keyboard, not only by pointer. A filtering field
+ * keeps that focus (`focusOnOpen: false`) so typing is not stolen.
  */
 
 import type { Bounds, JSX, ViewRef, ViewStyle } from 'nsh'
 import type { IconName, IconSource } from '../../foundation/icon'
 import type { TimingPairing } from '../../foundation/motion'
-import type { RovingFocus } from '../../foundation/roving-focus'
 
 import type {
   AnimatedColor,
@@ -37,7 +39,6 @@ import type {
   StaticColor,
 } from '../../foundation/token/component-tokens'
 import type { ListTokenContract } from '../list/tokens'
-import type { OutlinedTextFieldTokenContract } from '../text-field'
 import type { MenusTokenContract, MenuTokenContract } from './tokens'
 import {
   cleanup,
@@ -55,12 +56,10 @@ import {
   View,
   windowSize,
 } from 'nsh'
-import { Input } from 'nsh/base'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
-import { enterOverlayFrom, exitOverlayFrom, specFromCurrent } from '../../foundation/motion'
+import { enterOverlayFrom, exitOverlayFrom, noTransitionWhenReduced, specFromCurrent } from '../../foundation/motion'
 import { OutsideCatcher } from '../../foundation/outside-catcher'
 import { createRipple } from '../../foundation/ripple'
-import { rovingFocus } from '../../foundation/roving-focus'
 import { blend, shadowWithColor, springTransition, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -68,12 +67,7 @@ import { bezierFrom, cornerRadiusFrom, springFrom, typeStyleFrom } from '../../f
 import { Chip } from '../chip'
 import { Divider } from '../divider'
 import { LIST_TOKENS } from '../list/tokens'
-import {
-  OUTLINED_TEXT_FIELD_TOKEN_NAME,
-  OUTLINED_TEXT_FIELD_TOKENS,
-
-  TextField,
-} from '../text-field'
+import { TextField } from '../text-field'
 import { MENU_TOKEN_NAME, MENU_TOKENS, MENUS_TOKEN_NAME, MENUS_TOKENS } from './tokens'
 
 export * from './tokens'
@@ -131,6 +125,12 @@ export interface MenuProps {
    * `MenuItem` rows).
    */
   panelRole?: 'menu' | 'group'
+  /**
+   * The panel's accessible name (the `role="menu"` container's label). A
+   * menu is a landmark for assistive tech, so a caller that can name it
+   * should: the trigger's own label is not the panel's name.
+   */
+  panelLabel?: string
   /**
    * The trigger view the panel hangs from. GIVEN, the panel shows through
    * the native `<Overlay>`: in front of all other content (the hub's "menus
@@ -362,13 +362,30 @@ interface MenuContextValue {
   /** The menu's visual variant and, for Expressive, its color style. */
   variant: () => MenuVariant
   color: () => MenuColor
-  /** The row group's one-Tab-stop roving focus. */
-  roving: RovingFocus
-  /** This row's current position in the visible row list. */
-  indexOf: (row: MenuFocusRow) => number
+  /**
+   * The row holding the keyboard focus (null = none). Rows are addressed by
+   * IDENTITY, not by index: a submenu's rows mount and unmount while the
+   * panel stays open, so an index captured at mount would go stale.
+   */
+  active: () => MenuFocusRow | null
+  /**
+   * The group's one Tab stop: the focused row while the focus is inside,
+   * else the root panel's first enabled row.
+   */
+  isStop: (row: MenuFocusRow) => boolean
   /** Whether a keyboard focus is inside the menu (scopes the extra keymap). */
   focusWithin: () => boolean
   setFocus: (focused: boolean) => void
+  /** Latches `row` as the keyboard focus (a row's own onFocus). */
+  noteFocus: (row: MenuFocusRow) => void
+  /** Moves the keyboard AND accessibility focus to `row`. */
+  focusRow: (row: MenuFocusRow | null) => void
+  /** The rows of one panel (`null` = the root panel), in tree order. */
+  rowsOf: (panel: unknown | null) => MenuFocusRow[]
+  /** The row that opened the panel `token` (null for the root panel). */
+  parentRowOf: (panel: unknown | null) => MenuFocusRow | null
+  /** Focuses the first enabled row of `panel` as soon as it has rows. */
+  focusPanel: (panel: unknown | null) => void
   /**
    * Opens `token` below `parent` (null = a root item), keeping the
    * ancestors on the path; a stale parent resets the chain to `token`.
@@ -376,6 +393,8 @@ interface MenuContextValue {
   openAt: (token: unknown, parent: unknown | null) => void
   /** Closes every submenu ([]). */
   closeAll: () => void
+  /** Closes the panel `token` and every panel below it. */
+  closeFrom: (token: unknown) => void
   /**
    * Registers one row with the surface, in body (= tree) order — submenu rows
    * register only while their panel is open. The surface moves the
@@ -387,8 +406,8 @@ interface MenuContextValue {
 }
 
 /**
- * A row's handle for the surface's open-focus pass: its native view, set by the
- * ref once mounted.
+ * A row's handle for the surface's focus model: its native view, set by the
+ * ref once mounted, plus the identity the surface navigates by.
  */
 interface MenuFocusRow {
   node: () => ViewRef | undefined
@@ -400,6 +419,7 @@ interface MenuFocusRow {
   hidden: () => boolean
   /** A cascading row's submenu can be opened by Right. */
   hasSubmenu: () => boolean
+  /** Opens this row's submenu and moves the focus into it. */
   openSubmenu: () => void
   /**
    * Latches this row as the keyboard focus. The web player only emits
@@ -410,31 +430,28 @@ interface MenuFocusRow {
   noteFocus: () => void
   /** Enter/Space: the same action as pressing the row. */
   activate: () => void
-}
-
-const NO_ROVING: RovingFocus = {
-  active: () => 0,
-  isStop: () => true,
-  itemProps: () => ({
-    ref: () => {},
-    onFocus: () => {},
-    onBlur: () => {},
-  }),
-  move: () => {},
-  home: () => {},
-  end: () => {},
+  /** This row's own submenu token (its identity on the open path). */
+  token: unknown
+  /** The token of the panel this row sits in (null = the root panel). */
+  panel: unknown | null
 }
 
 const MenuContext = context<MenuContextValue>({
   path: () => [],
   variant: () => 'baseline',
   color: () => 'standard',
-  roving: NO_ROVING,
-  indexOf: () => -1,
+  active: () => null,
+  isStop: () => false,
   focusWithin: () => false,
   setFocus: () => {},
+  noteFocus: () => {},
+  focusRow: () => {},
+  rowsOf: () => [],
+  parentRowOf: () => null,
+  focusPanel: () => {},
   openAt: () => {},
   closeAll: () => {},
+  closeFrom: () => {},
   registerRow: () => () => {},
 })
 
@@ -541,6 +558,17 @@ export function menuItemColors(
       withAlpha(pair.color(), pair.opacity())
     const disabledRow = selected ? I.selected.disabled : I.disabled
     const label = dim(disabledRow.labelText)
+    // A disabled SELECTED row keeps its selection fill, dimmed: androidx's
+    // containerColor ignores `enabled` (ListItemDefaults.kt), and the
+    // standalone list's selected.disabled.container row carries the 0.38
+    // projection (list/index.tsx's resolver reads the same row).
+    const disabledContainer = selected
+      ? dim(I.selected.disabled.container)
+      : null
+    const over = (layer: { color: string, opacity: number }): string =>
+      disabledContainer === null
+        ? withAlpha(layer.color, layer.opacity)
+        : blend(disabledContainer, layer.color, layer.opacity)
     return {
       label,
       leadingIcon: dim(disabledRow.leadingIcon),
@@ -549,13 +577,13 @@ export function menuItemColors(
       // projection is the same one the label carries.
       trailingText: label,
       supporting: label,
-      container: null,
+      container: disabledContainer,
       // Unreachable while disabled (the engine skips hover/focus/active);
       // reported for completeness.
       stateLayer: pressed.color,
       ripple,
-      hoverBackground,
-      focusBackground,
+      hoverBackground: over(layerOf('hover')),
+      focusBackground: over(layerOf('focus')),
     }
   }
 
@@ -644,14 +672,18 @@ export function expressiveMenuItemColors(
   const selectedContainer = selected
     ? item.selectedContainer()
     : null
-  const layerColor = item.stateLayer()
+  // The selected row's state layer is its own content color: the set's
+  // selected.{hovered,focused,pressed}.state-layer.color rows are
+  // on-tertiary-container (standard) / on-tertiary (vibrant), not the
+  // unselected on-surface layer.
+  const layerColor = selected
+    ? item.selectedLabelText()
+    : item.stateLayer()
   const opacity = interaction === 'pressed'
     ? menus.pressedOpacity()
     : interaction === 'focus'
       ? menus.focusOpacity()
-      : interaction === 'hover'
-        ? menus.hoverOpacity()
-        : menus.hoverOpacity()
+      : menus.hoverOpacity()
   const composite = selectedContainer === null
     ? withAlpha(layerColor, opacity)
     : blend(selectedContainer, layerColor, opacity)
@@ -667,23 +699,38 @@ export function expressiveMenuItemColors(
   const trailingIcon = selected
     ? item.selectedLabelText()
     : item.trailingIcon()
+  // The disabled projection: the set's disabled.* rows for an unselected row
+  // and its selected.disabled.* rows for a selected one (same color roles as
+  // the selected content, at the 0.38 disabled opacity).
+  const disabledLabel = selected
+    ? item.selectedLabelText()
+    : item.disabledLabelText()
+  const disabledSupporting = selected
+    ? item.selectedLabelText()
+    : item.disabledSupportingText()
   const base = {
     label: state.disabled
-      ? withAlpha(item.disabledLabelText(), disabledOpacity)
+      ? withAlpha(disabledLabel, disabledOpacity)
       : label,
     leadingIcon: state.disabled
-      ? withAlpha(item.leadingIcon(), disabledOpacity)
+      ? withAlpha(disabledLabel, disabledOpacity)
       : leadingIcon,
     trailingIcon: state.disabled
-      ? withAlpha(item.trailingIcon(), disabledOpacity)
+      ? withAlpha(disabledLabel, disabledOpacity)
       : trailingIcon,
     trailingText: state.disabled
-      ? withAlpha(item.disabledLabelText(), disabledOpacity)
+      ? withAlpha(disabledLabel, disabledOpacity)
       : label,
     supporting: state.disabled
-      ? withAlpha(item.disabledSupportingText(), disabledOpacity)
+      ? withAlpha(disabledSupporting, disabledOpacity)
       : supporting,
-    container: state.disabled ? null : selectedContainer,
+    // A disabled SELECTED row keeps its selection fill, dimmed (the set's
+    // selected.disabled.container.color + .container.opacity rows).
+    container: state.disabled
+      ? (selectedContainer === null
+          ? null
+          : withAlpha(selectedContainer, disabledOpacity))
+      : selectedContainer,
     stateLayer: layerColor,
     ripple: withAlpha(layerColor, menus.pressedOpacity()),
     hoverBackground: composite,
@@ -843,31 +890,83 @@ function MenuSurface(props: MenuSurfaceProps) {
   const rowsVersion = signal(0)
   const focusWithin = signal(false)
   /**
+   * The row holding the keyboard focus. Identity, not an index: a submenu's
+   * rows mount and unmount while the panel stays open, so an index captured
+   * when a row's body ran would point at the wrong row afterwards.
+   */
+  const activeRow = signal<MenuFocusRow | null>(null)
+  /**
+   * A panel whose first row should take the focus as soon as it has rows — a
+   * submenu's rows mount one pass after its panel opens, so the request is
+   * queued and served by the effect below.
+   */
+  const pendingPanel = signal<{ panel: unknown | null } | null>(null)
+  /**
    * The panel's rows in tree order (row bodies run in tree order; the bodies
-   * of a submenu's rows run when its panel opens). The open edge focuses the
-   * first enabled row.
+   * of a submenu's rows run when its panel opens).
    */
   const rows: MenuFocusRow[] = []
-  const indexOf = (row: MenuFocusRow) => {
+  const rowsOf = (panel: unknown | null) => {
     rowsVersion()
-    return rows.indexOf(row)
+    return rows.filter(row => row.panel === panel)
   }
-  const roving = rovingFocus({
-    count: () => {
-      rowsVersion()
-      return rows.length
-    },
-    orientation: 'vertical',
-    disabled: index => (rows[index]?.disabled() ?? false) || (rows[index]?.hidden() ?? false),
-  })
+  /** The enabled rows of one panel, in order — the arrows' search space. */
+  const enabledRowsOf = (panel: unknown | null) =>
+    rowsOf(panel).filter(row => !row.disabled() && !row.hidden())
+  const parentRowOf = (panel: unknown | null) => {
+    if (panel == null)
+      return null
+    rowsVersion()
+    return rows.find(row => row.token === panel) ?? null
+  }
+  const focusRow = (row: MenuFocusRow | null) => {
+    activeRow.set(row)
+    const node = row?.node()
+    if (!row || !node)
+      return
+    node.focus()
+    setAccessibilityFocus(node)
+    // Accessibility focus lands on the DOM node without the keyboard
+    // `onFocus` the web player requires (`:focus-visible` / `_focusCall`).
+    // Latch here so the keymap and the focus ring install anyway.
+    row.noteFocus()
+    if (platform.os === 'web') {
+      // Web's `focus()` only moves a view that is already a tab stop, and the
+      // stop flips on the next commit (list/index.tsx's precedent).
+      setTimeout(() => row.node()?.focus(), 0)
+    }
+  }
+  const settlePanelFocus = (panel: unknown | null) => {
+    const list = rowsOf(panel)
+    const row = list.find(entry => !entry.disabled() && !entry.hidden()) ?? list[0]
+    if (!row)
+      return false
+    focusRow(row)
+    return true
+  }
   const menuContext: MenuContextValue = {
     path: () => submenuPath(),
     variant,
     color,
-    roving,
-    indexOf,
+    active: () => activeRow(),
+    isStop: (row) => {
+      const current = focusWithin()
+        ? activeRow()
+        : null
+      if (current)
+        return current === row
+      return enabledRowsOf(null)[0] === row
+    },
     focusWithin: () => focusWithin(),
     setFocus: focused => focusWithin.set(focused),
+    noteFocus: (row) => {
+      focusWithin.set(true)
+      activeRow.set(row)
+    },
+    focusRow,
+    rowsOf,
+    parentRowOf,
+    focusPanel: panel => pendingPanel.set({ panel }),
     openAt: (token, parent) => {
       const current = submenuPath()
       const at = parent == null
@@ -881,83 +980,164 @@ function MenuSurface(props: MenuSurfaceProps) {
         : [token])
     },
     closeAll: () => submenuPath.set([]),
+    closeFrom: (token) => {
+      const current = submenuPath()
+      const at = current.indexOf(token)
+      submenuPath.set(at < 0
+        ? current
+        : current.slice(0, at))
+    },
     registerRow: (row) => {
       rows.push(row)
       rowsVersion.update(n => n + 1)
       return () => {
         const at = rows.indexOf(row)
-        if (at >= 0) {
-          rows.splice(at, 1)
-          rowsVersion.update(n => n + 1)
-        }
+        if (at < 0)
+          return
+        rows.splice(at, 1)
+        // A row that leaves takes the focus latch with it (a closed submenu's
+        // rows leave while the panel stays open).
+        if (activeRow() === row)
+          activeRow.set(null)
+        rowsVersion.update(n => n + 1)
       }
     },
   }
 
   // menus/accessibility.md §Focus: "When a menu opens, focus should be placed
   // on the first menu item." Effects run after the elements created in the
-  // same pass exist (reactivity.md §effect), so the row refs are set.
-  // A DISABLED first row still takes the screen reader's focus — the same page
-  // §Interactability: "Disabled menu items can receive focus but aren't
-  // selectable" (only the keyboard's Tab stops skip disabled views); the
+  // same pass exist (reactivity.md §effect), so the row refs are set. The
+  // first ENABLED row takes it: a disabled row stays in the tree with its
+  // menuitem role (the same page §Interactability: "Disabled menu items can
+  // receive focus but aren't selectable"), but it is not a keyboard stop, so
+  // placing the keyboard focus on it would leave the menu without one; the
   // divider never registers, so a leading divider is skipped naturally.
-  // Re-opening while the surface is still exiting re-runs this edge, so the
-  // focus pass follows every open, not only the first.
+  // ONCE PER OPEN: later row registrations (a submenu opening, a filtered
+  // list narrowing) must not yank the focus back to the first row; the
+  // latch clears when the menu closes.
+  let focusedForOpen = false
   effect(() => {
-    if (!props.open || props.focusOnOpen === false)
+    if (!props.open) {
+      focusedForOpen = false
       return
-    rowsVersion()
-    const row = rows[roving.active()]
-    const node = row?.node()
-    if (node && row) {
-      node.focus()
-      setAccessibilityFocus(node)
-      // Accessibility focus lands on the DOM node without the keyboard
-      // `onFocus` the web player requires (`:focus-visible` / `_focusCall`).
-      // Latch here so the roving keymap and the focus ring install anyway.
-      row.noteFocus()
     }
+    if (focusedForOpen || props.focusOnOpen === false)
+      return
+    const first = enabledRowsOf(null)[0]
+    if (!first)
+      return
+    focusedForOpen = true
+    focusRow(first)
   })
 
-  // Extensions beyond the roving helper's Up/Down/Home/End: Left closes an
-  // open submenu, Right opens the focused row's submenu, a letter moves to
-  // the first enabled row starting with it, and Enter/Space/Escape select or
-  // dismiss. Bound only while a row holds the menu focus. `notEditing` keeps
-  // a filtering field's keys.
+  // The queued panel focus: a submenu's rows register when its panel mounts,
+  // so the request waits for them — and a request for a panel that is no
+  // longer on the open path is stale.
+  effect(() => {
+    const pending = pendingPanel()
+    if (pending == null)
+      return
+    if (pending.panel != null && !menuContext.path().includes(pending.panel)) {
+      pendingPanel.set(null)
+      return
+    }
+    if (!settlePanelFocus(pending.panel))
+      return
+    pendingPanel.set(null)
+  })
+
+  // The menu's own keyboard model (accessibility.md §Keyboard navigation).
+  // The arrows move WITHIN the panel that holds the focus — up/down never
+  // leave the open submenu ("focus follows the current hovered or focused
+  // submenu", guidelines §Focus), so a submenu is reachable by keyboard:
+  // Right opens the focused row's submenu AND moves into it, Left closes it
+  // and returns to the row that opened it. Letters type ahead inside that
+  // same panel; Enter/Space select and Escape closes. Bound only while a row
+  // holds the menu focus. `notEditing` keeps a filtering field's keys.
   effect(() => {
     if (!props.open || !focusWithin())
       return
+    const panelOf = () => activeRow()?.panel ?? null
+    const move = (delta: 1 | -1) => {
+      const list = enabledRowsOf(panelOf())
+      if (list.length === 0)
+        return
+      const current = activeRow()
+      const at = current
+        ? list.indexOf(current)
+        : -1
+      const next = at < 0
+        ? (delta > 0
+            ? 0
+            : list.length - 1)
+        : (at + delta + list.length) % list.length
+      focusRow(list[next])
+    }
     const bindings: Record<string, () => void> = {
+      up: () => move(-1),
+      down: () => move(1),
+      home: () => {
+        const list = enabledRowsOf(panelOf())
+        if (list.length > 0)
+          focusRow(list[0])
+      },
+      end: () => {
+        const list = enabledRowsOf(panelOf())
+        if (list.length > 0)
+          focusRow(list[list.length - 1])
+      },
       left: () => {
-        if (menuContext.path().length > 0)
-          menuContext.closeAll()
+        const panel = panelOf()
+        if (panel == null) {
+          // The root panel: Left closes whatever submenu is open.
+          if (menuContext.path().length > 0)
+            menuContext.closeAll()
+          return
+        }
+        // Inside a submenu: close it and return to the row that opened it.
+        menuContext.closeFrom(panel)
+        focusRow(parentRowOf(panel))
       },
       right: () => {
-        const row = rows[roving.active()]
-        if (row?.hasSubmenu())
-          row.openSubmenu()
+        const row = activeRow()
+        if (!row?.hasSubmenu())
+          return
+        if (menuContext.path().includes(row.token)) {
+          // Already open (hover, press, or an earlier Right): move into it.
+          menuContext.focusPanel(row.token)
+          return
+        }
+        row.openSubmenu()
       },
       // Enter/Space select the focused row (accessibility.md keyboard table).
       // Bound here, not only via the platform's press-on-Enter path: a
       // menuitem that received accessibility focus never gets that press.
-      enter: () => rows[roving.active()]?.activate(),
-      space: () => rows[roving.active()]?.activate(),
+      enter: () => activeRow()?.activate(),
+      space: () => activeRow()?.activate(),
       escape: () => {
         Keyboard.dismiss()
         props.onDismiss?.()
       },
     }
+    // Type-ahead (accessibility.md keyboard table: "Letters — Focus moves to
+    // the next menu item starting with letter"): within the focused panel,
+    // re-pressing the same letter cycles through its matches.
+    let lastLetter = ''
     for (const letter of 'abcdefghijklmnopqrstuvwxyz') {
       bindings[letter] = () => {
-        const match = rows.findIndex(row => !row.disabled() && !row.hidden() && row.label().toLowerCase().startsWith(letter))
-        if (match < 0)
+        const matches = enabledRowsOf(panelOf())
+          .filter(row => row.label().toLowerCase().startsWith(letter))
+        if (matches.length === 0)
           return
-        const current = roving.active()
-        const direction = match > current
-          ? 1
+        const current = activeRow()
+        const at = current
+          ? matches.indexOf(current)
           : -1
-        for (let i = 0; i < rows.length && roving.active() !== match; i++)
-          roving.move(direction)
+        const next = letter === lastLetter && at >= 0
+          ? matches[(at + 1) % matches.length]
+          : matches[0]
+        lastLetter = letter
+        focusRow(next)
       }
     }
     const unbind = keymap.bind(bindings, { when: 'notEditing' })
@@ -1012,6 +1192,7 @@ function MenuSurface(props: MenuSurfaceProps) {
     <MenuContext.Provider value={menuContext}>
       <View
         role={props.panelRole ?? 'menu'}
+        accessibilityLabel={props.panelLabel}
         testID={props.testID}
         class={props.class}
         onLayout={props.onLayout}
@@ -1151,23 +1332,29 @@ function MenuSurface(props: MenuSurfaceProps) {
   // that comes after it (menus/guidelines.md: "Menus temporarily appear in
   // front of all other permanent UI elements"); an `anchor` is the answer
   // when the content follows outside that parent.
+  //
+  // The catcher is gated on `open`, not the mount window: one riding the
+  // panel's exit would swallow the trigger's next press (the anchored
+  // branch's rule, and the reason both modes gate it).
   return (
     <>
-      <View
-        testID={props.testID
-          ? `${props.testID}-catch`
-          : undefined}
-        focusable={false}
-        onPress={dismiss}
-        style={{
-          position: 'absolute',
-          left: -64,
-          top: -64,
-          right: -64,
-          bottom: -64,
-          zIndex: 10,
-        }}
-      />
+      {props.open && (
+        <View
+          testID={props.testID
+            ? `${props.testID}-catch`
+            : undefined}
+          focusable={false}
+          onPress={dismiss}
+          style={{
+            position: 'absolute',
+            left: -64,
+            top: -64,
+            right: -64,
+            bottom: -64,
+            zIndex: 10,
+          }}
+        />
+      )}
       {panelView}
     </>
   )
@@ -1215,7 +1402,7 @@ export function MenuItem(props: MenuItemProps) {
   const token = {}
   const submenuOpen = () => menuCtx.path().includes(token)
   /**
-   * This row's view, for the surface's open-focus pass
+   * This row's view, for the surface's focus model
    * (menus/accessibility.md §Focus: the first menu item takes the focus when
    * the menu opens). Registered in body order; unregistered with the row.
    */
@@ -1224,8 +1411,8 @@ export function MenuItem(props: MenuItemProps) {
   // event handler would build the submenu outside the render pass, where no
   // theme is in reach.
   const hasSubmenu = props.submenu != null
-  // Filled in once `rovingItem` exists; the open-focus effect calls them
-  // after this render, so the empty defaults never run.
+  // Filled in once `row` exists; the surface's focus pass calls them after
+  // this render, so the empty defaults never run.
   const focusApi: { note: () => void, activate: () => void } = {
     note: () => {},
     activate: () => {},
@@ -1237,15 +1424,20 @@ export function MenuItem(props: MenuItemProps) {
     hidden: () => parentToken != null && !menuCtx.path().includes(parentToken),
     hasSubmenu: () => hasSubmenu,
     openSubmenu: () => {
-      if (!props.disabled && hasSubmenu)
-        menuCtx.openAt(token, parentToken)
+      if (props.disabled || !hasSubmenu)
+        return
+      menuCtx.openAt(token, parentToken)
+      // The submenu's rows mount with its panel; the surface focuses the
+      // first of them once they exist (guidelines §Focus: focus follows the
+      // focused submenu).
+      menuCtx.focusPanel(token)
     },
     noteFocus: () => focusApi.note(),
     activate: () => focusApi.activate(),
+    token,
+    panel: parentToken,
   }
   cleanup(menuCtx.registerRow(row))
-  const rowIndex = menuCtx.indexOf(row)
-  const rovingItem = menuCtx.roving.itemProps(rowIndex)
   const color = () => menuCtx.color()
   const itemHeight = () => expressive()
     ? menus.itemHeight()
@@ -1281,10 +1473,9 @@ export function MenuItem(props: MenuItemProps) {
         )
 
   focusApi.note = () => {
-    menuCtx.setFocus(true)
+    menuCtx.noteFocus(row)
     if (!props.disabled)
       focused.set(true)
-    rovingItem.onFocus()
   }
   focusApi.activate = () => {
     if (props.disabled)
@@ -1293,7 +1484,7 @@ export function MenuItem(props: MenuItemProps) {
     if (hasSubmenu) {
       if (submenuOpen())
         menuCtx.closeAll()
-      else menuCtx.openAt(token, parentToken)
+      else row.openSubmenu()
       return
     }
     menuCtx.closeAll()
@@ -1325,9 +1516,8 @@ export function MenuItem(props: MenuItemProps) {
     <View
       ref={(node) => {
         rowNode = node
-        rovingItem.ref(node)
       }}
-      focusable={menuCtx.roving.isStop(menuCtx.indexOf(row))}
+      focusable={menuCtx.isStop(row)}
       role={props.selected === undefined
         ? 'menuitem'
         : props.selectMode === 'multiple'
@@ -1375,7 +1565,6 @@ export function MenuItem(props: MenuItemProps) {
       onBlur={() => {
         focused.set(false)
         menuCtx.setFocus(false)
-        rovingItem.onBlur()
       }}
       onTouchStart={(e) => {
         if (!props.disabled)
@@ -1428,7 +1617,10 @@ export function MenuItem(props: MenuItemProps) {
             ? menuFocusIndicator(tokens)
             : {}),
           // Expressive selection shape morph: selected rows take the medium
-          // corner; others the extra-small row corner.
+          // corner; others the extra-small row corner. The corner rides the
+          // transition too (the hub's "menu items change shape and color when
+          // selected"), and a spatial change lands at once under reduced
+          // motion.
           borderRadius: expressive()
             ? cornerRadiusFrom(
                 md,
@@ -1438,8 +1630,11 @@ export function MenuItem(props: MenuItemProps) {
                 itemHeight(),
               )
             : undefined,
-          transitionProperty: 'backgroundColor',
+          transitionProperty: expressive()
+            ? 'backgroundColor, borderRadius'
+            : 'backgroundColor',
           ...springTransition(springFrom(md, 'defaultEffects'), bezierFrom(md, 'standard')),
+          ...noTransitionWhenReduced(),
           // The row clips its ink; while ITS submenu is open the frame
           // must not clip the side panel (see the row's trailing panel).
           overflow: submenuOpen()
@@ -1749,8 +1944,11 @@ export function MenuDivider(props: MenuDividerProps) {
       style={[
         {
           // Measurements only: thickness stays the standalone divider's.
-          // Color is the baseline menu row (surface-variant). The standalone
-          // divider token is outline-variant, which paints darker.
+          // Color is the baseline menu row (surface-variant), which the
+          // standalone divider's outline-variant would paint darker. The
+          // deprecated `md.comp.menu.divider.color` row is NOT published
+          // (token-naming.spec.tsx pins it absent), so the value reads the sys
+          // row — still themeable, through the sys layer.
           paddingTop: DIVIDER_PADDING_V,
           paddingBottom: DIVIDER_PADDING_V,
           paddingLeft: DIVIDER_INSET_H,
@@ -1832,26 +2030,6 @@ export function ExposedDropdown(props: ExposedDropdownProps) {
   const anchorWidth = signal(0)
   /** The wrapper view: the options menu's overlay anchor. */
   let host: ViewRef | undefined
-  /**
-   * The trigger is a text field: its colors are the TEXT FIELD family's own
-   * token rows (`comp.outlinedTextField.*`). The menu set publishes
-   * no field rows, so none are invented here (./tokens.ts header).
-   */
-  const field = useCompTokens<OutlinedTextFieldTokenContract>(
-    OUTLINED_TEXT_FIELD_TOKEN_NAME,
-    OUTLINED_TEXT_FIELD_TOKENS,
-  )
-  const md = useMaterialTheme()
-  /**
-   * The outlined text field's container row is TRANSPARENT (the real
-   * TextField cuts a notch through its Canvas outline for the floating label).
-   * This hand-rolled trigger paints a View border instead, so the floating
-   * label needs an opaque mask: it fills with the page surface the field sits
-   * on — the documented rendering decision for a transparent field container.
-   * The outlined set publishes no container color row, so the mask always
-   * uses the page surface (a themed fill would need its own slot).
-   */
-  const fill = () => md.sys.color.surface()
   const options = () => props.options
   return (
     <View
@@ -1860,15 +2038,15 @@ export function ExposedDropdown(props: ExposedDropdownProps) {
       class={`relative self-stretch ${props.class ?? ''}`}
       style={props.style}
     >
-      {/* A genuinely read-only field trigger: the framework Input's
-          `readonly` channel (website/docs/forms-and-keyboard.md line 183:
-          "The user can select and copy the text but not change it") keeps
-          the input focusable and selectable while rejecting typing and
-          paste. It is NOT simulated with a no-op onChange — the native
-          text buffer would keep typed characters when the controlled
-          value does not change. The outlined chrome mirrors the
-          text-field rows (56dp, 1dp outline, extra-small 4dp corners,
-          16dp horizontal padding, bodyLarge input). */}
+      {/* The trigger is the text-field family's OWN read-only field: the
+          framework Input's `readonly` channel (website/docs/forms-and-keyboard.md
+          line 183: "The user can select and copy the text but not change it")
+          keeps the input focusable and selectable while rejecting typing and
+          paste, and `TextField readOnly` is that channel with the outlined
+          chrome, the label notch, the disabled rows and the a11y "read-only"
+          hint already wired to `comp.outlinedTextField.*`. It is NOT simulated
+          with a no-op onChange — the native text buffer would keep typed
+          characters when the controlled value does not change. */}
       <View
         role="combobox"
         accessibilityLabel={props.label}
@@ -1877,62 +2055,24 @@ export function ExposedDropdown(props: ExposedDropdownProps) {
         accessibilityState={{
           expanded: open(),
         }}
-        testID={props.testID}
         disabled={props.disabled}
         onPress={() => {
           if (!props.disabled)
             open.set(true)
         }}
-        style={{
-          position: 'relative',
-          minHeight: 56,
-          flexDirection: 'row',
-          alignItems: 'center',
-          columnGap: 12,
-          paddingHorizontal: 16,
-          borderWidth: 1,
-          borderColor: field.outline.color(),
-          borderRadius: cornerRadiusFrom(md, 'extraSmall', 56),
-          backgroundColor: fill(),
-        }}
       >
-        <Text
-          style={[
-            typeStyleFrom(md, 'bodySmall'),
-            {
-              position: 'absolute',
-              top: -8,
-              left: 12,
-              paddingHorizontal: 4,
-              backgroundColor: fill(),
-              color: field.labelText.color(),
-            },
-          ]}
-        >
-          {props.label}
-        </Text>
-        <Input
-          testID={props.testID != null
-            ? `${props.testID}-input`
-            : undefined}
+        <TextField
+          label={props.label}
           value={props.value}
-          readonly
+          readOnly
           disabled={props.disabled}
-          accessibilityLabel={props.label}
-          onFocus={() => {
-            if (!props.disabled)
+          trailingIcon="expand-more"
+          onFocusChange={(focused) => {
+            if (focused && !props.disabled)
               open.set(true)
           }}
-          style={[
-            typeStyleFrom(md, 'bodyLarge'),
-            {
-              flex: 1,
-              color: field.inputText.color(),
-              selectionColor: field.caret.color(),
-            },
-          ]}
+          testID={props.testID}
         />
-        <Icon name="expand-more" size={24} color={field.trailingIcon.color()} />
       </View>
       <Menu
         anchor={host}
