@@ -9,7 +9,7 @@ Your pre-trained knowledge of **nsh** is likely missing or outdated — it is a 
 
 ## Source of Truth: `source-code/`
 
-This skill vendors the nsh repository as a **git submodule** of the app repo, pinned to tag **v0.4.0**, at `source-code/` (shallow clone, detached HEAD). All paths below resolve against the skill directory.
+This skill vendors the nsh repository as a **git submodule** of the app repo, pinned to tag **v0.5.1**, at `source-code/` (shallow clone, detached HEAD). All paths below resolve against the skill directory. Keep the pin in step with the installed CLI (`nsh --version`): the release notes of a new tag list its breaking changes.
 
 If `source-code/` is empty (fresh clone without submodule init):
 
@@ -19,7 +19,9 @@ git submodule update --init --depth 1
 
 | Path | Contents |
 |------|----------|
-| `source-code/website/docs/*.md` | **The full nsh documentation** (~45 files) — read these first for any API or concept question |
+| `source-code/website/docs/*.md` | **The full nsh documentation** (~50 files) — read these first for any API or concept question |
+| `source-code/website/modules/*.md` | The module reference (`nsh`, `nsh/base`, `nsh/mobile`, `nsh/desktop`, `nsh/i18n`, …): every export and prop |
+| `source-code/website/elements/*.md` | One page per element/component (`view`, `text`, `scroll`, `list`, `menu`, …) |
 | `source-code/crates/nsh-js/` | The JS/TSX runtime: components, signals, JSX runtime, `nsh/test` |
 | `source-code/crates/nsh-js/third_party/llrt-types/` | Standard library typings available inside apps |
 | `source-code/crates/nsh-cli/src/templates/` | App templates (`nsh init`) — the canonical starter structure |

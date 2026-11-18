@@ -26,7 +26,7 @@ everything from the package specifier:
 import { Button, Card, Icon, SPRING_FAST_SPATIAL } from '@teages/native-shell-material'
 ```
 
-Requires the nsh CLI 0.4 line; this repository vendors nsh v0.4.0 as the
+Requires the nsh CLI 0.5 line; this repository vendors nsh v0.5.1 as the
 `nsh-development` skill's submodule. The catalog app in `playground/` imports
 the package by name too, so it consumes exactly what npm users get.
 

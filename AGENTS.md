@@ -170,7 +170,7 @@ fab/fab-menu/tabs/chip/carousel suites, and the policy unit tests in
 
 `.agents/skills/` holds repo-specific skills. The Material references are split between two of them: the design pages come from a skills-CLI install, the AndroidX source is vendored here.
 
-- **nsh-development** — working on this nsh app: vendors the nsh framework source (git submodule, pinned to v0.4.0) plus its full docs under `source-code/website/docs/`. Consult it before guessing nsh APIs, component props, or CLI flags. If `source-code/` is missing after a fresh clone, run `git submodule update --init --depth 1`.
+- **nsh-development** — working on this nsh app: vendors the nsh framework source (git submodule, pinned to v0.5.1) plus its full docs under `source-code/website/docs/`. Consult it before guessing nsh APIs, component props, or CLI flags. If `source-code/` is missing after a fresh clone, run `git submodule update --init --depth 1`.
 - **material-3** — Material Design 3 / M3 Expressive implementation reference: the vendored AndroidX Material3 (and `androidx-graphics-shapes`) source under `references/`, plus `SKILL.md`'s component conventions and the mapping from page requirements to those sources. Load it when implementing or reviewing Material UI, and use nsh-development for framework APIs.
 - **material-design** — the m3.material.io design pages (the “hub” the code comments name), from
   [`Teages/material-docs`](https://github.com/Teages/material-docs), with local page
