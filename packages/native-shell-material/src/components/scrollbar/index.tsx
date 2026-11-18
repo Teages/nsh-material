@@ -1,32 +1,9 @@
 /**
- * MD3 2026 non-interactive scrollbar: a presentational, visual-only `Scrollbar`
- * thumb (hidden from assistive technologies — it cannot scroll the view) and
- * `ScrollArea`, the real-scroll wrapper over nsh's `<Scroll>`. m3.material.io
- * has no scrollbar page, so the contract is androidx's
- * `NonInteractiveScrollbarDefaults`.
- *
+ * MD3 non-interactive scrollbar and scroll area.
  * References:
  * - .agents/skills/material-3/references/androidx-material3/Scrollbar.kt
- *
- * Both surfaces take androidx's five per-instance geometry rows
- * (Scrollbar.kt:90-98: `thickness`, `thumbMinLength`, `thumbMaxLengthFraction`,
- * `mainAxisTrackInset`, `crossAxisTrackInset`) — `ScrollArea` forwards them to
- * the Scrollbar it renders, so a caller no longer drops to the low level.
- *
- * DIRECTION: the bar sits at the END edge "respecting layout direction"
- * (Scrollbar.kt:50-52) — a vertical bar on the inline-end edge (right in LTR,
- * LEFT in RTL) and a horizontal bar at the bottom edge, with the horizontal
- * thumb mirrored inside its track in RTL. nsh has a `direction` style but no
- * public resolved-direction accessor, so both components take an explicit
- * `direction: 'ltr' | 'rtl'` (default `'ltr'`, which keeps the pre-R25 output
- * byte-identical) and the caller passes its own layout direction.
- *
- * KEYBOARD: the thumb stays visual-only (Scrollbar.kt:49-52). The scroll
- * view itself is a `group` Tab stop so content that does not fit can still
- * be reached from the keyboard (text-resizing.md "Enable content to scroll").
- * nsh does not move the keyboard focus on a click, so a touch focuses this
- * stop; arrows, Page Up / Down, Home / End and Space then scroll it on the
- * platform. `focusable={false}` opts out of both.
+ * - .agents/skills/material-design/references/foundations/writing/text-resizing.md
+ * NOTE: m3.material.io has no scrollbar page.
  */
 
 import type {
@@ -50,10 +27,7 @@ import { SCROLLBAR_TOKEN_NAME, SCROLLBAR_TOKENS } from './tokens'
 
 export * from './tokens'
 
-/**
- * The androidx fallbacks of the PURE exported `scrollbarThumbGeometry` (it runs
- * outside a component scope); keep them in sync with ./tokens.ts.
- */
+// NOTE: standalone geometry needs fallback values outside the theme scope.
 const DEFAULTS = {
   thickness: 4,
   thumbMinLength: 24,
@@ -64,30 +38,17 @@ const DEFAULTS = {
 
 export type ScrollbarOrientation = 'vertical' | 'horizontal'
 
-/**
- * The layout direction the bar is placed in (Scrollbar.kt:50-52: the bar is
- * "drawn at the end edge (respecting layout direction)" — inline-end for a
- * vertical bar — and a horizontal bar's thumb mirrors inside its track).
- */
 export type ScrollbarDirection = 'ltr' | 'rtl'
 
 export interface ScrollbarGeometryInput {
   offset: number
   contentSize: number
-  /**
-   * The viewport's extent along the scroll axis (height when vertical,
-   * width when horizontal).
-   */
+  /** Viewport extent along the scroll axis, in points. */
   viewportSize: number
-  /**
-   * The viewport's extent PERPENDICULAR to the scroll axis (width when
-   * vertical, height when horizontal). It is the axis the thumb's thickness
-   * sits on, so a non-square viewport must pass its real cross size — never
-   * reuse `viewportSize` for it.
-   */
+  /** Viewport extent perpendicular to the scroll axis, in points. */
   crossAxisSize: number
   orientation?: ScrollbarOrientation
-  /** The layout direction (default `"ltr"` — the pre-R25 geometry). */
+  /** Layout direction (default `ltr`). */
   direction?: ScrollbarDirection
   thickness?: number
   thumbMinLength?: number
@@ -96,36 +57,16 @@ export interface ScrollbarGeometryInput {
   crossAxisInset?: number
 }
 
-/**
- * The drawn thumb geometry in the scroll view's box. `null` means draw
- * nothing: content fits (strictly greater is required, androidx) or the
- * track is shorter than the minimum thumb.
- */
 export interface ScrollbarThumbGeometry {
   orientation: ScrollbarOrientation
   thickness: number
-  /**
-   * The track's start along the main axis (the cross-axis size stays the
-   * full viewport minus 2 × crossAxisInset — only the thumb is drawn; the
-   * translucent track is optional).
-   */
   trackStart: number
   trackLength: number
-  /** The thumb's start along the main axis. */
   thumbStart: number
   thumbLength: number
-  /**
-   * The thumb/track's cross-axis START coordinate (x for vertical, y for
-   * horizontal): `crossAxisSize - crossAxisInset - thickness` in LTR, so its
-   * far edge sits `crossAxisInset` from the viewport's cross-axis END edge
-   * (the right side); in RTL it is `crossAxisInset` itself, the inline-END
-   * edge being the left one (Scrollbar.kt:50-52 "drawn at the end edge
-   * (respecting layout direction)"; a horizontal bar stays at the bottom
-   * edge in both). The renderer uses it as `left`/`top`; using a positive
-   * `right` would double-apply the flip and land on the wrong edge.
-   */
+  /** Cross-axis start coordinate in points (x if vertical, y if horizontal). */
   crossStart: number
-  /** The fraction of scrollable content scrolled, 0..1. */
+  /** Fraction of the scrollable distance traversed, from 0 to 1. */
   fraction: number
 }
 
@@ -135,7 +76,7 @@ function finite(n: number, fallback: number): number {
     : fallback
 }
 
-/** The pixel geometry rows, resolved exactly like androidx's draw pass. */
+/** Returns the thumb geometry, or `null` if content fits or the track is too short. */
 export function scrollbarThumbGeometry(input: ScrollbarGeometryInput): ScrollbarThumbGeometry | null {
   const orientation = input.orientation ?? 'vertical'
   const direction = input.direction ?? 'ltr'
@@ -146,8 +87,6 @@ export function scrollbarThumbGeometry(input: ScrollbarGeometryInput): Scrollbar
   const mainInset = Math.max(0, finite(input.mainAxisInset ?? DEFAULTS.mainAxisInset, DEFAULTS.mainAxisInset))
   const crossInset = Math.max(0, finite(input.crossAxisInset ?? DEFAULTS.crossAxisInset, DEFAULTS.crossAxisInset))
   const minLength = Math.max(0, finite(input.thumbMinLength ?? DEFAULTS.thumbMinLength, DEFAULTS.thumbMinLength))
-  // androidx's Modifier.nonInteractiveScrollbar requires the fraction to be in
-  // 0f..1f at call time (Scrollbar.kt:112), before the draw-time fit checks.
   const requestedMaxFraction = input.thumbMaxLengthFraction
   if (requestedMaxFraction !== undefined
     && !(Number.isFinite(requestedMaxFraction)
@@ -157,7 +96,6 @@ export function scrollbarThumbGeometry(input: ScrollbarGeometryInput): Scrollbar
   }
   const maxFraction = requestedMaxFraction ?? DEFAULTS.thumbMaxLengthFraction
 
-  // androidx: no thumb unless content is STRICTLY greater than the viewport.
   if (content <= viewport || viewport <= 0 || content <= 0)
     return null
 
@@ -172,15 +110,10 @@ export function scrollbarThumbGeometry(input: ScrollbarGeometryInput): Scrollbar
     ? finite(input.offset, 0) / maxOffset
     : 0
   const fraction = Math.min(1, Math.max(0, rawFraction))
-  // LTR starts the thumb at the track's leading edge and advances it towards
-  // the trailing one; RTL mirrors it inside the same track (the track's own
-  // symmetric inset span is unchanged) — Scrollbar.kt:50-52.
   const thumbStart = direction === 'rtl' && orientation === 'horizontal'
     ? mainInset + (trackLength - thumbLength) - fraction * (trackLength - thumbLength)
     : mainInset + fraction * (trackLength - thumbLength)
-  // The bar hugs the inline-END edge: the cross-axis far side in LTR, the
-  // near side in RTL. A horizontal bar's cross axis is the bottom edge in
-  // both directions, so only the vertical bar flips.
+  // NOTE: crossStart stays a physical left/top coordinate. Using right in RTL would flip the edge twice.
   const crossStart = direction === 'rtl' && orientation === 'vertical'
     ? crossInset
     : crossAxisSize - crossInset - thickness
@@ -204,20 +137,10 @@ export interface ScrollbarProps {
   contentSize: number
   /** The viewport's main-axis size in points. */
   viewportSize: number
-  /**
-   * The viewport's cross-axis size in points (width vertical, height
-   * horizontal). Required so the thumb/track can sit on the true end edge
-   * of a non-square viewport.
-   */
+  /** The viewport’s cross-axis size in points (width if vertical, height if horizontal). */
   crossAxisSize: number
   orientation?: ScrollbarOrientation
-  /**
-   * The layout direction the bar is placed in (default `"ltr"`): a vertical
-   * bar sits on the inline-end edge (right in LTR, left in RTL) and a
-   * horizontal bar's thumb mirrors inside its track in RTL
-   * (Scrollbar.kt:50-52). nsh has no public resolved-direction accessor, so
-   * the caller passes its own.
-   */
+  /** Layout direction (default `ltr`). RTL moves the vertical bar left and mirrors horizontal travel. */
   direction?: ScrollbarDirection
   /** Thumb thickness (default 4dp). */
   thickness?: number
@@ -229,44 +152,23 @@ export interface ScrollbarProps {
   mainAxisInset?: number
   /** Cross-axis inset (default 0dp). */
   crossAxisInset?: number
-  /**
-   * Thumb color; defaults to the theme outline at 0.7 alpha. Lands
-   * directly in the thumb View's `backgroundColor`, so an `AnimatedNode`
-   * is accepted (`AnimatedColor`).
-   */
+  /** Thumb color (default theme outline at 0.7 opacity). */
   thumbColor?: AnimatedColor
-  /**
-   * Optional track color (default transparent — androidx's default).
-   * Lands directly in the track View's `backgroundColor`
-   * (`AnimatedColor`; the `"transparent"` check only gates drawing).
-   */
+  /** Track color (default transparent). */
   trackColor?: AnimatedColor
-  /** Bound to the fade animation (a number or an AnimatedNode). */
+  /** Overlay opacity, from 0 to 1 (default 1). */
   opacity?: number | AnimatedNode
-  /**
-   * Reports the thumb's REAL laid-out frame (relative to the scroll
-   * viewport box) — observational only.
-   */
+  /** Reports the laid-out thumb frame relative to the scroll viewport. */
   onThumbLayout?: (e: { bounds: Bounds }) => void
-  /**
-   * Reports the track's REAL laid-out frame when a track color draws it —
-   * observational only.
-   */
+  /** Reports the laid-out track frame relative to the viewport when the track is visible. */
   onTrackLayout?: (e: { bounds: Bounds }) => void
   testID?: string
   class?: string
   style?: any
 }
 
-/**
- * The presentational, visual-only scrollbar (androidx
- * nonInteractiveScrollbar). It takes sizes; it never handles touches.
- */
+/** Renders a visual-only scrollbar from scroll metrics. */
 export function Scrollbar(props: ScrollbarProps) {
-  /**
-   * The Scrollbar's own component tokens (md.comp.scrollbar.*), bound to
-   * the nearest theme in the body (a context lookup happens once).
-   */
   const tokens = useCompTokens<ScrollbarTokenContract>(
     SCROLLBAR_TOKEN_NAME,
     SCROLLBAR_TOKENS,
@@ -278,8 +180,9 @@ export function Scrollbar(props: ScrollbarProps) {
       viewportSize: props.viewportSize,
       crossAxisSize: props.crossAxisSize,
       orientation: props.orientation ?? 'vertical',
+      // TODO(nsh): RTL needs an explicit direction — remove this requirement
+      // when nsh exposes the resolved layout direction.
       direction: props.direction,
-      // An explicit prop wins; the pure resolver keeps its own fallbacks.
       thickness: props.thickness ?? tokens.thumb.thickness(),
       thumbMinLength: props.thumbMinLength ?? tokens.thumb.minLength(),
       thumbMaxLengthFraction:
@@ -294,6 +197,7 @@ export function Scrollbar(props: ScrollbarProps) {
 
   return (
     <View
+      // A visual-only bar has no scroll action to expose to assistive technology.
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       testID={geometry() === null
@@ -384,68 +288,47 @@ export function Scrollbar(props: ScrollbarProps) {
 export interface ScrollAreaProps extends ScrollProps {
   /** Draw the custom scrollbar at all (default true). */
   showScrollbar?: boolean
-  /**
-   * androidx fade behavior (default true): show on scroll, fade out after
-   * 400ms idle over 250ms. `false` keeps it visible while content overflows.
-   */
+  /** Fades after scrolling by default. Pass false to keep the bar visible while content overflows. */
   fade?: boolean
+  /** Idle time before fading, in milliseconds (default 400). */
   fadeDelay?: number
+  /** Fade duration in milliseconds (default 250). */
   fadeDuration?: number
   thumbColor?: AnimatedColor
   trackColor?: AnimatedColor
   scrollbarTestID?: string
-  /**
-   * Per-instance geometry, forwarded to the Scrollbar it renders — androidx
-   * `Modifier.nonInteractiveScrollbar`'s own parameters (Scrollbar.kt:90-98).
-   * Omitted values fall back to the `md.comp.scrollbar.*` rows.
-   */
   thickness?: number
   thumbMinLength?: number
   thumbMaxLengthFraction?: number
-  /** androidx `mainAxisTrackInset`. */
   mainAxisInset?: number
-  /** androidx `crossAxisTrackInset`. */
   crossAxisInset?: number
-  /** The layout direction the bar is placed in (default `"ltr"`; see `ScrollbarProps.direction`). */
+  /** Layout direction passed to the scrollbar (default `ltr`). */
   direction?: ScrollbarDirection
-  /** Reports the thumb's REAL laid-out frame (forwarded to Scrollbar). */
+  /** Reports the laid-out thumb frame relative to the viewport. */
   onThumbLayout?: (e: { bounds: Bounds }) => void
-  /** Reports the track's REAL laid-out frame (forwarded to Scrollbar). */
+  /** Reports the laid-out track frame relative to the viewport when the track is visible. */
   onTrackLayout?: (e: { bounds: Bounds }) => void
-  /**
-   * Called whenever the scrollbar's effective visibility flips (a real
-   * state callback usable by callers — the demos echo it in a caption).
-   */
+  /** Reports changes to the scrollbar’s visibility state. */
   onScrollbarVisibilityChange?: (visible: boolean) => void
-  /**
-   * The measured main-axis offset, content extent and viewport extent.
-   * Fires from layout, before the first scroll, and again on every scroll.
-   */
+  /** Reports the scroll metrics from layout and from scroll events. */
   onMetricsChange?: (metrics: ScrollAreaMetrics) => void
 }
 
-/** What `ScrollArea` has measured along its scroll axis. */
 export interface ScrollAreaMetrics {
-  /** Current main-axis scroll offset in points. */
+  /** Main-axis scroll offset in points. */
   offset: number
-  /** Content extent along the scroll axis. */
+  /** Content extent along the scroll axis, in points. */
   contentSize: number
-  /** Viewport extent along the scroll axis. */
+  /** Viewport extent along the scroll axis, in points. */
   viewportSize: number
 }
 
-/**
- * The real-scroll wrapper: nsh's `<Scroll>` plus the tracked, fading
- * non-interactive scrollbar overlay.
- */
+/** Renders a native scroll view with a non-interactive scrollbar overlay. */
 export function ScrollArea(props: ScrollAreaProps) {
-  // Bind the same tree the visible Scrollbar binds: an override reaches the
-  // real reveal/hide schedule.
   const tokens = useCompTokens<ScrollbarTokenContract>(
     SCROLLBAR_TOKEN_NAME,
     SCROLLBAR_TOKENS,
   )
-  // The reading scope for the fade timing (sys.motion.easing overrides).
   const md = useMaterialTheme()
   const offset = signal(0)
   const contentSize = signal(0)
@@ -508,8 +391,6 @@ export function ScrollArea(props: ScrollAreaProps) {
     reveal()
   }
 
-  // Effective visibility is derived state; report flips to the caller (a
-  // real integration point for captions/analytics, not a test branch).
   let lastVisible: boolean | undefined
   effect(() => {
     const next = visible()
@@ -519,8 +400,6 @@ export function ScrollArea(props: ScrollAreaProps) {
     }
   })
 
-  // Layout already knows the content and the viewport; report them before
-  // the first scroll so a caption is not stuck at 0 until `onScroll`.
   effect(() => {
     props.onMetricsChange?.({
       offset: offset(),
@@ -529,7 +408,6 @@ export function ScrollArea(props: ScrollAreaProps) {
     })
   })
 
-  // A non-fading scrollbar is always visible while overflowing.
   effect(() => {
     if (!useFade() && overflow()) {
       active.set(true)
@@ -543,10 +421,8 @@ export function ScrollArea(props: ScrollAreaProps) {
     void fade.stop()
   })
 
-  // nsh leaves the keyboard focus where a click found it. A touch in this
-  // area moves it here so the next arrow / page key scrolls (the platform
-  // scrolls the focused scroll view). Not a press handler: a pressable
-  // scroll view is one accessibility element and would hide its rows.
+  // TODO(nsh): clicks leave keyboard focus on the previous view — remove this touch
+  // handler when Scroll focuses on pointer input without hiding accessible children.
   let scrollNode: ScrollRef | undefined
   const focusForKeys = (e: GestureResponderEvent) => {
     if (props.focusable !== false && props.scrollable !== false)
@@ -578,9 +454,7 @@ export function ScrollArea(props: ScrollAreaProps) {
         testID={props.testID !== undefined
           ? `${props.testID}-scroll`
           : undefined}
-        // `group` is a container role, so the rows stay reachable. The view
-        // is a Tab stop (unless the caller opts out) and the platform then
-        // scrolls it with the arrow, page, home and end keys.
+        // The group role keeps the rows accessible inside the scroll view’s Tab stop.
         ref={(node: ScrollRef) => {
           scrollNode = node
         }}

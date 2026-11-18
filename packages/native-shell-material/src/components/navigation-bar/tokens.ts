@@ -1,6 +1,6 @@
 /**
- * The Navigation bar's component tokens: the hub's `md.comp.nav-bar` common set
- * plus its vertical and horizontal item sets (namespace `comp.navBar`).
+ * The navigation bar's Expressive component tokens: the hub's `md.comp.nav-bar`
+ * common set plus its vertical and horizontal item sets (namespace `comp.navBar`).
  *
  * References:
  * - .agents/skills/material-design/references/components/navigation-bar/
@@ -9,27 +9,6 @@
  *   {NavigationBar.kt,ShortNavigationBar.kt,NavigationItem.kt}
  * - .agents/skills/material-3/references/androidx-material3/tokens/
  *   {NavigationBar,NavigationBarVerticalItem,NavigationBarHorizontalItem}Tokens.kt
- *
- * Override paths (hub row names, multi-word ids camelCased):
- *
- *   container.{color,elevation,height,shape}
- *   item.icon.size
- *   item.betweenSpace
- *   item.activeIndicator.{shape,iconLabelSpace}
- *   item.active.{icon.color,labelText.color,indicator.color}
- *   item.active.<hovered|focused|pressed>.stateLayer.{color,opacity}
- *   item.inactive.{icon.color,labelText.color}
- *   item.inactive.<hovered|focused|pressed>.stateLayer.{color,opacity}
- *   item.vertical.labelText.{font,size,lineHeight,tracking,weight,type}
- *   item.vertical.activeIndicator.{height,width,iconLabelSpace}
- *   item.vertical.container.betweenSpace
- *   item.horizontal.labelText.{font,size,lineHeight,tracking,weight,type}
- *   item.horizontal.activeIndicator.{height,leadingSpace,trailingSpace,iconLabelSpace}
- *   item.disabled.{icon,labelText}.color   (androidx extension)
- *
- * The label type rows publish their five column leaves plus the derived `type`
- * aggregate. Colors land in static channels (`StaticColor`) except the pills and
- * labels (`AnimatedColor`).
  */
 
 import type { TextStyle } from 'nsh'
@@ -48,16 +27,10 @@ import { withAlpha } from '../../foundation/style'
 import { colorRef, columnsAt, componentNode, typescaleColumns } from '../../foundation/token/component-refs'
 import { derive } from '../../foundation/token/component-tokens'
 
-/**
- * The hub's namespace `md.comp.nav-bar`, camelCased. The registration key IS
- * the override address: `md.comp.navBar.*`.
- */
+/** The hub's `md.comp.nav-bar` camelCased: the `comp.navBar` key and override address. */
 export const NAVIGATION_BAR_TOKEN_NAME = 'navBar'
 
-/**
- * The hub's label typography row: its five columns plus the `type`
- * aggregate the renderer hands the Text.
- */
+/** A label typography row: the hub's five columns plus the derived `type` aggregate. */
 export interface NavigationBarLabelTextTokenContract {
   /** `null` = no published family (host default face). */
   readonly font: string | null
@@ -69,20 +42,16 @@ export interface NavigationBarLabelTextTokenContract {
   readonly type: TextStyle
 }
 
-/** One interaction row's state layer (`<state>.state-layer.*`). */
 export interface NavigationBarStateLayerTokenContract {
-  /** Static: the hover/focus blends and the pressed ripple input. */
   readonly color: StaticColor
   /** The sys `state.<state>.stateLayerOpacity` row. */
   readonly opacity: number
 }
 
-/** The three interaction rows the hub prints per selection state. */
 export interface NavigationBarInteractionTokenContract {
   readonly stateLayer: NavigationBarStateLayerTokenContract
 }
 
-/** One selection state's content rows (`active` / `inactive`). */
 export interface NavigationBarContentTokenContract {
   readonly icon: { readonly color: StaticColor }
   readonly labelText: { readonly color: AnimatedColor }
@@ -91,7 +60,6 @@ export interface NavigationBarContentTokenContract {
   readonly pressed: NavigationBarInteractionTokenContract
 }
 
-/** The active state additionally carries the indicator fill. */
 export interface NavigationBarActiveTokenContract extends NavigationBarContentTokenContract {
   readonly indicator: { readonly color: AnimatedColor }
 }
@@ -99,7 +67,6 @@ export interface NavigationBarActiveTokenContract extends NavigationBarContentTo
 /** `md.comp.navBar.*` — the navigation bar's PUBLIC value contract. */
 export interface NavigationBarTokenContract {
   readonly container: {
-    /** Static: the item hover/focus layers `blend` INTO this fill. */
     readonly color: StaticColor
     readonly elevation: ElevationRow
     readonly height: number
@@ -107,13 +74,10 @@ export interface NavigationBarTokenContract {
   }
   readonly item: {
     readonly icon: { readonly size: number }
-    /** `item.between-space` — the gap between destination cells. */
+    /** The gap between destination cells. */
     readonly betweenSpace: number
     readonly activeIndicator: {
-      /**
-       * `corner.full` is container-relative, so the pill's shape row is the
-       * `CornerToken | "full"` union `cornerRadius` resolves.
-       */
+      /** `corner.full` is container-relative, so shape carries the `CornerToken | "full"` union. */
       readonly shape: CornerToken | 'full'
       readonly iconLabelSpace: number
     }
@@ -137,10 +101,7 @@ export interface NavigationBarTokenContract {
         readonly iconLabelSpace: number
       }
     }
-    /**
-     * ANDROIDX EXTENSION: no hub disabled rows exist (see the header); the
-     * two content channels the androidx pair dims.
-     */
+    /** NOTE: no hub disabled rows exist — the two content channels androidx dims to 0.38. */
     readonly disabled: {
       readonly icon: { readonly color: StaticColor }
       readonly labelText: { readonly color: StaticColor }
@@ -148,13 +109,11 @@ export interface NavigationBarTokenContract {
   }
 }
 
-/** A reference to one system color role (the static channel's node form). */
 type ColorReference = (md: BaseTheme) => TokenNode<StaticColor>
 
 /** The hub's state-row name for a sys interaction row (`hovered` → `hover`). */
 const STATE_KEY = { hovered: 'hover', focused: 'focus', pressed: 'pressed' } as const
 
-/** One interaction row: the sys color ref plus its own sys opacity row. */
 function stateLayer(state: keyof typeof STATE_KEY) {
   return {
     color: colorRef('onSecondaryContainer'),
@@ -162,10 +121,6 @@ function stateLayer(state: keyof typeof STATE_KEY) {
   }
 }
 
-/**
- * One selection state's rows: the content colors and the three interaction
- * rows. `indicator` is added by the caller when the state has one.
- */
 function contentRows(icon: ColorReference, label: RoleName) {
   return {
     icon: { color: icon },
@@ -187,21 +142,12 @@ function contentRows(icon: ColorReference, label: RoleName) {
 const VERTICAL_LABEL_COLUMNS = columnsAt('item', 'vertical', 'labelText')
 const HORIZONTAL_LABEL_COLUMNS = columnsAt('item', 'horizontal', 'labelText')
 
-/**
- * Both item sets print the same label-medium row (`md.sys.typescale
- * .label-medium`), so both use the labelMedium role.
- */
+/** Both item sets print the same label-medium row. */
 const LABEL_ROLE: TypeRole = 'labelMedium'
 
-/**
- * `md.comp.navBar.*` — the navigation bar's token definitions, checked
- * against the contract above.
- */
+/** `md.comp.navBar.*` — the navigation bar's token definitions, checked against the contract. */
 export const NAVIGATION_BAR_TOKENS: ComponentDefaults<NavigationBarTokenContract> = {
-  // md.comp.nav-bar.container.{color,height,shape,elevation}
   container: {
-    // STATIC: the item hover/focus backgrounds blend their layers INTO this
-    // fill (theme stateLayerBackground semantics).
     color: colorRef('surfaceContainer'),
     // The hub row; androidx ShortNavigationBar passes no elevation (level0).
     elevation: md => md.sys.elevation.level2,
@@ -209,49 +155,36 @@ export const NAVIGATION_BAR_TOKENS: ComponentDefaults<NavigationBarTokenContract
     shape: 'none',
   },
   item: {
-    // md.comp.nav-bar.item.icon.size = 24dp (both item layouts).
     icon: { size: 24 },
     // 0dp per the hub; androidx spaces its cells by 8dp.
     betweenSpace: 0,
-    // md.comp.nav-bar.item.active-indicator.{shape,icon-label-space}
     activeIndicator: {
       shape: 'full',
       iconLabelSpace: 4,
     },
-    // md.comp.nav-bar.item.active.{indicator.color, …}; the state layers are
-    // on-secondary-container at the three sys opacities.
     active: {
       ...contentRows(colorRef('onSecondaryContainer'), 'secondary'),
-      // The active indicator pill's fill (animatable backgroundColor). It is
-      // drawn for every selection state; its opacity carries the selection.
       indicator: {
         color: colorRef('secondaryContainer'),
       },
     },
-    // md.comp.nav-bar.item.inactive.* — the same state-layer row (the
-    // flexible set: both selection states layer on-secondary-container).
+    // Both selection states layer on-secondary-container in the flexible set.
     inactive: contentRows(colorRef('onSurfaceVariant'), 'onSurfaceVariant'),
     vertical: {
-      // md.comp.nav-bar.item.vertical.label-text.font = label-medium.
       labelText: typescaleColumns(LABEL_ROLE, VERTICAL_LABEL_COLUMNS),
-      // md.comp.nav-bar.item.vertical.active-indicator.*
       activeIndicator: {
         height: 32,
         width: 56,
-        // The set repeats the common 4dp row; deriving the default from it
-        // keeps BOTH addressable (a set override wins at the set path).
+        // The set repeats the common row; deriving from it keeps BOTH addressable.
         iconLabelSpace: derive(
           (md, comp) => componentNode<TokenNode<number>>(comp, 'item', 'activeIndicator', 'iconLabelSpace')(),
         ),
       },
-      // md.comp.nav-bar.item.vertical.container.between-space = 6dp (the
-      // item's top/bottom padding).
+      // The item's top/bottom padding.
       container: { betweenSpace: 6 },
     },
     horizontal: {
-      // md.comp.nav-bar.item.horizontal.label-text.font = label-medium.
       labelText: typescaleColumns(LABEL_ROLE, HORIZONTAL_LABEL_COLUMNS),
-      // md.comp.nav-bar.item.horizontal.active-indicator.*
       activeIndicator: {
         height: 40,
         leadingSpace: 16,
@@ -262,11 +195,7 @@ export const NAVIGATION_BAR_TOKENS: ComponentDefaults<NavigationBarTokenContract
       },
     },
     disabled: {
-      // No hub disabled rows exist — androidx dims the inactive CONTENT
-      // colors to 0.38 for selected and unselected items alike; the indicator
-      // stays undimmed, so it has no disabled leaf. Each content channel keeps
-      // its own leaf; both derivations compose in JS (`withAlpha`), so they
-      // stay strings.
+      // androidx dims the inactive CONTENT colors to 0.38; the indicator has no leaf.
       icon: {
         color: derive(md => withAlpha(md.sys.color.onSurfaceVariant(), 0.38)),
       },

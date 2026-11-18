@@ -1,16 +1,7 @@
 /**
- * The Scrollbar's component tokens (`comp.scrollbar.*`). m3.material.io has no
- * scrollbar page (catalog-only), so every row is androidx's
- * `NonInteractiveScrollbarDefaults`.
- *
+ * Component tokens for the non-interactive scrollbar.
  * References:
  * - .agents/skills/material-3/references/androidx-material3/Scrollbar.kt
- *
- * Override paths:
- *
- *   comp.scrollbar.thumb.{color,opacity,thickness,minLength,maxLengthFraction,mainAxisInset,crossAxisInset}
- *   comp.scrollbar.track.color
- *   comp.scrollbar.fade.{durationMillis,delayMillis}
  */
 
 import type {
@@ -18,13 +9,10 @@ import type {
   StaticColor,
 } from '../../foundation/token/component-tokens'
 
-/** The registration key / override address (`comp.scrollbar.*`). */
 export const SCROLLBAR_TOKEN_NAME = 'scrollbar'
 
-/** The scrollbar's PUBLIC value contract, declared BEFORE the defaults. */
 export interface ScrollbarTokenContract {
   readonly thumb: {
-    /** Static: composed with `opacity` through `withAlpha`. */
     readonly color: StaticColor
     readonly opacity: number
     readonly thickness: number
@@ -34,7 +22,7 @@ export interface ScrollbarTokenContract {
     readonly crossAxisInset: number
   }
   readonly track: {
-    /** Static: the transparent default (the painted track is the prop). */
+    /** Transparent by default. The renderer draws a track only from the `trackColor` prop. */
     readonly color: StaticColor
   }
   readonly fade: {
@@ -43,12 +31,10 @@ export interface ScrollbarTokenContract {
   }
 }
 
-/** `comp.scrollbar.*` — the non-interactive scrollbar's token definitions. */
 export const SCROLLBAR_TOKENS: ComponentDefaults<ScrollbarTokenContract> = {
   thumb: {
     color: md => md.sys.color.outline,
-    // androidx publishes one composed `thumbColor`; the color and the opacity
-    // stay separate leaves so the renderer composes them with `withAlpha`.
+    // NOTE: AndroidX supplies a precomposed thumb color. Separate leaves let themes override its opacity.
     opacity: 0.7,
     thickness: 4,
     minLength: 24,

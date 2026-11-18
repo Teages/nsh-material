@@ -1,59 +1,20 @@
 /**
- * The BASELINE navigation bar's component tokens: the hub's legacy
- * `md.comp.navigation-bar` set (80dp container, 32×64 active indicator,
- * vertical items, its own focus indicator), namespace `comp.navigationBar`.
- *
- * The family's default is the Expressive flexible bar (`md.comp.nav-bar`,
- * ./tokens.ts); this set backs `variant="baseline"` only. It lives in its own
- * module so the family's public token surface (`./tokens.ts`) stays the
- * expressive one — a caller overrides the baseline set under
- * `md.comp.navigationBar.*` like any other component namespace.
+ * The BASELINE navigation bar's tokens: the hub's legacy `md.comp.navigation-bar`
+ * set (80dp container, 64×32 active indicator, vertical items, its own focus
+ * indicator), namespace `comp.navigationBar`. `variant="baseline"` only — the
+ * family's default is the Expressive bar in ./tokens.ts.
  *
  * References:
- * - .agents/skills/material-design/references/components/navigation-bar/
- *   specs.md §Baseline navigation bar (the 52-token `md.comp.navigation-bar`
- *   table): container 80dp / level2 / surface-container / corner-none; active
- *   indicator 64×32 / secondary-container; label-text label-medium (500) with
- *   `active.label-text.weight` 700; active label on-surface, inactive
- *   on-surface-variant; active icon on-secondary-container; the state layers
- *   on-surface at the sys hover/focus/pressed opacities; focus.indicator
- *   secondary / 3dp / inner-offset -3dp.
+ * - .agents/skills/material-design/references/components/navigation-bar/specs.md
+ *   §Baseline navigation bar (the 52-token `md.comp.navigation-bar` table)
  * - .agents/skills/material-3/references/androidx-material3/NavigationBar.kt
- *   (the baseline composable: `NavigationBarHeight` = TallContainerHeight
- *   80dp :731-732, vertical items, `NavigationBarIndicatorToLabelPadding` 4dp
- *   :737-738, `NavigationBarItemHorizontalPadding` 8dp :734-735, and
- *   `defaultNavigationBarItemColors` :360-380 — selection colors + the
- *   inactive pair at DisabledAlpha).
+ *   (the baseline composable, its paddings and `defaultNavigationBarItemColors`)
  * - .agents/skills/material-3/references/androidx-material3/tokens/
- *   {NavigationBar, NavigationBarVerticalItem}Tokens.kt.
+ *   {NavigationBar, NavigationBarVerticalItem}Tokens.kt
  *
- * Pinned-source divergences (recorded, not silently chosen): the androidx
- * baseline composable reuses the Expressive color tokens and the 56dp
- * `NavigationBarVerticalItemTokens.ActiveIndicatorWidth` (:254, :746-750) and
- * defaults to `ElevationTokens.Level0` (:311-313), while the baseline hub
- * table publishes on-surface active labels, 64dp and level2. This set follows
- * the PUBLISHED baseline table (the variant's reason to exist); the
- * per-interaction icon/label color rows are not shipped because the pinned
- * baseline paints selection colors only (:163-177, styledIcon/styledLabel) and
- * treats interaction with the state layer — see the family's report.
- *
- * Override paths (hub row names, camelCased; the `androidx` rows are marked):
- *
- *   container.{color,elevation,height,shape}
- *   focus.indicator.{color,thickness,outlineOffset}
- *   focus.stateLayer.opacity / hover.stateLayer.opacity / pressed.stateLayer.opacity
- *   labelText.{font,size,lineHeight,tracking,weight,type}
- *   active.labelText.{color,weight,type}
- *   active.icon.color
- *   active.{hover,focus,pressed}.stateLayer.color
- *   inactive.labelText.color
- *   inactive.icon.color
- *   inactive.{hover,focus,pressed}.stateLayer.color
- *   activeIndicator.{color,height,width,shape}
- *   activeIndicator.iconLabelSpace   (androidx: NavigationBar.kt:738)
- *   icon.size
- *   betweenSpace                     (androidx: NavigationBar.kt:735)
- *   disabled.{icon,labelText}.color  (androidx: the inactive pair at 0.38)
+ * NOTE: androidx's baseline composable reuses the Expressive tokens (56dp
+ * indicator, level0); the published baseline table says 64dp, level2 and
+ * on-surface active labels, so this set follows the table.
  */
 
 import type { TextStyle } from 'nsh'
@@ -74,13 +35,10 @@ import {
 import { derive, textStyleFromColumns } from '../../foundation/token/component-tokens'
 import { typeStyleFrom } from '../../foundation/token/read'
 
-/**
- * The hub's baseline namespace `md.comp.navigation-bar`, camelCased. The
- * registration key IS the override address: `md.comp.navigationBar.*`.
- */
+/** The hub's `md.comp.navigation-bar` camelCased: the `comp.navigationBar` key and override address. */
 export const NAVIGATION_BAR_BASELINE_TOKEN_NAME = 'navigationBar'
 
-/** The hub's label-medium row: its five columns plus the derived `type`. */
+/** A label typography row: the hub's five columns plus the derived `type`. */
 export interface NavigationBarBaselineLabelTextTokenContract {
   /** `null` = no published family (host default face). */
   readonly font: string | null
@@ -92,7 +50,6 @@ export interface NavigationBarBaselineLabelTextTokenContract {
   readonly type: TextStyle
 }
 
-/** The baseline set's `focus.indicator.*` rows. */
 export interface NavigationBarBaselineFocusIndicatorTokenContract {
   readonly color: StaticColor
   readonly thickness: number
@@ -100,7 +57,6 @@ export interface NavigationBarBaselineFocusIndicatorTokenContract {
   readonly outlineOffset: number
 }
 
-/** One selection state's interaction color rows (the state-layer color). */
 export interface NavigationBarBaselineInteractionTokenContract {
   readonly stateLayer: { readonly color: StaticColor }
 }
@@ -108,7 +64,6 @@ export interface NavigationBarBaselineInteractionTokenContract {
 /** `md.comp.navigationBar.*` — the BASELINE bar's value contract. */
 export interface NavigationBarBaselineTokenContract {
   readonly container: {
-    /** Static: the item hover/focus layers `blend` INTO this fill. */
     readonly color: StaticColor
     readonly elevation: ElevationRow
     readonly height: number
@@ -124,10 +79,7 @@ export interface NavigationBarBaselineTokenContract {
   readonly active: {
     readonly labelText: {
       readonly color: AnimatedColor
-      /**
-       * `md.comp.navigation-bar.active.label-text.weight` =
-       * `md.sys.typescale.label-medium.weight.prominent` (700).
-       */
+      /** `md.sys.typescale.label-medium.weight.prominent` (700). */
       readonly weight: NonNullable<TextStyle['fontWeight']>
       /** DERIVED: the label-medium columns with the active weight above. */
       readonly type: TextStyle
@@ -155,10 +107,7 @@ export interface NavigationBarBaselineTokenContract {
   readonly icon: { readonly size: number }
   /** androidx `NavigationBarItemHorizontalPadding` (no hub row). */
   readonly betweenSpace: number
-  /**
-   * ANDROIDX EXTENSION: the baseline hub table has no disabled rows; the
-   * androidx pair is the inactive icon/label at `DisabledAlpha` (0.38).
-   */
+  /** NOTE: the baseline table has no disabled rows; androidx dims the inactive pair to 0.38. */
   readonly disabled: {
     readonly icon: { readonly color: StaticColor }
     readonly labelText: { readonly color: StaticColor }
@@ -170,25 +119,18 @@ const BASELINE_LABEL_COLUMNS = columnsAt('labelText')
 /** The sys state-layer row name for a baseline interaction row. */
 const STATE_KEY = { hover: 'hover', focus: 'focus', pressed: 'pressed' } as const
 
-/** A reference to one static color role (the contract's node form). */
 type ColorReference = (md: BaseTheme) => TokenNode<StaticColor>
 
-/** The colorRef helper, narrowed to the contract's static channel. */
 function staticColor(role: RoleName): ColorReference {
   return colorRef(role)
 }
 
-/** One interaction row's opacity, from its own sys state row. */
 function stateOpacity(state: keyof typeof STATE_KEY): (md: BaseTheme) => TokenNode<number> {
   return md => md.sys.state[STATE_KEY[state]].stateLayerOpacity
 }
 
-/**
- * `md.comp.navigationBar.*` — the BASELINE bar's token definitions, checked
- * against the contract above.
- */
+/** `md.comp.navigationBar.*` — the baseline bar's token definitions, checked against the contract. */
 export const NAVIGATION_BAR_BASELINE_TOKENS: ComponentDefaults<NavigationBarBaselineTokenContract> = {
-  // md.comp.navigation-bar.container.{color,elevation,height,shape}
   container: {
     color: colorRef('surfaceContainer'),
     elevation: md => md.sys.elevation.level2,
@@ -196,9 +138,8 @@ export const NAVIGATION_BAR_BASELINE_TOKENS: ComponentDefaults<NavigationBarBase
     shape: 'none',
   },
   focus: {
-    // md.comp.navigation-bar.focus.indicator.{color,thickness,outline.offset}
-    // The hub publishes the resolved 3dp / -3dp values (the sys
-    // `focusIndicator` rows are null in this theme), so they are literals.
+    // NOTE: the hub publishes the resolved 3dp / -3dp values (the sys `focusIndicator`
+    // rows are null), so they are literals.
     indicator: {
       color: staticColor('secondary'),
       thickness: 3,
@@ -218,10 +159,8 @@ export const NAVIGATION_BAR_BASELINE_TOKENS: ComponentDefaults<NavigationBarBase
       opacity: stateOpacity('pressed'),
     },
   },
-  // md.comp.navigation-bar.label-text.* (label-medium, weight 500)
   labelText: typescaleColumns('labelMedium', BASELINE_LABEL_COLUMNS),
-  // md.comp.navigation-bar.active.* — on-surface label (700), the active
-  // icon on-secondary-container; every state-layer color is on-surface.
+  // The active label is on-surface at weight 700; every state layer is on-surface.
   active: {
     labelText: {
       color: colorRef('onSurface'),
@@ -255,7 +194,6 @@ export const NAVIGATION_BAR_BASELINE_TOKENS: ComponentDefaults<NavigationBarBase
       },
     },
   },
-  // md.comp.navigation-bar.inactive.* — on-surface-variant content.
   inactive: {
     labelText: {
       color: colorRef('onSurfaceVariant'),
@@ -279,7 +217,6 @@ export const NAVIGATION_BAR_BASELINE_TOKENS: ComponentDefaults<NavigationBarBase
       },
     },
   },
-  // md.comp.navigation-bar.active-indicator.* — 64×32 secondary-container.
   activeIndicator: {
     color: colorRef('secondaryContainer'),
     height: 32,
@@ -288,7 +225,6 @@ export const NAVIGATION_BAR_BASELINE_TOKENS: ComponentDefaults<NavigationBarBase
     // androidx NavigationBarIndicatorToLabelPadding = 4dp (NavigationBar.kt:738).
     iconLabelSpace: 4,
   },
-  // md.comp.navigation-bar.icon.size = 24dp.
   icon: { size: 24 },
   // androidx NavigationBarItemHorizontalPadding = 8dp (NavigationBar.kt:735).
   betweenSpace: 8,

@@ -1,29 +1,9 @@
 /**
- * MD3 Expressive scroll field: the generic wrapping wheel picker — a centered
- * option list that wraps endlessly, selected by tap, drag or arrow key.
- *
+ * MD3 Expressive wrapping wheel picker.
  * References:
  * - .agents/skills/material-3/references/androidx-material3/ScrollField.kt
- *
- * m3.material.io has no scroll-field page (catalog-only), so androidx is the
- * only specification.
- *
- * Accessibility model (ScrollField.kt:264-300/302-312): the pager is ONE
- * focusable adjustable node carrying the description, the current option and
- * the range, and its items are NOT stops (`focusProperties { canFocus = false
- * }` + `clearAndSetSemantics`). This component follows that: the container is
- * the field's only element and Tab stop, and the rendered rows are
- * touch-only visuals hidden from assistive technologies.
- *
- * Imperative control (`ScrollFieldHandle` via `handleRef`) mirrors the
- * androidx ScrollFieldState: instant `scrollToOption`, spring-animated
- * `animateScrollToOption`, and live `selectedOption`/`targetOption` reads.
- *
- * Accessibility value: the one display channel composes the current option
- * with its position (`<option>, <i> of <count>` via scrollFieldValueText),
- * mirroring androidx's stateDescription; the numeric min/max/now stays for
- * platforms that read it, and role="adjustable" adds the increment/decrement
- * actions (the setProgress channel). No second a11y node is created.
+ * - .agents/skills/material-3/references/androidx-material3/Ripple.kt
+ * NOTE: m3.material.io has no scroll-field page.
  */
 
 import type { JSX, ViewRef } from 'nsh'
@@ -46,61 +26,25 @@ import {
 
 export * from './tokens'
 
-/**
- * The androidx ScrollFieldDefaults lengths for the pure exported helpers,
- * which run outside a component scope; keep them in sync with ./tokens.ts.
- */
+// NOTE: standalone geometry helpers need fallback lengths outside the theme scope.
 const DEFAULT_HEIGHT = 120
 const DEFAULT_ITEM_HEIGHT = 52
 
-/** The default row type roles: displayMedium, displayLarge when selected. */
 const ITEM_TYPE_ROLE: TypeRole = 'displayMedium'
 const SELECTED_TYPE_ROLE: TypeRole = 'displayLarge'
-/**
- * androidx `ScrollFieldDefaults.Item` prints `index.toLocalString(minDigits = 2)`.
- * Caller `formatItem` / `values` replace this.
- */
 const DEFAULT_ITEM_MIN_DIGITS = 2
-/**
- * Keyboard focus ring. Ripple.kt's inset ring draws a 3dp stroke in
- * `colorScheme.secondary` (the outer stroke color); the hub's focus-indicator
- * thickness is unpublished, so the ring is this component's own constant.
- */
+// NOTE: the hub gives no ring thickness. The 3dp stroke comes from Ripple.kt.
 const FOCUS_RING_WIDTH = 3
-/** Movement below this (pt) is still a tap. Matches `panActivation.activeOffsetY`. */
 const DRAG_SLOP = 4
-/** Android draws the native ripple; every other platform uses the shared ink. */
 const IS_ANDROID = platform.os === 'android'
-/**
- * androidx lerps to `displayLargeEmphasized` for the selected row; the
- * emphasized set is its own typescale branch, not a separate role.
- */
 const SELECTED_TYPE_SET: TypeSet = 'emphasized'
 
-/**
- * The resolved colors of the generic scroll field, read from the component
- * token tree (comp.scrollField.*). `tokens` is REQUIRED — the
- * component passes the tree it bound in its body. Theme-reactive: call it
- * inside JSX/computed when appearance switches must follow.
- */
 export function scrollFieldColors(tokens: ComponentTokenTree<ScrollFieldTokenContract>): {
-  /** Also the `withAlpha` input for the disabled container row — static. */
   container: string
-  /** The row Texts' `color` (animated-capable). */
   content: AnimatedColor
-  /** The selected row Text's `color` (animated-capable). */
   selectedContent: AnimatedColor
-  /**
-   * The disabled container composite (`withAlpha(container, alpha)`) —
-   * the composition is the static consumer.
-   */
   disabledContainer: string
-  /**
-   * The disabled row composite (`withAlpha(disabledContent, alpha)`) —
-   * static for the same reason.
-   */
   disabledContent: string
-  /** The disabled selected row composite (same `withAlpha` chain). */
   disabledSelectedContent: string
 } {
   const a = tokens.disabled.alpha()
@@ -109,17 +53,11 @@ export function scrollFieldColors(tokens: ComponentTokenTree<ScrollFieldTokenCon
     content: tokens.content.color(),
     selectedContent: tokens.selectedContent.color(),
     disabledContainer: withAlpha(tokens.disabled.container.color(), a),
-    // The two disabled content rows are separate androidx rows (NOT aliases);
-    // each composes its own color with the shared DisabledAlpha.
     disabledContent: withAlpha(tokens.disabled.content.color(), a),
     disabledSelectedContent: withAlpha(tokens.disabled.selectedContent.color(), a),
   }
 }
 
-/**
- * Wraps any index into 0..count-1 (negative values wrap backwards, like
- * androidx's infinite pager). Count <= 0 resolves 0.
- */
 export function normalizeScrollFieldIndex(value: number | undefined, count: number): number {
   const n = Number.isFinite(count)
     ? Math.floor(count)
@@ -132,11 +70,7 @@ export function normalizeScrollFieldIndex(value: number | undefined, count: numb
   return ((v % n) + n) % n
 }
 
-/**
- * The index after dragging by `deltaY` points, where positive deltaY is
- * the finger moving UP (the wheel advancing to later options). One row per
- * `itemHeight`, rounded to the nearest row, wrapped over `count`.
- */
+/** Drag distance is in points. Positive values move the finger up and advance the wheel. */
 export function scrollFieldIndexAfterDrag(
   startIndex: number,
   deltaY: number,
@@ -152,7 +86,6 @@ export function scrollFieldIndexAfterDrag(
   return normalizeScrollFieldIndex(startIndex + rows, count)
 }
 
-/** The top of a row at `offset` rows from the selected (centered) row. */
 export function scrollFieldRowTop(offset: number, itemHeight: number, height: number): number {
   const h = Number.isFinite(itemHeight) && itemHeight > 0
     ? itemHeight
@@ -163,10 +96,6 @@ export function scrollFieldRowTop(offset: number, itemHeight: number, height: nu
   return box / 2 - h / 2 + offset * h
 }
 
-/**
- * The offsets whose rows can be visible in a `height`-tall box, widest
- * first-to-last from the top (always includes the selected 0).
- */
 export function scrollFieldVisibleOffsets(height: number, itemHeight: number): number[] {
   const h = Number.isFinite(itemHeight) && itemHeight > 0
     ? itemHeight
@@ -180,33 +109,17 @@ export function scrollFieldVisibleOffsets(height: number, itemHeight: number): n
   return out
 }
 
-/**
- * The imperative field handle (androidx ScrollFieldState's operations; the
- * nsh form uses methods so every read is live):
- *
- * - `selectedOption()` / `targetOption()` are the committed option and the
- *   option a running `animateScrollToOption` will settle on.
- * - `scrollToOption(option)` applies the instant androidx operation: the
- *   requested option is committed through the SAME `onValueChange` path as a
- *   tap or arrow (out-of-range values clamp, like androidx `coerceIn`).
- * - `animateScrollToOption(option)` scrolls the wheel with an nsh spring and
- *   commits that same target exactly once when it lands. It resolves `true`
- *   when the target was committed and `false` when the animation was
- *   interrupted; reduced motion lands at once. A controlled `value` change
- *   during the flight cancels the animation and resynchronizes the wheel.
- *
- * During the travel the wheel position moves, while the selected-row styling
- * still follows the committed option (the typescale morph is not a per-frame
- * text-size interpolation).
- */
 export interface ScrollFieldHandle {
+  /** The committed option index. */
   selectedOption: () => number
+  /** The option index the wheel is moving toward. */
   targetOption: () => number
+  /** Requests a clamped option immediately via `onValueChange`. */
   scrollToOption: (option: number) => void
+  /** Requests a clamped option on arrival. Resolves false if interrupted or disabled. */
   animateScrollToOption: (option: number) => Promise<boolean>
 }
 
-/** The one spoken value: the visible option plus its position in the range. */
 export function scrollFieldValueText(
   label: string,
   index: number,
@@ -226,22 +139,15 @@ export interface ScrollFieldProps {
   values?: readonly string[]
   /** Selected index (wrapped into 0..count-1). */
   value?: number
-  /** Called with the next selected index on a tap, drag or arrow key. */
+  /** Reports the requested selected index. */
   onValueChange?: (next: number) => void
-  /**
-   * Receives the imperative `ScrollFieldHandle` (androidx ScrollFieldState
-   * operations); called with `undefined` when the field unmounts.
-   */
+  /** Receives the imperative handle, then `undefined` on unmount. */
   handleRef?: (handle: ScrollFieldHandle | undefined) => void
   /** Replaces the default Text row entirely. */
   renderItem?: (index: number, selected: boolean, enabled: boolean) => JSX.Element
   /** Formats the default Text row's label. */
   formatItem?: (index: number) => string
-  /**
-   * Localizes/overrides the SPOKEN value only (not the visible row label).
-   * It receives the current index, count and visible label; the default is
-   * `scrollFieldValueText(label, index, count)`.
-   */
+  /** Spoken value formatter (default: the label followed by its position in the range). */
   formatValueText?: (index: number, count: number, label: string) => string
   /** Slot height / distance between rows (default 52dp). */
   itemHeight?: number
@@ -249,46 +155,30 @@ export interface ScrollFieldProps {
   height?: number
   /** Field width (default fills its parent). */
   width?: number | `${number}%` | 'auto'
-  /** Container corner token (default ShapeDefaults.Large). */
+  /** Container corner token (default `large`). */
   shape?: CornerToken
-  /**
-   * Per-instance color overrides (role-resolved when omitted). Each lands
-   * directly in an animatable slot — the container rows in the wheel View's
-   * `backgroundColor`, the content rows in the row Texts' `color` — so they
-   * accept an `AnimatedNode` (`AnimatedColor`).
-   */
   containerColor?: AnimatedColor
   contentColor?: AnimatedColor
   selectedContentColor?: AnimatedColor
   disabledContainerColor?: AnimatedColor
   disabledContentColor?: AnimatedColor
   disabledSelectedContentColor?: AnimatedColor
-  /** Type role for unselected / selected default rows. */
+  /** Unselected row type role (default `displayMedium`). */
   itemTypeRole?: TypeRole
+  /** Selected row type role (default `displayLarge`). */
   selectedTypeRole?: TypeRole
-  /**
-   * Typescale set for the selected row (default "emphasized", androidx's
-   * `displayLargeEmphasized`). Pass "baseline" where the reference keeps the
-   * plain selected row (the time picker's selectors).
-   */
+  /** Selected row typescale set (default `emphasized`). */
   selectedTypeSet?: TypeSet
   disabled?: boolean
-  /**
-   * Announced to assistive technologies; name the range when it is not
-   * obvious (the wheel wraps endlessly).
-   */
+  /** Screen-reader name for the field’s range. */
   accessibilityLabel?: string
   testID?: string
   class?: string
   style?: any
 }
 
-/** The generic MD3 wheel: a wrapping option field (androidx ScrollField). */
+/** Renders a wrapping wheel of selectable options. */
 export function ScrollField(props: ScrollFieldProps) {
-  /**
-   * The ScrollField's own component tokens (md.comp.scroll-field.*), bound
-   * to the nearest theme in the body.
-   */
   const md = useMaterialTheme()
   const tokens = useCompTokens<ScrollFieldTokenContract>(
     SCROLL_FIELD_TOKEN_NAME,
@@ -341,19 +231,12 @@ export function ScrollField(props: ScrollFieldProps) {
       props.onValueChange?.(wrapped)
   }
 
-  /**
-   * The integer wheel position congruent to `option` nearest `from`
-   * (a wrap travels one short arc, the same reduction `animateScrollToOption`
-   * uses for the spring).
-   */
+  // NOTE: a wrap between the end options would otherwise spin through every row.
   const nearestStop = (option: number, from: number) => {
     const n = count()
     return option + Math.round((from - option) / n) * n
   }
 
-  // ── ScrollFieldState (androidx ScrollField.kt:90-135) ──────────────────
-  // The controlled `value` is the committed option; `displayIndex` is the
-  // continuous wheel position rows ride while animateScrollToOption runs.
   const displayIndex = signal(index())
   const targetOption = signal(index())
   const animating = signal(false)
@@ -381,9 +264,6 @@ export function ScrollField(props: ScrollFieldProps) {
     return Math.min(Math.max(0, raw), n - 1)
   }
 
-  // A controlled value can refuse the request (or change again while the
-  // spring is in flight). Re-sync the visual position to the value so a
-  // half-scrolled wheel can never outlive the committed option.
   effect(() => {
     const current = index()
     if (current === previousValue)
@@ -391,14 +271,11 @@ export function ScrollField(props: ScrollFieldProps) {
     previousValue = current
     if (animating())
       cancelAnimation()
-    // Stay on the congruent stop so a wrap (0 → count-1) does not spin the
-    // wheel through every row.
     displayIndex.set(nearestStop(current, displayIndex()))
     targetOption.set(current)
   })
 
-  // If the caller never adopts onValueChange (a controlled parent may not),
-  // snap back to the actual value after the request settles.
+  // NOTE: a rejected change would otherwise leave the wheel on an uncommitted option.
   const resetIfUncommitted = (target: number) => {
     setTimeout(() => {
       if (!animating() && index() !== target) {
@@ -425,8 +302,6 @@ export function ScrollField(props: ScrollFieldProps) {
     const target = clampOption(option)
     cancelAnimation()
     const from = displayIndex()
-    // Land on the integer row congruent to `target`, nearest the current
-    // visual position (wraps stay one short travel).
     const destination = nearestStop(target, from)
     if (Math.abs(destination - from) < 0.0001) {
       displayIndex.set(destination)
@@ -473,7 +348,6 @@ export function ScrollField(props: ScrollFieldProps) {
     })
   }
 
-  /** One option up/down, wrapped — the arrows and the AT actions share it. */
   const step = (delta: number) => {
     if (!enabled())
       return
@@ -521,8 +395,6 @@ export function ScrollField(props: ScrollFieldProps) {
     const base = Math.floor(position)
     const slots: number[] = []
     for (let slot = base - half; slot <= base + half; slot++) slots.push(slot)
-    // The extra off-window slots keep a moving wheel filled; the testID
-    // belongs to the occurrence nearest the wheel center (the visible one).
     const nearest = new Map<number, number>()
     for (const slot of slots.slice().sort((a, b) =>
       Math.abs(a - position) - Math.abs(b - position),
@@ -541,13 +413,7 @@ export function ScrollField(props: ScrollFieldProps) {
     })
   }
 
-  /**
-   * One drag at a time: the grant's y and index stay in the body so a
-   * re-render mid-drag cannot reset the origin (the time-picker rule).
-   * The finger sets the wheel 1:1 (a pager follows the pointer); the release
-   * springs to the nearest row. `pressSuppressed` keeps that release from
-   * also running the row's tap.
-   */
+  // NOTE: a drag release can also trigger a row press. Suppress it until release settles.
   const drag = {
     y: 0,
     index: 0,
@@ -566,7 +432,6 @@ export function ScrollField(props: ScrollFieldProps) {
       fieldNode?.focus()
   }
 
-  /** Ink in container coordinates. The row press retargets its own point. */
   const rippleAt = (x: number, y: number) => {
     if (!enabled() || IS_ANDROID || rippleOpen)
       return
@@ -594,9 +459,7 @@ export function ScrollField(props: ScrollFieldProps) {
     drag.index + (drag.y - locationY) / itemH()
 
   const settleDrag = (locationY: number) => {
-    // Keep the finger's last point, then spring to the nearest row. Setting
-    // the integer first would make the spring a no-op. A release without a
-    // point keeps the position the last move already published.
+    // NOTE: writing the rounded row first would leave the spring with no distance to travel.
     const followed = Number.isFinite(locationY)
       ? positionAfter(locationY)
       : displayIndex()
@@ -608,7 +471,6 @@ export function ScrollField(props: ScrollFieldProps) {
     void animateScrollToOption(normalizeScrollFieldIndex(snapped, count()))
   }
 
-  // Arrow keys move one option while focused (androidx DirectionUp/Down).
   effect(() => {
     if (!focused() || props.disabled)
       return
@@ -629,7 +491,7 @@ export function ScrollField(props: ScrollFieldProps) {
       ? (props.containerColor ?? colors.container)
       : (props.disabledContainerColor ?? colors.disabledContainer)
   }
-  /** Hover/focus state layer over the container. Animated overrides stay as-is. */
+  // TODO(nsh): animated fills skip the state-layer blend — remove when color blending accepts animated fills.
   const layered = (opacity: number) => {
     const base = baseFill()
     if (!enabled() || typeof base !== 'string')
@@ -652,18 +514,11 @@ export function ScrollField(props: ScrollFieldProps) {
       }}
       role="adjustable"
       disabled={props.disabled}
-      // The pager is the field's ONE focusable node (androidx
-      // `.focusable(enabled)`, ScrollField.kt:264-300): a non-pressable view
-      // is not a Tab stop unless `focusable` says so
-      // (crates/nsh-core/src/props.rs:369-371), which is what makes the arrow
-      // binding below reachable — and keeps it scoped to the FOCUSED field.
+      // TODO(nsh): non-pressable views miss Tab focus — remove when adjustable views are keyboard focusable by default.
       focusable={enabled()}
       accessibilityLabel={props.accessibilityLabel}
-      // androidx speaks the current option AND a settable range
-      // (`stateDescription` + `progressBarRangeInfo` + `setProgress`,
-      // ScrollField.kt:285-299). nsh has one display channel: `text` is the
-      // option (the informative half) and the honest option range rides along
-      // — both bridges read `text` first (see the UNIMPLEMENTED note above).
+      // TODO(nsh): one spoken value must carry both label and position — remove
+      // when the bridges announce the option and numeric range separately.
       accessibilityValue={{
         min: 0,
         max: count() - 1,
@@ -672,8 +527,7 @@ export function ScrollField(props: ScrollFieldProps) {
           ? props.formatValueText(index(), count(), labelAt(index()))
           : scrollFieldValueText(labelAt(index()), index(), count()),
       }}
-      // AT adjustment (the nsh form of androidx's `setProgress`): the same
-      // stepper the arrow keys use, so a screen reader can change the option.
+      // Increment and decrement adapt Compose’s setProgress to nsh adjustable actions.
       accessibilityActions={[
         { name: 'increment' },
         { name: 'decrement' },
@@ -702,7 +556,6 @@ export function ScrollField(props: ScrollFieldProps) {
       onResponderGrant={(e) => {
         if (!enabled())
           return
-        // A running spring would keep writing displayIndex over the finger.
         cancelAnimation()
         focusField()
         rippleAt(e.locationX, e.locationY)
@@ -755,11 +608,8 @@ export function ScrollField(props: ScrollFieldProps) {
       focusStyle={{
         backgroundColor: layered(md.sys.state.focus.stateLayerOpacity()),
       }}
-      // The ring is the KEYBOARD cue (`focus-visible:`); the state layer above
-      // stays on `focus:`. Outline is the ring the web focus check reads
-      // (`outline`); the shadow is the same 3dp secondary stroke for backends
-      // that paint boxShadow. Both sit outside the border and take no layout
-      // space.
+      // TODO(nsh): focus outlines need a shadow fallback on other backends — remove
+      // when all backends paint the outline.
       focusVisibleStyle={{
         outlineWidth: FOCUS_RING_WIDTH,
         outlineStyle: 'solid',
@@ -781,14 +631,12 @@ export function ScrollField(props: ScrollFieldProps) {
         ? null
         : ripple.ink(md.sys.color.onSurface())}
       {rows().map((row) => {
+        // NOTE: AndroidX interpolates the typescale during travel. The wheel
+        // switches row styling on commit.
         const selected = () => row.index === index()
         return (
           <View
-            // The row is a touch target only: the field's semantics live on
-            // the container (androidx clears the pager's subtree —
-            // `clearAndSetSemantics` — and makes each item unfocusable,
-            // ScrollField.kt:302-312). A pressable row would otherwise be a
-            // second element and a Tab stop of its own.
+            // Pressable rows would add separate stops. The wheel owns the adjustable semantics.
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
             focusable={false}

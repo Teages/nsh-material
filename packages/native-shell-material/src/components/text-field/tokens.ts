@@ -1,15 +1,6 @@
 /**
- * The TextField family's component tokens — the hub prints TWO independent
- * component sets, so the family owns TWO namespaces:
- *
- *   md.comp.filled-text-field    → `comp.filledTextField`    (key "filledTextField")
- *   md.comp.outlined-text-field  → `comp.outlinedTextField`  (key "outlinedTextField")
- *
- * Every color leaf references a system role (or a disabled opacity row kept
- * separate from its color), every typography row publishes the hub's five
- * columns plus the derived `type`, shape rows are `md.sys.shape.corner.*`,
- * lengths are plain numbers and state-layer opacities reference
- * `md.sys.state.<state>.stateLayerOpacity`.
+ * The TextField family's component tokens: the hub prints two independent sets, so the family owns
+ * `md.comp.filledTextField.*` and `md.comp.outlinedTextField.*`.
  *
  * References:
  * - .agents/skills/material-design/references/components/text-fields/specs.md
@@ -18,95 +9,11 @@
  * - .agents/skills/material-3/references/androidx-material3/tokens/
  *   {Filled,Outlined}TextFieldTokens.kt
  *
- * ## Rows (the hub's tables, multi-word ids camelCased)
- *
- * Filled (89 rows):
- *   container.{color,height,shape}
- *   labelText.{color,font,lineHeight,size,weight,tracking,type}
- *   labelText.populated.{lineHeight,size}
- *   leadingIcon.{color,size} / trailingIcon.{color,size}
- *   activeIndicator.{height,color}
- *   supportingText.{type,color,font,lineHeight,size,weight,tracking}
- *   inputText.{color,font,lineHeight,size,weight,tracking,type}
- *   inputText.prefix.color / inputText.suffix.color / inputText.placeholder.color
- *   caret.color
- *   disabled.container.{color,opacity}
- *   disabled.labelText.{color,opacity}
- *   disabled.leadingIcon.{color,opacity} / disabled.trailingIcon.{color,opacity}
- *   disabled.supportingText.{color,opacity}
- *   disabled.inputText.{color,opacity}
- *   disabled.activeIndicator.{height,color,opacity}
- *   hover.labelText.color / hover.stateLayer.{color,opacity}
- *   hover.leadingIcon.color / hover.trailingIcon.color / hover.inputText.color
- *   hover.supportingText.color / hover.activeIndicator.{height,color}
- *   focus.labelText.color / focus.leadingIcon.color / focus.trailingIcon.color
- *   focus.inputText.color / focus.supportingText.color
- *   focus.activeIndicator.{height,color,thickness}
- *   error.activeIndicator.color / error.labelText.color / error.inputText.color
- *   error.supportingText.color / error.leadingIcon.color / error.trailingIcon.color
- *   error.focus.{activeIndicator.color,labelText.color,inputText.color,
- *                supportingText.color,leadingIcon.color,trailingIcon.color,
- *                caret.color}
- *   error.hover.{activeIndicator.color,labelText.color,inputText.color,
- *                supportingText.color,leadingIcon.color,trailingIcon.color,
- *                stateLayer.{color,opacity}}
- *
- * Outlined (84 rows):
- *   container.{height,shape}
- *   outline.{width,color}
- *   labelText.* (same row set as filled)
- *   leadingIcon.{color,size} / trailingIcon.{color,size}
- *   supportingText.* / inputText.* (same row set + prefix/suffix/placeholder)
- *   caret.color
- *   error.focus.caret.color
- *   disabled.labelText.{color,opacity}
- *   disabled.leadingIcon.{color,opacity} / disabled.trailingIcon.{color,opacity}
- *   disabled.outline.{width,color,opacity}
- *   disabled.supportingText.{color,opacity}
- *   disabled.inputText.{color,opacity}
- *   hover.labelText.color / hover.leadingIcon.color / hover.trailingIcon.color
- *   hover.outline.{width,color} / hover.inputText.color / hover.supportingText.color
- *   focus.labelText.color / focus.leadingIcon.color / focus.trailingIcon.color
- *   focus.outline.{width,color} / focus.inputText.color / focus.supportingText.color
- *   error.outline.color / error.labelText.color / error.inputText.color
- *   error.supportingText.color / error.leadingIcon.color / error.trailingIcon.color
- *   error.focus.{outline.color,labelText.color,inputText.color,
- *                supportingText.color,leadingIcon.color,trailingIcon.color}
- *   error.hover.{outline.color,labelText.color,inputText.color,
- *                supportingText.color,leadingIcon.color,trailingIcon.color}
- *
- * The hub's deprecated `focus.indicator.outline.*` rows are NOT published: the
- * applied redirect is the outlined set's `focus.outline.*` rows.
- *
- * ## Carried / borrowed rows (recorded, not invented)
- *
- * - The enabled `input-text.prefix/suffix/placeholder` rows are the only ones
- *   the hub publishes. There is no disabled prefix/suffix row, so the
- *   disabled field borrows the `disabled.input-text` color+opacity pair for
- *   both.
- * - No disabled caret row exists; the enabled `caret.color` carries (the
- *   caret never shows while disabled).
- * - The filled set has no `error.container` row and the outlined set has no
- *   container color at all — the enabled fill/transparent container carries.
- * - The outlined set publishes NO state-layer rows; `stateLayer` is null. The
- *   hub's nested `focus.indicator.outline.*` rows are deprecated in favour of
- *   the focus outline rows, which ARE the applied 3dp focus ring
- *   (`focus.outline.width`); those deprecated rows are not published.
- * - `focus.activeIndicator.thickness` references
- *   `md.sys.state.focus-indicator.thickness`, which is `null` in the pinned
- *   sys snapshot; the explicit `focus.activeIndicator.height` row (2dp) is
- *   what the renderer draws. The leaf IS read: a theme assignment (sys row or
- *   the leaf) wins over the height row, so the null default is a value, not a
- *   dead path.
- *
- * ## Leaf contracts
- *
- * The PUBLIC value contracts are declared BEFORE the defaults and the defaults
- * are checked as `ComponentDefaults<…>`; no public type ever comes from
- * `typeof`. Colors that feed a View/Text animatable slot are `AnimatedColor`;
- * colors that only feed a Canvas paint, `withAlpha`, or a state-layer blend
- * are `StaticColor`; shape rows are `CornerToken`; lengths/opacities are plain
- * numbers.
+ * NOTE: no disabled prefix/suffix/caret rows exist — those borrow `disabled.inputText.*` and the
+ * enabled caret row; outlined publishes no state-layer rows (`stateLayer` is null) and filled no
+ * `error.container`/disabled container row, so the enabled fill carries.
+ * NOTE: `focus.activeIndicator.thickness` reads `md.sys.state.focus-indicator.thickness`, null in
+ * the pinned snapshot; an assigned value wins over the 2dp height row.
  */
 
 import type { TextStyle } from 'nsh'
@@ -121,21 +28,12 @@ import type { CornerToken } from '../../foundation/token/keys'
 import type { BaseTheme } from '../../foundation/token/material-theme'
 import { colorRef, columnsAt, typescaleColumns, typescaleRowFrom } from '../../foundation/token/component-refs'
 
-/**
- * The hub's `md.comp.filled-text-field` registration key / override address
- * (`md.comp.filledTextField.*`).
- */
+/** The hub's `md.comp.filled-text-field` registration key. */
 export const FILLED_TEXT_FIELD_TOKEN_NAME = 'filledTextField'
-/**
- * The hub's `md.comp.outlined-text-field` registration key / override
- * address (`md.comp.outlinedTextField.*`).
- */
+/** The hub's `md.comp.outlined-text-field` registration key. */
 export const OUTLINED_TEXT_FIELD_TOKEN_NAME = 'outlinedTextField'
 
-/**
- * One hub TYPOGRAPHY row: the five COLUMNS over a sys typescale role plus the
- * `type` aggregate derived from exactly those columns.
- */
+/** One hub typography row: the five columns plus the derived `type` aggregate. */
 export interface TextFieldTypeTokenContract {
   /** `null` = no published family (host default face). */
   readonly font: string | null
@@ -143,23 +41,16 @@ export interface TextFieldTypeTokenContract {
   readonly lineHeight: number
   readonly tracking: number
   readonly weight: NonNullable<TextStyle['fontWeight']>
-  /** DERIVED from exactly the five columns above. */
   readonly type: TextStyle
 }
 
-/**
- * The hub's `label-text.*` row: the typography columns, the color, and the
- * `populated` size/line-height pair the floated label switches to.
- */
+/** The hub's `label-text.*` row plus the `populated` size/line-height pair. */
 export interface TextFieldLabelTextTokenContract extends TextFieldTypeTokenContract {
   readonly color: AnimatedColor
   readonly populated: { readonly lineHeight: number, readonly size: number }
 }
 
-/**
- * The hub's `input-text.*` row: typography + color + the prefix/suffix/
- * placeholder sub-rows.
- */
+/** The hub's `input-text.*` row plus the prefix/suffix/placeholder sub-rows. */
 export interface TextFieldInputTextTokenContract extends TextFieldTypeTokenContract {
   readonly color: AnimatedColor
   readonly prefix: { readonly color: AnimatedColor }
@@ -172,18 +63,14 @@ export interface TextFieldSupportingTextTokenContract extends TextFieldTypeToken
   readonly color: AnimatedColor
 }
 
-/** One icon slot (`leading-icon.*` / `trailing-icon.*`). */
 export interface TextFieldIconTokenContract {
-  /** Static: the Icon Canvas paint. */
   readonly color: StaticColor
   readonly size: number
 }
 
 /**
- * The opt-in dense geometry (guidelines.md §Density: density is not applied by
- * default). The hub publishes no numeric row; the AndroidX TextField sample
- * documents density as a smaller content padding (TextField.kt:133-135), so
- * the family records the 48dp minimum target and 4dp vertical padding here.
+ * NOTE: guidelines.md §Density publishes no numeric row; androidx's sample documents it as a
+ * smaller content padding (TextField.kt:133-135) — 48dp target, 4dp vertical padding.
  */
 export interface TextFieldDensityTokenContract {
   readonly dense: {
@@ -192,25 +79,18 @@ export interface TextFieldDensityTokenContract {
   }
 }
 
-/**
- * One disabled color + opacity pair (the renderer composes
- * `withAlpha(color, opacity)`; both leaves stay overridable).
- */
+/** One disabled color + opacity pair; the renderer composes them with `withAlpha`. */
 export interface TextFieldDisabledColorTokenContract {
   readonly color: StaticColor
   readonly opacity: number
 }
 
-/** The filled active indicator: the enabled row plus its focus thickness. */
 export interface FilledActiveIndicatorTokenContract {
   readonly height: number
   readonly color: AnimatedColor
 }
 
-/**
- * `md.comp.filledTextField.*` — the Filled text field's PUBLIC value
- * contract.
- */
+/** `md.comp.filledTextField.*` — the Filled text field's public value contract. */
 export interface FilledTextFieldTokenContract {
   readonly container: {
     readonly color: StaticColor
@@ -254,10 +134,7 @@ export interface FilledTextFieldTokenContract {
     readonly inputText: { readonly color: AnimatedColor }
     readonly supportingText: { readonly color: AnimatedColor }
     readonly activeIndicator: FilledActiveIndicatorTokenContract & {
-      /**
-       * `md.sys.state.focus-indicator.thickness` — null in the pinned
-       * snapshot (the 2dp height row is what is drawn).
-       */
+      /** Null in the pinned snapshot; the 2dp height row is what draws. */
       readonly thickness: number | null
     }
   }
@@ -289,10 +166,7 @@ export interface FilledTextFieldTokenContract {
   }
 }
 
-/**
- * `md.comp.outlinedTextField.*` — the Outlined text field's PUBLIC value
- * contract.
- */
+/** `md.comp.outlinedTextField.*` — the Outlined text field's public value contract. */
 export interface OutlinedTextFieldTokenContract {
   readonly container: {
     readonly height: number
@@ -365,10 +239,8 @@ export interface OutlinedTextFieldTokenContract {
   }
 }
 
-/** The sys interaction rate row (`hovered` → `hover`). */
 const STATE_KEY = { hover: 'hover', focus: 'focus' } as const
 
-/** The sys state-layer opacity row for one interaction. */
 function stateOpacity(state: keyof typeof STATE_KEY) {
   return (md: BaseTheme) => md.sys.state[STATE_KEY[state]].stateLayerOpacity
 }
@@ -380,10 +252,7 @@ const OUTLINED_LABEL = columnsAt('labelText')
 const OUTLINED_INPUT = columnsAt('inputText')
 const OUTLINED_SUPPORTING = columnsAt('supportingText')
 
-/**
- * `label-text.*` — body-large columns, on-surface-variant, plus the
- * populated body-small size/line-height.
- */
+/** `label-text.*`: body-large columns, on-surface-variant, populated body-small. */
 function labelTextDefaults(
   pick: (comp: ComponentTokenNode) => TypeColumnNodes,
 ): ComponentDefaults<TextFieldLabelTextTokenContract> {
@@ -397,10 +266,7 @@ function labelTextDefaults(
   }
 }
 
-/**
- * `input-text.*` — body-large columns, on-surface, and the three
- * on-surface-variant carried sub-rows.
- */
+/** `input-text.*`: body-large columns, on-surface, on-surface-variant sub-rows. */
 function inputTextDefaults(
   pick: (comp: ComponentTokenNode) => TypeColumnNodes,
 ): ComponentDefaults<TextFieldInputTextTokenContract> {
@@ -419,10 +285,7 @@ function inputTextDefaults(
   }
 }
 
-/**
- * `supporting-text.*` — body-small columns plus the on-surface-variant
- * color.
- */
+/** `supporting-text.*`: body-small columns, on-surface-variant. */
 function supportingTextDefaults(
   pick: (comp: ComponentTokenNode) => TypeColumnNodes,
 ): ComponentDefaults<TextFieldSupportingTextTokenContract> {
@@ -432,7 +295,7 @@ function supportingTextDefaults(
   }
 }
 
-/** One disabled content pair: on-surface at the hub's opacity row. */
+/** One disabled content pair: on-surface at the given opacity. */
 function disabledPair(opacity: number): ComponentDefaults<TextFieldDisabledColorTokenContract> {
   return {
     color: colorRef('onSurface'),
@@ -440,16 +303,13 @@ function disabledPair(opacity: number): ComponentDefaults<TextFieldDisabledColor
   }
 }
 
-/**
- * `md.comp.filledTextField.*` — the Filled text field's token definitions,
- * CHECKED against its public contract above.
- */
+/** `md.comp.filledTextField.*` — the Filled text field's token definitions. */
 export const FILLED_TEXT_FIELD_TOKENS: ComponentDefaults<FilledTextFieldTokenContract> = {
   container: {
     color: colorRef('surfaceContainerHighest'),
     height: 56,
-    // md.sys.shape.corner.extra-small.top — the pinned sys tree models
-    // `extraSmall`; the renderer squares the bottom corners for filled.
+    // md.sys.shape.corner.extra-small.top — the sys tree models `extraSmall`; the renderer
+    // squares the filled bottom corners.
     shape: 'extraSmall',
   },
   density: {
@@ -608,14 +468,10 @@ export const FILLED_TEXT_FIELD_TOKENS: ComponentDefaults<FilledTextFieldTokenCon
   },
 }
 
-/**
- * `md.comp.outlinedTextField.*` — the Outlined text field's token
- * definitions, CHECKED against its public contract above.
- */
+/** `md.comp.outlinedTextField.*` — the Outlined text field's token definitions. */
 export const OUTLINED_TEXT_FIELD_TOKENS: ComponentDefaults<OutlinedTextFieldTokenContract> = {
   container: {
     height: 56,
-    // md.sys.shape.corner.extra-small (all four corners).
     shape: 'extraSmall',
   },
   density: {

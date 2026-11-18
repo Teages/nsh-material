@@ -1,8 +1,6 @@
 /**
- * MD3 text fields: `TextField` (outlined default / filled), `SecureTextField`
- * and the `ConnectedTextFields` composition. Two independent component-token
- * namespaces carry the rows — `comp.filledTextField.*` and
- * `comp.outlinedTextField.*`.
+ * MD3 text fields: `TextField` (outlined default / filled), `SecureTextField` and the
+ * `ConnectedTextFields` composition.
  *
  * References:
  * - .agents/skills/material-design/references/components/text-fields/
@@ -12,7 +10,6 @@
  * - .agents/skills/material-3/references/androidx-material3/internal/TextFieldImpl.kt
  * - .agents/skills/material-3/references/androidx-material3/tokens/
  *   {Filled,Outlined}TextFieldTokens.kt
- *
  */
 
 import type { CanvasRenderingContext2D, InputRef, JSX, TextStyle } from 'nsh'
@@ -43,20 +40,13 @@ export * from './tokens'
 
 export type TextFieldVariant = 'filled' | 'outlined'
 
-/** The opt-in density choice; omitted = the current standard geometry. */
+/** Opt-in density; default keeps the 56dp geometry. */
 export type TextFieldDensity = 'default' | 'dense'
 
-/**
- * A field's position in a joined (connected-fields) group: the first
- * field rounds its left corners, the last its right, middles none — the
- * shared outline reads as one rounded rect.
- */
+/** A field's position in a joined group: first rounds its left corners, last its right, middle none. */
 export type ConnectedEdge = 'start' | 'middle' | 'end'
 
-/**
- * Per-corner radii of one field box (the engine's camelCase style keys —
- * see containerCorners).
- */
+/** Per-corner radii of one field box (the engine's camelCase style keys). */
 export interface CornerRadii {
   borderTopLeftRadius: number
   borderTopRightRadius: number
@@ -64,12 +54,7 @@ export interface CornerRadii {
   borderBottomRightRadius: number
 }
 
-/**
- * The per-corner radii a connected edge gets from a base radius r (the
- * 4dp extra-small corner). start = left pair, end = right pair, middle =
- * square (both edges are seams), undefined = all four. Pure — unit-pinned;
- * exported for the headless tests.
- */
+/** The per-corner radii a connected edge gets from a base radius r. */
 export function connectedCornerRadii(connected: ConnectedEdge | undefined, r: number): CornerRadii {
   switch (connected) {
     case 'start':
@@ -103,55 +88,33 @@ export function connectedCornerRadii(connected: ConnectedEdge | undefined, r: nu
   }
 }
 
-/**
- * An icon slot: a name from ./icon (sized + colored per state by the
- * component) or a caller-built element (caller owns size and color).
- */
+/** An icon slot: a name from ./icon (sized and coloured by the field) or a caller element. */
 export type FieldIcon = IconSource | JSX.Element
 
 export interface TextFieldProps {
-  /**
-   * "outlined" (default, transparent with a border) or "filled" (surface
-   * container fill with a bottom indicator).
-   */
+  /** "outlined" (default, border only) or "filled" (container fill plus bottom indicator). */
   variant?: TextFieldVariant
-  /**
-   * Floating label. Always visible: it rests in the middle of the field and
-   * moves to the top when the field is selected or populated. Hub
-   * guidelines: every text field should have one.
-   */
+  /** Floating label: rests in the field, moves to the top when selected or populated. */
   label?: string
   /**
-   * What screen readers read for the input. Defaults to the `label`. nsh
-   * has no label-for association (the visible label is a separate text,
-   * hidden from the tree), so the input carries the name at all times.
+   * Screen-reader name for the input; defaults to `label`. nsh has no label-for association, so
+   * the input carries the name itself.
    */
   accessibilityLabel?: string
   /** The controlled text. */
   value: string
   /** Called with the next text on every edit. */
   onChange?: (e: { value: string }) => void
-  /**
-   * Hint in the input line after the label has floated, while the value
-   * is still empty. It does not replace the label.
-   */
+  /** Hint on the input line once the label floats, while the value is still empty. */
   placeholder?: string
-  /**
-   * Leading icon: a name from ./icon (colored per state) or an element
-   * (caller owns its color).
-   */
+  /** Leading icon: a name from ./icon (coloured per state) or a caller element. */
   leadingIcon?: FieldIcon
   /**
-   * Trailing icon: a name from ./icon (colored per state) or an element.
-   * An INTERACTIVE trailing icon needs its own press host — an element
-   * with a role="button" child works; the hub's a11y rules ask for a
-   * function label ("Show password").
+   * Trailing icon: a name from ./icon or a caller element. An interactive one needs its own press
+   * host with a function label ("Show password").
    */
   trailingIcon?: FieldIcon
-  /**
-   * Static text before the input (e.g. a currency symbol) — the hub's
-   * input-text.prefix rows.
-   */
+  /** Static text before the input (e.g. a currency symbol). */
   prefix?: string
   /** The prefix's spoken name (e.g. "US dollars" for "$"). */
   prefixLabel?: string
@@ -159,108 +122,55 @@ export interface TextFieldProps {
   suffix?: string
   /** The suffix's spoken name (e.g. "email domain"). */
   suffixLabel?: string
-  /**
-   * Character counter: renders "n / max" after the supporting text with
-   * the supporting-text colors and a "character count" accessibility
-   * label. Display-only — input is NOT capped.
-   */
+  /** Character counter "n / max" after the supporting text. Display-only — input is NOT capped. */
   maxChars?: number
-  /**
-   * Multi-line input (the hub's growing configuration; the container
-   * grows past its 56dp minimum).
-   */
+  /** Multi-line input; the container grows past its 56dp minimum. */
   multiline?: boolean
-  /**
-   * With `multiline`, a fixed text-area height in text rows: the Input gets
-   * a fixed height and scrolls its text vertically instead of growing.
-   */
+  /** With `multiline`, a fixed height in text rows: the input scrolls instead of growing. */
   rows?: number
-  /**
-   * Secure entry: the Input primitive's `masked` channel hides the text
-   * (one engine-drawn bullet per character). SecureTextField builds on
-   * it; plain fields rarely need it directly.
-   */
+  /** Secure entry: the Input's `masked` channel hides the text. */
   masked?: boolean
-  /**
-   * Mirror of the field's focus (the base Input's onFocus/onBlur) — the
-   * hook a connected-fields group uses to coordinate the shared outline,
-   * or a caller's own focus chrome.
-   */
+  /** Mirrors the field's focus; a connected group uses it to coordinate the shared outline. */
   onFocusChange?: (focused: boolean) => void
-  /**
-   * Which slice of a joined (connected-fields) group this field draws:
-   * the outer corners round per position and the shared seam stays
-   * straight — the two neighboring edge strokes overlap into the one
-   * divider line. undefined = a standalone field.
-   */
+  /** Which slice of a joined group this field draws; undefined = a standalone field. */
   connected?: ConnectedEdge
   /**
-   * Overrides the state the outlined border resolves from (the Canvas
-   * path's color and width ONLY — label, input, caret and the rest stay
-   * per-field). A connected group passes the coordinated state so the
-   * shared outline reads as one control. Filled fields ignore it (no
-   * outline exists).
+   * Overrides the state the outlined border resolves from (colour and width only); a connected
+   * group passes the coordinated state. Filled fields ignore it.
    */
   outlineState?: TextFieldColorState
-  /**
-   * Error state: error-colored label, indicator/outline, trailing icon
-   * and supporting text; error+hover shifts to on-error-container.
-   */
+  /** Error state: error-coloured label, outline/indicator, trailing icon and supporting text. */
   error?: boolean
   /** Blocks edits and focus, and applies the disabled rows. */
   disabled?: boolean
   /**
-   * Read-only: keeps the enabled colors, focus and selection, and makes the
-   * Input non-editable. nsh has no `aria-readonly`; the Input's accessible
-   * name is suffixed ", read-only" and the hint is "Read-only" (the honest
-   * channel; see the family report).
+   * Read-only: enabled colours, focus and selection, but no edits. nsh has no `aria-readonly`, so
+   * the accessible name is suffixed ", read-only" and the hint is "Read-only".
    */
   readOnly?: boolean
-  /** Opt-in denser geometry (default unchanged; dense = 48dp/4dp). */
+  /** Opt-in denser geometry (48dp container, 4dp vertical padding). */
   density?: TextFieldDensity
-  /**
-   * Receives the base input's node for imperative calls — `node.focus()` /
-   * `node.blur()` (jsx-and-components.md §Refs) — to focus the field
-   * programmatically.
-   */
+  /** Receives the base input's node for `node.focus()` / `node.blur()`. */
   inputRef?: (node: InputRef) => void
-  /**
-   * Focuses the field natively when it first appears (the base `Input`'s
-   * `autoFocus`, forwarded).
-   */
+  /** Focuses the field natively when it first appears. */
   autoFocus?: boolean
-  /**
-   * Helper text below the field; in error it reads the error colors
-   * (the hub: the error message displays as supporting text).
-   */
+  /** Helper text below the field; in error it reads the error colours. */
   supportingText?: string
-  /**
-   * Extra classes, merged after the component's own (layout only —
-   * visual overrides go through `style`).
-   */
+  /** Extra classes, merged after the component's own (layout only). */
   class?: string
   /** Extra style, merged over the component's own (wins). */
   style?: any
   testID?: string
 }
 
-/* ═══════════════════════════════════════════════════════════════════════
- * The non-token layout measurements (the hub's two measurements tables).
- * Token rows — container height/shape, icon sizes, outline/indicator widths,
- * typography — live in ./tokens.ts.
- * ═══════════════════════════════════════════════════════════════════════ */
-
-/** Left/right padding without icons, with icons, and between icons and text. */
+// The hub's two measurements tables; token rows live in ./tokens.ts.
 const H_PADDING_NO_ICONS = 16
 const H_PADDING_WITH_ICONS = 12
 const ICON_TEXT_GAP = 16
 /** The filled table's 'Top/bottom padding 8dp'. */
 const VERTICAL_PADDING = 8
 
-/**
- * The fixed text-area height: the requested rows at the input's line height
- * plus the field's vertical padding. Pure and independently testable.
- */
+/** The fixed text-area height: rows at the input's line height plus the vertical padding. */
 export function textAreaHeight(lineHeight: number, rows: number, verticalPadding: number): number {
   const n = Number.isFinite(rows)
     ? Math.max(1, Math.floor(rows))
@@ -278,18 +188,16 @@ const SUPPORTING_H_PADDING = 16
 /** 'Left/right padding populated label text 4dp' (also the outline cutout pad). */
 const NOTCH_PADDING = 4
 /**
- * Password visibility press box. The glyph stays the trailing-icon 24dp;
- * guidelines Density keeps an operable icon at least 48×48 CSS pixels.
+ * Password visibility press box: the glyph stays the trailing-icon 24dp, guidelines Density keeps
+ * an operable icon at least 48×48.
  */
 const VISIBILITY_TARGET = 48
 /** The floated label straddles the border: its 16dp line centers on the top edge. */
 const LABEL_FLOAT_SHIFT = -16
 
 /**
- * The corner radius of a variant's container shape (the hub's extra-small
- * 4dp; the sys tree models `extraSmall`, the filled variant squares its
- * bottom corners because the hub row is `extra-small.top`), squared per the
- * connected edge (joined fields round only their outward corners).
+ * The container's per-corner radii: the hub's extra-small corner, squared at a joined seam, with
+ * the filled variant's bottom corners squared (its hub row is `extra-small.top`).
  */
 function containerCorners(
   md: BaseTheme,
@@ -300,19 +208,16 @@ function containerCorners(
 ): CornerRadii {
   const r = cornerRadiusFrom(md, shape, height)
   const radii = connectedCornerRadii(connected, r)
-  // ENGINE per-corner keys (camelCase — vendored nsh-core style.rs
-  // BorderTopLeftRadius & co, applied via the style applier; the invented
-  // short forms were warned-and-dropped at runtime). split-button.tsx's
-  // actions probe asserts computed per-corner radii with these keys.
+  // Engine per-corner keys: only these camelCase names reach the DOM — the short forms are
+  // warned-and-dropped at runtime (nsh-core style.rs whitelist).
   return variant === 'outlined'
     ? radii
     : { ...radii, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 }
 }
 
 /**
- * The state a field resolves through. `disabled` wins over `error`; for
- * enabled fields the interaction follows focus first (focus > hover >
- * rest), with the error groups refined per interaction.
+ * The state a field resolves through: `disabled` wins over `error`; enabled fields follow focus
+ * first (focus > hover > rest), with the error groups refined per interaction.
  */
 export interface TextFieldColorState {
   focused?: boolean
@@ -321,20 +226,13 @@ export interface TextFieldColorState {
   disabled?: boolean
 }
 
-/**
- * One variant's bound token trees: the two hub sets are independent
- * namespaces, so the component and its tests receive both.
- */
+/** One variant's bound token trees — both hub namespaces. */
 export interface TextFieldTokenSet {
   filled: ComponentTokenTree<FilledTextFieldTokenContract>
   outlined: ComponentTokenTree<OutlinedTextFieldTokenContract>
 }
 
-/**
- * Binds BOTH hub namespaces to the nearest theme. A component lookup happens
- * once per mount, so both sets are bound in one place; an unregistered family
- * still resolves its defaults.
- */
+/** Binds both hub namespaces to the nearest theme. */
 function useTextFieldTokens(): TextFieldTokenSet {
   return {
     filled: useCompTokens<FilledTextFieldTokenContract>(
@@ -348,102 +246,53 @@ function useTextFieldTokens(): TextFieldTokenSet {
   }
 }
 
-/**
- * The resolved colors + token geometry of one field state — every value the
- * renderer draws. Exported because the headless tests can only read TEXT
- * spans: the fixture binds probe Texts to this same resolver (the checkbox/
- * progress precedent); the CDP probe is the visual cross-check.
- */
+/** The resolved colours and token geometry of one field state — everything the renderer draws. */
 export interface TextFieldColors {
-  /**
-   * The container fill (null for the transparent outlined container).
-   * Also the pre-blended `stateLayerBackground(...)` hover input — static.
-   */
+  /** Container fill; null for the transparent outlined container. */
   container: string | null
-  /**
-   * The outlined border color (null for filled) — a Canvas `strokeStyle`
-   * (JS pre-composition), static.
-   */
+  /** Outlined border colour as a Canvas `strokeStyle`; null for filled. */
   outline: string | null
-  /** The hub's outline.width: 1dp rest/hover/error/disabled, 3dp focused. */
+  /** 1dp rest/hover/error/disabled, 3dp focused. */
   outlineWidth: number
-  /**
-   * The filled bottom indicator color (null for outlined). Consumed only
-   * by the indicator View's `backgroundColor`.
-   */
+  /** Filled bottom indicator colour; null for outlined. */
   indicator: AnimatedColor | null
   /**
-   * The focused indicator's thickness: the hub's
-   * `focus.activeIndicator.thickness` (sys focus-indicator thickness) when a
-   * theme assigns it, else the hub's active-indicator.height (1dp
-   * rest/hover/error(unfocused)/disabled, 2dp focused).
+   * The assigned `focus.activeIndicator.thickness` if a theme sets it, else the
+   * active-indicator height row (1dp, 2dp focused).
    */
   indicatorHeight: number
-  /**
-   * The filled hover state-layer color (null on outlined — the hub
-   * defines no outlined state-layer rows). Feeds
-   * `stateLayerBackground(...)` — static.
-   */
+  /** Filled hover state layer; null on outlined (the hub publishes no such rows). */
   stateLayer: string | null
   /** The resolved sys state-layer opacity for the active interaction. */
   stateLayerOpacity: number
-  /** The label Text's `color`. */
   label: AnimatedColor
-  /** The input Text's `color`. */
   input: AnimatedColor
-  /**
-   * The placeholder — the Input's `placeholderColor` channel (declared
-   * ColorValue-only in nsh-core), static.
-   */
   placeholder: string
-  /** The prefix Text's `color`. */
   prefix: AnimatedColor
-  /** The suffix Text's `color`. */
   suffix: AnimatedColor
-  /** The leading icon — the Icon's static Canvas color. */
   leadingIcon: string
-  /** The trailing icon — the Icon/EyeIcon static Canvas color. */
   trailingIcon: string
-  /** The supporting text's `color`. */
   supporting: AnimatedColor
-  /**
-   * The caret color — the Input's `selectionColor` channel (declared
-   * ColorValue-only in nsh-core), static.
-   */
   caret: string
-  /**
-   * The hub's container.height (applied as the minimum — multi-line
-   * fields grow past it).
-   */
+  /** The hub's container.height, applied as the minimum — multiline fields grow past it. */
   containerHeight: number
-  /** The hub's container.shape, resolved through `cornerRadius`. */
   containerShape: CornerToken
-  /** Both icon slots' hub size rows (24dp). */
   leadingIconSize: number
   trailingIconSize: number
-  /**
-   * The label typography row: the idle columns, the populated pair and the
-   * derived `type` aggregate (the Text stays in the populated style and the
-   * float scales between the two sizes).
-   */
+  /** The label's idle (`type`, size) columns; the float scales down to the populated pair. */
   labelType: TextStyle
   labelSize: number
   labelPopulatedSize: number
   labelPopulatedLineHeight: number
-  /** The input typography row (also the prefix/suffix row). */
+  /** The input typography row, also the prefix/suffix row. */
   inputType: TextStyle
-  /** The supporting-text typography row (also the counter). */
+  /** The supporting-text typography row, also the counter. */
   supportingType: TextStyle
 }
 
 /**
- * The color resolver for a text field state (color.precedence: disabled >
- * error(focused ? error.focus : hovered ? error.hover : error) > focus >
- * hover > rest — androidx's `when` order with the hub's refined groups).
- * The rows are component tokens (./text-field/tokens.ts); the disabled
- * color+opacity pairs are composed with `withAlpha` HERE, so both leaves stay
- * independently overridable. Pure data: call it inside JSX/computed when it
- * must be reactive (each token read is tracked).
+ * The colour resolver for a field state: disabled > error(focus/hover/rest) > focus > hover > rest —
+ * androidx's `when` order with the hub's refined groups. Pure; each token read is tracked.
  */
 export function textFieldColors(
   variant: TextFieldVariant,
@@ -516,10 +365,9 @@ export function textFieldColors(
       input: disabled
         ? withAlpha(t.disabled.inputText.color(), t.disabled.inputText.opacity())
         : (row ?? t).inputText.color(),
-      // The hub publishes only the enabled placeholder row; it carries.
+      // No disabled placeholder row exists — the enabled row carries.
       placeholder: t.inputText.placeholder.color(),
-      // No disabled prefix/suffix rows exist — the disabled input-text pair
-      // is the recorded borrow (the disabled input-text pair).
+      // No disabled prefix/suffix rows exist — they borrow disabled.inputText.
       prefix: disabled
         ? withAlpha(t.disabled.inputText.color(), t.disabled.inputText.opacity())
         : t.inputText.prefix.color(),
@@ -535,7 +383,6 @@ export function textFieldColors(
       supporting: disabled
         ? withAlpha(t.disabled.supportingText.color(), t.disabled.supportingText.opacity())
         : (row ?? t).supportingText.color(),
-      // No disabled caret row — the enabled row carries.
       caret: error && focused
         ? t.error.focus.caret.color()
         : t.caret.color(),
@@ -559,7 +406,7 @@ export function textFieldColors(
   const error = state.error === true
   const focused = !disabled && state.focused === true
   const hovered = !disabled && !focused && state.hovered === true
-  // Filled has no disabled/error container row — the enabled fill carries.
+  // Filled has no disabled/error container row — the disabled pair is the only one.
   const container = disabled
     ? withAlpha(t.disabled.container.color(), t.disabled.container.opacity())
     : t.container.color()
@@ -576,12 +423,9 @@ export function textFieldColors(
         : hovered
           ? t.hover.activeIndicator.color()
           : t.activeIndicator.color()
-  // md.comp.filled-text-field.focus.active-indicator.thickness is the hub's
-  // sys `focus-indicator.thickness` reference — `null` in both pinned
-  // snapshots, so the explicit 2dp height row is the default. A theme that
-  // ASSIGNS the sys row (or this leaf) is consumed here: an explicit override
-  // wins over the height row, and the unassigned null keeps the spec value
-  // (no invented number).
+  // thickness references sys `focus-indicator.thickness`, null in the pinned snapshot: an assigned
+  // value wins over the 2dp height row, the unassigned null keeps the spec value.
+
   const indicatorHeight = disabled
     ? t.disabled.activeIndicator.height()
     : focused
@@ -623,10 +467,9 @@ export function textFieldColors(
     input: disabled
       ? withAlpha(t.disabled.inputText.color(), t.disabled.inputText.opacity())
       : (row ?? t).inputText.color(),
-    // The hub publishes only the enabled placeholder row; it carries.
+    // No disabled placeholder row exists — the enabled row carries.
     placeholder: t.inputText.placeholder.color(),
-    // No disabled prefix/suffix rows exist — the disabled input-text pair is
-    // the recorded borrow (the disabled input-text pair).
+    // No disabled prefix/suffix rows exist — they borrow disabled.inputText.
     prefix: disabled
       ? withAlpha(t.disabled.inputText.color(), t.disabled.inputText.opacity())
       : t.inputText.prefix.color(),
@@ -648,12 +491,7 @@ export function textFieldColors(
   }
 }
 
-/**
- * Renders an icon slot per the icon contract: a NAME renders as an Icon at
- * the hub's `leading-icon.size` / `trailing-icon.size` token in the state's
- * icon color; an element renders as-is inside the fixed token-sized slot box
- * (escape hatch).
- */
+/** A name renders as an Icon in the state's colour; an element renders as-is in the slot box. */
 function renderIconSlot(
   spec: FieldIcon | undefined,
   color: string,
@@ -683,14 +521,8 @@ function renderIconSlot(
 }
 
 /**
- * The outlined notch geometry for one record: the gap's edges on the
- * top border run. `contentPadding` is the field's horizontal content
- * padding (16/12) — also where the floated label's TEXT sits (guidelines:
- * label text aligns with the input text), so the gap starts 4dp to its
- * left (the hub's populated-label padding; androidx's
- * OutlinedTextFieldInnerPadding). `progress` sweeps the gap open with the
- * float progress (0 = closed); the edges clamp to the field like
- * androidx's coerceAtLeast(0)/coerceAtMost(width). Pure — unit-pinned.
+ * The outlined notch: the gap's edges on the top border run. The gap starts 4dp left of the floated
+ * label's text (guidelines align it with the input text); `progress` sweeps it open (0 = closed).
  */
 export function notchGeometry(
   contentPadding: number,
@@ -699,8 +531,7 @@ export function notchGeometry(
   fieldWidth: number = Infinity,
 ): { gapStart: number, gapEnd: number, gapWidth: number } {
   const pad = NOTCH_PADDING
-  // A zero-width (unmeasured) label never opens the notch — androidx's
-  // `if (labelWidth > 0f)` guard (OutlinedTextField.kt:590).
+  // A zero-width (unmeasured) label never opens the notch — androidx's `if (labelWidth > 0f)` guard.
   const full = labelWidth > 0
     ? Math.max(0, labelWidth + pad * 2)
     : 0
@@ -752,28 +583,16 @@ function ErrorIcon(props: { size: number, color: string, testID?: string }) {
   )
 }
 
-/**
- * The MD3 text field: a labeled text input in the outlined and filled
- * variants, with prefix/suffix, character counter and multi-line
- * configurations. See the header for sources and deviations.
- */
+/** The MD3 text field: a labeled text input in the outlined and filled variants. */
 export function TextField(props: TextFieldProps) {
-  /**
-   * The field's own component tokens (both hub namespaces), bound to the
-   * nearest theme. Bound here, in the body, because a context lookup happens
-   * once; an UNREGISTERED field still resolves its defaults.
-   */
   const tokens = useTextFieldTokens()
   // The reading scope for the label's spring (sys.motion.spring overrides).
   const md = useMaterialTheme()
   const focused = signal(false)
   const hovered = signal(false)
-  // The measured advance width of the label text (onLayout) — sizes the
-  // outlined notch (androidx measures the label for its cutout the same
-  // way, internal/TextFieldImpl.kt:275-277).
+  // The measured label width sizes the outlined notch (androidx measures it for its cutout too).
   const labelWidth = signal(0)
-  // Floating = focused or populated (the hub's "label text in populated
-  // field" anatomy; focus shows the populated form).
+  // Floating = focused or populated: focus shows the populated form.
   const floating = () => focused() || props.value !== ''
   const outlined = () => (props.variant ?? 'outlined') === 'outlined'
   const variant = () => (outlined()
@@ -799,16 +618,10 @@ export function TextField(props: TextFieldProps) {
       : 'read-only'
   }
 
-  // accessibility.md §Labeling elements: "When there is an error, 'alert' is
-  // applied to the role and the error message to the text label." nsh's
-  // AccessibilityState has no `invalid` member
-  // (crates/nsh-core/src/props.rs AccessibilityState), so the error cannot be
-  // a state: the message takes the `alert` role (Android reads the role
-  // description; iOS has no alert trait — native_view.rs `traits`), and a NEW
-  // message is announced — the channel a screen reader hears when the error
-  // appears while the field is not the focused element. The first pass only
-  // records the mount state: a field mounted in error already has its message
-  // in the reading order.
+  // TODO(nsh): AccessibilityState has no `invalid` member, so the error cannot be a state —
+  // accessibility.md's alert rule is carried by the message's `alert` role plus an announce on a NEW
+  // message (the channel a screen reader hears while the field is not focused). The first pass only
+  // records the mount state: a field mounted in error already has its message in the reading order.
   let lastErrorText: string | undefined
   effect(() => {
     const text = props.error === true
@@ -821,8 +634,6 @@ export function TextField(props: TextFieldProps) {
     announce(text)
   })
 
-  // All drawn colors, re-resolved on theme/appearance/state/interaction
-  // changes (the computed tracks the signals AND the reactive props).
   const colors = computed(() =>
     textFieldColors(
       variant(),
@@ -845,24 +656,14 @@ export function TextField(props: TextFieldProps) {
         verticalPadding(),
       )
     : undefined
-  // The SHARED-outline resolution: a connected group passes the
-  // coordinated border state (any-child focus/error) and the Canvas path
-  // resolves from it, so the joined ring reads as one control. Standalone
-  // fields resolve from their own colors.
+  // A connected group passes the coordinated border state so the ring reads as one control.
   const borderColors = () =>
     props.outlineState
       ? textFieldColors('outlined', props.outlineState, tokens)
       : colors()
 
-  // The label's motion progress: 0 = idle (centered in the field), 1 =
-  // floating at the top. A spring, not a fixed-duration timing: a new
-  // animation continues the value's velocity (animation.md), so rapid
-  // focus/blur taps reverse mid-flight; the fast-effects spring is what
-  // ./motion reserves for brief indicator moves (the hub sets define no
-  // motion rows).
-  // Skipped entirely without a label: t then never leaves 0, so every
-  // binding below rests at its idle value and the row keeps the
-  // label-less layout.
+  // The label's float progress: 0 idle, 1 floating. A spring, not a fixed-duration timing, so rapid
+  // focus/blur taps reverse mid-flight. Skipped without a label: t stays 0 and every binding rests.
   const t = createAnimatedValue(0)
   effect(() => {
     if (props.label == null)
@@ -875,14 +676,8 @@ export function TextField(props: TextFieldProps) {
       springPresetFrom(md, 'fastEffects'),
     )
   })
-  // Idle → floating: the label starts +12px down (centered in the 56dp
-  // box) and rises to STRADDLE the border line: −16 puts its body-small
-  // line (16) centered on the top edge (−8..8), inside the notch the
-  // canvas cuts for it, scaling from the idle body-large size down to
-  // the floated body-small size (an approximation in kind of the
-  // font-size step — exact at both rests). The label stays opaque the
-  // whole way (guidelines: label text is always visible). A custom
-  // placeholder fades in on the input line as the label leaves it.
+  // Idle → floating: starts +12px down (centred in the 56dp box) and rises to straddle the border −16
+  // puts its 16px line on the top edge, inside the notch, and scales down to body-small.
   const labelShift = t.interpolate({
     inputRange: [0, 1],
     outputRange: [LABEL_IDLE_SHIFT, LABEL_FLOAT_SHIFT],
@@ -898,14 +693,8 @@ export function TextField(props: TextFieldProps) {
     inputRange: [0, 1],
     outputRange: [0, 1],
   })
-  // The input row counter-shifts by HALF the label's 16px slot (the
-  // legacy derivation kept): with the slot permanently in flow,
-  // justify-center would center [slot + row] and leave the row 8px lower
-  // at idle and 8px higher while floating than the pre-animation layout;
-  // shifting the row by −slot/2 while idle restores both rests exactly
-  // (8 + 16 + 24 + 8 = 56 floated, the row centered idle). A getter:
-  // label-less fields must apply no transform at all (reactivity.md —
-  // props are read where used).
+  // The label slot stays in flow, so the input row counter-shifts by half of it: −8 restores both
+  // rests exactly (8 + 16 + 24 + 8 = 56 floated). Label-less fields apply no transform at all.
   const rowShift = t.interpolate({
     inputRange: [0, 1],
     outputRange: [-ROW_IDLE_SHIFT, 0],
@@ -919,15 +708,10 @@ export function TextField(props: TextFieldProps) {
         }
       : undefined
 
-  // Horizontal padding: 12 with icons, 16 without (the measurements
-  // table); vertical padding 8 both sides (the 56dp arithmetic).
   const hPadding = () =>
     hasIcons()
       ? H_PADDING_WITH_ICONS
       : H_PADDING_NO_ICONS
-  // A custom placeholder belongs on the input line only after the label
-  // has left it. While idle the label occupies that line, so the hint
-  // stays mounted at opacity 0 and fades in with the float.
   const showPlaceholderHint = () =>
     props.label != null
     && props.placeholder != null
@@ -935,11 +719,8 @@ export function TextField(props: TextFieldProps) {
     && props.placeholder !== props.label
     && props.value === ''
 
-  // The label Text itself stays in the POPULATED body-small style at every
-  // rest — the idle body-large row is the scale transform's start, which
-  // re-rasterizes the text at the real 16px at rest; swapping the style
-  // itself would snap mid-flight. Both the column-derived `type` aggregate
-  // and the populated size/line-height rows are consumed here.
+  // The Text stays in the populated body-small style at every rest: the idle body-large size is the
+  // scale transform's start, and swapping the style itself would snap mid-flight.
   const labelTextStyle = () => ({
     ...colors().labelType,
     fontSize: colors().labelPopulatedSize,
@@ -980,10 +761,7 @@ export function TextField(props: TextFieldProps) {
           },
         ]}
         hoverStyle={
-          // The filled hover state layer: a flat pre-blend on the
-          // container itself (stateLayerBackground) — never an overlay
-          // child (CONVENTIONS ruling). The outlined variant has NO
-          // state-layer rows; its hover rides the outline/label colors.
+          // The filled hover layer is a flat pre-blend on the container; outlined has no such rows.
           !outlined() && colors().container != null && colors().stateLayer != null
             ? {
                 backgroundColor: stateLayerBackground(
@@ -997,21 +775,10 @@ export function TextField(props: TextFieldProps) {
       >
         {outlined()
           ? (
-        // The outlined border: ONE Canvas-drawn segmented path carrying
-        // every state row (rest 1dp on-surface(outline), hover 1dp
-        // on-surface, focus 3dp primary, error colors, disabled on-surface
-        // @0.12) WITH the measured label notch — a stroke-width change
-        // redraws, it never reflows. A connected group overrides the
-        // state the path resolves from (borderColors — the shared ring
-        // reads as one control); the notch sweep rides CanvasNumber
-        // nodes derived from the float spring, so the platform animates
-        // the gap natively, per frame, without re-running this draw
-        // (canvas.md 'Driving drawings with animated values'). The
-        // stroke centers on the path (inset = width/2), so the outer
-        // edge hugs the bounds and the corner radius shrinks by the
-        // inset to keep the hub's 4dp outer radius; a connected edge
-        // squares its seam-side corners (its neighbor's mirror edge
-        // overlaps it into the one divider stroke).
+        // ONE Canvas path carries every border row plus the label notch: a stroke-width change
+        // redraws and never reflows, and the notch sweep rides animated nodes (no re-run per
+        // frame). The stroke centres on the path, so the radius shrinks by the inset to keep the
+        // outer 4dp; a joined seam corner squares instead of arcing.
               <Canvas
                 style={{
                   pointerEvents: 'none',
@@ -1029,7 +796,7 @@ export function TextField(props: TextFieldProps) {
                     props.connected,
                     Math.max(0, cornerRadiusFrom(md, colors().containerShape, containerHeight()) - inset),
                   )
-                  // The full-open gap (progress 1); the sweep animates gapEnd.
+                  // The full-open gap; the sweep animates gapEnd.
                   const { gapStart, gapEnd } = notchGeometry(hPadding(), labelWidth(), 1, width)
                   const sweepEnd = t.interpolate({
                     inputRange: [0, 1],
@@ -1040,10 +807,8 @@ export function TextField(props: TextFieldProps) {
                   const y0 = inset
                   const y1 = height - inset
                   cx.beginPath()
-                  // From the gap's trailing (right) edge clockwise around the
-                  // field back to its leading edge. At t = 0 both edges meet
-                  // (gapStart) and the path is the complete border. A squared
-                  // (seam) corner is a plain lineTo.
+                  // From the gap's right edge clockwise back to its left: at t = 0 the edges meet
+                  // and the path is the complete border.
                   cx.moveTo(sweepEnd, y0)
                   cx.lineTo(x1 - corners.borderTopRightRadius, y0)
                   if (corners.borderTopRightRadius > 0)
@@ -1065,10 +830,8 @@ export function TextField(props: TextFieldProps) {
               />
             )
           : (
-        // The filled bottom active indicator: 1dp idle/hover,
-        // 2dp focused/error-focus, on-surface @0.38 disabled; error
-        // recolors WITHOUT thickening (androidx thickness rule). The
-        // bottom-anchored absolute line's height change moves no layout.
+        // The filled active indicator: 1dp idle/hover, 2dp focused; error recolours WITHOUT
+        // thickening (androidx rule). Bottom-anchored, so a height change moves no layout.
               <View
                 style={{
                   pointerEvents: 'none',
@@ -1085,28 +848,17 @@ export function TextField(props: TextFieldProps) {
                 }}
               />
             )}
-        {/* The floating label is PERMANENT — no hard cut (checkbox.tsx's
-            "always in the tree" precedent). The wrapper carries the
-            animated transform + the slot height; the Text inside stays in
-            the populated body-small token style (the idle body-large size
-            is the scale transform's start — exact at both rests).
-            transform-origin top left: M3 labels anchor their leading edge
-            while floating. pointerEvents none: the label sits over the
-            input line while idle and must not take the press. */}
+        {/* The label stays in the tree so it can animate both ways; it must not take presses, and
+            transform-origin top left anchors its leading edge while floating. */}
         {props.label != null
           ? (
               <View
-                // The visible label is the field's NAME, not a second element:
-                // the Input already carries it ("The accessibility label for a
-                // text field is the same as the text field label") — leaving
-                // this Text exposed made screen readers stop on the label and
-                // then on the field with the same words.
+                // The Input already carries the label as its name; exposing this Text made screen
+                // readers stop on the label and then on the field with the same words.
                 accessibilityElementsHidden
                 importantForAccessibility="no-hide-descendants"
                 style={{
                   pointerEvents: 'none',
-                  // Above the input line: the idle label occupies that line,
-                  // and the floated label sits in the outline notch.
                   zIndex: 1,
                   height: colors().labelPopulatedLineHeight,
                   opacity: 1,
@@ -1134,9 +886,6 @@ export function TextField(props: TextFieldProps) {
             flexDirection: 'row',
             alignItems: 'center',
             columnGap: ICON_TEXT_GAP,
-            // Spread (not `transform:`): the helper already returns the
-            // { transform: […] } fragment (or undefined for label-less
-            // fields) — a nested key would double-wrap.
             ...rowStyle(),
           }}
         >
@@ -1162,8 +911,8 @@ export function TextField(props: TextFieldProps) {
           }}
           >
             <Input
-              // Always a function: the compiler writes anything a ref is not
-              // (a signal or a function) back into `props`, which is read-only.
+              // Always a function: the compiler writes a non-ref value back into `props`, which is
+              // read-only.
               ref={node => props.inputRef?.(node)}
               autoFocus={props.autoFocus}
               testID={props.testID != null
@@ -1171,10 +920,8 @@ export function TextField(props: TextFieldProps) {
                 : undefined}
               value={props.value}
               onChange={props.onChange}
-              // Web's textbox name falls back to the DOM placeholder. The
-              // visible label is a separate text, so a labeled field keeps
-              // its name in this channel and paints it transparent — a
-              // custom hint is the overlay below, not a second label.
+              // Web's textbox name falls back to the DOM placeholder, so a labeled field keeps its
+              // name here and paints it transparent; a custom hint is the overlay below.
               placeholder={props.label != null
                 ? inputAccessibilityLabel()
                 : props.placeholder}
@@ -1204,8 +951,6 @@ export function TextField(props: TextFieldProps) {
                   placeholderColor: props.label != null
                     ? 'transparent'
                     : colors().placeholder,
-                  // The caret rides the selection channel (the hub's
-                  // caret.color: primary; error.focus → error).
                   selectionColor: colors().caret,
                   ...(props.multiline
                     ? { textAlignVertical: 'top' as const }
@@ -1274,10 +1019,8 @@ export function TextField(props: TextFieldProps) {
               : null}
         </View>
       </View>
-      {/* The supporting row: helper text + character counter, 4dp top
-          padding, 16dp between (the measurements table); both share the
-          supporting-text rows — in error the whole row reads error
-          (androidx themes the counter with the supporting color). */}
+      {/* Helper text and counter share the supporting-text rows, so in error the whole row reads
+          error (androidx themes the counter with the supporting colour too). */}
       {hasSupportingRow()
         ? (
             <View
@@ -1294,9 +1037,7 @@ export function TextField(props: TextFieldProps) {
               {props.supportingText != null
                 ? (
                     <Text
-                      // In error this Text IS the error message (the hub: "the
-                      // error message displays as supporting text"), so it is
-                      // the alert the a11y page asks for.
+                      // In error this Text IS the error message, so it carries the alert role.
                       role={props.error === true
                         ? 'alert'
                         : undefined}
@@ -1321,9 +1062,7 @@ export function TextField(props: TextFieldProps) {
                         {
                           color: colors().supporting,
                           flexShrink: 0,
-                          // Trailing edge even when this is the row's only
-                          // child (specs: the counter sits opposite the
-                          // supporting text, and alone it stays at the end).
+                          // Trailing edge even when this is the row's only child.
                           marginLeft: 'auto',
                         },
                       ]}
@@ -1339,17 +1078,9 @@ export function TextField(props: TextFieldProps) {
   )
 }
 
-/* ═══════════════════════════════════════════════════════════════════════
- * SecureTextField — the password field (androidx SecureTextField.kt
- * contract: masked entry, single line, a visibility toggle the m3 a11y
- * page requires to name its function).
- * ═══════════════════════════════════════════════════════════════════════ */
-
 /**
- * The visibility glyphs on the house 24-grid (stroke 2, round caps — the
- * ./icon drawing contract; that set carries no eye and is outside this
- * file's change surface): an almond eye with a filled pupil, struck
- * through while the text hides.
+ * The visibility glyphs on the house 24-grid (stroke 2, round caps): an almond eye with a filled
+ * pupil, struck through while the text hides. The shared icon set carries no eye.
  */
 function drawEye(cx: CanvasRenderingContext2D, open: boolean) {
   cx.beginPath()
@@ -1369,10 +1100,6 @@ function drawEye(cx: CanvasRenderingContext2D, open: boolean) {
   }
 }
 
-/**
- * A visibility icon sized and colored like a resolver-drawn name icon
- * (the same Canvas mechanics as ./icon's renderer).
- */
 function EyeIcon(props: { open: boolean, size: number, color: string }) {
   return (
     <Canvas
@@ -1392,45 +1119,23 @@ function EyeIcon(props: { open: boolean, size: number, color: string }) {
 }
 
 export interface SecureTextFieldProps extends Omit<TextFieldProps, 'trailingIcon' | 'multiline'> {
-  /**
-   * Whether the text displays. CONTROLLED when given; otherwise an
-   * internal signal starts hidden and the visibility toggle flips it.
-   */
+  /** Controlled when given; otherwise an internal signal starts hidden and the toggle flips it. */
   visible?: boolean
   /** Called with the next visibility after a toggle press. */
   onVisibleChange?: (visible: boolean) => void
-  /**
-   * What screen readers read while the text hides — the hub a11y page's
-   * function label, defaulting to "Show password"; override for other
-   * secure-content kinds.
-   */
+  /** Function label while the text hides (default "Show password"). */
   showLabel?: string
-  /**
-   * What screen readers read while the text displays (default "Hide
-   * password").
-   */
+  /** Function label while the text displays (default "Hide password"). */
   hideLabel?: string
 }
 
 /**
- * The MD3 password field: a TextField with the value on the Input
- * primitive's `masked` channel, single line only, and the trailing slot
- * owned by the visibility toggle — a press host whose accessibility label
- * names the function ("Show password" hidden / "Hide password" visible,
- * the hub text-fields a11y rule). The toggle's eye recolors through the
- * resolver's trailing-icon rows via the field's focus mirror and its own
- * hover host. The type omits `multiline` (androidx
- * TextFieldLineLimits.SingleLine) and `trailingIcon` (the slot is taken).
- * Androidx also disables cut/copy/drag and sets KeyboardType.Password for
- * the IME — nsh has no password keyboard type and no per-field context
- * menu gating (the engine's masked editing already withholds the text
- * from selection surfaces); recorded, not claimed.
+ * The MD3 password field: a single-line TextField on the `masked` channel whose trailing slot is a
+ * visibility toggle named by function ("Show password" / "Hide password").
+ * TODO(nsh): no password keyboard type and no context-menu gating — androidx also disables
+ * cut/copy/drag and asks for KeyboardType.Password; remove when the engine exposes both.
  */
 export function SecureTextField(props: SecureTextFieldProps) {
-  /**
-   * The field's own component tokens (both hub namespaces) for the eye's
-   * per-state trailing-icon color and its size row.
-   */
   const tokens = useTextFieldTokens()
   const internalVisible = signal(false)
   const visible = () => props.visible ?? internalVisible()
@@ -1439,8 +1144,7 @@ export function SecureTextField(props: SecureTextFieldProps) {
     internalVisible.set(next)
     props.onVisibleChange?.(next)
   }
-  // Focus/hover tracking so the toggle rides the trailing-icon rows (the
-  // element contract would otherwise fix the color at the caller's).
+  // Focus/hover tracking so the toggle rides the trailing-icon rows instead of a fixed colour.
   const focused = signal(false)
   const hovered = signal(false)
   const variant = () => (props.variant ?? 'outlined') as TextFieldVariant
@@ -1463,8 +1167,7 @@ export function SecureTextField(props: SecureTextFieldProps) {
   return (
     <TextField
       {...props}
-      // The toggle owns masking: hidden text rides the Input `masked`
-      // channel (web draws it as a password field). Revealing clears it.
+      // The toggle owns masking: hidden text rides the Input `masked` channel.
       masked={!visible()}
       trailingIcon={(
         <View
@@ -1485,9 +1188,8 @@ export function SecureTextField(props: SecureTextFieldProps) {
           }}
           onMouseLeave={() => hovered.set(false)}
           style={{
-            // Border box is the 48dp target; the negative margin keeps the
-            // 24dp slot, so the field's 56dp row does not grow. The glyph
-            // stays 24, centered.
+            // The 48dp target is the border box; the negative margin keeps the 24dp slot so the
+            // field's 56dp row does not grow.
             width: VISIBILITY_TARGET,
             height: VISIBILITY_TARGET,
             margin: (iconSize() - VISIBILITY_TARGET) / 2,
@@ -1507,24 +1209,10 @@ export function SecureTextField(props: SecureTextFieldProps) {
   )
 }
 
-/* ═══════════════════════════════════════════════════════════════════════
- * ConnectedTextFields — the m3 page's connected-fields composition: N
- * outlined fields joined under one shared outline. The pinned snapshot
- * carries no token rows for it (image-only composition), so the values
- * re-resolve the standard outlined rows and the deltas live in the
- * header, not in claims of compliance.
- * ═══════════════════════════════════════════════════════════════════════ */
-
 export interface ConnectedTextFieldsProps {
   /**
-   * The joined fields, laid out edge-to-edge with an equal width share.
-   * The group forces `variant: "outlined"`, squares the seam corners and
-   * drops each field's `supportingText`/`maxChars` (the helper row would
-   * break the shared box — put helper text outside the group).
-   *
-   * Read once, as the group's composition: a field that follows caller state
-   * carries getters (`{ get value() { return amount() } }`), which stay live
-   * through the spread; plain values are the field's seed.
+   * The joined fields, edge-to-edge with an equal width share. The group forces `variant:
+   * "outlined"` and drops `supportingText`/`maxChars` (put helper text outside the group).
    */
   fields: TextFieldProps[]
   testID?: string
@@ -1535,29 +1223,19 @@ export interface ConnectedTextFieldsProps {
 }
 
 /**
- * Joins outlined fields into one control: each field keeps its Canvas
- * border (`connected` squares its seam corners, so the neighboring edge
- * strokes overlap into the one divider line) and the group coordinates
- * the BORDER state — focus or error in any field restyles the whole ring
- * (`outlineState`), while labels, inputs and carets stay per-field.
- * Disabled is only coordinated when every field is disabled (a mixed
- * group keeps the interactive border; the disabled fields still dim their
- * own content).
+ * Joins outlined fields into one control: each keeps its Canvas border and squares its seam corners
+ * (the neighbouring strokes overlap into one divider line), while the group coordinates the BORDER
+ * state only — labels, inputs and carets stay per-field. Disabled is coordinated (and the border
+ * dimmed) only when every field is disabled.
  */
 export function ConnectedTextFields(props: ConnectedTextFieldsProps) {
   const focusCount = signal(0)
-  /**
-   * The array is the composition's DECLARATION, read once (a component body
-   * runs once per mount). Reading it again in the children below would rebuild
-   * every field whenever a getter inside it re-evaluated (a caller's
-   * `fields={[{ value: amount() }]}` array re-reads `amount`), which drops the
-   * input holding the keyboard focus mid-edit. A field that must follow caller
-   * state carries its own getter (`{ get value() { return amount() } }`): the
-   * spread keeps getters and TextField's `bindProp`s re-read them.
-   */
+  // Read once, as the composition's declaration: re-reading the array in the children list would
+  // rebuild every field when a getter inside it re-evaluated, dropping the input that holds the
+  // keyboard focus mid-edit. A live field carries its own getter, which the spread keeps.
   const fields = props.fields
-  // The ring's state stays LIVE (a caller flipping `error`/`disabled` restyles
-  // it): this read feeds the fields' draw bindings, never the children list.
+  // The ring's state stays live (a caller flipping error/disabled restyles it) and feeds the draw
+  // bindings, never the children list.
   const outlineState = (): TextFieldColorState => ({
     focused: focusCount() > 0,
     error: props.fields.some(f => f.error === true),
