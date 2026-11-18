@@ -137,37 +137,46 @@ Env overrides: `SKIP_BUILD=1` and `CHROME_PATH`, as the Button probe.
 
 ---
 
-## probe-bottom-sheet-entrance.mts — the modal sheet's entrance, live
+## probe-bottom-sheet-detents.mts — the modal sheet's M3 anchors, live
 
-`probe-bottom-sheet-entrance.mts` verifies the modal bottom sheet's entrance
-spring against the REAL web geometry (the check neither the headless suite nor
-a static screenshot can run: both see frames, not an animation's peak). The
-entrance rides the expressive default spatial spring (stiffness 380, ζ 0.8),
-whose overshoot carries the sheet PAST its rest position; androidx keeps that
-bounce and compensates with `SheetDefaults.kt`'s `verticalScaleUp` /
-`verticalScaleDown` (the Surface stretches down from its top edge, the content
-column shrinks by the reciprocal). Without the compensation the card's whole
-bottom lifted off the frame edge for the overshoot frames (~6pt on the catalog's
-first example).
+`probe-bottom-sheet-detents.mts` verifies the modal bottom sheet's anchor model
+against the REAL web geometry (nothing the headless suite can read: it exposes
+no bounds). The modal surface is `nsh/base`'s `Sheet` (nsh 0.6.0), which owns
+the modal layer, the detent drag and the motion; the family declares the
+detents — `"medium"` is the hub's 50%-of-the-window cap (guidelines.md §Modal)
+and the largest is the content's height under the house 80% cap.
 
-It opens the catalog's first bottom-sheet example at 420×900 and samples the
-DOM every painted frame through the entrance: the card's bottom edge must not
-move once it has landed (≤ 0.5pt), the card must still stretch past its rest
-height and lift its top edge (≥ 2pt — a clamped entrance fails both), the
-counter-scaled content column must keep its size (≤ 1pt), and the sheet must
-settle. Like the probes above it owns the build, the static server, the fresh
-headless Chrome and its cleanup; exit 0 only when every assertion held.
+It drives the catalog's scrolling-sheet example at two viewport heights and
+asserts: at 420×900 (one anchor) the card rests on the window's bottom edge, is
+as tall as its content inside the 80% cap, the md scrim (`#000000` @ 0.32)
+covers the window, and a downward drag on the card dismisses it through the
+platform's own pan; at 420×480 (two anchors) it opens with its panel top at
+window − 50%, the handle expands it to window − min(content, 80%), a dismissal
+request at the expanded anchor only collapses it (androidx `settleToDismiss`),
+and a second one closes it.
 
 ```sh
-node tools/probe-bottom-sheet-entrance.mts   # SKIP_BUILD=1 reuses the packaged build
+node tools/probe-bottom-sheet-detents.mts   # SKIP_BUILD=1 reuses the packaged build
 ```
 
 Same env overrides (`SKIP_BUILD`, `CHROME_PATH`) and lifecycle as
 `probe-buttons-a11y.mts`. Boundary: the web host is a real DOM renderer, not
-AppKit/GTK; the native transform path (nsh applies `transformOrigin` +
-`scaleY` per platform) stays review + the shared renderer contract there.
+AppKit/GTK; platform drag physics and the modal presentation stay review +
+the platform's own suite there.
 
----
+### Retired: probe-bottom-sheet-entrance.mts
+
+The sheet used to play androidx's entrance compensation itself — the
+expressive spatial spring (380/0.8) overshoots, so the card stretched down from
+its top edge (`verticalScaleUp`) with the content column counter-scaled
+(`verticalScaleDown`) to stay on the screen edge; a plain `translateY` lifted
+the bottom edge ~6pt for the overshoot frames. That probe sampled the DOM every
+painted frame and asserted the bottom edge stayed put, the overshoot still
+stretched the card, and the column kept its size. The mechanism left with the
+base `Sheet` migration (its own detent spring is damped 0.9 and lands without
+bounce), so the probe is retired; the durable lesson — a translated card plus an
+overshooting spring lifts the resting edge unless something compensates — is
+what the CDP frame sampling was there to catch.
 
 ## probe-navigation-drawer-edge.mts — the drawer's leading edge under drag
 

@@ -1,49 +1,40 @@
 #!/usr/bin/env node
 /**
- * probe-bottom-sheet-entrance.mts — REAL Web geometry for the modal bottom
- * sheet's entrance spring (the check neither the headless suite nor a static
- * screenshot can run: both see frames, not an animation's peak).
+ * probe-bottom-sheet-detents.mts — the modal bottom sheet's M3 anchors on the
+ * REAL web renderer: the 50%-of-the-window partial detent, the expansion past
+ * it, the scrim and the platform's own drag.
  *
- * History: the entrance rides the expressive default spatial spring
- * (stiffness 380, ζ 0.8), whose overshoot carries the sheet PAST its rest
- * position. A plain `translateY` then lifted the whole card off the bottom
- * edge of its container for the overshoot frames (~6pt on the catalog's
- * first example at 420×900). androidx's implementation keeps the bounce and
- * compensates (SheetDefaults.kt `verticalScaleUp`/`verticalScaleDown`): the
- * Surface stretches DOWN by the overflow from its top edge, so its bottom
- * stays pinned, and the content column shrinks by the reciprocal so the
- * rows keep their size.
+ * The modal surface is `nsh/base`'s `Sheet` (nsh 0.6.0): the platform owns the
+ * modal layer, the detent drag and the motion, and this family declares the
+ * detents — "medium" is the hub's 50% cap (guidelines.md §Modal) and the largest
+ * is the content's height under the house 80% cap. Neither the headless suite
+ * (no bounds reads) nor a static screenshot can check that mapping, so this
+ * script drives the catalog's scrolling-sheet example at two viewport heights:
  *
- * This script packages `playground/App.tsx` for the web target, serves the
- * build, launches a fresh headless Chrome, opens the catalog's first bottom
- * sheet example and samples the DOM every painted frame through its
- * entrance:
- *   1. the card's bottom edge does not move through the entrance — no lift
- *      off the demo frame's bottom edge and no overlap
- *   2. the expressive overshoot still plays: the card's rendered height
- *      grows past its rest height (and its top edge rises with it)
- *   3. the content column keeps its size through the stretch (the
- *      counter-scale): its rendered height does not change with the card's
- *   4. everything settles back: the card's final height and bottom edge are
- *      the rest ones
+ *   420×900  the content fits the partial cap — ONE anchor: the card rests on
+ *            the window's bottom edge, the md scrim covers the window, a
+ *            downward drag closes it (the platform's pan)
+ *   420×480  the content exceeds the cap — TWO anchors: it opens at the partial
+ *            detent (panel top = window − 50%), the handle expands it (panel
+ *            top = window − min(content, 80%)), a dismissal request only
+ *            collapses it (androidx `settleToDismiss`) and a second one closes
+ *            it
  *
- * Same lifecycle ownership as catalog-visual.mts: it packages, serves on
- * an ephemeral 127.0.0.1 port, launches its own headless Chrome with a
- * temporary profile and cleans everything up. Exit 0 only when every
- * assertion held; exit 1 on the first failed assertion (with the observed
- * frames printed).
+ * Same lifecycle ownership as the other probes: it packages, serves on an
+ * ephemeral 127.0.0.1 port, launches its own headless Chrome with a temporary
+ * profile and cleans everything up. Exit 0 only when every assertion held.
  *
  * Env: SKIP_BUILD=1  reuse the existing packaged web build
  *      CHROME_PATH=/path/to/chrome
  *
- * Requirements: Node 24+ (built-in WebSocket/fetch) and a system
- * Chrome/Chromium.
+ * Requirements: Node 24+ (built-in WebSocket/fetch) and a system Chrome/
+ * Chromium.
  */
 
 import type { ChildProcess } from 'node:child_process'
 import type { Server } from 'node:http'
 import { spawn, spawnSync } from 'node:child_process'
-import { createReadStream, existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { dirname, extname, join, resolve, sep } from 'node:path'
@@ -52,6 +43,7 @@ import { fileURLToPath } from 'node:url'
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const OUT_DIR = join(REPO, '.nsh', 'out', 'nsh-md3e')
 const SKIP_BUILD = process.env.SKIP_BUILD === '1'
+const ARTIFACTS = join(REPO, 'artifacts', 'bottom-sheet')
 
 const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
 
@@ -418,45 +410,6 @@ async function clickTestId(tid: string) {
   await sleep(250)
 }
 
-/**
- * A press that HOLDS before releasing (catalog-visual.mts `pressTestId`): a
- * press inside a scroll view only starts after ~130 ms, so a fast click's
- * release can arrive first and press nothing.
- */
-async function pressTestId(tid: string) {
-  await waitFor(tidExists(tid), 15000, `test id ${tid}`)
-  await evalJs(`document.querySelector('[data-testid="${tid}"]')?.scrollIntoView({block:'center', inline:'nearest'})`)
-  await pump()
-  await sleep(180)
-  const rect = JSON.parse(await evalJs(`(() => {
-    const el = document.querySelector('[data-testid="${tid}"]');
-    if (!el) return "null";
-    const b = el.getBoundingClientRect();
-    return JSON.stringify({
-      x: Math.max(1, Math.min(b.x + b.width / 2, innerWidth - 2)),
-      y: Math.max(1, Math.min(b.y + b.height / 2, innerHeight - 2)),
-    });
-  })()`))
-  if (!rect)
-    throw new Error(`cannot press missing test id ${tid}`)
-  await send('Input.dispatchMouseEvent', {
-    type: 'mousePressed',
-    x: rect.x,
-    y: rect.y,
-    button: 'left',
-    clickCount: 1,
-  })
-  await sleep(320)
-  await send('Input.dispatchMouseEvent', {
-    type: 'mouseReleased',
-    x: rect.x,
-    y: rect.y,
-    button: 'left',
-    clickCount: 1,
-  })
-  await pump()
-}
-
 // ---------------------------------------------------------------------------
 // Assertions
 // ---------------------------------------------------------------------------
@@ -472,35 +425,144 @@ function check(name: string, ok: boolean, actual?: unknown) {
   }
 }
 
-interface Frame {
-  t: number
-  cardTop: number
-  cardBottom: number
-  cardHeight: number
-  /** The demo frame's bottom, for the card's offset inside it. */
-  frameBottom: number
-  /** The card's content column (the counter-scaled one), rendered height. */
-  columnHeight: number
+const SHEET = 'demo-sheet-nested'
+const OPEN = 'demo-sheet-nested-open'
+
+/** The sheet's geometry, its handle and the scrim over it, in one read. */
+interface SheetGeometry {
+  /** The card's content box (the family's testID sits on it). */
+  content: { top: number, bottom: number, left: number, right: number, height: number, width: number }
+  /** The handle block above it (22 + 4 + 22dp of pill wrapper). */
+  handleHeight: number | null
+  /** The full-window scrim: its color and its own alpha. */
+  scrim: { color: string, alpha: number, width: number, height: number } | null
+  viewport: { width: number, height: number }
 }
 
-function summary(frames: Frame[]) {
-  const last = frames[frames.length - 1]
-  return {
-    samples: frames.length,
-    frames: frames.map(f => ({
-      t: Math.round(f.t),
-      bottomOffset: Number((f.frameBottom - f.cardBottom).toFixed(2)),
-      cardHeight: Number(f.cardHeight.toFixed(2)),
-      columnHeight: Number(f.columnHeight.toFixed(2)),
-    })),
-    rest: last
-      ? {
-          height: Number(last.cardHeight.toFixed(2)),
-          bottomOffset: Number((last.frameBottom - last.cardBottom).toFixed(2)),
-          columnHeight: Number(last.columnHeight.toFixed(2)),
-        }
-      : null,
+async function readGeometry(): Promise<SheetGeometry | null> {
+  const raw = await evalJs(`(() => {
+    const el = document.querySelector('[data-testid="${SHEET}"]');
+    if (!el) return 'null';
+    const c = el.getBoundingClientRect();
+    const handle = document.querySelector('[data-testid="${SHEET}-handle"]');
+    const handleHeight = handle ? handle.getBoundingClientRect().height : null;
+    // The scrim is the platform's backdrop (no test id): the full-window,
+    // translucent element the family paints md.sys.color.scrim on.
+    let scrim = null;
+    for (const node of document.querySelectorAll('div')) {
+      const b = node.getBoundingClientRect();
+      if (Math.abs(b.width - innerWidth) > 1 || Math.abs(b.height - innerHeight) > 1) continue;
+      if (Math.abs(b.top) > 1 || Math.abs(b.left) > 1) continue;
+      const color = getComputedStyle(node).backgroundColor;
+      const m = color.match(/rgba?\(([^)]+)\)/);
+      if (!m) continue;
+      const parts = m[1].split(',').map(v => Number(v.trim()));
+      const alpha = parts.length >= 4 ? parts[3] : 1;
+      if (!(alpha > 0 && alpha < 0.9)) continue;
+      scrim = { color, alpha, width: b.width, height: b.height };
+      break;
+    }
+    return JSON.stringify({
+      content: { top: c.top, bottom: c.bottom, left: c.left, right: c.right, height: c.height, width: c.width },
+      handleHeight,
+      scrim,
+      viewport: { width: innerWidth, height: innerHeight },
+    });
+  })()`)
+  return JSON.parse(raw) as SheetGeometry | null
+}
+
+/** A press that holds long enough for a scroll view's press delay. */
+async function pressAt(x: number, y: number) {
+  await send('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    x,
+    y,
+    button: 'left',
+    clickCount: 1,
+  })
+  await sleep(320)
+  await send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    x,
+    y,
+    button: 'left',
+    clickCount: 1,
+  })
+  await pump()
+  await sleep(400)
+}
+
+/** A pointer on the card that moves down and lifts (the platform's drag). */
+async function dragDown(from: { x: number, y: number }, distance: number) {
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: from.x, y: from.y })
+  await send('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    x: from.x,
+    y: from.y,
+    button: 'left',
+    clickCount: 1,
+  })
+  await sleep(120)
+  const steps = 12
+  for (let i = 1; i <= steps; i++) {
+    await send('Input.dispatchMouseEvent', {
+      type: 'mouseMoved',
+      x: from.x,
+      y: from.y + (distance * i) / steps,
+      button: 'left',
+      buttons: 1,
+    })
+    await sleep(16)
   }
+  await send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    x: from.x,
+    y: from.y + distance,
+    button: 'left',
+    clickCount: 1,
+  })
+  await pump()
+  await sleep(900)
+}
+
+/** Writes the viewport's pixels to artifacts/bottom-sheet/<name>.png. */
+async function shot(name: string) {
+  const data = await send('Page.captureScreenshot', { format: 'png' })
+  mkdirSync(ARTIFACTS, { recursive: true })
+  writeFileSync(join(ARTIFACTS, `${name}.png`), Buffer.from(data.data, 'base64'))
+  console.log(`  · ${join('artifacts', 'bottom-sheet', `${name}.png`)}`)
+}
+
+async function pressKey(key: string, code: string, keyCode: number) {
+  await send('Input.dispatchKeyEvent', {
+    type: 'keyDown',
+    key,
+    code,
+    windowsVirtualKeyCode: keyCode,
+  })
+  await send('Input.dispatchKeyEvent', {
+    type: 'keyUp',
+    key,
+    code,
+    windowsVirtualKeyCode: keyCode,
+  })
+  await pump()
+  await sleep(900)
+}
+
+async function openSheet() {
+  await waitFor(tidExists(OPEN), 15000, 'scrolling sheet trigger')
+  await evalJs(`document.querySelector('[data-testid="${OPEN}"]')?.scrollIntoView({block:'center'})`)
+  await pump()
+  await sleep(200)
+  const rect = JSON.parse(await evalJs(`(() => {
+    const b = document.querySelector('[data-testid="${OPEN}"]').getBoundingClientRect();
+    return JSON.stringify({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
+  })()`))
+  await pressAt(rect.x, rect.y)
+  await waitFor(tidExists(SHEET), 15000, 'sheet content')
+  await sleep(900)
 }
 
 async function main() {
@@ -510,149 +572,130 @@ async function main() {
   const port = await waitChromePort(portFile)
   await connect(await pageWebSocketUrl(port))
 
-  await send('Emulation.setDeviceMetricsOverride', {
-    width: 420,
-    height: 900,
-    deviceScaleFactor: 1,
-    mobile: false,
-    screenWidth: 420,
-    screenHeight: 900,
-  })
-  await send('Page.navigate', { url })
-  await waitFor(tidExists('index-page'), 30000, 'Components index')
-  await sleep(400)
-  await clickTestId('entry-bottom-sheets')
-  await waitFor(tidExists('detail-page'), 15000, 'Bottom sheets detail page')
-  await waitFor(tidExists('demo-sheet-modal-open'), 15000, 'modal demo trigger')
-  await sleep(600)
+  const viewport = async (width: number, height: number) => {
+    await send('Emulation.setDeviceMetricsOverride', {
+      width,
+      height,
+      deviceScaleFactor: 1,
+      mobile: false,
+      screenWidth: width,
+      screenHeight: height,
+    })
+    await send('Page.navigate', { url })
+    await waitFor(tidExists('index-page'), 30000, 'Components index')
+    await sleep(400)
+    await clickTestId('entry-bottom-sheets')
+    await waitFor(tidExists('detail-page'), 15000, 'Bottom sheets detail page')
+    await sleep(600)
+  }
 
-  // Sample every painted frame: the card's rect, its offset from the demo
-  // frame's bottom (the edge it rests on, whatever the frame's decoration
-  // adds) and the content column's rect (the counter-scaled child of the
-  // card). The card only mounts on the press, so every lookup is per frame.
-  await evalJs(`(() => {
-    window.__sheetFrames = [];
-    window.__sheetSampling = true;
-    const t0 = performance.now();
-    function tick() {
-      if (!window.__sheetSampling) return;
-      const card = document.querySelector('[data-testid="demo-sheet-modal"]');
-      const frame = card && card.parentElement;
-      if (card && frame) {
-        const c = card.getBoundingClientRect();
-        const column = card.firstElementChild;
-        window.__sheetFrames.push({
-          t: performance.now() - t0,
-          cardTop: c.top,
-          cardBottom: c.bottom,
-          cardHeight: c.height,
-          frameBottom: frame.getBoundingClientRect().bottom,
-          columnHeight: column ? column.getBoundingClientRect().height : null,
-        });
-      }
-      requestAnimationFrame(tick);
-    }
-    requestAnimationFrame(tick);
-    return true;
-  })()`)
-
-  await pressTestId('demo-sheet-modal-open')
-  // The entrance spring (380/0.8) settles well inside this window; the tail
-  // is the rest state the assertions compare against.
-  await sleep(1400)
-
-  const raw = await evalJs(`(() => {
-    window.__sheetSampling = false;
-    return JSON.stringify(window.__sheetFrames);
-  })()`)
-  const frames = JSON.parse(raw) as Frame[]
-
-  // Frames the user could see: part of the card is inside the frame (the
-  // park is 400pt below the frame; its rect is still polled there).
-  const visible = frames.filter(f => f.cardTop < f.frameBottom - 1 && f.cardBottom > f.cardTop)
-  const rest = visible[visible.length - 1]
-  if (!rest || visible.length < 10) {
-    console.error(`\nFAIL: the entrance produced only ${visible.length} visible sampled frames`)
-    console.error(JSON.stringify(summary(visible), null, 2))
+  // ── 420×900: the content fits the partial cap (one anchor) ─────────────
+  await viewport(420, 900)
+  await openSheet()
+  const tall = await readGeometry()
+  if (!tall) {
+    console.error('FAIL: the sheet did not mount')
     await cleanup()
     process.exit(1)
   }
-  // The LANDED frames: from the moment the card's bottom reaches the frame's
-  // edge (before that it is still sliding up from its park, below the frame).
-  const landed = visible.filter(f => f.frameBottom - f.cardBottom >= -0.5)
-  if (landed.length < 5) {
-    console.error(`\nFAIL: the card never landed on the frame edge (${landed.length} landed frames)`)
-    console.error(JSON.stringify(summary(visible), null, 2))
+
+  console.log(`\nModal bottom sheet — live web geometry (${tall.viewport.width}×${tall.viewport.height}):`)
+
+  const bottomGap = Math.abs(tall.viewport.height - tall.content.bottom)
+  check('one anchor: the card rests on the window bottom edge (≤ 1pt)', bottomGap <= 1, {
+    bottom: Number(tall.content.bottom.toFixed(2)),
+    viewport: tall.viewport.height,
+  })
+  const panelHeight = (tall.handleHeight ?? 0) + tall.content.height
+  check('one anchor: the card is as tall as its content, inside the 80% cap', panelHeight <= tall.viewport.height * 0.8 + 1, {
+    panelHeight: Number(panelHeight.toFixed(2)),
+    cap: Number((tall.viewport.height * 0.8).toFixed(2)),
+  })
+  await shot('420x900-one-anchor')
+
+  // The scrim paints md.sys.color.scrim (#000000) at 0.32 over the window.
+  check('the scrim covers the window at the md scrim alpha', !!tall.scrim
+  && Math.abs(tall.scrim.alpha - 0.32) <= 0.02
+  && /^rgba?\(0, 0, 0[,\s]/.test(tall.scrim.color)
+  && Math.abs(tall.scrim.width - tall.viewport.width) <= 1
+  && Math.abs(tall.scrim.height - tall.viewport.height) <= 1, { scrim: tall.scrim })
+
+  // The platform's own drag: a downward swipe on the card closes it (the
+  // family's `onOpenChange(open: false)` → `onDismiss`).
+  await dragDown({ x: tall.content.left + tall.content.width / 2, y: tall.content.top + 24 }, 260)
+  const afterDrag = await evalJs(tidExists(SHEET))
+  check('a downward drag on the card dismisses it (the platform pan, live)', !afterDrag, { stillThere: afterDrag })
+
+  // Escape closes a sheet the family routes (the keymap when:"always" path).
+  if (afterDrag) {
+    await openSheet()
+    await pressKey('Escape', 'Escape', 27)
+    const afterEscape = await evalJs(tidExists(SHEET))
+    check('Escape dismisses it (the family\'s request path)', !afterEscape, { stillThere: afterEscape })
+  }
+
+  // ── 420×480: the content exceeds the partial cap (two anchors) ─────────
+  await viewport(420, 480)
+  await openSheet()
+  const short = await readGeometry()
+  if (!short) {
+    console.error('FAIL: the sheet did not mount at the short viewport')
     await cleanup()
     process.exit(1)
   }
-  const offsets = landed.map(f => f.frameBottom - f.cardBottom)
-  const heights = landed.map(f => f.cardHeight)
-  const lifts = landed.map(f => rest.cardTop - f.cardTop)
-  const columns = visible.map(f => f.columnHeight)
-  const settleFrames = visible.slice(-10)
-
-  console.log('\nModal bottom sheet entrance — live web geometry (420×900):')
-
-  // 1. The card's bottom edge does not move through the entrance: the
-  //    expressive overshoot must be absorbed by the surface, not by lifting
-  //    the card off the frame's bottom edge.
-  const offsetSwing = Math.max(...offsets) - Math.min(...offsets)
-  check('the card bottom edge stays put through the entrance (swing ≤ 0.5pt)', offsetSwing <= 0.5, {
-    swing: Number(offsetSwing.toFixed(2)),
-    min: Number(Math.min(...offsets).toFixed(2)),
-    max: Number(Math.max(...offsets).toFixed(2)),
+  const partialPanelTop = short.viewport.height * 0.5
+  check('two anchors: it opens at the partial detent (panel top = window − 50%)', Math.abs((short.content.top - (short.handleHeight ?? 0)) - partialPanelTop) <= 2, {
+    contentTop: Number(short.content.top.toFixed(2)),
+    expectedPanelTop: Number(partialPanelTop.toFixed(2)),
+    handleHeight: short.handleHeight,
   })
 
-  // 2. The overshoot still plays: the rendered card grows past rest and its
-  //    top edge rises (a clamped entrance would fail both).
-  const stretch = Math.max(...heights) - rest.cardHeight
-  const lift = Math.max(...lifts)
-  check('the expressive overshoot still stretches the card past its rest height (≥ 2pt)', stretch >= 2, {
-    stretch: Number(stretch.toFixed(2)),
-    restHeight: Number(rest.cardHeight.toFixed(2)),
-    maxHeight: Number(Math.max(...heights).toFixed(2)),
-  })
-  check('the card top rises with the overshoot (≥ 2pt)', lift >= 2, {
-    lift: Number(lift.toFixed(2)),
-    restTop: Number(rest.cardTop.toFixed(2)),
-    minTop: Number(Math.min(...landed.map(f => f.cardTop)).toFixed(2)),
-  })
+  await shot('420x480-partial')
 
-  // 3. The content keeps its size: the column counter-scales exactly, so the
-  //    rows do not stretch with the surface.
-  const columnSwing = Math.max(...columns) - Math.min(...columns)
-  check('the content column keeps its size through the stretch (swing ≤ 1pt)', columnSwing <= 1, {
-    swing: Number(columnSwing.toFixed(2)),
-    min: Number(Math.min(...columns).toFixed(2)),
-    max: Number(Math.max(...columns).toFixed(2)),
+  // The handle press expands it: the panel's height becomes the content's
+  // under the house 80% cap, so its top edge rises.
+  const handleRect = JSON.parse(await evalJs(`(() => {
+    const b = document.querySelector('[data-testid="${SHEET}-handle"]').getBoundingClientRect();
+    return JSON.stringify({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
+  })()`))
+  await pressAt(handleRect.x, handleRect.y)
+  const expanded = await readGeometry()
+  if (!expanded) {
+    console.error('FAIL: the sheet vanished on the handle press')
+    await cleanup()
+    process.exit(1)
+  }
+  const expandedPanel = (expanded.handleHeight ?? 0) + expanded.content.height
+  const wantedTop = expanded.viewport.height - Math.min(expandedPanel, expanded.viewport.height * 0.8)
+  check('two anchors: the handle expands it to the content under the 80% cap', Math.abs((expanded.content.top - (expanded.handleHeight ?? 0)) - wantedTop) <= 2, {
+    contentTop: Number(expanded.content.top.toFixed(2)),
+    expectedPanelTop: Number(wantedTop.toFixed(2)),
   })
-
-  // 4. It settles: the tail is the rest geometry, not a frame mid-animation.
-  check('the sheet settles (the last 10 frames hold one height and one bottom edge)', settleFrames.every(f => Math.abs(f.cardHeight - rest.cardHeight) <= 0.5 && Math.abs((f.frameBottom - f.cardBottom) - (rest.frameBottom - rest.cardBottom)) <= 0.5), {
-    settleFrames: settleFrames.map(f => Number(f.cardHeight.toFixed(2))),
+  check('two anchors: expanding raised the card above its partial top', expanded.content.top < short.content.top - 20, {
+    partialTop: Number(short.content.top.toFixed(2)),
+    expandedTop: Number(expanded.content.top.toFixed(2)),
   })
 
-  console.log(JSON.stringify({
-    visibleFrames: visible.length,
-    landedFrames: landed.length,
-    bottomOffsetSwing: Number(offsetSwing.toFixed(2)),
-    stretch: Number(stretch.toFixed(2)),
-    lift: Number(lift.toFixed(2)),
-    columnSwing: Number(columnSwing.toFixed(2)),
-    rest: {
-      height: Number(rest.cardHeight.toFixed(2)),
-      columnHeight: Number(rest.columnHeight.toFixed(2)),
-    },
-  }, null, 2))
+  await shot('420x480-expanded')
 
-  if (failed > 0)
-    console.error(JSON.stringify(summary(visible), null, 2))
+  // A dismissal request at EXPANDED only collapses (androidx settleToDismiss).
+  await pressKey('Escape', 'Escape', 27)
+  const collapsed = await readGeometry()
+  check('two anchors: Escape at the expanded anchor only collapses it', !!collapsed && Math.abs(collapsed.content.top - short.content.top) <= 2, {
+    before: Number(short.content.top.toFixed(2)),
+    after: collapsed
+      ? Number(collapsed.content.top.toFixed(2))
+      : null,
+  })
+  // …and at the partial anchor it closes.
+  await pressKey('Escape', 'Escape', 27)
+  const afterSecond = await evalJs(tidExists(SHEET))
+  check('two anchors: a second request at the partial anchor closes it', !afterSecond, { stillThere: afterSecond })
 
   console.log(`\n${failed === 0
     ? 'PASS'
     : 'FAIL'}: ${failed === 0
-    ? 'the entrance keeps the sheet on the screen edge and the content at size'
+    ? 'the M3 anchors, scrim and the platform drag hold on the web renderer'
     : `${failed} assertion(s) failed`}`)
   await cleanup()
   process.exit(failed === 0

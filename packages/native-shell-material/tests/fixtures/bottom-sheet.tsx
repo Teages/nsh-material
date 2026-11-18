@@ -235,11 +235,9 @@ function BottomSheetDemoApp() {
             onPress={() => bump('del')}
           />
         </View>
-        {/* Filler: keeps the card ≈220dp tall so the drag test's 100pt
-            downward drag starts at the card middle AND stays on screen
-            (a bottom-anchored card's middle + drag must clear the bottom
-            edge; it also puts the drag past the 0.4×height distance
-            threshold on the real measured height). */}
+        {/* Filler: keeps the card ≈220dp tall, so it stays a ONE-anchor sheet
+            (its content fits the 50% partial cap of the 844pt window) — the
+            handle's press takes the close arm there. */}
         <View style={{ height: 80 }} />
       </BottomSheet>
 
@@ -266,11 +264,10 @@ function BottomSheetDemoApp() {
         </Text>
       </BottomSheet>
 
-      {/* The TALL sheet: its natural content height exceeds the partial anchor
-          (50% of the 844pt headless window), so it has TWO anchors — the handle
-          cycles partial ↔ expanded (hub §Expansion) — and the body scrolls
-          inside the anchored height (§Behavior). The tail row is the anchor
-          observable: clipped at partial, visible once expanded or scrolled. */}
+      {/* The TALL sheet: its content exceeds the partial anchor (50% of the
+          844pt headless window), so it has TWO detents — the handle cycles
+          partial ↔ expanded (hub §Expansion) — and the body scrolls inside the
+          anchored height (§Behavior). */}
       <BottomSheet
         open={tallOpen()}
         onDismiss={() => {
@@ -282,8 +279,7 @@ function BottomSheetDemoApp() {
         <ContentTopProbe />
         <Text style={{ fontSize: 16, lineHeight: 24, color: '#000000' }}>Tall sheet</Text>
         {/* Taller than the house 80% cap, so the body keeps a real scroll
-            range inside the natural-height card (the offset model fills the
-            card with content; the sheet is translated, not shortened). */}
+            range inside the capped panel. */}
         <View style={{ height: 760 }} />
         <Text testID="tall-last" style={{ fontSize: 16, lineHeight: 24, color: '#000000' }}>
           Last row

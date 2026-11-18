@@ -32,85 +32,96 @@ const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 test('presses: the enabled modal sheet reports its content actions before anything else is asserted', async () => {
   const app = await open('./tests/fixtures/bottom-sheet.tsx', { clock: {} })
   await app.press('id:dx-open')
-  await app.waitFor('id:mx-scrim')
+  await app.waitFor('id:mx')
   // Positive control first (checkbox false-pass precedent): an enabled
   // content action reports through its own handler (the counter bumps).
   await app.press('id:mx-act-share')
   expect(app.texts()).toContain('1')
   // Content presses never close the sheet (the caller owns open — JSON
-  // behavior.dismissal): the scrim is still shown and nothing dismissed.
-  expect(app.shows('id:mx-scrim')).toBe(true)
+  // behavior.dismissal): the sheet is still shown and nothing dismissed.
+  expect(app.shows('id:mx')).toBe(true)
   expect(app.texts()).not.toContain('open|dismiss')
 })
 
-test('dismissal: the scrim tap and Escape both take the onDismiss path', async () => {
+test('dismissal: Escape takes the onDismiss path (the backdrop press and the swipe are the platform\'s)', async () => {
   const app = await open('./tests/fixtures/bottom-sheet.tsx', { clock: {} })
-  // Scrim tap:
+  // A press on the backdrop, a deep swipe and the Android back button are
+  // `nsh/base`'s Sheet's own paths now (`onCancel`, `onOpenChange`); it has no
+  // `testID` for the panel or the backdrop, so a headless test cannot address
+  // them. The family's routing (both events end in `requestDismiss`) is what
+  // this suite owns, and Escape drives the same path.
   await app.press('id:dx-open')
-  await app.waitFor('id:mx-scrim')
-  await app.press('id:mx-scrim')
+  await app.waitFor('id:mx')
+  await app.keyboard.press('escape')
   expect(app.texts()).toContain('open|dismiss')
-  await app.waitFor('id:mx-scrim', { state: 'gone' })
-  // Escape (modal + open only — the keymap when:"always" binding):
+  await app.waitFor('id:mx', { state: 'gone' })
+  // The same binding again on a fresh open (the keymap when:"always" one).
   await app.press('id:dx-open')
-  await app.waitFor('id:mx-scrim')
+  await app.waitFor('id:mx')
   await app.keyboard.press('escape')
   expect(app.texts()).toContain('open|dismiss|open|dismiss')
-  await app.waitFor('id:mx-scrim', { state: 'gone' })
+  await app.waitFor('id:mx', { state: 'gone' })
 })
 
 test('handle: the labeled button dismisses the modal (hub: cycle presets or close)', async () => {
   const app = await open('./tests/fixtures/bottom-sheet.tsx', { clock: {} })
   await app.press('id:dx-open')
-  await app.waitFor('id:mx-scrim')
+  await app.waitFor('id:mx')
   // Press via the accessibility LABEL — proves the handle is the labeled
   // button the hub a11y table requires (default label "Drag handle",
   // androidx's contentDescription string).
   await app.press('label:Drag handle')
   expect(app.texts()).toContain('open|dismiss')
-  await app.waitFor('id:mx-scrim', { state: 'gone' })
+  await app.waitFor('id:mx', { state: 'gone' })
 })
 
 test('a11y tree: the drag handle is the modal\'s one labeled control (role button, named)', async () => {
   const app = await open('./tests/fixtures/bottom-sheet.tsx', { clock: {} })
   await app.press('id:dx-open')
-  await app.waitFor('id:mx-scrim')
+  await app.waitFor('id:mx')
   // accessibility.md §Labeling: "Label only the drag handle. The accessibility
-  // role for the drag handle is 'button.'" — the scrim carries no name (it is
-  // hidden from assistive tech), so the handle is the sheet's named control.
+  // role for the drag handle is 'button.'" — the platform's backdrop carries
+  // no name, so the handle is the sheet's named control.
   expect(app.count('role:button[Drag handle]')).toBe(1)
   // The custom name path (the `accessibilityLabel` prop) on the standard dock.
   expect(app.count('role:button[Dock handle]')).toBe(1)
   // Activating the handle (what Space/Enter does on a focused view) dismisses
   // the modal — the hub's "… or close the sheet" arm.
   await app.press('role:button[Drag handle]')
-  await app.waitFor('id:mx-scrim', { state: 'gone' })
+  await app.waitFor('id:mx', { state: 'gone' })
   expect(app.texts()).toContain('open|dismiss')
 })
 
 test('back (Android): the system back button dismisses the modal sheet before the page', async () => {
   const app = await open('./tests/fixtures/bottom-sheet.tsx', { clock: {}, platform: 'android' })
   await app.press('id:dx-open')
-  await app.waitFor('id:mx-scrim')
+  await app.waitFor('id:mx')
   // androidx ModalBottomSheetProperties defaults shouldDismissOnBackPress
   // (ModalBottomSheet.kt:193-195): the listener returns true, so the press
-  // never reaches the page under the sheet.
+  // never reaches the page under the sheet. The platform reports it through
+  // the Sheet's `onCancel`, and the family routes it to `onDismiss`.
   await app.back()
-  await app.waitFor('id:mx-scrim', { state: 'gone' })
+  await app.waitFor('id:mx', { state: 'gone' })
   expect(app.texts()).toContain('open|dismiss')
 })
 
-test('no handle: the scrim becomes the sheet\'s named dismissal control', async () => {
+test('no handle: the sheet has no labeled control and loses its AT dismissal path (recorded gap)', async () => {
   const app = await open('./tests/fixtures/bottom-sheet.tsx', { clock: {} })
   await app.press('id:dx-open-nohandle')
-  await app.waitFor('id:mn-scrim')
-  // With the optional handle dropped there is no labeled control inside the
-  // sheet, so — unlike the handle case, where the hub says "label only the
-  // drag handle" — the scrim is the named AT dismissal path (iOS has no back
-  // button and the scrim would otherwise be unreachable).
-  expect(app.count('role:button[Dismiss sheet]')).toBe(1)
-  await app.press('role:button[Dismiss sheet]')
-  await app.waitFor('id:mn-scrim', { state: 'gone' })
+  await app.waitFor('id:mn')
+  // The hub marks the handle optional; accessibility.md §Labeling still says
+  // "Label only the drag handle". With the handle dropped, `nsh/base`'s Sheet
+  // offers no named control of its own (its backdrop is `focusable(false)` and
+  // unnamed, and 0.6.0 has no `backdropAccessibilityLabel`), so — unlike this
+  // family's previous scrim-as-"Dismiss sheet" arm — a screen-reader user on a
+  // platform without a back button has no dismissal control here. Recorded in
+  // ./index.tsx's header rather than faked with a hidden control.
+  expect(app.count('role:button[Dismiss sheet]')).toBe(0)
+  expect(app.shows('id:mn-handle')).toBe(false)
+  // Escape (and Android back) still dismiss: the attempt arrives as the
+  // platform's `onCancel`.
+  await app.keyboard.press('escape')
+  await app.waitFor('id:mn', { state: 'gone' })
   expect(app.texts().join('|')).toContain('open-nohandle|dismiss-nohandle')
 })
 
@@ -124,11 +135,9 @@ function contentTop(app: { texts: () => string[] }): number {
 
 test('anchors: the handle cycles partial ↔ expanded (the dismiss request reveals the anchor)', async () => {
   const app = await open('./tests/fixtures/bottom-sheet.tsx', { clock: {} })
-  // The offset model keeps the card's LAYOUT height constant (an anchor is a
-  // translate), so the anchor state is observed through the pinned dismissal
-  // rule instead of a page position: a request at PARTIAL dismisses, and a
-  // request at EXPANDED only collapses (androidx settleToDismiss,
-  // ModalBottomSheet.kt:125-133).
+  // The anchor state is observed through the pinned dismissal rule instead of
+  // a page position: a request at PARTIAL dismisses, and a request at EXPANDED
+  // only collapses (androidx settleToDismiss, ModalBottomSheet.kt:125-133).
   await app.press('id:dx-open-tall')
   await app.waitFor('id:tall')
   await app.keyboard.press('escape')
@@ -178,28 +187,10 @@ test('a sheet without onDismiss refuses Escape and the system back', async () =>
   expect(app.texts()).toContain('Stubborn sheet')
 })
 
-test('drag: a downward drag dismisses; an upward drag settles back', async () => {
-  const app = await open('./tests/fixtures/bottom-sheet.tsx', { clock: {} })
-  // Downward drag: the synthetic drag releases at ~10pt/frame (≈600pt/s),
-  // which alone passes SWIPE_DISMISS_VELOCITY (500), and 100pt also
-  // passes the distance criterion on the demo card's height (both
-  // ./motion engineering constants — the spec sets no numbers).
-  await app.press('id:dx-open')
-  await app.waitFor('id:mx-scrim')
-  await app.drag('id:mx', { y: 100 })
-  expect(app.texts()).toContain('open|dismiss')
-  await app.waitFor('id:mx-scrim', { state: 'gone' })
-  // Upward drag: neither criterion can fire — the panEnd settles the
-  // card back on the default spatial spring and nothing dismisses.
-  await app.press('id:dx-open')
-  await app.waitFor('id:mx-scrim')
-  await app.drag('id:mx', { y: -80 })
-  expect(app.shows('id:mx-scrim')).toBe(true)
-  expect(app.texts()).toContain('open|dismiss|open')
-  expect(app.texts()).not.toContain('open|dismiss|open|dismiss')
-})
-
-test('drag anchors: the pinned computeTarget rule over the real anchor offsets (56dp / 125dp·s⁻¹)', () => {
+test('standard dock settle: the pinned computeTarget rule over the real anchor offsets (56dp / 125dp·s⁻¹)', () => {
+  // The modal's drag is `nsh/base`'s Sheet's own (detents); this pure rule is
+  // what the inline dock's pan settles through. The offsets below are
+  // generic fixtures of the rule, not a page position.
   // Independently derived from androidx's AnchoredDraggable.computeTarget (the
   // pinned commit's `AnchoredDraggable.kt` ~1485-1525, `closestAnchor`
   // ~1633-1650) with SheetDefaults' CONSTANT 56dp positional / 125dp·s⁻¹
@@ -251,7 +242,7 @@ test('drag anchors: the pinned computeTarget rule over the real anchor offsets (
   }))
     .toBe('partial') // 60 from Partial >= 56 → next down
   expect(at(60, 30, 'expanded')).toBe('partial')
-  // Single-anchor modal (no partial): upward settles, downward takes Hidden.
+  // Single anchor (no partial): upward settles, downward takes Hidden.
   const single = { expanded: 0, hidden: 844 }
   expect(bottomSheetDragTarget({
     anchors: single,
@@ -280,35 +271,6 @@ test('drag anchors: the pinned computeTarget rule over the real anchor offsets (
   // to the end anchor instead of throwing.
   expect(at(Number.NaN, Number.NaN)).toBe('expanded')
   expect(at(2000, 0, 'expanded')).toBe('dismiss')
-})
-
-test('drag anchors (interaction): an upward drag expands, a request only collapses, and a second request dismisses', async () => {
-  const app = await open('./tests/fixtures/bottom-sheet.tsx', { clock: {} })
-  // From the partial anchor, a drag UP past the pinned 56dp threshold settles
-  // on the expanded anchor: the request that follows only COLLAPSES it.
-  await app.press('id:dx-open-tall')
-  await app.waitFor('id:tall')
-  await app.drag('id:tall-handle', { y: -80 })
-  await app.keyboard.press('escape')
-  await app.waitFor('id:tall')
-  expect(app.shows('id:tall')).toBe(true)
-  // A downward drag from the expanded anchor goes back to partial (still not a
-  // dismissal)…
-  await app.drag('id:tall-handle', { y: 80 })
-  await app.keyboard.press('escape')
-  await app.waitFor('id:tall', { state: 'gone' })
-  expect(app.texts().some(text => text.includes('dismiss-tall'))).toBe(true)
-  // …and from the partial anchor an upward drag above the threshold expands
-  // again, so the scrim press only collapses it (the same request path).
-  await app.press('id:dx-open-tall')
-  await app.waitFor('id:tall')
-  await app.drag('id:tall-handle', { y: -100 })
-  // The scrim element's centre is covered by the expanded card (the headless
-  // press lands on the element's centre), so the same request path is driven
-  // through Escape — both enter `requestDismiss`.
-  await app.keyboard.press('escape')
-  await app.waitFor('id:tall')
-  expect(app.shows('id:tall')).toBe(true)
 })
 
 test('standard dock anchors: peekHeight gives collapsed/expanded, the handle press and a drag toggle them', async () => {
@@ -352,15 +314,14 @@ test('variants: the standard dock ignores open and has no dismissal machinery; d
   expect(app.texts()).toContain('std-handle')
   expect(app.shows('id:sd')).toBe(true)
   // No-handle modal: the handle row is gone (the hub marks it optional);
-  // the scrim/Escape paths still dismiss.
+  // Escape still dismisses through the family's request path.
   await app.press('id:dx-open-nohandle')
-  await app.waitFor('id:mn-scrim')
-  expect(app.shows('id:mn')).toBe(true)
+  await app.waitFor('id:mn')
   expect(app.shows('id:mn-handle')).toBe(false)
-  await app.press('id:mn-scrim')
+  await app.keyboard.press('escape')
   // The demo joins the event log into ONE text row — match the joined row.
   expect(app.texts().join('|')).toContain('open-nohandle|dismiss-nohandle')
-  await app.waitFor('id:mn-scrim', { state: 'gone' })
+  await app.waitFor('id:mn', { state: 'gone' })
 })
 
 test('geometry: the container and handle rows are component tokens (28dp top corner, 32×4 handle)', () => {
