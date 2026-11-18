@@ -1,14 +1,7 @@
 /**
- * The Time picker family's component tokens: TWO independent hub sets, each its
- * own registration / override namespace (the text-field precedent).
- *
- * - `md.comp.time-picker` (the DIAL picker) → `TIME_PICKER_TOKEN_NAME =
- *   "timePicker"`, namespace `comp.timePicker.*`.
- * - `md.comp.time-input` (the TEXT-ENTRY picker) → `TIME_INPUT_TOKEN_NAME =
- *   "timeInput"`, namespace `comp.timeInput.*`.
- *
- * Multi-word hub segments camelCase (`time-selector` → `timeSelector`,
- * `label-text` → `labelText`, `24h-vertical` → `24hVertical`).
+ * The Time picker family's component tokens: TWO independent hub sets, each its own
+ * registration / override namespace — `md.comp.time-picker` (the DIAL picker,
+ * `comp.timePicker.*`) and `md.comp.time-input` (the TEXT-ENTRY picker, `comp.timeInput.*`).
  *
  * References:
  * - .agents/skills/material-design/references/components/time-pickers/specs.md
@@ -16,93 +9,12 @@
  * - .agents/skills/material-3/references/androidx-material3/tokens/
  *   {TimePicker,TimeInput}Tokens.kt
  *
- * ## Dial rows (md.comp.time-picker, verbatim)
- *
- *   container.{color,elevation,shape}
- *   clockDial.{color,shape}
- *   clockDial.container.size
- *   clockDial.labelText.{font,size,lineHeight,tracking,weight,type}
- *   clockDial.selected.labelText.color / clockDial.unselected.labelText.color
- *   clockDial.selector.handle.container.{color,shape,size}
- *   clockDial.selector.center.container.{color,shape,size}
- *   clockDial.selector.track.container.{color,width}
- *   timeSelector.container.{shape,width,height}
- *   timeSelector.24hVertical.container.width
- *   timeSelector.labelText.{…columns,type}
- *   timeSelector.selected.container.color / timeSelector.unselected.container.color
- *   timeSelector.selected.labelText.color / timeSelector.unselected.labelText.color
- *   timeSelector.separator.{color,width,font,size,lineHeight,tracking,weight,type}
- *   periodSelector.container.shape
- *   periodSelector.vertical.container.{width,height}
- *   periodSelector.horizontal.container.{width,height}
- *   periodSelector.outline.{color,width}
- *   periodSelector.labelText.{…columns,type}
- *   periodSelector.selected.container.color / .selected.labelText.color
- *   periodSelector.unselected.labelText.color
- *   headline.{color,font,size,lineHeight,tracking,weight,type}
- *   {timeSelector,periodSelector}.{selected,unselected}.{hover,focus,pressed}
- *     .labelText.color / .stateLayer.color
- *   {timeSelector,periodSelector}.{hover,focus,pressed}.stateLayer.opacity
- *
- * ## Input rows (md.comp.time-input, verbatim)
- *
- *   container.{color,elevation,shape}
- *   timeInputField.container.{color,shape,width,height}
- *   timeInputField.labelText.{color,font,size,lineHeight,tracking,weight,type}
- *   timeInputField.supportingText.{color,font,size,lineHeight,tracking,weight,type}
- *   timeInputField.separator.{color,width,font,size,lineHeight,tracking,weight,type}
- *   timeInputField.hover.{labelText.color,stateLayer.color,stateLayer.opacity}
- *   timeInputField.focus.container.color
- *   timeInputField.focus.outline.{color,width}
- *   timeInputField.focus.labelText.color
- *   periodSelector.container.{shape,width,height}
- *   periodSelector.outline.{color,width}
- *   periodSelector.labelText.{…columns,type}
- *   periodSelector.selected.container.color / .selected.labelText.color
- *   periodSelector.unselected.labelText.color
- *   periodSelector.{selected,unselected}.{hover,focus,pressed}.labelText.color
- *     / .stateLayer.color
- *   periodSelector.{hover,focus,pressed}.stateLayer.opacity
- *   headline.{color,font,size,lineHeight,tracking,weight,type}
- *   focus.indicator.{color,thickness,outline.offset}
- *
- * ## Deliberately NOT hub rows (kept here as documented extensions)
- *
- * - `surface-tint-layer.color` is [Deprecated] in BOTH hub sets and has no
- *   consumer.
- * - `dialog.{title,supportingText,scrim}` — the family's own copies of the
- *   md.comp.dialog roles. A component token may only reference SYSTEM roles,
- *   never another component's tree, so the input dialog's wrapper row lives
- *   on the set that renders it: `comp.timeInput.dialog.*`. The dial's
- *   `TimePickerDialog` hosts the same wrapper, so it reads the same input
- *   rows (the interface is the time-INPUT card around either surface).
- * - `timeInputField.supportingText.error` — androidx `SupportingText`
- *   switches to `colorScheme.error` while invalid; the hub publishes only
- *   the resting row.
- * - `timePicker.supportingText.*` — the dial set publishes no supporting
- *   text; the dial's optional caption keeps the input-family body-small
- *   role as an explicitly documented extension.
- * - `scroll.*` — androidx `ScrollField` rows for the Expressive TimeScroll
- *   (the hub has no scroll-field page).
- * - `vibrant.*` — the Expressive style. THE PINNED HUB IS SILENT: the word
- *   appears in none of its time-picker pages. Every leaf is androidx
- *   `TimePickerDefaults.vibrantColors` / `TimeInputDefaults.vibrantColors`
- *   / `ScrollFieldDefaults`. Split by set: `timePicker.vibrant.*` (dial +
- *   scroll) and `timeInput.vibrant.*` (the text fields).
- *
- * ## Value channels
- *
- * Colors are sys references, or explicit `derive(withAlpha(...))` where the
- * row composes an opacity (the dialog scrim). Leaves that land on a View
- * `backgroundColor`/`borderColor` or a Text `color` are `AnimatedColor`;
- * Canvas paints, `withAlpha`/`blend`/ripple inputs and the `dim()` rows are
- * `StaticColor` (the existing per-leaf classification, re-pathed). Every
- * typography row is the hub's five COLUMN rows over `md.sys.typescale.*`
- * plus `type`, DERIVED from exactly those columns (`textStyleFromColumns`).
- * Shape rows are `md.sys.shape.corner.*` tokens; elevations are the whole
- * `md.sys.elevation.level*` row; geometry rows are addressable length
- * leaves (the renderer reads them, including the period-selector halves and
- * the scroll wheel).
+ * NOTE: the rows below the hub's published sets are documented extensions, not
+ * transcriptions: `surface-tint-layer.color` is [Deprecated] and has no consumer;
+ * `dialog.*` copies the md.comp.dialog roles (a component token may only reference
+ * SYSTEM roles); `timeInputField.supportingText.error` is androidx's invalid-range hint;
+ * `timePicker.supportingText.*` is the dial's caption; `scroll.*` is androidx's
+ * ScrollField; `vibrant.*` is the Expressive style (the pinned hub is silent on it).
  */
 
 import type { TextStyle, ViewStyle } from 'nsh'
@@ -138,11 +50,7 @@ export interface TimeTypeTokenContract {
   readonly type: TextStyle
 }
 
-/**
- * One side (selected / unselected) in one interaction state. The hub names
- * these `…selected.hover.label-text.color` / `…selected.hover.state-layer
- * .color`, so the STATE sits under the SIDE.
- */
+/** One side (selected / unselected) in one interaction state; the STATE sits under the SIDE. */
 export interface TimeInteractionStateTokenContract {
   readonly labelText: { readonly color: StaticColor }
   readonly stateLayer: { readonly color: StaticColor }
@@ -321,7 +229,7 @@ export interface TimePickerTokenContract {
   }
   readonly periodSelector: TimePickerPeriodSelectorTokenContract
   readonly headline: TimeTypeTokenContract & { readonly color: StaticColor }
-  /** Extension: the dial set has no supporting-text rows (see header). */
+  /** Extension: the dial set publishes no supporting-text rows. */
   readonly supportingText: TimeTypeTokenContract & {
     readonly color: StaticColor
     readonly error: AnimatedColor
@@ -414,10 +322,7 @@ export interface TimeInputTokenContract {
 // Shared value helpers
 // ---------------------------------------------------------------------------
 
-/**
- * One side's rest+state colors (the hub repeats the rest label role in
- * every state row).
- */
+/** One side's rest + state colors; the hub repeats the rest label role in every state row. */
 function stateColors(role: keyof BaseTheme['sys']['color']) {
   const entry = () => ({
     labelText: {
@@ -465,39 +370,29 @@ const pickInputHeadline = columnsAt('headline')
 // md.comp.time-picker — the DIAL set
 // ---------------------------------------------------------------------------
 
-/** `md.comp.time-picker.*` — CHECKED against the dial contract. */
+/** `md.comp.time-picker.*` — the DIAL set's definitions. */
 const TIME_PICKER_TOKENS_DEF = {
   container: {
-    // container.color = surface-container-high (the card View's background)
     color: colorRef('surfaceContainerHigh'),
-    // container.elevation = md.sys.elevation.level3
     elevation: (md: BaseTheme) => md.sys.elevation.level3,
-    // container.shape = corner.extra-large
     shape: 'extraLarge',
   },
   clockDial: {
-    // clock-dial.color = surface-container-highest — static (Canvas fill).
     color: colorRef('surfaceContainerHighest'),
-    // clock-dial.shape = corner.full
     shape: 'full',
-    // clock-dial.container.size = 256dp
     container: { size: 256 },
-    // clock-dial.label-text.type = body-large
     labelText: typescaleColumns('bodyLarge', pickClockDialLabel),
-    // clock-dial.selected.label-text.color = on-primary (dim()-composed).
     selected: {
       labelText: {
         color: colorRef('onPrimary'),
       },
     },
-    // clock-dial.unselected.label-text.color = on-surface (Canvas-composited).
     unselected: {
       labelText: {
         color: colorRef('onSurface'),
       },
     },
     selector: {
-      // selector.handle.container = primary, corner.full, 48dp
       handle: {
         container: {
           color: colorRef('primary'),
@@ -505,7 +400,6 @@ const TIME_PICKER_TOKENS_DEF = {
           size: 48,
         },
       },
-      // selector.center.container = primary, corner.full, 8dp
       center: {
         container: {
           color: colorRef('primary'),
@@ -513,7 +407,6 @@ const TIME_PICKER_TOKENS_DEF = {
           size: 8,
         },
       },
-      // selector.track.container = primary, 2dp
       track: {
         container: {
           color: colorRef('primary'),
@@ -523,69 +416,54 @@ const TIME_PICKER_TOKENS_DEF = {
     },
   },
   timeSelector: {
-    // time-selector.container = corner.small, 96×80
     'container': { shape: 'small', width: 96, height: 80 },
-    // time-selector.24h-vertical.container.width = 114dp
     '24hVertical': {
       container: { width: 114 },
     },
-    // time-selector.label-text.type = display-large
     'labelText': typescaleColumns('displayLarge', pickTimeSelectorLabel),
-    // selected.container = primary-container (View background, animated)
     'selected': {
       container: {
         color: colorRef('primaryContainer'),
       },
-      // selected.label-text.color = on-primary-container (dim()-composed)
       labelText: {
         color: colorRef('onPrimaryContainer'),
       },
       ...stateColors('onPrimaryContainer'),
     },
     'unselected': {
-      // unselected.container = surface-container-highest
       container: {
         color: colorRef('surfaceContainerHighest'),
       },
-      // unselected.label-text.color = on-surface
       labelText: {
         color: colorRef('onSurface'),
       },
       ...stateColors('onSurface'),
     },
     'separator': {
-      // time-selector.separator.color = on-surface; type = display-large
       color: colorRef('onSurface'),
       // androidx DisplaySeparatorWidth = 24dp (the hub publishes no width).
       width: 24,
       ...typescaleColumns('displayLarge', pickTimeSelectorSeparator),
     },
-    // The state-layer OPACITY rows are the sys interaction rates.
     ...stateOpacities(),
   },
   periodSelector: {
-    // period-selector.container.shape = corner.small
     container: { shape: 'small' },
-    // vertical form 52×80; horizontal (landscape) 216×38.
     vertical: {
       container: { width: 52, height: 80 },
     },
     horizontal: {
       container: { width: 216, height: 38 },
     },
-    // period-selector.outline = outline, 1dp.
     outline: {
       color: colorRef('outline'),
       width: 1,
     },
-    // period-selector.label-text.type = title-medium.
     labelText: typescaleColumns('titleMedium', pickDialPeriodLabel),
     selected: {
-      // selected.container.color = tertiary-container (blend input).
       container: {
         color: colorRef('tertiaryContainer'),
       },
-      // selected.label-text.color = on-tertiary-container.
       labelText: {
         color: colorRef('onTertiaryContainer'),
       },
@@ -600,13 +478,11 @@ const TIME_PICKER_TOKENS_DEF = {
     },
     ...stateOpacities(),
   },
-  // headline = on-surface-variant + label-medium.
   headline: {
     color: colorRef('onSurfaceVariant'),
     ...typescaleColumns('labelMedium', pickDialHeadline),
   },
-  // Extension: the dial's optional supporting caption (the hub's dial set
-  // publishes no supporting-text rows; the input-family body-small role).
+  // Extension: the dial's optional caption (the dial set publishes no supporting-text rows).
   supportingText: {
     color: colorRef('onSurfaceVariant'),
     error: colorRef('error'),
@@ -683,88 +559,69 @@ const TIME_PICKER_TOKENS_DEF = {
 // md.comp.time-input — the INPUT set
 // ---------------------------------------------------------------------------
 
-/** `md.comp.time-input.*` — CHECKED against the input contract. */
+/** `md.comp.time-input.*` — the INPUT set's definitions. */
 const TIME_INPUT_TOKENS_DEF = {
   container: {
-    // container.color = surface-container-high (the dialog card's fill).
     color: colorRef('surfaceContainerHigh'),
-    // container.elevation = md.sys.elevation.level3.
     elevation: (md: BaseTheme) => md.sys.elevation.level3,
-    // container.shape = corner.extra-large.
     shape: 'extraLarge',
   },
   timeInputField: {
     container: {
-      // time-input-field.container = surface-container-highest, corner.small.
       color: colorRef('surfaceContainerHighest'),
       shape: 'small',
-      // container.width = 96dp, .height = 72dp.
       width: 96,
       height: 72,
     },
     labelText: {
-      // label-text.color = on-surface (dim() on disabled) — static.
       color: colorRef('onSurface'),
-      // label-text.type = display-medium.
       ...typescaleColumns('displayMedium', pickFieldLabel),
     },
     supportingText: {
-      // supporting-text.color = on-surface-variant; type = body-small.
       color: colorRef('onSurfaceVariant'),
       // androidx error hint (hub publishes no error row) — a Text color.
       error: colorRef('error'),
       ...typescaleColumns('bodySmall', pickFieldSupporting),
     },
     separator: {
-      // separator.color = on-surface; type = display-large.
       color: colorRef('onSurface'),
       // androidx DisplaySeparatorWidth = 24dp.
       width: 24,
       ...typescaleColumns('displayLarge', pickFieldSeparator),
     },
     hover: {
-      // hover.label-text.color = on-surface (unchanged per state).
       labelText: {
         color: colorRef('onSurface'),
       },
-      // hover.state-layer.color = on-surface, opacity = sys hover rate.
       stateLayer: {
         color: colorRef('onSurface'),
         opacity: (md: BaseTheme) => md.sys.state.hover.stateLayerOpacity,
       },
     },
     focus: {
-      // focus.container.color = primary-container (the focused fill).
       container: {
         color: colorRef('primaryContainer'),
       },
-      // focus.outline.color = primary; .width = 2dp.
       outline: {
         color: colorRef('primary'),
         width: 2,
       },
-      // focus.label-text.color = on-primary-container.
       labelText: {
         color: colorRef('onPrimaryContainer'),
       },
     },
   },
   periodSelector: {
-    // period-selector.container = corner.small, 52×72.
     container: { shape: 'small', width: 52, height: 72 },
-    // period-selector.outline = outline, 1dp.
     outline: {
       color: colorRef('outline'),
       width: 1,
     },
-    // period-selector.label-text.type = title-medium.
     labelText: typescaleColumns('titleMedium', pickInputPeriodLabel),
     selected: {
-      // selected.container.color = tertiary-container.
       container: {
         color: colorRef('tertiaryContainer'),
       },
-      // selected.label-text.color = on-tertiary-container.
       labelText: {
         color: colorRef('onTertiaryContainer'),
       },
@@ -778,14 +635,11 @@ const TIME_INPUT_TOKENS_DEF = {
     },
     ...stateOpacities(),
   },
-  // headline = on-surface-variant + label-medium.
   headline: {
     color: colorRef('onSurfaceVariant'),
     ...typescaleColumns('labelMedium', pickInputHeadline),
   },
-  // The focus-indicator rows (the sys thickness/offset are unpublished —
-  // `null` here, so no ring renders by default; a theme assignment is consumed
-  // by timeInputFocusIndicator on the focused field).
+  // The sys thickness/offset are unpublished (`null`), so no ring renders by default.
   focus: {
     indicator: {
       color: colorRef('secondary'),
@@ -795,8 +649,7 @@ const TIME_INPUT_TOKENS_DEF = {
       },
     },
   },
-  // Extension: the family's own copies of the md.comp.dialog roles (a
-  // component token may not reference another component's tree).
+  // Extension: the family's own copies of the md.comp.dialog roles.
   dialog: {
     title: colorRef('onSurface'),
     supportingText: colorRef('onSurfaceVariant'),
@@ -832,16 +685,10 @@ const TIME_INPUT_TOKENS_DEF = {
 }
 
 /**
- * `md.comp.time-picker.*` — the DIAL set's token definitions (the helper
- * builders above are typed group-wise; the whole tree is re-asserted here
- * against the public contract).
- *
- * The re-assertion is a CAST, not a `satisfies`: the definition publishes
- * transcript rows the contract deliberately does not declare (the hub's
- * `periodSelector.<side>.<state>.*` copies that `stateColors()` spreads into
- * each side, on top of the contract's `periodSelector.<state>.<side>.*`
- * ordering), so a structural check would fail on the extras rather than catch
- * a missing row. `tests/components/time-picker/*` pin the published leaves.
+ * `md.comp.time-picker.*` — the DIAL set's token definitions. NOTE: the re-assertion below is
+ * a CAST, not a `satisfies`: the definition publishes transcript rows the contract does not
+ * declare (the hub's `periodSelector.<side>.<state>.*` copies), so a structural check would
+ * fail on the extras rather than catch a missing row.
  */
 export const TIME_PICKER_TOKENS = TIME_PICKER_TOKENS_DEF as unknown as ComponentDefaults<TimePickerTokenContract>
 
@@ -849,10 +696,8 @@ export const TIME_PICKER_TOKENS = TIME_PICKER_TOKENS_DEF as unknown as Component
 export const TIME_INPUT_TOKENS = TIME_INPUT_TOKENS_DEF as unknown as ComponentDefaults<TimeInputTokenContract>
 
 /**
- * The time-input set's `focus.indicator.*` rows as an nsh OUTLINE. The
- * pinned sys thickness/offset are `null` (no ring by default); a theme that
- * assigns both is consumed on the focused field, the native focus channel the
- * other families already use.
+ * The time-input set's `focus.indicator.*` rows as an nsh OUTLINE. The pinned sys
+ * thickness/offset are `null` (no ring by default); a theme that assigns both is consumed.
  */
 export function timeInputFocusIndicator(tokens: {
   focus: {

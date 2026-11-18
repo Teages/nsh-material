@@ -1,9 +1,6 @@
 /**
  * TimePicker's pure geometry, metrics and color resolvers.
  *
- * Split out of `./index` so the angle/radius/label maths can be pinned
- * headlessly without pulling in the renderers.
- *
  * References:
  * - .agents/skills/material-design/references/components/time-pickers/specs.md
  * - .agents/skills/material-3/references/androidx-material3/{TimePicker,ScrollField}.kt
@@ -31,10 +28,7 @@ export type TimePickerVariant = 24 | 12
 
 /** The card's content padding (hub measurements: 24dp on all sides). */
 export const CARD_PADDING = 24
-/**
- * accessibility.md Targets: icon buttons and the input's steppers are
- * 48×48, the same minimum as a dial number. A renderer length, not a token.
- */
+/** accessibility.md Targets: 48×48 for icon buttons, steppers and dial numbers. */
 export const CONTROL_TARGET = 48
 /** androidx PeriodTogglePaddingOld: the gap before the 12h period toggle. */
 export const PERIOD_GAP = 12
@@ -56,13 +50,10 @@ export const DIAL_BOTTOM_MARGIN = 24
 export const SCROLL_LABEL_TYPE_ROLE: TypeRole = 'displayLarge'
 
 // ---------------------------------------------------------------------------
-// Geometry + metrics (pure; pinned independently by the tests)
+// Geometry + metrics (pure)
 // ---------------------------------------------------------------------------
 
-/**
- * The dial's numeric geometry, so the pure angle helpers need no theme context.
- * The three label-ring numbers are androidx's (the hub publishes none).
- */
+/** The dial's numeric geometry; the three label-ring numbers are androidx's (the hub publishes none). */
 export const DIAL_METRICS = {
   /** OuterCircleToSizeRatio: where the outer label ring sits (101/256). */
   outerRadius: 101,
@@ -70,11 +61,7 @@ export const DIAL_METRICS = {
   innerRadius: 69,
   /** androidx MaxDistance: at or past it a touch belongs to the inner ring. */
   ringSplit: 74,
-  /**
-   * The hub's dial target size (accessibility.md: "Targets for dial
-   * selectors should be 48x48dp"); also androidx's MinimumInteractiveSize.
-   * A renderer measurement, not a token row.
-   */
+  /** The hub's dial target size (accessibility.md: 48x48dp); also androidx's MinimumInteractiveSize. */
   labelBox: 48,
   /** The minute rim: 60 marks, every 5th enlarged (renderer decision). */
   tickCount: 60,
@@ -87,7 +74,7 @@ export const DIAL_METRICS = {
   degreesPerMinute: 6,
 } as const
 
-/** Big enough to reach a 12-hour ring: what a `ring` is. */
+/** Which of the dial's two label rings a point or value belongs to. */
 export type DialRing = 'outer' | 'inner'
 
 /** The dial phase (androidx TimePickerSelectionMode). */
@@ -96,20 +83,15 @@ export type TimePickerPhase = 'hour' | 'minute'
 export const DEG = Math.PI / 180
 
 /**
- * The clock bearing of a point measured from the dial centre: degrees,
- * 0 at 12 o'clock, growing CLOCKWISE, in [0, 360). `dx` grows to the right
- * and `dy` DOWN (screen coordinates), so (0, -r) is 0° and (r, 0) is 90°.
+ * The clock bearing of a point from the dial centre: degrees, 0 at 12 o'clock, growing
+ * CLOCKWISE, in [0, 360). `dy` grows DOWN, so (0, -r) is 0° and (r, 0) is 90°.
  */
 export function dialBearing(dx: number, dy: number): number {
   const deg = Math.atan2(dx, -dy) / DEG
   return ((deg % 360) + 360) % 360
 }
 
-/**
- * Which ring a point belongs to — androidx MaxDistance (74dp): at or past
- * it the INNER ring, inside it the OUTER ring. Only the 24h hour phase
- * uses the inner ring.
- */
+/** Which ring a point belongs to — androidx MaxDistance (74dp): at or past it the INNER ring. */
 export function dialRingFromPoint(dx: number, dy: number): DialRing {
   return Math.hypot(dx, dy) >= DIAL_METRICS.ringSplit
     ? 'outer'
@@ -117,9 +99,8 @@ export function dialRingFromPoint(dx: number, dy: number): DialRing {
 }
 
 /**
- * The number a dial point selects, as androidx's onTap/rotateTo compute
- * it. Hours come back on the 12-hour FACE (1..12, 12 = the 12 o'clock
- * sector); minutes in the phase's granularity: `"tick"` (a tap) snaps to
+ * The number a dial point selects, as androidx's onTap/rotateTo compute it. Hours come
+ * back on the 12-hour FACE; minutes in the phase's granularity: `"tick"` (a tap) snaps to
  * the 5-minute marks, `"precise"` (a drag) to the nearest minute.
  */
 export function dialValueFromPoint(
@@ -151,10 +132,7 @@ export function dialFaceHour(hour: number): number {
     : face
 }
 
-/**
- * The ring an hour value's selector handle rides: the inner ring is the
- * 24h clock's 12–23 half (androidx selectorPos `is24hour && isPm`).
- */
+/** The ring an hour value's handle rides: the inner ring is the 24h clock's 12–23 half. */
 export function dialRingForHour(hour: number, variant: TimePickerVariant): DialRing {
   const h = ((hour % 24) + 24) % 24
   return variant === 24 && h >= 12
@@ -175,10 +153,7 @@ export function dialRadiusForValue(
     : DIAL_METRICS.outerRadius
 }
 
-/**
- * The offset of a value's selector handle from the dial centre (points,
- * y down) — `pointForValue`'s counterpart of dialValueFromPoint.
- */
+/** The offset of a value's selector handle from the dial centre (points, y down). */
 export function dialPoint(
   phase: TimePickerPhase,
   value: number,
@@ -194,10 +169,9 @@ export function dialPoint(
 }
 
 /**
- * The 24h hour value of a 12-hour face sector on a ring: the outer ring
- * is hours 0–11 (its 12 o'clock sector IS midnight) and the inner ring is
- * hours 12–23 (12,13,…,23). The 12h clock ignores the ring and keeps the
- * period's own half-day, so 12 AM stays midnight.
+ * The 24h hour value of a 12-hour face sector on a ring: the outer ring is hours 0–11 (its
+ * 12 o'clock sector IS midnight), the inner ring 12–23. The 12h clock keeps the period's
+ * own half-day.
  */
 export function dialHourFromSector(
   sector: number,
@@ -220,10 +194,7 @@ export function dialHourFromSector(
   return face
 }
 
-/**
- * One pressable number on the dial. `value` is the number PRINTED on it
- * (hours 1..12 / 12..23, minutes 0..55 in steps of 5).
- */
+/** One pressable number on the dial; `value` is the number PRINTED on it. */
 export interface DialLabel {
   phase: TimePickerPhase
   ring: DialRing
@@ -252,10 +223,9 @@ const MINUTE_FACE = [
 ]
 
 /**
- * The numbers a phase shows: 12 outer hour labels (all clocks), the 12
- * inner labels of the 24h clock (12,13,…,23), or the 12 five-minute marks.
- * Positions come from dialPoint, so the printed number and the handle for
- * that value always sit on the same spot.
+ * The numbers a phase shows: 12 outer hour labels, the 12 inner labels of the 24h clock,
+ * or the 12 five-minute marks. Positions come from dialPoint, so a printed number and its
+ * handle always sit on the same spot.
  */
 export function dialLabels(phase: TimePickerPhase, variant: TimePickerVariant = 24): DialLabel[] {
   const out: DialLabel[] = []
@@ -303,9 +273,8 @@ export function dialLabels(phase: TimePickerPhase, variant: TimePickerVariant = 
 }
 
 /**
- * Whether a label carries the current value's highlight: the hour label on
- * the value's ring, or the minute label nearest the value (androidx rounds
- * the minutes to the nearest 5 for this comparison).
+ * Whether a label carries the current value's highlight: the hour label on the value's
+ * ring, or the minute label nearest the value (androidx rounds to the nearest 5).
  */
 export function dialLabelSelected(
   label: DialLabel,
@@ -325,11 +294,7 @@ export function dialLabelSelected(
   return label.value === (Math.round(m / 5) * 5) % 60
 }
 
-/**
- * The number printed on the hour label that carries `hour`: on the 12h
- * clock the face number (12 for 12 AM and 12 PM), on the 24h clock the
- * outer ring's 12,1..11 for 0..11 and the inner ring's 12..23 for 12..23.
- */
+/** The number printed on the hour label that carries `hour`. */
 export function dialHourLabel(hour: number, variant: TimePickerVariant): number {
   const h = ((hour % 24) + 24) % 24
   if (variant === 12)
@@ -339,11 +304,7 @@ export function dialHourLabel(hour: number, variant: TimePickerVariant): number 
     : h
 }
 
-/**
- * The picker's geometry for the current style knobs. Everything the
- * renderers lay out comes from here, so the vibrant and uncontained
- * deltas are one function (and pinnable headlessly).
- */
+/** The picker's geometry for the current style knobs. */
 export interface PickerMetrics {
   kind: 'dial' | 'input' | 'scroll'
   fieldW: number
@@ -357,10 +318,7 @@ export interface PickerMetrics {
   containerShape: CornerToken
   containerElevation: ElevationRow
   padding: number
-  /**
-   * The dial layout: vertical (stacked display above the face) or horizontal
-   * (the display column beside the face, the landscape form).
-   */
+  /** The dial layout: vertical (stacked) or horizontal (the display column beside the face). */
   layout: 'vertical' | 'horizontal'
   /** The display↔face gap along the layout's axis (horizontal: 36 / 52 vibrant). */
   horizontalGap: number
@@ -369,29 +327,20 @@ export interface PickerMetrics {
   itemH: number
 }
 
-/**
- * The two resolved token trees the geometry/color resolvers read (the
- * dial/scroll rows come from `picker`, the text-field rows from `input`).
- */
+/** The two resolved token trees the resolvers read: `picker` (dial/scroll) and `input`. */
 export interface TimePickerTokenSource {
   readonly picker: ComponentTokenTree<TimePickerTokenContract>
   readonly input: ComponentTokenTree<TimeInputTokenContract>
-  /**
-   * `false` when the caller passed the DEFAULTS (the data tests): a
-   * reference/derive default must then be evaluated against `md`.
-   * Resolved token trees (the renderer) read their accessor directly.
-   */
+  /** `false` when the caller passed the DEFAULTS: a reference/derive default needs `md`. */
   readonly resolved?: boolean
   /** The theme unresolved defaults are evaluated against (`resolved: false`). */
   readonly md?: BaseTheme
 }
 
 /**
- * A token leaf, resolved (an accessor) or a definition value (the tests
- * pass the defaults directly). A reference/derive default is a function that
- * takes the theme and returns a NODE, so the first call unwraps the node and
- * the next one reads its value; a resolved accessor ignores the argument and
- * returns its value in one step. Geometry literals pass through untouched.
+ * A token leaf, resolved (an accessor) or a definition value. A reference/derive default
+ * is a function taking the theme and returning a NODE, so the first call unwraps the node
+ * and the next reads its value; a resolved accessor returns its value in one step.
  */
 function read<T>(node: unknown, resolved: boolean, md: BaseTheme | undefined): T {
   let current: unknown = node
@@ -430,15 +379,13 @@ export function timePickerMetrics(
   const containerPad = contained ? CARD_PADDING : 0
   if (kind === 'dial') {
     const horizontal = layout === 'horizontal'
-    // Hub time-selector width is 96dp; the 114dp row is the 24h vertical
-    // (portrait) form only. Vibrant follows androidx ClockDisplayNumbers:
-    // 132dp only when portrait AND 24-hour, otherwise 100dp.
+    // Hub time-selector width is 96dp; the 114dp row is the 24h portrait form only.
+    // Vibrant follows androidx ClockDisplayNumbers: 132dp only when portrait AND 24-hour.
     const portrait24 = is24 && !horizontal
     return {
       kind,
       layout,
-      // androidx HorizontalTimePicker: ClockDisplayBottomMargin default /
-      // VibrantHorizontalTimePickerGap vibrant (the landscape axis gap).
+      // androidx HorizontalTimePicker: the landscape axis gap (36 default / 52 vibrant).
       horizontalGap: vibrant
         ? HORIZONTAL_DIAL_GAP_VIBRANT
         : DISPLAY_TO_DIAL_GAP,
@@ -459,9 +406,8 @@ export function timePickerMetrics(
       sepW: vibrant
         ? readNode(picker.vibrant.separatorWidth)
         : readNode(picker.timeSelector.separator.width),
-      // Landscape uses the hub's horizontal period-selector rows
-      // (md.comp.time-picker.period-selector.horizontal.container 216×38);
-      // the vertical form keeps the 52×80 column.
+      // Landscape uses the hub's horizontal period-selector rows (216×38); the vertical
+      // form keeps the 52×80 column.
       periodW: horizontal
         ? readNode(picker.periodSelector.horizontal.container.width)
         : vibrant
@@ -524,8 +470,7 @@ export function timePickerMetrics(
     containerShape: readNode(input.container.shape),
     containerElevation: readNode(input.container.elevation),
     padding: containerPad,
-    // androidx TimePickerTextField: the vibrant width is 100dp in every
-    // orientation. The 132dp portrait row belongs to the dial display only.
+    // androidx TimePickerTextField: the vibrant width is 100dp in every orientation.
     fieldW: vibrant
       ? readNode(input.vibrant.fieldWidth)
       : readNode(input.timeInputField.container.width),
@@ -553,77 +498,41 @@ export function timePickerMetrics(
   }
 }
 
-/**
- * The resolved colors of the whole time-picker family (the dial, the
- * input, the scroll field, the display row and the period selector), for
- * `vibrant` or the standard set. Pure data resolution — call it inside
- * JSX/computed when it must be reactive; exported because headless tests
- * can only read TEXT spans, so fixtures bind probes to the same resolver.
- */
+/** The resolved colors of the whole time-picker family, for `vibrant` or the standard set. */
 export interface TimePickerColorSet {
-  /** The card's View background. */
   container: AnimatedColor
-  /** The dial face (Canvas fillStyle). */
   dial: StaticColor
-  /** The selected dial label's color — dim() may `withAlpha` it. */
   dialSelected: StaticColor
-  /** The unselected dial labels — Canvas-composited and dim(). */
   dialUnselected: StaticColor
-  /** The selector handle (Canvas fillStyle). */
   handle: StaticColor
-  /** The selector centre dot (Canvas fillStyle). */
   center: StaticColor
-  /** The selector track (Canvas strokeStyle). */
   track: StaticColor
-  /** The active display field's View background. */
   timeSelectorSelectedContainer: AnimatedColor
-  /** The resting display field's View background. */
   timeSelectorUnselectedContainer: AnimatedColor
-  /** The display labels — dim() may `withAlpha` them. */
   timeSelectorSelectedLabel: StaticColor
   timeSelectorUnselectedLabel: StaticColor
-  /** The period halves' fills — the hover/focus blend input. */
   periodSelectedContainer: StaticColor
   periodUnselectedContainer: StaticColor | null
-  /** The period halves' state-layer/ink colors — withAlpha/blend/ink. */
   periodSelectedLabel: StaticColor
   periodUnselectedLabel: StaticColor
-  /** The period outline — withAlpha-dimmed when disabled. */
   periodOutline: StaticColor
-  /** The hh/mm field fill — the hover blend input as well. */
   inputFieldContainer: StaticColor
-  /** The focused fill (a View background). */
   inputFieldFocusContainer: AnimatedColor
-  /** The focused border. */
   inputFieldFocusOutline: AnimatedColor
-  /** The field labels — withAlpha-dimmed when disabled. */
   inputFieldLabel: StaticColor
-  /** The focused label's Text color. */
   inputFieldFocusLabel: AnimatedColor
-  /** The error fill (a View background). */
   inputFieldErrorContainer: AnimatedColor
-  /** The error border. */
   inputFieldErrorOutline: AnimatedColor
-  /** The ":" separator — withAlpha-dimmed when disabled. */
   inputSeparator: StaticColor
-  /** The ScrollField's container (a View background). */
   scrollContainer: AnimatedColor
-  /** The wheel rows — withAlpha-projected when disabled. */
   scrollContent: StaticColor
   scrollSelectedContent: StaticColor
-  /** The headline rows — dim() may `withAlpha` them. */
   headline: StaticColor
-  /** The helper text — dim() may `withAlpha` it on the dial. */
   supporting: StaticColor
-  /** The error helper text's Text color / the error field outline. */
   supportingError: AnimatedColor
-  /** The INPUT set's headline row (a separate override address). */
   inputHeadline: AnimatedColor
-  /** The INPUT set's supporting-text row. */
   inputSupporting: StaticColor
-  /** The INPUT set's invalid range hint (androidx error color). */
   inputSupportingError: AnimatedColor
-  /** The INPUT set's own period-selector rows (a separate override address). */
   inputPeriodSelectedContainer: StaticColor
   inputPeriodUnselectedContainer: StaticColor | null
   inputPeriodSelectedLabel: StaticColor
