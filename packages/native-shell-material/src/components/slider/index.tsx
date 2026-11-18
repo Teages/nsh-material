@@ -829,19 +829,32 @@ export function Slider(props: SliderProps) {
         // 1101-1175). See [[sliderPageDelta]].
         pageup: () => pageEnd(driven(), 1),
         pagedown: () => pageEnd(driven(), -1),
-        // nsh presses the focused view on Space and Enter. That press has
-        // no pointer, and seeking it writes min. Consume both; the coarse
-        // step stays on PageUp/PageDown.
-        space: () => {
-          // Consumed: a press with no pointer would seek to min.
-        },
-        enter: () => {
-          // Same press-activation path as Space.
-        },
       },
       { repeat: true },
     )
-    cleanup(unbind)
+    // nsh presses the focused view on Space and Enter. That press has no
+    // pointer, and seeking it writes min. Both are consumed instead (nsh
+    // 0.6.0 `KeyBindingOptions.forFocus`: a binding of the focus's own keys
+    // takes them before the platform presses the control); the coarse step
+    // stays on PageUp/PageDown.
+    const unbindFocusKeys = keymap.bind(
+      {
+        'space': () => {
+          // Consumed: a press with no pointer would seek to min.
+        },
+        'enter': () => {
+          // Same press-activation path as Space.
+        },
+        // The same keys with Shift (the platform presses on those too).
+        'shift+space': () => {},
+        'shift+enter': () => {},
+      },
+      { repeat: true, forFocus: true },
+    )
+    cleanup(() => {
+      unbind()
+      unbindFocusKeys()
+    })
   })
 
   // Value-indicator mount/unmount (tooltip.tsx's pattern): drag start

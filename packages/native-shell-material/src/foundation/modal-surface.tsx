@@ -7,7 +7,8 @@
  * routing and the popup's placement.
  *
  * References:
- * - `.nsh/types/nsh/base.d.ts` — `DialogProps` (`5858`, `5948-5990`)
+ * - `.nsh/types/nsh/base.d.ts` — `DialogProps` (`6481-6526`, nsh 0.6.0)
+ *   and its host props (`.nsh/types/nsh/types.d.ts` `DialogHostProps`, `1291`)
  * - `.agents/skills/nsh-development/source-code/website/docs/navigation.md:446-525`
  * - `.zcode/nsh-capability-matrix.md` — Modal layer / Keyboard focus
  *
@@ -36,6 +37,11 @@ export type ModalPlacement = 'center' | 'bottom' | 'side-start' | 'side-end' | '
  * iOS sheet swipe: `Dialog`'s `onCancel` carries no reason — `base.d.ts`
  * `onCancel?: () => void`). `backdrop`/`swipe` are for a family's own
  * scrim/swipe handler to report through the same channel.
+ *
+ * nsh 0.6.0 reports the reason on `onOpenChange`
+ * (`DialogChangeReason`: `"cancel" | "backdropPress" | "swipe"`), which only
+ * fires for a close the flags allowed; this wrapper refuses every native
+ * close, so `onCancel` stays the one report and carries no reason.
  */
 export type ModalDismissReason = 'cancel' | 'backdrop' | 'swipe'
 
