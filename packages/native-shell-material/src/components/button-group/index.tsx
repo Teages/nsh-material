@@ -1,23 +1,8 @@
 /**
- * MD3 Expressive button groups — the two published variants over the ten
- * size sets:
- *
- * - CONNECTED: related actions laid out as one silhouette (the end segments
- *   carry the outer corners, the facing edges the inner-corner morph), the
- *   group spans the surface width and its segments share it (the hub's
- *   connected width rule). `expandOnPress` adds the Expressive press-width
- *   interaction; without it a press only changes shape (the connected rule).
- * - STANDARD: independent buttons separated by the standard sets' between
- *   space, the group hugs its content (the hub's standard width rule), a press
- *   grows the held button by the published 15% multiplier while the neighbors
- *   compress (the measured-width model), and a SELECTED button flips its
- *   shape (round↔square — the hub's selected-shape rule).
- *
- * A trailing `overflow` descriptor moves the options from its index into a
- * trailing Menu (the caller decides the breakpoint; the group never observes
- * the window). The group is ONE Tab stop: arrows (the group's axis) move the
- * focus, disabled segments are skipped, Home/End are the shared roving
- * helper's contract, and wrap is off (the hub publishes no wrap row).
+ * MD3 Expressive button groups: CONNECTED (one silhouette whose segments share
+ * the surface width) and STANDARD (independent buttons that hug their content,
+ * grow the held button by the published 15% and flip the selected shape), over
+ * the five published size sets each, plus a trailing overflow menu.
  *
  * References:
  * - .agents/skills/material-design/references/components/button-groups/
@@ -25,8 +10,6 @@
  * - .agents/skills/material-design/references/components/buttons/specs.md
  * - .agents/skills/material-design/references/components/segmented-buttons/specs.md
  * - .agents/skills/material-3/references/androidx-material3/ButtonGroup.kt
- *   (the standard ButtonGroup + the overflow indicator + the connected shape
- *   defaults)
  * - .agents/skills/material-3/references/androidx-material3/tokens/
  *   {ButtonGroupSmall,ConnectedButtonGroupSmall,OutlinedSegmentedButton}Tokens.kt
  */
@@ -55,49 +38,29 @@ import {
 export * from './tokens'
 
 export type ButtonGroupSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl'
-/** The two published shapes (button-groups/specs.md "Default shape | Round, square"). */
+/** The two published shapes (specs.md "Default shape | Round, square"). */
 export type ButtonGroupShape = 'round' | 'square'
-/** The two published variants (overview/guidelines "Two variants: standard and connected"). */
+/** The two published variants (overview: "Two variants: standard and connected"). */
 export type ButtonGroupVariant = 'connected' | 'standard'
-/**
- * An icon slot: a name from ./icon (sized + colored by the component)
- * or a caller-built element (caller owns size and color).
- */
+/** An icon slot: a name (sized + colored here) or a caller element (caller owns both). */
 export type ButtonGroupIcon = IconSource | JSX.Element
 
 export interface ButtonGroupOption {
   id: string
   label?: string
-  /**
-   * What screen readers read instead of the texts inside — the name of an
-   * icon-only or `content` segment, which carries no text of its own
-   * (icon-buttons/accessibility.md: it "describes the action the button is
-   * executing", such as "Add to favorites").
-   */
+  /** The name an icon-only or `content` segment carries instead of visible text (icon-buttons/accessibility.md). */
   accessibilityLabel?: string
-  /**
-   * The action's icon: a name (recommended — colored per the selection
-   * and disabled states) or an element (caller owns its color).
-   */
+  /** The action's icon: a name (colored per the selection and disabled states) or an element (caller owns its color). */
   icon?: ButtonGroupIcon
-  /**
-   * Custom item (androidx `ButtonGroupScope.customItem`): a caller-built
-   * element rendered as the segment's ENTIRE content — it replaces the
-   * icon and label slots. The group keeps the connected geometry around
-   * it (press host, corner silhouette, selection fill, expand weight,
-   * disabled fade); the element's size and color stay the caller's.
-   */
+  /** Custom item (androidx `ButtonGroupScope.customItem`): a caller element as the segment's ENTIRE content. */
   content?: JSX.Element
   /** This segment ignores presses and shows the disabled tokens. */
   disabled?: boolean
 }
 
 /**
- * The trailing overflow descriptor (guidelines §Behavior: "Buttons at the
- * trailing edge of the button group can be customized to collapse into an
- * overflow menu at smaller breakpoints"; the androidx `overflowIndicator`).
- * The CALLER decides when (a breakpoint observation is not invented); the
- * group only moves the options and keeps their behavior.
+ * The trailing overflow descriptor (guidelines §Behavior); the CALLER decides
+ * the breakpoint.
  */
 export interface ButtonGroupOverflow {
   /** The index of the first option that collapses into the trailing menu. */
@@ -111,65 +74,30 @@ export interface ConnectedButtonGroupProps {
   ref?: ViewRef | ((node: ViewRef) => void)
   /** The action segments, in order. */
   options: ButtonGroupOption[]
-  /**
-   * Selected (last-fired) ids: one of them for single-select, any set with
-   * `multiple`. Pressing re-fires the action and reports it either way.
-   */
+  /** Selected (last-fired) ids: one for single-select, any set with `multiple`. */
   value: string[]
   /** Allow several selected segments at once (default: pick exactly one). */
   multiple?: boolean
   /** Called with the next selection after a press. */
   onChange?: (next: string[]) => void
-  /**
-   * Expressive press-expand: while pressed, a segment grows by the hub's
-   * 15% width multiplier and its neighbors compress proportionally (one
-   * native layout spring). The group then stretches to the parent's width
-   * and segments share it; without it the group hugs its content.
-   */
+  /** Expressive press-expand: the held segment grows by the hub's 15% width multiplier, neighbors compress. */
   expandOnPress?: boolean
-  /**
-   * The variant: "connected" (default — the one silhouette, spanning the
-   * surface) or "standard" (independent buttons, hugging the content; the
-   * press-width interaction and the selected-shape flip).
-   */
+  /** "connected" (default — one silhouette spanning the surface) or "standard". */
   variant?: ButtonGroupVariant
   /** "xs" 32 / "sm" 40 / "md" 56 (default) / "lg" 96 / "xl" 136 high. */
   size?: ButtonGroupSize
-  /**
-   * The resting silhouette. Default: "round" for connected (the connected
-   * set's container.shape = corner.full row) and "square" for standard (the
-   * page's standard figures). A SELECTED standard button flips round↔square
-   * (guidelines §Behavior: "A selected button should change shape from round
-   * to square, or square to round").
-   */
+  /** The resting silhouette (default round for connected, square for standard); a selected standard button flips it. */
   shape?: ButtonGroupShape
-  /**
-   * Connected only: span the surface width (default true — the hub's
-   * "connected button group should span the width of the page or surface";
-   * its segments share that width equally). `false` restores the old
-   * content-hugging group. The STANDARD variant always hugs (the hub's
-   * "standard button group hugs the width of the buttons inside").
-   */
+  /** Connected only: span the surface width (default true — the hub's connected width rule). */
   stretch?: boolean
-  /**
-   * Collapse the options from `from` onward into a trailing overflow menu
-   * (the caller decides the breakpoint; the group observes no window). The
-   * trailing trigger is a segment-shaped button (the page leaves its look to
-   * the caller; this family uses the group's own trailing segment + the
-   * more-vert glyph), labelled "More options" by default. Those options keep
-   * their disabled state and selection behavior in the menu.
-   */
+  /** Collapse the options from `from` onward into a trailing more-vert menu, keeping their state. */
   overflow?: ButtonGroupOverflow
   /**
-   * Segment arrangement: "horizontal" (default, the pinned connected
-   * look) or "vertical" — segments stacked in a column with the same
-   * tokens (2dp between-space as the rowGap, transposed silhouette
-   * corners and hitSlop). With `expandOnPress`, a vertical group shares
-   * the group's HEIGHT instead of the parent's width, so it needs a
-   * definite height from the caller (`style.height` or a sized parent).
+   * "horizontal" (default) or "vertical" — the same tokens transposed. A vertical
+   * `expandOnPress` group shares the caller's definite HEIGHT.
    */
   orientation?: 'horizontal' | 'vertical'
-  /** Extra classes, merged after the component's own (can override). */
+  /** Layout-only classes, merged after the component's own. */
   class?: string
   /** Extra style, merged over the component's own. */
   style?: any
@@ -177,20 +105,12 @@ export interface ConnectedButtonGroupProps {
   testID?: string
 }
 
-/** The public alias kept alongside the historical prop name. */
 export type ButtonGroupProps = ConnectedButtonGroupProps
 
 /**
- * The segment content metrics, from the button sets the button-groups page
- * defers to (`md.comp.button.<size>`) — cross-set values, not button-group
- * token rows, so they are renderer constants. `squareCorner` is the button
- * set's `container.shape` for the square form (md.comp.button.<size>:
- * xs/sm corner.medium, md corner.large, lg/xl corner.extraLarge).
- *
- * The XS/S rows keep the BUTTON sets' larger inner padding (12/16 — the
- * accessibility page's "Extra small and small button groups have larger
- * inner padding to ensure accessible targets") and the 48dp minimum width;
- * the 32/40 heights reach 48 through the axis hitSlop below.
+ * The segment content metrics, from the button sets the page defers to
+ * (`md.comp.button.<size>` — cross-set values, so renderer constants). The XS/S
+ * rows keep the button sets' larger inner padding and 48dp minimum.
  */
 const CONTENT = {
   xs: {
@@ -242,26 +162,13 @@ const CONTENT = {
   },
 } as const
 
-/**
- * The press-expand LayoutAnimation duration: nsh expresses a spring as a
- * damping fraction + duration, and the fraction is the standard set's live
- * `…motion.spring.damping` row; only the duration is an engineering projection
- * (≈ medium1).
- */
+/** The press-expand LayoutAnimation duration (≈ medium1; the damping fraction is the live spring row). */
 const PRESS_SPRING_DURATION = 250
 
-/**
- * Single press feedback: Android's native ripple draws the pressed state
- * (the state-layer color at the pressed alpha); other platforms render the
- * ported ./ripple ink.
- */
+/** Android draws the native ripple; other platforms render the ink. */
 const IS_ANDROID = platform.os === 'android'
 
-/**
- * Outlined container stroke (OutlinedSegmentedButtonTokens.OutlineWidth,
- * 1dp). The hub publishes no button-group color rows; the stroke is what
- * makes an unselected button a container instead of a text button.
- */
+/** `OutlinedSegmentedButtonTokens.OutlineWidth` (1dp): the hub publishes no button-group color rows. */
 const OUTLINE_WIDTH = 1
 
 /** No stroke when `outline` is null (the selected fill is the container). */
@@ -272,17 +179,8 @@ function containerOutline(outline: string | null): ViewStyle {
 }
 
 /**
- * The flex weight of segment `index` of `count` while `pressedIndex` is
- * held down (expand mode) — the spec weight model: resting 1, the pressed
- * segment 1+ratio, each neighbor 1−ratio/(count−1). The weights ride a
- * padding-free shell per segment (the engine floors a flex item's basis at
- * padding+border, so the padded segment itself would dilute the shares — see
- * the shell comment in ConnectedButtonGroup); over the shell's flexBasis-0
- * share the pressed segment therefore gains exactly the standard set's
- * multiplier of its resting width, funded proportionally by the neighbors.
- * `ratio` is the `standard.<size>.pressed.item.width.multiplier` token read by
- * the caller, so the model and its spec row cannot disagree. Exported because
- * the headless test API cannot read layout; pure, so it is safe in JSX.
+ * The expand-mode flex weight of segment `index` while `pressedIndex` is held:
+ * resting 1, pressed 1+ratio, each neighbor 1−ratio/(count−1).
  */
 export function segmentGrow(
   count: number,
@@ -300,13 +198,8 @@ export function segmentGrow(
 }
 
 /**
- * The STANDARD variant's press-width model: the held button grows by the
- * published `pressed.item.width.multiplier` (15%) of its own measured width,
- * and the neighbors together give up exactly that gain in proportion to
- * their widths — the hub's "pressing a button also affects the width of
- * adjacent buttons" (guidelines §Behavior). Pure so the model is pinned
- * independently of layout (the headless API cannot read frames); the
- * renderer applies the returned widths only while the press is held.
+ * The STANDARD press-width model: the held button grows by `ratio` of its own
+ * measured width, the neighbors give up that gain proportionally.
  */
 export function standardPressWidths(
   widths: readonly number[],
@@ -331,12 +224,8 @@ export function standardPressWidths(
 }
 
 /**
- * The CONNECTED silhouette's corner radii through the published rows: the
- * outer corners are `container.shape` (corner.full → half the height) in the
- * ROUND form; the SQUARE form derives them from the set's published
- * `inner-corner.corner-size` row (the only non-full connected corner row —
- * no invented square token). Facing edges use the rest/pressed/selected
- * inner-corner rows; `position` decides which edges are outer.
+ * The CONNECTED silhouette's radii through the published rows: outer corners
+ * are `container.shape` (round) or the `inner-corner` row (square).
  */
 export function buttonGroupSegmentRadii(
   position: 'start' | 'middle' | 'end' | 'single',
@@ -362,21 +251,13 @@ export function buttonGroupSegmentRadii(
   return segmentRadii(position, outer, inner, vertical)
 }
 
-/**
- * The STANDARD segment's single corner value: the resting shape is the
- * caller's (`round` = corner.full / half the height, `square` = the button
- * set's per-size square row), and a SELECTED button FLIPS it
- * (guidelines §Behavior: "A selected button should change shape from round
- * to square, or square to round"). Exported pure for the fixture/tests.
- */
+/** The STANDARD segment's single corner, FLIPPED when selected (guidelines §Behavior). */
 export function buttonGroupStandardRadius(
   shape: ButtonGroupShape,
   selected: boolean,
   squareRadius: number,
   fullRadius: number,
 ): number {
-  // A selected button flips the resting shape, so a square segment becomes
-  // round and a round one square.
   const useSquare = selected
     ? shape !== 'square'
     : shape === 'square'
@@ -386,18 +267,8 @@ export function buttonGroupStandardRadius(
 }
 
 /**
- * The colors of one segment for a selection/disabled state, read from the
- * component token tree (md.comp.buttonGroup.*) — null = transparent.
- *
- * This is the SAME resolver the component runs and the same paths a theme's
- * `useTheme().comp.buttonGroup.*` reads, so a caller cannot observe a
- * different value than the one painted. `tokens` is REQUIRED (a context read
- * belongs in a component body, not a parameter default) — the component
- * passes the tree it bound in its body. Exported because the headless tests
- * can only read TEXT spans (spanStyle): the fixture binds probe Texts to this
- * same resolver — the CDP probe is the visual cross-check.
- * Pure data: call it inside JSX/computed when it must be reactive (each token
- * read is tracked).
+ * The colors of one segment for a selection/disabled state, read from
+ * `md.comp.buttonGroup.*` — null = transparent.
  */
 export function buttonGroupColors(
   state: {
@@ -419,8 +290,7 @@ export function buttonGroupColors(
       outline: enabled.disabled.outline(),
       labelText: enabled.disabled.labelText.color(),
       icon: enabled.disabled.icon.color(),
-      // Unused while disabled (the engine skips hover/focus/active);
-      // reported for completeness.
+      // Unused while disabled; reported for completeness.
       stateLayer: enabled.stateLayer(),
     }
   }
@@ -433,15 +303,7 @@ export function buttonGroupColors(
   }
 }
 
-/**
- * The four-corner radii of one segment at its row position (the
- * split-button segmentRadii pattern): the group's outer silhouette
- * (first segment's start corners, last segment's end corners — a single
- * segment is all outer) stays at the full radius; every facing edge takes
- * the inner-corner token (`inner`: rest small, pressed extra-small,
- * selected full). `vertical` transposes the axis: the facing edges are
- * the BOTTOM edge of the first segment and the TOP edge of the last.
- */
+/** The four-corner radii of one segment at its row position (`vertical` transposes it). */
 function segmentRadii(
   position: 'start' | 'middle' | 'end' | 'single',
   outer: number,
@@ -488,12 +350,7 @@ function segmentRadii(
   return { borderRadius: inner }
 }
 
-/**
- * Renders an icon slot per the icon contract (name → sized + colored Icon;
- * element → untouched). A disabled element icon fades at the disabled
- * content opacity on its slot (it owns its color); named icons arrive
- * pre-colored.
- */
+/** An icon slot: a name (sized + colored here) or the caller's element (untouched, but faded when disabled). */
 function renderIconSlot(
   spec: ButtonGroupIcon | undefined,
   size: number,
@@ -513,19 +370,10 @@ function renderIconSlot(
 }
 
 /**
- * A group of related actions or options in the hub's two variants
- * (button-groups/overview.md "Two variants: standard and connected"):
- * CONNECTED — the Expressive segmented-button replacement, one silhouette
- * whose segments report single- or multi-select pressed (toggle) states;
- * STANDARD — independently spaced buttons that hug their content,
- * redistribute width on press and flip the selected button's shape
- * (button-groups/guidelines.md §Behavior).
+ * A group of related actions or options: connected (one silhouette) or
+ * standard, over the five published sizes.
  */
 export function ButtonGroup(props: ButtonGroupProps) {
-  /**
-   * The group's own component tokens (md.comp.buttonGroup.*), bound to the
-   * nearest theme (a context lookup happens once per mount).
-   */
   const md = useMaterialTheme()
   const tokens = useCompTokens<ButtonGroupTokenContract>(
     BUTTON_GROUP_TOKEN_NAME,
@@ -534,23 +382,17 @@ export function ButtonGroup(props: ButtonGroupProps) {
 
   const variant = (): ButtonGroupVariant => props.variant ?? 'connected'
   const isStandard = () => variant() === 'standard'
-  /** Round is the connected token row (corner.full); the standard figures are square. */
+  /** The shape default: round for connected, square for standard. */
   const shape = (): ButtonGroupShape =>
     props.shape ?? (isStandard()
       ? 'square'
       : 'round')
 
-  // The segment currently held down (the press width/shape interaction).
   const pressed = signal<string | null>(null)
   const overflowOpen = signal(false)
-  /** The measured natural widths, keyed by visible-segment index (standard press). */
   const measured = signal<Record<number, number>>({})
 
-  // Reactive: read per use so a later `expandOnPress` change applies (a
-  // captured const would keep the mode the component first ran with).
   const expand = () => props.expandOnPress === true
-
-  // Reactive: the segment arrangement axis (default horizontal).
   const vertical = () => props.orientation === 'vertical'
 
   // The trailing overflow split: visible [0, from), collapsed [from, …).
@@ -565,15 +407,8 @@ export function ButtonGroup(props: ButtonGroupProps) {
     : 0)
 
   /**
-   * ONE Tab stop for the group (accessibility.md §Initial focus: "The button
-   * group container is not a focusable element. Initial focus should land on
-   * the first button"; §Keyboard navigation: "Arrow keys | Navigate inside
-   * the component", "Space or Enter | Activate a focused button"). The helper
-   * gives the group its single stop (the first enabled button), arrows along
-   * the group's axis, skipping disabled, and (its own shared contract, as
-   * adopted by the rail/list/chip group) Home/End. Wrap is OFF: the page's
-   * keyboard table publishes no wrap row and the pinned AndroidX group is a
-   * plain focus traversal that does not wrap.
+   * ONE Tab stop for the group (accessibility.md §Initial focus, §Keyboard
+   * navigation). Wrap is OFF: the page publishes no wrap row.
    */
   const roving = rovingFocus({
     count: groupItems,
@@ -586,10 +421,8 @@ export function ButtonGroup(props: ButtonGroupProps) {
   })
 
   /**
-   * Web drops the keyboard focus onto the body when a stop loses
-   * `focusable` (the host blurs it, and `focus()` no-ops until the next
-   * stop's tabIndex is 0). The group's session stays up across that
-   * handoff, and the new stop is focused after the commit.
+   * Web drops the focus onto the body when a stop loses `focusable` (the host
+   * blurs it, `focus()` no-ops until the next tabIndex is set).
    */
   const segmentNodes: (ViewRef | undefined)[] = []
   let keyboardInside = false
@@ -618,8 +451,7 @@ export function ButtonGroup(props: ButtonGroupProps) {
     cleanup(() => clearTimeout(timer))
   })
 
-  // The pressed segment's visible index (−1 when none). The connected's
-  // expand weights and the standard's measured-width model both key off it.
+  // The pressed segment's visible index (−1 when none).
   const pressedIndex = computed(() => {
     const id = pressed()
     return id === null
@@ -628,24 +460,16 @@ export function ButtonGroup(props: ButtonGroupProps) {
   })
 
   /**
-   * The connected width rule (guidelines §Behavior: "The connected button
-   * group should span the width of the page or surface it's placed on,
-   * increasing the button widths inside"): the group spans by default and its
-   * segments share the width equally (the weight shells). `stretch={false}`
-   * is the explicit old hug; `expandOnPress` implies the span (the existing
-   * expressive behavior). The STANDARD variant always hugs (the same page:
-   * "The standard button group hugs the width of the buttons inside").
+   * The connected width rule (guidelines §Behavior: it "should span the width of
+   * the page or surface"): stretched by default; STANDARD always hugs.
    */
   const stretched = () => !isStandard() && !vertical() && (props.stretch !== false || expand())
-  /** The weight shells: the stretched connected row, or the vertical expand pool. */
   const shells = () => !isStandard() && (stretched() || (vertical() && expand()))
 
   /**
-   * The standard press-width model over the MEASURED segment widths (the
-   * page: "pressing a button also affects the width of adjacent buttons"): a
-   * hug group has no definite width to share, so the natural widths come from
-   * each row's own onLayout frame; until measured, a press reports without a
-   * width animation. The pure model is exported and pinned independently.
+   * The standard press-width model over the MEASURED widths: a hug group has no
+   * definite width to share, and until every row reports one a press animates
+   * no width.
    */
   const standardWidths = computed(() => {
     if (!isStandard() || pressedIndex() < 0)
@@ -657,21 +481,15 @@ export function ButtonGroup(props: ButtonGroupProps) {
     return standardPressWidths(widths, pressedIndex(), s().widthMultiplier)
   })
 
-  /**
-   * The one LayoutAnimation config used for both the expand and the release
-   * commit: the damping fraction is the standard set's live spring token, the
-   * duration PRESS_SPRING_DURATION.
-   */
+  /** The one LayoutAnimation config for the expand and the release commit. */
   const pressLayoutSpring = (): import('nsh').LayoutAnimationConfig => ({
     duration: PRESS_SPRING_DURATION,
     // eslint-disable-next-line ts/no-use-before-define -- `s` is a body-scoped computed read lazily
     update: { type: 'spring', springDamping: s().pressSpring.damping },
   })
 
-  /** Announces the frame change, then grows/compresses (the connected expand). */
   const setPressed = (id: string | null) => {
     if (isStandard()) {
-      // The standard's widths transition natively; the pressed id drives them.
       pressed.set(id)
       return
     }
@@ -682,7 +500,6 @@ export function ButtonGroup(props: ButtonGroupProps) {
     pressed.set(id)
   }
 
-  /** The shared press action (the segments AND the overflow menu rows). */
   const pressOption = (option: ButtonGroupOption) => {
     if (option.disabled)
       return
@@ -700,10 +517,7 @@ export function ButtonGroup(props: ButtonGroupProps) {
     }
   }
 
-  // Body runs once: the size row resolves through a computed so a dynamic
-  // `size` prop still re-resolves BOTH the hub geometry tokens and the
-  // cross-set content metrics. Geometry values are already numbers (the
-  // contract resolves container-relative corners).
+  // A computed so a dynamic `size` re-resolves the hub geometry and content metrics.
   const s = computed(() => {
     const key = BUTTON_GROUP_SIZE_TOKENS[props.size ?? 'md']
     const connected = tokens.connected[key]
@@ -735,12 +549,7 @@ export function ButtonGroup(props: ButtonGroupProps) {
     }
   })
 
-  /**
-   * The 48dp target lift stays OFF the between-segment axis so it never
-   * pushes a touch target into a neighbor: horizontally the lift is
-   * VERTICAL only (the 40dp sm size gains 4pt top/bottom); vertically
-   * arranged, it lifts LEFT/RIGHT only (the neighbors are above/below).
-   */
+  /** The 48dp target lift stays off the between-segment axis: top/bottom on a row, left/right in a column. */
   const axisSlop = (height: number): Record<string, number> | undefined => {
     const v = hitSlopForTarget(height, height)
     if (v === undefined)
@@ -750,18 +559,12 @@ export function ButtonGroup(props: ButtonGroupProps) {
       : { top: v, bottom: v }
   }
 
-  /** The segment transition (the standard set's spring; reduced motion lands). */
   const morph = () => ({
     ...springTransition(s().pressSpring, bezierFrom(md, 'standard')),
     ...noTransitionWhenReduced(),
   })
 
-  /**
-   * The connected silhouette's radius rows (the square form derives its outer
-   * corners from the published inner-corner row — see
-   * buttonGroupSegmentRadii). The standard variant uses one radius per
-   * segment and flips it on selection.
-   */
+  /** The radius rows of the connected silhouette (the square form takes theirs from `inner-corner`). */
   const connectedRows = () => ({
     outer: s().outerCorner,
     inner: s().innerCorner,
@@ -770,12 +573,10 @@ export function ButtonGroup(props: ButtonGroupProps) {
   })
   const squareRadius = () => cornerRadiusFrom(md, s().squareCorner, s().height)
 
-  // The trailing overflow trigger's node (the Menu anchor) and its ripple.
   let triggerNode: ViewRef | undefined
   const triggerRipple = createRipple()
   const triggerColors = () => buttonGroupColors({ selected: false }, tokens)
 
-  /** The trailing overflow trigger: the group's trailing segment + more-vert. */
   const overflowTrigger = () => {
     const at = groupItems() - 1
     const ri = roving.itemProps(at)
@@ -865,7 +666,7 @@ export function ButtonGroup(props: ButtonGroupProps) {
         <Icon name="more-vert" size={s().iconSize} color={triggerColors().icon} />
       </View>
     )
-    // The trigger shares the connected width like any segment.
+    // The trigger shares the connected width.
     return shells()
       ? (
           <View style={{ flexBasis: 0, flexGrow: 1, alignItems: 'stretch' }}>
@@ -875,7 +676,6 @@ export function ButtonGroup(props: ButtonGroupProps) {
       : segment
   }
 
-  /** The trailing overflow Menu (the collapsed options keep their behavior). */
   const overflowMenu = () => (
     <Menu
       open={overflowOpen()}
@@ -911,10 +711,9 @@ export function ButtonGroup(props: ButtonGroupProps) {
   return (
     <>
       <View
-        // Spread, never `ref={props.ref}`: the compiler writes a ref value
-        // that is neither a signal nor a function back into `props`, and a
-        // props object (a spread/merge proxy here) is read-only — the write
-        // throws. Absent from the spread when the caller passed none.
+        // NOTE: spread, never `ref={props.ref}` — the compiler writes a ref
+        // value neither signal nor function back into the read-only props
+        // proxy and the write throws.
         {...(props.ref
           ? { ref: props.ref }
           : {})}
@@ -922,9 +721,7 @@ export function ButtonGroup(props: ButtonGroupProps) {
         class={props.class}
         style={[
           {
-            // The segment arrangement axis. The gap is the variant's
-            // between-space row (connected 2dp; standard 18/12/8/8/8dp — the
-            // larger XS/S paddings the a11y target rule asks for).
+            // The gap is the variant's between-space row (standard XS/S carry the a11y padding).
             flexDirection: vertical()
               ? 'column'
               : 'row',
@@ -935,9 +732,6 @@ export function ButtonGroup(props: ButtonGroupProps) {
             rowGap: vertical()
               ? s().betweenSpace
               : 0,
-            // The connected variant spans the surface width (the hub's width
-            // rule); the standard hugs its buttons; `stretch={false}` is the
-            // explicit connected opt-out.
             alignSelf: stretched()
               ? 'stretch'
               : 'flex-start',
@@ -947,9 +741,6 @@ export function ButtonGroup(props: ButtonGroupProps) {
       >
         <Each of={visibleOptions()} key={o => o.id}>
           {(o, index) => {
-            // Per-row state — runs once per row; rows persist across
-            // selection changes, so the ripple instance and the segment's
-            // accessor closures live for the row's lifetime.
             const ripple = createRipple()
             const segDisabled = () => o().disabled === true
             const segSelected = () => props.value.includes(o().id)
@@ -958,15 +749,10 @@ export function ButtonGroup(props: ButtonGroupProps) {
                 selected: segSelected(),
                 disabled: segDisabled(),
               }, tokens)
-            /**
-             * The flat state-layer for hover/focus (theme helper: the
-             * unselected container is transparent, so the layer renders
-             * semi-transparent over the app surface; the selected segment
-             * gets the layer pre-blended into its fill).
-             */
+            /** The flat state layer: transparent over an unselected container, pre-blended into a selected fill. */
             const layered = (alpha: number): string =>
               stateLayerBackground(colors().container, colors().stateLayer, alpha)
-            /** This row's position in the group (the overflow trigger is the end). */
+            /** This row's position (the overflow trigger is the end). */
             const position = (): 'start' | 'middle' | 'end' | 'single' =>
               index() === 0
                 ? groupItems() === 1
@@ -981,11 +767,7 @@ export function ButtonGroup(props: ButtonGroupProps) {
               squareRadius(),
               s().height / 2,
             )
-            /**
-             * The segment's corner mask: the connected silhouette (or its
-             * square derivation) or the standard's single radius; `held` is
-             * the pressed inner-corner row (the connected activeStyle).
-             */
+            /** The segment's corner mask; `held` takes the pressed inner-corner row. */
             const mask = (held: boolean): ViewStyle => isStandard()
               ? {
                   borderRadius: standardRadius(),
@@ -999,18 +781,16 @@ export function ButtonGroup(props: ButtonGroupProps) {
                   vertical(),
                 )
             const rovingItem = roving.itemProps(index())
-            /** The standard's pressed width target (undefined outside a press). */
             const pressedWidth = () => isStandard()
               ? standardWidths()?.[index()]
               : undefined
             const width = () => shells() && !vertical()
               ? '100%'
               : pressedWidth()
-            // The press host (visual segment). In the shell modes it is
-            // wrapped in the weight shell below; the testID stays here so
-            // tests target the same node either way. It reports `pressed` —
-            // ARIA's aria-pressed on the button role (nsh's toggle-button
-            // mapping, and what the web platform encodes).
+            // The press host (visual segment), wrapped in the weight shell in
+            // shell modes; the testID stays here either way. NOTE: it reports
+            // `pressed` — aria-pressed on the button role (nsh's toggle-button
+            // mapping); `checked` is not a button-role state.
             const segment = (
               <View
                 ref={(node) => {
@@ -1049,12 +829,9 @@ export function ButtonGroup(props: ButtonGroupProps) {
                 }}
                 onLayout={(e: { bounds: Bounds }) => {
                   ripple.touchProps.onLayout(e)
-                  // The standard press model needs the natural widths; the
-                  // connected's weights do not read frames.
                   if (isStandard() && pressed() === null) {
-                    // Resting widths only. A press frame is the 15% model's
-                    // output; recording it multiplies the held button again
-                    // on every layout (the width runs away to the engine max).
+                    // Resting widths only: recording a press frame feeds the 15%
+                    // model its own output and the width runs away on every layout.
                     const width = e.bounds.size.width
                     measured.update(m => m[index()] === width
                       ? m
@@ -1075,9 +852,7 @@ export function ButtonGroup(props: ButtonGroupProps) {
                 }}
                 style={[
                   {
-                    // Shell modes fill their weight shell along the shared
-                    // axis; outside them the size token applies. The standard
-                    // press replaces the width with the measured target.
+                    // Shell modes fill the weight shell; the standard press replaces the width.
                     height: shells() && vertical()
                       ? '100%'
                       : s().height,
@@ -1094,7 +869,6 @@ export function ButtonGroup(props: ButtonGroupProps) {
                       ? 'backgroundColor, borderRadius, width'
                       : 'backgroundColor, borderRadius',
                     ...morph(),
-                    // Clips this segment's ink to its own rounded frame.
                     overflow: 'hidden',
                     width: width(),
                   },
@@ -1108,17 +882,12 @@ export function ButtonGroup(props: ButtonGroupProps) {
                 }}
                 activeStyle={mask(true)}
               >
-                {/* The pressed ink (non-Android): clipped by this segment's
-                    own rounded frame; color = the segment's state-layer
-                    color, selection-aware. */}
+                {/* The pressed ink (non-Android), clipped by this segment's own frame. */}
                 {IS_ANDROID
                   ? null
                   : ripple.ink(colors().stateLayer)}
-                {/* Custom item: the caller's element IS the content (the
-                    icon/label slots yield). It rides the managed chrome —
-                    press host, silhouette, selection fill, expand weight —
-                    and fades at the disabled content opacity when disabled
-                    (the element-icon contract: the caller owns its color). */}
+                {/* Custom item: the caller's element IS the content, riding the
+                    managed chrome and fading at the disabled content opacity. */}
                 {o().content != null
                   ? (
                       segDisabled()
@@ -1158,12 +927,9 @@ export function ButtonGroup(props: ButtonGroupProps) {
                     )}
               </View>
             )
-            // The weight shell: carries the spec weights over a flexBasis-0
-            // share of the group's width (connected stretch) or of the
-            // caller's definite height (vertical expand) — it MUST stay free
-            // of padding and border (the layout engine floors a flex item's
-            // basis at padding+border). Outside the shell modes the segment
-            // sizes itself (the standard hug).
+            // The weight shell: the spec weights ride a flexBasis-0 share, so it
+            // MUST stay free of padding and border (the engine floors a flex item's
+            // basis at padding+border).
             return shells()
               ? (
                   <View
@@ -1194,11 +960,7 @@ export function ButtonGroup(props: ButtonGroupProps) {
   )
 }
 
-/**
- * The historical export: the connected variant kept as an alias of the new
- * `ButtonGroup` (the default variant; the wrapper pins it so existing call
- * sites do not depend on the default).
- */
+/** The historical export: `ButtonGroup` with the variant pinned to connected. */
 export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
   return <ButtonGroup {...props} variant="connected" />
 }

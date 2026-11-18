@@ -2,28 +2,10 @@
  * MD3 Expressive segmented buttons: a connected group of selectable segments
  * (single- or multi-select), each its own press host with a resident check.
  *
- * Accessibility (hub labeling): the SELECTION MODE picks the roles — a
- * single-select group is a `radiogroup` of `radio` segments, a multi-select
- * group a `group` of `checkbox` segments — and both carry `checked` (ARIA's
- * state for those roles; `selected` would encode aria-selected, which neither
- * takes, and `pressed` is the button-group family's toggle idiom). A
- * segment's name is its visible label, or `accessibilityLabel` for the
- * icon-only case the hub describes ("the accessibility label describes the
- * action that the button is expressing").
- *
- * Keyboard (segmented-buttons/accessibility.md "Initial focus" and "Keyboard
- * navigation"): the group is ONE Tab stop and Left/Right move the focus
- * between segments through foundation/roving-focus (the R19 button-group
- * pattern) — disabled segments are skipped and the focus movement does NOT
- * change the selection (the page selects with Space/Enter, which nsh's
- * focused pressable view already activates; no keymap is bound, so a segment
- * cannot be pressed twice). The initial stop is the first enabled segment
- * for both selection modes, whether or not it is selected. Home/End and the
- * wrap behaviour are the shared helper's contract — the page publishes
- * neither, so this group keeps `wrap: false` like its button-group sibling.
- * On web, dropping `focusable` blurs the stop before the next one's tabIndex
- * is 0 (`focus()` no-ops), so the handoff keeps the session and focuses the
- * new stop after the commit.
+ * NOTE: the SELECTION MODE picks the roles — single-select is a `radiogroup` of
+ * `radio` segments, multi-select a `group` of `checkbox` segments — and both
+ * report `checked` (ARIA's state for those roles; `pressed` is the button-group
+ * idiom). A segment's name is its label, or `accessibilityLabel` when icon-only.
  *
  * References:
  * - .agents/skills/material-design/references/components/segmented-buttons/
@@ -54,27 +36,15 @@ import {
 
 export * from './tokens'
 
-/**
- * An icon slot: a name from ./icon (sized + colored by the component)
- * or a caller-built element (caller owns size and color).
- */
+/** An icon slot: a name (sized + colored here) or a caller element (caller owns both). */
 export type SegmentedButtonIcon = IconSource | JSX.Element
 
 export interface SegmentedButtonOption {
   id: string
   label?: string
-  /**
-   * What screen readers read for this segment. Defaults to `label`; an
-   * ICON-ONLY segment has no visible text, so the hub requires one that
-   * "describes the action that the button is expressing" (e.g. "Inexpensive"
-   * for one currency symbol).
-   */
+  /** What screen readers read for this segment (defaults to `label`); an ICON-ONLY segment needs one. */
   accessibilityLabel?: string
-  /**
-   * Leading icon: a name (recommended — colored per the selection and
-   * disabled states) or an element (caller owns its color). Replaced by
-   * the selection check while selected.
-   */
+  /** Leading icon: a name (colored per state) or an element (caller owns its color); replaced by the check while selected. */
   icon?: SegmentedButtonIcon
   /** This segment ignores presses and shows the disabled tokens. */
   disabled?: boolean
@@ -88,13 +58,9 @@ export interface SegmentedButtonProps {
   /** Allow several selected segments at once (default: pick exactly one). */
   multiple?: boolean
   /**
-   * The group's name (e.g. "Sort by"), announced as the `radiogroup`'s
-   * (single-select) or `group`'s (multi-select) label — the hub's
-   * "The label is Radiogroup / Checkbox" plus the surrounding context.
-   * PLATFORM LIMIT(iOS): nsh's iOS layer makes any labeled view ONE element
-   * and `radiogroup` is not one of its container roles, so a single-select
-   * group stays unnamed there (a `group` is a container and keeps its
-   * segments on every platform).
+   * The group's name (e.g. "Sort by"), announced as the `radiogroup`'s or
+   * `group`'s label. PLATFORM LIMIT(iOS): a labeled view is ONE element there and
+   * `radiogroup` is not a container role, so a single-select group stays unnamed.
    */
   label?: string
   /** Called with the next selection after a press. */
@@ -113,22 +79,17 @@ const ICON_LABEL_GAP = 8
 /** androidx `ButtonDefaults.MinWidth` per segment; not in the hub tables. */
 const MIN_SEGMENT_WIDTH = 58
 /**
- * specs.md Focused › Focus indicator: 3dp secondary, 2dp outside the segment.
- * The pinned `md.sys.state.focusIndicator` rows are null, so these are the
- * fallback when a theme has not assigned the token.
+ * specs.md Focused › Focus indicator: 3dp secondary, 2dp outside. The pinned
+ * `md.sys.state.focusIndicator` rows are null, so these are the fallback.
  */
 const FOCUS_RING_THICKNESS = 3
 const FOCUS_RING_OFFSET = 2
 
 /** Android draws the native ripple; other platforms render the ink. */
 const IS_ANDROID = platform.os === 'android'
-/** iOS: the one platform that cannot carry a labeled `radiogroup` (see `label`). */
+/** iOS cannot carry a labeled `radiogroup` (see `label`). */
 const IS_IOS = platform.os === 'ios'
 
-/**
- * One interaction row as the renderer consumes it: the state layer's color
- * plus the opacity the hub keeps on the sys row.
- */
 export interface SegmentedButtonLayer {
   color: string
   opacity: number
@@ -136,17 +97,9 @@ export interface SegmentedButtonLayer {
 
 /**
  * The resolved colors of one segment for a selection/disabled state, read from
- * the component token tree (`md.comp.outlinedSegmentedButton.*`) — a null
- * container is transparent. `tokens` is required (a context read belongs in a
- * component body); call it inside JSX/computed to stay reactive.
- *
- * Exported because the headless tests can only read TEXT spans: the fixture
- * binds probe Texts to this same resolver.
+ * `md.comp.outlinedSegmentedButton.*` — a null container is transparent.
  */
-/**
- * The live interaction whose label/icon rows paint (hub names
- * `hovered`/`focused`/`pressed`).
- */
+/** The live interaction whose label/icon rows paint. */
 export type SegmentedButtonInteraction = 'rest' | 'hover' | 'focus' | 'pressed'
 
 export function segmentedButtonColors(
@@ -160,11 +113,7 @@ export function segmentedButtonColors(
   container: string | null
   labelText: string
   icon: string
-  /**
-   * The per-segment `borderLeftColor` is a STATIC style channel, so the
-   * resolver reports the outline's static color; the group border reads the
-   * animated node directly (`groupOutlineColor`).
-   */
+  /** Reports the outline's static color: the per-segment border is a static style channel. */
   outline: string
   labelOpacity: number
   iconOpacity: number
@@ -191,8 +140,7 @@ export function segmentedButtonColors(
     withAlpha(tokens.disabled.outline.color(), tokens.disabled.outline.opacity())
   if (state.disabled) {
     return {
-      // androidx DisabledActiveContainerColor: selected keeps its fill,
-      // unselected stays transparent (the hub has no disabled container row).
+      // androidx DisabledActiveContainerColor: selected keeps its fill.
       container: state.selected
         ? tokens.disabled.container.color()
         : null,
@@ -201,8 +149,7 @@ export function segmentedButtonColors(
       outline: disabledOutline(),
       labelOpacity: tokens.disabled.labelText.opacity(),
       iconOpacity: tokens.disabled.icon.opacity(),
-      // Unused while disabled (the engine skips hover/focus/active); reported
-      // for completeness.
+      // Unused while disabled; reported for completeness.
       ...layers(enabled),
     }
   }
@@ -221,10 +168,7 @@ export function segmentedButtonColors(
   }
 }
 
-/**
- * Renders an icon slot per the icon contract (name → sized + colored Icon;
- * element → untouched).
- */
+/** An icon slot: a name (sized + colored here) or the caller's element, untouched. */
 function renderIconSlot(
   spec: SegmentedButtonIcon | undefined,
   size: number,
@@ -237,10 +181,7 @@ function renderIconSlot(
     : spec
 }
 
-/**
- * The group outline: the outline row while any segment is enabled, the
- * disabled row when ALL are (the shared border follows the enabled majority).
- */
+/** The group outline: the disabled row when ALL segments are (the border follows the enabled majority). */
 function groupOutlineColor(
   allDisabled: boolean,
   tokens: ComponentTokenTree<SegmentedButtonTokenContract>,
@@ -251,9 +192,8 @@ function groupOutlineColor(
 }
 
 /**
- * The hub's `focus.indicator.*` ring as an nsh OUTLINE. Thickness and offset
- * fall back to the specs.md 3dp / 2dp rows while the pinned sys values are
- * null; a theme that assigns the tokens wins.
+ * The hub's focus ring as an nsh OUTLINE; 3dp / 2dp fall back while the pinned
+ * sys values are null.
  */
 export function segmentedButtonFocusIndicator(
   tokens: ComponentTokenTree<SegmentedButtonTokenContract>,
@@ -267,11 +207,9 @@ export function segmentedButtonFocusIndicator(
 }
 
 /**
- * The segment width the selection must fit in: the visible content, plus the
- * check slot (icon + gap) while that slot is not already in the layout, and
- * at least the segment minimum. Equal segments then share the widest of these
- * so a check appearing does not change the row (specs.md "Segment width").
- * Exported for the width-rule test; the headless suite cannot read frames.
+ * The width the selection must fit in: the visible content plus the check slot
+ * when it is not already laid out, at least the segment minimum (specs.md
+ * "Segment width"); equal segments share the widest.
  */
 export function reservedSegmentWidth(
   visible: number,
@@ -285,7 +223,6 @@ export function reservedSegmentWidth(
   return Math.max(Math.round(reserved), MIN_SEGMENT_WIDTH)
 }
 
-/** The shared segment width, once every segment has reported a reserved width. */
 export function equalSegmentWidth(widths: readonly number[], count: number): number | undefined {
   if (count <= 0)
     return undefined
@@ -301,12 +238,8 @@ export function equalSegmentWidth(widths: readonly number[], count: number): num
 }
 
 /**
- * A segment's leading slot: the selection check is resident and springs in
- * (scale + opacity, fastEffects) when the segment selects, fading out over
- * the exit pairing (`exitOverlayFrom`) when it deselects. With a leading `icon` the two share one
- * slot (the icon unmounts while selected); without one the check occupies its
- * slot only while selected. A disabled element icon fades at the content
- * opacity (it owns its color); named icons arrive pre-colored.
+ * A segment's leading slot: the check is resident and springs in on select,
+ * fading out on deselect. With a leading `icon` the two share one slot.
  */
 function SegmentLead(props: {
   selected: boolean
@@ -393,10 +326,8 @@ export function SegmentedButton(props: SegmentedButtonProps) {
   const md = useMaterialTheme()
 
   /**
-   * The symmetric hitSlop would push a segment's touch target into its
-   * neighbors (the group is connected), so the 48dp target is lifted
-   * VERTICALLY only. The border sits inside the 40dp frame, so the slop is
-   * computed from the inner box and still reaches 48 around the control.
+   * The symmetric hitSlop would push a touch target into the connected
+   * neighbor, so the 48dp lift is VERTICAL only.
    */
   const verticalSlop = (height: number): { top: number, bottom: number } | undefined => {
     const v = hitSlopForTarget(height, height)
@@ -406,36 +337,27 @@ export function SegmentedButton(props: SegmentedButtonProps) {
   }
 
   /**
-   * specs.md Height 40dp with a 1dp outline: the border is outside the content
-   * box, so the segments are inset by the stroke and the group's frame stays
-   * 40. The end radii follow the stroke's inner edge.
+   * specs.md Height 40dp with a 1dp outline: the border sits outside the content
+   * box, so the segments are inset by the stroke.
    */
   const innerHeight = () => tokens.container.height() - tokens.outline.width() * 2
   const innerRadius = () => Math.max(0, tokens.container.shape() - tokens.outline.width())
 
   /**
-   * The group's roving focus (the R19 button-group pattern): ONE Tab stop,
-   * Left/Right between segments, disabled skipped. Both selection modes enter
-   * on the first enabled segment (accessibility.md "Initial focus"), selected
-   * or not. The focus movement never selects — Space/Enter on the focused
-   * segment press it natively, and no keymap is bound, so a press cannot
-   * fire twice.
+   * The group's roving focus: ONE Tab stop, Left/Right between segments (disabled
+   * skipped), entering on the first enabled segment (accessibility.md).
    */
   const roving = rovingFocus({
     count: () => props.options.length,
     orientation: 'horizontal',
-    // The page publishes no wrapping rule; the sibling button group's `wrap:
-    // false` is the house contract (Home/End are the helper's own).
+    // The page publishes no wrapping rule; `wrap: false` is the house contract.
     wrap: false,
     disabled: index => props.options[index]?.disabled === true,
   })
 
   /**
-   * Web drops the keyboard focus onto the body when a stop loses `focusable`
-   * (the host blurs it, and `focus()` no-ops until the next stop's tabIndex
-   * is 0). The group's session stays up across that handoff, and the new
-   * stop is focused after the commit — otherwise Enter never reaches it and
-   * the focus layer sticks on the segment that was blurred without a clear.
+   * Web drops the focus onto the body when a stop loses `focusable` (the host
+   * blurs it; `focus()` no-ops until the next tabIndex is set).
    */
   const segmentNodes: (ViewRef | undefined)[] = []
   /** The segment whose keyboard focus the layer and ring follow (-1: none). */
@@ -466,17 +388,14 @@ export function SegmentedButton(props: SegmentedButtonProps) {
     cleanup(() => clearTimeout(timer))
   })
 
-  /** Reserved content widths; the shells share the widest once every row reports. */
   const measured = signal<number[]>([])
   const segmentWidth = () => equalSegmentWidth(measured(), props.options.length)
 
-  /** Where each shell sits, so the focus ring can be drawn outside the clip. */
   const frames = signal<Array<{ x: number, width: number } | undefined>>([])
   /**
-   * The ring on the focused segment's measured shell, outside the row's clip.
-   * A projected frame cannot carry `focusVisibleStyle`, so the segment's own
-   * `onFocus` signal stands in for the keyboard gate (a press never focuses a
-   * segment; the arrows and Tab do).
+   * The ring on the focused segment's measured shell, outside the row's clip. A
+   * projected frame cannot carry `focusVisibleStyle`, so the row's `onFocus`
+   * signal stands in for the keyboard gate.
    */
   const focusRing = () => {
     const index = keyFocus()
@@ -508,11 +427,7 @@ export function SegmentedButton(props: SegmentedButtonProps) {
   return (
     <View style={{ alignSelf: 'flex-start', position: 'relative' }}>
       <View
-        // The group's role follows the selection mode (hub labeling: a
-        // single-select group is a Radiogroup, a multi-select set is a
-        // Checkbox set) — the radio/checkbox segments inside need it, and nsh
-        // encodes `group` as a real container on iOS, `radiogroup` as its
-        // RadioGroup class on Android.
+        // The group's role follows the selection mode (Radiogroup vs Checkbox set).
         role={props.multiple
           ? 'group'
           : 'radiogroup'}
@@ -525,9 +440,7 @@ export function SegmentedButton(props: SegmentedButtonProps) {
           {
             flexDirection: 'row',
             alignItems: 'stretch',
-            // Clips the end segments' ink at the pill's rounded corners.
-            // The focus ring is a sibling of this view so the clip does not
-            // eat the 2dp outer offset.
+            // Clips the end segments' ink; the focus ring is a sibling outside it.
             overflow: 'hidden',
             borderRadius: tokens.container.shape(),
             borderWidth: tokens.outline.width(),
@@ -535,27 +448,20 @@ export function SegmentedButton(props: SegmentedButtonProps) {
               props.options.every(o => o.disabled === true),
               tokens,
             ),
-            // No group fill: unselected containers are transparent per the
-            // token set.
           },
           props.style,
         ]}
       >
         <Each of={props.options} key={o => o.id}>
           {(o, index) => {
-          // Per-row state — runs once per row; rows persist across
-          // selection changes, so the ripple instance and the segment's
-          // accessor closures live for the row's lifetime.
             const ripple = createRipple()
             const segDisabled = () => o().disabled === true
             const segSelected = () => props.value.includes(o().id)
-            /** The live interaction for the per-state label/icon rows. */
             const hovered = signal(false)
             const pressed = signal(false)
             /**
-             * Keyboard focus only while this row is the stop. Gating on the
-             * roving index drops a layer the web host left behind when it
-             * blurred the previous stop without a matching focus event.
+             * Keyboard focus only while this row is the stop (the web host can leave
+             * a layer behind when it blurs a stop without a focus event).
              */
             const showFocus = () =>
               !segDisabled() && keyFocus() === index() && roving.isStop(index())
@@ -578,11 +484,7 @@ export function SegmentedButton(props: SegmentedButtonProps) {
                 },
                 tokens,
               )
-            /**
-             * The flat state-layer composite for one interaction row: the
-             * selected segment's opaque container gets a pre-blended background,
-             * the transparent unselected one a semi-transparent layer color.
-             */
+            /** The flat state-layer composite: pre-blended into a selected container, semi-transparent over a transparent one. */
             const layered = (layer: SegmentedButtonLayer): string =>
               stateLayerBackground(colors().container, layer.color, layer.opacity)
 
@@ -594,18 +496,15 @@ export function SegmentedButton(props: SegmentedButtonProps) {
             return (
               <View
                 ref={(node) => {
-                // The row's node is the roving movement's target (the pressed
-                // ink measures through onLayout, not this ref).
                   rovingItem.ref(node)
                   segmentNodes[at] = node
                 }}
-                // ARIA by selection mode (header): radio in a radiogroup,
-                // checkbox in a multi-select set; both carry `checked`.
+                // ARIA by selection mode: radio in a radiogroup, checkbox in a group.
                 role={props.multiple
                   ? 'checkbox'
                   : 'radio'}
                 // One Tab stop for the whole group: only the roving item is
-                // focusable (a disabled segment is never the stop).
+                // focusable.
                 focusable={roving.isStop(index())}
                 accessibilityLabel={o().accessibilityLabel ?? o().label}
                 disabled={segDisabled()}
@@ -644,8 +543,6 @@ export function SegmentedButton(props: SegmentedButtonProps) {
                   hovered.set(false)
                 }}
                 onFocus={() => {
-                // The roving wiring runs WITH the row's focus state — the
-                // focus looks (and the group's keymap gate) must both see it.
                   onItemFocus(() => rovingItem.onFocus())
                   if (!segDisabled())
                     keyFocus.set(index())
@@ -696,8 +593,7 @@ export function SegmentedButton(props: SegmentedButtonProps) {
                       : colors().container ?? undefined,
                     transitionProperty: 'backgroundColor',
                     ...springTransition(springFrom(md, 'fastEffects'), bezierFrom(md, 'standard')),
-                    // Clips this segment's ink. End segments follow the stroke's
-                    // inner corner; the group's clip finishes the pill.
+                    // Clips this segment's ink; the group's clip finishes the pill.
                     overflow: 'hidden',
                     borderTopLeftRadius: at === 0
                       ? endRadius
@@ -717,9 +613,7 @@ export function SegmentedButton(props: SegmentedButtonProps) {
                   backgroundColor: layered(colors().hover),
                 }}
               >
-                {/* The pressed ink (non-Android): clipped by this segment's
-                  own frame; color = the segment's state-layer color,
-                  selection-aware. */}
+                {/* The pressed ink (non-Android), clipped by this segment's own frame. */}
                 {IS_ANDROID
                   ? null
                   : ripple.ink(colors().pressed.color)}

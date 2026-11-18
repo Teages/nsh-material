@@ -7,25 +7,11 @@
  * - .agents/skills/material-3/references/androidx-material3/Checkbox.kt
  * - .agents/skills/material-3/references/androidx-material3/tokens/CheckboxTokens.kt
  *
- * The pressed state layers are SWAPPED vs hover/focus (an unchecked press
- * layers primary — the color the box becomes — a checked press on-surface):
- * the hub rows win over androidx, which colors the ripple with the box color.
- * One hub row is normalized: `selected.disabled.container.outline.width` is
- * published as `selected.disabled.outline.width` (same 0dp value).
- *
- * Override paths:
- *
- *   md.comp.checkbox.container.{width,height,size,shape}
- *   md.comp.checkbox.icon.size
- *   md.comp.checkbox.state-layer.{size,shape}
- *   md.comp.checkbox.focus.indicator.{color,thickness,outline.offset}
- *   md.comp.checkbox.<unselected|selected>.{container.color,outline.{color,width},icon.color}
- *   md.comp.checkbox.<unselected|selected>.<hover|focus|pressed>.
- *       {container.color,outline.{color,width},icon.color,stateLayer.{color,opacity}}
- *   md.comp.checkbox.<unselected|selected>.disabled.
- *       {container.{color,opacity},outline.{color,width},icon.{color,opacity}}
- *   md.comp.checkbox.error.<unselected|selected>.{…same enabled shape…}
- *   md.comp.checkbox.error.<hover|focus|pressed>.stateLayer.{color,opacity}
+ * NOTE: the pressed state layers are SWAPPED vs hover/focus (an unchecked press
+ * layers primary, a checked press on-surface) — androidx colors the ripple with
+ * the box color. One hub row is normalized onto the renderer's path:
+ * `selected.disabled.container.outline.width` is read as
+ * `selected.disabled.outline.width` (same 0dp).
  */
 
 import type {
@@ -36,40 +22,30 @@ import type {
 import { withAlpha } from '../../foundation/style'
 import { colorRef as sharedColorRef } from '../../foundation/token/component-refs'
 import { derive } from '../../foundation/token/component-tokens'
-/** One enabled row's shared slots (`container`, `outline`, `icon`). */
+
 export interface CheckboxRowTokenContract {
   container: { color: AnimatedColor | null }
   outline: { color: AnimatedColor | null, width: number }
   icon: { color: StaticColor }
 }
 
-/**
- * One interaction row: the enabled slots plus the state layer's color and
- * opacity as separate tokens.
- */
+/** One interaction row: the enabled slots plus the split state-layer color/opacity. */
 export interface CheckboxStateTokenContract extends CheckboxRowTokenContract {
   stateLayer: { color: StaticColor, opacity: number }
 }
 
-/**
- * A disabled row: both channels the hub splits into color + opacity, plus
- * the border and the (never-drawn) mark row.
- */
+/** A disabled row: both channels the hub splits into color + opacity. */
 export interface CheckboxDisabledTokenContract {
   /**
-   * Static: the resolver composes it with `.opacity` via `withAlpha` before
-   * it reaches the box's `backgroundColor` (a native node cannot pass through
-   * that composite).
+   * Static: the resolver composes it with `.opacity` via `withAlpha`, since a
+   * native box node cannot pass the composite through.
    */
   container: { color: StaticColor | null, opacity: number }
   outline: { color: AnimatedColor | null, width: number }
   icon: { color: StaticColor, opacity: number }
 }
 
-/**
- * The `unselected` / `selected` sets: the rest row, the three interaction
- * rows and the disabled row (the disabled value follows `selected`).
- */
+/** A selection set: the rest row, the three interaction rows and the disabled row. */
 export interface CheckboxSetTokenContract extends CheckboxRowTokenContract {
   hover: CheckboxStateTokenContract
   focus: CheckboxStateTokenContract
@@ -78,18 +54,13 @@ export interface CheckboxSetTokenContract extends CheckboxRowTokenContract {
 }
 
 /**
- * The `error.unselected` / `error.selected` sets: the same enabled shape. The
- * disabled rows live at the top level of the selection sets (disabled wins
- * over error), so the error sets carry no disabled row.
+ * The error sets: the enabled shape only — the disabled rows live in the
+ * selection sets (disabled wins over error).
  */
 export type CheckboxErrorSetTokenContract = Omit<CheckboxSetTokenContract, 'disabled'>
 
-/**
- * specs.md Focused › Focus indicator. Thickness and offset read the sys rows
- * (both null in the pinned snapshot); the renderer falls back to 3dp / 2dp.
- */
+/** specs.md Focused › Focus indicator; both sys rows are null, so the renderer falls back. */
 export interface CheckboxFocusIndicatorTokenContract {
-  /** Static: the native outline color slot. */
   color: StaticColor
   thickness: number | null
   outline: { offset: number | null }
@@ -112,10 +83,6 @@ export interface CheckboxTokenContract {
   }
 }
 
-/**
- * A reference to one system color role (the parameter narrows the family's own
- * role set; the shared helper does the work).
- */
 function colorRef(role:
   | 'onSurface'
   | 'onSurfaceVariant'
@@ -130,7 +97,6 @@ function colorRef(role:
 
 const STATE_KEY = { hover: 'hover', focus: 'focus', pressed: 'pressed' } as const
 
-/** One enabled row (rest or interaction) from its roles. */
 function row(roles: {
   container: 'onSurface' | 'primary' | 'error' | null
   outline: 'onSurface' | 'onSurfaceVariant' | 'error' | null
@@ -155,7 +121,6 @@ function row(roles: {
   }
 }
 
-/** One interaction row: the enabled row plus the layer color + sys opacity. */
 function interaction(
   roles: Parameters<typeof row>[0],
   state: keyof typeof STATE_KEY,
@@ -171,8 +136,8 @@ function interaction(
 }
 
 /**
- * The unselected set (plain or error): transparent box, 2dp outline, layer
- * colors per the hub rows (pressed swaps to primary for the plain set).
+ * The unselected set (plain or error): transparent box, 2dp outline, pressed
+ * layer per the hub rows.
  */
 function unselectedSet(
   outline: 'onSurfaceVariant' | 'error',
@@ -198,14 +163,13 @@ function unselectedSet(
     pressed: interaction(state, 'pressed', pressedLayer),
     disabled: {
       container: { color: null, opacity: 0.38 },
-      // The hub prints on-surface WITHOUT an outline-opacity row at 2dp; the
-      // 0.38 dim rides the disabled-container opacity (kept pixel-equal).
+      // The hub prints on-surface without an outline-opacity row at 2dp, so the
+      // 0.38 dim rides the container opacity (kept pixel-equal).
       outline: {
         color: derive(md => withAlpha(md.sys.color.onSurface(), 0.38)),
         width: 2,
       },
-      // The disabled mark keeps the enabled icon's primary color at the
-      // disabled opacity.
+      // The disabled mark keeps the enabled icon's primary at the disabled opacity.
       icon: {
         color: colorRef('primary'),
         opacity: 0.38,
@@ -214,7 +178,6 @@ function unselectedSet(
   }
 }
 
-/** The selected set: a filled box, 0dp border, mark per the hub. */
 function selectedSet(
   fill: 'primary' | 'error',
   mark: 'onPrimary' | 'onError',
@@ -238,8 +201,7 @@ function selectedSet(
     focus: interaction(state, 'focus', fill),
     pressed: interaction(state, 'pressed', pressedLayer),
     disabled: {
-      // Disabled wins over error: the checked box is always on-surface@0.38
-      // with a SURFACE mark (hub + androidx agree).
+      // Disabled wins over error: on-surface@0.38 with a SURFACE mark.
       container: {
         color: colorRef('onSurface'),
         opacity: 0.38,
@@ -253,7 +215,6 @@ function selectedSet(
   }
 }
 
-/** One error layer row (the shared `error.{hover,focus,pressed}` rows). */
 function errorLayer(state: keyof typeof STATE_KEY) {
   return {
     stateLayer: {
@@ -264,23 +225,20 @@ function errorLayer(state: keyof typeof STATE_KEY) {
   }
 }
 
-/** `md.comp.checkbox.*` — the Checkbox's token definitions. */
 export const CHECKBOX_TOKENS: ComponentDefaults<CheckboxTokenContract> = {
   container: {
     width: 18,
     height: 18,
     size: 18,
-    // `container.shape` = rounded corners 2dp.
     shape: 2,
   },
   icon: { size: 18 },
   stateLayer: {
     size: 40,
-    // `state-layer.shape` = md.sys.shape.corner.full: half the 40dp layer.
+    // md.sys.shape.corner.full = half the 40dp layer.
     shape: 20,
   },
-  // specs.md Focused › Focus indicator: secondary, thickness and outer
-  // offset from the sys rows (null here — the renderer supplies 3dp / 2dp).
+  // specs.md Focused › Focus indicator: thickness and offset read the sys rows.
   focus: {
     indicator: {
       color: colorRef('secondary'),

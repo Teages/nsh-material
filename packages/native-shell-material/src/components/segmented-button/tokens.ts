@@ -1,6 +1,5 @@
 /**
- * The Segmented Button's component tokens
- * (`md.comp.outlinedSegmentedButton.*`).
+ * The Segmented Button's component tokens (`md.comp.outlinedSegmentedButton.*`).
  *
  * References:
  * - .agents/skills/material-design/references/components/segmented-buttons/specs.md
@@ -8,33 +7,8 @@
  * - .agents/skills/material-3/references/androidx-material3/tokens/
  *   OutlinedSegmentedButtonTokens.kt
  *
- * The hub ships ONE token set, `md.comp.outlined-segmented-button`; the
- * registration name camelCases the multi-word namespace the same way
- * `iconButton` / `radioButton` do (`outlinedSegmentedButton`).
- *
- * Override paths:
- *
- *   md.comp.outlinedSegmentedButton.container.{height,shape}
- *   md.comp.outlinedSegmentedButton.withIcon.icon.size
- *   md.comp.outlinedSegmentedButton.outline.{color,width}
- *   md.comp.outlinedSegmentedButton.labelText.{font,size,lineHeight,tracking,weight,type}
- *   md.comp.outlinedSegmentedButton.<selected|unselected>.{container,labelText,icon}.color
- *   md.comp.outlinedSegmentedButton.<selected|unselected>.<hover|focus|pressed>.
- *       {labelText,icon,stateLayer}.color
- *   md.comp.outlinedSegmentedButton.<hover|focus|pressed>.stateLayer.opacity
- *   md.comp.outlinedSegmentedButton.focus.indicator.{color,thickness,outline.offset}
- *   md.comp.outlinedSegmentedButton.disabled.outline.{color,opacity}
- *   md.comp.outlinedSegmentedButton.disabled.labelText.{color,opacity}
- *   md.comp.outlinedSegmentedButton.disabled.icon.{color,opacity}
- *   md.comp.outlinedSegmentedButton.disabled.container.color   (androidx extension)
- *
- * `outline.color` is the family's only ANIMATED leaf (the group View's
- * `borderColor`); every other color feeds a static channel (the Canvas-drawn
- * icons, the label Text, the pre-composited `stateLayerBackground` blends, the
- * `withAlpha` ripple ink), so it stays `StaticColor`. `labelText.{font,size,
- * lineHeight,tracking,weight}` are the typescale columns and `labelText.type`
- * is DERIVED from exactly those columns, so a column override and the aggregate
- * can never disagree.
+ * NOTE: the hub ships ONE token set, `md.comp.outlined-segmented-button`; the
+ * registration name camelCases the multi-word namespace.
  */
 
 import type { TextStyle } from 'nsh'
@@ -50,75 +24,44 @@ import { colorRef, columnsAt, componentNode, typescaleRowFrom } from '../../foun
 import { derive, textStyleFromColumns } from '../../foundation/token/component-tokens'
 import { typeStyleFrom } from '../../foundation/token/read'
 
-/**
- * The disabled content opacity of the hub's label-text / icon rows (0.38).
- * Kept as a literal in BOTH the composed color and the exposed opacity leaf so
- * a caller-owned element icon can fade at the same value.
- */
+/** The disabled content opacity (0.38), in the composed color and the opacity leaf. */
 const DISABLED_CONTENT_OPACITY = 0.38
 
 /** The disabled outline opacity (0.12). */
 const DISABLED_OUTLINE_OPACITY = 0.12
 
-/**
- * One interaction row (`hovered` / `focused` / `pressed`): the state layer's
- * color plus the label/icon colors of that state.
- */
 export interface SegmentedButtonInteractionTokenContract {
   readonly labelText: { readonly color: StaticColor }
   readonly icon: { readonly color: StaticColor }
   readonly stateLayer: { readonly color: StaticColor }
 }
 
-/**
- * One selection state's enabled rows. `container.color: null` is the
- * unselected transparent row (absence of a fill is data, not a locked type).
- */
+/** One selection state's enabled rows; `container.color: null` is the unselected transparent row. */
 export interface SegmentedButtonStateTokenContract {
-  /** Static: the fill also feeds the `stateLayerBackground(...)` composites. */
   readonly container: { readonly color: StaticColor | null }
-  /** Static: the label Text. */
   readonly labelText: { readonly color: StaticColor }
-  /** Static: the named Icon and the Canvas check. */
   readonly icon: { readonly color: StaticColor }
   readonly hover: SegmentedButtonInteractionTokenContract
   readonly focus: SegmentedButtonInteractionTokenContract
   readonly pressed: SegmentedButtonInteractionTokenContract
 }
 
-/**
- * The global disabled rows (the hub publishes them once, not per selection).
- * Colors and opacities stay separate leaves; the renderer composes them.
- */
 export interface SegmentedButtonDisabledTokenContract {
   readonly outline: { readonly color: StaticColor, readonly opacity: number }
   readonly labelText: { readonly color: StaticColor, readonly opacity: number }
   readonly icon: { readonly color: StaticColor, readonly opacity: number }
-  /**
-   * androidx extension (the hub has no disabled container row): the selected
-   * segment keeps secondary-container at full opacity, unselected is null.
-   */
+  /** androidx extension: the selected segment keeps secondary-container; the hub has no row. */
   readonly container: { readonly color: StaticColor | null }
 }
 
-/**
- * `md.comp.outlinedSegmentedButton.*` — the Segmented Button's PUBLIC value
- * contract, the single source for the component read, the resolver tree, the
- * app's `md.comp.outlinedSegmentedButton.*` and its overrides. Never derived
- * from `typeof SEGMENTED_BUTTON_TOKENS`.
- */
 export interface SegmentedButtonTokenContract {
   readonly container: {
     readonly height: number
-    /**
-     * The hub's `md.sys.shape.corner.full` resolved against the container
-     * height (full is container-relative).
-     */
+    /** The hub's `md.sys.shape.corner.full` resolved against the container height. */
     readonly shape: number
   }
   readonly withIcon: { readonly icon: { readonly size: number } }
   readonly outline: { readonly color: AnimatedColor, readonly width: number }
-  /** The hub's five TYPOGRAPHY columns plus the aggregate they define. */
   readonly labelText: {
     readonly font: string | null
     readonly size: number
@@ -143,10 +86,6 @@ export interface SegmentedButtonTokenContract {
   readonly disabled: SegmentedButtonDisabledTokenContract
 }
 
-/**
- * The label-text columns as token DEFAULTS (references), read from the sys
- * typescale row (the hub's `md.sys.typescale.label-large.*`).
- */
 function labelColumns(role: TypeRole) {
   return {
     font: (md: BaseTheme) => typescaleRowFrom(md, role).font,
@@ -157,11 +96,7 @@ function labelColumns(role: TypeRole) {
   }
 }
 
-/**
- * One enabled selection row's colors (the hub's selected / unselected
- * groups). Every interaction row repeats the rest colors — only the state
- * layer moves.
- */
+/** One enabled selection row's colors; every interaction row repeats the rest colors. */
 function stateRow(roles: {
   container: RoleName | null
   labelText: RoleName
@@ -197,15 +132,11 @@ function stateRow(roles: {
   }
 }
 
-/**
- * `md.comp.outlinedSegmentedButton.*` — the Segmented Button's token
- * definitions, CHECKED against the contract above.
- */
+/** `md.comp.outlinedSegmentedButton.*` — the token definitions, checked against the contract. */
 export const SEGMENTED_BUTTON_TOKENS: ComponentDefaults<SegmentedButtonTokenContract> = {
   container: {
     height: 40,
-    // full = half the container's smaller side; deriving from the container's
-    // own height keeps a height override flowing into the radius.
+    // full = half the container's smaller side, so a height override flows in.
     shape: derive((md, comp) =>
       componentNode<TokenNode<number>>(comp, 'container', 'height')() / 2),
   },
@@ -219,7 +150,6 @@ export const SEGMENTED_BUTTON_TOKENS: ComponentDefaults<SegmentedButtonTokenCont
   labelText: {
     ...labelColumns('labelLarge'),
     type: derive((md, comp) => {
-      // The derive argument is the component's OWN tree; address this row.
       const cols = columnsAt('labelText')(comp)
       return textStyleFromColumns(typeStyleFrom(md, 'labelLarge'), cols)
     }),
@@ -235,8 +165,7 @@ export const SEGMENTED_BUTTON_TOKENS: ComponentDefaults<SegmentedButtonTokenCont
     },
     indicator: {
       color: colorRef('secondary'),
-      // The pinned snapshots publish no numeric thickness/offset: the sys rows
-      // are addressable null defaults (a theme may assign them).
+      // The pinned snapshots publish no numeric thickness/offset (null defaults).
       thickness: md => md.sys.state.focusIndicator.thickness,
       outline: {
         offset: md => md.sys.state.focusIndicator.outerOffset,

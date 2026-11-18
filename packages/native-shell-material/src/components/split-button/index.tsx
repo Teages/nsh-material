@@ -38,10 +38,7 @@ export * from './tokens'
 
 export type SplitButtonVariant = 'filled' | 'tonal' | 'elevated' | 'outlined'
 export type SplitButtonSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl'
-/**
- * An icon slot: a name from ./icon (component sizes + colors it) or a
- * caller-built element (caller owns size and color).
- */
+/** An icon slot: a name (sized + colored here) or a caller element (caller owns both). */
 export type SplitButtonIcon = IconSource | JSX.Element
 
 export interface SplitButtonItem {
@@ -50,39 +47,24 @@ export interface SplitButtonItem {
   /** Optional leading icon of the menu row (`IconSource`). */
   icon?: IconSource
   /**
-   * A row the menu shows but cannot select — menus/guidelines.md: "When a
-   * menu item can only be used under specific conditions, it should appear
-   * disabled rather than be removed"; it stays focusable and announces its
-   * disabled state (menus/accessibility.md).
+   * A row the menu shows but cannot select (guidelines.md): it stays visible,
+   * focusable and announces its disabled state.
    */
   disabled?: boolean
 }
 
 export interface SplitButtonProps {
   /**
-   * The leading action's label. OPTIONAL: omit it (keeping `icon`) for
-   * the hub anatomy's icon-only leading button — the segment then
-   * centers the icon at a 48dp min width (androidx LeadingButton).
-   * Supply `actionAccessibilityLabel` so the action keeps a name.
+   * The leading action's label. OPTIONAL: omit it (keeping `icon`) for the
+   * icon-only leading button (androidx LeadingButton); then pass
+   * `actionAccessibilityLabel` so the action keeps a name.
    */
   label?: string
-  /**
-   * Optional leading icon of the action: a name (recommended — sized +
-   * colored per the variant) or an element (caller owns size and color).
-   */
+  /** The action's icon: a name (sized + colored per variant) or an element (caller owns its color). */
   icon?: SplitButtonIcon
-  /**
-   * Accessible name of the leading action, overriding the label text
-   * (Button's accessibilityLabel precedent). The only name an icon-only
-   * action has — pass it whenever `label` is omitted.
-   */
+  /** Accessible name of the leading action, overriding the label — the only name an icon-only action has. */
   actionAccessibilityLabel?: string
-  /**
-   * Accessible name of the trailing menu toggle (default "More options").
-   * split-button/accessibility.md: it "should indicate that it provides
-   * additional choices related to the action of the main button", such as
-   * "More watch options".
-   */
+  /** Accessible name of the trailing toggle (default "More options") — it should say it reveals related choices. */
   menuAccessibilityLabel?: string
   /** The attached menu's entries, in order (the default list; ignored when `panel` is given). */
   items?: SplitButtonItem[]
@@ -90,10 +72,7 @@ export interface SplitButtonProps {
   onAction?: () => void
   /** Called with a menu item's id when it is selected (the menu closes). */
   onChange?: (id: string) => void
-  /**
-   * "filled" (default), "tonal", "elevated" or "outlined" — the hub's
-   * four color configurations (md.comp.button.* sets).
-   */
+  /** "filled" (default), "tonal", "elevated" or "outlined" (the md.comp.button.* sets). */
   variant?: SplitButtonVariant
   /**
    * "xs" (32), "sm" (40, default), "md" (56), "lg" (96), "xl" (136) high
@@ -103,49 +82,27 @@ export interface SplitButtonProps {
   /** Disables both segments (the menu can no longer be opened). */
   disabled?: boolean
   /**
-   * Which edge of the button the attached menu hangs from: "bottom"
-   * (default, below) or "top" (above) — Menu's `align`, exposed because the
-   * button often sits inside scrollable content where a downward panel
-   * could clip at the scroll viewport. The panel is anchored to the TRAILING
-   * button (split-button/guidelines.md: "align the menu with the trailing
-   * button when possible") and Menu's anchored Overlay repositions it to a
-   * side with room when cut off (the page's fallback).
+   * Which edge of the button the attached menu hangs from: "bottom" (default) or
+   * "top". Anchored to the TRAILING button (guidelines); Menu repositions it to a
+   * side with room when cut off.
    */
   menuAlign?: MenuAlign
   /**
-   * A customized panel (split-button/guidelines.md: "The split button
-   * typically opens a menu, but can be customized to open other components
-   * like cards"): the caller's content renders inside the SAME anchored Menu
-   * surface (the native Overlay, the 4dp gap, the trailing-button alignment,
-   * outside-press dismissal and Escape all stay the Menu's). The default
-   * `items` list is not rendered when this is given. The callback receives
-   * `close` — call it from the panel's own actions to dismiss through the
-   * menu's path (the caller owns when its panel's actions close it; the menu
-   * owns Escape/outside). The caller also owns the panel's INITIAL FOCUS: the
-   * menu cannot know the caller's first control, so focus it when the panel
-   * mounts (a mount effect on its first control's ref). The panel container
-   * is a `group`, not a `menu`, so assistive tech does not expect menuitems.
+   * A customized panel (guidelines: it "can be customized to open other
+   * components like cards") inside the same anchored Menu surface. The callback's
+   * `close` dismisses through the menu; the caller owns the panel's INITIAL
+   * FOCUS, and a `group` role keeps AT from expecting menuitems.
    */
   panel?: (close: () => void) => JSX.Element
-  /**
-   * Layout-only classes for the caller (visual overrides go through
-   * `style`, which merges after the component's own styles).
-   */
+  /** Layout-only classes for the caller (visual overrides go through `style`). */
   class?: string
   /** Extra style, merged over the component's own (wins). */
   style?: any
-  /**
-   * Test id: the leading segment gets `<testID>-action`, the trailing
-   * toggle `<testID>-menu`, the panel `<testID>-panel` and each menu item
-   * `<testID>-item-<id>`.
-   */
+  /** Test id: `<testID>-action`, `-menu`, `-panel`, `-item-<id>`. */
   testID?: string
 }
 
-/**
- * The chevron's optical offset while collapsed (hub Measurements: -1/-1/-2/
- * -3/-6dp) — a measurement, not a token row.
- */
+/** The chevron's optical offset while collapsed (hub Measurements, not a token row). */
 const MENU_ICON_OFFSET: Readonly<Record<SplitButtonSize, number>> = {
   xs: 1,
   sm: 1,
@@ -155,20 +112,15 @@ const MENU_ICON_OFFSET: Readonly<Record<SplitButtonSize, number>> = {
 }
 
 /**
- * The attached menu's distance from the trailing button:
- * split-button/guidelines.md:119 "The menu should be 4dp from the split
- * button" (Menu's legacy anchor gap is 8). Module-local: the one render site
- * consumes it; the value itself is the declaration layer's business.
+ * The attached menu's distance from the trailing button (guidelines: 4dp; Menu's
+ * own gap is 8).
  */
 const SPLIT_BUTTON_MENU_GAP = 4
 
 /** Android draws the native ripple; other platforms render the ink. */
 const IS_ANDROID = platform.os === 'android'
 
-/**
- * Web hit-tests the border box (`elementFromPoint` ignores `hitSlop`).
- * A sub-48dp segment grows that box and pulls the margin box back.
- */
+/** Web hit-tests the border box (`elementFromPoint` ignores `hitSlop`), so a sub-48dp segment grows it. */
 const IS_WEB = platform.os === 'web'
 
 /** guidelines.md Usage: Small (40dp) is the default of the five sizes. */
@@ -178,9 +130,8 @@ const DEFAULT_SIZE: SplitButtonSize = 'sm'
 const ICON_ONLY_MIN_WIDTH = 48
 
 /**
- * The web press host when the visual segment is under the 48dp target.
- * `width` omitted: the leading segment hugs its label, and the horizontal
- * padding is the same outset `hitSlopForTarget` would have added.
+ * The web press host when the visual segment is under the 48dp target: the same
+ * outset `hitSlopForTarget` would add, as box growth plus a pull-back margin.
  */
 function webTargetBox(height: number, outset: number, width?: number): ViewStyle {
   return {
@@ -203,11 +154,8 @@ function webTargetBox(height: number, outset: number, width?: number): ViewStyle
 }
 
 /**
- * The four-corner radii of one segment: the inline-START side carries the
- * outer (pill) corner on the leading button, the inline-END side on the
- * trailing one. Logical radii, so the silhouette mirrors with the row under a
- * right-to-left layout (split-button/guidelines.md: "In right-to-left
- * languages, the component layout is mirrored").
+ * The four-corner radii of one segment: logical radii, so the silhouette mirrors
+ * with the row under a right-to-left layout (guidelines).
  */
 function segmentRadii(side: 'leading' | 'trailing', outer: number, inner: number): ViewStyle {
   return side === 'leading'
@@ -235,13 +183,8 @@ function renderIconSlot(spec: SplitButtonIcon | undefined, size: number, color: 
 }
 
 /**
- * The resolved colors of a SplitButton, read one-way from the Button family's
- * tree (`md.comp.button.<variant>.*` — the hub's split-button Color section
- * reuses those sets). `null` = transparent / no border.
- *
- * `tokens` is the Button tree the component bound in its body. Exported for
- * the headless probes (spanStyle reads TEXT spans only). Pure token reads: call
- * it inside JSX/computed when it must be reactive.
+ * The SplitButton's colors, read one-way from the Button family's tree
+ * (`md.comp.button.<variant>.*`) — null = transparent.
  */
 export function splitButtonColors(
   variant: SplitButtonVariant,
@@ -278,16 +221,14 @@ export function SplitButton(props: SplitButtonProps) {
   const menuRipple = createRipple()
   /** The trailing segment's node: the attached menu's overlay anchor. */
   let trailing: ViewRef | undefined
-  /** The hub size-set geometry (comp.splitButton.<size>.*). */
   const tokens = useCompTokens<SplitButtonTokenContract>(SPLIT_BUTTON_TOKEN_NAME, SPLIT_BUTTON_TOKENS)
   /** The Button family's color/state/elevation rows, read one-way (no cycle). */
   const buttonTokens = useCompTokens<ButtonTokenContract>('button', BUTTON_TOKENS)
   const md = useMaterialTheme()
 
   // The chevron rotates 180° when the menu opens and its optical offset rides
-  // translateX, both on the hub's STANDARD scheme spring (springConfig: the
-  // token's damping is the androidx fraction, Animated takes the coefficient).
-  // The initial translateX starts collapsed so mounting never plays the slide.
+  // translateX, both on the standard-set spring (springConfig converts the
+  // token's damping fraction to Animated's coefficient).
   const chevron = createMotion({
     initial: { translateX: -MENU_ICON_OFFSET[props.size ?? DEFAULT_SIZE] },
   })
@@ -301,8 +242,8 @@ export function SplitButton(props: SplitButtonProps) {
       : -offset, spec)
   })
 
-  // Web paints hover/focus/press on the visual face. The hit host is the
-  // 48dp box and stays transparent, so a host hoverStyle would fill it.
+  // The 48dp hit host stays transparent, so the visual face carries the hover,
+  // focus and press layers itself.
   const actionHover = signal(false)
   const actionFocus = signal(false)
   const actionPress = signal(false)
@@ -310,8 +251,6 @@ export function SplitButton(props: SplitButtonProps) {
   const menuFocus = signal(false)
   const menuPress = signal(false)
 
-  // Reactive closures, called inside JSX expressions only (a component body
-  // runs once — a resolved value captured here would freeze).
   const variant = () => props.variant ?? 'filled'
   const size = () => props.size ?? DEFAULT_SIZE
   const s = () => tokens[SPLIT_BUTTON_SIZE_TOKENS[size()]]
@@ -320,15 +259,10 @@ export function SplitButton(props: SplitButtonProps) {
   const colors = () =>
     splitButtonColors(variant(), { disabled: props.disabled === true }, buttonTokens)
   const contentColor = () => colors().content
-  /** The container height of the active size row. */
   const height = () => s().container.height()
-  /**
-   * The pill radius: container.shape (corner.full → height/2), or the xsmall
-   * set's explicit outer-corner.corner-size row when published.
-   */
+  /** The pill radius: container.shape (corner.full → height/2) or the xsmall's explicit row. */
   const outerRadius = () =>
     s().outerCorner.cornerSize() ?? cornerRadiusFrom(md, s().container.shape(), height())
-  /** The trailing toggle's content width (leading space + icon + trailing). */
   const trailingWidth = () =>
     s().trailingButton.leadingSpace()
     + s().trailingButton.icon.size()
@@ -338,43 +272,30 @@ export function SplitButton(props: SplitButtonProps) {
     props.disabled
       ? buttonTokens[variant()].disabled.container.elevation()
       : buttonTokens[variant()].container.elevation()
-  /** The flat state-layer composite for hover/focus. */
   const layerBg = (alpha: number) => stateLayerBackground(colors().container, colors().stateLayer, alpha)
   /**
-   * The corner morph's transition: androidx animates it with DefaultEffects
-   * (SplitButton.kt defaultAnimationSpec); the hub publishes no motion row.
+   * The corner morph (androidx uses DefaultEffects, the hub publishes no row),
+   * spatially transitioned so reduced motion lands it at once.
    */
   const morph = () => ({
     ...springTransition(springFrom(md, 'defaultEffects'), bezierFrom(md, 'standard')),
-    // A corner morph is spatial: land it at once under reduced motion.
     ...noTransitionWhenReduced(),
   })
   /**
-   * The trailing corner, on the menu button's standard fast-spatial spring
-   * (guidelines.md Behavior: standard scheme, same clock as the chevron).
-   * DefaultEffects projects to an ease-in with no initial slope; on web the
-   * engine republishes the radius every frame and that curve stays put.
+   * The trailing corner on the standard fast-spatial spring (same clock as the
+   * chevron); on web the engine republishes the radius every frame.
    */
   const menuMorph = () => ({
     ...springTransition(springFrom(md, 'fastSpatial', 'standard'), bezierFrom(md, 'standard')),
     ...noTransitionWhenReduced(),
   })
-  /**
-   * Pressed and selected share this layer. specs.md pressed opacity is 0.1;
-   * SplitButton.kt draws the checked trailing button at
-   * TrailingButtonStateLayerAlpha (the pressed state-layer opacity) and
-   * guidelines.md Behavior's selected menu button is that 10% layer.
-   */
+  /** Pressed and selected share this layer: SplitButton.kt draws the checked toggle at 10%. */
   const pressedFill = () => layerBg(stateLayerOpacityFrom(md, 'pressed'))
-  /** The disabled container color; undefined for the transparent rows. */
   const disabledContainerBg = (): string | undefined =>
     colors().container ?? undefined
   /**
-   * The trailing toggle's hovered/focused inner corners — omitted while the
-   * menu is open so the selected (full) corners hold: androidx gives hover
-   * and focus no shape and ranks pressed > checked (SplitButton.kt
-   * shapeByInteraction); nsh merges `expandedStyle` after hover/focus (its
-   * state rank is higher), so the open radii keep winning either way.
+   * The trailing toggle's hovered/focused inner corners — omitted while the menu
+   * is open so the selected (full) corners hold (androidx ranks pressed > checked).
    */
   const hoverCorners = () =>
     open()
@@ -406,8 +327,7 @@ export function SplitButton(props: SplitButtonProps) {
       style={props.style}
     >
       {/* SplitButtonLayout: two independent buttons `between-space` apart, each
-          with its own outer pill corners, inner-corner morph, border and
-          elevation — no shared frame, no divider. */}
+          with its own pill corners, inner-corner morph, border and elevation. */}
       <View
         style={[
           {
@@ -499,8 +419,7 @@ export function SplitButton(props: SplitButtonProps) {
                   boxShadow: elevation().boxShadow ?? undefined,
                   transitionProperty: 'backgroundColor, borderColor, borderRadius',
                   ...morph(),
-                  // Icon-only: the symmetrical segment centers its content at the
-                  // androidx leading min width.
+                  // Icon-only: center the content at the androidx leading min width.
                   ...(props.label == null
                     ? { justifyContent: 'center' as const, minWidth: ICON_ONLY_MIN_WIDTH }
                     : {}),
@@ -527,8 +446,8 @@ export function SplitButton(props: SplitButtonProps) {
             ? undefined
             : [
                 segmentRadii('leading', outerRadius(), pressedInner()),
-                // specs.md pressed.state-layer.opacity is 0.1. Without this,
-                // a held press keeps the hover style's 0.08 composite.
+                // specs.md pressed opacity is 0.1; without this a held press
+                // keeps the hover style's 0.08 composite.
                 {
                   backgroundColor: pressedFill(),
                 },
@@ -557,8 +476,8 @@ export function SplitButton(props: SplitButtonProps) {
                         : 0,
                       borderColor: colors().outline ?? undefined,
                       boxShadow: elevation().boxShadow ?? undefined,
-                      // The layer color snaps. A background transition here
-                      // restarts every frame on web and never leaves hover.
+                      // The layer color snaps: a background transition here restarts
+                      // every frame on web and never leaves hover.
                       transitionProperty: 'borderRadius',
                       ...menuMorph(),
                       pointerEvents: 'none',
@@ -629,9 +548,8 @@ export function SplitButton(props: SplitButtonProps) {
               )}
         </View>
 
-        {/* Trailing menu toggle — its own press host; while the menu is open
-            its inner corners go FULL (inner-corner.selected) and the pressed
-            state layer stays on (the color itself does not change). */}
+        {/* Trailing menu toggle — its own press host; open, its inner corners go
+            FULL (inner-corner.selected) with the pressed layer staying on. */}
         <View
           {...(trailingOutset() > 0
             ? {}
@@ -644,9 +562,8 @@ export function SplitButton(props: SplitButtonProps) {
           disabled={props.disabled}
           accessibilityLabel={props.menuAccessibilityLabel ?? 'More options'}
           accessibilityState={{
-            // A menu trigger: `expanded` is ARIA's aria-expanded on the button
-            // role (nsh's popup-trigger mapping); `checked` would encode to
-            // aria-checked, which the button role does not take.
+            // A menu trigger: `expanded` is aria-expanded on the button role
+            // (nsh's popup-trigger mapping).
             expanded: open(),
             disabled: props.disabled,
           }}
@@ -718,8 +635,7 @@ export function SplitButton(props: SplitButtonProps) {
                   alignItems: 'center' as const,
                   justifyContent: 'center' as const,
                   overflow: 'hidden' as const,
-                  // Selected keeps the container color and adds the 10% layer
-                  // (specs.md Color: the split button color doesn't change).
+                  // Selected keeps the container color and adds the 10% layer.
                   backgroundColor: open()
                     ? pressedFill()
                     : colors().container ?? undefined,
@@ -728,8 +644,8 @@ export function SplitButton(props: SplitButtonProps) {
                     : 0,
                   borderColor: colors().outline ?? undefined,
                   boxShadow: elevation().boxShadow ?? undefined,
-                  // Radius only: the layer must snap on. A background
-                  // transition republished every frame never leaves rest.
+                  // Radius only: a background transition republished every frame
+                  // never leaves rest on web.
                   transitionProperty: 'borderRadius',
                   ...menuMorph(),
                 },
@@ -855,14 +771,9 @@ export function SplitButton(props: SplitButtonProps) {
         </View>
       </View>
 
-      {/* Attached menu, anchored to the TRAILING segment (guidelines: "align
-          the menu with the trailing button when possible") with the page's
-          4dp gap. The anchor mounts the panel through the native Overlay:
-          above all other content, moved to the side with room when one would
-          cut it off (the page's fallback), and dismissed from anywhere
-          outside. Selecting a default row closes and reports; a custom
-          `panel` replaces the rows and owns its own action dismissal through
-          the provided close. */}
+      {/* Attached menu, anchored to the TRAILING segment with the page's 4dp gap.
+          Menu moves it to a side with room when cut off and dismisses from
+          anywhere outside; a custom `panel` replaces the rows and closes itself. */}
       <Menu
         anchor={trailing}
         gap={SPLIT_BUTTON_MENU_GAP}

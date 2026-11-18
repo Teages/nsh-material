@@ -1,35 +1,16 @@
 /**
  * The Button Group's component tokens (`md.comp.button-group.*` →
- * `comp.buttonGroup.*`): all TEN published size sets — five STANDARD and five
- * CONNECTED — plus the projected color rows (the hub publishes no button-group
- * color properties; the leaves project the replaced segmented-button set).
+ * `comp.buttonGroup.*`): the ten published size sets plus the projected color
+ * rows (the hub publishes no color rows).
  *
  * References:
  * - .agents/skills/material-design/references/components/button-groups/specs.md
- *   (all 10 sets: standard/connected × xsmall/small/medium/large/xlarge)
  * - .agents/skills/material-design/references/components/segmented-buttons/specs.md
  * - .agents/skills/material-3/references/androidx-material3/ButtonGroup.kt
  * - .agents/skills/material-3/references/androidx-material3/tokens/
  *   {ButtonGroupSmall,ConnectedButtonGroupSmall,OutlinedSegmentedButton}Tokens.kt
  *
- * Override paths (the hub's set rows):
- *
- *   md.comp.buttonGroup.connected.<xsmall|small|medium|large|xlarge>.container.{height,shape}
- *   md.comp.buttonGroup.connected.<size>.betweenSpace
- *   md.comp.buttonGroup.connected.<size>.innerCorner.cornerSize
- *   md.comp.buttonGroup.connected.<size>.pressed.innerCorner.cornerSize
- *   md.comp.buttonGroup.connected.<size>.selected.innerCorner.cornerSize
- *   md.comp.buttonGroup.standard.<size>.container.height
- *   md.comp.buttonGroup.standard.<size>.betweenSpace
- *   md.comp.buttonGroup.standard.<size>.pressed.item.width.multiplier
- *   md.comp.buttonGroup.standard.<size>.pressed.item.width.motion.spring.{stiffness,damping}
- *   md.comp.buttonGroup.<selected|unselected>.{container,outline,stateLayer}
- *   md.comp.buttonGroup.<selected|unselected>.{labelText,icon}.color
- *   md.comp.buttonGroup.<selected|unselected>.disabled.
- *       {container,outline,labelText.color,icon.color,contentOpacity}
- *
- * `container.shape` is `md.sys.shape.corner.full`, which has no numeric
- * entry, so it resolves to `height / 2`.
+ * NOTE: `container.shape` is `corner.full` (no numeric entry); it resolves to `height / 2`.
  */
 
 import type { ComponentDefaults, StaticColor } from '../../foundation/token/component-tokens'
@@ -39,10 +20,7 @@ import { withAlpha } from '../../foundation/style'
 import { colorRef } from '../../foundation/token/component-refs'
 import { derive } from '../../foundation/token/component-tokens'
 
-/**
- * The hub namespace `md.comp.button-group` camelCased; the registration key IS
- * the override address (`md.comp.buttonGroup.*`).
- */
+/** The hub namespace `md.comp.button-group` camelCased; the key IS the override address. */
 export const BUTTON_GROUP_TOKEN_NAME = 'buttonGroup'
 
 /** The public `size` prop → the hub's size-set segment (all five published). */
@@ -57,40 +35,24 @@ export const BUTTON_GROUP_SIZE_TOKENS = {
 export type ButtonGroupSizeToken
   = (typeof BUTTON_GROUP_SIZE_TOKENS)[keyof typeof BUTTON_GROUP_SIZE_TOKENS]
 
-/**
- * One corner row of a connected set (`*.corner-size`). The value is the
- * resolved radius in pt (a live `md.sys.shape.corner.*` reference or the
- * container-relative `height / 2`).
- */
 export interface ButtonGroupCornerTokenContract {
   readonly cornerSize: number
 }
 
-/** One connected size set's PUBLIC contract (the hub's six rows). */
 export interface ButtonGroupConnectedSizeTokenContract {
   readonly container: {
     readonly height: number
-    /** `container.shape = md.sys.shape.corner.full` → half the height. */
     readonly shape: number
   }
-  /** `between-space = 2dp` in every connected set. */
   readonly betweenSpace: number
-  /** `inner-corner.corner-size` at rest. */
   readonly innerCorner: ButtonGroupCornerTokenContract
-  /** `pressed.inner-corner.corner-size`. */
   readonly pressed: { readonly innerCorner: ButtonGroupCornerTokenContract }
-  /** `selected.inner-corner.corner-size` ("50 percent"). */
   readonly selected: { readonly innerCorner: ButtonGroupCornerTokenContract }
 }
 
-/**
- * One standard size set's PUBLIC contract: the container height/between-space
- * (the gaps that separate independent buttons — XS/S carry the larger
- * paddings the a11y target rule needs) and the pressed width rows.
- */
+/** One standard size set's PUBLIC contract: the height, the gap and the pressed width rows. */
 export interface ButtonGroupStandardSizeTokenContract {
   readonly container: { readonly height: number }
-  /** `between-space` = 18/12/8/8/8dp, one per size. */
   readonly betweenSpace: number
   readonly pressed: {
     readonly item: {
@@ -99,9 +61,8 @@ export interface ButtonGroupStandardSizeTokenContract {
         readonly multiplier: number
         readonly motion: {
           readonly spring: {
-            /** `md.sys.motion.spring.standard.fast.spatial.stiffness`. */
             readonly stiffness: number
-            /** `md.sys.motion.spring.standard.fast.spatial.damping` (fraction). */
+            /** The androidx damping FRACTION (not a coefficient). */
             readonly damping: number
           }
         }
@@ -110,18 +71,10 @@ export interface ButtonGroupStandardSizeTokenContract {
   }
 }
 
-/**
- * The projected color rows of one selection state. The label and icon keep
- * separate leaves (the replaced segmented set's `labelText.color` /
- * `icon.color` rows), even where they currently resolve to the same role.
- */
+/** One selection state's projected color rows; null = transparent. */
 export interface ButtonGroupStateTokenContract {
   container: StaticColor | null
-  /**
-   * The outlined container stroke. Null means the fill is the container
-   * (the selected secondary-container). The hub publishes no color rows
-   * and forbids a container-less text button (specs.md "Color").
-   */
+  /** The outlined stroke; null means the fill is the container (selected secondary-container). */
   outline: StaticColor | null
   labelText: { color: StaticColor }
   icon: { color: StaticColor }
@@ -135,10 +88,7 @@ export interface ButtonGroupStateTokenContract {
   }
 }
 
-/**
- * `md.comp.buttonGroup.*` — the Connected Button Group's PUBLIC value
- * contract, declared BEFORE the defaults.
- */
+/** `md.comp.buttonGroup.*` — the Connected Button Group's PUBLIC value contract. */
 export interface ButtonGroupTokenContract {
   readonly connected: {
     readonly xsmall: ButtonGroupConnectedSizeTokenContract
@@ -159,16 +109,12 @@ export interface ButtonGroupTokenContract {
 }
 
 /**
- * The hub's `disabled.label-text.opacity` / `disabled.with-icon.icon.opacity`
- * row (0.38) — the value the derived content color bakes in, and the value a
- * caller-owned icon element or `content` node fades at.
+ * The hub's disabled content opacity (0.38), baked into the derived colors and
+ * exposed for a caller-owned icon element.
  */
 const DISABLED_CONTENT_OPACITY = 0.38
 
-/**
- * Outlined segmented-button disabled outline opacity (0.12). The hub has no
- * button-group disabled outline row; the stroke stays visible at rest.
- */
+/** Outlined segmented-button disabled outline opacity (0.12); the hub has no button-group row. */
 const DISABLED_OUTLINE_OPACITY = 0.12
 
 /** A `md.sys.shape.corner.*` reference in a resolved-radius slot. */
@@ -176,10 +122,7 @@ function cornerRef(corner: CornerToken): (md: BaseTheme) => TokenNode<number> {
   return md => md.sys.shape.corner[corner]
 }
 
-/**
- * One connected size set (`md.comp.button-group.connected.<size>`). `full`
- * corners are container-relative, so they resolve to `height / 2`.
- */
+/** One connected size set: `full` corners are container-relative, so `height / 2`. */
 function connectedSize(
   height: number,
   innerCorner: CornerToken,
@@ -203,11 +146,8 @@ function connectedSize(
 }
 
 /**
- * One standard size set (`md.comp.button-group.standard.<size>`): the
- * container height + between-space rows and the press-width interaction,
- * referencing the sys fast-spatial (standard scheme) spring row. The XS/S
- * between-space (18/12) is the hub's larger inner padding for the 48×48
- * accessibility target (accessibility.md §Interaction & style).
+ * One standard size set, referencing the sys fast-spatial spring row. The XS/S
+ * gap (18/12) is the larger inner padding for the 48x48 target.
  */
 function standardSize(height: number, betweenSpace: number): ComponentDefaults<ButtonGroupStandardSizeTokenContract> {
   return {
@@ -216,8 +156,7 @@ function standardSize(height: number, betweenSpace: number): ComponentDefaults<B
     pressed: {
       item: {
         width: {
-          // The hub's LENGTH row `15 percent`, stored as the ratio the
-          // renderer's share model consumes.
+          // The hub's `15 percent` length row, stored as the consumed ratio.
           multiplier: 0.15,
           motion: {
             spring: {
@@ -231,10 +170,7 @@ function standardSize(height: number, betweenSpace: number): ComponentDefaults<B
   }
 }
 
-/**
- * `md.comp.buttonGroup.*` — the Connected Button Group's token definitions,
- * checked against the contract above.
- */
+/** `md.comp.buttonGroup.*` — the token definitions, checked against the contract. */
 export const BUTTON_GROUP_TOKENS: ComponentDefaults<ButtonGroupTokenContract> = {
   connected: {
     xsmall: connectedSize(32, 'small', 'extraSmall'),
@@ -243,7 +179,6 @@ export const BUTTON_GROUP_TOKENS: ComponentDefaults<ButtonGroupTokenContract> = 
     large: connectedSize(96, 'large', 'medium'),
     xlarge: connectedSize(136, 'largeIncreased', 'large'),
   },
-  // The standard sizes' container/gap + press-width interaction.
   standard: {
     xsmall: standardSize(32, 18),
     small: standardSize(40, 12),
@@ -277,8 +212,6 @@ export const BUTTON_GROUP_TOKENS: ComponentDefaults<ButtonGroupTokenContract> = 
     },
   },
   unselected: {
-    // Transparent fill plus the outline stroke: specs.md "Color" requires a
-    // container style and the outlined one keeps this selected fill.
     container: null,
     outline: colorRef('outline'),
     labelText: {

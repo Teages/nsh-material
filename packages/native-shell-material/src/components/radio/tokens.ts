@@ -1,26 +1,11 @@
 /**
- * The Radio's component tokens (`md.comp.radio-button.*`), following the hub's
- * own row names (multi-word ids camelCased).
+ * The Radio's component tokens (`md.comp.radio-button.*`), following the hub's row
+ * names.
  *
  * References:
  * - .agents/skills/material-design/references/components/radio-button/specs.md
  * - .agents/skills/material-3/references/androidx-material3/RadioButton.kt
  * - .agents/skills/material-3/references/androidx-material3/tokens/RadioButtonTokens.kt
- *
- * Override paths:
- *
- *   md.comp.radioButton.icon.size
- *   md.comp.radioButton.stateLayer.size
- *   md.comp.radioButton.selected.icon.color
- *   md.comp.radioButton.unselected.icon.color
- *   md.comp.radioButton.<selected|unselected>.{hover,focus,pressed}.icon.color
- *   md.comp.radioButton.<selected|unselected>.{hover,focus,pressed}.stateLayer.{color,opacity}
- *   md.comp.radioButton.disabled.<selected|unselected>.icon.{color,opacity}
- *   md.comp.radioButton.label            (extension: the adjacent label color)
- *
- * Enabled icon rows land only in the glyph's `borderColor`/`backgroundColor`,
- * so they are `AnimatedColor`; state-layer and disabled rows compose through
- * `withAlpha`, so they are `StaticColor`.
  */
 
 import type {
@@ -30,19 +15,11 @@ import type {
 } from '../../foundation/token/component-tokens'
 import { colorRef as sharedColorRef } from '../../foundation/token/component-refs'
 
-/**
- * One interaction row: the hub prints an icon color AND a state layer with
- * its own color and sys opacity.
- */
 export interface RadioInteractionTokenContract {
   icon: { color: AnimatedColor }
   stateLayer: { color: StaticColor, opacity: number }
 }
 
-/**
- * The `selected` / `unselected` sets: the rest icon plus the three
- * interaction rows.
- */
 export interface RadioSetTokenContract {
   icon: { color: AnimatedColor }
   hover: RadioInteractionTokenContract
@@ -52,11 +29,9 @@ export interface RadioSetTokenContract {
 
 /** A disabled set: the hub splits color and opacity into two rows. */
 export interface RadioDisabledTokenContract {
-  /** Static: the resolver composes it with `.opacity` via `withAlpha`. */
   icon: { color: StaticColor, opacity: number }
 }
 
-/** `md.comp.radio-button.*` — the Radio family's PUBLIC value contract. */
 export interface RadioTokenContract {
   icon: { size: number }
   stateLayer: { size: number }
@@ -66,22 +41,14 @@ export interface RadioTokenContract {
     selected: RadioDisabledTokenContract
     unselected: RadioDisabledTokenContract
   }
-  /** Extension row (no hub token): the adjacent label color rule. */
+  /** Extension: the adjacent label colour rule (no hub token row). */
   label: AnimatedColor
 }
 
-/**
- * A reference to one system color role. The shared helper is the
- * implementation; the parameter keeps this family's own role set.
- */
 const colorRef = (role: 'primary' | 'onSurface' | 'onSurfaceVariant') => sharedColorRef(role)
 
 const STATE_KEY = { hover: 'hover', focus: 'focus', pressed: 'pressed' } as const
 
-/**
- * One interaction row from its icon color + layer color. The layer opacity
- * is the sys row, resolved in the reading scope.
- */
 function interaction(
   icon: 'primary' | 'onSurface',
   layer: 'primary' | 'onSurface',
@@ -98,11 +65,7 @@ function interaction(
   }
 }
 
-/**
- * One side (selected = primary glyph, unselected = on-surface-variant at
- * rest). The per-state rows are kept separate exactly as the hub prints
- * them, so a theme can override e.g. only the pressed icon.
- */
+/** One side, with the per-state rows kept separate exactly as the hub prints them. */
 function set(
   rest: 'primary' | 'onSurfaceVariant',
   interacted: 'primary' | 'onSurface',
@@ -119,10 +82,6 @@ function set(
   }
 }
 
-/**
- * `md.comp.radio-button.*` — the Radio's token definitions, CHECKED against
- * the contract above.
- */
 export const RADIO_TOKENS: ComponentDefaults<RadioTokenContract> = {
   icon: { size: 20 },
   stateLayer: { size: 40 },
@@ -142,7 +101,6 @@ export const RADIO_TOKENS: ComponentDefaults<RadioTokenContract> = {
       },
     },
   },
-  // Extension: the adjacent label is on-surface in every state (it never
-  // dims) — the hub's Color-section rule, no token row.
+  // Extension: the adjacent label is on-surface in every state (no hub token row).
   label: colorRef('onSurface'),
 }

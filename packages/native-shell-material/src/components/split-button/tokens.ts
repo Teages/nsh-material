@@ -1,8 +1,7 @@
 /**
  * The Split button's component tokens (`md.comp.split-button.*`, namespace
  * `comp.splitButton.*`): the hub's five size sets. The hub defines no color set
- * of its own — "Split buttons use the same colors and state layers as buttons"
- * — so colors, state layers and elevation are read one-way from
+ * of its own, so colors, state layers and elevation are read one-way from
  * `md.comp.button.*` (`../button/tokens.ts`).
  *
  * References:
@@ -10,16 +9,6 @@
  * - .agents/skills/material-3/references/androidx-material3/SplitButton.kt
  * - .agents/skills/material-3/references/androidx-material3/tokens/
  *   SplitButton{XSmall,Small,Medium,Large,XLarge}Tokens.kt
- *
- * Override paths (the hub's rows, multi-word ids camelCased):
- *
- *   md.comp.splitButton.<size>.container.{height,shape}
- *   md.comp.splitButton.<size>.betweenSpace
- *   md.comp.splitButton.<size>.innerCorner.{cornerSize,hovered.cornerSize,pressed.cornerSize}
- *   md.comp.splitButton.xsmall.outerCorner.cornerSize
- *   md.comp.splitButton.<size>.leadingButton.{leadingSpace,trailingSpace}
- *   md.comp.splitButton.<size>.trailingButton.{icon.size,leadingSpace,trailingSpace}
- *   md.comp.splitButton.<size>.trailingButton.innerCorner.selected.cornerSize
  */
 
 import type { ComponentDefaults } from '../../foundation/token/component-tokens'
@@ -47,30 +36,20 @@ export interface SplitButtonSizeTokenContract {
     readonly height: number
     readonly shape: CornerToken | 'full'
   }
-  /** `between-space` — the gap between the two independent buttons. */
   readonly betweenSpace: number
   readonly innerCorner: {
     /** `inner-corner.corner-size` at rest. */
     readonly cornerSize: CornerToken
-    /** `inner-corner.hovered.corner-size`. */
     readonly hovered: { readonly cornerSize: CornerToken }
-    /**
-     * `inner-corner.pressed.corner-size`. The hub publishes no `.focused` row:
-     * the renderer applies the hovered row to focus.
-     */
+    /** No `.focused` row is published, so focus takes hovered. */
     readonly pressed: { readonly cornerSize: CornerToken }
   }
-  /**
-   * `outer-corner.corner-size` — the xsmall set's extra row (50 percent →
-   * `height / 2`); the other four sets use `container.shape`.
-   */
+  /** The xsmall set's extra row (50 percent → `height / 2`); the others use `container.shape`. */
   readonly outerCorner?: { readonly cornerSize: number }
-  /** `leading-button.{leading-space,trailing-space}`. */
   readonly leadingButton: {
     readonly leadingSpace: number
     readonly trailingSpace: number
   }
-  /** `trailing-button.*`: the menu icon size, its spaces and the selected corners. */
   readonly trailingButton: {
     readonly icon: { readonly size: number }
     readonly leadingSpace: number
@@ -81,11 +60,7 @@ export interface SplitButtonSizeTokenContract {
   }
 }
 
-/**
- * `md.comp.splitButton.*` — the family's public value contract: the component
- * read, the resolver tree and the app's override surface. Never derived from
- * `typeof SPLIT_BUTTON_TOKENS`.
- */
+/** `md.comp.splitButton.*` — the family's public value contract. */
 export interface SplitButtonTokenContract {
   readonly xsmall: SplitButtonSizeTokenContract
   readonly small: SplitButtonSizeTokenContract
@@ -110,9 +85,9 @@ interface SizeData {
   trailingTrailingSpace: number
 }
 
-/** The five hub size sets; `between-space` is 2dp in every set. */
+/** The five hub size sets. */
 const SIZES: Readonly<Record<SplitButtonSizeToken, SizeData>> = {
-  // 13 rows: the only set with an explicit outer-corner.corner-size.
+  // The only set with an explicit outer-corner.corner-size.
   xsmall: {
     height: 32,
     shape: 'full',
@@ -181,10 +156,8 @@ function sizeTokens(data: SizeData): ComponentDefaults<SplitButtonSizeTokenContr
   return {
     container: {
       height: data.height,
-      // container.shape = md.sys.shape.corner.full (resolved with this height).
       shape: data.shape,
     },
-    // between-space = 2dp ("The space should always be 2dp" — hub Measurements).
     betweenSpace: 2,
     innerCorner: {
       cornerSize: data.innerCorner,
@@ -206,7 +179,6 @@ function sizeTokens(data: SizeData): ComponentDefaults<SplitButtonSizeTokenContr
       leadingSpace: data.trailingLeadingSpace,
       trailingSpace: data.trailingTrailingSpace,
       innerCorner: {
-        // inner-corner.selected.corner-size = 50 percent on every size.
         selected: { cornerSize: data.height / 2 },
       },
     },
