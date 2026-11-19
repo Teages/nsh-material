@@ -9,7 +9,7 @@
  * - .agents/skills/material-3/references/androidx-material3/tokens/PlainTooltipTokens.kt
  *
  * NOTE: no source publishes the measurements as rows (24dp height, 8/4 padding, 40dp min width), so
- * they are renderer constants in ./index.tsx.
+ * they are renderer constants in ./data.ts.
  */
 
 import type { TextStyle } from 'nsh'

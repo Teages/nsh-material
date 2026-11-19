@@ -2,6 +2,10 @@
  * MD3 Badge: a 6dp error dot or a 16dp error pill with a count or a short text label,
  * optionally pinned to a child's top-trailing corner.
  *
+ * The family is split by layer: `types` (props), `text` (the drawn count and its spoken mirror)
+ * and `layout` (the pin offsets, the pin slot and the slot frame); this file binds the context
+ * and composes those layers.
+ *
  * References:
  * - .agents/skills/material-design/references/components/badges/{overview,specs,guidelines,accessibility}.md
  * - .agents/skills/material-3/references/androidx-material3/{Badge.kt,tokens/BadgeTokens.kt}
@@ -9,103 +13,31 @@
  * NOTE: a pinned badge OVERFLOWS the anchor's box, so a host that clips its content crops it.
  */
 
-import type { JSX, ViewStyle } from 'nsh'
-
+import type { JSX } from 'nsh'
 import type { BadgeTokenContract } from './tokens'
+import type { BadgeProps } from './types'
+
 import { context, Text, View } from 'nsh'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { cornerRadiusFrom } from '../../foundation/token/read'
-
+import {
+  BADGE_SLOT_STYLE,
+  badgePinSlot,
+  DOT_OFFSET,
+  LABEL_HORIZONTAL_PADDING,
+  LARGE_HORIZONTAL_OFFSET,
+  LARGE_MIN_SIZE,
+  LARGE_VERTICAL_OFFSET,
+} from './layout'
+import { badgeAnnouncement, badgeCountText } from './text'
 import { BADGE_TOKENS } from './tokens'
 
+export { badgeAnnouncement } from './text'
 export * from './tokens'
-
-export interface BadgeProps {
-  /** Count shown in the pill, capped at "999+"; leave it (and `label`) out for a dot. */
-  count?: number
-  /** A short text label: makes the large pill on its own and wins over `count`; `dot` forces the dot. */
-  label?: string
-  /** Spoken when the badge is its own element (default: the content, or "New notification"). */
-  accessibilityLabel?: string
-  showZero?: boolean
-  dot?: boolean
-  /**
-   * Pin to a host's anchor box though the element is built OUTSIDE it: nsh runs a component
-   * when its element is built, before any slot's provider exists, so only a literal `<Badge/>`
-   * inside `<BadgeSlot>` JSX finds the pin through context.
-   */
-  pin?: boolean
-  children?: JSX.Element
-  testID?: string
-  class?: string
-  style?: any
-}
-
-/**
- * NOTE: the pin measurements (dot inset 6dp, pill offsets 12 / 14dp — the hub's §Measurements
- * row) are written from the leading and bottom edges, so a pill keeps its inset and grows
- * outward while a `large.size` override grows upward.
- */
-const DOT_OFFSET = 6
-const LARGE_HORIZONTAL_OFFSET = 12
-const LARGE_VERTICAL_OFFSET = 14
-const LABEL_HORIZONTAL_PADDING = 4
-const LARGE_MIN_SIZE = 16
-
-/**
- * NOTE: the pin slot is `max-content` wide, not the hub's 34dp Roboto measure — a fixed slot wraps
- * "999+" out of the 16dp capsule.
- */
-function pinSlot(inset: number, overlap: number): ViewStyle {
-  return {
-    pointerEvents: 'none',
-    position: 'absolute',
-    bottom: '100%',
-    marginBottom: -overlap,
-    left: '100%',
-    marginLeft: -inset,
-    width: 'max-content',
-    alignItems: 'flex-start',
-  }
-}
+export type { BadgeProps } from './types'
 
 const badgePinContext = context<boolean>(false)
-
-function badgeCountText(count: number): string {
-  const value = Math.max(0, count)
-  return value > 999
-    ? '999+'
-    : String(value)
-}
-
-/** The spoken text for a ONE-element host (`badgeLabel`); it mirrors what the badge DRAWS. */
-export function badgeAnnouncement(
-  props: Pick<BadgeProps, 'count' | 'label' | 'dot' | 'showZero' | 'accessibilityLabel'>,
-): string {
-  const label = props.label ?? ''
-  const hasLabel = label !== ''
-  const isDot = props.dot === true || (props.count === undefined && !hasLabel)
-  const drawn = isDot || hasLabel || props.showZero === true || (props.count ?? 0) > 0
-  if (!drawn)
-    return ''
-  return props.accessibilityLabel
-    ?? (hasLabel
-      ? label
-      : isDot
-        ? 'New notification'
-        : badgeCountText(props.count ?? 0))
-}
-
-const BADGE_SLOT_STYLE: ViewStyle = {
-  pointerEvents: 'none',
-  position: 'absolute',
-  top: 0,
-  left: 0,
-  right: 0,
-  bottom: 0,
-  alignItems: 'flex-end',
-}
 
 export function BadgeSlot(props: { children?: JSX.Element }) {
   return (
@@ -189,8 +121,8 @@ export function Badge(props: BadgeProps) {
       )
 
   const pinRows = () => isDot()
-    ? pinSlot(DOT_OFFSET, DOT_OFFSET)
-    : pinSlot(LARGE_HORIZONTAL_OFFSET, LARGE_VERTICAL_OFFSET)
+    ? badgePinSlot(DOT_OFFSET, DOT_OFFSET)
+    : badgePinSlot(LARGE_HORIZONTAL_OFFSET, LARGE_VERTICAL_OFFSET)
 
   const pinnedSlot = () => (
     <View style={pinRows()}>{badgeBox()}</View>

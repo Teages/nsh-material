@@ -61,11 +61,13 @@ export default antfu({
   // A hex literal in a renderer (or in a definition that should read a role)
   // drops that row out of the theme silently, and the headless suite no longer
   // probes rendered colours to catch it (AGENTS.md: never test the wiring).
-  files: [
-    'packages/*/src/components/**/index.tsx',
-    'packages/*/src/components/**/tokens.ts',
-    'packages/*/src/components/**/icon-button-tokens.ts',
-  ],
+  //
+  // NOTE: the scope is EVERY file under components/, not `index.tsx` + the
+  // token tables it used to be. A family is split by layer (CONVENTIONS.md
+  // "Repo layout"), so the renderers now live in `<layer>.tsx` and the
+  // resolvers in `data.ts`/`layout.ts`/`styles.ts` — a file-name scope would
+  // let exactly the code this rule guards leave the guard.
+  files: ['packages/*/src/components/**/*.{ts,tsx}'],
   rules: {
     'no-restricted-syntax': [
       'error',

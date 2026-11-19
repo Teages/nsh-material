@@ -1,0 +1,26 @@
+/**
+ * Pull-to-refresh's public props: the native scroll surface plus the refresh contract and the
+ * caller's indicator slot.
+ *
+ * References:
+ * - .agents/skills/material-3/references/androidx-material3/pulltorefresh/PullToRefresh.kt
+ */
+
+import type { AnimatedValue, ScrollProps } from 'nsh'
+
+export interface PullToRefreshProps extends ScrollProps {
+  /** Whether a refresh is in flight (controlled). */
+  refreshing: boolean
+  /** Starts a refresh; never called while `refreshing` or `disabled`. */
+  onRefresh?: () => void
+  /** Draws the app's own indicator in place of the Material default; the wrapper keeps the geometry. */
+  indicator?: (pull: AnimatedValue) => import('nsh').JSX.Element
+  /** Pull distance that triggers a refresh and the overlay height while refreshing (default 80dp). */
+  threshold?: number
+  /** Refuses refreshes and scrolling. */
+  disabled?: boolean
+  /** Spoken while a refresh is in flight (role progressbar + busy) and on the trigger; default `"Refreshing"`. */
+  refreshLabel?: string
+  /** Label of the custom "refresh" accessibility action; default `"Refresh"`. */
+  refreshActionLabel?: string
+}

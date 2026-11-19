@@ -2,21 +2,27 @@
  * MD3 Card: elevated, filled and outlined containers; `onPress` makes the card
  * a press host (a `button` by default, or a `link` — see `role`).
  *
+ * The family is split by layer: `types` (public props), `model` (the reads over props and the
+ * variant's token tree), `styles` (the press host's state styles) and `tokens` (the values). This
+ * file binds the context, composes those layers and owns the root's accessibility surface.
+ *
  * References:
  * - .agents/skills/material-design/references/components/cards/{specs,accessibility}.md
  * - .agents/skills/material-3/references/androidx-material3/Card.kt
  */
 
-import type { GestureResponderEvent, JSX, PressEvent } from 'nsh'
+import type { GestureResponderEvent, PressEvent } from 'nsh'
 import type { ComponentDefaults } from '../../foundation/token/component-tokens'
 import type { CardTokenContract, CardVariantTokenContract } from './tokens'
+import type { CardProps, CardVariant } from './types'
 
-import { computed, platform, View } from 'nsh'
+import { platform, View } from 'nsh'
 import { createRipple } from '../../foundation/ripple'
-import { blend, springTransition, withAlpha } from '../../foundation/style'
+import { springTransition } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom, springFrom } from '../../foundation/token/read'
+import { createCardModel } from './model'
 import { cardActiveStyle, cardDisabledStyle, cardFocusIndicator, cardFocusStyle, cardHoverStyle } from './styles'
 import {
   CARD_TOKEN_NAMES,
@@ -25,66 +31,7 @@ import {
 } from './tokens'
 
 export * from './tokens'
-
-export type CardVariant = 'elevated' | 'filled' | 'outlined'
-/** The actionable card's role (default `"button"`; cards/accessibility.md §Labeling elements). */
-export type CardRole = 'button' | 'link'
-
-/**
- * One custom accessibility action on the actionable card: the caller's own name/label and its handler.
- *
- * TODO(nsh): nsh forwards `accessibilityActions` on iOS and Android only; macOS, Linux, GPUI and
- * the web drop them — remove when every platform maps them, and keep `onLongPress` or a visible
- * menu/button child as the alternative until then.
- */
-export interface CardAccessibilityAction {
-  /** The platform action name the handler matches (`onAccessibilityAction.actionName`). */
-  name: string
-  /** The spoken label for the action. */
-  label?: string
-  /** Runs when assistive tech invokes the action. */
-  onPress: () => void
-}
-
-export interface CardProps {
-  /** Visual treatment per the hub's three token sets (default "filled"). */
-  variant?: CardVariant
-  /**
-   * Makes the card pressable (an implied button). The pressable card is one accessibility element
-   * named by its content, so it must NOT contain buttons, links or other actionable content
-   * (accessibility.md §Interaction & style: "An action shouldn't be placed on an actionable
-   * surface.") — use a non-actionable card with the actions inside instead.
-   */
-  onPress?: (e?: PressEvent) => void
-  /**
-   * The actionable card's role, the caller's usage decision (default `"button"`). Ignored on a
-   * static card, which stays role-less (accessibility.md §Labeling elements).
-   */
-  role?: CardRole
-  /**
-   * Long press on the actionable card — the single-pointer alternative for a drag/swipe
-   * (cards/accessibility.md §Dragging and dismissing): the caller opens its own menu here and
-   * keeps it off the card. Never fires `onPress` as well.
-   */
-  onLongPress?: (e?: PressEvent) => void
-  /**
-   * The same alternative actions from assistive tech (caller-owned names and labels); inert while
-   * the card is disabled. Actionable cards only — give a static card a visible menu/button child.
-   */
-  actions?: CardAccessibilityAction[]
-  /** Blocks presses and applies the variant's disabled rows. */
-  disabled?: boolean
-  /**
-   * Caller-owned content; purely decorative media must be hidden from assistive tech by the caller
-   * (accessibility.md §Labeling elements).
-   */
-  children?: JSX.Element
-  /** Layout-only; visual overrides go through `style`, which merges last. */
-  class?: string
-  /** Extra style, merged over the component's own (wins). */
-  style?: any
-  testID?: string
-}
+export type { CardAccessibilityAction, CardProps, CardRole, CardVariant } from './types'
 
 const PADDING_H = 16
 /** NOTE: the hub publishes left/right padding only; top/bottom reuse it. */
@@ -112,48 +59,7 @@ export function Card(props: CardProps) {
     ),
   } satisfies { [K in CardVariant]: unknown }
   const t = tokens[variant]
-
-  const disabled = () => props.disabled === true
-  const enabledContainer = () => t.container.color()
-  const container = computed(() => {
-    const row = t.disabled.container
-    const color = row.color()
-    return disabled() && color !== null
-      ? withAlpha(color, row.opacity())
-      : enabledContainer()
-  })
-  const hoverLayer = computed(() =>
-    blend(enabledContainer(), t.hover.stateLayer.color(), t.hover.stateLayer.opacity()),
-  )
-  const focusLayer = computed(() =>
-    blend(enabledContainer(), t.focus.stateLayer.color(), t.focus.stateLayer.opacity()),
-  )
-  const pressedRipple = computed(() =>
-    withAlpha(t.pressed.stateLayer.color(), t.pressed.stateLayer.opacity()),
-  )
-  /** `null` color = no disabled border. */
-  const disabledBorder = () => {
-    const row = t.disabled.outline
-    const color = row.color()
-    return color === null
-      ? undefined
-      : withAlpha(color as string, row.opacity())
-  }
-  const actionable = () => props.onPress !== undefined
-  const cardActions = () =>
-    actionable() && !disabled()
-      ? (props.actions ?? []).map(action => ({
-          name: action.name,
-          ...(action.label === undefined
-            ? {}
-            : { label: action.label }),
-        }))
-      : []
-  const handleAccessibilityAction = (e: { actionName: string }) => {
-    if (disabled())
-      return
-    props.actions?.find(action => action.name === e.actionName)?.onPress()
-  }
+  const model = createCardModel(props, t)
 
   const onTouchStart = (e: GestureResponderEvent) => {
     if (props.onPress && !props.disabled)
@@ -174,17 +80,17 @@ export function Card(props: CardProps) {
         : undefined}
       disabled={props.disabled}
       onPress={props.disabled ? undefined : props.onPress}
-      onLongPress={actionable() && !disabled()
+      onLongPress={model.actionable() && !model.disabled()
         ? props.onLongPress
         : undefined}
-      {...(cardActions().length === 0
+      {...(model.cardActions().length === 0
         ? {}
         : {
-            accessibilityActions: cardActions(),
+            accessibilityActions: model.cardActions(),
           })}
-      {...(cardActions().length === 0
+      {...(model.cardActions().length === 0
         ? {}
-        : { onAccessibilityAction: handleAccessibilityAction })}
+        : { onAccessibilityAction: model.handleAccessibilityAction })}
       onTouchStart={props.onPress ? onTouchStart : undefined}
       onPressDown={props.onPress ? onPressDown : undefined}
       onPressUp={props.onPress ? ripple.touchProps.onPressUp : undefined}
@@ -193,7 +99,7 @@ export function Card(props: CardProps) {
         props.onPress
           ? {
               ripple: {
-                color: pressedRipple(),
+                color: model.pressedRipple(),
                 foreground: true,
               },
             }
@@ -207,7 +113,7 @@ export function Card(props: CardProps) {
           paddingRight: PADDING_H,
           paddingTop: PADDING_V,
           paddingBottom: PADDING_V,
-          backgroundColor: container(),
+          backgroundColor: model.container(),
           borderWidth: t.outline.width(),
           borderColor: t.outline.color() ?? undefined,
           boxShadow: t.container.elevation().boxShadow ?? undefined,
@@ -219,14 +125,14 @@ export function Card(props: CardProps) {
       ]}
       hoverStyle={
         props.onPress
-          ? cardHoverStyle(hoverLayer(), t.hover.container.elevation())
+          ? cardHoverStyle(model.hoverLayer(), t.hover.container.elevation())
           : undefined
       }
       focusStyle={
         props.onPress
           ? {
               ...cardFocusStyle(
-                focusLayer(),
+                model.focusLayer(),
                 t.focus.container.elevation(),
                 t.focus.outline.color() ?? undefined,
               ),
@@ -252,9 +158,9 @@ export function Card(props: CardProps) {
       }
       disabledStyle={cardDisabledStyle(
         t.disabled.container.color() !== null
-          ? container()
+          ? model.container()
           : undefined,
-        disabledBorder(),
+        model.disabledBorder(),
         t.disabled.container.elevation(),
       )}
     >
