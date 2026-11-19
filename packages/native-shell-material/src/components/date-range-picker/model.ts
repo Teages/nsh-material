@@ -1,0 +1,188 @@
+/**
+ * DateRangePicker's reactive read model: the shown month, the active day, the grid's focus flags, the
+ * range state machine's day-press path and the reads over props and tokens the layers compose with.
+ * Every member is a closure over the same props object; placement math stays out.
+ *
+ * References:
+ * - .agents/skills/material-design/references/components/date-pickers/
+ *   {specs,guidelines,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/{DateRangePicker,DatePicker}.kt
+ */
+
+import type { ViewRef } from 'nsh'
+import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
+import type { DateRangePickerTokenContract } from './tokens'
+import type { DateRangePickerProps } from './types'
+
+import { effect, signal, untracked } from 'nsh'
+import {
+  clampMonthIndex,
+  isSelectableISO,
+  monthIndexOf,
+  normalizeISO,
+  parseISODate,
+  todayISO,
+} from '../../foundation/calendar'
+import {
+  calendarFirstEnabled,
+  calendarNearestEnabled,
+  monthIndexOfDate,
+} from '../date-picker'
+import { nextRangeOnDayPress } from './geometry'
+
+export function createDateRangePickerModel(
+  props: DateRangePickerProps,
+  tokens: ComponentTokenTree<DateRangePickerTokenContract>,
+) {
+  // nsh looks a context up once: the caller binds `tokens` in the component body, so the model
+  // takes it as an argument rather than looking anything up itself.
+  const today = todayISO() // local date when the picker mounted
+  const startWeekday = () => props.startWeekday ?? 0
+  const startDate = () => normalizeISO(props.start)
+  const endDate = () => normalizeISO(props.end)
+  /** `date.container`: the day cell's box (the root width and the blank slots read it). */
+  const cellWidth = () => tokens.date.container.width()
+  const cellHeight = () => tokens.date.container.height()
+
+  // Shown month, anchored on the range (end, else start, else today) and clamped into [min, max];
+  // navigating never touches the selection.
+  const initialIndex = clampMonthIndex(
+    monthIndexOf(endDate() ?? startDate() ?? todayISO()),
+    normalizeISO(props.min),
+    normalizeISO(props.max),
+  )
+  const shown = signal({
+    y: Math.floor(initialIndex / 12),
+    m: ((initialIndex % 12) + 12) % 12,
+  })
+
+  // Follow external `start`/`end`/boundary changes: jump to the anchor's month, clamped as above.
+  effect(() => {
+    const anchor = endDate() ?? startDate() ?? todayISO()
+    const d = parseISODate(anchor)
+    const target
+      = d === null
+        ? untracked(() => shown().y * 12 + shown().m)
+        : d.getFullYear() * 12 + d.getMonth()
+    const idx = clampMonthIndex(target, normalizeISO(props.min), normalizeISO(props.max))
+    const y = Math.floor(idx / 12)
+    const m = ((idx % 12) + 12) % 12
+    const cur = untracked(() => shown())
+    if (cur.y !== y || cur.m !== m)
+      shown.set({ y, m })
+  })
+
+  const shownIndex = () => shown().y * 12 + shown().m
+
+  const stepMonth = (delta: number) => {
+    shown.update(({ y, m }) => {
+      const idx = y * 12 + m + delta
+      return {
+        y: Math.floor(idx / 12),
+        m: ((idx % 12) + 12) % 12,
+      }
+    })
+  }
+
+  const atStart = () => {
+    const lo = normalizeISO(props.min)
+    return lo !== undefined && shownIndex() <= monthIndexOf(lo)
+  }
+  const atEnd = () => {
+    const hi = normalizeISO(props.max)
+    return hi !== undefined && shownIndex() >= monthIndexOf(hi)
+  }
+
+  const boundsOf = () => ({
+    min: normalizeISO(props.min),
+    max: normalizeISO(props.max),
+    disabledDates: props.disabledDates,
+  })
+  const enabledISO = (iso: string) =>
+    isSelectableISO(iso, props.min, props.max, props.disabledDates)
+  /** The grid's active day: the range's anchor in the shown month, else the month's first enabled day. */
+  const seedActive = (): string | undefined => {
+    const sel = startDate() ?? endDate()
+    if (sel !== undefined && monthIndexOfDate(sel) === shownIndex() && enabledISO(sel))
+      return sel
+    return calendarFirstEnabled(boundsOf(), shown().y, shown().m)
+  }
+  const activeISO = signal<string | undefined>(seedActive())
+  const gridFocused = signal(false)
+  const pendingFocus = signal<string | undefined>(undefined)
+  const nodes: Record<string, ViewRef | undefined> = {}
+  let lastActiveKey = ''
+
+  // Follow external changes while the focus is outside the grid; a cross-month arrow keeps its day.
+  effect(() => {
+    const key = [
+      shown().y,
+      shown().m,
+      startDate() ?? '',
+      endDate() ?? '',
+      normalizeISO(props.min) ?? '',
+      normalizeISO(props.max) ?? '',
+      props.disabledDates?.join(',') ?? '',
+    ].join('|')
+    if (key === lastActiveKey)
+      return
+    lastActiveKey = key
+    if (gridFocused())
+      return
+    const next = seedActive()
+    if (next !== untracked(() => activeISO()))
+      activeISO.set(next)
+  })
+
+  const focusISO = (iso: string) => {
+    const node = nodes[iso]
+    if (node !== undefined) {
+      node.focus()
+      return
+    }
+    pendingFocus.set(iso)
+  }
+
+  const showIndexAt = (idx: number, day: number) => {
+    const clamped = clampMonthIndex(idx, normalizeISO(props.min), normalizeISO(props.max))
+    const y = Math.floor(clamped / 12)
+    const m = ((clamped % 12) + 12) % 12
+    shown.set({ y, m })
+    const iso = calendarNearestEnabled(boundsOf(), y, m, day)
+    if (iso !== undefined) {
+      activeISO.set(iso)
+      focusISO(iso)
+    }
+  }
+
+  /** One press: the pure state machine (./geometry) reported through the caller's `onChange`. */
+  const pressDay = (iso: string) => {
+    props.onChange?.(nextRangeOnDayPress(startDate(), endDate(), iso))
+  }
+
+  return {
+    props,
+    today,
+    startWeekday,
+    startDate,
+    endDate,
+    cellWidth,
+    cellHeight,
+    shown,
+    shownIndex,
+    stepMonth,
+    atStart,
+    atEnd,
+    boundsOf,
+    enabledISO,
+    activeISO,
+    gridFocused,
+    pendingFocus,
+    nodes,
+    focusISO,
+    showIndexAt,
+    pressDay,
+  }
+}
+
+export type DateRangePickerModel = ReturnType<typeof createDateRangePickerModel>

@@ -1,0 +1,136 @@
+/**
+ * The navigation rail's props and unions: its destinations, the variant/width/alignment switches,
+ * the header and menu slots, the dismissible/responsive presentation inputs and the surface layer's
+ * own props.
+ *
+ * References:
+ * - .agents/skills/material-design/references/components/navigation-rail/
+ *   {overview,specs,guidelines,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/
+ *   {NavigationRail.kt,WideNavigationRail.kt}
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   {NavigationRailCollapsed,NavigationRailExpanded,NavigationRailVerticalItem,NavigationRailHorizontalItem}Tokens.kt
+ */
+
+import type { Bounds, JSX, ViewRef } from 'nsh'
+import type { IconSource } from '../../foundation/icon'
+
+export type NavigationRailVariant = 'collapsed' | 'expanded'
+export type NavigationRailWidth = 'narrow' | 'wide'
+export type NavigationRailAlignment = 'top' | 'center' | 'bottom'
+/**
+ * ITEM orientation: "vertical" stacks the icon over the label (collapsed rail),
+ * "horizontal" places them side-by-side (the expanded item set). The rail
+ * itself always runs vertically (guidelines: "Don't make it horizontal").
+ */
+export type NavigationRailOrientation = 'vertical' | 'horizontal'
+/** An icon slot: a name from ./icon (sized + colored by the item) or a caller-built element. */
+export type NavigationRailIcon = IconSource | JSX.Element
+
+export interface NavigationRailItem {
+  id: string
+  label: string
+  /** Spoken destination name; defaults to the visible `label`. */
+  accessibilityLabel?: string
+  /** The destination icon: a name (recommended) or an element. */
+  icon: NavigationRailIcon
+  /** Icon shown while SELECTED (the filled variant of the pair). Falls back to `icon`. */
+  activeIcon?: NavigationRailIcon
+  /**
+   * Destination badge (typically `<Badge pin …/>`): the icon's top-trailing
+   * corner when collapsed, beside the label when expanded. Its text is `badgeLabel`.
+   */
+  badge?: JSX.Element
+  /**
+   * The badge's spoken text, read AFTER the destination name (feed it
+   * `badgeAnnouncement(...)`). Omitted or '' ⇒ decoration to screen readers.
+   */
+  badgeLabel?: string
+  /** Ignores presses and dims the content (the token sets publish no disabled row). */
+  disabled?: boolean
+}
+
+export interface NavigationRailProps {
+  /** The destinations, in order (3–7 per the hub guidelines). */
+  items: NavigationRailItem[]
+  /** The selected destination's id. */
+  value: string
+  /** Called with the pressed destination's id. */
+  onChange?: (id: string) => void
+  /**
+   * Slot above the destinations (menu icon, FAB or logo), always top-aligned; a
+   * function receives the rail's effective expansion (`{ expanded }`).
+   */
+  header?: JSX.Element | ((state: { expanded: boolean }) => JSX.Element)
+  /**
+   * Built-in header menu, rendered above any caller `header`: `label` ("Menu"),
+   * `icon` ('menu'), `expandedIcon` (drawn when expanded — the icon set ships no
+   * collapse glyph) and `onClick` (reports the toggle; `variant` stays the
+   * caller's). It exposes `accessibilityState.expanded` from the variant.
+   */
+  menu?: {
+    label?: string
+    icon?: IconSource
+    expandedIcon?: IconSource
+    onClick?: () => void
+  }
+  /**
+   * The caller's header element for the initial focus order (menu → `headerRef` →
+   * first enabled destination). Pass a getter when the node does not exist yet.
+   */
+  headerRef?: ViewRef | (() => ViewRef | undefined)
+  /** "collapsed" (default, the recommended always-visible rail) or "expanded" (220–360dp, side-by-side items). */
+  variant?: NavigationRailVariant
+  /** Collapsed width: "narrow" 80dp (default) or "wide" 96dp. */
+  width?: NavigationRailWidth
+  /** Expanded styling: standard (surface, level 0, corner none) or modal (surface-container, level 2, corner large). */
+  modal?: boolean
+  /**
+   * Destination group alignment: "top" (default), "center" (tablets) or "bottom"
+   * (androidx's Arrangement.Vertical — the hub lists top/center only).
+   */
+  alignment?: NavigationRailAlignment
+  /** ITEM orientation; defaults to "horizontal" for the expanded variant, else "vertical". Not the rail axis. */
+  orientation?: NavigationRailOrientation
+  /**
+   * Renders the expanded rail as a dismissible modal overlay above a scrim (the
+   * `.expanded.modal` rows); presses inside it select, never dismiss.
+   */
+  dismissible?: boolean
+  /**
+   * Whether the overlay rail shows: dismissible defaults true (an open modal),
+   * responsive defaults false (compact hides the rail until a trigger opens it).
+   */
+  open?: boolean
+  /** Called on a scrim tap or the native modal's Escape/back/swipe attempt. */
+  onDismiss?: () => void
+  /**
+   * Picks the presentation from the M3 window size classes (compact <600dp, medium
+   * 600–839dp, expanded ≥840dp): compact hides the rail, medium collapses it, expanded
+   * expands it.
+   */
+  responsive?: boolean
+  /** Always show item labels (default). When false, unselected labels fade out. */
+  alwaysShowLabel?: boolean
+  /** Layout-only; visual overrides go through `style`, which merges last. */
+  class?: string
+  /** Extra style, merged over the component's own (wins). */
+  style?: any
+  /** Test id of the rail; each item gets `<testID>-<id>`. */
+  testID?: string
+  /** Reports the rail surface's frame after each layout that changes it. */
+  onLayout?: (e: { bounds: Bounds }) => void
+}
+
+/** The rail surface layer's props: the caller's rail plus the presentation a presenter picked. */
+export interface NavigationRailSurfaceProps {
+  rail: NavigationRailProps
+  variant: NavigationRailVariant
+  orientation?: NavigationRailOrientation
+  /** Overlay rails ride the modal surface rows regardless of `modal`. */
+  modalSurface?: boolean
+  /** The overlay presentation (absolute dock above the scrim). */
+  overlay?: boolean
+  /** The slide motion's animated style (the overlay's panel enter/exit). */
+  panelStyle?: any
+}

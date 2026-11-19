@@ -1,0 +1,189 @@
+/**
+ * Button Group's reactive read model: the press/overflow/measure signals, the overflow split, the
+ * roving-focus binding (`./keys`) and the reads over props and tokens they are combined with (the
+ * size geometry, the pressed flex weights, the standard press widths, the connected radius rows).
+ * Every member is a closure over the SAME props object — the component body runs once, so a style
+ * expression is where a read becomes a dependency. Placement math stays out: each render layer
+ * calls `./layout`/`./chrome` with these reads.
+ *
+ * References:
+ * - .agents/skills/material-design/references/components/button-groups/
+ *   {overview,specs,guidelines,accessibility}.md
+ * - .agents/skills/material-design/references/components/segmented-buttons/specs.md
+ * - .agents/skills/material-3/references/androidx-material3/ButtonGroup.kt
+ */
+
+import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
+import type { ButtonGroupTokenContract } from './tokens'
+import type {
+  ButtonGroupOption,
+  ButtonGroupProps,
+  ButtonGroupShape,
+  ButtonGroupVariant,
+} from './types'
+import { computed, LayoutAnimation, signal } from 'nsh'
+import { layoutAnimationAllowed } from '../../foundation/motion'
+import { buttonGroupPressLayout } from './chrome'
+import { buttonGroupColors, buttonGroupSize } from './data'
+import { standardPressWidths } from './geometry'
+import { createButtonGroupKeys } from './keys'
+
+export function createButtonGroupModel(
+  props: ButtonGroupProps,
+  tokens: ComponentTokenTree<ButtonGroupTokenContract>,
+) {
+  const pressed = signal<string | null>(null)
+  const overflowOpen = signal(false)
+  const measured = signal<Record<number, number>>({})
+
+  const variant = (): ButtonGroupVariant => props.variant ?? 'connected'
+  const isStandard = () => variant() === 'standard'
+  /** The shape default: round for connected, square for standard. */
+  const shape = (): ButtonGroupShape =>
+    props.shape ?? (isStandard()
+      ? 'square'
+      : 'round')
+
+  const expand = () => props.expandOnPress === true
+  const vertical = () => props.orientation === 'vertical'
+
+  // The trailing overflow split: visible [0, from), collapsed [from, …).
+  const visibleCount = () => props.overflow
+    ? Math.max(0, Math.min(props.overflow.from, props.options.length))
+    : props.options.length
+  const visibleOptions = () => props.options.slice(0, visibleCount())
+  const collapsedOptions = () => props.options.slice(visibleCount())
+  const hasOverflow = () => collapsedOptions().length > 0
+  const groupItems = () => visibleCount() + (hasOverflow()
+    ? 1
+    : 0)
+
+  const keys = createButtonGroupKeys({
+    count: groupItems,
+    vertical,
+    visibleCount,
+    disabledAt: index => index < visibleCount()
+      && visibleOptions()[index]?.disabled === true,
+  })
+
+  // The pressed segment's visible index (−1 when none).
+  const pressedIndex = computed(() => {
+    const id = pressed()
+    return id === null
+      ? -1
+      : visibleOptions().findIndex(o => o.id === id)
+  })
+
+  /**
+   * The connected width rule (guidelines §Behavior: it "should span the width of
+   * the page or surface"): stretched by default; STANDARD always hugs.
+   */
+  const stretched = () => !isStandard() && !vertical() && (props.stretch !== false || expand())
+  const shells = () => !isStandard() && (stretched() || (vertical() && expand()))
+
+  // A computed so a dynamic `size` re-resolves the hub geometry and content metrics.
+  const s = computed(() => buttonGroupSize(
+    props.size ?? 'md',
+    isStandard(),
+    tokens,
+  ))
+
+  /**
+   * The standard press-width model over the MEASURED widths: a hug group has no
+   * definite width to share, and until every row reports one a press animates
+   * no width.
+   */
+  const standardWidths = computed(() => {
+    if (!isStandard() || pressedIndex() < 0)
+      return undefined
+    const widths = visibleOptions().map((_, index) => measured()[index] ?? 0)
+    if (widths.some(width => width <= 0))
+      return undefined
+    return standardPressWidths(widths, pressedIndex(), s().widthMultiplier)
+  })
+
+  const recordWidth = (index: number, width: number) => {
+    if (!isStandard() || pressed() !== null)
+      return
+    // Resting widths only: recording a press frame feeds the 15%
+    // model its own output and the width runs away on every layout.
+    measured.update(m => m[index] === width
+      ? m
+      : { ...m, [index]: width })
+  }
+
+  const setPressed = (id: string | null) => {
+    if (isStandard()) {
+      pressed.set(id)
+      return
+    }
+    if (!expand())
+      return
+    if (layoutAnimationAllowed())
+      LayoutAnimation.configureNext(buttonGroupPressLayout(s().pressSpring))
+    pressed.set(id)
+  }
+
+  const pressOption = (option: ButtonGroupOption) => {
+    if (option.disabled)
+      return
+    const id = option.id
+    if (props.multiple) {
+      const current = props.value
+      props.onChange?.(
+        current.includes(id)
+          ? current.filter(value => value !== id)
+          : [...current, id],
+      )
+    }
+    else {
+      props.onChange?.([id])
+    }
+  }
+
+  const isSelected = (id: string) => props.value.includes(id)
+  /** One segment's per-state colours, read from `md.comp.buttonGroup.*`. */
+  const colors = (state: { selected?: boolean, disabled?: boolean }) =>
+    buttonGroupColors(state, tokens)
+  /** The disabled content opacity, for a caller-owned `content` or icon element. */
+  const contentOpacity = () => tokens.unselected.disabled.contentOpacity()
+
+  /** The radius rows of the connected silhouette (the square form takes theirs from `inner-corner`). */
+  const connectedRows = () => ({
+    outer: s().outerCorner,
+    inner: s().innerCorner,
+    pressedInner: s().pressedInnerCorner,
+    selectedInner: s().selectedInnerCorner,
+  })
+
+  return {
+    props,
+    overflowOpen,
+    isStandard,
+    shape,
+    expand,
+    vertical,
+    visibleCount,
+    visibleOptions,
+    collapsedOptions,
+    hasOverflow,
+    groupItems,
+    isStop: keys.isStop,
+    itemProps: keys.itemProps,
+    triggerHost: keys.triggerHost,
+    pressedIndex,
+    stretched,
+    shells,
+    s,
+    standardWidths,
+    recordWidth,
+    setPressed,
+    pressOption,
+    isSelected,
+    colors,
+    contentOpacity,
+    connectedRows,
+  }
+}
+
+export type ButtonGroupModel = ReturnType<typeof createButtonGroupModel>

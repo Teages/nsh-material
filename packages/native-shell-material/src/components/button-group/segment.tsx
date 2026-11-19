@@ -1,0 +1,181 @@
+/**
+ * One Button Group segment: the press host with its chrome, its connected or standard corner mask
+ * and the ripple, wrapping `./segment-content`'s slots.
+ *
+ * References:
+ * - .agents/skills/material-design/references/components/button-groups/
+ *   {specs,guidelines,accessibility}.md
+ * - .agents/skills/material-design/references/components/segmented-buttons/specs.md
+ * - .agents/skills/material-3/references/androidx-material3/ButtonGroup.kt
+ */
+
+import type { Bounds, ViewStyle } from 'nsh'
+import type { ButtonGroupModel } from './model'
+import type { ButtonGroupOption } from './types'
+import { platform, View } from 'nsh'
+import { createRipple } from '../../foundation/ripple'
+import { stateLayerBackground, withAlpha } from '../../foundation/style'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { bezierFrom, cornerRadiusFrom, stateLayerOpacityFrom } from '../../foundation/token/read'
+import { axisSlop, buttonGroupChrome } from './chrome'
+import { segmentGrow, segmentPosition } from './geometry'
+import { buttonGroupSegmentMask } from './layout'
+import { ButtonGroupSegmentContent } from './segment-content'
+import { ButtonGroupWeightShell } from './weight-shell'
+
+/** Android draws the native ripple; other platforms render the ink. */
+const IS_ANDROID = platform.os === 'android'
+
+/** One segment of the group: the action's chrome, content and press feedback. */
+export function ButtonGroupSegment(props: {
+  model: ButtonGroupModel
+  /** This row's option (the `Each` accessor, so every read follows the row). */
+  option: () => ButtonGroupOption
+  /** This row's index among the group's items (the `Each` accessor). */
+  index: () => number
+}) {
+  const m = props.model
+  const md = useMaterialTheme()
+  const option = props.option
+  const index = props.index
+  const ripple = createRipple()
+  const rovingItem = m.itemProps(index())
+
+  const disabled = () => option().disabled === true
+  const selected = () => m.isSelected(option().id)
+  const colors = () => m.colors({
+    selected: selected(),
+    disabled: disabled(),
+  })
+  /** The flat state layer: transparent over an unselected container, pre-blended into a selected fill. */
+  const layered = (alpha: number): string =>
+    stateLayerBackground(colors().container, colors().stateLayer, alpha)
+  /** This segment's corner mask; `held` takes the pressed inner-corner row. */
+  const mask = (held: boolean): ViewStyle => buttonGroupSegmentMask({
+    standard: m.isStandard(),
+    shape: m.shape(),
+    selected: selected(),
+    pressed: held,
+    position: segmentPosition(index(), m.groupItems()),
+    vertical: m.vertical(),
+    rows: m.connectedRows(),
+    squareRadius: cornerRadiusFrom(md, m.s().squareCorner, m.s().height),
+    height: m.s().height,
+  })
+  const width = (): ViewStyle['width'] => m.shells() && !m.vertical()
+    ? '100%'
+    : (m.isStandard()
+        ? m.standardWidths()?.[index()]
+        : undefined)
+
+  // The press host (visual segment), wrapped in the weight shell in
+  // shell modes; the testID stays here either way. NOTE: it reports
+  // `pressed` — aria-pressed on the button role (nsh's toggle-button
+  // mapping); `checked` is not a button-role state.
+  const segment = (
+    <View
+      ref={node => rovingItem.ref(node)}
+      role="button"
+      disabled={disabled()}
+      focusable={m.isStop(index())}
+      accessibilityLabel={option().accessibilityLabel}
+      accessibilityState={{
+        pressed: selected(),
+      }}
+      testID={m.props.testID
+        ? `${m.props.testID}-${option().id}`
+        : option().id}
+      hitSlop={axisSlop(m.s().height, m.vertical())}
+      onFocus={() => rovingItem.onFocus()}
+      onBlur={() => rovingItem.onBlur()}
+      onPressDown={(e) => {
+        // Disabled segments never take the expanded share.
+        m.setPressed(disabled()
+          ? null
+          : option().id)
+        if (!disabled())
+          ripple.touchProps.onPressDown(e)
+      }}
+      onTouchStart={(e) => {
+        if (!disabled())
+          ripple.touchProps.onTouchStart(e)
+      }}
+      onPressUp={() => {
+        m.setPressed(null)
+        if (!disabled())
+          ripple.touchProps.onPressUp()
+      }}
+      onLayout={(e: { bounds: Bounds }) => {
+        ripple.touchProps.onLayout(e)
+        m.recordWidth(index(), e.bounds.size.width)
+      }}
+      onPress={() => {
+        if (disabled())
+          return
+        m.setPressed(null)
+        m.pressOption(option())
+      }}
+      android={{
+        ripple: {
+          color: withAlpha(colors().stateLayer, stateLayerOpacityFrom(md, 'pressed')),
+          foreground: true,
+        },
+      }}
+      style={[
+        {
+          // Shell modes fill the weight shell; the standard press replaces the width.
+          ...buttonGroupChrome({
+            height: m.s().height,
+            vertical: m.vertical(),
+            shell: m.shells(),
+            leadingSpace: m.s().leadingSpace,
+            trailingSpace: m.s().trailingSpace,
+            minSegmentWidth: m.s().minSegmentWidth,
+            background: colors().container,
+            outline: colors().outline,
+            transitionProperty: m.isStandard()
+              ? 'backgroundColor, borderRadius, width'
+              : 'backgroundColor, borderRadius',
+            spring: m.s().pressSpring,
+            standard: bezierFrom(md, 'standard'),
+          }),
+          columnGap: m.s().iconLabelSpace,
+          width: width(),
+        },
+        mask(false),
+      ]}
+      hoverStyle={{
+        backgroundColor: layered(stateLayerOpacityFrom(md, 'hover')),
+      }}
+      focusStyle={{
+        backgroundColor: layered(stateLayerOpacityFrom(md, 'focus')),
+      }}
+      activeStyle={mask(true)}
+    >
+      {/* The pressed ink (non-Android), clipped by this segment's own frame. */}
+      {IS_ANDROID
+        ? null
+        : ripple.ink(colors().stateLayer)}
+      <ButtonGroupSegmentContent
+        model={m}
+        option={option}
+        colors={colors}
+        disabled={disabled}
+      />
+    </View>
+  )
+
+  return m.shells()
+    ? (
+        <ButtonGroupWeightShell
+          grow={() => m.expand()
+            ? segmentGrow(m.visibleCount(), m.pressedIndex(), index(), m.s().widthMultiplier)
+            : 1}
+        >
+          {segment}
+        </ButtonGroupWeightShell>
+      )
+    : (
+        segment
+      )
+}
