@@ -1,0 +1,199 @@
+/**
+ * Menu's public types: the anchored panel, the row, the Expressive vertical menu's
+ * section label and gap, the divider and the three option fields.
+ *
+ * References:
+ * - .agents/skills/material-design/references/components/menus/
+ *   {specs,guidelines,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/Menu.kt
+ * - .agents/skills/material-3/references/androidx-material3/MenuDefaults.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/MenuTokens.kt
+ */
+
+import type { Bounds, JSX, ViewRef } from 'nsh'
+import type { IconSource } from '../../foundation/icon'
+
+export type MenuAlign = 'top' | 'bottom'
+
+export type MenuVariant = 'baseline' | 'expressive'
+
+export type MenuColor = 'standard' | 'vibrant'
+
+/** An item icon slot: a name from ./icon (sized and coloured by the item) or a caller element. */
+export type MenuIcon = IconSource | JSX.Element
+
+export interface MenuProps {
+  open: boolean
+  /** `"baseline"` (default) or the Expressive vertical menu. */
+  variant?: MenuVariant
+  /** The Expressive vertical menu's color style (default standard). */
+  color?: MenuColor
+  /**
+   * Called when the area around the menu is tapped or Escape is pressed. Where focus
+   * goes afterwards is the caller's decision; the surface never moves it back.
+   */
+  onDismiss?: () => void
+  /** The trigger's edge the panel hangs from (default `"bottom"` = below). */
+  align?: MenuAlign
+  /** The gap between the trigger's edge and the panel, in points (default 8). */
+  gap?: number
+  /** The panel container's role: `"menu"` (default) or `"group"` for a custom panel. */
+  panelRole?: 'menu' | 'group'
+  /** The panel's accessible name (the `role="menu"` container's label). */
+  panelLabel?: string
+  /**
+   * The trigger view the panel hangs from. Given, the panel shows through the native
+   * `<Overlay>`; omitted, it stays absolutely positioned against the caller's `relative`
+   * parent.
+   */
+  anchor?: ViewRef
+  /** The `MenuItem`s (and optional `MenuDivider`s). */
+  children?: JSX.Element
+  testID?: string
+  /** Extra classes for the panel, merged after the component's own. */
+  class?: string
+  /** Style passthrough for the panel. */
+  style?: any
+  /** Scrolls the entries once they no longer fit (cap: `maxHeight` or `menuMaxHeight`). */
+  scrollable?: boolean
+  /** Overrides the scrollable height cap, in points (default `menuMaxHeight(windowHeight)`). */
+  maxHeight?: number
+  /**
+   * Moves the screen reader's focus to the first row on open (default true); a menu
+   * filtering under an editable field passes false so typing continues.
+   */
+  focusOnOpen?: boolean
+  onLayout?: (e: { bounds: Bounds }) => void
+}
+
+export interface MenuItemProps {
+  label: string
+  /** Optional supporting text under the label (Expressive anatomy element 8). */
+  supportingText?: string
+  /** Optional badge element (Expressive anatomy element 5); pass its spoken text in `badgeLabel`. */
+  badge?: JSX.Element
+  /** The badge's spoken text, composed after the row's name. */
+  badgeLabel?: string
+  /** A free leading slot (image, progress, swatch); replaces `icon`, decorative. */
+  leading?: JSX.Element
+  /** A free trailing slot (image, progress, swatch); replaces `trailingIcon`, decorative. */
+  trailing?: JSX.Element
+  /** Optional leading icon (24dp): a name (coloured per state) or an element. */
+  icon?: MenuIcon
+  /** Optional trailing icon; a SELECTED row draws its check first, then this. */
+  trailingIcon?: MenuIcon
+  /** Optional trailing text (shortcuts, keyboard commands). */
+  trailingText?: string
+  onPress?: () => void
+  /** Takes no presses and dims the row; a disabled row still receives focus. */
+  disabled?: boolean
+  /**
+   * Fills the row with the selection and draws the trailing check. Passing it (true OR
+   * false) makes the row a `menuitemradio` (or `menuitemcheckbox`) reporting `checked`.
+   */
+  selected?: boolean
+  /** Which selection role a `selected` row reports: `"single"` (default) or `"multiple"`. */
+  selectMode?: 'single' | 'multiple'
+  /**
+   * A lazy cascading submenu: called only while its panel is open. Focus alone does NOT
+   * open it — the open pass focuses the first item, which must not cascade a submenu.
+   */
+  submenu?: () => JSX.Element
+  /** testID for the submenu panel (default `${testID}-submenu`). */
+  submenuTestID?: string
+  onLayout?: (e: { bounds: Bounds }) => void
+  /** Reports the submenu panel's real frame relative to this row. */
+  onSubmenuLayout?: (e: { bounds: Bounds }) => void
+  testID?: string
+  /** Extra classes, merged after the component's own. */
+  class?: string
+  /** Style passthrough. */
+  style?: any
+}
+
+/** A group divider between entries, rendered with the standalone Divider; 8dp/12dp are measurements. */
+export interface MenuDividerProps {
+  testID?: string
+  onLayout?: (e: { bounds: Bounds }) => void
+  /** Extra classes, merged after the component's own. */
+  class?: string
+  /** Style passthrough (applied to the spacing wrapper). */
+  style?: any
+}
+
+/** The interaction state a row resolves its content rows for. */
+export type MenuItemInteraction = 'rest' | 'hover' | 'focus' | 'pressed'
+
+/** The Expressive vertical menu's non-interactive section label. */
+export interface MenuSectionLabelProps {
+  label: string
+  /** Optional supporting text under the section label. */
+  supportingText?: string
+  testID?: string
+  class?: string
+  style?: any
+}
+
+/** The Expressive vertical menu's group gap (non-focusable, 2dp default). */
+export interface MenuGapProps {
+  testID?: string
+  class?: string
+  style?: any
+}
+
+export interface ExposedDropdownProps {
+  label: string
+  /** The committed value shown in the read-only field. */
+  value: string
+  options: readonly string[]
+  /** Called with the chosen option. */
+  onChange: (value: string) => void
+  disabled?: boolean
+  testID?: string
+  /** The menu panel's testID (default `${testID}-menu`). */
+  menuTestID?: string
+  class?: string
+  style?: any
+}
+
+export interface AutocompleteFieldProps {
+  /** The field's floating label. */
+  label: string
+  /** The field's text — also the filter query (controlled). */
+  value: string
+  /**
+   * The committed choice, if the caller tracks one: that option is the menu's checked
+   * radio row. The field's text is only the query.
+   */
+  selected?: string
+  /** Called with the next text on every edit. */
+  onChange: (next: string) => void
+  /** The full option list; the menu narrows it with `filterMenuOptions`. */
+  options: readonly string[]
+  /** Called with the chosen option (defaults to `onChange`). */
+  onSelect?: (option: string) => void
+  placeholder?: string
+  disabled?: boolean
+  testID?: string
+  /** The menu panel's testID (default `${testID}-menu`). */
+  menuTestID?: string
+  class?: string
+  style?: any
+}
+
+export interface MultiAutocompleteFieldProps {
+  /** The field's floating label. */
+  label: string
+  /** The selected values (rendered as removable input chips). */
+  values: readonly string[]
+  /** Called with the next selection after a toggle or a chip removal. */
+  onChange: (next: string[]) => void
+  /** The full option list; the menu narrows it by the typed query. */
+  options: readonly string[]
+  disabled?: boolean
+  testID?: string
+  /** The menu panel's testID (default `${testID}-menu`). */
+  menuTestID?: string
+  class?: string
+  style?: any
+}

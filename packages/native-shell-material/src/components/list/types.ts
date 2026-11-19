@@ -1,0 +1,135 @@
+/**
+ * The list family's public prop types: the grouping surface, the row's anatomy/state surface, the
+ * expand group and the swipe-to-dismiss wrapper.
+ *
+ * References:
+ * - .agents/skills/material-design/references/components/lists/
+ *   {specs,guidelines,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/
+ *   {ListItem,ListItemDefaults,SwipeToDismissBox}.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/ListTokens.kt
+ */
+
+import type { JSX, PressEvent } from 'nsh'
+import type { IconSource } from '../../foundation/icon'
+
+/** An icon slot: a name from ./icon (drawn at 20dp in the state's icon color) or a caller element. */
+export type ListItemSlot = IconSource | JSX.Element
+
+/** The selection model a list declares. */
+export type ListSelectionMode = 'single' | 'multiple'
+
+/** One supplementary trailing action of a multi-action row: its own press host and accessible name. */
+export interface ListItemAction {
+  /** The action's spoken name ("Archive", "Delete") — its icon is decorative. */
+  accessibilityLabel: string
+  /** The visible slot: an icon name from ./icon, or a caller element. */
+  content: ListItemSlot
+  onPress?: () => void
+  disabled?: boolean
+  testID?: string
+}
+
+export interface ListProps {
+  /** The rows (usually `ListItem`s, dividers between them). */
+  children?: JSX.Element
+  /** Visual style: `"standard"` (default), `"segmented"` (2dp row gaps) or `"baseline"` (square rows). */
+  variant?: 'standard' | 'segmented' | 'baseline'
+  /** `"single"` makes each row a radio in a `radiogroup`, `"multiple"` a checkbox in a named group. */
+  selectionMode?: ListSelectionMode
+  /**
+   * The container's accessible name (e.g. "Choose a bread"). PLATFORM LIMIT(iOS):
+   * `radiogroup` and `list` are not container roles there, so a labelled one
+   * would swallow the rows.
+   */
+  accessibilityLabel?: string
+  /** Layout-only classes for the caller (visual overrides go through `style`). */
+  class?: string
+  /** Extra style, merged over the component's own (wins). */
+  style?: any
+  testID?: string
+}
+
+export interface ListItemProps {
+  /** The primary text (label-text: body-large). */
+  headline: string
+  /** The secondary text (body-medium, one line ellipsized); makes the row two-line (72dp). */
+  supporting?: string
+  /** Small text above the headline (label-small); with `supporting` the row is three-line (88dp). */
+  overline?: string
+  /** Leading element or icon name (drawn at the expressive 20dp). */
+  leading?: ListItemSlot
+  /** Trailing element or icon name (drawn at 20dp). */
+  trailing?: ListItemSlot
+  /** Trailing meta text (label-small, e.g. a timestamp), left of `trailing`. */
+  trailingText?: string
+  /** Makes the row pressable (an implied button — the only rows that ripple). */
+  onPress?: (e?: PressEvent) => void
+  /** A press held for the long-press delay; the selection-mode semantics it serves are the caller's. */
+  onLongPress?: (e?: PressEvent) => void
+  /** Reports accessibilityState.expanded (expandable rows; visual state stays the caller's). */
+  expanded?: boolean
+  /** Blocks presses and dims the content (0.38). */
+  disabled?: boolean
+  /** Fills the container secondary-container and recolors all content on-secondary-container. */
+  selected?: boolean
+  /**
+   * The row is being dragged (baseline set only). VISUAL ONLY — the caller
+   * tracks its own drag and reorders its data; the expressive set publishes no
+   * dragged rows, so the prop is ignored outside `variant="baseline"`.
+   */
+  dragged?: boolean
+  /** Each action renders as its own labelled button, so the row stops being one accessibility element. */
+  actions?: ListItemAction[]
+  /** Layout-only classes for the caller (visual overrides go through `style`). */
+  class?: string
+  /** Extra style, merged over the component's own (wins). */
+  style?: any
+  testID?: string
+}
+
+/** A folder-like expandable group (md.comp.list.expand): the `children` rows reveal/collapse. */
+export interface ListExpandGroupProps {
+  /** The header row's primary text. */
+  headline: string
+  /** The header row's secondary text. */
+  supporting?: string
+  /** The header row's leading slot. */
+  leading?: ListItemSlot
+  /** The rows revealed when expanded. */
+  children?: JSX.Element
+  /** Controlled expanded state; leave off for internal state. */
+  expanded?: boolean
+  /** Reported on every toggle (after the internal state flips). */
+  onExpandedChange?: (expanded: boolean) => void
+  /** Layout-only classes for the caller. */
+  class?: string
+  /** Extra style, merged over the component's own (wins). */
+  style?: any
+  testID?: string
+}
+
+/** The directions of a swipe dismissal (androidx SwipeToDismissBoxValue). */
+export type SwipeDismissDirection = 'startToEnd' | 'endToStart'
+
+/**
+ * Swipe-to-dismiss around a row (androidx SwipeToDismissBox — no md.comp.list set): the caller's
+ * `background` slot sits behind the row and a horizontal drag slides the row over it. The gesture
+ * claims only on a horizontally dominant move (≥6pt, |dx|>|dy|), so a row inside a vertical scroll
+ * view still scrolls; a release past the 56dp threshold springs the row off and reports `onDismiss`.
+ */
+export interface SwipeToDismissProps {
+  /** The row (a `ListItem`). */
+  children: JSX.Element
+  /** The element revealed behind the row while it slides (androidx's backgroundContent slot). */
+  background?: JSX.Element
+  /** Reported when the fly-off spring lands; remove the row. */
+  onDismiss?: (direction: SwipeDismissDirection) => void
+  /** Which swipes dismiss (androidx enableDismissFromStartToEnd / EndToStart; default both). */
+  direction?: SwipeDismissDirection | 'either'
+  /** Blocks the gesture entirely (androidx gesturesEnabled); anything in flight lands at rest. */
+  disabled?: boolean
+  /** Diagnostic: called once at mount with a reader of the row's live pan offset in points. */
+  offsetRef?: (read: () => Promise<number>) => void
+  testID?: string
+}

@@ -1,5 +1,6 @@
 /**
- * Progress's pure geometry: the M3 Expressive wavy, linear and circular formulae.
+ * Progress's pure geometry: the M3 Expressive wavy, linear and circular formulae and the ring's
+ * wave-sample grid.
  *
  * References:
  * - .agents/skills/material-design/references/components/progress-indicators/specs.md
@@ -188,7 +189,12 @@ export interface WavyRingGeometry {
   waves: number
 }
 
-/** Defaults/clamps: size 48 [12, 400], stroke 4 [1, size/4], amplitude 1.6 [0.5, size/4 − stroke/4]. */
+/**
+ * Defaults/clamps: size 48 [12, 400], stroke 4 [1, size/4], amplitude 1.6 [0.5, size/4 − stroke/4].
+ *
+ * NOTE: the hard circular size clamp is [12, 400] so escape-hatch uses keep working (Button's 18dp
+ * in-button spinner); the hub's 24..240 range is placement guidance.
+ */
 export function wavyRingGeometry(
   size: number | undefined,
   strokeWidth: number | undefined,
@@ -214,4 +220,27 @@ export function wavyRingGeometry(
     radius,
     waves: waveCount,
   }
+}
+
+/** Samples per wave around the ring: 8 keeps the polyline smooth at any wave count. */
+export const RING_SAMPLES_PER_WAVE = 8
+
+/** The wavy arc's sample grid: 8 single-sample sub-paths per wave, the moving boundary fading over ~2.5 samples. */
+export function wavyArcTopology(waves: number): {
+  samples: number
+  samplesPerWave: number
+  fadeTurns: number
+} {
+  const samples = Math.max(1, Math.round(waves)) * RING_SAMPLES_PER_WAVE
+  return { samples, samplesPerWave: RING_SAMPLES_PER_WAVE, fadeTurns: 2.5 / samples }
+}
+
+/**
+ * The per-sample visibility gate: 0 beyond the arc end, 1 one fade in, linear between.
+ *
+ * TODO(nsh): the gate rides `globalAlpha` because the web canvas IGNORES a `lineWidth = 0` assignment
+ * and leaves a hairline — remove when the setter honours 0.
+ */
+export function wavyArcGate(progress: number, dTurns: number, fadeTurns: number): number {
+  return Math.min(1, Math.max(0, (progress - dTurns) / fadeTurns))
 }

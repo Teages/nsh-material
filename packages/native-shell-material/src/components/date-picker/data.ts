@@ -1,6 +1,7 @@
 /**
- * DatePicker's pure day-color resolver plus the engineering layout constants the hub publishes no rows
- * for (the grid inset, the docked menu-button pill, the modal header paddings and navigation row).
+ * DatePicker's pure resolvers (the day colors, the grid's mode-selected token surface) plus the
+ * engineering layout constants the hub publishes no rows for (the grid inset, the docked menu-button
+ * pill, the modal header paddings and navigation row).
  *
  * References:
  * - .agents/skills/material-design/references/components/date-pickers/specs.md
@@ -11,7 +12,7 @@
 import type { AnimatedColor, ComponentTokenTree, StaticColor } from '../../foundation/token/component-tokens'
 import type { CornerToken } from '../../foundation/token/keys'
 
-import type { DatePickerDateTokenContract } from './tokens'
+import type { DatePickerDateTokenContract, DatePickerTokenContract } from './tokens'
 import { platform } from 'nsh'
 
 /** DatePickerHorizontalPadding: the grid's side inset inside both containers. */
@@ -30,8 +31,50 @@ export const NAV_TARGET = 48
 export const MODAL_NAV_ROW_HEIGHT = 56
 export const MODAL_TITLE_PADDING = { start: 24, end: 12, top: 16 } as const
 export const MODAL_HEADLINE_PADDING = { start: 24, end: 12, bottom: 12 } as const
+/**
+ * 48dp circle for the nav arrows and the modal mode switch, overriding the expressive icon-button
+ * `sm` frame; `box-only` keeps the glyph from taking the press on web.
+ */
+export const NAV_TARGET_STYLE = {
+  width: NAV_TARGET,
+  height: NAV_TARGET,
+  borderRadius: NAV_TARGET / 2,
+  pointerEvents: 'box-only' as const,
+}
 
 export const IS_ANDROID = platform.os === 'android'
+
+/**
+ * The grid's mode-selected token surface: the row set every grid layer reads plus the measure and
+ * menu reads behind the mode — one resolver, so the docked/modal choice is made once.
+ */
+export function datePickerGridTokens(
+  mode: 'docked' | 'modal',
+  tokens: ComponentTokenTree<DatePickerTokenContract>,
+) {
+  /** The grid reads only its own hub set's rows, so one surface's overrides never leak into the other. */
+  const surface = mode === 'docked'
+    ? tokens.docked
+    : tokens.modal
+  const date = surface.date
+  const weekdays = surface.weekdays
+  return {
+    mode,
+    surface,
+    date,
+    weekdays,
+    size: () => date.container.width(),
+    navHeight: () =>
+      mode === 'docked'
+        ? tokens.docked.header.height()
+        : MODAL_NAV_ROW_HEIGHT,
+    menuSurface: () => mode === 'docked'
+      ? tokens.docked.container.color()
+      : tokens.modal.container.color(),
+    outsideMonthColor: () =>
+      tokens.docked.date.unselected.outsideMonth.labelText.color(),
+  }
+}
 
 /**
  * The colors of a day cell for one selection/today/disabled state, resolved through the surface's own

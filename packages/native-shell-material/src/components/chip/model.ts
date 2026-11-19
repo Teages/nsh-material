@@ -1,0 +1,197 @@
+/**
+ * Chip's reactive read model: the signals a pointer, a key or the group writes, and the reads over
+ * props and tokens they are combined with. Every member is a closure
+ * over the SAME props object — the component body runs once, so a style expression is where a read
+ * becomes a dependency. Placement math stays out: each render layer calls `./layout` with these
+ * reads.
+ *
+ * References:
+ * - .agents/skills/material-design/references/components/chips/
+ *   {specs,guidelines,overview,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/Chip.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   {Assist,Filter,Input,Suggestion}ChipTokens.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/ChipsTokens.kt
+ */
+
+import type { BaseTheme } from '../../foundation/token/material-theme'
+import type { ChipProps, ChipTokenTrees } from './types'
+
+import { computed, platform, reduceMotion, signal } from 'nsh'
+import { withAlpha } from '../../foundation/style'
+import { stateLayerOpacityFrom } from '../../foundation/token/read'
+import { chipRemoveLabel, chipRootLabel, chipSelectableRole } from './a11y'
+import { createChipCheck } from './check'
+import { chipColors } from './colors'
+import { chipContainer, chipFocusIndicator, chipIconSize, chipLabelType, hasCheckContract } from './data'
+import { chipWebOutset } from './layout'
+import { chipLayerBackground, chipPressedInk } from './paint'
+import { chipCornerRadius, chipShape, chipShapeMotion } from './shape'
+
+/** Android takes its pressed feedback from the native ripple; the ported ink renders elsewhere. */
+const IS_WEB = platform.os === 'web'
+
+export function createChipModel(
+  props: ChipProps,
+  md: BaseTheme,
+  trees: ChipTokenTrees,
+) {
+  // nsh looks a context up once: the caller binds `md`/`trees` in the component body, so the model
+  // takes them as arguments rather than looking anything up itself.
+
+  // Props can change after mount: read them through functions in JSX/computed, never freeze them.
+  const variant = () => props.variant ?? 'assist'
+  const elevated = () => props.elevated === true && variant() !== 'input'
+  const selected = () => props.selected ?? false
+
+  const check = createChipCheck(md, () => props.selected === true)
+
+  // The flat focus-outline rows read these (a child view cannot carry the host's state styles);
+  // the state LAYERS stay on StateStyleProps.
+  const hovered = signal(false)
+  const focused = signal(false)
+  const pressed = signal(false)
+  const deleteHovered = signal(false)
+  const deleteFocused = signal(false)
+
+  const container = () => chipContainer(trees, variant())
+  const iconSize = () => chipIconSize(trees, variant())
+
+  const labelType = () => chipLabelType(trees, variant())
+
+  // Every colour the renderer touches, folded into one reactive read.
+  const colors = computed(() =>
+    chipColors(
+      {
+        variant: variant(),
+        selected: props.selected,
+        elevated: elevated(),
+        disabled: props.disabled,
+        interaction: pressed()
+          ? 'pressed'
+          : focused()
+            ? 'focus'
+            : hovered()
+              ? 'hover'
+              : 'rest',
+      },
+      trees,
+    ),
+  )
+
+  const shape = () =>
+    chipShape(
+      md,
+      {
+        variant: variant(),
+        selected: selected(),
+        pressed: pressed(),
+        shapes: props.shapes,
+      },
+      container(),
+    )
+  const shapeMotion = () =>
+    chipShapeMotion({
+      variant: variant(),
+      shapes: props.shapes,
+      reducedMotion: reduceMotion(),
+      md,
+    })
+  /** The set's `focus.indicator.*` ring (the keyboard cue, on `focusVisibleStyle`). */
+  const focusRing = () => chipFocusIndicator(trees, variant())
+
+  const layerBackground = (alpha: number): string => {
+    const c = colors()
+    return chipLayerBackground(c.container, c.stateLayer, alpha)
+  }
+
+  const pressedInk = () => chipPressedInk(colors())
+
+  /** The trailing colour at a sys state-layer alpha (the remove action's own hover/focus faces). */
+  const stateLayer = (state: 'hover' | 'focus' | 'pressed') =>
+    withAlpha(colors().trailingIcon, stateLayerOpacityFrom(md, state))
+
+  // The input chip's avatar: input only, taking precedence over `icon`.
+  const inputAvatar = () => variant() === 'input'
+    ? props.avatar
+    : undefined
+  const avatarSize = () => trees.input.withAvatar.avatar.size()
+  const avatarRadius = () => chipCornerRadius(
+    md,
+    trees.input.withAvatar.avatar.shape(),
+    avatarSize(),
+  )
+  const avatarOpacity = () => props.disabled === true
+    ? trees.input.withAvatar.disabled.avatar.opacity()
+    : 1
+
+  // Leading-element presence decides the edge padding; a selected check counts (the avatar has 4dp).
+  const hasLeading = () => inputAvatar() !== undefined
+    || props.icon !== undefined
+    || (hasCheckContract(variant()) && selected())
+  const hasTrailing = () => props.onDelete !== undefined || props.trailingIcon !== undefined
+
+  // The one-vs-two action split (chips/accessibility.md): a remove-only chip is ONE focusable element
+  // (the whole chip removes, the ✕ is visual); select/remove are TWO. A pressable parent is an a11y
+  // leaf on iOS, so the remove button is a SIBLING of the chip body when both exist.
+  const removeOnly = () => props.onDelete !== undefined && props.onPress === undefined
+  const twoActions = () => props.onDelete !== undefined && props.onPress !== undefined
+  const rootPress = () => {
+    if (props.onPress !== undefined)
+      return props.onPress
+    if (removeOnly())
+      return props.onDelete
+    return undefined
+  }
+  const selectableRole = () => chipSelectableRole(props, variant())
+  const removeLabel = () => chipRemoveLabel(props)
+  const rootLabel = () => chipRootLabel(props, {
+    selectable: selectableRole(),
+    removeOnly: removeOnly(),
+    pressable: rootPress() !== undefined,
+  })
+
+  /** The web border box's outset (the 48dp target); native keeps its slop on the host view. */
+  const outset = () => IS_WEB
+    ? chipWebOutset(container().height)
+    : 0
+
+  return {
+    props,
+    variant,
+    elevated,
+    selected,
+    checkScale: check.scale,
+    checkOpacity: check.opacity,
+    hovered,
+    focused,
+    pressed,
+    deleteHovered,
+    deleteFocused,
+    container,
+    iconSize,
+    labelType,
+    colors,
+    shape,
+    shapeMotion,
+    focusRing,
+    layerBackground,
+    pressedInk,
+    stateLayer,
+    inputAvatar,
+    avatarSize,
+    avatarRadius,
+    avatarOpacity,
+    hasLeading,
+    hasTrailing,
+    removeOnly,
+    twoActions,
+    rootPress,
+    selectableRole,
+    removeLabel,
+    rootLabel,
+    outset,
+  }
+}
+
+export type ChipModel = ReturnType<typeof createChipModel>

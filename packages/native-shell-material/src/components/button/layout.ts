@@ -1,0 +1,141 @@
+/**
+ * The family's shared shell transition plus Button's pure placement math: the root box on its
+ * press spring, and the label's text box.
+ *
+ * References:
+ * - .agents/skills/material-design/references/components/buttons/{specs,guidelines}.md
+ * - .agents/skills/material-3/references/androidx-material3/tokens/
+ *   {Filled,FilledTonal,Elevated,Outlined,Text}ButtonTokens.kt
+ * - .agents/skills/material-3/references/androidx-material3/ToggleButton.kt
+ */
+
+import type { TextStyle, ViewStyle } from 'nsh'
+
+import type { AnimatedColor } from '../../foundation/token/component-tokens'
+import type { SpringSpec } from '../../foundation/token/keys'
+import { noTransitionWhenReduced } from '../../foundation/motion'
+import { settleTransition, springTransition } from '../../foundation/style'
+
+/** NOTE: the hub publishes no minimum width; androidx `ButtonDefaults.MinWidth` supplies it. */
+const BUTTON_MIN_WIDTH = 58
+
+/** The theme's easing curve, as the transition props take it. */
+export type ButtonEasing = NonNullable<ViewStyle['transitionTimingFunction']>
+
+/**
+ * The containers' press-spring transition.
+ *
+ * TODO(nsh-android): the Android transition engine lerps colour channels unclamped, so
+ * fastSpatial's overshoot lobe wraps out of range (a yellow/cyan/white flash on a toggle flip).
+ * Settle the whole transition on the monotonic curve until Android clamps like the Rust core
+ * (nsh-core transition.rs).
+ */
+export function shellTransition(
+  spring: SpringSpec,
+  standard: ButtonEasing,
+  android: boolean,
+): ReturnType<typeof springTransition> {
+  return android
+    ? settleTransition(spring, standard)
+    : springTransition(spring, standard)
+}
+
+/** Everything Button's root box takes from the size row, the live state and the caller. */
+export interface ButtonRootStyleInput {
+  /** `container.height` of the size row. */
+  height: number
+  /** `leadingSpace`. */
+  leadingSpace: number
+  /** `trailingSpace`. */
+  trailingSpace: number
+  /** `iconLabelSpace`. */
+  iconLabelSpace: number
+  /** The resting corner radius (`./data`'s `restCorner`). */
+  corner: number
+  /** `outlined.outline.width`. */
+  outlineWidth: number
+  /** The outlined variant paints a border, and its live row has one. */
+  outlined: boolean
+  /** `outline.color`; undefined = no border. */
+  borderColor: AnimatedColor | undefined
+  /** The composited container background (`./colors`). */
+  background: string | undefined
+  /** `container.elevation.boxShadow`; null paints none. */
+  boxShadow: string | null
+  /** `container.color === null`: a transparent container (outlined/text). */
+  transparent: boolean
+  fullWidth?: boolean
+  /** `pressed.container.cornerSize.motion.spring`. */
+  spring: SpringSpec
+  /** The theme's `standard` curve. */
+  standard: ButtonEasing
+  /** Android settles the whole transition (see the TODO above). */
+  android: boolean
+  /** The caller's style, merged last. */
+  style?: any
+}
+
+export function buttonRootStyle(input: ButtonRootStyleInput): any[] {
+  return [
+    {
+      minHeight: input.height,
+      paddingLeft: input.leadingSpace,
+      paddingRight: input.trailingSpace,
+      borderRadius: input.corner,
+      borderWidth: input.outlined
+        ? input.outlineWidth
+        : 0,
+      borderColor: input.borderColor,
+      backgroundColor: input.background,
+      ...(input.boxShadow === null
+        ? {}
+        : { boxShadow: input.boxShadow }),
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      columnGap: input.iconLabelSpace,
+      minWidth: BUTTON_MIN_WIDTH,
+      alignSelf: input.fullWidth
+        ? undefined
+        : 'flex-start',
+      ...(input.fullWidth
+        ? { width: '100%' }
+        : {}),
+      // NOTE: a background-color transition from an omitted transparent
+      // colour never paints the web focus layer, so that container snaps.
+      transitionProperty: input.transparent
+        ? 'borderRadius, borderColor'
+        : 'backgroundColor, borderRadius, borderColor',
+      ...shellTransition(input.spring, input.standard, input.android),
+      ...noTransitionWhenReduced(),
+      overflow: 'hidden',
+    },
+    input.style,
+  ]
+}
+
+/** Everything the label takes from the size row, the live state and the theme's curve. */
+export interface ButtonLabelStyleInput {
+  /** `labelText` of the size row. */
+  type: TextStyle
+  /** `labelText.color` of the live state. */
+  color: string
+  /** `pressed.container.cornerSize.motion.spring`. */
+  spring: SpringSpec
+  /** The theme's `standard` curve. */
+  standard: ButtonEasing
+}
+
+export function buttonLabelStyle(input: ButtonLabelStyleInput): any[] {
+  return [
+    input.type,
+    {
+      color: input.color,
+      // The label rides the container's clock: same settle curve,
+      // so a toggle flip cannot invert the contrast mid-fade.
+      transitionProperty: 'color',
+      ...settleTransition(input.spring, input.standard),
+      ...noTransitionWhenReduced(),
+    },
+  ]
+}

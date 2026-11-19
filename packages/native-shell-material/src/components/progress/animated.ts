@@ -32,6 +32,25 @@ const WAVY_ENVELOPE = {
   durationMs: 500,
 } as const
 
+/** The official indeterminate linear choreography (androidx ProgressIndicator.kt): two lines over a 1750ms cycle. */
+export const LINEAR_INDETERMINATE = {
+  cycle: 1750,
+  lines: [
+    {
+      headDelay: 0,
+      headDuration: 1000,
+      tailDelay: 250,
+      tailDuration: 1000,
+    },
+    {
+      headDelay: 650,
+      headDuration: 850,
+      tailDelay: 900,
+      tailDuration: 850,
+    },
+  ],
+} as const
+
 /** Samples per sine turn: linear interpolation stays under ~0.5% of the amplitude from 32 up. */
 const PHASE_STEPS = 64
 const PHASE_INPUT: number[] = Array.from({ length: PHASE_STEPS + 1 }, (_, i) => i / PHASE_STEPS)
