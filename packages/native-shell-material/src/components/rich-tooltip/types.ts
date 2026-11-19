@@ -1,0 +1,87 @@
+/**
+ * The RichTooltip's public surface types: the props, the optional action and the inline link, plus
+ * the internal props a mounted pill receives from the wrapper.
+ *
+ * References:
+ * - .agents/skills/material-design/references/components/tooltips/
+ *   {specs,guidelines,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/Tooltip.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/RichTooltipTokens.kt
+ */
+
+import type { Bounds, JSX, ViewRef } from 'nsh'
+import type { TooltipCaretPlacement } from '../tooltip'
+
+/** The rich tooltip's optional action: pressed while the tooltip shows. */
+export interface RichTooltipAction {
+  label: string
+  onPress: () => void
+}
+
+/** One inline link in the rich tooltip (guidelines §Usage: hyperlinks). */
+export interface RichTooltipLink {
+  label: string
+  /** Runs on press; unlike an action, the tooltip stays shown. */
+  onPress: () => void
+}
+
+export interface RichTooltipProps {
+  /** Optional headline line (title-small; the hub's subhead slot). */
+  headline?: string
+  /** The tooltip's body text (the hub's supporting text). */
+  text: string
+  /** First text button; hides the tooltip after `onPress` (rendered before `secondaryAction`). */
+  action?: RichTooltipAction
+  /** Second text button ("up to two"); either action keeps a no-`autoHideMs` tooltip persistent. */
+  secondaryAction?: RichTooltipAction
+  /** `role="link"` stop between body and buttons (accessibility.md §Focus order); keeps it shown. */
+  link?: RichTooltipLink
+  /** Opt-in caret triangle pointing at the anchor (default: none, as in androidx). */
+  caret?: TooltipCaretPlacement
+  /** Observes the caret's real rendered frame within the pill (the headless-evidence channel). */
+  caretOnLayout?: (e: { bounds: Bounds }) => void
+  /** `"longpress"` (default) reveals on long press/hover/tap; `"controlled"` shows while `open`. */
+  trigger?: 'longpress' | 'controlled'
+  /**
+   * The anchor's name when the content has no readable text (an icon-only tile). Ignored by
+   * `"neutral"` and `"controlled"`, which leave the name to the control inside.
+   */
+  anchorLabel?: string
+  /**
+   * `"anchor"` (default): the wrapper is one accessibility element that offers the tooltip as a
+   * labeled action. `"neutral"`: it stays out of the tree and the Tab order, so a control inside
+   * keeps its own role and focus (drive the reveal with `trigger="controlled"`).
+   */
+  wrapper?: 'anchor' | 'neutral'
+  /** Controlled visibility (read only when `trigger` is `"controlled"`). */
+  open?: boolean
+  /** Every hide request: Escape, an action press, or another tooltip taking the slot. */
+  onDismiss?: () => void
+  /** Auto-hide delay in ms, default 1500; with a link or action the tooltip is persistent instead. */
+  autoHideMs?: number
+  /** The content the tooltip describes and attaches to. */
+  children?: JSX.Element
+  testID?: string
+  /** Extra classes for the wrapper, merged after the component's own. */
+  class?: string
+  /** Style passthrough for the wrapper. */
+  style?: any
+}
+
+/** The rich tooltip's own props plus the mounted pill's shown state, hide path and reports. */
+export type RichTooltipPillProps = RichTooltipProps & {
+  shown: boolean
+  /** What the show edge announces: the headline and the body, or the body alone. */
+  announcement: string
+  anchorMid?: number
+  /** The surrounding Overlay places the pill; it stays in normal flow. */
+  portaled?: boolean
+  onHide: () => void
+  onActionFocus: () => void
+  onActionBlur: () => void
+  onLinkFocus: () => void
+  onLinkBlur: () => void
+  onPillRef: (node: ViewRef) => void
+  onPillSize: (size: { width: number, height: number }) => void
+  onExited: () => void
+}

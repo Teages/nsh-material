@@ -1,0 +1,144 @@
+/**
+ * The FAB menu's pure style construction: the anchor's box and surface, the row's box, the row's
+ * hover/focus paint, and the web anchor's and the scroll wrapper's boxes. Values in, styles out.
+ *
+ * References:
+ * - .agents/skills/material-design/references/components/fab-menu/specs.md
+ * - .agents/skills/material-3/references/androidx-material3/FloatingActionButtonMenu.kt
+ */
+
+import type { ViewStyle } from 'nsh'
+import type { SpringSpec } from '../../foundation/token/keys'
+import { noTransitionWhenReduced } from '../../foundation/motion'
+import { springTransition } from '../../foundation/style'
+
+/** The theme's easing curve, as the transition props take it. */
+export type FabMenuTransitionCurve = NonNullable<ViewStyle['transitionTimingFunction']>
+
+/** The surface transition both surfaces ride: `fastEffects` on the theme's standard curve. */
+export interface FabMenuSurfaceTransition {
+  spring: SpringSpec
+  standard: FabMenuTransitionCurve
+}
+
+/** An elevation row's resolved box shadow as a style channel (`null` = no shadow). */
+export function fabMenuShadowStyle(shadow: string | null): { boxShadow?: string } {
+  return shadow === null
+    ? {}
+    : { boxShadow: shadow }
+}
+
+/** Everything the anchor's container takes from the current form and the live state. */
+export interface FabMenuAnchorStyleInput extends FabMenuSurfaceTransition {
+  /** `container.height` of the open close-button row or the closed size row. */
+  height: number
+  /** `container.width`; `null` = the labeled closed form hugs its content. */
+  width: number | null
+  /** `leadingSpace`; `null` for the close button and the icon-only closed form. */
+  paddingLeft: number | null
+  /** `trailingSpace`; `null` for the close button and the icon-only closed form. */
+  paddingRight: number | null
+  /** `iconLabelSpace`; `null` while the label is not in the row. */
+  columnGap: number | null
+  /** The current form's corner radius, resolved against its height. */
+  corner: number
+  /** `container.color` of the current form's set. */
+  background: string
+  /** The current form's resting elevation, re-tinted (`./anchor-colors`' `fabMenuAnchorShadow`). */
+  shadow: { boxShadow?: string }
+}
+
+export function fabMenuAnchorStyle(input: FabMenuAnchorStyleInput): ViewStyle {
+  return {
+    height: input.height,
+    width: input.width ?? undefined,
+    paddingLeft: input.paddingLeft ?? undefined,
+    paddingRight: input.paddingRight ?? undefined,
+    columnGap: input.columnGap ?? undefined,
+    borderRadius: input.corner,
+    backgroundColor: input.background,
+    ...input.shadow,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'flex-start',
+    // The transform approximates the official FastSpatial progress spring.
+    transitionProperty: 'backgroundColor, boxShadow, borderRadius',
+    ...springTransition(input.spring, input.standard),
+    ...noTransitionWhenReduced(),
+    overflow: 'hidden',
+  }
+}
+
+/** Everything one menu row takes from the item row and the live state. */
+export interface FabMenuItemStyleInput extends FabMenuSurfaceTransition {
+  /** `container.height`. */
+  height: number
+  /** androidx's `FabMenuItemMinWidth` floor (the hub publishes none). */
+  minWidth: number
+  /** `leadingSpace`. */
+  paddingLeft: number
+  /** `trailingSpace`. */
+  paddingRight: number
+  /** `iconLabelSpace`. */
+  columnGap: number
+  /** The row's corner radius, resolved against its height. */
+  corner: number
+  /** `container.color` of the current set. */
+  background: string
+  /** The row's resting elevation, re-tinted (`./colors`' `fabMenuRowShadow`). */
+  shadow: { boxShadow?: string }
+}
+
+export function fabMenuItemStyle(input: FabMenuItemStyleInput): ViewStyle {
+  return {
+    height: input.height,
+    minWidth: input.minWidth,
+    paddingLeft: input.paddingLeft,
+    paddingRight: input.paddingRight,
+    columnGap: input.columnGap,
+    borderRadius: input.corner,
+    backgroundColor: input.background,
+    ...input.shadow,
+    flexDirection: 'row',
+    alignItems: 'center',
+    transitionProperty: 'backgroundColor, boxShadow',
+    ...springTransition(input.spring, input.standard),
+    // Clips this row's ink to its own rounded frame.
+    overflow: 'hidden',
+  }
+}
+
+/** A row's hover/focus fill over its opaque container, with the interaction row's elevation. */
+export function fabMenuRowPaint(
+  background: string,
+  shadow: { boxShadow?: string },
+): ViewStyle {
+  return {
+    backgroundColor: background,
+    ...shadow,
+  }
+}
+
+/** The web menu's overlay anchor: the panel's width, the FAB's trailing edge, no hits. */
+export function fabMenuWebAnchorStyle(input: { width: number, height: number }): ViewStyle {
+  return {
+    position: 'absolute',
+    end: 0,
+    top: 0,
+    width: input.width,
+    height: input.height,
+    pointerEvents: 'none',
+  }
+}
+
+/** The column's clipping wrapper: the rows scroll when the window cannot hold them. */
+export function fabMenuScrollWrapperStyle(cap: number): ViewStyle {
+  return {
+    maxHeight: cap,
+    // The wrapper clips; the Scroll inside shrinks to the cap and scrolls.
+    overflow: 'hidden',
+    flexDirection: 'column',
+    alignItems: 'stretch',
+  }
+}

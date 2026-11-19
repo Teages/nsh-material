@@ -1,0 +1,164 @@
+/**
+ * FloatingToolbar's reactive read model: the signals the measurement and the scroll behaviours write,
+ * and the reads over props and tokens they are combined with. Every member is a closure over the SAME
+ * props object — the component body runs once, so a style expression is where a read becomes a
+ * dependency. Placement math stays out: each render layer calls `./layout` with these reads.
+ *
+ * References:
+ * - .agents/skills/material-design/references/components/toolbars/
+ *   {overview,specs,guidelines,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/FloatingToolbar.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/FloatingToolbarTokens.kt
+ */
+
+import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
+import type { BaseTheme } from '../../foundation/token/material-theme'
+import type { FloatingToolbarItem } from '../docked-toolbar/shared'
+import type { ToolbarTokenContract } from './tokens'
+import type { FloatingToolbarProps, FloatingToolbarVariant } from './types'
+
+import { screenReaderEnabled, signal } from 'nsh'
+import { cornerRadiusFrom } from '../../foundation/token/read'
+import { floatingToolbarOverflowCapacity } from './geometry'
+import { CONTENT_PADDING, ITEM_CELL } from './layout'
+
+/**
+ * The screen-reader forced-expansion rule (androidx FloatingToolbar.kt's touch
+ * exploration): the caller's `expanded` OR a running screen reader, never rewritten.
+ */
+export function floatingToolbarEffectiveExpanded(input: {
+  expanded: boolean
+  screenReader: boolean
+}): boolean {
+  return input.expanded || input.screenReader
+}
+
+export function createFloatingToolbarModel(
+  props: FloatingToolbarProps,
+  tokens: ComponentTokenTree<ToolbarTokenContract>,
+  md: BaseTheme,
+) {
+  // nsh looks a context up once: the caller binds `tokens` and the theme in the component body, so
+  // the model takes them as arguments rather than looking anything up itself.
+  // Without `maxSize` the overflow input is the measured frame; a host that pins
+  // it keeps the budget stable while rows hide.
+  const measuredMain = signal(0)
+  const availableMain = () => props.maxSize ?? measuredMain()
+  /** Caller slots' and the FAB's measured main-axis sizes, reserved in the overflow budget. */
+  const leadingMain = signal(0)
+  const trailingMain = signal(0)
+  const contentMain = signal(0)
+  const fabMain = signal(0)
+  /**
+   * Exit-always visibility (guidelines §Behavior "animate offscreen"): a growing
+   * offset hides the toolbar, a shrinking one re-enters. Suspended under a screen
+   * reader — a disappearing control breaks touch exploration.
+   */
+  const hidden = signal(false)
+  /** Collapse keeps only `collapseAction`; a missing or unmatched id leaves the toolbar fixed. */
+  const collapsed = signal(false)
+
+  const horiz = () => props.direction !== 'vertical'
+  const mode = () => props.overflow ?? 'none'
+  const variant = (): FloatingToolbarVariant => props.variant ?? 'standard'
+  const effectiveExpanded = () =>
+    floatingToolbarEffectiveExpanded({
+      expanded: props.expanded,
+      screenReader: screenReaderEnabled(),
+    })
+  const betweenSpace = () => tokens.floating.container.betweenSpace()
+  const crossSize = () =>
+    horiz()
+      ? tokens.floating.horizontal.container.height()
+      : tokens.floating.vertical.container.width()
+  const containerRadius = () => cornerRadiusFrom(md, tokens.floating.container.shape(), crossSize())
+  const reservedMain = () =>
+    leadingMain() + trailingMain() + contentMain() + fabMain()
+
+  const capacity = () =>
+    floatingToolbarOverflowCapacity({
+      count: props.items.length,
+      available: availableMain(),
+      itemMain: ITEM_CELL,
+      overflowMain: ITEM_CELL,
+      betweenSpace: betweenSpace(),
+      // androidx's symmetric ContentPadding (the hub publishes only the
+      // leading/trailing rows).
+      padding: CONTENT_PADDING,
+      reserved: reservedMain(),
+    })
+  const visibleCount = () => (mode() === 'menu'
+    ? capacity()
+    : props.items.length)
+  const visibleItems = () => props.items.slice(0, visibleCount())
+  const hiddenItems = () => props.items.slice(visibleCount())
+  const overflowing = () => mode() === 'menu' && hiddenItems().length > 0
+
+  const collapseItem = () =>
+    props.collapseAction === undefined
+      ? undefined
+      : props.items.find(item => item.id === props.collapseAction)
+  const collapseActive = () => collapsed() && collapseItem() !== undefined
+  /**
+   * The actions in the run. Collapse keeps the survivor in THIS list (same Each,
+   * same key) so the leaving actions unmount instead of a copy fading in beside them.
+   */
+  const shownItems = (): FloatingToolbarItem[] => {
+    if (collapseActive()) {
+      const survivor = collapseItem()
+      return survivor === undefined
+        ? []
+        : [survivor]
+    }
+    return mode() === 'menu'
+      ? visibleItems()
+      : props.items
+  }
+
+  /** The item labels are in the tree: the caller's expansion, or the collapsed survivor alone. */
+  const labelsVisible = () => effectiveExpanded() || collapseActive()
+  const selectable = () => props.value !== undefined
+  const selected = (id: string) => collapseActive()
+    ? id === props.collapseAction
+    : props.value === id
+  const disabled = (id: string) => props.disabledIds?.includes(id) ?? false
+  const itemTestID = (id: string) => (props.testID
+    ? `${props.testID}-${id}`
+    : id)
+  const press = (id: string) => {
+    props.onItemPress?.(id)
+    props.onChange?.(id)
+  }
+
+  return {
+    props,
+    measuredMain,
+    leadingMain,
+    trailingMain,
+    contentMain,
+    fabMain,
+    hidden,
+    collapsed,
+    horiz,
+    mode,
+    variant,
+    effectiveExpanded,
+    labelsVisible,
+    betweenSpace,
+    crossSize,
+    containerRadius,
+    visibleCount,
+    collapseItem,
+    collapseActive,
+    hiddenItems,
+    overflowing,
+    shownItems,
+    selectable,
+    selected,
+    disabled,
+    itemTestID,
+    press,
+  }
+}
+
+export type FloatingToolbarModel = ReturnType<typeof createFloatingToolbarModel>

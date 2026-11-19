@@ -1,6 +1,7 @@
 /**
  * The bottom sheet's DRAG-anchor geometry: the pinned settle rule both the modal surface's
- * pan and the standard dock's pan/handle use.
+ * pan and the standard dock's pan/handle use, plus the anchor positions and the dock's height
+ * clamp that rule is applied to.
  *
  * References:
  * - .agents/skills/material-3/references/androidx-material3/SheetDefaults.kt:70-90,
@@ -14,6 +15,8 @@
  * OFFSET SPACE: the card is bottom-anchored, so an offset measures how far the sheet is
  * translated DOWN from its fully-open rest (larger = further down, androidx's ordering).
  */
+
+import type { SheetAnchor } from './types'
 
 /** androidx `SheetDefaults.PositionalThreshold` — 56dp, a CONSTANT (not a fraction). */
 export const SHEET_POSITIONAL_THRESHOLD = 56
@@ -117,4 +120,100 @@ export function bottomSheetDragTarget(input: BottomSheetDragInput): BottomSheetD
   return target.name === input.current
     ? 'settle'
     : target.name
+}
+
+/** The partial anchor: 50% of the window (guidelines.md §Modal caps the initial position there). */
+export const SHEET_PARTIAL_FRACTION = 0.5
+/** 1pt of layout rounding tolerance between the two anchors. */
+export const SHEET_ANCHOR_EPSILON = 1
+
+/** Half the window, rounded: the partial anchor's cap (both variants measure it the same). */
+export function sheetPartialCap(windowHeight: number): number {
+  return Math.round(windowHeight * SHEET_PARTIAL_FRACTION)
+}
+
+/** Whether a second anchor exists at all (androidx builds the partial one only when it differs). */
+export function sheetHasTwoAnchors(naturalHeight: number, partialCap: number): boolean {
+  return naturalHeight > partialCap + SHEET_ANCHOR_EPSILON
+}
+
+/** The modal's anchor set, in the OFFSET space `bottomSheetDragTarget` reads. */
+export interface SheetModalAnchors {
+  expanded: number
+  partial?: number
+  hidden: number
+}
+
+/**
+ * The OFFSET model (pinned: BottomSheet.kt:299-308): the card is BOTTOM-anchored, so all
+ * offsets are measured from the fully-open rest — `expanded = 0`, `partial = naturalHeight
+ * − partialCap` (built only when a second anchor exists), `hidden = naturalHeight`.
+ */
+export function sheetModalAnchors(input: {
+  naturalHeight: number
+  partialCap: number
+  twoAnchors: boolean
+}): SheetModalAnchors {
+  return {
+    expanded: 0,
+    ...(input.twoAnchors
+      ? {
+          partial: Math.max(0, input.naturalHeight - input.partialCap),
+        }
+      : {}),
+    hidden: Math.max(0, input.naturalHeight),
+  }
+}
+
+/** An anchor's rest offset (a one-anchor sheet's `partial` rests at `expanded`). */
+export function sheetAnchorOffset(anchor: SheetAnchor, anchors: SheetModalAnchors): number {
+  return anchor === 'partial'
+    ? (anchors.partial ?? 0)
+    : anchors.expanded
+}
+
+/** The standard dock's two anchor heights and the frame the live drag paints. */
+export interface SheetDockHeights {
+  collapsed: number
+  expanded: number
+  /** The frame to paint: the resting anchor plus the live lift, clamped between the anchors. */
+  shown: number
+}
+
+/** The dock's heights: the peek, the natural content height and the lift clamped between them. */
+export function sheetDockHeights(input: {
+  /** The collapsed (peek) height; an unanchored dock passes 0. */
+  peek: number
+  /** The handle's block (the 32×4 pill inside its 22/22 wrapper). */
+  handleBlock: number
+  /** The body's measured content height. */
+  bodyNatural: number
+  expanded: boolean
+  /** The live drag's lift in points (positive = pulled up). */
+  lift: number
+}): SheetDockHeights {
+  const collapsed = input.peek
+  const expanded = Math.max(collapsed, input.handleBlock + input.bodyNatural)
+  const resting = input.expanded
+    ? expanded
+    : collapsed
+  return {
+    collapsed,
+    expanded,
+    shown: Math.min(expanded, Math.max(collapsed, resting + input.lift)),
+  }
+}
+
+/** The dock's pan anchors in the modal's offset space: the dock has NO Hidden anchor. */
+export function sheetDockAnchors(input: {
+  peek: number
+  handleBlock: number
+  bodyNatural: number
+}): { expanded: number, partial: number } {
+  const open = 0
+  const peekValue = input.peek
+  return {
+    expanded: open,
+    partial: Math.max(open, input.handleBlock + input.bodyNatural - peekValue),
+  }
 }
