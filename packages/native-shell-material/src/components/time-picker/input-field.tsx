@@ -1,0 +1,116 @@
+/**
+ * TimeInput's filled field box: the state-coloured container around the real `<Input>` (hour or
+ * minute), with the focus ring, hover layer and a select-all on focus.
+ *
+ * References:
+ * - .agents/skills/material-design/references/components/time-pickers/
+ *   {specs,guidelines,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/
+ *   {TimePicker,TimePickerDialog,ScrollField}.kt, tokens/{TimePicker,TimeInput}Tokens.kt
+ */
+
+import type { InputRef } from 'nsh'
+import type { TimeInputModel } from './input-model'
+
+import { View } from 'nsh'
+import { Input } from 'nsh/base'
+import { blend } from '../../foundation/style'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { cornerRadiusFrom, stateLayerOpacityFrom } from '../../foundation/token/read'
+import { inputFieldFill, inputFieldLabelColor, inputFieldOutlineColor } from './data'
+import { selectFieldContents } from './select-field'
+import { timeInputFocusIndicator } from './tokens'
+
+export interface TimeInputFieldProps {
+  model: TimeInputModel
+  text: () => string
+  onDigit: (raw: string) => void
+  focused: () => boolean
+  onFocusChange: (next: boolean) => void
+  blur: () => void
+  submit?: () => void
+  /** The field's node, for the caller's initial-focus channel. */
+  nodeRef?: (node: InputRef) => void
+  placeholder: string
+  a11y: () => string
+  testID: string | undefined
+}
+
+/** One filled field box (hour or minute): the container with the real <Input> inside. */
+export function TimeInputField(props: TimeInputFieldProps) {
+  const md = useMaterialTheme()
+  const m = props.model
+  const fieldRadius = () => cornerRadiusFrom(md, m.pm().shape, m.pm().fieldH)
+  const focused = () => props.focused() && !m.props.disabled
+  let fieldNode: InputRef | null = null
+  return (
+    <View
+      style={{
+        width: m.pm().fieldW,
+        height: m.pm().fieldH,
+        borderRadius: fieldRadius(),
+        borderWidth: m.tokens.timeInputField.focus.outline.width(),
+        borderColor: inputFieldOutlineColor(m.pcs(), {
+          focused: focused(),
+          error: m.props.error === true,
+          disabled: m.props.disabled === true,
+        }),
+        backgroundColor: inputFieldFill(m.pcs(), {
+          focused: focused(),
+          error: m.props.error === true,
+          disabled: m.props.disabled === true,
+        }),
+        alignItems: 'center',
+        justifyContent: 'center',
+        // A theme that assigns the set's focus.indicator rows gets the native ring.
+        ...(focused()
+          ? timeInputFocusIndicator(m.tokens)
+          : {}),
+      }}
+      hoverStyle={
+        m.props.disabled || focused()
+          ? undefined
+          : {
+              backgroundColor: blend(
+                m.pcs().inputFieldContainer,
+                m.tokens.timeInputField.hover.stateLayer.color(),
+                stateLayerOpacityFrom(md, 'hover'),
+              ),
+            }
+      }
+    >
+      <Input
+        // A function ref: the field keeps the node for its select-all and hands it on.
+        ref={(node) => {
+          fieldNode = node
+          props.nodeRef?.(node)
+        }}
+        value={props.text()}
+        onChange={({ value }) => props.onDigit(value)}
+        onFocus={() => {
+          props.onFocusChange(true)
+          selectFieldContents(fieldNode, props.text().length)
+        }}
+        onBlur={props.blur}
+        onSubmit={props.submit}
+        placeholder={props.placeholder}
+        keyboardType="number-pad"
+        maxLength={2}
+        disabled={m.props.disabled}
+        readonly={m.props.disabled}
+        accessibilityLabel={props.a11y()}
+        testID={props.testID}
+        style={{
+          width: '100%',
+          backgroundColor: 'transparent',
+          textAlign: 'center',
+          ...m.tokens.timeInputField.labelText.type(),
+          color: inputFieldLabelColor(m.pcs(), {
+            focused: focused(),
+            disabled: m.props.disabled === true,
+          }),
+        }}
+      />
+    </View>
+  )
+}

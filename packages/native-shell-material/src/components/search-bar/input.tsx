@@ -1,0 +1,59 @@
+/**
+ * The search bar's input field: the host text field carrying the controlled query, the pill's focus
+ * signal, the return-key submit and the caller's ref.
+ *
+ * References:
+ * - .agents/skills/material-design/references/components/search/{specs,guidelines,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/SearchBar.kt
+ * - .agents/skills/material-3/references/androidx-material3/tokens/FilledTextFieldTokens.kt
+ */
+
+import type { InputRef } from 'nsh'
+import type { SearchBarModel } from './model'
+
+import { Input } from 'nsh/base'
+
+export function SearchBarInput(props: { model: SearchBarModel }) {
+  const m = props.model
+  const p = m.props
+  return (
+    <Input
+      value={p.value}
+      onChange={p.onChange}
+      placeholder={p.placeholder}
+      returnKeyType="search"
+      role="search"
+      // TODO(nsh): Disabled inputs can still receive focus — remove the
+      // readonly guard when disabled blocks edits even on a focused input.
+      disabled={p.disabled}
+      readonly={p.disabled}
+      caret={!p.disabled}
+      accessibilityLabel={p.accessibilityLabel ?? p.placeholder}
+      onFocus={() => {
+        m.focused.set(true)
+        p.onFocusChange?.(true)
+      }}
+      onBlur={() => {
+        m.focused.set(false)
+        p.onFocusChange?.(false)
+      }}
+      onSubmit={e => p.onSubmit?.(e.text)}
+      ref={(node: InputRef) => {
+        m.input.node = node
+        p.inputRef?.(node)
+      }}
+      testID={p.testID != null
+        ? `${p.testID}-input`
+        : undefined}
+      style={[
+        m.inputType(),
+        {
+          flex: 1,
+          minWidth: 0,
+          color: m.inputTextColor(),
+          placeholderColor: m.placeholderColor(),
+        },
+      ]}
+    />
+  )
+}
