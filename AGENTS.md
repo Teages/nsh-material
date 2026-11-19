@@ -40,7 +40,9 @@ This is a **pnpm workspace** with one published library and one nsh **app** that
  icon) and
   `components/<family>/` (one folder per component: `index.tsx` = family entry
   re-exporting `./tokens`, `tokens.ts` = the family's `md.comp.*` values,
-  optional `data.ts`/`geometry.ts` modules), the baseline theme's `theme/tokens/*.ts`
+  optional split-out modules named by layer — `data.ts`, `geometry.ts`,
+  `layout.ts`, `model.ts`, `gesture.ts`/`keys.ts`, one file per rendered layer;
+  `slider/` is the reference, see `src/CONVENTIONS.md` "Repo layout"), the baseline theme's `theme/tokens/*.ts`
   (plus `shape-data.ts`, the vendored shape constructions) and the vendored `color/`.
 - **Component values and comments:** follow the material-3 skill's
   "Component conventions": values written directly in `tokens.ts` / the

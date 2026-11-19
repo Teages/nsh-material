@@ -1,0 +1,83 @@
+/**
+ * The Slider's public surface types: the props, the `thumb`/`track` slot state and the two ends.
+ *
+ * References:
+ * - .agents/skills/material-design/references/components/sliders/{specs,guidelines,accessibility}.md
+ * - .agents/skills/material-3/references/androidx-material3/Slider.kt
+ */
+
+import type { JSX } from 'nsh'
+import type { IconSource } from '../../foundation/icon'
+
+/** The Expressive size sets: xs 16dp track (default), s 24, m 40, l 56, xl 96. */
+export type SliderSize = 'xs' | 's' | 'm' | 'l' | 'xl'
+
+/** An inset icon slot: a name from ./icon (sized and coloured by the slider) or a caller element. */
+export type SliderIcon = IconSource | JSX.Element
+
+/** Layout axis (hub "Orientation"; androidx `state.orientation`). */
+export type SliderOrientation = 'horizontal' | 'vertical'
+
+/** Which end a gesture or the keyboard drives: 0 = `value`, 1 = `value2`. */
+export type SliderEnd = 0 | 1
+
+/** What a `thumb`/`track` slot receives: androidx SliderState's surface as live data. */
+export interface SliderState {
+  /** The first end's value (single mode: THE value). */
+  value: number
+  /** The second end's value in range mode; undefined otherwise. */
+  value2: number | undefined
+  /** The handle's fraction along the track, 0..1 (per handle in a range; `track` gets slot 0's). */
+  fraction: number
+  /** A drag is in flight (androidx isDragging). */
+  dragged: boolean
+  /** Keyboard focus (drives the default bar's narrowing; androidx keeps isFocused internal). */
+  focused: boolean
+  disabled: boolean
+  orientation: SliderOrientation
+}
+
+export interface SliderProps {
+  /** The value (the source of truth; a seek only reports). Range mode: the FIRST end. */
+  value: number
+  /** The second end — its presence turns on range mode. Slots may cross; the track sorts them. */
+  value2?: number
+  /** Lowest value (default 0). */
+  min?: number
+  /** Highest value (default 100). */
+  max?: number
+  /** Value granularity (default 1): values snap onto the grid measured from `min` — the stops grid. */
+  step?: number
+  /** Called continuously while a drag or tap moves the value (single mode). */
+  onChange?: (next: number) => void
+  /** Range mode's callback: both slots in slot order `[value, value2]` (not sorted). */
+  onChangeRange?: (next: [number, number]) => void
+  /** Shows the value indicator above the active handle while dragging (hub "Value Indicator"). */
+  labeled?: boolean
+  /** Expressive size: xs 16dp track (default), s 24, m 40, l 56, xl 96. */
+  size?: SliderSize
+  /** One 4dp indicator per step-grid value; the trailing end stop is part of the track, not this. */
+  stops?: boolean
+  /** Inset icon (sizes m/l/xl, standard sliders): a name recoloured from the track, or an element. */
+  insetIcon?: SliderIcon
+  /** The fill grows from the track's midpoint (single mode): for ranges that straddle zero. */
+  centered?: boolean
+  /** Layout axis (default "horizontal"); vertical applies to standard sliders only. */
+  orientation?: SliderOrientation
+  /** Vertical direction: false (default) is the hub's zero-at-the-bottom; true is androidx's top-min. */
+  topToBottom?: boolean
+  /** The thumb slot: replaces the default bar while the anchor positioning stays the component's. */
+  thumb?: (state: SliderState) => JSX.Element
+  /** The track slot: replaces the whole default track layer; the element fills the root's box. */
+  track?: (state: SliderState) => JSX.Element
+  /** Shows the disabled colors and takes no touches or keys. */
+  disabled?: boolean
+  /** Screen-reader name; defaults to "Slider" (the track draws no text — pass the adjacent label). */
+  accessibilityLabel?: string
+  /** On the track container (the drag/press host). */
+  testID?: string
+  /** Layout-only classes; visual overrides go through `style`, which merges last. */
+  class?: string
+  /** Style passthrough for the track container. */
+  style?: any
+}

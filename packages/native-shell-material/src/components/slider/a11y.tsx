@@ -1,0 +1,112 @@
+/**
+ * Slider's range accessibility: one `adjustable` element per thumb over the track, named by the
+ * caller label plus its end, and reporting the range that thumb may still move inside.
+ *
+ * References:
+ * - .agents/skills/material-design/references/components/sliders/accessibility.md
+ * - .agents/skills/material-3/references/androidx-material3/Slider.kt
+ */
+
+import type { SliderSteppers } from './keys'
+import type { SliderModel } from './model'
+import type { SliderEnd } from './types'
+
+import { View } from 'nsh'
+
+/**
+ * The range thumbs' assistive-tech box: 44pt is iOS's minimum accessible target
+ * (the frame VoiceOver reports), and the root's `hitSlop` already lifts the 44dp
+ * handle row to 48 on Android. The hub publishes no thumb hit box (house measure).
+ */
+const THUMB_A11Y_TARGET = 44
+
+/**
+ * A thumb's accessible name: the caller label plus ", start"/", end" (androidx names them
+ * SliderRangeStart/End, whose strings are not vendored); the comma keeps a label that
+ * already says "range" from reading twice.
+ */
+function thumbLabel(label: string | undefined, end: SliderEnd): string {
+  const part = end === 0
+    ? 'start'
+    : 'end'
+  return label
+    ? `${label}, ${part}`
+    : (end === 0
+        ? 'Start'
+        : 'End')
+}
+
+/**
+ * A thumb's value: its range ends at the other thumb (Slider.kt start `min..value2`, end
+ * `value..max`). In the CROSSED state that pair would name a value the thumb does not
+ * hold, so the whole track and the real now are reported instead.
+ */
+function thumbValue(end: SliderEnd, model: SliderModel): { min: number, max: number, now: number } {
+  const { min, max } = model.range()
+  const [lo, hi] = model.endBounds(end)
+  const now = model.endValue(end)
+  if (now < lo || now > hi)
+    return { min, max, now }
+  return { min: lo, max: hi, now }
+}
+
+/**
+ * A thumb's a11y layer: a transparent 44dp box (the a11y frame and the Tab stop) over the
+ * 4dp handle; `pointerEvents: 'box-none'` keeps every tap-seek and drag on the root.
+ */
+export function SliderThumbA11y(props: {
+  end: SliderEnd
+  model: SliderModel
+  steppers: SliderSteppers
+}) {
+  const m = props.model
+  const frac = () => m.fracOf(props.end)
+  return (
+    <View
+      role="adjustable"
+      testID={m.props.testID
+        ? `${m.props.testID}-thumb-${props.end === 0
+          ? 'start'
+          : 'end'}`
+        : undefined}
+      accessibilityLabel={thumbLabel(m.props.accessibilityLabel, props.end)}
+      accessibilityValue={thumbValue(props.end, m)}
+      // Both platforms only dispatch increment/decrement when DECLARED.
+      accessibilityActions={[
+        { name: 'increment' },
+        { name: 'decrement' },
+      ]}
+      onAccessibilityAction={(e) => {
+        if (m.props.disabled)
+          return
+        if (e.actionName === 'increment')
+          props.steppers.stepEnd(props.end, 1)
+        else if (e.actionName === 'decrement')
+          props.steppers.stepEnd(props.end, -1)
+      }}
+      disabled={m.props.disabled}
+      focusable
+      onFocus={() => {
+        m.focusEnd.set(props.end)
+        m.activeEnd.set(props.end)
+        m.focused.set(true)
+      }}
+      onBlur={() => {
+        // A sibling focus fires this blur too: only clear when THIS thumb still owns the focus.
+        if (m.focusEnd() === props.end) {
+          m.focusEnd.set(null)
+          m.focused.set(false)
+        }
+      }}
+      style={{
+        pointerEvents: 'box-none',
+        position: 'absolute',
+        top: 0,
+        height: '100%',
+        width: THUMB_A11Y_TARGET,
+        left: `${frac() * 100}%`,
+        marginLeft: -THUMB_A11Y_TARGET / 2,
+      }}
+    />
+  )
+}

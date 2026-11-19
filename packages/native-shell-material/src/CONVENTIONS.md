@@ -463,6 +463,31 @@ tests/                mirrors src/; no test file lives under src/
   parts out flat beside `index.tsx` (`time-picker/geometry.ts`,
   `carousel/keyline.ts`, `progress/animated.ts`, `date-picker/data.ts`) — the
   data views are private, only the previously-public helpers are re-exported.
+
+  **Past ~300 lines in one file, split by LAYER, never by length** —
+  `slider/` is the reference (1543 lines in `index.tsx` → 18 files, `index.tsx`
+  198 and every module under 300 but the untouched 440-line `tokens.ts`): `types.ts` (props + slot state), `tokens.ts` (values),
+  `data.ts` (resolvers over the token tree), `geometry.ts` (pure value math) and
+  `layout.ts` (pure placement math), `model.ts` (`createXModel(props, tokens)` —
+  the signals and every read over props/tokens, each member a closure, **no
+  placement**), `gesture.ts`/`keys.ts` (pointer and keyboard input), and one
+  file per rendered layer (`track.tsx`, `segment.tsx`, `stops.tsx`, `handle.tsx`,
+  `thumb.tsx`, `thumb-anchor.tsx`, `inset-icon.tsx`, `value-indicator.tsx`,
+  `a11y.tsx`). Four rules keep the split safe: one exported component per file;
+  `index.tsx` preserves the public surface by re-exporting the moved names (no
+  test or barrel edit); the context hooks (`useCompTokens`, `useMaterialTheme`)
+  stay in a component body and are passed INTO a factory, never called from one;
+  and orientation or any other reactive branch stays inside style expressions, so
+  no layer is dispatched by a body-level `if` (components run once, styles
+  re-evaluate).
+
+  The split has two failure modes, both caught in review of the first attempt:
+  **duplicated math** (a pure function in `geometry`/`layout` plus a re-typed copy
+  inside the layer that needed it) and **a read-only model that leaks
+  placement** (the model computing one layer's boxes). The rule is mechanical:
+  a render layer holds the composition — it calls `./layout`'s pure functions on
+  the model's reads; the model holds signals and token/prop reads, and nothing
+  that is used by exactly one layer.
 - `src/foundation/theme/tokens/*.ts` + `src/components/<family>/tokens.ts` —
   L1 values (the baseline theme's typed token modules; each family's own comp set in its token
   module, referenced by path in the file header). Cross-family reads are

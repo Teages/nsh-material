@@ -11,9 +11,8 @@ import type { TextStyle } from 'nsh'
 
 import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { SliderTokenContract } from './tokens'
+import type { SliderSize } from './types'
 import { withAlpha } from '../../foundation/style'
-
-export type SliderSize = 'xs' | 's' | 'm' | 'l' | 'xl'
 
 /** `props.size` → the hub's size-set segment (`md.comp.slider.<set>`). */
 export const SLIDER_SIZE_SET = {
