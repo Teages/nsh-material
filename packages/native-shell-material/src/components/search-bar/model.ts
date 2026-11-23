@@ -18,8 +18,8 @@ import type { SearchBarProps } from './types'
 
 import { signal } from 'nsh'
 import { cornerRadiusFrom } from '../../foundation/token/read'
-import { searchBarDisabledColor, searchBarFocusRing, searchBarHoverColor } from './data'
-import { searchBarPlaceholderColor } from './tokens'
+import { searchBarDisabledColor, searchBarHoverColor } from './data'
+import { searchBarFocusIndicator, searchBarPlaceholderColor } from './tokens'
 
 // NOTE: The divided style publishes no action target size, so it uses the 48dp accessibility minimum.
 const ACTION_TARGET = 48
@@ -106,7 +106,7 @@ export function createSearchBarModel(
   const containerColor = () => tokens.container.color()
   const containerElevation = () => tokens.container.elevation()
   const hoverColor = () => searchBarHoverColor(tokens)
-  const focusRing = () => searchBarFocusRing(tokens)
+  const focusRing = () => searchBarFocusIndicator(tokens)
   const inputType = () => tokens.inputText.type()
   const inputTextColor = () =>
     props.disabled

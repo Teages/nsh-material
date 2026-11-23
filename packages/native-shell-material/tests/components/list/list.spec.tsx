@@ -303,30 +303,49 @@ test('swipe disabled contract: a frozen row never claims a FULL swipe — the ro
   expect(app.shows('id:sw-row-alpha')).toBe(false)
 }, 30000)
 
-test('focus indicator: the unpublished sys values draw no ring; assigned thickness/offset wire the nsh outline channel', () => {
-  // Defaults are the hub's sys references, whose numeric values are absent
-  // from both pinned snapshots (sys.json focusIndicator note): the resolver
-  // produces no outline and the focus state layer stays the cue.
-  expect(listFocusIndicator(componentTokenTree(LIST_TOKENS, BASE, LIST_TOKEN_NAME))).toEqual({})
+test('focus indicator: the hub rows draw the 3dp ring 3dp inside the row; assigned thickness/offset wire the nsh outline channel; a null row draws none', () => {
+  // The rows resolve the sys focus indicator (3dp thick); the list row names
+  // `focus-indicator.inner-offset`, so the ring is drawn inside the row frame.
+  const tree = componentTokenTree(LIST_TOKENS, BASE, LIST_TOKEN_NAME)
+  expect(listFocusIndicator(tree)).toEqual({
+    outlineWidth: 3,
+    outlineOffset: -3,
+    outlineColor: tree.focus.indicator.color(),
+    outlineStyle: 'solid',
+  })
 
   // A theme assignment at the published rows is CONSUMED: nsh's outline is the
-  // native channel for a line OUTSIDE the row frame (a borderWidth would
-  // replace it), so the ring never eats the row's own container.
+  // native channel for a focus ring (a borderWidth would replace the row's
+  // own frame).
   const stub = {
     focus: {
       indicator: {
-        thickness: () => 3,
+        thickness: () => 4,
         outline: {
-          offset: () => 2,
+          offset: () => 1,
         },
         color: () => '#625b71',
       },
     },
   } as ComponentTokenTree<ListTokenContract>
   expect(listFocusIndicator(stub)).toEqual({
-    outlineWidth: 3,
-    outlineOffset: 2,
+    outlineWidth: 4,
+    outlineOffset: 1,
     outlineColor: '#625b71',
     outlineStyle: 'solid',
   })
+
+  // A theme nulls a row to switch the ring off: nothing is drawn in its place.
+  const off = {
+    focus: {
+      indicator: {
+        thickness: () => null,
+        outline: {
+          offset: () => 1,
+        },
+        color: () => '#625b71',
+      },
+    },
+  } as ComponentTokenTree<ListTokenContract>
+  expect(listFocusIndicator(off)).toEqual({})
 })

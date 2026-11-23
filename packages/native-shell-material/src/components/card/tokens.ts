@@ -19,7 +19,7 @@ export interface CardStateTokenContract {
   outline: { color: AnimatedColor | null }
 }
 
-/** `md.comp.<variant>Card.focus.indicator.*`: `null` thickness/offset fall back to the specs' 3dp / 2dp. */
+/** `md.comp.<variant>Card.focus.indicator.*`; a `null` thickness/offset draws no ring. */
 export interface CardFocusIndicatorTokenContract {
   /** Static: the native outline color slot. */
   readonly color: StaticColor

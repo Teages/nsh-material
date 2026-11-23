@@ -149,6 +149,7 @@ const shared: Omit<SysDefinition, 'color'> = {
     focusIndicator: {
       thickness: SYS_STATE.focusIndicator.thickness,
       outerOffset: SYS_STATE.focusIndicator.outerOffset,
+      innerOffset: SYS_STATE.focusIndicator.innerOffset,
     },
   },
   motion: {

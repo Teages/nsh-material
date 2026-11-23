@@ -51,7 +51,7 @@ export interface MenuTokenContract {
   readonly focus: {
     readonly indicator: {
       readonly color: StaticColor
-      /** `null` = no published value: no ring is drawn until a theme assigns one. */
+      /** `null` = the theme draws no ring. */
       readonly thickness: number | null
       readonly outline: { readonly offset: number | null }
     }
@@ -75,14 +75,13 @@ export const MENU_TOKENS: ComponentDefaults<MenuTokenContract> = {
     color: colorRef('onSurfaceVariant'),
     ...typescaleColumns(TRAILING_TEXT_ROLE, TRAILING_TEXT_COLUMNS),
   },
-  // Both snapshots leave these null; the renderer then draws the specs.md 3dp /
-  // -3dp ring. A theme that assigns either value replaces that fallback.
   focus: {
     indicator: {
       color: colorRef('secondary'),
       thickness: md => md.sys.state.focusIndicator.thickness,
       outline: {
-        offset: md => md.sys.state.focusIndicator.outerOffset,
+        // The menu rows name `focus-indicator.inner-offset`.
+        offset: md => md.sys.state.focusIndicator.innerOffset,
       },
     },
   },

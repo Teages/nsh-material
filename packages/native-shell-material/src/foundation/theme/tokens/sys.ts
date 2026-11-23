@@ -419,10 +419,10 @@ export const SYS_DURATION = {
 } as const satisfies Record<DurationToken, number>
 
 /**
- * State layers (`md.sys.state.*`). `focusIndicator` is addressable but null in
- * both: neither reference publishes a thickness or outer offset, and inventing
- * one is not allowed — a null read means the component renders no focus ring
- * and the focus state layer stays the cue.
+ * State layers (`md.sys.state.*`). The keyboard focus indicator
+ * (`md.sys.state.focus-indicator.*`), the values every hub set that names them
+ * prints: 3dp thick, 2dp outside the bounds (`outerOffset`), or 3dp inset
+ * (`innerOffset`) where a set's row names `focus-indicator.inner-offset`.
  */
 export const SYS_STATE = {
   stateLayerOpacity: {
@@ -432,12 +432,17 @@ export const SYS_STATE = {
     dragged: 0.16,
   },
   focusIndicator: {
-    thickness: null,
-    outerOffset: null,
+    thickness: 3,
+    outerOffset: 2,
+    innerOffset: -3,
   },
 } as const satisfies {
   readonly stateLayerOpacity: Record<'hover' | 'focus' | 'pressed' | 'dragged', number>
-  readonly focusIndicator: { readonly thickness: number | null, readonly outerOffset: number | null }
+  readonly focusIndicator: {
+    readonly thickness: number | null
+    readonly outerOffset: number | null
+    readonly innerOffset: number | null
+  }
 }
 
 /** The interactive target (`hitSlopForTarget` in ../style lifts views to it). */

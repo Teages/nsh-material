@@ -117,9 +117,9 @@ export const FILLED_TEXT_FIELD_TOKENS: ComponentDefaults<FilledTextFieldTokenCon
     activeIndicator: {
       height: 2,
       color: colorRef('primary'),
-      // NOTE: `focus.activeIndicator.thickness` reads `md.sys.state.focus-indicator.thickness`,
-      // null in the pinned snapshot; an assigned value wins over the 2dp height row.
-      thickness: md => md.sys.state.focusIndicator.thickness,
+      // NOTE: `null`, not the 3dp sys row it aliases — the hub draws the focused underline at
+      // the 2dp height row.
+      thickness: null,
     },
   },
   error: {

@@ -115,7 +115,10 @@ export interface FilledTextFieldTokenContract {
     readonly inputText: { readonly color: AnimatedColor }
     readonly supportingText: { readonly color: AnimatedColor }
     readonly activeIndicator: FilledActiveIndicatorTokenContract & {
-      /** Null in the pinned snapshot; the 2dp height row is what draws. */
+      /**
+       * The hub's alias of the focus ring's thickness. `null` by default, so the 2dp height row
+       * draws the focused underline; an assigned leaf wins over it.
+       */
       readonly thickness: number | null
     }
   }

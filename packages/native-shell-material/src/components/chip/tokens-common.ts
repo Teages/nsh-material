@@ -60,10 +60,7 @@ export interface ChipOutlineTokenContract {
   readonly width: number
 }
 
-/**
- * The hub's `focus.indicator.*` rows. A `null` thickness/offset means the pinned sys rows publish no
- * value; the renderer falls back to the specs.md 3dp / 2dp.
- */
+/** The hub's `focus.indicator.*` rows; a `null` thickness/offset draws no ring. */
 export interface ChipFocusIndicatorTokenContract {
   /** Static: the native static outline color slot. */
   readonly color: StaticColor
@@ -102,7 +99,7 @@ export function stateOpacity(state: keyof typeof STATE_KEY) {
   return (md: BaseTheme) => md.sys.state[STATE_KEY[state]].stateLayerOpacity
 }
 
-/** The sys focus-indicator rows (both `null` by default — no invented numbers; a theme may assign them). */
+/** The hub's `focus.indicator.*` rows (color + the two sys rows). */
 export const FOCUS_INDICATOR: ComponentDefaults<ChipFocusIndicatorTokenContract> = {
   color: colorRef('secondary'),
   thickness: md => md.sys.state.focusIndicator.thickness,

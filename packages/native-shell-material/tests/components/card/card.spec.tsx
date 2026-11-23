@@ -245,22 +245,16 @@ test('state styles consume each state\'s OWN elevation row (focus/disabled inclu
   })
 })
 
-test('focus indicator is the specs.md ring: 3dp secondary, 2dp outside, unless the rows say otherwise', () => {
-  // The pinned sys thickness/offset rows are null, so the builder falls back
-  // to the hub's resolved 3dp / 2dp. An assigned theme wins; a non-positive
-  // thickness draws no ring (the focus state layer stays the only cue).
-  expect(cardFocusIndicator('#625B71', null, null)).toEqual({
-    outlineWidth: 3,
-    outlineColor: '#625B71',
-    outlineOffset: 2,
-    outlineStyle: 'solid',
-  })
+test('focus indicator is the rows it is handed; a null row or a non-positive thickness draws none', () => {
+  // The thickness/offset rows reach the outline as read.
   expect(cardFocusIndicator('#CCC2DC', 4, 1)).toEqual({
     outlineWidth: 4,
     outlineColor: '#CCC2DC',
     outlineOffset: 1,
     outlineStyle: 'solid',
   })
+  // A null row or a non-positive thickness draws no ring (the focus state layer stays the only cue).
+  expect(cardFocusIndicator('#625B71', null, null)).toEqual({})
   expect(cardFocusIndicator('#625B71', 0, 2)).toEqual({})
 })
 

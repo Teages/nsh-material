@@ -71,10 +71,7 @@ export interface NavigationDrawerContainerSetTokenContract {
   readonly elevation: ElevationRow
 }
 
-/**
- * The hub's `focus.indicator.*` ring. `null` thickness/offset = the unpublished
- * sys rows, and the renderer falls back to the specs.md 3dp / −3dp ring.
- */
+/** The hub's `focus.indicator.*` ring; `null` = the theme draws no ring. */
 export interface NavigationDrawerFocusIndicatorTokenContract {
   readonly color: StaticColor
   readonly thickness: number | null

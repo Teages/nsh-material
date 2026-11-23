@@ -14,7 +14,6 @@
  * (deprecated — the handle paints at full alpha), and `docked.minimized.container.shape`
  * (the square frame only exists mid-drag; nsh cannot bind per-frame corner radii). The hub
  * set defines no scrim rows: androidx `ScrimDefaults` applies `md.sys.color.scrim` at 0.32.
- * `focus.indicator.*` resolves `null`, so the handle paints the spec's 3dp / 2dp ring.
  */
 
 import type { ViewStyle } from 'nsh'
@@ -78,8 +77,8 @@ export const BOTTOM_SHEET_TOKENS: ComponentDefaults<SheetBottomTokenContract> = 
   focus: {
     indicator: {
       color: md => md.sys.color.secondary,
-      thickness: null,
-      offset: null,
+      thickness: md => md.sys.state.focusIndicator.thickness,
+      offset: md => md.sys.state.focusIndicator.outerOffset,
     },
   },
   scrim: {

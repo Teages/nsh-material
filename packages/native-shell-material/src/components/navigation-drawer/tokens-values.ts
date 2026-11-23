@@ -164,12 +164,11 @@ export const NAVIGATION_DRAWER_TOKENS: ComponentDefaults<NavigationDrawerTokenCo
   hover: stateOpacity('hover'),
   focus: {
     ...stateOpacity('focus'),
-    // The thickness/offset rows reference the unpublished sys values (null); the
-    // renderer fills specs.md's 3dp / −3dp.
     indicator: {
       color: colorRef('secondary'),
-      thickness: null,
-      offset: null,
+      thickness: md => md.sys.state.focusIndicator.thickness,
+      // The navigation drawer rows name `focus-indicator.inner-offset`.
+      offset: md => md.sys.state.focusIndicator.innerOffset,
     },
   },
   pressed: stateOpacity('pressed'),

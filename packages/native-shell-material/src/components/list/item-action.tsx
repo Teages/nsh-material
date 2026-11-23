@@ -17,7 +17,7 @@ import type { ListItemAction } from './types'
 import { signal, View } from 'nsh'
 import { createRipple } from '../../foundation/ripple'
 import { useCompTokens } from '../../foundation/token/component-tokens'
-import { focusCue } from './colors'
+import { listFocusIndicator } from './colors'
 import { IS_ANDROID, MIN_TOUCH_TARGET } from './constants'
 import { renderSlot } from './slot'
 import { LIST_TOKEN_NAME, LIST_TOKENS } from './tokens'
@@ -89,7 +89,7 @@ export function ListItemActionButton(props: {
         overflow: 'hidden',
         borderRadius: target() / 2,
       }}
-      focusVisibleStyle={focusCue(tokens)}
+      focusVisibleStyle={listFocusIndicator(tokens)}
     >
       {IS_ANDROID
         ? null

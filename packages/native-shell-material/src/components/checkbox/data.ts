@@ -12,27 +12,24 @@ import type { CheckboxTokenContract } from './tokens'
 import type { CheckboxColors, CheckboxColorState, CheckboxInteraction } from './types'
 import { withAlpha } from '../../foundation/style'
 
-/** specs.md Focused › Focus indicator; the pinned `md.sys.state` rows are null. */
-const FOCUS_RING_THICKNESS = 3
-const FOCUS_RING_OFFSET = 2
-
-/** The focus indicator's resolved ring: the token rows with their published fallbacks. */
+/** The focus indicator's resolved ring. */
 export interface CheckboxFocusRing {
   thickness: number
   offset: number
   color: StaticColor
 }
 
-/**
- * The `focus.indicator.*` ring values, with the 3dp / 2dp fallbacks applied while the sys rows are
- * null.
- */
+/** The `focus.indicator.*` ring values; `null` when either row is. */
 export function checkboxFocusRing(
   tokens: ComponentTokenTree<CheckboxTokenContract>,
-): CheckboxFocusRing {
+): CheckboxFocusRing | null {
+  const thickness = tokens.focus.indicator.thickness()
+  const offset = tokens.focus.indicator.outline.offset()
+  if (thickness === null || offset === null)
+    return null
   return {
-    thickness: tokens.focus.indicator.thickness() ?? FOCUS_RING_THICKNESS,
-    offset: tokens.focus.indicator.outline.offset() ?? FOCUS_RING_OFFSET,
+    thickness,
+    offset,
     color: tokens.focus.indicator.color(),
   }
 }

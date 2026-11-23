@@ -52,9 +52,9 @@ export interface NavigationBarBaselineLabelTextTokenContract {
 
 export interface NavigationBarBaselineFocusIndicatorTokenContract {
   readonly color: StaticColor
-  readonly thickness: number
-  /** `md.sys.state.focus-indicator.inner-offset` = -3dp (drawn inset). */
-  readonly outlineOffset: number
+  readonly thickness: number | null
+  /** `md.sys.state.focus-indicator.inner-offset`: drawn inside the indicator. */
+  readonly outlineOffset: number | null
 }
 
 export interface NavigationBarBaselineInteractionTokenContract {
@@ -138,12 +138,10 @@ export const NAVIGATION_BAR_BASELINE_TOKENS: ComponentDefaults<NavigationBarBase
     shape: 'none',
   },
   focus: {
-    // NOTE: the hub publishes the resolved 3dp / -3dp values (the sys `focusIndicator`
-    // rows are null), so they are literals.
     indicator: {
       color: staticColor('secondary'),
-      thickness: 3,
-      outlineOffset: -3,
+      thickness: md => md.sys.state.focusIndicator.thickness,
+      outlineOffset: md => md.sys.state.focusIndicator.innerOffset,
     },
     stateLayer: {
       opacity: stateOpacity('focus'),

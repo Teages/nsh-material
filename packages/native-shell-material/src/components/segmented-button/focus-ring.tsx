@@ -29,6 +29,9 @@ export function segmentedButtonFocusRing(model: SegmentedButtonModel): JSX.Eleme
   const frame = model.frames()[index]
   if (frame === undefined)
     return null
+  const indicator = model.focusIndicator()
+  if (indicator.outlineWidth == null)
+    return null
   return (
     <View
       style={segmentRingStyle({
@@ -37,7 +40,7 @@ export function segmentedButtonFocusRing(model: SegmentedButtonModel): JSX.Eleme
         height: model.metrics().innerHeight,
         radius: model.metrics().innerRadius,
         atEnd: index === 0 || index === model.count() - 1,
-        indicator: model.focusIndicator(),
+        indicator,
       })}
     />
   )

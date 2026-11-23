@@ -22,22 +22,17 @@ export function cardHoverStyle(stateLayer: string, elevation: ElevationRow): Vie
   }
 }
 
-/** NOTE: the sys thickness/offset rows are null until a theme assigns them; these are specs.md's. */
-const FOCUS_RING_THICKNESS = 3
-const FOCUS_RING_OFFSET = 2
-
 export function cardFocusIndicator(
   color: string,
   thickness: number | null,
   offset: number | null,
 ): ViewStyle {
-  const width = thickness ?? FOCUS_RING_THICKNESS
-  if (width <= 0)
+  if (thickness === null || offset === null || thickness <= 0)
     return {}
   return {
-    outlineWidth: width,
+    outlineWidth: thickness,
     outlineColor: color,
-    outlineOffset: offset ?? FOCUS_RING_OFFSET,
+    outlineOffset: offset,
     outlineStyle: 'solid',
   }
 }

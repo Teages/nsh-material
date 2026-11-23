@@ -16,10 +16,10 @@ import type { NavigationDrawerEntry } from './types'
 import { platform, View } from 'nsh'
 import { blend, springTransition, withAlpha } from '../../foundation/style'
 import { bezierFrom, springFrom } from '../../foundation/token/read'
-import { navigationDrawerFocusCue } from './data'
 import { NavigationDrawerDestinationContent } from './destination-content'
 import { createNavigationDrawerDestinationModel } from './destination-model'
 import { navigationDrawerDestinationBox } from './layout'
+import { drawerFocusIndicator } from './tokens'
 
 /** Android draws the native ripple; other platforms render the ported ink. */
 const IS_ANDROID = platform.os === 'android'
@@ -123,7 +123,7 @@ export function NavigationDrawerDestination(props: {
           : withAlpha(m.colors().focus, m.model.tokens.focus.stateLayer.opacity()),
       }}
       // The KEYBOARD cue only: the open pass may move the focus after a tap.
-      focusVisibleStyle={navigationDrawerFocusCue(m.model.tokens)}
+      focusVisibleStyle={drawerFocusIndicator(m.model.tokens)}
     >
       {IS_ANDROID
         ? null

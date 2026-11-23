@@ -43,9 +43,9 @@ export const LIST_COMMON_TOKENS: Pick<
     indicator: {
       color: colorRef('secondary'),
       thickness: md => md.sys.state.focusIndicator.thickness,
-      // The hub's `inner-offset`; the vendored sys tree models `outerOffset`.
       outline: {
-        offset: md => md.sys.state.focusIndicator.outerOffset,
+        // The list rows name `focus-indicator.inner-offset`.
+        offset: md => md.sys.state.focusIndicator.innerOffset,
       },
     },
   },

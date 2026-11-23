@@ -81,7 +81,7 @@ export function SnackbarAction(props: {
       focusStyle={{ backgroundColor: props.colors().actionFocus }}
       focusVisibleStyle={{
         backgroundColor: props.colors().actionFocus,
-        ...snackbarFocusRing(md.sys.color.secondary()),
+        ...snackbarFocusRing(md),
       }}
       activeStyle={{
         backgroundColor: pressedLayer(),

@@ -1,6 +1,6 @@
 /**
  * The bottom sheet's resolvers over its component tokens: the card surface (fill, top corners,
- * elevation), the 32×4 handle pill and its focus ring, the scrim fill and the handle's block.
+ * elevation), the 32×4 handle pill, the scrim fill and the handle's block.
  *
  * References:
  * - .agents/skills/material-design/references/components/bottom-sheets/
@@ -17,11 +17,6 @@ import type { SheetBottomTokenContract } from './tokens'
 import { withAlpha } from '../../foundation/style'
 import { cornerRadiusFrom } from '../../foundation/token/read'
 import { SHEET_HANDLE_PADDING_V, SHEET_MAX_WIDTH } from './layout'
-import { sheetFocusIndicator } from './tokens'
-
-/** specs.md “Enabled › Focus indicator”: secondary, 3dp thick, 2dp outside (the sys rows are null). */
-const FOCUS_RING_THICKNESS = 3
-const FOCUS_RING_OFFSET = 2
 
 /** The card's fill, its two top corners (extra-large, 28dp) and the variant's elevation shadow. */
 export function sheetContainerSurface(
@@ -50,21 +45,6 @@ export function sheetDragHandlePill(
     height: tokens.docked.dragHandle.height(),
     borderRadius: cornerRadiusFrom(md, 'full', tokens.docked.dragHandle.height()),
     backgroundColor: tokens.docked.dragHandle.color(),
-  }
-}
-
-/** The handle's focus ring: the published `focus.indicator.*` rows, else the spec's 3dp/2dp ring. */
-export function sheetDragHandleFocusStyle(
-  tokens: Parameters<typeof sheetFocusIndicator>[0],
-): ViewStyle {
-  const published = sheetFocusIndicator(tokens)
-  if (published.outlineWidth != null)
-    return published
-  return {
-    outlineWidth: FOCUS_RING_THICKNESS,
-    outlineColor: tokens.focus.indicator.color(),
-    outlineOffset: FOCUS_RING_OFFSET,
-    outlineStyle: 'solid',
   }
 }
 

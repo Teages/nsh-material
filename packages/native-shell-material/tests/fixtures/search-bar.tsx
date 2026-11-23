@@ -268,10 +268,6 @@ function SearchBarDemoApp() {
         <DisabledRow />
         <TwoTrailingRow />
         <RefRow />
-
-        {/* Resolver probes — md.comp.search-bar's color rows (the hover
-            state layer pre-composited into the fill; the focus-indicator
-            color is the transcribed token, not applied — see the data). */}
       </View>
     </Scroll>
   )

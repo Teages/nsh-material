@@ -16,14 +16,6 @@ import type { ListTokenContract } from './tokens'
 
 import { blend, withAlpha } from '../../foundation/style'
 
-/**
- * Hub `md.comp.list.focus.indicator.thickness` / `outline.offset` resolve to
- * 3dp / -3dp. The sys snapshot leaves both null, so `listFocusIndicator` stays
- * empty until a theme assigns them and the row paints this ring instead.
- */
-const FOCUS_RING_THICKNESS = 3
-const FOCUS_RING_OFFSET = -3
-
 /** The resolved colors of a row for a state, read from the component token tree (md.comp.list.*). */
 export function listItemColors(
   state: {
@@ -215,9 +207,8 @@ export function listExpandColors(
 
 /**
  * `md.comp.list.focus.indicator.*` as an nsh OUTLINE — the native channel for a
- * line OUTSIDE the row's frame (a `borderWidth` would replace the row's own
- * frame). The pinned snapshots publish no numeric thickness/offset, so the sys
- * rows read `null` and no ring is drawn.
+ * focus ring (a `borderWidth` would replace the row's own frame). A `null` row
+ * returns `{}`.
  */
 export function listFocusIndicator(tokens: ComponentTokenTree<ListTokenContract>): ViewStyle {
   const thickness = tokens.focus.indicator.thickness()
@@ -228,19 +219,6 @@ export function listFocusIndicator(tokens: ComponentTokenTree<ListTokenContract>
     outlineWidth: thickness,
     outlineColor: tokens.focus.indicator.color(),
     outlineOffset: offset,
-    outlineStyle: 'solid',
-  }
-}
-
-/** The ring a row paints while it shows the keyboard focus (a theme's indicator rows win). */
-export function focusCue(tokens: ComponentTokenTree<ListTokenContract>): ViewStyle {
-  const published = listFocusIndicator(tokens)
-  if (published.outlineWidth != null)
-    return published
-  return {
-    outlineWidth: FOCUS_RING_THICKNESS,
-    outlineColor: tokens.focus.indicator.color(),
-    outlineOffset: FOCUS_RING_OFFSET,
     outlineStyle: 'solid',
   }
 }

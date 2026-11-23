@@ -199,8 +199,6 @@ export function textFieldColors(
         : hovered
           ? t.hover.activeIndicator.color()
           : t.activeIndicator.color()
-  // thickness references sys `focus-indicator.thickness`, null in the pinned snapshot: an assigned
-  // value wins over the 2dp height row, the unassigned null keeps the spec value.
 
   const indicatorHeight = disabled
     ? t.disabled.activeIndicator.height()

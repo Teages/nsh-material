@@ -75,7 +75,7 @@ export interface SegmentedButtonTokenContract {
     readonly stateLayer: { readonly opacity: number }
     readonly indicator: {
       readonly color: StaticColor
-      /** `null` = the pinned sys row has no value → no ring is drawn. */
+      /** `null` = the theme draws no ring. */
       readonly thickness: number | null
       readonly outline: { readonly offset: number | null }
     }
@@ -165,7 +165,6 @@ export const SEGMENTED_BUTTON_TOKENS: ComponentDefaults<SegmentedButtonTokenCont
     },
     indicator: {
       color: colorRef('secondary'),
-      // The pinned snapshots publish no numeric thickness/offset (null defaults).
       thickness: md => md.sys.state.focusIndicator.thickness,
       outline: {
         offset: md => md.sys.state.focusIndicator.outerOffset,

@@ -23,13 +23,6 @@ import type { MenuItemInteraction } from './types'
 import { blend, withAlpha } from '../../foundation/style'
 
 /**
- * specs.md Menu focus indicator: 3dp, secondary, inner offset -3dp. The pinned
- * `md.sys.state.focusIndicator` rows are null, so the ring falls back to these.
- */
-const FOCUS_RING_THICKNESS = 3
-const FOCUS_RING_OFFSET = -3
-
-/**
  * The colors of a menu item for one state, read from the List family's live
  * `comp.list.listItem.*` tree (the hub deprecates the nested menu rows).
  */
@@ -183,15 +176,17 @@ export function menuItemColors(
 }
 
 /**
- * The hub's `focus.indicator.*` ring as an nsh OUTLINE; the pinned sys rows are null, so it
- * falls back to specs.md's 3dp / -3dp. `focusVisibleStyle` only: the hub names it the
- * KEYBOARD focus indicator, and the engine shows `focus-visible` for a keyboard-moved focus.
+ * The hub's `focus.indicator.*` ring as an nsh OUTLINE; a `null` row returns `{}`.
+ * `focusVisibleStyle` only: the hub names it the KEYBOARD focus indicator, and the engine shows
+ * `focus-visible` for a keyboard-moved focus.
  */
 export function menuFocusIndicator(
   tokens: ComponentTokenTree<MenuTokenContract>,
 ): ViewStyle {
-  const thickness = tokens.focus.indicator.thickness() ?? FOCUS_RING_THICKNESS
-  const offset = tokens.focus.indicator.outline.offset() ?? FOCUS_RING_OFFSET
+  const thickness = tokens.focus.indicator.thickness()
+  const offset = tokens.focus.indicator.outline.offset()
+  if (thickness === null || offset === null)
+    return {}
   return {
     outlineWidth: thickness,
     outlineColor: tokens.focus.indicator.color(),

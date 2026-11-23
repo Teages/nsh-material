@@ -48,7 +48,7 @@ export interface CheckboxSetTokenContract extends CheckboxRowTokenContract {
  */
 export type CheckboxErrorSetTokenContract = Omit<CheckboxSetTokenContract, 'disabled'>
 
-/** specs.md Focused › Focus indicator; both sys rows are null, so the renderer falls back. */
+/** specs.md Focused › Focus indicator; a `null` thickness/offset draws no ring. */
 export interface CheckboxFocusIndicatorTokenContract {
   color: StaticColor
   thickness: number | null

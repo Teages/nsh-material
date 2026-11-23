@@ -82,7 +82,7 @@ export function fabWebPaint(input: {
   background: string | undefined
   /** The interaction row's channel (`./colors`' `rowShadow`). */
   shadow: { boxShadow?: string }
-  /** The set's keyboard ring; `{}` while the sys thickness/offset rows are null. */
+  /** The set's keyboard ring. */
   ring: ViewStyle
 }): ViewStyle {
   if (input.disabled) {

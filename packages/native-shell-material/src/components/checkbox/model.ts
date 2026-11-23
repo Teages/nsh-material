@@ -153,7 +153,7 @@ export function createCheckboxModel(
     ? 'Invalid'
     : undefined)
 
-  const focusRing = (): CheckboxFocusRing => checkboxFocusRing(tokens)
+  const focusRing = (): CheckboxFocusRing | null => checkboxFocusRing(tokens)
   const labelTypeStyle = () => typeStyleFrom(md, 'bodyLarge')
   const labelColor = () => md.sys.color.onSurface()
 

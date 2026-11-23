@@ -63,28 +63,24 @@ export interface CarouselColors {
   disabledContainer: string
   /** `disabled.container.elevation.boxShadow` (`undefined` at level0). */
   disabledShadow: string | undefined
-  /**
-   * The native focus-indicator ring. Thickness and offset fall back to the hub's 3dp / 2dp while the sys
-   * rows are null.
-   */
+  /** The native focus-indicator ring. */
   focusRing: ViewStyle
 }
 
-/** specs.md Focus indicator: the fallback while `md.sys.state.focusIndicator` publishes no values. */
-const FOCUS_RING_THICKNESS = 3
-const FOCUS_RING_OFFSET = 2
-
 /**
- * The set's `focus.indicator.*` ring as an nsh OUTLINE (the channel for a line outside the border): a null
- * sys read falls back to the hub's 3dp / 2dp; a theme that assigns the rows gets its own.
+ * The set's `focus.indicator.*` ring as an nsh OUTLINE (the channel for a line outside the border).
  */
 export function carouselFocusIndicator(
   tokens: ComponentTokenTree<CarouselTokenContract>,
 ): ViewStyle {
+  const thickness = tokens.focus.indicator.thickness()
+  const offset = tokens.focus.indicator.outline.offset()
+  if (thickness === null || offset === null)
+    return {}
   return {
-    outlineWidth: tokens.focus.indicator.thickness() ?? FOCUS_RING_THICKNESS,
+    outlineWidth: thickness,
     outlineColor: tokens.focus.indicator.color(),
-    outlineOffset: tokens.focus.indicator.outline.offset() ?? FOCUS_RING_OFFSET,
+    outlineOffset: offset,
     outlineStyle: 'solid',
   }
 }

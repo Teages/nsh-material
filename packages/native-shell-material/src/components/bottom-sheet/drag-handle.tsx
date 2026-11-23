@@ -18,11 +18,10 @@ import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import {
   sheetDragHandleBlock,
-  sheetDragHandleFocusStyle,
   sheetDragHandlePill,
 } from './data'
 import { sheetDragHandleBox } from './layout'
-import { BOTTOM_SHEET_TOKENS } from './tokens'
+import { BOTTOM_SHEET_TOKENS, sheetFocusIndicator } from './tokens'
 
 /** The drag handle: the 32×4 pill centered by a 22/22 wrapper whose 32×48 frame is the press host. */
 export function SheetDragHandle(props: {
@@ -46,7 +45,7 @@ export function SheetDragHandle(props: {
       onPress={props.onPress}
       style={sheetDragHandleBox()}
       focusable
-      focusVisibleStyle={sheetDragHandleFocusStyle(tokens)}
+      focusVisibleStyle={sheetFocusIndicator(tokens)}
     >
       <View style={sheetDragHandlePill(md, tokens)} />
     </View>

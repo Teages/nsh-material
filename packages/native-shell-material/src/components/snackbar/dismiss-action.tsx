@@ -77,7 +77,7 @@ export function SnackbarDismissAction(props: {
       focusStyle={{ backgroundColor: props.colors().iconFocus }}
       focusVisibleStyle={{
         backgroundColor: props.colors().iconFocus,
-        ...snackbarFocusRing(md.sys.color.secondary()),
+        ...snackbarFocusRing(md),
       }}
       activeStyle={{
         backgroundColor: pressedLayer(),

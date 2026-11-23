@@ -17,7 +17,7 @@ import type { ListItemProps } from './types'
 import { View } from 'nsh'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
-import { focusCue } from './colors'
+import { listFocusIndicator } from './colors'
 import { listContext } from './context'
 import { listItemHeight, shapeTransition } from './data'
 import { ListItemBody } from './item-body'
@@ -171,7 +171,7 @@ export function ListItem(props: ListItemProps) {
             }
           : undefined
       }
-      focusVisibleStyle={focusCue(tokens)}
+      focusVisibleStyle={listFocusIndicator(tokens)}
       activeStyle={m.props.onPress && !m.multiAction()
         ? {
             borderRadius: m.radiusPressed(),

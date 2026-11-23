@@ -8,10 +8,9 @@
  * - .agents/skills/material-3/references/androidx-material3/Scrim.kt
  *
  * No Compose SideSheet exists in the pinned snapshot; only the modal scrim comes
- * from androidx (ScrimDefaults). `docked.focus.indicator.*` and
- * `detached.container.shape` are transcribed-not-applied: the sys focus rows are
- * null (the renderer draws the spec ring) and the API offers no detached form.
- * The two deprecated container rows are never defined.
+ * from androidx (ScrimDefaults). `detached.container.shape` is
+ * transcribed-not-applied: the API offers no detached form. The two deprecated
+ * container rows are never defined.
  */
 
 import type { TextStyle, ViewStyle } from 'nsh'
@@ -56,10 +55,6 @@ export interface SideSheetActionStateContract {
   readonly stateLayer: { readonly color: StaticColor, readonly opacity: number }
 }
 
-/**
- * NOTE: the pinned sys rows are null; the renderer draws the spec's 3dp / 2dp
- * ring instead of reading these.
- */
 export interface SideSheetFocusIndicatorContract {
   readonly color: StaticColor
   readonly thickness: number | null
@@ -134,7 +129,6 @@ function actionState(kind: 'hover' | 'focus' | 'pressed'): ComponentDefaults<Sid
 function focusIndicator(): ComponentDefaults<SideSheetFocusIndicatorContract> {
   return {
     color: colorRef('secondary'),
-    // Addressable null defaults (a theme may assign them).
     thickness: md => md.sys.state.focusIndicator.thickness,
     outline: {
       offset: md => md.sys.state.focusIndicator.outerOffset,

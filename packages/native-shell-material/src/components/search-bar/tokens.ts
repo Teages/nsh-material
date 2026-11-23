@@ -38,7 +38,7 @@ export interface SearchBarInteractionTokenContract {
   readonly supportingText: { readonly color: StaticColor }
 }
 
-/** If thickness or offset is null, the bar uses its 3dp ring and 2dp offset fallback. */
+/** `md.comp.search-bar.focus.indicator.*`; `null` = the theme draws no ring. */
 export interface SearchBarFocusIndicatorTokenContract {
   readonly color: StaticColor
   readonly thickness: number | null

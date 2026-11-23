@@ -29,14 +29,9 @@ export function chipContainer(
   return trees.assist.container()
 }
 
-/** specs.md Focused: 3dp secondary, 2dp outside — the fallback while the pinned sys rows are null. */
-const FOCUS_RING_THICKNESS = 3
-const FOCUS_RING_OFFSET = 2
-
 /**
  * The set's `focus.indicator.*` ring as an nsh OUTLINE — the channel for a line outside the border
- * (a `borderWidth` would eat into the chip's own outline row). Thickness and offset fall back to the
- * specs.md 3dp / 2dp while the pinned sys values are null; a theme that assigns them wins.
+ * (a `borderWidth` would eat into the chip's own outline row).
  */
 export function chipFocusIndicator(trees: ChipTokenTrees, variant: ChipVariant = 'assist'): ViewStyle {
   const indicator = variant === 'filter'
@@ -46,9 +41,9 @@ export function chipFocusIndicator(trees: ChipTokenTrees, variant: ChipVariant =
       : variant === 'suggestion'
         ? trees.suggestion.focus.indicator
         : trees.assist.focus.indicator
-  const thickness = indicator.thickness() ?? FOCUS_RING_THICKNESS
-  const offset = indicator.outline.offset() ?? FOCUS_RING_OFFSET
-  if (thickness <= 0)
+  const thickness = indicator.thickness()
+  const offset = indicator.outline.offset()
+  if (thickness === null || offset === null || thickness <= 0)
     return {}
   return {
     outlineWidth: thickness,

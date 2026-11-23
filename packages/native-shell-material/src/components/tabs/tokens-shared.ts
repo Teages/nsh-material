@@ -51,16 +51,14 @@ export function stateLayer(
   }
 }
 
-/** The hub's `focus.indicator.*` rows (color + the two sys null rows). */
+/** The hub's `focus.indicator.*` rows (color + the two sys rows). */
 export function focusIndicator(): ComponentDefaults<NavigationTabFocusIndicatorContract> {
   return {
     color: colorRef('secondary'),
-    // The pinned snapshots publish no numeric values: the sys rows stay addressable null
-    // defaults. The hub's tabs rows name `focus-indicator.inner-offset`; the vendored sys
-    // tree models `focusIndicator.outerOffset` (the only published address).
     thickness: md => md.sys.state.focusIndicator.thickness,
     outline: {
-      offset: md => md.sys.state.focusIndicator.outerOffset,
+      // The tabs rows name `focus-indicator.inner-offset`.
+      offset: md => md.sys.state.focusIndicator.innerOffset,
     },
   }
 }

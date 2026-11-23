@@ -10,14 +10,27 @@
  * - .agents/skills/material-3/references/androidx-material3/internal/BasicTooltip.kt
  */
 
+import type { ViewStyle } from 'nsh'
+import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { RichTooltipModel } from './model'
 
 import { View } from 'nsh'
 import { withAlpha } from '../../foundation/style'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 
-/** The states figure's 3dp outline: the hub publishes no tooltip focus-indicator row. */
-const FOCUS_RING = 3
+/** NOTE: no tooltip `focus.indicator` row exists; the ring reads the sys rows. */
+function richTooltipFocusRing(md: BaseTheme): ViewStyle {
+  const thickness = md.sys.state.focusIndicator.thickness()
+  const offset = md.sys.state.focusIndicator.outerOffset()
+  if (thickness === null || offset === null)
+    return {}
+  return {
+    outlineWidth: thickness,
+    outlineColor: md.sys.color.secondary(),
+    outlineOffset: offset,
+    outlineStyle: 'solid',
+  }
+}
 
 /** The wrapped content and every trigger channel; the pill is a sibling, never a child. */
 export function RichTooltipAnchor(props: { model: RichTooltipModel }) {
@@ -105,12 +118,7 @@ export function RichTooltipAnchor(props: { model: RichTooltipModel }) {
           }}
       focusVisibleStyle={m.neutral()
         ? undefined
-        : {
-            outlineWidth: FOCUS_RING,
-            outlineColor: md.sys.color.secondary(),
-            outlineOffset: FOCUS_RING,
-            outlineStyle: 'solid' as const,
-          }}
+        : richTooltipFocusRing(md)}
       onPress={
         m.props.trigger === 'controlled'
           ? undefined

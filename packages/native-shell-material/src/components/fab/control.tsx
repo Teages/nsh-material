@@ -79,6 +79,8 @@ export function FabControl(props: {
             : model.colors().container.elevation(),
       model.colors().container.shadowColor(),
     ),
+    // The web face is not the focus stop and cannot carry `focusVisibleStyle`, so the
+    // ring follows `focused`; a press never focuses the control.
     ring: model.focused()
       ? fabFocusIndicator(model.colors().focus.indicator)
       : {},
@@ -159,7 +161,7 @@ export function FabControl(props: {
             ...rowShadow(model.colors().focused.container.elevation(), model.colors().container.shadowColor()),
           }}
           // The KEYBOARD cue (`focus-visible:`), so the resting/hover faces never
-          // ring; no ring while the sys thickness/offset rows are null.
+          // ring.
           focusVisibleStyle={fabFocusIndicator(model.colors().focus.indicator)}
           activeStyle={{
             ...rowShadow(model.colors().pressed.container.elevation(), model.colors().container.shadowColor()),

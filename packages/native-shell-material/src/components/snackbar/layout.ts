@@ -31,9 +31,6 @@ export const CONTENT_GAP = 8
  */
 const ACTION_PADDING_H = 12
 const TOUCH_TARGET = 48
-/** 3dp secondary, 2dp outside (no snackbar focus-indicator row exists). */
-const FOCUS_RING_THICKNESS = 3
-const FOCUS_RING_OFFSET = 2
 /** Guidelines: at most two lines, which selects the two-line height row. */
 const SUPPORTING_MAX_LINES = 2
 
@@ -103,12 +100,16 @@ export function snackbarIconTarget(): ViewStyle {
   }
 }
 
-/** For `focusVisibleStyle` only: the keyboard's cue. */
-export function snackbarFocusRing(color: string): ViewStyle {
+/** NOTE: no snackbar `focus.indicator` row exists; the ring reads the sys rows. */
+export function snackbarFocusRing(md: BaseTheme): ViewStyle {
+  const thickness = md.sys.state.focusIndicator.thickness()
+  const offset = md.sys.state.focusIndicator.outerOffset()
+  if (thickness === null || offset === null)
+    return {}
   return {
-    outlineWidth: FOCUS_RING_THICKNESS,
-    outlineColor: color,
-    outlineOffset: FOCUS_RING_OFFSET,
+    outlineWidth: thickness,
+    outlineColor: md.sys.color.secondary(),
+    outlineOffset: offset,
     outlineStyle: 'solid',
   }
 }

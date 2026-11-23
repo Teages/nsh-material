@@ -6,9 +6,6 @@
  * - .agents/skills/material-design/references/components/switch/specs.md
  * - .agents/skills/material-3/references/androidx-material3/Switch.kt
  * - .agents/skills/material-3/references/androidx-material3/tokens/SwitchTokens.kt
- *
- * The focus indicator's sys thickness/offset are null in the pinned snapshot, so
- * the renderer falls back to the specs.md 3dp / 2dp rows.
  */
 
 import type {
@@ -69,7 +66,7 @@ export interface SwitchTokenContract {
   focus: {
     indicator: {
       color: StaticColor
-      /** null while the pinned sys row has no value; the renderer then uses 3dp / 2dp. */
+      /** `null` = the theme draws no ring. */
       thickness: number | null
       offset: number | null
     }

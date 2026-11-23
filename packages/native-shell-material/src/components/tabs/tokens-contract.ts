@@ -28,10 +28,7 @@ export interface NavigationTabLabelTextContract {
   readonly type: TextStyle
 }
 
-/**
- * The hub's `focus.indicator.*` rows. `null` thickness/offset = the pinned sys rows publish
- * no value; the renderer then draws the specs 3dp / −3dp ring.
- */
+/** The hub's `focus.indicator.*` rows; a `null` thickness/offset draws no ring. */
 export interface NavigationTabFocusIndicatorContract {
   readonly color: StaticColor
   readonly thickness: number | null

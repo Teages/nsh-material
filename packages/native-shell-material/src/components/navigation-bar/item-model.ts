@@ -27,12 +27,6 @@ import { cornerRadiusFrom } from '../../foundation/token/read'
 import { navigationBarBadgeState } from './badge-state'
 import { baselineItemColors, navigationBarIconState, navigationBarItemColors } from './data'
 
-/**
- * NOTE: the flexible set publishes no `focus.indicator` row; the hub's states
- * figure rings the indicator, and the baseline row is 3dp secondary.
- */
-const EXPRESSIVE_FOCUS_RING = 3
-
 /** The cell's own props: the destination, the bar's selection and the press sink. */
 export interface NavigationBarItemCellProps {
   item: () => NavigationBarItem
@@ -149,18 +143,28 @@ export function createNavigationBarItemModel(
       ? paint.focusOverlay
       : paint.hoverOverlay
   }
-  /** The indicator's ring rows: the baseline's own `focus.indicator`, or the Expressive house ring. */
-  const ring = () => baseline()
-    ? {
-        thickness: baselineTokens.focus.indicator.thickness(),
-        color: baselineTokens.focus.indicator.color(),
-        offset: baselineTokens.focus.indicator.outlineOffset(),
-      }
-    : {
-        thickness: EXPRESSIVE_FOCUS_RING,
-        color: md.sys.color.secondary(),
-        offset: EXPRESSIVE_FOCUS_RING,
-      }
+  /**
+   * NOTE: the flexible set publishes no `focus.indicator` row, so its ring reads the sys rows
+   * outside the indicator; the baseline set reads its own inset row.
+   */
+  const ring = (): { thickness: number, color: string, offset: number } | null => {
+    const ownRows = baseline()
+    const thickness = ownRows
+      ? baselineTokens.focus.indicator.thickness()
+      : md.sys.state.focusIndicator.thickness()
+    const offset = ownRows
+      ? baselineTokens.focus.indicator.outlineOffset()
+      : md.sys.state.focusIndicator.outerOffset()
+    if (thickness === null || offset === null)
+      return null
+    return {
+      thickness,
+      color: ownRows
+        ? baselineTokens.focus.indicator.color()
+        : md.sys.color.secondary(),
+      offset,
+    }
+  }
 
   return {
     props,

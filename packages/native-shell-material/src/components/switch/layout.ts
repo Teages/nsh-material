@@ -12,20 +12,16 @@ import type { AnimatedValue, ViewStyle } from 'nsh'
 import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { SwitchTokenContract } from './tokens'
 
-/** specs.md Focused › Focus indicator; the pinned `md.sys.state` rows are null. */
-const FOCUS_RING_THICKNESS = 3
-const FOCUS_RING_OFFSET = 2
-
 /**
- * The `focus.indicator.*` ring as an OUTLINE outside the track; the 3dp / 2dp
- * fallbacks apply while the sys rows are null. A non-positive thickness draws nothing.
+ * The `focus.indicator.*` ring as an OUTLINE outside the track. A null row or a non-positive
+ * thickness draws nothing.
  */
 export function switchFocusIndicator(
   tokens: ComponentTokenTree<SwitchTokenContract>,
 ): ViewStyle {
-  const thickness = tokens.focus.indicator.thickness() ?? FOCUS_RING_THICKNESS
-  const offset = tokens.focus.indicator.offset() ?? FOCUS_RING_OFFSET
-  if (thickness <= 0)
+  const thickness = tokens.focus.indicator.thickness()
+  const offset = tokens.focus.indicator.offset()
+  if (thickness === null || offset === null || thickness <= 0)
     return {}
   return {
     outlineWidth: thickness,

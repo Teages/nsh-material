@@ -64,8 +64,7 @@ export interface FabSpecInteractionTokenContract {
 
 /**
  * The baseline surface set's focus-indicator rows. `thickness`/`offset` are the
- * sys `null` rows (no pinned snapshot publishes a number), so `null` means "no
- * ring" while a theme assignment is still consumed.
+ * sys rows; `null` draws no ring.
  */
 export interface FabSpecFocusIndicatorTokenContract {
   readonly color: StaticColor

@@ -335,11 +335,15 @@ elements change face (Times New Roman vs Courier New metrics, checked against
 the screenshot). AppKit/GTK native font painting is NOT covered by it; it
 stays a recorded boundary, not a claim.
 
-**Focus-indicator rows are addressable but null by default.**
-`md.sys.state.focusIndicator.{thickness,outerOffset}` exist as token paths
-because the pinned snapshots publish no numeric values; a theme may assign
-them, and a component reads `null` as "draw no ring" (the focus state layer
-stays the cue). No component invents a number for them.
+**The focus-indicator rows carry the hub's keyboard focus ring.**
+`md.sys.state.focusIndicator.{thickness,outerOffset,innerOffset}` hold the
+values every hub set that names them prints — 3dp thick, 2dp outside the
+bounds, 3dp inset (a set's `focus.indicator.outline.offset` resolves
+`outer-offset` or `inner-offset`). Every ring reads those rows, through a
+family's own `focus.indicator.*` rows where it publishes them; no component
+keeps a thickness or offset of its own. A `null` row draws no ring — a theme
+assigns one to switch the ring off — and the focus state layer stays the cue.
+Where the ring paints is the next paragraph's rule.
 
 **The ring is the KEYBOARD cue: `focusVisibleStyle`, never `focusStyle`.**
 The hub names it the keyboard focus indicator and starts focus states from Tab

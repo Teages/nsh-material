@@ -32,9 +32,10 @@ export function NavigationBarStateLayer(props: {
    * `focused` signal is the gate (a press never focuses it).
    */
   const focusRingStyle = () => {
-    if (!m.focused() || m.disabled())
+    const ring = m.ring()
+    if (!m.focused() || m.disabled() || ring === null)
       return {}
-    return navigationBarFocusRing(m.ring())
+    return navigationBarFocusRing(ring)
   }
   return (
     <View

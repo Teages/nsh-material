@@ -510,10 +510,16 @@ test('fabColorSources: icon-only reads comp.fab.<set>; labeled reads comp.extend
   expect(labeledTone.label.color()).not.toBe(labeled.label.color())
 })
 
-test('focus indicator: the baseline surface set publishes the sys rows; the default is no ring', () => {
+test('focus indicator: the baseline surface set resolves the hub\'s 3dp ring 2dp outside', () => {
   const fab = componentTokenTree(FAB_SPEC_TOKENS, BASE, FAB_SPEC_TOKEN_NAME)
-  // md.sys.state.focus-indicator.* are null in both snapshots → no ring.
-  expect(fabFocusIndicator(fab.surface.focus.indicator)).toEqual({})
+  // md.sys.state.focus-indicator.* (3dp thick, 2dp outside) on the set's own
+  // color row.
+  expect(fabFocusIndicator(fab.surface.focus.indicator)).toEqual({
+    outlineWidth: 3,
+    outlineOffset: 2,
+    outlineColor: fab.surface.focus.indicator.color(),
+    outlineStyle: 'solid',
+  })
 })
 
 test('reduced motion: the press springs land, and the labeled form still expands/collapses', async () => {

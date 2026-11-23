@@ -15,7 +15,7 @@ import type { JSX } from 'nsh'
 import type { ListItemModel } from './model'
 
 import { Text, View } from 'nsh'
-import { focusCue } from './colors'
+import { listFocusIndicator } from './colors'
 import { IS_ANDROID } from './constants'
 import { renderItemContent } from './item-content'
 
@@ -96,7 +96,7 @@ export function renderItemPrimary(m: ListItemModel): JSX.Element {
         backgroundColor: m.colors().focusBackground,
         borderRadius: m.radiusFocus(),
       }}
-      focusVisibleStyle={focusCue(m.tokens)}
+      focusVisibleStyle={listFocusIndicator(m.tokens)}
     >
       {IS_ANDROID
         ? null

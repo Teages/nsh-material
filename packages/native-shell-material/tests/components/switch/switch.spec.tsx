@@ -199,13 +199,13 @@ test('travel: the handle offset is androidx\'s checked offset minus the box\'s r
   expect(travel()).toBe(20)
 })
 
-test('focus indicator: null sys thickness/offset fall back to the 3dp/2dp ring; an assignment wins', () => {
+test('focus indicator: the hub\'s 3dp/2dp ring reaches the family\'s rows; an assignment wins, and a null row or a non-positive thickness draws none', () => {
   // specs.md Focused › Focus indicator is 3dp secondary, 2dp outside the
-  // track. The pinned sys rows are null, so the renderer supplies those
-  // page values; the color still comes from the token (secondary).
+  // track: the family's rows resolve the sys focus indicator, and the color
+  // still comes from the token (secondary).
   const defaults = componentTokenTree(SWITCH_TOKENS, BASE, 'switch')
-  expect(defaults.focus.indicator.thickness()).toBeNull()
-  expect(defaults.focus.indicator.offset()).toBeNull()
+  expect(defaults.focus.indicator.thickness()).toBe(3)
+  expect(defaults.focus.indicator.offset()).toBe(2)
   expect(switchFocusIndicator(defaults)).toEqual({
     outlineWidth: 3,
     outlineOffset: 2,
@@ -229,7 +229,8 @@ test('focus indicator: null sys thickness/offset fall back to the 3dp/2dp ring; 
     outlineColor: '#6750a4',
     outlineStyle: 'solid',
   })
-  // A non-positive thickness draws nothing, so a theme can turn the ring off.
+  // A null row draws no ring (the theme's off switch), and so does a
+  // non-positive thickness.
   const hidden = {
     focus: {
       indicator: {
@@ -240,6 +241,18 @@ test('focus indicator: null sys thickness/offset fall back to the 3dp/2dp ring; 
     },
   } as ComponentTokenTree<SwitchTokenContract>
   expect(switchFocusIndicator(hidden)).toEqual({})
+  const unset = (thickness: number | null, offset: number | null) =>
+    ({
+      focus: {
+        indicator: {
+          thickness: () => thickness,
+          offset: () => offset,
+          color: () => '#6750a4',
+        },
+      },
+    }) as ComponentTokenTree<SwitchTokenContract>
+  expect(switchFocusIndicator(unset(null, 2))).toEqual({})
+  expect(switchFocusIndicator(unset(3, null))).toEqual({})
 })
 
 test('target outset: the 32dp track needs 8dp on every side to reach 48dp', () => {

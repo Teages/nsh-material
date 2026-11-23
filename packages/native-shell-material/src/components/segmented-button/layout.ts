@@ -15,24 +15,18 @@ import type { ViewStyle } from 'nsh'
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { SegmentedButtonTokenContract } from './tokens'
 
-/**
- * specs.md Focused › Focus indicator: 3dp secondary, 2dp outside. The pinned
- * `md.sys.state.focusIndicator` rows are null, so these are the fallback.
- */
-const FOCUS_RING_THICKNESS = 3
-const FOCUS_RING_OFFSET = 2
-
-/**
- * The hub's focus ring as an nsh OUTLINE; 3dp / 2dp fall back while the pinned
- * sys values are null.
- */
+/** The hub's focus ring as an nsh OUTLINE; a `null` row returns `{}`. */
 export function segmentedButtonFocusIndicator(
   tokens: ComponentTokenTree<SegmentedButtonTokenContract>,
 ): ViewStyle {
+  const thickness = tokens.focus.indicator.thickness()
+  const offset = tokens.focus.indicator.outline.offset()
+  if (thickness === null || offset === null)
+    return {}
   return {
-    outlineWidth: tokens.focus.indicator.thickness() ?? FOCUS_RING_THICKNESS,
+    outlineWidth: thickness,
     outlineColor: tokens.focus.indicator.color(),
-    outlineOffset: tokens.focus.indicator.outline.offset() ?? FOCUS_RING_OFFSET,
+    outlineOffset: offset,
     outlineStyle: 'solid',
   }
 }

@@ -10,19 +10,26 @@
  *   AppBar{,Small,Medium,Large,MediumFlexible,LargeFlexible}Tokens.kt
  */
 
-import type { JSX } from 'nsh'
+import type { JSX, ViewStyle } from 'nsh'
+import type { BaseTheme } from '../../foundation/token/material-theme'
 
 import { signal } from 'nsh'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { IconButton } from '../button'
 import { TOUCH_TARGET } from './layout'
 
-/**
- * NOTE: `md.sys.state.focusIndicator` is null in the pinned theme, so the
- * hub's 3dp secondary ring / 2dp offset live here.
- */
-const FOCUS_RING_THICKNESS = 3
-const FOCUS_RING_OFFSET = 2
+function appBarFocusRing(md: BaseTheme): ViewStyle {
+  const thickness = md.sys.state.focusIndicator.thickness()
+  const offset = md.sys.state.focusIndicator.outerOffset()
+  if (thickness === null || offset === null)
+    return {}
+  return {
+    outlineWidth: thickness,
+    outlineColor: md.sys.color.secondary(),
+    outlineOffset: offset,
+    outlineStyle: 'solid',
+  }
+}
 
 export function AppBarIconButton(props: {
   icon: JSX.Element
@@ -53,14 +60,9 @@ export function AppBarIconButton(props: {
         // passes only `style`, and on the web that root is a transparent hit
         // host whose face is a child. A press never focuses it, so the ring
         // stays the keyboard's.
-        outlineWidth: focused()
-          ? FOCUS_RING_THICKNESS
-          : 0,
-        outlineColor: md.sys.color.secondary(),
-        outlineOffset: FOCUS_RING_OFFSET,
-        outlineStyle: focused()
-          ? 'solid'
-          : 'none',
+        ...(focused()
+          ? appBarFocusRing(md)
+          : {}),
       }}
     />
   )

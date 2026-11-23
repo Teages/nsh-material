@@ -62,7 +62,9 @@ export function TimeInputField(props: TimeInputFieldProps) {
         }),
         alignItems: 'center',
         justifyContent: 'center',
-        // A theme that assigns the set's focus.indicator rows gets the native ring.
+        // This box is not the focus stop (the <Input> inside is), so it cannot carry
+        // `focusVisibleStyle` and follows `focused()`: nsh shows `focus-visible` for an
+        // editing Input however it was focused (`focus_shows`: `edits || keyboard_moves_focus()`).
         ...(focused()
           ? timeInputFocusIndicator(m.tokens)
           : {}),

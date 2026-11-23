@@ -7,6 +7,8 @@
  * - .agents/skills/material-3/references/androidx-material3/Ripple.kt
  */
 
+import type { ViewStyle } from 'nsh'
+import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { ScrollFieldGesture } from './gesture'
 import type { ScrollFieldSteppers } from './keys'
 import type { ScrollFieldModel } from './model'
@@ -20,8 +22,18 @@ import { DRAG_SLOP } from './gesture'
 import { scrollFieldRowWindow } from './layout'
 import { renderScrollFieldRow } from './row'
 
-// NOTE: the hub gives no ring thickness. The 3dp stroke comes from Ripple.kt.
-const FOCUS_RING_WIDTH = 3
+function scrollFieldFocusRing(md: BaseTheme): ViewStyle {
+  const thickness = md.sys.state.focusIndicator.thickness()
+  if (thickness === null)
+    return {}
+  const color = md.sys.color.secondary()
+  return {
+    outlineWidth: thickness,
+    outlineStyle: 'solid',
+    outlineColor: color,
+    boxShadow: `0 0 0 ${thickness}px ${color}`,
+  }
+}
 
 export function ScrollFieldField(props: {
   model: ScrollFieldModel
@@ -103,12 +115,7 @@ export function ScrollFieldField(props: {
       }}
       // TODO(nsh): focus outlines need a shadow fallback on other backends — remove
       // when all backends paint the outline.
-      focusVisibleStyle={{
-        outlineWidth: FOCUS_RING_WIDTH,
-        outlineStyle: 'solid',
-        outlineColor: md.sys.color.secondary(),
-        boxShadow: `0 0 0 ${FOCUS_RING_WIDTH}px ${md.sys.color.secondary()}`,
-      }}
+      focusVisibleStyle={scrollFieldFocusRing(md)}
       style={[
         {
           width: p.width ?? '100%',

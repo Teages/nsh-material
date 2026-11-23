@@ -141,7 +141,7 @@ export interface SysTokens {
   readonly elevation: Readonly<Record<ElevationLevel, ElevationRow>>
   /**
    * `md.sys.state.<state>.stateLayerOpacity` and the hub's focus-indicator
-   * rows (`null` = no published numeric value).
+   * rows (`null` = the theme draws no ring).
    */
   readonly state: {
     readonly hover: { readonly stateLayerOpacity: number }
@@ -151,6 +151,7 @@ export interface SysTokens {
     readonly focusIndicator: {
       readonly thickness: number | null
       readonly outerOffset: number | null
+      readonly innerOffset: number | null
     }
   }
   /**

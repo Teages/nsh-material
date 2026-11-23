@@ -8,6 +8,8 @@
  * - .agents/skills/material-3/references/androidx-material3/{Tooltip.kt,internal/BasicTooltip.kt}
  */
 
+import type { ViewStyle } from 'nsh'
+import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { TooltipModel } from './model'
 
 import { View } from 'nsh'
@@ -15,8 +17,19 @@ import { withAlpha } from '../../foundation/style'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { TooltipPill } from './pill'
 
-/** The states figure's 3dp outline: the hub publishes no tooltip focus-indicator row. */
-const FOCUS_RING = 3
+/** NOTE: no tooltip `focus.indicator` row exists; the ring reads the sys rows. */
+function tooltipFocusRing(md: BaseTheme): ViewStyle {
+  const thickness = md.sys.state.focusIndicator.thickness()
+  const offset = md.sys.state.focusIndicator.outerOffset()
+  if (thickness === null || offset === null)
+    return {}
+  return {
+    outlineWidth: thickness,
+    outlineColor: md.sys.color.secondary(),
+    outlineOffset: offset,
+    outlineStyle: 'solid',
+  }
+}
 
 /** The wrapped content and every trigger channel; the pill mounts inside it. */
 export function TooltipAnchor(props: { model: TooltipModel }) {
@@ -31,12 +44,7 @@ export function TooltipAnchor(props: { model: TooltipModel }) {
         m.props.style,
         // A neutral wrapper is not a stop, so the caller's `reveal` stands in for `focus-visible:`.
         m.props.reveal === true
-          ? {
-              outlineWidth: FOCUS_RING,
-              outlineColor: md.sys.color.secondary(),
-              outlineOffset: FOCUS_RING,
-              outlineStyle: 'solid' as const,
-            }
+          ? tooltipFocusRing(md)
           : {},
       ]}
       focusStyle={m.neutral()
@@ -49,12 +57,7 @@ export function TooltipAnchor(props: { model: TooltipModel }) {
           }}
       focusVisibleStyle={m.neutral()
         ? undefined
-        : {
-            outlineWidth: FOCUS_RING,
-            outlineColor: md.sys.color.secondary(),
-            outlineOffset: FOCUS_RING,
-            outlineStyle: 'solid' as const,
-          }}
+        : tooltipFocusRing(md)}
       // A pressable wrapper becomes one element on iOS and hides its children.
       accessible={m.neutral()
         ? false

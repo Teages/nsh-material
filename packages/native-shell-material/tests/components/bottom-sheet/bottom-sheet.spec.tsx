@@ -388,22 +388,40 @@ test('geometry: the container and handle rows are component tokens (28dp top cor
   expect(cornerRadius('full', def.docked.dragHandle.height)).toBe(2)
 })
 
-test('focus indicator: the unpublished sys values draw no ring; an assigned thickness/offset is consumed by the outline channel', () => {
+test('focus indicator: the hub rows draw the 3dp ring 2dp outside the handle; an assigned thickness/offset is consumed by the outline channel; a null row draws none', () => {
+  // The rows resolve the sys focus indicator (3dp thick); the bottom-sheet rows name
+  // `focus-indicator.outer-offset`, so the ring is drawn outside the handle.
   const defaults = componentTokenTree(BOTTOM_SHEET_TOKENS, BASE, 'sheet.bottom')
-  expect(sheetFocusIndicator(defaults)).toEqual({})
+  expect(sheetFocusIndicator(defaults)).toEqual({
+    outlineWidth: 3,
+    outlineOffset: 2,
+    outlineColor: defaults.focus.indicator.color(),
+    outlineStyle: 'solid',
+  })
   const stub = {
     focus: {
       indicator: {
-        thickness: () => 3,
-        offset: () => 2,
+        thickness: () => 4,
+        offset: () => 1,
         color: () => '#6750a4',
       },
     },
   }
   expect(sheetFocusIndicator(stub as Parameters<typeof sheetFocusIndicator>[0])).toEqual({
-    outlineWidth: 3,
-    outlineOffset: 2,
+    outlineWidth: 4,
+    outlineOffset: 1,
     outlineColor: '#6750a4',
     outlineStyle: 'solid',
   })
+  // A theme nulls a row to switch the ring off: nothing is drawn in its place.
+  const off = {
+    focus: {
+      indicator: {
+        thickness: () => null,
+        offset: () => 1,
+        color: () => '#6750a4',
+      },
+    },
+  }
+  expect(sheetFocusIndicator(off as Parameters<typeof sheetFocusIndicator>[0])).toEqual({})
 })

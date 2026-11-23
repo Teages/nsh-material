@@ -1,6 +1,5 @@
 /**
- * The navigation drawer's token resolvers: the `focus.indicator.*` ring as an nsh outline, with the
- * null-row fallback the renderer fills in.
+ * The navigation drawer's token resolvers: the `focus.indicator.*` ring as an nsh outline.
  *
  * References:
  * - .agents/skills/material-design/references/components/navigation-drawer/
@@ -13,7 +12,7 @@
 import type { ViewStyle } from 'nsh'
 import type { StaticColor } from '../../foundation/token/component-tokens'
 
-/** The `focus.indicator.*` ring as an nsh OUTLINE; a `null` row returns `{}` (the caller falls back). */
+/** The `focus.indicator.*` ring as an nsh OUTLINE; a `null` row returns `{}`. */
 export function drawerFocusIndicator(tokens: {
   focus: {
     indicator: {

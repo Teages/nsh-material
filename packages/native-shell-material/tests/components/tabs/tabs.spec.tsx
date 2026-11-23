@@ -102,12 +102,11 @@ test('helpers: the primary indicator length is the tab width minus the 2dp inset
   expect(primaryIndicatorLength(20)).toBe(24)
 })
 
-test('focus indicator: null sys thickness and offset fall back to the specs 3dp secondary ring', () => {
+test('focus indicator: both sets resolve the hub\'s 3dp secondary ring 3dp inside the tab; a null row draws none', () => {
   const trees = bareTrees()
-  // Both sets read the same sys rows, whose numeric values are absent from the
-  // pinned snapshots. The ring is still drawn: specs.md Focused › Focus
-  // indicator is secondary, 3dp, inner offset −3dp. A theme assignment at
-  // those rows replaces the fallback (`??` in tabsFocusIndicator).
+  // Both sets read the same sys rows (3dp thick) through their own
+  // `focus.indicator.*` rows; those name `focus-indicator.inner-offset`, so
+  // the ring sits inside the tab.
   const ring = {
     outlineWidth: 3,
     outlineOffset: -3,
@@ -121,6 +120,23 @@ test('focus indicator: null sys thickness and offset fall back to the specs 3dp 
     ...ring,
     outlineColor: trees.secondary.focus.indicator.color(),
   })
+
+  // A null row draws no ring (the theme's off switch).
+  const noRing = (thickness: number | null, offset: number | null) => ({
+    focus: {
+      indicator: {
+        thickness: () => thickness,
+        outline: {
+          offset: () => offset,
+        },
+        color: () => '#625b71',
+      },
+    },
+  })
+  const primary = noRing(null, -3) as TabsTokenTrees['primary']
+  expect(tabsFocusIndicator('primary', { ...trees, primary })).toEqual({})
+  const secondary = noRing(3, null) as TabsTokenTrees['secondary']
+  expect(tabsFocusIndicator('secondary', { ...trees, secondary })).toEqual({})
 })
 
 test('custom indicator: the slot replaces the default bar and follows the selection', async () => {

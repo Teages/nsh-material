@@ -16,9 +16,6 @@ import type { TokenNode } from '../../foundation/token/material-theme'
 import type { TabInteraction, TabItem, TabsTokenTrees, TabsVariant } from './types'
 import { blend, withAlpha } from '../../foundation/style'
 
-/** specs.md Focused › Focus indicator: secondary, 3dp, inner offset −3dp (the sys rows are null). */
-const FOCUS_RING_THICKNESS = 3
-const FOCUS_RING_OFFSET = -3
 /** Neither hub set nor androidx defines a disabled row: the treatment projects the md.sys opacity. */
 const DISABLED_CONTENT_OPACITY = 0.38
 
@@ -106,16 +103,15 @@ export function tabLabelType(variant: TabsVariant, tokens: TabsTokenTrees): Text
     : tokens.primary.withLabelText.labelText.type()
 }
 
-/**
- * The `focus.indicator.*` ring as an nsh OUTLINE; the pinned sys rows are null, so it falls
- * back to the specs.md 3dp / −3dp measurements.
- */
+/** The `focus.indicator.*` ring as an nsh OUTLINE. */
 export function tabsFocusIndicator(variant: TabsVariant, tokens: TabsTokenTrees): ViewStyle {
   const indicator = variant === 'secondary'
     ? tokens.secondary.focus.indicator
     : tokens.primary.focus.indicator
-  const thickness = indicator.thickness() ?? FOCUS_RING_THICKNESS
-  const offset = indicator.outline.offset() ?? FOCUS_RING_OFFSET
+  const thickness = indicator.thickness()
+  const offset = indicator.outline.offset()
+  if (thickness === null || offset === null)
+    return {}
   return {
     outlineWidth: thickness,
     outlineColor: indicator.color(),

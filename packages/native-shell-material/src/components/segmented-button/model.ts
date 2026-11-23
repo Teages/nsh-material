@@ -64,7 +64,7 @@ export function createSegmentedButtonModel(
   /** The label's type row (`labelText.type`). */
   const labelTextStyle = () => tokens.labelText.type()
 
-  /** The focus ring's stroke rows (`focus.indicator.*`, with the 3dp/2dp fallbacks). */
+  /** The focus ring's stroke rows (`focus.indicator.*`). */
   const focusIndicator = () => segmentedButtonFocusIndicator(tokens)
 
   /** The width every segment shares: the widest reserved one, once all have reported. */

@@ -200,10 +200,7 @@ export interface ListItemTokenContract {
 export interface ListTokenContract {
   readonly container: { readonly shape: CornerToken }
   readonly segmented: { readonly gap: number }
-  /**
-   * `md.comp.list.focus.indicator.*` — the color row plus the two unpublished
-   * sys rows (addressable `null`s; no ring is drawn).
-   */
+  /** `md.comp.list.focus.indicator.*` — the color row plus the two sys rows. */
   readonly focus: {
     readonly indicator: {
       readonly color: StaticColor

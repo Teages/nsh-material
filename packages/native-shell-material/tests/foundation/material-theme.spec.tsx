@@ -698,7 +698,7 @@ describe('MaterialTheme sys foundations', () => {
           labelLarge: { size: 15, font: 'Inter' },
         },
         state: {
-          focusIndicator: { thickness: 3, outerOffset: 2 },
+          focusIndicator: { thickness: 4, outerOffset: 1, innerOffset: -2 },
         },
       },
     }))
@@ -706,11 +706,22 @@ describe('MaterialTheme sys foundations', () => {
     expect(md.sys.typescale.labelLarge.font()).toBe('Inter')
     // Sibling columns keep the data.
     expect(md.sys.typescale.labelLarge.weight()).toBe(500)
-    expect(md.sys.state.focusIndicator.thickness()).toBe(3)
-    expect(md.sys.state.focusIndicator.outerOffset()).toBe(2)
-    // The null defaults stay null outside the source: no fabricated ring.
-    expect(themeOf(BASE).sys.state.focusIndicator.thickness()).toBeNull()
-    expect(themeOf(BASE).sys.state.focusIndicator.outerOffset()).toBeNull()
+    expect(md.sys.state.focusIndicator.thickness()).toBe(4)
+    expect(md.sys.state.focusIndicator.outerOffset()).toBe(1)
+    expect(md.sys.state.focusIndicator.innerOffset()).toBe(-2)
+    // Outside the source the rows carry the hub's keyboard-focus ring (3dp
+    // thick, 2dp outside, 3dp inset); a theme nulls one to draw no ring.
+    const base = themeOf(BASE).sys.state.focusIndicator
+    expect(base.thickness()).toBe(3)
+    expect(base.outerOffset()).toBe(2)
+    expect(base.innerOffset()).toBe(-3)
+    expect(themeOf(themeSource({
+      sys: {
+        state: {
+          focusIndicator: { thickness: null },
+        },
+      },
+    })).sys.state.focusIndicator.thickness()).toBeNull()
   })
 
   test('typeStyleFrom aggregates the canonical sys.typescale columns (one source)', () => {

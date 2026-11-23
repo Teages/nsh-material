@@ -20,8 +20,8 @@ const ROW_HEIGHT = 48
 const LABEL_GAP = 8
 
 /** The `focus.indicator.*` ring as an outline outside the 40dp state layer. */
-export function checkboxFocusIndicator(ring: CheckboxFocusRing): ViewStyle {
-  if (ring.thickness <= 0)
+export function checkboxFocusIndicator(ring: CheckboxFocusRing | null): ViewStyle {
+  if (ring === null || ring.thickness <= 0)
     return { outlineStyle: 'none', outlineWidth: 0 }
   return {
     outlineWidth: ring.thickness,

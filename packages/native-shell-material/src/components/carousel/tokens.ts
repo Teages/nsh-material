@@ -8,8 +8,6 @@
  * NOTE: the pinned snapshots vendor the androidx geometry but not its `CarouselItemTokens.kt`, so the
  * hub table is authoritative; the pressed state layers use the PRESSED sys opacity (the hub's row cites
  * the focus opacity, numerically the same).
- * NOTE: no numeric focus-indicator thickness/offset is vendored — those leaves stay the sys `null`
- * defaults and the renderer substitutes the hub's 3dp / 2dp.
  * NOTE: `container.shadow-color` and the deprecated `container.surface-tint-layer.color` are not
  * modelled (the shadow follows the tinted md.sys.elevation row).
  */
@@ -50,10 +48,7 @@ export interface CarouselInteractionTokenContract {
   readonly stateLayer: CarouselStateLayerTokenContract
 }
 
-/**
- * The hub's `focus.indicator.*` rows. A `null` thickness/offset means the sys rows publish no value and
- * the renderer draws the hub's 3dp / 2dp.
- */
+/** The hub's `focus.indicator.*` rows; a `null` thickness/offset draws no ring. */
 export interface CarouselFocusIndicatorTokenContract {
   readonly color: StaticColor
   readonly thickness: number | null
@@ -156,7 +151,6 @@ export const CAROUSEL_TOKENS: ComponentDefaults<CarouselTokenContract> = {
     },
     indicator: {
       color: colorRef('secondary'),
-      // Addressable null defaults: a theme may assign them, the renderer substitutes 3dp / 2dp.
       thickness: md => md.sys.state.focusIndicator.thickness,
       outline: {
         offset: md => md.sys.state.focusIndicator.outerOffset,

@@ -387,9 +387,9 @@ test('elevated chips draw no flat outline', () => {
   expect(disabled.outlineWidth).toBe(0)
 })
 
-test('focus indicator: null sys thickness/offset fall back to the 3dp / 2dp spec ring; an assigned row wins', () => {
-  // The pinned sys rows are null. specs.md still publishes 3dp / 2dp, so the
-  // ring draws; the color stays the set's own secondary indicator row.
+test('focus indicator: the hub\'s 3dp / 2dp ring reaches every set\'s rows; an assigned row wins and a null one draws none', () => {
+  // The rows resolve the hub's focus indicator (3dp thick, 2dp outside); the
+  // color stays the set's own secondary indicator row.
   const specRing = (variant: 'assist' | 'filter' | 'input' | 'suggestion') => ({
     outlineWidth: 3,
     outlineOffset: 2,
@@ -404,7 +404,7 @@ test('focus indicator: null sys thickness/offset fall back to the 3dp / 2dp spec
   // A theme assignment at the published rows is CONSUMED: nsh's outline is
   // the native channel for a line OUTSIDE the chip's own outline row (a
   // borderWidth would replace it), so the ring never eats the container.
-  const ring = (thickness: number, offset: number, color: string) => ({
+  const ring = (thickness: number | null, offset: number | null, color: string) => ({
     thickness: () => thickness,
     outline: {
       offset: () => offset,
@@ -420,20 +420,23 @@ test('focus indicator: null sys thickness/offset fall back to the 3dp / 2dp spec
         focus: { indicator: filter },
       },
     }) as ChipTokenTrees
-  expect(chipFocusIndicator(stub(ring(3, 2, '#6750a4'), ring(4, 1, '#ff0000')), 'assist')).toEqual({
-    outlineWidth: 3,
-    outlineOffset: 2,
+  expect(chipFocusIndicator(stub(ring(5, 4, '#6750a4'), ring(4, 1, '#ff0000')), 'assist')).toEqual({
+    outlineWidth: 5,
+    outlineOffset: 4,
     outlineColor: '#6750a4',
     outlineStyle: 'solid',
   })
   // Each set reads its OWN focus.indicator rows (a filter override must not
   // leak into the assist chip).
-  expect(chipFocusIndicator(stub(ring(3, 2, '#6750a4'), ring(4, 1, '#ff0000')), 'filter')).toEqual({
+  expect(chipFocusIndicator(stub(ring(5, 4, '#6750a4'), ring(4, 1, '#ff0000')), 'filter')).toEqual({
     outlineWidth: 4,
     outlineOffset: 1,
     outlineColor: '#ff0000',
     outlineStyle: 'solid',
   })
+  // A null row draws no ring (the theme's off switch).
+  expect(chipFocusIndicator(stub(ring(null, 2, '#6750a4'), ring(3, null, '#ff0000')), 'assist')).toEqual({})
+  expect(chipFocusIndicator(stub(ring(null, 2, '#6750a4'), ring(3, null, '#ff0000')), 'filter')).toEqual({})
 })
 
 test('chipCornerRadius maps the corner row it is handed (a "full" corner is height / 2)', () => {

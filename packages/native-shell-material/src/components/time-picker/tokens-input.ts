@@ -109,7 +109,6 @@ const TIME_INPUT_TOKENS_DEF = {
     color: colorRef('onSurfaceVariant'),
     ...typescaleColumns('labelMedium', pickInputHeadline),
   },
-  // The sys thickness/offset are unpublished (`null`), so no ring renders by default.
   focus: {
     indicator: {
       color: colorRef('secondary'),
@@ -157,10 +156,7 @@ const TIME_INPUT_TOKENS_DEF = {
 /** `md.comp.time-input.*` — the INPUT set's token definitions. */
 export const TIME_INPUT_TOKENS = TIME_INPUT_TOKENS_DEF as unknown as ComponentDefaults<TimeInputTokenContract>
 
-/**
- * The time-input set's `focus.indicator.*` rows as an nsh OUTLINE. The pinned sys
- * thickness/offset are `null` (no ring by default); a theme that assigns both is consumed.
- */
+/** The time-input set's `focus.indicator.*` rows as an nsh OUTLINE. */
 export function timeInputFocusIndicator(tokens: {
   focus: {
     indicator: {

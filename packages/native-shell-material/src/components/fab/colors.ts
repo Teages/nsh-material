@@ -130,10 +130,7 @@ export function fabColorSources(
   }
 }
 
-/**
- * The focus style of the hub's `focus.indicator.*` rows: no ring while the sys
- * thickness/offset rows stay `null` (no pinned snapshot publishes a number).
- */
+/** The focus style of the hub's `focus.indicator.*` rows. */
 export function fabFocusIndicator(indicator: {
   readonly color: () => StaticColor | undefined
   readonly thickness: () => number | null | undefined

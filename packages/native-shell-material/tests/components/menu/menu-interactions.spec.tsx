@@ -14,9 +14,18 @@
  * anchoring, the upward hang) stays with `tools/catalog-visual.mts`.
  */
 
+import type { MenuTokenContract } from '../../../src/components/menu/tokens'
+import type { ComponentTokenTree } from '../../../src/foundation/token/component-tokens'
+
 import { open } from 'nsh/test'
 import { expect, test } from 'vitest'
-import { filterMenuOptions, menuMaxHeight } from '../../../src/components/menu'
+import { createThemeSource, lightSys, materialRef } from '../../../src'
+import { filterMenuOptions, menuFocusIndicator, menuMaxHeight } from '../../../src/components/menu'
+import { MENU_TOKEN_NAME, MENU_TOKENS } from '../../../src/components/menu/tokens'
+import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
+
+/** The baseline layers the pure token reads resolve in (light appearance). */
+const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 test('presses: an enabled item reports and closes before anything else is asserted', async () => {
   const app = await open('./tests/fixtures/menu.tsx', { clock: {} })
@@ -219,6 +228,32 @@ test('multi-autocomplete: options toggle several values, the menu stays open, ch
   await app.waitFor('id:dx-multi-menu', { state: 'gone' })
   await app.press('id:dx-multi-chip-0-delete')
   await app.waitFor('text:Values: Lisbon, Rome')
+})
+
+test('focus indicator: the hub rows draw the 3dp ring 3dp inside the menu row; a null row draws none', () => {
+  // The rows resolve the sys focus indicator (3dp thick); the menu rows name
+  // `focus-indicator.inner-offset`, so the ring is drawn inside the row frame.
+  const tree = componentTokenTree(MENU_TOKENS, BASE, MENU_TOKEN_NAME)
+  expect(menuFocusIndicator(tree)).toEqual({
+    outlineWidth: 3,
+    outlineOffset: -3,
+    outlineColor: tree.focus.indicator.color(),
+    outlineStyle: 'solid',
+  })
+
+  // A theme nulls a row to switch the ring off: nothing is drawn in its place.
+  const off = {
+    focus: {
+      indicator: {
+        thickness: () => null,
+        outline: {
+          offset: () => 1,
+        },
+        color: () => '#625b71',
+      },
+    },
+  } as ComponentTokenTree<MenuTokenContract>
+  expect(menuFocusIndicator(off)).toEqual({})
 })
 
 const FRUIT = [

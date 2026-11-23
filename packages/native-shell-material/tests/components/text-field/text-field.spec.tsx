@@ -13,17 +13,30 @@
  * What is left: typing/floating/counter on the REAL components, disabled
  * gating, the error prop still allowing edits, the connected/notch geometry
  * (pure math over an independent derivation), the notch measurement primitive,
- * the catalog's password + connected-field demos and the platform branches.
+ * the filled field's focused underline (which declared row draws), the
+ * catalog's password + connected-field demos and the platform branches.
  * Painted pixels stay with `tools/catalog-visual.mts`.
  */
 
+import type { TextFieldTokenSet } from '../../../src/components/text-field'
+
 import { open } from 'nsh/test'
 import { expect, test } from 'vitest'
+import { createThemeSource, lightSys, materialRef } from '../../../src'
 import {
   connectedCornerRadii,
+  FILLED_TEXT_FIELD_TOKEN_NAME,
+  FILLED_TEXT_FIELD_TOKENS,
   notchGeometry,
+  OUTLINED_TEXT_FIELD_TOKEN_NAME,
+  OUTLINED_TEXT_FIELD_TOKENS,
   textAreaHeight,
+  textFieldColors,
 } from '../../../src/components/text-field'
+import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
+
+/** The baseline layers the pure token reads resolve in (light appearance). */
+const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
 test('typing: the field echoes the text and floats the label', async () => {
   const app = await open('./tests/fixtures/text-field.tsx', { clock: {} })
@@ -178,6 +191,18 @@ test('connected corners: the per-position radii the joined fields draw (outer co
     borderBottomLeftRadius: 0,
     borderBottomRightRadius: 0,
   })
+})
+
+test('filled focus: the focused underline stays the 2dp height row (the thickness leaf aliases the keyboard ring, which is not the underline)', () => {
+  // An assigned `focus.activeIndicator.thickness` wins over the height row.
+  // The hub's row aliases `md.sys.state.focus-indicator.thickness` — the
+  // keyboard ring's 3dp — but the underline is not the ring, so the leaf stays
+  // `null`: pointed at the sys row it would thicken the 2dp underline to 3dp.
+  const tokens: TextFieldTokenSet = {
+    filled: componentTokenTree(FILLED_TEXT_FIELD_TOKENS, BASE, FILLED_TEXT_FIELD_TOKEN_NAME),
+    outlined: componentTokenTree(OUTLINED_TEXT_FIELD_TOKENS, BASE, OUTLINED_TEXT_FIELD_TOKEN_NAME),
+  }
+  expect(textFieldColors('filled', { focused: true }, tokens).indicatorHeight).toBe(2)
 })
 
 test('platform branches: android and web open, type and hover without error', async () => {

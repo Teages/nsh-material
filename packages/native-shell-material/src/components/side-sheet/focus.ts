@@ -1,28 +1,35 @@
 /**
  * The Side sheet's focus layer: the open pass onto the close button, the Tab-cycle wrap targets and
- * the ring the pinned theme's null focus rows cannot paint.
+ * the keyboard focus ring of its hosted buttons.
  *
  * References:
  * - .agents/skills/material-design/references/components/side-sheets/accessibility.md
  * - .agents/skills/material-3/references/androidx-material3/Scrim.kt
  */
 
-import type { BaseTheme } from '../../foundation/token/material-theme'
+import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { SideSheetFocusNodes, SideSheetOverlayModel } from './model'
+import type { SideSheetTokenContract } from './tokens'
 import type { SideSheetProps } from './types'
 
 import { effect, setAccessibilityFocus } from 'nsh'
 
 /**
- * NOTE: `md.sys.state.focusIndicator` is null in the pinned theme, so the ring
- * lives in these classes. `focus-visible:` keeps a tap-moved focus ringless.
+ * NOTE: the hosted Button and IconButton pass `class` and `style` only, so the
+ * ring rides `focus-visible:` classes built from `docked.focus.indicator.*`.
  */
-export const SIDE_SHEET_FOCUS_CLASS = 'focus-visible:outline-3 focus-visible:outline-offset-2'
+export function sideSheetFocusClass(tokens: ComponentTokenTree<SideSheetTokenContract>): string {
+  const thickness = tokens.docked.focus.indicator.thickness()
+  const offset = tokens.docked.focus.indicator.outline.offset()
+  if (thickness === null || offset === null)
+    return ''
+  return `focus-visible:outline-[${thickness}px] focus-visible:outline-offset-[${offset}px]`
+}
 
-/** The ring's colour for those classes. */
-export function sideSheetFocusRing(md: BaseTheme) {
+/** The ring's colour for those classes: an outline class takes the view's text colour. */
+export function sideSheetFocusRing(tokens: ComponentTokenTree<SideSheetTokenContract>) {
   return {
-    color: md.sys.color.secondary(),
+    color: tokens.docked.focus.indicator.color(),
   }
 }
 
