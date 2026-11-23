@@ -278,11 +278,11 @@ describe('component tokens: defaults resolve to the system roles', () => {
     expect(tree.filled.disabled.container.opacity()).toBe(0.1)
     expect(tree.filled.disabled.labelText.opacity()).toBe(0.38)
     expect(tree.filled.disabled.icon.opacity()).toBe(0.38)
-    // The outlined disabled row keeps a transparent container and its border
-    // (the hub lists its opacity but no container COLOR); a SELECTED outlined
-    // toggle fills on-surface and drops the border instead.
-    expect(tree.outlined.disabled.container.color()).toBeNull()
+    // The outlined disabled rows fill on-surface like every other variant's and
+    // keep the border; only the SELECTED toggle drops it.
+    expect(tree.outlined.disabled.container.color()).toBe(raw('onSurface'))
     expect(tree.outlined.disabled.outline.color()).toBe(raw('outlineVariant'))
+    expect(tree.outlined.unselected.disabled.container.color()).toBe(raw('onSurface'))
     expect(tree.outlined.selected.disabled.container.color()).toBe(raw('onSurface'))
     expect(tree.outlined.selected.disabled.outline.color()).toBeNull()
     // Interaction opacities are md.sys.state.<state>.stateLayerOpacity tokens,

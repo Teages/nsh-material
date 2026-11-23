@@ -11,8 +11,10 @@
  *
  * NOTE: where the hub and androidx disagree the hub wins — disabled content is
  * on-surface @0.38 (androidx: on-surface-variant), the text label is primary
- * (androidx: on-surface-variant), the outlined border is outline-variant. A
- * selected outlined toggle fills inverse-surface and drops its border.
+ * (androidx: on-surface-variant), the outlined border is outline-variant. Every
+ * disabled container fills on-surface @0.10, the outlined and text sets included
+ * (androidx: both disabled containers stay transparent). A selected outlined
+ * toggle fills inverse-surface and drops its border.
  */
 
 import type { ComponentDefaults } from '../../foundation/token/component-tokens'
@@ -113,7 +115,6 @@ export const BUTTON_TOKENS: ComponentDefaults<ButtonTokenContract> = {
     { ...OUTLINED, elevation: 'level0' },
     { ...OUTLINED, elevation: 'level0' },
     { ...OUTLINED_SELECTED, elevation: 'level0' },
-    false, // outlined: transparent disabled container
   ),
   // NOTE: the hub publishes no toggle text button; the rows keep the tree's
   // shape uniform and `toggle.on` is false.

@@ -177,6 +177,21 @@ test('platform branches: android (ripple feedback) and web (state layer) both re
   await web.hover('id:b-filled') // hover state layer path must not throw
 })
 
+test('label: a width-bounded button wraps its label and grows instead of clipping it', async () => {
+  // fixture: the WrapProbe's parent is 150 wide, so its label does not fit on
+  // one line. The hugging wrapper's caption reads the button's real frame: it
+  // stays 150 wide and grows past the 40dp rest row.
+  const app = await open('./tests/fixtures/button.tsx', { clock: {} })
+  const frame = () => app.texts().find(t => /^150x\d+$/.test(t))
+  await app.waitUntil(() => frame() !== undefined)
+  const [width, height] = frame()!.split('x').map(Number)
+  expect(width).toBe(150)
+  expect(height).toBeGreaterThan(40)
+  // The wrapped button is still one press target.
+  await app.press('id:b-wrap')
+  expect(app.texts()).toContain('1')
+})
+
 // ─── Button toggle rows (md.comp.button.*.toggle.*, catalog gap-closing)
 // The frozen root fixture has no toggle buttons, so the INTERACTIVE
 // toggle behavior (press flips selected and re-colors the label) is

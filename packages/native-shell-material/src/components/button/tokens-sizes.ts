@@ -43,7 +43,7 @@ export const BUTTON_SIZES: Record<ButtonSize, ButtonSizeData> = {
     shapeSquare: 'medium',
     leadingSpace: 12,
     trailingSpace: 12,
-    iconLabelSpace: 8,
+    iconLabelSpace: 4,
     pressedShape: 'small',
     pressSpring: 'fastSpatial',
     selectedShapeRound: 'medium',

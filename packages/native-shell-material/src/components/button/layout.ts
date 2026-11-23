@@ -3,7 +3,7 @@
  * press spring, and the label's text box.
  *
  * References:
- * - .agents/skills/material-design/references/components/buttons/{specs,guidelines}.md
+ * - .agents/skills/material-design/references/components/buttons/{specs,guidelines,accessibility}.md
  * - .agents/skills/material-3/references/androidx-material3/tokens/
  *   {Filled,FilledTonal,Elevated,Outlined,Text}ButtonTokens.kt
  * - .agents/skills/material-3/references/androidx-material3/ToggleButton.kt
@@ -130,6 +130,10 @@ export function buttonLabelStyle(input: ButtonLabelStyleInput): any[] {
   return [
     input.type,
     {
+      // NOTE: a label that cannot shrink is clipped at both ends of a width-bounded
+      // button; it wraps instead (buttons/accessibility.md "200% text size").
+      flexShrink: 1,
+      textAlign: 'center',
       color: input.color,
       // The label rides the container's clock: same settle curve,
       // so a toggle flip cannot invert the contrast mid-fade.

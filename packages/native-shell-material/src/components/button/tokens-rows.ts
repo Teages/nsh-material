@@ -97,20 +97,13 @@ function row(spec: RowSpec): ComponentDefaults<ButtonRowContract> {
   }
 }
 
-/**
- * NOTE: the hub lists opacity 0.1 but no `.container.color` for the outlined
- * (unselected) disabled row, so that row keeps a transparent container.
- */
 function disabledRow(
   spec: RowSpec,
   level: ElevationLevel,
-  filled = true,
 ): ComponentDefaults<ButtonDisabledContract> {
   return {
     container: {
-      color: filled
-        ? colorRef('onSurface')
-        : null,
+      color: colorRef('onSurface'),
       elevation: elevationRef(level),
       opacity: 0.1,
     },
@@ -168,11 +161,10 @@ function stateSet(
 function toggleSetFor(
   spec: RowSpec,
   elev: VariantData['elevation'],
-  disabledFilled = true,
 ): ComponentDefaults<ButtonToggleStateContract> {
   return {
     ...stateSet(spec, elev),
-    disabled: disabledRow(spec, elev.disabled ?? 'level0', disabledFilled),
+    disabled: disabledRow(spec, elev.disabled ?? 'level0'),
   }
 }
 
@@ -181,15 +173,12 @@ export function variantFor(
   spec: RowSpec,
   unselected: RowSpec,
   selected: RowSpec,
-  outlinedDisabled = true,
 ): ComponentDefaults<ButtonVariantContract> {
   const elev = BUTTON_VARIANTS[variant].elevation
   return {
     ...stateSet(spec, elev),
-    disabled: disabledRow(spec, elev.disabled ?? 'level0', outlinedDisabled),
-    unselected: toggleSetFor(unselected, elev, outlinedDisabled),
-    // NOTE: a selected outlined toggle fills on-surface when disabled (hub row),
-    // so only the unselected set drops the container.
+    disabled: disabledRow(spec, elev.disabled ?? 'level0'),
+    unselected: toggleSetFor(unselected, elev),
     selected: toggleSetFor(selected, elev),
     toggle: { on: BUTTON_VARIANTS[variant].hasToggle },
   }

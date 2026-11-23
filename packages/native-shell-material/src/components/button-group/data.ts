@@ -38,7 +38,7 @@ const CONTENT = {
   xs: {
     leadingSpace: 12,
     trailingSpace: 12,
-    iconLabelSpace: 8,
+    iconLabelSpace: 4,
     iconSize: 20,
     typeRole: 'labelLarge',
     minSegmentWidth: 48,

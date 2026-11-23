@@ -38,6 +38,33 @@ function Counter(props: {
   )
 }
 
+/**
+ * A width-bounded button (its parent is 150 wide): a hugging wrapper's `onLayout`
+ * reads the button's real frame into the caption (the headless API has no
+ * view-frame read) — past the 40dp rest row when the label wraps, 150x40 when
+ * it is clipped.
+ */
+function WrapProbe(props: { onPress?: () => void }) {
+  const frame = signal('')
+  return (
+    <View style={{ width: 150, rowGap: 4 }}>
+      <View
+        onLayout={({ bounds: b }) => frame.set(`${Math.round(b.size.width)}x${Math.round(b.size.height)}`)}
+      >
+        <Button
+          label="A long label that has to wrap inside a narrow parent"
+          fullWidth
+          testID="b-wrap"
+          onPress={props.onPress}
+        />
+      </View>
+      <Text testID="c-wrap-frame" style={{ fontSize: 12, lineHeight: 16, color: '#000000' }}>
+        {frame()}
+      </Text>
+    </View>
+  )
+}
+
 function ButtonDemoApp() {
   const loading = signal(true)
   const misc = signal(0)
@@ -94,6 +121,9 @@ function ButtonDemoApp() {
           onPress={() => misc.update(c => c + 100)}
         />
         <Button label="Stop loading" size="xs" testID="b-loading-off" onPress={() => loading.set(false)} />
+
+        {/* Width-bounded: the label wraps and the container grows */}
+        <WrapProbe onPress={bump} />
 
         <Text testID="c-misc" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
           {misc()}
