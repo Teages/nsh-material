@@ -17,12 +17,12 @@ import type { DatePickerInputDialogProps } from './types'
 
 import { cleanup, effect, Keyboard, keymap, setAccessibilityFocus, signal, View } from 'nsh'
 import { formatLongISO, normalizeISO } from '../../foundation/calendar'
+import { createCentredModalTransition } from '../../foundation/modal-transition'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { cornerRadiusFrom } from '../../foundation/token/read'
 import { DatePickerDialogActions } from './dialog-actions'
 import { DatePickerDialogHeader } from './dialog-header'
-import { createDialogMotion } from './dialog-model'
 import { DateInputField } from './input-field'
 import { createDateInputState } from './input-state'
 import {
@@ -46,7 +46,10 @@ export function InputSurface(props: InputDialogSurfaceProps) {
   const md = useMaterialTheme()
   const container = tokens.modal.container
   const header = tokens.modal.header
-  const { scrim, card } = createDialogMotion(props, md)
+  const { scrim, card } = createCentredModalTransition(md, {
+    open: () => props.open,
+    onExited: () => props.onExited(),
+  })
 
   const input = createDateInputState(normalizeISO(props.value), props)
   // Enter writes the canonical display without leaving the field; confirm stays the commit.

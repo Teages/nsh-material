@@ -447,8 +447,13 @@ tests/                mirrors src/; no test file lives under src/
     generator over `src/color/`) and `static.ts` (the baseline data read
     without a theme — for data built outside the tree, docs and tests).
   - shared: `style.ts` (style math over values), `motion.ts`, `transition.tsx`,
-    `shape.ts`, `icon.tsx`, `ripple.tsx`, `calendar.ts`, `time.ts`.
-  `calendar`, `ripple`, `time`, `token/token-definition`, `token/token-node`
+    `shape.ts`, `icon.tsx`, `ripple.tsx`, `calendar.ts`, `time.ts`,
+    `modal-transition.ts` (the centred modal card's enter/exit and the scrim's
+    spring, with the exit bookkeeping the dialog and the three pickers share) and
+    `focus-sentinel.tsx` (the boxless Tab stop a modal's focus trap wraps on —
+    initial focus, focus order and close conditions stay with each family).
+  `calendar`, `ripple`, `time`, `modal-transition`, `focus-sentinel`,
+  `token/token-definition`, `token/token-node`
   and `token/component-refs` are **internal** (mechanism, not API) and
   deliberately not in the barrel.
   `token/component-refs.ts` is the shared reference layer UNDER the component

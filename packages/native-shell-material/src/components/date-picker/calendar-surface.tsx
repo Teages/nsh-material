@@ -15,6 +15,7 @@ import type { DatePickerTokenContract } from './tokens'
 import type { DatePickerDialogProps } from './types'
 
 import { View } from 'nsh'
+import { createCentredModalTransition } from '../../foundation/modal-transition'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { cornerRadiusFrom } from '../../foundation/token/read'
@@ -22,7 +23,6 @@ import { createCalendarDraftModel } from './calendar-draft-model'
 import { GRID_HORIZONTAL_PADDING } from './data'
 import { DatePickerDialogActions } from './dialog-actions'
 import { DatePickerDialogHeader } from './dialog-header'
-import { createDialogMotion } from './dialog-model'
 import { PickerGrid } from './grid'
 import { DateInputField } from './input-field'
 import { DATE_PICKER_TOKEN_NAME, DATE_PICKER_TOKENS } from './tokens'
@@ -39,7 +39,10 @@ export function CalendarSurface(props: DialogSurfaceProps) {
   const md = useMaterialTheme()
   const container = tokens.modal.container
   const header = tokens.modal.header
-  const { scrim, card } = createDialogMotion(props, md)
+  const { scrim, card } = createCentredModalTransition(md, {
+    open: () => props.open,
+    onExited: () => props.onExited(),
+  })
   const model = createCalendarDraftModel(props)
 
   return (

@@ -1,7 +1,7 @@
 /**
- * The time dialog overlay's read model: the draft and its validity, the open/exit bookkeeping on
- * the card and scrim timelines, the initial-focus pass, the adaptive dial gate and the action row's
- * rules — every member a closure over the SAME props object.
+ * The time dialog overlay's read model: the draft and its validity, the initial-focus pass, the
+ * adaptive dial gate and the action row's rules — every member a closure over the SAME props object
+ * (the card and scrim transition it binds is `../../foundation/modal-transition`, in the overlay).
  *
  * References:
  * - .agents/skills/material-design/references/components/time-pickers/
@@ -19,10 +19,8 @@ import type { TimeInputTokenContract } from './tokens'
 import type { TimePickerDialogOverlayProps } from './types-dialog'
 
 import { effect, Keyboard, setAccessibilityFocus, signal, windowSize } from 'nsh'
-import { enterOverlayFrom, exitOverlayFrom, specFromCurrent } from '../../foundation/motion'
 import { format12h, normalizeTime } from '../../foundation/time'
 import { DIALOG_DIAL_MIN_LANDSCAPE, DIALOG_DIAL_MIN_PORTRAIT } from './constants'
-import { cardEnter, cardExit } from './dialog-motion'
 
 export function createTimePickerDialogModel(
   props: TimePickerDialogOverlayProps,
@@ -31,7 +29,7 @@ export function createTimePickerDialogModel(
     dialogTokens: ComponentTokenTree<DialogTokenContract>
     md: BaseTheme
     card: Motion
-    /** The scrim's fade (`./dialog-motion` builds the card; the overlay builds this spring). */
+    /** The scrim's fade (`../../foundation/modal-transition` builds both handles, in the overlay). */
     scrim: ReturnType<typeof createSpringFade>
   },
 ) {
@@ -41,36 +39,6 @@ export function createTimePickerDialogModel(
   // seeds both (draft from `value`, read once at mount; validity starts true).
   const draft = signal<string | undefined>(normalizeTime(props.value))
   const draftValid = signal(true)
-
-  // Exit bookkeeping: `exiting` marks an exit in flight (a re-open reverses
-  // from the held progress); `seq` invalidates stale exits — only the LATEST
-  // exit may report the unmount.
-  let exiting = false
-  const seq = { n: 0 }
-  effect(() => {
-    if (props.open) {
-      seq.n++
-      scrim.fadeIn() // re-targets an in-flight exit smoothly (one spring)
-      if (exiting) {
-        exiting = false
-        void (async () => {
-          card.play(await specFromCurrent(card, cardEnter(enterOverlayFrom(md))))
-        })()
-      }
-      return
-    }
-    exiting = true
-    const s = seq.n
-    void (async () => {
-      await Promise.all([
-        scrim.fadeOut(),
-        card.play(await specFromCurrent(card, cardExit(exitOverlayFrom(md)))),
-      ])
-      // Only the latest exit unmounts, and only while still closed.
-      if (s === seq.n && !props.open)
-        props.onExited()
-    })()
-  })
 
   const draftText = () => {
     const d = draft()

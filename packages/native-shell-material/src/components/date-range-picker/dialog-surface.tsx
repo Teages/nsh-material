@@ -15,6 +15,7 @@ import type { RangeDialogSurfaceProps } from './dialog-model'
 import type { DateRangePickerTokenContract } from './tokens'
 
 import { View } from 'nsh'
+import { createCentredModalTransition } from '../../foundation/modal-transition'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { cornerRadiusFrom } from '../../foundation/token/read'
@@ -26,7 +27,6 @@ import {
 } from '../date-picker'
 import { RangeDialogActions } from './dialog-actions'
 import { RangeDateFields } from './dialog-input'
-import { createRangeDialogMotion } from './dialog-model'
 import { createRangeDraftModel } from './draft-model'
 import { DateRangeHeadline } from './headline'
 import { DateRangePicker } from './index'
@@ -43,7 +43,10 @@ export function RangeDialogSurface(props: RangeDialogSurfaceProps) {
   )
   const md = useMaterialTheme()
   const container = picker.modal.container
-  const { scrim, card } = createRangeDialogMotion(props, md)
+  const { scrim, card } = createCentredModalTransition(md, {
+    open: () => props.open,
+    onExited: () => props.onExited(),
+  })
   const draft = createRangeDraftModel(props, props.draft)
 
   const headline = () => props.headline ?? 'Select date range'

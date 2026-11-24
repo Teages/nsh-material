@@ -3,8 +3,8 @@
  *
  * The family is split by layer: `types` (props), `tokens` (values), `data` (the action-row
  * projection), `model` (the mount latch, the dismissal path and the surfaces' reads), `motion` (the
- * scrim/card/surface timelines and their exit bookkeeping), `keys`/`focus` (the Escape binding and
- * the open focus pass), `icon-slot`/`action-theme`/`focus-trap` (the shared slots) and one file per
+ * full-screen surface's timeline and its exit bookkeeping), `keys`/`focus` (the Escape binding and
+ * the open focus pass), `icon-slot`/`action-theme` (the shared slots) and one file per
  * rendered layer (`scrim`, `card`, `headline`, `content`, `actions`, `surface`,
  * `full-screen-surface`, `full-screen-header`), with one root per variant (`dialog`,
  * `full-screen`). This file preserves the family's public surface.
