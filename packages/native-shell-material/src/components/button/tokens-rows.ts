@@ -1,6 +1,7 @@
 /**
  * `md.comp.button.*` row builders: the resting, interaction and disabled rows, the state-layer
- * opacity rows, the toggle sets and the elevation each variant's rows read.
+ * opacity rows, the toggle sets, the focus indicator rows and the elevation each variant's rows
+ * read.
  *
  * References:
  * - .agents/skills/material-design/references/components/buttons/{specs,guidelines}.md
@@ -181,5 +182,14 @@ export function variantFor(
     unselected: toggleSetFor(unselected, elev),
     selected: toggleSetFor(selected, elev),
     toggle: { on: BUTTON_VARIANTS[variant].hasToggle },
+    focus: {
+      indicator: {
+        color: colorRef('secondary'),
+        thickness: md => md.sys.state.focusIndicator.thickness,
+        outline: {
+          offset: md => md.sys.state.focusIndicator.outerOffset,
+        },
+      },
+    },
   }
 }

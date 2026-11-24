@@ -1,37 +1,15 @@
 /**
- * The Side sheet's focus layer: the open pass onto the close button, the Tab-cycle wrap targets and
- * the keyboard focus ring of its hosted buttons.
+ * The Side sheet's focus layer: the open pass onto the close button and the Tab-cycle wrap targets.
  *
  * References:
  * - .agents/skills/material-design/references/components/side-sheets/accessibility.md
  * - .agents/skills/material-3/references/androidx-material3/Scrim.kt
  */
 
-import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { SideSheetFocusNodes, SideSheetOverlayModel } from './model'
-import type { SideSheetTokenContract } from './tokens'
 import type { SideSheetProps } from './types'
 
 import { effect, setAccessibilityFocus } from 'nsh'
-
-/**
- * NOTE: the hosted Button and IconButton pass `class` and `style` only, so the
- * ring rides `focus-visible:` classes built from `docked.focus.indicator.*`.
- */
-export function sideSheetFocusClass(tokens: ComponentTokenTree<SideSheetTokenContract>): string {
-  const thickness = tokens.docked.focus.indicator.thickness()
-  const offset = tokens.docked.focus.indicator.outline.offset()
-  if (thickness === null || offset === null)
-    return ''
-  return `focus-visible:outline-[${thickness}px] focus-visible:outline-offset-[${offset}px]`
-}
-
-/** The ring's colour for those classes: an outline class takes the view's text colour. */
-export function sideSheetFocusRing(tokens: ComponentTokenTree<SideSheetTokenContract>) {
-  return {
-    color: tokens.docked.focus.indicator.color(),
-  }
-}
 
 /** Shift+Tab off the first control: the leading button when it has a handler, else the close. */
 export function sideSheetFocusFirst(props: SideSheetProps, nodes: SideSheetFocusNodes) {

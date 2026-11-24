@@ -15,9 +15,9 @@
  * routing, the enabled/disabled/loading gates, the optional-`selected` role
  * boundary, the toggle shape ladder's corner math, the icon contract, the
  * `hitSlop` target math, `withAlpha`/`blend`, keyboard activation, the
- * platform press-feedback branches (android ripple vs web layer), the
- * token-tree SHAPE and override addresses the component's resolver reads,
- * and the host families' action-row projection.
+ * platform press-feedback branches (android ripple vs web layer), the focus
+ * ring resolver, the token-tree SHAPE and override addresses the component's
+ * resolver reads, and the host families' action-row projection.
  *
  * The icon-button cases open packages/native-shell-material/tests/fixtures/icon-button.tsx.
  */
@@ -30,7 +30,7 @@ import type { ComponentTokenTree } from '../../../src/foundation/token/component
 import { open } from 'nsh/test'
 import { expect, test } from 'vitest'
 import { createThemeSource, extendRef, extendSys, lightSys, materialRef } from '../../../src'
-import { iconButtonColors, iconButtonTouchFrame, textActionThemeOverrides, TOGGLE_SELECTED_STROKE_WIDTH, toggleIconState } from '../../../src/components/button'
+import { buttonFocusIndicator, iconButtonColors, iconButtonTouchFrame, textActionThemeOverrides, TOGGLE_SELECTED_STROKE_WIDTH, toggleIconState } from '../../../src/components/button'
 import { ICON_BUTTON_TOKENS } from '../../../src/components/button/icon-button-tokens'
 import {
   BUTTON_SIZES,
@@ -620,6 +620,52 @@ test('size tokens: sys overrides reach the button through the references', () =>
   })
   expect(tree.medium.labelText().fontSize).toBe(18)
   expect(tree.medium.labelText().fontWeight).toBe(500)
+})
+
+test('focus indicator: every variant resolves the hub\'s 3dp ring 2dp outside; a nulled sys row draws none', () => {
+  const hubRing = (indicator: Parameters<typeof buttonFocusIndicator>[0]) => ({
+    outlineWidth: 3,
+    outlineOffset: 2,
+    outlineColor: indicator.color(),
+    outlineStyle: 'solid',
+  })
+  const tree = componentTokenTree(BUTTON_TOKENS, BASE, 'button')
+  for (const variant of [
+    'filled',
+    'tonal',
+    'elevated',
+    'outlined',
+    'text',
+  ] as const) {
+    expect(buttonFocusIndicator(tree[variant].focus.indicator)).toEqual(
+      hubRing(tree[variant].focus.indicator),
+    )
+  }
+  const icons = componentTokenTree(ICON_BUTTON_TOKENS, BASE, 'iconButton')
+  for (const variant of [
+    'standard',
+    'filled',
+    'tonal',
+    'outlined',
+    'tinted',
+  ] as const) {
+    expect(buttonFocusIndicator(icons[variant].focus.indicator)).toEqual(
+      hubRing(icons[variant].focus.indicator),
+    )
+  }
+  // A theme's `null` sys row switches the ring off.
+  const nulled = componentTokenTree(
+    BUTTON_TOKENS,
+    themeSource({
+      sys: {
+        state: {
+          focusIndicator: { thickness: null },
+        },
+      },
+    }),
+    'button',
+  )
+  expect(buttonFocusIndicator(nulled.filled.focus.indicator)).toEqual({})
 })
 
 /* ─── the host-action projection (host families' action.* rows) ─── */

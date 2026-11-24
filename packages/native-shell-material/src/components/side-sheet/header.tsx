@@ -15,7 +15,6 @@ import type { SideSheetIcon } from './types'
 import { Keyboard, Text, View } from 'nsh'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { IconButton } from '../button'
-import { sideSheetFocusClass, sideSheetFocusRing } from './focus'
 import {
   ICON_SIZE,
   sideSheetHeaderBox,
@@ -65,8 +64,6 @@ export function SideSheetHeader(props: {
                       Keyboard.dismiss()
                       sheetProps.onLeadingPress?.()
                     }}
-                    class={sideSheetFocusClass(tokens)}
-                    style={sideSheetFocusRing(tokens)}
                     testID={model.id('icon')}
                   />
                 )
@@ -122,8 +119,6 @@ export function SideSheetHeader(props: {
               Keyboard.dismiss()
               sheetProps.onDismiss?.()
             }}
-            class={sideSheetFocusClass(tokens)}
-            style={sideSheetFocusRing(tokens)}
             testID={model.id('close')}
           />
         </View>

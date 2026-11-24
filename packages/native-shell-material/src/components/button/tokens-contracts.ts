@@ -1,6 +1,6 @@
 /**
- * `md.comp.button.*` contracts: the size row and the variant trees' resting, interaction, disabled
- * and toggle-row shapes.
+ * `md.comp.button.*` contracts: the size row and the variant trees' resting, interaction, disabled,
+ * toggle-row and focus-indicator shapes.
  *
  * References:
  * - .agents/skills/material-design/references/components/buttons/{specs,guidelines}.md
@@ -85,12 +85,23 @@ export interface ButtonToggleStateContract extends ButtonStateSetContract {
   readonly disabled: ButtonDisabledContract
 }
 
+/**
+ * The hub's `focus.indicator.*` rows: the keyboard focus ring, outside the bounds.
+ * A `null` length draws no ring.
+ */
+export interface ButtonFocusIndicatorContract {
+  readonly color: StaticColor
+  readonly thickness: number | null
+  readonly outline: { readonly offset: number | null }
+}
+
 export interface ButtonVariantContract extends ButtonStateSetContract {
   readonly disabled: ButtonDisabledContract
   readonly selected: ButtonToggleStateContract
   readonly unselected: ButtonToggleStateContract
   /** Library switch, not a spec token: the hub publishes no toggle text button. */
   readonly toggle: { readonly on: boolean }
+  readonly focus: { readonly indicator: ButtonFocusIndicatorContract }
 }
 
 export interface ButtonTokenContract {

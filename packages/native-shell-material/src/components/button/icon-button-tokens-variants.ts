@@ -1,6 +1,6 @@
 /**
  * `md.comp.icon-button.*` row builders: the resting, interaction and disabled rows, the two toggle
- * sets and the variant names the tree publishes.
+ * sets, the focus indicator rows and the variant names the tree publishes.
  *
  * References:
  * - .agents/skills/material-design/references/components/icon-buttons/specs.md
@@ -131,5 +131,14 @@ export function variant(
     disabled: disabledRow(disabled.container, disabled.outline),
     unselected: toggleSet(unselected.spec, unselected.disabled),
     selected: toggleSet(selected.spec, selected.disabled),
+    focus: {
+      indicator: {
+        color: colorRef('secondary'),
+        thickness: md => md.sys.state.focusIndicator.thickness,
+        outline: {
+          offset: md => md.sys.state.focusIndicator.outerOffset,
+        },
+      },
+    },
   }
 }

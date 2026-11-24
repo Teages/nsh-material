@@ -1,6 +1,6 @@
 /**
- * The family's shared shell transition plus Button's pure placement math: the root box on its
- * press spring, and the label's text box.
+ * The family's shared shell transition and focus ring, plus Button's pure placement math: the root
+ * box on its press spring, and the label's text box.
  *
  * References:
  * - .agents/skills/material-design/references/components/buttons/{specs,guidelines,accessibility}.md
@@ -11,8 +11,9 @@
 
 import type { TextStyle, ViewStyle } from 'nsh'
 
-import type { AnimatedColor } from '../../foundation/token/component-tokens'
+import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { SpringSpec } from '../../foundation/token/keys'
+import type { ButtonFocusIndicatorContract } from './tokens-contracts'
 import { noTransitionWhenReduced } from '../../foundation/motion'
 import { settleTransition, springTransition } from '../../foundation/style'
 
@@ -21,6 +22,22 @@ const BUTTON_MIN_WIDTH = 58
 
 /** The theme's easing curve, as the transition props take it. */
 export type ButtonEasing = NonNullable<ViewStyle['transitionTimingFunction']>
+
+/** The hub's `focus.indicator.*` rows as an outline outside the bounds; a `null` row draws none. */
+export function buttonFocusIndicator(
+  indicator: ComponentTokenTree<ButtonFocusIndicatorContract>,
+): ViewStyle {
+  const thickness = indicator.thickness()
+  const offset = indicator.outline.offset()
+  if (thickness === null || offset === null)
+    return {}
+  return {
+    outlineWidth: thickness,
+    outlineColor: indicator.color(),
+    outlineOffset: offset,
+    outlineStyle: 'solid',
+  }
+}
 
 /**
  * The containers' press-spring transition.

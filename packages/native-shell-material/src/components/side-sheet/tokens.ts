@@ -92,6 +92,7 @@ export interface SideSheetTokenContract {
       readonly focus: SideSheetActionStateContract
       readonly pressed: SideSheetActionStateContract
     }
+    /** Transcribed-not-applied: the hosted Button and IconButton ring from their own rows. */
     readonly focus: { readonly indicator: SideSheetFocusIndicatorContract }
   }
   /** Transcribed-not-applied: the API offers no detached configuration. */

@@ -34,6 +34,7 @@ import {
 import { ICON_BUTTON_SIZE_TOKENS, ICON_BUTTON_TOKENS } from './icon-button-tokens'
 import { renderIconSlot } from './icons'
 import { createInkLayer, createInteractionState } from './interaction'
+import { buttonFocusIndicator } from './layout'
 import { iconButtonToggleIcon } from './toggle'
 
 const IS_ANDROID = platform.os === 'android'
@@ -91,6 +92,9 @@ export function IconButton(props: IconButtonProps) {
     hovered: state.hovered(),
     pressed: state.pressed(),
     pressedCorner: geo().row.pressed.container.shape(),
+    // The web face is not the focus stop and cannot carry `focusVisibleStyle`,
+    // so the ring follows `focused`.
+    ring: buttonFocusIndicator(tokens[props.variant ?? 'standard'].focus.indicator),
   })
   const tooltipLabel = () => iconButtonTooltipLabel(props)
 
@@ -144,6 +148,9 @@ export function IconButton(props: IconButtonProps) {
         : {
             backgroundColor: layer(colors().focused),
           }}
+      focusVisibleStyle={platform.os === 'web'
+        ? undefined
+        : buttonFocusIndicator(tokens[props.variant ?? 'standard'].focus.indicator)}
       activeStyle={platform.os === 'web'
         ? undefined
         : {

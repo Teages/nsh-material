@@ -11,7 +11,8 @@
  * NOTE: the hub publishes four colour styles, so `tinted` is component-owned
  * (the androidx tinted sample, primary-container pair). `standard` has no
  * container rows, and the outlined disabled border keeps full opacity
- * (androidx dims it).
+ * (androidx dims it). The `focus.indicator.*` rows ride every variant: the hub
+ * prints them only on its deprecated filled, tonal and outlined icon-button sets.
  */
 
 import type { ComponentDefaults } from '../../foundation/token/component-tokens'

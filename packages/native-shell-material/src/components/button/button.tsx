@@ -27,7 +27,7 @@ import { pressedCorner, restCorner } from './data'
 import { createButtonGesture } from './gesture'
 import { iconElement, renderIconSlot } from './icons'
 import { createInkLayer, createInteractionState } from './interaction'
-import { buttonLabelStyle, buttonRootStyle } from './layout'
+import { buttonFocusIndicator, buttonLabelStyle, buttonRootStyle } from './layout'
 import { LoadingSlot } from './loading-slot'
 import { toggleIconState } from './toggle'
 import { BUTTON_SIZE_TOKENS, BUTTON_TOKENS } from './tokens'
@@ -152,6 +152,7 @@ export function Button(props: ButtonProps) {
       }}
       focusVisibleStyle={{
         backgroundColor: layer(colors().focused),
+        ...buttonFocusIndicator(tokens[props.variant ?? 'filled'].focus.indicator),
       }}
       activeStyle={{
         borderRadius: pressedCorner(sz),

@@ -84,11 +84,12 @@ describe('component tokens: definitions', () => {
     expect(paths).toContain('comp.button.filled.container.color')
     expect(paths).toContain('comp.button.filled.hovered.stateLayer.opacity')
     expect(paths).toContain('comp.button.outlined.selected.outline.color')
+    expect(paths).toContain('comp.button.filled.focus.indicator.outline.offset')
     expect(paths).toContain('comp.button.medium.container.height')
     // 5 variants × (base 5 + 3 interactions × 5 + disabled 8 + 2 toggle sets
-    // × 28 + the toggle switch) + 5 size rows × 14 — the spec row shape the
-    // resolver and the type both rely on.
-    expect(paths.length).toBe(5 * (5 + 15 + 8 + 28 + 28 + 1) + 5 * 14)
+    // × 28 + the toggle switch + the focus ring's 3) + 5 size rows × 14 — the
+    // spec row shape the resolver and the type both rely on.
+    expect(paths.length).toBe(5 * (5 + 15 + 8 + 28 + 28 + 1 + 3) + 5 * 14)
   })
 
   test('a definition is a tree of accessors, not of values', () => {

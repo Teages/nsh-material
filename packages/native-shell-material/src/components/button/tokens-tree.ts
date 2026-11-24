@@ -14,7 +14,10 @@
  * (androidx: on-surface-variant), the outlined border is outline-variant. Every
  * disabled container fills on-surface @0.10, the outlined and text sets included
  * (androidx: both disabled containers stay transparent). A selected outlined
- * toggle fills inverse-surface and drops its border.
+ * toggle fills inverse-surface and drops its border. The `focus.indicator.*`
+ * rows (secondary on the `md.sys.state.focus-indicator.*` lengths) are printed
+ * by the hub's deprecated `<variant>-button` sets only — its current
+ * `<variant>.focused.*` rows publish no indicator.
  */
 
 import type { ComponentDefaults } from '../../foundation/token/component-tokens'

@@ -1,6 +1,6 @@
 /**
- * `md.comp.icon-button.*` contracts: the variant trees' resting, interaction, disabled and
- * toggle-row shapes, plus the size set the container grows around the icon.
+ * `md.comp.icon-button.*` contracts: the variant trees' resting, interaction, disabled,
+ * toggle-row and focus-indicator shapes, plus the size set the container grows around the icon.
  *
  * References:
  * - .agents/skills/material-design/references/components/icon-buttons/specs.md
@@ -35,6 +35,16 @@ export interface IconButtonToggleContract extends IconButtonColorRowContract {
   disabled: IconButtonDisabledContract
 }
 
+/**
+ * The hub's `focus.indicator.*` rows: the keyboard focus ring, outside the bounds.
+ * A `null` length draws no ring.
+ */
+export interface IconButtonFocusIndicatorContract {
+  color: StaticColor
+  thickness: number | null
+  outline: { offset: number | null }
+}
+
 export interface IconButtonVariantContract extends IconButtonColorRowContract {
   hovered: IconButtonInteractionContract
   focused: IconButtonInteractionContract
@@ -42,6 +52,7 @@ export interface IconButtonVariantContract extends IconButtonColorRowContract {
   disabled: IconButtonDisabledContract
   unselected: IconButtonToggleContract
   selected: IconButtonToggleContract
+  focus: { indicator: IconButtonFocusIndicatorContract }
 }
 
 export interface IconButtonSizeContract {

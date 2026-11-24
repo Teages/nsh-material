@@ -1,6 +1,6 @@
 /**
  * IconButton's pure placement math: the face box on its press spring, the web face's state layers
- * and the 48dp press frame the web host grows to.
+ * and keyboard ring, and the 48dp press frame the web host grows to.
  *
  * References:
  * - .agents/skills/material-design/references/components/icon-buttons/{specs,guidelines}.md
@@ -67,7 +67,10 @@ export function iconButtonFaceStyle(input: IconButtonFaceStyleInput): any[] {
   ]
 }
 
-/** The web face's own hover/focus fill and pressed radius, over the hit host's transparent box. */
+/**
+ * The web face's own hover/focus fill, keyboard ring and pressed radius, over the hit host's
+ * transparent box.
+ */
 export interface IconButtonWebFaceStyleInput {
   /** `container.color`; null = transparent. */
   container: string | null
@@ -80,6 +83,8 @@ export interface IconButtonWebFaceStyleInput {
   pressed: boolean
   /** `pressed.container.shape`: the pressed radius. */
   pressedCorner: number
+  /** The set's `focus.indicator.*` ring, painted while `focused`. */
+  ring: ViewStyle
 }
 
 /** The web face; the hit host stays transparent, so it cannot carry the layers. */
@@ -95,6 +100,9 @@ export function iconButtonWebFaceStyle(input: IconButtonWebFaceStyleInput): View
       : {}),
     ...(input.pressed
       ? { borderRadius: input.pressedCorner }
+      : {}),
+    ...(input.focused
+      ? input.ring
       : {}),
     pointerEvents: 'none',
   }
