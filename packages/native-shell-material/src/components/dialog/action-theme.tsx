@@ -11,14 +11,12 @@ import type { JSX } from 'nsh'
 import type { ThemeSource } from '../../foundation/token/material-theme'
 import type { DialogActionTokens } from './data'
 
-import { extendComponents } from '../../foundation/theme/extend'
-import { MaterialThemeProvider } from '../../foundation/token/material-theme'
-import { textActionThemeOverrides } from '../button'
+import { TextActionThemeScope } from '../button/action-scope'
 import { dialogActionTheme } from './data'
 
 /**
  * The action rows projected into the hosted text Buttons' nested scope
- * (../button/action-theme.ts); no second button renderer.
+ * (../button/action-scope.tsx); no second button renderer.
  */
 export function DialogActionTheme(props: {
   source: ThemeSource
@@ -26,15 +24,8 @@ export function DialogActionTheme(props: {
   children: JSX.Element
 }) {
   return (
-    <MaterialThemeProvider
-      reference={props.source.reference()}
-      system={props.source.system()}
-      components={extendComponents(props.source.components(), textActionThemeOverrides(
-        dialogActionTheme(props.action),
-        { size: 'sm' },
-      ))}
-    >
+    <TextActionThemeScope source={props.source} rows={dialogActionTheme(props.action)}>
       {props.children}
-    </MaterialThemeProvider>
+    </TextActionThemeScope>
   )
 }

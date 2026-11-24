@@ -11,14 +11,12 @@ import type { JSX } from 'nsh'
 import type { ThemeSource } from '../../foundation/token/material-theme'
 import type { SideSheetActionTokens } from './data'
 
-import { extendComponents } from '../../foundation/theme/extend'
-import { MaterialThemeProvider } from '../../foundation/token/material-theme'
-import { textActionThemeOverrides } from '../button'
+import { TextActionThemeScope } from '../button/action-scope'
 import { sideSheetActionTheme } from './data'
 
 /**
  * The action rows projected into the hosted text Buttons' nested scope
- * (../button/action-theme.ts); no second button renderer.
+ * (../button/action-scope.tsx); no second button renderer.
  */
 export function SideSheetActionTheme(props: {
   source: ThemeSource
@@ -26,15 +24,8 @@ export function SideSheetActionTheme(props: {
   children: JSX.Element
 }) {
   return (
-    <MaterialThemeProvider
-      reference={props.source.reference()}
-      system={props.source.system()}
-      components={extendComponents(
-        props.source.components(),
-        textActionThemeOverrides(sideSheetActionTheme(props.action)),
-      )}
-    >
+    <TextActionThemeScope source={props.source} rows={sideSheetActionTheme(props.action)}>
       {props.children}
-    </MaterialThemeProvider>
+    </TextActionThemeScope>
   )
 }

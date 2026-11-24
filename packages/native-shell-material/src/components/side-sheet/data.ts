@@ -71,7 +71,7 @@ export type SideSheetActionTokens = ComponentTokenTree<SideSheetTokenContract>['
 
 /**
  * The docked set's action rows projected into the hosted text Buttons'
- * scope (../button/action-theme.ts). The hub publishes no REST label row, so
+ * scope (../button/action-scope.tsx). The hub publishes no REST label row, so
  * `label` is omitted and rest keeps the Button's text-variant color.
  */
 export function sideSheetActionTheme(action: SideSheetActionTokens): TextActionTheme {

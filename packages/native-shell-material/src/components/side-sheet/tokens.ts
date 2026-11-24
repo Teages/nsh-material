@@ -48,7 +48,7 @@ export interface SideSheetHeadlineTokenContract {
 
 /**
  * One action interaction row, projected into the hosted text Button's nested
- * scope (../button/action-theme.ts).
+ * scope (../button/action-scope.tsx).
  */
 export interface SideSheetActionStateContract {
   readonly labelText: { readonly color: StaticColor }
@@ -172,7 +172,7 @@ export const SIDE_SHEET_TOKENS: ComponentDefaults<SideSheetTokenContract> = {
     divider: {
       color: colorRef('outline'),
     },
-    // Projected into the hosted text Button's scope (../button/action-theme.ts).
+    // Projected into the hosted text Button's scope (../button/action-scope.tsx).
     action: {
       hover: actionState('hover'),
       focus: actionState('focus'),

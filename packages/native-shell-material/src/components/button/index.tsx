@@ -5,7 +5,8 @@
  * `icon-button-tokens` (the `md.comp.*` values, one thin re-export module per tree),
  * `colors`/`icon-button-colors` and `data` (resolvers over the token tree), `layout`/
  * `icon-button-layout` (pure placement math), `geometry` (pure value math), `gesture`/
- * `icon-button-gesture` (pointer input), `interaction` (the press/hover/focus state both buttons
+ * `icon-button-gesture` (pointer input), `action-theme`/`action-scope` (a host family's action rows
+ * projected onto the text Button), `interaction` (the press/hover/focus state both buttons
  * share), `a11y` (the root accessibility state and the tooltip label), `toggle` (the toggle glyph
  * state), `icons`/`loading-slot` (the rendered slots) and `button`/`icon-button` (the two
  * components, which bind the context and compose those layers). This file is the family's public
