@@ -1,7 +1,8 @@
 /**
  * Roving focus for a one-Tab-stop group (radio groups, segmented rows,
  * toolbars): exactly one item is the group's Tab stop, the arrow keys move the
- * keyboard focus inside it, and Home/End jump to the ends.
+ * keyboard focus inside it, and Home/End jump to the ends — plus the web host's
+ * refocus once a Tab-stop change has landed (`rovingWebHandoff`).
  *
  * References:
  * - .agents/skills/nsh-development/source-code/website/docs/accessibility.md
@@ -19,7 +20,7 @@
  */
 
 import type { ViewRef } from 'nsh'
-import { cleanup, effect, keymap, signal } from 'nsh'
+import { cleanup, effect, keymap, platform, signal } from 'nsh'
 
 /** Which arrows a group answers (a grid answers all four). */
 export type RovingOrientation = 'horizontal' | 'vertical' | 'grid'
@@ -130,6 +131,13 @@ export interface RovingFocusOptions {
   onActivate?: (index: number) => void
 }
 
+/** The `ref`/`onFocus`/`onBlur` an item carries. */
+export interface RovingItemProps {
+  ref: (node: ViewRef) => void
+  onFocus: () => void
+  onBlur: () => void
+}
+
 /** The handle a group spreads into its items. */
 export interface RovingFocus {
   /** The item holding the group's Tab stop (-1: the group has none). */
@@ -140,11 +148,9 @@ export interface RovingFocus {
    * The `ref`/`onFocus`/`onBlur` an item must carry. `focusable` is the
    * caller's: spread `isStop(index)` into it (a disabled item is never a stop).
    */
-  itemProps: (index: number) => {
-    ref: (node: ViewRef) => void
-    onFocus: () => void
-    onBlur: () => void
-  }
+  itemProps: (index: number) => RovingItemProps
+  /** The node item `index` reported (the web handoff re-focuses it). */
+  node: (index: number) => ViewRef | undefined
   /** Moves the focus one item forward/backward (wrapping and skipping). */
   move: (delta: 1 | -1) => void
   /** Focuses the first/last enabled item. */
@@ -243,8 +249,74 @@ export function rovingFocus(options: RovingFocusOptions): RovingFocus {
         focused.set(false)
       },
     }),
+    node: (index: number) => nodes[index],
     move,
     home: () => focusAt(rovingFirstIndex(count(), movement)),
     end: () => focusAt(rovingLastIndex(count(), movement)),
+  }
+}
+
+/** The caller's own per-item focus/blur handlers, which run after the group's. */
+export interface RovingHandoffItem {
+  onFocus?: () => void
+  /** A handoff blur skips it, like the group's own (see `rovingWebHandoff`). */
+  onBlur?: () => void
+}
+
+/** What `rovingWebHandoff` hands a group. */
+export interface RovingWebHandoff {
+  /**
+   * The `ref`/`onFocus`/`onBlur` item `index` must carry INSTEAD of
+   * `roving.itemProps(index)` (it wraps that binding and keeps its node).
+   */
+  itemProps: (index: number, item?: RovingHandoffItem) => RovingItemProps
+}
+
+/**
+ * Web's focus handoff after a Tab-stop change, for a group that re-focuses once
+ * the new stop exists.
+ *
+ * TODO(nsh-web): a view's `focusable` lands one commit after the stop moved, so
+ * the `focus()` that moved with the arrows is a no-op and the host drops the
+ * keyboard focus onto the body — remove when `ViewRef.focus()` reaches a view in
+ * the turn its Tab stop is assigned (then the group's own `focus()` suffices).
+ */
+export function rovingWebHandoff(roving: RovingFocus): RovingWebHandoff {
+  /** Whether the keyboard focus is inside the group (a handoff blur keeps it). */
+  let keyed = false
+  effect(() => {
+    const index = roving.active()
+    if (platform.os !== 'web' || !keyed || index < 0)
+      return
+    const node = roving.node(index)
+    if (node === undefined)
+      return
+    const timer = setTimeout(() => {
+      if (!keyed || roving.active() !== index)
+        return
+      node.focus()
+    }, 0)
+    cleanup(() => clearTimeout(timer))
+  })
+  return {
+    itemProps: (index: number, item?: RovingHandoffItem) => {
+      const base = roving.itemProps(index)
+      return {
+        ref: base.ref,
+        onFocus: () => {
+          keyed = true
+          base.onFocus()
+          item?.onFocus?.()
+        },
+        onBlur: () => {
+          // The active index already moved: this blur is the handoff itself.
+          if (roving.active() !== index)
+            return
+          keyed = false
+          base.onBlur()
+          item?.onBlur?.()
+        },
+      }
+    },
   }
 }

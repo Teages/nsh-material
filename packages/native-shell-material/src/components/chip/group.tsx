@@ -10,14 +10,10 @@
  * - .agents/skills/material-3/references/androidx-material3/tokens/ChipsTokens.kt
  */
 
-import type { ViewRef } from 'nsh'
 import type { ChipGroupProps } from './types'
-import { cleanup, effect, platform, View } from 'nsh'
-import { rovingFocus } from '../../foundation/roving-focus'
+import { View } from 'nsh'
+import { rovingFocus, rovingWebHandoff } from '../../foundation/roving-focus'
 import { Chip } from './chip'
-
-/** Web hit-tests the border box; `hitSlop` never grows `elementFromPoint`. */
-const IS_WEB = platform.os === 'web'
 
 /** The hub's "Padding between elements 8dp" as the group's default gap. */
 const CHIP_GROUP_GAP = 8
@@ -31,26 +27,7 @@ export function ChipGroup(props: ChipGroupProps) {
     wrap: props.wrap ?? false,
     disabled: index => props.items[index]?.disabled === true,
   })
-  /**
-   * NOTE: web drops keyboard focus onto the body when a stop loses `focusable`, so refocus after the
-   * commit; a handoff blur (active already moved) must not end the session.
-   */
-  const nodes: (ViewRef | undefined)[] = []
-  let keyboardInside = false
-  effect(() => {
-    const index = roving.active()
-    if (!IS_WEB || !keyboardInside || index < 0)
-      return
-    const node = nodes[index]
-    if (node === undefined)
-      return
-    const timer = setTimeout(() => {
-      if (!keyboardInside || roving.active() !== index)
-        return
-      node.focus()
-    }, 0)
-    cleanup(() => clearTimeout(timer))
-  })
+  const handoff = rovingWebHandoff(roving)
   return (
     <View
       role="group"
@@ -75,30 +52,22 @@ export function ChipGroup(props: ChipGroupProps) {
         {(itemAccessor, index) => {
           const item = itemAccessor
           const { id: _key, ...config } = item()
-          const rovingItem = roving.itemProps(index())
+          const rovingItem = handoff.itemProps(index(), {
+            onFocus: () => item().onFocus?.(),
+            onBlur: () => item().onBlur?.(),
+          })
           const callerRef = config.ref
           return (
             <Chip
               {...config}
               ref={(node) => {
-                nodes[index()] = node
                 rovingItem.ref(node)
                 if (typeof callerRef === 'function')
                   callerRef(node)
               }}
               focusable={roving.isStop(index())}
-              onFocus={() => {
-                keyboardInside = true
-                rovingItem.onFocus()
-                item().onFocus?.()
-              }}
-              onBlur={() => {
-                if (roving.active() !== index())
-                  return
-                keyboardInside = false
-                rovingItem.onBlur()
-                item().onBlur?.()
-              }}
+              onFocus={rovingItem.onFocus}
+              onBlur={rovingItem.onBlur}
             />
           )
         }}

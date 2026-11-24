@@ -10,10 +10,9 @@
  *   OutlinedSegmentedButtonTokens.kt
  */
 
-import type { ViewRef } from 'nsh'
+import { signal } from 'nsh'
 
-import { cleanup, effect, platform, signal } from 'nsh'
-import { rovingFocus } from '../../foundation/roving-focus'
+import { rovingFocus, rovingWebHandoff } from '../../foundation/roving-focus'
 
 export function createSegmentedButtonKeys(input: {
   /** The segment count (the group's items, in order). */
@@ -32,54 +31,11 @@ export function createSegmentedButtonKeys(input: {
     wrap: false,
     disabled: input.disabledAt,
   })
-
-  /**
-   * Web drops the focus onto the body when a stop loses `focusable` (the host
-   * blurs it; `focus()` no-ops until the next tabIndex is set).
-   */
-  const segmentNodes: (ViewRef | undefined)[] = []
+  const handoff = rovingWebHandoff(roving)
   /** The segment whose keyboard focus the layer and ring follow (-1: none). */
   const keyFocus = signal(-1)
-  let keyboardInside = false
-  const onItemFocus = (notify: () => void) => {
-    keyboardInside = true
-    notify()
-  }
-  const onItemBlur = (index: number, notify: () => void) => {
-    if (roving.active() !== index)
-      return
-    keyboardInside = false
-    notify()
-  }
-  effect(() => {
-    const index = roving.active()
-    if (platform.os !== 'web' || !keyboardInside || index < 0)
-      return
-    const node = segmentNodes[index]
-    if (node === undefined)
-      return
-    const timer = setTimeout(() => {
-      if (!keyboardInside || roving.active() !== index)
-        return
-      node.focus()
-    }, 0)
-    cleanup(() => clearTimeout(timer))
-  })
 
-  /** One segment's ref/focus/blur: the roving item's own, plus the node the re-focus effect reads. */
-  const itemProps = (index: number) => {
-    const base = roving.itemProps(index)
-    return {
-      ref: (node: ViewRef) => {
-        base.ref(node)
-        segmentNodes[index] = node
-      },
-      onFocus: () => onItemFocus(base.onFocus),
-      onBlur: () => onItemBlur(index, base.onBlur),
-    }
-  }
-
-  return { roving, keyFocus, itemProps }
+  return { roving, keyFocus, itemProps: handoff.itemProps }
 }
 
 export type SegmentedButtonKeys = ReturnType<typeof createSegmentedButtonKeys>

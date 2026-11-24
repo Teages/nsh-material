@@ -10,8 +10,7 @@
  */
 
 import type { ViewRef } from 'nsh'
-import { cleanup, effect, platform } from 'nsh'
-import { rovingFocus } from '../../foundation/roving-focus'
+import { rovingFocus, rovingWebHandoff } from '../../foundation/roving-focus'
 
 /** What the keyboard layer reads from the model. */
 export interface ButtonGroupKeysInput {
@@ -38,37 +37,7 @@ export function createButtonGroupKeys(input: ButtonGroupKeysInput) {
     wrap: false,
     disabled: input.disabledAt,
   })
-
-  /**
-   * Web drops the focus onto the body when a stop loses `focusable` (the host
-   * blurs it, `focus()` no-ops until the next tabIndex is set).
-   */
-  const segmentNodes: (ViewRef | undefined)[] = []
-  let keyboardInside = false
-  const onItemFocus = (notify: () => void) => {
-    keyboardInside = true
-    notify()
-  }
-  const onItemBlur = (index: number, notify: () => void) => {
-    if (roving.active() !== index)
-      return
-    keyboardInside = false
-    notify()
-  }
-  effect(() => {
-    const index = roving.active()
-    if (platform.os !== 'web' || !keyboardInside || index < 0)
-      return
-    const node = segmentNodes[index]
-    if (node === undefined)
-      return
-    const timer = setTimeout(() => {
-      if (!keyboardInside || roving.active() !== index)
-        return
-      node.focus()
-    }, 0)
-    cleanup(() => clearTimeout(timer))
-  })
+  const handoff = rovingWebHandoff(roving)
 
   /** The trigger's overlay anchor: written by its `ref` callback, read when the menu mounts. */
   const triggerHost: { node: ViewRef | undefined } = { node: undefined }
@@ -77,17 +46,7 @@ export function createButtonGroupKeys(input: ButtonGroupKeysInput) {
     /** Whether item `index` is the group's single Tab stop. */
     isStop: (index: number) => roving.isStop(index),
     /** The `ref`/`onFocus`/`onBlur` item `index` must carry. */
-    itemProps: (index: number) => {
-      const item = roving.itemProps(index)
-      return {
-        ref: (node: ViewRef) => {
-          item.ref(node)
-          segmentNodes[index] = node
-        },
-        onFocus: () => onItemFocus(item.onFocus),
-        onBlur: () => onItemBlur(index, item.onBlur),
-      }
-    },
+    itemProps: handoff.itemProps,
     triggerHost,
   }
 }
