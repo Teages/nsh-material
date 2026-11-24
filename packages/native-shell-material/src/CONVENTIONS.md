@@ -492,6 +492,11 @@ tests/                mirrors src/; no test file lives under src/
   a render layer holds the composition — it calls `./layout`'s pure functions on
   the model's reads; the model holds signals and token/prop reads, and nothing
   that is used by exactly one layer.
+- `src/components/toolbar/action-model.ts` — the toolbar family's common action
+  model, held jointly by `docked-toolbar/` and `floating-toolbar/` because the hub
+  ships one spec (`md.comp.toolbar`): a module of the family, not a component family
+  (no `index.tsx`, no tokens, no suite) that both variants import one-way — neither
+  imports the other's action types; the Docked-only items stay in `docked-toolbar/item-model.ts`.
 - `src/foundation/theme/tokens/*.ts` + `src/components/<family>/tokens.ts` —
   L1 values (the baseline theme's typed token modules; each family's own comp set in its token
   module, referenced by path in the file header). Cross-family reads are

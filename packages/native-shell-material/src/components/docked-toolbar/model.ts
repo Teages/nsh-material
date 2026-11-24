@@ -18,7 +18,7 @@ import type {
   DockedToolbarActionItem,
   DockedToolbarDividerItem,
   DockedToolbarSlotItem,
-} from './shared'
+} from './item-model'
 import type { ToolbarTokenContract } from './tokens'
 import type { DockedToolbarProps } from './types'
 
@@ -28,12 +28,12 @@ import {
   dockedToolbarOverflowCapacity,
   dockedToolbarResolvedDensity,
 } from './geometry'
-import { dockedToolbarJustifyContent, ITEM_CELL } from './layout'
 import {
   isDockedToolbarActionItem,
   isDockedToolbarDividerItem,
   isDockedToolbarSlotItem,
-} from './shared'
+} from './item-model'
+import { dockedToolbarJustifyContent, ITEM_CELL } from './layout'
 
 /** One row of the docked run, after capacity/kind resolution. */
 export type DockedToolbarRunRow

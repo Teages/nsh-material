@@ -40,7 +40,7 @@ export type {
   FloatingToolbarIcon,
   FloatingToolbarItem,
   FloatingToolbarOverflowState,
-} from '../docked-toolbar/shared'
+} from '../toolbar/action-model'
 export { floatingToolbarColors } from './data'
 export { floatingToolbarOverflowCapacity, floatingToolbarScrollEndInset } from './geometry'
 export { floatingToolbarEffectiveExpanded } from './model'

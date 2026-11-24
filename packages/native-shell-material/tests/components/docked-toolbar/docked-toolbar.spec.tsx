@@ -393,7 +393,7 @@ test('token definitions: every leaf is a reference/derive/literal, no legacy row
 // ---------------------------------------------------------------------------
 
 test('item kinds: the guards split a run into actions, slots and dividers', () => {
-  // The pure model rules the renderer and the capacity math share (./shared):
+  // The pure model rules the renderer and the capacity math share (./item-model):
   // only ACTIONS overflow, a slot is the caller's element and a divider is
   // decorative — so capacity and the roving index count actions alone.
   const items = [

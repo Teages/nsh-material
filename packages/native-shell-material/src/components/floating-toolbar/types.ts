@@ -9,7 +9,7 @@
  */
 
 import type { Bounds, JSX } from 'nsh'
-import type { FloatingToolbarItem, FloatingToolbarOverflowState } from '../docked-toolbar/shared'
+import type { FloatingToolbarItem, FloatingToolbarOverflowState } from '../toolbar/action-model'
 
 export type FloatingToolbarVariant = 'standard' | 'vibrant'
 

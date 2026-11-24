@@ -10,7 +10,8 @@
  */
 
 import type { Bounds, JSX } from 'nsh'
-import type { DockedToolbarItem, FloatingToolbarOverflowState } from './shared'
+import type { FloatingToolbarOverflowState } from '../toolbar/action-model'
+import type { DockedToolbarItem } from './item-model'
 
 export type DockedToolbarArrangement = 'start' | 'center' | 'end'
 /** The docked run's density: `"auto"` (default) reads the Material window-size class. */

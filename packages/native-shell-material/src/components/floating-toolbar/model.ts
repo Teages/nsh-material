@@ -13,7 +13,7 @@
 
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { BaseTheme } from '../../foundation/token/material-theme'
-import type { FloatingToolbarItem } from '../docked-toolbar/shared'
+import type { FloatingToolbarItem } from '../toolbar/action-model'
 import type { ToolbarTokenContract } from './tokens'
 import type { FloatingToolbarProps, FloatingToolbarVariant } from './types'
 

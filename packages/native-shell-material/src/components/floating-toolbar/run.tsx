@@ -10,7 +10,7 @@
  */
 
 import type { RovingFocus } from '../../foundation/roving-focus'
-import type { FloatingToolbarItem } from '../docked-toolbar/shared'
+import type { FloatingToolbarItem } from '../toolbar/action-model'
 import type { FloatingToolbarModel } from './model'
 
 import { FloatingToolbarItemCell } from './item'

@@ -10,7 +10,7 @@
  */
 
 import type { ViewRef } from 'nsh'
-import type { DockedToolbarActionItem } from './shared'
+import type { DockedToolbarActionItem } from './item-model'
 import type { ToolbarTokenContract } from './tokens'
 import type { DockedToolbarVariant } from './types'
 

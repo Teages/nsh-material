@@ -1,7 +1,6 @@
 /**
- * The toolbar family's shared action model: one action list for both renderers,
- * since the hub ships one spec (`md.comp.toolbar`). The floating family imports
- * these types from here.
+ * The docked toolbar's own item kinds: per-action emphasis and width, the custom SLOT and the
+ * decorative DIVIDER, over the toolbar family's common action model.
  *
  * References:
  * - .agents/skills/material-design/references/components/toolbars/specs.md
@@ -13,28 +12,7 @@
  */
 
 import type { JSX } from 'nsh'
-import type { IconSource } from '../../foundation/icon'
-
-export type FloatingToolbarIcon = IconSource | JSX.Element
-
-export interface FloatingToolbarItem {
-  id: string
-  /** Shown beside the icon while the floating toolbar is expanded; falls back into the accessible name. */
-  label?: string
-  /** The action's icon: a name (colored per state) or an element (caller owns its color). */
-  icon: FloatingToolbarIcon
-  /**
-   * The item's accessible name — required, since a collapsed pill is icon-only;
-   * falls back to `label`, then the icon name humanized ("arrow-back" → "arrow back").
-   */
-  accessibilityLabel?: string
-}
-
-export interface FloatingToolbarOverflowState {
-  visible: number
-  hidden: number
-  overflow: boolean
-}
+import type { FloatingToolbarItem } from '../toolbar/action-model'
 
 /** A docked action's icon-button emphasis: the button family's `IconButtonVariant`. */
 export type ToolbarActionEmphasis = 'standard' | 'filled' | 'tonal' | 'outlined' | 'tinted'

@@ -10,7 +10,7 @@
  */
 
 import type { JSX, ViewRef } from 'nsh'
-import type { FloatingToolbarIcon, FloatingToolbarItem } from '../docked-toolbar/shared'
+import type { FloatingToolbarIcon, FloatingToolbarItem } from '../toolbar/action-model'
 import type { ToolbarItemInteraction, ToolbarTokenContract } from './tokens'
 import type { FloatingToolbarVariant } from './types'
 

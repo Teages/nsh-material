@@ -14,7 +14,7 @@
  * - .agents/skills/material-3/references/androidx-material3/AppBar.kt
  *   (FlexibleBottomAppBar, BottomAppBarDefaults)
  *
- * NOTE: the run also takes custom SLOTS and decorative DIVIDERS (./shared.ts);
+ * NOTE: the run also takes custom SLOTS and decorative DIVIDERS (./item-model.ts);
  * only ACTIONS overflow, so a slot is never silently dropped. Compact spreads
  * the run evenly (guidelines.md:269) instead of using the `max-spacing` gap,
  * and the actions share ONE Tab stop while a slot's own control keeps its own
@@ -39,6 +39,11 @@ import { DockedToolbarRun } from './run'
 import { bindDockedToolbarScrollExit, EXIT_HIDE_DISTANCE } from './scroll'
 import { TOOLBAR_TOKEN_NAME, TOOLBAR_TOKENS } from './tokens'
 
+export type {
+  FloatingToolbarIcon,
+  FloatingToolbarItem,
+  FloatingToolbarOverflowState,
+} from '../toolbar/action-model'
 export { dockedToolbarColors } from './data'
 export {
   DOCKED_TOOLBAR_COMPACT_MAX_WIDTH,
@@ -46,23 +51,20 @@ export {
   dockedToolbarOverflowCapacity,
   dockedToolbarResolvedDensity,
 } from './geometry'
-export { dockedToolbarJustifyContent } from './layout'
 export {
   isDockedToolbarActionItem,
   isDockedToolbarDividerItem,
   isDockedToolbarSlotItem,
-} from './shared'
+} from './item-model'
 export type {
   DockedToolbarActionItem,
   DockedToolbarDividerItem,
   DockedToolbarItem,
   DockedToolbarSlotItem,
-  FloatingToolbarIcon,
-  FloatingToolbarItem,
-  FloatingToolbarOverflowState,
   ToolbarActionEmphasis,
   ToolbarActionWidth,
-} from './shared'
+} from './item-model'
+export { dockedToolbarJustifyContent } from './layout'
 export * from './tokens'
 export type {
   DockedToolbarArrangement,
