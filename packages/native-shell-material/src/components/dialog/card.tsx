@@ -11,12 +11,12 @@
 import type { DialogModel } from './model'
 
 import { View } from 'nsh'
+import { FocusTrapSentinel } from '../../foundation/focus-sentinel'
 import { cornerRadiusFrom } from '../../foundation/token/read'
 import { Divider } from '../divider'
 import { DialogActions } from './actions'
 import { DialogContent } from './content'
 import { dialogFocusFirst, dialogFocusLast } from './focus'
-import { FocusTrapSentinel } from './focus-trap'
 import { DialogHeadline } from './headline'
 import { renderIconSlot } from './icon-slot'
 

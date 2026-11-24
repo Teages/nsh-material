@@ -14,6 +14,7 @@ import type { SheetBottomTokenContract } from './tokens'
 import type { SheetSurfaceProps } from './types'
 
 import { effect, Scroll, setAccessibilityFocus, View } from 'nsh'
+import { FocusTrapSentinel } from '../../foundation/focus-sentinel'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { sheetContainerSurface } from './data'
@@ -28,23 +29,6 @@ import {
 import { SheetScrim } from './scrim'
 import { createSheetSurfaceModel } from './surface-model'
 import { BOTTOM_SHEET_TOKENS } from './tokens'
-
-/** A Tab stop with no box of its own: Tab off either end of the modal lands here and returns. */
-function FocusTrapSentinel(props: { onFocus: () => void }) {
-  return (
-    <View
-      focusable
-      onFocus={props.onFocus}
-      style={{
-        position: 'absolute',
-        width: 1,
-        height: 1,
-        opacity: 0,
-        pointerEvents: 'none',
-      }}
-    />
-  )
-}
 
 /**
  * The modal surface: scrim + docked sheet. Mounted fresh per open; the scrim fades in and the

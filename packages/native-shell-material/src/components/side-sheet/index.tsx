@@ -6,7 +6,7 @@
  * `data` (resolvers over the token rows), `layout` (placement math), `model` (the reads every layer
  * combines plus the one dismissal path), `motion` (the panel slide, the scrim fade and the exit
  * bookkeeping), `focus` (the open pass and the Tab cycle) and one file per rendered layer
- * (`dock`, `header`, `action-theme`, `actions`, `content`, `focus-trap`, `scrim`, `overlay`,
+ * (`dock`, `header`, `action-theme`, `actions`, `content`, `scrim`, `overlay`,
  * `standard-sheet`). This file owns the mount latch, composes those layers and preserves the
  * family's public surface.
  *
