@@ -21,6 +21,7 @@ function press(position: [number, number], pagePosition: [number, number]): Pres
       alt: false,
       shift: false,
       platform: false,
+      altGraph: false,
     },
     clickCount: 1,
   }

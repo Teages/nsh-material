@@ -42,6 +42,7 @@ export function createScrollFieldGesture(model: ScrollFieldModel, wheel: ScrollF
         alt: false,
         shift: false,
         platform: false,
+        altGraph: false,
       },
       clickCount: 1,
     })

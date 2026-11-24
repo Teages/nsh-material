@@ -9,7 +9,7 @@ Your pre-trained knowledge of **nsh** is likely missing or outdated — it is a 
 
 ## Source of Truth: `source-code/`
 
-This skill vendors the nsh repository as a **git submodule** of the app repo, pinned to tag **v0.5.1**, at `source-code/` (shallow clone, detached HEAD). All paths below resolve against the skill directory. Keep the pin in step with the installed CLI (`nsh --version`): the release notes of a new tag list its breaking changes.
+This skill vendors the nsh repository as a **git submodule** of the app repo, pinned to the `nightly` tag (2026-11-24 tip, `21080f1` — reports as `nsh 0.6.0 (21080f1 nightly 2026-11-24)`, matching the installed CLI), at `source-code/` (shallow clone, detached HEAD). All paths below resolve against the skill directory. Keep the pin in step with the installed CLI (`nsh --version`): the release notes of a new tag list its breaking changes.
 
 If `source-code/` is empty (fresh clone without submodule init):
 
@@ -57,7 +57,16 @@ git add .agents/skills/nsh-development/source-code   # record the new pinned com
 git commit
 ```
 
-Record the new tag in this file so future sessions know the version.
+For a newer `nightly` tip the local tag copy is stale — force-update it, then
+check out the new tip commit:
+
+```bash
+cd source-code
+git fetch --depth 1 origin '+refs/tags/nightly:refs/tags/nightly'
+git checkout --detach nightly
+```
+
+Record the new tag/commit in this file so future sessions know the version.
 
 ## Working on an nsh App (host machine)
 
