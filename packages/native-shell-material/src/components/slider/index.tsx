@@ -20,6 +20,7 @@ import type { SliderTokenContract } from './tokens'
 import type { SliderProps } from './types'
 
 import { effect, View } from 'nsh'
+import { isPointerPress } from '../../foundation/press'
 import { hitSlopForTarget } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { SliderThumbA11y } from './a11y'
@@ -132,15 +133,15 @@ export function Slider(props: SliderProps) {
       onPressDown={(e) => {
         if (props.disabled)
           return
-        // A pointer press, not a keyboard Space/Enter (which carries no point).
-        if (e?.pagePosition)
+        // A pointer press only: one without a pointer carries the origin.
+        if (isPointerPress(e))
           gesture.pinPressedEnd({ x: e.pagePosition.x, y: e.pagePosition.y })
         model.pressed.set(true)
       }}
       onPressUp={() => model.pressed.set(false)}
       onPress={(e) => {
-        // A press with no point must not seek: that point is the origin, which writes min.
-        if (e?.pagePosition)
+        // A press without a pointer carries the origin: seeking there writes min.
+        if (isPointerPress(e))
           gesture.measureAndSeekAt({ x: e.pagePosition.x, y: e.pagePosition.y })
       }}
       style={[

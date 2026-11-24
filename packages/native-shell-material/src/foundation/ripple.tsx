@@ -33,8 +33,9 @@
  * 2. the press point itself (`onPressDown`'s PressEvent.position — nsh
  *    0.4 carries the pointer position on every View press handler, "on
  *    backends that know it"; a mouse press lands here);
- * 3. the host's center (keyboard activation, programmatic presses, and
- *    any backend that reports no position).
+ * 3. the host's center (a press without a pointer — a keyboard or an
+ *    accessibility activation — which `isPointerPress` tells by its page
+ *    point).
  *
  * REDUCED MOTION: the expansion lands at once (progress set to 0.5) and
  * the exit fade keeps playing (foundation/motion's policy); the noise
@@ -64,6 +65,7 @@
 import type { Bounds, GestureResponderEvent, JSX, PressEvent } from 'nsh'
 import { Animated, createAnimatedValue, Easing, reduceMotion, Shader, signal } from 'nsh'
 import { timingTo } from './motion'
+import { isPointerPress } from './press'
 import { withAlpha } from './style'
 
 /** The wave's peak opacity: the pressed state-layer alpha (theme/tokens/sys SYS_STATE). */
@@ -316,16 +318,11 @@ export function createRipple(): RippleApi {
     touchProps: {
       onTouchStart: e => start(e.locationX, e.locationY),
       onPressDown: (e) => {
-        // `position` is typed non-optional but documented "on backends
-        // that know it", so a missing one falls through to the center.
-        const at = e.position
-        if (at) {
-          start(at.x, at.y)
-        }
-        else {
-          const s = size()
-          start(s.width / 2, s.height / 2)
-        }
+        const s = size()
+        const at = isPointerPress(e)
+          ? e.position
+          : { x: s.width / 2, y: s.height / 2 }
+        start(at.x, at.y)
       },
       onPressUp: fade,
       onLayout: ({ bounds }) => size.set({ width: bounds.size.width, height: bounds.size.height }),
