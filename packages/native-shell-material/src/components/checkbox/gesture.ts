@@ -1,7 +1,7 @@
 /**
  * Checkbox's pointer input: the hover/focus signals both layouts track, the row's press handlers,
- * and the circle host's press handlers, which shift the pointer back into the 40dp visual before
- * the ripple reads it.
+ * and the circle host's press handlers, which move the pointer into the 40dp visual before the
+ * ripple reads it.
  *
  * References:
  * - .agents/skills/material-design/references/components/checkbox/{specs,accessibility}.md
@@ -11,7 +11,7 @@
 
 import type { GestureResponderEvent, PressEvent } from 'nsh'
 import type { CheckboxModel } from './model'
-import { checkboxTouchFrame } from './geometry'
+import { checkboxInkInset } from './geometry'
 
 /** The hover/focus state both layouts drive (leave and blur clear it). */
 export function createCheckboxHoverFocus(model: CheckboxModel) {
@@ -46,48 +46,23 @@ export function createCheckboxRowPress(model: CheckboxModel) {
   }
 }
 
-/** The circle host's press: the ripple runs it, the pointer shifted into the 40dp visual on web. */
+/** The 40dp circle's press: the ripple runs it, with the pointer moved into the 40dp visual on web. */
 export function createCheckboxPress(model: CheckboxModel) {
-  const ripple = model.ripple
-  const onTouchStart = (e: GestureResponderEvent) => {
-    if (model.props.disabled)
-      return
-    const visual = model.layerSize()
-    const frame = checkboxTouchFrame(visual)
-    if (!frame) {
-      ripple.touchProps.onTouchStart(e)
-      return
-    }
-    const dx = (frame.width - visual) / 2
-    const dy = (frame.height - visual) / 2
-    ripple.touchProps.onTouchStart({
-      ...e,
-      locationX: e.locationX - dx,
-      locationY: e.locationY - dy,
-    })
+  const pointer = model.ripple.inFrame(() => checkboxInkInset(model.layerSize()))
+  return {
+    onTouchStart: (e: GestureResponderEvent) => {
+      if (!model.props.disabled)
+        pointer.onTouchStart(e)
+    },
+    onPressDown: (e: PressEvent) => {
+      if (model.props.disabled)
+        return
+      model.pressed.set(true)
+      pointer.onPressDown(e)
+    },
+    onPressUp: () => {
+      model.pressed.set(false)
+      model.ripple.touchProps.onPressUp()
+    },
   }
-  const onPressDown = (e: PressEvent) => {
-    if (model.props.disabled)
-      return
-    model.pressed.set(true)
-    const visual = model.layerSize()
-    const frame = checkboxTouchFrame(visual)
-    if (!frame) {
-      ripple.touchProps.onPressDown(e)
-      return
-    }
-    const dx = (frame.width - visual) / 2
-    const dy = (frame.height - visual) / 2
-    ripple.touchProps.onPressDown({
-      ...e,
-      position: e.position
-        ? { x: e.position.x - dx, y: e.position.y - dy }
-        : e.position,
-    })
-  }
-  const onPressUp = () => {
-    model.pressed.set(false)
-    ripple.touchProps.onPressUp()
-  }
-  return { onTouchStart, onPressDown, onPressUp }
 }

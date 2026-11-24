@@ -2,7 +2,8 @@
  * A cross-platform Material ink ripple — the M3 Expressive press wave (the
  * port of Android's expressive patterned ripple to nsh's non-Android
  * platforms, replacing the former solid-circle ink that modeled
- * material-web's <md-ripple>).
+ * material-web's <md-ripple>) — and where a host wires its pressed feedback:
+ * the native `android.ripple` on Android, this ink everywhere else.
  *
  * WHY: M3 renders the PRESSED state as ink from the press point (Android:
  * RippleDrawable — the expressive patterned style is the platform default
@@ -48,26 +49,46 @@
  *
  * CLIPPING is the host's job: give the host `overflow: "hidden"` (its
  * borderRadius — animated or not — then clips the ink); this layer never
- * clips on its own so it cannot fall out of step with a press shape-morph.
+ * clips on its own so it cannot fall out of step with a press shape-morph. A
+ * host that must not clip its own content passes `ink`'s `clip` frame instead,
+ * and the ink is clipped by that frame.
  *
  * ALPHA: the shader outputs straight alpha (the engine premultiplies);
  * the peak is the pressed state-layer alpha over the host's content color.
  *
- * Usage (see button.tsx for the wired example) — unchanged:
+ * Usage (see button.tsx for the wired example):
  *
  *   const ripple = createRipple();
- *   <View role="button" style={{ overflow: "hidden", ... }} {...ripple.touchProps}>
+ *   <View
+ *     role="button"
+ *     style={{ overflow: "hidden", ... }}
+ *     {...ripple.touchProps}
+ *     android={ripple.android({ color: pressedColor, opacity: pressedOpacity })}
+ *   >
  *     {ripple.ink("#ffffff")}
  *     …content…
  *   </View>
+ *
+ * `android` takes the pressed layer's color and its own opacity, and is passed
+ * on every platform (the prop is Android-only, inert elsewhere); `ink` takes
+ * the same color at the pressed state-layer alpha and renders nothing on
+ * Android — so the host's pressed feedback is one call site, not two forks.
+ *
+ * A host whose border box is larger than the box the ink draws in (the web
+ * 48dp target, grown because `hitSlop` never grows `elementFromPoint`) takes
+ * `ripple.inFrame(inset)`'s two handlers in place of the matching
+ * `touchProps`: they subtract the inset from the press point, so the ink still
+ * starts where the finger is on the drawn box.
  */
 
-import type { Bounds, GestureResponderEvent, JSX, PressEvent } from 'nsh'
-import { Animated, createAnimatedValue, Easing, reduceMotion, Shader, signal } from 'nsh'
+import type { Bounds, GestureResponderEvent, JSX, PressEvent, ViewStyle } from 'nsh'
+import { Animated, createAnimatedValue, Easing, platform, reduceMotion, Shader, signal, View } from 'nsh'
 import { timingTo } from './motion'
 import { isPointerPress } from './press'
 import { withAlpha } from './style'
 
+/** Android's pressed feedback is the native ripple; the other platforms render the ink. */
+const IS_ANDROID = platform.os === 'android'
 /** The wave's peak opacity: the pressed state-layer alpha (theme/tokens/sys SYS_STATE). */
 const PRESSED_ALPHA = 0.1
 /** Enter duration (ms): progress 0 → 0.5 (AOSP RippleAnimationSession). */
@@ -239,9 +260,44 @@ export interface RippleApi {
    * The ink overlay element — render it as the FIRST child of the host,
    * under the content. `color` is the ink color (the host's content
    * color); the peak opacity is the pressed state-layer alpha. Null until
-   * the first press mounts the layer.
+   * the first press mounts the layer, and null on Android, where the native
+   * ripple is the pressed feedback. `clip` wraps it in a clipping view that
+   * is in the tree from mount (a host that cannot clip its own content).
    */
-  ink: (color: string) => JSX.Element
+  ink: (color: string, clip?: ViewStyle) => JSX.Element
+  /**
+   * Android's native ripple for a pressed layer, as the host's `android`
+   * prop: the layer's color at its own opacity, over the host's content.
+   * Inert off Android, so it is passed unconditionally.
+   */
+  android: (layer: { color: string, opacity: number }) => { ripple: { color: string, foreground: boolean } }
+  /**
+   * The point-carrying handlers for a host whose border box is larger than
+   * the box the ink draws in: `inset` is how far the ink's frame sits in from
+   * the host's edges, and an undefined inset passes the event through.
+   */
+  inFrame: (inset: () => { x: number, y: number } | undefined) => {
+    onTouchStart: (e: GestureResponderEvent) => void
+    onPressDown: (e: PressEvent) => void
+  }
+}
+
+/** `e` with its touch point moved into the ink's frame. */
+function touchInFrame(e: GestureResponderEvent, inset: { x: number, y: number }): GestureResponderEvent {
+  return { ...e, locationX: e.locationX - inset.x, locationY: e.locationY - inset.y }
+}
+
+/**
+ * `e` with its press point moved into the ink's frame. `pagePosition` stays the
+ * host's: it is what tells a pointer press from one without a pointer.
+ */
+function pressInFrame(e: PressEvent, inset: { x: number, y: number }): PressEvent {
+  return {
+    ...e,
+    position: e.position
+      ? { x: e.position.x - inset.x, y: e.position.y - inset.y }
+      : e.position,
+  }
 }
 
 /**
@@ -314,48 +370,80 @@ export function createRipple(): RippleApi {
       go()
   }
 
-  return {
-    touchProps: {
-      onTouchStart: e => start(e.locationX, e.locationY),
-      onPressDown: (e) => {
-        const s = size()
-        const at = isPointerPress(e)
-          ? e.position
-          : { x: s.width / 2, y: s.height / 2 }
-        start(at.x, at.y)
-      },
-      onPressUp: fade,
-      onLayout: ({ bounds }) => size.set({ width: bounds.size.width, height: bounds.size.height }),
-    },
-    ink: (color) => {
-      if (!mounted())
-        return null
-      // All reads are inside this JSX expression — reactive per press and
-      // per layout.
-      const o = origin()
+  const touchProps = {
+    onTouchStart: (e: GestureResponderEvent) => start(e.locationX, e.locationY),
+    onPressDown: (e: PressEvent) => {
       const s = size()
-      const x = o?.x ?? s.width / 2
-      const y = o?.y ?? s.height / 2
-      return (
-        <Shader
-          source={WAVE_WGSL}
-          uniforms={{
-            touch: [x, y],
-            progress,
-            phase,
-            half_diag: Math.hypot(s.width, s.height) / 2,
-            tint: withAlpha(color, PRESSED_ALPHA),
-          }}
-          style={{
-            pointerEvents: 'none',
-            position: 'absolute',
-            left: 0,
-            top: 0,
-            width: s.width,
-            height: s.height,
-          }}
-        />
-      )
+      const at = isPointerPress(e)
+        ? e.position
+        : { x: s.width / 2, y: s.height / 2 }
+      start(at.x, at.y)
     },
+    onPressUp: fade,
+    onLayout: ({ bounds }: { bounds: Bounds }) => size.set({ width: bounds.size.width, height: bounds.size.height }),
+  }
+
+  const ink = (color: string): JSX.Element => {
+    if (!mounted())
+      return null
+    // All reads are inside this JSX expression — reactive per press and
+    // per layout.
+    const o = origin()
+    const s = size()
+    const x = o?.x ?? s.width / 2
+    const y = o?.y ?? s.height / 2
+    return (
+      <Shader
+        source={WAVE_WGSL}
+        uniforms={{
+          touch: [x, y],
+          progress,
+          phase,
+          half_diag: Math.hypot(s.width, s.height) / 2,
+          tint: withAlpha(color, PRESSED_ALPHA),
+        }}
+        style={{
+          pointerEvents: 'none',
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width: s.width,
+          height: s.height,
+        }}
+      />
+    )
+  }
+
+  return {
+    touchProps,
+    android: layer => ({
+      ripple: {
+        color: withAlpha(layer.color, layer.opacity),
+        foreground: true,
+      },
+    }),
+    ink: (color, clip) => {
+      if (IS_ANDROID)
+        return null
+      // The clip frame is in the tree from mount, the shader joins it on the
+      // first press.
+      return clip
+        ? <View style={clip}>{ink(color)}</View>
+        : ink(color)
+    },
+    inFrame: inset => ({
+      onTouchStart: (e) => {
+        const i = inset()
+        touchProps.onTouchStart(i
+          ? touchInFrame(e, i)
+          : e)
+      },
+      onPressDown: (e) => {
+        const i = inset()
+        touchProps.onPressDown(i
+          ? pressInFrame(e, i)
+          : e)
+      },
+    }),
   }
 }

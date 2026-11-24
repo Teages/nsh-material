@@ -27,22 +27,23 @@ export function createIconButtonGesture(input: {
   visualSize: () => { width: number, height: number }
 }) {
   const { props, state } = input
+  /** The ink draws on the drawn box, which the web's 48dp host insets; native draws on the host itself. */
+  const pointer = input.ripple.inFrame(() => {
+    if (platform.os !== 'web')
+      return undefined
+    const visual = input.visualSize()
+    const frame = iconButtonTouchFrame(visual.width, visual.height)
+    return {
+      x: (frame.width - visual.width) / 2,
+      y: (frame.height - visual.height) / 2,
+    }
+  })
   return {
     onTouchStart: (e: GestureResponderEvent) => {
       if (props.disabled)
         return
       input.captureRippleLayer()
-      if (platform.os !== 'web') {
-        input.ripple.touchProps.onTouchStart(e)
-        return
-      }
-      const visual = input.visualSize()
-      const frame = iconButtonTouchFrame(visual.width, visual.height)
-      input.ripple.touchProps.onTouchStart({
-        ...e,
-        locationX: e.locationX - (frame.width - visual.width) / 2,
-        locationY: e.locationY - (frame.height - visual.height) / 2,
-      })
+      pointer.onTouchStart(e)
     },
     onMouseEnter: () => {
       if (!props.disabled)
@@ -68,20 +69,7 @@ export function createIconButtonGesture(input: {
         return
       input.captureRippleLayer()
       state.pressed.set(true)
-      if (platform.os !== 'web') {
-        input.ripple.touchProps.onPressDown(e)
-        return
-      }
-      const visual = input.visualSize()
-      const frame = iconButtonTouchFrame(visual.width, visual.height)
-      const dx = (frame.width - visual.width) / 2
-      const dy = (frame.height - visual.height) / 2
-      input.ripple.touchProps.onPressDown({
-        ...e,
-        position: e.position
-          ? { x: e.position.x - dx, y: e.position.y - dy }
-          : e.position,
-      })
+      pointer.onPressDown(e)
     },
     onPressUp: () => {
       state.pressed.set(false)

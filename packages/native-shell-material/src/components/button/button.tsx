@@ -16,7 +16,7 @@ import type { ButtonProps } from './types'
 
 import { computed, platform, Text, View } from 'nsh'
 import { createRipple } from '../../foundation/ripple'
-import { hitSlopForTarget, stateLayerBackground, withAlpha } from '../../foundation/style'
+import { hitSlopForTarget, stateLayerBackground } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom } from '../../foundation/token/read'
@@ -113,12 +113,7 @@ export function Button(props: ButtonProps) {
       hitSlop={hitSlopForTarget(sz.container.height(), sz.container.height())}
       testID={props.testID}
       {...gesture}
-      android={{
-        ripple: {
-          color: withAlpha(ink.layer().color, ink.layer().opacity),
-          foreground: true,
-        },
-      }}
+      android={ripple.android(ink.layer())}
       class={props.class}
       style={buttonRootStyle({
         height: sz.container.height(),
@@ -161,9 +156,7 @@ export function Button(props: ButtonProps) {
         boxShadow: 'none',
       }}
     >
-      {IS_ANDROID
-        ? null
-        : ripple.ink(ink.layer().color)}
+      {ripple.ink(ink.layer().color)}
       {props.loading
         ? (
             <LoadingSlot

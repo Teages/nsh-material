@@ -14,8 +14,7 @@ import { hitSlopForTarget } from '../../foundation/style'
 import { CheckboxBox } from './box'
 import { checkboxTouchFrame } from './geometry'
 import { createCheckboxHoverFocus, createCheckboxPress } from './gesture'
-import { checkboxInk } from './ink'
-import { checkboxCircleFrame, checkboxFocusIndicator, checkboxWebHostFrame } from './layout'
+import { checkboxCircleFrame, checkboxFocusIndicator, checkboxInkFrame, checkboxWebHostFrame } from './layout'
 
 /** The one-control circle (native) or hit box (web) around the box. */
 export function CheckboxHost(props: { model: CheckboxModel }) {
@@ -44,12 +43,10 @@ export function CheckboxHost(props: { model: CheckboxModel }) {
       onLayout={webFrame
         ? undefined
         : m.ripple.touchProps.onLayout}
-      android={{
-        ripple: {
-          color: m.rippleColor(),
-          foreground: true,
-        },
-      }}
+      android={m.ripple.android({
+        color: m.pressedLayer(),
+        opacity: m.pressedLayerOpacity(),
+      })}
       class={m.props.class}
       style={[
         webFrame
@@ -88,13 +85,13 @@ export function CheckboxHost(props: { model: CheckboxModel }) {
                   : { outlineStyle: 'none' as const }),
               }}
             >
-              {checkboxInk(m.pressedLayer(), m.layerShape(), m.ripple)}
+              {m.ripple.ink(m.pressedLayer(), checkboxInkFrame(m.layerShape()))}
               <CheckboxBox model={m} />
             </View>
           )
         : (
             <>
-              {checkboxInk(m.pressedLayer(), m.layerShape(), m.ripple)}
+              {m.ripple.ink(m.pressedLayer(), checkboxInkFrame(m.layerShape()))}
               <CheckboxBox model={m} />
             </>
           )}

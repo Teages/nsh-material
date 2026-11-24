@@ -3,10 +3,10 @@
  * 48dp labelled row; boolean and `"mixed"` states, an error set, and the
  * androidx Expressive rounded-strokes check.
  *
- * The family is split by layer: `types` (props + colour types), `geometry` (the check polyline and
- * the web hit frame), `layout` (pure placement math), `data` (the token resolvers), `motion` (the
- * two springs), `model` (signals + the reads they combine with), `gesture` (pointer input), `ink`
- * (the non-Android press ink) and one file per rendered layer (`mark`, `box`, `row`, `host`). This
+ * The family is split by layer: `types` (props + colour types), `geometry` (the check polyline, the
+ * web hit frame and the ink frame's inset), `layout` (pure placement math), `data` (the token
+ * resolvers), `motion` (the two springs), `model` (signals + the reads they combine with),
+ * `gesture` (pointer input) and one file per rendered layer (`mark`, `box`, `row`, `host`). This
  * file binds the context, chooses the row or the host, and is the family's public entry.
  *
  * References:

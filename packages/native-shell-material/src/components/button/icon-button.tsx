@@ -16,7 +16,7 @@ import type { IconButtonProps } from './types'
 
 import { computed, platform, signal, View } from 'nsh'
 import { createRipple } from '../../foundation/ripple'
-import { hitSlopForTarget, stateLayerBackground, withAlpha } from '../../foundation/style'
+import { hitSlopForTarget, stateLayerBackground } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom } from '../../foundation/token/read'
@@ -128,12 +128,7 @@ export function IconButton(props: IconButtonProps) {
         : hitSlopForTarget(geo().width, geo().row.container.height())}
       testID={props.testID}
       {...gesture}
-      android={{
-        ripple: {
-          color: withAlpha(ink.layer().color, ink.layer().opacity),
-          foreground: true,
-        },
-      }}
+      android={ripple.android(ink.layer())}
       class={props.class}
       style={platform.os === 'web'
         ? iconButtonTouchStyle(iconButtonTouchFrame(visualSize().width, visualSize().height))
@@ -166,17 +161,13 @@ export function IconButton(props: IconButtonProps) {
                 webFaceState(),
               ]}
             >
-              {IS_ANDROID
-                ? null
-                : ripple.ink(ink.layer().color)}
+              {ripple.ink(ink.layer().color)}
               {renderIconSlot(iconState().icon, geo().row.icon.size(), colors().content, iconState().strokeWidth, iconState().filled)}
             </View>
           )
         : (
             <>
-              {IS_ANDROID
-                ? null
-                : ripple.ink(ink.layer().color)}
+              {ripple.ink(ink.layer().color)}
               {renderIconSlot(iconState().icon, geo().row.icon.size(), colors().content, iconState().strokeWidth, iconState().filled)}
             </>
           )}

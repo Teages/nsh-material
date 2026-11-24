@@ -1,6 +1,6 @@
 /**
  * The Checkbox's pure value math: the androidx `drawCheck` polyline and its stroke constants, the
- * indeterminate dash's size, and the web press host's 48dp frame.
+ * indeterminate dash's size, and the web press host's 48dp frame with the ink frame's inset in it.
  *
  * References:
  * - .agents/skills/material-design/references/components/checkbox/{specs,accessibility}.md
@@ -73,4 +73,12 @@ export function checkboxTouchFrame(visual: number): CheckboxTouchFrame | undefin
     marginBottom: inset,
     marginLeft: inset,
   }
+}
+
+/** How far the ink's 40dp frame sits inside that grown host, or `undefined` when they coincide. */
+export function checkboxInkInset(visual: number): { x: number, y: number } | undefined {
+  const frame = checkboxTouchFrame(visual)
+  return frame
+    ? { x: (frame.width - visual) / 2, y: (frame.height - visual) / 2 }
+    : undefined
 }

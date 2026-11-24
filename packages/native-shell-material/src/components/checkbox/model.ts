@@ -138,7 +138,7 @@ export function createCheckboxModel(
     : undefined
   const markColor = () => colors().mark
   const pressedLayer = () => colors().pressedLayer
-  const rippleColor = () => withAlpha(colors().pressedLayer, colors().pressedLayerOpacity)
+  const pressedLayerOpacity = () => colors().pressedLayerOpacity
 
   /** An explicit `accessibilityLabel` wins, else the visible label, else "Checkbox". */
   const controlName = () => props.accessibilityLabel ?? props.label ?? 'Checkbox'
@@ -178,7 +178,7 @@ export function createCheckboxModel(
     rowLayer,
     markColor,
     pressedLayer,
-    rippleColor,
+    pressedLayerOpacity,
     controlName,
     controlState,
     controlHint,
