@@ -40,6 +40,7 @@ import {
   EASING_EMPHASIZED_DECELERATE,
   ENTER_EXIT_SCALE,
   SKELETON_PULSE,
+  specFromCurrent,
   TRANSITION_CONTAINER,
   TRANSITION_ENTER,
   TRANSITION_EXIT,
@@ -192,7 +193,15 @@ export function createPresence(): Presence {
     present.set(true)
     // A re-enter during an exit resumes from the current frame (no reset snap).
     phase.set('entering')
-    const { finished } = await element.play({ ...TRANSITION_ENTER })
+    // A timing motion starts at its FIRST keyframe — "a jump, as in CSS"
+    // (crates/nsh-core/src/animation/motion.rs, website/docs/animation.md) — so
+    // both plays here re-target that keyframe to the frame the element holds:
+    // an interrupted presence continues, it does not snap to the spec's opening one.
+    const spec = await specFromCurrent(element, TRANSITION_ENTER)
+    // The read is a turn of its own: a request that superseded this one must not play.
+    if (disposed || mine !== generation)
+      return false
+    const { finished } = await element.play(spec)
     if (disposed || mine !== generation)
       return false
     if (finished)
@@ -205,7 +214,11 @@ export function createPresence(): Presence {
       return false
     const mine = ++generation
     phase.set('exiting')
-    const { finished } = await element.play({ ...TRANSITION_EXIT })
+    const spec = await specFromCurrent(element, TRANSITION_EXIT)
+    // The read is a turn of its own: a request that superseded this one must not play.
+    if (disposed || mine !== generation)
+      return false
+    const { finished } = await element.play(spec)
     if (disposed || mine !== generation)
       return false
     if (finished) {
