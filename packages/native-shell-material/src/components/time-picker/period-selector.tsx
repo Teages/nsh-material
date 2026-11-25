@@ -79,6 +79,11 @@ export function PeriodSelector(props: {
           ? props.colors.selectedLabel
           : props.colors.unselectedLabel
     const ripple = ripples[half]
+    /** The press feedback's one layer: this half's label at the pressed rate. */
+    const inkLayer = () => ({
+      color: layer(),
+      opacity: stateLayerOpacityFrom(md, 'pressed'),
+    })
     return (
       <View
         role="radio"
@@ -117,12 +122,7 @@ export function PeriodSelector(props: {
         }}
         onPressUp={ripple.touchProps.onPressUp}
         onLayout={ripple.touchProps.onLayout}
-        android={{
-          ripple: {
-            color: withAlpha(layer(), stateLayerOpacityFrom(md, 'pressed')),
-            foreground: true,
-          },
-        }}
+        android={ripple.android(inkLayer())}
         style={{
           flex: 1,
           alignItems: 'center',
@@ -146,7 +146,7 @@ export function PeriodSelector(props: {
       >
         {IS_ANDROID
           ? null
-          : ripple.ink(layer())}
+          : ripple.ink(inkLayer())}
         <Text style={[
           props.labelType(),
           {

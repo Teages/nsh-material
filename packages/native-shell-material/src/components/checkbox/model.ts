@@ -12,7 +12,7 @@
  */
 
 import type { Motion } from 'nsh'
-import type { RippleApi } from '../../foundation/ripple'
+import type { PressedLayer, RippleApi } from '../../foundation/ripple'
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { CheckboxFocusRing } from './data'
@@ -137,8 +137,11 @@ export function createCheckboxModel(
     ? layerColor()
     : undefined
   const markColor = () => colors().mark
-  const pressedLayer = () => colors().pressedLayer
-  const pressedLayerOpacity = () => colors().pressedLayerOpacity
+  /** The host's pressed layer: the one value the native ripple and the ink both paint. */
+  const inkLayer = (): PressedLayer => ({
+    color: colors().pressedLayer,
+    opacity: colors().pressedLayerOpacity,
+  })
 
   /** An explicit `accessibilityLabel` wins, else the visible label, else "Checkbox". */
   const controlName = () => props.accessibilityLabel ?? props.label ?? 'Checkbox'
@@ -177,8 +180,7 @@ export function createCheckboxModel(
     layerColor,
     rowLayer,
     markColor,
-    pressedLayer,
-    pressedLayerOpacity,
+    inkLayer,
     controlName,
     controlState,
     controlHint,

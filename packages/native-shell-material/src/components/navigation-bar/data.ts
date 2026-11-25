@@ -12,6 +12,7 @@
  */
 
 import type { IconSource } from '../../foundation/icon'
+import type { PressedLayer } from '../../foundation/ripple'
 import type {
   AnimatedColor,
   ComponentTokenTree,
@@ -67,9 +68,8 @@ export function navigationBarItemColors(
   icon: StaticColor
   /** One label row serves both item positions; the disabled dim is a string. */
   label: AnimatedColor
-  stateLayer: StaticColor
-  /** `stateLayer` at the pressed alpha (native ripple / ported ink). */
-  ripple: string
+  /** The press feedback's one layer: the pressed row's state layer. */
+  pressed: PressedLayer
   /** The state layers pre-blended over the bar fill (theme stateLayerBackground semantics). */
   hoverBackground: string
   focusBackground: string
@@ -88,15 +88,14 @@ export function navigationBarItemColors(
   // Translucent, so a selected pill shows through; an opaque blend would hide it.
   const hoverOverlay = withAlpha(hovered.color, hovered.opacity)
   const focusOverlay = withAlpha(focused.color, focused.opacity)
-  const ripple = withAlpha(pressed.color, pressed.opacity)
+
   if (state.disabled) {
     // androidx dims the unselected content colors to 0.38; the indicator stays undimmed.
     return {
       indicator: tokens.item.active.indicator.color(),
       icon: tokens.item.disabled.icon.color(),
       label: tokens.item.disabled.labelText.color(),
-      stateLayer: pressed.color,
-      ripple,
+      pressed,
       hoverBackground,
       focusBackground,
       hoverOverlay,
@@ -111,8 +110,7 @@ export function navigationBarItemColors(
     label: selected
       ? tokens.item.active.labelText.color()
       : tokens.item.inactive.labelText.color(),
-    stateLayer: pressed.color,
-    ripple,
+    pressed,
     hoverBackground,
     focusBackground,
     hoverOverlay,
@@ -144,14 +142,12 @@ export function baselineItemColors(
   const focusBackground = blend(container, focused.color, focused.opacity)
   const hoverOverlay = withAlpha(hovered.color, hovered.opacity)
   const focusOverlay = withAlpha(focused.color, focused.opacity)
-  const ripple = withAlpha(pressed.color, pressed.opacity)
   if (state.disabled) {
     return {
       indicator: tokens.activeIndicator.color(),
       icon: tokens.disabled.icon.color(),
       label: tokens.disabled.labelText.color(),
-      stateLayer: pressed.color,
-      ripple,
+      pressed,
       hoverBackground,
       focusBackground,
       hoverOverlay,
@@ -166,8 +162,7 @@ export function baselineItemColors(
     label: selected
       ? tokens.active.labelText.color()
       : tokens.inactive.labelText.color(),
-    stateLayer: pressed.color,
-    ripple,
+    pressed,
     hoverBackground,
     focusBackground,
     hoverOverlay,

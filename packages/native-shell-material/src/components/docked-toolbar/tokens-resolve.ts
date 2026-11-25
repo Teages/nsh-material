@@ -11,6 +11,7 @@
  *   {DockedToolbarTokens.kt,FloatingToolbarTokens.kt}
  */
 
+import type { PressedLayer } from '../../foundation/ripple'
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { STATE_KEY } from './tokens-colors'
 import type { ToolbarColorSetTokenContract } from './tokens-contract'
@@ -32,12 +33,10 @@ export interface ToolbarResolvedItemColors {
   readonly content: string
   /** The label-text color for the live interaction (disabled: on-surface @0.38). */
   readonly label: string
-  /** The pressed state-layer color (the ripple ink). */
-  readonly stateLayer: string
   readonly hoverBackground: string
   readonly focusBackground: string
-  /** The pressed layer at its own opacity (the Android ripple color). */
-  readonly ripple: string
+  /** The press feedback's one layer: the pressed row, ink and native ripple alike. */
+  readonly pressed: PressedLayer
 }
 
 export type ToolbarColorSetTree = ComponentTokenTree<ToolbarColorSetTokenContract>
@@ -93,8 +92,10 @@ export function resolveToolbarItemColors(
     layerColor('focused'),
     layerOpacity('focused'),
   )
-  const pressedColor = layerColor('pressed')
-  const ripple = withAlpha(pressedColor, layerOpacity('pressed'))
+  const pressed: PressedLayer = {
+    color: layerColor('pressed'),
+    opacity: layerOpacity('pressed'),
+  }
   if (state.disabled) {
     return {
       container,
@@ -102,20 +103,18 @@ export function resolveToolbarItemColors(
       // override of either leaf reaches the painted value.
       content: withAlpha(set.disabled.icon.color(), set.disabled.icon.opacity()),
       label: withAlpha(set.disabled.labelText.color(), set.disabled.labelText.opacity()),
-      stateLayer: pressedColor,
       hoverBackground,
       focusBackground,
-      ripple,
+      pressed,
     }
   }
   return {
     container,
     content: icon,
     label,
-    stateLayer: pressedColor,
     hoverBackground,
     focusBackground,
-    ripple,
+    pressed,
   }
 }
 

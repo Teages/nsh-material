@@ -73,9 +73,7 @@ export function SnackbarAction(props: {
         ripple.touchProps.onPressUp()
       }}
       onLayout={ripple.touchProps.onLayout}
-      android={{
-        ripple: { color: props.colors().actionRipple, foreground: true },
-      }}
+      android={ripple.android(props.colors().actionPressed)}
       style={snackbarActionTarget()}
       hoverStyle={{ backgroundColor: props.colors().actionHover }}
       focusStyle={{ backgroundColor: props.colors().actionFocus }}
@@ -90,7 +88,7 @@ export function SnackbarAction(props: {
       {/* The pressed ink (non-Android), clipped by this view's frame. */}
       {IS_ANDROID
         ? null
-        : ripple.ink(props.colors().actionLayer)}
+        : ripple.ink(props.colors().actionPressed)}
       {/* label-large. */}
       <Text style={[
         props.tokens.action.labelText.type(),

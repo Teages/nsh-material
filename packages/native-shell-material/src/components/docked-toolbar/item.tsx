@@ -181,12 +181,7 @@ export function DockedToolbarActionCell(props: {
         ripple.touchProps.onLayout({ bounds })
         props.onItemLayout?.(props.item().id, bounds)
       }}
-      android={{
-        ripple: {
-          color: colors().ripple,
-          foreground: true,
-        },
-      }}
+      android={ripple.android(colors().pressed)}
       style={dockedToolbarActionCell({
         trailingSpace: props.trailingSpace(),
         container: colors().container,
@@ -205,7 +200,7 @@ export function DockedToolbarActionCell(props: {
         : null}
       {IS_ANDROID
         ? null
-        : ripple.ink(colors().stateLayer)}
+        : ripple.ink(colors().pressed)}
       {isIconSource(props.item().icon)
         ? (
             <Icon

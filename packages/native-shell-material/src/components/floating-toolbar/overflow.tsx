@@ -71,12 +71,7 @@ export function FloatingToolbarOverflowTrigger(props: {
         onPressDown={ripple.touchProps.onPressDown}
         onPressUp={ripple.touchProps.onPressUp}
         onLayout={ripple.touchProps.onLayout}
-        android={{
-          ripple: {
-            color: colors().ripple,
-            foreground: true,
-          },
-        }}
+        android={ripple.android(colors().pressed)}
         style={floatingToolbarOverflowCell(colors().container)}
         focusStyle={{ backgroundColor: colors().focusBackground }}
       >
@@ -89,7 +84,7 @@ export function FloatingToolbarOverflowTrigger(props: {
           : null}
         {IS_ANDROID
           ? null
-          : ripple.ink(colors().stateLayer)}
+          : ripple.ink(colors().pressed)}
         <Icon name="more-vert" size={ITEM_ICON_SIZE} color={colors().content} />
       </View>
       <Menu

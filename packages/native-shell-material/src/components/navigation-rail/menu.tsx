@@ -46,9 +46,7 @@ export function NavigationRailMenuButton(props: {
       onPress={() => props.menu.onClick?.()}
       testID={props.testID}
       {...ripple.touchProps}
-      android={{
-        ripple: { color: colors().ripple, foreground: true },
-      }}
+      android={ripple.android(colors().pressed)}
       style={{
         width: 48,
         height: 48,
@@ -62,7 +60,7 @@ export function NavigationRailMenuButton(props: {
     >
       {IS_ANDROID
         ? null
-        : ripple.ink(colors().stateLayer)}
+        : ripple.ink(colors().pressed)}
       {navigationRailIconSlot(
         props.expanded && props.menu.expandedIcon !== undefined
           ? props.menu.expandedIcon

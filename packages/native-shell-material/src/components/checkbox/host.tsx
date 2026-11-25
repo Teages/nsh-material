@@ -43,10 +43,7 @@ export function CheckboxHost(props: { model: CheckboxModel }) {
       onLayout={webFrame
         ? undefined
         : m.ripple.touchProps.onLayout}
-      android={m.ripple.android({
-        color: m.pressedLayer(),
-        opacity: m.pressedLayerOpacity(),
-      })}
+      android={m.ripple.android(m.inkLayer())}
       class={m.props.class}
       style={[
         webFrame
@@ -85,13 +82,13 @@ export function CheckboxHost(props: { model: CheckboxModel }) {
                   : { outlineStyle: 'none' as const }),
               }}
             >
-              {m.ripple.ink(m.pressedLayer(), checkboxInkFrame(m.layerShape()))}
+              {m.ripple.ink(m.inkLayer(), checkboxInkFrame(m.layerShape()))}
               <CheckboxBox model={m} />
             </View>
           )
         : (
             <>
-              {m.ripple.ink(m.pressedLayer(), checkboxInkFrame(m.layerShape()))}
+              {m.ripple.ink(m.inkLayer(), checkboxInkFrame(m.layerShape()))}
               <CheckboxBox model={m} />
             </>
           )}

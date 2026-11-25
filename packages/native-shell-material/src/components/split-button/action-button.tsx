@@ -68,7 +68,7 @@ export function SplitButtonAction(props: { model: SplitButtonModel }) {
       {/* The pressed ink (non-Android); Android draws the native ripple. */}
       {IS_ANDROID
         ? null
-        : ripple.ink(m.colors().stateLayer)}
+        : ripple.ink(m.pressedLayer())}
       {renderIconSlot(m.props.icon, m.iconSize(), m.contentColor())}
       {m.props.label != null
         ? (
@@ -143,12 +143,7 @@ export function SplitButtonAction(props: { model: SplitButtonModel }) {
       onLayout={outset() > 0
         ? undefined
         : ripple.touchProps.onLayout}
-      android={{
-        ripple: {
-          color: m.rippleColor(),
-          foreground: true,
-        },
-      }}
+      android={ripple.android(m.pressedLayer())}
       style={outset() > 0
         ? webTargetBox(m.height(), outset())
         : [

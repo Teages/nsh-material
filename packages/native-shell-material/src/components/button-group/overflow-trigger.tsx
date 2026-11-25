@@ -13,7 +13,7 @@ import type { ButtonGroupModel } from './model'
 import { platform, View } from 'nsh'
 import { Icon } from '../../foundation/icon'
 import { createRipple } from '../../foundation/ripple'
-import { stateLayerBackground, withAlpha } from '../../foundation/style'
+import { stateLayerBackground } from '../../foundation/style'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom, cornerRadiusFrom, stateLayerOpacityFrom } from '../../foundation/token/read'
 import { axisSlop, buttonGroupChrome } from './chrome'
@@ -33,6 +33,11 @@ export function ButtonGroupOverflowTrigger(props: { model: ButtonGroupModel }) {
   /** The trigger's item index: the last row, after the visible options. */
   const at = () => m.groupItems() - 1
   const item = () => m.itemProps(at())
+  /** The press feedback's one layer: the item rows paint at the sys pressed rate. */
+  const inkLayer = () => ({
+    color: colors().stateLayer,
+    opacity: stateLayerOpacityFrom(md, 'pressed'),
+  })
 
   const segment = (
     <View
@@ -57,12 +62,7 @@ export function ButtonGroupOverflowTrigger(props: { model: ButtonGroupModel }) {
       onPressUp={() => ripple.touchProps.onPressUp()}
       onLayout={ripple.touchProps.onLayout}
       onPress={() => m.overflowOpen.update(open => !open)}
-      android={{
-        ripple: {
-          color: withAlpha(colors().stateLayer, stateLayerOpacityFrom(md, 'pressed')),
-          foreground: true,
-        },
-      }}
+      android={ripple.android(inkLayer())}
       style={[
         {
           ...buttonGroupChrome({
@@ -111,7 +111,7 @@ export function ButtonGroupOverflowTrigger(props: { model: ButtonGroupModel }) {
     >
       {IS_ANDROID
         ? null
-        : ripple.ink(colors().stateLayer)}
+        : ripple.ink(inkLayer())}
       <Icon name="more-vert" size={m.s().iconSize} color={colors().icon} />
     </View>
   )

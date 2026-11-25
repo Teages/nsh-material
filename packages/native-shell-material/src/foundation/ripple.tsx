@@ -54,25 +54,29 @@
  * and the ink is clipped by that frame.
  *
  * ALPHA: the shader outputs straight alpha (the engine premultiplies);
- * the peak is the pressed state-layer alpha over the host's content color.
+ * the peak is the host's pressed state layer — the layer's own color at the
+ * opacity its pressed row carries, the same row the native ripple takes. A
+ * theme override of that row therefore reaches the pressed feedback on every
+ * platform.
  *
  * Usage (see button.tsx for the wired example):
  *
  *   const ripple = createRipple();
+ *   const pressed = { color: pressedColor, opacity: pressedOpacity };
  *   <View
  *     role="button"
  *     style={{ overflow: "hidden", ... }}
  *     {...ripple.touchProps}
- *     android={ripple.android({ color: pressedColor, opacity: pressedOpacity })}
+ *     android={ripple.android(pressed)}
  *   >
- *     {ripple.ink("#ffffff")}
+ *     {ripple.ink(pressed)}
  *     …content…
  *   </View>
  *
- * `android` takes the pressed layer's color and its own opacity, and is passed
- * on every platform (the prop is Android-only, inert elsewhere); `ink` takes
- * the same color at the pressed state-layer alpha and renders nothing on
- * Android — so the host's pressed feedback is one call site, not two forks.
+ * The host passes ONE pressed layer: `android` paints it as the native ripple
+ * (the prop is Android-only, inert elsewhere) and `ink` paints the same layer
+ * and renders nothing on Android — so a host's pressed feedback is one call
+ * site and one value, and a theme override of the pressed row moves both.
  *
  * A host whose border box is larger than the box the ink draws in (the web
  * 48dp target, grown because `hitSlop` never grows `elementFromPoint`) takes
@@ -89,8 +93,6 @@ import { withAlpha } from './style'
 
 /** Android's pressed feedback is the native ripple; the other platforms render the ink. */
 const IS_ANDROID = platform.os === 'android'
-/** The wave's peak opacity: the pressed state-layer alpha (theme/tokens/sys SYS_STATE). */
-const PRESSED_ALPHA = 0.1
 /** Enter duration (ms): progress 0 → 0.5 (AOSP RippleAnimationSession). */
 const ENTER_MS = 450
 /** Exit duration (ms): progress 0.5 → 1 (AOSP RippleAnimationSession). */
@@ -236,6 +238,16 @@ fn shade(uv: vec2f) -> vec4f {
 }
 `
 
+/**
+ * One host's pressed state layer: the layer's color and the opacity of the
+ * pressed row it paints at. One value feeds both platforms, so the native
+ * ripple and the ported ink cannot drift.
+ */
+export interface PressedLayer {
+  color: string
+  opacity: number
+}
+
 export interface RippleApi {
   /**
    * Spread onto the pressable host view (they own onLayout and touch
@@ -258,19 +270,19 @@ export interface RippleApi {
   }
   /**
    * The ink overlay element — render it as the FIRST child of the host,
-   * under the content. `color` is the ink color (the host's content
-   * color); the peak opacity is the pressed state-layer alpha. Null until
-   * the first press mounts the layer, and null on Android, where the native
-   * ripple is the pressed feedback. `clip` wraps it in a clipping view that
-   * is in the tree from mount (a host that cannot clip its own content).
+   * under the content. `layer` is the host's pressed state layer: its color at
+   * the pressed row's opacity (see ALPHA above). Null until the first press
+   * mounts the layer, and null on Android, where the native ripple is the
+   * pressed feedback. `clip` wraps it in a clipping view that is in the tree
+   * from mount (a host that cannot clip its own content).
    */
-  ink: (color: string, clip?: ViewStyle) => JSX.Element
+  ink: (layer: PressedLayer, clip?: ViewStyle) => JSX.Element
   /**
    * Android's native ripple for a pressed layer, as the host's `android`
    * prop: the layer's color at its own opacity, over the host's content.
    * Inert off Android, so it is passed unconditionally.
    */
-  android: (layer: { color: string, opacity: number }) => { ripple: { color: string, foreground: boolean } }
+  android: (layer: PressedLayer) => { ripple: { color: string, foreground: boolean } }
   /**
    * The point-carrying handlers for a host whose border box is larger than
    * the box the ink draws in: `inset` is how far the ink's frame sits in from
@@ -383,7 +395,7 @@ export function createRipple(): RippleApi {
     onLayout: ({ bounds }: { bounds: Bounds }) => size.set({ width: bounds.size.width, height: bounds.size.height }),
   }
 
-  const ink = (color: string): JSX.Element => {
+  const ink = (layer: PressedLayer): JSX.Element => {
     if (!mounted())
       return null
     // All reads are inside this JSX expression — reactive per press and
@@ -400,7 +412,7 @@ export function createRipple(): RippleApi {
           progress,
           phase,
           half_diag: Math.hypot(s.width, s.height) / 2,
-          tint: withAlpha(color, PRESSED_ALPHA),
+          tint: withAlpha(layer.color, layer.opacity),
         }}
         style={{
           pointerEvents: 'none',
@@ -422,14 +434,14 @@ export function createRipple(): RippleApi {
         foreground: true,
       },
     }),
-    ink: (color, clip) => {
+    ink: (layer, clip) => {
       if (IS_ANDROID)
         return null
       // The clip frame is in the tree from mount, the shader joins it on the
       // first press.
       return clip
-        ? <View style={clip}>{ink(color)}</View>
-        : ink(color)
+        ? <View style={clip}>{ink(layer)}</View>
+        : ink(layer)
     },
     inFrame: inset => ({
       onTouchStart: (e) => {

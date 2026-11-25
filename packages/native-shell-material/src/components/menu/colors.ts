@@ -11,6 +11,7 @@
  */
 
 import type { ViewStyle } from 'nsh'
+import type { PressedLayer } from '../../foundation/ripple'
 import type {
   AnimatedColor,
   ComponentTokenTree,
@@ -51,10 +52,8 @@ export function menuItemColors(
   supporting: AnimatedColor
   /** The selection fill; null = transparent. STATIC: also the hover/focus blend base. */
   container: string | null
-  /** The interaction's state-layer color. STATIC: the ported ink reads it. */
-  stateLayer: string
-  /** The native ripple / ported ink color: the PRESSED row's layer at its own opacity. */
-  ripple: string
+  /** The press feedback's one layer: the PRESSED row's state layer. */
+  pressed: PressedLayer
   /** The flat hover background (the layer over the rest fill). */
   hoverBackground: string
   /** The flat focus background (the layer over the rest fill). */
@@ -85,7 +84,6 @@ export function menuItemColors(
   const pressed = layerOf('pressed')
   const hoverBackground = composite(layerOf('hover'))
   const focusBackground = composite(layerOf('focus'))
-  const ripple = withAlpha(pressed.color, pressed.opacity)
 
   if (state.disabled) {
     const dim = (pair: { color: () => StaticColor, opacity: () => number }) =>
@@ -113,8 +111,7 @@ export function menuItemColors(
       container: disabledContainer,
       // Unreachable while disabled (the engine skips hover/focus/active);
       // reported for completeness.
-      stateLayer: pressed.color,
-      ripple,
+      pressed,
       hoverBackground: over(layerOf('hover')),
       focusBackground: over(layerOf('focus')),
     }
@@ -146,13 +143,6 @@ export function menuItemColors(
     : plainRow
       ? plainRow.trailingIcon.icon.color()
       : I.trailingIcon.color()
-  const layerRow = selectedRow
-    ? selectedRow.stateLayer
-    : plainRow
-      ? plainRow.stateLayer
-      : selected
-        ? I.selected.pressed.stateLayer
-        : I.pressed.stateLayer
   return {
     label,
     leadingIcon,
@@ -168,8 +158,7 @@ export function menuItemColors(
       ? I.selected.labelText.color()
       : I.labelText.color(),
     container,
-    stateLayer: layerRow.color(),
-    ripple,
+    pressed,
     hoverBackground,
     focusBackground,
   }

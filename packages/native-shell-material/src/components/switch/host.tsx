@@ -42,12 +42,7 @@ export function SwitchHost(props: { model: SwitchModel }) {
         : m.ripple.touchProps.onLayout}
       onFocus={gesture.onFocus}
       onBlur={gesture.onBlur}
-      android={{
-        ripple: {
-          color: m.pressedInk(),
-          foreground: true,
-        },
-      }}
+      android={m.ripple.android(m.inkLayer())}
       class={m.props.class}
       style={[
         switchHostFrame({

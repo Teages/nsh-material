@@ -11,6 +11,7 @@
  */
 
 import type { TextStyle, ViewStyle } from 'nsh'
+import type { PressedLayer } from '../../foundation/ripple'
 import type { AnimatedColor } from '../../foundation/token/component-tokens'
 import type { TokenNode } from '../../foundation/token/material-theme'
 import type { TabInteraction, TabItem, TabsTokenTrees, TabsVariant } from './types'
@@ -129,10 +130,8 @@ export interface TabsColors {
   /** The hover state-layer color (full alpha) — what hoverStyle blends over the container. */
   stateLayer: string
   stateLayerOpacity: number
-  /** The PRESSED layer color (full alpha) — the hub's swapped pressed row; the ink's base. */
-  pressedLayer: string
-  pressedOpacity: number
-  ripple: string
+  /** The press feedback's one layer: the hub's swapped pressed row, ink and native ripple alike. */
+  pressed: PressedLayer
   /** Flat hover/focus/pressed composites over the surface container. */
   hoverBackground: string
   focusBackground: string
@@ -240,9 +239,7 @@ export function tabColors(
     indicator: tabIndicatorColor(variant, tokens),
     stateLayer: hoverColor,
     stateLayerOpacity: hoverOpacity,
-    pressedLayer: pressedColor,
-    pressedOpacity,
-    ripple: withAlpha(pressedColor, pressedOpacity),
+    pressed: { color: pressedColor, opacity: pressedOpacity },
     hoverBackground: blend(container, hoverColor, hoverOpacity),
     focusBackground: blend(container, focusColor, focusOpacity),
     pressedBackground: blend(container, pressedColor, pressedOpacity),

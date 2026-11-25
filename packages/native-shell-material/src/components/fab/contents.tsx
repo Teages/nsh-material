@@ -22,7 +22,7 @@ export function FabContents(props: { model: FabModel, ripple: RippleApi }) {
       {/* The pressed ink (non-Android), clipped by the visual container. */}
       {IS_ANDROID
         ? null
-        : props.ripple.ink(props.model.colors().pressed.stateLayer.color())}
+        : props.ripple.ink(props.model.pressedLayer())}
       {renderIconSlot(props.model.props.icon, props.model.metrics().iconSize, props.model.iconColor())}
       {props.model.labelShown()
         ? (

@@ -95,16 +95,9 @@ export function Card(props: CardProps) {
       onPressDown={props.onPress ? onPressDown : undefined}
       onPressUp={props.onPress ? ripple.touchProps.onPressUp : undefined}
       onLayout={props.onPress ? ripple.touchProps.onLayout : undefined}
-      android={
-        props.onPress
-          ? {
-              ripple: {
-                color: model.pressedRipple(),
-                foreground: true,
-              },
-            }
-          : undefined
-      }
+      android={props.onPress
+        ? ripple.android(model.pressedLayer())
+        : undefined}
       class={props.class}
       style={[
         {
@@ -165,7 +158,7 @@ export function Card(props: CardProps) {
       )}
     >
       {!IS_ANDROID && props.onPress
-        ? ripple.ink(t.pressed.stateLayer.color())
+        ? ripple.ink(model.pressedLayer())
         : null}
       {props.children}
     </View>

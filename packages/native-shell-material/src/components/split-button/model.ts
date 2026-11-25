@@ -14,6 +14,7 @@
  */
 
 import type { ViewRef } from 'nsh'
+import type { PressedLayer } from '../../foundation/ripple'
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { ButtonTokenContract } from '../button/tokens'
@@ -22,7 +23,7 @@ import type { SplitButtonProps, SplitButtonSize, SplitButtonVariant } from './ty
 
 import { platform, signal } from 'nsh'
 import { noTransitionWhenReduced } from '../../foundation/motion'
-import { hitSlopForTarget, springTransition, stateLayerBackground, withAlpha } from '../../foundation/style'
+import { hitSlopForTarget, springTransition, stateLayerBackground } from '../../foundation/style'
 import { bezierFrom, cornerRadiusFrom, springFrom, stateLayerOpacityFrom } from '../../foundation/token/read'
 import { splitButtonColors } from './data'
 import { SPLIT_BUTTON_SIZE_TOKENS } from './tokens'
@@ -95,8 +96,11 @@ export function createSplitButtonModel(
   const focusFill = () => layerBg(stateLayerOpacityFrom(md, 'focus'))
   const disabledContainerBg = (): string | undefined =>
     colors().container ?? undefined
-  /** Android's native ripple: the pressed state layer as an ink color. */
-  const rippleColor = () => withAlpha(colors().stateLayer, stateLayerOpacityFrom(md, 'pressed'))
+  /** The press feedback's one layer: the pressed state layer. */
+  const pressedLayer = (): PressedLayer => ({
+    color: colors().stateLayer,
+    opacity: stateLayerOpacityFrom(md, 'pressed'),
+  })
   /** Web outset matching the native hitSlop; 0 when the segment already meets 48dp. */
   const leadingOutset = () =>
     IS_WEB
@@ -131,7 +135,7 @@ export function createSplitButtonModel(
     focusFill,
     pressedFill,
     disabledContainerBg,
-    rippleColor,
+    pressedLayer,
     shadow,
     height,
     labelText,

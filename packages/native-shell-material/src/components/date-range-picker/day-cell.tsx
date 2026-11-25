@@ -14,7 +14,7 @@ import type { DateRangePickerTokenContract } from './tokens'
 import { Text, View } from 'nsh'
 import { formatLongISO, isSelectableISO } from '../../foundation/calendar'
 import { createRipple } from '../../foundation/ripple'
-import { hitSlopForTarget, springTransition, stateLayerBackground, withAlpha } from '../../foundation/style'
+import { hitSlopForTarget, springTransition, stateLayerBackground } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token/read'
@@ -70,6 +70,7 @@ export function DayCell(props: {
   const endHit = () => props.iso === props.end
   const band = () => !startHit() && !endHit() && props.start !== undefined && props.end !== undefined && props.iso > props.start! && props.iso < props.end!
   const enabled = () => isSelectableISO(props.iso, props.min, props.max, props.disabledDates)
+
   const colors = () =>
     dateRangePickerColors(
       {
@@ -80,6 +81,12 @@ export function DayCell(props: {
       },
       tokens,
     )
+
+  /** The press feedback's one layer: the cell's pressed row. */
+  const inkLayer = () => ({
+    color: colors().layer,
+    opacity: tokens.date.pressed.stateLayer.opacity(),
+  })
 
   /** The spoken name: the long date, the range role and ", today" (androidx's dayContentDescription). */
   const label = () => {
@@ -131,12 +138,7 @@ export function DayCell(props: {
       }}
       onPressUp={ripple.touchProps.onPressUp}
       onLayout={ripple.touchProps.onLayout}
-      android={{
-        ripple: {
-          color: withAlpha(colors().layer, tokens.date.pressed.stateLayer.opacity()),
-          foreground: true,
-        },
-      }}
+      android={ripple.android(inkLayer())}
       style={[
         {
           width: cellSize(),
@@ -175,7 +177,7 @@ export function DayCell(props: {
     >
       {IS_ANDROID
         ? null
-        : ripple.ink(colors().layer)}
+        : ripple.ink(inkLayer())}
       <Text style={[
         tokens.date.labelText.type(),
         { color: colors().label },

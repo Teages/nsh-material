@@ -109,13 +109,9 @@ export function ListItem(props: ListItemProps) {
       onLayout={m.multiAction()
         ? undefined
         : m.ripple.touchProps.onLayout}
-      android={
-        m.props.onPress !== undefined && !m.multiAction()
-          ? {
-              ripple: { color: m.colors().ripple, foreground: true },
-            }
-          : undefined
-      }
+      android={m.props.onPress !== undefined && !m.multiAction()
+        ? m.ripple.android(m.colors().pressed)
+        : undefined}
       class={m.props.class}
       style={[
         {

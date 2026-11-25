@@ -79,13 +79,9 @@ export function CarouselItemFrame(props: {
       onPressDown={ripple.touchProps.onPressDown}
       onPressUp={ripple.touchProps.onPressUp}
       onLayout={ripple.touchProps.onLayout}
-      android={
-        IS_ANDROID
-          ? {
-              ripple: { color: props.colors.pressedRipple, foreground: true },
-            }
-          : undefined
-      }
+      android={IS_ANDROID
+        ? ripple.android(props.colors.pressed)
+        : undefined}
       style={{
         width: props.width,
         height: props.height,
@@ -187,7 +183,7 @@ export function CarouselItemFrame(props: {
         {/* The ink sits above the content: an item is a visual, so its ripple reads across it. */}
         {IS_ANDROID
           ? null
-          : ripple.ink(props.colors.pressedBase)}
+          : ripple.ink(props.colors.pressed)}
       </View>
     </View>
   )

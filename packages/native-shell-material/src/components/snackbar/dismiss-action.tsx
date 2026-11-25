@@ -69,9 +69,7 @@ export function SnackbarDismissAction(props: {
         ripple.touchProps.onPressUp()
       }}
       onLayout={ripple.touchProps.onLayout}
-      android={{
-        ripple: { color: props.colors().iconRipple, foreground: true },
-      }}
+      android={ripple.android(props.colors().iconPressed)}
       style={snackbarIconTarget()}
       hoverStyle={{ backgroundColor: props.colors().iconHover }}
       focusStyle={{ backgroundColor: props.colors().iconFocus }}
@@ -85,7 +83,7 @@ export function SnackbarDismissAction(props: {
     >
       {IS_ANDROID
         ? null
-        : ripple.ink(props.colors().iconLayer)}
+        : ripple.ink(props.colors().iconPressed)}
       <Icon name="close" size={size} color={content().icon} />
     </View>
   )

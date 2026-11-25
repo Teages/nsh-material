@@ -98,12 +98,7 @@ export function ChipDeleteAction(props: { model: ChipModel, ripple: RippleApi })
       onBlur={() => {
         m.deleteFocused.set(false)
       }}
-      android={{
-        ripple: {
-          color: m.stateLayer('pressed'),
-          foreground: true,
-        },
-      }}
+      android={ripple.android(m.deleteLayer())}
       style={chipDeleteActionBox({
         web: IS_WEB,
         containerHeight: m.container().height,
@@ -137,7 +132,7 @@ export function ChipDeleteAction(props: { model: ChipModel, ripple: RippleApi })
             >
               {IS_ANDROID
                 ? null
-                : ripple.ink(m.colors().trailingIcon)}
+                : ripple.ink(m.deleteLayer())}
               <Icon name="close" size={glyph()} color={m.colors().trailingIcon} />
             </View>
           )
@@ -145,7 +140,7 @@ export function ChipDeleteAction(props: { model: ChipModel, ripple: RippleApi })
             <>
               {IS_ANDROID
                 ? null
-                : ripple.ink(m.colors().trailingIcon)}
+                : ripple.ink(m.deleteLayer())}
               <Icon name="close" size={glyph()} color={m.colors().trailingIcon} />
             </>
           )}

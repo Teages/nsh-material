@@ -31,6 +31,8 @@ export function ListItemActionButton(props: {
   rowHeight: number
   /** The row's vertical padding the target cancels so it reaches the row edges. */
   padY: number
+  /** The pressed row's opacity: the ink's alpha (the native ripple keeps the opaque colour). */
+  pressedOpacity: number
   rowDisabled?: boolean
   /** The element's flat-run Tab stop (a disabled action is never one). */
   tabStop?: boolean
@@ -76,6 +78,8 @@ export function ListItemActionButton(props: {
       }}
       onPressUp={ripple.touchProps.onPressUp}
       onLayout={ripple.touchProps.onLayout}
+      // NOTE: the native ripple still takes the opaque icon colour (a full-strength
+      // splash) while the ported ink follows the pressed row.
       android={{
         ripple: { color: props.color, foreground: true },
       }}
@@ -93,7 +97,10 @@ export function ListItemActionButton(props: {
     >
       {IS_ANDROID
         ? null
-        : ripple.ink(props.color)}
+        : ripple.ink({
+            color: props.color,
+            opacity: props.pressedOpacity,
+          })}
       {renderSlot(props.action.content, props.color, props.size)}
     </View>
   )

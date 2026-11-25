@@ -10,6 +10,7 @@
  */
 
 import type { ViewStyle } from 'nsh'
+import type { PressedLayer } from '../../foundation/ripple'
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { BaseTheme, ElevationRow } from '../../foundation/token/material-theme'
 import type { CarouselTokenContract } from './tokens'
@@ -36,10 +37,8 @@ export interface CarouselColors {
   focusLayer: string
   /** `focus.stateLayer.opacity` — the overlay painted above item content. */
   focusOpacity: number
-  /** The ripple/ink input color (pressed.stateLayer.color, non-Android). */
-  pressedBase: string
-  /** The Android native ripple color (pressed color @ the pressed opacity). */
-  pressedRipple: string
+  /** The press feedback's one layer: the pressed state-layer row. */
+  pressed: PressedLayer
   /** `container.elevation.boxShadow` (level0 today, i.e. no shadow). */
   boxShadow: string | undefined
   /** `hover.container.elevation.boxShadow` (level1 — the one lifting row). */
@@ -107,8 +106,10 @@ export function carouselColors(md: BaseTheme, tokens: ComponentTokenTree<Carouse
     hoverOpacity: tokens.hover.stateLayer.opacity(),
     focusLayer: blend(item, focusContent, tokens.focus.stateLayer.opacity()),
     focusOpacity: tokens.focus.stateLayer.opacity(),
-    pressedBase: pressedContent,
-    pressedRipple: withAlpha(pressedContent, tokens.pressed.stateLayer.opacity()),
+    pressed: {
+      color: pressedContent,
+      opacity: tokens.pressed.stateLayer.opacity(),
+    },
     boxShadow: tokens.container.elevation().boxShadow ?? undefined,
     hoverShadow: carouselStateShadow(tokens.hover.container.elevation()),
     focusShadow: carouselStateShadow(tokens.focus.container.elevation()),

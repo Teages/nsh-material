@@ -14,6 +14,7 @@
  * - .agents/skills/material-3/references/androidx-material3/tokens/ChipsTokens.kt
  */
 
+import type { PressedLayer } from '../../foundation/ripple'
 import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { ChipProps, ChipTokenTrees } from './types'
 
@@ -25,7 +26,7 @@ import { createChipCheck } from './check'
 import { chipColors } from './colors'
 import { chipContainer, chipFocusIndicator, chipIconSize, chipLabelType, hasCheckContract } from './data'
 import { chipWebOutset } from './layout'
-import { chipLayerBackground, chipPressedInk } from './paint'
+import { chipLayerBackground } from './paint'
 import { chipCornerRadius, chipShape, chipShapeMotion } from './shape'
 
 /** Android takes its pressed feedback from the native ripple; the ported ink renders elsewhere. */
@@ -105,10 +106,19 @@ export function createChipModel(
     return chipLayerBackground(c.container, c.stateLayer, alpha)
   }
 
-  const pressedInk = () => chipPressedInk(colors())
+  /** The press feedback's one layer: the set's pressed row. */
+  const inkLayer = (): PressedLayer => ({
+    color: colors().pressedLayer,
+    opacity: colors().pressedOpacity,
+  })
+  /** The remove action's pressed layer: the trailing icon at the pressed rate. */
+  const deleteLayer = (): PressedLayer => ({
+    color: colors().trailingIcon,
+    opacity: stateLayerOpacityFrom(md, 'pressed'),
+  })
 
   /** The trailing colour at a sys state-layer alpha (the remove action's own hover/focus faces). */
-  const stateLayer = (state: 'hover' | 'focus' | 'pressed') =>
+  const stateLayer = (state: 'hover' | 'focus') =>
     withAlpha(colors().trailingIcon, stateLayerOpacityFrom(md, state))
 
   // The input chip's avatar: input only, taking precedence over `icon`.
@@ -176,7 +186,8 @@ export function createChipModel(
     shapeMotion,
     focusRing,
     layerBackground,
-    pressedInk,
+    inkLayer,
+    deleteLayer,
     stateLayer,
     inputAvatar,
     avatarSize,

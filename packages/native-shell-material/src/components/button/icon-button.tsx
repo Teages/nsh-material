@@ -161,13 +161,13 @@ export function IconButton(props: IconButtonProps) {
                 webFaceState(),
               ]}
             >
-              {ripple.ink(ink.layer().color)}
+              {ripple.ink(ink.layer())}
               {renderIconSlot(iconState().icon, geo().row.icon.size(), colors().content, iconState().strokeWidth, iconState().filled)}
             </View>
           )
         : (
             <>
-              {ripple.ink(ink.layer().color)}
+              {ripple.ink(ink.layer())}
               {renderIconSlot(iconState().icon, geo().row.icon.size(), colors().content, iconState().strokeWidth, iconState().filled)}
             </>
           )}

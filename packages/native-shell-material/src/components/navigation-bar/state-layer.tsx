@@ -51,7 +51,7 @@ export function NavigationBarStateLayer(props: {
     >
       {IS_ANDROID
         ? null
-        : m.ripple.ink(m.colors().stateLayer)}
+        : m.ripple.ink(m.colors().pressed)}
     </View>
   )
 }

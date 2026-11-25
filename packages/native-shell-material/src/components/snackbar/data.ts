@@ -9,10 +9,11 @@
  * - .agents/skills/material-3/references/androidx-material3/tokens/SnackbarTokens.kt
  */
 
+import type { PressedLayer } from '../../foundation/ripple'
 import type { AnimatedColor, ComponentTokenTree, StaticColor } from '../../foundation/token/component-tokens'
 import type { SnackbarTokenContract } from './tokens'
 import { platform } from 'nsh'
-import { stateLayerBackground, withAlpha } from '../../foundation/style'
+import { stateLayerBackground } from '../../foundation/style'
 
 export const IS_ANDROID = platform.os === 'android'
 
@@ -22,16 +23,14 @@ export interface SnackbarColors {
   message: AnimatedColor
   /** The action label for the live interaction (all rows are inverse-primary today). */
   action: AnimatedColor
-  /** Full-alpha state-layer color, the ink base. */
-  actionLayer: StaticColor
-  /** `actionLayer` at the pressed opacity. */
-  actionRipple: string
+  /** The press feedback's one layer: the action's pressed row. */
+  actionPressed: PressedLayer
   /** Pre-blended hover/focus layers over the container. */
   actionHover: string
   actionFocus: string
   icon: StaticColor
-  iconLayer: StaticColor
-  iconRipple: string
+  /** The press feedback's one layer: the icon action's pressed row. */
+  iconPressed: PressedLayer
   iconHover: string
   iconFocus: string
 }
@@ -62,10 +61,12 @@ export function snackbarColors(
     action: actionRow
       ? actionRow.labelText.color()
       : tokens.action.labelText.color(),
-    actionLayer,
     // The per-state opacity rows are token leaves referencing the sys
     // opacities, so a themed override reaches the composite.
-    actionRipple: withAlpha(actionLayer, tokens.action.pressed.stateLayer.opacity()),
+    actionPressed: {
+      color: actionLayer,
+      opacity: tokens.action.pressed.stateLayer.opacity(),
+    },
     actionHover: stateLayerBackground(
       container,
       tokens.action.hover.stateLayer.color(),
@@ -79,8 +80,10 @@ export function snackbarColors(
     icon: iconRow
       ? iconRow.icon.color()
       : tokens.icon.color(),
-    iconLayer,
-    iconRipple: withAlpha(iconLayer, tokens.icon.pressed.stateLayer.opacity()),
+    iconPressed: {
+      color: iconLayer,
+      opacity: tokens.icon.pressed.stateLayer.opacity(),
+    },
     iconHover: stateLayerBackground(
       container,
       tokens.icon.hover.stateLayer.color(),

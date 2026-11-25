@@ -56,7 +56,7 @@ export function SwitchTrack(props: { model: SwitchModel }) {
                 radius: m.trackRadius(),
               })}
             >
-              {m.ripple.ink(m.colors().stateLayer)}
+              {m.ripple.ink(m.inkLayer())}
             </View>
           )}
       <SwitchHandle model={m} />

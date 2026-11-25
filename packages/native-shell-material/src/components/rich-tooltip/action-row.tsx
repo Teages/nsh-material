@@ -72,9 +72,7 @@ export function RichTooltipActionRow(props: {
         setInteraction({ pressed: false })
       }}
       onLayout={ripple.touchProps.onLayout}
-      android={{
-        ripple: { color: props.layers().ripple, foreground: true },
-      }}
+      android={ripple.android(props.layers().pressed)}
       style={{
         minHeight: ACTION_MIN_HEIGHT,
         alignSelf: 'flex-start',
@@ -93,7 +91,7 @@ export function RichTooltipActionRow(props: {
       {/* The pressed ink (non-Android), clipped by this view's `overflow: hidden`. */}
       {IS_ANDROID
         ? null
-        : ripple.ink(props.tokens.action.pressed.stateLayer.color())}
+        : ripple.ink(props.layers().pressed)}
       <Text style={[
         props.tokens.action.labelText.type(),
         {

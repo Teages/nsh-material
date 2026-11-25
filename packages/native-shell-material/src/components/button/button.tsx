@@ -156,7 +156,7 @@ export function Button(props: ButtonProps) {
         boxShadow: 'none',
       }}
     >
-      {ripple.ink(ink.layer().color)}
+      {ripple.ink(ink.layer())}
       {props.loading
         ? (
             <LoadingSlot

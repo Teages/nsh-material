@@ -55,6 +55,12 @@ export function DayCell(props: {
       date,
     )
 
+  /** The press feedback's one layer: the cell's pressed row. */
+  const inkLayer = () => ({
+    color: colors().stateLayer.pressed,
+    opacity: date.pressed.stateLayer.opacity(),
+  })
+
   /** A transparent cell gets the layer color at the alpha; the selected fill a pre-blended background. */
   const layered = (alpha: number, color: string): string => {
     const c = colors()
@@ -89,12 +95,7 @@ export function DayCell(props: {
       }}
       onPressUp={ripple.touchProps.onPressUp}
       onLayout={ripple.touchProps.onLayout}
-      android={{
-        ripple: {
-          color: withAlpha(colors().stateLayer.pressed, date.pressed.stateLayer.opacity()),
-          foreground: true,
-        },
-      }}
+      android={ripple.android(inkLayer())}
       style={[
         {
           width: size(),
@@ -121,7 +122,7 @@ export function DayCell(props: {
     >
       {IS_ANDROID
         ? null
-        : ripple.ink(colors().stateLayer.pressed)}
+        : ripple.ink(inkLayer())}
       <Text
         // The cell already carries the full date name, so the bare number must not be a second stop.
         accessibilityElementsHidden

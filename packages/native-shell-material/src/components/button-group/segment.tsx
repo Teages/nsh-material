@@ -14,7 +14,7 @@ import type { ButtonGroupModel } from './model'
 import type { ButtonGroupOption } from './types'
 import { platform, View } from 'nsh'
 import { createRipple } from '../../foundation/ripple'
-import { stateLayerBackground, withAlpha } from '../../foundation/style'
+import { stateLayerBackground } from '../../foundation/style'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom, cornerRadiusFrom, stateLayerOpacityFrom } from '../../foundation/token/read'
 import { axisSlop, buttonGroupChrome } from './chrome'
@@ -46,6 +46,11 @@ export function ButtonGroupSegment(props: {
   const colors = () => m.colors({
     selected: selected(),
     disabled: disabled(),
+  })
+  /** The press feedback's one layer: the segment paints at the sys pressed rate. */
+  const inkLayer = () => ({
+    color: colors().stateLayer,
+    opacity: stateLayerOpacityFrom(md, 'pressed'),
   })
   /** The flat state layer: transparent over an unselected container, pre-blended into a selected fill. */
   const layered = (alpha: number): string =>
@@ -115,12 +120,7 @@ export function ButtonGroupSegment(props: {
         m.setPressed(null)
         m.pressOption(option())
       }}
-      android={{
-        ripple: {
-          color: withAlpha(colors().stateLayer, stateLayerOpacityFrom(md, 'pressed')),
-          foreground: true,
-        },
-      }}
+      android={ripple.android(inkLayer())}
       style={[
         {
           // Shell modes fill the weight shell; the standard press replaces the width.
@@ -155,7 +155,7 @@ export function ButtonGroupSegment(props: {
       {/* The pressed ink (non-Android), clipped by this segment's own frame. */}
       {IS_ANDROID
         ? null
-        : ripple.ink(colors().stateLayer)}
+        : ripple.ink(inkLayer())}
       <ButtonGroupSegmentContent
         model={m}
         option={option}

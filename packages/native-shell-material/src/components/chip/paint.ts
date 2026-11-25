@@ -11,7 +11,6 @@
  * - .agents/skills/material-3/references/androidx-material3/tokens/ChipsTokens.kt
  */
 
-import type { ChipColors } from './types'
 import { blend, withAlpha } from '../../foundation/style'
 
 /**
@@ -22,9 +21,4 @@ export function chipLayerBackground(container: string | null, layer: string, alp
   return container === null
     ? withAlpha(layer, alpha)
     : blend(container, layer, alpha)
-}
-
-/** The ripple/ink colour: the pressed row's colour at ITS OWN opacity row (both stay overridable). */
-export function chipPressedInk(colors: ChipColors): string {
-  return withAlpha(colors.pressedLayer, colors.pressedOpacity)
 }

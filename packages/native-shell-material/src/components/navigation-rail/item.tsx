@@ -79,12 +79,7 @@ export function NavigationRailItem(props: {
           m.ripple.touchProps.onPressUp()
       }}
       onLayout={m.ripple.touchProps.onLayout}
-      android={{
-        ripple: {
-          color: m.colors().ripple,
-          foreground: true,
-        },
-      }}
+      android={m.ripple.android(m.colors().pressed)}
       style={[
         navigationRailItemBox({
           horizontal: m.horizontal(),
@@ -108,7 +103,7 @@ export function NavigationRailItem(props: {
     >
       {IS_ANDROID
         ? null
-        : m.ripple.ink(m.colors().stateLayer)}
+        : m.ripple.ink(m.colors().pressed)}
       {m.horizontal()
         ? <NavigationRailItemHorizontal model={m} />
         : <NavigationRailItemVertical model={m} />}

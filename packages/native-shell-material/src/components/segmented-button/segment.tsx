@@ -18,7 +18,7 @@ import type { SegmentedButtonInteraction, SegmentedButtonLayer, SegmentedButtonO
 
 import { platform, signal, View } from 'nsh'
 import { createRipple } from '../../foundation/ripple'
-import { springTransition, stateLayerBackground, withAlpha } from '../../foundation/style'
+import { springTransition, stateLayerBackground } from '../../foundation/style'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom, springFrom } from '../../foundation/token/read'
 import { SEGMENT_MIN_WIDTH } from './geometry'
@@ -135,12 +135,7 @@ export function SegmentedButtonSegment(props: {
           width: e.bounds.size.width,
         })
       }}
-      android={{
-        ripple: {
-          color: withAlpha(colors().pressed.color, colors().pressed.opacity),
-          foreground: true,
-        },
-      }}
+      android={ripple.android(colors().pressed)}
       style={[
         {
           height: m.metrics().innerHeight,
@@ -167,7 +162,7 @@ export function SegmentedButtonSegment(props: {
       {/* The pressed ink (non-Android), clipped by this segment's own frame. */}
       {IS_ANDROID
         ? null
-        : ripple.ink(colors().pressed.color)}
+        : ripple.ink(colors().pressed)}
       {at > 0
         ? (
             <View

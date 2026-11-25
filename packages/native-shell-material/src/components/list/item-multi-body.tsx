@@ -62,6 +62,7 @@ export function ListItemMultiBody(props: { model: ListItemModel }) {
             size={m.tokens.listItem.trailingIcon.expressive.size()}
             rowHeight={listItemHeight(m.lines(), m.tokens)}
             padY={m.tokens.listItem.topSpace()}
+            pressedOpacity={m.colors().pressed.opacity}
             rowDisabled={m.props.disabled}
             tabStop={m.multiStop(flat)}
             itemRef={m.bindRef(flat)}

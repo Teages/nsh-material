@@ -133,7 +133,7 @@ export function MenuItem(props: MenuItemProps) {
           the state layer's content color. */}
       {IS_ANDROID
         ? null
-        : ripple.ink(model.colors().stateLayer)}
+        : ripple.ink(model.colors().pressed)}
       {props.leading !== undefined
         ? (
             <View

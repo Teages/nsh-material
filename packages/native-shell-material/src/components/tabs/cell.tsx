@@ -136,13 +136,7 @@ export function TabCell(props: {
         model.reportLayout(tab().id, bounds)
         ripple.touchProps.onLayout({ bounds })
       }}
-      android={{
-        ripple: {
-          // The hub's pressed row at the pressed alpha (primary tabs ripple primary in BOTH states).
-          color: colors().ripple,
-          foreground: true,
-        },
-      }}
+      android={ripple.android(colors().pressed)}
       style={tabsCellStyle({
         scrollable: model.scrollable(),
         fixedWidth: model.fixedWidth(),
@@ -159,7 +153,7 @@ export function TabCell(props: {
       {/* The pressed ink (non-Android), clipped by this cell's frame. */}
       {IS_ANDROID
         ? null
-        : ripple.ink(colors().pressedLayer)}
+        : ripple.ink(colors().pressed)}
       {renderTabContent(model, tab, colors)}
       {renderTabInlineIndicator({
         model,

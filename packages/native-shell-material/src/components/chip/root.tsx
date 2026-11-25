@@ -70,17 +70,9 @@ export function ChipRoot(props: { model: ChipModel, ripple: RippleApi }) {
       onLayout={IS_WEB
         ? undefined
         : ripple.touchProps.onLayout}
-      android={
-        m.rootPress()
-          ? {
-              ripple: {
-                // The set's pressed row at its own pressed alpha (the filter set's row is the swapped one).
-                color: m.pressedInk(),
-                foreground: true,
-              },
-            }
-          : undefined
-      }
+      android={m.rootPress()
+        ? ripple.android(m.inkLayer())
+        : undefined}
       class={m.props.class}
       style={IS_WEB
         ? chipHitBox({
@@ -149,7 +141,7 @@ export function ChipRoot(props: { model: ChipModel, ripple: RippleApi }) {
       /* The pressed ink (non-Android), clipped by this view's own rounded frame. */
             IS_ANDROID || !m.rootPress()
               ? null
-              : ripple.ink(m.pressedInk())
+              : ripple.ink(m.inkLayer())
           )}
       <ChipContent model={m} />
     </View>

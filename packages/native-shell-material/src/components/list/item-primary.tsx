@@ -70,9 +70,7 @@ export function renderItemPrimary(m: ListItemModel): JSX.Element {
         m.ripple.touchProps.onPressUp()
       }}
       onLayout={m.ripple.touchProps.onLayout}
-      android={{
-        ripple: { color: m.colors().ripple, foreground: true },
-      }}
+      android={m.ripple.android(m.colors().pressed)}
       style={{
         flex: 1,
         flexDirection: 'row',
@@ -100,7 +98,7 @@ export function renderItemPrimary(m: ListItemModel): JSX.Element {
     >
       {IS_ANDROID
         ? null
-        : m.ripple.ink(m.colors().stateLayer)}
+        : m.ripple.ink(m.colors().pressed)}
       {renderItemContent(m)}
       <If when={m.props.trailingText != null}>
         <Text

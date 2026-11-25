@@ -44,6 +44,8 @@ export function SearchBarTrailingAction(props: SearchBarTrailingActionProps) {
       disabled={props.disabled}
       testID={props.testID}
       {...ripple.touchProps}
+      // NOTE: the native ripple still takes the opaque icon colour (a full-strength
+      // splash) while the ported ink follows the pressed row.
       android={{
         ripple: {
           color: layer(),
@@ -69,7 +71,10 @@ export function SearchBarTrailingAction(props: SearchBarTrailingActionProps) {
     >
       {IS_ANDROID
         ? null
-        : ripple.ink(layer())}
+        : ripple.ink({
+            color: layer(),
+            opacity: props.pressedOpacity,
+          })}
       {renderIconSlot(props.icon, props.iconSize, layer())}
     </View>
   )

@@ -11,6 +11,7 @@
  */
 
 import type { ViewStyle } from 'nsh'
+import type { PressedLayer } from '../../foundation/ripple'
 import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { ListTokenContract } from './tokens'
 
@@ -35,10 +36,8 @@ export function listItemColors(
   leadingIcon: string
   trailingIcon: string
   trailingText: AnimatedColor
-  /** The hub state-layer color (the ripple/ink base, full alpha). */
-  stateLayer: string
-  /** The native ripple / ported ink color: stateLayer at the pressed alpha. */
-  ripple: string
+  /** The press feedback's one layer: the pressed state-layer row. */
+  pressed: PressedLayer
   hoverBackground: string
   focusBackground: string
 } {
@@ -58,7 +57,6 @@ export function listItemColors(
       : content(item.disabled.supportingText)
     const disabledRow = selected ? selectedDisabled : item.disabled
     const disabledLayer = disabledRow.stateLayer.color()
-    const disabledRipple = withAlpha(disabledLayer, disabledRow.stateLayer.opacity())
     // Interaction styles are unreachable while disabled (the engine skips hover/focus/active),
     // so these composites are reported for completeness only.
     return {
@@ -69,8 +67,10 @@ export function listItemColors(
       leadingIcon: content(disabledRow.leadingIcon),
       trailingIcon: content(disabledRow.trailingIcon),
       trailingText,
-      stateLayer: disabledLayer,
-      ripple: disabledRipple,
+      pressed: {
+        color: disabledLayer,
+        opacity: disabledRow.stateLayer.opacity(),
+      },
       hoverBackground: blend(container, item.hover.stateLayer.color(), item.hover.stateLayer.opacity()),
       focusBackground: blend(container, item.focus.stateLayer.color(), item.focus.stateLayer.opacity()),
     }
@@ -150,21 +150,9 @@ export function listItemColors(
       ? row.trailingIcon.icon.color()
       : item.trailingIcon.color()
   }
-  const layerRow = selected
-    ? interaction === 'hover'
-      ? selectedRow.hover.stateLayer
-      : interaction === 'focus'
-        ? selectedRow.focus.stateLayer
-        : selectedRow.pressed.stateLayer
-    : interaction === 'hover'
-      ? item.hover.stateLayer
-      : interaction === 'focus'
-        ? item.focus.stateLayer
-        : item.pressed.stateLayer
   const hoverRow = selected ? selectedRow.hover.stateLayer : item.hover.stateLayer
   const focusRow = selected ? selectedRow.focus.stateLayer : item.focus.stateLayer
   const pressedRow = selected ? selectedRow.pressed.stateLayer : item.pressed.stateLayer
-  const layer = layerRow.color()
   return {
     container,
     headline,
@@ -173,8 +161,10 @@ export function listItemColors(
     leadingIcon,
     trailingIcon,
     trailingText,
-    stateLayer: layer,
-    ripple: withAlpha(pressedRow.color(), pressedRow.opacity()),
+    pressed: {
+      color: pressedRow.color(),
+      opacity: pressedRow.opacity(),
+    },
     hoverBackground: blend(container, hoverRow.color(), hoverRow.opacity()),
     focusBackground: blend(container, focusRow.color(), focusRow.opacity()),
   }

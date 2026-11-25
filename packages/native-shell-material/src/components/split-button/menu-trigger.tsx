@@ -101,7 +101,7 @@ export function SplitButtonMenuTrigger(props: { model: SplitButtonModel }) {
     <>
       {IS_ANDROID
         ? null
-        : ripple.ink(m.colors().stateLayer)}
+        : ripple.ink(m.pressedLayer())}
       <View style={chevron.style}>
         <Icon name="expand-more" size={m.trailingIconSize()} color={m.contentColor()} />
       </View>
@@ -179,12 +179,7 @@ export function SplitButtonMenuTrigger(props: { model: SplitButtonModel }) {
       onLayout={outset() > 0
         ? undefined
         : ripple.touchProps.onLayout}
-      android={{
-        ripple: {
-          color: m.rippleColor(),
-          foreground: true,
-        },
-      }}
+      android={ripple.android(m.pressedLayer())}
       style={outset() > 0
         ? webTargetBox(m.height(), outset(), m.trailingWidth())
         : [

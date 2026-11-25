@@ -11,12 +11,12 @@
  * - .agents/skills/material-3/references/androidx-material3/FloatingActionButton.kt
  */
 
+import type { PressedLayer } from '../../foundation/ripple'
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { ExtendedFabTokenContract, FabSpecTokenContract } from './tokens-contracts'
 import type { FabProps } from './types'
 
 import { computed, createAnimatedValue, signal } from 'nsh'
-import { withAlpha } from '../../foundation/style'
 import { fabColorSources, layerBackground } from './colors'
 import { extendedMorphMetrics, fabMetrics } from './data'
 import { createFabInteraction } from './interaction'
@@ -81,9 +81,11 @@ export function createFabModel(
       row.stateLayer.color(),
       row.stateLayer.opacity(),
     )
-  /** The Android ripple's layer: the pressed row at its own alpha. */
-  const rippleColor = (): string =>
-    withAlpha(colors().pressed.stateLayer.color(), colors().pressed.stateLayer.opacity())
+  /** The press feedback's one layer: the pressed row. */
+  const pressedLayer = (): PressedLayer => ({
+    color: colors().pressed.stateLayer.color(),
+    opacity: colors().pressed.stateLayer.opacity(),
+  })
   /** Icon-only forms name themselves with a tooltip (guidelines: on hover, and again on focus). */
   const tooltipLabel = (): string | undefined => {
     // Wrapping only the collapsed end would unmount the container mid-morph.
@@ -111,7 +113,7 @@ export function createFabModel(
     iconColor,
     labelColor,
     layer,
-    rippleColor,
+    pressedLayer,
     tooltipLabel,
   }
 }

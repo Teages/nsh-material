@@ -16,7 +16,6 @@ import { Animated, cleanup, createMotion, effect, platform, reduceMotion, Text, 
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { springPresetFrom } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
-import { withAlpha } from '../../foundation/style'
 import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token/read'
 import { fabMenuLayer, fabMenuRowShadow } from './colors'
 import { FAB_MENU_MIN_WIDTH } from './geometry'
@@ -68,6 +67,11 @@ export function FabMenuItemRow(props: {
   const disabled = () => model.itemDisabled(item().id)
   const colors = () => model.itemColors(item().id)
   const set = () => model.itemSet()
+  /** The press feedback's one layer: the row's pressed row. */
+  const inkLayer = () => ({
+    color: colors().stateLayer,
+    opacity: set().pressed.stateLayer.opacity(),
+  })
   const shadowOf = (row: ElevationRow) => fabMenuRowShadow(row, set().container.shadowColor())
   /** The flat state-layer composite for hover/focus over the opaque container. */
   const layered = (alpha: number): string => fabMenuLayer(colors(), alpha)
@@ -145,12 +149,7 @@ export function FabMenuItemRow(props: {
           : () => model.select(item().id)
       }
       {...gesture}
-      android={{
-        ripple: {
-          color: withAlpha(colors().stateLayer, set().pressed.stateLayer.opacity()),
-          foreground: true,
-        },
-      }}
+      android={ripple.android(inkLayer())}
       style={[
         fabMenuItemStyle({
           height: metrics().height,
@@ -179,7 +178,7 @@ export function FabMenuItemRow(props: {
       {/* The pressed ink (non-Android), clipped by this row. */}
       {IS_ANDROID
         ? null
-        : ripple.ink(colors().stateLayer)}
+        : ripple.ink(inkLayer())}
       {renderItemIcon(
         item().icon,
         metrics().iconSize,

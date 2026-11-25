@@ -84,9 +84,7 @@ export function NavigationBarItemCell(props: NavigationBarItemCellProps) {
       onMouseLeave={() => m.hovered.set(false)}
       onFocus={() => m.focused.set(true)}
       onBlur={() => m.focused.set(false)}
-      android={{
-        ripple: { color: m.colors().ripple, foreground: true },
-      }}
+      android={m.ripple.android(m.colors().pressed)}
       style={{
         // Horizontal items keep their content width: flexShrink 0 stops a narrow bar
         // from clipping the label.

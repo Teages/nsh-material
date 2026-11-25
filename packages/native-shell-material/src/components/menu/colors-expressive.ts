@@ -10,6 +10,7 @@
  * - .agents/skills/material-3/references/androidx-material3/tokens/MenuTokens.kt
  */
 
+import type { PressedLayer } from '../../foundation/ripple'
 import type {
   AnimatedColor,
   ComponentTokenTree,
@@ -36,8 +37,8 @@ export function expressiveMenuItemColors(
   trailingText: AnimatedColor
   supporting: StaticColor
   container: string | null
-  stateLayer: string
-  ripple: string
+  /** The press feedback's one layer: the pressed row's state layer. */
+  pressed: PressedLayer
   hoverBackground: string
   focusBackground: string
 } {
@@ -104,8 +105,10 @@ export function expressiveMenuItemColors(
           ? null
           : withAlpha(selectedContainer, disabledOpacity))
       : selectedContainer,
-    stateLayer: layerColor,
-    ripple: withAlpha(layerColor, menus.pressedOpacity()),
+    pressed: {
+      color: layerColor,
+      opacity: menus.pressedOpacity(),
+    },
     hoverBackground: composite,
     focusBackground: composite,
   }

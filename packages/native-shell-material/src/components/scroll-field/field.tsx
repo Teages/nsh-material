@@ -129,7 +129,10 @@ export function ScrollFieldField(props: {
     >
       {IS_ANDROID
         ? null
-        : m.ripple.ink(md.sys.color.onSurface())}
+        : m.ripple.ink({
+            color: md.sys.color.onSurface(),
+            opacity: md.sys.state.pressed.stateLayerOpacity(),
+          })}
       {scrollFieldRowWindow(m.displayIndex(), m.count(), m.boxH(), m.itemH())
         .map(row => renderScrollFieldRow({
           model: m,

@@ -142,12 +142,7 @@ export function FloatingToolbarItemCell(props: {
         ripple.touchProps.onPressUp()
       }}
       onLayout={ripple.touchProps.onLayout}
-      android={{
-        ripple: {
-          color: colors().ripple,
-          foreground: true,
-        },
-      }}
+      android={ripple.android(colors().pressed)}
       style={[
         floatingToolbarItemBox({
           horizontal: props.horiz(),
@@ -172,7 +167,7 @@ export function FloatingToolbarItemCell(props: {
         : null}
       {IS_ANDROID
         ? null
-        : ripple.ink(colors().stateLayer)}
+        : ripple.ink(colors().pressed)}
       {renderIconSlot(
         props.item().icon,
         ITEM_ICON_SIZE,

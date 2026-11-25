@@ -9,11 +9,12 @@
  */
 
 import type { ViewStyle } from 'nsh'
+import type { PressedLayer } from '../../foundation/ripple'
 import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { RichTooltipTokenContract } from './tokens'
 
-import { shadowWithColor, stateLayerBackground, withAlpha } from '../../foundation/style'
+import { shadowWithColor, stateLayerBackground } from '../../foundation/style'
 import { cornerRadiusFrom } from '../../foundation/token/read'
 
 // NOTE: a fixed stand-in for the hub's `richTooltipMaxWidth` (320dp) — an absolutely-positioned
@@ -46,8 +47,8 @@ export function richTooltipPillFrame(
 
 /** The action row's three painted state layers over the pill's container color. */
 export interface RichTooltipActionLayers {
-  /** The pressed ink (the Android ripple's color, and the ported ink elsewhere). */
-  ripple: string
+  /** The press feedback's one layer: the action's pressed row. */
+  pressed: PressedLayer
   hover: string
   focus: string
 }
@@ -63,7 +64,10 @@ export function richTooltipActionLayers(
   const focus = tokens.action.focus.stateLayer
   const pressed = tokens.action.pressed.stateLayer
   return {
-    ripple: withAlpha(pressed.color(), pressed.opacity()),
+    pressed: {
+      color: pressed.color(),
+      opacity: pressed.opacity(),
+    },
     hover: stateLayerBackground(container, hover.color(), hover.opacity()),
     focus: stateLayerBackground(container, focus.color(), focus.opacity()),
   }

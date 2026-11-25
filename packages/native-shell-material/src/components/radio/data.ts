@@ -8,6 +8,7 @@
  *   tokens/RadioButtonTokens.kt}
  */
 
+import type { PressedLayer } from '../../foundation/ripple'
 import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { RadioTokenContract } from './tokens'
 import { withAlpha } from '../../foundation/style'
@@ -26,8 +27,9 @@ export interface RadioColors {
   dot: AnimatedColor
   hoverLayer: string
   focusLayer: string
-  /** The pressed state-layer BASE color (no alpha): the ink and ripple input. */
-  pressedBase: string
+  /** The press feedback's one layer: the pressed row. */
+  pressed: PressedLayer
+  /** `pressed` flattened, for the row's own pressed background. */
   pressedRipple: string
   label: AnimatedColor
 }
@@ -43,6 +45,8 @@ export function radioColors(
 ): RadioColors {
   const selected = state.selected ?? false
   const set = selected ? tokens.selected : tokens.unselected
+  const color = set.pressed.stateLayer.color()
+  const opacity = set.pressed.stateLayer.opacity()
   let icon: AnimatedColor
   if (state.disabled) {
     const disabled = selected ? tokens.disabled.selected : tokens.disabled.unselected
@@ -60,11 +64,9 @@ export function radioColors(
     // Each interaction row carries its layer color and its own sys opacity row.
     hoverLayer: withAlpha(set.hover.stateLayer.color(), set.hover.stateLayer.opacity()),
     focusLayer: withAlpha(set.focus.stateLayer.color(), set.focus.stateLayer.opacity()),
-    pressedBase: set.pressed.stateLayer.color(),
-    pressedRipple: withAlpha(
-      set.pressed.stateLayer.color(),
-      set.pressed.stateLayer.opacity(),
-    ),
+    // One layer, one flattening: the row's pressed background is derived from it.
+    pressedRipple: withAlpha(color, opacity),
+    pressed: { color, opacity },
     label: tokens.label(),
   }
 }

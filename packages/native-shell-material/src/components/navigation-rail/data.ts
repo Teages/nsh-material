@@ -11,6 +11,7 @@
  *   {NavigationRailCollapsed,NavigationRailExpanded,NavigationRailVerticalItem,NavigationRailHorizontalItem}Tokens.kt
  */
 
+import type { PressedLayer } from '../../foundation/ripple'
 import type { AnimatedColor, ComponentTokenTree, StaticColor } from '../../foundation/token/component-tokens'
 import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { NavigationRailTokenContract } from './tokens'
@@ -40,14 +41,12 @@ export function navigationRailItemColors(
   label: AnimatedColor
   /** The pill fill — static: composited through `withAlpha(…, 0)` while unselected. */
   indicator: StaticColor
-  /** The pressed row's color — the state-layer/ink base, the same in both selections. */
-  stateLayer: StaticColor
   /** The hovered row's color at its own opacity row. */
   hoverBackground: string
   /** The focused row's color at its own opacity row. */
   focusBackground: string
-  /** The pressed row's color at the pressed opacity row (native ripple / ported ink). */
-  ripple: string
+  /** The press feedback's one layer: the pressed row. */
+  pressed: PressedLayer
 } {
   const horizontal = options.orientation === 'horizontal'
   const active = tokens.item.active
@@ -66,10 +65,12 @@ export function navigationRailItemColors(
         : active.labelText.color()
       : inactive.labelText.color(),
     indicator: active.indicator.color(),
-    stateLayer: pressed,
     hoverBackground: withAlpha(hovered, active.hovered.stateLayer.opacity()),
     focusBackground: withAlpha(focused, active.focused.stateLayer.opacity()),
-    ripple: withAlpha(pressed, active.pressed.stateLayer.opacity()),
+    pressed: {
+      color: pressed,
+      opacity: active.pressed.stateLayer.opacity(),
+    },
   }
 }
 

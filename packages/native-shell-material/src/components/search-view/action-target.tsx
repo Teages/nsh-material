@@ -47,6 +47,8 @@ export function SearchActionTarget(props: {
       onPress={props.onPress}
       testID={props.testID}
       {...ripple.touchProps}
+      // NOTE: the native ripple still takes the opaque icon colour (a full-strength
+      // splash) while the ported ink follows the pressed row.
       android={{
         ripple: { color: props.color, foreground: true },
       }}
@@ -60,7 +62,10 @@ export function SearchActionTarget(props: {
     >
       {IS_ANDROID
         ? null
-        : ripple.ink(props.color)}
+        : ripple.ink({
+            color: props.color,
+            opacity: stateLayerOpacityFrom(md, 'pressed'),
+          })}
       <Icon name={iconName(props.icon)} icon={iconData(props.icon)} size={props.iconSize} color={props.color} />
     </View>
   )

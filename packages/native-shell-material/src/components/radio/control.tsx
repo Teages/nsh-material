@@ -96,7 +96,7 @@ export function RadioControl(props: { model: RadioModel, gesture: RadioGesture }
             >
               {IS_ANDROID
                 ? null
-                : g.ripple.ink(m.colors().pressedBase)}
+                : g.ripple.ink(m.colors().pressed)}
               <RadioGlyph
                 selected={m.props.checked}
                 iconColor={m.glyphColors().icon}
@@ -111,7 +111,7 @@ export function RadioControl(props: { model: RadioModel, gesture: RadioGesture }
               {/* The pressed ink (non-Android), clipped by this view's own circle. */}
               {IS_ANDROID
                 ? null
-                : g.ripple.ink(m.colors().pressedBase)}
+                : g.ripple.ink(m.colors().pressed)}
               <RadioGlyph
                 selected={m.props.checked}
                 iconColor={m.glyphColors().icon}

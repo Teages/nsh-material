@@ -54,7 +54,7 @@ export function ChipWebFace(props: { model: ChipModel, ripple: RippleApi }) {
     >
       {IS_ANDROID || !m.rootPress()
         ? null
-        : props.ripple.ink(m.pressedInk())}
+        : props.ripple.ink(m.inkLayer())}
     </View>
   )
 }

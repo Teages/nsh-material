@@ -13,7 +13,7 @@ import type { FabMenuModel } from './model'
 import { createMotion, platform, Text, View } from 'nsh'
 import { Icon } from '../../foundation/icon'
 import { createRipple } from '../../foundation/ripple'
-import { hitSlopForTarget, withAlpha } from '../../foundation/style'
+import { hitSlopForTarget } from '../../foundation/style'
 import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token/read'
 import { fabMenuLayer } from './colors'
 import { createFabMenuAnchorGesture } from './gesture'
@@ -34,6 +34,11 @@ export function FabMenuAnchor(props: {
   const ripple = createRipple()
   const press = createMotion()
   const gesture = createFabMenuAnchorGesture({ model, ripple, press })
+  /** The press feedback's one layer: the anchor's pressed row. */
+  const inkLayer = () => ({
+    color: model.anchorColors().stateLayer,
+    opacity: model.anchorLayerOpacity('pressed'),
+  })
   const open = () => model.openCloseButton()
   const labeled = () => model.props.label != null
   /** The current form's height: the close button's while open, the closed size row's otherwise. */
@@ -89,12 +94,7 @@ export function FabMenuAnchor(props: {
         ? `${model.props.testID}-fab`
         : undefined}
       {...gesture}
-      android={{
-        ripple: {
-          color: withAlpha(model.anchorColors().stateLayer, model.anchorLayerOpacity('pressed')),
-          foreground: true,
-        },
-      }}
+      android={ripple.android(inkLayer())}
       hoverStyle={{
         backgroundColor: fabMenuLayer(model.anchorColors(), model.anchorLayerOpacity('hovered')),
         ...fabMenuShadowStyle(model.anchorShadow().hover),
@@ -116,7 +116,7 @@ export function FabMenuAnchor(props: {
       {/* The pressed ink (non-Android), clipped by this view. */}
       {IS_ANDROID
         ? null
-        : ripple.ink(model.anchorColors().stateLayer)}
+        : ripple.ink(inkLayer())}
       <View style={props.icon.style}>
         <Icon
           name="close"

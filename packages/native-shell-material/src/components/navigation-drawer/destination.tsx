@@ -83,13 +83,7 @@ export function NavigationDrawerDestination(props: {
         m.setInteraction({ pressed: false })
       }}
       onLayout={m.ripple.touchProps.onLayout}
-      android={{
-        ripple: {
-          // The pressed layer at its own opacity row, in both selection states.
-          color: withAlpha(m.colors().pressed, m.model.tokens.pressed.stateLayer.opacity()),
-          foreground: true,
-        },
-      }}
+      android={m.ripple.android(m.inkLayer())}
       style={[
         navigationDrawerDestinationBox({
           minHeight: m.rowMinHeight(),
@@ -127,7 +121,7 @@ export function NavigationDrawerDestination(props: {
     >
       {IS_ANDROID
         ? null
-        : m.ripple.ink(m.colors().pressed)}
+        : m.ripple.ink(m.inkLayer())}
       {/* The disabled content dims; the selected indicator behind it stays undimmed. */}
       <NavigationDrawerDestinationContent model={m} />
     </View>

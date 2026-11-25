@@ -100,12 +100,7 @@ export function FabControl(props: {
             : undefined}
           testID={model.props.testID}
           {...gesture}
-          android={{
-            ripple: {
-              color: model.rippleColor(),
-              foreground: true,
-            },
-          }}
+          android={props.ripple.android(model.pressedLayer())}
           class={model.props.class}
           style={[
             fabHostStyle(fabHostFrame(model.metrics())),
@@ -138,12 +133,7 @@ export function FabControl(props: {
           hitSlop={hitSlopForTarget(model.metrics().height, model.metrics().height)}
           testID={model.props.testID}
           {...gesture}
-          android={{
-            ripple: {
-              color: model.rippleColor(),
-              foreground: true,
-            },
-          }}
+          android={props.ripple.android(model.pressedLayer())}
           class={model.props.class}
           style={[
             face(),

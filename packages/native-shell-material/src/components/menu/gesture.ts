@@ -59,13 +59,8 @@ export function createMenuItemGesture(
 
   return {
     handlers,
-    /** The Android ripple reads the PRESSED row's state-layer color at its own opacity. */
-    androidRipple: () => ({
-      ripple: {
-        color: m.colors().ripple,
-        foreground: true,
-      },
-    }),
+    /** The Android ripple reads the PRESSED row's state layer. */
+    androidRipple: () => ripple.android(m.colors().pressed),
   }
 }
 

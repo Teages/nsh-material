@@ -9,7 +9,8 @@
  * - .agents/skills/material-3/references/androidx-material3/{Switch.kt,tokens/SwitchTokens.kt}
  */
 
-import type { RippleApi } from '../../foundation/ripple'
+import type { PressedLayer, RippleApi } from '../../foundation/ripple'
+
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { SwitchTokenContract } from './tokens'
@@ -138,8 +139,11 @@ export function createSwitchModel(
 
   /** The web border box's outset (the 48dp target); native keeps its slop on the host view. */
   const outset = () => switchWebOutset(tokens.track.width(), tokens.track.height())
-  /** The pressed ink / Android ripple color: the pressed row at its own opacity row. */
-  const pressedInk = () => withAlpha(colors().pressedLayer, colors().pressedLayerOpacity)
+  /** The press feedback's one layer: the pressed row (the ink no longer borrows the hover row). */
+  const inkLayer = (): PressedLayer => ({
+    color: colors().pressedLayer,
+    opacity: colors().pressedLayerOpacity,
+  })
 
   /** The controlled toggle: a press reports the next state, a drag's release has already decided. */
   const press = () => {
@@ -184,7 +188,7 @@ export function createSwitchModel(
     offIconSize,
     focusIndicator,
     outset,
-    pressedInk,
+    inkLayer,
     press,
   }
 }

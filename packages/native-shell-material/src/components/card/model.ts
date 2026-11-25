@@ -9,6 +9,7 @@
  * - .agents/skills/material-3/references/androidx-material3/Card.kt
  */
 
+import type { PressedLayer } from '../../foundation/ripple'
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { CardVariantTokenContract } from './tokens'
 import type { CardProps } from './types'
@@ -35,9 +36,11 @@ export function createCardModel(
   const focusLayer = computed(() =>
     blend(enabledContainer(), tokens.focus.stateLayer.color(), tokens.focus.stateLayer.opacity()),
   )
-  const pressedRipple = computed(() =>
-    withAlpha(tokens.pressed.stateLayer.color(), tokens.pressed.stateLayer.opacity()),
-  )
+  /** The press feedback's one layer: the pressed state-layer row. */
+  const pressedLayer = (): PressedLayer => ({
+    color: tokens.pressed.stateLayer.color(),
+    opacity: tokens.pressed.stateLayer.opacity(),
+  })
   /** `null` color = no disabled border. */
   const disabledBorder = () => {
     const row = tokens.disabled.outline
@@ -67,7 +70,7 @@ export function createCardModel(
     container,
     hoverLayer,
     focusLayer,
-    pressedRipple,
+    pressedLayer,
     disabledBorder,
     actionable,
     cardActions,

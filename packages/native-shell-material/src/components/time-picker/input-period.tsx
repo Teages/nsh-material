@@ -46,6 +46,11 @@ export function TimeInputPeriod(props: { model: TimeInputModel }) {
       selected()
         ? pcs().inputPeriodSelectedLabel
         : pcs().inputPeriodUnselectedLabel
+    /** The press feedback's one layer: this half's label at the pressed rate. */
+    const inkLayer = () => ({
+      color: layer(),
+      opacity: stateLayerOpacityFrom(md, 'pressed'),
+    })
     const container = () =>
       selected()
         ? pcs().inputPeriodSelectedContainer
@@ -92,12 +97,7 @@ export function TimeInputPeriod(props: { model: TimeInputModel }) {
         }}
         onPressUp={ripple.touchProps.onPressUp}
         onLayout={ripple.touchProps.onLayout}
-        android={{
-          ripple: {
-            color: withAlpha(layer(), stateLayerOpacityFrom(md, 'pressed')),
-            foreground: true,
-          },
-        }}
+        android={ripple.android(inkLayer())}
         style={{
           flex: 1,
           alignItems: 'center',
@@ -123,7 +123,7 @@ export function TimeInputPeriod(props: { model: TimeInputModel }) {
          * frame (overflow:hidden below); color = the state layer's color. */}
         {IS_ANDROID
           ? null
-          : ripple.ink(layer())}
+          : ripple.ink(inkLayer())}
         <Text style={[
           m.tokens.periodSelector.labelText.type(),
           {

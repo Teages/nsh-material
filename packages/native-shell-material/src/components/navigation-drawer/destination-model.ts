@@ -11,6 +11,7 @@
  *   NavigationDrawerTokens.kt
  */
 
+import type { PressedLayer } from '../../foundation/ripple'
 import type { NavigationDrawerModel } from './model'
 import type {
   NavigationDrawerEntry,
@@ -74,6 +75,11 @@ export function createNavigationDrawerDestinationModel(
       selected: selected(),
       state: state(),
     }, tokens)
+  /** The press feedback's one layer: the pressed row, in both selection states. */
+  const inkLayer = (): PressedLayer => ({
+    color: colors().pressed,
+    opacity: tokens.pressed.stateLayer.opacity(),
+  })
   const testID = () => model.props.testID
     ? `${model.props.testID}-item-${item().id}`
     : `item-${item().id}`
@@ -114,6 +120,7 @@ export function createNavigationDrawerDestinationModel(
     accessibilityName,
     setInteraction,
     colors,
+    inkLayer,
     testID,
     press,
     label,
