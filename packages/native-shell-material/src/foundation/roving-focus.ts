@@ -17,10 +17,21 @@
  *
  * The group keeps its own roles, labels and states: this module only moves
  * focus, and reports the movement so a select-on-focus group can commit.
+ *
+ * A group that declares `id` addresses its items by IDENTITY instead of
+ * position, which is what keeps the stop and the keyboard focus on the same
+ * element when a caller re-orders the list. It relies on the framework rule
+ * for keyed rows (website/docs/coding-guides.md §"Understand what runs once
+ * and what runs again": "A row of `each` / `<Each>` | When its key first
+ * appears | Never; its item and index signals change"): a row's identity is
+ * therefore taken when the row is BUILT, never re-read from its index. When the
+ * active item leaves the list its identity stops resolving, `active()` is -1,
+ * and the focus leaving the group lets the effect below re-seat the stop at
+ * `initial()` — there is no separate removal rule.
  */
 
 import type { ViewRef } from 'nsh'
-import { cleanup, effect, keymap, platform, signal } from 'nsh'
+import { cleanup, computed, effect, keymap, platform, signal } from 'nsh'
 
 /** Which arrows a group answers (a grid answers all four). */
 export type RovingOrientation = 'horizontal' | 'vertical' | 'grid'
@@ -114,6 +125,16 @@ export function rovingNextIndex(
 export interface RovingFocusOptions {
   /** The item count (a reactive accessor). */
   count: () => number
+  /**
+   * The item's identity at `index` — the value the group keys its rows by (a
+   * chip's `id`). Items are then addressed by identity: the Tab stop is the
+   * item the user last focused, so a re-order moves it with that item instead
+   * of handing it to whatever lands on the position. An item without an id
+   * falls back to its position, the same fallback the group's list key uses;
+   * ids are unique because they are that list's keys. Omit it and items are
+   * addressed by position (every read stays O(1)).
+   */
+  id?: (index: number) => string | undefined
   /** The arrows the group answers (default `"vertical"`). */
   orientation?: RovingOrientation
   /** Move past the ends (default true). */
@@ -140,8 +161,12 @@ export interface RovingItemProps {
 
 /** The handle a group spreads into its items. */
 export interface RovingFocus {
-  /** The item holding the group's Tab stop (-1: the group has none). */
+  /** The active item's index (-1: the group has none, or the active item left). */
   active: () => number
+  /** The active item's identity (`active()` as the item, not as a position). */
+  activeKey: () => string | undefined
+  /** The identity of the item at `index`. */
+  key: (index: number) => string
   /** Whether item `index` is the group's single Tab stop. */
   isStop: (index: number) => boolean
   /**
@@ -179,10 +204,41 @@ export function rovingFocus(options: RovingFocusOptions): RovingFocus {
       ? wanted
       : rovingFirstIndex(n, movement)
   }
-  const active = signal(initial())
+  const keyed = options.id !== undefined
+  /**
+   * The item's identity at `index`: the group's own `id`, else its position —
+   * the same fallback its list key uses. A positional group keeps every read
+   * of it O(1) (its keys are `#index`, parsed back rather than looked up).
+   */
+  const keyAt = (index: number) => {
+    if (!keyed)
+      return `#${index}`
+    const id = options.id?.(index)
+    return id === undefined
+      ? `#${index}`
+      : `id:${id}`
+  }
+  /** The keyed group's identity → index map (read only in keyed mode). */
+  const positions = computed(() => {
+    const map = new Map<string, number>()
+    for (let index = 0; index < count(); index++)
+      map.set(keyAt(index), index)
+    return map
+  })
+  const indexOfKey = (key: string | undefined) => {
+    if (key === undefined)
+      return -1
+    return keyed
+      ? positions().get(key) ?? -1
+      : Number(key.slice(1))
+  }
+  /** The identity of the group's Tab stop — the one item state this module owns. */
+  const activeKey = signal(keyAt(initial()))
+  /** The active item's CURRENT index (a keyed group follows its item when the list re-orders). */
+  const active = () => indexOfKey(activeKey())
   const focused = signal(false)
-  /** The item nodes, by index (the arrows move the keyboard focus through them). */
-  const nodes: (ViewRef | undefined)[] = []
+  /** The item nodes, by identity (the arrows move the keyboard focus through them). */
+  const nodes = new Map<string, ViewRef>()
 
   // While the focus is OUTSIDE the group, the Tab stop follows the group's own
   // choice (a value change from the caller moves it); inside, the user's
@@ -190,20 +246,21 @@ export function rovingFocus(options: RovingFocusOptions): RovingFocus {
   effect(() => {
     if (focused())
       return
-    const next = initial()
-    if (next !== active())
-      active.set(next)
+    const next = keyAt(initial())
+    if (next !== activeKey())
+      activeKey.set(next)
   })
 
   const focusAt = (index: number) => {
     if (index < 0 || !(index < count()) || disabledAt(index))
       return
-    if (index === active()) {
-      nodes[index]?.focus()
+    const key = keyAt(index)
+    if (key === activeKey()) {
+      nodes.get(key)?.focus()
       return
     }
-    active.set(index)
-    nodes[index]?.focus()
+    activeKey.set(key)
+    nodes.get(key)?.focus()
     options.onActivate?.(index)
   }
 
@@ -235,21 +292,28 @@ export function rovingFocus(options: RovingFocusOptions): RovingFocus {
   })
 
   return {
-    active: () => active(),
-    isStop: (index: number) => index === active(),
-    itemProps: (index: number) => ({
-      ref: (node: ViewRef) => {
-        nodes[index] = node
-      },
-      onFocus: () => {
-        focused.set(true)
-        active.set(index)
-      },
-      onBlur: () => {
-        focused.set(false)
-      },
-    }),
-    node: (index: number) => nodes[index],
+    active,
+    activeKey: () => activeKey(),
+    key: keyAt,
+    isStop: (index: number) => keyAt(index) === activeKey(),
+    itemProps: (index: number) => {
+      // The row's identity, taken where the row is built (see the header): the
+      // row's item and index signals change, its identity does not.
+      const key = keyAt(index)
+      return {
+        ref: (node: ViewRef) => {
+          nodes.set(key, node)
+        },
+        onFocus: () => {
+          focused.set(true)
+          activeKey.set(key)
+        },
+        onBlur: () => {
+          focused.set(false)
+        },
+      }
+    },
+    node: (index: number) => nodes.get(keyAt(index)),
     move,
     home: () => focusAt(rovingFirstIndex(count(), movement)),
     end: () => focusAt(rovingLastIndex(count(), movement)),
@@ -292,7 +356,9 @@ export function rovingWebHandoff(roving: RovingFocus): RovingWebHandoff {
     if (node === undefined)
       return
     const timer = setTimeout(() => {
-      if (!keyed || roving.active() !== index)
+      // The identity that moved, not its index: a re-order may have moved the
+      // item meanwhile, and the stop is still the same item.
+      if (!keyed || roving.node(roving.active()) !== node)
         return
       node.focus()
     }, 0)
@@ -300,6 +366,7 @@ export function rovingWebHandoff(roving: RovingFocus): RovingWebHandoff {
   })
   return {
     itemProps: (index: number, item?: RovingHandoffItem) => {
+      const key = roving.key(index)
       const base = roving.itemProps(index)
       return {
         ref: base.ref,
@@ -309,8 +376,8 @@ export function rovingWebHandoff(roving: RovingFocus): RovingWebHandoff {
           item?.onFocus?.()
         },
         onBlur: () => {
-          // The active index already moved: this blur is the handoff itself.
-          if (roving.active() !== index)
+          // The active identity already moved: this blur is the handoff itself.
+          if (roving.activeKey() !== key)
             return
           keyed = false
           base.onBlur()

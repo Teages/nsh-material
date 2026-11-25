@@ -23,6 +23,9 @@ export function ChipGroup(props: ChipGroupProps) {
   const orientation = () => props.orientation ?? 'horizontal'
   const roving = rovingFocus({
     count: () => props.items.length,
+    // The chip's identity — the same value `Each` keys the rows by, so a
+    // re-ordered group keeps the stop and the focus on the same chip.
+    id: index => props.items[index]?.id ?? props.items[index]?.label,
     orientation: orientation(),
     wrap: props.wrap ?? false,
     disabled: index => props.items[index]?.disabled === true,

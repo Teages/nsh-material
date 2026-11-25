@@ -10,6 +10,8 @@
  *   OutlinedSegmentedButtonTokens.kt
  */
 
+import type { SegmentedButtonOption } from './types'
+
 import { signal } from 'nsh'
 
 import { rovingFocus, rovingWebHandoff } from '../../foundation/roving-focus'
@@ -17,6 +19,8 @@ import { rovingFocus, rovingWebHandoff } from '../../foundation/roving-focus'
 export function createSegmentedButtonKeys(input: {
   /** The segment count (the group's items, in order). */
   count: () => number
+  /** The segments, in order (each one's identity). */
+  options: () => readonly SegmentedButtonOption[]
   /** Whether segment `index` ignores presses and focus. */
   disabledAt: (index: number) => boolean
 }) {
@@ -26,6 +30,8 @@ export function createSegmentedButtonKeys(input: {
    */
   const roving = rovingFocus({
     count: input.count,
+    // The segment's identity: a re-ordered group keeps the stop on its segment.
+    id: index => input.options()[index]?.id,
     orientation: 'horizontal',
     // The page publishes no wrapping rule; `wrap: false` is the house contract.
     wrap: false,

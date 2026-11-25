@@ -37,6 +37,7 @@ export function createSegmentedButtonModel(
   const count = () => props.options.length
   const keys = createSegmentedButtonKeys({
     count,
+    options: () => props.options,
     disabledAt: index => props.options[index]?.disabled === true,
   })
 

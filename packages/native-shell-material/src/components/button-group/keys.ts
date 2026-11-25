@@ -10,7 +10,16 @@
  */
 
 import type { ViewRef } from 'nsh'
+import type { ButtonGroupOption } from './types'
 import { rovingFocus, rovingWebHandoff } from '../../foundation/roving-focus'
+
+/**
+ * The trailing overflow trigger's identity. It is not one of the group's options, so it cannot
+ * borrow an option's list key: an option id is a key the caller writes and nsh puts in attributes
+ * and data, while a NUL-prefixed string reaches none of them — so the trigger's identity cannot
+ * collide with a segment's.
+ */
+const OVERFLOW_TRIGGER_ID = '\u0000overflow'
 
 /** What the keyboard layer reads from the model. */
 export interface ButtonGroupKeysInput {
@@ -18,6 +27,8 @@ export interface ButtonGroupKeysInput {
   count: () => number
   /** The group's axis (read once, at mount, like the group's own binding). */
   vertical: () => boolean
+  /** The visible options, in order: each segment's identity. */
+  options: () => readonly ButtonGroupOption[]
   /** The options [0, visibleCount) that are real segments; the overflow trigger is the last item. */
   visibleCount: () => number
   /** Whether item `index` is a disabled option (never the trigger). */
@@ -31,6 +42,11 @@ export function createButtonGroupKeys(input: ButtonGroupKeysInput) {
    */
   const roving = rovingFocus({
     count: input.count,
+    // A visible segment's identity; the trailing overflow trigger is not an option, so it carries
+    // one of its own and keeps the stop when the overflow split moves its slot.
+    id: index => index < input.visibleCount()
+      ? input.options()[index]?.id
+      : OVERFLOW_TRIGGER_ID,
     orientation: input.vertical()
       ? 'vertical'
       : 'horizontal',

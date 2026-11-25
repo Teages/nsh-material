@@ -61,6 +61,7 @@ export function createButtonGroupModel(
   const keys = createButtonGroupKeys({
     count: groupItems,
     vertical,
+    options: visibleOptions,
     visibleCount,
     disabledAt: index => index < visibleCount()
       && visibleOptions()[index]?.disabled === true,
