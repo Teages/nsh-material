@@ -9,7 +9,7 @@ Your pre-trained knowledge of **nsh** is likely missing or outdated — it is a 
 
 ## Source of Truth: `source-code/`
 
-This skill vendors the nsh repository as a **git submodule** of the app repo, pinned to the `nightly` tag (2026-11-24 tip, `21080f1` — reports as `nsh 0.6.0 (21080f1 nightly 2026-11-24)`, matching the installed CLI), at `source-code/` (shallow clone, detached HEAD). All paths below resolve against the skill directory. Keep the pin in step with the installed CLI (`nsh --version`): the release notes of a new tag list its breaking changes.
+This skill vendors the nsh repository as a **git submodule** of the app repo, pinned to the `v0.7.1` tag (`f78eace` — reports as `nsh 0.7.1 (f78eace)`, matching the installed CLI), at `source-code/` (shallow clone, detached HEAD). All paths below resolve against the skill directory. Keep the pin in step with the installed CLI (`nsh --version`): the release notes of a new tag list its breaking changes.
 
 If `source-code/` is empty (fresh clone without submodule init):
 
