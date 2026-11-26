@@ -8,9 +8,10 @@
  * set has no caret rows; see src/components/tooltip/index.tsx §CARET). Ported from
  */
 
-import type { TooltipCaretPlacement } from '@teages/native-shell-material'
+import type { TooltipCaretPlacement } from 'nsh-material'
 
 import type { Entry } from '../../model'
+import { signal, Text, View } from 'nsh'
 import {
   Button,
   Icon,
@@ -20,8 +21,7 @@ import {
 
   typeStyleFrom,
   useMaterialTheme,
-} from '@teages/native-shell-material'
-import { signal, Text, View } from 'nsh'
+} from 'nsh-material'
 
 function PlainDemo() {
   const md = useMaterialTheme()

@@ -7,11 +7,11 @@
  * no longer recommended in favour of the navigation rail or navigation bar.
  */
 
-import type { IconSvg, NavigationDrawerItem } from '@teages/native-shell-material'
+import type { IconSvg, NavigationDrawerItem } from 'nsh-material'
 
 import type { Entry } from '../../model'
-import { Button, NavigationDrawer, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { signal, Text, View } from 'nsh'
+import { Button, NavigationDrawer, typeStyleFrom, useMaterialTheme } from 'nsh-material'
 
 /** specs.md container width. A narrower host shrinks the sheet below this. */
 const DRAWER_WIDTH = 360

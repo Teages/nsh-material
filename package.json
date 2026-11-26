@@ -17,11 +17,14 @@
   "scripts": {
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "typecheck": "tsc --noEmit && pnpm -r typecheck",
-    "test": "pnpm -r test",
-    "test:library": "pnpm -C packages/native-shell-material test",
-    "test:catalog": "pnpm -C playground test",
-    "dev": "pnpm -C playground dev"
+    "typecheck": "tsc --noEmit && pnpm check:library && pnpm check:catalog",
+    "check:library": "nsh check packages/native-shell-material/App.tsx",
+    "check:catalog": "nsh check playground/App.tsx",
+    "test": "pnpm test:library && pnpm test:catalog",
+    "test:library": "nsh test packages/native-shell-material",
+    "test:catalog": "nsh test playground",
+    "dev": "nsh dev playground/App.tsx",
+    "dev:library": "nsh dev packages/native-shell-material/App.tsx"
   },
   "devDependencies": {
     "@antfu/eslint-config": "^10.0.0",

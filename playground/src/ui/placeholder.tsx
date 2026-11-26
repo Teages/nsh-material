@@ -15,9 +15,9 @@
  * implemented" for a placeholder.
  */
 
-import { Icon, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
-
 import { Text, View } from 'nsh'
+
+import { Icon, typeStyleFrom, useMaterialTheme } from 'nsh-material'
 
 export function PagePlaceholder() {
   const md = useMaterialTheme()

@@ -5,8 +5,8 @@
 
 import type { Entry } from '../../model'
 
-import { BottomSheet, Button, List, ListItem, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { Scroll, signal, Text, View } from 'nsh'
+import { BottomSheet, Button, List, ListItem, typeStyleFrom, useMaterialTheme } from 'nsh-material'
 
 function ModalSheetDemo() {
   const md = useMaterialTheme()

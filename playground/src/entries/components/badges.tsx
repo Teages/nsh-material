@@ -5,11 +5,12 @@
  * pressable control so the count can be cleared and restored.
  */
 
-import type { IconName } from '@teages/native-shell-material'
 import type { JSX } from 'nsh'
+import type { IconName } from 'nsh-material'
 
 import type { Entry } from '../../model'
 
+import { signal, Text, View } from 'nsh'
 import {
   Badge,
   BadgeSlot,
@@ -18,8 +19,7 @@ import {
   IconButton,
   typeStyleFrom,
   useMaterialTheme,
-} from '@teages/native-shell-material'
-import { signal, Text, View } from 'nsh'
+} from 'nsh-material'
 
 /**
  * The badge-on-an-icon pattern the navigation chrome itself uses

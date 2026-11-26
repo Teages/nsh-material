@@ -12,7 +12,7 @@
  * removing it inherits the enclosing scheme again.
  */
 
-import { createColorScheme } from '@teages/native-shell-material'
+import { createColorScheme } from 'nsh-material'
 
 import { describe, expect, open, test } from 'nsh/test'
 

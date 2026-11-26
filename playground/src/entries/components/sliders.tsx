@@ -18,8 +18,8 @@
 import type { JSX } from 'nsh'
 import type { Entry } from '../../model'
 
-import { Icon, Slider, SliderThumb, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { signal, Text, View } from 'nsh'
+import { Icon, Slider, SliderThumb, typeStyleFrom, useMaterialTheme } from 'nsh-material'
 
 /** Icon (16) plus the 2dp gap, reserved above the handle so the mark stays in the card. */
 const THUMB_ICON_CLEARANCE = 18

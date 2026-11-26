@@ -11,9 +11,10 @@
  * from each other.
  */
 
-import type { RoleName } from '@teages/native-shell-material'
+import type { RoleName } from 'nsh-material'
 
 import type { Entry } from '../../model'
+import { signal, Text, View } from 'nsh'
 import {
   darkSys,
   lightSys,
@@ -22,8 +23,7 @@ import {
 
   typeStyleFrom,
   useMaterialTheme,
-} from '@teages/native-shell-material'
-import { signal, Text, View } from 'nsh'
+} from 'nsh-material'
 
 /** The two appearances the baseline data carries. */
 type Scheme = 'light' | 'dark'

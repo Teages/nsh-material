@@ -13,8 +13,8 @@
 import type { JSX } from 'nsh'
 import type { Entry } from '../../model'
 
-import { ConnectedTextFields, Icon, SecureTextField, TextField, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { signal, Text, View } from 'nsh'
+import { ConnectedTextFields, Icon, SecureTextField, TextField, typeStyleFrom, useMaterialTheme } from 'nsh-material'
 
 function FieldColumn(props: { children?: JSX.Element }) {
   return <View class="w-full flex-col gap-4">{props.children}</View>

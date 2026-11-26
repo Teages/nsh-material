@@ -20,7 +20,7 @@ import {
   TRANSITION_EXIT,
   TRANSITION_SHARED_AXIS_X,
   withDirection,
-} from '@teages/native-shell-material'
+} from 'nsh-material'
 import { describe, expect, open, test } from 'nsh/test'
 
 /** Opens the catalog's Motion → Transitions page on a manual clock. */

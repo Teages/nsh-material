@@ -10,17 +10,17 @@
  * same tokens with the silhouette/hitSlop/expand axes transposed).
  */
 
-import type { ButtonGroupOption } from '@teages/native-shell-material'
+import type { ButtonGroupOption } from 'nsh-material'
 
 import type { Entry } from '../../model'
+import { computed, signal, Text, View } from 'nsh'
 import {
   ButtonGroup,
   ConnectedButtonGroup,
   Icon,
   typeStyleFrom,
   useMaterialTheme,
-} from '@teages/native-shell-material'
-import { computed, signal, Text, View } from 'nsh'
+} from 'nsh-material'
 
 const LIBRARY_ACTIONS: ButtonGroupOption[] = [
   { id: 'All', label: 'All', icon: 'image' },

@@ -10,8 +10,8 @@
 
 import type { Entry } from '../../model'
 
-import { Button, Card, Slider, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { signal, Text, View } from 'nsh'
+import { Button, Card, Slider, typeStyleFrom, useMaterialTheme } from 'nsh-material'
 
 function HoverStateDemo() {
   const md = useMaterialTheme()

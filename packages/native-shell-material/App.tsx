@@ -27,7 +27,8 @@
  * It mounts under the shipped baseline theme and follows the host
  * appearance, exactly like the catalog app does. Nothing here imports the
  * package by name, so the file works as-is without a manifest beside it;
- * it is not part of the published package (`files: ["src"]`).
+ * it is not an export of the `nsh-material` module (the root `nsh.json`
+ * exports only `packages/native-shell-material/src/index.ts`).
  */
 
 import type { JSX } from 'nsh'

@@ -1,7 +1,7 @@
 # playground/
 
-The MD3 Expressive catalog app, as the private workspace package
-`@teages/nsh-md3e-playground` (`pnpm-workspace.yaml`). Source and tests are
+The MD3 Expressive catalog app — a self-contained nsh app that consumes the
+`nsh-material` nshm by path (`nsh.json` → `nsh.lock`). Source and tests are
 split: `src/` is the app, `tests/` is everything that only tests open. The
 component library's test fixtures are **not** here — they live with the library.
 
@@ -17,8 +17,9 @@ scaffolding).
 
 `nsh.json` sits beside the entry — this directory is the app root — because
 the bundler reads the manifest **next to the opened entry**, not the app root
-found by walking up. It carries identity only (`name`, `id`, `version`,
-`build`).
+found by walking up. It carries the app's identity (`name`, `id`, `version`,
+`build`) and its one nshm dependency, `{"nsh-material": {"path": ".."}}`;
+`nsh.lock` beside it pins what that resolves to, and is committed.
 
 ## Tests (`tests/`)
 
@@ -52,7 +53,10 @@ needs a manifest beside it: this package's `nsh.json`,
 `tests/fixtures/nsh.json` and the library's
 `packages/native-shell-material/tests/fixtures/nsh.json`.
 
-They carry **identity only** — `name`, `id`, `version`, `build`. A manifest
+They carry **identity only** — `name`, `id`, `version`, `build` — except for
+the nshm dependency: this package's `nsh.json` and `tests/fixtures/nsh.json`
+list the module by path (`..` and `../../..`), each with the `nsh.lock` that
+resolves it beside the manifest. A manifest
 describes an app, not its tokens: the library's values are its own design data
 (the package's `src/foundation/theme/tokens/*.ts` and `src/foundation/shape-data.ts`) resolved through the `md.*` token tree, so an
 entry cannot bundle with anything but the library's tokens and there is nothing

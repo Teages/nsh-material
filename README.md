@@ -1,10 +1,10 @@
 # MD3 Expressive for nsh
 
-A Material Design 3 **Expressive** component library and theme for [nsh](https://github.com/nsh) TSX apps — native, no React, no npm. It ships:
+A Material Design 3 **Expressive** component library and theme for [nsh](https://github.com/nsh) TSX apps — native, no React, no npm. It is an **nshm** (NSH module) named **`nsh-material`**: this repository is the module, installed from a git tag. It ships:
 
-- **`packages/native-shell-material`** — the library, published as **`@teages/native-shell-material`**: 43 component families (buttons, selection, containers, inputs, navigation, lists, overlays), one folder each under `src/components/` with its token tree and tests, plus the shared `src/foundation/` layer (procedural stroke icons, runtime color-scheme generation, MD3 Expressive motion presets). Import everything from the package specifier, which resolves to the barrel `src/index.ts`.
+- **`packages/native-shell-material`** — the library, exported as **`nsh-material`** by the root `nsh.json`: 43 component families (buttons, selection, containers, inputs, navigation, lists, overlays), one folder each under `src/components/` with its token tree and tests, plus the shared `src/foundation/` layer (procedural stroke icons, runtime color-scheme generation, MD3 Expressive motion presets). Import everything from the specifier, which resolves to the barrel `src/index.ts`.
 - **`src/foundation/theme/tokens/`** — the library's own design data: the baseline M3 color scheme (purple seed, 34 roles × light/dark), the system shape/type/elevation/motion tables and the spacing scale.
-- **A catalog app** (`playground/` workspace package: `src/` + `tests/`) that mirrors the m3.material.io information architecture: three destinations (Foundations / Styles / Components), an adaptive shell, and an entry for every item in the fixed 58-entry catalog inventory — with missing examples marked honestly.
+- **A catalog app** (`playground/`: `src/` + `tests/`) that mirrors the m3.material.io information architecture: three destinations (Foundations / Styles / Components), an adaptive shell, and an entry for every item in the fixed 58-entry catalog inventory — with missing examples marked honestly. It consumes the module through `playground/nsh.json`'s `{"nsh-material": {"path": ".."}}` and `playground/nsh.lock`.
 
 The library owns its tokens: every color, corner, text style and spacing length is design data inside `src/` and is read through the reactive `md.*` token tree, which follows the nearest `MaterialThemeProvider` — the app provides the theme (the shipped `materialRef` + `lightSys`/`darkSys`, or its own layers) and chooses the appearance, and no value can drift between an app, its fixtures and the library.
 
@@ -13,30 +13,33 @@ The library owns its tokens: every color, corner, text style and spacing length 
 ## Install
 
 ```sh
-pnpm add @teages/native-shell-material
+nsh add github:Teages/nsh-md3e          # the newest tag
+nsh add github:Teages/nsh-md3e@^0.1     # or a version requirement
 ```
 
-That is the whole install: the package is TSX source that nsh compiles itself
+That is the whole install: the module is TSX source that nsh compiles itself
 (no build step, no second copy of the API), and it brings its own design data
 (`src/foundation/theme/tokens/`), so there is nothing to configure in
-`nsh.json` — no `capabilities`, no assets, no Tailwind theme entries. Import
-everything from the package specifier:
+`nsh.json` — no `capabilities`, no assets, no Tailwind theme entries. `nsh add`
+lists it in the app's `"dependencies"` and pins it in `nsh.lock` (commit that
+with the app). Import everything from the specifier:
 
 ```tsx
-import { Button, Card, Icon, SPRING_FAST_SPATIAL } from '@teages/native-shell-material'
+import { Button, Card, Icon, SPRING_FAST_SPATIAL } from 'nsh-material'
 ```
 
-Requires the nsh CLI 0.6 line; this repository vendors nsh v0.6.0 as the
-`nsh-development` skill's submodule. The catalog app in `playground/` imports
-the package by name too, so it consumes exactly what npm users get.
+Requires the nsh CLI 0.7 line; this repository vendors nsh v0.7.1 as the
+`nsh-development` skill's submodule. The catalog app in `playground/` consumes
+the module the same way — `nsh.json`'s `{"path": ".."}` plus the committed
+`nsh.lock` — so it exercises exactly what an app that installs a tag gets.
 
 ## Quick start
 
 A complete, runnable app: a card with a text field, a switch, and a button that reacts to the state. All components are controlled — they take the value and report the next one through `onChange`.
 
 ```tsx
-import { Button, Card, Switch, TextField, useMaterialTheme } from '@teages/native-shell-material'
 import { mount, signal, Text, View } from 'nsh'
+import { Button, Card, Switch, TextField, useMaterialTheme } from 'nsh-material'
 
 function App() {
   const md = useMaterialTheme()
@@ -364,8 +367,8 @@ All timing lives in `src/foundation/motion.ts` — presets are plain config obje
 Usage with `createMotion` (this is exactly how `Fab` scales on press):
 
 ```tsx
-import { SPRING_FAST_SPATIAL } from '@teages/native-shell-material'
 import { Animated, createMotion, View } from 'nsh'
+import { SPRING_FAST_SPATIAL } from 'nsh-material'
 
 function Pressable() {
   const md = useMaterialTheme()
@@ -472,19 +475,24 @@ Honest list — things the library does not do:
 From the repo root (per `AGENTS.md`):
 
 ```sh
-pnpm typecheck     # root tsc + per-package nsh check (TypeScript 7 native compiler)
-pnpm test          # the full suite: `nsh test` in each test-owning package
+pnpm typecheck     # root tsc (tools) + `nsh check` for the library and the catalog
+pnpm test          # the full suite: `nsh test` on the library, then on the catalog
 pnpm test:library  # only the library's suite; `pnpm test:catalog` the app's
-pnpm --filter @teages/native-shell-material publish   # release the library
-nsh test <file>    # one test file while iterating (inside its package)
-nsh dev            # inside a package directory (playground/, packages/native-shell-material/)
+nsh test <file>    # one test file while iterating
+nsh dev            # inside a directory (playground/, packages/native-shell-material/) or pass the entry
 nsh build          # bundle and compile to QuickJS bytecode
 nsh run            # run in a development host (--target for mobile/desktop/browser)
 ```
 
+Releasing: bump the root `nsh.json` `version`, commit, then tag that commit
+`vX.Y.Z` (the tag must match the manifest) and push the tag. That is the
+release — `nsh add` and `nsh upgrade` resolve an nshm's versions from its tags;
+there is no npm publish step. The catalog app's version lives in
+`playground/nsh.json` and is unrelated.
+
 ### Running the catalog app
 
-From `playground/` (or `pnpm --filter @teages/nsh-md3e-playground dev`),
+From `playground/` (or `pnpm dev` at the root, which passes the entry),
 `nsh dev` launches `App.tsx` — the `mount(App)` entry beside
 `playground/nsh.json` — pointing at `src/shell.tsx`. The app is an
 m3.material.io-shaped catalog: the
@@ -518,27 +526,31 @@ pages, coverage counts and placeholders.
 
 ### Layout
 
-A pnpm workspace: the published library is `packages/native-shell-material`,
-the catalog app that consumes it is the `playground` workspace package — a
-self-contained nsh app (entry + manifest at its root) — and the repository
-root is tooling only.
+The repository root **is** the nshm: its `nsh.json` is the module manifest, its
+`exports` point into `packages/native-shell-material/src/`, and its git tags are
+the published versions. The catalog app in `playground/` consumes the module
+through a path dependency and a committed lock. The root `package.json` is
+tooling only (ESLint, the TypeScript compiler); neither the module nor the app
+has one.
 
 ```
-package.json                     private workspace/tooling root (depends on the workspace packages)
-pnpm-workspace.yaml              packages/* and playground
-playground/                      the catalog app workspace package (entry + src/ + tests/)
-  package.json                   @teages/nsh-md3e-playground, private
-  App.tsx, nsh.json              the app entry and the manifest the bundler reads beside it
+nsh.json                         the nshm manifest: name, version, "nsh", exports → packages/…/src/index.ts
+package.json                     private tooling root (ESLint, TypeScript); no workspace
+.gitattributes                   export-ignore: a git install carries the module, not the catalog/tools
+playground/                      the catalog app
+  nsh.json                       app identity + {"nsh-material": {"path": ".."}}
+  nsh.lock                       pins the path dependency (commit it)
+  App.tsx                        the app entry
   src/shell.tsx, src/registry/, src/entries/, src/ui/
                                  the adaptive chrome, the catalog data, the demo pages, page scaffolding
   tests/<suite>.test.tsx         the catalog's own suites
-  tests/fixtures/catalog-theme.tsx, tests/fixtures/nsh.json
-                                 the catalog's one fixture and its manifest
+  tests/fixtures/catalog-theme.tsx, tests/fixtures/nsh.json, nsh.lock
+                                 the catalog's one fixture, its manifest and the module's lock
 
 packages/native-shell-material/
-  package.json                   name, exports, files, sideEffects — the publishing contract
-  App.tsx                        the unpublished example app (the package's nsh dev / nsh check anchor)
-  src/index.ts                   the one public entry — import from here
+  nsh.json                       the example app's identity (its nsh dev / nsh check anchor)
+  App.tsx                        the example app (not an export of the module)
+  src/index.ts                   the only export — import from "nsh-material"
   src/foundation/token/          the token core: provider, md.* read chain, vocabulary, readers
   src/foundation/theme/          the shipped baseline (+ tokens/*.ts), extend tools, scheme generator
   src/foundation/                style math, motion, shape(+shape-data.ts), icon, transitions
@@ -553,13 +565,12 @@ packages/native-shell-material/
 ```
 
 That layout is a convention, not a check: keep the barrel one line per family,
-keep `tests/` mirroring `src/`, and keep the package.json publishing contract
-exact (`exports["."]` → `./src/index.ts`, `files: ["src"]`, and
-`sideEffects: ["*.test.ts", "*.test.tsx"]` — nothing in `src/` has
-module-level side effects, so the package stays side-effect-free for
-tree-shaking: a
-themed-Button web probe builds 68.8 KB js / 73.7 KB bytecode versus
-207.5 KB / 198.6 KB when marked side-effectful).
+keep `tests/` mirroring `src/`, and keep the module contract exact — the root
+`nsh.json` exports only `"nsh-material":
+"packages/native-shell-material/src/index.ts"`, at the version the release tag
+carries. Nothing in `src/` does import-time work, so an app that imports one
+component tree-shakes the rest: nsh's bundler resolves the specifier to the
+source through `nsh.lock` and bundles only what the app reaches.
 
 ### Test layout
 
@@ -602,7 +613,7 @@ catalog app's 38 — so `open()` paths are relative to the test file
 and the two suites run, filter and fail independently:
 
 ```sh
-pnpm test                      # both packages (pnpm -r, sequential)
+pnpm test                      # both (the library's suite, then the catalog's)
 pnpm test:library              # only the library's suite
 pnpm test:catalog              # only the catalog app's suite
 nsh test <path>                # one test file while iterating (in its package)

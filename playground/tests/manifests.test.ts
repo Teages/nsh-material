@@ -13,7 +13,7 @@
  *    the data's inventory.
  */
 
-import { BASELINE_COLOR, ROLE_NAMES } from '@teages/native-shell-material'
+import { BASELINE_COLOR, ROLE_NAMES } from 'nsh-material'
 
 import { describe, expect, test } from 'nsh/test'
 

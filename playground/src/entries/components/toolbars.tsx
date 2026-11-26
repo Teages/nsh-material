@@ -9,9 +9,10 @@
  * (placeholders); docked toolbars have no component and stay demo-less.
  */
 
-import type { FloatingToolbarItem } from '@teages/native-shell-material'
+import type { FloatingToolbarItem } from 'nsh-material'
 
 import type { Entry } from '../../model'
+import { Scroll, signal, Text, View } from 'nsh'
 import {
   Button,
   DockedToolbar,
@@ -20,8 +21,7 @@ import {
 
   typeStyleFrom,
   useMaterialTheme,
-} from '@teages/native-shell-material'
-import { Scroll, signal, Text, View } from 'nsh'
+} from 'nsh-material'
 
 const TOOLBAR_ITEMS: FloatingToolbarItem[] = [
   { id: 'edit', label: 'Edit', icon: 'edit' },

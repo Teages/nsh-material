@@ -9,11 +9,11 @@
  * centered arrangement, both added 2026-10-30.
  */
 
-import type { IconifyIcon, NavigationBarItem } from '@teages/native-shell-material'
+import type { IconifyIcon, NavigationBarItem } from 'nsh-material'
 
 import type { Entry } from '../../model'
-import { NavigationBar, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { signal, Text, View, windowSize } from 'nsh'
+import { NavigationBar, typeStyleFrom, useMaterialTheme } from 'nsh-material'
 
 /**
  * Filled active icons (guidelines §Icons). The built-in set is stroke-only,

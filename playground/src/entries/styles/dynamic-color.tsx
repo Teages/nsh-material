@@ -21,9 +21,10 @@
  * provider scope through `useMaterialTheme().sys.color`, so they cannot drift.
  */
 
-import type { RoleName } from '@teages/native-shell-material'
+import type { RoleName } from 'nsh-material'
 
 import type { Entry } from '../../model'
+import { colorScheme, computed, signal, Text, View } from 'nsh'
 import {
   Button,
   createColorScheme,
@@ -33,8 +34,7 @@ import {
   sourceColorFromPixels,
   typeStyleFrom,
   useMaterialTheme,
-} from '@teages/native-shell-material'
-import { colorScheme, computed, signal, Text, View } from 'nsh'
+} from 'nsh-material'
 
 /** One opaque content pixel (no alpha: the cover is fully opaque). */
 type Pixel = readonly [number, number, number]

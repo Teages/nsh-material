@@ -8,10 +8,11 @@
  * controlled `selected` state so the color/shape swap is real (B.12).
  */
 
-import type { ButtonTokenContract, ButtonVariant } from '@teages/native-shell-material'
 import type { JSX } from 'nsh'
+import type { ButtonTokenContract, ButtonVariant } from 'nsh-material'
 
 import type { Entry } from '../../model'
+import { signal, Text, View } from 'nsh'
 import {
   Button,
   BUTTON_TOKENS,
@@ -21,8 +22,7 @@ import {
   typeStyleFrom,
   useMaterialTheme,
   useMaterialThemeSource,
-} from '@teages/native-shell-material'
-import { signal, Text, View } from 'nsh'
+} from 'nsh-material'
 
 function Row(props: { children?: JSX.Element }) {
   return <View class="flex-row flex-wrap items-center gap-3">{props.children}</View>

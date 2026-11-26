@@ -9,18 +9,18 @@
  * indicator animates natively.
  */
 
-import type { Vertex } from '@teages/native-shell-material'
 import type { CanvasRenderingContext2D } from 'nsh'
+import type { Vertex } from 'nsh-material'
 
 import type { Entry } from '../../model'
+import { Canvas, signal, Text, View } from 'nsh'
 import {
   LOADING_INDICATOR_SHAPES,
   morphPolygonPoints,
   typeStyleFrom,
   useMaterialTheme,
 
-} from '@teages/native-shell-material'
-import { Canvas, signal, Text, View } from 'nsh'
+} from 'nsh-material'
 
 const FROM = LOADING_INDICATOR_SHAPES[0]
 

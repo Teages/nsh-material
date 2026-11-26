@@ -2,5 +2,10 @@
   "name": "nsh-md3e-fixtures",
   "id": "com.example.nshmd3e.fixtures",
   "version": "1.0.0",
-  "build": 1
+  "build": 1,
+  "dependencies": {
+    "nsh-material": {
+      "path": "../../.."
+    }
+  }
 }

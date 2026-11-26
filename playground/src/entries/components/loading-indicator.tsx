@@ -18,14 +18,14 @@
 
 import type { Entry } from '../../model'
 
+import { signal, Text, View } from 'nsh'
 import {
   Button,
   ContainedLoadingIndicator,
   LoadingIndicator,
   typeStyleFrom,
   useMaterialTheme,
-} from '@teages/native-shell-material'
-import { signal, Text, View } from 'nsh'
+} from 'nsh-material'
 
 /**
  * The shared determinate step: +0.2 per press, wrapping 1.0 → 0.1 (the

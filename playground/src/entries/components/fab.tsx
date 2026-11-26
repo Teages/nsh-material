@@ -7,11 +7,11 @@
  * morph) have demos.
  */
 
-import type { FabSize } from '@teages/native-shell-material'
+import type { FabSize } from 'nsh-material'
 
 import type { Entry } from '../../model'
-import { AnimatedFab, Fab, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { signal, Text, View } from 'nsh'
+import { AnimatedFab, Fab, typeStyleFrom, useMaterialTheme } from 'nsh-material'
 
 function sizeDemo(size: FabSize, testID: string) {
   return function FabDemo() {

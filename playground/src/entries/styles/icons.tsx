@@ -8,11 +8,11 @@
  * family, so none is implied.
  */
 
-import type { IconName } from '@teages/native-shell-material'
+import type { IconName } from 'nsh-material'
 
 import type { Entry } from '../../model'
-import { Icon, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { signal, Text, View } from 'nsh'
+import { Icon, typeStyleFrom, useMaterialTheme } from 'nsh-material'
 
 /** Every name the `IconName` union accepts, in the union's order. */
 const ICON_NAMES: IconName[] = [

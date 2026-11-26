@@ -13,14 +13,14 @@
 import type { JSX } from 'nsh'
 
 import type { Entry } from '../../model'
+import { signal, Text, View } from 'nsh'
 import {
   Button,
   Snackbar,
 
   typeStyleFrom,
   useMaterialTheme,
-} from '@teages/native-shell-material'
-import { signal, Text, View } from 'nsh'
+} from 'nsh-material'
 
 function Stage(props: { children?: JSX.Element }) {
   const md = useMaterialTheme()

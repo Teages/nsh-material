@@ -18,7 +18,7 @@
  * suite proves the catalog page renders it.
  */
 
-import { SPACING_TOKENS } from '@teages/native-shell-material'
+import { SPACING_TOKENS } from 'nsh-material'
 
 import { describe, expect, open, test } from 'nsh/test'
 import { entry } from '../src/entries/styles/spacing'

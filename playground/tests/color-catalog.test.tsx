@@ -21,7 +21,7 @@
  * contract; painted pixels stay with `tools/catalog-visual.mts`.
  */
 
-import { createColorScheme, sourceColorFromPixels } from '@teages/native-shell-material'
+import { createColorScheme, sourceColorFromPixels } from 'nsh-material'
 
 import { describe, expect, open, test } from 'nsh/test'
 

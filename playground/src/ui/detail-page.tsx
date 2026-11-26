@@ -14,8 +14,8 @@
 
 import type { Entry } from '../model'
 
-import { typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { Scroll, Text, View } from 'nsh'
+import { typeStyleFrom, useMaterialTheme } from 'nsh-material'
 import { computeStatus, coverageLabel } from '../model'
 import { DemoPanel } from './demo-panel'
 import { PagePlaceholder } from './placeholder'

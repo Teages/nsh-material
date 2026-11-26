@@ -9,16 +9,16 @@
  * per variant.
  */
 
-import type { IconButtonSize, IconButtonVariant, IconButtonWidth } from '@teages/native-shell-material'
+import type { IconButtonSize, IconButtonVariant, IconButtonWidth } from 'nsh-material'
 
 import type { Entry } from '../../model'
+import { signal, Text, View } from 'nsh'
 import {
   IconButton,
 
   typeStyleFrom,
   useMaterialTheme,
-} from '@teages/native-shell-material'
-import { signal, Text, View } from 'nsh'
+} from 'nsh-material'
 
 /** Rest, selected and disabled states of one variant. */
 function variantDemo(variant: IconButtonVariant, label: string, testID: string) {

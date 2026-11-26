@@ -11,6 +11,7 @@
 
 import type { Entry } from '../../model'
 
+import { signal, Text, View } from 'nsh'
 import {
   Button,
   Icon,
@@ -21,8 +22,7 @@ import {
   SwipeToDismiss,
   typeStyleFrom,
   useMaterialTheme,
-} from '@teages/native-shell-material'
-import { signal, Text, View } from 'nsh'
+} from 'nsh-material'
 
 const MAIL = [
   {

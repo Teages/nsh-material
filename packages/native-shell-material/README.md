@@ -1,11 +1,11 @@
-# @teages/native-shell-material
+# nsh-material
 
 Material 3 Expressive components for [nsh](https://nsh.run) apps: 43 component
 families, the full `md.sys` / `md.ref` / `md.comp` token chain, the shipped
 baseline theme, a dynamic-color scheme generator and the M3 motion presets — in
 TSX.
 
-The package is **TSX source with no build step**. `nsh` compiles the TSX itself,
+The module is **TSX source with no build step**. `nsh` compiles the TSX itself,
 so what you install is what this repository reviews: no compiled copy of the
 API, no `.d.ts` that can drift, and an nsh upgrade that surfaces as a type error
 in your app instead of a runtime surprise.
@@ -13,21 +13,21 @@ in your app instead of a runtime surprise.
 ## Install
 
 ```sh
-pnpm add @teages/native-shell-material
+nsh add github:Teages/nsh-md3e
 ```
 
-nsh needs no `node_modules` of its own: the package is resolved by the nsh
-bundler, and TypeScript resolves it through your app's generated
-`.nsh/types`. Any app created by `nsh init` already has the `tsconfig.json` that
-does this.
+nsh needs no `node_modules` of its own: `nsh add` lists the module in the app's
+`nsh.json` `"dependencies"` and pins it in `nsh.lock`, and TypeScript resolves
+the specifier through your app's generated `.nsh/types`. Any app created by
+`nsh init` already has the `tsconfig.json` that does this.
 
-Requires the **nsh CLI 0.3** line (this repository vendors nsh v0.3.0).
+Requires the **nsh CLI 0.7** line (this repository vendors nsh v0.7.1).
 
 ## Use
 
 ```tsx
-import { Button, Card, darkSys, lightSys, materialRef, MaterialThemeProvider } from '@teages/native-shell-material'
 import { colorScheme, mount, Text } from 'nsh'
+import { Button, Card, darkSys, lightSys, materialRef, MaterialThemeProvider } from 'nsh-material'
 
 function App() {
   return (
@@ -77,10 +77,9 @@ override individual leaves with `extendSys(lightSys, { shape: { corner: { medium
   images are duplicated into your bundle.
 * **No capabilities.** The library never touches the network, the clipboard or
   storage, so your `nsh.json` needs no `capabilities` entry for it.
-* **Tree-shakeable.** `sideEffects: false` — nothing in `src/` runs at import
-  time — so a themed Button app bundles ~69 KB of JS rather than ~208 KB
-  (measured with `nsh package … --target web`; the same probe builds ~208 KB
-  when the flag is `true`).
+* **Tree-shakeable.** Nothing in `src/` runs at import time, so an app bundles
+  only the components it reaches (a web probe measured ~69 KB of JS for a
+  themed Button app, against ~208 KB when the whole library was bundled).
 
 Full documentation — token architecture, every component's props, accessibility
 notes and the known limitations — is in [`src/CONVENTIONS.md`](./src/CONVENTIONS.md)

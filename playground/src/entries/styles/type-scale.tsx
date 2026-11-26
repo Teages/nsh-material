@@ -6,11 +6,11 @@
  * token tree the components read, so the page cannot drift from the token data.
  */
 
-import type { TypeRole } from '@teages/native-shell-material'
+import type { TypeRole } from 'nsh-material'
 
 import type { Entry } from '../../model'
-import { typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { Text, View } from 'nsh'
+import { typeStyleFrom, useMaterialTheme } from 'nsh-material'
 
 const ROWS: { label: string, role: TypeRole }[] = [
   { label: 'Display Large · 57/64', role: 'displayLarge' },

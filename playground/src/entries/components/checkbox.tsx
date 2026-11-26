@@ -10,8 +10,8 @@
 import type { JSX } from 'nsh'
 import type { Entry } from '../../model'
 
-import { Checkbox, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { computed, signal, Text, View } from 'nsh'
+import { Checkbox, typeStyleFrom, useMaterialTheme } from 'nsh-material'
 
 function Caption(props: { testID?: string, children?: JSX.Element }) {
   const md = useMaterialTheme()

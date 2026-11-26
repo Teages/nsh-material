@@ -6,8 +6,8 @@
 
 import type { Entry } from '../../model'
 
-import { Button, SideSheet, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { signal, Text, View, windowSize } from 'nsh'
+import { Button, SideSheet, typeStyleFrom, useMaterialTheme } from 'nsh-material'
 
 /** Compact window class ends at 600dp (foundations/layout/breakpoints). */
 const COMPACT_WINDOW = 600

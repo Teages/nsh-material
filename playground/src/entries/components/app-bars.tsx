@@ -19,8 +19,8 @@
 
 import type { Entry } from '../../model'
 
-import { Button, Chip, SearchBar, SearchView, TopAppBar, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { createAnimatedValue, Scroll, signal, Text, View } from 'nsh'
+import { Button, Chip, SearchBar, SearchView, TopAppBar, typeStyleFrom, useMaterialTheme } from 'nsh-material'
 
 function SmallDemo() {
   const md = useMaterialTheme()

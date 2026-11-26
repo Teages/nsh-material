@@ -10,8 +10,8 @@
 import type { JSX } from 'nsh'
 import type { Entry } from '../../model'
 
-import { Radio, RadioGroup, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { signal, Text, View } from 'nsh'
+import { Radio, RadioGroup, typeStyleFrom, useMaterialTheme } from 'nsh-material'
 
 const RADIO_OPTIONS = [
   { id: 'a', label: 'Alpha' },

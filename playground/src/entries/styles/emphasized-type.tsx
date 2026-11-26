@@ -7,11 +7,11 @@
  * makes the higher weight and tighter tracking visible instead of claimed.
  */
 
-import type { TypeRole } from '@teages/native-shell-material'
+import type { TypeRole } from 'nsh-material'
 
 import type { Entry } from '../../model'
-import { typeStyle, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { signal, Text, View } from 'nsh'
+import { typeStyle, typeStyleFrom, useMaterialTheme } from 'nsh-material'
 
 const ROWS: { label: string, role: TypeRole }[] = [
   { label: 'Display Large', role: 'displayLarge' },

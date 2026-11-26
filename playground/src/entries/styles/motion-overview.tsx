@@ -10,10 +10,18 @@
  * demo starts no animation.
  */
 
-import type { SpringPreset } from '@teages/native-shell-material'
 import type { CompositeAnimation } from 'nsh'
+import type { SpringPreset } from 'nsh-material'
 
 import type { Entry } from '../../model'
+import {
+  Animated,
+  cleanup,
+  createAnimatedValue,
+  signal,
+  Text,
+  View,
+} from 'nsh'
 import {
   createMotionScheme,
   Icon,
@@ -27,15 +35,7 @@ import {
   typeStyleFrom,
   useMaterialTheme,
   withAlpha,
-} from '@teages/native-shell-material'
-import {
-  Animated,
-  cleanup,
-  createAnimatedValue,
-  signal,
-  Text,
-  View,
-} from 'nsh'
+} from 'nsh-material'
 
 /** How far a spring row travels, in points. */
 const TRAVEL = 160

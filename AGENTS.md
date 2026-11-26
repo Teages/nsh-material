@@ -4,12 +4,12 @@ Guidance for coding agents working in this repository.
 
 ## Project Overview
 
-This is a **pnpm workspace** with one published library and one nsh **app** that consumes it. `nsh` code is written in TypeScript/TSX, built and run by the `nsh` CLI. It compiles to QuickJS bytecode and runs on native hosts (AppKit on macOS, GTK on Linux, Win32 on Windows).
+This is an **nshm** (NSH module) repository: the root is the published module **`nsh-material`**, and the catalog app plus the repo tooling live inside it. `nsh` code is written in TypeScript/TSX, built and run by the `nsh` CLI. It compiles to QuickJS bytecode and runs on native hosts (AppKit on macOS, GTK on Linux, Win32 on Windows).
 
-- **Workspace:** `packages/*` plus `playground` (`pnpm-workspace.yaml`). The root `package.json` is the private tooling root and depends on the workspace packages.
-- **Library:** `packages/native-shell-material` — published as **`@teages/native-shell-material`**, TSX source with **no build step** (nsh compiles it; `exports`, `files` and `sideEffects` in its `package.json` are the distribution contract — keep them exact).
-- **Consumer app (catalog):** the workspace package `@teages/nsh-md3e-playground` in `playground/` — a self-contained nsh app whose root is the package directory: entry `playground/App.tsx` calls `mount(App)` with `playground/nsh.json` beside it (the bundler reads the manifest next to the opened entry), app source under `playground/src/` (shell, registry, entries, ui) and tests under `playground/tests/`. The repo root has no `App.tsx` and no `nsh.json` — it is tooling only.
-- **Manifests:** every opened entry carries an identity-only `nsh.json` (`name`, `id`, `version`, `build`) beside it, because the bundler reads the one next to the opened entry: `playground/nsh.json` (the catalog app, id `com.example.nshmd3e`), plus `playground/tests/fixtures/nsh.json` and `packages/native-shell-material/tests/fixtures/nsh.json` for the two fixtures' apps. The library itself has no `nsh.json` — it is a module tree, not an app; its unpublished example app `packages/native-shell-material/App.tsx` runs without one and anchors the package's `nsh dev` / `nsh check`.
+- **The module:** the repo root's `nsh.json` (`name`, `version`, `nsh`, `exports`) is the distribution contract — `nsh-material` → `packages/native-shell-material/src/index.ts`. Apps install it from a git tag (`nsh add github:Teages/nsh-md3e`) and pin it in `nsh.lock`; there is no npm package.
+- **Library:** `packages/native-shell-material` — TSX source with **no build step** (nsh compiles it): the 43 component families, `src/foundation/`, the suites and the example app. The specifier `nsh-material` resolves through the root manifest and the consuming app's `nsh.lock`.
+- **Consumer app (catalog):** `playground/` — a self-contained nsh app: entry `playground/App.tsx` calls `mount(App)` with `playground/nsh.json` beside it (the bundler reads the manifest next to the opened entry), app source under `playground/src/` (shell, registry, entries, ui) and tests under `playground/tests/`. It consumes the module as a local nshm: `playground/nsh.json` `"dependencies"` lists `{"nsh-material": {"path": ".."}}`, and the committed `playground/nsh.lock` records what it resolved to.
+- **Manifests:** every opened entry carries an `nsh.json` beside it (`name`, `id`, `version`, `build`), because the bundler reads the one next to the opened entry: `playground/nsh.json` (the catalog app, id `com.example.nshmd3e`), `packages/native-shell-material/nsh.json` (the library's example app, id `com.example.nshmaterial`), plus `playground/tests/fixtures/nsh.json` and `packages/native-shell-material/tests/fixtures/nsh.json` for the two fixtures' apps. The catalog app and its fixture also declare the module by path (`{"nsh-material": {"path": ".."}}` / `"../../.."`) and carry the `nsh.lock` that resolves it beside the manifest (`playground/nsh.lock`, `playground/tests/fixtures/nsh.lock`) — an opened app resolves the specifier from its own lock. The library's fixtures import its source relatively, so they need no dependency. The root `nsh.json` is the module's manifest, not an app: no `App.tsx` sits at the root.
 - **Tests:** `*.test.tsx` / `*.test.ts` files — `describe`/`expect`/`open`/
   `test` all imported from `nsh/test` — under
   `packages/native-shell-material/tests/`, which mirrors that package's `src/`
@@ -19,13 +19,13 @@ This is a **pnpm workspace** with one published library and one nsh **app** that
   catalog app's own tests live beside its source, under `playground/tests/`.
   They run on **`nsh test`** (`nsh-testing`), nsh's own headless runner: each
   test file runs on an engine of its own, and files run `--jobs` at a time, so
-  each test-owning package is one run of its own — `pnpm test` is
-  `pnpm -r test` (the library's suite, then the catalog app's), and
+  each test-owning package is one run of its own — `pnpm test` runs
+  `nsh test packages/native-shell-material`, then `nsh test playground`, and
   `pnpm test:library` / `pnpm test:catalog` run one side. There is no pool, no
   config file and no watch mode; `-t` is `nsh test --filter NAME`.
 - **Library layout:** `packages/native-shell-material/src/index.ts` is the only
-  public entry — the catalog app imports the package specifier, never a
-  component file (tests are the one exception: they pin internals by relative
+  public entry — the catalog app imports the module specifier (`nsh-material`),
+  never a component file (tests are the one exception: they pin internals by relative
   path). Inside `src/`:
   `foundation/` (`token/` = the token core: provider, `md.*` read chain,
  vocabulary, readers — it imports nothing outside itself; `theme/` = the
@@ -52,22 +52,20 @@ This is a **pnpm workspace** with one published library and one nsh **app** that
   reference family; every family follows this shape (no `token-data.ts`).
 - **`.nsh/`** — generated editor types and build artifacts. Gitignored; never edit or commit.
 
-The library has **no runtime npm dependencies**: imports like `nsh` and `nsh/test` resolve through the nsh toolchain itself (generated `.nsh/types`), never from `node_modules`, and its only dependency at all is the workspace link the catalog app uses (`@teages/native-shell-material: workspace:*`). Repo tooling (ESLint) lives in the root `devDependencies`; don't add app or library *runtime* code that imports from `node_modules` (tests import nothing from `node_modules` at all: `nsh/test` comes from the toolchain).
+The library has **no runtime npm dependencies**: imports like `nsh` and `nsh/test` resolve through the nsh toolchain itself (generated `.nsh/types`), never from `node_modules`, and the catalog app reaches the library through `playground/nsh.json`'s `"path": ".."` dependency and `playground/nsh.lock`, not through a package manager. Repo tooling (ESLint, the TypeScript compiler) lives in the root `devDependencies`; don't add app or library *runtime* code that imports from `node_modules` (tests import nothing from `node_modules` at all: `nsh/test` comes from the toolchain).
 
 ## Commands
 
 ```sh
 pnpm lint           # ESLint (antfu config); `pnpm lint:fix` to autofix
-pnpm install        # links the workspace packages; `nsh` itself needs no node_modules
-pnpm typecheck      # root tsc (tools) + per-package `nsh check`, recursive
-pnpm test           # `nsh test` in every test-owning package (pnpm -r, sequential)
+pnpm install        # root tooling only (ESLint, TypeScript); nsh needs no node_modules
+pnpm typecheck      # root tsc (tools) + `nsh check` for the library and the catalog
+pnpm test           # `nsh test packages/native-shell-material`, then `nsh test playground`
 pnpm test:library   # only the library's suite (90 files)
 pnpm test:catalog   # only the catalog app's suite (38 files)
-nsh test <path>     # one test file while iterating (inside its package);
+pnpm dev            # `nsh dev playground/App.tsx`; `pnpm dev:library` for the example app
+nsh test <path>     # one test file or directory while iterating;
                     # `nsh test --filter NAME` filters by test name
-nsh dev             # run with hot reload — inside a package directory
-                    # (playground/, packages/native-shell-material/) or pass the
-                    # entry: nsh dev playground/App.tsx
 nsh build           # bundle and compile to QuickJS bytecode
 nsh run             # run in a development host (use --target for mobile/desktop/browser)
 ```
@@ -80,14 +78,13 @@ once with unique names, component families depend on each other one way only,
 a component or the barrel, the vendored `color/` stays leaf-level, `tests/`
 mirrors `src/`, and `as unknown as` stays an interop-boundary assertion (a token
 tree is addressed with `componentNode()`/`columnsAt()`, never a cast). Keep the
-package's publishing contract exact too: `name`, `exports[".""]` →
-`./src/index.ts`, `files: ["src"]`, and `sideEffects: ["*.test.ts", "*.test.tsx"]` (nothing
-in `src/` has module-level side effects, so the package must stay
-side-effect-free for tree-shaking — a themed-Button web probe builds 68.8 KB
-js / 73.7 KB bytecode side-effect-free and 207.5 KB / 198.6 KB marked
-side-effectful; the two test globs are what keeps `nsh test` from
-tree-shaking a suite away — a `.test.tsx` left out of that list runs as
-"0 tests"). Use `nsh test <path>` / `--filter NAME` while iterating: a
+module's contract exact too: the root `nsh.json` names it `nsh-material` at the
+version its release tag will carry, requires `nsh ^0.7`, and exports exactly
+`"nsh-material": "packages/native-shell-material/src/index.ts"` — the only
+public entry. Nothing in `src/` may do import-time work (module-level side
+effects), which is what lets an app that imports one component drop the rest of
+the library. There is no `package.json` and no npm publish step: a release is a
+tag. Use `nsh test <path>` / `--filter NAME` while iterating: a
 narrower run is proportionally faster. Every test opens its app on the manual clock (`open(..., { clock: {} })`):
 animations then advance as fast as their frames render instead of at a real
 60 Hz, cutting the suite to a fraction of real-time animation waits (a press
@@ -133,8 +130,9 @@ fab/fab-menu/tabs/chip/carousel suites, and the policy unit tests in
   The bundler reads the manifest next to the opened entry, so
   `playground/nsh.json`, `playground/tests/fixtures/nsh.json` and
   `packages/native-shell-material/tests/fixtures/nsh.json` exist
-  beside their entries; they carry **identity only**
-  (`name/id/version/build`),
+  beside their entries; they carry identity (`name/id/version/build`), and the
+  two whose entries import the specifier (`playground/nsh.json` and the catalog
+  fixture) also list `nsh-material` by path with an `nsh.lock` beside them,
   while the system design tokens live in
   `packages/native-shell-material/src/foundation/theme/tokens/*.ts` (values
   only; provenance is an upstream reference path in each module's header) and
@@ -177,8 +175,8 @@ fab/fab-menu/tabs/chip/carousel suites, and the policy unit tests in
 
 - Commits: short imperative subject line, no trailing period.
 - `.nsh/`, `target/`, `.zcode/` and `artifacts/` stay out of version control. `artifacts/` is on-demand visual evidence (`node tools/catalog-visual.mts`); the conformance baseline is the pinned Google spec (`.agents/skills/material-design/` pages plus the AndroidX source under `.agents/skills/material-3/`) plus the headless suite, not committed screenshots. `tools/` holds the on-demand checks (`catalog-visual.mts`, `probe-buttons-a11y.mts`, `probe-menu-a11y.mts`, `probe-bottom-sheet-entrance.mts`, `probe-navigation-drawer-edge.mts`, `typeface-motion-probe.mts`); the suite gate is `pnpm test` (`nsh test` per package; the former `test-par.mts` and Vitest-pool runners are retired). Retired per-milestone probes survive only in git history, and their durable CDP lessons are summarised in `tools/README.md`.
-- Releasing the library: bump `version` in `packages/native-shell-material/package.json`, then `pnpm --filter @teages/native-shell-material publish`.
-- Bump `version` / `build` in `playground/nsh.json` only when asked (the catalog app's manifest; the library's version lives in its own `package.json`).
+- Releasing the library: bump `version` in the root `nsh.json`, then tag the release commit `vX.Y.Z` (the tag must match that version) and push the tag — an nshm's versions are its git tags, and consumers reach it with `nsh upgrade`.
+- Bump `version` / `build` in `playground/nsh.json` only when asked (the catalog app's manifest; the library's version lives in the root `nsh.json`).
 - Commit at each verified refactor milestone (user directive 2026-10-31):
   the coordinating agent owns architecture and designates ONE worker-fast
   agent for commits and verification (max 3 fast agents concurrent; Git

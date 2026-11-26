@@ -8,11 +8,11 @@
  * morph live on their own pages.
  */
 
-import type { CornerToken } from '@teages/native-shell-material'
+import type { CornerToken } from 'nsh-material'
 
 import type { Entry } from '../../model'
-import { typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { signal, Text, View } from 'nsh'
+import { typeStyleFrom, useMaterialTheme } from 'nsh-material'
 
 /**
  * The corner-radius scale: the fixed `md.sys.shape.corner.*` tokens plus the

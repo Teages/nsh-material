@@ -6,11 +6,11 @@
  * expand/collapse (the controlled `expanded` prop) have demos.
  */
 
-import type { FabSize } from '@teages/native-shell-material'
+import type { FabSize } from 'nsh-material'
 
 import type { Entry } from '../../model'
-import { Fab, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { signal, Text, View } from 'nsh'
+import { Fab, typeStyleFrom, useMaterialTheme } from 'nsh-material'
 
 /** One labeled form with a press counter. */
 function sizeDemo(size: FabSize, label: string, testID: string) {

@@ -12,7 +12,7 @@
  * each interaction test then pushes its entry from the Styles index.
  */
 
-import { BASELINE_COLOR } from '@teages/native-shell-material'
+import { BASELINE_COLOR } from 'nsh-material'
 import { expect, open, test } from 'nsh/test'
 
 /** Opens one Styles entry's detail page in the medium (rail) layout. */

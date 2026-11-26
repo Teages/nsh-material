@@ -10,9 +10,10 @@
  * horizontal" ruling).
  */
 
-import type { NavigationRailIcon, NavigationRailItem, NavigationRailOrientation } from '@teages/native-shell-material'
+import type { NavigationRailIcon, NavigationRailItem, NavigationRailOrientation } from 'nsh-material'
 
 import type { Entry } from '../../model'
+import { signal, Text, View } from 'nsh'
 import {
   Fab,
   IconButton,
@@ -20,8 +21,7 @@ import {
 
   typeStyleFrom,
   useMaterialTheme,
-} from '@teages/native-shell-material'
-import { signal, Text, View } from 'nsh'
+} from 'nsh-material'
 
 /**
  * Filled Material icon paths for the selected destination (accessibility.md:

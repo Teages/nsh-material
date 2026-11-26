@@ -19,14 +19,6 @@ export default antfu({
     'style/max-statements-per-line': 'off',
   },
 }, {
-  // The workspace file only says where the packages are; the pnpm-plugin
-  // defaults it wants (trustPolicy, shellEmulator, …) are supply-chain policy
-  // for a published workspace, not for this repo's tooling-only root.
-  files: ['pnpm-workspace.yaml'],
-  rules: {
-    'pnpm/yaml-enforce-settings': 'off',
-  },
-}, {
   // Specs keep the suite's existing voice: `test(...)` and the titles already
   // documented in AGENTS.md and the ownership audit. The test lint presets'
   // `it`/lowercase preferences would rewrite ~900 call sites and every

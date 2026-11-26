@@ -93,11 +93,11 @@ Coordinator plan + shared contract for all worker agents. Read this file fully b
 
 ## What we are building
 
-The paths in this document are relative to the **package** root,
-`packages/native-shell-material/`; the catalog app is the `playground` workspace package.
+The paths in this document are relative to the **library** root,
+`packages/native-shell-material/`; the catalog app is `playground/`.
 
-1. **`src/`** — the library itself: an M3 Expressive component library in TSX for the nsh framework (native, no React, no npm; imports resolve through the nsh toolchain: `import { View, Text, signal } from "nsh"`). It is published as `@teages/native-shell-material`, TSX source and no build step.
-2. **Playground app** — the `playground` workspace package (`@teages/nsh-md3e-playground`): `playground/App.tsx` (entry, with `playground/nsh.json` beside it) and `playground/src/shell.tsx` + `playground/src/entries/` render every component, adaptive (navigation rail on wide windows / bottom navigation bar on phones), follows system light/dark. Its tests and fixtures live in `playground/tests/`. It imports the package by name, so it is a consumer of exactly what npm users get.
+1. **`src/`** — the library itself: an M3 Expressive component library in TSX for the nsh framework (native, no React, no npm; imports resolve through the nsh toolchain: `import { View, Text, signal } from "nsh"`). The repository root's `nsh.json` exports it as the `nsh-material` nshm: TSX source, no build step.
+2. **Playground app** — the `playground/` nsh app (no `package.json`): `playground/App.tsx` (entry, with `playground/nsh.json` beside it) and `playground/src/shell.tsx` + `playground/src/entries/` render every component, adaptive (navigation rail on wide windows / bottom navigation bar on phones), follows system light/dark. Its tests and fixtures live in `playground/tests/`. It consumes the module as a path dependency (`playground/nsh.json` → `playground/nsh.lock`), so it is a consumer of exactly what an app that installs a tag gets.
 3. **Tests** — `App.test.tsx` + component tests driven headlessly via `nsh/test`; they live under `tests/` (mirroring `src/`), never beside the source.
 
 Validation commands: `pnpm typecheck` (type check), `pnpm test` (headless tests). **Only the coordinator and explicitly authorized workers run nsh CLI commands** (parallel `nsh` runs corrupt the `.nsh/` build dir).
@@ -557,7 +557,7 @@ tests/                mirrors src/; no test file lives under src/
 - `tests/library-*.test.tsx` — the cross-family integration suites (picker
   boundaries, snackbar queue timing, overlay stacking, slider gestures);
   per-family suites mirror their components under `tests/components/`.
-- `playground/` — the catalog app workspace package: `src/` (`App.tsx` → `shell.tsx`,
+- `playground/` — the catalog app: `src/` (`App.tsx` → `shell.tsx`,
   `registry/`, `entries/`, `ui/`, and the `nsh.json` beside the entry) plus
   `tests/` (the catalog's own suites and the headless test fixtures in
   `tests/fixtures/*.tsx`, including the library-wide `library.tsx`); see
@@ -565,11 +565,11 @@ tests/                mirrors src/; no test file lives under src/
 
 The barrel file (`src/index.ts`) re-exports every public module — components,
 their token trees, the token core's readers (`typeStyleFrom`, …) and the style math (`blend`, …). Color and type values are read through `useMaterialTheme().sys.color` / `.sys.typescale` / `.sys.shape` nodes (the `TextStyle` aggregate is `typeStyleFrom`).
-**Every consumer imports the package specifier only**
-(`@teages/native-shell-material`; the playground catalog and its fixtures were
-decoupled in the 2026-10 layout pass, and the package.json `exports` map makes
-a deep import fail for real installs) — except the suites under `tests/`, which
-pin internals by relative path. Inside `src/`, modules still import each other
+**Every consumer imports the module specifier only**
+(`nsh-material`; the playground catalog and its fixtures were
+decoupled in the 2026-10 layout pass, and the root `nsh.json` exports map names
+only the specifier, so a deep import is not an export) — except the suites under
+`tests/`, which pin internals by relative path. Inside `src/`, modules still import each other
 by relative path — that is what makes the internal layout movable.
 
 The layout is a convention (no script enforces it, so review it):
@@ -581,11 +581,11 @@ The layout is a convention (no script enforces it, so review it):
   `./tokens.ts`), and `tokens.ts` is re-exported;
 - the barrel exports every family and every public foundation module exactly
   once, and no exported name is claimed by two families;
-- no consumer deep-imports the library, and `package.json` keeps the publishing
-  contract (`name`, `exports["."]` → `src/index.ts`, `files: ["src"]`,
-  `sideEffects` listed for both test extensions — `*.test.ts` and
-  `*.test.tsx`, since a suite left out of it is tree-shaken and runs as
-  "0 tests");
+- no consumer deep-imports the library, and the root `nsh.json` keeps the
+  module contract (`name` = `nsh-material`, `exports["nsh-material"]` →
+  `packages/native-shell-material/src/index.ts`, `"nsh": "^0.7"`, and the
+  version its release tag carries) — there is no `package.json`, so no npm
+  `exports` / `files` / `sideEffects` lists to maintain;
 - `foundation/token/` imports nothing outside itself, `foundation/` never
   imports a component or the barrel, the vendored `color/` stays leaf-level,
   and component families may depend on each other one way only (no cycles).

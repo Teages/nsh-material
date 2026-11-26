@@ -11,6 +11,7 @@
 import type { JSX, ViewRef } from 'nsh'
 import type { Entry } from '../../model'
 
+import { signal, Text, View } from 'nsh'
 import {
   AutocompleteField,
   Button,
@@ -21,8 +22,7 @@ import {
   MultiAutocompleteField,
   typeStyleFrom,
   useMaterialTheme,
-} from '@teages/native-shell-material'
-import { signal, Text, View } from 'nsh'
+} from 'nsh-material'
 
 function Caption(props: { testID?: string, children?: JSX.Element }) {
   const md = useMaterialTheme()

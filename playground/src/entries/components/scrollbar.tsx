@@ -9,8 +9,8 @@
 
 import type { Entry } from '../../model'
 
-import { ScrollArea, typeStyleFrom, useMaterialTheme } from '@teages/native-shell-material'
 import { signal, Text, View } from 'nsh'
+import { ScrollArea, typeStyleFrom, useMaterialTheme } from 'nsh-material'
 
 /**
  * Room between the rounded frame and the scroll viewport. The thumb is 4dp,

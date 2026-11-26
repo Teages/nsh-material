@@ -19,10 +19,11 @@
  *    example uses for component spacing.
  */
 
-import type { RoleName, SpacingToken } from '@teages/native-shell-material'
 import type { Bounds } from 'nsh'
+import type { RoleName, SpacingToken } from 'nsh-material'
 
 import type { Entry } from '../../model'
+import { signal, Text, View } from 'nsh'
 import {
 
   spacing,
@@ -30,8 +31,7 @@ import {
 
   typeStyleFrom,
   useMaterialTheme,
-} from '@teages/native-shell-material'
-import { signal, Text, View } from 'nsh'
+} from 'nsh-material'
 
 /** The tokens whose laid-out width the demo echoes back (part 2). */
 const MEASURED: SpacingToken[] = ['space400', 'space600']
