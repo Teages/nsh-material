@@ -4,7 +4,7 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/dialogs/accessibility.md
- * - .agents/skills/material-3/references/androidx-material3/AlertDialog.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/AlertDialog.kt
  */
 
 import type { ViewRef } from 'nsh'

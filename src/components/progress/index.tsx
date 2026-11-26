@@ -11,9 +11,9 @@
  * References:
  * - .agents/skills/material-design/references/components/progress-indicators/
  *   {overview,specs,guidelines,accessibility}.md
- * - .agents/skills/material-3/references/androidx-material3/
+ * - .agents/skills/material-implementation/source/androidx-material3/
  *   {ProgressIndicator,WavyProgressIndicator}.kt
- * - .agents/skills/material-3/references/androidx-material3/tokens/
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/
  *   {ProgressIndicator,LinearProgressIndicator,CircularProgressIndicator}Tokens.kt
  *
  * Display-only, no press machinery: every form is `role="progressbar"` with accessibilityValue 0..100

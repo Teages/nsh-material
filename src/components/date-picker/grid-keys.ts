@@ -5,7 +5,7 @@
  * References:
  * - .agents/skills/material-design/references/components/date-pickers/accessibility.md (§Keyboard
  *   navigation, §Affordance)
- * - .agents/skills/material-3/references/androidx-material3/{DatePicker,DatePickerDialog}.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/{DatePicker,DatePickerDialog}.kt
  */
 
 import type { PickerGridMenuModel } from './grid-menu-model'

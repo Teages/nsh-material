@@ -5,9 +5,9 @@
  * References:
  * - .agents/skills/material-design/references/components/text-fields/
  *   {specs,guidelines,accessibility}.md
- * - .agents/skills/material-3/references/androidx-material3/
+ * - .agents/skills/material-implementation/source/androidx-material3/
  *   {TextField,OutlinedTextField}.kt
- * - .agents/skills/material-3/references/androidx-material3/internal/TextFieldImpl.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/internal/TextFieldImpl.kt
  */
 
 import type { TextFieldModel } from './model'

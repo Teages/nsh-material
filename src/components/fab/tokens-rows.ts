@@ -12,8 +12,8 @@
  * References:
  * - .agents/skills/material-design/references/components/floating-action-button/specs.md
  * - .agents/skills/material-design/references/components/extended-fab/specs.md
- * - .agents/skills/material-3/references/androidx-material3/FloatingActionButton.kt
- * - .agents/skills/material-3/references/androidx-material3/tokens/
+ * - .agents/skills/material-implementation/source/androidx-material3/FloatingActionButton.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/
  *   {Fab,ExtendedFab}*Tokens.kt
  */
 

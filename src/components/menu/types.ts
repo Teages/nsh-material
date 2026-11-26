@@ -5,9 +5,9 @@
  * References:
  * - .agents/skills/material-design/references/components/menus/
  *   {specs,guidelines,accessibility}.md
- * - .agents/skills/material-3/references/androidx-material3/Menu.kt
- * - .agents/skills/material-3/references/androidx-material3/MenuDefaults.kt
- * - .agents/skills/material-3/references/androidx-material3/tokens/MenuTokens.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/Menu.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/MenuDefaults.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/MenuTokens.kt
  */
 
 import type { Bounds, JSX, ViewRef } from 'nsh'

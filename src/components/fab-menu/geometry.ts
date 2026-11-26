@@ -4,7 +4,7 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/fab-menu/specs.md
- * - .agents/skills/material-3/references/androidx-material3/FloatingActionButtonMenu.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/FloatingActionButtonMenu.kt
  */
 
 /** The WEB menu's gap to the FAB: specs.md §Measurements recommends 4dp (the Menu's is 8). */

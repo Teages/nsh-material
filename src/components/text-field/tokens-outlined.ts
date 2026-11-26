@@ -3,8 +3,8 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/text-fields/specs.md
- * - .agents/skills/material-3/references/androidx-material3/OutlinedTextField.kt
- * - .agents/skills/material-3/references/androidx-material3/tokens/OutlinedTextFieldTokens.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/OutlinedTextField.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/OutlinedTextFieldTokens.kt
  */
 
 import type { ComponentDefaults } from '../../foundation/token/component-tokens'

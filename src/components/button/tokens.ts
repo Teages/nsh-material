@@ -5,7 +5,7 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/buttons/specs.md
- * - .agents/skills/material-3/references/androidx-material3/ToggleButton.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/ToggleButton.kt
  */
 
 export * from './tokens-contracts'

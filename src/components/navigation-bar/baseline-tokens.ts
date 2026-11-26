@@ -7,9 +7,9 @@
  * References:
  * - .agents/skills/material-design/references/components/navigation-bar/specs.md
  *   §Baseline navigation bar (the 52-token `md.comp.navigation-bar` table)
- * - .agents/skills/material-3/references/androidx-material3/NavigationBar.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/NavigationBar.kt
  *   (the baseline composable, its paddings and `defaultNavigationBarItemColors`)
- * - .agents/skills/material-3/references/androidx-material3/tokens/
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/
  *   {NavigationBar, NavigationBarVerticalItem}Tokens.kt
  *
  * NOTE: androidx's baseline composable reuses the Expressive tokens (56dp

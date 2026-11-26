@@ -3,7 +3,7 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/cards/specs.md
- * - .agents/skills/material-3/references/androidx-material3/tokens/
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/
  *   {Filled,Elevated,Outlined}CardTokens.kt
  */
 

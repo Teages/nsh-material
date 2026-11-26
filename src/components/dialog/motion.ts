@@ -4,7 +4,7 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/dialogs/{specs,guidelines}.md
- * - .agents/skills/material-3/references/androidx-material3/tokens/DialogTokens.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/DialogTokens.kt
  */
 
 import type { Motion, MotionSpec } from 'nsh'

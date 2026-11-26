@@ -3,7 +3,7 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/text-fields/accessibility.md
- * - .agents/skills/material-3/references/androidx-material3/SecureTextField.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/SecureTextField.kt
  */
 
 import type { CanvasRenderingContext2D } from 'nsh'

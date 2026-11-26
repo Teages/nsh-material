@@ -3,7 +3,7 @@
  * its re-tinted Level2 shadow.
  *
  * References:
- * - .agents/skills/material-3/references/androidx-material3/pulltorefresh/PullToRefresh.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/pulltorefresh/PullToRefresh.kt
  *   (`PullToRefreshDefaults` / `IndicatorBox`: indicatorShape = CircleShape,
  *   indicatorContainerColor = surfaceContainerHigh, ElevationTokens.Level2)
  */

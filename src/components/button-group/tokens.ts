@@ -6,8 +6,8 @@
  * References:
  * - .agents/skills/material-design/references/components/button-groups/specs.md
  * - .agents/skills/material-design/references/components/segmented-buttons/specs.md
- * - .agents/skills/material-3/references/androidx-material3/ButtonGroup.kt
- * - .agents/skills/material-3/references/androidx-material3/tokens/
+ * - .agents/skills/material-implementation/source/androidx-material3/ButtonGroup.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/
  *   {ButtonGroupSmall,ConnectedButtonGroupSmall,OutlinedSegmentedButton}Tokens.kt
  *
  * NOTE: `container.shape` is `corner.full` (no numeric entry); it resolves to `height / 2`.

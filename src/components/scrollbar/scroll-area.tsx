@@ -2,7 +2,7 @@
  * The scroll host: a native Scroll with the visual scrollbar overlaid on its viewport.
  *
  * References:
- * - .agents/skills/material-3/references/androidx-material3/Scrollbar.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/Scrollbar.kt
  * - .agents/skills/material-design/references/foundations/writing/text-resizing.md
  */
 

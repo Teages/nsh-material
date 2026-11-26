@@ -3,7 +3,7 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/snackbar/{specs,guidelines}.md
- * - .agents/skills/material-3/references/androidx-material3/SnackbarHost.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/SnackbarHost.kt
  *   (`SnackbarDuration`)
  */
 

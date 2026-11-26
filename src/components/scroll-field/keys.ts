@@ -3,7 +3,7 @@
  * field's a11y increment/decrement, and the focused-only key binding.
  *
  * References:
- * - .agents/skills/material-3/references/androidx-material3/ScrollField.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/ScrollField.kt
  */
 
 import type { ScrollFieldModel } from './model'

@@ -6,7 +6,7 @@
  * render layers call `./layout` with these reads.
  *
  * References:
- * - .agents/skills/material-3/references/androidx-material3/pulltorefresh/PullToRefresh.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/pulltorefresh/PullToRefresh.kt
  */
 
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'

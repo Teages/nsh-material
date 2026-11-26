@@ -4,8 +4,8 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/switch/specs.md
- * - .agents/skills/material-3/references/androidx-material3/Switch.kt
- * - .agents/skills/material-3/references/androidx-material3/tokens/SwitchTokens.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/Switch.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/SwitchTokens.kt
  */
 
 import type {

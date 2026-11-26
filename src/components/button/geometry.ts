@@ -4,7 +4,7 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/icon-buttons/specs.md
- * - .agents/skills/material-3/references/androidx-material3/IconButton.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/IconButton.kt
  */
 
 import { SYS_A11Y } from '../../foundation/theme/tokens/sys'

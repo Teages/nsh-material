@@ -3,7 +3,7 @@
  * chevron (androidx PullToRefresh.kt:885-920 `drawArrow`).
  *
  * References:
- * - .agents/skills/material-3/references/androidx-material3/pulltorefresh/PullToRefresh.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/pulltorefresh/PullToRefresh.kt
  *   (`SpinnerSize` 16.dp, `StrokeWidth` 2.5.dp, `ArrowValues`)
  */
 

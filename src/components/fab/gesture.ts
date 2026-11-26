@@ -5,8 +5,8 @@
  * References:
  * - .agents/skills/material-design/references/components/floating-action-button/guidelines.md
  * - .agents/skills/material-design/references/components/extended-fab/guidelines.md
- * - .agents/skills/material-3/references/androidx-material3/FloatingActionButton.kt
- * - .agents/skills/material-3/references/androidx-material3/Ripple.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/FloatingActionButton.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/Ripple.kt
  */
 
 import type { GestureResponderEvent, Motion, PressEvent } from 'nsh'

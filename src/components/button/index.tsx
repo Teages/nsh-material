@@ -16,9 +16,9 @@
  * - .agents/skills/material-design/references/components/buttons/{specs,guidelines}.md
  * - .agents/skills/material-design/references/components/icon-buttons/
  *   {guidelines,accessibility}.md
- * - .agents/skills/material-3/references/androidx-material3/{IconButton,ToggleButton}.kt
- * - .agents/skills/material-3/references/androidx-material3/Ripple.kt
- * - .agents/skills/material-3/references/androidx-material3/tokens/
+ * - .agents/skills/material-implementation/source/androidx-material3/{IconButton,ToggleButton}.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/Ripple.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/
  *   {Filled,FilledTonal,Elevated,Outlined,Text}ButtonTokens.kt
  */
 

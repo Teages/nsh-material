@@ -6,7 +6,7 @@
  * layers call `./layout` with these reads.
  *
  * References:
- * - .agents/skills/material-3/references/androidx-material3/Scrollbar.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/Scrollbar.kt
  * - .agents/skills/material-design/references/foundations/writing/text-resizing.md
  */
 

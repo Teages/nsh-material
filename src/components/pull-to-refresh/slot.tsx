@@ -3,7 +3,7 @@
  * chrome and hands the pull value to `props.indicator`.
  *
  * References:
- * - .agents/skills/material-3/references/androidx-material3/pulltorefresh/PullToRefresh.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/pulltorefresh/PullToRefresh.kt
  */
 
 import type { PullToRefreshModel } from './model'

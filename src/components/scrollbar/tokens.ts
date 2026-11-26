@@ -1,7 +1,7 @@
 /**
  * Component tokens for the non-interactive scrollbar.
  * References:
- * - .agents/skills/material-3/references/androidx-material3/Scrollbar.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/Scrollbar.kt
  */
 
 import type {

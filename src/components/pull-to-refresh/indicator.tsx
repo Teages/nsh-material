@@ -4,7 +4,7 @@
  * refreshing, the pinned arrow otherwise).
  *
  * References:
- * - .agents/skills/material-3/references/androidx-material3/pulltorefresh/PullToRefresh.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/pulltorefresh/PullToRefresh.kt
  *   (`IndicatorBox`: SpinnerContainerSize 40.dp, `translation distanceFraction × maxDistance −
  *   size.height`, the shadow only while `distanceFraction > 0` or refreshing)
  */

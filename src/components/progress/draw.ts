@@ -3,7 +3,7 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/progress-indicators/specs.md
- * - .agents/skills/material-3/references/androidx-material3/
+ * - .agents/skills/material-implementation/source/androidx-material3/
  *   {ProgressIndicator,WavyProgressIndicator}.kt
  */
 

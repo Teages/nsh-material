@@ -6,8 +6,8 @@
  * References:
  * - .agents/skills/material-design/references/components/dialogs/guidelines.md (enter and exit transition)
  * - .agents/skills/material-design/references/styles/motion/transitions/{transition-patterns,applying-transitions}.md
- * - .agents/skills/material-3/references/androidx-material3/Scrim.kt
- * - .agents/skills/material-3/references/androidx-material3/tokens/{Dialog,Scrim}Tokens.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/Scrim.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/{Dialog,Scrim}Tokens.kt
  */
 
 import type { Motion, MotionSpec } from 'nsh'

@@ -8,9 +8,9 @@
  * References:
  * - .agents/skills/material-design/references/components/navigation-rail/
  *   {overview,specs,guidelines,accessibility}.md
- * - .agents/skills/material-3/references/androidx-material3/
+ * - .agents/skills/material-implementation/source/androidx-material3/
  *   {NavigationRail.kt,WideNavigationRail.kt}
- * - .agents/skills/material-3/references/androidx-material3/tokens/
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/
  *   {NavigationRailCollapsed,NavigationRailExpanded,NavigationRailVerticalItem,NavigationRailHorizontalItem}Tokens.kt
  */
 

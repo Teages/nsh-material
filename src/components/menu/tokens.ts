@@ -3,7 +3,7 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/menus/specs.md
- * - .agents/skills/material-3/references/androidx-material3/{Menu.kt,tokens/MenuTokens.kt}
+ * - .agents/skills/material-implementation/source/androidx-material3/{Menu.kt,tokens/MenuTokens.kt}
  *
  * NOTE: the baseline set's nested `list-item.*`, `divider.*` and `surface-tint-layer.*`
  * rows are deprecated, so this family publishes none — the renderer reads

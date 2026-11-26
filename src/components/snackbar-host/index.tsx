@@ -11,7 +11,7 @@
  * References:
  * - .agents/skills/material-design/references/components/snackbar/
  *   {specs,guidelines,accessibility}.md
- * - .agents/skills/material-3/references/androidx-material3/{Snackbar.kt,SnackbarHost.kt}
+ * - .agents/skills/material-implementation/source/androidx-material3/{Snackbar.kt,SnackbarHost.kt}
  *
  * NOTE: the host REPORTS, it never mutates `queue` — the parent removes the id
  * in `onDismiss` (androidx's SnackbarHostState owns that removal itself). An

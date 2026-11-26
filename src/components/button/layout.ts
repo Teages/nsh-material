@@ -4,9 +4,9 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/buttons/{specs,guidelines,accessibility}.md
- * - .agents/skills/material-3/references/androidx-material3/tokens/
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/
  *   {Filled,FilledTonal,Elevated,Outlined,Text}ButtonTokens.kt
- * - .agents/skills/material-3/references/androidx-material3/ToggleButton.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/ToggleButton.kt
  */
 
 import type { TextStyle, ViewStyle } from 'nsh'

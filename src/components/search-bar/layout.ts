@@ -3,7 +3,7 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/search/{specs,guidelines}.md
- * - .agents/skills/material-3/references/androidx-material3/SearchBar.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/SearchBar.kt
  */
 
 const BAR_WIDTH_MIN = 360

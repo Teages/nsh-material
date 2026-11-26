@@ -3,8 +3,8 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/segmented-buttons/specs.md
- * - .agents/skills/material-3/references/androidx-material3/SegmentedButton.kt
- * - .agents/skills/material-3/references/androidx-material3/tokens/
+ * - .agents/skills/material-implementation/source/androidx-material3/SegmentedButton.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/
  *   OutlinedSegmentedButtonTokens.kt
  *
  * NOTE: the hub ships ONE token set, `md.comp.outlined-segmented-button`; the

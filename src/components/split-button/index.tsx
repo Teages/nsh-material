@@ -11,8 +11,8 @@
  * References:
  * - .agents/skills/material-design/references/components/split-button/
  *   {specs,guidelines,accessibility}.md
- * - .agents/skills/material-3/references/androidx-material3/SplitButton.kt
- * - .agents/skills/material-3/references/androidx-material3/tokens/
+ * - .agents/skills/material-implementation/source/androidx-material3/SplitButton.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/
  *   SplitButton{XSmall,Small,Medium,Large,XLarge}Tokens.kt
  */
 

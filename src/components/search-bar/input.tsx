@@ -4,8 +4,8 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/search/{specs,guidelines,accessibility}.md
- * - .agents/skills/material-3/references/androidx-material3/SearchBar.kt
- * - .agents/skills/material-3/references/androidx-material3/tokens/FilledTextFieldTokens.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/SearchBar.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/FilledTextFieldTokens.kt
  */
 
 import type { InputRef } from 'nsh'

@@ -4,8 +4,8 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/tooltips/{specs,guidelines}.md
- * - .agents/skills/material-3/references/androidx-material3/Tooltip.kt
- * - .agents/skills/material-3/references/androidx-material3/tokens/RichTooltipTokens.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/Tooltip.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/RichTooltipTokens.kt
  */
 
 import type { RichTooltipTokenContract } from './tokens'

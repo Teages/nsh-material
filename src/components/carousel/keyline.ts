@@ -6,7 +6,7 @@
  * References:
  * - .agents/skills/material-design/references/components/carousel/
  *   {specs,guidelines,accessibility}.md
- * - .agents/skills/material-3/references/androidx-material3/carousel/
+ * - .agents/skills/material-implementation/source/androidx-material3/carousel/
  *   {Carousel,Keylines,KeylineList,Arrangement,CarouselParallaxScrollEffect}.kt
  */
 

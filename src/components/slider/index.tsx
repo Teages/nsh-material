@@ -12,8 +12,8 @@
  * References:
  * - .agents/skills/material-design/references/components/sliders/
  *   {specs,guidelines,overview,accessibility}.md
- * - .agents/skills/material-3/references/androidx-material3/Slider.kt
- * - .agents/skills/material-3/references/androidx-material3/tokens/SliderTokens.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/Slider.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/SliderTokens.kt
  */
 
 import type { SliderTokenContract } from './tokens'

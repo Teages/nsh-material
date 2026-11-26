@@ -8,7 +8,7 @@
  * References:
  * - .agents/skills/material-design/references/components/toolbars/
  *   {specs,guidelines,accessibility}.md
- * - .agents/skills/material-3/references/androidx-material3/AppBar.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/AppBar.kt
  *   (FlexibleBottomAppBar, BottomAppBarDefaults)
  */
 

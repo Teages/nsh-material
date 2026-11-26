@@ -10,7 +10,7 @@
  * binds the context, composes those layers and preserves the family's public surface.
  *
  * References:
- * - .agents/skills/material-3/references/androidx-material3/pulltorefresh/PullToRefresh.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/pulltorefresh/PullToRefresh.kt
  *
  * Accessibility: the refresh gesture alone is unusable with a screen reader, so the scroll
  * carries a custom "refresh" action and a busy state while refreshing, and an invisible 1×1

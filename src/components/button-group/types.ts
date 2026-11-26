@@ -7,7 +7,7 @@
  *   {overview,specs,guidelines,accessibility}.md
  * - .agents/skills/material-design/references/components/buttons/specs.md
  * - .agents/skills/material-design/references/components/segmented-buttons/specs.md
- * - .agents/skills/material-3/references/androidx-material3/ButtonGroup.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/ButtonGroup.kt
  */
 
 import type { JSX, ViewRef } from 'nsh'

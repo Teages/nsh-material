@@ -5,8 +5,8 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/tooltips/specs.md
- * - .agents/skills/material-3/references/androidx-material3/Tooltip.kt
- * - .agents/skills/material-3/references/androidx-material3/tokens/PlainTooltipTokens.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/Tooltip.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/PlainTooltipTokens.kt
  *
  * NOTE: no source publishes the measurements as rows (24dp height, 8/4 padding, 40dp min width), so
  * they are renderer constants in ./data.ts.

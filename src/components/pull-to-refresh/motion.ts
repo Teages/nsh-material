@@ -3,7 +3,7 @@
  * of `pullRefreshArrow`) and the alpha spring that its threshold poll drives.
  *
  * References:
- * - .agents/skills/material-3/references/androidx-material3/pulltorefresh/PullToRefresh.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/pulltorefresh/PullToRefresh.kt
  *   (`ArrowValues`, `MaxAlpha` / `MinAlpha`)
  */
 

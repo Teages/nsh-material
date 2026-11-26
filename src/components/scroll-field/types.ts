@@ -2,7 +2,7 @@
  * The scroll field's public props and its imperative handle.
  *
  * References:
- * - .agents/skills/material-3/references/androidx-material3/ScrollField.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/ScrollField.kt
  */
 
 import type { JSX } from 'nsh'

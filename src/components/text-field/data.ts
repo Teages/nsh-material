@@ -3,7 +3,7 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/text-fields/specs.md
- * - .agents/skills/material-3/references/androidx-material3/
+ * - .agents/skills/material-implementation/source/androidx-material3/
  *   {TextField,OutlinedTextField}.kt
  */
 

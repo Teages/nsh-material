@@ -8,7 +8,7 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/badges/{overview,specs,guidelines,accessibility}.md
- * - .agents/skills/material-3/references/androidx-material3/{Badge.kt,tokens/BadgeTokens.kt}
+ * - .agents/skills/material-implementation/source/androidx-material3/{Badge.kt,tokens/BadgeTokens.kt}
  *
  * NOTE: a pinned badge OVERFLOWS the anchor's box, so a host that clips its content crops it.
  */

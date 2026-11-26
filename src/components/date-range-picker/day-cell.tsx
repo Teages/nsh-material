@@ -5,7 +5,7 @@
  * References:
  * - .agents/skills/material-design/references/components/date-pickers/accessibility.md
  *   (§Screen reader verbalizations)
- * - .agents/skills/material-3/references/androidx-material3/{DateRangePicker,DatePicker}.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/{DateRangePicker,DatePicker}.kt
  */
 
 import type { ViewRef } from 'nsh'

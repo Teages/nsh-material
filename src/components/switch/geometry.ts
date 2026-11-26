@@ -4,7 +4,7 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/switch/{specs,guidelines,accessibility}.md
- * - .agents/skills/material-3/references/androidx-material3/{Switch.kt,tokens/SwitchTokens.kt}
+ * - .agents/skills/material-implementation/source/androidx-material3/{Switch.kt,tokens/SwitchTokens.kt}
  */
 
 import { platform } from 'nsh'

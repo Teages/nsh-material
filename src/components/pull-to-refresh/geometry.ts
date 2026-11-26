@@ -4,7 +4,7 @@
  * props, tokens or signals. (Placement lives in ./layout, the AnimatedNode mirror in ./motion.)
  *
  * References:
- * - .agents/skills/material-3/references/androidx-material3/pulltorefresh/PullToRefresh.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/pulltorefresh/PullToRefresh.kt
  */
 
 /** androidx `PositionalThreshold`; the pure helper runs outside a component scope. */

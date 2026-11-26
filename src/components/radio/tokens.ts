@@ -4,8 +4,8 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/radio-button/specs.md
- * - .agents/skills/material-3/references/androidx-material3/RadioButton.kt
- * - .agents/skills/material-3/references/androidx-material3/tokens/RadioButtonTokens.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/RadioButton.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/RadioButtonTokens.kt
  */
 
 import type {

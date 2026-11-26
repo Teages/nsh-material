@@ -4,8 +4,8 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/lists/specs.md
- * - .agents/skills/material-3/references/androidx-material3/{ListItem,ListItemDefaults}.kt
- * - .agents/skills/material-3/references/androidx-material3/tokens/ListTokens.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/{ListItem,ListItemDefaults}.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/ListTokens.kt
  */
 
 import type { ComponentDefaults } from '../../foundation/token/component-tokens'

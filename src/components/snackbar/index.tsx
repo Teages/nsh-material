@@ -12,8 +12,8 @@
  * References:
  * - .agents/skills/material-design/references/components/snackbar/
  *   {specs,guidelines,accessibility}.md
- * - .agents/skills/material-3/references/androidx-material3/{Snackbar.kt,SnackbarHost.kt}
- * - .agents/skills/material-3/references/androidx-material3/tokens/SnackbarTokens.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/{Snackbar.kt,SnackbarHost.kt}
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/SnackbarTokens.kt
  *
  * Web: Alt+G focuses the latest actionable pill (accessibility.md; appearing
  * never moves focus). See ./action-shortcut.

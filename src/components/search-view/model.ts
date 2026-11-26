@@ -6,8 +6,8 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/search/{specs,guidelines,overview,accessibility}.md
- * - .agents/skills/material-3/references/androidx-material3/SearchBar.kt
- * - .agents/skills/material-3/references/androidx-material3/tokens/{SearchView,Scrim}Tokens.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/SearchBar.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/{SearchView,Scrim}Tokens.kt
  */
 
 import type { InputRef, ViewRef } from 'nsh'

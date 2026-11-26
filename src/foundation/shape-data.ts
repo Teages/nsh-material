@@ -6,8 +6,8 @@
  * - `libraryShapes`: the other 28 public shapes in androidx declaration order.
  *
  * Reference:
- * - .agents/skills/material-3/references/androidx-material3/MaterialShapes.kt
- * - .agents/skills/material-3/references/androidx-graphics-shapes/RoundedPolygon.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/MaterialShapes.kt
+ * - .agents/skills/material-implementation/source/androidx-graphics-shapes/RoundedPolygon.kt
  *   (the corner-cubic parametrization: RoundedCorner.getCubics /
  *   computeFlankingCurve / Cubic.circularArc)
  *

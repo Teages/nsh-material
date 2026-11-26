@@ -5,7 +5,7 @@
  * References:
  * - .agents/skills/material-design/references/components/bottom-sheets/
  *   {specs,guidelines,accessibility}.md
- * - .agents/skills/material-3/references/androidx-material3/ModalBottomSheet.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/ModalBottomSheet.kt
  */
 
 import type { BottomSheetModel } from './model'

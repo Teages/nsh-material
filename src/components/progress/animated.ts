@@ -2,9 +2,9 @@
  * Progress's animated primitives: the indeterminate cycle, the sine-table angle nodes and the wavy amplitude envelope.
  *
  * References:
- * - .agents/skills/material-3/references/androidx-material3/
+ * - .agents/skills/material-implementation/source/androidx-material3/
  *   {ProgressIndicator,WavyProgressIndicator}.kt
- * - .agents/skills/material-3/references/androidx-material3/internal/CircularWavyProgressModifiers.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/internal/CircularWavyProgressModifiers.kt
  */
 
 import type { AnimatedNode, KeyframeValue } from 'nsh'

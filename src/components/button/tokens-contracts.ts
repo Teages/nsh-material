@@ -4,10 +4,10 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/buttons/{specs,guidelines}.md
- * - .agents/skills/material-3/references/androidx-material3/tokens/BaselineButtonTokens.kt
- * - .agents/skills/material-3/references/androidx-material3/tokens/
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/BaselineButtonTokens.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/
  *   {Filled,FilledTonal,Elevated,Outlined,Text}ButtonTokens.kt
- * - .agents/skills/material-3/references/androidx-material3/ToggleButton.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/ToggleButton.kt
  */
 
 import type { TextStyle } from 'nsh'

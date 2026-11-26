@@ -4,7 +4,7 @@
  * References:
  * - .agents/skills/material-design/references/components/snackbar/
  *   {specs,guidelines,accessibility}.md
- * - .agents/skills/material-3/references/androidx-material3/{Snackbar.kt,SnackbarHost.kt}
+ * - .agents/skills/material-implementation/source/androidx-material3/{Snackbar.kt,SnackbarHost.kt}
  */
 
 import { SWIPE_DISMISS_DISTANCE, SWIPE_DISMISS_VELOCITY } from '../../foundation/motion'

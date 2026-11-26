@@ -5,8 +5,8 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/icon-buttons/{specs,guidelines}.md
- * - .agents/skills/material-3/references/androidx-material3/IconButton.kt
- * - .agents/skills/material-3/references/androidx-material3/Ripple.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/IconButton.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/Ripple.kt
  */
 
 import type { GestureResponderEvent, PressEvent, Signal } from 'nsh'

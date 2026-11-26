@@ -4,8 +4,8 @@
  * References:
  * - .agents/skills/material-design/references/components/sliders/
  *   {specs,guidelines,overview,accessibility}.md
- * - .agents/skills/material-3/references/androidx-material3/Slider.kt
- * - .agents/skills/material-3/references/androidx-material3/tokens/SliderTokens.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/Slider.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/SliderTokens.kt
  *
  * NOTE: the rows the hub marks deprecated are never applied — the tick-mark and label-container
  * generations, the state-layer generation, `track.elevation`, `handle.elevation`/`shadow-color`,

@@ -4,8 +4,8 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/date-pickers/specs.md
- * - .agents/skills/material-3/references/androidx-material3/{DatePicker,DatePickerDialog,DateInput}.kt
- * - .agents/skills/material-3/references/androidx-material3/tokens/{DatePickerModal,DateInputModal}Tokens.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/{DatePicker,DatePickerDialog,DateInput}.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/{DatePickerModal,DateInputModal}Tokens.kt
  */
 
 import type { ComponentDefaults } from '../../foundation/token/component-tokens'

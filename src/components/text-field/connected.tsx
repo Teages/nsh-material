@@ -4,7 +4,7 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/text-fields/{specs,guidelines}.md
- * - .agents/skills/material-3/references/androidx-material3/OutlinedTextField.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/OutlinedTextField.kt
  */
 
 import type { ConnectedEdge, ConnectedTextFieldsProps, TextFieldColorState } from './types'

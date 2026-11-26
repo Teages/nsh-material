@@ -3,7 +3,7 @@
  * refresh wiring and the accessibility path (the "refresh" action, its hint and the busy state).
  *
  * References:
- * - .agents/skills/material-3/references/androidx-material3/pulltorefresh/PullToRefresh.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/pulltorefresh/PullToRefresh.kt
  */
 
 import type { ScrollEvent } from 'nsh'

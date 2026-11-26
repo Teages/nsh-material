@@ -3,7 +3,7 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/dialogs/specs.md
- * - .agents/skills/material-3/references/androidx-material3/tokens/DialogTokens.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/DialogTokens.kt
  */
 
 import type { DialogModel } from './model'

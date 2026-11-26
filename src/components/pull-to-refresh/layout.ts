@@ -3,7 +3,7 @@
  * clipping strip's height. Numbers in, numbers out.
  *
  * References:
- * - .agents/skills/material-3/references/androidx-material3/pulltorefresh/PullToRefresh.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/pulltorefresh/PullToRefresh.kt
  *   (`IndicatorBox`: `translation distanceFraction × maxDistance − size.height`)
  */
 

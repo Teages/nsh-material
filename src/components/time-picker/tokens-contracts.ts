@@ -4,8 +4,8 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/time-pickers/specs.md
- * - .agents/skills/material-3/references/androidx-material3/{TimePicker,ScrollField}.kt
- * - .agents/skills/material-3/references/androidx-material3/tokens/
+ * - .agents/skills/material-implementation/source/androidx-material3/{TimePicker,ScrollField}.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/
  *   {TimePicker,TimeInput}Tokens.kt
  */
 

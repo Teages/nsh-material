@@ -5,7 +5,7 @@
  * References:
  * - .agents/skills/material-design/references/components/floating-action-button/specs.md
  * - .agents/skills/material-design/references/components/floating-action-button/guidelines.md
- * - .agents/skills/material-3/references/androidx-material3/FloatingActionButton.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/FloatingActionButton.kt
  */
 
 import type { AnimatedFabModel } from './animated-fab-model'

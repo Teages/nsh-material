@@ -3,8 +3,8 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/search/{specs,guidelines}.md
- * - .agents/skills/material-3/references/androidx-material3/SearchBar.kt
- * - .agents/skills/material-3/references/androidx-material3/tokens/SearchBarTokens.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/SearchBar.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/SearchBarTokens.kt
  */
 
 import type { LayoutAnimationConfig } from 'nsh'

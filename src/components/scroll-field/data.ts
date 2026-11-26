@@ -3,7 +3,7 @@
  * colour, the container's resting fill and its per-state layer.
  *
  * References:
- * - .agents/skills/material-3/references/androidx-material3/ScrollField.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/ScrollField.kt
  */
 
 import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'

@@ -4,8 +4,8 @@
  * References:
  * - .agents/skills/material-design/references/components/app-bars/
  *   {specs,guidelines,overview,accessibility}.md
- * - .agents/skills/material-3/references/androidx-material3/AppBar.kt
- * - .agents/skills/material-3/references/androidx-material3/tokens/
+ * - .agents/skills/material-implementation/source/androidx-material3/AppBar.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/
  *   AppBar{,Small,Medium,Large,MediumFlexible,LargeFlexible}Tokens.kt
  */
 

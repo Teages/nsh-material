@@ -2,7 +2,7 @@
  * The scrollbar's own frame: the hidden absolute overlay that holds the track and the thumb.
  *
  * References:
- * - .agents/skills/material-3/references/androidx-material3/Scrollbar.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/Scrollbar.kt
  * - .agents/skills/material-design/references/foundations/writing/text-resizing.md
  */
 

@@ -5,8 +5,8 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/dialogs/specs.md
- * - .agents/skills/material-3/references/androidx-material3/AlertDialog.kt
- * - .agents/skills/material-3/references/androidx-material3/tokens/{Dialog,Scrim}Tokens.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/AlertDialog.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/{Dialog,Scrim}Tokens.kt
  *
  * ANDROIDX EXTENSION: neither dialog set publishes scrim rows; the basic set
  * carries `scrim.{color,opacity}` from ScrimTokens (0.32). The full-screen

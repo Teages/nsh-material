@@ -3,8 +3,8 @@
  * layers, its focus ring, the web ripple's ink and the row stack the wheel mounts around its position.
  *
  * References:
- * - .agents/skills/material-3/references/androidx-material3/ScrollField.kt
- * - .agents/skills/material-3/references/androidx-material3/Ripple.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/ScrollField.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/Ripple.kt
  */
 
 import type { ViewStyle } from 'nsh'

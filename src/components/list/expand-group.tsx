@@ -5,9 +5,9 @@
  * References:
  * - .agents/skills/material-design/references/components/lists/
  *   {specs,guidelines,accessibility}.md
- * - .agents/skills/material-3/references/androidx-material3/
+ * - .agents/skills/material-implementation/source/androidx-material3/
  *   {ListItem,ListItemDefaults,SwipeToDismissBox}.kt
- * - .agents/skills/material-3/references/androidx-material3/tokens/ListTokens.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/ListTokens.kt
  */
 
 import type { LayoutAnimationConfig } from 'nsh'

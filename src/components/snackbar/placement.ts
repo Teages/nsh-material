@@ -4,7 +4,7 @@
  * References:
  * - .agents/skills/material-design/references/components/snackbar/guidelines.md
  *   (Responsive layout)
- * - .agents/skills/material-3/references/androidx-material3/Snackbar.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/Snackbar.kt
  *   (`ContainerMaxWidth` = 600dp; specs.md publishes no max-width row)
  */
 

@@ -4,8 +4,8 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/tooltips/{specs,guidelines,accessibility}.md
- * - .agents/skills/material-3/references/androidx-material3/{Tooltip.kt,internal/BasicTooltip.kt}
- * - .agents/skills/material-3/references/androidx-material3/tokens/PlainTooltipTokens.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/{Tooltip.kt,internal/BasicTooltip.kt}
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/PlainTooltipTokens.kt
  */
 
 import type { Bounds } from 'nsh'

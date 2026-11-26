@@ -4,7 +4,7 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/checkbox/{specs,accessibility}.md
- * - .agents/skills/material-3/references/androidx-material3/{Checkbox.kt,tokens/CheckboxTokens.kt}
+ * - .agents/skills/material-implementation/source/androidx-material3/{Checkbox.kt,tokens/CheckboxTokens.kt}
  */
 
 import type { ComponentTokenTree, StaticColor } from '../../foundation/token/component-tokens'

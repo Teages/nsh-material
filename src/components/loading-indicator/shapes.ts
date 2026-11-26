@@ -2,7 +2,7 @@
  * The official LoadingIndicator cycle (sequence → radius tables).
  *
  * References:
- * - .agents/skills/material-3/references/androidx-material3/LoadingIndicator.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/LoadingIndicator.kt
  * - .agents/skills/material-design/references/components/loading-indicator/specs.md
  *
  * NOTE: the construction lives here, not in `foundation/shape.ts` — the 7-shape

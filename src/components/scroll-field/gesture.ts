@@ -4,8 +4,8 @@
  * wheel to settle where the drag ended.
  *
  * References:
- * - .agents/skills/material-3/references/androidx-material3/ScrollField.kt
- * - .agents/skills/material-3/references/androidx-material3/Ripple.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/ScrollField.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/Ripple.kt
  */
 
 import type { GestureResponderEvent } from 'nsh'

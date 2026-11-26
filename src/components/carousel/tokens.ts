@@ -3,7 +3,7 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/carousel/specs.md
- * - .agents/skills/material-3/references/androidx-material3/carousel/Carousel.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/carousel/Carousel.kt
  *
  * NOTE: the pinned snapshots vendor the androidx geometry but not its `CarouselItemTokens.kt`, so the
  * hub table is authoritative; the pressed state layers use the PRESSED sys opacity (the hub's row cites

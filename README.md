@@ -246,7 +246,7 @@ The official `md.sys.measurement.space*` scale (8dp base) ships as 14 lengths �
 
 - **Static tokens:** edit `src/foundation/theme/tokens/color.ts` (update **both the `light` and `dark` sets** so dark mode stays consistent), or leave the baseline and generate a scheme at runtime with `createColorScheme` + `MaterialThemeProvider` — all 34 roles are produced together, so the appearances stay in step.
 - **Shape, type, spacing:** edit `src/foundation/theme/tokens/sys.ts` / `spacing.ts`. Components read these tokens, so one edit re-shapes or re-types every component.
-- **One value, one place.** A value lives in the foundation token module or in its family's `tokens.ts`, and every other reader goes through the `md.*` tree. The pinned Material references (the `.agents/skills/material-design/references/` pages and the AndroidX source under `.agents/skills/material-3/references/androidx-material3/`) are its source; each data module's header lists the reference paths it follows (paths only — re-read the upstream file when aligning, no transcription is duplicated here).
+- **One value, one place.** A value lives in the foundation token module or in its family's `tokens.ts`, and every other reader goes through the `md.*` tree. The pinned Material references (the `.agents/skills/material-design/references/` pages and the AndroidX source under `.agents/skills/material-implementation/source/androidx-material3/`) are its source; each data module's header lists the reference paths it follows (paths only — re-read the upstream file when aligning, no transcription is duplicated here).
 
 ## Components
 
@@ -639,7 +639,11 @@ nsh test --filter NAME         # filter by test name
 
 ## Notes
 
-* The vendored Material color utilities under `src/color/` keep their own
-  license (`src/color/LICENSE`).
+* The shape constructions in `src/foundation/shape-data.ts` and the corner-cubic
+  math in `src/foundation/shape.ts` are transcribed from the Apache-2.0
+  `androidx.graphics.shapes` source; the vendored Material color utilities under
+  `src/color/` keep their own license (`src/color/LICENSE`). The Material
+  references themselves (design pages, AndroidX source) are installed skills, not
+  repo content.
 * Versioning is additive: props and exports gain optional members, types widen,
   and a rename keeps the old name as a `@deprecated` alias.

@@ -3,8 +3,8 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/text-fields/specs.md
- * - .agents/skills/material-3/references/androidx-material3/TextField.kt
- * - .agents/skills/material-3/references/androidx-material3/tokens/FilledTextFieldTokens.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/TextField.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/FilledTextFieldTokens.kt
  */
 
 import type { ComponentDefaults } from '../../foundation/token/component-tokens'

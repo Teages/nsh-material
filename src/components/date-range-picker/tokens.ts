@@ -3,8 +3,8 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/date-pickers/specs.md
- * - .agents/skills/material-3/references/androidx-material3/{DatePicker,DateRangePicker}.kt
- * - .agents/skills/material-3/references/androidx-material3/tokens/DatePickerModalTokens.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/{DatePicker,DateRangePicker}.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/DatePickerModalTokens.kt
  *
  * NOTE: the hub publishes no range-picker namespace; these rows live inside its modal set as
  * `md.comp.date-picker.modal.{range-selection,date,weekdays}.*` and are republished here under the

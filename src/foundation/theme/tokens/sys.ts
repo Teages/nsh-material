@@ -6,7 +6,7 @@
  * - .agents/skills/material-design/references/styles/ (shape, typography,
  *   elevation, motion) and references/foundations/interaction/states/ under
  *   that skill
- * - .agents/skills/material-3/references/androidx-material3/tokens/
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/
  *   TypeScaleTokens.kt, ElevationTokens.kt, StateTokens.kt,
  *   ExpressiveMotionTokens.kt, StandardMotionTokens.kt
  *

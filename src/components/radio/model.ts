@@ -6,7 +6,7 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/radio-button/{specs,accessibility,guidelines}.md
- * - .agents/skills/material-3/references/androidx-material3/{RadioButton.kt,ListItem.kt,
+ * - .agents/skills/material-implementation/source/androidx-material3/{RadioButton.kt,ListItem.kt,
  *   tokens/RadioButtonTokens.kt}
  */
 

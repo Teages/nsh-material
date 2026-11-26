@@ -1,8 +1,8 @@
 /* Material 3 search-bar component tokens.
  * References:
  * - .agents/skills/material-design/references/components/search/{specs,guidelines,overview,accessibility}.md
- * - .agents/skills/material-3/references/androidx-material3/SearchBar.kt
- * - .agents/skills/material-3/references/androidx-material3/tokens/{SearchBar,FilledTextField}Tokens.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/SearchBar.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/{SearchBar,FilledTextField}Tokens.kt
  */
 
 import type { TextStyle } from 'nsh'

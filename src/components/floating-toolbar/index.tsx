@@ -11,8 +11,8 @@
  * References:
  * - .agents/skills/material-design/references/components/toolbars/
  *   {overview,specs,guidelines,accessibility}.md
- * - .agents/skills/material-3/references/androidx-material3/FloatingToolbar.kt
- * - .agents/skills/material-3/references/androidx-material3/tokens/FloatingToolbarTokens.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/FloatingToolbar.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/FloatingToolbarTokens.kt
  *
  * NOTE: an action is named in both expansion states (`accessibilityLabel` >
  * label > humanized icon); the overflow trigger reports

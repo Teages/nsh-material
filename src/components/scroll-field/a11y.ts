@@ -2,7 +2,7 @@
  * The scroll field's spoken value text: the row's label followed by its position in the range.
  *
  * References:
- * - .agents/skills/material-3/references/androidx-material3/ScrollField.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/ScrollField.kt
  */
 
 import { normalizeScrollFieldIndex } from './geometry'

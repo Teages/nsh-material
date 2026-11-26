@@ -5,8 +5,8 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/toolbars/specs.md
- * - .agents/skills/material-3/references/androidx-material3/FloatingToolbar.kt
- * - .agents/skills/material-3/references/androidx-material3/tokens/FloatingToolbarTokens.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/FloatingToolbar.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/FloatingToolbarTokens.kt
  */
 
 export * from '../docked-toolbar/tokens'

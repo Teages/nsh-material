@@ -14,7 +14,7 @@
  * References:
  * - .agents/skills/material-design/references/components/time-pickers/
  *   {specs,guidelines,accessibility}.md
- * - .agents/skills/material-3/references/androidx-material3/
+ * - .agents/skills/material-implementation/source/androidx-material3/
  *   {TimePicker,TimePickerDialog,ScrollField}.kt, tokens/{TimePicker,TimeInput}Tokens.kt
  *
  * UNIMPLEMENTED(variant): second granularity — accessibility.md §Use cases names it, but

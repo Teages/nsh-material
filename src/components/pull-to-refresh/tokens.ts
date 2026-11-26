@@ -4,7 +4,7 @@
  * for it (catalog-only); androidx `PullToRefreshDefaults` is the specification.
  *
  * References:
- * - .agents/skills/material-3/references/androidx-material3/pulltorefresh/PullToRefresh.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/pulltorefresh/PullToRefresh.kt
  *   (`PullToRefreshDefaults`: indicatorShape = CircleShape, indicatorContainerColor =
  *   colorScheme.surfaceContainerHigh, indicatorColor = colorScheme.onSurfaceVariant,
  *   Elevation = ElevationTokens.Level2, PositionalThreshold = 80.dp, IndicatorMaxDistance =

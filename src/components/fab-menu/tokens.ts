@@ -5,8 +5,8 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/fab-menu/specs.md
- * - .agents/skills/material-3/references/androidx-material3/FloatingActionButtonMenu.kt
- * - .agents/skills/material-3/references/androidx-material3/tokens/FabMenuBaselineTokens.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/FloatingActionButtonMenu.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/FabMenuBaselineTokens.kt
  *
  * NOTE: the sets publish no disabled rows, so `disabled.*` is the md.sys.state
  * default (on-surface @0.12 / @0.38) shared by the anchor and the rows.

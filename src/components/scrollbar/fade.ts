@@ -3,7 +3,7 @@
  * that holds it shown when it never fades, and the teardown of the pending timer and the tween.
  *
  * References:
- * - .agents/skills/material-3/references/androidx-material3/Scrollbar.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/Scrollbar.kt
  * - .agents/skills/material-design/references/foundations/writing/text-resizing.md
  */
 

@@ -5,7 +5,7 @@
  * References:
  * - .agents/skills/material-design/references/components/side-sheets/
  *   {specs,guidelines,accessibility}.md
- * - .agents/skills/material-3/references/androidx-material3/Scrim.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/Scrim.kt
  */
 
 import type { ViewRef } from 'nsh'

@@ -7,8 +7,8 @@
  *   {specs,guidelines,accessibility}.md
  * - .agents/skills/material-design/references/components/extended-fab/
  *   {specs,guidelines,accessibility}.md
- * - .agents/skills/material-3/references/androidx-material3/FloatingActionButton.kt
- * - .agents/skills/material-3/references/androidx-material3/Ripple.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/FloatingActionButton.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/Ripple.kt
  */
 
 import type { Motion } from 'nsh'

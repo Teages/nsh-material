@@ -4,7 +4,7 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/bottom-sheets/{specs,guidelines}.md
- * - .agents/skills/material-3/references/androidx-material3/
+ * - .agents/skills/material-implementation/source/androidx-material3/
  *   {ModalBottomSheet,BottomSheet,SheetDefaults}.kt
  * - androidx compose foundation `AnchoredDraggable.kt` at the pinned commit (not vendored):
  *   `computeTarget` ~1485-1525, `closestAnchor` ~1633-1650

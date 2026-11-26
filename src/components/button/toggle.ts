@@ -5,7 +5,7 @@
  * References:
  * - .agents/skills/material-design/references/components/buttons/{specs,guidelines}.md
  * - .agents/skills/material-design/references/components/icon-buttons/guidelines.md
- * - .agents/skills/material-3/references/androidx-material3/{IconButton,ToggleButton}.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/{IconButton,ToggleButton}.kt
  */
 
 import type { IconName } from '../../foundation/icon'

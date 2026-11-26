@@ -5,7 +5,7 @@
  * Reference:
  * - .agents/skills/material-design/references/styles/color/
  *   (the baseline role tables; the light/dark static baseline page)
- * - .agents/skills/material-3/references/androidx-material3/tokens/ColorSchemeKeyTokens.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/ColorSchemeKeyTokens.kt
  *   and MaterialTheme.kt (lightColorScheme / darkColorScheme)
  *
  * 35 system roles x 2 appearances x 3 contrast levels. `light`/`dark` are the

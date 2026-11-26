@@ -8,8 +8,8 @@
  * This file binds the context, composes those layers and owns the imperative handle.
  *
  * References:
- * - .agents/skills/material-3/references/androidx-material3/ScrollField.kt
- * - .agents/skills/material-3/references/androidx-material3/Ripple.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/ScrollField.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/Ripple.kt
  * NOTE: m3.material.io has no scroll-field page.
  */
 

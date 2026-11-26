@@ -4,8 +4,8 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/checkbox/specs.md
- * - .agents/skills/material-3/references/androidx-material3/Checkbox.kt
- * - .agents/skills/material-3/references/androidx-material3/tokens/CheckboxTokens.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/Checkbox.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/CheckboxTokens.kt
  *
  * NOTE: the pressed state layers are SWAPPED vs hover/focus (an unchecked press
  * layers primary, a checked press on-surface) — androidx colors the ripple with

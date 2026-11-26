@@ -3,7 +3,7 @@
  * caller's indicator slot.
  *
  * References:
- * - .agents/skills/material-3/references/androidx-material3/pulltorefresh/PullToRefresh.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/pulltorefresh/PullToRefresh.kt
  */
 
 import type { AnimatedValue, ScrollProps } from 'nsh'

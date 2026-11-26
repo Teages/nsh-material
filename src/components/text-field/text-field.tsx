@@ -6,10 +6,10 @@
  * References:
  * - .agents/skills/material-design/references/components/text-fields/
  *   {specs,guidelines,accessibility}.md
- * - .agents/skills/material-3/references/androidx-material3/
+ * - .agents/skills/material-implementation/source/androidx-material3/
  *   {TextField,OutlinedTextField,SecureTextField}.kt
- * - .agents/skills/material-3/references/androidx-material3/internal/TextFieldImpl.kt
- * - .agents/skills/material-3/references/androidx-material3/tokens/
+ * - .agents/skills/material-implementation/source/androidx-material3/internal/TextFieldImpl.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/
  *   {Filled,Outlined}TextFieldTokens.kt
  */
 

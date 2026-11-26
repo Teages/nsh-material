@@ -4,7 +4,7 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/date-pickers/specs.md
- * - .agents/skills/material-3/references/androidx-material3/{DatePicker,DatePickerDialog}.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/{DatePicker,DatePickerDialog}.kt
  */
 
 import { clampMonthIndex, daysInMonth, isoOf, noonDate, normalizeISO, parseISODate } from '../../foundation/calendar'

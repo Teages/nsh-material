@@ -4,7 +4,7 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/tooltips/{guidelines,accessibility}.md
- * - .agents/skills/material-3/references/androidx-material3/tokens/RichTooltipTokens.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/RichTooltipTokens.kt
  */
 
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'

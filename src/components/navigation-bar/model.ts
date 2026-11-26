@@ -7,9 +7,9 @@
  * References:
  * - .agents/skills/material-design/references/components/navigation-bar/
  *   {specs,guidelines,accessibility}.md
- * - .agents/skills/material-3/references/androidx-material3/
+ * - .agents/skills/material-implementation/source/androidx-material3/
  *   {NavigationBar.kt,ShortNavigationBar.kt,NavigationItem.kt}
- * - .agents/skills/material-3/references/androidx-material3/tokens/
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/
  *   {NavigationBar,NavigationBarVerticalItem,NavigationBarHorizontalItem}Tokens.kt
  */
 

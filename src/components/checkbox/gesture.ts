@@ -5,7 +5,7 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/checkbox/{specs,accessibility}.md
- * - .agents/skills/material-3/references/androidx-material3/{Checkbox.kt,ListItem.kt,
+ * - .agents/skills/material-implementation/source/androidx-material3/{Checkbox.kt,ListItem.kt,
  *   InteractiveComponentSize.kt,tokens/CheckboxTokens.kt}
  */
 

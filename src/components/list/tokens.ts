@@ -5,8 +5,8 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/lists/specs.md
- * - .agents/skills/material-3/references/androidx-material3/{ListItem,ListItemDefaults}.kt
- * - .agents/skills/material-3/references/androidx-material3/tokens/ListTokens.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/{ListItem,ListItemDefaults}.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/ListTokens.kt
  *
  * NOTE: the dragged rows are published baseline-only (specs.md "Color › Dragged (baseline
  * only)"); the family owns no reorder gesture, so `ListItem.dragged` paints them and the

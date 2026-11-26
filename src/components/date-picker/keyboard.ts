@@ -4,7 +4,7 @@
  * References:
  * - .agents/skills/material-design/references/components/date-pickers/accessibility.md (§Keyboard
  *   navigation, §Affordance)
- * - .agents/skills/material-3/references/androidx-material3/{DatePicker,DateRangePicker}.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/{DatePicker,DateRangePicker}.kt
  *
  * NOTE: `foundation/roving-focus.ts` has no calendar movement — its Home/End are the list's first/last
  * item, a calendar's the month's first/last day — so only `rovingFirstIndex`/`rovingLastIndex` and

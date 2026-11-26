@@ -8,7 +8,7 @@
  * preserves the family's public surface.
  *
  * References:
- * - .agents/skills/material-3/references/androidx-material3/Scrollbar.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/Scrollbar.kt
  * - .agents/skills/material-design/references/foundations/writing/text-resizing.md
  * NOTE: m3.material.io has no scrollbar page.
  */

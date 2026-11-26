@@ -3,7 +3,7 @@
  * wheel keeps mounted and the fallback lengths the standalone helpers need.
  *
  * References:
- * - .agents/skills/material-3/references/androidx-material3/ScrollField.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/ScrollField.kt
  */
 
 // NOTE: standalone geometry helpers need fallback lengths outside the theme scope.

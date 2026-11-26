@@ -5,7 +5,7 @@
  * References:
  * - .agents/skills/material-design/references/components/button-groups/guidelines.md
  * - .agents/skills/material-design/references/components/menus/{specs,guidelines}.md
- * - .agents/skills/material-3/references/androidx-material3/ButtonGroup.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/ButtonGroup.kt
  */
 
 import type { ViewRef } from 'nsh'

@@ -5,9 +5,9 @@
  * References:
  * - .agents/skills/material-design/references/components/toolbars/
  *   {specs,guidelines,accessibility}.md
- * - .agents/skills/material-3/references/androidx-material3/
+ * - .agents/skills/material-implementation/source/androidx-material3/
  *   {DockedToolbar.kt,FloatingToolbar.kt}
- * - .agents/skills/material-3/references/androidx-material3/tokens/
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/
  *   {DockedToolbarTokens.kt,FloatingToolbarTokens.kt}
  */
 

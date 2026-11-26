@@ -5,7 +5,7 @@
  * committed option through the caller.
  *
  * References:
- * - .agents/skills/material-3/references/androidx-material3/ScrollField.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/ScrollField.kt
  */
 
 import type { BaseTheme } from '../../foundation/token/material-theme'

@@ -4,9 +4,9 @@
  * clamp that rule is applied to.
  *
  * References:
- * - .agents/skills/material-3/references/androidx-material3/SheetDefaults.kt:70-90,
+ * - .agents/skills/material-implementation/source/androidx-material3/SheetDefaults.kt:70-90,
  *   :577-579, :727-760 (`SheetState` passes the CONSTANT 56dp positional threshold)
- * - .agents/skills/material-3/references/androidx-material3/BottomSheet.kt:200-345 (the
+ * - .agents/skills/material-implementation/source/androidx-material3/BottomSheet.kt:200-345 (the
  *   anchors: Hidden at fullHeight, PartiallyExpanded at fullHeight − visibleHeight,
  *   Expanded at max(0, fullHeight − sheetHeight))
  * - androidx compose foundation `AnchoredDraggable.kt` at the pinned commit (not vendored):

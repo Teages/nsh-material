@@ -4,7 +4,7 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/fab-menu/specs.md
- * - .agents/skills/material-3/references/androidx-material3/FloatingActionButtonMenu.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/FloatingActionButtonMenu.kt
  */
 
 /** Stagger unit between item reveals: an approximation of the official SlowEffects count spring. */

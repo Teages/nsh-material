@@ -4,9 +4,9 @@
  * References:
  * - .agents/skills/material-design/references/components/bottom-sheets/
  *   {specs,guidelines,overview,accessibility}.md
- * - .agents/skills/material-3/references/androidx-material3/
+ * - .agents/skills/material-implementation/source/androidx-material3/
  *   {ModalBottomSheet,BottomSheet,SheetDefaults}.kt
- * - .agents/skills/material-3/references/androidx-material3/tokens/
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/
  *   {SheetBottom,Scrim}Tokens.kt
  *
  * The hub ships ONE set covering both variants. Three rows are NOT published:

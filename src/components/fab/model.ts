@@ -8,7 +8,7 @@
  * - .agents/skills/material-design/references/components/floating-action-button/
  *   {specs,guidelines}.md
  * - .agents/skills/material-design/references/components/extended-fab/{specs,guidelines}.md
- * - .agents/skills/material-3/references/androidx-material3/FloatingActionButton.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/FloatingActionButton.kt
  */
 
 import type { PressedLayer } from '../../foundation/ripple'

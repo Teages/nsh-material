@@ -5,7 +5,7 @@
  * References:
  * - .agents/skills/material-design/references/components/loading-indicator/
  *   {overview,specs,guidelines,accessibility}.md
- * - .agents/skills/material-3/references/androidx-material3/LoadingIndicator.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/LoadingIndicator.kt
  */
 
 import type { AnimatedNode } from 'nsh'

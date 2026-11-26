@@ -5,10 +5,10 @@
  * References:
  * - .agents/skills/material-design/references/components/chips/
  *   {specs,guidelines,overview,accessibility}.md
- * - .agents/skills/material-3/references/androidx-material3/Chip.kt
- * - .agents/skills/material-3/references/androidx-material3/tokens/
+ * - .agents/skills/material-implementation/source/androidx-material3/Chip.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/
  *   {Assist,Filter,Input,Suggestion}ChipTokens.kt
- * - .agents/skills/material-3/references/androidx-material3/tokens/ChipsTokens.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/ChipsTokens.kt
  */
 
 import type { ViewStyle } from 'nsh'

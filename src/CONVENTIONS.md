@@ -13,7 +13,7 @@ Coordinator plan + shared contract for all worker agents. Read this file fully b
 >    as a named constant in the file that uses it. The source of truth is the
 >    pinned Material references (the m3.material.io pages in
 >    `.agents/skills/material-design/references/` and the AndroidX source in
->    `.agents/skills/material-3/references/androidx-material3/`):
+>    `.agents/skills/material-implementation/source/androidx-material3/`):
 >    each file header lists the paths it follows, and a value is checked
 >    against them on demand. Color VALUES live in
 >    `src/foundation/theme/tokens/color.ts` (the light+dark baseline scheme,
@@ -45,8 +45,8 @@ Coordinator plan + shared contract for all worker agents. Read this file fully b
 > assigned to a top-level const freezes for the component's lifetime.
 >
 > Component conventions (where values live, how files cite their references,
-> which source wins) are in the material-3 skill's "Component conventions"
-> section; each component file opens with its reference paths.
+> which source wins) are the "Token contract" and "Authoritative references"
+> sections below; each component file opens with its reference paths.
 > Icon slots accept icon NAMES (sized + colored by the component) or
 > elements (escape hatch, own color). See button.tsx's header.
 >
@@ -108,7 +108,16 @@ Validation commands: `pnpm typecheck` (type check), `pnpm test` (headless tests)
 
 - nsh docs (vendored): `.agents/skills/nsh-development/source-code/website/docs/` — read `jsx-and-components.md`, `styling.md`, `tailwind.md`, `reactivity.md`, and the doc matching your task (`animation.md`, `canvas.md`, `touch-and-gestures.md`, `forms-and-keyboard.md`, `lists.md`, `testing-and-trace.md`).
 - Exact TypeScript surface of nsh exports: `.nsh/types/nsh/*.d.ts` (index.d.ts, base.d.ts, types.d.ts).
-- MD3 specs: `.agents/skills/material-design/references/` (components, styles, foundations; `.agents/skills/material-design/SKILL.md` says which page answers what) and `.agents/skills/material-3/` — its `SKILL.md` plus `references/androidx-material3/` — for implementation evidence. These are written for Compose/web — map tokens to the nsh classes defined below.
+- MD3 specs and implementation evidence: two CLI-installed skills from
+  `Teages/material-docs` — `.agents/skills/material-design/` (the hub pages:
+  components, styles, foundations, `develop/`, and the token tables under
+  `tokens/` — `tokens/data/<id>.json` is a page's table as JSON, `tokens/index.json`
+  maps ids to pages, and its `SKILL.md` says which page answers what) and
+  `.agents/skills/material-implementation/` (`SKILL.md`, `INDEX.md`'s design-page →
+  source map, `snapshot.json`'s pinned upstream commit + per-file sha256, and the
+  AndroidX source under `source/androidx-material3/` and
+  `source/androidx-graphics-shapes/`). These are written for Compose/web — map
+  tokens to the nsh classes defined below.
 
 **The hub wins; androidx fills the gaps.** The goal is m3.material.io
 behaviour. Where the hub and the vendored androidx source disagree (a role,
@@ -189,7 +198,9 @@ repeated in a file.
 (`theme/tokens/color.ts`, `spacing.ts`, `sys.ts`, and `shape-data.ts`) hold
 numbers and strings the code reads, and nothing else: no prose fields, no
 per-row citations, no `$comment`. Their header carries the upstream reference
-**paths** (`.agents/skills/<skill>/references/…`) and nothing more — when a
+**paths** (`.agents/skills/material-design/references/…`, or
+`.agents/skills/material-implementation/source/…` for the AndroidX source) and
+nothing more — when a
 value has to be re-aligned, re-read the upstream file and redraw the
 conclusion instead of trusting a transcription. A "why" that the references
 leave open (an approximation, a divergence, a null that must stay null) is a

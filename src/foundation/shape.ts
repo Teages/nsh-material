@@ -21,7 +21,7 @@
  * expansion, while 7 use smoothing != 0 and are expanded with the official
  * androidx.graphics.shapes corner-cubic parametrization transcribed below
  * from RoundedPolygon.kt (vendored authority:
- * .agents/skills/material-3/references/androidx-graphics-shapes/). The
+ * .agents/skills/material-implementation/source/androidx-graphics-shapes/). The
  * radius-table representation reads every outline as a radial function r(θ)
  * about the construction center (the farthest boundary crossing per ray —
  * exact for the star-shaped indicator set, the radial silhouette for the
@@ -473,8 +473,8 @@ function cornerArcOutline(points: readonly ExpandedPoint[]): readonly Vertex[] {
 // ── androidx.graphics.shapes corner cubics (smoothing authority) ──────
 //
 // Verbatim transcription of RoundedPolygon.kt's private RoundedCorner.
-// Vendored source + provenance: .agents/skills/material-3/references/
-// androidx-graphics-shapes/README.md (retrieved 2026-10-30). Every formula
+// Vendored source + provenance: .agents/skills/material-implementation/
+// (source/androidx-graphics-shapes/, ATTRIBUTION.md). Every formula
 // below cites the official member it mirrors; do not "simplify" values
 // (the 1e-4 DistanceEpsilon, the 4/3 arc constant, 2/3 anchor split are
 // androidx's, not tunables).

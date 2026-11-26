@@ -4,8 +4,8 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/fab-menu/specs.md
- * - .agents/skills/material-3/references/androidx-material3/FloatingActionButtonMenu.kt
- * - .agents/skills/material-3/references/androidx-material3/tokens/FabMenuBaselineTokens.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/FloatingActionButtonMenu.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/FabMenuBaselineTokens.kt
  */
 
 import type { TextStyle } from 'nsh'

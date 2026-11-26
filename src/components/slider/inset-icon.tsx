@@ -4,7 +4,7 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/sliders/{specs,guidelines}.md
- * - .agents/skills/material-3/references/androidx-material3/Slider.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/Slider.kt
  */
 
 import type { JSX, ViewStyle } from 'nsh'

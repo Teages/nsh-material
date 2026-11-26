@@ -8,7 +8,7 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/cards/{specs,accessibility}.md
- * - .agents/skills/material-3/references/androidx-material3/Card.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/Card.kt
  */
 
 import type { GestureResponderEvent, PressEvent } from 'nsh'

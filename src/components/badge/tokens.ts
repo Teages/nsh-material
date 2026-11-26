@@ -4,8 +4,8 @@
  *
  * References:
  * - .agents/skills/material-design/references/components/badges/specs.md
- * - .agents/skills/material-3/references/androidx-material3/Badge.kt
- * - .agents/skills/material-3/references/androidx-material3/tokens/BadgeTokens.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/Badge.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/BadgeTokens.kt
  */
 
 import type { TextStyle } from 'nsh'
