@@ -10,10 +10,10 @@
     },
     "material-implementation": {
       "source": "Teages/material-docs",
-      "commit": "0095b318d9fee8c5179e8123d85a5cf1f1f578cc",
+      "commit": "35e4ff6b3e37f3d3fc551de87268b18b0a276e91",
       "sourceType": "github",
       "skillPath": "skills/material-implementation/SKILL.md",
-      "computedHash": "fa9481a544e7179b753befa5fb3a064efc64e71ca6fc748ee96782679a514fac"
+      "computedHash": "2c21d63ff998e5012eba10f77379c87217d5445380ce34d2ee1dd90425259603"
     }
   }
 }
