@@ -265,7 +265,7 @@ The suite runs on `nsh test` itself (`nsh-testing`): one test file per engine,
 the files of a run `--jobs` at a time (the default is the machine's parallelism
 — the tests are mostly waiting on the engine's settle window, so
 oversubscription pays). `pnpm test` runs `nsh test` once per test-owning
-directory (`packages/native-shell-material`, then `playground`), so `open()`
+directory (`tests`, then `playground`), so `open()`
 entries are relative to the test file. Suites
 are `*.test.ts(x)`, the filter is `--filter NAME`, and there is no watch mode.
 Two predecessor runners are retired and recoverable from git history:

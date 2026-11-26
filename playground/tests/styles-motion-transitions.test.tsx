@@ -4,7 +4,7 @@
  * the container's onLayout-measured frames, the skeleton swap) and reports
  * their phases into captions the tests read. The engine's own timing rows and
  * keyframe data are the library's business — pinned by
- * `packages/native-shell-material/tests/foundation/motion.test.tsx`, which
+ * `tests/foundation/motion.test.tsx`, which
  * needs no app.
  */
 

@@ -3,6 +3,6 @@
   "version": "0.1.0",
   "nsh": "^0.7",
   "exports": {
-    "nsh-material": "packages/native-shell-material/src/index.ts"
+    "nsh-material": "src/index.ts"
   }
 }

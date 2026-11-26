@@ -2,9 +2,10 @@
 
 A Material Design 3 **Expressive** component library and theme for [nsh](https://github.com/nsh) TSX apps — native, no React, no npm. It is an **nshm** (NSH module) named **`nsh-material`**: this repository is the module, installed from a git tag. It ships:
 
-- **`packages/native-shell-material`** — the library, exported as **`nsh-material`** by the root `nsh.json`: 43 component families (buttons, selection, containers, inputs, navigation, lists, overlays), one folder each under `src/components/` with its token tree and tests, plus the shared `src/foundation/` layer (procedural stroke icons, runtime color-scheme generation, MD3 Expressive motion presets). Import everything from the specifier, which resolves to the barrel `src/index.ts`.
+- **`src/`** — the library, exported as **`nsh-material`** by the root `nsh.json`: 43 component families (buttons, selection, containers, inputs, navigation, lists, overlays), one folder each under `src/components/` with its token tree and tests, plus the shared `src/foundation/` layer (procedural stroke icons, runtime color-scheme generation, MD3 Expressive motion presets). Import everything from the specifier, which resolves to the barrel `src/index.ts`.
 - **`src/foundation/theme/tokens/`** — the library's own design data: the baseline M3 color scheme (purple seed, 34 roles × light/dark), the system shape/type/elevation/motion tables and the spacing scale.
 - **A catalog app** (`playground/`: `src/` + `tests/`) that mirrors the m3.material.io information architecture: three destinations (Foundations / Styles / Components), an adaptive shell, and an entry for every item in the fixed 58-entry catalog inventory — with missing examples marked honestly. It consumes the module through `playground/nsh.json`'s `{"nsh-material": {"path": ".."}}` and `playground/nsh.lock`.
+- **An example app** (`examples/todo/`: one `App.tsx` beside its `nsh.json` + `nsh.lock`) — the smallest complete consumer: a to-do screen built from the library, consumed by path like the catalog is.
 
 The library owns its tokens: every color, corner, text style and spacing length is design data inside `src/` and is read through the reactive `md.*` token tree, which follows the nearest `MaterialThemeProvider` — the app provides the theme (the shipped `materialRef` + `lightSys`/`darkSys`, or its own layers) and chooses the appearance, and no value can drift between an app, its fixtures and the library.
 
@@ -32,6 +33,18 @@ Requires the nsh CLI 0.7 line; this repository vendors nsh v0.7.1 as the
 `nsh-development` skill's submodule. The catalog app in `playground/` consumes
 the module the same way — `nsh.json`'s `{"path": ".."}` plus the committed
 `nsh.lock` — so it exercises exactly what an app that installs a tag gets.
+
+### What it brings into your app
+
+* **No runtime dependencies.** `nsh` and `nsh/base` come from the runtime, and
+  nothing else is imported.
+* **No assets.** Icons are drawn procedurally on `Canvas`, so no fonts or
+  images are duplicated into your bundle.
+* **No capabilities.** The library never touches the network, the clipboard or
+  storage, so your `nsh.json` needs no `capabilities` entry for it.
+* **Tree-shakeable.** Nothing in `src/` runs at import time, so an app bundles
+  only the components it reaches (a web probe measured ~69 KB of JS for a
+  themed Button app, against ~208 KB when the whole library was bundled).
 
 ## Quick start
 
@@ -475,11 +488,11 @@ Honest list — things the library does not do:
 From the repo root (per `AGENTS.md`):
 
 ```sh
-pnpm typecheck     # root tsc (tools) + `nsh check` for the library and the catalog
-pnpm test          # the full suite: `nsh test` on the library, then on the catalog
+pnpm typecheck     # `tsc -p tools` + `nsh check` for the suite app, the catalog and the example
+pnpm test          # the full suite: `nsh test tests`, then `nsh test playground`
 pnpm test:library  # only the library's suite; `pnpm test:catalog` the app's
 nsh test <file>    # one test file while iterating
-nsh dev            # inside a directory (playground/, packages/native-shell-material/) or pass the entry
+nsh dev            # inside an app directory (playground/, examples/todo/) or pass the entry
 nsh build          # bundle and compile to QuickJS bytecode
 nsh run            # run in a development host (--target for mobile/desktop/browser)
 ```
@@ -527,16 +540,37 @@ pages, coverage counts and placeholders.
 ### Layout
 
 The repository root **is** the nshm: its `nsh.json` is the module manifest, its
-`exports` point into `packages/native-shell-material/src/`, and its git tags are
+`exports` point into `src/`, and its git tags are
 the published versions. The catalog app in `playground/` consumes the module
 through a path dependency and a committed lock. The root `package.json` is
 tooling only (ESLint, the TypeScript compiler); neither the module nor the app
 has one.
 
 ```
-nsh.json                         the nshm manifest: name, version, "nsh", exports → packages/…/src/index.ts
+nsh.json                         the nshm manifest: name, version, "nsh", exports → src/index.ts
 package.json                     private tooling root (ESLint, TypeScript); no workspace
-.gitattributes                   export-ignore: a git install carries the module, not the catalog/tools
+tsconfig.json                    the editor project (extends tests/.nsh/tsconfig.json): src/ + tests/
+.gitattributes                   export-ignore: a git install carries the module, not the apps/tooling
+
+src/index.ts                     the only export — import from "nsh-material"
+src/foundation/token/            the token core: provider, md.* read chain, vocabulary, readers
+src/foundation/theme/            the shipped baseline (+ tokens/*.ts), extend tools, scheme generator
+src/foundation/                  style math, motion, shape(+shape-data.ts), icon, transitions
+src/components/<family>/         index.tsx (entry, re-exports ./tokens)
+                                 tokens.ts    the md.comp.* token tree and its values
+src/color/                       vendored material-color-utilities
+
+tests/nsh.json, tests/App.tsx    the suite's app: its manifest and the harness entry
+tests/tsconfig.json              the suite's project (includes ../src)
+tests/components/<family>/<family>*.test.tsx per-family suites (src/ has no tests)
+tests/foundation/<module>.test.tsx           foundation suites
+tests/library-*.test.tsx                     cross-family integration suites
+tests/fixtures/<name>.tsx     the screens the suites open (one per family/screen)
+tests/fixtures/nsh.json       the fixtures' manifest (beside the opened entries)
+
+examples/todo/                   the example app
+  App.tsx, nsh.json, nsh.lock    entry, manifest and the module's path dependency
+
 playground/                      the catalog app
   nsh.json                       app identity + {"nsh-material": {"path": ".."}}
   nsh.lock                       pins the path dependency (commit it)
@@ -546,43 +580,26 @@ playground/                      the catalog app
   tests/<suite>.test.tsx         the catalog's own suites
   tests/fixtures/catalog-theme.tsx, tests/fixtures/nsh.json, nsh.lock
                                  the catalog's one fixture, its manifest and the module's lock
-
-packages/native-shell-material/
-  nsh.json                       the example app's identity (its nsh dev / nsh check anchor)
-  App.tsx                        the example app (not an export of the module)
-  src/index.ts                   the only export — import from "nsh-material"
-  src/foundation/token/          the token core: provider, md.* read chain, vocabulary, readers
-  src/foundation/theme/          the shipped baseline (+ tokens/*.ts), extend tools, scheme generator
-  src/foundation/                style math, motion, shape(+shape-data.ts), icon, transitions
-  src/components/<family>/       index.tsx (entry, re-exports ./tokens)
-                                 tokens.ts    the md.comp.* token tree and its values
-  src/color/                     vendored material-color-utilities
-  tests/components/<family>/<family>*.test.tsx per-family suites (src/ has no tests)
-  tests/foundation/<module>.test.tsx           foundation suites
-  tests/library-*.test.tsx                     cross-family integration suites
-  tests/fixtures/<name>.tsx     the screens the suites open (one per family/screen)
-  tests/fixtures/nsh.json       the fixtures' manifest (beside the opened entries)
 ```
 
 That layout is a convention, not a check: keep the barrel one line per family,
 keep `tests/` mirroring `src/`, and keep the module contract exact — the root
-`nsh.json` exports only `"nsh-material":
-"packages/native-shell-material/src/index.ts"`, at the version the release tag
-carries. Nothing in `src/` does import-time work, so an app that imports one
+`nsh.json` exports only `"nsh-material": "src/index.ts"`, at the version the
+release tag carries. Nothing in `src/` does import-time work, so an app that imports one
 component tree-shakes the rest: nsh's bundler resolves the specifier to the
 source through `nsh.lock` and bundles only what the app reaches.
 
 ### Test layout
 
-- `packages/native-shell-material/tests/components/<family>/` — per-family
+- `tests/components/<family>/` — per-family
   suites (foundation suites sit in `tests/foundation/`); each opens the matching
-  `packages/native-shell-material/tests/fixtures/<name>.tsx` screen. Fixtures
+  `tests/fixtures/<name>.tsx` screen. Fixtures
   belong to the library: they mount the components through its own entry
   (`../../src/index`) and share one theme root, `tests/fixtures/test-theme.tsx`,
-  so the catalog app is not needed to run this package's suite.
-- `packages/native-shell-material/tests/library-*.test.tsx` — cross-family integration suites split by area
+  so the catalog app is not needed to run the library's suite.
+- `tests/library-*.test.tsx` — cross-family integration suites split by area
   (picker boundaries, snackbar queue timing, overlay stacking, slider gestures,
-  keyboard/Escape routing); each opens `packages/native-shell-material/tests/fixtures/library.tsx`, drives
+  keyboard/Escape routing); each opens `tests/fixtures/library.tsx`, drives
   controls via `fx-*` test IDs (`app.press("id:fx-button")`, `app.type(...)`)
   and asserts the controlled state echoed into caption texts. Independent of
   the catalog.
@@ -607,7 +624,7 @@ source through `nsh.lock` and bundles only what the app reaches.
 
 Both suites run on **`nsh test`** (`nsh-testing`), nsh's own headless
 runner: one test file per engine, the files of a run `--jobs` at a time. Each
-test-owning package is one run of its own — the library's 90 files, the
+test-owning directory is one run of its own — the library's 90 files, the
 catalog app's 38 — so `open()` paths are relative to the test file
 (`./fixtures/…` from a library suite, `../App.tsx` from a playground suite),
 and the two suites run, filter and fail independently:
@@ -616,6 +633,13 @@ and the two suites run, filter and fail independently:
 pnpm test                      # both (the library's suite, then the catalog's)
 pnpm test:library              # only the library's suite
 pnpm test:catalog              # only the catalog app's suite
-nsh test <path>                # one test file while iterating (in its package)
+nsh test <path>                # one test file while iterating
 nsh test --filter NAME         # filter by test name
 ```
+
+## Notes
+
+* The vendored Material color utilities under `src/color/` keep their own
+  license (`src/color/LICENSE`).
+* Versioning is additive: props and exports gain optional members, types widen,
+  and a rename keeps the old name as a `@deprecated` alias.

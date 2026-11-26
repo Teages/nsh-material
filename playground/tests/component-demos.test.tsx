@@ -2,9 +2,8 @@
  * Component demo pages — the catalog entries whose demos ARE the composition
  * under test: the example panel renders (no "Not implemented" placeholder) and
  * the real demo responds. These used to live in the library's per-family
- * suites; the library owns its components (tests/ under
- * packages/native-shell-material), the catalog owns its pages, so the
- * page-level coverage lives here.
+ * suites; the library owns its components (its suite lives under `tests/`),
+ * the catalog owns its pages, so the page-level coverage lives here.
  *
  * What is NOT here: the component contracts themselves (the library's suite
  * drives them through its own fixtures) and the demo → registry wiring

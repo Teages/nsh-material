@@ -24,7 +24,7 @@ export default antfu({
   // `it`/lowercase preferences would rewrite ~900 call sites and every
   // reported test name for no behavioural gain.
   files: [
-    'packages/*/tests/**/*.test.{ts,tsx}',
+    'tests/**/*.test.{ts,tsx}',
     'playground/tests/**/*.test.{ts,tsx}',
   ],
   rules: {
@@ -48,7 +48,7 @@ export default antfu({
   // "Repo layout"), so the renderers now live in `<layer>.tsx` and the
   // resolvers in `data.ts`/`layout.ts`/`styles.ts` — a file-name scope would
   // let exactly the code this rule guards leave the guard.
-  files: ['packages/*/src/components/**/*.{ts,tsx}'],
+  files: ['src/components/**/*.{ts,tsx}'],
   rules: {
     'no-restricted-syntax': [
       'error',

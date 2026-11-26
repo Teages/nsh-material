@@ -31,8 +31,8 @@ Motion › Transitions page): the catalog page is this package's subject, so the
 library never opens it.
 
 The component library's own suites stay in
-`packages/native-shell-material/tests/` and open the fixtures that ship beside
-them (`packages/native-shell-material/tests/fixtures/`), so the library never
+`tests/` and open the fixtures that ship beside
+them (`tests/fixtures/`), so the library never
 needs this app to run its suite. This package keeps exactly one fixture,
 `tests/fixtures/catalog-theme.tsx`, which is about the catalog's theme
 switching.
@@ -51,7 +51,7 @@ The bundler reads the manifest **next to the opened entry** (`capabilities`,
 `appearance`, …), not the app root found by walking up, so each entry point
 needs a manifest beside it: this package's `nsh.json`,
 `tests/fixtures/nsh.json` and the library's
-`packages/native-shell-material/tests/fixtures/nsh.json`.
+`tests/fixtures/nsh.json`.
 
 They carry **identity only** — `name`, `id`, `version`, `build` — except for
 the nshm dependency: this package's `nsh.json` and `tests/fixtures/nsh.json`

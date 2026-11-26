@@ -1,0 +1,11 @@
+{
+  "name": "nsh-material-todo",
+  "id": "com.example.nshmaterialtodo",
+  "version": "1.0.0",
+  "build": 1,
+  "dependencies": {
+    "nsh-material": {
+      "path": "../.."
+    }
+  }
+}

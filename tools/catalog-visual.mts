@@ -38,7 +38,7 @@ import { inflateSync } from 'node:zlib'
 // a moved/renamed token module is a type error here instead of an ENOENT at
 // capture time. Data modules carry no runtime imports, so Node can run this
 // file directly (type stripping).
-import { COLOR_LIGHT } from '../packages/native-shell-material/src/foundation/theme/tokens/color.ts'
+import { COLOR_LIGHT } from '../src/foundation/theme/tokens/color.ts'
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const OUT_DIR = join(REPO, '.nsh', 'out', 'nsh-md3e')

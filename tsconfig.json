@@ -1,17 +1,7 @@
 {
-  "compilerOptions": {
-    "target": "esnext",
-    "lib": ["esnext"],
-    "module": "esnext",
-    "moduleResolution": "bundler",
-    "types": ["node"],
-    "allowImportingTsExtensions": true,
-    "strict": true,
-    "declaration": true,
-    "noEmit": true,
-    "stripInternal": true,
-    "esModuleInterop": true,
-    "skipLibCheck": true
-  },
-  "include": ["tools", "*.ts"]
+  // The editor project: `src/`'s app is `tests/` (nsh generates
+  // `tests/.nsh`). The gate is `nsh check tests`, which typechecks the same
+  // files; this file is what an editor resolves for `src/` and `tests/`.
+  "extends": "./tests/.nsh/tsconfig.json",
+  "include": ["src", "tests"]
 }
