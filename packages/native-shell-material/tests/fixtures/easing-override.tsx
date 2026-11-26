@@ -1,6 +1,6 @@
 /**
  * A scoped easing override driving a REAL native transition on one mount, for
- * `tests/foundation/material-theme.spec.tsx`.
+ * `tests/foundation/material-theme.test.tsx`.
  *
  * The fixture is the same consumer shape as `top-app-bar`'s scrolled-header
  * transition: a component reads `useMaterialTheme()` once, then calls the

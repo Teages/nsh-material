@@ -1,5 +1,5 @@
 /**
- * Test fixture for tests/components/chip/chip.spec.tsx — mirrors tests/fixtures/checkbox.tsx: the
+ * Test fixture for tests/components/chip/chip.test.tsx — mirrors tests/fixtures/checkbox.tsx: the
  * four chip token sets (assist / filter / input / suggestion) across selection,
  * elevation, disabled and delete states, plus the badge rows (dot / pill / cap /
  * visibility).

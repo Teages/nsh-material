@@ -27,24 +27,13 @@ export default antfu({
     'pnpm/yaml-enforce-settings': 'off',
   },
 }, {
-  // The vitest-nsh pool: its job is capturing the tests' console output for
-  // the reporters' channel, regexes over machine-generated junit XML and
-  // spawning nsh — the rules those trip describe the mechanism, not accidents.
-  files: ['packages/vitest-native-shell/**/*.ts'],
-  rules: {
-    'no-console': 'off',
-    'node/prefer-global/process': 'off',
-    'regexp/no-super-linear-backtracking': 'off',
-    'regexp/no-unused-capturing-group': 'off',
-  },
-}, {
   // Specs keep the suite's existing voice: `test(...)` and the titles already
-  // documented in AGENTS.md and the ownership audit. The vitest lint presets'
+  // documented in AGENTS.md and the ownership audit. The test lint presets'
   // `it`/lowercase preferences would rewrite ~900 call sites and every
   // reported test name for no behavioural gain.
   files: [
-    'packages/*/tests/**/*.spec.{ts,tsx}',
-    'playground/tests/**/*.spec.{ts,tsx}',
+    'packages/*/tests/**/*.test.{ts,tsx}',
+    'playground/tests/**/*.test.{ts,tsx}',
   ],
   rules: {
     'test/consistent-test-it': 'off',

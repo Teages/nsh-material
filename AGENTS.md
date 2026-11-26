@@ -10,26 +10,19 @@ This is a **pnpm workspace** with one published library and one nsh **app** that
 - **Library:** `packages/native-shell-material` — published as **`@teages/native-shell-material`**, TSX source with **no build step** (nsh compiles it; `exports`, `files` and `sideEffects` in its `package.json` are the distribution contract — keep them exact).
 - **Consumer app (catalog):** the workspace package `@teages/nsh-md3e-playground` in `playground/` — a self-contained nsh app whose root is the package directory: entry `playground/App.tsx` calls `mount(App)` with `playground/nsh.json` beside it (the bundler reads the manifest next to the opened entry), app source under `playground/src/` (shell, registry, entries, ui) and tests under `playground/tests/`. The repo root has no `App.tsx` and no `nsh.json` — it is tooling only.
 - **Manifests:** every opened entry carries an identity-only `nsh.json` (`name`, `id`, `version`, `build`) beside it, because the bundler reads the one next to the opened entry: `playground/nsh.json` (the catalog app, id `com.example.nshmd3e`), plus `playground/tests/fixtures/nsh.json` and `packages/native-shell-material/tests/fixtures/nsh.json` for the two fixtures' apps. The library itself has no `nsh.json` — it is a module tree, not an app; its unpublished example app `packages/native-shell-material/App.tsx` runs without one and anchors the package's `nsh dev` / `nsh check`.
-- **Tests:** `*.spec.tsx` / `*.spec.ts` files — `describe`/`expect`/`test`
-  imported from `vitest`, `open` from `nsh/test` — all under
+- **Tests:** `*.test.tsx` / `*.test.ts` files — `describe`/`expect`/`open`/
+  `test` all imported from `nsh/test` — under
   `packages/native-shell-material/tests/`, which mirrors that package's `src/`
-  (`tests/components/<family>/` with suites named `<family>.spec.tsx` or
-  `<family>-*.spec.tsx`, `tests/foundation/<module>.spec.tsx`, and the
-  cross-family `tests/library-*.spec.tsx` suites). `src/` holds no tests. The
+  (`tests/components/<family>/` with suites named `<family>.test.tsx` or
+  `<family>-*.test.tsx`, `tests/foundation/<module>.test.tsx`, and the
+  cross-family `tests/library-*.test.tsx` suites). `src/` holds no tests. The
   catalog app's own tests live beside its source, under `playground/tests/`.
-  They run through **`@teages/vitest-native-shell`**
-  (`packages/vitest-native-shell/`), a Vitest custom pool whose execution
-  engine is nsh's QuickJS runtime: the Vitest CLI, reporters, watch mode and
-  `-t` filtering stay native, nsh executes. Each test-owning package declares
-  its own `vitest.config.ts` **project** (`native-shell-material`,
-  `playground`), wired up by the root config (`projects: ['packages/*',
-  'playground']`). A project's pool anchors at its own package directory —
-  the pool's boot file lives there — so each side runs and fails on its own
-  (`pnpm test --project native-shell-material` / `pnpm test --project
-  playground`). Vitest is pinned to the 4.x line
-  (`@vitest/runner` publishes `startTests` and the task utilities; vitest 5
-  inlined the package — move up when v5 exposes the API again; see the package
-  README).
+  They run on **`nsh test`** (`nsh-testing`), nsh's own headless runner: each
+  test file runs on an engine of its own, and files run `--jobs` at a time, so
+  each test-owning package is one run of its own — `pnpm test` is
+  `pnpm -r test` (the library's suite, then the catalog app's), and
+  `pnpm test:library` / `pnpm test:catalog` run one side. There is no pool, no
+  config file and no watch mode; `-t` is `nsh test --filter NAME`.
 - **Library layout:** `packages/native-shell-material/src/index.ts` is the only
   public entry — the catalog app imports the package specifier, never a
   component file (tests are the one exception: they pin internals by relative
@@ -59,18 +52,19 @@ This is a **pnpm workspace** with one published library and one nsh **app** that
   reference family; every family follows this shape (no `token-data.ts`).
 - **`.nsh/`** — generated editor types and build artifacts. Gitignored; never edit or commit.
 
-The library has **no runtime npm dependencies**: imports like `nsh` and `nsh/test` resolve through the nsh toolchain itself (generated `.nsh/types`), never from `node_modules`, and its only dependency at all is the workspace link the catalog app uses (`@teages/native-shell-material: workspace:*`). Repo tooling (ESLint, Vitest) lives in the root `devDependencies`; don't add app or library *runtime* code that imports from `node_modules` (the specs' `vitest` import is the one sanctioned exception).
+The library has **no runtime npm dependencies**: imports like `nsh` and `nsh/test` resolve through the nsh toolchain itself (generated `.nsh/types`), never from `node_modules`, and its only dependency at all is the workspace link the catalog app uses (`@teages/native-shell-material: workspace:*`). Repo tooling (ESLint) lives in the root `devDependencies`; don't add app or library *runtime* code that imports from `node_modules` (tests import nothing from `node_modules` at all: `nsh/test` comes from the toolchain).
 
 ## Commands
 
 ```sh
 pnpm lint           # ESLint (antfu config); `pnpm lint:fix` to autofix
 pnpm install        # links the workspace packages; `nsh` itself needs no node_modules
-pnpm typecheck      # root tsc (tools, vitest configs) + per-package `nsh check`, recursive
-pnpm test           # vitest run: every project through its own nsh pool
-pnpm test --project native-shell-material   # only the library's suite (71 files)
-pnpm test --project playground              # only the catalog app's suite (38 files)
-pnpm test <path>    # one spec file while iterating; `pnpm test -t NAME` filters by name
+pnpm typecheck      # root tsc (tools) + per-package `nsh check`, recursive
+pnpm test           # `nsh test` in every test-owning package (pnpm -r, sequential)
+pnpm test:library   # only the library's suite (90 files)
+pnpm test:catalog   # only the catalog app's suite (38 files)
+nsh test <path>     # one test file while iterating (inside its package);
+                    # `nsh test --filter NAME` filters by test name
 nsh dev             # run with hot reload — inside a package directory
                     # (playground/, packages/native-shell-material/) or pass the
                     # entry: nsh dev playground/App.tsx
@@ -87,13 +81,14 @@ a component or the barrel, the vendored `color/` stays leaf-level, `tests/`
 mirrors `src/`, and `as unknown as` stays an interop-boundary assertion (a token
 tree is addressed with `componentNode()`/`columnsAt()`, never a cast). Keep the
 package's publishing contract exact too: `name`, `exports[".""]` →
-`./src/index.ts`, `files: ["src"]`, and `sideEffects: ["*.test.ts"]` (nothing
+`./src/index.ts`, `files: ["src"]`, and `sideEffects: ["*.test.ts", "*.test.tsx"]` (nothing
 in `src/` has module-level side effects, so the package must stay
 side-effect-free for tree-shaking — a themed-Button web probe builds 68.8 KB
 js / 73.7 KB bytecode side-effect-free and 207.5 KB / 198.6 KB marked
-side-effectful). Use `pnpm test <path>` / `-t` while iterating: the pool
-batches whatever Vitest hands it, and a narrower run is proportionally
-faster. Every test opens its app on the manual clock (`open(..., { clock: {} })`):
+side-effectful; the two test globs are what keeps `nsh test` from
+tree-shaking a suite away — a `.test.tsx` left out of that list runs as
+"0 tests"). Use `nsh test <path>` / `--filter NAME` while iterating: a
+narrower run is proportionally faster. Every test opens its app on the manual clock (`open(..., { clock: {} })`):
 animations then advance as fast as their frames render instead of at a real
 60 Hz, cutting the suite to a fraction of real-time animation waits (a press
 costs ~115 ms — the engine's 100 ms quiet window plus work — instead of
@@ -109,9 +104,9 @@ already renders frames as fast as the engine can, while every step pays the
 fixed 100 ms quiet window (measured: 4.6–4.7 s both ways over a dialog's
 80-step open/close bench, <1%). Opening suites with `reducedMotion: true`
 would also stop exercising the animated exit→unmount paths. Its coverage
-lives in `tests/library-reduced-motion.spec.tsx`, the reduced tests in the
+lives in `tests/library-reduced-motion.test.tsx`, the reduced tests in the
 fab/fab-menu/tabs/chip/carousel suites, and the policy unit tests in
-`tests/foundation/motion.spec.tsx`.
+`tests/foundation/motion.test.tsx`.
 
 ## Framework Conventions
 
@@ -119,8 +114,8 @@ fab/fab-menu/tabs/chip/carousel suites, and the policy unit tests in
 - **Styling:** Tailwind-like utility classes via the `class` prop for layout/chrome (`flex-row`, `p-4`, `rounded-full`, `pt-[env(safe-area-inset-top)]`), and `style` objects for everything visual. Color/shape/type/spacing values come from the token data through `md.*` nodes and `spacing()` — `style={{ backgroundColor: md.sys.color.surface() }}`, `style={{ ...md.sys.type.bodyLarge() }}`.
 - **Components:** `View` (container/interactive, use `role="button"` + `onPress` for buttons) and `Text` (all text must be inside `Text`).
 - **Safe areas:** respect insets with `pt-[env(safe-area-inset-top)]` etc. at the root view.
-- **Tests:** `test`/`expect` come from `vitest`, `open` from `nsh/test` — use
-  `open("./tests/fixtures/<name>.tsx", { clock: {} })` from a library suite
+- **Tests:** `test`/`expect`/`open` all come from `nsh/test` — use
+  `open("./fixtures/<name>.tsx", { clock: {} })` from a library suite
   (manual clock, see Commands), then `app.texts()`, `app.press(label)` to
   drive the UI headlessly. Component fixtures live with the library, in
   `packages/native-shell-material/tests/fixtures/<name>.tsx` (no `.demo`
@@ -128,14 +123,13 @@ fab/fab-menu/tabs/chip/carousel suites, and the policy unit tests in
   through its own entry (`../../src/index`) under one shared theme root,
   `tests/fixtures/test-theme.tsx`, and the package's suite runs without the
   catalog app. `playground/tests/fixtures/` keeps only the catalog's own
-  fixture (`catalog-theme.tsx`). Under the vitest pool a spec's `open()` paths
-  resolve against the **boot file's directory**, and each project's pool
-  writes that boot into its own package directory — so paths are
-  package-relative: `./tests/fixtures/…` from a library suite, `./App.tsx`
-  from a playground suite. The
+  fixture (`catalog-theme.tsx`). `nsh test` resolves an `open()` entry
+  **relative to the test file**, so a library suite writes `./fixtures/…`
+  (or `../fixtures/…` from `tests/components/<family>/`) and a playground
+  suite writes `../App.tsx` / `./fixtures/…`. The
   library-wide integration fixture is
   `packages/native-shell-material/tests/fixtures/library.tsx`,
-  opened by the `tests/library-*.spec.tsx` suites and the time-picker suite.
+  opened by the `tests/library-*.test.tsx` suites and the time-picker suite.
   The bundler reads the manifest next to the opened entry, so
   `playground/nsh.json`, `playground/tests/fixtures/nsh.json` and
   `packages/native-shell-material/tests/fixtures/nsh.json` exist
@@ -150,8 +144,8 @@ fab/fab-menu/tabs/chip/carousel suites, and the policy unit tests in
 - **Page vs component (2026-11-04):** the library's suite never opens
   the catalog app entry (`playground/App.tsx`). A test that asserts a catalog PAGE (`entry-*`,
   `detail-page`, `example-*` panels, `*-catalog-*` demo captions) belongs in
-  `playground/tests/` (`component-demos.spec.tsx`,
-  `styles-motion-transitions.spec.tsx`, the `*-catalog.spec.tsx` suites); a
+  `playground/tests/` (`component-demos.test.tsx`,
+  `styles-motion-transitions.test.tsx`, the `*-catalog.test.tsx` suites); a
   test that asserts a COMPONENT belongs in the library's suite driving its own
   fixture. Reusing a catalog page as a stand-in fixture is what this split
   removed — when a variant has no fixture row, add the row to
@@ -177,12 +171,12 @@ fab/fab-menu/tabs/chip/carousel suites, and the policy unit tests in
   `eslint.config.mjs`, and probed in the live DOM by
   `tools/probe-menu-a11y.mts` (pointer open: no ring; first key: ring).
 - **Test ownership (audited 2026-11-04):** one declaration per contract. A suite split for parallelism (`slider-a`/`slider-b`, `dialog-*`, `menu-*`, `snackbar-*`, `fab-menu-*`, the `playground` batch splits) must not repeat a declaration in the other half — two halves re-testing the same fixture/actions are a duplicate, not coverage.
-- **Never test the wiring (user directive 2026-11-04):** `comp.x.row → md.sys.color.y → md.ref.palette.y40 → #hex` is a pure declaration resolution, and the declarative `tokens.ts` / theme layers ARE the spec. No family test may probe a rendered color/type/geometry to re-prove a row resolves to its declared role, and no per-family `*-override.tsx` fixture may re-prove that an override wins — the token core owns both (`tests/foundation/component-tokens.spec.tsx`, `comp-tokens-direct.spec.tsx`, `material-theme.spec.tsx`, `token-node.spec.tsx`). Scheme flips (`appearance:` / `theme switching:`) and per-family token path/leaf-kind inventories are the same replay: the global walks in `tests/foundation/token-naming.spec.tsx` own the row addresses and the form rule (every `*.color` leaf must be a role reference, a `derive`, `null` or `transparent`). What a family suite keeps is what a declaration cannot answer: interactions, gating, state machines, anatomy/slots, a11y strings, event ordering, the pure math whose expectation comes from an independent derivation, and the RULE that picks a declared row (the slot → line-count derivation stays; the line-count → height-row table does not — trust the comp declaration). Painted pixels are `tools/catalog-visual.mts`'s job; the renderer-side "does this component read its token tree" is review plus the no-literal-colour lint, not a probe.
+- **Never test the wiring (user directive 2026-11-04):** `comp.x.row → md.sys.color.y → md.ref.palette.y40 → #hex` is a pure declaration resolution, and the declarative `tokens.ts` / theme layers ARE the spec. No family test may probe a rendered color/type/geometry to re-prove a row resolves to its declared role, and no per-family `*-override.tsx` fixture may re-prove that an override wins — the token core owns both (`tests/foundation/component-tokens.test.tsx`, `comp-tokens-direct.test.tsx`, `material-theme.test.tsx`, `token-node.test.tsx`). Scheme flips (`appearance:` / `theme switching:`) and per-family token path/leaf-kind inventories are the same replay: the global walks in `tests/foundation/token-naming.test.tsx` own the row addresses and the form rule (every `*.color` leaf must be a role reference, a `derive`, `null` or `transparent`). What a family suite keeps is what a declaration cannot answer: interactions, gating, state machines, anatomy/slots, a11y strings, event ordering, the pure math whose expectation comes from an independent derivation, and the RULE that picks a declared row (the slot → line-count derivation stays; the line-count → height-row table does not — trust the comp declaration). Painted pixels are `tools/catalog-visual.mts`'s job; the renderer-side "does this component read its token tree" is review plus the no-literal-colour lint, not a probe.
 
 ## Git
 
 - Commits: short imperative subject line, no trailing period.
-- `.nsh/`, `target/`, `.zcode/` and `artifacts/` stay out of version control. `artifacts/` is on-demand visual evidence (`node tools/catalog-visual.mts`); the conformance baseline is the pinned Google spec (`.agents/skills/material-design/` pages plus the AndroidX source under `.agents/skills/material-3/`) plus the headless suite, not committed screenshots. `tools/` holds the on-demand checks (`catalog-visual.mts`, `probe-buttons-a11y.mts`, `probe-menu-a11y.mts`, `probe-bottom-sheet-entrance.mts`, `probe-navigation-drawer-edge.mts`, `typeface-motion-probe.mts`); the suite gate is `pnpm test` (Vitest via `@teages/vitest-native-shell` — the former `test-par.mts` runner is retired). Retired per-milestone probes survive only in git history, and their durable CDP lessons are summarised in `tools/README.md`.
+- `.nsh/`, `target/`, `.zcode/` and `artifacts/` stay out of version control. `artifacts/` is on-demand visual evidence (`node tools/catalog-visual.mts`); the conformance baseline is the pinned Google spec (`.agents/skills/material-design/` pages plus the AndroidX source under `.agents/skills/material-3/`) plus the headless suite, not committed screenshots. `tools/` holds the on-demand checks (`catalog-visual.mts`, `probe-buttons-a11y.mts`, `probe-menu-a11y.mts`, `probe-bottom-sheet-entrance.mts`, `probe-navigation-drawer-edge.mts`, `typeface-motion-probe.mts`); the suite gate is `pnpm test` (`nsh test` per package; the former `test-par.mts` and Vitest-pool runners are retired). Retired per-milestone probes survive only in git history, and their durable CDP lessons are summarised in `tools/README.md`.
 - Releasing the library: bump `version` in `packages/native-shell-material/package.json`, then `pnpm --filter @teages/native-shell-material publish`.
 - Bump `version` / `build` in `playground/nsh.json` only when asked (the catalog app's manifest; the library's version lives in its own `package.json`).
 - Commit at each verified refactor milestone (user directive 2026-10-31):

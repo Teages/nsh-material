@@ -18,16 +18,16 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "typecheck": "tsc --noEmit && pnpm -r typecheck",
-    "test": "vitest run",
+    "test": "pnpm -r test",
+    "test:library": "pnpm -C packages/native-shell-material test",
+    "test:catalog": "pnpm -C playground test",
     "dev": "pnpm -C playground dev"
   },
   "devDependencies": {
     "@antfu/eslint-config": "^10.0.0",
-    "@teages/vitest-native-shell": "workspace:*",
     "@types/node": "^26.6.6",
     "@typescript/native": "npm:typescript@^7.0.2",
     "eslint": "^10.14.0",
-    "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "vitest": "4.1.12"
+    "typescript": "npm:@typescript/typescript6@^6.0.2"
   }
 }

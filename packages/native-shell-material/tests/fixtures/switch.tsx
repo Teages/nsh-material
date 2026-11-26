@@ -1,5 +1,5 @@
 /**
- * Test fixture for tests/components/switch/switch.spec.tsx — mirrors tests/fixtures/fab-menu.tsx: a
+ * Test fixture for tests/components/switch/switch.test.tsx — mirrors tests/fixtures/fab-menu.tsx: a
  * screen exercising the rebuilt Switch across the checked/unchecked/disabled
  * states, the icons configuration, the toggle gating and the exported
  * switchColors resolver.

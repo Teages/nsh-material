@@ -1,5 +1,5 @@
 /**
- * Test fixture for the icon-button cases in tests/components/button/button.spec.tsx — mirrors
+ * Test fixture for the icon-button cases in tests/components/button/button.test.tsx — mirrors
  * tests/fixtures/button.tsx.
  *
  * COLOR PROBES — EVIDENCE BOUNDARY: the probes call the
@@ -172,7 +172,7 @@ function IconButtonDemoApp() {
 
         {/* Expressive size/width configurations: non-default values must
             render and stay pressable (geometry itself is asserted as pure
-            token math in button.spec.tsx — the headless API reads spans,
+            token math in button.test.tsx — the headless API reads spans,
             not View frames). */}
         <View style={{ flexDirection: 'row', columnGap: 8, alignItems: 'center' }}>
           <Row id="ib-size-xs" variant="filled" size="xs" onPress={bump} />
@@ -192,7 +192,7 @@ function IconButtonDemoApp() {
 
         {/* Content probes (color = the icon color) — unselected and
             selected per variant. The transparent states' null containers
-            are proven by the pure resolver test in button.spec.tsx. */}
+            are proven by the pure resolver test in button.test.tsx. */}
         <View style={{ flexDirection: 'row', columnGap: 8 }}>
         </View>
 
@@ -211,7 +211,7 @@ function IconButtonDemoApp() {
 
         {/* Interaction-row probes: the state-layer COLOR per state and toggle
             row (the opacity rides the resolver's returned opacity — pinned as
-            pure token math in button.spec.tsx). */}
+            pure token math in button.test.tsx). */}
         <View style={{ flexDirection: 'row', columnGap: 8 }}>
         </View>
 

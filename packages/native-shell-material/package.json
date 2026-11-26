@@ -12,7 +12,8 @@
     "directory": "packages/native-shell-material"
   },
   "sideEffects": [
-    "*.test.ts"
+    "*.test.ts",
+    "*.test.tsx"
   ],
   "exports": {
     ".": {
@@ -26,6 +27,7 @@
   "scripts": {
     "dev": "nsh dev",
     "dev:web": "nsh run --target web",
-    "typecheck": "nsh check"
+    "typecheck": "nsh check",
+    "test": "nsh test"
   }
 }

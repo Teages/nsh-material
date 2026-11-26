@@ -1,6 +1,6 @@
 /**
  * Theme-scope fixture for the typescale → consumer chain
- * (`tests/foundation/material-theme.spec.tsx`).
+ * (`tests/foundation/material-theme.test.tsx`).
  *
  * A Button's label typography is the `typeStyleFrom(md, role)` aggregate over
  * the canonical `md.sys.typescale.<role>.<col>` nodes in the reading scope.

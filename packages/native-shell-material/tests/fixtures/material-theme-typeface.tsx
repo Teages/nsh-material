@@ -1,5 +1,5 @@
 /**
- * Typeface-chain fixture for `tests/foundation/material-theme.spec.tsx`.
+ * Typeface-chain fixture for `tests/foundation/material-theme.test.tsx`.
  *
  * Pins the REFERENCE TYPE CHAIN end to end on a mounted tree:
  * - `md.ref.typeface.{brand,plain}` are per-row slots, not one shared family:

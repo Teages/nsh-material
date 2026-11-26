@@ -1,5 +1,5 @@
 /**
- * Test fixture for tests/components/divider/divider.spec.tsx — the decorative
+ * Test fixture for tests/components/divider/divider.test.tsx — the decorative
  * rule in its full-width, inset, middle-inset and vertical orientations,
  * between two focusable Buttons. The two probes let the suite prove the rules
  * add no role, label or Tab stop: Tab/Enter walks from "Before" straight to

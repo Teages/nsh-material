@@ -1,6 +1,6 @@
 /**
  * Focus-order fixture for the Card family
- * (`tests/components/card/card.spec.tsx`): one directly actionable card
+ * (`tests/components/card/card.test.tsx`): one directly actionable card
  * followed by two non-actionable cards with a Button each.
  *
  * The actionable card is ONE Tab stop, named by its content

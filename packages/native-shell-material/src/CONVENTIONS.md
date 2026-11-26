@@ -583,7 +583,9 @@ The layout is a convention (no script enforces it, so review it):
   once, and no exported name is claimed by two families;
 - no consumer deep-imports the library, and `package.json` keeps the publishing
   contract (`name`, `exports["."]` → `src/index.ts`, `files: ["src"]`,
-  `sideEffects` listed for the test files only);
+  `sideEffects` listed for both test extensions — `*.test.ts` and
+  `*.test.tsx`, since a suite left out of it is tree-shaken and runs as
+  "0 tests");
 - `foundation/token/` imports nothing outside itself, `foundation/` never
   imports a component or the barrel, the vendored `color/` stays leaf-level,
   and component families may depend on each other one way only (no cycles).

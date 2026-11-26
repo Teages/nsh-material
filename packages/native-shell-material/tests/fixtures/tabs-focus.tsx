@@ -1,6 +1,6 @@
 /**
  * Focus-order fixture for the tabs suite
- * (`tests/components/tabs/tabs.spec.tsx`): one primary row whose second tab
+ * (`tests/components/tabs/tabs.test.tsx`): one primary row whose second tab
  * is the initial selection and whose third tab is disabled.
  *
  * The tablist is a pure container — not a Tab stop — while every enabled tab is

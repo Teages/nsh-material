@@ -259,16 +259,19 @@ unverified. The report records that boundary explicitly.
 
 ---
 
-## The suite gate is `pnpm test` — Vitest via the nsh pool
+## The suite gate is `pnpm test` — `nsh test`, no pool
 
-`test-par.mts` (the former hand-rolled parallel `nsh test` wrapper, deleted
-2026-11-04, recoverable from git history) is superseded by `pnpm test`:
-Vitest runs every `*.spec.ts(x)` through `@teages/vitest-native-shell`, which
-generates a boot file per batch and executes it with `nsh test` in parallel
-workers, while the Vitest CLI keeps the reporters, `-t` filtering, watch mode
-and CI exit codes. The engine's settle-window notes still apply (the manual
-clock and the mostly-waiting lanes are why worker oversubscription pays);
-`artifacts/test-par/` is no longer written.
+The suite runs on `nsh test` itself (`nsh-testing`): one test file per engine,
+the files of a run `--jobs` at a time (the default is the machine's parallelism
+— the tests are mostly waiting on the engine's settle window, so
+oversubscription pays). `pnpm test` is `pnpm -r test`, one run per
+test-owning package, so `open()` entries are relative to the test file. Suites
+are `*.test.ts(x)`, the filter is `--filter NAME`, and there is no watch mode.
+Two predecessor runners are retired and recoverable from git history:
+`test-par.mts` (hand-rolled parallel wrapper, retired 2026-11-04) and
+`@teages/vitest-native-shell` (a Vitest custom pool that drove `nsh test`
+under Vitest's CLI, retired 2026-11-26). `artifacts/test-par/` is no longer
+written.
 
 ---
 

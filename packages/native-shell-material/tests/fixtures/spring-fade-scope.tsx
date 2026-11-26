@@ -1,5 +1,5 @@
 /**
- * `createSpringFade` scope fixture for `tests/foundation/motion.spec.tsx`.
+ * `createSpringFade` scope fixture for `tests/foundation/motion.test.tsx`.
  *
  * ONE fade instance is created in this component's body (bodies run once, so
  * it survives every override change — exactly like an overlay's scrim). The

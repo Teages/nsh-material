@@ -1,5 +1,5 @@
 /**
- * Scroll-into-view fixture for `tests/components/tabs/tabs.spec.tsx`: a
+ * Scroll-into-view fixture for `tests/components/tabs/tabs.test.tsx`: a
  * scrollable row wider than the viewport, with the real horizontal offset
  * surfaced through the component's observational `onScroll`.
  */

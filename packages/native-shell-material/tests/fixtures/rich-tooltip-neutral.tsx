@@ -1,6 +1,6 @@
 /**
  * Fixture for the rich tooltip's NEUTRAL wrapper
- * (`tests/components/rich-tooltip/rich-tooltip.spec.tsx`).
+ * (`tests/components/rich-tooltip/rich-tooltip.test.tsx`).
  *
  * The wrapper is out of the accessibility tree and the Tab order
  * (`accessible={false}`, `focusable={false}`), so the Button inside is the one

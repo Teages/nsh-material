@@ -1,5 +1,5 @@
 /**
- * Test fixture for tests/components/card/card.spec.tsx — mirrors tests/fixtures/radio.tsx: a
+ * Test fixture for tests/components/card/card.test.tsx — mirrors tests/fixtures/radio.tsx: a
  * screen exercising the rebuilt Card (pressable cards with press counters,
  * static cards, disabled cards) and Divider (full + inset rules).
  *

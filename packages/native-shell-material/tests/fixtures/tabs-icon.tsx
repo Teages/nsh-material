@@ -1,5 +1,5 @@
 /**
- * Icon-only tabs fixture for `tests/components/tabs/tabs.spec.tsx` — the
+ * Icon-only tabs fixture for `tests/components/tabs/tabs.test.tsx` — the
  * accessibility page's "no visible UI text" case: `TabItem.label` is absent,
  * `accessibilityLabel` names the tab, and the icon is the visible UI.
  */

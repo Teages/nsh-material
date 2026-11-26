@@ -1,6 +1,6 @@
 /**
  * Native animation nodes as component-token VALUES, for
- * `tests/foundation/token-node.spec.tsx`.
+ * `tests/foundation/token-node.test.tsx`.
  *
  * The contract is written in the CONSUMING field's type:
  *

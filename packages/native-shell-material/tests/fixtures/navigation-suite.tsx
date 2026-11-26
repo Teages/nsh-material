@@ -1,5 +1,5 @@
 /**
- * Test fixture for tests/components/navigation-suite/navigation-suite.spec.tsx — the responsive
+ * Test fixture for tests/components/navigation-suite/navigation-suite.test.tsx — the responsive
  * navigation suite at every breakpoint. The caption reads the same
  * exported breakpoint resolver the component uses (inside JSX, so a
  * viewport resize updates it), the content pane echoes the selection and

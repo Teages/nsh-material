@@ -1,6 +1,6 @@
 /**
  * Keyboard fixture for the tooltip's NEUTRAL wrapper
- * (`tests/components/tooltip/tooltip.spec.tsx`).
+ * (`tests/components/tooltip/tooltip.test.tsx`).
  *
  * WHY ITS OWN FIXTURE: `tooltip-keyboard.tsx` ends in rich rows whose
  * actionable pills take the keyboard focus while shown (androidx's

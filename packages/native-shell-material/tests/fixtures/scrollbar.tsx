@@ -1,5 +1,5 @@
 /**
- * Test fixture for tests/components/scrollbar/scrollbar.spec.tsx — the real-scroll ScrollArea.
+ * Test fixture for tests/components/scrollbar/scrollbar.test.tsx — the real-scroll ScrollArea.
  * Long content overflows and drives the scrollbar; short content fits and
  * draws none. Captions echo the REAL ScrollEvent offset/content/viewport
  * and the scrollbar's effective visibility, so the headless suite can

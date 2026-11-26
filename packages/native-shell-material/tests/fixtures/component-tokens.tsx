@@ -1,5 +1,5 @@
 /**
- * Component-token fixture for `tests/foundation/component-tokens.spec.tsx`.
+ * Component-token fixture for `tests/foundation/component-tokens.test.tsx`.
  *
  * Proves the whole chain on Button: a component owns its token definition, an
  * app registers it to get `md.comp.button.*` in its type, a theme overrides ONE

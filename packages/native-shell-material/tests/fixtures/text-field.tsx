@@ -1,5 +1,5 @@
 /**
- * Test fixture for tests/components/text-field/text-field.spec.tsx — mirrors
+ * Test fixture for tests/components/text-field/text-field.test.tsx — mirrors
  * tests/fixtures/checkbox.tsx: a screen exercising the rebuilt text field across
  * both variants, the full state matrix (rest/hover/focus, the three error
  * groups, disabled), the new prefix/suffix/counter/multiline/icon-name

@@ -1,5 +1,5 @@
 /**
- * Color-scheme provider fixture for `tests/foundation/color.spec.tsx`.
+ * Color-scheme provider fixture for `tests/foundation/color.test.tsx`.
  *
  * Mounts real library Buttons/Text under nested scheme providers plus
  * an unscoped baseline region, and echoes every scheme's live source into

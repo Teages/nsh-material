@@ -4,7 +4,7 @@
  * A tiny app that mounts the library's interactive components with
  * `fx-*` test IDs and echoes every controlled state into a caption
  * `<Text>`, so `nsh/test` can drive a press/type and assert the state
- * changed. Opened by the `tests/library-*.spec.tsx` suites and the picker family suites
+ * changed. Opened by the `tests/library-*.test.tsx` suites and the picker family suites
  * via `open('./tests/fixtures/library.tsx')`; it
  * calls `mount()`
  * exactly like `App.tsx` (that is how `open` starts an entry). Imports go

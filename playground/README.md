@@ -22,10 +22,10 @@ found by walking up. It carries identity only (`name`, `id`, `version`,
 
 ## Tests (`tests/`)
 
-`tests/<suite>.spec.tsx` are the catalog's own suites: they
+`tests/<suite>.test.tsx` are the catalog's own suites: they
 `open('./App.tsx')` and drive the shell headlessly. That
-includes the PAGE-level component coverage (`component-demos.spec.tsx` for the
-entry demo panels, `styles-motion-transitions.spec.tsx` for the Styles ›
+includes the PAGE-level component coverage (`component-demos.test.tsx` for the
+entry demo panels, `styles-motion-transitions.test.tsx` for the Styles ›
 Motion › Transitions page): the catalog page is this package's subject, so the
 library never opens it.
 
@@ -38,9 +38,9 @@ switching.
 
 ## `tests/fixtures/catalog-theme.tsx`
 
-A screen this package's own `catalog-theme.spec.tsx` opens with
-`open('./tests/fixtures/catalog-theme.tsx')` (paths are
-package-relative — this package's Vitest project boots from this directory).
+A screen this package's own `catalog-theme.test.tsx` opens with
+`open('./fixtures/catalog-theme.tsx')` (`nsh test` resolves an entry relative
+to the test file, and that suite sits in `tests/`).
 It is not a route; the catalog has its own demo panels in
 `src/entries/`.
 

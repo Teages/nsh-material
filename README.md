@@ -473,9 +473,10 @@ From the repo root (per `AGENTS.md`):
 
 ```sh
 pnpm typecheck     # root tsc + per-package nsh check (TypeScript 7 native compiler)
-pnpm test          # the full suite: Vitest CLI, nsh's QuickJS runtime as the pool
+pnpm test          # the full suite: `nsh test` in each test-owning package
+pnpm test:library  # only the library's suite; `pnpm test:catalog` the app's
 pnpm --filter @teages/native-shell-material publish   # release the library
-pnpm test <file>   # one spec file while iterating
+nsh test <file>    # one test file while iterating (inside its package)
 nsh dev            # inside a package directory (playground/, packages/native-shell-material/)
 nsh build          # bundle and compile to QuickJS bytecode
 nsh run            # run in a development host (--target for mobile/desktop/browser)
@@ -525,21 +526,18 @@ root is tooling only.
 ```
 package.json                     private workspace/tooling root (depends on the workspace packages)
 pnpm-workspace.yaml              packages/* and playground
-vitest.config.ts                 wires the per-package Vitest projects
 playground/                      the catalog app workspace package (entry + src/ + tests/)
   package.json                   @teages/nsh-md3e-playground, private
   App.tsx, nsh.json              the app entry and the manifest the bundler reads beside it
-  vitest.config.ts               this package's Vitest project (pool root: this directory)
   src/shell.tsx, src/registry/, src/entries/, src/ui/
                                  the adaptive chrome, the catalog data, the demo pages, page scaffolding
-  tests/<suite>.spec.tsx         the catalog's own suites
+  tests/<suite>.test.tsx         the catalog's own suites
   tests/fixtures/catalog-theme.tsx, tests/fixtures/nsh.json
                                  the catalog's one fixture and its manifest
 
 packages/native-shell-material/
   package.json                   name, exports, files, sideEffects — the publishing contract
   App.tsx                        the unpublished example app (the package's nsh dev / nsh check anchor)
-  vitest.config.ts               this package's Vitest project (pool root: this directory)
   src/index.ts                   the one public entry — import from here
   src/foundation/token/          the token core: provider, md.* read chain, vocabulary, readers
   src/foundation/theme/          the shipped baseline (+ tokens/*.ts), extend tools, scheme generator
@@ -547,9 +545,9 @@ packages/native-shell-material/
   src/components/<family>/       index.tsx (entry, re-exports ./tokens)
                                  tokens.ts    the md.comp.* token tree and its values
   src/color/                     vendored material-color-utilities
-  tests/components/<family>/<family>*.spec.tsx per-family suites (src/ has no tests)
-  tests/foundation/<module>.spec.tsx           foundation suites
-  tests/library-*.spec.tsx                     cross-family integration suites
+  tests/components/<family>/<family>*.test.tsx per-family suites (src/ has no tests)
+  tests/foundation/<module>.test.tsx           foundation suites
+  tests/library-*.test.tsx                     cross-family integration suites
   tests/fixtures/<name>.tsx     the screens the suites open (one per family/screen)
   tests/fixtures/nsh.json       the fixtures' manifest (beside the opened entries)
 ```
@@ -557,8 +555,9 @@ packages/native-shell-material/
 That layout is a convention, not a check: keep the barrel one line per family,
 keep `tests/` mirroring `src/`, and keep the package.json publishing contract
 exact (`exports["."]` → `./src/index.ts`, `files: ["src"]`, and
-`sideEffects: ["*.test.ts"]` — nothing in `src/` has module-level side
-effects, so the package stays side-effect-free for tree-shaking: a
+`sideEffects: ["*.test.ts", "*.test.tsx"]` — nothing in `src/` has
+module-level side effects, so the package stays side-effect-free for
+tree-shaking: a
 themed-Button web probe builds 68.8 KB js / 73.7 KB bytecode versus
 207.5 KB / 198.6 KB when marked side-effectful).
 
@@ -570,24 +569,24 @@ themed-Button web probe builds 68.8 KB js / 73.7 KB bytecode versus
   belong to the library: they mount the components through its own entry
   (`../../src/index`) and share one theme root, `tests/fixtures/test-theme.tsx`,
   so the catalog app is not needed to run this package's suite.
-- `packages/native-shell-material/tests/library-*.spec.tsx` — cross-family integration suites split by area
+- `packages/native-shell-material/tests/library-*.test.tsx` — cross-family integration suites split by area
   (picker boundaries, snackbar queue timing, overlay stacking, slider gestures,
   keyboard/Escape routing); each opens `packages/native-shell-material/tests/fixtures/library.tsx`, drives
   controls via `fx-*` test IDs (`app.press("id:fx-button")`, `app.type(...)`)
   and asserts the controlled state echoed into caption texts. Independent of
   the catalog.
-- `playground/tests/app-*.spec.tsx` — the catalog shell tests: launch on the
+- `playground/tests/app-*.test.tsx` — the catalog shell tests: launch on the
   Components index,
   group headings, page-level and example-level placeholder counts for
   missing/partial entries, push/back navigation, section switching (including
   Styles › Motion), and the adaptive chrome. Entries and statuses are picked
   from the registry, not hardcoded.
-- `playground/tests/registry.spec.ts` — pure registry/data invariants (unique ids,
+- `playground/tests/registry.test.ts` — pure registry/data invariants (unique ids,
   non-empty example checklists, derived status and coverage).
-- `playground/tests/<section>-*.spec.tsx` — per-section smoke tests that open every
+- `playground/tests/<section>-*.test.tsx` — per-section smoke tests that open every
   entry of the section and check its demos and placeholders.
-- `playground/tests/component-demos.spec.tsx` and
-  `playground/tests/styles-motion-transitions.spec.tsx` — the page-level
+- `playground/tests/component-demos.test.tsx` and
+  `playground/tests/styles-motion-transitions.test.tsx` — the page-level
   component coverage: an entry's example panel renders (no "Not implemented"
   placeholder) and the real demo responds (chip trailing icon + corner morph,
   divider vertical, text-field password + connected fields, the six app-bar
@@ -595,18 +594,17 @@ themed-Button web probe builds 68.8 KB js / 73.7 KB bytecode versus
   catalog PAGE; the component contracts they once re-used the page for live in
   the library's own fixtures.
 
-Each test-owning package declares its own **project** in its
-`vitest.config.ts` — `native-shell-material` (71 files) and `playground`
-(38 files) — wired up by the root `vitest.config.ts`
-(`projects: ['packages/*', 'playground']`). A project's pool anchors at its
-own package directory, so its specs' `open()` paths are package-relative
-(`./tests/fixtures/…` from the library, `./App.tsx` from the playground), and
-the two suites run, filter and fail independently:
+Both suites run on **`nsh test`** (`nsh-testing`), nsh's own headless
+runner: one test file per engine, the files of a run `--jobs` at a time. Each
+test-owning package is one run of its own — the library's 90 files, the
+catalog app's 38 — so `open()` paths are relative to the test file
+(`./fixtures/…` from a library suite, `../App.tsx` from a playground suite),
+and the two suites run, filter and fail independently:
 
 ```sh
-pnpm test                      # both projects
-pnpm test --project native-shell-material   # only the library's suite
-pnpm test --project playground              # only the catalog app's suite
-pnpm test <path>               # one spec file while iterating
-pnpm test -t NAME              # filter by test name (across projects)
+pnpm test                      # both packages (pnpm -r, sequential)
+pnpm test:library              # only the library's suite
+pnpm test:catalog              # only the catalog app's suite
+nsh test <path>                # one test file while iterating (in its package)
+nsh test --filter NAME         # filter by test name
 ```

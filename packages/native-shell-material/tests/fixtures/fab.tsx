@@ -1,5 +1,5 @@
 /**
- * Test fixture for tests/components/fab/fab.spec.tsx — a screen exercising the rebuilt FAB
+ * Test fixture for tests/components/fab/fab.test.tsx — a screen exercising the rebuilt FAB
  * across colorways, sizes, the extended form (icon + text-only), the icon
  * contract, the disabled state and the animated forms (the controlled
  * expand/collapse and the AnimatedFab shape morph). Lives in tests/fixtures/.

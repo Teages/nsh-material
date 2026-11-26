@@ -1,5 +1,5 @@
 /**
- * Test fixture for tests/components/tooltip/tooltip.spec.tsx — mirrors tests/fixtures/snackbar.tsx: a
+ * Test fixture for tests/components/tooltip/tooltip.test.tsx — mirrors tests/fixtures/snackbar.tsx: a
  * screen exercising the rebuilt plain Tooltip (md.comp.plain-tooltip) and
  * RichTooltip (md.comp.rich-tooltip) across their reveal paths (long press,
  * desktop hover), the transient timing (the hub/androidx 1500ms default, the
@@ -384,7 +384,7 @@ function TooltipDemoApp() {
 
         {/* The dynamic rich tooltip: BOTH `action` and `autoHideMs` read
             fixture signals, so the persistence policy flips mid-show
-            (the tests/library-tooltip.spec.tsx fx-rt-dynamic contract). */}
+            (the tests/library-tooltip.test.tsx fx-rt-dynamic contract). */}
         <RichTooltip
           text="Dynamic tooltip"
           action={

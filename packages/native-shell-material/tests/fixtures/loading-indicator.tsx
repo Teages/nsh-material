@@ -1,5 +1,5 @@
 /**
- * Test fixture for tests/components/loading-indicator/loading-indicator.spec.tsx — mirrors
+ * Test fixture for tests/components/loading-indicator/loading-indicator.test.tsx — mirrors
  * tests/fixtures/switch.tsx / tests/fixtures/slider.tsx: a screen exercising the rebuilt
  * LoadingIndicator across the plain/contained variant flip, the footprint cycle
  * (with out-of-range requests for the clamp), the a11y label, the exported

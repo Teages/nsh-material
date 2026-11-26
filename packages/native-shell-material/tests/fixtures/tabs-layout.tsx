@@ -1,5 +1,5 @@
 /**
- * Fixed-row layout fixture for `tests/components/tabs/tabs.spec.tsx`: the
+ * Fixed-row layout fixture for `tests/components/tabs/tabs.test.tsx`: the
  * widest-tab cap and start/center alignment exposed through each row's real
  * tab positions, plus a constrained long label whose measured height proves
  * the single-line ellipsis treatment.

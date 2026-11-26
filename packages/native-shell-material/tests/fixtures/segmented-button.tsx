@@ -1,5 +1,5 @@
 /**
- * Test fixture for tests/components/segmented-button/segmented-button.spec.tsx — a screen exercising the
+ * Test fixture for tests/components/segmented-button/segmented-button.test.tsx — a screen exercising the
  * rebuilt SegmentedButton across selection semantics (single + multiple),
  * the disabled state, the icon contract and presses. Lives in tests/fixtures/.
  *

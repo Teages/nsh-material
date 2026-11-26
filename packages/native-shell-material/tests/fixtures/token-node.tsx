@@ -1,5 +1,5 @@
 /**
- * Token-node fixture for `tests/foundation/token-node.spec.tsx`.
+ * Token-node fixture for `tests/foundation/token-node.test.tsx`.
  *
  * Pins the node model end to end: a component definition covers every shape a
  * default may have (scalar, object, plain array, tuple, optional field,

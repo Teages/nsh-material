@@ -1,5 +1,5 @@
 /**
- * Test fixture for tests/components/carousel/carousel.spec.tsx — the library's Carousel mounted in
+ * Test fixture for tests/components/carousel/carousel.test.tsx — the library's Carousel mounted in
  * every layout, with the frames the headless API cannot see exposed as
  * onLayout captions.
  *
@@ -13,7 +13,7 @@
  *   - the selected index + last pressed item through captions;
  *   - a Show all page (all items, vertically scrolling, with a Back control);
  *   - a width-reactive carousel (the headless viewport can be resized).
- * The pure geometry/parallax/fade math is pinned in carousel.spec.tsx.
+ * The pure geometry/parallax/fade math is pinned in carousel.test.tsx.
  */
 
 import type { JSX } from 'nsh'

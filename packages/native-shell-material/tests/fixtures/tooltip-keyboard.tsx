@@ -1,7 +1,7 @@
 /**
  * Keyboard-focus reveal fixture for the two tooltip suites
- * (tests/components/tooltip/tooltip.spec.tsx and
- * tests/components/rich-tooltip/rich-tooltip.spec.tsx).
+ * (tests/components/tooltip/tooltip.test.tsx and
+ * tests/components/rich-tooltip/rich-tooltip.test.tsx).
  *
  * WHY A SECOND FIXTURE: the catalog screen (`./tooltip.tsx`) hosts dozens of
  * buttons inside its Scroll, so its first Tab stop is far from any tooltip

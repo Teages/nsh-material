@@ -1,5 +1,5 @@
 /**
- * Test fixture for tests/components/docked-toolbar/docked-toolbar.spec.tsx —
+ * Test fixture for tests/components/docked-toolbar/docked-toolbar.test.tsx —
  * the toolbar's accessibility tree: its role, the actions' accessible names
  * (`accessibilityLabel` > `label` > humanized icon), a disabled action, and
  * the overflow menu's hidden-action names and roles.

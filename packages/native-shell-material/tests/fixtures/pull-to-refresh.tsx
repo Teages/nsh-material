@@ -1,5 +1,5 @@
 /**
- * Test fixture for tests/components/pull-to-refresh/pull-to-refresh.spec.tsx — the wrapper over nsh's
+ * Test fixture for tests/components/pull-to-refresh/pull-to-refresh.test.tsx — the wrapper over nsh's
  * native pull-to-refresh host. Rows: the platform control, the custom
  * indicator (its readout samples the AnimatedValue it receives, proving
  * the value reaches the caller), the scaling indicator (transform bound to

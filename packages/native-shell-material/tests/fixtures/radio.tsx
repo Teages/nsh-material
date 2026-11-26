@@ -1,5 +1,5 @@
 /**
- * Test fixture for tests/components/radio/radio.spec.tsx — mirrors tests/fixtures/fab-menu.tsx: a
+ * Test fixture for tests/components/radio/radio.test.tsx — mirrors tests/fixtures/fab-menu.tsx: a
  * screen exercising the rebuilt Radio + RadioGroup — selection cycles (incl. the
  * no-deselect re-press rule), per-option disabled gating, bare-radio presses,
  * the icon/state-layer/label color rules and the real label spans.

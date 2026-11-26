@@ -3,7 +3,6 @@ target/
 .zcode/
 artifacts/
 node_modules/
-__vitest_boot_*
 
 # Material docs skill is not vendored: content is synced by the skills CLI
 # (`pnpx skills experimental_install`) and pinned in skills-lock.json. Agent
