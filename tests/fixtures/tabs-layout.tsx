@@ -1,27 +1,15 @@
 /**
- * Fixed-row layout fixture for `tests/components/tabs/tabs.test.tsx`: the
- * widest-tab cap and start/center alignment exposed through each row's real
- * tab positions, plus a constrained long label whose measured height proves
- * the single-line ellipsis treatment.
+ * Layout fixture for `tests/components/tabs/tabs.test.tsx`: a constrained long
+ * label whose measured height proves the single-line ellipsis treatment. The
+ * fixed row's widest-tab cap and its `align` placement are the playground's
+ * (tests/components/tabs/tabs-playground.test.tsx).
  */
-
-import type { TabPosition } from '../../src/index'
 
 import { mount, signal, Text, View } from 'nsh'
 import { Tabs } from '../../src/index'
 import { BaselineTheme } from './test-theme'
 
 const longHeight = signal(0)
-
-const items = [
-  { id: 'home', label: 'Home' },
-  { id: 'favorites', label: 'Favorites' },
-  { id: 'profile', label: 'Profile' },
-]
-
-function positionText(tag: string, positions: TabPosition[]): string {
-  return `${tag}:${positions.map(p => `${p.id}@${Math.round(p.x)}+${Math.round(p.width)}`).join(',')}`
-}
 
 function TabsLayoutScreen() {
   return (
@@ -42,33 +30,6 @@ function TabsLayoutScreen() {
       <Text testID="tlong-status" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
         {`label height: ${Math.round(longHeight())}`}
       </Text>
-
-      <View style={{ width: 360 }}>
-        <Tabs
-          items={items}
-          value="home"
-          align="start"
-          testID="tfix-start"
-          indicator={({ tabPositions }) => (
-            <Text testID="tfix-start-pos" style={{ fontSize: 10, lineHeight: 14, color: '#000000' }}>
-              {positionText('start', tabPositions)}
-            </Text>
-          )}
-        />
-      </View>
-      <View style={{ width: 360 }}>
-        <Tabs
-          items={items}
-          value="home"
-          align="center"
-          testID="tfix-center"
-          indicator={({ tabPositions }) => (
-            <Text testID="tfix-center-pos" style={{ fontSize: 10, lineHeight: 14, color: '#000000' }}>
-              {positionText('center', tabPositions)}
-            </Text>
-          )}
-        />
-      </View>
     </View>
   )
 }

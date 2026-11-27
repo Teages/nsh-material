@@ -1,9 +1,13 @@
 // ---------------------------------------------------------------------------
 // Scrollbar / ScrollArea (src/components/scrollbar/index.tsx) — the androidx 2026
-// non-interactive scrollbar. Layers: PURE thumb geometry pins, the token
-// definitions, and REAL scroll events through the fixture's measured captions
-// (the headless API cannot read View opacity/pixels; the visibility callback is
-// the component's real state surface, the exact fade frame is visual-only).
+// non-interactive scrollbar. Layers: PURE thumb geometry pins, the theme's
+// mounted leaves, the fitting-content row, the focus path (the first Tab stop
+// and a finger landing) and the REAL cross-axis frames (onLayout is the only
+// headless bounds channel). The prop combinations (the overlay's a11y anatomy,
+// the fade timeline the visibility callback reports, `showScrollbar` and the
+// horizontal axis) are `./scrollbar-playground.test.tsx`'s; the headless API
+// cannot read View opacity, so the visibility callback is the component's real
+// state surface and the exact fade frame is visual-only.
 // ---------------------------------------------------------------------------
 
 import { expect, open, test } from 'nsh/test'
@@ -219,21 +223,6 @@ function captionText(texts: string[], prefix: string): string | undefined {
   return texts.find(t => t.startsWith(prefix))
 }
 
-test('a11y: the visual scrollbar exposes no scrollbar role and leaves the content in the tree', async () => {
-  const app = await open('../../fixtures/scrollbar.tsx', { clock: {} })
-  await app.waitFor('id:sb-caption')
-  // The overlay is a testable visual node...
-  expect(app.shows('id:sb-bar')).toBe(true)
-  // ...but it is not a scrollbar control and carries no accessible name; the
-  // real scroll view's content is what assistive technology reads. The root
-  // hides it with accessibilityElementsHidden + importantForAccessibility
-  // (source-verified on iOS/Android/web; the headless model has no hidden flag).
-  // The scroll view itself is a group, so the rows stay inside it.
-  expect(app.count('role:scrollbar')).toBe(0)
-  expect(app.count('role:group')).toBeGreaterThan(0)
-  expect(app.shows('text:Scroll row 1')).toBe(true)
-})
-
 test('scroll area: Tab lands on the scroll view so the platform can scroll it', async () => {
   // Headless does not simulate the platform's arrow / page scrolling. What it
   // does simulate is the Tab stop: once the scroll view holds the focus, web
@@ -243,50 +232,6 @@ test('scroll area: Tab lands on the scroll view so the platform can scroll it', 
   expect(app.texts().find(t => t.startsWith('focus:'))).toBe('focus:no')
   await app.keyboard.press('tab')
   expect(app.texts().find(t => t.startsWith('focus:'))).toBe('focus:yes')
-})
-
-test('scroll area: a touch moves keyboard focus onto the scroll view', async () => {
-  const app = await open('../../fixtures/scrollbar.tsx', { clock: {}, platform: 'macos' })
-  await app.waitFor('id:sb-focus')
-  expect(app.texts().find(t => t.startsWith('focus:'))).toBe('focus:no')
-  // `scroll` moves the offset without a touch. A drag is a finger landing
-  // inside the area, which is what focuses it.
-  await app.drag('id:sb-area-scroll', { y: -40 })
-  expect(app.texts().find(t => t.startsWith('focus:'))).toBe('focus:yes')
-})
-
-test('scroll area: content and viewport are measured before the first scroll', async () => {
-  const app = await open('../../fixtures/scrollbar.tsx', { clock: {} })
-  await app.waitFor('id:sb-caption')
-  await app.waitUntil(() => {
-    const text = captionText(app.texts(), 'offset:')
-    return text !== undefined && !text.includes('content:0') && !text.includes('viewport:0')
-  })
-  const caption = captionText(app.texts(), 'offset:')
-  expect(caption).toContain('offset:0')
-  expect(caption).toContain('visible:no')
-})
-
-test('scroll area: a real scroll updates offset and shows the fading scrollbar', async () => {
-  const app = await open('../../fixtures/scrollbar.tsx', { clock: {} })
-  await app.waitFor('id:sb-caption')
-  const before = captionText(app.texts(), 'offset:')
-  expect(before !== undefined).toBe(true)
-  expect(before).toContain('visible:no')
-  expect(before).toContain('offset:0')
-  // Content is measured taller than the 240 viewport.
-  expect(app.shows('id:sb-bar')).toBe(true)
-
-  await app.scroll('id:sb-area', 300)
-  const scrolled = captionText(app.texts(), 'offset:')
-  expect(scrolled !== undefined).toBe(true)
-  expect(scrolled).not.toContain('offset:0')
-  expect(scrolled).toContain('visible:yes')
-
-  // 400ms idle + 250ms fade: the scrollbar's effective visibility flips off.
-  await app.clock!.runFor(700)
-  const faded = captionText(app.texts(), 'offset:')
-  expect(faded).toContain('visible:no')
 })
 
 test('scroll area: no scrollbar while the content fits, and scrolling cannot move it', async () => {
@@ -301,28 +246,14 @@ test('scroll area: no scrollbar while the content fits, and scrolling cannot mov
   expect(app.shows('id:sb-short-bar')).toBe(false)
 })
 
-test('scroll area: fade=false keeps the bar visible while content overflows', async () => {
-  const app = await open('../../fixtures/scrollbar.tsx', { clock: {}, height: 2000 })
-  await app.waitFor('id:sb-always-caption')
-  await app.waitUntil(() => app.texts().some(t => t.startsWith('always offset:') && t.includes('visible:yes')))
-  expect(app.shows('id:sb-always-bar')).toBe(true)
-  await app.scroll('id:sb-always-area', 200)
-  // Past the 400ms delay + 250ms fade: the always-visible bar must still be
-  // shown because fade is disabled.
-  await app.clock!.runFor(700)
-  const caption = captionText(app.texts(), 'always offset:')
-  expect(caption).toContain('visible:yes')
-  expect(app.shows('id:sb-always-bar')).toBe(true)
-})
-
-test('scroll area: horizontal scrolling tracks the x offset and shows its own bar', async () => {
-  const app = await open('../../fixtures/scrollbar.tsx', { clock: {} })
-  await app.waitFor('id:sb-horizontal-caption')
-  expect(captionText(app.texts(), 'offset:0 visible:no') !== undefined).toBe(true)
-  await app.scroll('id:sb-horizontal', 400)
-  const scrolled = app.texts().filter(t => t.startsWith('offset:') && t !== 'offset:0 visible:no')
-  expect(scrolled.length).toBeGreaterThan(0)
-  expect(app.shows('id:sb-horizontal-bar')).toBe(true)
+test('scroll area: a touch moves keyboard focus onto the scroll view', async () => {
+  const app = await open('../../fixtures/scrollbar.tsx', { clock: {}, platform: 'macos' })
+  await app.waitFor('id:sb-focus')
+  expect(app.texts().find(t => t.startsWith('focus:'))).toBe('focus:no')
+  // `scroll` moves the offset without a touch. A drag is a finger landing
+  // inside the area, which is what focuses it.
+  await app.drag('id:sb-area-scroll', { y: -40 })
+  expect(app.texts().find(t => t.startsWith('focus:'))).toBe('focus:yes')
 })
 
 /** Wait for a real frame caption to have been written (not the empty prefix). */

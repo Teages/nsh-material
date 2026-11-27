@@ -1,9 +1,11 @@
 /**
- * Test fixture for tests/components/scrollbar/scrollbar.test.tsx — the real-scroll ScrollArea.
- * Long content overflows and drives the scrollbar; short content fits and
- * draws none. Captions echo the REAL ScrollEvent offset/content/viewport
- * and the scrollbar's effective visibility, so the headless suite can
- * assert the fade state without reading View opacity.
+ * Test fixture for tests/components/scrollbar/scrollbar.test.tsx — what the
+ * scrollbar playground cannot hold: a short content that fits (and so draws no
+ * bar), the focus path (a ref-less first Tab stop and a finger landing), the
+ * REAL cross-axis frames of both orientations through `onThumbLayout` /
+ * `onTrackLayout`, and the theme's mounted leaves. The prop combinations are
+ * driven through the playground
+ * (tests/components/scrollbar/scrollbar-playground.test.tsx).
  */
 
 import type { Bounds } from 'nsh'
@@ -59,16 +61,8 @@ function ScrollbarApp() {
     SCROLLBAR_TOKEN_NAME,
     SCROLLBAR_TOKENS,
   )
-  const offset = signal(0)
-  const content = signal(0)
-  const viewport = signal(0)
-  const barVisible = signal(false)
   const shortOffset = signal(0)
   const shortVisible = signal(false)
-  const alwaysOffset = signal(0)
-  const alwaysVisible = signal(false)
-  const horizontalOffset = signal(0)
-  const horizontalVisible = signal(false)
   const focused = signal(false)
   // Non-square frame probes: the cross-axis end edge is the bug surface.
   const frameWidth = signal(300)
@@ -85,22 +79,10 @@ function ScrollbarApp() {
           scrollbarTestID="sb-bar"
           onFocus={() => focused.set(true)}
           onBlur={() => focused.set(false)}
-          onMetricsChange={(metrics) => {
-            offset.set(metrics.offset)
-            content.set(metrics.contentSize)
-            viewport.set(metrics.viewportSize)
-          }}
-          onScrollbarVisibilityChange={next => barVisible.set(next)}
         >
           <Rows count={30} />
         </ScrollArea>
       </View>
-      <Caption testID="sb-caption">
-        offset:{Math.round(offset())} content:{Math.round(content())} viewport:{Math.round(viewport())} visible:
-        {barVisible()
-          ? 'yes'
-          : 'no'}
-      </Caption>
       <Caption testID="sb-focus">
         focus:{focused()
           ? 'yes'
@@ -119,52 +101,6 @@ function ScrollbarApp() {
       </View>
       <Caption testID="sb-short-caption">
         offset:{Math.round(shortOffset())} visible:{shortVisible()
-          ? 'yes'
-          : 'no'}
-      </Caption>
-
-      <View testID="sb-horizontal-wrap" style={{ height: 100 }}>
-        <ScrollArea
-          testID="sb-horizontal"
-          horizontal
-          scrollbarTestID="sb-horizontal-bar"
-          onScroll={e => horizontalOffset.set(e.offset.x)}
-          onScrollbarVisibilityChange={next => horizontalVisible.set(next)}
-        >
-          <View class="flex-row gap-2 p-2">
-            {Array.from({ length: 16 }, (_, i) => (
-              <View
-                class="h-20 w-24 items-center justify-center border"
-                style={{
-                  borderRadius: md.sys.shape.corner.medium(),
-                  borderColor: md.sys.color.outlineVariant(),
-                }}
-              >
-                <Text>{`Card ${i + 1}`}</Text>
-              </View>
-            ))}
-          </View>
-        </ScrollArea>
-      </View>
-      <Caption testID="sb-horizontal-caption">
-        offset:{Math.round(horizontalOffset())} visible:{horizontalVisible()
-          ? 'yes'
-          : 'no'}
-      </Caption>
-
-      <View testID="sb-always-wrap" style={{ height: 200 }}>
-        <ScrollArea
-          testID="sb-always-area"
-          scrollbarTestID="sb-always-bar"
-          fade={false}
-          onScroll={e => alwaysOffset.set(e.offset.y)}
-          onScrollbarVisibilityChange={next => alwaysVisible.set(next)}
-        >
-          <Rows count={30} />
-        </ScrollArea>
-      </View>
-      <Caption testID="sb-always-caption">
-        always offset:{Math.round(alwaysOffset())} visible:{alwaysVisible()
           ? 'yes'
           : 'no'}
       </Caption>

@@ -1,0 +1,106 @@
+/**
+ * PullToRefresh — the prop combinations, driven through the pull to refresh
+ * playground.
+ *
+ * The playground's knobs are the wrapper's props, so a combination is an
+ * address (`indicator=loading&disabled=true`) rather than a fixture row. What
+ * is asserted is the component's: the refresh a pull past the threshold
+ * reports, the in-flight announcement it mounts, the `refreshing` gate, the
+ * `disabled` gate across every indicator, and the default chrome the slot
+ * replaces. The residual curve and the pull value a caller's indicator receives
+ * stay on the fixture (`tests/components/pull-to-refresh/pull-to-refresh.test.tsx`),
+ * as the AnimatedValue readouts need a caller element no knob carries. The
+ * playground's own wiring is `playgrounds/pull-to-refresh/pull-to-refresh.test.tsx`'s.
+ */
+
+import type { App } from 'nsh/test'
+
+import { expect, test } from 'nsh/test'
+import { events, openPlayground } from '../../playground'
+
+const INDICATORS = ['default', 'loading', 'custom'] as const
+
+function openPull(
+  params: Record<string, unknown> = {},
+  options: { platform?: 'android' | 'web' } = {},
+): Promise<App> {
+  return openPlayground('pull-to-refresh', params, options)
+}
+
+/** Drags past the 80dp threshold through the scroll's resistance. */
+async function pull(app: App): Promise<void> {
+  await app.drag('id:subject-scroll', { y: 400 })
+  await app.wait(50)
+}
+
+/** How many refreshes the area asked the caller for. */
+function refreshes(app: App): number {
+  return events(app, 'onRefresh').length
+}
+
+test('drag: a pull past the threshold reports one refresh and announces it, in every indicator', async () => {
+  for (const indicator of INDICATORS) {
+    const app = await openPull({ indicator })
+    expect(app.shows('role:progressbar[Refreshing]')).toBe(false)
+    expect(app.shows('id:subject-status')).toBe(false)
+    await pull(app)
+    expect(refreshes(app)).toBe(1)
+    // The announced in-flight refresh is a status node (role + label + busy)
+    // separate from the scroll content; the default chrome's spinner is
+    // decorative (`accessibilityElementsHidden` on its host).
+    expect(app.shows('role:progressbar[Refreshing]')).toBe(true)
+    expect(app.shows('id:subject-status')).toBe(true)
+    // The gate, on the same mounted instance: a second pull while in flight
+    // is not another refresh.
+    await pull(app)
+    expect(refreshes(app)).toBe(1)
+  }
+})
+
+test('refreshing: an in-flight area refuses the pull, and clearing the flag reopens it', async () => {
+  const app = await openPull({ refreshing: true })
+  expect(app.shows('id:subject-status')).toBe(true)
+  await pull(app)
+  expect(refreshes(app)).toBe(0)
+
+  // The caller answers: the flag goes back to false on the mounted area.
+  await app.press('id:expand')
+  await app.waitFor('id:panel')
+  await app.press('id:knob-refreshing')
+  await app.waitFor('id:subject-status', { state: 'gone' })
+  await pull(app)
+  expect(refreshes(app)).toBe(1)
+})
+
+test('disabled: the area refuses the refresh in every indicator', async () => {
+  for (const indicator of INDICATORS) {
+    const app = await openPull({ indicator, disabled: true })
+    await pull(app)
+    expect(refreshes(app)).toBe(0)
+    expect(app.shows('id:subject-status')).toBe(false)
+  }
+})
+
+test('default indicator: the Material chrome is mounted, and a caller indicator keeps precedence', async () => {
+  // The wrapper draws the androidx PullToRefreshDefaults chrome (the 80dp
+  // strip, the 40dp box and its content) — the slot is empty.
+  const standard = await openPull({ indicator: 'default' })
+  expect(standard.shows('id:subject-default-indicator')).toBe(true)
+  expect(standard.shows('id:subject-default-indicator-box')).toBe(true)
+  expect(standard.shows('id:subject-default-indicator-content')).toBe(true)
+  expect(standard.shows('id:subject-indicator')).toBe(false)
+  // The refresh path keeps the chrome mounted (the content swaps to the
+  // pinned circular indicator while refreshing).
+  await pull(standard)
+  expect(standard.shows('id:subject-default-indicator-content')).toBe(true)
+  expect(standard.shows('role:progressbar[Refreshing]')).toBe(true)
+
+  // A caller `indicator` replaces the default entirely: the slot mounts and
+  // no default chrome does.
+  for (const indicator of ['loading', 'custom'] as const) {
+    const app = await openPull({ indicator })
+    expect(app.shows('id:subject-indicator')).toBe(true)
+    expect(app.shows('id:subject-default-indicator')).toBe(false)
+    expect(app.shows('id:subject-default-indicator-box')).toBe(false)
+  }
+})

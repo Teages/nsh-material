@@ -1,8 +1,11 @@
 // ---------------------------------------------------------------------------
 // PullToRefresh (src/components/pull-to-refresh/index.tsx) — the wrapper over nsh's native
 // pull-to-refresh host. Layers: PURE threshold/scale pins, the token
-// definitions, and REAL drag-past-top interactions whose reports come back
-// through the fixture's captions and its sampled pullValue peaks. The native
+// definitions, and the CALLER's indicator slot — the AnimatedValue it receives
+// (sampled in the fixture) and the transform it binds to it, which no knob
+// carries. The prop combinations (the refresh a pull reports, the in-flight
+// announcement, the `refreshing`/`disabled` gates and the default chrome the
+// slot replaces) are `./pull-to-refresh-playground.test.tsx`'s. The native
 // spinner's pixels and the resistance curve are platform-side and excluded.
 // ---------------------------------------------------------------------------
 
@@ -117,35 +120,6 @@ test('pull arrow frame: the pinned translate-then-rotate-around-CENTER order', (
   closeTo(rotated[2].y, -2.344, 3)
 })
 
-test('pull to refresh: dragging past the top refreshes, and completion clears the state', async () => {
-  const app = await open('../../fixtures/pull-to-refresh.tsx', { clock: {} })
-  await app.waitFor('id:pull-basic-caption')
-  expect(app.texts()).toContain('basic:0 refreshing:no')
-  // No in-flight status before the gesture (the fixture's busy row is
-  // already refreshing, so match THIS row's label, not the global role).
-  expect(app.shows('role:progressbar[Refreshing basic]')).toBe(false)
-  expect(app.shows('id:pull-basic-status')).toBe(false)
-
-  // The default Material indicator drives the app-drawn pull mode (the
-  // native spinner is hidden), so the gesture travels the pinned 80dp
-  // threshold through the scroll's resistance — the same 400pt drag the
-  // custom-indicator rows already use (a 220pt one no longer reaches it).
-  await app.drag('id:pull-basic-scroll', { y: 400 })
-  expect(app.texts()).toContain('basic:1 refreshing:yes')
-  // The announced in-flight refresh is this 1×1 status node (role + label
-  // + busy), separate from the scroll content; the default chrome's
-  // spinner is decorative (`accessibilityElementsHidden` on its host).
-  expect(app.shows('role:progressbar[Refreshing basic]')).toBe(true)
-  expect(app.shows('id:pull-basic-status')).toBe(true)
-  await app.press('id:pull-basic-finish')
-  expect(app.texts()).toContain('basic:1 refreshing:no')
-  expect(app.shows('role:progressbar[Refreshing basic]')).toBe(false)
-  expect(app.shows('id:pull-basic-status')).toBe(false)
-
-  await app.drag('id:pull-basic-scroll', { y: 400 })
-  expect(app.texts()).toContain('basic:2 refreshing:yes')
-})
-
 test('pull to refresh: a custom indicator receives a nonzero pull value', async () => {
   const app = await open('../../fixtures/pull-to-refresh.tsx', { clock: {} })
   await app.waitFor('id:pull-custom-caption')
@@ -180,25 +154,6 @@ test('pull to refresh: the scaling demo\'s indicator receives the pull', async (
   expect(app.texts()).toContain('scaling:1 refreshing:no')
 })
 
-test('pull to refresh: refreshing already true refuses a second onRefresh', async () => {
-  const app = await open('../../fixtures/pull-to-refresh.tsx', { clock: {} })
-  await app.waitFor('id:pull-busy-caption')
-  expect(app.texts()).toContain('busy-calls:0')
-  await app.drag('id:pull-busy-scroll', { y: 400 })
-  expect(app.texts()).toContain('busy-calls:0')
-  await app.press('id:pull-busy-finish')
-  await app.drag('id:pull-busy-scroll', { y: 400 })
-  expect(app.texts()).toContain('busy-calls:1')
-})
-
-test('pull to refresh: disabled refuses refreshes and scrolling', async () => {
-  const app = await open('../../fixtures/pull-to-refresh.tsx', { clock: {} })
-  await app.waitFor('id:pull-disabled-caption')
-  expect(app.texts()).toContain('disabled-calls:0')
-  await app.drag('id:pull-disabled-scroll', { y: 400 })
-  expect(app.texts()).toContain('disabled-calls:0')
-})
-
 test('token definitions: the threshold is an addressable comp.pullToRefresh row', () => {
   // The family's declaration contract only: the registration name and the
   // one value channel a caller reads directly. The ROW ADDRESSES (including
@@ -209,27 +164,4 @@ test('token definitions: the threshold is an addressable comp.pullToRefresh row'
   expect(
     (PULL_TO_REFRESH_TOKENS as { threshold: number }).threshold,
   ).toBe(80)
-})
-
-test('default indicator: the Material chrome is mounted, and a caller indicator keeps precedence', async () => {
-  const app = await open('../../fixtures/pull-to-refresh.tsx', { clock: {} })
-  await app.waitFor('id:pull-basic-caption')
-  // The wrapper draws the androidx PullToRefreshDefaults chrome (the 80dp
-  // strip, the 40dp box and its content) — no caller indicator on this row,
-  // and the native spinner is hidden.
-  expect(app.shows('id:pull-basic-default-indicator')).toBe(true)
-  expect(app.shows('id:pull-basic-default-indicator-box')).toBe(true)
-  expect(app.shows('id:pull-basic-default-indicator-content')).toBe(true)
-  // The refresh path keeps the chrome mounted (the content swaps to the
-  // pinned circular indicator while refreshing).
-  await app.drag('id:pull-basic-scroll', { y: 400 })
-  expect(app.texts()).toContain('basic:1 refreshing:yes')
-  expect(app.shows('id:pull-basic-default-indicator-content')).toBe(true)
-  await app.press('id:pull-basic-finish')
-  await app.waitFor('text:basic:1 refreshing:no')
-  // A caller `indicator` replaces the default entirely (the existing custom
-  // path): its row has its own overlay and NO default chrome.
-  expect(app.shows('id:pull-custom-indicator')).toBe(true)
-  expect(app.shows('id:pull-custom-default-indicator')).toBe(false)
-  expect(app.shows('id:pull-custom-default-indicator-box')).toBe(false)
 })

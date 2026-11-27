@@ -1,21 +1,17 @@
 /**
- * Test fixture for tests/components/pull-to-refresh/pull-to-refresh.test.tsx — the wrapper over nsh's
- * native pull-to-refresh host. Rows: the platform control, the custom
- * indicator (its readout samples the AnimatedValue it receives, proving
- * the value reaches the caller), the scaling indicator (transform bound to
- * pull, plus the same readout) and the busy/disabled gating rows. Captions
- * echo the refresh state.
+ * Test fixture for tests/components/pull-to-refresh/pull-to-refresh.test.tsx —
+ * what the playground cannot hold: the CALLER's indicator slot. Each row's
+ * element samples the AnimatedValue it receives (a real indicator binds styles
+ * to it instead), so the pull value reaching the caller — and the transform it
+ * binds — is observable headlessly. The prop combinations are driven through
+ * the playground
+ * (tests/components/pull-to-refresh/pull-to-refresh-playground.test.tsx).
  */
 
 import type { AnimatedValue } from 'nsh'
 import { cleanup, mount, Scroll, signal, Text, View } from 'nsh'
 
-import {
-  Button,
-  ContainedLoadingIndicator,
-  PullToRefresh,
-  useMaterialTheme,
-} from '../../src/index'
+import { Button, PullToRefresh, useMaterialTheme } from '../../src/index'
 import { BaselineTheme } from './test-theme'
 
 function Caption(props: { testID: string, children?: unknown }) {
@@ -46,35 +42,29 @@ function List(props: { id: string }) {
 }
 
 /**
- * A caption fed with a sampled pull value (see the Read pull buttons:
- * the fixture samples the AnimatedValue with its public getValue() API on
- * demand, because a real indicator would bind styles to it instead).
+ * The pull value the caller's element received, sampled: a real indicator would
+ * bind styles to the AnimatedValue directly (zero JS per frame), and the
+ * fixture keeps it observable through the public getValue() API.
  */
-function PullValue(props: { testID: string, value: number }) {
+function PullValue(props: { value: number }) {
   return (
-    <View testID={props.testID}>
+    <View>
       <Text>{`pull:${Math.round(props.value)}`}</Text>
     </View>
   )
 }
 
 function PullApp() {
-  const basic = signal(0)
-  const basicRefreshing = signal(false)
   const custom = signal(0)
   const customRefreshing = signal(false)
   const scaling = signal(0)
   const scalingRefreshing = signal(false)
-  const busyRefreshing = signal(true)
-  const busyCalls = signal(0)
-  const disabledCalls = signal(0)
   const customPull = signal(0)
   const scalingPull = signal(0)
   let customPullRef: AnimatedValue | undefined
   let scalingPullRef: AnimatedValue | undefined
-  // Sample the native pullValue peaks: a real indicator would bind styles
-  // to the AnimatedValue directly (zero JS per frame); this fixture keeps
-  // the headless observable by sampling the public getValue() API.
+  // Sample the peaks: a real indicator would bind styles to the AnimatedValue
+  // directly (zero JS per frame); this keeps the headless observable.
   const timer = setInterval(() => {
     if (customPullRef !== undefined) {
       void customPullRef.getValue().then((v) => {
@@ -96,31 +86,6 @@ function PullApp() {
   return (
     <Scroll class="flex-1">
       <View class="flex-col gap-4 p-4">
-        <View testID="pull-basic-wrap" style={{ height: 260 }}>
-          <PullToRefresh
-            testID="pull-basic"
-            refreshLabel="Refreshing basic"
-            refreshing={basicRefreshing()}
-            onRefresh={() => {
-              basic.update(n => n + 1)
-              basicRefreshing.set(true)
-            }}
-          >
-            <List id="pull-basic-list" />
-          </PullToRefresh>
-        </View>
-        <Caption testID="pull-basic-caption">
-          basic:{basic()} refreshing:{basicRefreshing()
-            ? 'yes'
-            : 'no'}
-        </Caption>
-        <Button
-          label="Finish basic"
-          variant="outlined"
-          onPress={() => basicRefreshing.set(false)}
-          testID="pull-basic-finish"
-        />
-
         <View testID="pull-custom-wrap" style={{ height: 260 }}>
           <PullToRefresh
             testID="pull-custom"
@@ -144,7 +109,7 @@ function PullApp() {
                   }}
                 >
                   <Text>Pull to refresh</Text>
-                  <PullValue testID="pull-custom-value" value={customPull()} />
+                  <PullValue value={customPull()} />
                 </View>
               )
             }}
@@ -162,14 +127,6 @@ function PullApp() {
           variant="outlined"
           onPress={() => customRefreshing.set(false)}
           testID="pull-custom-finish"
-        />
-        <Button
-          label="Read custom pull"
-          variant="outlined"
-          onPress={() => {
-            void customPullRef?.getValue().then(v => customPull.set(v))
-          }}
-          testID="pull-custom-read"
         />
 
         <View testID="pull-scale-wrap" style={{ height: 260 }}>
@@ -202,7 +159,7 @@ function PullApp() {
                   }}
                 >
                   <Text>Release to refresh</Text>
-                  <PullValue testID="pull-scale-value" value={scalingPull()} />
+                  <PullValue value={scalingPull()} />
                 </View>
               )
             }}
@@ -221,45 +178,6 @@ function PullApp() {
           onPress={() => scalingRefreshing.set(false)}
           testID="pull-scale-finish"
         />
-        <Button
-          label="Read scale pull"
-          variant="outlined"
-          onPress={() => {
-            void scalingPullRef?.getValue().then(v => scalingPull.set(v))
-          }}
-          testID="pull-scale-read"
-        />
-
-        <View testID="pull-busy-wrap" style={{ height: 260 }}>
-          <PullToRefresh
-            testID="pull-busy"
-            refreshing={busyRefreshing()}
-            onRefresh={() => busyCalls.update(n => n + 1)}
-          >
-            <List id="pull-busy-list" />
-          </PullToRefresh>
-        </View>
-        <Caption testID="pull-busy-caption">busy-calls:{busyCalls()}</Caption>
-        <Button
-          label="Finish busy"
-          variant="outlined"
-          onPress={() => busyRefreshing.set(false)}
-          testID="pull-busy-finish"
-        />
-
-        <View testID="pull-disabled-wrap" style={{ height: 260 }}>
-          <PullToRefresh
-            testID="pull-disabled"
-            disabled
-            refreshing={false}
-            onRefresh={() => disabledCalls.update(n => n + 1)}
-          >
-            <List id="pull-disabled-list" />
-          </PullToRefresh>
-        </View>
-        <Caption testID="pull-disabled-caption">disabled-calls:{disabledCalls()}</Caption>
-
-        <ContainedLoadingIndicator size={24} testID="pull-probe-loading" />
       </View>
     </Scroll>
   )

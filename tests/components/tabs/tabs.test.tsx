@@ -9,11 +9,15 @@
  * already walks both `comp.primaryNavigationTab.*` and
  * `comp.secondaryNavigationTab.*`. So nothing here replays
  * `comp.*NavigationTab.* → md.sys.* → #hex` through fixture probes. What is
- * left is this family's own behavior: selection reporting with an ENABLED
- * positive control before any disabled assertion (false-pass guard), the
- * disabled rejection, the scrollable/leading/badge compositions, the
- * indicator-length math, the focus-outline channel and the custom-indicator
- * slot. Painted pixels are `screenshots/`'s to show, not asserted.
+ * left is what a declaration cannot answer and a playground cannot hold: the
+ * badge slots' spoken-name composition and their caller elements, the tablist's
+ * keyboard walk, the icon-only row, an off-screen selected tab scrolled into
+ * view, a constrained long label, the indicator-length math and the
+ * focus-outline channel. The prop combinations (the selection each item set
+ * reports, the per-item disabled gate, the scrollable row, the leading-icon
+ * composition, the custom-indicator slot and the fixed row's `align`) are
+ * `./tabs-playground.test.tsx`'s. Painted pixels are `screenshots/`'s to show,
+ * not asserted.
  */
 
 import type { TabsTokenTrees } from '../../../src/components/tabs'
@@ -49,48 +53,6 @@ function bareTrees(): TabsTokenTrees {
     ) as TabsTokenTrees['secondary'],
   }
 }
-
-test('selection: an ENABLED tab reports through onPress before any disabled test (false-pass guard)', async () => {
-  const app = await open('../../fixtures/tabs.tsx', { clock: {} })
-  expect(app.texts()).toContain('icon: home')
-  await app.press('id:tb-favorites')
-  expect(app.texts()).toContain('icon: favorites')
-  await app.press('id:tb-home')
-  expect(app.texts()).toContain('icon: home')
-})
-
-test('disabled: the positive control reports first, the disabled tab rejects presses', async () => {
-  const app = await open('../../fixtures/tabs.tsx', { clock: {} })
-  // positive control: an enabled tab of the SAME row reports
-  await app.press('id:tg-enabled-tab')
-  expect(app.texts()).toContain('gate: enabled-tab')
-  // the disabled tab is inert
-  expect(app.enabled('id:tg-locked')).toBe(false)
-  await expect(() => app.press('id:tg-locked')).rejects.toThrow()
-  expect(app.texts()).toContain('gate: enabled-tab')
-})
-
-test('scrollable: every tab renders and selection reports through the Scroll', async () => {
-  const app = await open('../../fixtures/tabs.tsx', { clock: {} })
-  expect(app.texts()).toContain('Chocolate')
-  expect(app.texts()).toContain('Pistachio')
-  expect(app.texts()).toContain('scroll: chocolate')
-  await app.press('id:tsc-vanilla')
-  expect(app.texts()).toContain('scroll: vanilla')
-})
-
-test('leading composition and badge slots render and stay pressable', async () => {
-  const app = await open('../../fixtures/tabs.tsx', { clock: {} })
-  // the LeadingIconTab rows press and report like stacked ones
-  expect(app.texts()).toContain('leading: map')
-  await app.press('id:tl-list')
-  expect(app.texts()).toContain('leading: list')
-  // the badges are caller elements: their counts are real spans
-  expect(app.texts()).toContain('3')
-  expect(app.texts()).toContain('2')
-  await app.press('id:tb2-alerts')
-  expect(app.texts()).toContain('badge: alerts')
-})
 
 test('helpers: the primary indicator length is the tab width minus the 2dp inset per side, floored at 24', () => {
   // The one number the component DERIVES at layout time; the row heights it
@@ -138,25 +100,6 @@ test('focus indicator: both sets resolve the hub\'s 3dp secondary ring 3dp insid
   expect(tabsFocusIndicator('secondary', { ...trees, secondary })).toEqual({})
 })
 
-test('custom indicator: the slot replaces the default bar and follows the selection', async () => {
-  // Headless engines lay out (onLayout fires — the inline fallback never
-  // mounts here), so the DEFAULT rows show the sliding bar while the slot's
-  // measured branch is what runs.
-  const app = await open('../../fixtures/tabs.tsx', { clock: {} })
-  // A default row mounts its sliding bar…
-  expect(app.shows('id:tt-default-indicator')).toBe(true)
-  // …the custom slot suppresses it and mounts the caller's MEASURED pill
-  // (tabPositions populated — the pre-layout fallback branch stays off).
-  expect(app.shows('id:tc-default-indicator')).toBe(false)
-  expect(app.shows('id:tc-indicator')).toBe(true)
-  // The slot's state tracks the selection: pressing the custom row's tab
-  // updates the caption through the same onChange contract.
-  await app.press('id:tc-music')
-  await app.waitFor('text:custom: music')
-  // The pill is still the caller's element after the selection moved.
-  expect(app.shows('id:tc-indicator')).toBe(true)
-})
-
 test('reduced motion: selection still moves and the indicator bar still resolves', async () => {
   // The indicator jumps instead of springing and the pre-measure fallback
   // skips its LayoutAnimation; the selection contract is unchanged.
@@ -165,6 +108,15 @@ test('reduced motion: selection still moves and the indicator bar still resolves
   await app.press('id:tb-favorites')
   await app.waitFor('text:icon: favorites')
   expect(app.shows('id:tb')).toBe(true)
+})
+
+test('badge slots: the caller\'s badge elements render and press', async () => {
+  const app = await open('../../fixtures/tabs.tsx', { clock: {} })
+  // The badges are caller elements: their counts are real spans.
+  expect(app.texts()).toContain('3')
+  expect(app.texts()).toContain('2')
+  await app.press('id:tb2-alerts')
+  expect(app.texts()).toContain('badge: alerts')
 })
 
 test('a11y: a badge is composed into the tab\'s ONE label, after the destination label', async () => {
@@ -246,36 +198,4 @@ test('label truncation: a constrained long label stays one line', async () => {
   const height = Number(app.texts().find(t => t.startsWith('label height:'))?.slice('label height: '.length))
   expect(height).toBeGreaterThan(0)
   expect(height).toBeLessThan(30)
-})
-
-test('fixed row: every tab uses the widest width; align start and center place the group', async () => {
-  interface Position { id: string, x: number, width: number }
-  const parse = (text: string | undefined, tag: string): Position[] => {
-    const prefix = `${tag}:`
-    if (text === undefined || !text.startsWith(prefix))
-      return []
-    return text.slice(prefix.length).split(',').map((part) => {
-      const [id, rest] = part.split('@')
-      const [x, width] = (rest ?? '').split('+')
-      return {
-        id,
-        x: Number(x),
-        width: Number(width),
-      }
-    })
-  }
-  const app = await open('../../fixtures/tabs-layout.tsx', { clock: {}, height: 2000 })
-  await app.waitUntil(() => {
-    const start = parse(app.texts().find(t => t.startsWith('start:')), 'start')
-    const center = parse(app.texts().find(t => t.startsWith('center:')), 'center')
-    return start.length === 3 && center.length === 3 && start.every(p => p.width > 0)
-  })
-  const start = parse(app.texts().find(t => t.startsWith('start:')), 'start')
-  const center = parse(app.texts().find(t => t.startsWith('center:')), 'center')
-  // The widest intrinsic tab sizes the row; no tab exceeds it.
-  const widest = Math.max(...start.map(p => p.width))
-  expect(start.every(p => p.width === widest)).toBe(true)
-  expect(start[0].x).toBe(0)
-  // The centered group leaves a fluid leading margin.
-  expect(center[0].x).toBeGreaterThan(start[0].x)
 })

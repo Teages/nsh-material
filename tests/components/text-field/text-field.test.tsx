@@ -10,11 +10,15 @@
  * and the row ADDRESSES are guarded once, globally, by
  * `tests/foundation/token-naming.test.tsx` (which enumerates both namespaces).
  *
- * What is left: typing/floating/counter on the REAL components, disabled
- * gating, the error prop still allowing edits, the connected/notch geometry
- * (pure math over an independent derivation), the notch measurement primitive,
- * the filled field's focused underline (which declared row draws), the
- * fixture's password field and the platform branches.
+ * What is left is what a declaration cannot answer: the connected/notch
+ * geometry (pure math over an independent derivation), the notch measurement
+ * primitive, the filled field's focused underline (which declared row draws),
+ * the prefix/suffix names the caller spells, the caller's trailing-control
+ * slot, a ref-driven focus on a read-only field, and the onLayout frame probes
+ * (density, a fixed-height text area). The prop combinations (every variant's
+ * edit, the error group, the `disabled`/`readOnly` gates, the uncapped counter,
+ * multiline, the label's accessible name, the secure field's visibility toggle
+ * and the platform branches) are `./text-field-playground.test.tsx`'s.
  * Painted pixels are `screenshots/`'s to show, not asserted.
  */
 
@@ -37,60 +41,6 @@ import { componentTokenTree } from '../../../src/foundation/token/component-toke
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
-test('typing: the field echoes the text and floats the label', async () => {
-  const app = await open('../../fixtures/text-field.tsx', { clock: {} })
-  expect(app.texts()).toContain('echo-basic: ')
-  expect(app.texts()).toContain('floating: no')
-  await app.type('id:tf-basic-input', 'Ada')
-  await app.waitFor('text:echo-basic: Ada')
-  await app.waitFor('text:floating: yes')
-})
-
-test('error toggle: the real field follows the error prop, and edits still work while in error', async () => {
-  const app = await open('../../fixtures/text-field.tsx', { clock: {} })
-  expect(app.texts()).toContain('error: false')
-  // No alert while the field is valid.
-  expect(app.count('role:alert')).toBe(0)
-  expect(app.shows('id:tf-error-error-icon')).toBe(false)
-  await app.press('id:toggle-error')
-  expect(app.shows('id:tf-error-error-icon')).toBe(true)
-  // accessibility.md: an error icon with no actionable role is named "Error".
-  expect(app.count('label:Error')).toBe(1)
-  await app.waitFor('text:error: true')
-  // accessibility.md §Labeling elements: "When there is an error, 'alert' is
-  // applied to the role and the error message to the text label." The
-  // supporting Text IS the error message here (the hub: "the error message
-  // displays as supporting text"), so it carries the alert role — and only
-  // in error.
-  expect(app.count('role:alert[Error message lands here]')).toBe(1)
-  // Error is visual only: the field still edits while the flag is up.
-  await app.type('id:tf-error-input', '!')
-  // (The fixture seeds the field with "m3"; the typed '!' lands after it.)
-  expect(app.value('id:tf-error-input')).toBe('m3!')
-  expect(app.texts()).toContain('error: true')
-})
-
-test('disabled: the input is not enabled and edits are rejected', async () => {
-  const app = await open('../../fixtures/text-field.tsx', { clock: {} })
-  expect(app.enabled('id:tf-disabled-input')).toBe(false)
-  await expect(() => app.type('id:tf-disabled-input', 'x')).rejects.toThrow()
-  // The caption never moved.
-  expect(app.texts()).toContain('echo-disabled: ')
-})
-
-test('counter: the character counter is display-only — input past maxChars is NOT capped, the counter reads \'n / max\'', async () => {
-  const app = await open('../../fixtures/text-field.tsx', { clock: {} })
-  expect(app.texts()).toContain('0 / 12')
-  // accessibility.md §Labeling elements: "The accessibility label for the
-  // character counter clarifies the number of characters that can be entered
-  // into the text field" — it is called "character count" there.
-  expect(app.count('label:character count 0 of 12')).toBe(1)
-  const twenty = 'abcdefghijklmnopqrst'
-  await app.type('id:tf-counter-input', twenty)
-  await app.waitFor(`text:echo-counter: ${twenty}`)
-  expect(app.texts()).toContain('20 / 12')
-})
-
 test('prefix/suffix render beside the input with their spoken names', async () => {
   const app = await open('../../fixtures/text-field.tsx', { clock: {} })
   expect(app.texts()).toContain('$')
@@ -99,35 +49,6 @@ test('prefix/suffix render beside the input with their spoken names', async () =
   // (nsh has no aria-labelledby, so each Text carries its own label).
   expect(app.count('label:US dollars')).toBe(1)
   expect(app.count('label:cents')).toBe(1)
-})
-
-test('multiline: the growing configuration accepts text (the nsh Input primitive)', async () => {
-  const app = await open('../../fixtures/text-field.tsx', { clock: {} })
-  await app.type('id:tf-multiline-input', 'hello')
-  await app.waitFor('text:echo-multiline: hello')
-})
-
-test('naming: the input carries the field label as its accessible name', async () => {
-  const app = await open('../../fixtures/text-field.tsx', { clock: {} })
-  // accessibility.md §Labeling elements: "The accessibility label for a text
-  // field is the same as the text field label." The name sits on the Input
-  // (the visible floating label is its rendering, not a second element).
-  expect(app.count('label:Name')).toBe(1)
-  expect(app.count('label:Frozen')).toBe(1)
-})
-
-test('password toggle: the trailing control names its function and flips with the state', async () => {
-  const app = await open('../../fixtures/text-field.tsx', { clock: {} })
-  // accessibility.md §Labeling elements: "when a password is hidden, the label
-  // for the view icon is 'Show password', and when the password is visible,
-  // the label is 'Hide password'" — a button, per the same page.
-  expect(app.count('role:button[Show password]')).toBe(1)
-  expect(app.count('role:button[Hide password]')).toBe(0)
-  expect(app.texts()).toContain('secure-visible: false')
-  await app.press('id:tf-secure-visibility')
-  await app.waitFor('text:secure-visible: true')
-  expect(app.count('role:button[Hide password]')).toBe(1)
-  expect(app.count('role:button[Show password]')).toBe(0)
 })
 
 test('notch measurement: the onLayout advance width of a label text reports headlessly (the primitive that sizes the outlined notch)', async () => {
@@ -204,30 +125,13 @@ test('filled focus: the focused underline stays the 2dp height row (the thicknes
   expect(textFieldColors('filled', { focused: true }, tokens).indicatorHeight).toBe(2)
 })
 
-test('platform branches: android and web open, type and hover without error', async () => {
-  const android = await open('../../fixtures/text-field.tsx', { clock: {}, platform: 'android' })
-  await android.type('id:tf-basic-input', 'ok')
-  await android.waitFor('text:echo-basic: ok')
-
-  const web = await open('../../fixtures/text-field.tsx', { clock: {}, platform: 'web' })
-  await web.type('id:tf-filled-input', 'ok')
-  await web.waitFor('text:echo-filled: ok')
-  // The hover paths (the filled pre-blended state layer + the outlined
-  // label/outline retint signals) must not throw.
-  await web.hover('id:tf-basic-field')
-  await web.hover('id:tf-filled-field')
-})
-
-test('read-only: the field keeps focus and enabled styling but refuses edits', async () => {
+test('read-only: focus still reaches the input (the caller ref the playground cannot hold)', async () => {
+  // The gate itself — the honest `, read-only` name, the kept value and the
+  // refused edit — is the playground's; this row is the one place a caller's
+  // `inputRef` can move the focus.
   const app = await open('../../fixtures/text-field.tsx', { clock: {} })
   await app.press('id:tf-readonly-focus')
   await app.waitFor('text:readonly-focused: yes')
-  // The name carries the honest read-only channel explicitly (no aria-readonly
-  // exists in nsh's AccessibilityState).
-  expect(app.count('label:Policy, read-only')).toBe(1)
-  expect(app.value('id:tf-readonly-input')).toBe('Fixed policy')
-  await expect(() => app.type('id:tf-readonly-input', 'x')).rejects.toThrow()
-  expect(app.value('id:tf-readonly-input')).toBe('Fixed policy')
 })
 
 test('density: dense is opt-in (48dp) and the default stays 56dp', async () => {
@@ -242,16 +146,20 @@ test('density: dense is opt-in (48dp) and the default stays 56dp', async () => {
   expect(textAreaHeight(20, 0, 4)).toBe(28)
 })
 
-test('text area: rows fixes the field height and the input scrolls instead of growing', async () => {
+test('text area: rows fixes the field height, and the extra text goes into the input instead of growing it', async () => {
   const app = await open('../../fixtures/text-field.tsx', { clock: {} })
   await app.waitUntil(() => {
     const text = app.texts().find(t => t.startsWith('area-height:'))
     return text !== undefined && !text.endsWith(': 0')
   })
   const before = app.texts().find(t => t.startsWith('area-height:'))!
+  const frame = app.layout('id:tf-area-input')?.height
+  const seeded = app.value('id:tf-area-input') ?? ''
   await app.type('id:tf-area-input', ' Additional text that would grow an ordinary multiline field.')
-  await app.scroll('id:tf-area-input', 200)
+  await app.wait(50)
   expect(app.texts().find(t => t.startsWith('area-height:'))).toBe(before)
+  expect(app.layout('id:tf-area-input')?.height).toBe(frame)
+  expect(app.value('id:tf-area-input')).toBe(`${seeded} Additional text that would grow an ordinary multiline field.`)
 })
 
 test('error icon: a caller trailing control wins the slot and receives its press', async () => {
