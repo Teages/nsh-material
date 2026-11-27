@@ -594,7 +594,10 @@ tests/                mirrors src/; no test file lives under src/
   `playgrounds/kit/kit.test.tsx`, the catalog's data invariants are
   `playgrounds/registry/registry.test.tsx`; see `playgrounds/README.md` for the
   playground contract. The library's test fixtures stay in `tests/fixtures/`
-  (including the library-wide `library.tsx`).
+  (including the library-wide `library.tsx`); a family's prop combinations
+  are driven through its playground instead
+  (`tests/components/<family>/<family>-playground.test.tsx`, via
+  `tests/playground.ts`; AGENTS.md "Playground vs component").
 
 The barrel file (`src/index.ts`) re-exports every public module — components,
 their token trees, the token core's readers (`typeStyleFrom`, …) and the style math (`blend`, …). Color and type values are read through `useMaterialTheme().sys.color` / `.sys.typescale` / `.sys.shape` nodes (the `TextStyle` aggregate is `typeStyleFrom`).

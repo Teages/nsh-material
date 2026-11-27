@@ -198,7 +198,7 @@ pnpm play:build && pnpm docs:dev                   # the bundles the docs embed,
 
 A playground's tests cover what the playground itself adds — the wiring of its `render`: the subject takes `ctx.testID`, a press or a change reaches `ctx.emit` (read it back from the strip, or the whole sequence from the `playground.event` posts: open with `host: { handlers: { 'playground.event': null } }` and read `app.host.posts()`), a knob reaches the subject where the tree shows it (a text, an enabled state, a count). Two to four tests, opened with `openPlayground('./App.tsx', { view, …knobs }, { width, height })` from `kit/testing.ts`; the panel is folded until a test presses `id:expand`.
 
-The component's own behaviour is the library's suite (`tests/`, its fixtures). Colours, geometry and token resolution are nobody's probe (AGENTS.md: never test the wiring).
+The component's own behaviour is the library's suite (`tests/`). Its prop combinations are driven through this directory: `tests/components/<family>/<family>-playground.test.tsx` opens a playground with `openPlayground` from `tests/playground.ts` and addresses each combination by the parameters above; what a playground cannot hold stays on the library's fixtures (AGENTS.md, "Playground vs component"). So the addresses — knob names, option values, example ids, caption slugs — are read by the library's suite: renaming one breaks `tests/`, and `pnpm test` is the check. Colours, geometry and token resolution are nobody's probe (AGENTS.md: never test the wiring).
 
 ## Styles and foundations
 

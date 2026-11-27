@@ -11,13 +11,14 @@
  * `tests/foundation/token-naming.test.tsx`, and painted pixels stay with
  * `screenshots/`.
  *
- * What is left is what a declaration cannot answer: per-variant press
- * routing, the enabled/disabled/loading gates, the optional-`selected` role
- * boundary, the toggle shape ladder's corner math, the icon contract, the
- * `hitSlop` target math, `withAlpha`/`blend`, keyboard activation, the
- * platform press-feedback branches (android ripple vs web layer), the focus
- * ring resolver, the token-tree SHAPE and override addresses the component's
- * resolver reads, and the host families' action-row projection.
+ * What is left is what a declaration cannot answer: the toggle shape
+ * ladder's corner math, the toggle icon rule and its caller asset, the
+ * controlled toggle loop, label wrapping, the `hitSlop` target math,
+ * `withAlpha`/`blend`, keyboard activation, the focus ring resolver, the
+ * token-tree SHAPE and override addresses the component's resolver reads, and
+ * the host families' action-row projection. The prop combinations (press
+ * routing, the disabled/loading gates, the icon slots, the optional-`selected`
+ * role boundary, the platform press branches) are `./button-playground.test.tsx`'s.
  *
  * The icon-button cases open tests/fixtures/icon-button.tsx.
  */
@@ -48,37 +49,6 @@ const BASE = createThemeSource({ reference: materialRef, system: lightSys })
  * style probe measured (git history): hover rgb(115,94,171), pressed
  * rgb(118,98,173) — keep these three in sync.
  */
-
-test('variants: each variant\'s press lands on its OWN counter', async () => {
-  const app = await open('../../fixtures/button.tsx', { clock: {} })
-  const variants = [
-    'filled',
-    'tonal',
-    'outlined',
-    'text',
-    'elevated',
-  ] as const
-  for (const [pressed, id] of variants.entries()) {
-    await app.press(`id:b-${id}`)
-    // One press per variant: n variants pressed → exactly n counters reading
-    // "1". A shared counter, or a press landing on the wrong variant, fails.
-    expect(app.texts().filter(t => t === '1').length).toBe(pressed + 1)
-  }
-})
-
-test('disabled: presses are rejected', async () => {
-  const app = await open('../../fixtures/button.tsx', { clock: {} })
-  expect(app.enabled('id:b-disabled')).toBe(false)
-  await expect(() => app.press('id:b-disabled')).rejects.toThrow()
-})
-
-test('loading: not pressable while loading, released after it ends', async () => {
-  const app = await open('../../fixtures/button.tsx', { clock: {} })
-  await expect(() => app.press('id:b-loading')).rejects.toThrow()
-  await app.press('id:b-loading-off')
-  await app.press('id:b-loading')
-  expect(app.texts()).toContain('100')
-})
 
 test('toggle icon rule: selected assets win; a closed built-in fills, otherwise the house stroke', () => {
   // The pure API→paint rule (the component uses this same helper): selected
@@ -123,12 +93,6 @@ test('button selectedIcon: the selected toggle paints the caller asset', async (
   expect(app.shows('id:b-selected-icon')).toBe(false)
 })
 
-test('icon contract: name slots render and stay pressable', async () => {
-  const app = await open('../../fixtures/button.tsx', { clock: {} })
-  await app.press('id:b-icon-name')
-  expect(app.texts()).toContain('1')
-})
-
 test('color math: withAlpha multiplies the existing alpha; blend composites opaquely', () => {
   // opaque base at .10 / .38 (disabled container / content opacities)
   expect(withAlpha('#1d1b20', 0.1)).toBe('#1d1b201a')
@@ -163,17 +127,6 @@ test('keyboard: tab focuses the first button and return activates it (macos)', a
   await app.keyboard.press('tab')
   await app.keyboard.press('enter')
   expect(app.texts()).toContain('1')
-})
-
-test('platform branches: android (ripple feedback) and web (state layer) both render and press', async () => {
-  const android = await open('../../fixtures/button.tsx', { platform: 'android', clock: {} })
-  await android.press('id:b-filled')
-  expect(android.texts()).toContain('1')
-
-  const web = await open('../../fixtures/button.tsx', { platform: 'web', clock: {} })
-  await web.press('id:b-filled')
-  expect(web.texts()).toContain('1')
-  await web.hover('id:b-filled') // hover state layer path must not throw
 })
 
 test('label: a width-bounded button wraps its label and grows instead of clipping it', async () => {
@@ -270,51 +223,18 @@ test('toggle shapes: selected inverts the resting configuration per size', () =>
   expect(cornerRadius(BUTTON_SIZES.md.selectedShapeSquare, BUTTON_SIZES.md.height)).toBe(28)
 })
 
-test('toggle role: button semantics hold across optional selected (dedicated fixture)', async () => {
-  // The `button.tsx` rows start at `false` and never cross undefined; this
-  // fixture drives the OPTIONAL boundary (undefined → false → true →
-  // undefined). nsh ≥0.4 exposes `accessibilityState.pressed` (ARIA's
-  // aria-pressed), so the toggle is a plain `role="button"` at EVERY step —
-  // the regression this pins is the 0.3-era `checkbox` role sneaking back.
-  // fixture: ./fixtures/button-role.tsx (a dedicated fixture, not
-  // a frozen legacy demo). The pressed pairing is `./a11y.ts`'s declaration
-  // (`accessibilityState.pressed`, which nsh maps to aria-pressed), so it is
-  // not re-played here.
-  const app = await open('../../fixtures/button-role.tsx', { clock: {} })
-  // Plain at mount (selected undefined): button semantics, no checkbox.
-  expect(app.shows('role:button[Mode target]')).toBe(true)
-  expect(app.shows('role:checkbox[Mode target]')).toBe(false)
-  // undefined → false: engages the toggle — still a button.
-  await app.press('id:set-false')
-  await app.waitFor('text:unchecked')
-  expect(app.shows('role:button[Mode target]')).toBe(true)
-  expect(app.shows('role:checkbox[Mode target]')).toBe(false)
-  // false → true: the role holds.
-  await app.press('id:set-true')
-  await app.waitFor('text:checked')
-  expect(app.shows('role:button[Mode target]')).toBe(true)
-  expect(app.shows('role:checkbox[Mode target]')).toBe(false)
-  // true → undefined: back to plain — button semantics throughout.
-  await app.press('id:set-undefined')
-  await app.waitFor('text:plain')
-  expect(app.shows('role:button[Mode target]')).toBe(true)
-  expect(app.shows('role:checkbox[Mode target]')).toBe(false)
-  // The never-toggle control keeps plain button semantics throughout.
-  expect(app.shows('role:button[Plain]')).toBe(true)
-  expect(app.shows('role:checkbox[Plain]')).toBe(false)
-})
-
 test('toggle interaction: a press flips the controlled state and the next press flips it back (dedicated fixture)', async () => {
   // `selected` is controlled: the button reports the press and the caller
   // flips the state. That loop is the caller's, so the playgrounds leave it
   // out; that the press reaches the caller and the flip reaches the button is
   // the component's. The colors each state takes are the toggle rows' (above).
   const app = await open('../../fixtures/button-role.tsx', { clock: {} })
+  expect(app.texts()).toContain('state: off')
   await app.press('id:target')
-  await app.waitFor('text:checked')
+  await app.waitFor('text:state: on')
   expect(app.shows('role:button[Mode target]')).toBe(true)
   await app.press('id:target')
-  await app.waitFor('text:unchecked')
+  await app.waitFor('text:state: off')
 })
 
 // ─── IconButton (token-stack rebuild) ─────────────────────────────

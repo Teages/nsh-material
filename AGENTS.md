@@ -125,12 +125,15 @@ fab/fab-menu/tabs/chip/carousel suites, and the policy unit tests in
   `tests/fixtures/<name>.tsx` (no `.demo`
   suffix): they are the library's test screens, so they mount its components
   through its own entry (`../../src/index`) under one shared theme root,
-  `tests/fixtures/test-theme.tsx`, so the library's suite runs without any
-  playground. `nsh test` resolves an `open()` entry **relative to the test
-  file**, so a library suite writes `./fixtures/…` (or `../fixtures/…` from
-  `tests/components/<family>/`) and a playground's own test writes
-  `./App.tsx` through `openPlayground` from `playgrounds/kit/testing.ts` (the
-  manual clock, launch parameters, and third the window's size). The
+  `tests/fixtures/test-theme.tsx`. `nsh test` resolves an `open()` entry
+  **relative to the running test file** (not the module that calls `open`),
+  so a library suite writes `./fixtures/…` (or `../../fixtures/…` from
+  `tests/components/<family>/`), opens a family's playground through
+  `openPlayground(id, params, options)` from `tests/playground.ts` (which
+  assumes the `tests/components/<family>/` depth; `root` overrides it), and a
+  playground's own test writes `./App.tsx` through `openPlayground` from
+  `playgrounds/kit/testing.ts` (the manual clock, launch parameters, and
+  third the window's size). The
   library-wide integration fixture is `tests/fixtures/library.tsx`, opened by
   the `tests/library-*.test.tsx` suites and the time-picker suite. The
   bundler reads the manifest next to the opened entry, else the nearest one
@@ -145,15 +148,44 @@ fab/fab-menu/tabs/chip/carousel suites, and the policy unit tests in
   each family's component values live in its `tokens.ts`. The component
   library's tests mirror its source under `tests/`; each playground's sit
   beside it.
-- **Playground vs component (2026-11-27):** the library's suite never opens a
-  playground. A test that asserts a COMPONENT belongs in the library's suite
-  driving its own fixture; a playground's test file asserts only what the
-  playground itself adds — the wiring of its `render`: the subject takes
-  `ctx.testID`, an interaction reaches `ctx.emit` (the event strip, or the
-  `playground.event` posts), a knob reaches the subject where the tree shows
-  it. The catalog demos a library suite once borrowed are gone with the
-  catalog: when a variant has no fixture row, add the row to
-  `tests/fixtures/<family>.tsx`. The framework's own contract (the bar and
+- **Playground vs component (revised 2026-11-27):** a test that asserts a
+  COMPONENT belongs in the library's suite; a playground's test file asserts
+  only what the playground itself adds — the wiring of its `render`: the
+  subject takes `ctx.testID`, an interaction reaches `ctx.emit` (the event
+  strip, or the `playground.event` posts), a knob reaches the subject where
+  the tree shows it. WHICH screen a library test drives depends on what it
+  asserts:
+  - **Prop combinations go through the playground.** What a set of prop
+    values does — press/change routing per instance, the gates (`disabled`,
+    `loading`, `readOnly`, …), which slots render, the role or name a prop
+    leaves, the platform press branches, a live prop flip on one mounted
+    instance — is asserted in `tests/components/<family>/<family>-playground.test.tsx`
+    by opening the family's playground with `openPlayground` from
+    `tests/playground.ts`. The combination is an address
+    (`{ view: 'size', variant: 'tonal', disabled: true }`: an example sweeps
+    one knob, the others held), a live flip is the panel's control
+    (`id:expand`, then `id:knob-<name>[-<option>]`), and a result is read from
+    the subject's tree (`id:subject`, `id:subject-<slug>`) or from
+    `events(app, name)` — each `playground.event` post carries its instance's
+    caption. Sweep the domain (every variant × every size) rather than one
+    hand-picked row: that breadth is the reason this path exists. Reference:
+    `tests/components/button/button-playground.test.tsx`.
+  - **Everything a playground cannot hold stays on a fixture**
+    (`tests/fixtures/<family>.tsx`): a caller-owned flow beyond what the
+    component needs to be driven, a theme provider or override, several
+    components together (keyboard traversal across controls, focus
+    restoration, overlays rooted at the app root, `library.tsx`'s
+    integration), a JSX slot prop no knob carries, an `onLayout` frame probe,
+    and keyboard tests that start from the first Tab (the playground's bar
+    buttons come first). When a migration leaves a fixture row unused, delete
+    the row; delete the fixture once no suite opens it.
+  - A playground may gain a knob or an example only when the playground rules
+    below already call for it (a prop that changes what the component renders
+    or how it behaves, a controlled value's state living in the `render`) —
+    never a test-only knob, a probe or a theme override. Its addresses (knob
+    names, example ids, caption slugs) are now a contract the library's suite
+    reads: renaming one is a breaking change for `tests/`.
+  The framework's own contract (the bar and
   panel, the view menu, the stage, examples, what an embedding page is told)
   is `playgrounds/kit/kit.test.tsx`'s, and the catalog's data invariants
   against the fixed inventory are `playgrounds/registry/registry.test.tsx`'s.
