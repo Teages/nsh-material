@@ -12,7 +12,7 @@
  * (`tests/foundation/component-tokens.test.tsx`,
  * `material-theme.test.tsx`), and the row addresses are guarded by
  * `tests/foundation/token-naming.test.tsx`. Container pixels, the item
- * geometry and the animated morph stay with `tools/catalog-visual.mts`.
+ * geometry and the animated morph stay with `screenshots/`.
  */
 
 import { expect, open, test } from 'nsh/test'

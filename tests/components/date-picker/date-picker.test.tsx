@@ -12,7 +12,7 @@
  * a theme override. What is left is what a declaration cannot answer: which
  * slots render, the enabled/disabled gating, the typed-buffer matrices
  * (display and committable date never disagree), the validator error strings
- * and Escape/reopen. Painted pixels stay with `tools/catalog-visual.mts`.
+ * and Escape/reopen. Painted pixels are `screenshots/`'s to show, not asserted.
  *
  * The family has NO dedicated demo fixture for the pickers — the shared
  * library.tsx hosts them (the same nodes the library picker suites' boundary

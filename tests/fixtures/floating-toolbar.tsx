@@ -6,7 +6,7 @@
  *
  * Colours and typography are DECLARED in the component's `tokens.ts` and
  * resolved by the token suite; this fixture renders behavior only (no probe
- * Texts). Painted pixels stay with `tools/catalog-visual.mts`.
+ * Texts). Painted pixels are `screenshots/`'s to show, not asserted.
  *
  * The expand morph (LayoutAnimation) has no headless observation point (the test
  * API exposes no bounds/layout reads): the cycle below is exercised END-TO-END

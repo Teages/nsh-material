@@ -1,7 +1,7 @@
 /**
  * Colours and typography are DECLARED in the component's `tokens.ts` and
  * resolved by the token suite; this fixture renders behavior only (no probe
- * Texts). Painted pixels stay with `tools/catalog-visual.mts`.
+ * Texts). Painted pixels are `screenshots/`'s to show, not asserted.
  *
  * The indicators are display-only (no press machinery): the interactive rows
  * here are plain press HOSTS (role="button" Views) flipping signals the
@@ -10,7 +10,7 @@
  *
  * Colours and typography are DECLARED in the component's `tokens.ts` and
  * resolved by the token suite; this fixture renders behavior only (no probe
- * Texts). Painted pixels stay with `tools/catalog-visual.mts`.
+ * Texts). Painted pixels are `screenshots/`'s to show, not asserted.
  */
 
 import type { JSX } from 'nsh'
@@ -146,7 +146,7 @@ function ProgressDemoApp() {
         />
 
         {/* Static configuration rows (hub Shape axis; mounted for the
-            no-crash proof + future CDP probing) */}
+            no-crash proof; `screenshots/` shows them) */}
         <LinearProgress value={0.7} shape="wavy" testID="linear-shape-wavy" />
         <CircularProgress shape="wavy" testID="circular-shape-wavy" />
         <LinearProgress value={0} testID="linear-zero" />

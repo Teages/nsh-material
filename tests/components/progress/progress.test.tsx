@@ -14,7 +14,7 @@
  * indicators are display-only), the platform branches, and the pure geometry
  * helpers whose expectations come from an independent androidx derivation
  * (`linearSegments`, `circularArcGeometry`, the wavy math, `clamp01`).
- * Painted pixels stay with `tools/catalog-visual.mts`.
+ * Painted pixels are `screenshots/`'s to show, not asserted.
  */
 
 import { expect, open, test } from 'nsh/test'

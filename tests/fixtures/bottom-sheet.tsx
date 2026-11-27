@@ -5,7 +5,7 @@
  * button, default close on modal), the dismissal paths (scrim / Escape / drag /
  * handle) and the dragHandle={false} anatomy. The sheet's colours are
  * DECLARED in its `tokens.ts` and resolved by the token suite; painted
- * pixels stay with `tools/catalog-visual.mts`. Lives in tests/fixtures/.
+ * pixels stay with `screenshots/`. Lives in tests/fixtures/.
  *
  * ROOT-HOSTED MODAL (same approach as tests/fixtures/navigation-drawer.tsx):
  * the modal sheets mount as SIBLINGS of the Scroll, directly under the app root

@@ -5,8 +5,8 @@
  * COLOR PROBES — EVIDENCE BOUNDARY: the probes call the
  * component's own `iconButtonColors` resolver, so they verify the RESOLVER's
  * values and reactivity only — NOT that the real IconButton nodes visually
- * update (selected/disabled/theme). Component visuals are covered by the
- * Actions CDP verification. One probe
+ * update (selected/disabled/theme). Component visuals are `screenshots/`'s
+ * to show. One probe
  * (`probe-toggle-content`) is additionally bound to the same `selected` signal
  * the toggle IconButton displays — still a resolver read, not the component's
  * node.
@@ -22,7 +22,7 @@
  * backgroundColor style, so EVERY probe encodes its value in the span's `color`:
  * content probes carry the resolved content/icon color, container probes carry
  * the resolved CONTAINER color (same IDs). Tests assert `.color` only. Rendered
- * container/hover/selected visuals are covered by the CDP verification.
+ * container/hover/selected visuals are `screenshots/`'s to show.
  */
 
 import type { IconButtonTokenContract, IconButtonVariant } from '../../src/index'

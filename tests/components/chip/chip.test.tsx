@@ -10,7 +10,7 @@
  * (`tests/foundation/component-tokens.test.tsx`, `material-theme.test.tsx`) and
  * the row ADDRESSES to the single global walk in
  * `tests/foundation/token-naming.test.tsx` (which already enumerates all four
- * namespaces). Painted pixels stay with `tools/catalog-visual.mts`.
+ * namespaces). Painted pixels are `screenshots/`'s to show, not asserted.
  *
  * What is left is what a declaration cannot answer: which press reports what,
  * the filter/input selection cycle, ✕ delete routing, disabled gating, the

@@ -9,7 +9,7 @@
  * `comp-tokens-direct.test.tsx`, `material-theme.test.tsx`), the row
  * ADDRESSES are walked once, globally, by
  * `tests/foundation/token-naming.test.tsx`, and painted pixels stay with
- * `tools/catalog-visual.mts`.
+ * `screenshots/`.
  *
  * What is left is what a declaration cannot answer: per-variant press
  * routing, the enabled/disabled/loading gates, the optional-`selected` role
@@ -279,20 +279,19 @@ test('toggle role: button semantics hold across optional selected (dedicated fix
   // aria-pressed), so the toggle is a plain `role="button"` at EVERY step —
   // the regression this pins is the 0.3-era `checkbox` role sneaking back.
   // fixture: ./fixtures/button-role.tsx (a dedicated fixture, not
-  // a frozen legacy demo); the aria-pressed pairing is verified in the
-  // real web DOM by tools/probe-buttons-a11y.mts — headless cannot read
-  // the state.
+  // a frozen legacy demo). The pressed pairing is `./a11y.ts`'s declaration
+  // (`accessibilityState.pressed`, which nsh maps to aria-pressed), so it is
+  // not re-played here.
   const app = await open('../../fixtures/button-role.tsx', { clock: {} })
   // Plain at mount (selected undefined): button semantics, no checkbox.
   expect(app.shows('role:button[Mode target]')).toBe(true)
   expect(app.shows('role:checkbox[Mode target]')).toBe(false)
-  // undefined → false: engages the toggle — still a button (the pressed
-  // state is read in the DOM by the probe, not headlessly).
+  // undefined → false: engages the toggle — still a button.
   await app.press('id:set-false')
   await app.waitFor('text:unchecked')
   expect(app.shows('role:button[Mode target]')).toBe(true)
   expect(app.shows('role:checkbox[Mode target]')).toBe(false)
-  // false → true: the role holds; the pressed state flips (probe-read).
+  // false → true: the role holds.
   await app.press('id:set-true')
   await app.waitFor('text:checked')
   expect(app.shows('role:button[Mode target]')).toBe(true)
@@ -366,8 +365,8 @@ test('icon button toggle: press flips selected and reports', async () => {
   await app.waitFor('text:Selected: yes')
   await app.press('id:ib-toggle')
   await app.waitFor('text:Selected: no')
-  // `accessibilityState.pressed` mirrors `selected` (unassertable headlessly —
-  // the API exposes no state reader; verified by inspection of button.tsx).
+  // `accessibilityState.pressed` mirrors `selected`: `./a11y.ts`'s declaration,
+  // not re-played here.
 })
 
 test('icon button disabled: presses are rejected', async () => {

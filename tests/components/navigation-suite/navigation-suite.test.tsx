@@ -10,7 +10,7 @@
  * token path. What is left is the suite's own behavior: which presentation a
  * width selects (and when an explicit `layout` overrides it), that presses
  * select through the mounted chrome, and that a resize swaps the presentation
- * live. Painted pixels stay with `tools/catalog-visual.mts`.
+ * live. Painted pixels are `screenshots/`'s to show, not asserted.
  */
 
 import { expect, open, test } from 'nsh/test'

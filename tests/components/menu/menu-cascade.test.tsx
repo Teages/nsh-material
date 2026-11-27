@@ -18,8 +18,9 @@
  * resolvers and therefore verify the RESOLVER's values and reactivity,
  * NOT the rendered visuals. Probes carry every resolved value as the probe text's
  * COLOR — the headless engine does not populate span backgroundColor.
- * Panel geometry (anchoring, the upward hang) is unreadable headlessly —
- * presence + dismissal are asserted; geometry is the CDP probe's job.
+ * Panel placement is `./layout`'s declared style and the side flip is the
+ * core's, so neither is re-played here: presence + dismissal are this
+ * suite's.
  */
 
 import { expect, open, test } from 'nsh/test'

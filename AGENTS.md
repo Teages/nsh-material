@@ -59,11 +59,13 @@ The library has **no runtime npm dependencies**: imports like `nsh` and `nsh/tes
 ```sh
 pnpm lint           # ESLint (antfu config); `pnpm lint:fix` to autofix
 pnpm install        # root tooling only (ESLint, TypeScript); nsh needs no node_modules
-pnpm typecheck      # `tsc -p tools` + `nsh check tests`, `nsh check playground/App.tsx`, `nsh check examples/todo/App.tsx`
+pnpm typecheck      # `nsh check tests`, `nsh check playground/App.tsx`, `nsh check examples/todo/App.tsx`, `nsh check screenshots`
 pnpm test           # `nsh test tests`, then `nsh test playground`
 pnpm test:library   # only the library's suite (90 files)
 pnpm test:catalog   # only the catalog app's suite (38 files)
 pnpm dev            # `nsh dev playground/App.tsx`; `pnpm dev:todo` for the example app
+pnpm screenshots    # `nsh test screenshots --target macos`: one native PNG per catalog page
+                    # into artifacts/screenshots/ (on demand; asserts nothing, not in `pnpm test`)
 nsh test <path>     # one test file or directory while iterating;
                     # `nsh test --filter NAME` filters by test name
 nsh build           # bundle and compile to QuickJS bytecode
@@ -166,16 +168,16 @@ fab/fab-menu/tabs/chip/carousel suites, and the policy unit tests in
   (a state-layer overlay, a web chip/checkbox face, a segmented shell): it
   paints from the control's `focused` signal and says why in a comment. The
   rule is written at `src/CONVENTIONS.md`
-  ("The ring is the KEYBOARD cue"), guarded by `no-restricted-syntax` in
-  `eslint.config.mjs`, and probed in the live DOM by
-  `tools/probe-menu-a11y.mts` (pointer open: no ring; first key: ring).
+  ("The ring is the KEYBOARD cue") and guarded by `no-restricted-syntax` in
+  `eslint.config.mjs`; whether the engine shows `focus-visible` is nsh's
+  contract, not something this repo re-probes.
 - **Test ownership (audited 2026-11-04):** one declaration per contract. A suite split for parallelism (`slider-a`/`slider-b`, `dialog-*`, `menu-*`, `snackbar-*`, `fab-menu-*`, the `playground` batch splits) must not repeat a declaration in the other half — two halves re-testing the same fixture/actions are a duplicate, not coverage.
-- **Never test the wiring (user directive 2026-11-04):** `comp.x.row → md.sys.color.y → md.ref.palette.y40 → #hex` is a pure declaration resolution, and the declarative `tokens.ts` / theme layers ARE the spec. No family test may probe a rendered color/type/geometry to re-prove a row resolves to its declared role, and no per-family `*-override.tsx` fixture may re-prove that an override wins — the token core owns both (`tests/foundation/component-tokens.test.tsx`, `comp-tokens-direct.test.tsx`, `material-theme.test.tsx`, `token-node.test.tsx`). Scheme flips (`appearance:` / `theme switching:`) and per-family token path/leaf-kind inventories are the same replay: the global walks in `tests/foundation/token-naming.test.tsx` own the row addresses and the form rule (every `*.color` leaf must be a role reference, a `derive`, `null` or `transparent`). What a family suite keeps is what a declaration cannot answer: interactions, gating, state machines, anatomy/slots, a11y strings, event ordering, the pure math whose expectation comes from an independent derivation, and the RULE that picks a declared row (the slot → line-count derivation stays; the line-count → height-row table does not — trust the comp declaration). Painted pixels are `tools/catalog-visual.mts`'s job; the renderer-side "does this component read its token tree" is review plus the no-literal-colour lint, not a probe.
+- **Never test the wiring (user directive 2026-11-04):** `comp.x.row → md.sys.color.y → md.ref.palette.y40 → #hex` is a pure declaration resolution, and the declarative `tokens.ts` / theme layers ARE the spec. No family test may probe a rendered color/type/geometry to re-prove a row resolves to its declared role, and no per-family `*-override.tsx` fixture may re-prove that an override wins — the token core owns both (`tests/foundation/component-tokens.test.tsx`, `comp-tokens-direct.test.tsx`, `material-theme.test.tsx`, `token-node.test.tsx`). Scheme flips (`appearance:` / `theme switching:`) and per-family token path/leaf-kind inventories are the same replay: the global walks in `tests/foundation/token-naming.test.tsx` own the row addresses and the form rule (every `*.color` leaf must be a role reference, a `derive`, `null` or `transparent`). What a family suite keeps is what a declaration cannot answer: interactions, gating, state machines, anatomy/slots, a11y strings, event ordering, the pure math whose expectation comes from an independent derivation, and the RULE that picks a declared row (the slot → line-count derivation stays; the line-count → height-row table does not — trust the comp declaration). Painted pixels are nobody's assertion: `screenshots/` captures them on demand for a human to compare with the pinned pages, and the renderer-side "does this component read its token tree" is review plus the no-literal-colour lint, not a probe.
 
 ## Git
 
 - Commits: short imperative subject line, no trailing period.
-- `.nsh/`, `target/`, `.zcode/` and `artifacts/` stay out of version control. `artifacts/` is on-demand visual evidence (`node tools/catalog-visual.mts`); the conformance baseline is the pinned Google spec (`.agents/skills/material-design/` pages plus the AndroidX source under `.agents/skills/material-implementation/`) plus the headless suite, not committed screenshots. `tools/` holds the on-demand checks (`catalog-visual.mts`, `probe-buttons-a11y.mts`, `probe-menu-a11y.mts`, `probe-bottom-sheet-entrance.mts`, `probe-navigation-drawer-edge.mts`, `typeface-motion-probe.mts`); the suite gate is `pnpm test` (`nsh test` per test-owning directory; the former `test-par.mts` and Vitest-pool runners are retired). Retired per-milestone probes survive only in git history, and their durable CDP lessons are summarised in `tools/README.md`.
+- `.nsh/`, `target/`, `.zcode/` and `artifacts/` stay out of version control. `artifacts/` is on-demand visual evidence (`pnpm screenshots`, i.e. `nsh test screenshots --target macos`, writing `artifacts/screenshots/`); the conformance baseline is the pinned Google spec (`.agents/skills/material-design/` pages plus the AndroidX source under `.agents/skills/material-implementation/`) plus the headless suite, not committed screenshots. The suite gate is `pnpm test` (`nsh test` per test-owning directory), and there is no browser/tooling script directory: `nsh test --target <host>` runs a test on a real host with `app.screenshot`, `app.layout`, `app.accessibility` and `app.viewStyle`, so an assertion lives in a suite and a picture is evidence (`screenshots/`), never a portable probe script.
 - Releasing the library: bump `version` in the root `nsh.json`, then tag the release commit `vX.Y.Z` (the tag must match that version) and push the tag — an nshm's versions are its git tags, and consumers reach it with `nsh upgrade`.
 - Bump `version` / `build` in `playground/nsh.json` only when asked (the catalog app's manifest; the library's version lives in the root `nsh.json`).
 - Commit at each verified refactor milestone (user directive 2026-10-31):

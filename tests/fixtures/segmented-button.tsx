@@ -5,11 +5,11 @@
  *
  * Colours and typography are DECLARED in the component's `tokens.ts` and
  * resolved by the token suite; this fixture renders behavior only (no probe
- * Texts). Painted pixels stay with `tools/catalog-visual.mts`.
+ * Texts). Painted pixels are `screenshots/`'s to show, not asserted.
  *
  * Colours and typography are DECLARED in the component's `tokens.ts` and
  * resolved by the token suite; this fixture renders behavior only (no probe
- * Texts). Painted pixels stay with `tools/catalog-visual.mts`.
+ * Texts). Painted pixels are `screenshots/`'s to show, not asserted.
  */
 
 import type { SegmentedButtonOption, SegmentedButtonTokenContract } from '../../src/index'

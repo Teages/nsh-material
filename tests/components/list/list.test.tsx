@@ -15,7 +15,7 @@
  * one/two/three-line derivation, the additive slots (overline, trailing text,
  * icon names, segmented variant), the `expand` group, the long-press selection
  * mode, swipe-to-dismiss with its disabled contract, and the focus-outline
- * channel. Painted pixels stay with `tools/catalog-visual.mts`.
+ * channel. Painted pixels are `screenshots/`'s to show, not asserted.
  */
 
 import type { ListTokenContract } from '../../../src/components/list/tokens'

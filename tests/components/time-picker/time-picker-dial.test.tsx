@@ -13,7 +13,7 @@
  * rows), resolution is the token core's contract
  * (`tests/foundation/component-tokens.test.tsx`, `material-theme.test.tsx`),
  * the row ADDRESSES are guarded by `tests/foundation/token-naming.test.tsx`,
- * and painted pixels stay with `tools/catalog-visual.mts`.
+ * and painted pixels are `screenshots/`'s to show, not asserted.
  */
 
 import { expect, open, test } from 'nsh/test'

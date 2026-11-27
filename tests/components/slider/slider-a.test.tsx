@@ -18,7 +18,7 @@
  * `material-theme.test.tsx`, `token-node.test.tsx`) while the row ADDRESSES
  * are guarded once by `tests/foundation/token-naming.test.tsx`. A slider
  * renders no text of its own (every segment is View-drawn), so painted
- * pixels stay with `tools/catalog-visual.mts`.
+ * pixels stay with `screenshots/`.
  *
  * Drag assertions use clamp-drags (±400/800pt, far past the track) or the
  * center tap-seek, so asserted values are exact regardless of the headless

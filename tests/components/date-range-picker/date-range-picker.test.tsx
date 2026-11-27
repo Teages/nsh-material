@@ -9,7 +9,7 @@
  * `comp.dateRangePicker.*`). So nothing here replays
  * `comp.dateRangePicker.* → md.sys.* → #hex`, a typescale column, a scheme
  * flip or a theme override. Painted pixels stay with
- * `tools/catalog-visual.mts`.
+ * `screenshots/`.
  *
  * What is left is what a declaration cannot answer: the label strings a
  * screen reader hears (full date + range role + `, today`, the weekday
@@ -35,7 +35,7 @@ test('pure math: the state-layer composites pin withAlpha/blend on baseline data
   // secondary-container band (light scheme).
   expect(blend('#e8def8', '#4a4458', 0.08)).toBe('#dbd2eb')
   // Endpoint hover: on-primary @8% over primary — the same formula the
-  // CDP probe documented on the button (rgb(115,94,171)).
+  // retired style probe recorded on the button (rgb(115,94,171)).
   expect(blend('#6750a4', '#ffffff', 0.08)).toBe('#735eab')
   // Plain cell hover: on-surface-variant @8% over the transparent cell.
   expect(withAlpha('#49454f', 0.08)).toBe('#49454f14')

@@ -7,7 +7,7 @@
  *
  * Colours and typography are DECLARED in the component's `tokens.ts` and
  * resolved by the token suite; this fixture renders behavior only (no probe
- * Texts). Painted pixels stay with `tools/catalog-visual.mts`.
+ * Texts). Painted pixels are `screenshots/`'s to show, not asserted.
  *
  * Plain rows in flow — no upward overlays, so the scroll-clip rule needs
  * no spacer.

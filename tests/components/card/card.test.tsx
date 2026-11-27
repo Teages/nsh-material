@@ -9,7 +9,7 @@
  * (`tests/foundation/component-tokens.test.tsx`, `comp-tokens-direct.test.tsx`,
  * `material-theme.test.tsx`), the row addresses are walked once, globally, by
  * `tests/foundation/token-naming.test.tsx`, and painted pixels stay with
- * `tools/catalog-visual.mts`.
+ * `screenshots/`.
  *
  * What is left is what a declaration cannot answer: the enabled-reports-first
  * press rule (counters move before any gating test), the disabled/static

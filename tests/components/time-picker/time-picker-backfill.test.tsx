@@ -6,7 +6,7 @@
  *
  * Every assertion is semantic — ids/roles/values/captions and dismissal
  * paths. Colours, typography, geometry rows and motion are the token core's
- * contract (tests/foundation/*, tools/catalog-visual.mts).
+ * contract (tests/foundation/*; pixels: `screenshots/`).
  */
 
 import { expect, open, test } from 'nsh/test'

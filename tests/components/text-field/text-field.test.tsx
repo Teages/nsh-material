@@ -15,7 +15,7 @@
  * (pure math over an independent derivation), the notch measurement primitive,
  * the filled field's focused underline (which declared row draws), the
  * catalog's password + connected-field demos and the platform branches.
- * Painted pixels stay with `tools/catalog-visual.mts`.
+ * Painted pixels are `screenshots/`'s to show, not asserted.
  */
 
 import type { TextFieldTokenSet } from '../../../src/components/text-field'

@@ -6,7 +6,7 @@
  *
  * Colours and typography are DECLARED in the component's `tokens.ts` and
  * resolved by the token suite; this fixture renders behavior only (no probe
- * Texts). Painted pixels stay with `tools/catalog-visual.mts`.
+ * Texts). Painted pixels are `screenshots/`'s to show, not asserted.
  *
  * The press-expand machinery (LayoutAnimation over flex weights) and the
  * geometry have no headless observation point (the test API exposes no
@@ -17,7 +17,7 @@
  *
  * Colours and typography are DECLARED in the component's `tokens.ts` and
  * resolved by the token suite; this fixture renders behavior only (no probe
- * Texts). Painted pixels stay with `tools/catalog-visual.mts`.
+ * Texts). Painted pixels are `screenshots/`'s to show, not asserted.
  */
 
 import type { ViewRef } from 'nsh'

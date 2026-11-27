@@ -54,8 +54,7 @@ test('buttons: the toggle reports button+pressed semantics, plain buttons stay b
   expect(app.shows('role:checkbox[Filled selected]')).toBe(false)
   // The role is stable across the toggle — flipping the state never
   // changes the semantics, and the control still takes presses in both
-  // states (the attribute pairing itself is probe-read in the real web
-  // DOM by tools/probe-buttons-a11y.mts).
+  // states (the attribute pairing is `a11y.ts`'s declaration).
   await app.press('id:demo-buttons-toggle-filled')
   await app.waitFor('text:Filled toggle: selected — selecting swaps the toggle colors and squares the resting corners.')
   expect(app.shows('role:button[Filled]')).toBe(true)

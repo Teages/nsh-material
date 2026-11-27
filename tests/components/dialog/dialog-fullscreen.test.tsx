@@ -9,7 +9,7 @@
  * in `src/components/dialog/tokens.ts`; resolution belongs to the token core
  * (`tests/foundation/component-tokens.test.tsx`, `material-theme.test.tsx`),
  * the row addresses to `tests/foundation/token-naming.test.tsx`, and painted
- * pixels to `tools/catalog-visual.mts`. The fixture-level interaction suite
+ * pixels to `screenshots/`. The fixture-level interaction suite
  * (dialog-interactions.test.tsx) owns the same paths against its own event log.
  */
 

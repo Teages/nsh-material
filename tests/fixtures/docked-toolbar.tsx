@@ -6,7 +6,7 @@
  *
  * Colours and typography are DECLARED in the component's `tokens.ts` and
  * resolved by the token suite; this fixture renders semantics and behaviour
- * only. Painted pixels stay with `tools/catalog-visual.mts`.
+ * only. Painted pixels are `screenshots/`'s to show, not asserted.
  */
 
 import { mount, signal, Text, View } from 'nsh'

@@ -13,7 +13,7 @@
  * What is left is the part no declaration can answer: what renders, what a
  * press does, and the badge's own spoken label (dot → "New notification",
  * count → its number, a caller label winning). Painted pixels stay with
- * `tools/catalog-visual.mts`.
+ * `screenshots/`.
  */
 
 import { expect, open, test } from 'nsh/test'

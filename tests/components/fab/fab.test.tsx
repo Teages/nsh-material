@@ -9,7 +9,7 @@
  * `comp-tokens-direct.test.tsx`, `material-theme.test.tsx`), the row
  * ADDRESSES are walked once, globally, by
  * `tests/foundation/token-naming.test.tsx`, and painted pixels stay with
- * `tools/catalog-visual.mts`.
+ * `screenshots/`.
  *
  * What is left is what a declaration cannot answer: the extended form's
  * anatomy (the label renders with and without an icon), the controlled

@@ -14,11 +14,10 @@ import { expect, open, test } from 'nsh/test'
 //   through the library's own `parseISODate` (the demo contract).
 // - NOT PROVEN here, on purpose: layout geometry. The weekday header row's
 //   `flex-row` (7 letters side by side, fix for the vertical-stacking bug)
-//   is invisible to the headless harness — there is no in-app layout
-//   reader — so it is verified visually (CDP screenshot) outside this
-//   suite. Likewise "no day is marked selected" has no direct reader
-//   (`accessibilityState` is not exposed to tests); for garbage values it
-//   is covered indirectly by the caption contract and by the shown-month
+//   is `./layout`'s declared row, not re-played here; what the host paints is
+//   `screenshots/`'s to show, on demand. Likewise "no day is marked
+//   selected" follows from the `selected` the component passes; for garbage
+//   values it is covered indirectly by the caption contract and by the shown-month
 //   fallback asserted below.
 
 const JUNE_15_2025 = new Date(2025, 5, 15, 12) // local noon, pinned clock

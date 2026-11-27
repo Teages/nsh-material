@@ -11,8 +11,8 @@
  * — is the token core's contract (`tests/foundation/component-tokens.test.tsx`,
  * `comp-tokens-direct.test.tsx`), and the row addresses are guarded by
  * `tests/foundation/token-naming.test.tsx`. Container pixels and the exit
- * transform remain visual/CDP evidence (headless exposes no bounds reads and
- * never paints View backgrounds).
+ * transform are the host's work: `screenshots/` shows them on demand, and the
+ * headless read is the style the app set, never a painted frame.
  *
  * Platform note: Compose ships no docked toolbar (androidx FloatingToolbar is
  * the only toolbar there), so the hub rows are pinned from the SHARED

@@ -20,7 +20,7 @@
  * set even on a collapsed variant) and `alwaysShowLabel`'s label lifecycle.
  * Geometry claims use the fixture's onLayout frame captions — the headless
  * engine exposes no child bounds reads. Painted pixels stay with
- * `tools/catalog-visual.mts`.
+ * `screenshots/`.
  */
 
 import type { AnimatedNode } from 'nsh'

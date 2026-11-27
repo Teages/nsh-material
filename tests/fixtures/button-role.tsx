@@ -14,9 +14,8 @@
  * Lives in `tests/fixtures/` with the other test fixtures (the
  * fixtures' `nsh.json` resolves the app theme when the test opens it); it
  * is NOT part of the frozen legacy demo set — it exists only for this
- * headless role test, and the aria-pressed pairing is verified in the
- * REAL web DOM by tools/probe-buttons-a11y.mts (headless cannot read the
- * pressed state).
+ * headless role test. The pressed pairing it relies on is `./a11y.ts`'s
+ * declaration, not something this fixture re-asserts.
  */
 
 import { mount, signal, Text, View } from 'nsh'

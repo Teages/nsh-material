@@ -562,7 +562,7 @@ function SwipeDismissListDemo() {
  * only)"): the caller owns the reorder gesture and tells the row when it is
  * being dragged; the expressive set has no dragged rows, so this demo uses the
  * baseline list. A toggle stands in for the drag for the visual tool
- * (`tools/catalog-visual.mts`).
+ * (`screenshots/`).
  */
 function DraggedListDemo() {
   const md = useMaterialTheme()

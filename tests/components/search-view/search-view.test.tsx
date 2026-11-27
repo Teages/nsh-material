@@ -15,7 +15,7 @@
  * (`tests/foundation/component-tokens.test.tsx`, `material-theme.test.tsx`) and
  * the row addresses are guarded by `tests/foundation/token-naming.test.tsx`;
  * the container geometry, the stage margins and the shapes stay with
- * `tools/catalog-visual.mts`. No ambiguous color getter in test code; NO
+ * `screenshots/`. No ambiguous color getter in test code; NO
  * toBeCloseTo on this surface — epsilons are spelled out.
  */
 

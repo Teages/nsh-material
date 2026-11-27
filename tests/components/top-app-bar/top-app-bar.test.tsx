@@ -13,7 +13,7 @@
  * EVIDENCE BOUNDARY: headless `spanStyle` never populates backgroundColor, so
  * the former color probes spoke for the resolver, not for the bar's pixels —
  * both are gone. Container pixels, shadows and the tint interpolation stay
- * with `tools/catalog-visual.mts`.
+ * with `screenshots/`.
  *
  * What is left is what a declaration cannot answer: the leading/action press
  * reporting (positive control FIRST), the slot anatomy (center-aligned name
@@ -66,7 +66,7 @@ test('center-aligned: the merged configuration renders (title present)', async (
   // The hub merged the center-aligned variant into the small bar's
   // centered-text configuration; spanStyle cannot read textAlign, so the
   // headless check is presence (the alignment projection is reviewed with
-  // the pixels in tools/catalog-visual.mts).
+  // the pixels are `screenshots/`'s to show).
   expect(app.texts()).toContain('Expressive')
   // Name slots are labeled buttons (leading Back, trailing Search).
   expect(app.shows('role:button[Back]')).toBe(true)

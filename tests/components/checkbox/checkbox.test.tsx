@@ -14,7 +14,7 @@
  * cycle, disabled gating on all three selection states, the platform
  * press-feedback branches, the rounded-stroke treatment and `checkmarkPath`
  * geometry, plus the token-definition shape pins (pure data, no theme read).
- * Painted pixels stay with `tools/catalog-visual.mts`.
+ * Painted pixels are `screenshots/`'s to show, not asserted.
  */
 
 import { expect, open, test } from 'nsh/test'

@@ -37,7 +37,7 @@ export function checkboxFocusRing(
 /**
  * The colors of a Checkbox for a selection/error/disabled/interaction state,
  * read from `md.comp.checkbox.*` (null = transparent / no border). Exported for
- * the headless probes, which can only read text spans; the CDP probe is the
+ * the headless probes, which can only read text spans; `screenshots/` is the
  * visual cross-check.
  */
 export function checkboxColors(

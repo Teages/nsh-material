@@ -15,7 +15,7 @@
  * press, the scrim/Escape/drag dismissal paths, the dismissible dock's
  * open-gating versus the standard dock ignoring it, and the anatomy entries
  * (headline, section label, divider, icon|element, badge, activeIcon pair).
- * Painted pixels stay with `tools/catalog-visual.mts`.
+ * Painted pixels are `screenshots/`'s to show, not asserted.
  */
 
 import { expect, open, test } from 'nsh/test'

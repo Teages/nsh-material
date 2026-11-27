@@ -11,8 +11,8 @@
  * family's docked field follows.
  *
  * Evidence boundary: the card's colors/type/geometry are declared token rows
- * (tests/foundation/*) and painted pixels stay with tools/catalog-visual.mts;
- * this suite pins interactions, gating and the a11y strings.
+ * (tests/foundation/*); painted pixels are `screenshots/`'s to show, not
+ * asserted; this suite pins interactions, gating and the a11y strings.
  */
 
 import { expect, open, test } from 'nsh/test'

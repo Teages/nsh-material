@@ -2,7 +2,7 @@
  * The ripple's two pure surfaces, without a mounted host: the native Android
  * ripple's prop for a pressed layer, and the press point's move into the ink's
  * frame. The ink's own painting (origin, measured size, the wave) has no
- * headless read — it stays with `tools/catalog-visual.mts` — and the mounted
+ * headless read — it stays with `screenshots/` — and the mounted
  * press paths belong to the button and checkbox suites. The pointer rule
  * itself (a press without a pointer has no point) is `press.test.tsx`'s.
  */

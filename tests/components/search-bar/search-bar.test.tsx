@@ -15,7 +15,7 @@
  * (`tests/foundation/component-tokens.test.tsx`, `material-theme.test.tsx`) and
  * the row addresses are guarded by `tests/foundation/token-naming.test.tsx`;
  * the container geometry, the margin morph 24↔12 and the rendered state layers
- * stay with `tools/catalog-visual.mts`.
+ * stay with `screenshots/`.
  */
 
 import { expect, open, test } from 'nsh/test'

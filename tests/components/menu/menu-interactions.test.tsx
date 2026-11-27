@@ -10,8 +10,9 @@
  * nothing here replays `comp.menu.* → md.sys.* → #hex` or a typeStyle call:
  * resolution and overrides are the token core's
  * (`tests/foundation/component-tokens.test.tsx`) and the row addresses are
- * guarded by `tests/foundation/token-naming.test.tsx`. Panel geometry (the
- * anchoring, the upward hang) stays with `tools/catalog-visual.mts`.
+ * guarded by `tests/foundation/token-naming.test.tsx`. Panel placement is
+ * `./layout`'s declared style and the side flip is the core's, so neither is
+ * re-played here.
  */
 
 import type { MenuTokenContract } from '../../../src/components/menu/tokens'
@@ -67,8 +68,8 @@ test('dismissal: the catcher tap and Escape both take the onDismiss path', async
 test('anchored mode: an outside press dismisses and goes through to what it hit', async () => {
   const app = await open('../../fixtures/menu.tsx', { clock: {} })
   // The anchor mounts the panel through the native Overlay — in front of
-  // all other content (unreadable headlessly; the CDP probe owns paint
-  // order), so the dismiss contract is what a span can see: the outside
+  // all other content (paint order is the host's, not re-played here), so the
+  // dismiss contract is what a span can see: the outside
   // press (anywhere in the window, not the ±64 catcher) takes the
   // onDismiss path AND, on the desktops, continues to the button it
   // landed on (nsh-base Popover's semantics; the two events' order is
@@ -102,8 +103,8 @@ test('align top: the panel opens above the trigger and its rows report', async (
   await app.press('id:dx-choice-open')
   await app.waitFor('id:mx-choice')
   await app.waitFor('text:Choice A')
-  // Geometry (the hang itself) is unreadable headlessly — presence +
-  // reporting here; the CDP probe owns layout. The trailingIcon element
+  // The hang itself is `./layout`'s declared placement (the core flips the
+  // side); presence + reporting is this suite's. The trailingIcon element
   // row reports like any other.
   await app.press('id:mx-choice-b')
   expect(app.texts()).toContain('open-choice|b')

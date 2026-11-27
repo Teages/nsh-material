@@ -53,8 +53,8 @@ test('a11y: a submenu is its own menu surface and its rows join the tree as menu
   expect(app.count('role:menu')).toBe(2)
   expect(app.shows('role:menuitem[1.2]')).toBe(true)
   expect(app.shows('role:menuitemradio[1.2]')).toBe(false)
-  // The trigger row itself stays a plain row with a submenu (its expanded
-  // state is an accessibilityState, unreadable headlessly).
+  // The trigger row itself stays a plain row with a submenu (its `expanded`
+  // is the state the row passes — a declaration, not re-played).
   expect(app.shows('role:menuitem[Line spacing]')).toBe(true)
 })
 

@@ -9,16 +9,6 @@ export default antfu({
   gitignore: { recursive: true },
   typescript: true,
 }, {
-  // Node CLI tooling: process/console/top-level await are the point.
-  files: ['tools/**/*.mjs', 'tools/**/*.mts'],
-  rules: {
-    'antfu/no-top-level-await': 'off',
-    'no-console': 'off',
-    'node/prefer-global/buffer': 'off',
-    'node/prefer-global/process': 'off',
-    'style/max-statements-per-line': 'off',
-  },
-}, {
   // Specs keep the suite's existing voice: `test(...)` and the titles already
   // documented in AGENTS.md and the ownership audit. The test lint presets'
   // `it`/lowercase preferences would rewrite ~900 call sites and every
@@ -26,6 +16,7 @@ export default antfu({
   files: [
     'tests/**/*.test.{ts,tsx}',
     'playground/tests/**/*.test.{ts,tsx}',
+    'screenshots/**/*.test.{ts,tsx}',
   ],
   rules: {
     'test/consistent-test-it': 'off',

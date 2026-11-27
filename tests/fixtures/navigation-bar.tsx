@@ -2,7 +2,7 @@
  * Colours and typography are DECLARED in the component's `tokens.ts` /
  * `baseline-tokens.ts` and resolved by the token suite; this fixture renders
  * behavior only (no probe Texts). Painted pixels stay with
- * `tools/catalog-visual.mts`.
+ * `screenshots/`.
  */
 
 import { mount, signal, Text, View } from 'nsh'

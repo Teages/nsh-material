@@ -18,7 +18,7 @@
  * `material-theme.test.tsx`), not to this suite.
  *
  * Entry-level "is it a real demo" status is `styles-honesty.test.tsx`'s
- * contract; painted pixels stay with `tools/catalog-visual.mts`.
+ * contract; painted pixels are `screenshots/`'s to show, not asserted.
  */
 
 import { createColorScheme, sourceColorFromPixels } from 'nsh-material'

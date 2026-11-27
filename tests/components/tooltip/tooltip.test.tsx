@@ -17,7 +17,7 @@
  * `material-theme.test.tsx`); the row addresses are guarded by
  * `tests/foundation/token-naming.test.tsx`. What is left of the definition here
  * is its SHAPE (paths + derive form). Painted pixels stay with
- * `tools/catalog-visual.mts`.
+ * `screenshots/`.
  */
 
 import { expect, open, test } from 'nsh/test'

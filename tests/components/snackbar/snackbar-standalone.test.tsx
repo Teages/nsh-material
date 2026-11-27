@@ -9,8 +9,8 @@
  * override reaching a consumer is the token core's contract
  * (`tests/foundation/component-tokens.test.tsx`, `comp-tokens-direct.test.tsx`),
  * the addresses are guarded by `tests/foundation/token-naming.test.tsx`, and the
- * painted pixels stay with `tools/catalog-visual.mts`. Behavior runs on the real
- * components in `tests/fixtures/snackbar.tsx` (surfaces are
+ * painted pixels are `screenshots/`'s to show, not asserted. Behavior runs
+ * on the real components in `tests/fixtures/snackbar.tsx` (surfaces are
  * root-hosted).
  */
 
@@ -146,7 +146,7 @@ test('actionOnNewLine: action and dismiss move to their own end-aligned row and 
   await app.press('id:sb-open-newline')
   await app.waitFor('id:sb-newline')
   // The third-line anatomy container is the observable (the visual
-  // arrangement stays with catalog-visual).
+  // arrangement is `screenshots/`'s to show).
   expect(app.shows('id:sb-newline-action-row')).toBe(true)
   expect(app.texts()).toContain('Photo archived')
   await app.press('id:sb-newline-action')

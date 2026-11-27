@@ -13,7 +13,7 @@
  * positive control before any disabled assertion (false-pass guard), the
  * disabled rejection, the scrollable/leading/badge compositions, the
  * indicator-length math, the focus-outline channel and the custom-indicator
- * slot. Painted pixels stay with `tools/catalog-visual.mts`.
+ * slot. Painted pixels are `screenshots/`'s to show, not asserted.
  */
 
 import type { TabsTokenTrees } from '../../../src/components/tabs'

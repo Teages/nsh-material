@@ -64,14 +64,16 @@ Coordinator plan + shared contract for all worker agents. Read this file fully b
 > 2. **A standalone engine harness is a hypothesis, not verification**:
 >   the same style tree solved exactly in a bare taffy harness
 >   disagreed with the real packaged app until a second call-site bug
->   (pressedIndex) was found — runtime/visual contracts close only on
->   the packaged-build CDP probe (light AND dark), never on harness
->   green alone.
-> 3. **Headless layout is unreadable**: `nsh/test` exposes no bounds
->   reads — geometry asserts are resolver/data pins headlessly and
->   CDP-computed-styles probes for real layout. The web platform
->   encodes only View testIDs as `data-testid` (`op_vp`) — probe-read
->   captions must sit on Views.
+>   (pressedIndex) was found — an engine ruling closes on the real app
+>   (light AND dark), never on harness green alone.
+> 3. **The test API reads what the app set, not what a host paints**:
+>   `nsh/test` exposes `app.layout` (bounds), `app.accessibility` (role,
+>   name and state) and `app.viewStyle` (the last style the app set — an
+>   animation reads as its end value), and a real host
+>   (`nsh test --target macos|linux|windows|ios|android|web`) adds
+>   `app.screenshot()`. So a geometry/state question is an assertion in a
+>   suite, and a composited frame or a painted pixel is evidence a human
+>   reads in `screenshots/` — never a checked-in probe script.
 > 4. **Style keys are whitelisted**: only keys present in nsh-core's
 >   `style.rs` whitelist reach the DOM — invented keys (e.g. a
 >   `topLeft` corner family) log "unsupported style property" at
@@ -339,14 +341,10 @@ that per-row `fontRole`, so a `brand` override changes only the brand rows
 while `plain` changes only the plain rows. Weights stay per-row (`sys.typescale.*.weight`,
 androidx's `TypefaceTokens.Weight*`) instead of a second ref weight layer.
 This repo's headless `spanStyle` exposes no font family, so the resolving
-style (`typeStyleFrom(md, role).fontFamily`) is pinned by the headless suite and the
-rendered face by `tools/typeface-motion-probe.mts`: a real web host mounts two
-Texts on the brand/plain rows, reads the DOM's computed `font-family` and text
-width, and compares that width with a canvas measurement of the same computed
-font. That probe also flips `ref.typeface` after mount and observes the same
-elements change face (Times New Roman vs Courier New metrics, checked against
-the screenshot). AppKit/GTK native font painting is NOT covered by it; it
-stays a recorded boundary, not a claim.
+style (`typeStyleFrom(md, role).fontFamily`) is pinned by the headless suite;
+what a host renders is `screenshots/`'s to show — a native AppKit capture
+carries the face, its fallback chain and the glyph metrics, for a human to
+compare. Native font painting is evidence, not an assertion.
 
 **The focus-indicator rows carry the hub's keyboard focus ring.**
 `md.sys.state.focusIndicator.{thickness,outerOffset,innerOffset}` hold the
@@ -368,8 +366,10 @@ alone. So: the focus **state layer** goes on `focusStyle`, the **ring** on
 `focusVisibleStyle` (or the `focus-visible:` class), and the resting `style`
 paints no ring at all. A ring on `focusStyle` or on the resting style rings
 after a mouse click — the menu row, the drawer destination and the FAB's
-open-pass focus were exactly that. `tools/probe-menu-a11y.mts` asserts it in
-the live DOM (pointer open: no ring; first key: ring).
+open-pass focus were exactly that. The rule is guarded by
+`no-restricted-syntax` in `eslint.config.mjs`; whether the engine reports
+`focus-visible` for a given focus is nsh's contract (`focus_shows` in the
+core), not re-probed here.
 
 The one exception is a frame that is not itself a stop (a state-layer
 overlay, the web face of a chip or checkbox, a segmented shell): it cannot

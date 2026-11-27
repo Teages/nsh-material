@@ -17,15 +17,17 @@
   "scripts": {
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "typecheck": "tsc -p tools --noEmit && pnpm check:library && pnpm check:catalog && pnpm check:example",
+    "typecheck": "pnpm check:library && pnpm check:catalog && pnpm check:example && pnpm check:screenshots",
     "check:library": "nsh check tests",
     "check:catalog": "nsh check playground/App.tsx",
     "check:example": "nsh check examples/todo/App.tsx",
+    "check:screenshots": "nsh check screenshots",
     "test": "pnpm test:library && pnpm test:catalog",
     "test:library": "nsh test tests",
     "test:catalog": "nsh test playground",
     "dev": "nsh dev playground/App.tsx",
-    "dev:todo": "nsh dev examples/todo/App.tsx"
+    "dev:todo": "nsh dev examples/todo/App.tsx",
+    "screenshots": "mkdir -p artifacts/screenshots && nsh test screenshots --target macos"
   },
   "devDependencies": {
     "@antfu/eslint-config": "^10.0.0",

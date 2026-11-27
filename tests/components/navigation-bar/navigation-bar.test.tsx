@@ -14,7 +14,7 @@
  * an ENABLED positive control before the disabled assertion (false-pass
  * guard), the badge slot, `alwaysShowLabel`'s label mount/unmount cycle, the
  * centered arrangement math and the horizontal item set's always-show-labels
- * rule. Painted pixels stay with `tools/catalog-visual.mts`.
+ * rule. Painted pixels are `screenshots/`'s to show, not asserted.
  */
 
 import { expect, open, test } from 'nsh/test'
