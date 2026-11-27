@@ -1,6 +1,5 @@
 /**
- * DateRangePicker — the keyboard table, the month/year dropdowns and the
- * range header.
+ * DateRangePicker — the keyboard table and its two dropdown triggers.
  *
  * The keyboard table is the one date-pickers/accessibility.md §Keyboard
  * navigation publishes (Page up/down = the same date the next/previous
@@ -10,7 +9,14 @@
  * keyboard.ts) and its own suite pins the same table, so this suite pins what
  * is RANGE-specific: one Tab stop for the grid, the endpoint activation
  * (Enter/Space through the range state machine) and the two dropdown
- * triggers.
+ * triggers. Every case walks from the first Tab stop, which the fixture puts
+ * on the picker itself — the playground's bar takes those stops.
+ *
+ * What the range picker's other prop combinations do — the menu rows that only
+ * navigate the shown window, their min/max gating, the header contract — is
+ * `./date-range-picker-playground.test.tsx`'s, driven through the date-pickers
+ * playground. The modal range dialog, which the playground does not carry, is
+ * `./date-range-picker-modal.test.tsx`'s.
  *
  * The dropdown/header ROWS are declared in `./tokens.ts`; the row addresses
  * are guarded globally by tests/foundation/token-naming.test.tsx, so nothing
@@ -88,55 +94,4 @@ test('keyboard: Shift+Y focuses the year dropdown trigger', async () => {
   await app.waitFor('id:fx-range-inline-year-menu')
   await app.keyboard.press('escape')
   await app.waitFor('id:fx-range-inline-year-menu', { state: 'gone' })
-})
-
-test('dropdowns: choosing a row only navigates the shown window; the selection is untouched', async () => {
-  const app = await openFixture()
-  await app.press('id:fx-range-inline-month')
-  await app.waitFor('id:fx-range-inline-month-menu')
-  // April (row 5) sits inside the panel's 320dp scroll window; the harness
-  // presses by geometry, so a row scrolled out of the window is not a target.
-  await app.press('id:fx-range-inline-month-item-3')
-  await app.waitFor('id:fx-range-inline-month-menu', { state: 'gone' })
-  await app.waitFor('id:fx-range-inline-month >> text:April')
-  expect(app.texts()).toContain('Inline: none → none')
-  await app.press('id:fx-range-inline-year')
-  await app.waitFor('id:fx-range-inline-year-menu')
-  await app.press('id:fx-range-inline-year-item-2026')
-  await app.waitFor('id:fx-range-inline-year-menu', { state: 'gone' })
-  await app.waitFor('id:fx-range-inline-year >> text:2026')
-  expect(app.texts()).toContain('Inline: none → none')
-})
-
-test('dropdowns: the month list disables the months outside the min/max window', async () => {
-  const app = await openFixture()
-  await app.press('id:fx-range-bounds-month')
-  await app.waitFor('id:fx-range-bounds-month-menu')
-  // Shown June 2025 (today, the grid has no selection); min 2025-04-10,
-  // max 2025-08-20 — March clamps out, September clamps out, the boundary
-  // months stay reachable.
-  expect(app.enabled('id:fx-range-bounds-month-item-2')).toBe(false)
-  expect(app.enabled('id:fx-range-bounds-month-item-3')).toBe(true)
-  expect(app.enabled('id:fx-range-bounds-month-item-7')).toBe(true)
-  expect(app.enabled('id:fx-range-bounds-month-item-8')).toBe(false)
-  await app.keyboard.press('escape')
-  await app.waitFor('id:fx-range-bounds-month-menu', { state: 'gone' })
-})
-
-test('headline: the start–end header is ONE element naming both ends and follows the selection', async () => {
-  const app = await openFixture()
-  // androidx DateRangePickerHeadline: `contentDescription = "$start: $verbose,
-  // $end: $verbose"` (DateRangePicker.kt:497-518) — the visible texts are
-  // hidden from assistive technologies, the row carries the composed name.
-  expect(app.texts()).toContain('Trip dates')
-  expect(app.shows('role:text[Start date: No start date selected, End date: No end date selected]')).toBe(true)
-  // The visible placeholders draw (androidx's Start date / End date texts).
-  expect(app.texts()).toContain('Start date')
-  expect(app.texts()).toContain('End date')
-  await app.press('id:fx-range-inline-day-2025-06-15')
-  await app.waitFor('text:Inline: 2025-06-15 → none')
-  expect(app.shows('role:text[Start date: June 15, 2025, End date: No end date selected]')).toBe(true)
-  await app.press('id:fx-range-inline-day-2025-06-18')
-  await app.waitFor('text:Inline: 2025-06-15 → 2025-06-18')
-  expect(app.shows('role:text[Start date: June 15, 2025, End date: June 18, 2025]')).toBe(true)
 })

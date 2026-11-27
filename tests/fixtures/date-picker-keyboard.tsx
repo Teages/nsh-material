@@ -1,8 +1,9 @@
 /**
- * Focus order and the two date-entry modes: a minimal app for the date-picker
- * keyboard table, the month/year dropdowns, the modal edit switch and the
- * docked field. Kept separate from library.tsx so the Tab walk starts on the
- * picker instead of traversing the whole component catalog.
+ * Focus order for the date-picker keyboard table: one picker, so the Tab walk
+ * starts on it (month button, year, previous, next, then the grid's single day
+ * stop) instead of traversing the whole component catalog.
+ * What the pickers' other prop combinations do is the playground's
+ * (tests/components/date-picker/date-picker-playground.test.tsx).
  *
  * References:
  * - .agents/skills/material-design/references/components/date-pickers/
@@ -10,7 +11,7 @@
  */
 
 import { mount, Scroll, signal, Text, View } from 'nsh'
-import { DatePicker, DatePickerDialog, formatLongISO, isoOf, parseISODate } from '../../src/index'
+import { DatePicker, formatLongISO, isoOf, parseISODate } from '../../src/index'
 import { BaselineTheme } from './test-theme'
 
 function caption(label: string, value: string | undefined): string {
@@ -22,9 +23,6 @@ function caption(label: string, value: string | undefined): string {
 
 function FixtureApp() {
   const gridValue = signal<string | undefined>('2025-06-15')
-  const fieldValue = signal<string | undefined>(undefined)
-  const dialogOpen = signal(false)
-  const dialogValue = signal<string | undefined>('2025-06-15')
 
   return (
     <Scroll>
@@ -35,46 +33,6 @@ function FixtureApp() {
           testID="fx-key-grid"
         />
         <Text testID="fx-key-grid-caption">{caption('Picked', gridValue())}</Text>
-
-        <DatePicker
-          value={gridValue()}
-          onChange={iso => gridValue.set(iso)}
-          min="2025-03-10"
-          max="2025-09-20"
-          testID="fx-key-bounds"
-        />
-
-        <DatePicker
-          value={fieldValue()}
-          onChange={iso => fieldValue.set(iso)}
-          field={{ label: 'Event date' }}
-          testID="fx-key-field"
-        />
-        <Text testID="fx-key-field-caption">{caption('Field', fieldValue())}</Text>
-
-        <View
-          role="button"
-          onPress={() => dialogOpen.set(true)}
-          accessibilityLabel="Open date dialog"
-          testID="fx-key-dialog-open"
-        >
-          <Text>Open</Text>
-        </View>
-        <DatePickerDialog
-          open={dialogOpen()}
-          onDismiss={() => dialogOpen.set(false)}
-          value={dialogValue()}
-          onChange={iso => dialogValue.set(iso)}
-          min="2024-01-01"
-          max="2026-12-31"
-          headline="Select date"
-          confirm={{
-            label: 'OK',
-            onPress: () => dialogOpen.set(false),
-          }}
-          testID="fx-key-dialog"
-        />
-        <Text testID="fx-key-dialog-caption">{caption('Committed', dialogValue())}</Text>
       </View>
     </Scroll>
   )

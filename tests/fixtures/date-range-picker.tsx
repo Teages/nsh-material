@@ -4,7 +4,9 @@
  * dialog with its mode switch, two manual-entry fields, confirm and dismiss.
  * Kept out of library.tsx so the Tab walk starts on the picker instead of
  * traversing the whole component catalog (the date-picker-keyboard.tsx
- * precedent).
+ * precedent). What the range picker's other prop combinations do is the
+ * playground's
+ * (tests/components/date-range-picker/date-range-picker-playground.test.tsx).
  *
  * References:
  * - .agents/skills/material-design/references/components/date-pickers/
@@ -30,8 +32,6 @@ function caption(label: string, start: string | undefined, end: string | undefin
 function FixtureApp() {
   const rangeStart = signal<string | undefined>(undefined)
   const rangeEnd = signal<string | undefined>(undefined)
-  const boundsStart = signal<string | undefined>(undefined)
-  const boundsEnd = signal<string | undefined>(undefined)
   const dialogOpen = signal(false)
   const dialogStart = signal<string | undefined>('2025-06-10')
   const dialogEnd = signal<string | undefined>('2025-06-20')
@@ -56,28 +56,9 @@ function FixtureApp() {
         </Text>
 
         {/* The in-place menu panel hangs up to 320dp below its nav row; the
-            spacer keeps the next picker's controls outside that panel so a
-            press on a menu row lands on the row the panel draws (the harness
-            presses by geometry). */}
+            spacer keeps the modal trigger outside that panel so a press on it
+            lands on the trigger (the harness presses by geometry). */}
         <View style={{ height: 340 }} />
-
-        {/* A bounded inline grid: the month menu must disable the months
-            outside [min, max]'s window. */}
-        <DateRangePicker
-          start={boundsStart()}
-          end={boundsEnd()}
-          onChange={({ start, end }) => {
-            boundsStart.set(start)
-            boundsEnd.set(end)
-          }}
-          min="2025-04-10"
-          max="2025-08-20"
-          header={false}
-          testID="fx-range-bounds"
-        />
-        <Text testID="fx-range-bounds-caption">
-          {caption('Bounds', boundsStart(), boundsEnd())}
-        </Text>
 
         {/* The modal dialog with confirm + dismiss. */}
         <View
