@@ -1,12 +1,15 @@
 /**
- * Test fixture for tests/components/chip/chip.test.tsx — mirrors tests/fixtures/checkbox.tsx: the
- * four chip token sets (assist / filter / input / suggestion) across selection,
- * elevation, disabled and delete states, plus the badge rows (dot / pill / cap /
- * visibility).
+ * Test fixture for tests/components/chip/chip.test.tsx and
+ * tests/components/badge/badge.test.tsx — what the chips and badges
+ * playgrounds cannot hold: the chips' keyboard paths (a focused removable
+ * input chip, a group's roving focus and its wrap), the element slots (the
+ * input chip's avatar against its icon), the remove-only anatomy, the corner a
+ * mounted chip morphs to, and the two caller-owned toggles a wrapped and a
+ * host-pinned badge follow, plus the caller's own `accessibilityLabel`.
  *
- * Colours and typography are DECLARED in the component's `tokens.ts` and
- * resolved by the token suite; this fixture renders behavior only (no probe
- * Texts). Painted pixels are `screenshots/`'s to show, not asserted.
+ * The prop combinations are driven through the playgrounds
+ * (tests/components/chip/chip-playground.test.tsx and
+ * tests/components/badge/badge-playground.test.tsx).
  */
 
 import type { ViewRef } from 'nsh'
@@ -24,7 +27,6 @@ import {
   CHIP_SHAPES,
   chipContainer,
   ChipGroup,
-  chipIconSize,
   chipShape,
 
   FILTER_CHIP_TOKEN_NAME,
@@ -40,13 +42,6 @@ import {
 } from '../../src/index'
 import { BaselineTheme } from './test-theme'
 
-/**
- * A text probe for one resolved color (spanStyle reads it via
- * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
- * span backgroundColor is a dead mechanism headlessly). Typed as the
- * consuming `TextStyle["color"]` — the resolvers may hand through an
- * `AnimatedNode` theme override.
- */
 /** A caption prefixed with its row id so assertions cannot cross rows. */
 function Caption(props: { id: string, text: string }) {
   return (
@@ -57,36 +52,25 @@ function Caption(props: { id: string, text: string }) {
 }
 
 function ChipDemoApp() {
-  // The probes read the same FOUR component-token trees the component does
-  // (one registration namespace per hub set; defaults live in the definitions).
+  // The shape captions read the same FOUR component-token trees the component
+  // does (one registration namespace per hub set; defaults live in the
+  // definitions).
   const trees: ChipTokenTrees = {
     assist: useCompTokens<AssistChipTokenContract>(ASSIST_CHIP_TOKEN_NAME, ASSIST_CHIP_TOKENS),
     filter: useCompTokens<FilterChipTokenContract>(FILTER_CHIP_TOKEN_NAME, FILTER_CHIP_TOKENS),
     input: useCompTokens<InputChipTokenContract>(INPUT_CHIP_TOKEN_NAME, INPUT_CHIP_TOKENS),
-    suggestion: useCompTokens<SuggestionChipTokenContract>(
-      SUGGESTION_CHIP_TOKEN_NAME,
-      SUGGESTION_CHIP_TOKENS,
-    ),
+    suggestion: useCompTokens<SuggestionChipTokenContract>(SUGGESTION_CHIP_TOKEN_NAME, SUGGESTION_CHIP_TOKENS),
   }
   // The reading scope the shape ladder resolves its corner tokens in.
   const md = useMaterialTheme()
   const filterContainer = chipContainer(trees, 'filter')
   const inputContainer = chipContainer(trees, 'input')
-  // The 18dp icon rows the captions/geometry read (assist + input families).
-  const assistIcon = chipIconSize(trees, 'assist')
-  const inputIcon = chipIconSize(trees, 'input')
   // Behavior signals (REAL components drive these).
-  const assistTaps = signal(0)
-  const suggestionTaps = signal(0)
-  const filterSel = signal(false)
-  const filterIconSel = signal(false)
   const morphFilterSel = signal(false)
   const morphInputSel = signal(false)
   const inputTaps = signal(0)
   const removed = signal(0)
-  const elementTaps = signal(0)
-  // Badge visibility demos: each press clears/restores the count — one through
-  // a wrapped anchor, one through a host's pin slot.
+  // The two caller-owned toggles a wrapped and a host-pinned badge follow.
   const bellCount = signal(3)
   const pinnedCount = signal(42)
   // Keyboard / group demos: the focused-chip captions, the group selection,
@@ -117,43 +101,27 @@ function ChipDemoApp() {
         alignItems: 'flex-start',
       }}
       >
-        {/* ── Behavior on REAL components (captions track state) ─────── */}
+        {/* Input chip with both handlers: the ✕ removes without pressing
+            the chip (the innermost-pressable rule; fx-chip contract). */}
         <Chip
-          variant="assist"
-          label="Assist"
-          testID="chip-assist"
-          ref={node => (assistChipNode = node)}
-          onPress={() => assistTaps.update(n => n + 1)}
+          variant="input"
+          label="ada@example.com"
+          testID="chip-input"
+          ref={node => (inputChipNode = node)}
+          onPress={() => inputTaps.update(n => n + 1)}
+          onDelete={() => removed.update(n => n + 1)}
         />
-        <Caption id="assist" text={`taps ${assistTaps()}`} />
+        <Caption id="input" text={`taps ${inputTaps()} · removed ${removed()}`} />
 
+        {/* Input chip with ONLY remove: the whole chip is the one focusable
+            element (chips/accessibility.md); the ✕ is visual. */}
         <Chip
-          variant="suggestion"
-          label="Suggestion"
-          testID="chip-suggestion"
-          onPress={() => suggestionTaps.update(n => n + 1)}
+          variant="input"
+          label="only@example.com"
+          testID="chip-input-only"
+          ref={node => (inputOnlyNode = node)}
+          onDelete={() => removed.update(n => n + 1)}
         />
-        <Caption id="suggestion" text={`taps ${suggestionTaps()}`} />
-
-        <Chip
-          variant="filter"
-          label="Filter"
-          selected={filterSel()}
-          testID="chip-filter"
-          onPress={() => filterSel.set(!filterSel())}
-        />
-        <Caption id="filter" text={`selected ${filterSel()}`} />
-
-        {/* Name-icon filter: the leading slot swaps to the check when selected. */}
-        <Chip
-          variant="filter"
-          label="Wifi"
-          icon="settings"
-          selected={filterIconSel()}
-          testID="chip-filter-icon"
-          onPress={() => filterIconSel.set(!filterIconSel())}
-        />
-        <Caption id="filter-icon" text={`selected ${filterIconSel()}`} />
 
         {/* Opt-in corner morphing (androidx ChipShapes): filter + input
             apply the 12dp/16dp/8dp ladder; the caption prints the target. */}
@@ -194,67 +162,6 @@ function ChipDemoApp() {
           }, inputContainer).radius}`}
         />
 
-        {/* Input chip with both handlers: the ✕ removes without pressing
-            the chip (the innermost-pressable rule; fx-chip contract). */}
-        <Chip
-          variant="input"
-          label="ada@example.com"
-          testID="chip-input"
-          ref={node => (inputChipNode = node)}
-          onPress={() => inputTaps.update(n => n + 1)}
-          onDelete={() => removed.update(n => n + 1)}
-        />
-        <Caption id="input" text={`taps ${inputTaps()} · removed ${removed()}`} />
-
-        {/* Input chip with ONLY remove: the whole chip is the one focusable
-            element (chips/accessibility.md); the ✕ is visual. */}
-        <Chip
-          variant="input"
-          label="only@example.com"
-          testID="chip-input-only"
-          ref={node => (inputOnlyNode = node)}
-          onDelete={() => removed.update(n => n + 1)}
-        />
-
-        {/* Element icon (the escape hatch — owns its own size/color). */}
-        <Chip
-          variant="assist"
-          label="Element"
-          icon={(
-            <View style={{
-              width: 8,
-              height: 8,
-              borderRadius: 4,
-              backgroundColor: '#000000',
-            }}
-            />
-          )}
-          testID="chip-element"
-          onPress={() => elementTaps.update(n => n + 1)}
-        />
-        <Caption id="element" text={`taps ${elementTaps()}`} />
-
-        {/* Elevated form (assist): surface-container-low + L1 shadow, no outline. */}
-        <Chip variant="assist" label="Elevated" elevated testID="chip-elevated" />
-
-        {/* Disabled rows: presses gated; the filter mounts selected-disabled
-            (its container fills on-surface @0.12), the input keeps its ✕. */}
-        <Chip variant="assist" label="Off assist" disabled testID="chip-off-assist" />
-        <Chip
-          variant="filter"
-          label="Off filter"
-          selected
-          disabled
-          testID="chip-off-filter"
-        />
-        <Chip
-          variant="input"
-          label="off@example.com"
-          disabled
-          testID="chip-off-input"
-          onDelete={() => removed.update(n => n + 1000)}
-        />
-
         {/* ── The input chip's avatar (md.comp.input-chip.with-avatar.*) ─ */}
         {/* The caller's element is sized/clipped by the family to the 24dp
             full-corner slot and takes precedence over a leading icon
@@ -278,7 +185,6 @@ function ChipDemoApp() {
           label="Avatar ignored"
           avatar={<Text>AVATAR-ASSIST</Text>}
           testID="chip-avatar-assist"
-          onPress={() => assistTaps.update(n => n + 1)}
         />
 
         {/* ── Backspace/Delete on a focused removable input chip ─────── */}
@@ -298,6 +204,15 @@ function ChipDemoApp() {
             <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>Focus filter remove</Text>
           </View>
         </View>
+        {/* A pressable non-input chip: the key path must not fire here, so a
+            press would move the remove counter. */}
+        <Chip
+          variant="assist"
+          label="Assist"
+          testID="chip-assist"
+          ref={node => (assistChipNode = node)}
+          onPress={() => removed.update(n => n + 5)}
+        />
         {/* A non-input removable chip: the hub's remove row is input-only, so
             Backspace must not fire here (its onDelete bumps by 10). */}
         <Chip
@@ -436,32 +351,13 @@ function ChipDemoApp() {
         />
         <Caption id="group-wrap" text={`wrap focus ${wrapFocus()}`} />
 
-        {/* ── Resolver probes — the assist/suggestion sets ───────────── */}
-        {/* The recorded borrow: a selected assist chip resolves the FILTER
-            selected rows (secondary-container / on-secondary-container). */}
-
-        {/* ── Resolver probes — the filter set (incl. the swapped
-            pressed rows) ────────────────────────────────────────────── */}
-        {/* The selected chip's flat HOVER composite (state layer over the
-            secondary-container fill — what the host's hoverStyle paints). */}
-
-        {/* ── Resolver probes — the input set (its own selected rows) ── */}
-
-        {/* ── Resolver probes — the disabled rows ────────────────────── */}
-
-        {/* ── Badge probes + rows ────────────────────────────────────── */}
-        {/* Token geometry read through the same trees the component binds:
-            the 32dp container, the 18dp icon rows. */}
-        <Caption id="geometry" text={`h ${chipContainer(trees, 'assist').height} · assist icon ${assistIcon} · input icon ${inputIcon}`} />
-
+        {/* ── The caller's own badges ────────────────────────────────── */}
+        {/* `accessibilityLabel` is an accessibility-only prop, so no playground
+            knob carries it: the caller's wording wins over the dot's phrase and
+            over a label. */}
         <View style={{ flexDirection: 'row', columnGap: 16, alignItems: 'center' }}>
-          {/* Standalone: dot (no count), pill, 0 hidden, showZero, cap. */}
-          <Badge testID="badge-dot" />
-          <Badge count={7} testID="badge-pill" />
-          <Badge count={0} testID="badge-zero" />
-          <Badge count={0} showZero testID="badge-show-zero" />
           <Badge count={5} dot accessibilityLabel="5 unread alerts" testID="badge-forced-dot" />
-          <Badge count={150} testID="badge-cap" />
+          <Badge label="New" accessibilityLabel="3 new items" testID="badge-label-a11y" />
           {/* Wrapped: the anchor press clears/restores the count. */}
           <Badge count={bellCount()} testID="badge-wrapped">
             <View
@@ -478,20 +374,6 @@ function ChipDemoApp() {
               }}
             />
           </Badge>
-        </View>
-        {/* The four-character cap and the text label (badges/overview.md
-            "Limit content to four characters, including a +", "Can contain
-            labels or numbers"): 999 prints as is, 1000 caps to "999+", a label
-            makes the large pill on its own and wins over a count, and a forced
-            dot draws no text. */}
-        <View style={{ flexDirection: 'row', columnGap: 16, alignItems: 'center' }}>
-          <Badge count={999} testID="badge-cap-999" />
-          <Badge count={1000} testID="badge-cap-over" />
-          <Badge label="New" testID="badge-label" />
-          <Badge label="New" count={7} testID="badge-label-count" />
-          <Badge label="New" accessibilityLabel="3 new items" testID="badge-label-a11y" />
-          <Badge dot label="New" testID="badge-dot-label" />
-          <Badge label="" count={0} testID="badge-label-empty" />
         </View>
         <Caption id="bell" text={`count ${bellCount()}`} />
         {/* Pinned by a host slot (the navigation chrome's own placement): the

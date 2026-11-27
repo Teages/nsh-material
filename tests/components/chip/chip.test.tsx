@@ -1,6 +1,6 @@
 /**
- * Chip — press/selection/delete behavior, the shape ladder and the shape
- * motion, plus the two pure geometry helpers.
+ * Chip — the shape ladder and its motion, the keyboard paths, the element
+ * slots, and the pure resolvers the renderer consumes.
  *
  * The four hub sets' color, typography and container rows are DECLARED in
  * `./tokens.ts` and consumed by `chipColors`/`chipContainer`; that declaration
@@ -12,10 +12,14 @@
  * `tests/foundation/token-naming.test.tsx` (which already enumerates all four
  * namespaces). Painted pixels are `screenshots/`'s to show, not asserted.
  *
- * What is left is what a declaration cannot answer: which press reports what,
- * the filter/input selection cycle, ✕ delete routing, disabled gating, the
- * androidx shape ladder's precedence, the fastSpatial shape transition, the
- * hit-slop math and the focus-indicator mapping.
+ * What is left is what a declaration cannot answer: the androidx shape
+ * ladder's precedence and motion, the corner a mounted chip morphs to, the
+ * keyboard paths (the Backspace/Delete binding and its gates, the group's
+ * roving focus and its wrap), the avatar and icon element slots, the
+ * remove-only anatomy, the hit-slop math and the focus-indicator mapping. The
+ * prop combinations (press routing, the selection cycle, ✕ delete routing,
+ * disabled gating, the roles and the platform press branches) are
+ * `./chip-playground.test.tsx`'s.
  *
  * The BADGE has its own suite (`../badge/badge.test.tsx`): both components
  * share the chip fixture (`tests/fixtures/chip.tsx`) but not a
@@ -82,83 +86,14 @@ function shapeOf(state: Omit<Parameters<typeof chipShape>[1], 'md'>) {
   return chipShape(MD, state, CONTAINER[(state.variant ?? 'assist') as keyof typeof CONTAINER])
 }
 
-test('press cycle: assist and suggestion chips report every press (the controls report before any gating test)', async () => {
+test('a11y: a remove-only input chip is ONE button, named Remove {content}', async () => {
+  // With no press action the whole chip is the single focusable element
+  // (chips/accessibility.md) and the visual ✕ has no button role of its own.
+  // The playground always wires `onPress`, so this anatomy stays here.
   const app = await open('../../fixtures/chip.tsx', { clock: {} })
-  expect(app.texts()).toContain('assist: taps 0')
-  expect(app.texts()).toContain('suggestion: taps 0')
-  await app.press('id:chip-assist')
-  await app.waitFor('text:assist: taps 1')
-  await app.press('id:chip-assist')
-  await app.waitFor('text:assist: taps 2')
-  await app.press('id:chip-suggestion')
-  await app.waitFor('text:suggestion: taps 1')
-})
-
-test('filter chip: presses toggle the selection (bare and name-icon rows)', async () => {
-  const app = await open('../../fixtures/chip.tsx', { clock: {} })
-  expect(app.texts()).toContain('filter: selected false')
-  await app.press('id:chip-filter')
-  await app.waitFor('text:filter: selected true')
-  await app.press('id:chip-filter')
-  await app.waitFor('text:filter: selected false')
-  // The name-icon filter shares the toggle (its leading slot swaps to the
-  // check while selected — that swap is an Animated value the headless API
-  // cannot read and a Canvas glyph no span records).
-  await app.press('id:chip-filter-icon')
-  await app.waitFor('text:filter-icon: selected true')
-  await app.press('id:chip-filter-icon')
-  await app.waitFor('text:filter-icon: selected false')
-})
-
-test('input chip delete: the ✕ fires onDelete WITHOUT the chip\'s onPress (innermost pressable wins)', async () => {
-  const app = await open('../../fixtures/chip.tsx', { clock: {} })
-  expect(app.texts()).toContain('input: taps 0 · removed 0')
-  // The chip body reports its own press…
-  await app.press('id:chip-input')
-  await app.waitFor('text:input: taps 1 · removed 0')
-  // …the ✕ reports ONLY onDelete (the fx-chip contract).
-  await app.press('id:chip-input-delete')
-  await app.waitFor('text:input: taps 1 · removed 1')
-  await app.press('id:chip-input-delete')
-  await app.waitFor('text:input: taps 1 · removed 2')
-})
-
-test('a11y: selectable chips are checkboxes; remove-only is one button; two actions are two elements', async () => {
-  const app = await open('../../fixtures/chip.tsx', { clock: {} })
-  // Filter and input are the selectable sets → checkbox, not button/pressed.
-  expect(app.shows('role:checkbox[Filter]')).toBe(true)
-  expect(app.shows('role:checkbox[Wifi]')).toBe(true)
-  expect(app.shows('role:checkbox[ada@example.com]')).toBe(true)
-  // A disabled selected filter is still a checkbox, unavailable.
-  expect(app.shows('role:checkbox[Off filter]')).toBe(true)
-  expect(app.enabled('id:chip-off-filter')).toBe(false)
-  // Assist and suggestion are plain action buttons.
-  expect(app.shows('role:button[Assist]')).toBe(true)
-  expect(app.shows('role:button[Suggestion]')).toBe(true)
-  // Two actions: the body checkbox and a separate "Remove {content}" button.
-  expect(app.count('role:checkbox[ada@example.com]')).toBe(1)
-  expect(app.count('role:button[Remove ada@example.com]')).toBe(1)
-  // Remove-only: the whole chip is the one button named Remove {content};
-  // the visual ✕ has no button role of its own.
   expect(app.count('role:button[Remove only@example.com]')).toBe(1)
   await app.press('id:chip-input-only')
   await app.waitFor('text:input: taps 0 · removed 1')
-})
-
-test('disabled chips reject presses across the sets (including the disabled ✕)', async () => {
-  const app = await open('../../fixtures/chip.tsx', { clock: {} })
-  for (const id of [
-    'chip-off-assist',
-    'chip-off-filter',
-    'chip-off-input',
-    'chip-off-input-delete',
-  ]) {
-    expect(app.enabled(id)).toBe(false)
-    await expect(() => app.press(`id:${id}`)).rejects.toThrow()
-  }
-  // The counters never moved (the disabled input's delete bumps by 1000 —
-  // a leak would be unmistakable).
-  expect(app.texts()).toContain('input: taps 0 · removed 0')
 })
 
 test('input avatar: the with-avatar slot takes precedence over the icon and the icon slot still works', async () => {
@@ -256,23 +191,6 @@ test('ChipGroup wrap=true: the arrows wrap past the ends', async () => {
   await app.waitFor('text:group-wrap: wrap focus w2')
   await app.keyboard.press('right')
   await app.waitFor('text:group-wrap: wrap focus w1')
-})
-
-test('platform branches: android (native ripple) and web (ink) press, delete and hover without error', async () => {
-  const android = await open('../../fixtures/chip.tsx', { clock: {}, platform: 'android' })
-  await android.press('id:chip-filter')
-  await android.waitFor('text:filter: selected true')
-  await android.press('id:chip-input-delete')
-  await android.waitFor('text:input: taps 0 · removed 1')
-
-  const web = await open('../../fixtures/chip.tsx', { clock: {}, platform: 'web' })
-  await web.press('id:chip-assist')
-  await web.waitFor('text:assist: taps 1')
-  await web.press('id:chip-input-delete')
-  await web.waitFor('text:input: taps 0 · removed 1')
-  // The hover paths (state layers + ink origin tracking) must not throw.
-  await web.hover('id:chip-assist')
-  await web.hover('id:chip-filter')
 })
 
 test('shape resolver: pressed wins over selected, and an omitted pressedShape falls back to selectedShape', () => {
