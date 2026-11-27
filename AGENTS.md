@@ -58,7 +58,7 @@ The library has **no runtime npm dependencies**: imports like `nsh` and `nsh/tes
 ## Commands
 
 ```sh
-pnpm lint           # ESLint (antfu config); `pnpm lint:fix` to autofix
+pnpm lint           # ESLint (antfu config); `pnpm fmt` to autofix and format
 pnpm install        # root tooling only (ESLint, TypeScript, VitePress); nsh needs no node_modules
 pnpm typecheck      # `nsh check tests`, `nsh check playgrounds`, `nsh check examples/todo/App.tsx`, `nsh check screenshots`
 pnpm test           # `nsh test tests`, then `nsh test playgrounds`

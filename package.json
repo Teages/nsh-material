@@ -15,8 +15,8 @@
     }
   },
   "scripts": {
-    "lint": "eslint .",
-    "lint:fix": "eslint . --fix",
+    "lint": "eslint",
+    "fmt": "eslint --fix",
     "typecheck": "pnpm check:library && pnpm check:playgrounds && pnpm check:example && pnpm check:screenshots",
     "check:library": "nsh check tests",
     "check:playgrounds": "nsh check playgrounds",
