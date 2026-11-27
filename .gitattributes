@@ -1,18 +1,24 @@
 # What `nsh add github:Teages/nsh-md3e` installs is the git archive of a tag
 # (`git archive` honours `export-ignore`): the nshm is the repository root, its
 # code is `src/`, and everything else here is development-only.
-/playground export-ignore
-/tools export-ignore
-/issues export-ignore
-/tests export-ignore
-/examples export-ignore
-/package.json export-ignore
-/pnpm-lock.yaml export-ignore
-/tsconfig.json export-ignore
-/eslint.config.mjs export-ignore
-/AGENTS.md export-ignore
-/skills-lock.json export-ignore
 /.agents export-ignore
+/docs export-ignore
+/examples export-ignore
+/issues export-ignore
+/playground export-ignore
+/screenshots export-ignore
+
+/tests export-ignore
+
 /.gitignore export-ignore
 /.gitattributes export-ignore
 /.gitmodules export-ignore
+/AGENTS.md export-ignore
+
+/package.json export-ignore
+/eslint.config.mjs export-ignore
+/pnpm-lock.yaml export-ignore
+
+/README.md export-ignore
+/skills-lock.json export-ignore
+/tsconfig.json export-ignore
