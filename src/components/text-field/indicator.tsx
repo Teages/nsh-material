@@ -26,9 +26,13 @@ export function TextFieldIndicator(props: { model: TextFieldModel }) {
         right: 0,
         height: m.colors().indicatorHeight,
         backgroundColor: m.colors().indicator ?? undefined,
-        transitionProperty: 'backgroundColor, height',
+        // TODO(nsh): the focused underline thickens, and `transitionProperty` has
+        // no layout group — naming `height` made the whole value invalid (the
+        // colour with it), so the thickness snaps. Remove when nsh transitions
+        // layout sizes.
+        transitionProperty: 'backgroundColor',
         ...m.transition(),
-        // The active-indicator underline grows in height — spatial.
+        // The active-indicator underline thickens — spatial.
         ...noTransitionWhenReduced(),
       }}
     />

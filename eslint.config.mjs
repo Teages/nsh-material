@@ -63,6 +63,15 @@ export default antfu({
         selector: 'JSXAttribute[name.name=/^(hoverStyle|focusStyle|activeStyle|focusWithinStyle|disabledStyle)$/] SpreadElement > CallExpression[callee.name=/[Ff]ocus(Indicator|Cue|Ring)$/]',
         message: 'A focus ring belongs in `focusVisibleStyle` (the keyboard\'s cue), never in another state style.',
       },
+      // `transitionProperty` holds CSS names the engine maps to its transition
+      // groups (colour, opacity, transform, shadow, shape, clip-path). A layout
+      // property is not one of them, and naming it makes the WHOLE value an
+      // invalid style — the colour/shape half it was bundled with goes dead too
+      // (the text-field underline's and the standard button-group's did).
+      {
+        selector: 'Property[key.name=\'transitionProperty\'] Literal[value=/(^|,\\s*)(min-|max-)?(width|height|top|right|bottom|left|margin|padding|flex|gap)(\\s*,|$)/]',
+        message: '`transitionProperty` has no layout group: name only the mapped CSS properties (color/background-color/border-color, opacity, transform, box-shadow, border-radius, border-width, clip-path) — a layout name invalidates the whole value.',
+      },
     ],
   },
 })

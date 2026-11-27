@@ -83,6 +83,15 @@ Coordinator plan + shared contract for all worker agents. Read this file fully b
 >   `borderBottomRightRadius` (style.rs:1570, applied :2570;
 >   split-button.tsx + text-field.tsx precedents). Sweep new style
 >   keys against the vendored whitelist before landing.
+> 4b. **A style VALUE can fail the same way**: `transitionProperty` holds
+>   CSS property names the engine maps to its transition groups (colour,
+>   opacity, transform, shadow, shape, clip-path). A layout property is
+>   not one of them, and the parser rejects the WHOLE value — the
+>   colour/shape half it was bundled with goes dead too (the text-field
+>   underline shipped `backgroundColor, height` and the standard
+>   button-group `…, width`, so neither animated at all, on any host).
+>   A layout size still snaps: `TODO(nsh)` sits at both sites. Guarded by
+>   `no-restricted-syntax` in `eslint.config.mjs`.
 > 5. **No test-environment-specific behavior in production components**
 >   (parent ruling, 2026-10-31): suppressing/diverting animation or
 >   layout in a headless-only branch to green tests is FORBIDDEN as a
