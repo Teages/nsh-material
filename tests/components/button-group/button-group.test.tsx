@@ -1,6 +1,6 @@
 /**
- * ConnectedButtonGroup — reporting semantics, gating and the press-expand
- * weight model.
+ * ConnectedButtonGroup — the press-expand weight model, the roving keyboard
+ * walk, the width rule and the pure geometry/radius math.
  *
  * The selected/unselected/disabled colors and the label typescale are
  * DECLARED in `./tokens.ts`; their resolution is the token suite's contract
@@ -10,13 +10,14 @@
  * core's — so this suite no longer replays `comp.buttonGroup.* → md.sys.* →
  * #hex` through label spans or `buttonGroupColors` fixture probes.
  *
- * What is left is what a declaration cannot answer: momentary action
- * reporting (single, re-firing) and multi-select toggling through the
- * expandOnPress machinery, the exported `segmentGrow` weight model, disabled
- * gating, the icon contract, the custom item (`ButtonGroupOption.content`)
- * and vertical orientation through the fixture's real demos, the
- * connected/standard geometry rows, the touch-target math and the platform
- * press-feedback branches.
+ * What is left is what a declaration cannot answer and the playground cannot
+ * hold: the exported `segmentGrow`/`standardPressWidths` weight models, the
+ * published connected/standard geometry and radius rows, the touch-target
+ * math, the roving keyboard walk (app-owned focus sinks) and the measured
+ * width rule. The prop combinations (selection reporting, multi-select
+ * toggling, gating, the icon/custom slots, the sizes, the orientation, the
+ * overflow and the platform press branches) are
+ * `./button-group-playground.test.tsx`'s.
  *
  * EXPANSION BOUNDARY: the press-expand machinery animates LAYOUT frames
  * (LayoutAnimation over flex weights) and the headless test API exposes no
@@ -47,65 +48,6 @@ import { componentTokenTree } from '../../../src/foundation/token/component-toke
 
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
-
-test('actions: single-select reports the pressed id and re-fires on repeat presses', async () => {
-  const app = await open('../../fixtures/button-group.tsx', { clock: {} })
-  expect(app.texts()).toContain('Action: cut')
-  await app.press('id:bg-single-copy')
-  await app.waitFor('text:Action: copy')
-  // A different segment replaces the reported id...
-  await app.press('id:bg-single-paste')
-  await app.waitFor('text:Action: paste')
-  // ...and pressing the CURRENT one re-fires the action (momentary
-  // action semantics, not a selection toggle).
-  await app.press('id:bg-single-paste')
-  await app.waitFor('text:Action: paste')
-})
-
-test('multiple + expandOnPress: presses toggle ids through the expand machinery', async () => {
-  const app = await open('../../fixtures/button-group.tsx', { clock: {} })
-  expect(app.texts()).toContain('Multi: 0')
-  await app.press('id:bg-multi-low')
-  await app.waitFor('text:Multi: 1')
-  await app.press('id:bg-multi-mid')
-  await app.waitFor('text:Multi: 2')
-  // Toggling a fired segment back off.
-  await app.press('id:bg-multi-low')
-  await app.waitFor('text:Multi: 1')
-})
-
-test('disabled: presses are swallowed and enabled siblings still report', async () => {
-  const app = await open('../../fixtures/button-group.tsx', { clock: {} })
-  expect(app.enabled('id:bg-disabled-days')).toBe(false)
-  await expect(() => app.press('id:bg-disabled-days')).rejects.toThrow()
-  expect(app.texts()).toContain('Pick: days')
-  expect(app.texts()).toContain('Taps: 0')
-  // Enabled segments still report.
-  await app.press('id:bg-disabled-weeks')
-  await app.waitFor('text:Pick: weeks')
-  await app.waitFor('text:Taps: 1')
-})
-
-test('icon contract: named + element icons render (Canvas) and presses land', async () => {
-  const app = await open('../../fixtures/button-group.tsx', { clock: {} })
-  // Icon slots draw on Canvas (unreadable by spanStyle) — the contract
-  // check is that they render (named AND the caller-built element) and
-  // presses still land.
-  await app.press('id:bg-icon-night')
-  await app.waitFor('text:View: night')
-  await app.press('id:bg-icon-custom')
-  await app.waitFor('text:View: custom')
-  await app.press('id:bg-icon-day')
-  await app.waitFor('text:View: day')
-})
-
-test('sm size: the 40dp group reports like the default', async () => {
-  const app = await open('../../fixtures/button-group.tsx', { clock: {} })
-  await app.press('id:bg-sm-weeks')
-  await app.waitFor('text:Scale: weeks')
-  await app.press('id:bg-sm-months')
-  await app.waitFor('text:Scale: months')
-})
 
 test('expansion weights: pressed +15% of its resting share, neighbors fund proportionally', () => {
   // The hub's 15% width multiplier over the flexBasis-0 weight model —
@@ -155,73 +97,6 @@ test('touch targets: the 40dp sm size lifts to 48 vertically (connected group �
   expect(hitSlopForTarget(56, 56)).toBe(undefined)
 })
 
-test('platforms: android (native ripple) and web (ink) both render and press', async () => {
-  const android = await open('../../fixtures/button-group.tsx', { clock: {}, platform: 'android' })
-  await android.press('id:bg-single-copy')
-  await android.waitFor('text:Action: copy')
-
-  const web = await open('../../fixtures/button-group.tsx', { clock: {}, platform: 'web' })
-  await web.press('id:bg-single-paste')
-  await web.waitFor('text:Action: paste')
-  await web.hover('id:bg-single-cut') // hover state layer path must not throw
-})
-
-test('custom item: caller content rides the managed slot and reports like any segment', async () => {
-  // Mixed common layout per the hub specs: labeled + icon-only + a caller
-  // element replacing the icon/label slots (androidx
-  // ButtonGroupScope.customItem is the content model).
-  const app = await open('../../fixtures/button-group.tsx', { clock: {} })
-  // The custom element's caller-owned Text renders (its icon draws on
-  // Canvas, unreadable by spanStyle — the icon contract boundary).
-  expect(app.texts()).toContain('3')
-  // A press on the custom item reports through the group's selection model.
-  await app.press('id:bg-custom-Shared')
-  await app.waitFor('text:Custom: Shared')
-})
-
-test('segment a11y: an icon-only option is named by its accessibilityLabel and pressable by it', async () => {
-  // An icon-only (or custom-`content`) segment carries no text of its own, so
-  // the group passes the option's accessibilityLabel to the segment's button
-  // role (button-groups/accessibility.md: label each button; icon-buttons:
-  // describe the action).
-  const app = await open('../../fixtures/button-group.tsx', { clock: {} })
-  expect(app.shows('label:Starred')).toBe(true)
-  await app.press('label:Starred')
-  await app.waitFor('text:Custom: Starred')
-})
-
-test('vertical group: stacked segments report through one selection model', async () => {
-  // The androidx kdoc ships VerticalButtonGroupSample against the connected
-  // group (body outside the snapshot); the hub's stacked-groups guidance
-  // pins the semantics: groups don't interact vertically — each segment
-  // stays its own press host. Both variants here (the resting hug stack and
-  // the definite-height expand pool) mount the real component with
-  // orientation: "vertical".
-  const app = await open('../../fixtures/button-group.tsx', { clock: {} })
-  // The resting stack reports...
-  await app.press('id:bg-vertical-Shared')
-  await app.waitFor('text:Vertical: Shared')
-  // ...and the expand pool reports through the SAME selection signal —
-  // pressing across the two stacked groups never wires one press into the
-  // other (they share the readout, not the press machinery).
-  await app.press('id:bg-vertical-expand-Starred')
-  await app.waitFor('text:Vertical: Starred')
-})
-
-test('platforms (new modes): android and web render + press the custom item and vertical group', async () => {
-  const FIXTURE = '../../fixtures/button-group.tsx'
-  const android = await open(FIXTURE, { clock: {}, platform: 'android' })
-  await android.press('id:bg-custom-Shared')
-  await android.waitFor('text:Custom: Shared')
-  await android.press('id:bg-vertical-expand-Starred')
-  await android.waitFor('text:Vertical: Starred')
-
-  const web = await open(FIXTURE, { clock: {}, platform: 'web' })
-  await web.press('id:bg-vertical-Shared')
-  await web.waitFor('text:Vertical: Shared')
-  await web.hover('id:bg-custom-All') // hover state layer path must not throw
-})
-
 test('roving: ONE Tab stop, horizontal arrows (disabled skipped, no wrap), Enter activates', async () => {
   const app = await open('../../fixtures/button-group.tsx', { clock: {}, platform: 'macos' })
   // The disabled third segment is inert and skipped by the arrows.
@@ -246,43 +121,6 @@ test('roving: ONE Tab stop, horizontal arrows (disabled skipped, no wrap), Enter
   // The group contributes exactly ONE Tab stop: the next Tab leaves it.
   await app.keyboard.press('tab')
   await app.waitFor('text:Rove: four · focus after')
-})
-
-test('standard variant: independent segments report their selection', async () => {
-  const app = await open('../../fixtures/button-group.tsx', { clock: {} })
-  expect(app.texts()).toContain('Standard: left')
-  await app.press('id:bg-standard-center')
-  await app.waitFor('text:Standard: center')
-  await app.press('id:bg-standard-right')
-  await app.waitFor('text:Standard: right')
-})
-
-test('sizes: the xs/lg/xl sets report like sm/md', async () => {
-  const app = await open('../../fixtures/button-group.tsx', { clock: {} })
-  await app.press('id:bg-xs-xs-one')
-  await app.waitFor('text:Sizes: xs-one')
-  await app.press('id:bg-lg-lg-one')
-  await app.waitFor('text:Sizes: lg-one')
-  await app.press('id:bg-xl-xl-one')
-  await app.waitFor('text:Sizes: xl-one')
-})
-
-test('overflow: the trailing options collapse into the trigger menu and keep their behavior', async () => {
-  const app = await open('../../fixtures/button-group.tsx', { clock: {} })
-  // Options from `from` onward are not segments; the trailing trigger is.
-  expect(app.shows('id:bg-overflow-a')).toBe(true)
-  expect(app.shows('id:bg-overflow-b')).toBe(true)
-  expect(app.shows('id:bg-overflow-c')).toBe(false)
-  expect(app.shows('id:bg-overflow-overflow')).toBe(true)
-  await app.press('id:bg-overflow-overflow')
-  await app.waitFor('id:bg-overflow-overflow-c')
-  // The hidden disabled option stays disabled in the menu.
-  expect(app.enabled('id:bg-overflow-overflow-d')).toBe(false)
-  await expect(() => app.press('id:bg-overflow-overflow-d')).rejects.toThrow()
-  // A menu row keeps the group's selection behavior and closes the menu.
-  await app.press('id:bg-overflow-overflow-c')
-  await app.waitFor('text:Overflow: c')
-  await app.waitFor('id:bg-overflow-overflow-c', { state: 'gone' })
 })
 
 test('width rule: the connected group spans its parent, the standard hugs its buttons', async () => {
@@ -360,10 +198,9 @@ test('standard press widths: the held button gains 15% of its width, the neighbo
   expect(standardPressWidths(widths, -1, 0.15)).toEqual([100, 100, 100])
 })
 
-// The resolver stays import-consistent with the fixture's probes (the
-// surface check guards against the exported signature drifting away from
-// what the probes bind).
-test('resolver surface: exported colors shape matches the fixture probes', () => {
+// The resolver stays import-consistent with the component's consumers (the
+// surface check guards against the exported signature drifting away).
+test('resolver surface: exported colors shape matches the resolver contract', () => {
   const tokens = componentTokenTree(BUTTON_GROUP_TOKENS, BASE, BUTTON_GROUP_TOKEN_NAME)
   const colors = buttonGroupColors({ selected: true }, tokens)
   expect(Object.keys(colors).sort()).toEqual([

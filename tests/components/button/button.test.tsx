@@ -16,11 +16,18 @@
  * controlled toggle loop, label wrapping, the `hitSlop` target math,
  * `withAlpha`/`blend`, keyboard activation, the focus ring resolver, the
  * token-tree SHAPE and override addresses the component's resolver reads, and
- * the host families' action-row projection. The prop combinations (press
- * routing, the disabled/loading gates, the icon slots, the optional-`selected`
- * role boundary, the platform press branches) are `./button-playground.test.tsx`'s.
+ * the host families' action-row projection. The Button prop combinations
+ * (press routing, the disabled/loading gates, the icon slots, the
+ * optional-`selected` role boundary, the platform press branches) are
+ * `./button-playground.test.tsx`'s; the IconButton ones (press routing, the
+ * disabled gate, the icon slots, the accessible name, the platform press
+ * branches) are `./icon-button-playground.test.tsx`'s.
  *
- * The icon-button cases open tests/fixtures/icon-button.tsx.
+ * What the IconButton's playground cannot hold stays here on
+ * tests/fixtures/icon-button.tsx: the controlled toggle loop, the
+ * caller-supplied selected icon, the measured size/width frame and its
+ * post-mount re-resolution; the tooltip cases open
+ * tests/fixtures/icon-button-tooltip.tsx.
  */
 
 import type { ComponentOverrideTree, ThemeSource } from '../../../src'
@@ -300,21 +307,6 @@ test('icon button toggle: press flips selected and reports', async () => {
   // not re-played here.
 })
 
-test('icon button disabled: presses are rejected', async () => {
-  const app = await open('../../fixtures/icon-button.tsx', { clock: {} })
-  expect(app.enabled('id:ib-disabled')).toBe(false)
-  await expect(() => app.press('id:ib-disabled')).rejects.toThrow()
-  await expect(() => app.press('id:ib-disabled-selected')).rejects.toThrow()
-  expect(app.texts()).toContain('Taps: 0')
-})
-
-test('icon button icon contract: named icons render and the button stays pressable', async () => {
-  const app = await open('../../fixtures/icon-button.tsx', { clock: {} })
-  await app.press('id:ib-filled')
-  await app.press('id:ib-outlined-selected')
-  expect(app.texts()).toContain('Taps: 2')
-})
-
 test('icon button selectedIcon: the selected toggle paints the caller asset', async () => {
   const app = await open('../../fixtures/icon-button.tsx', { clock: {} })
   expect(app.shows('id:ib-selected-icon')).toBe(false)
@@ -372,24 +364,6 @@ test('icon button tooltip: the neutral wrapper is not a second Tab stop', async 
   await app.keyboard.press('tab')
   await app.keyboard.press('space')
   await app.waitFor('text:2')
-})
-
-test('icon button accessibility: the accessibility label is surfaced and pressable', async () => {
-  const app = await open('../../fixtures/icon-button.tsx', { clock: {} })
-  expect(app.shows('label:Add to favorites')).toBe(true)
-  await app.press('label:Add to favorites')
-  await app.waitFor('text:Selected: yes')
-})
-
-test('icon buttons: android (ripple) and web platforms render and press', async () => {
-  const android = await open('../../fixtures/icon-button.tsx', { platform: 'android', clock: {} })
-  await android.press('id:ib-filled')
-  expect(android.texts()).toContain('Taps: 1')
-
-  const web = await open('../../fixtures/icon-button.tsx', { platform: 'web', clock: {} })
-  await web.press('id:ib-toggle')
-  await web.waitFor('text:Selected: yes')
-  await web.hover('id:ib-filled') // hover state layer path must not throw
 })
 
 // ─── IconButton expressive extension (size/width props)
@@ -465,15 +439,6 @@ test('icon button widths: sub-48dp narrow targets are lifted by hit-slop on BOTH
   expect(hitSlopForTarget(40, 40)).toBe(4)
   // The medium narrow form (48×56) already clears 48 on both axes.
   expect(hitSlopForTarget(48, 56)).toBe(undefined)
-})
-
-test('icon button sizes and widths: non-default configurations render and stay pressable', async () => {
-  const app = await open('../../fixtures/icon-button.tsx', { clock: {} })
-  await app.press('id:ib-size-xs')
-  await app.press('id:ib-size-lg')
-  await app.press('id:ib-width-narrow')
-  await app.press('id:ib-width-wide')
-  expect(app.texts()).toContain('Taps: 4')
 })
 
 test('icon button web target: the measured frame stays the visual size', async () => {
