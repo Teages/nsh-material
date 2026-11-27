@@ -1,12 +1,8 @@
 /**
- * TimePicker's DIAL surface (md.comp.time-picker: TimePicker,
- * SwitchableTimePicker, TimeScroll, vibrant, uncontained; the dial-mode
- * dialog). Fixture: tests/fixtures/time-picker.tsx.
- *
- * Two layers, on purpose: PURE geometry pins (no app — the angle mapping,
- * quantization, ring split and label sets must be right on their own) and
- * REAL INTERACTIONS (press a number, drag the face, toggle the mode, scroll
- * a wheel) whose results come back through the components' own captions.
+ * TimePicker's DIAL geometry: the angle mapping, the per-phase quantization,
+ * the 24h ring split and the label sets — pure functions, no app (the dial's
+ * interactions are `./time-picker-playground.test.tsx`'s, driven through
+ * `playgrounds/time-pickers/`).
  *
  * COLORS and typescales are not read here: the dial/container/display-label
  * rows are DECLARED in the family's `tokens.ts` (+ the vibrant set's resolver
@@ -16,7 +12,7 @@
  * and painted pixels are `screenshots/`'s to show, not asserted.
  */
 
-import { expect, open, test } from 'nsh/test'
+import { expect, test } from 'nsh/test'
 import {
   DIAL_METRICS,
   dialBearing,
@@ -139,149 +135,4 @@ test('dial geometry: the label sets are 12 outer hours, 12 inner hours (24h) and
   const minute30 = mins.find(l => l.value === 30)!
   expect(dialLabelSelected(minute30, 0, 32, 24)).toBe(true)
   expect(dialLabelSelected(minute30, 0, 38, 24)).toBe(false)
-})
-
-test('dial interaction: pressing a number reports it and advances hour -> minute', async () => {
-  const app = await open('../../fixtures/time-picker.tsx', { clock: {} })
-  // Seeded 09:30, hour phase. The hour numbers are all there (12 outer + 12
-  // inner on the 24h clock), each its own 48x48 target.
-  await app.waitFor('id:tp-dial-hour-7')
-  await app.waitFor('id:tp-dial-hour-19-inner')
-  expect(app.count('id:tp-dial-hour-12')).toBe(1)
-  // Press the outer 7: the value reports AND the phase advances to minutes.
-  await app.press('id:tp-dial-hour-7')
-  await app.waitFor('text:Value: 07:30 · Phase: minute')
-  // The minute ring replaced the hour rings.
-  await app.waitFor('id:tp-dial-minute-45')
-  expect(app.shows('id:tp-dial-hour-7')).toBe(false)
-  await app.press('id:tp-dial-minute-45')
-  await app.waitFor('text:Value: 07:45 · Phase: minute')
-  // The inner 24h ring reaches the PM hours. Selecting the hour phase on a
-  // display field is a focus gesture now (the field is a real text input);
-  // the headless clear focuses it.
-  await app.clear('id:tp-hour-field')
-  await app.press('id:tp-dial-hour-19-inner')
-  await app.waitFor('text:Value: 19:45 · Phase: minute')
-  // The 12 o'clock outer ring corner is midnight, the inner one noon.
-  await app.clear('id:tp-hour-field')
-  await app.press('id:tp-dial-hour-12')
-  await app.waitFor('text:Value: 00:45 · Phase: minute')
-  await app.clear('id:tp-hour-field')
-  await app.press('id:tp-dial-hour-12-inner')
-  await app.waitFor('text:Value: 12:45 · Phase: minute')
-})
-
-test('dial interaction: a drag maps the bearing on the minute phase', async () => {
-  const app = await open('../../fixtures/time-picker.tsx', { clock: {} })
-  await app.waitFor('id:tpdrag-dial')
-  // The drag starts at the middle of the face and ends 80dp away: the
-  // resulting bearing is the value, quadrant by quadrant.
-  await app.drag('id:tpdrag-dial', { x: 0, y: 80 })
-  await app.waitFor('text:Value: 00:30')
-  await app.drag('id:tpdrag-dial', { x: 80, y: 0 })
-  await app.waitFor('text:Value: 00:15')
-  await app.drag('id:tpdrag-dial', { x: -80, y: 0 })
-  await app.waitFor('text:Value: 00:45')
-  await app.drag('id:tpdrag-dial', { x: 0, y: -80 })
-  await app.waitFor('text:Value: 00:00')
-})
-
-test('dial interaction: 12h numbers keep the period, and the AM/PM column moves it', async () => {
-  const app = await open('../../fixtures/time-picker.tsx', { clock: {} })
-  // Seeded 21:05 — the 12h face shows 9 and the PM half is checked.
-  await app.waitFor('id:tp12-dial-hour-9')
-  await app.press('id:tp12-dial-hour-7')
-  await app.waitFor('text:Value: 19:05')
-  await app.press('id:tp12-ampm-AM')
-  await app.waitFor('text:Value: 07:05')
-  // And the ring has no inner half on this clock.
-  expect(app.shows('id:tp12-dial-hour-19-inner')).toBe(false)
-})
-
-test('dial interaction: value + phase survive the switchable\'s mode swap', async () => {
-  const app = await open('../../fixtures/time-picker.tsx', { clock: {} })
-  await app.waitFor('id:tps-clock-dial-hour-7')
-  expect(app.texts()).toContain('Value: 09:30 · Mode: dial')
-  await app.press('id:tps-clock-dial-hour-7')
-  await app.waitFor('text:Value: 07:30 · Mode: dial')
-  // To the input: the same value, and the input's own fields show it.
-  await app.press('id:tps-toggle')
-  await app.waitFor('text:Value: 07:30 · Mode: input')
-  expect(app.value('id:tps-input-hour')).toBe('07')
-  expect(app.value('id:tps-input-minute')).toBe('30')
-  // A typed edit flows back through the same onChange.
-  await app.clear('id:tps-input-minute')
-  await app.type('id:tps-input-minute', '45')
-  await app.waitFor('text:Value: 07:45 · Mode: input')
-  // Back to the dial: the value AND the minute phase it was left on.
-  await app.press('id:tps-toggle')
-  await app.waitFor('text:Value: 07:45 · Mode: dial')
-  await app.waitFor('id:tps-clock-dial-minute-45')
-  expect(app.shows('id:tps-clock-dial-hour-7')).toBe(false)
-})
-
-test('dial interaction: the scroll field reports the wheel it lands on', async () => {
-  const app = await open('../../fixtures/time-picker.tsx', { clock: {} })
-  await app.waitFor('id:tpscroll-hour')
-  expect(app.texts()).toContain('Value: 08:20')
-  // One row is 52dp: a 60dp drag moves the wheel by one hour.
-  await app.drag('id:tpscroll-hour', { x: 0, y: -60 })
-  await app.waitFor('text:Value: 09:20')
-  // Two rows back for the minutes (104dp).
-  await app.drag('id:tpscroll-minute', { x: 0, y: -104 })
-  await app.waitFor('text:Value: 09:22')
-  // Down again: the wheel walks back.
-  await app.drag('id:tpscroll-hour', { x: 0, y: 60 })
-  await app.waitFor('text:Value: 08:22')
-})
-
-test('dial interaction: the dialog hosts the dial when asked and never commits nothing', async () => {
-  const app = await open('../../fixtures/time-picker.tsx', { clock: {} })
-  expect(app.texts()).toContain('Committed: none')
-  await app.press('id:tpdialog-open')
-  await app.waitFor('id:tpdialog')
-  // The dial mode mounts the clock, not the input.
-  await app.waitFor('id:tpdialog-clock-dial-hour-10')
-  expect(app.shows('id:tpdialog-input')).toBe(false)
-  await app.press('id:tpdialog-clock-dial-hour-10')
-  await app.waitFor('text:10:00 · 10:00 AM')
-  await app.press('id:tpdialog-confirm')
-  await app.waitFor('id:tpdialog', { state: 'gone' })
-  expect(app.texts()).toContain('Committed: 10:00')
-})
-
-test('dial a11y: numbers are labeled by value and total, disabled gates them', async () => {
-  const app = await open('../../fixtures/time-picker.tsx', { clock: {} })
-  expect(app.shows('label:Hour 7 of 24')).toBe(true)
-  expect(app.shows('label:Hour 19 of 24')).toBe(true)
-  // The disabled dial keeps its numbers rendered but inert.
-  await app.waitFor('id:tpdis-dial-hour-7')
-  expect(app.enabled('id:tpdis-dial-hour-7')).toBe(false)
-  expect(app.enabled('id:tpdis-hour-field')).toBe(false)
-  // The 12h dial's period halves follow the same gate.
-  expect(app.enabled('id:tp12-ampm-AM')).toBe(true)
-})
-
-test('vibrant: the input and the dial both report through onChange', async () => {
-  const app = await open('../../fixtures/time-picker.tsx', { clock: {} })
-  await app.waitFor('id:tpv-dial-hour-6')
-  await app.press('id:tpv-dial-hour-6')
-  await app.waitFor('text:Value: 06:45')
-  // The vibrant input is a real field pair (120dp metrics) — the hour field
-  // types like the standard one.
-  await app.clear('id:tpvinput-hour')
-  await app.type('id:tpvinput-hour', '11')
-  await app.waitFor('text:Value: 11:15')
-})
-
-test('uncontained: the picker renders without the container rows', async () => {
-  const app = await open('../../fixtures/time-picker.tsx', { clock: {} })
-  // The uncontained dial is live (no card around it) and still reports.
-  await app.waitFor('id:tpu-dial-hour-11')
-  await app.press('id:tpu-dial-hour-11')
-  await app.waitFor('text:Value: 11:10')
-  // Its numbers are the same dial; the container rows are simply absent —
-  // pinned by the metrics case above (contained false, padding 0).
-  expect(app.shows('id:tpu-dial-hour-11')).toBe(false)
-  expect(app.shows('id:tpu-dial-minute-10')).toBe(true)
 })

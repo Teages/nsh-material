@@ -1,47 +1,33 @@
 /**
- * Targeted validation for the token-stack Slider rebuild: the
- * enabled control reporting FIRST (drag + center tap-seek with a change
- * counter pinning continuous vs single reports), the directional-drag
- * window, step-grid snapping including the non-divisible-range top,
- * range mode (nearest-end grab, slot-order reports, slot crossing),
- * disabled gating, the state colors through the exported `sliderColors`
- * resolver probes (fixture), theme-switch reactivity, the platform
- * branches, the token definitions (field-wise geometry / color / value
- * indicator), and the 2026-10-30 Expressive gaps —
- * the centered variant (clamp-drags to both ends of a positive-and-
- * negative range, center tap on 0), the vertical orientation (axis
- * transposed drags + taps, the hub's zero-at-bottom default, the
- * topToBottom flip, the vertical centered variant) and the thumb/track
- * render slots (the fixture's caller TEXT reads the live slot state —
- * the one headless-readable surface a slot adds).
+ * The Slider family's token half: the size sets (field-wise track / corner /
+ * handle / inset-icon rows), the common handle/track/stop/indicator rows and
+ * their geometry resolutions, the value indicator's mixed type row, the
+ * thumb/track render slots (the fixture's caller TEXT reads the live slot
+ * state — the one headless-readable surface a slot adds), the runtime
+ * orientation flip (the mounted bar's laid-out frame and the thumb anchor's
+ * page position) and the inset-icon slot's real geometry and gating.
  *
- * SPLIT: the family's suite is two files so the runner can parallelize
- * them. slider-a.test.tsx owns the reporting/snapping/range/gating
- * behavior and the `sliderColors` resolver probes; this file owns the
- * token definitions, the Expressive centers/vertical orientations and
- * the slots. No declaration is repeated across the two files.
+ * SPLIT: the family's suite is two files so the runner can parallelize them.
+ * slider-a.test.tsx owns the keyboard walk; this file owns the token
+ * definitions and the slot/inset-icon probes. No declaration is repeated
+ * across the two files.
  *
- * EVIDENCE BOUNDARY (same approach as radio.test.tsx): the
- * headless API reads TEXT spans only. A slider renders NO text of its
- * own — track segments, handle bars, stops and gaps are View-drawn; the
- * value indicator mounts only while a drag is in flight — so every
- * color assertion runs through fixture probes bound to the component's
- * own `sliderColors` RESOLVER (tests/fixtures/slider.tsx): they verify the
- * resolver's values and reactivity, NOT the rendered visuals.
- * The centered/vertical TRACK TOPOLOGIES (center-anchored fill, segment
- * gaps, end stops, the transposed layout) stay View-drawn — asserted by
- * inspection only; their VALUE MATH (axis mapping, mirroring, snapping,
- * reporting) is what the headless tests pin. Probes are queried as
- * `id:<probeID> >> text:<probeID>` (a bare top-level
- * Text testID registers no span range — only nested texts do) and carry
- * every resolved value as the probe text's COLOR — this engine build
- * does not surface spanStyle().backgroundColor. The handle narrowing
- * and the indicator's fade are Animated/snap visuals the headless API
- * cannot read — pinned through the token definitions (field-wise
- * assertions + the pure `sliderHandleWidth`/`sliderValueTextStyle`
- * helpers) + inspection, stated per test. Drag assertions use
- * clamp-drags (±400/800pt, far past the track) or the center tap-seek,
- * so asserted values are exact regardless of the headless screen width.
+ * The prop combinations (the seek/drag report cadence, the step grid, range
+ * mode, the role per thumb, the disabled gate, the size/centered/vertical
+ * domains and the platform branches) are `./slider-playground.test.tsx`'s,
+ * driven through `playgrounds/sliders/`.
+ *
+ * EVIDENCE BOUNDARY (same approach as radio.test.tsx): the headless API reads
+ * TEXT spans only. A slider renders NO text of its own — track segments,
+ * handle bars, stops and gaps are View-drawn; the value indicator mounts only
+ * while a drag is in flight — so a slot's live state is read through the
+ * fixture's caller TEXT. The centered/vertical TRACK TOPOLOGIES
+ * (center-anchored fill, segment gaps, end stops, the transposed layout) stay
+ * View-drawn — asserted by inspection only. The handle narrowing and the
+ * indicator's fade are Animated/snap visuals the headless API cannot read —
+ * pinned through the token definitions (field-wise assertions + the pure
+ * `sliderHandleWidth`/`sliderValueTextStyle` helpers) + inspection, stated
+ * per test.
  */
 
 import type { SliderSize } from '../../../src/components/slider'
@@ -63,24 +49,6 @@ import { componentTokenTree } from '../../../src/foundation/token/component-toke
 
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
-
-/**
- * baseline data (src/foundation/theme/tokens/color.ts) light/dark values the assertions below pin to (spanStyle
- * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
- * normalizes).
- */
-/**
- * Disabled composites (withAlpha multiplies the alpha byte: 0.38 → …61,
- * 0.12 → …1f).
- */
-/** Parses `"<id> picks: N"` out of the fixture's caption texts. */
-function picksOf(texts: string[], id: string): number {
-  const prefix = `${id} picks: `
-  const line = texts.find(t => t.startsWith(prefix))
-  return line
-    ? parseInt(line.slice(prefix.length), 10)
-    : -1
-}
 
 /** The one caption line with the given prefix (for window regexes). */
 function lineOf(texts: string[], prefix: string): string | undefined {
@@ -228,61 +196,6 @@ test('the five Expressive size sets + common geometry are token leaves', () => {
   expect(sliderHandleWidth(true, tokens)).toBe(2)
   expect(sliderHandleWidth(false, tokens, 'hover')).toBe(4)
   expect(sliderHandleWidth(true, tokens, 'focus')).toBe(2)
-})
-
-test('centered variant: the fill grows from the middle — clamp-drags reach both ends of a ±range, the center tap lands on the axis value, and the drags report continuously', async () => {
-  const app = await open('../../fixtures/slider.tsx', { clock: {} })
-  expect(app.texts()).toContain('centered value: -25')
-  // The centered TOPOLOGY is View-drawn (evidence boundary — inspected,
-  // not headless-readable); the behavior pins: the ±50 range seeks through
-  // the same clamp/step path on both sides of the center axis, and the
-  // value crosses the axis (the leading-segment <If> flips at the min).
-  await app.drag('id:slider-centered', { x: 400, y: 0 })
-  await app.waitFor('text:centered value: 50')
-  await app.drag('id:slider-centered', { x: -400, y: 0 })
-  await app.waitFor('text:centered value: -50')
-  // The center tap-seek lands on the range midpoint — the value the
-  // centered fill grows from.
-  await app.press('id:slider-centered')
-  await app.waitFor('text:centered value: 0')
-  // Clamp-drags report continuously (the value never sticks at an end).
-  expect(picksOf(app.texts(), 'centered')).toBeGreaterThanOrEqual(2)
-})
-
-test('vertical orientation: drags transpose — up increases with the hub\'s zero-at-bottom default, clamps both ends, and a tap seeks', async () => {
-  const app = await open('../../fixtures/slider.tsx', { clock: {} })
-  expect(app.texts()).toContain('vertical value: 30')
-  // Up = max (bottom = min — the guidelines' "Zero is at the bottom";
-  // androidx's topToBottom default true is the flipped one).
-  await app.drag('id:slider-vertical', { x: 0, y: -400 })
-  await app.waitFor('text:vertical value: 100')
-  await app.drag('id:slider-vertical', { x: 0, y: 400 })
-  await app.waitFor('text:vertical value: 0')
-  // A tap on the cell's middle seeks mid-range — the transposed press
-  // path (pagePosition.y through the same measured seek).
-  await app.press('id:slider-vertical')
-  await app.waitFor('text:vertical value: 50')
-  expect(picksOf(app.texts(), 'vertical')).toBeGreaterThanOrEqual(2)
-})
-
-test('topToBottom flips the vertical axis (androidx VerticalSlider\'s default direction): up DECREASES toward the top-mounted min', async () => {
-  const app = await open('../../fixtures/slider.tsx', { clock: {} })
-  expect(app.texts()).toContain('vertical-ttb value: 30')
-  await app.drag('id:slider-vertical-ttb', { x: 0, y: -400 })
-  await app.waitFor('text:vertical-ttb value: 0')
-  await app.drag('id:slider-vertical-ttb', { x: 0, y: 400 })
-  await app.waitFor('text:vertical-ttb value: 100')
-})
-
-test('vertical centered: the fill grows from the middle of the vertical axis — clamps both ends and the center tap lands on the axis value', async () => {
-  const app = await open('../../fixtures/slider.tsx', { clock: {} })
-  expect(app.texts()).toContain('vertical-centered value: 0')
-  await app.drag('id:slider-vertical-centered', { x: 0, y: -400 })
-  await app.waitFor('text:vertical-centered value: 50')
-  await app.drag('id:slider-vertical-centered', { x: 0, y: 400 })
-  await app.waitFor('text:vertical-centered value: -50')
-  await app.press('id:slider-vertical-centered')
-  await app.waitFor('text:vertical-centered value: 0')
 })
 
 test('thumb render slot: replaces the default bar, receives LIVE state (the fraction text follows drags), and the drag host stays ours', async () => {
