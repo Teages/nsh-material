@@ -1,9 +1,12 @@
 /**
- * Menu — the accessibility-tree half of the suite: the roles and names the
- * headless `role:` selector can read (menus/accessibility.md §Labeling
- * elements: "The accessibility label should be the same as the menu item
- * text."), the disabled row's presence, and the row role a single- vs
- * multi-select menu reports (guidelines §"Single- and multi-select menus").
+ * Menu — the accessibility-tree half of the suite, for the two tree facts a
+ * playground cannot hold: the `panelLabel` prop's named `role="menu"` landmark
+ * (an accessibility-only prop, so no knob carries it) and the Expressive
+ * vertical variant's JSX slots (a leading and trailing element, a badge) read
+ * as one named row. Every other role and name a prop leaves — the selected
+ * row's `menuitemradio`, the action rows' `menuitem`, the field triggers'
+ * combobox names and the single- vs multi-select option roles — is
+ * `./menu-playground.test.tsx`'s, driven through the menus playground.
  *
  * EVIDENCE BOUNDARY: nsh's test API reads roles and labels, not
  * `accessibilityState` (checked / expanded / disabled) and not the
@@ -15,92 +18,19 @@
 
 import { expect, open, test } from 'nsh/test'
 
-test('a11y: the surface is a menu, action rows are menu items and selection rows are radios', async () => {
-  const app = await open('../../fixtures/menu.tsx', { clock: {} })
-  // Nothing of the panel is in the tree while it is closed.
-  expect(app.shows('role:menu')).toBe(false)
-  await app.press('id:dx-sort-open')
-  await app.waitFor('id:mx-sort')
-  expect(app.shows('role:menu')).toBe(true)
-  // A row that carries `selected` (true OR false) is one radio of the
-  // single-select menu; a plain action row stays a menuitem (the menuitem
-  // role carries no checked state — ARIA).
-  expect(app.shows('role:menuitemradio[List view]')).toBe(true)
-  expect(app.shows('role:menuitemradio[Grid view]')).toBe(true)
-  expect(app.shows('role:menuitem[Rename]')).toBe(true)
-  expect(app.count('role:menuitemradio')).toBe(2)
-  // The disabled row stays in the tree and reports disabled — the hub asks
-  // for a disabled row, never a removed one (guidelines §"Menu items").
-  expect(app.shows('role:menuitem[Delete]')).toBe(true)
-  expect(app.enabled('role:menuitem[Delete]')).toBe(false)
-  // The divider is no row: rows only (accessibility.md §Interactability:
-  // "Dividers and gaps can't receive focus.").
-  expect(app.count('role:menuitem')).toBe(2)
-})
-
-test('a11y: a submenu is its own menu surface and its rows join the tree as menu items', async () => {
+test('a11y: the panel label names the menu landmark (panelLabel has no knob)', async () => {
   const app = await open('../../fixtures/menu-gaps.tsx', { clock: {} })
   await app.press('id:dx-cascade-open')
   await app.waitFor('id:mx-cascade')
-  // The panel's own name (MenuProps panelLabel) names the role="menu"
-  // landmark; a menu with no label falls back to the texts inside it.
+  // A menu with a label is a named landmark; the panel's own name is
+  // `MenuProps.panelLabel`, an accessibility-only prop the playground leaves
+  // out (its knob list carries no a11y-only prop). The submenu's second
+  // surface and its rows are `./menu-playground.test.tsx`'s.
   expect(app.shows('role:menu[Cascading]')).toBe(true)
   expect(app.count('role:menu')).toBe(1)
   await app.press('id:mx-cascade-spacing')
   await app.waitFor('id:mx-cascade-sub')
-  // The side panel is a second menu (guidelines §Focus: "focus follows the
-  // current hovered or focused submenu") and its rows are menu items.
   expect(app.count('role:menu')).toBe(2)
-  expect(app.shows('role:menuitem[1.2]')).toBe(true)
-  expect(app.shows('role:menuitemradio[1.2]')).toBe(false)
-  // The trigger row itself stays a plain row with a submenu (its `expanded`
-  // is the state the row passes — a declaration, not re-played).
-  expect(app.shows('role:menuitem[Line spacing]')).toBe(true)
-})
-
-test('a11y: field triggers are comboboxes; the option list reports the menu rows', async () => {
-  const app = await open('../../fixtures/menu-gaps.tsx', { clock: {} })
-  // The three field forms name their combobox with the field's label (nsh
-  // has no label-for association; the label rides `accessibilityLabel`).
-  expect(app.shows('role:combobox[Fruit]')).toBe(true)
-  expect(app.shows('role:combobox[Search fruit]')).toBe(true)
-  expect(app.shows('role:combobox[Places]')).toBe(true)
-  // The exposed dropdown is a single-select menu: every option one radio.
-  await app.press('id:dx-exposed')
-  await app.waitFor('id:dx-exposed-menu')
-  expect(app.shows('role:menu')).toBe(true)
-  expect(app.count('role:menuitemradio')).toBe(5)
-  expect(app.shows('role:menuitemradio[Banana]')).toBe(true)
-  await app.keyboard.press('escape')
-  await app.waitFor('id:dx-exposed-menu', { state: 'gone' })
-  // The multi-autocomplete is a multi-select menu: the same shapes report as
-  // checkboxes (guidelines §"Single- and multi-select menus").
-  await app.press('id:dx-multi')
-  await app.waitFor('id:dx-multi-menu')
-  expect(app.count('role:menuitemcheckbox')).toBe(6)
-  expect(app.shows('role:menuitemcheckbox[Lisbon]')).toBe(true)
-  expect(app.count('role:menuitemradio')).toBe(0)
-})
-
-test('a11y: the autocomplete reports the caller\'s committed value as the selected radio row', async () => {
-  const app = await open('../../fixtures/menu-gaps.tsx', { clock: {} })
-  await app.press('id:dx-auto')
-  await app.waitFor('id:dx-auto-menu')
-  // Nothing committed yet: the rows are radios of the single-select menu,
-  // none of them checked (the query alone is not a choice).
-  expect(app.count('role:menuitemradio')).toBe(5)
-  await app.type('id:dx-auto-field', 'Banana')
-  await app.waitUntil(() => app.count('role:menuitemradio') === 1)
-  await app.press('id:dx-auto-opt-0')
-  await app.waitFor('text:Query: Banana · Selected: Banana')
-  await app.waitFor('id:dx-auto-menu', { state: 'gone' })
-  // Re-opened, the caller's committed value is the menu's one checked radio
-  // (guidelines §"Single- and multi-select menus": "Single-select menus can
-  // have one item selected at a time").
-  await app.press('id:dx-auto')
-  await app.waitFor('id:dx-auto-menu')
-  expect(app.count('role:menuitemradio')).toBe(1)
-  expect(app.shows('role:menuitemradio[Banana]')).toBe(true)
 })
 
 test('a11y: the Expressive vertical variant keeps one named row with supporting/badge text and a section label', async () => {

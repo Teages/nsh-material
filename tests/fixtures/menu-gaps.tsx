@@ -1,24 +1,24 @@
 /**
- * Fixture for the menu gaps (tests/components/menu/): the cascading
- * submenu (including a nested chain and the row/submenu onLayout frames),
- * a scrollable menu, the exposed dropdown, the editable autocomplete and
- * the multi-autocomplete. Hosted inside a Scroll with the 200dp top spacer
- * (SCROLL-CLIP rule; tests/fixtures/menu.tsx precedent) so the
- * anchored panels are on screen headlessly.
+ * Fixture for the menu gaps the playground cannot hold (tests/components/menu/):
+ * the cascading submenu's nested chain and its row/submenu `onLayout` frames,
+ * the height cap a scrollable menu's measured frame honours, the `panelLabel`
+ * named landmark, and the keyboard's Left/Right traversal and type-ahead. The
+ * field forms and the flat presets are
+ * `tests/components/menu/menu-playground.test.tsx`'s, through the playground.
+ * Hosted inside a Scroll with the 200dp top spacer (SCROLL-CLIP rule;
+ * tests/fixtures/menu.tsx precedent) so the anchored panels are on screen
+ * headlessly.
  */
 
 import type { JSX } from 'nsh'
 import { mount, Scroll, signal, Text, View, windowSize } from 'nsh'
 
 import {
-  AutocompleteField,
   Button,
-  ExposedDropdown,
   Menu,
   MenuDivider,
   MenuItem,
   menuMaxHeight,
-  MultiAutocompleteField,
 } from '../../src/index'
 import { BaselineTheme } from './test-theme'
 
@@ -173,67 +173,6 @@ function ScrollableDemo() {
   )
 }
 
-const FRUIT = [
-  'Apple',
-  'Apricot',
-  'Banana',
-  'Blueberry',
-  'Cherry',
-]
-const PLACES = [
-  'Berlin',
-  'Lisbon',
-  'London',
-  'Madrid',
-  'Paris',
-  'Rome',
-]
-
-function FieldsDemo() {
-  const fruit = signal('Apple')
-  const query = signal('')
-  const selected = signal('none')
-  const values = signal<string[]>(['Apple'])
-  return (
-    <View style={{ flexDirection: 'column', rowGap: 16 }}>
-      <Caption>Exposed dropdown</Caption>
-      <ExposedDropdown
-        label="Fruit"
-        value={fruit()}
-        options={FRUIT}
-        onChange={value => fruit.set(value)}
-        testID="dx-exposed"
-      />
-      <Caption testID="dx-exposed-value">{`Fruit: ${fruit()}`}</Caption>
-
-      <Caption>Editable exposed dropdown</Caption>
-      <AutocompleteField
-        label="Search fruit"
-        value={query()}
-        options={FRUIT}
-        selected={selected()}
-        onChange={next => query.set(next)}
-        onSelect={(option) => {
-          query.set(option)
-          selected.set(option)
-        }}
-        testID="dx-auto"
-      />
-      <Caption testID="dx-auto-value">{`Query: ${query()} · Selected: ${selected()}`}</Caption>
-
-      <Caption>Multi-autocomplete</Caption>
-      <MultiAutocompleteField
-        label="Places"
-        values={values()}
-        options={PLACES}
-        onChange={next => values.set(next)}
-        testID="dx-multi"
-      />
-      <Caption testID="dx-multi-value">{`Values: ${values().join(', ') || 'none'}`}</Caption>
-    </View>
-  )
-}
-
 function App() {
   return (
     <View style={{ flex: 1, backgroundColor: '#ffffff' }}>
@@ -243,8 +182,6 @@ function App() {
           <CascadingDemo />
           <MenuDivider />
           <ScrollableDemo />
-          <MenuDivider />
-          <FieldsDemo />
         </View>
       </Scroll>
     </View>

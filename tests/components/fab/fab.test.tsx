@@ -1,5 +1,6 @@
 /**
- * FAB — anatomy, state machine and the pure geometry the renderer consumes.
+ * FAB — the pure geometry, the token rows the renderer consumes and the
+ * reduced-motion policy.
  *
  * `comp.fab.*` / `comp.extendedFab.*` are DECLARED in `./tokens.ts`; that
  * declaration IS the specification, so no colorway content/container/
@@ -11,13 +12,15 @@
  * `tests/foundation/token-naming.test.tsx`, and painted pixels stay with
  * `screenshots/`.
  *
- * What is left is what a declaration cannot answer: the extended form's
- * anatomy (the label renders with and without an icon), the controlled
- * expand/collapse state machine, the disabled gate, per-size presses, the
- * AnimatedFab's shape endpoints and canvas-space draw points (the
- * corner-clustering regression), the corner/elevation/shadow-color channel
- * math, the color-set → API mapping, the declaration-level size/state-row
- * pins the resolvers read, and the reduced-motion policy.
+ * What is left is what a declaration cannot answer: the AnimatedFab's shape
+ * endpoints, its canvas-space draw points (the corner-clustering regression)
+ * and its press path, the corner/elevation/shadow-color channel math, the
+ * color-set → API mapping, the declaration-level size/state-row pins the
+ * resolvers read, and the reduced-motion policy. The prop combinations —
+ * press routing per style and size, the disabled gate, the icon slots, the
+ * extended form's label and expand/collapse, the icon-only tooltip — are
+ * `./fab-playground.test.tsx`'s, driven through the fab and extended-fab
+ * playgrounds. The reduced-motion cases still open tests/fixtures/fab.tsx.
  */
 
 import { expect, open, test } from 'nsh/test'
@@ -170,15 +173,7 @@ test('extended morph: collapse keeps the extended tier height as a square', () =
   expect(extendedMorphMetrics(ext, 'extended', false).height).toBe(56)
 })
 
-test('tone variants: selectable, named, and mapped to the plain (non-container) sets', async () => {
-  const app = await open('../../fixtures/fab.tsx', { clock: {} })
-  await app.press('id:f-tone-primary')
-  await app.press('id:f-tone-secondary')
-  await app.press('id:f-tone-tertiary')
-  expect(app.texts().filter(text => text === '1').length).toBe(3)
-  expect(app.count('role:button[Primary tone]')).toBe(1)
-  expect(app.count('role:button[Secondary tone]')).toBe(1)
-  expect(app.count('role:button[Tertiary tone]')).toBe(1)
+test('tone variants: each tone maps to its plain (non-container) set', () => {
   // The API→row rule (independent of rendered pixels): each tone variant maps
   // to the plain md.comp.fab.<tone> set, not the legacy *-container set, and
   // the pure accessor resolves different container/content rows for it.
@@ -213,72 +208,6 @@ test('tone variants: selectable, named, and mapped to the plain (non-container) 
   }
 })
 
-test('icon-only fab: hover reveals the accessibility label as a tooltip and the press stays on the button', async () => {
-  const app = await open('../../fixtures/fab.tsx', { clock: {}, platform: 'web' })
-  // The label is the caller's accessibility name, not a second button.
-  expect(app.count('role:button[size-regular]')).toBe(1)
-  expect(app.texts()).not.toContain('size-regular')
-  expect(app.shows('id:f-size-regular-tooltip-tooltip')).toBe(false)
-  // A labeled form already shows its text, so it does not add a tooltip.
-  expect(app.shows('id:f-primary-tooltip-tooltip')).toBe(false)
-  await app.hover('id:f-size-regular')
-  await app.waitFor('text:size-regular')
-  expect(app.count('role:button[size-regular]')).toBe(1)
-  await app.press('id:f-size-regular')
-  expect(app.texts().filter(t => t === '1').length).toBe(1)
-})
-
-test('icon contract: a named icon renders and the FAB stays pressable', async () => {
-  const app = await open('../../fixtures/fab.tsx', { clock: {} })
-  await app.press('id:f-icon-name')
-  expect(app.texts()).toContain('1')
-})
-
-test('text-only extended form: the label renders and the form is pressable', async () => {
-  const app = await open('../../fixtures/fab.tsx', { clock: {} })
-  // No icon: the label alone carries the form.
-  expect(app.texts()).toContain('Save draft')
-  await app.press('id:f-text-only')
-  // Its own counter went 0 → 1 — the only counter this test pressed.
-  expect(app.texts().filter(t => t === '1').length).toBe(1)
-})
-
-test('expand/collapse: the controlled expanded prop swaps icon-only ↔ labeled', async () => {
-  const app = await open('../../fixtures/fab.tsx', { clock: {} })
-  // Expanded: the label is on screen and the state text agrees.
-  expect(app.texts()).toContain('Send')
-  expect(app.texts()).toContain('expanded')
-  await app.press('id:f-expand-collapse')
-  await app.waitFor('text:collapsed')
-  // The label fades on fast effects, then unmounts (androidx drops it
-  // once fully collapsed). The manual clock does not advance during
-  // waitFor, so step the fade explicitly.
-  await app.clock!.runFor(400)
-  expect(app.texts()).not.toContain('Send')
-  await app.press('id:f-expand-collapse')
-  await app.waitFor('text:expanded')
-  expect(app.texts()).toContain('Send')
-})
-
-test('a11y: the visible label names the one button in expanded and collapsed states', async () => {
-  const app = await open('../../fixtures/fab.tsx', { clock: {} })
-  // The controlled extended form has no accessibilityLabel prop: the visible
-  // label is the fallback, and the icon/label are one button (not two nodes).
-  expect(app.count('role:button[Send]')).toBe(1)
-  await app.press('id:f-expand-collapse')
-  await app.waitFor('text:collapsed')
-  // Collapsed drops the visible Text once the fade ends, and keeps the
-  // action name on the one button.
-  await app.clock!.runFor(400)
-  expect(app.texts()).not.toContain('Send')
-  expect(app.count('role:button[Send]')).toBe(1)
-  // Icon-only and the animated form use their caller labels; disabled is a
-  // state on the button (the hub says don't disable, but if used it is read).
-  expect(app.shows('role:button[size-regular]')).toBe(true)
-  expect(app.shows('role:button[Animated FAB]')).toBe(true)
-  expect(app.enabled('id:f-disabled')).toBe(false)
-})
-
 test('animated fab: the morph endpoints are the unit circle and the official Cookie9Sided', () => {
   // The circle endpoint is the trivial r(θ) = 1 table on the shared grid.
   expect(ANIMATED_FAB_SHAPES.circle.length).toBe(VERTEX_COUNT)
@@ -290,16 +219,6 @@ test('animated fab: the morph endpoints are the unit circle and the official Coo
   // Both endpoints sit on the shared 72-vertex grid, so the per-vertex
   // radius lerp bends edges and can never self-intersect.
   expect(ANIMATED_FAB_SHAPES.cookie.length).toBe(VERTEX_COUNT)
-})
-
-test('animated fab: presses land through the canvas-drawn container', async () => {
-  const app = await open('../../fixtures/fab.tsx', { clock: {} })
-  await app.press('id:f-animated')
-  await app.press('id:f-animated')
-  // Two presses landed (each toggles the silhouette: circle → cookie →
-  // circle — the rendered shape itself is canvas pixels, verified by the
-  // geometry pins above, not by headless reads).
-  expect(app.texts()).toContain('2')
 })
 
 test('animated fab: the draw points fill the canvas, centered — not corner-clustered', () => {
@@ -360,26 +279,6 @@ test('animated fab: the draw points fill the canvas, centered — not corner-clu
   }
   const kys = cookie.map(p => p[1])
   expect(Math.abs((Math.min(...kys) + Math.max(...kys)) / 2 - CANVAS / 2) < 0.5).toBe(true)
-})
-
-test('presses: each size reports through onPress', async () => {
-  const app = await open('../../fixtures/fab.tsx', { clock: {} })
-  await app.press('id:f-size-small')
-  await app.press('id:f-size-regular')
-  await app.press('id:f-size-medium')
-  await app.press('id:f-size-large')
-  await app.press('id:f-size-small-labeled')
-  await app.press('id:f-size-medium-labeled')
-  await app.press('id:f-size-large-labeled')
-  // Each Counter increments only its own count — seven "1"s means every
-  // icon-only and labeled hub size's press landed on its own FAB.
-  expect(app.texts().filter(t => t === '1').length).toBe(7)
-})
-
-test('disabled: presses are rejected', async () => {
-  const app = await open('../../fixtures/fab.tsx', { clock: {} })
-  expect(app.enabled('id:f-disabled')).toBe(false)
-  await expect(() => app.press('id:f-disabled')).rejects.toThrow()
 })
 
 test('elevation rows: every applied color set rests at L3, hovers at L4 and stays L3 in focus/pressed', () => {

@@ -1,12 +1,11 @@
 /**
- * Test fixture for the tests/components/menu/ suites — a screen exercising the rebuilt
- * anchored dropdown across both align values, the item states (selected /
- * disabled), the trailing slots + divider anatomy, the dismissal paths
- * (outside-press catcher / Escape / item press) and probe Texts bound to
- * the menu token nodes + menuItemColors with the component token tree (the
- * panel, its fill
- * and the state layers draw on Views, unreadable by spanStyle). Lives in
- * tests/fixtures/.
+ * Test fixture for tests/components/menu/ — the dismissal and keyboard paths
+ * of the in-place anchored menu: the outside-press catcher, Escape, the
+ * caller-owned selection loop, the roving Up/Down focus and the type-ahead.
+ * The prop combinations those suites once drove here (both align values, the
+ * item states' gating, the trailing-slot/divider anatomy and the row roles)
+ * are `tests/components/menu/menu-playground.test.tsx`'s, driven through the
+ * menus playground. Lives in tests/fixtures/.
  *
  * HOSTING (SCROLL-CLIP rule; tests/fixtures/fab-menu.tsx precedent): the anchored
  * menus ride the legacy API — a `relative` parent inside the Scroll — so they
@@ -18,7 +17,7 @@
 
 import type { ViewRef } from 'nsh'
 import { mount, Scroll, signal, Text, View } from 'nsh'
-import { Button, Menu, MenuDivider, MenuItem } from '../../src/index'
+import { Button, Menu, MenuItem } from '../../src/index'
 import { BaselineTheme } from './test-theme'
 
 function Caption(props: { children: string }) {
@@ -28,8 +27,6 @@ function Caption(props: { children: string }) {
 function MenuDemoApp() {
   const sortOpen = signal(false)
   const sortPick = signal('List view')
-  const choiceOpen = signal(false)
-  const choice = signal('—')
   const anchoredOpen = signal(false)
   let anchored: ViewRef | undefined
   const events = signal<string[]>([])
@@ -42,12 +39,11 @@ function MenuDemoApp() {
           {/* Headless screen engine: scroll content ABOVE the content
               origin is clipped (nsh-testing screen.rs shown()) — the
               first row's controls must sit below the scroll origin
-              (≥184dp of content above it; fab-menu precedent). The
-              upward-opening menu below relies on this too. */}
+              (≥184dp of content above it; fab-menu precedent). */}
           <View style={{ height: 200 }} />
 
-          {/* 1 — default align (below the trigger): sort menu with a
-              selected row, a divider group and a rich trailing row */}
+          {/* 1 — default align (below the trigger): the sort menu whose
+              selected row moves per press */}
           <Caption>Sort menu (default: hangs below)</Caption>
           {/* zIndex 10 on BOTH levels: the panel is an absolute child of the
               `relative` wrapper, and nsh orders zIndex among siblings
@@ -99,7 +95,6 @@ function MenuDemoApp() {
                     log('grid')
                   }}
                 />
-                <MenuDivider testID="mx-sort-divider" />
                 <MenuItem
                   label="Rename"
                   icon="edit"
@@ -107,66 +102,12 @@ function MenuDemoApp() {
                   testID="mx-sort-rename"
                   onPress={() => log('rename')}
                 />
-                <MenuItem
-                  label="Delete"
-                  icon="delete"
-                  disabled
-                  testID="mx-sort-delete"
-                  onPress={() => log('delete')}
-                />
               </Menu>
             </View>
             <Caption>{`Picked: ${sortPick()}`}</Caption>
           </View>
 
-          {/* 2 — align="top" (hangs above the trigger): sits well below the
-              scroll content origin so the upward panel never clips */}
-          <Caption>Choice menu (align top: hangs above)</Caption>
-          <View style={{ flexDirection: 'row', columnGap: 16, alignItems: 'center' }}>
-            <View class="relative">
-              <Button
-                variant="outlined"
-                label="Open choice"
-                testID="dx-choice-open"
-                onPress={() => {
-                  choiceOpen.set(true)
-                  log('open-choice')
-                }}
-              />
-              <Menu
-                open={choiceOpen()}
-                align="top"
-                onDismiss={() => {
-                  choiceOpen.set(false)
-                  log('dismiss-choice')
-                }}
-                testID="mx-choice"
-              >
-                <MenuItem
-                  label="Choice A"
-                  testID="mx-choice-a"
-                  onPress={() => {
-                    choice.set('A')
-                    choiceOpen.set(false)
-                    log('a')
-                  }}
-                />
-                <MenuItem
-                  label="Choice B"
-                  testID="mx-choice-b"
-                  trailingIcon="arrow-forward"
-                  onPress={() => {
-                    choice.set('B')
-                    choiceOpen.set(false)
-                    log('b')
-                  }}
-                />
-              </Menu>
-            </View>
-            <Caption>{`Choice: ${choice()}`}</Caption>
-          </View>
-
-          {/* 3 — anchored mode (the Overlay): the panel shows above all
+          {/* 2 — anchored mode (the Overlay): the panel shows above all
               other content and an outside press anywhere dismisses it; on
               the desktops the press also goes on to what it landed on
               (the second button logs that). The ref is read when the
@@ -212,10 +153,6 @@ function MenuDemoApp() {
               onPress={() => log('outside')}
             />
           </View>
-
-          {/* Colors resolver probes — the md.comp.menu token rows (see the
-              header's evidence boundary). */}
-          <Caption>Menu colors</Caption>
         </View>
       </Scroll>
 
