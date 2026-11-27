@@ -2,9 +2,14 @@
  * The MD3 Carousel: the ported AndroidX keyline providers / arrangement
  * search / parallax math (pure pins with hand-computed official numbers), the
  * resolved geometry (widths, starts, snap offsets, content width) for every
- * layout, and real drives of the library component in
- * tests/fixtures/carousel.tsx — presses, scrolls, Show all,
- * width/layout reactivity, reduced motion and the per-item disabled gate.
+ * layout, and — through tests/fixtures/carousel.tsx — the frames the engine
+ * lays out: the resize and live layout/alignment probes, the reduced-motion
+ * flattening, the caller-owned Show all page and the state elevation rows.
+ *
+ * The prop combinations (press routing per layout, the selection a scroll
+ * moves, the end-of-row settle, the per-item disabled gate, the group and item
+ * names, the Show all forms) are `./carousel-playground.test.tsx`'s, driven
+ * through `playgrounds/carousel/`.
  *
  * COLOR and shape are not read here: the item container/state-layer/outline
  * rows are DECLARED in `./tokens.ts`, resolution is the token core's contract
@@ -724,54 +729,15 @@ test('multi-browse: the rendered frames are the resolved official widths; a pres
   expect(frame(app, 'mb', 4)).toBe('40x180')
 })
 
-test('multi-browse: scrolling moves the selection to another item', async () => {
-  const app = await open('../../fixtures/carousel.tsx', { clock: {} })
-  await app.waitFor('id:mb-scroll')
-  await app.scroll('id:mb-scroll', 240)
-  await app.waitUntil(() => !caption(app, 'mb').includes('index 0'))
-  const afterForward = caption(app, 'mb')
-  const forwardIndex = Number(afterForward.slice('mb index '.length).split(' ')[0])
-  expect(forwardIndex).toBeGreaterThan(0)
-  // The press caption did not fire from scrolling.
-  expect(afterForward).toContain('pressed none')
-  await app.scroll('id:mb-scroll', -240)
-  await app.waitUntil(() => {
-    const current = caption(app, 'mb')
-    const index = Number(current.slice('mb index '.length).split(' ')[0])
-    return index < forwardIndex
-  })
-})
-
-test('multi-browse: the accessibility label names the item and its position', async () => {
-  const app = await open('../../fixtures/carousel.tsx', { clock: {} })
-  await app.waitFor('id:mb-scroll')
-  // accessibility.md §Labeling elements: "The carousel container has the
-  // container role" and its label reads the item count. nsh has no carousel
-  // role, so the container is a named `group` — a CONTAINER role, which keeps
-  // the items reachable (a labelled non-container element would be ONE
-  // accessibility element on iOS and swallow them).
-  expect(app.count('role:group[Carousel, 8 items]')).toBeGreaterThan(0)
-  // The items themselves are the Tab stops the page asks for, not the
-  // container: no item-less list container remains.
-  expect(app.count('role:list')).toBe(0)
-  // The label "Item 3, 3 of 8" is a press target: the item frame carries it.
-  await app.press('label:Item 3, 3 of 8')
-  await app.waitUntil(() => caption(app, 'mb').includes('index 2 pressed 2'))
-})
-
-test('uncontained: every item keeps its single official width; scrolling changes the selection', async () => {
+test('uncontained: every item keeps its single official width', async () => {
   const app = await open('../../fixtures/carousel.tsx', { clock: {} })
   await app.waitFor('id:unc-scroll')
   for (let index = 0; index < 6; index++) {
     expect(frame(app, 'unc', index)).toBe('280x180')
   }
-  await app.scroll('id:unc-scroll', 220)
-  await app.waitUntil(() => !caption(app, 'unc').includes('index 0'))
-  const text = caption(app, 'unc')
-  expect(Number(text.slice('unc index '.length).split(' ')[0])).toBeGreaterThan(0)
 })
 
-test('hero: start-aligned large + small preview; the centered variant starts on its large item', async () => {
+test('hero: start-aligned large + small preview, and the centred press lands on the large frame', async () => {
   const app = await open('../../fixtures/carousel.tsx', { clock: {} })
   await app.waitFor('id:hero-start-scroll')
   await app.waitUntil(() => frame(app, 'hero-start', 0) === '310x160', { timeout: 3000 })
@@ -779,25 +745,20 @@ test('hero: start-aligned large + small preview; the centered variant starts on 
   await app.waitUntil(() => frame(app, 'hero-center', 1) === '262x160', { timeout: 3000 })
   expect(frame(app, 'hero-center', 0)).toBe('40x160')
   expect(frame(app, 'hero-center', 2)).toBe('40x160')
-  // Centered hero initially selects the item at the focal keyline (item 1).
-  expect(caption(app, 'hero-center')).toContain('index 1')
-  // Pressing the leading small item selects it.
+  // The leading small item takes the focal size once it is pressed.
   await app.press('id:hero-center-item-0')
-  await app.waitUntil(() => caption(app, 'hero-center').includes('index 0 pressed 0'))
   await app.waitUntil(() => frame(app, 'hero-center', 0) === '262x160')
+  expect(frame(app, 'hero-center', 1)).toBe('40x160')
 })
 
-test('hero: the end of the list snaps to the LAST item (both alignments), not the previous one', async () => {
+test('hero: the last item is at the focal size at the end of the row (both alignments)', async () => {
   const app = await open('../../fixtures/carousel.tsx', { clock: {} })
   await app.waitFor('id:hero-start-scroll')
-  // A drag far past the end: the settle must rest on the last item. Before
-  // the end shift its rest offset sat past the content end, so the settle
-  // bounced back to the second-to-last item.
+  // A drag far past the end rests on the last item: before the end shift its
+  // rest offset sat past the content end, so the settle bounced back.
   await app.scroll('id:hero-start-scroll', 4000)
-  await app.waitUntil(() => caption(app, 'hero-start').includes('index 5'))
   await app.waitUntil(() => frame(app, 'hero-start', 5) === '310x160', { timeout: 3000 })
   await app.scroll('id:hero-center-scroll', 4000)
-  await app.waitUntil(() => caption(app, 'hero-center').includes('index 5'))
   await app.waitUntil(() => frame(app, 'hero-center', 5) === '262x160', { timeout: 3000 })
 })
 
@@ -837,16 +798,12 @@ test('fading: the alpha fades only the items leaving the viewport', () => {
     expect(carouselItemAlpha(geometry, index, deep)).toBe(1)
 })
 
-test('fading: the extension reuses the multi-browse geometry and stays interactive', async () => {
+test('fading: the extension renders the multi-browse geometry', async () => {
   const app = await open('../../fixtures/carousel.tsx', { clock: {} })
   await app.waitFor('id:fade-scroll')
   await app.waitUntil(() => frame(app, 'fade', 0) === '199x160', { timeout: 3000 })
   expect(frame(app, 'fade', 1)).toBe('103x160')
   expect(frame(app, 'fade', 2)).toBe('40x160')
-  // No Show all affordance without the prop.
-  expect(app.shows('id:fade-show-all')).toBe(false)
-  await app.press('id:fade-item-1')
-  await app.waitUntil(() => caption(app, 'fade').includes('index 1 pressed 1'))
 })
 
 test('Show all: the 4dp-padded button opens a dedicated page of all items, and Back returns', async () => {
@@ -894,7 +851,6 @@ test('reactivity: changing the layout and alignment props re-resolves the arrang
   // item 1 is large and centered, its neighbours are the 40dp smalls.
   await app.waitUntil(() => frame(app, 'dyn', 1) === '262x160')
   expect(frame(app, 'dyn', 0)).toBe('40x160')
-  expect(caption(app, 'dyn')).toContain('index 1')
   await app.press('id:dyn:layout')
   await app.waitUntil(() => app.texts().includes('layout uncontained align center'))
   await app.waitUntil(() => frame(app, 'dyn', 0) === '280x160')
@@ -937,21 +893,6 @@ test('state elevation rows cancel the hover lift (level0 emits none, not undefin
   expect(hover.length > 0).toBe(true)
   expect(focus).toBe('none')
   expect(pressed).toBe('none')
-})
-
-test('with-outline variant + per-item disabled: a disabled item ignores a press, its neighbour still selects', async () => {
-  const app = await open('../../fixtures/carousel.tsx', { clock: {} })
-  await app.waitFor('id:mb-scroll')
-  // The outlined block's item 3 (index 2) is disabled and ignores the press;
-  // its neighbour still selects and reports (positive control inside the same
-  // row, the checkbox false-pass precedent).
-  await app.waitFor('id:states-scroll')
-  expect(app.enabled('id:states-item-2')).toBe(false)
-  await expect(() => app.press('id:states-item-2')).rejects.toThrow('is disabled')
-  expect(caption(app, 'states')).toContain('index 0 pressed none')
-  expect(app.enabled('id:states-item-3')).toBe(true)
-  await app.press('id:states-item-3')
-  await app.waitUntil(() => caption(app, 'states').includes('index 3 pressed 3'))
 })
 
 /* ─── R22: arrow keys and the header show-all arrow ─── */
@@ -1010,15 +951,11 @@ test('keyboard up/down are not handled by the carousel keymap', async () => {
   await app.waitFor('text:index 1 focus 1 pressed -1')
 })
 
-test('header show-all arrow: named, keyboard-reachable and replaces the text button', async () => {
+test('header show-all arrow: the first Tab stop opens the caller\'s all-items page', async () => {
   const app = await open('../../fixtures/carousel-header.tsx', { platform: 'macos', clock: {} })
   expect(app.texts()).toContain('Browse')
-  expect(app.count('role:button[Show all]')).toBe(1)
-  expect(app.shows('id:hc-show-all-arrow')).toBe(true)
-  // The header form wins when both are configured: no bottom text button.
-  expect(app.shows('id:hc-show-all')).toBe(false)
   // The arrow is the first focusable control (the header row precedes the
-  // carousel); Space opens the caller's all-items page.
+  // carousel); Return opens the caller's all-items page, which drops it.
   await app.keyboard.press('tab')
   await app.keyboard.press('return')
   await app.waitFor('id:hc-all-page')

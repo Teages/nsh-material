@@ -1,7 +1,9 @@
 /**
  * Test fixture for tests/components/carousel/carousel.test.tsx — the library's Carousel mounted in
  * every layout, with the frames the headless API cannot see exposed as
- * onLayout captions.
+ * onLayout captions. The prop combinations are
+ * tests/components/carousel/carousel-playground.test.tsx's, driven through
+ * playgrounds/carousel/.
  *
  * EVIDENCE BOUNDARY: `nsh/test` reads
  * text spans only — the rendered item frames, their 28dp corner clipping, the
@@ -12,7 +14,7 @@
  *     resolved keyline widths against the engine's layout;
  *   - the selected index + last pressed item through captions;
  *   - a Show all page (all items, vertically scrolling, with a Back control);
- *   - a width-reactive carousel (the headless viewport can be resized).
+ *   - a layout/alignment-reactive carousel (the headless viewport can be resized).
  * The pure geometry/parallax/fade math is pinned in carousel.test.tsx.
  */
 
@@ -121,12 +123,8 @@ function ItemContent(props: {
 }
 
 /**
- * A text probe for one resolved color (spanStyle reads it via
- * `id:<id> >> text:<id>`); the resolved value rides the COLOR.
- */
-/**
  * A carousel whose layout and alignment flip AFTER mount: the component must
- * re-resolve its geometry and re-anchor the focal item, not freeze the
+ * re-resolve its geometry and re-lay out the mounted row, not freeze the
  * mount-time arrangement.
  */
 function DynamicBlock() {
@@ -203,15 +201,9 @@ function Block(props: {
   alignment?: 'start' | 'center'
   aspects?: boolean
   itemHeight?: number
-  preferredItemWidth?: number
   itemWidth?: number
   withShowAll?: boolean
   fading?: boolean
-  width?: number
-  /** The hub's optional with-outline item variant (default: off). */
-  outlinedItems?: boolean | ((item: DemoItem, index: number) => boolean)
-  /** The hub's per-item disabled state (default: none disabled). */
-  disabledItems?: (item: DemoItem, index: number) => boolean
 }) {
   const md = useMaterialTheme()
   const index = signal(0)
@@ -239,7 +231,6 @@ function Block(props: {
   return (
     <View
       style={{
-        width: props.width ?? '100%',
         flexDirection: 'column',
         rowGap: 4,
         paddingBottom: 8,
@@ -265,10 +256,7 @@ function Block(props: {
                 : undefined
             }
             fading={props.fading}
-            outlinedItems={props.outlinedItems}
-            disabledItems={props.disabledItems}
             itemHeight={props.itemHeight}
-            preferredItemWidth={props.preferredItemWidth}
             itemWidth={props.itemWidth}
             itemLabel={item => item.label}
           />
@@ -387,27 +375,7 @@ function CarouselFixture() {
           count={6}
           itemHeight={160}
         />
-        {/* The hub's optional with-outline VARIANT on every item, with item 2
-            disabled (the per-item disabled rows paint through the same
-            opt-in). The default blocks above keep the default look. */}
-        <Block
-          id="states"
-          title="Outlined items (item 3 disabled)"
-          layout="multi-browse"
-          count={5}
-          itemHeight={120}
-          outlinedItems
-          disabledItems={(_item, index) => index === 2}
-        />
         <DynamicBlock />
-        <Block
-          id="narrow"
-          title="Narrow host (width-reactive)"
-          layout="multi-browse"
-          count={6}
-          width={280}
-          itemHeight={120}
-        />
       </View>
     </Scroll>
   )
