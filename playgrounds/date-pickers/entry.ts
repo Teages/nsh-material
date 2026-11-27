@@ -1,0 +1,100 @@
+/**
+ * Date pickers (`date-pickers`) — the registry entry: what the catalog lists,
+ * the knob view's knobs and its examples. Pure data: the docs read it too.
+ */
+
+import type { Entry } from '../registry/model'
+
+export const entry = {
+  id: 'date-pickers',
+  section: 'components',
+  group: 'Selection',
+  title: 'Date pickers',
+  description: 'Date pickers let people select a date, or a range of dates.',
+  spec: 'components/date-pickers',
+  knobs: [
+    'component',
+    'value',
+    'end',
+    'min',
+    'max',
+    'disabledDates',
+    'startWeekday',
+    'headline',
+    'field',
+    'calendar',
+    'header',
+    'confirm',
+  ],
+  examples: [
+    {
+      id: 'component',
+      title: 'Components',
+      description: 'The docked calendar, the two modal dialogs and the date range picker.',
+      source: 'spec',
+      knob: 'component',
+    },
+    {
+      id: 'selection',
+      title: 'Selected date',
+      description: 'The day the calendar carries.',
+      source: 'catalog',
+      knob: 'value',
+      values: ['2026-01-01', '2026-01-15'],
+    },
+    {
+      id: 'disabled-dates',
+      title: 'Disabled dates',
+      description: 'Two days the calendar cannot pick.',
+      source: 'catalog',
+      knob: 'disabledDates',
+    },
+    {
+      id: 'start-weekday',
+      title: 'First day of week',
+      description: 'The grid starting on Sunday and on Monday.',
+      source: 'catalog',
+      knob: 'startWeekday',
+    },
+    {
+      id: 'field',
+      title: 'Docked field',
+      description: 'The docked calendar with its MM/DD/YYYY text entry.',
+      source: 'catalog',
+      knob: 'field',
+    },
+    {
+      id: 'calendar',
+      title: 'Docked calendar',
+      description: 'The docked field with and without the calendar under it.',
+      source: 'catalog',
+      knob: 'calendar',
+      set: { field: true },
+    },
+    {
+      id: 'range-end',
+      title: 'Range end',
+      description: 'The range picker\'s second endpoint.',
+      source: 'catalog',
+      knob: 'end',
+      values: ['2026-01-10', '2026-01-20'],
+      set: { component: 'range' },
+    },
+    {
+      id: 'header',
+      title: 'Range header',
+      description: 'The start → end headline above the range grid.',
+      source: 'catalog',
+      knob: 'header',
+      set: { component: 'range' },
+    },
+    {
+      id: 'confirm',
+      title: 'Confirm action',
+      description: 'The modal calendar with its OK action, and view-only without it.',
+      source: 'spec',
+      knob: 'confirm',
+      set: { component: 'dialog' },
+    },
+  ],
+} satisfies Entry

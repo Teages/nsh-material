@@ -1,6 +1,6 @@
 /**
  * Test fixture for tests/components/scroll-field/scroll-field.test.tsx — the generic ScrollField
- * (androidx ScrollField.kt) with the three catalog examples: numeric
+ * (androidx ScrollField.kt) with three demo configurations: numeric
  * 0..9, hour/minute fields and value+unit fields, plus wrap, disabled and
  * dynamic-value rows. Every caption echoes the component's committed
  * index through its real onValueChange.

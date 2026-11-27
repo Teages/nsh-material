@@ -14,7 +14,7 @@
  * reporting (single, re-firing) and multi-select toggling through the
  * expandOnPress machinery, the exported `segmentGrow` weight model, disabled
  * gating, the icon contract, the custom item (`ButtonGroupOption.content`)
- * and vertical orientation through the catalog's real demos, the
+ * and vertical orientation through the fixture's real demos, the
  * connected/standard geometry rows, the touch-target math and the platform
  * press-feedback branches.
  *

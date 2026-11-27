@@ -1,0 +1,118 @@
+/**
+ * Search — the playground: `SearchBar` in place and `SearchView` behind a
+ * trigger, one `component` knob selecting which. The query is the text the
+ * subject starts with (the caller owns it) and the view's open flag is the
+ * trigger's, so `query` remounts and `constrainWidth` remounts because
+ * `SearchBar` picks its measuring structure at mount.
+ */
+
+import type { IconSource } from 'nsh-material'
+
+import { signal, View } from 'nsh'
+import { Button, SearchBar, SearchView } from 'nsh-material'
+import { choice, definePlayground, text, toggle } from '../kit'
+import { entry } from './entry'
+
+const PLANETS = [
+  { id: 'mercury', label: 'Mercury' },
+  { id: 'venus', label: 'Venus' },
+  { id: 'earth', label: 'Earth' },
+  { id: 'mars', label: 'Mars' },
+]
+
+const UNITS = [
+  { id: 'mg', label: 'Milligrams' },
+  { id: 'g', label: 'Grams' },
+  { id: 'kg', label: 'Kilograms' },
+]
+
+const RESULT_ITEMS: Record<string, readonly { id: string, label: string }[]> = {
+  none: [],
+  planets: PLANETS,
+  units: UNITS,
+}
+
+const ICONS: Record<string, IconSource | null> = {
+  none: null,
+  star: 'star',
+  favorite: 'favorite',
+}
+
+export const playground = definePlayground(entry, {
+  knobs: {
+    component: choice(['bar', 'view'], 'bar'),
+    query: text('', { remount: true }),
+    placeholder: text('Search planets'),
+    variant: choice(['contained', 'divided'], 'contained'),
+    layout: choice(['fullScreen', 'docked'], 'fullScreen'),
+    leadingIcon: choice(['default', 'none', 'star', 'favorite'], 'default'),
+    trailingIcon: choice(['default', 'none', 'star'], 'default'),
+    resultItems: choice(['none', 'planets', 'units'], 'planets'),
+    constrainWidth: toggle(true, { remount: true }),
+    disabled: toggle(false),
+  },
+  render: (props, ctx) => {
+    const open = signal(false)
+    const query = signal(props.query)
+    return (
+      <View class="w-full flex-col items-center">
+        <If when={props.component === 'bar'}>
+          {() => (
+            <SearchBar
+              value={query()}
+              placeholder={props.placeholder}
+              variant={props.variant}
+              leadingIcon={props.leadingIcon === 'default'
+                ? undefined
+                : ICONS[props.leadingIcon]}
+              trailingIcon={props.trailingIcon === 'default'
+                ? undefined
+                : ICONS[props.trailingIcon]}
+              disabled={props.disabled}
+              constrainWidth={props.constrainWidth}
+              onChange={(event) => {
+                query.set(event.value)
+                ctx.emit('onChange', event)
+              }}
+              onSubmit={next => ctx.emit('onSubmit', next)}
+              testID={ctx.testID}
+            />
+          )}
+        </If>
+        <If when={props.component === 'view'}>
+          {() => (
+            <View class="flex-col items-center">
+              <Button
+                variant="tonal"
+                label="Open search"
+                onPress={() => open.set(true)}
+                testID={ctx.testID}
+              />
+              <SearchView
+                open={open()}
+                onOpenChange={(next) => {
+                  open.set(next)
+                  ctx.emit('onOpenChange', next)
+                }}
+                query={query()}
+                placeholder={props.placeholder}
+                variant={props.variant}
+                layout={props.layout}
+                resultItems={RESULT_ITEMS[props.resultItems].map(item => ({
+                  ...item,
+                  onPress: () => ctx.emit('onPress', item.label),
+                }))}
+                onChange={(event) => {
+                  query.set(event.value)
+                  ctx.emit('onChange', event)
+                }}
+                onSubmit={next => ctx.emit('onSubmit', next)}
+                testID={`${ctx.testID}-view`}
+              />
+            </View>
+          )}
+        </If>
+      </View>
+    )
+  },
+})

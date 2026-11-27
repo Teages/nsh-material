@@ -1,0 +1,345 @@
+/**
+ * The stage: the surface a view renders on — the subject, or an example's row
+ * of it, one instance per value of a knob — at the width and with the surface
+ * the stage's knobs name, and the event strip over its foot.
+ *
+ * Sizing: embedded and without a declared height, the stage hugs its content
+ * and reports that height to the page — a plain view, so nothing in it can
+ * scroll or take the wheel; the page scrolls. Otherwise it is a scroll view:
+ * natively it fills the window the control area leaves and centers its
+ * content, and an entry whose component is sized by its viewport declares a
+ * stage height. A subject sized in percent fills what it is given: the
+ * stage's width, an equal share of an example's line, and under a stage
+ * height the stage's height.
+ *
+ * Test ids: the stage `stage`, the subject `subject` in the knob view and
+ * `subject-<value>` in an example, an instance's caption `value-<value>`, an
+ * example's row `example-<id>`, the strip `events`.
+ */
+
+import type { JSX } from 'nsh'
+import type { CatalogExample, Entry } from '../registry/model'
+import type { EventLog } from './events'
+import type { AnySubject, SubjectContext } from './playground'
+import type { Knob, KnobValue } from './spec'
+import type { KnobStore } from './store'
+
+import { Scroll, Text, View } from 'nsh'
+import { typeStyleFrom, useMaterialTheme } from 'nsh-material'
+import { stageSurface, stageWidth } from './environment'
+import { exampleCaption, exampleSlugs, exampleValues } from './example'
+import { subjectProps } from './store'
+
+/** One subject, built once; its props follow the knobs it was given. */
+function SubjectInstance(props: {
+  subject: AnySubject
+  knobs: KnobStore
+  testID: string
+  /** The instance's caption in an example; its events are logged under it. */
+  instance?: string
+  log: EventLog
+  outline: () => boolean
+  /** A filling subject takes the room it is given; `tall`, the height too. */
+  fill: boolean
+  tall: boolean
+}) {
+  const md = useMaterialTheme()
+  const ctx: SubjectContext = {
+    testID: props.testID,
+    emit: (name, detail) => props.log.emit(name, detail, props.instance),
+  }
+  const node = props.subject.render(subjectProps(props.knobs) as never, ctx)
+  return (
+    <View
+      class={props.fill
+        ? 'w-full flex-col items-center'
+        : 'flex-col items-center'}
+      style={{
+        flex: props.tall
+          ? 1
+          : undefined,
+        minHeight: props.tall
+          ? 0
+          : undefined,
+        outlineStyle: props.outline()
+          ? 'dashed'
+          : 'none',
+        outlineWidth: 1,
+        outlineColor: md.sys.color.outline(),
+      }}
+    >
+      {node}
+    </View>
+  )
+}
+
+/** The example's other knobs, held still while its own varies. */
+function heldStore(base: KnobStore, example: CatalogExample, value: KnobValue): KnobStore {
+  const held: Record<string, KnobValue> = { ...example.set, [example.knob]: value }
+  return {
+    knobs: base.knobs,
+    get: name => (name in held
+      ? held[name]
+      : base.get(name)),
+    set: base.set,
+    changed: base.changed,
+    generation: base.generation,
+  }
+}
+
+/** An example's filling cells share their line equally, and wrap once one would fall under this. */
+const FILL_CELL = 160
+
+function ExampleRow(props: {
+  example: CatalogExample
+  subject: AnySubject
+  knobs: KnobStore
+  log: EventLog
+  outline: () => boolean
+  fill: boolean
+  /** A filling cell's height, under a stage height. */
+  cellHeight: number | undefined
+}) {
+  const md = useMaterialTheme()
+  const knob = props.knobs.knobs[props.example.knob] as Knob
+  const values = exampleValues(props.example, knob)
+  const slugs = exampleSlugs(values)
+  return (
+    <View
+      class={props.fill
+        ? 'w-full flex-row flex-wrap items-start justify-center gap-6'
+        : 'flex-row flex-wrap items-start justify-center gap-6'}
+      testID={`example-${props.example.id}`}
+    >
+      {values.map((value, index) => (
+        <View
+          class="flex-col items-center gap-2"
+          style={props.fill
+            ? {
+                flexGrow: 1,
+                flexShrink: 0,
+                flexBasis: FILL_CELL,
+                minWidth: FILL_CELL,
+                height: props.cellHeight,
+              }
+            : undefined}
+        >
+          <SubjectInstance
+            subject={props.subject}
+            knobs={heldStore(props.knobs, props.example, value)}
+            testID={`subject-${slugs[index]}`}
+            instance={exampleCaption(knob, value)}
+            log={props.log}
+            outline={props.outline}
+            fill={props.fill}
+            tall={props.fill && props.cellHeight !== undefined}
+          />
+          <Text
+            style={{
+              ...typeStyleFrom(md, 'labelSmall'),
+              color: md.sys.color.onSurfaceVariant(),
+            }}
+            testID={`value-${slugs[index]}`}
+          >
+            {exampleCaption(knob, value)}
+          </Text>
+        </View>
+      ))}
+    </View>
+  )
+}
+
+/** The knob view: the subject alone, with every knob live. */
+function PropsRow(props: {
+  subject: AnySubject
+  knobs: KnobStore
+  log: EventLog
+  outline: () => boolean
+  fill: boolean
+  tall: boolean
+}) {
+  return (
+    <SubjectInstance
+      subject={props.subject}
+      knobs={props.knobs}
+      testID="subject"
+      log={props.log}
+      outline={props.outline}
+      fill={props.fill}
+      tall={props.tall}
+    />
+  )
+}
+
+/**
+ * The latest event, one line over the stage's bottom padding; placed, not
+ * laid out, so an event never moves the page. A test reads a whole sequence
+ * from the `playground.event` posts instead of the strip.
+ */
+function EventStrip(props: { log: EventLog }) {
+  const md = useMaterialTheme()
+  return (
+    <If when={props.log.lines().at(-1)?.text}>
+      {text => (
+        <View
+          testID="events"
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: 4,
+            flexDirection: 'row',
+            justifyContent: 'center',
+          }}
+        >
+          <Text
+            style={{
+              ...typeStyleFrom(md, 'labelSmall'),
+              color: md.sys.color.onSurfaceVariant(),
+              numberOfLines: 1,
+            }}
+          >
+            {text()}
+          </Text>
+        </View>
+      )}
+    </If>
+  )
+}
+
+export function Stage(props: {
+  view: () => string
+  example: () => CatalogExample | undefined
+  subject: AnySubject
+  knobs: KnobStore
+  stage: Entry['stage']
+  stageKnobs: KnobStore
+  log: EventLog
+  /** A new key remounts the view; so does a change to a knob declared `remount`. */
+  remount: () => number
+  /** Embedded without a declared height: the stage hugs its content. */
+  hug: boolean
+  /** The subject is sized in percent: it takes the room the stage gives it. */
+  fill: boolean
+  /** The content's natural height, as laid out. */
+  onHeight: (height: number) => void
+}): JSX.Element[] {
+  const md = useMaterialTheme()
+  const declared = props.stage?.height
+  const content = (
+    <StageContent
+      view={props.view}
+      example={props.example}
+      subject={props.subject}
+      knobs={props.knobs}
+      stage={props.stage}
+      stageKnobs={props.stageKnobs}
+      log={props.log}
+      remount={props.remount}
+      fill={props.fill}
+      tall={props.fill && declared !== undefined}
+      onHeight={props.onHeight}
+    />
+  )
+  const surface = md.sys.color[stageSurface(props.stageKnobs.get('stageSurface'))]()
+  return [
+    <If when={declared !== undefined || !props.hug}>
+      {() => (
+        <Scroll
+          testID="stage"
+          class={declared === undefined
+            ? 'flex-1'
+            : 'shrink-0'}
+          contentClass="items-center"
+          contentStyle={{ flexGrow: 1, justifyContent: 'center' }}
+          style={{ height: declared, backgroundColor: surface }}
+        >
+          {content}
+        </Scroll>
+      )}
+    </If>,
+    <If when={declared === undefined && props.hug}>
+      {() => (
+        <View
+          testID="stage"
+          class="shrink-0"
+          style={{ minHeight: props.stage?.minHeight, backgroundColor: surface }}
+        >
+          {content}
+        </View>
+      )}
+    </If>,
+  ]
+}
+
+/** What the stage shows, at its natural size: measured for an embedding page. */
+function StageContent(props: {
+  view: () => string
+  example: () => CatalogExample | undefined
+  subject: AnySubject
+  knobs: KnobStore
+  stage: Entry['stage']
+  stageKnobs: KnobStore
+  log: EventLog
+  remount: () => number
+  /** The subject fills the stage's width, and (under a stage height) its height. */
+  fill: boolean
+  /** The stage has a declared height, which a filling subject takes. */
+  tall: boolean
+  onHeight: (height: number) => void
+}) {
+  // A filling cell under a stage height: the stage less its padding and the caption line.
+  const cellHeight = props.tall
+    ? Math.max(0, (props.stage?.height ?? 0) - 48 - 24)
+    : undefined
+  return (
+    <View
+      class="w-full flex-col items-center p-6"
+      style={{
+        position: 'relative',
+        maxWidth: stageWidth(props.stageKnobs.get('stageWidth')),
+        gap: 16,
+        flexGrow: props.tall
+          ? 1
+          : undefined,
+      }}
+      onLayout={event => props.onHeight(Math.ceil(event.bounds.size.height))}
+    >
+      <Each of={[`${props.view()}:${props.remount()}:${props.knobs.generation()}`]} key={key => key}>
+        {() => (
+          <View class={props.tall
+            ? 'w-full flex-1 flex-col items-center'
+            : 'w-full flex-col items-center'}
+          >
+            <If when={props.example()}>
+              {example => (
+                <ExampleRow
+                  example={example()}
+                  subject={props.subject}
+                  knobs={props.knobs}
+                  log={props.log}
+                  outline={() => props.stageKnobs.get('outline') === true}
+                  fill={props.fill}
+                  cellHeight={cellHeight}
+                />
+              )}
+            </If>
+            <If when={props.example() === undefined}>
+              {() => (
+                <PropsRow
+                  subject={props.subject}
+                  knobs={props.knobs}
+                  log={props.log}
+                  outline={() => props.stageKnobs.get('outline') === true}
+                  fill={props.fill}
+                  tall={props.tall}
+                />
+              )}
+            </If>
+          </View>
+        )}
+      </Each>
+      <EventStrip log={props.log} />
+    </View>
+  )
+}

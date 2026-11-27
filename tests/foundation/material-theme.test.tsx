@@ -1064,6 +1064,19 @@ describe('a mounted tree reads the layers provided above it', () => {
     )
   })
 
+  test('a near scope\'s override appears and is removed at runtime', async () => {
+    const app = await open(OVERRIDES_FIXTURE, { clock: {} })
+    // Before the toggle the near scope resolves the enclosing scheme.
+    expect(app.texts()).toContain(`near ${OUTER.light.primary}`)
+
+    await app.press('id:fx-near-toggle')
+    await app.waitFor('text:near #00ff00')
+
+    // Removing the assignment inherits the enclosing scheme again.
+    await app.press('id:fx-near-toggle')
+    await app.waitFor(`text:near ${OUTER.light.primary}`)
+  })
+
   test('the reference layer is addressable and a leaf patch keeps its siblings', async () => {
     const app = await open(OVERRIDES_FIXTURE, { clock: {} })
     // primary40 IS the baseline primary — the reference layer's own anchor.

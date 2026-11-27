@@ -3,7 +3,7 @@
  * keyboard reveal) and the rich token set's DEFINITION shape.
  *
  * Split out of the Tooltip suite (which keeps the plain variant): the two
- * variants share one catalog screen, `tests/fixtures/tooltip.tsx`,
+ * variants share one fixture, `tests/fixtures/tooltip.tsx`,
  * but they are separate components with separate token sets, so each family
  * owns its suite. This file drives that same fixture through the rich ids
  * (`rt-*`); the plain one (`tt-*`) lives in `../tooltip/tooltip.test.tsx`.
@@ -393,7 +393,7 @@ test('the controlled rich tooltip shows from open alone, acts, and dismisses by 
 
 test('the rich caret mounts per placement and clears on the next press', async () => {
   const app = await open('../../fixtures/tooltip.tsx', { clock: {} })
-  // The catalog's rich-with-caret surface.
+  // The fixture's rich-with-caret surface.
   await app.longPress('id:rt-caret')
   await app.waitFor('id:rt-caret-caret')
   await app.press('id:rt-caret')

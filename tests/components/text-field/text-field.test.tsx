@@ -14,7 +14,7 @@
  * gating, the error prop still allowing edits, the connected/notch geometry
  * (pure math over an independent derivation), the notch measurement primitive,
  * the filled field's focused underline (which declared row draws), the
- * catalog's password + connected-field demos and the platform branches.
+ * fixture's password field and the platform branches.
  * Painted pixels are `screenshots/`'s to show, not asserted.
  */
 

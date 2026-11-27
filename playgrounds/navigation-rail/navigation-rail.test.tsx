@@ -1,0 +1,41 @@
+/**
+ * Navigation rail playground tests: the wiring of its `render` — a destination
+ * press selects and reports its id, the dismissible overlay opens on its
+ * default, reports a dismissal and reopens from the trigger, and the header's
+ * built-in menu reports its press. The rail's own contract (its widths, the
+ * overlay's motion, focus order) is the library's suite.
+ */
+
+import { expect, test } from 'nsh/test'
+import { openPlayground } from '../kit/testing'
+
+test('a destination press selects it and reports the id', async () => {
+  const app = await openPlayground('./App.tsx')
+  await app.press('id:subject-rail-search')
+  await app.waitFor('text:onChange search')
+  expect(app.accessibility('id:subject-rail-search')?.selected).toBe(true)
+})
+
+test('the dismissible overlay starts open, dismisses from the scrim, and reopens from the trigger', async () => {
+  const app = await openPlayground('./App.tsx', { dismissible: true })
+  // The rail covers the scrim's start edge; press the uncovered side.
+  await app.press('id:subject-rail-scrim', {
+    position: { x: 300, y: 400 },
+  })
+  await app.waitFor('text:onDismiss')
+  await app.waitFor('id:subject-rail-scrim', { state: 'gone' })
+  await app.press('id:subject')
+  await app.waitFor('id:subject-rail-scrim')
+})
+
+test('the header preset mounts the rail\'s built-in menu and reports its press', async () => {
+  const app = await openPlayground('./App.tsx', { header: 'menu' })
+  await app.press('id:subject-rail-menu')
+  await app.waitFor('text:onClick')
+})
+
+test('the item set is a knob, and its disabled destination takes no press', async () => {
+  const app = await openPlayground('./App.tsx', { items: 'disabled' })
+  expect(app.enabled('id:subject-rail-favorites')).toBe(false)
+  expect(app.enabled('id:subject-rail-home')).toBe(true)
+})

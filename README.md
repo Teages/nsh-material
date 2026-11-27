@@ -4,8 +4,8 @@ A Material Design 3 **Expressive** component library and theme for [nsh](https:/
 
 - **`src/`** — the library, exported as **`nsh-material`** by the root `nsh.json`: 43 component families (buttons, selection, containers, inputs, navigation, lists, overlays), one folder each under `src/components/` with its token tree and tests, plus the shared `src/foundation/` layer (procedural stroke icons, runtime color-scheme generation, MD3 Expressive motion presets). Import everything from the specifier, which resolves to the barrel `src/index.ts`.
 - **`src/foundation/theme/tokens/`** — the library's own design data: the baseline M3 color scheme (purple seed, 34 roles × light/dark), the system shape/type/elevation/motion tables and the spacing scale.
-- **A catalog app** (`playground/`: `src/` + `tests/`) that mirrors the m3.material.io information architecture: three destinations (Foundations / Styles / Components), an adaptive shell, and an entry for every item in the fixed 58-entry catalog inventory — with missing examples marked honestly. It consumes the module through `playground/nsh.json`'s `{"nsh-material": {"path": ".."}}` and `playground/nsh.lock`.
-- **An example app** (`examples/todo/`: one `App.tsx` beside its `nsh.json` + `nsh.lock`) — the smallest complete consumer: a to-do screen built from the library, consumed by path like the catalog is.
+- **Playgrounds and the docs site** — one playground per catalog entry under `playgrounds/` (58 entries: Foundations / Styles / Components, the m3.material.io information architecture): each puts the component behind **knobs**, so a person, a test or an agent observes any combination of its props without writing code, plus one **example** per knob worth seeing side by side (the subject once per value). Every state is an address. The docs site (`docs/`, VitePress) embeds them and is the catalog. `playgrounds/nsh.json` consumes the module through `{"nsh-material": {"path": ".."}}` and `playgrounds/nsh.lock`; `playgrounds/README.md` is the contract.
+- **An example app** (`examples/todo/`: one `App.tsx` beside its `nsh.json` + `nsh.lock`) — the smallest complete consumer: a to-do screen built from the library, consumed by path like the playgrounds are.
 
 The library owns its tokens: every color, corner, text style and spacing length is design data inside `src/` and is read through the reactive `md.*` token tree, which follows the nearest `MaterialThemeProvider` — the app provides the theme (the shipped `materialRef` + `lightSys`/`darkSys`, or its own layers) and chooses the appearance, and no value can drift between an app, its fixtures and the library.
 
@@ -30,9 +30,9 @@ import { Button, Card, Icon, SPRING_FAST_SPATIAL } from 'nsh-material'
 ```
 
 Requires the nsh CLI 0.7 line; this repository vendors nsh v0.7.1 as the
-`nsh-development` skill's submodule. The catalog app in `playground/` consumes
-the module the same way — `nsh.json`'s `{"path": ".."}` plus the committed
-`nsh.lock` — so it exercises exactly what an app that installs a tag gets.
+`nsh-development` skill's submodule. The playgrounds in `playgrounds/` consume
+the module the same way — one `nsh.json`'s `{"path": ".."}` plus the committed
+`nsh.lock` — so they exercise exactly what an app that installs a tag gets.
 
 ### What it brings into your app
 
@@ -488,63 +488,62 @@ Honest list — things the library does not do:
 From the repo root (per `AGENTS.md`):
 
 ```sh
-pnpm typecheck     # `tsc -p tools` + `nsh check` for the suite app, the catalog and the example
-pnpm test          # the full suite: `nsh test tests`, then `nsh test playground`
-pnpm test:library  # only the library's suite; `pnpm test:catalog` the app's
-nsh test <file>    # one test file while iterating
-nsh dev            # inside an app directory (playground/, examples/todo/) or pass the entry
-nsh build          # bundle and compile to QuickJS bytecode
-nsh run            # run in a development host (--target for mobile/desktop/browser)
+pnpm typecheck        # `nsh check` for the library's suite app, the playgrounds, the example and the screenshots job
+pnpm test             # the full suite: `nsh test tests`, then `nsh test playgrounds`
+pnpm test:library     # only the library's suite; `pnpm test:playgrounds` the playgrounds'
+nsh test <path>       # one test file or one playground's directory while iterating
+pnpm dev              # `nsh dev examples/todo/App.tsx`; a playground: `nsh dev playgrounds/<id>/App.tsx`
+pnpm docs:dev         # builds what the docs embed (`pnpm play:build`), then serves the site
+pnpm screenshots      # one native PNG per playground into artifacts/screenshots/ (on demand)
+nsh build             # bundle and compile to QuickJS bytecode
+nsh run               # run in a development host (--target for mobile/desktop/browser)
 ```
 
 Releasing: bump the root `nsh.json` `version`, commit, then tag that commit
 `vX.Y.Z` (the tag must match the manifest) and push the tag. That is the
 release — `nsh add` and `nsh upgrade` resolve an nshm's versions from its tags;
-there is no npm publish step. The catalog app's version lives in
-`playground/nsh.json` and is unrelated.
+there is no npm publish step.
 
-### Running the catalog app
+### Playgrounds and the docs site
 
-From `playground/` (or `pnpm dev` at the root, which passes the entry),
-`nsh dev` launches `App.tsx` — the `mount(App)` entry beside
-`playground/nsh.json` — pointing at `src/shell.tsx`. The app is an
-m3.material.io-shaped catalog: the
-registry is the single source of truth for navigation, index pages, detail
-pages, coverage counts and placeholders.
+`playgrounds/` holds one playground per catalog entry; `docs/` (VitePress) embeds
+them and is the catalog. `playgrounds/README.md` is the full contract; in short:
 
-- **Three top-level destinations, in m3.material.io order:** Foundations,
-  Styles and Components. The app launches on the Components index.
-- **Components** are grouped Actions / Communication / Containment /
-  Navigation / Selection / Text inputs, in the m3 left-nav order. **Styles**
-  includes Color, Elevation, Icons, Motion, Shape, Spacing and Typography;
-  **Foundations** covers Layout and Interaction.
-- **Three levels below the destination:** Section → Group → Entry → Example.
-  An index page lists each group and its entries; a detail page shows one
-  section per example.
-- **Status is derived, never written by hand.** Every entry is `ready` (all
-  examples render a demo), `partial` (some do) or `missing` (none do), with
-  coverage printed as "N of M examples"; section coverage is "N of M entries
-  implemented".
-- **Two placeholder levels.** A completely missing entry shows a page-level
-  "Not implemented" plus the full example checklist, one example-level
-  placeholder per example. A partial entry shows example-level placeholders
-  only where its demo is missing.
-- **Adaptive shell:** compact (< 600 pt) uses the bottom navigation bar,
-  medium (600–839 pt) uses the navigation rail, expanded (≥ 840 pt) uses the
-  rail plus a list-detail layout (index column + detail column). Each
-  destination remembers its last opened entry; page changes play M3
-  fade-through, and safe-area insets are applied once at the root.
-- Every demo is wired to real signals, so variants and states can be
-  exercised live.
+- **A playground puts the component behind knobs.** One instance on the stage,
+  one knob per prop that changes what it renders or how it behaves; combine them
+  freely and watch the subject follow — in place, so transitions play, or mounted
+  again for a prop the component reads once.
+- **An example is one variable's range**: the subject once per value of one knob,
+  the others held, declared as data in the entry (`entry.ts`), never as demo code.
+- **Every state is an address.** `view`, `scheme`, the knobs' names and the
+  stage's are parameters: the docs page's embeds, the player page
+  (`/play/index.html?app=buttons&view=size&size=lg&scheme=dark`), a test's
+  `host.params` and the bar's own view menu all speak them.
+- **Nothing a caller would own goes in**: theme overrides, app-owned flows. What
+  the component reports — a press, a change, a dismissal — is shown in the event
+  strip under the stage and posted to the embedding page.
+- **The catalog's order is data**: `playgrounds/registry/` orders the 58 entries
+  (Foundations / Styles / Components, in the m3.material.io order) and the docs
+  site builds its pages and navigation from it; an entry's `page.md` is its
+  page's prose.
+
+Natively, `nsh dev playgrounds/<id>/App.tsx` opens one playground (the bar's view
+menu switches between the knob view and the examples); headlessly, steps on
+standard input drive it without a test file:
+
+```sh
+echo 'await app.press("id:expand"); await app.press("id:knob-size-lg"); console.log(app.texts())' \
+  | nsh test playgrounds/buttons/App.tsx
+```
 
 ### Layout
 
 The repository root **is** the nshm: its `nsh.json` is the module manifest, its
 `exports` point into `src/`, and its git tags are
-the published versions. The catalog app in `playground/` consumes the module
+the published versions. The playgrounds in `playgrounds/` consume the module
 through a path dependency and a committed lock. The root `package.json` is
-tooling only (ESLint, the TypeScript compiler); neither the module nor the app
-has one.
+tooling only (ESLint, the TypeScript compiler, VitePress for the docs);
+the module and the playgrounds have none.
 
 ```
 nsh.json                         the nshm manifest: name, version, "nsh", exports → src/index.ts
@@ -571,15 +570,19 @@ tests/fixtures/nsh.json       the fixtures' manifest (beside the opened entries)
 examples/todo/                   the example app
   App.tsx, nsh.json, nsh.lock    entry, manifest and the module's path dependency
 
-playground/                      the catalog app
-  nsh.json                       app identity + {"nsh-material": {"path": ".."}}
-  nsh.lock                       pins the path dependency (commit it)
-  App.tsx                        the app entry
-  src/shell.tsx, src/registry/, src/entries/, src/ui/
-                                 the adaptive chrome, the catalog data, the demo pages, page scaffolding
-  tests/<suite>.test.tsx         the catalog's own suites
-  tests/fixtures/catalog-theme.tsx, tests/fixtures/nsh.json, nsh.lock
-                                 the catalog's one fixture, its manifest and the module's lock
+playgrounds/                    one playground per catalog entry (playgrounds/README.md)
+  nsh.json, nsh.lock             ONE manifest for the directory + {"nsh-material": {"path": ".."}} and its lock
+  App.tsx                        the manifest's entry: lists every playground
+  kit/                           the framework: knobs, examples, the bar and panel, the stage
+  registry/                      ordering only (sections → groups → entries) and the fixed inventory
+  <entry id>/                    entry.ts (metadata, knobs, examples — pure data), playground.tsx (the subject),
+                                 App.tsx, <entry id>.test.tsx, page.md (the docs page's prose), tsconfig.json
+
+docs/                           the catalog (VitePress): embeds every playground, one page per entry
+  .vitepress/play.mjs            builds the bundles and the shared runtime the site embeds (pnpm play:build)
+  .vitepress/player.html         the page an embed runs in; /play/index.html?app=<id>&view=… is any state's address
+  .vitepress/theme/*.tsx         the embed and the entry page (TSX, no Vue SFC)
+  [section]/[id].md, .paths.ts   the entry page's route, one per registry entry
 ```
 
 That layout is a convention, not a check: keep the barrel one line per family,
@@ -596,44 +599,35 @@ source through `nsh.lock` and bundles only what the app reaches.
   `tests/fixtures/<name>.tsx` screen. Fixtures
   belong to the library: they mount the components through its own entry
   (`../../src/index`) and share one theme root, `tests/fixtures/test-theme.tsx`,
-  so the catalog app is not needed to run the library's suite.
+  so no playground is needed to run the library's suite.
 - `tests/library-*.test.tsx` — cross-family integration suites split by area
   (picker boundaries, snackbar queue timing, overlay stacking, slider gestures,
   keyboard/Escape routing); each opens `tests/fixtures/library.tsx`, drives
   controls via `fx-*` test IDs (`app.press("id:fx-button")`, `app.type(...)`)
   and asserts the controlled state echoed into caption texts. Independent of
-  the catalog.
-- `playground/tests/app-*.test.tsx` — the catalog shell tests: launch on the
-  Components index,
-  group headings, page-level and example-level placeholder counts for
-  missing/partial entries, push/back navigation, section switching (including
-  Styles › Motion), and the adaptive chrome. Entries and statuses are picked
-  from the registry, not hardcoded.
-- `playground/tests/registry.test.ts` — pure registry/data invariants (unique ids,
-  non-empty example checklists, derived status and coverage).
-- `playground/tests/<section>-*.test.tsx` — per-section smoke tests that open every
-  entry of the section and check its demos and placeholders.
-- `playground/tests/component-demos.test.tsx` and
-  `playground/tests/styles-motion-transitions.test.tsx` — the page-level
-  component coverage: an entry's example panel renders (no "Not implemented"
-  placeholder) and the real demo responds (chip trailing icon + corner morph,
-  divider vertical, text-field password + connected fields, the six app-bar
-  scroll-behavior rows, the motion-transitions controllers). These assert the
-  catalog PAGE; the component contracts they once re-used the page for live in
-  the library's own fixtures.
+  the playgrounds.
+- `playgrounds/<entry id>/<entry id>.test.tsx` — what each playground adds: the
+  wiring of its `render` (the subject takes its test id, an interaction reaches
+  the event strip, a knob reaches the subject where the tree shows it). The
+  component's own behaviour is the library's, asserted in the per-family suites
+  above; the catalog demos those suites once borrowed are gone with the catalog.
+- `playgrounds/kit/kit.test.tsx` — the framework's own contract (the bar and its
+  panel, the view menu, the stage, examples, the state and height an embedding
+  page is told), and `playgrounds/registry/registry.test.tsx` the catalog's
+  data invariants against the fixed inventory.
 
 Both suites run on **`nsh test`** (`nsh-testing`), nsh's own headless
 runner: one test file per engine, the files of a run `--jobs` at a time. Each
-test-owning directory is one run of its own — the library's 90 files, the
-catalog app's 38 — so `open()` paths are relative to the test file
-(`./fixtures/…` from a library suite, `../App.tsx` from a playground suite),
-and the two suites run, filter and fail independently:
+test-owning directory is one run of its own — the library's files, the
+playgrounds' — so `open()` paths are relative to the test file
+(`./fixtures/…` from a library suite, `./App.tsx` from a playground's), and
+the two suites run, filter and fail independently:
 
 ```sh
-pnpm test                      # both (the library's suite, then the catalog's)
+pnpm test                      # both (the library's suite, then the playgrounds')
 pnpm test:library              # only the library's suite
-pnpm test:catalog              # only the catalog app's suite
-nsh test <path>                # one test file while iterating
+pnpm test:playgrounds          # only the playgrounds' suites
+nsh test <path>                # one test file, or one playground's directory, while iterating
 nsh test --filter NAME         # filter by test name
 ```
 

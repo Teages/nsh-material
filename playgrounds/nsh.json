@@ -1,0 +1,18 @@
+{
+  "name": "nsh-md3e-playgrounds",
+  "id": "com.example.nshmd3e.playgrounds",
+  "version": "1.0.0",
+  "build": 1,
+  "entry": "App.tsx",
+  "capabilities": {
+    "application": true,
+    "host": [
+      "playground.*"
+    ]
+  },
+  "dependencies": {
+    "nsh-material": {
+      "path": ".."
+    }
+  }
+}

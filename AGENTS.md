@@ -4,27 +4,28 @@ Guidance for coding agents working in this repository.
 
 ## Project Overview
 
-This is an **nshm** (NSH module) repository: the root is the published module **`nsh-material`**, and the catalog app plus the repo tooling live inside it. `nsh` code is written in TypeScript/TSX, built and run by the `nsh` CLI. It compiles to QuickJS bytecode and runs on native hosts (AppKit on macOS, GTK on Linux, Win32 on Windows).
+This is an **nshm** (NSH module) repository: the root is the published module **`nsh-material`**, and the per-component playgrounds, the docs site that embeds them, and the repo tooling live inside it. `nsh` code is written in TypeScript/TSX, built and run by the `nsh` CLI. It compiles to QuickJS bytecode and runs on native hosts (AppKit on macOS, GTK on Linux, Win32 on Windows).
 
 - **The module:** the repo root's `nsh.json` (`name`, `version`, `nsh`, `exports`) is the distribution contract — `nsh-material` → `src/index.ts`. Apps install it from a git tag (`nsh add github:Teages/nsh-md3e`) and pin it in `nsh.lock`; there is no npm package.
 - **Library:** the repository root's `src/` — TSX source with **no build step** (nsh compiles it): the 43 component families, `foundation/`, and the suites under `tests/`. The specifier `nsh-material` resolves through the root manifest and the consuming app's `nsh.lock`; the example app is `examples/todo/`.
-- **Consumer app (catalog):** `playground/` — a self-contained nsh app: entry `playground/App.tsx` calls `mount(App)` with `playground/nsh.json` beside it (the bundler reads the manifest next to the opened entry), app source under `playground/src/` (shell, registry, entries, ui) and tests under `playground/tests/`. It consumes the module as a local nshm: `playground/nsh.json` `"dependencies"` lists `{"nsh-material": {"path": ".."}}`, and the committed `playground/nsh.lock` records what it resolved to.
-- **Manifests:** every opened entry carries an `nsh.json` beside it (`name`, `id`, `version`, `build`), because the bundler reads the one next to the opened entry: `playground/nsh.json` (the catalog app, id `com.example.nshmd3e`), `examples/todo/nsh.json` (the example app, id `com.example.nshmaterialtodo`), `tests/nsh.json` (the suite's harness app, id `com.example.nshmaterial.tests`), plus `playground/tests/fixtures/nsh.json` and `tests/fixtures/nsh.json` for the two fixtures' apps. The catalog app, its fixture and the example declare the module by path (`..`, `../../..`, `../..`) and carry the `nsh.lock` that resolves it beside the manifest; the suite's harness imports `../src` relatively, so it needs no dependency. The root `nsh.json` is the module's manifest, not an app: it names no `entry`, no `App.tsx` sits at the root, and `tests/` is the app `nsh check tests` / `nsh test tests` run against (its `App.tsx` is the harness no test opens).
+- **Playgrounds:** `playgrounds/` — one nsh app per catalog entry (58: Foundations / Styles / Components, the m3.material.io information architecture), each putting its component behind **knobs** so a person, a test or an agent observes any combination of its props without writing code, plus one **example** per knob worth seeing side by side (the subject once per value of it, declared as data). Every state is a flat set of parameters (`view`, `scheme`, the knobs' names, the stage's), so the docs embeds, the player page, a test's `host.params` and the bar's view menu all speak the same address. `playgrounds/README.md` is the full contract; in short: `playgrounds/<entry id>/` holds `entry.ts` (the registry entry: metadata, the knob view's knobs, its examples — pure data), `playground.tsx` (the declaration: `definePlayground(entry, { knobs, render })`), `App.tsx` (mounts it), `<entry id>.test.tsx` and an optional `page.md` (the docs page's prose); `kit/` is the framework (the bar and its panel, the stage, the event strip); `registry/` only orders the entries and pins the fixed inventory. The whole directory is ONE app: `playgrounds/nsh.json` (`"entry": "App.tsx"`, which lists every playground) names `{"nsh-material": {"path": ".."}}` and `playgrounds/nsh.lock` pins it — a nested entry resolves it because the manifest's `"entry"` sits above every playground.
+- **Manifests:** every opened entry carries an `nsh.json` beside it or above it (`name`, `id`, `version`, `build`), because the bundler reads the one next to the opened entry, else the nearest one above whose `"entry"` covers it: `playgrounds/nsh.json` (the playgrounds, id `com.example.nshmd3e.playgrounds`), `examples/todo/nsh.json` (the example app, id `com.example.nshmaterialtodo`), `tests/nsh.json` (the suite's harness app, id `com.example.nshmaterial.tests`) and `tests/fixtures/nsh.json` for the fixtures' app. The playgrounds and the example declare the module by path (`..`, `../..`) and carry the `nsh.lock` that resolves it beside the manifest; the suite's harness imports `../src` relatively, so it needs no dependency. The root `nsh.json` is the module's manifest, not an app: it names no `entry`, no `App.tsx` sits at the root, and `tests/` is the app `nsh check tests` / `nsh test tests` run against (its `App.tsx` is the harness no test opens).
 - **Tests:** `*.test.tsx` / `*.test.ts` files — `describe`/`expect`/`open`/
   `test` all imported from `nsh/test` — under
   `tests/`, which mirrors `src/`
   (`tests/components/<family>/` with suites named `<family>.test.tsx` or
   `<family>-*.test.tsx`, `tests/foundation/<module>.test.tsx`, and the
-  cross-family `tests/library-*.test.tsx` suites). `src/` holds no tests. The
-  catalog app's own tests live beside its source, under `playground/tests/`.
+  cross-family `tests/library-*.test.tsx` suites). `src/` holds no tests. Each
+  playground's own test sits beside it (`playgrounds/<entry id>/<entry id>.test.tsx`)
+  and the framework's is `playgrounds/kit/kit.test.tsx`.
   They run on **`nsh test`** (`nsh-testing`), nsh's own headless runner: each
   test file runs on an engine of its own, and files run `--jobs` at a time, so
   each test-owning directory is one run of its own — `pnpm test` runs
-  `nsh test tests`, then `nsh test playground`, and `pnpm test:library` /
-  `pnpm test:catalog` run one side. There is no pool, no config file and no
+  `nsh test tests`, then `nsh test playgrounds`, and `pnpm test:library` /
+  `pnpm test:playgrounds` run one side. There is no pool, no config file and no
   watch mode; `-t` is `nsh test --filter NAME`.
 - **Library layout:** `src/index.ts` is the only
-  public entry — the catalog app imports the module specifier (`nsh-material`),
+  public entry — the playgrounds import the module specifier (`nsh-material`),
   never a component file (tests are the one exception: they pin internals by relative
   path). Inside `src/`:
   `foundation/` (`token/` = the token core: provider, `md.*` read chain,
@@ -52,22 +53,26 @@ This is an **nshm** (NSH module) repository: the root is the published module **
   reference family; every family follows this shape (no `token-data.ts`).
 - **`.nsh/`** — generated editor types and build artifacts. Gitignored; never edit or commit.
 
-The library has **no runtime npm dependencies**: imports like `nsh` and `nsh/test` resolve through the nsh toolchain itself (generated `.nsh/types`), never from `node_modules`, and the catalog app reaches the library through `playground/nsh.json`'s `"path": ".."` dependency and `playground/nsh.lock`, not through a package manager. Repo tooling (ESLint, the TypeScript compiler) lives in the root `devDependencies`; don't add app or library *runtime* code that imports from `node_modules` (tests import nothing from `node_modules` at all: `nsh/test` comes from the toolchain).
+The library has **no runtime npm dependencies**: imports like `nsh` and `nsh/test` resolve through the nsh toolchain itself (generated `.nsh/types`), never from `node_modules`, and the playgrounds reach the library through `playgrounds/nsh.json`'s `"path": ".."` dependency and `playgrounds/nsh.lock`, not through a package manager. Repo tooling (ESLint, the TypeScript compiler) lives in the root `devDependencies`; don't add app or library *runtime* code that imports from `node_modules` (tests import nothing from `node_modules` at all: `nsh/test` comes from the toolchain).
 
 ## Commands
 
 ```sh
 pnpm lint           # ESLint (antfu config); `pnpm lint:fix` to autofix
-pnpm install        # root tooling only (ESLint, TypeScript); nsh needs no node_modules
-pnpm typecheck      # `nsh check tests`, `nsh check playground/App.tsx`, `nsh check examples/todo/App.tsx`, `nsh check screenshots`
-pnpm test           # `nsh test tests`, then `nsh test playground`
-pnpm test:library   # only the library's suite (90 files)
-pnpm test:catalog   # only the catalog app's suite (38 files)
-pnpm dev            # `nsh dev playground/App.tsx`; `pnpm dev:todo` for the example app
-pnpm screenshots    # `nsh test screenshots --target macos`: one native PNG per catalog page
+pnpm install        # root tooling only (ESLint, TypeScript, VitePress); nsh needs no node_modules
+pnpm typecheck      # `nsh check tests`, `nsh check playgrounds`, `nsh check examples/todo/App.tsx`, `nsh check screenshots`
+pnpm test           # `nsh test tests`, then `nsh test playgrounds`
+pnpm test:library   # only the library's suite
+pnpm test:playgrounds  # only the playgrounds' suites (one file per entry, plus the kit's and the registry's)
+pnpm dev            # `nsh dev examples/todo/App.tsx`; one playground: `nsh dev playgrounds/<id>/App.tsx`
+pnpm play:build     # what the docs embed: one bundle per playground and the shared runtime (docs/.vitepress/play.mjs)
+pnpm docs:dev       # `pnpm play:build`, then VitePress at http://localhost:5173/
+pnpm docs:build     # the site; it fails while an entry lacks a built playground (DOCS_REQUIRE_PLAYGROUNDS=1)
+pnpm screenshots    # `nsh test screenshots --target macos`: one native PNG per playground
                     # into artifacts/screenshots/ (on demand; asserts nothing, not in `pnpm test`)
-nsh test <path>     # one test file or directory while iterating;
+nsh test <path>     # one test file or one playground's directory while iterating;
                     # `nsh test --filter NAME` filters by test name
+echo 'await app.press("id:expand"); console.log(app.texts())' | nsh test playgrounds/<id>/App.tsx   # steps on stdin, no test file
 nsh build           # bundle and compile to QuickJS bytecode
 nsh run             # run in a development host (use --target for mobile/desktop/browser)
 ```
@@ -120,37 +125,48 @@ fab/fab-menu/tabs/chip/carousel suites, and the policy unit tests in
   `tests/fixtures/<name>.tsx` (no `.demo`
   suffix): they are the library's test screens, so they mount its components
   through its own entry (`../../src/index`) under one shared theme root,
-  `tests/fixtures/test-theme.tsx`, and the library's suite runs without the
-  catalog app. `playground/tests/fixtures/` keeps only the catalog's own
-  fixture (`catalog-theme.tsx`). `nsh test` resolves an `open()` entry
-  **relative to the test file**, so a library suite writes `./fixtures/…`
-  (or `../fixtures/…` from `tests/components/<family>/`) and a playground
-  suite writes `../App.tsx` / `./fixtures/…`. The
-  library-wide integration fixture is
-  `tests/fixtures/library.tsx`,
-  opened by the `tests/library-*.test.tsx` suites and the time-picker suite.
-  The bundler reads the manifest next to the opened entry, so
-  `playground/nsh.json`, `playground/tests/fixtures/nsh.json`,
+  `tests/fixtures/test-theme.tsx`, so the library's suite runs without any
+  playground. `nsh test` resolves an `open()` entry **relative to the test
+  file**, so a library suite writes `./fixtures/…` (or `../fixtures/…` from
+  `tests/components/<family>/`) and a playground's own test writes
+  `./App.tsx` through `openPlayground` from `playgrounds/kit/testing.ts` (the
+  manual clock, launch parameters, and third the window's size). The
+  library-wide integration fixture is `tests/fixtures/library.tsx`, opened by
+  the `tests/library-*.test.tsx` suites and the time-picker suite. The
+  bundler reads the manifest next to the opened entry, else the nearest one
+  above whose `"entry"` covers it, so `playgrounds/nsh.json`,
   `examples/todo/nsh.json`, `tests/nsh.json` and `tests/fixtures/nsh.json`
-  exist beside their entries; they carry identity (`name/id/version/build`),
-  and the three whose entries import the specifier (`playground/nsh.json`, the
-  catalog fixture and `examples/todo/nsh.json`) also list `nsh-material` by
-  path with an `nsh.lock` beside them,
-  while the system design tokens live in
+  are the manifests; they carry identity (`name/id/version/build`), and the
+  two whose entries import the specifier (`playgrounds/nsh.json` and
+  `examples/todo/nsh.json`) also list `nsh-material` by path with an
+  `nsh.lock` beside them, while the system design tokens live in
   `src/foundation/theme/tokens/*.ts` (values
   only; provenance is an upstream reference path in each module's header) and
-  each family's component values live in its `tokens.ts`. Catalog app tests
-  live under `playground/tests/`; the component library's tests mirror its
-  source under `tests/`.
-- **Page vs component (2026-11-04):** the library's suite never opens
-  the catalog app entry (`playground/App.tsx`). A test that asserts a catalog PAGE (`entry-*`,
-  `detail-page`, `example-*` panels, `*-catalog-*` demo captions) belongs in
-  `playground/tests/` (`component-demos.test.tsx`,
-  `styles-motion-transitions.test.tsx`, the `*-catalog.test.tsx` suites); a
-  test that asserts a COMPONENT belongs in the library's suite driving its own
-  fixture. Reusing a catalog page as a stand-in fixture is what this split
-  removed — when a variant has no fixture row, add the row to
-  `tests/fixtures/<family>.tsx` instead of opening the app.
+  each family's component values live in its `tokens.ts`. The component
+  library's tests mirror its source under `tests/`; each playground's sit
+  beside it.
+- **Playground vs component (2026-11-27):** the library's suite never opens a
+  playground. A test that asserts a COMPONENT belongs in the library's suite
+  driving its own fixture; a playground's test file asserts only what the
+  playground itself adds — the wiring of its `render`: the subject takes
+  `ctx.testID`, an interaction reaches `ctx.emit` (the event strip, or the
+  `playground.event` posts), a knob reaches the subject where the tree shows
+  it. The catalog demos a library suite once borrowed are gone with the
+  catalog: when a variant has no fixture row, add the row to
+  `tests/fixtures/<family>.tsx`. The framework's own contract (the bar and
+  panel, the view menu, the stage, examples, what an embedding page is told)
+  is `playgrounds/kit/kit.test.tsx`'s, and the catalog's data invariants
+  against the fixed inventory are `playgrounds/registry/registry.test.tsx`'s.
+- **Playgrounds (2026-11-27):** a playground shows the component and nothing
+  a caller would own — no theme override around the subject, no app-owned flow
+  beyond what the component needs to be driven (a controlled value's state
+  lives in the `render`). Its knobs are the component's props that change what
+  it renders or how it behaves, named after them, and a prop the component
+  reads once (in its body) gets `{ remount: true }`. An example sweeps ONE
+  knob. The entry (`entry.ts`) is pure data — the docs import it — and
+  `definePlayground` refuses an entry whose knobs or examples disagree with
+  the declaration. `playgrounds/README.md` has the rest (knob kinds, test ids,
+  addresses).
 - **Reduced motion:** animate with `springTo`/`timingTo` (they land at once under `reduceMotion()`), guard `LayoutAnimation` with `layoutAnimationAllowed()`, and spread `noTransitionWhenReduced()` after spatial/shape style transitions. Opacity/color fades and essential progress loops keep playing; `createMotion` lands itself through nsh. The policy is documented at the top of `foundation/motion.ts`.
 - **Focus rings are the keyboard's cue (2026-11-18):** the Material focus
   indicator is the *keyboard* focus indicator
@@ -171,7 +187,7 @@ fab/fab-menu/tabs/chip/carousel suites, and the policy unit tests in
   ("The ring is the KEYBOARD cue") and guarded by `no-restricted-syntax` in
   `eslint.config.mjs`; whether the engine shows `focus-visible` is nsh's
   contract, not something this repo re-probes.
-- **Test ownership (audited 2026-11-04):** one declaration per contract. A suite split for parallelism (`slider-a`/`slider-b`, `dialog-*`, `menu-*`, `snackbar-*`, `fab-menu-*`, the `playground` batch splits) must not repeat a declaration in the other half — two halves re-testing the same fixture/actions are a duplicate, not coverage.
+- **Test ownership (audited 2026-11-04):** one declaration per contract. A suite split for parallelism (`slider-a`/`slider-b`, `dialog-*`, `menu-*`, `snackbar-*`, `fab-menu-*`, a playground's entries) must not repeat a declaration in the other half — two halves re-testing the same fixture/actions are a duplicate, not coverage.
 - **Never test the wiring (user directive 2026-11-04):** `comp.x.row → md.sys.color.y → md.ref.palette.y40 → #hex` is a pure declaration resolution, and the declarative `tokens.ts` / theme layers ARE the spec. No family test may probe a rendered color/type/geometry to re-prove a row resolves to its declared role, and no per-family `*-override.tsx` fixture may re-prove that an override wins — the token core owns both (`tests/foundation/component-tokens.test.tsx`, `comp-tokens-direct.test.tsx`, `material-theme.test.tsx`, `token-node.test.tsx`). Scheme flips (`appearance:` / `theme switching:`) and per-family token path/leaf-kind inventories are the same replay: the global walks in `tests/foundation/token-naming.test.tsx` own the row addresses and the form rule (every `*.color` leaf must be a role reference, a `derive`, `null` or `transparent`). What a family suite keeps is what a declaration cannot answer: interactions, gating, state machines, anatomy/slots, a11y strings, event ordering, the pure math whose expectation comes from an independent derivation, and the RULE that picks a declared row (the slot → line-count derivation stays; the line-count → height-row table does not — trust the comp declaration). Painted pixels are nobody's assertion: `screenshots/` captures them on demand for a human to compare with the pinned pages, and the renderer-side "does this component read its token tree" is review plus the no-literal-colour lint, not a probe.
 
 ## Git
@@ -179,7 +195,8 @@ fab/fab-menu/tabs/chip/carousel suites, and the policy unit tests in
 - Commits: short imperative subject line, no trailing period.
 - `.nsh/`, `target/`, `.zcode/` and `artifacts/` stay out of version control. `artifacts/` is on-demand visual evidence (`pnpm screenshots`, i.e. `nsh test screenshots --target macos`, writing `artifacts/screenshots/`); the conformance baseline is the pinned Google spec (`.agents/skills/material-design/` pages plus the AndroidX source under `.agents/skills/material-implementation/`) plus the headless suite, not committed screenshots. The suite gate is `pnpm test` (`nsh test` per test-owning directory), and there is no browser/tooling script directory: `nsh test --target <host>` runs a test on a real host with `app.screenshot`, `app.layout`, `app.accessibility` and `app.viewStyle`, so an assertion lives in a suite and a picture is evidence (`screenshots/`), never a portable probe script.
 - Releasing the library: bump `version` in the root `nsh.json`, then tag the release commit `vX.Y.Z` (the tag must match that version) and push the tag — an nshm's versions are its git tags, and consumers reach it with `nsh upgrade`.
-- Bump `version` / `build` in `playground/nsh.json` only when asked (the catalog app's manifest; the library's version lives in the root `nsh.json`).
+- The docs site's build output stays out of version control, and is gitignored: `docs/public/play/` (what `pnpm play:build` bundles), `docs/.vitepress/generated/` (the playground index `play.mjs` writes for the pages to read), `docs/.vitepress/dist/` and `docs/.vitepress/cache/` (VitePress).
+- Bump `version` / `build` in `playgrounds/nsh.json` only when asked (the playgrounds' manifest; the library's version lives in the root `nsh.json`).
 - Commit at each verified refactor milestone (user directive 2026-10-31):
   the coordinating agent owns architecture and designates ONE worker-fast
   agent for commits and verification (max 3 fast agents concurrent; Git

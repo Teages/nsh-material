@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>nsh-material playground</title>
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+  #app { position: fixed; inset: 0; }
+  #status { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 16px;
+    font: 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #8a8a8e; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="status" role="alert"></div>
+<script type="module">
+  // Runs one playground (`?app=<id>`) on the shared runtime. Every other
+  // query parameter is the playground's launch state (`host.params`): `view`,
+  // `scheme`, `stageHeight`, a knob's name, a stage knob's name.
+  //
+  // The embedding page can switch the appearance: postMessage({ theme }).
+  // The playground's state comes back as
+  // postMessage({ source: "nsh-playground", name: "playground.state", data }).
+  const params = new URLSearchParams(location.search);
+  const app = params.get("app");
+  const status = document.getElementById("status");
+  const fail = (message) => { status.textContent = message; status.style.display = "flex"; };
+  const post = (message) => parent !== window && parent.postMessage({ source: "nsh-playground", ...message }, "*");
+  const state = Object.fromEntries([...params].filter(([key]) => key !== "app"));
+  const theme = state.scheme === "dark" || state.scheme === "light" ? state.scheme : null;
+
+  try {
+    const { createPlayer } = await import("./nsh.js");
+    // Over the whole window, not the frame: a frame hugging its content has no room for a menu.
+    const player = await createPlayer(document.getElementById("app"), {
+      wasm: "./nsh.wasm",
+      dialogs: "viewport",
+      overlays: "viewport",
+      dark: theme === null ? undefined : theme === "dark",
+      host: {
+        call: async (name) => { throw new Error(`no host function ${name}`); },
+        post: (name, data) => post({ name, data }),
+      },
+      onError: (message) => post({ name: "playground.error", data: message }),
+    });
+    window.player = player;
+    addEventListener("message", (event) => {
+      const t = event.data?.theme;
+      if ((t === "dark" || t === "light") && window.player) {
+        // The page set the appearance: the playground follows the platform again.
+        player.hostEvent("playground.scheme", { dark: t === "dark" });
+        player.setDark(t === "dark");
+      }
+    });
+    const capabilities = await (await fetch("./capabilities.json")).text();
+    await player.runModule(`./${encodeURIComponent(app)}.js`, { params: state, capabilities });
+  } catch (error) {
+    fail(`The ${app} playground could not start: ${String(error?.message ?? error)}\n(pnpm play:build builds the playgrounds)`); 
+  }
+</script>
+</body>
+</html>

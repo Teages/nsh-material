@@ -18,8 +18,8 @@
  *
  * Evidence boundary: these are headless geometry assertions. They verify the
  * official control points, G1 continuity, and the sampled radius tables, but
- * cannot observe rasterized pixels or the catalog's rendered Canvas colors;
- * the shape-library demo is the visual check for that surface.
+ * cannot observe rasterized pixels or the rendered Canvas colors;
+ * `playgrounds/shape-library/` is the visual check for that surface.
  */
 
 import type { CubicCurve, MaterialShapeDef, Shape, Vertex } from '../../src/foundation/shape'

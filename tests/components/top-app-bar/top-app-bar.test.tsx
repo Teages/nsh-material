@@ -19,7 +19,7 @@
  * reporting (positive control FIRST), the slot anatomy (center-aligned name
  * slot, the caller's chip row), the flexible bar's collapse cycle, the
  * adaptive-action overflow (a real width measurement), the pinned/enterAlways
- * offset math, the platform press-feedback branches and the catalog demos.
+ * offset math, the platform press-feedback branches and the fixture's demos.
  * Frame claims use the fixture's onLayout captions (the only headless bounds
  * channel).
  */

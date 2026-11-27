@@ -191,12 +191,10 @@ test('label: a width-bounded button wraps its label and grows instead of clippin
   expect(app.texts()).toContain('1')
 })
 
-// ─── Button toggle rows (md.comp.button.*.toggle.*, catalog gap-closing)
-// The frozen root fixture has no toggle buttons, so the INTERACTIVE
-// toggle behavior (press flips selected and re-colors the label) is
-// driven against the real catalog entry in playground/tests/actions-interactions-a.test.tsx
-// ("buttons: the filled toggle flips state and follows the toggle color rows");
-// the data and geometry are pinned here as pure token checks.
+// ─── Button toggle rows (md.comp.button.*.toggle.*)
+// The frozen root fixture (`./fixtures/button.tsx`) has no toggle buttons; the
+// interactive behavior is "toggle interaction" below, on the dedicated
+// fixture, and the data and geometry are pinned here as pure token checks.
 
 test('toggle data: the four container variants have a toggle; text does not', () => {
   for (const v of [
@@ -273,7 +271,7 @@ test('toggle shapes: selected inverts the resting configuration per size', () =>
 })
 
 test('toggle role: button semantics hold across optional selected (dedicated fixture)', async () => {
-  // The catalog demos start at `false` and never cross undefined; this
+  // The `button.tsx` rows start at `false` and never cross undefined; this
   // fixture drives the OPTIONAL boundary (undefined → false → true →
   // undefined). nsh ≥0.4 exposes `accessibilityState.pressed` (ARIA's
   // aria-pressed), so the toggle is a plain `role="button"` at EVERY step —
@@ -304,6 +302,19 @@ test('toggle role: button semantics hold across optional selected (dedicated fix
   // The never-toggle control keeps plain button semantics throughout.
   expect(app.shows('role:button[Plain]')).toBe(true)
   expect(app.shows('role:checkbox[Plain]')).toBe(false)
+})
+
+test('toggle interaction: a press flips the controlled state and the next press flips it back (dedicated fixture)', async () => {
+  // `selected` is controlled: the button reports the press and the caller
+  // flips the state. That loop is the caller's, so the playgrounds leave it
+  // out; that the press reaches the caller and the flip reaches the button is
+  // the component's. The colors each state takes are the toggle rows' (above).
+  const app = await open('../../fixtures/button-role.tsx', { clock: {} })
+  await app.press('id:target')
+  await app.waitFor('text:checked')
+  expect(app.shows('role:button[Mode target]')).toBe(true)
+  await app.press('id:target')
+  await app.waitFor('text:unchecked')
 })
 
 // ─── IconButton (token-stack rebuild) ─────────────────────────────

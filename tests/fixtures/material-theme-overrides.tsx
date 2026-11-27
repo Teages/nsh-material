@@ -30,6 +30,7 @@ import { BaselineTheme } from './test-theme'
 const OUTER_SOURCE = '#6750a4'
 const INNER_SOURCE = '#ff0000'
 const OVERRIDE_PRIMARY = '#b00020'
+const NEAR_PRIMARY = '#00ff00'
 
 const INNER = createColorScheme(INNER_SOURCE)
 
@@ -80,6 +81,35 @@ function InheritTheme(props: { children?: JSX.Element }) {
     >
       {props.children}
     </MaterialThemeProvider>
+  )
+}
+
+/** A near scope whose partial patch is added and removed at runtime. */
+function NearScope() {
+  const parent = useMaterialThemeSource()
+  const near = signal(false)
+  return (
+    <View class="flex-col gap-2">
+      <MaterialThemeProvider
+        reference={parent.reference()}
+        system={extendSys(parent.system(), near()
+          ? {
+              color: { primary: NEAR_PRIMARY },
+            }
+          : {})}
+        components={parent.components()}
+      >
+        <Probe prefix="near" />
+      </MaterialThemeProvider>
+      <View
+        role="button"
+        testID="fx-near-toggle"
+        onPress={() => near.update(value => !value)}
+        style={{ padding: 8 }}
+      >
+        <Text>toggle near</Text>
+      </View>
+    </View>
   )
 }
 
@@ -148,6 +178,7 @@ function App() {
           : 'light').system}
       >
         <SchemeBranch />
+        <NearScope />
       </MaterialThemeProvider>
     </View>
   )

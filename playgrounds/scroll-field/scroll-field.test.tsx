@@ -1,0 +1,25 @@
+/**
+ * Scroll field playground tests: the wiring of its `render` — the option the
+ * wheel reports, the knob that sets it, and the label sets a knob swaps in. The
+ * wheel's own travel, wrap and voice are the library's suite.
+ */
+
+import { expect, test } from 'nsh/test'
+import { openPlayground } from '../kit/testing'
+
+test('a drag commits the next option and reports it', async () => {
+  const app = await openPlayground('./App.tsx')
+  await app.drag('id:subject', { y: -60 })
+  await app.waitFor('text:onValueChange 4')
+})
+
+test('the value knob sets the option the wheel starts on', async () => {
+  const app = await openPlayground('./App.tsx', { value: 7 })
+  expect(app.texts()).toContain('07')
+})
+
+test('a label set stands in for the count, and disabled takes no presses', async () => {
+  const app = await openPlayground('./App.tsx', { values: 'planets', value: 0, disabled: true })
+  expect(app.texts()).toContain('Mercury')
+  expect(app.enabled('id:subject')).toBe(false)
+})

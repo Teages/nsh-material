@@ -1,0 +1,111 @@
+/**
+ * Search (`search`) — the registry entry: what the catalog lists, the knob view's
+ * knobs and its examples. Pure data: the docs read it too.
+ */
+
+import type { Entry } from '../registry/model'
+
+export const entry = {
+  id: 'search',
+  section: 'components',
+  group: 'Text inputs',
+  title: 'Search',
+  description: 'Search lets people enter a keyword or phrase to find relevant information.',
+  spec: 'components/search',
+  knobs: [
+    'component',
+    'query',
+    'placeholder',
+    'variant',
+    'layout',
+    'leadingIcon',
+    'trailingIcon',
+    'resultItems',
+    'constrainWidth',
+    'disabled',
+  ],
+  examples: [
+    {
+      id: 'component',
+      title: 'Forms',
+      description: 'The search bar in place, the search view behind its trigger.',
+      source: 'spec',
+      knob: 'component',
+      set: { query: 'mars' },
+    },
+    {
+      id: 'query',
+      title: 'Query',
+      description: 'A nonempty query shows the clear action and floats the placeholder out.',
+      source: 'spec',
+      knob: 'query',
+      values: ['', 'mars', 'a longer search query that fills the pill'],
+      set: { component: 'bar' },
+    },
+    {
+      id: 'placeholder',
+      title: 'Placeholder',
+      description: 'The hinted text is also the input\'s default accessible name.',
+      source: 'spec',
+      knob: 'placeholder',
+      values: ['Search planets', 'Search'],
+      set: { component: 'bar' },
+    },
+    {
+      id: 'variant',
+      title: 'Variants',
+      description: 'Contained morphs its margins on focus; divided stays flat.',
+      source: 'spec',
+      knob: 'variant',
+      set: { component: 'bar', query: 'mars' },
+    },
+    {
+      id: 'layout',
+      title: 'Layouts',
+      description: 'Full-screen fills the window; docked is a popup over a scrim.',
+      source: 'spec',
+      knob: 'layout',
+      set: { component: 'view' },
+    },
+    {
+      id: 'leading-icon',
+      title: 'Leading icon',
+      description: 'Default draws the search glyph; the slot can hide or carry another icon.',
+      source: 'catalog',
+      knob: 'leadingIcon',
+      set: { component: 'bar' },
+    },
+    {
+      id: 'trailing-icon',
+      title: 'Trailing icon',
+      description: 'Without one, a nonempty query grows the auto-clear action.',
+      source: 'spec',
+      knob: 'trailingIcon',
+      set: { component: 'bar', query: 'mars' },
+    },
+    {
+      id: 'result-items',
+      title: 'Results',
+      description: 'The built-in rows carry one Tab stop and arrow navigation.',
+      source: 'spec',
+      knob: 'resultItems',
+      set: { component: 'view' },
+    },
+    {
+      id: 'width',
+      title: 'Width',
+      description: 'Bars clamped to 360–720dp; unclamped, the host sizes the pill.',
+      source: 'catalog',
+      knob: 'constrainWidth',
+      set: { component: 'bar', query: 'mars' },
+    },
+    {
+      id: 'disabled',
+      title: 'Disabled',
+      source: 'spec',
+      knob: 'disabled',
+      set: { component: 'bar', query: 'mars' },
+    },
+  ],
+  stage: { height: 480 },
+} satisfies Entry

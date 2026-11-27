@@ -6,8 +6,7 @@
  * queue (first-entry visibility, action auto-completion ordering, the
  * close affordance's report, parent-driven clears, timer→onDismiss→
  * removal), the custom-content slot (`children` replacing the default
- * body — driven through the catalog's custom demo, since fixtures are
- * frozen for that change), the resolver's inverse-family colors INCLUDING the hub's
+ * body), the resolver's inverse-family colors INCLUDING the hub's
  * inverse-primary action state layers, theme-switch reactivity, token pins
  * and the platform press-feedback branches (android ripple vs ink).
  *

@@ -1,0 +1,115 @@
+/**
+ * Sliders (`sliders`) — the registry entry: what the catalog lists, the knob
+ * view's knobs and its examples. Pure data: the docs read it too.
+ */
+
+import type { Entry } from '../registry/model'
+
+export const entry = {
+  id: 'sliders',
+  section: 'components',
+  group: 'Selection',
+  title: 'Sliders',
+  description: 'Sliders let users make selections from a range of values.',
+  spec: 'components/sliders',
+  knobs: [
+    'range',
+    'value',
+    'value2',
+    'min',
+    'max',
+    'step',
+    'size',
+    'labeled',
+    'stops',
+    'insetIcon',
+    'centered',
+    'orientation',
+    'topToBottom',
+    'slots',
+    'disabled',
+  ],
+  examples: [
+    {
+      id: 'value',
+      title: 'Value',
+      description: 'The fill at the start, the middle and the end of the track.',
+      source: 'catalog',
+      knob: 'value',
+      values: [0, 50, 100],
+    },
+    {
+      id: 'range',
+      title: 'Range',
+      description: 'One handle, then two: range mode is `value2`.',
+      source: 'catalog',
+      knob: 'range',
+    },
+    {
+      id: 'size',
+      title: 'Sizes',
+      description: 'XS, S, M, L and XL.',
+      source: 'catalog',
+      knob: 'size',
+    },
+    {
+      id: 'labeled',
+      title: 'Value indicator',
+      description: 'The indicator above the active handle, off and on (shown while dragging).',
+      source: 'spec',
+      knob: 'labeled',
+    },
+    {
+      id: 'stops',
+      title: 'Stops',
+      description: 'One indicator per step-grid value.',
+      source: 'catalog',
+      knob: 'stops',
+      set: { step: 10 },
+    },
+    {
+      id: 'inset-icon',
+      title: 'Inset icon',
+      description: 'An icon inside the leading end of the track (sizes M–XL).',
+      source: 'catalog',
+      knob: 'insetIcon',
+      set: { size: 'm' },
+    },
+    {
+      id: 'centered',
+      title: 'Centered',
+      description: 'The fill grows from the middle for a range that straddles zero.',
+      source: 'catalog',
+      knob: 'centered',
+      set: { min: -50, max: 50, value: 30 },
+    },
+    {
+      id: 'orientation',
+      title: 'Vertical',
+      description: 'The slider lying flat and standing on end.',
+      source: 'spec',
+      knob: 'orientation',
+    },
+    {
+      id: 'direction',
+      title: 'Vertical direction',
+      description: 'Zero at the bottom (the hub\'s default) and at the top.',
+      source: 'catalog',
+      knob: 'topToBottom',
+      set: { orientation: 'vertical' },
+    },
+    {
+      id: 'slots',
+      title: 'Custom layers',
+      description: 'The `thumb` and `track` slots replacing the default layers.',
+      source: 'catalog',
+      knob: 'slots',
+    },
+    {
+      id: 'disabled',
+      title: 'Disabled',
+      source: 'spec',
+      knob: 'disabled',
+    },
+  ],
+} satisfies Entry

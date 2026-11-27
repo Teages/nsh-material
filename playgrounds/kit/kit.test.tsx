@@ -1,0 +1,413 @@
+/**
+ * Playground kit tests: the launch parameters, the bar and its panel, the view
+ * menu, the stage (the knob view and an example's row), and what an embedding
+ * page is told. The kit has no app of its own, so they drive the first
+ * playground (`buttons`), whose subject is the real `Button`.
+ *
+ * What a knob's value does to the component is the component's own contract
+ * (the library's suite); what is here is the kit's: a control writes its knob,
+ * the subject follows it (in place, or mounted again when the knob says so),
+ * an example holds the other knobs, the state reaches the page as parameters,
+ * and so does the height the page gives the frame.
+ */
+
+import type { App } from 'nsh/test'
+
+import { describe, expect, open, test } from 'nsh/test'
+import { exampleCaption, exampleSlugs, exampleValues, knobAccepts } from './example'
+import { coerce } from './params'
+import { choice, number, optionalToggle, text, toggle } from './spec'
+
+const APP = '../buttons/App.tsx'
+/** The handlers a playground posts to. */
+const POSTS = { 'playground.state': null, 'playground.height': null, 'playground.event': null }
+
+/** `expect(app.shows(id)).toBe(true)` in the form nsh's `expect` takes: the failure names the id. */
+function shows(app: App, id: string): void {
+  expect(app.shows(id)
+    ? ''
+    : id).toBe('')
+}
+
+/** What the app last posted to one handler. */
+function lastPost(app: App, name: string): unknown {
+  return app.host.posts().filter(post => post.name === name).map(post => post.data).at(-1)
+}
+
+/** Everything the app posted to one handler, in order. */
+function posted(app: App, name: string): unknown[] {
+  return app.host.posts().filter(post => post.name === name).map(post => post.data)
+}
+
+/** The state as the page last read it: the parameters that reproduce it. */
+function state(app: App): string {
+  const posted = lastPost(app, 'playground.state') as { query: string } | undefined
+  if (posted === undefined)
+    throw new Error('the app posted no state')
+  return posted.query
+}
+
+/** Every height the app posted. */
+function heights(app: App): number[] {
+  return app.host.posts().filter(post => post.name === 'playground.height').map(post => (post.data as { height: number }).height)
+}
+
+test('launches folded: the bar names the entry and the stage shows the subject', async () => {
+  const app = await open(APP, { clock: {} })
+  expect(app.texts()).toEqual(['Buttons', 'Button'])
+  for (const id of [
+    'id:bar',
+    'id:reload',
+    'id:expand',
+    'id:view-menu',
+  ])
+    shows(app, id)
+  // The panel and the view rail are not mounted until asked for.
+  expect(app.shows('id:panel')).toBe(false)
+  expect(app.shows('id:knob-variant-filled')).toBe(false)
+  expect(app.shows('id:view-variant')).toBe(false)
+  shows(app, 'id:subject')
+  expect(app.shows('id:example-variant')).toBe(false)
+})
+
+test('the bar offers no view menu where the page embeds every view (`menu=hidden`)', async () => {
+  const app = await open(APP, {
+    clock: {},
+    host: {
+      params: { menu: 'hidden' },
+    },
+  })
+  expect(app.shows('id:view-menu')).toBe(false)
+  shows(app, 'id:reload')
+  shows(app, 'id:expand')
+})
+
+test('expand unfolds the panel: the subject\'s knobs, then the stage\'s under "Stage"', async () => {
+  const app = await open(APP, { clock: {} })
+  await app.press('id:expand')
+  await app.waitFor('id:panel')
+  for (const id of [
+    'id:knob-variant-filled',
+    'id:knob-size-md',
+    'id:knob-label',
+    'id:knob-selected-default',
+    'id:knob-disabled',
+    'id:env-scheme-light',
+    'id:env-scheme-dark',
+    'id:env-stageWidth-fill',
+    'id:env-stageSurface-surface',
+    'id:env-outline',
+  ]) {
+    shows(app, id)
+  }
+  // The bar stays above the panel, and the stage below both.
+  const bar = app.layout('id:bar')
+  const panel = app.layout('id:panel')
+  const stage = app.layout('id:stage')
+  expect(bar !== null && panel !== null && stage !== null).toBe(true)
+  await app.press('id:expand')
+  await app.waitFor('id:panel', { state: 'gone' })
+})
+
+test('the launch parameters open a state; a malformed one falls back to its initial value', async () => {
+  const app = await open(APP, {
+    clock: {},
+    host: {
+      params: {
+        view: 'no-such-view',
+        variant: 'no-such-variant',
+        label: 'Hi',
+        selected: true,
+        scheme: 'dark',
+        stageSurface: 'primaryContainer',
+      },
+      handlers: POSTS,
+    },
+  })
+  expect(state(app)).toBe('view=props&scheme=dark&label=Hi&selected=true&stageSurface=primaryContainer')
+  expect(app.texts()).toContain('Hi')
+})
+
+test('an example shows the subject once per value of its knob, captioned; the swept knob leaves the panel, the others stay live', async () => {
+  const app = await open(APP, {
+    clock: {},
+    host: {
+      params: { view: 'variant' },
+      handlers: POSTS,
+    },
+  })
+  shows(app, 'id:example-variant')
+  expect(app.shows('id:subject')).toBe(false)
+  const variants = [
+    'filled',
+    'elevated',
+    'tonal',
+    'outlined',
+    'text',
+  ]
+  expect(variants.filter(value => !app.shows(`id:subject-${value}`))).toEqual([])
+  for (const value of variants)
+    expect(app.texts()).toContain(value)
+  // The example is the bar's subtitle.
+  expect(app.texts()).toContain('Variants')
+
+  await app.press('id:expand')
+  await app.waitFor('id:panel')
+  expect(app.shows('id:knob-variant')).toBe(false)
+  shows(app, 'id:knob-size-lg')
+  await app.press('id:knob-size-lg')
+  expect(state(app)).toBe('view=variant&scheme=light&size=lg')
+
+  await app.press('id:subject-tonal')
+  await app.press('id:subject-tonal')
+  await app.waitFor('text:onPress@tonal ×2')
+})
+
+test('the view menu switches the view, and the subtitle names what is open', async () => {
+  const app = await open(APP, { clock: {} })
+  await app.press('id:view-menu')
+  await app.waitFor('id:view-list')
+  for (const view of [
+    'props',
+    'variant',
+    'size',
+    'shape',
+    'leading-icon',
+    'trailing-icon',
+    'toggle',
+    'loading',
+    'disabled',
+  ])
+    shows(app, `id:view-${view}`)
+  await app.press('id:view-size')
+  await app.waitFor('id:example-size')
+  expect(app.shows('id:view-list')).toBe(false)
+  expect(app.texts()).toContain('Sizes')
+  const sizes = ['xs', 'sm', 'md', 'lg', 'xl']
+  expect(sizes.filter(value => !app.shows(`id:subject-${value}`))).toEqual([])
+
+  await app.press('id:view-menu')
+  await app.press('id:view-props')
+  await app.waitFor('id:subject')
+  expect(app.shows('id:example-size')).toBe(false)
+})
+
+test('a knob control writes its knob and the state spells it', async () => {
+  const app = await open(APP, {
+    clock: {},
+    host: { handlers: POSTS },
+  })
+  await app.press('id:expand')
+  await app.waitFor('id:panel')
+  await app.press('id:knob-shape-square')
+  expect(state(app)).toBe('view=props&scheme=light&shape=square')
+
+  await app.clear('id:knob-label')
+  await app.type('id:knob-label', 'Hi')
+  expect(app.texts()).toContain('Hi')
+  expect(state(app)).toBe('view=props&scheme=light&shape=square&label=Hi')
+
+  await app.press('id:knob-selected-true')
+  expect(state(app)).toContain('selected=true')
+  await app.press('id:knob-selected-default')
+  expect(state(app)).not.toContain('selected=')
+
+  await app.press('id:env-scheme-dark')
+  expect(state(app)).toContain('scheme=dark')
+  await app.press('id:env-stageWidth-360')
+  expect(state(app)).toContain('stageWidth=360')
+  await app.press('id:env-stageSurface-primaryContainer')
+  expect(state(app)).toContain('stageSurface=primaryContainer')
+  await app.press('id:env-outline')
+  expect(state(app)).toContain('outline=true')
+})
+
+test('a live knob keeps the subject; a remounting knob starts it over', async () => {
+  const app = await open(APP, {
+    clock: {},
+    host: { handlers: POSTS },
+  })
+  await app.press('id:subject')
+  expect(app.texts()).toContain('onPress')
+  await app.press('id:expand')
+  await app.waitFor('id:panel')
+  // `disabled` is a prop Button follows: the subject stays, log and all.
+  await app.press('id:knob-disabled')
+  expect(app.enabled('id:subject')).toBe(false)
+  expect(app.texts()).toContain('onPress')
+  // `size` is one it reads once: the view is mounted again, so the log is gone.
+  await app.press('id:knob-size-lg')
+  await app.waitFor('text:onPress', { state: 'gone' })
+  expect(state(app)).toBe('view=props&scheme=light&size=lg&disabled=true')
+})
+
+test('reload mounts the subject again and starts its log over', async () => {
+  const app = await open(APP, {
+    clock: {},
+    host: { handlers: POSTS },
+  })
+  expect(app.shows('id:events')).toBe(false)
+  await app.press('id:subject')
+  await app.press('id:subject')
+  await app.waitFor('text:onPress ×2')
+  await app.press('id:reload')
+  await app.waitFor('id:events', { state: 'gone' })
+  shows(app, 'id:subject')
+  // The knobs keep their values: the state is the address's to change.
+  expect(state(app)).toBe('view=props&scheme=light')
+})
+
+test('the state reaches the embedding page as it changes', async () => {
+  const app = await open(APP, {
+    clock: {},
+    host: { handlers: POSTS },
+  })
+  await app.press('id:expand')
+  await app.waitFor('id:panel')
+  await app.press('id:knob-size-lg')
+  expect(lastPost(app, 'playground.state')).toEqual({ query: 'view=props&scheme=light&size=lg' })
+})
+
+test('embedded, the page is told the height the control area and the stage measure, and the stage is never squeezed', async () => {
+  // A window shorter than the content: the hugging stage keeps its natural height.
+  const app = await open(APP, {
+    clock: {},
+    width: 700,
+    height: 120,
+    host: {
+      params: { stageHeight: 'auto', view: 'variant' },
+      handlers: POSTS,
+    },
+  })
+  await app.waitFor('id:example-variant')
+  const stage = app.layout('id:stage')?.height ?? 0
+  expect(stage).toBeGreaterThan(100)
+  expect(heights(app).at(-1)).toBe((app.layout('id:controls')?.height ?? 0) + stage)
+
+  // Unfolding the panel adds its height.
+  await app.press('id:expand')
+  await app.waitFor('id:panel')
+  const withPanel = heights(app).at(-1) ?? 0
+  expect(withPanel).toBe((app.layout('id:controls')?.height ?? 0) + stage)
+  expect(withPanel).toBeGreaterThan(heights(app)[0])
+
+  // Natively (no `height=auto`) nothing is posted.
+  const native = await open(APP, {
+    clock: {},
+    host: { handlers: POSTS },
+  })
+  expect(heights(native)).toEqual([])
+})
+
+describe('an example\'s values', () => {
+  test('come from the knob: its choices, off and on, the ends and middle of its range', () => {
+    const example = {
+      id: 'e',
+      title: 'E',
+      source: 'spec' as const,
+      knob: 'k',
+    }
+    expect(exampleValues(example, choice(['a', 'b'], 'a'))).toEqual(['a', 'b'])
+    expect(exampleValues(example, toggle(false))).toEqual([false, true])
+    expect(exampleValues(example, optionalToggle())).toEqual([undefined, false, true])
+    expect(exampleValues(example, number(0, { min: -1, max: 1 }))).toEqual([-1, 0, 1])
+    expect(exampleValues({
+      ...example,
+      values: ['x', 'y'],
+    }, toggle(false))).toEqual(['x', 'y'])
+  })
+
+  test('are captioned as a person reads them, by the labels of a choice, and slugged as the captions read', () => {
+    const plain = toggle(false)
+    expect([undefined, false, true, 2].map(value => exampleCaption(plain, value))).toEqual([
+      'Default',
+      'Off',
+      'On',
+      '2',
+    ])
+    // A choice's options read as their labels; one without a label as its value.
+    const variants = choice(['tonalSpot', 'fidelity'], 'tonalSpot', {
+      labels: { tonalSpot: 'Tonal spot' },
+    })
+    expect(['tonalSpot', 'fidelity'].map(value => exampleCaption(variants, value))).toEqual([
+      'Tonal spot',
+      'fidelity',
+    ])
+    expect(exampleSlugs([undefined, false, true])).toEqual(['default', 'off', 'on'])
+    expect(exampleSlugs([
+      'tonal',
+      'square',
+      'A long label',
+      'a-long-label',
+      '#0061a4',
+    ])).toEqual([
+      'tonal',
+      'square',
+      'a-long-label',
+      'a-long-label-3',
+      '0061a4',
+    ])
+    expect(exampleSlugs([undefined, 'default'])).toEqual(['default', 'default-1'])
+  })
+
+  test('must be ones the knob can hold', () => {
+    const variant = choice(['filled', 'tonal'], 'filled')
+    expect(knobAccepts(variant, 'tonal')).toBe(true)
+    expect(knobAccepts(variant, 'elevated')).toBe(false)
+    expect(knobAccepts(optionalToggle(), undefined)).toBe(true)
+    expect(knobAccepts(toggle(false), undefined)).toBe(false)
+    expect(knobAccepts(number(0, { min: 0, max: 10 }), 11)).toBe(false)
+    expect(knobAccepts(text(''), 1)).toBe(false)
+  })
+
+  test('a number parameter lands on the knob\'s step, inside its range', () => {
+    expect(coerce(number(0, { min: -1, max: 1, step: 0.05 }), 0.226)).toBe(0.25)
+    expect(coerce(number(0, { min: 0, max: 10 }), '2.6')).toBe(3)
+    expect(coerce(number(0, { min: 0, max: 5, step: 0.5 }), 99)).toBe(5)
+    expect(coerce(number(0, { min: 0, max: 5 }), 'nope')).toBe(0)
+  })
+})
+
+test('the strip shows the latest event; every event is posted as it happens', async () => {
+  const app = await open('../switch/App.tsx', {
+    clock: {},
+    host: { handlers: POSTS },
+  })
+  expect(app.shows('id:events')).toBe(false)
+  for (let press = 0; press < 3; press++)
+    await app.press('id:subject')
+  await app.waitFor('text:onChange true')
+  // The sequence is the page's to read, payload and all; the strip folds nothing.
+  expect(posted(app, 'playground.event')).toEqual([
+    { name: 'onChange', detail: true, instance: undefined },
+    { name: 'onChange', detail: false, instance: undefined },
+    { name: 'onChange', detail: true, instance: undefined },
+  ])
+})
+
+test('a subject sized in percent fills the stage, and shares an example\'s line', async () => {
+  const stage = await open('../sliders/App.tsx', {
+    clock: {},
+    width: 700,
+    host: {
+      params: { stageWidth: '360' },
+    },
+  })
+  // The stage's 360, less its own padding.
+  expect(stage.layout('id:subject')?.width).toBe(312)
+
+  const row = await open('../sliders/App.tsx', {
+    clock: {},
+    width: 700,
+    host: {
+      params: { view: 'size' },
+    },
+  })
+  await row.waitFor('id:example-size')
+  // Three sliders share the 652pt line equally; the other two wrap under them.
+  const line = ['xs', 's', 'm'].map(size => row.layout(`id:subject-${size}`)?.width ?? 0)
+  const next = ['l', 'xl'].map(size => row.layout(`id:subject-${size}`)?.width ?? 0)
+  expect(line.every(width => width >= 201 && width <= 202)).toBe(true)
+  expect(next.every(width => width >= 160)).toBe(true)
+  expect(row.layout('id:subject-xl')?.y).toBeGreaterThan(row.layout('id:subject-xs')?.y ?? 0)
+})

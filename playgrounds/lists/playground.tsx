@@ -1,0 +1,195 @@
+/**
+ * Lists — the playground: the `List` and the row under its knobs. A row is
+ * anatomy (leading slot, overline/headline/supporting column, trailing meta
+ * text and slot), state (selected, disabled, dragged) and action (a press, a
+ * long press, or the split multi-action form); `component` swaps the plain row
+ * for the family's other two: the folder-like `ListExpandGroup` and a row that
+ * `SwipeToDismiss` slides away. Every prop is read through a closure in the
+ * family's model (`list/model.ts`), so the knobs follow in place; `expanded`
+ * remounts because it seeds the state the expand group's caller owns.
+ */
+
+import type { IconName, ListItemAction } from 'nsh-material'
+
+import { signal, Text, View } from 'nsh'
+import {
+  Icon,
+  List,
+  ListExpandGroup,
+  ListItem,
+  SwipeToDismiss,
+  typeStyleFrom,
+  useMaterialTheme,
+} from 'nsh-material'
+import { choice, definePlayground, text, toggle } from '../kit'
+import { entry } from './entry'
+
+const LEADING_ICONS = ['none', 'mail', 'person', 'star'] as const
+const TRAILING_ICONS = [
+  'none',
+  'star',
+  'check-circle',
+  'arrow-forward',
+] as const
+
+/** The trailing action row behind a swiped row: the caller's `background` slot. */
+function DismissBackground() {
+  const md = useMaterialTheme()
+  return (
+    <View class="flex-row items-center" style={{ gap: 8 }}>
+      <Icon name="delete" size={20} color={md.sys.color.onSurfaceVariant()} />
+      <Text style={{
+        ...typeStyleFrom(md, 'bodySmall'),
+        color: md.sys.color.onSurfaceVariant(),
+      }}
+      >
+        Dismiss
+      </Text>
+    </View>
+  )
+}
+
+/** A plain row of the list the driven row sits in; it shows the grouping, not the knobs. */
+function RestRow(props: { headline: string, leading: IconName }) {
+  return <ListItem headline={props.headline} leading={props.leading} />
+}
+
+export const playground = definePlayground(entry, {
+  knobs: {
+    component: choice(['item', 'expand-group', 'swipe-to-dismiss'], 'item'),
+    variant: choice(['standard', 'segmented', 'baseline'], 'standard'),
+    selectionMode: choice(['none', 'single', 'multiple'], 'none'),
+    headline: text('Inbox'),
+    supporting: text('Unread messages'),
+    overline: text(''),
+    leading: choice(LEADING_ICONS, 'mail'),
+    trailing: choice(TRAILING_ICONS, 'none'),
+    trailingText: text(''),
+    actions: choice(['none', 'archive-delete'], 'none'),
+    selected: toggle(false),
+    disabled: toggle(false),
+    dragged: toggle(false),
+    expanded: toggle(false, { remount: true }),
+    direction: choice(['either', 'startToEnd', 'endToStart'], 'either'),
+  },
+  render: (props, ctx) => {
+    const md = useMaterialTheme()
+    // The expand group's caller owns its open state: it starts from the knob and
+    // the toggle answers with the next value.
+    const expanded = signal(props.expanded)
+    const leading = (): IconName | undefined => props.leading === 'none'
+      ? undefined
+      : props.leading
+    const trailing = (): IconName | undefined => props.trailing === 'none'
+      ? undefined
+      : props.trailing
+    const actions = (): ListItemAction[] | undefined => props.actions === 'none'
+      ? undefined
+      : [
+          {
+            accessibilityLabel: 'Archive',
+            content: 'download',
+            onPress: () => ctx.emit('onAction', 'Archive'),
+          },
+          {
+            accessibilityLabel: 'Delete',
+            content: 'delete',
+            onPress: () => ctx.emit('onAction', 'Delete'),
+          },
+        ]
+    const row = (testID: string) => (
+      <ListItem
+        headline={props.headline}
+        supporting={props.supporting === ''
+          ? undefined
+          : props.supporting}
+        overline={props.overline === ''
+          ? undefined
+          : props.overline}
+        leading={leading()}
+        trailing={trailing()}
+        trailingText={props.trailingText === ''
+          ? undefined
+          : props.trailingText}
+        actions={actions()}
+        selected={props.selected}
+        disabled={props.disabled}
+        dragged={props.dragged}
+        expanded={props.expanded}
+        onPress={() => ctx.emit('onPress')}
+        onLongPress={() => ctx.emit('onLongPress')}
+        testID={testID}
+      />
+    )
+    return (
+      <View class="w-full">
+        <List
+          variant={props.variant}
+          selectionMode={props.selectionMode === 'none'
+            ? undefined
+            : props.selectionMode}
+          class="overflow-hidden"
+          style={{
+            borderWidth: 1,
+            borderColor: md.sys.color.outlineVariant(),
+          }}
+          testID={`${ctx.testID}-list`}
+        >
+          <If when={props.component === 'item'}>
+            {() => (
+              <>
+                {row(ctx.testID)}
+                <RestRow headline="Starred" leading="star" />
+                <RestRow headline="Archive" leading="download" />
+              </>
+            )}
+          </If>
+          <If when={props.component === 'expand-group'}>
+            {() => (
+              <>
+                <ListExpandGroup
+                  headline={props.headline}
+                  supporting={props.supporting === ''
+                    ? undefined
+                    : props.supporting}
+                  leading={leading()}
+                  expanded={expanded()}
+                  onExpandedChange={(next) => {
+                    expanded.set(next)
+                    ctx.emit('onExpandedChange', next)
+                  }}
+                  testID={ctx.testID}
+                >
+                  <ListItem
+                    headline="Documents"
+                    onPress={() => ctx.emit('onPress', 'Documents')}
+                    testID={`${ctx.testID}-documents`}
+                  />
+                  <ListItem
+                    headline="Movies"
+                    onPress={() => ctx.emit('onPress', 'Movies')}
+                    testID={`${ctx.testID}-movies`}
+                  />
+                </ListExpandGroup>
+                <RestRow headline="Pictures" leading="image" />
+              </>
+            )}
+          </If>
+          <If when={props.component === 'swipe-to-dismiss'}>
+            {() => (
+              <SwipeToDismiss
+                direction={props.direction}
+                disabled={props.disabled}
+                background={<DismissBackground />}
+                onDismiss={direction => ctx.emit('onDismiss', direction)}
+                testID={ctx.testID}
+              >
+                {row(`${ctx.testID}-row`)}
+              </SwipeToDismiss>
+            )}
+          </If>
+        </List>
+      </View>
+    )
+  },
+}, { fill: true })

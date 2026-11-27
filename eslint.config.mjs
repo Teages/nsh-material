@@ -15,7 +15,7 @@ export default antfu({
   // reported test name for no behavioural gain.
   files: [
     'tests/**/*.test.{ts,tsx}',
-    'playground/tests/**/*.test.{ts,tsx}',
+    'playgrounds/**/*.test.{ts,tsx}',
     'screenshots/**/*.test.{ts,tsx}',
   ],
   rules: {

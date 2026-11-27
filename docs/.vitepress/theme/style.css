@@ -137,3 +137,48 @@
   --docsearch-primary-color: var(--vp-c-brand-1) !important;
 }
 
+
+/**
+ * Component: Playground
+ *
+ * The embedded nsh app: a bordered frame with room for the control area and
+ * the stage.
+ * -------------------------------------------------------------------------- */
+
+/* The frame's ring is a shadow, not a border: under `box-sizing: border-box`
+   a border would take 2px of the height the playground reports. */
+.nsh-playground {
+  margin: 16px 0;
+  box-shadow: 0 0 0 1px var(--vp-c-divider);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--vp-c-bg);
+}
+
+.nsh-playground iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/**
+ * Component: Catalog page
+ * -------------------------------------------------------------------------- */
+
+.catalog-page h1 {
+  margin-top: 0;
+}
+
+.catalog-lead {
+  font-size: 18px;
+}
+
+.catalog-spec code,
+.catalog-page p code {
+  margin: 0 4px;
+}
+
+.catalog-example h3 {
+  margin-top: 32px;
+}

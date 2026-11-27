@@ -105,13 +105,13 @@ Coordinator plan + shared contract for all worker agents. Read this file fully b
 ## What we are building
 
 The paths in this document are relative to the repository root, which is the
-module's own root; the catalog app is `playground/`, the example app
-`examples/todo/`.
+module's own root; the playgrounds are `playgrounds/`, the docs site that
+embeds them `docs/`, the example app `examples/todo/`.
 
 1. **`src/`** — the library itself: an M3 Expressive component library in TSX for the nsh framework (native, no React, no npm; imports resolve through the nsh toolchain: `import { View, Text, signal } from "nsh"`). The repository root's `nsh.json` exports it as the `nsh-material` nshm: TSX source, no build step.
-2. **Playground app** — the `playground/` nsh app (no `package.json`): `playground/App.tsx` (entry, with `playground/nsh.json` beside it) and `playground/src/shell.tsx` + `playground/src/entries/` render every component, adaptive (navigation rail on wide windows / bottom navigation bar on phones), follows system light/dark. Its tests and fixtures live in `playground/tests/`. It consumes the module as a path dependency (`playground/nsh.json` → `playground/nsh.lock`), so it is a consumer of exactly what an app that installs a tag gets.
-3. **Example app** — `examples/todo/`: one `App.tsx` beside its `nsh.json` and `nsh.lock`, the smallest complete consumer (a to-do screen). It consumes the module by path, like the catalog.
-4. **Tests** — the suites driven headlessly via `nsh/test`; they live under `tests/` (mirroring `src/`), never beside the source. `tests/` is also the app `nsh test tests` / `nsh check tests` run against: `tests/nsh.json` plus the harness entry `tests/App.tsx` (no test opens it).
+2. **Playgrounds** — the `playgrounds/` nsh app (no `package.json`; ONE manifest for the whole directory, `playgrounds/nsh.json` with its `nsh.lock` beside it, whose `"entry": "App.tsx"` lists every playground): one directory per catalog entry, `<entry id>/` holding `entry.ts` (the registry entry — metadata, the knob view's knobs, its examples — pure data the docs import), `playground.tsx` (`definePlayground(entry, { knobs, render })`: the component behind its knobs), `App.tsx` (the module that mounts it) and `<entry id>.test.tsx`, plus an optional `page.md` (the entry's docs-page prose). `kit/` is the framework every playground renders through (the bar and its knob panel, the stage, the event strip) and `registry/` only orders the entries (section → group → entry). It consumes the module as a path dependency (`playgrounds/nsh.json` → `playgrounds/nsh.lock`), so it is a consumer of exactly what an app that installs a tag gets; `pnpm play:build` bundles each playground for the docs site to embed.
+3. **Example app** — `examples/todo/`: one `App.tsx` beside its `nsh.json` and `nsh.lock`, the smallest complete consumer (a to-do screen). It consumes the module by path, like the playgrounds.
+4. **Tests** — the suites driven headlessly via `nsh/test`; they live under `tests/` (mirroring `src/`), never beside the source, the one exception being a playground's own test beside its playground. `tests/` is also the app `nsh test tests` / `nsh check tests` run against: `tests/nsh.json` plus the harness entry `tests/App.tsx` (no test opens it).
 
 Validation commands: `pnpm typecheck` (type check), `pnpm test` (headless tests). **Only the coordinator and explicitly authorized workers run nsh CLI commands** (parallel `nsh` runs corrupt the `.nsh/` build dir).
 
@@ -152,8 +152,11 @@ spellings or drift between an app, its fixtures and the library.
   `darkSys`, a `*MediumContrastSys` / `*HighContrastSys` layer, or its own
   system layer for the appearance and contrast it wants.
 - **`nsh.json` carries identity only** (`name`, `id`, `version`, `build`):
-  a manifest describes an app, not its tokens. `playground/tests/manifests.test.ts`
-  holds that shape.
+  a manifest describes an app, not its tokens. The manifests are
+  `playgrounds/nsh.json`, `examples/todo/nsh.json`, `tests/nsh.json`,
+  `tests/fixtures/nsh.json` and the screenshot suite's `screenshots/nsh.json`;
+  beyond identity a manifest holds only what locates the app (`entry`,
+  `capabilities`, a path dependency on `nsh-material`).
 - **`nsh/base`** is used for exactly TWO things:
   1. the host `Input` element (`text-field`, `search-bar`, `search-view`,
      `menu`, `time-picker`). It is a chromeless native control (unbezeled,
@@ -581,16 +584,22 @@ tests/                mirrors src/; no test file lives under src/
   per-family suites mirror their components under `tests/components/`.
 - `examples/todo/` — the example app (`App.tsx`, `nsh.json`, `nsh.lock`); the
   suite's app is `tests/` (`nsh.json` + `tests/App.tsx` + `tests/tsconfig.json`).
-- `playground/` — the catalog app: `src/` (`App.tsx` → `shell.tsx`,
-  `registry/`, `entries/`, `ui/`, and the `nsh.json` beside the entry) plus
-  `tests/` (the catalog's own suites and the headless test fixtures in
-  `tests/fixtures/*.tsx`, including the library-wide `library.tsx`); see
-  `playground/README.md` for the catalog contract.
+- `playgrounds/` — the playgrounds app: `App.tsx` (the entry
+  `playgrounds/nsh.json` names, listing every playground), `kit/` (the
+  framework: the bar and its knob panel, the stage, the event strip) and
+  `registry/` (the section → group → entry order), plus one self-contained
+  `<entry id>/` per catalog entry (`entry.ts`, `playground.tsx`, `App.tsx`, its
+  own `<entry id>.test.tsx`, an optional `page.md`, and a `tsconfig.json` that
+  lets `nsh check` run on that entry alone). The framework's contract is
+  `playgrounds/kit/kit.test.tsx`, the catalog's data invariants are
+  `playgrounds/registry/registry.test.tsx`; see `playgrounds/README.md` for the
+  playground contract. The library's test fixtures stay in `tests/fixtures/`
+  (including the library-wide `library.tsx`).
 
 The barrel file (`src/index.ts`) re-exports every public module — components,
 their token trees, the token core's readers (`typeStyleFrom`, …) and the style math (`blend`, …). Color and type values are read through `useMaterialTheme().sys.color` / `.sys.typescale` / `.sys.shape` nodes (the `TextStyle` aggregate is `typeStyleFrom`).
 **Every consumer imports the module specifier only**
-(`nsh-material`; the playground catalog and its fixtures were
+(`nsh-material`; the playgrounds and the test fixtures were
 decoupled in the 2026-10 layout pass, and the root `nsh.json` exports map names
 only the specifier, so a deep import is not an export) — except the suites under
 `tests/`, which pin internals by relative path. Inside `src/`, modules still import each other

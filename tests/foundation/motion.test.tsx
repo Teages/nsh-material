@@ -1,17 +1,15 @@
 /**
  * Motion tests — the engine's own contract: the exact spec/token timing rows,
- * the directional keyframe mirroring, the container frame mapping, the spring
- * single source, the scoped fades and the reduced-motion policy.
+ * the directional keyframe mirroring, the transition presets and factories,
+ * the spring single source, the scoped fades and the reduced-motion policy.
  *
- * The catalog's Styles › Motion › Transitions PAGE (phase sequences recorded by
- * `createPageTransition`/`createPresence`, the onLayout-measured frames, the
- * skeleton swap) is the app's composition and lives in
- * `playground/tests/styles-motion-transitions.test.tsx`.
+ * The controllers' state machines (`createPageTransition`, `createPresence`,
+ * `ContainerTransform`) and the container frame mapping are
+ * `transition.test.tsx`'s.
  *
  * Evidence boundary: headless `nsh/test` has no bounds/transform read, so the
  * in-flight transform VALUES (the actual translate/scale numbers each frame)
- * cannot be read mid-animation. The tests observe the real phase sequence,
- * the measured frames that feed the morph, and the keyframe data the engine
+ * cannot be read mid-animation. The tests pin the keyframe data the engine
  * plays; pixel-level motion is left to a platform screenshot probe.
  */
 
@@ -20,10 +18,15 @@ import {
   checkboxMotion,
   createMotionScheme,
   createThemeSource,
+  EASING_EMPHASIZED,
   extendSys,
   fabMotion,
+  lateralX,
   lightSys,
   materialRef,
+  SHARED_AXIS_SLIDE_FRACTION,
+  sharedAxisX,
+  SKELETON_PULSE,
   SPRING_DEFAULT_EFFECTS,
   SPRING_DEFAULT_SPATIAL,
   SPRING_FAST_EFFECTS,
@@ -32,6 +35,11 @@ import {
   SPRING_SLOW_SPATIAL,
   switchMotion,
   themeOf,
+  TRANSITION_CONTAINER,
+  TRANSITION_ENTER,
+  TRANSITION_EXIT,
+  TRANSITION_SHARED_AXIS_X,
+  withDirection,
 } from '../../src'
 import {
   layoutAnimationAllowed,
@@ -279,5 +287,58 @@ describe('reduced motion policy', () => {
   test('layout animations are allowed only when motion is', () => {
     expect(layoutAnimationAllowed(true)).toBe(false)
     expect(layoutAnimationAllowed(false)).toBe(true)
+  })
+})
+
+describe('transition presets and directional factories', () => {
+  test('the enter/exit, container and skeleton rows are the spec durations', () => {
+    // Hub duration rows (easing-and-duration/tokens-specs.md:105,120,133,150).
+    expect(TRANSITION_ENTER.duration).toBe(400)
+    expect(TRANSITION_EXIT.duration).toBe(200)
+    expect(TRANSITION_CONTAINER.duration).toBe(500)
+    expect(TRANSITION_CONTAINER.easing).toEqual(EASING_EMPHASIZED)
+    expect(SKELETON_PULSE.duration).toBe(1000)
+
+    // androidx MaterialTransitions.kt:159 — the slide is 0.2 × content width.
+    expect(SHARED_AXIS_SLIDE_FRACTION).toBe(0.2)
+  })
+
+  test('backward mirrors the shared-axis motion and keeps the fade', () => {
+    // androidx MaterialTransitions.kt:71-89: backward is the forward motion
+    // mirrored along the same axis; opacity stays identical.
+    const backward = withDirection(TRANSITION_SHARED_AXIS_X, 'backward')
+    const backwardEnter = backward.enter.keyframes as {
+      translateX: number[]
+      opacity: number[]
+    }
+    const backwardExit = backward.exit.keyframes as {
+      translateX: number[]
+      opacity: number[]
+    }
+    expect(backward.direction).toBe('backward')
+    // The mirror negates the axis, which turns the mirrored `0` into `-0`;
+    // the sign bit is invisible to a translation, so normalize before the
+    // equality (`toEqual` distinguishes `-0` from `0`).
+    const translation = (xs: number[]) => xs.map(v => v + 0)
+    expect(translation(backwardEnter.translateX)).toEqual([-30, 0])
+    expect(translation(backwardExit.translateX)).toEqual([0, 30])
+    expect(backwardEnter.opacity).toEqual([0, 1])
+  })
+
+  test('lateral slides the measured width with no opacity channel', () => {
+    // Hub transition-patterns.md:158-172: lateral slides peers in unison,
+    // "does not use a fade or parallax effect", over the measured distance.
+    const forward = lateralX('forward', 320)
+    const backward = lateralX('backward', 320)
+    const translation = (xs: number[]) => xs.map(v => v + 0)
+    expect('opacity' in (forward.enter.keyframes as object)).toBe(false)
+    expect('opacity' in (forward.exit.keyframes as object)).toBe(false)
+    expect(translation((forward.enter.keyframes as { translateX: number[] }).translateX)).toEqual([320, 0])
+    expect(translation((backward.enter.keyframes as { translateX: number[] }).translateX)).toEqual([-320, 0])
+  })
+
+  test('the shared-axis factory carries its explicit distance into both channels', () => {
+    const axis = sharedAxisX('forward', 64)
+    expect((axis.enter.keyframes as { translateX: number[] }).translateX).toEqual([64, 0])
   })
 })

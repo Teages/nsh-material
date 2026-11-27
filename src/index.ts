@@ -1,8 +1,8 @@
 /**
  * MD3 Expressive — public barrel.
  *
- * The ONE public entry: everything outside `src/` (the playground catalog,
- * its fixtures, apps) imports from here, never from a component file. That
+ * The ONE public entry: everything outside `src/` (the playgrounds, the test
+ * fixtures, apps) imports from here, never from a component file. That
  * firewall is what lets the internal layout move without touching callers.
  *
  * Layout: one `export *` per FAMILY, where a family is a folder under

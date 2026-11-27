@@ -16,12 +16,11 @@
  *
  * The family has NO dedicated demo fixture for the pickers — the shared
  * library.tsx hosts them (the same nodes the library picker suites' boundary
- * tests drive), and the date-INPUT dialog is driven through the catalog app's
- * own entry. Invalid values, rollover and the range machine stay with the
- * boundary suites. Enabled controls report BEFORE any disabled gating is
- * asserted (the checkbox false-pass precedent). All opens pin the manual
- * clock to 2025-06-15 12:00 local so `todayISO()` inside the app is
- * deterministic (the "today" cell is day 15).
+ * tests drive), the date-INPUT dialog included. Invalid values, rollover and
+ * the range machine stay with the boundary suites. Enabled controls report
+ * BEFORE any disabled gating is asserted (the checkbox false-pass precedent).
+ * All opens pin the manual clock to 2025-06-15 12:00 local so `todayISO()`
+ * inside the app is deterministic (the "today" cell is day 15).
  */
 
 import { expect, open, test } from 'nsh/test'

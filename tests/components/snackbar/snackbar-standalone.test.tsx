@@ -2,8 +2,7 @@
  * Snackbar (md.comp.snackbar) — the standalone pill's behavior on the real
  * component: the action press that must NOT auto-dismiss (onAction only), the
  * numeric and preset durations, Escape, the close affordance, and the custom
- * content slot (`children` replacing the default body — driven through the
- * catalog's custom demo, since fixtures are frozen for that change).
+ * content slot (`children` replacing the default body).
  *
  * The per-state action/icon color rows are DECLARED in `./tokens.ts`: a themed
  * override reaching a consumer is the token core's contract

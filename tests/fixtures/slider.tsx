@@ -315,7 +315,7 @@ function SliderDemoApp() {
           <ValueRow id="stops" min={0} max={100} step={10} initial={50} stops />
 
           {/* The inset icon (standard sliders, sizes m+). The NAME path
-              (the library's own 24dp Icon) is the catalog configuration;
+              (the library's own 24dp Icon) is what `playgrounds/sliders/` uses;
               the element rows below expose its real slot geometry. */}
           <ValueRow id="icon" initial={50} size="l" insetIcon="add" />
           <ValueRow id="icon-el-l" initial={50} size="l" insetIcon={<InsetIconProbe id="inset-l" />} />

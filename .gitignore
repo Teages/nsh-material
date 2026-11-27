@@ -11,3 +11,12 @@ node_modules/
 .agents/skills/material-design/
 .agents/skills/material-implementation/
 .claude/
+
+# What the docs embed: one bundle per playground and the nsh runtime
+# (`pnpm play:build`, docs/.vitepress/play.mjs)
+docs/public/play/
+
+# VitePress output, and what `play.mjs` writes for the docs to embed
+docs/.vitepress/generated/
+docs/.vitepress/dist/
+docs/.vitepress/cache/

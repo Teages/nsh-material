@@ -1,6 +1,6 @@
 /**
- * Divider — the two orientation frames, the inset-margin rules and the catalog
- * demo.
+ * Divider — the two orientation frames, the inset-margin rules and the mounted
+ * rules.
  *
  * `comp.divider.color` and `comp.divider.thickness` are DECLARED in
  * `src/components/divider/tokens.ts`; that declaration IS the specification,
@@ -18,7 +18,7 @@
  * four inset-margin rules (pure math, no theme read), and that the rules stay
  * decorative (no role, no label, no Tab stop) when mounted. The rendered
  * stretch itself (alignSelf against a row parent) is not headlessly
- * measurable — the catalog mount plus inspection covers it.
+ * measurable — the fixture mount plus inspection covers it.
  */
 
 import { expect, open, test } from 'nsh/test'

@@ -5,8 +5,8 @@
  * and the platform press-feedback branches (android ripple vs ink).
  *
  * The RICH variant has its own suite next door
- * (`../rich-tooltip/rich-tooltip.test.tsx`): both drive the same catalog
- * screen, `tests/fixtures/tooltip.tsx`, but they are separate
+ * (`../rich-tooltip/rich-tooltip.test.tsx`): both drive the same fixture,
+ * `tests/fixtures/tooltip.tsx`, but they are separate
  * components with separate token sets — this file only touches `tt-*` ids and
  * the plain token set.
  *

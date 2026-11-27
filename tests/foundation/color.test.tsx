@@ -246,6 +246,64 @@ describe('color algorithm (official pins)', () => {
   })
 })
 
+describe('baseline color data', () => {
+  const SETS = [
+    'light',
+    'dark',
+    'lightMediumContrast',
+    'lightHighContrast',
+    'darkMediumContrast',
+    'darkHighContrast',
+  ] as const
+
+  test('every value of every appearance and contrast level is a hex color', () => {
+    for (const set of SETS) {
+      for (const [role, value] of Object.entries(BASELINE_COLOR[set])) {
+        expect(`${set} ${role}: ${/^#(?:[0-9a-f]{6}|[0-9a-f]{8})$/i.test(value)}`).toBe(
+          `${set} ${role}: true`,
+        )
+      }
+    }
+  })
+
+  test('the two appearances are distinct (a copied scheme would hide dark-mode bugs)', () => {
+    const identical = Object.keys(BASELINE_COLOR.light).filter(
+      role => BASELINE_COLOR.light[role as keyof typeof BASELINE_COLOR.light]
+        === BASELINE_COLOR.dark[role as keyof typeof BASELINE_COLOR.dark],
+    )
+    // `scrim` and `shadow` are the two roles the spec paints the same black
+    // in both schemes; any OTHER match means one appearance was copied from
+    // the other.
+    expect(identical.join(',')).toBe('scrim,shadow')
+  })
+
+  test('raising the contrast level raises the contrast of text and outlines on surface', () => {
+    const luminance = (hex: string): number => {
+      const [r, g, b] = [1, 3, 5].map((i) => {
+        const c = Number.parseInt(hex.slice(i, i + 2), 16) / 255
+        return c <= 0.03928
+          ? c / 12.92
+          : ((c + 0.055) / 1.055) ** 2.4
+      })
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const ratio = (a: string, b: string): number => {
+      const [hi, lo] = [
+        luminance(a),
+        luminance(b),
+      ].sort((x, y) => y - x)
+      return (hi + 0.05) / (lo + 0.05)
+    }
+    for (const mode of ['light', 'dark'] as const) {
+      const levels = [BASELINE_COLOR[mode], BASELINE_COLOR[`${mode}MediumContrast`], BASELINE_COLOR[`${mode}HighContrast`]]
+      for (const role of ['onSurfaceVariant', 'outline', 'outlineVariant'] as const) {
+        const [standard, medium, high] = levels.map(set => ratio(set[role], set.surface))
+        expect(`${mode} ${role}: ${standard < medium && medium < high}`).toBe(`${mode} ${role}: true`)
+      }
+    }
+  })
+})
+
 describe('the provided scheme layers', () => {
   /** The label color a filled Button resolves from the scheme. */
   const scoped = createColorScheme('#6750a4')

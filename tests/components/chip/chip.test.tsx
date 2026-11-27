@@ -15,10 +15,10 @@
  * What is left is what a declaration cannot answer: which press reports what,
  * the filter/input selection cycle, ✕ delete routing, disabled gating, the
  * androidx shape ladder's precedence, the fastSpatial shape transition, the
- * hit-slop math, the focus-indicator mapping and the two catalog demos.
+ * hit-slop math and the focus-indicator mapping.
  *
  * The BADGE has its own suite (`../badge/badge.test.tsx`): both components
- * share the chip catalog screen (`tests/fixtures/chip.tsx`) but not a
+ * share the chip fixture (`tests/fixtures/chip.tsx`) but not a
  * token set.
  */
 

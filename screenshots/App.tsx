@@ -2,7 +2,8 @@
  * The screenshots job's app entry.
  *
  * `nsh test screenshots` needs an app around the test file (an entry beside the
- * manifest); the test opens the catalog itself (`../playground/App.tsx`).
+ * manifest); the tests open the playgrounds themselves
+ * (`../playgrounds/<entry id>/App.tsx`).
  */
 
 import { mount, Text, View } from 'nsh'
