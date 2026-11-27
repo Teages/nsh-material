@@ -1,7 +1,9 @@
 // ---------------------------------------------------------------------------
 // ScrollField (src/components/scroll-field/index.tsx) — the generic wrapping wheel.
-// Layers: pure index/geometry pins, the token DEFINITION tree, real drag/tap/
-// disabled/dynamic-prop interactions through the fixture's own captions.
+// Layers: pure index/geometry pins, the token DEFINITION tree, the caller's
+// imperative handle, the paired-field flows and the dynamic value through the
+// fixture's own captions. The wheel's drag/tap/wrap and its disabled gate are
+// driven through `playgrounds/scroll-field/` (`./scroll-field-playground.test.tsx`).
 // The md.comp.scrollField color/typography rows are DECLARED in
 // ./scroll-field/tokens.ts: their resolution — light, dark or themed — is the
 // token core's contract (tests/foundation/component-tokens.test.tsx,
@@ -121,23 +123,6 @@ test('keyboard: Tab reaches the wheel, the arrows step it, and only the focused 
   await app.waitFor('text:basic:2')
 })
 
-test('scroll field interaction: drag moves by rows, tap selects, and the wheel wraps', async () => {
-  const app = await open('../../fixtures/scroll-field.tsx', { clock: {} })
-  await app.waitFor('id:sf-basic')
-  expect(app.texts()).toContain('basic:3')
-  await app.drag('id:sf-basic', { y: -60 })
-  expect(app.texts()).toContain('basic:4')
-  await app.press('id:sf-basic-5')
-  expect(app.texts()).toContain('basic:5')
-
-  // Wrap: 4 -> 0 on a +1-row drag.
-  expect(app.texts()).toContain('wrap:4')
-  await app.drag('id:sf-wrap', { y: -60 })
-  expect(app.texts()).toContain('wrap:0')
-  await app.press('id:sf-wrap-1')
-  expect(app.texts()).toContain('wrap:1')
-})
-
 test('scroll field interaction: hour/minute and value/unit fields report through onChange', async () => {
   const app = await open('../../fixtures/scroll-field.tsx', { clock: {} })
   await app.waitFor('id:sf-hour')
@@ -153,13 +138,9 @@ test('scroll field interaction: hour/minute and value/unit fields report through
   expect(app.texts()).toContain('4 kg')
 })
 
-test('scroll field interaction: disabled refuses, dynamic value re-renders', async () => {
+test('scroll field interaction: a controlled value change re-renders the mounted wheel', async () => {
   const app = await open('../../fixtures/scroll-field.tsx', { clock: {} })
-  await app.waitFor('id:sf-disabled')
-  expect(app.texts()).toContain('disabled:7')
-  await app.drag('id:sf-disabled', { y: -60 })
-  expect(app.texts()).toContain('disabled:7')
-
+  await app.waitFor('id:sf-dynamic')
   expect(app.texts()).toContain('dynamic:2')
   await app.press('id:sf-dynamic-set')
   expect(app.texts()).toContain('dynamic:8')

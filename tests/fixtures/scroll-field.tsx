@@ -1,37 +1,19 @@
 /**
- * Test fixture for tests/components/scroll-field/scroll-field.test.tsx — the generic ScrollField
- * (androidx ScrollField.kt) with three demo configurations: numeric
- * 0..9, hour/minute fields and value+unit fields, plus wrap, disabled and
- * dynamic-value rows. Every caption echoes the component's committed
- * index through its real onValueChange.
+ * Test fixture for tests/components/scroll-field/scroll-field.test.tsx — the
+ * generic ScrollField (androidx ScrollField.kt) with the rows a playground
+ * cannot hold: the caller's imperative handle, a controlled value change on a
+ * mounted wheel and the paired hour/minute and amount/unit fields. Every
+ * caption echoes the component's committed index through its real
+ * onValueChange. The wheel's drag, tap, wrap and disabled gate are driven
+ * through `playgrounds/scroll-field/`
+ * (`tests/components/scroll-field/scroll-field-playground.test.tsx`).
  */
 
 import type { ScrollFieldHandle, ScrollFieldTokenContract } from '../../src/index'
 
-import { colorScheme, mount, Scroll, signal, Text, View } from 'nsh'
-import { Button, darkSys, defineMaterialTheme, lightSys, materialRef, SCROLL_FIELD_TOKEN_NAME, SCROLL_FIELD_TOKENS, ScrollField, scrollFieldColors, useCompTokens } from '../../src/index'
+import { mount, Scroll, signal, Text, View } from 'nsh'
+import { Button, SCROLL_FIELD_TOKEN_NAME, SCROLL_FIELD_TOKENS, ScrollField, scrollFieldColors, useCompTokens } from '../../src/index'
 import { BaselineTheme } from './test-theme'
-
-const app = defineMaterialTheme<{ scrollField: ScrollFieldTokenContract }>({
-  comp: { scrollField: SCROLL_FIELD_TOKENS },
-})
-
-/** Distinctive override values (never equal to the androidx defaults). */
-const OVERRIDDEN_HEIGHT = 160
-const OVERRIDDEN_CONTENT = '#445566'
-const OVERRIDDEN_DISABLED_ALPHA = 0.5
-
-function OverrideProbe() {
-  const tokens = useCompTokens<ScrollFieldTokenContract>(
-    SCROLL_FIELD_TOKEN_NAME,
-    SCROLL_FIELD_TOKENS,
-  )
-  return (
-    <Caption testID="sf-override-probe">
-      height:{tokens.container.height()} alpha:{tokens.disabled.alpha()}
-    </Caption>
-  )
-}
 
 function Caption(props: { testID: string, children?: unknown }) {
   return (
@@ -53,7 +35,6 @@ function WheelApp() {
   const minute = signal(30)
   const value = signal(5)
   const unit = signal(1)
-  const locked = signal(7)
   const dynamic = signal(2)
   const apiValue = signal(3)
   const apiCommits = signal(0)
@@ -66,7 +47,7 @@ function WheelApp() {
   return (
     <Scroll class="flex-1">
       <View class="flex-col gap-4 p-4">
-        <View testID="sf-basic-wrap" class="flex-col gap-2">
+        <View class="flex-col gap-2">
           <ScrollField
             testID="sf-basic"
             count={10}
@@ -78,9 +59,8 @@ function WheelApp() {
           <Caption testID="sf-basic-caption">basic:{basic()}</Caption>
         </View>
 
-        <View testID="sf-wrap-wrap" class="flex-col gap-2">
+        <View class="flex-col gap-2">
           <ScrollField
-            testID="sf-wrap"
             count={5}
             value={wrap()}
             onValueChange={next => wrap.set(next)}
@@ -139,7 +119,7 @@ function WheelApp() {
           {value()} {UNITS[unit()] ?? '?'}
         </Caption>
 
-        <View testID="sf-api-wrap" class="flex-col gap-2">
+        <View class="flex-col gap-2">
           <ScrollField
             testID="sf-api"
             handleRef={(handle) => {
@@ -196,17 +176,6 @@ function WheelApp() {
         </View>
 
         <ScrollField
-          testID="sf-disabled"
-          count={10}
-          value={locked()}
-          onValueChange={next => locked.set(next)}
-          disabled
-          width={120}
-          accessibilityLabel="Disabled value"
-        />
-        <Caption testID="sf-disabled-caption">disabled:{locked()}</Caption>
-
-        <ScrollField
           testID="sf-dynamic"
           count={10}
           value={dynamic()}
@@ -225,31 +194,6 @@ function WheelApp() {
             headless API reads text spans only). */}
         <Caption testID="sf-colors">container:{fieldColors().container} content:{fieldColors().content} selected:{fieldColors().selectedContent} disabledContainer:{fieldColors().disabledContainer} disabledContent:{fieldColors().disabledContent}</Caption>
 
-        {/* A REAL field under an app theme: the override must reach the
-            rendered row Texts (spanStyle) and the real box height. */}
-        <app.Provider
-          reference={materialRef}
-          system={colorScheme() === 'dark'
-            ? darkSys
-            : lightSys}
-          components={{
-            scrollField: {
-              container: { height: OVERRIDDEN_HEIGHT },
-              content: { color: OVERRIDDEN_CONTENT },
-              disabled: { alpha: OVERRIDDEN_DISABLED_ALPHA },
-            },
-          }}
-        >
-          <ScrollField
-            testID="sf-override"
-            count={10}
-            value={3}
-            width={120}
-            accessibilityLabel="Overridden value"
-          />
-          <Caption testID="sf-override-caption">override:3</Caption>
-          <OverrideProbe />
-        </app.Provider>
       </View>
     </Scroll>
   )

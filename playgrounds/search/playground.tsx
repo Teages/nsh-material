@@ -38,6 +38,18 @@ const ICONS: Record<string, IconSource | null> = {
   favorite: 'favorite',
 }
 
+/** The trailing actions the `trailingActions` knob composes (the hub's two-icon maximum). */
+const TRAILING_ACTIONS: Record<string, readonly { icon: IconSource, accessibilityLabel: string }[]> = {
+  none: [],
+  voice: [
+    { icon: 'bell', accessibilityLabel: 'Voice search' },
+  ],
+  two: [
+    { icon: 'bell', accessibilityLabel: 'Voice search' },
+    { icon: 'more-vert', accessibilityLabel: 'More search options' },
+  ],
+}
+
 export const playground = definePlayground(entry, {
   knobs: {
     component: choice(['bar', 'view'], 'bar'),
@@ -47,6 +59,9 @@ export const playground = definePlayground(entry, {
     layout: choice(['fullScreen', 'docked'], 'fullScreen'),
     leadingIcon: choice(['default', 'none', 'star', 'favorite'], 'default'),
     trailingIcon: choice(['default', 'none', 'star'], 'default'),
+    trailingActions: choice(['none', 'voice', 'two'], 'none', {
+      labels: { none: 'None', voice: 'One', two: 'Two' },
+    }),
     resultItems: choice(['none', 'planets', 'units'], 'planets'),
     results: toggle(false, { label: 'Caller results' }),
     constrainWidth: toggle(true, { remount: true }),
@@ -69,12 +84,18 @@ export const playground = definePlayground(entry, {
               trailingIcon={props.trailingIcon === 'default'
                 ? undefined
                 : ICONS[props.trailingIcon]}
+              trailingActions={TRAILING_ACTIONS[props.trailingActions].map(action => ({
+                ...action,
+                onPress: () => ctx.emit('onPress', action.accessibilityLabel),
+              }))}
               disabled={props.disabled}
               constrainWidth={props.constrainWidth}
               onChange={(event) => {
                 query.set(event.value)
                 ctx.emit('onChange', event)
               }}
+              onTrailingIconPress={() => ctx.emit('onTrailingIconPress')}
+              onFocusChange={focused => ctx.emit('onFocusChange', focused)}
               onSubmit={next => ctx.emit('onSubmit', next)}
               testID={ctx.testID}
             />
@@ -125,6 +146,7 @@ export const playground = definePlayground(entry, {
                   query.set(event.value)
                   ctx.emit('onChange', event)
                 }}
+                onFocusChange={focused => ctx.emit('onFocusChange', focused)}
                 onSubmit={next => ctx.emit('onSubmit', next)}
                 testID={`${ctx.testID}-view`}
               />

@@ -20,6 +20,7 @@ export const entry = {
     'layout',
     'leadingIcon',
     'trailingIcon',
+    'trailingActions',
     'resultItems',
     'results',
     'constrainWidth',

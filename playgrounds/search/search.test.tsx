@@ -14,12 +14,12 @@ test('typing in the bar reports the change it asks the caller for', async () => 
   await app.waitFor('text:onChange {"value":"mars"}')
 })
 
-test('the trigger opens the search view, which reports its close', async () => {
+test('the trigger opens the search view, and the back affordance closes it', async () => {
   const app = await openPlayground('./App.tsx', { component: 'view' })
   await app.press('id:subject')
   await app.waitFor('id:subject-view-input')
   await app.press('id:subject-view-back')
-  await app.waitFor('text:onOpenChange false')
+  await app.waitFor('id:subject-view-surface', { state: 'gone' })
 })
 
 test('the docked layout opens over its scrim with the result rows', async () => {
