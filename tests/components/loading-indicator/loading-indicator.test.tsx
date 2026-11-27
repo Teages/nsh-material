@@ -1,22 +1,23 @@
 /**
- * LoadingIndicator — the variant/footprint/size prop paths and the shape
- * geometry.
+ * LoadingIndicator — the caller-owned variant/footprint/mode flows and the
+ * shape geometry.
  *
  * The indicator/container colors are DECLARED in `./tokens.ts`; their
  * resolution is the token suite's contract (`tests/foundation/
  * component-tokens.test.tsx`, `token-node.test.tsx`,
  * `material-theme.test.tsx`) and the row ADDRESSES are guarded once,
- * globally, by `tests/foundation/token-naming.test.tsx` — so this suite no
- * longer replays `comp.loadingIndicator.* → md.sys.* → #hex` through fixture
- * probes (the morph is a Canvas: no span carries those colors).
+ * globally, by `tests/foundation/token-naming.test.tsx` — so this suite does
+ * not replay `comp.loadingIndicator.* → md.sys.* → #hex` (the morph is a
+ * Canvas: no span carries those colors).
  *
- * What is left is what a declaration cannot answer: the press-driven variant
- * flip, footprint cycle and determinate-mode remount through the real
- * component (same testID across the swap), the platform mount branches for
- * the never-quiet infinite loops, and the pure geometry — the official shape
+ * What is left is what a declaration or a playground cannot answer: the press
+ * hosts' variant flip, footprint cycle and determinate-mode remount through the
+ * real component (one shared JSX slot, the caller's own state), the caller's
+ * label on the announced node, and the pure geometry — the official shape
  * expansion (`buildShape`/`LOADING_INDICATOR_SHAPES`), the determinate
  * Circle → SoftBurst morph and the −180°·progress rotation, plus the token
- * definition pins (field-wise data).
+ * definition pins (field-wise data). The platform mount branches are
+ * `./loading-indicator-playground.test.tsx`'s.
  */
 
 import type { Shape } from '../../../src/foundation/shape'
@@ -73,18 +74,6 @@ test('footprint cycle: a press re-renders a new requested size (dynamic-update s
   // engine geometry the caption never showed).
   await app.press('id:size-step')
   await app.waitFor('text:size: 96')
-})
-
-test('platform branches: android and web mount the looping canvases without error', async () => {
-  // Display-only component: no press machinery on either platform; the
-  // infinite loops must mount and survive a variant flip.
-  for (const platform of ['android', 'web'] as const) {
-    const app = await open('../../fixtures/loading-indicator.tsx', { platform, clock: {} }) // manual: infinite loops, see the variant-flip test
-    expect(app.shows('id:demo-indicator')).toBe(true)
-    await app.press('id:variant-toggle')
-    await app.waitFor('text:variant: contained')
-    expect(app.shows('id:demo-indicator')).toBe(true)
-  }
 })
 
 test('geometry: the official expansion is deterministic, the grid catches every Sunny tip, and sampleMorph wraps + interpolates', () => {

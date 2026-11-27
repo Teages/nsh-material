@@ -1,11 +1,11 @@
 /**
- * Test fixture for tests/components/loading-indicator/loading-indicator.test.tsx — mirrors
- * tests/fixtures/switch.tsx / tests/fixtures/slider.tsx: a screen exercising the rebuilt
- * LoadingIndicator across the plain/contained variant flip, the footprint cycle
- * (with out-of-range requests for the clamp), the a11y label, the exported
- * the indicator token nodes, and (additive) the determinate rows —
- * the optional `progress` prop's static Circle → SoftBurst impl plus the
- * mode flip on one shared slot.
+ * Test fixture for tests/components/loading-indicator/loading-indicator.test.tsx — the
+ * caller-owned flows the playground cannot hold: the plain/contained variant flip on one
+ * shared JSX slot, the footprint cycle (with out-of-range requests for the clamp), the
+ * caller's label on the announced node, and the determinate rows — the optional `progress`
+ * prop's static Circle → SoftBurst impl plus the mode flip on that same slot. The platform
+ * mount branches are the playground's
+ * (`tests/components/loading-indicator/loading-indicator-playground.test.tsx`).
  *
  * Colours and typography are DECLARED in the component's `tokens.ts` and
  * resolved by the token suite; this fixture renders behavior only (no probe
@@ -19,13 +19,6 @@ import {
 } from '../../src/index'
 import { BaselineTheme } from './test-theme'
 
-/**
- * A text probe for one resolved color (spanStyle reads it via
- * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
- * span backgroundColor is a dead mechanism headlessly). The prop is the
- * consuming `TextStyle["color"]` slot, so a resolved token that carries an
- * AnimatedNode binds unchanged.
- */
 /**
  * One caption line (plain black — the value under test is the STRING,
  * never the style).
@@ -120,11 +113,6 @@ function LoadingIndicatorDemoApp() {
           </Text>
         </View>
         <Caption id="caption-size" text={`size: ${SIZE_CYCLE[sizeStep()]}`} />
-
-        {/* Resolver probes — the two containment sets (see the header's
-            evidence boundary): every resolved value rides the probe
-            text's COLOR. `track` resolves to null in both sets (no
-            hub row exists) — pinned in the design data test, no probe. */}
 
         {/* Determinate rows (the androidx determinate overload — the
             optional `progress` prop): the morph freezes AT the value (no

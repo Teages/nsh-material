@@ -1,20 +1,23 @@
 /**
- * Progress — the press-driven value/mode cycle and the androidx draw math.
+ * Progress — the caller's labels, the press host's value cycle and the androidx
+ * draw math.
  *
  * The active/track/stop colors and every size are DECLARED in `./tokens.ts`;
  * their resolution is the token suite's contract (`tests/foundation/
  * component-tokens.test.tsx`, `token-node.test.tsx`,
  * `material-theme.test.tsx`) and the row ADDRESSES are guarded once,
- * globally, by `tests/foundation/token-naming.test.tsx` — so this suite no
- * longer replays `comp.progressIndicator.* → md.sys.* → #hex` through fixture
- * probes (an indicator draws on Canvas and renders no span anyway).
+ * globally, by `tests/foundation/token-naming.test.tsx` — so this suite does
+ * not replay `comp.progressIndicator.* → md.sys.* → #hex` (an indicator draws
+ * on Canvas and renders no span anyway).
  *
- * What is left is what a declaration cannot answer: the press-driven value
- * cycle and the indeterminate↔determinate mode flips (real press hosts — the
- * indicators are display-only), the platform branches, and the pure geometry
- * helpers whose expectations come from an independent androidx derivation
- * (`linearSegments`, `circularArcGeometry`, the wavy math, `clamp01`).
- * Painted pixels are `screenshots/`'s to show, not asserted.
+ * The prop combinations — the indeterminate↔determinate flip on every form and
+ * the platform branches — are `./progress-playground.test.tsx`'s. What a
+ * playground cannot hold stays here: the caller's label on the announced node
+ * (the playground has no label knob), a press host's own value cycle over the
+ * display-only indicators, and the pure geometry helpers whose expectations
+ * come from an independent androidx derivation (`linearSegments`,
+ * `circularArcGeometry`, the wavy math, `clamp01`). Painted pixels are
+ * `screenshots/`'s to show, not asserted.
  */
 
 import { expect, open, test } from 'nsh/test'
@@ -49,32 +52,12 @@ test('value cycle: a press re-renders the determinate linear bar live (dynamic-u
   await app.waitFor('text:linear-det: 60%')
 })
 
-test('mode flips: value defined ↔ undefined remounts the internals live (one flip each, linear + circular)', async () => {
-  const app = await open('../../fixtures/progress.tsx', { clock: {} })
-  expect(app.texts()).toContain('linear-mode: determinate')
-  await app.press('id:toggle-linear-mode')
-  await app.waitFor('text:linear-mode: indeterminate')
-  expect(app.texts()).toContain('circular-mode: determinate')
-  await app.press('id:toggle-circular-mode')
-  await app.waitFor('text:circular-mode: indeterminate')
-})
-
-test('wavy modes: the determinate wavy bar and ring flip like the flat forms (one flip each)', async () => {
-  const app = await open('../../fixtures/progress.tsx', { clock: {} })
-  expect(app.texts()).toContain('wavy-linear-mode: indeterminate')
-  await app.press('id:toggle-wavy-linear-mode')
-  await app.waitFor('text:wavy-linear-mode: 50%')
-  expect(app.texts()).toContain('wavy-ring-mode: indeterminate')
-  await app.press('id:toggle-wavy-ring-mode')
-  await app.waitFor('text:wavy-ring-mode: 60%')
-})
-
 test('a11y: every form exposes the progressbar role and speaks the caller label', async () => {
   const app = await open('../../fixtures/progress.tsx', { clock: {} })
-  // Eleven indicators mount at the start: determinate, indeterminate, flat
-  // and wavy, plus the two embedded linear forms. The role rides the drawing
+  // Nine indicators mount at the start: the two press-host rows, the four
+  // static forms and the two embedded linear ones. The role rides the drawing
   // surface itself (no child elements).
-  expect(app.count('role:progressbar')).toBe(11)
+  expect(app.count('role:progressbar')).toBe(9)
   expect(app.shows('role:progressbar[Loading news article]')).toBe(true)
   expect(app.shows('role:progressbar[Embedded progress]')).toBe(true)
   expect(app.shows('role:progressbar[Embedded loading]')).toBe(true)
@@ -83,22 +66,11 @@ test('a11y: every form exposes the progressbar role and speaks the caller label'
   await app.press('id:toggle-wavy-linear-mode')
   await app.waitFor('text:wavy-linear-mode: 50%')
   expect(app.shows('role:progressbar[Refreshing page]')).toBe(true)
-  // The indeterminate flip remounts the inner form and keeps the role
-  // (the busy state is not readable through nsh/test).
+  // The indeterminate flip remounts the inner form and keeps the role (the
+  // busy boundary it crosses is `./progress-playground.test.tsx`'s).
   await app.press('id:toggle-linear-mode')
   await app.waitFor('text:linear-mode: indeterminate')
-  expect(app.count('role:progressbar')).toBe(11)
-})
-
-test('platform branches: android and web mount, press and flip without error', async () => {
-  const android = await open('../../fixtures/progress.tsx', { platform: 'android', clock: {} })
-  await android.press('id:toggle-linear-mode')
-  await android.waitFor('text:linear-mode: indeterminate')
-  const web = await open('../../fixtures/progress.tsx', { platform: 'web', clock: {} })
-  await web.press('id:toggle-circular-mode')
-  await web.waitFor('text:circular-mode: indeterminate')
-  await web.press('id:cycle-linear-det')
-  await web.waitFor('text:linear-det: 60%')
+  expect(app.count('role:progressbar')).toBe(9)
 })
 
 test('the linear rows (height 4 / wavy 10, thicknesses 4, stop 4, gap 4, trailing 0, waves 3·40/20) are token literals', () => {

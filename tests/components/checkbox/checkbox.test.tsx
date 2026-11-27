@@ -1,23 +1,26 @@
 /**
- * Checkbox — the tri-state press semantics and the drawn mark's geometry.
+ * Checkbox — the token-definition shape pins and the drawn mark's geometry.
  *
  * The per-state colors are DECLARED in `./tokens.ts`; their resolution is
  * the token suite's contract (`tests/foundation/component-tokens.test.tsx`,
  * `token-node.test.tsx`, `material-theme.test.tsx`), the row ADDRESSES are
  * guarded once, globally, by `tests/foundation/token-naming.test.tsx`, and a
- * scoped/theme override is the token core's own test — so this suite no
- * longer replays `comp.checkbox.* → md.sys.* → #hex` through fixture probes
- * (a Checkbox renders no text of its own: the mark is a Canvas icon and the
- * box/host are Views, so those probes never proved more than the resolver).
+ * scoped/theme override is the token core's own test — so this suite does not
+ * replay `comp.checkbox.* → md.sys.* → #hex` (a Checkbox renders no text of
+ * its own: the mark is a Canvas icon and the box/host are Views, so those
+ * probes never proved more than the resolver).
  *
- * What is left is what a declaration cannot answer: the boolean/mixed press
- * cycle, disabled gating on all three selection states, the platform
- * press-feedback branches, the rounded-stroke treatment and `checkmarkPath`
- * geometry, plus the token-definition shape pins (pure data, no theme read).
- * Painted pixels are `screenshots/`'s to show, not asserted.
+ * The prop combinations — the boolean/mixed press cycle, disabled gating on
+ * all three selection states, the label as the row's target, the rounded-mark
+ * branch and the platform press branches — are
+ * `./checkbox-playground.test.tsx`'s. What is left here is what a declaration
+ * cannot answer either: the token-definition shape pins (pure data, no theme
+ * read), the state-layer resolver's rows, and the rounded-stroke treatment and
+ * `checkmarkPath` geometry. Painted pixels are `screenshots/`'s to show, not
+ * asserted.
  */
 
-import { expect, open, test } from 'nsh/test'
+import { expect, test } from 'nsh/test'
 
 import { createThemeSource, lightSys, materialRef } from '../../../src'
 import {
@@ -41,94 +44,6 @@ const LIGHT = {
   primary: '#6750a4ff',
   onSurface: '#1d1b20ff',
 }
-
-test('toggle cycle: presses flip the boolean state and report through onChange', async () => {
-  const app = await open('../../fixtures/checkbox.tsx', { clock: {} })
-  expect(app.texts()).toContain('sync: false')
-  await app.press('id:cb-basic')
-  await app.waitFor('text:sync: true')
-  await app.press('id:cb-basic')
-  await app.waitFor('text:sync: false')
-})
-
-test('mixed: pressing the indeterminate parent selects all (onChange(true))', async () => {
-  const app = await open('../../fixtures/checkbox.tsx', { clock: {} })
-  expect(app.texts()).toContain('parent: mixed')
-  await app.press('id:cb-parent')
-  await app.waitFor('text:parent: true')
-  // From there it behaves like a boolean checkbox (flip back).
-  await app.press('id:cb-parent')
-  await app.waitFor('text:parent: false')
-})
-
-test('error rows are visual only: they still toggle', async () => {
-  const app = await open('../../fixtures/checkbox.tsx', { clock: {} })
-  expect(app.texts()).toContain('error-unchecked: false')
-  await app.press('id:cb-error-unchecked')
-  await app.waitFor('text:error-unchecked: true')
-  // The combined state (R24, checkbox#1): error + mixed reports the tri-state
-  // and its press selects all exactly like a plain mixed box (error is
-  // visual only — no onChange/changed-state semantics ride it).
-  expect(app.texts()).toContain('error-mixed: mixed')
-  await app.press('id:cb-error-mixed')
-  await app.waitFor('text:error-mixed: true')
-  await app.press('id:cb-error-mixed')
-  await app.waitFor('text:error-mixed: false')
-})
-
-test('disabled: presses are rejected in all three selection states', async () => {
-  const app = await open('../../fixtures/checkbox.tsx', { clock: {} })
-  for (const id of ['disabled-unchecked', 'disabled-checked', 'disabled-mixed']) {
-    await expect(() => app.press(`id:cb-${id}`)).rejects.toThrow()
-    expect(app.enabled(`id:cb-${id}`)).toBe(false)
-  }
-  // The captions never moved.
-  expect(app.texts()).toContain('disabled-unchecked: false')
-  expect(app.texts()).toContain('disabled-checked: true')
-  expect(app.texts()).toContain('disabled-mixed: mixed')
-})
-
-test('labelled row: one checkbox element, and the label is part of the target', async () => {
-  const app = await open('../../fixtures/checkbox.tsx', { clock: {} })
-  // One control for the row: the 18dp box inside it is not a second stop.
-  expect(app.count('role:checkbox[Label sync]')).toBe(1)
-  expect(app.texts()).toContain('label-sync: false')
-  // The hub: "Users should be able to select either the text label or the
-  // checkbox to select an option" — the label press reaches the row.
-  await app.press('text:Label sync')
-  await app.waitFor('text:label-sync: true')
-  await app.press('role:checkbox[Label sync]')
-  await app.waitFor('text:label-sync: false')
-})
-
-test('labelled row: an indeterminate row selects all from its label too', async () => {
-  const app = await open('../../fixtures/checkbox.tsx', { clock: {} })
-  expect(app.texts()).toContain('label-mixed: mixed')
-  await app.press('text:Label mixed')
-  await app.waitFor('text:label-mixed: true')
-})
-
-test('labelled row: disabled rejects the label press and reports a disabled state', async () => {
-  const app = await open('../../fixtures/checkbox.tsx', { clock: {} })
-  expect(app.count('role:checkbox[Label off]')).toBe(1)
-  expect(app.enabled('role:checkbox[Label off]')).toBe(false)
-  await expect(() => app.press('text:Label off')).rejects.toThrow()
-  expect(app.texts()).toContain('label-off: false')
-})
-
-test('platform branches: android (native ripple) and web (ink) press and hover without error', async () => {
-  const android = await open('../../fixtures/checkbox.tsx', { clock: {}, platform: 'android' })
-  await android.press('id:cb-basic')
-  await android.waitFor('text:sync: true')
-
-  const web = await open('../../fixtures/checkbox.tsx', { clock: {}, platform: 'web' })
-  await web.press('id:cb-parent')
-  await web.waitFor('text:parent: true')
-  // The hover + interaction-signal paths (state layer + outline swap)
-  // must not throw.
-  await web.hover('id:cb-basic')
-  await web.hover('id:cb-error-unchecked')
-})
 
 test('token shapes: no mixed group, error sets carry no disabled rows, disabled rows no layers', () => {
   // Mixed renders through the SELECTED rows (androidx boxColor/borderColor/
@@ -270,25 +185,4 @@ test('rounded strokes: checkmarkPath draws the check and the gravitated dash (dr
     { x: 9, y: 9 },
     { x: 13.5, y: 9 },
   ])
-})
-
-test('rounded strokes: the Canvas mark mounts only on the rounded branch and the box still toggles', async () => {
-  // The mark branches carry `-mark-icon` / `-mark-canvas` testIDs — Canvas
-  // marks render no text, so structural presence IS the branch evidence here.
-  // The tri-state press rule is the parent row's business (the suite's own
-  // tri-state tests), so this test keeps the branch + the plain toggle.
-  const app = await open('../../fixtures/checkbox.tsx', { clock: {} })
-  expect(app.shows('id:cb-basic-mark-icon')).toBe(true)
-  expect(app.shows('id:cb-basic-mark-canvas')).toBe(false)
-  expect(app.shows('id:cb-rounded-mark-canvas')).toBe(true)
-  expect(app.shows('id:cb-rounded-mark-icon')).toBe(false)
-  // The treatment is visual only: the rounded box toggles like any other…
-  // (the two ids share no prefix relation — the id: selector prefix-matches,
-  // so "rounded" would press BOTH rows at once).
-  await app.press('id:cb-rounded')
-  await app.waitFor('text:rounded: true')
-  // …and the Canvas stays the mark across the toggle.
-  expect(app.shows('id:cb-rounded-mark-canvas')).toBe(true)
-  // The mixed row draws its round-ended dash through the same Canvas branch.
-  expect(app.shows('id:cb-rounded-mixed-mark-canvas')).toBe(true)
 })

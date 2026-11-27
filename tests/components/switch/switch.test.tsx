@@ -1,13 +1,17 @@
 /**
- * Switch — the controlled toggle behavior.
+ * Switch — the caller's label, the keyboard's focus circle and the androidx
+ * math.
  *
  * Colors and geometry are DECLARED in `./tokens.ts`; their resolution belongs
  * to the token suite and the row addresses to `tests/foundation/
  * token-naming.test.tsx`, so this suite does not replay `comp.switch.* →
- * md.sys.* → #hex` through fixture probes. What it owns is what the
- * declaration cannot answer: the controlled cycle, disabled gating, the icon
- * configuration, the platform press feedback, the androidx travel math and the
- * focus-indicator mapping.
+ * md.sys.* → #hex`. The prop combinations — the controlled cycle, the disabled
+ * gate, the icon configurations, the drag release rule and the platform press
+ * branches — are `./switch-playground.test.tsx`'s. What is left here is what a
+ * playground cannot hold: the caller's label naming the one control, the
+ * keyboard focus circle (the bar takes the first Tab stops), a drag followed by
+ * a keyboard activation, the androidx travel math and the focus-indicator
+ * mapping.
  */
 
 import type { SwitchTokenContract } from '../../../src/components/switch/tokens'
@@ -29,20 +33,6 @@ import { componentTokenTree } from '../../../src/foundation/token/component-toke
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
-test('toggle cycle: presses report onChange(true) then onChange(false)', async () => {
-  const app = await open('../../fixtures/switch.tsx', { clock: {} })
-  expect(app.texts()).toContain('plain: off')
-  await app.press('id:sw-plain')
-  await app.waitFor('text:plain: on')
-  await app.press('id:sw-plain')
-  await app.waitFor('text:plain: off')
-  // A switch mounted checked toggles back and forth too.
-  await app.press('id:sw-preset')
-  await app.waitFor('text:preset: off')
-  await app.press('id:sw-preset')
-  await app.waitFor('text:preset: on')
-})
-
 test('a11y contract: one switch element named by its label; pressing it toggles', async () => {
   const app = await open('../../fixtures/switch.tsx', { clock: {} })
   // The track is the one control (role="switch", named by its label): the
@@ -52,81 +42,17 @@ test('a11y contract: one switch element named by its label; pressing it toggles'
   await app.waitFor('text:plain: on')
 })
 
-test('icons contract: the icon configuration toggles like the plain one', async () => {
-  const app = await open('../../fixtures/switch.tsx', { clock: {} })
-  await app.press('id:sw-icons')
-  await app.waitFor('text:icons: on')
-  await app.press('id:sw-icons')
-  await app.waitFor('text:icons: off')
-  // The glyphs are Canvas (unreadable headlessly): the icon configuration is
-  // proven by the toggle itself still reporting; the 16dp sizes are the
-  // declaration's, resolved by the token suite.
-})
-
-test('disabled: presses rejected and onChange never fires', async () => {
-  const app = await open('../../fixtures/switch.tsx', { clock: {} })
-  await expect(() => app.press('id:sw-locked')).rejects.toThrow()
-  expect(app.enabled('id:sw-locked')).toBe(false)
-  expect(app.texts()).toContain('locked: on')
-})
-
-test('platform branches: android (native ripple) and web (ink) press and hover without error', async () => {
-  const android = await open('../../fixtures/switch.tsx', { clock: {}, platform: 'android' })
-  await android.press('id:sw-plain')
-  await android.waitFor('text:plain: on')
-  const web = await open('../../fixtures/switch.tsx', { clock: {}, platform: 'web' })
-  await web.press('id:sw-plain')
-  await web.waitFor('text:plain: on')
-  // The hover signal path (child handle colors) must not throw.
-  await web.hover('id:sw-plain')
-})
-
-test('state layer: a decorative circle appears at the handle on hover and focus only', async () => {
-  // Hover needs a pointer platform (the headless default is a phone).
-  const app = await open('../../fixtures/switch.tsx', { clock: {}, platform: 'web' })
-  // No whole-track blend: the hover cue is the circle at the handle (the
-  // hub accessibility page's "the hover area grows").
-  expect(app.shows('id:sw-plain-state-layer')).toBe(false)
-  await app.hover('id:sw-plain')
-  expect(app.shows('id:sw-plain-state-layer')).toBe(true)
-  await app.hover('id:sw-icons')
-  expect(app.shows('id:sw-plain-state-layer')).toBe(false)
-  // A disabled switch shows no hover circle.
-  await app.hover('id:sw-locked')
-  expect(app.shows('id:sw-locked-state-layer')).toBe(false)
-
-  // Keyboard focus shows it too; moving on removes it.
+test('state layer: keyboard focus paints the circle at the handle; moving on drops it', async () => {
+  // Keyboard focus needs a desktop platform (the headless driver's Tab). The
+  // hover half is `./switch-playground.test.tsx`'s.
   const mac = await open('../../fixtures/switch.tsx', { clock: {}, platform: 'macos' })
+  // No whole-track blend: the cue is the circle at the handle (the hub
+  // accessibility page's "the hover area grows").
+  expect(mac.shows('id:sw-plain-state-layer')).toBe(false)
   await mac.keyboard.press('tab')
   expect(mac.shows('id:sw-plain-state-layer')).toBe(true)
   await mac.keyboard.press('tab')
   expect(mac.shows('id:sw-plain-state-layer')).toBe(false)
-})
-
-test('drag: a release past the midpoint toggles on and back off; the disabled switch never drags', async () => {
-  const app = await open('../../fixtures/switch.tsx', { clock: {} })
-  // Headless sampling note (measured): the harness drag moves in 10dp
-  // steps (nsh-testing pointer.rs:23 DRAG_STEP), so 6–10dp arrive as the
-  // platform tap and 11–20dp engage neither tap nor pan (a harness dead
-  // zone, not product behavior); 22dp+ engages the pan responder. Real
-  // pointers move per frame, where the 6pt claim precedes the press slop.
-  // The 24dp drags below are the stable pan path; the midpoint rule is
-  // pinned independently by switchDragTarget.
-  // Past the midpoint toggles on; dragging back toggles off.
-  await app.drag('id:sw-plain', { x: 24, y: 0 })
-  await app.waitFor('text:plain: on')
-  await app.drag('id:sw-plain', { x: -24, y: 0 })
-  await app.waitFor('text:plain: off')
-  // The disabled switch never drags. The engine may refuse a disabled
-  // gesture (hence the tolerated throw), but the app must stay alive: a real
-  // press after the attempt still toggles.
-  try {
-    await app.drag('id:sw-locked', { x: 24, y: 0 })
-  }
-  catch {}
-  expect(app.texts()).toContain('locked: on')
-  await app.press('id:sw-plain')
-  await app.waitFor('text:plain: on')
 })
 
 test('drag then keyboard: a drag does not swallow the next Space activation', async () => {
@@ -143,34 +69,6 @@ test('drag then keyboard: a drag does not swallow the next Space activation', as
   await app.keyboard.press('tab')
   await app.keyboard.press('space')
   await app.waitFor('text:plain: off')
-})
-
-test('ink clip layer: the non-Android pressed ink has its own clip layer; Android keeps the native ripple', async () => {
-  const app = await open('../../fixtures/switch.tsx', { clock: {} })
-  // The root no longer clips (the hover halo extends past the track); the
-  // pressed ink keeps its rounded clip through this decorative layer.
-  expect(app.shows('id:sw-plain-ink')).toBe(true)
-  const android = await open('../../fixtures/switch.tsx', { clock: {}, platform: 'android' })
-  expect(android.shows('id:sw-plain-ink')).toBe(false)
-})
-
-test('icon configuration: selected-only mounts the check layer and no close layer', async () => {
-  const app = await open('../../fixtures/switch.tsx', { clock: {} })
-  // Config 1 (no icons): neither glyph layer exists.
-  expect(app.shows('id:sw-plain-icon-on')).toBe(false)
-  expect(app.shows('id:sw-plain-icon-off')).toBe(false)
-  // Config 3 (both): both layers exist.
-  expect(app.shows('id:sw-icons-icon-on')).toBe(true)
-  expect(app.shows('id:sw-icons-icon-off')).toBe(true)
-  // Config 2 (selected only): the check layer exists on the on handle; the
-  // close layer does not exist at all (the off handle stays glyph-free).
-  expect(app.shows('id:sw-icons-selected-icon-on')).toBe(true)
-  expect(app.shows('id:sw-icons-selected-icon-off')).toBe(false)
-  expect(app.shows('id:sw-icons-selected-off-icon-on')).toBe(true)
-  expect(app.shows('id:sw-icons-selected-off-icon-off')).toBe(false)
-  // The selected-only configuration still toggles.
-  await app.press('id:sw-icons-selected-off')
-  await app.waitFor('text:icons-selected-off: on')
 })
 
 test('state layer geometry: the 40dp circle centers on the 24dp handle box (inset −8, radius 20)', () => {

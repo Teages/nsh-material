@@ -5,12 +5,10 @@
  *
  * The indicators are display-only (no press machinery): the interactive rows
  * here are plain press HOSTS (role="button" Views) flipping signals the
- * indicators read — that also proves the flip paths remount the internals (value
- * defined ↔ undefined) without error.
- *
- * Colours and typography are DECLARED in the component's `tokens.ts` and
- * resolved by the token suite; this fixture renders behavior only (no probe
- * Texts). Painted pixels are `screenshots/`'s to show, not asserted.
+ * indicators read. The indeterminate↔determinate flip every form shares is the
+ * playground's (`tests/components/progress/progress-playground.test.tsx`); this
+ * fixture keeps what a playground cannot hold — a press host's own value cycle
+ * and the caller's label on the announced node.
  */
 
 import type { JSX } from 'nsh'
@@ -18,19 +16,11 @@ import type { JSX } from 'nsh'
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import {
   CircularProgress,
-  CircularWavyProgress,
   LinearProgress,
   WavyLinearProgress,
 } from '../../src/index'
 import { BaselineTheme } from './test-theme'
 
-/**
- * A text probe for one resolved color (spanStyle reads it via
- * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
- * span backgroundColor is a dead mechanism headlessly). The prop is the
- * consuming `TextStyle["color"]` slot, so a resolved token that carries an
- * AnimatedNode binds unchanged.
- */
 /**
  * A press host: a plain button-shaped View that flips its signal (the
  * indicators themselves take no presses).
@@ -109,8 +99,6 @@ function ModeRow(props: {
 }
 
 function ProgressDemoApp() {
-  // The indicators' own token tree, bound in this fixture body exactly as the
-  // components bind it (the probes then read the same resolved values).
   return (
     <Scroll style={{ flex: 1, backgroundColor: '#ffffff' }}>
       <View style={{ flexDirection: 'column', rowGap: 18, padding: 16 }}>
@@ -124,25 +112,11 @@ function ProgressDemoApp() {
           off={() => <LinearProgress value={0.42} accessibilityLabel="Loading news article" testID="linear-mode" />}
         />
         <ModeRow
-          id="circular-mode"
-          onLabel="indeterminate"
-          offLabel="determinate"
-          on={() => <CircularProgress testID="circular-mode" />}
-          off={() => <CircularProgress value={0.75} testID="circular-mode" />}
-        />
-        <ModeRow
           id="wavy-linear-mode"
           onLabel="50%"
           offLabel="indeterminate"
           on={() => <WavyLinearProgress value={0.5} accessibilityLabel="Refreshing page" testID="wavy-linear-mode" />}
           off={() => <WavyLinearProgress testID="wavy-linear-mode" />}
-        />
-        <ModeRow
-          id="wavy-ring-mode"
-          onLabel="60%"
-          offLabel="indeterminate"
-          on={() => <CircularWavyProgress indeterminate={false} value={0.6} testID="wavy-ring-mode" />}
-          off={() => <CircularWavyProgress testID="wavy-ring-mode" />}
         />
 
         {/* Static configuration rows (hub Shape axis; mounted for the
@@ -191,9 +165,6 @@ function ProgressDemoApp() {
             testID="linear-embedded-indeterminate"
           />
         </View>
-
-        {/* Resolver probes — the merged common color set (active
-            indicator / track / stop indicator per the hub rows) */}
       </View>
     </Scroll>
   )
