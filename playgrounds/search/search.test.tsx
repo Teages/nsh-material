@@ -5,7 +5,7 @@
  * library's suite.
  */
 
-import { expect, test } from 'nsh/test'
+import { expect, open, test } from 'nsh/test'
 import { openPlayground } from '../kit/testing'
 
 test('typing in the bar reports the change it asks the caller for', async () => {
@@ -14,12 +14,26 @@ test('typing in the bar reports the change it asks the caller for', async () => 
   await app.waitFor('text:onChange {"value":"mars"}')
 })
 
-test('the trigger opens the search view, and the back affordance closes it', async () => {
-  const app = await openPlayground('./App.tsx', { component: 'view' })
+test('the trigger opens the search view, which reports its close', async () => {
+  // The focus change that follows the close takes the strip's last line, so the
+  // close is read from the posts.
+  const app = await open('./App.tsx', {
+    clock: {},
+    host: {
+      params: { component: 'view' },
+      handlers: { 'playground.event': null },
+    },
+  })
   await app.press('id:subject')
   await app.waitFor('id:subject-view-input')
   await app.press('id:subject-view-back')
   await app.waitFor('id:subject-view-surface', { state: 'gone' })
+  const opens = app.host.posts()
+    .filter(post => post.name === 'playground.event')
+    .map(post => post.data as { name: string, detail?: unknown })
+    .filter(event => event.name === 'onOpenChange')
+    .map(event => event.detail)
+  expect(opens).toEqual([false])
 })
 
 test('the docked layout opens over its scrim with the result rows', async () => {
