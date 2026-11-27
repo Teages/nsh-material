@@ -1,17 +1,23 @@
 /**
- * Test fixture for tests/components/floating-toolbar/floating-toolbar.test.tsx — a screen exercising the
- * rebuilt FloatingToolbar: the controlled expand/collapse cycle, item presses
- * (onChange + onItemPress), selection pills, the disabled gate, the vertical
- * direction, the icon contract and presses. Lives in tests/fixtures/.
+ * Test fixture for the toolbars' remaining library tests: the measured frames
+ * of the overflow and scroll pills (`floating-toolbar.test.tsx`), the paired FAB
+ * and the caller slots with their overflow budget, the scroll behaviours, the
+ * icon-element contract, and the docked bars' measured frames, arrangement,
+ * FAB reservation and FAB-slot budget. The accessible-name and keyboard screens
+ * are `floating-toolbar-a11y.test.tsx`'s; `docked-toolbar.tsx` holds the docked
+ * family's own.
+ *
+ * The prop combinations — expansion, press routing, the disabled gate, the
+ * vertical direction, the overflow channels, the paired FAB's positions, the
+ * scroll-exit rule and both colour configurations — are
+ * `tests/components/{floating,docked}-toolbar/*-playground.test.tsx`'s, driven
+ * through `playgrounds/toolbars/`. What is left here is what a playground
+ * cannot hold: a measured frame (an `onLayout` read), a caller slot built as
+ * JSX, and a flow the caller drives (a real `Scroll`, the offset buttons).
  *
  * Colours and typography are DECLARED in the component's `tokens.ts` and
- * resolved by the token suite; this fixture renders behavior only (no probe
- * Texts). Painted pixels are `screenshots/`'s to show, not asserted.
- *
- * The expand morph (LayoutAnimation) has no headless observation point (the test
- * API exposes no bounds/layout reads): the cycle below is exercised END-TO-END
- * through the controlled prop (labels enter/leave the tree), and the spring
- * projection is pinned from floating-toolbar.json by the data test.
+ * resolved by the token suite; this fixture renders behaviour only. Painted
+ * pixels are `screenshots/`'s to show, not asserted.
  */
 
 import type { FloatingToolbarItem } from '../../src/index'
@@ -26,19 +32,8 @@ import {
 } from '../../src/index'
 import { BaselineTheme } from './test-theme'
 
-/**
- * A text probe for one resolved color (spanStyle reads it via
- * `id:<id> >> text:<id>`). Container colors are carried as the TEXT color (the
- * dead-mechanism rule: span backgroundColor is never populated headlessly). The
- * `?? "#000000"` guard sits on the nullable row shape; every probed container
- * row here resolves to a fill by data (pinned by the data test), so the fallback
- * never renders.
- */
 function FloatingToolbarDemoApp() {
-  // The component token tree the probes read (the resolvers take the tree the
-  // components bind: the shared md.comp.toolbar.* namespace).
-  // The controlled expanded flag — the demo toggle flips it (the same
-  // path a scroll-direction signal would drive).
+  // The controlled expanded flag — the toggle flips it.
   const expanded = signal(false)
   // R22: the paired FAB's own presses, the caller slots' presses and the two
   // expansion states the FAB/slot rows are asserted in.
@@ -50,21 +45,11 @@ function FloatingToolbarDemoApp() {
   // bar they are asserting on is the last one to report.)
   const overrunPlainHidden = signal(-1)
   const overrunSlotHidden = signal(-1)
-  // The scroll-behaviour bar: the caller's offset and the reported visibility.
-  const scrollBehaviorOffset = signal(0)
-  const scrollBehaviorVisible = signal(true)
   const collapseOffset = signal(0)
-  const collapsePressed = signal('none')
-  // The variant rows: the selection echo (colour sets are declared rows).
-  const variantSelected = signal('v1')
   // Single-select reporting: the echo shows the last-pressed id.
   const selected = signal('share')
   // Momentary-action counting (onItemPress fires on EVERY enabled press).
   const presses = signal(0)
-  // The vertical-direction toolbar.
-  const vSelected = signal('like')
-  // Disabled gating: "copy" ignores presses; the counter proves it.
-  const disabledPresses = signal(0)
   // Named + element icons.
   const view = signal('day')
   // Overflow modes (menu capacity reported through onOverflowChange).
@@ -74,16 +59,11 @@ function FloatingToolbarDemoApp() {
   const frameV = signal('')
   const frameScrollH = signal('')
   const frameScrollV = signal('')
-  const scrollSelected = signal('none')
-  // Docked family.
+  // Docked family: the simple/FAB bars' measured frames.
   const dockedFrame = signal('')
   const dockedFabFrame = signal('')
   const dockedFabPresses = signal(0)
   const dockedSimpleHidden = signal(-1)
-  const dockedOverflowHidden = signal(-1)
-  const dockedVisible = signal(true)
-  const dockedScroll = signal(0)
-  const dockedSelection = signal('edit')
   const arrangeStartX = signal(-1)
   const arrangeCenterX = signal(-1)
   const arrangeEndX = signal(-1)
@@ -152,32 +132,10 @@ function FloatingToolbarDemoApp() {
             { id: 'star', label: 'Star', icon: 'star' },
           ]}
           expanded={expanded()}
-          value={vSelected()}
-          onChange={id => vSelected.set(id)}
+          value="like"
           direction="vertical"
           testID="ft-v"
         />
-        <Text testID="c-v-selected" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
-          {`V: ${vSelected()}`}
-        </Text>
-
-        {/* Disabled gating: "copy" ignores presses (its content draws
-            the disabled tokens); the others still report. */}
-        <FloatingToolbar
-          items={[
-            { id: 'cut', label: 'Cut', icon: 'edit' },
-            { id: 'copy', label: 'Copy', icon: 'share' },
-            { id: 'select', label: 'Select', icon: 'check' },
-          ]}
-          expanded={expanded()}
-          value="cut"
-          disabledIds={['copy']}
-          onChange={_id => disabledPresses.update(n => n + 1)}
-          testID="ft-disabled"
-        />
-        <Text testID="c-disabled-presses" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
-          {`Disabled presses: ${disabledPresses()}`}
-        </Text>
 
         {/* Icon contract: named icons (component-sized/colored) plus one
             ELEMENT icon (the escape hatch — caller owns size and color). */}
@@ -199,15 +157,6 @@ function FloatingToolbarDemoApp() {
         <Text testID="c-view" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
           {`View: ${view()}`}
         </Text>
-
-        {/* Resolver probes (see the header): content colors AND container
-            fills, each as a probe Text COLOR. All reads are inline JSX
-            expressions so the probes stay reactive across theme switches. */}
-        <View style={{ flexDirection: 'row', columnGap: 8 }}>
-          {/* The label-text row is read separately from the icon row. */}
-        </View>
-        <View style={{ flexDirection: 'row', columnGap: 8 }}>
-        </View>
 
         {/* ── overflow / scroll / docked evidence ───────────── */}
         <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
@@ -232,7 +181,6 @@ function FloatingToolbarDemoApp() {
             ]}
             expanded={false}
             value="h1"
-            onChange={id => scrollSelected.set(id)}
             overflow="menu"
             maxSize={200}
             onLayout={({ bounds: b }) => frameH.set(`${b.size.width}x${b.size.height}`)}
@@ -264,7 +212,6 @@ function FloatingToolbarDemoApp() {
             expanded={false}
             direction="vertical"
             value="v1"
-            onChange={id => scrollSelected.set(id)}
             overflow="menu"
             maxSize={150}
             onLayout={({ bounds: b }) => frameV.set(`${b.size.width}x${b.size.height}`)}
@@ -274,7 +221,7 @@ function FloatingToolbarDemoApp() {
         </View>
 
         <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
-          {`Scroll H frame ${frameScrollH()} selected ${scrollSelected()}`}
+          {`Scroll H frame ${frameScrollH()}`}
         </Text>
         <View
           style={{
@@ -296,8 +243,7 @@ function FloatingToolbarDemoApp() {
               { id: 's6', label: 'Six', icon: 'star' },
             ]}
             expanded={false}
-            value={scrollSelected()}
-            onChange={id => scrollSelected.set(id)}
+            value="s1"
             overflow="scroll"
             maxSize={180}
             onLayout={({ bounds: b }) => frameScrollH.set(`${b.size.width}x${b.size.height}`)}
@@ -328,8 +274,7 @@ function FloatingToolbarDemoApp() {
             ]}
             expanded={false}
             direction="vertical"
-            value={scrollSelected()}
-            onChange={id => scrollSelected.set(id)}
+            value="t1"
             overflow="scroll"
             maxSize={150}
             onLayout={({ bounds: b }) => frameScrollV.set(`${b.size.width}x${b.size.height}`)}
@@ -338,7 +283,7 @@ function FloatingToolbarDemoApp() {
         </View>
 
         <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
-          {`Docked frame ${dockedFrame()} hidden ${dockedSimpleHidden()} selected ${dockedSelection()}`}
+          {`Docked frame ${dockedFrame()} hidden ${dockedSimpleHidden()}`}
         </Text>
         <View style={{ width: 320, backgroundColor: '#eeeeee' }}>
           <DockedToolbar
@@ -349,8 +294,6 @@ function FloatingToolbarDemoApp() {
               { id: 'd3', label: 'Share', icon: 'share' },
               { id: 'd4', label: 'Delete', icon: 'delete' },
             ]}
-            value={dockedSelection()}
-            onChange={id => dockedSelection.set(id)}
             onLayout={({ bounds: b }) => dockedFrame.set(`${b.size.width}x${b.size.height}`)}
             onOverflowChange={s => dockedSimpleHidden.set(s.hidden)}
             testID="dk-simple"
@@ -381,62 +324,6 @@ function FloatingToolbarDemoApp() {
         <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
           {`Docked FAB presses: ${dockedFabPresses()} frame ${dockedFabFrame()}`}
         </Text>
-
-        <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
-          {`Docked overflow hidden: ${dockedOverflowHidden()}`}
-        </Text>
-        <View style={{ width: 250, backgroundColor: '#eeeeee' }}>
-          <DockedToolbar
-            density="comfortable"
-            items={[
-              { id: 'o1', label: 'One', icon: 'edit' },
-              { id: 'o2', label: 'Two', icon: 'image' },
-              { id: 'o3', label: 'Three', icon: 'share' },
-              { id: 'o4', label: 'Four', icon: 'delete' },
-              { id: 'o5', label: 'Five', icon: 'favorite' },
-              { id: 'o6', label: 'Six', icon: 'star' },
-            ]}
-            value={dockedSelection()}
-            onChange={id => dockedSelection.set(id)}
-            onOverflowChange={s => dockedOverflowHidden.set(s.hidden)}
-            testID="dk-overflow"
-          />
-        </View>
-
-        <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
-          {`Docked visible: ${dockedVisible()} offset ${dockedScroll()}`}
-        </Text>
-        <View style={{
-          width: 320,
-          height: 240,
-          overflow: 'hidden',
-          backgroundColor: '#eeeeee',
-        }}
-        >
-          <Scroll
-            testID="dk-exit-scroll"
-            style={{ height: 160 }}
-            onScroll={e => dockedScroll.set(e.offset.y)}
-          >
-            <View style={{ height: 600, backgroundColor: '#dddddd' }}>
-              <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
-                Tall docked content
-              </Text>
-            </View>
-          </Scroll>
-          <DockedToolbar
-            density="comfortable"
-            items={[
-              { id: 'x1', label: 'Edit', icon: 'edit' },
-              { id: 'x2', label: 'Photos', icon: 'image' },
-              { id: 'x3', label: 'Share', icon: 'share' },
-            ]}
-            scrollBehavior="exit-always"
-            scrollOffset={dockedScroll()}
-            onVisibilityChange={visible => dockedVisible.set(visible)}
-            testID="dk-exit"
-          />
-        </View>
 
         <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
           {`Arrange x: ${arrangeStartX()} / ${arrangeCenterX()} / ${arrangeEndX()}`}
@@ -490,19 +377,6 @@ function FloatingToolbarDemoApp() {
           />
         </View>
 
-        <View style={{ width: 320, backgroundColor: '#eeeeee' }}>
-          <DockedToolbar
-            density="comfortable"
-            items={[
-              { id: 'v1', label: 'Edit', icon: 'edit' },
-              { id: 'v2', label: 'Photos', icon: 'image' },
-            ]}
-            value={dockedSelection()}
-            onChange={id => dockedSelection.set(id)}
-            variant="vibrant"
-            testID="dk-vibrant"
-          />
-        </View>
         {/* Supervisor-review runtime geometry block. */}
         <View style={{ flexDirection: 'row', columnGap: 8 }}>
           <View
@@ -642,9 +516,6 @@ function FloatingToolbarDemoApp() {
           />
         </View>
 
-        <View style={{ flexDirection: 'row', columnGap: 8 }}>
-        </View>
-
         {/* ── R22 ─────────────────────────────────────────────────────── */}
         {/* A paired FAB (guidelines §Floating toolbar with FAB): present in
             BOTH expansion states, at the published fab gap. */}
@@ -774,31 +645,6 @@ function FloatingToolbarDemoApp() {
         </View>
         <Text testID="ft-budget-slot-caption">{`Slot hidden: ${overrunSlotHidden()}`}</Text>
 
-        {/* The scroll behaviours: fixed vs exit-always driven by an offset. */}
-        <FloatingToolbar
-          items={[
-            { id: 'z1', label: 'One', icon: 'edit' },
-            { id: 'z2', label: 'Two', icon: 'image' },
-          ]}
-          expanded
-          scrollBehavior="exit-always"
-          scrollOffset={scrollBehaviorOffset()}
-          onVisibilityChange={visible => scrollBehaviorVisible.set(visible)}
-          testID="ft-scrollbehaviour"
-        />
-        <Text testID="ft-scrollbehaviour-caption">{`Scroll: offset ${scrollBehaviorOffset()} · visible ${scrollBehaviorVisible()
-          ? 'yes'
-          : 'no'}`}
-        </Text>
-        <View style={{ flexDirection: 'row', columnGap: 8 }}>
-          <View role="button" testID="ft-scroll-down" onPress={() => scrollBehaviorOffset.update(n => n + 120)} style={{ padding: 8 }}>
-            <Text>Scroll down</Text>
-          </View>
-          <View role="button" testID="ft-scroll-up" onPress={() => scrollBehaviorOffset.update(n => Math.max(0, n - 120))} style={{ padding: 8 }}>
-            <Text>Scroll up</Text>
-          </View>
-        </View>
-
         {/* Collapse-to-one-action: the caller names the survivor. The
             second row has no collapseAction and must stay fixed. */}
         <FloatingToolbar
@@ -811,7 +657,6 @@ function FloatingToolbarDemoApp() {
           scrollBehavior="collapse"
           collapseAction="c2"
           scrollOffset={collapseOffset()}
-          onChange={id => collapsePressed.set(id)}
           leading={<View testID="ft-collapse-leading"><Text>L</Text></View>}
           content={<View testID="ft-collapse-content"><Text>C</Text></View>}
           trailing={<View testID="ft-collapse-trailing"><Text>T</Text></View>}
@@ -824,7 +669,6 @@ function FloatingToolbarDemoApp() {
           )}
           testID="ft-collapse"
         />
-        <Text testID="ft-collapse-caption">{`Collapse: offset ${collapseOffset()} pressed ${collapsePressed()}`}</Text>
         <FloatingToolbar
           items={[
             { id: 'n1', label: 'One', icon: 'edit' },
@@ -845,33 +689,6 @@ function FloatingToolbarDemoApp() {
           </View>
         </View>
 
-        {/* The two colour configurations: the selection is the behavioural
-            contract (the colour rows are declared tokens). */}
-        <View style={{ flexDirection: 'row', columnGap: 12 }}>
-          <FloatingToolbar
-            items={[
-              { id: 'v1', label: 'One', icon: 'edit' },
-              { id: 'v2', label: 'Two', icon: 'image' },
-            ]}
-            expanded
-            variant="standard"
-            value={variantSelected()}
-            onChange={id => variantSelected.set(`std:${id}`)}
-            testID="ft-variant-standard"
-          />
-          <FloatingToolbar
-            items={[
-              { id: 'v1', label: 'One', icon: 'edit' },
-              { id: 'v2', label: 'Two', icon: 'image' },
-            ]}
-            expanded
-            variant="vibrant"
-            value={variantSelected()}
-            onChange={id => variantSelected.set(`vib:${id}`)}
-            testID="ft-variant-vibrant"
-          />
-        </View>
-        <Text testID="ft-variant-caption">{`Variant: ${variantSelected()}`}</Text>
       </View>
     </Scroll>
   )

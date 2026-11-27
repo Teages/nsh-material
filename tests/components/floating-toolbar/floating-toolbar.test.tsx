@@ -1,9 +1,12 @@
 /**
- * FloatingToolbar — the controlled expand/collapse cycle (labels enter/leave
- * the tree), item presses reported through onChange AND onItemPress, disabled
- * gating, the vertical direction branch, the icon contract (named + element),
- * the overflow-capacity math, the overflow/scroll frames and the platform
- * press-feedback branches.
+ * FloatingToolbar — the icon contract (named + element), the overflow-capacity
+ * math, the measured overflow/scroll pill frames, the paired FAB's own press
+ * channel, the caller slots and their overflow budget, and the scroll
+ * behaviours. The prop combinations (the expansion cycle, press routing, the
+ * disabled gate, the vertical direction, the overflow channels, the FAB's
+ * positions, the scroll-exit rule and the colour configurations) are
+ * `./floating-toolbar-playground.test.tsx`'s; the accessible names and the
+ * keyboard walk are `./floating-toolbar-a11y.test.tsx`'s.
  *
  * The SHARED md.comp.toolbar.* rows (container geometry/shape/elevation and
  * the standard set's selected/disabled colors) are DECLARED in
@@ -34,70 +37,6 @@ import { tokenPath } from '../../../src/foundation/token/material-theme'
 
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
-
-test('expand/collapse cycle: controlled prop reveals and removes the labels', async () => {
-  const app = await open('../../fixtures/floating-toolbar.tsx', { clock: {} })
-  // Collapsed: the icons-only pill — no label spans in the tree.
-  expect(app.texts()).toContain('Expanded: false')
-  expect(app.texts()).not.toContain('Share')
-  await app.press('id:ft-expand')
-  await app.waitFor('text:Expanded: true')
-  await app.waitFor('text:Share')
-  expect(app.texts()).toContain('Edit')
-  expect(app.texts()).toContain('Save')
-  expect(app.texts()).toContain('Delete')
-  // Collapse again: the labels leave the tree.
-  await app.press('id:ft-expand')
-  await app.waitFor('text:Expanded: false')
-  await app.waitUntil(() => !app.texts().includes('Share'))
-  expect(app.texts()).not.toContain('Delete')
-})
-
-test('item presses report through onChange (selection) and onItemPress (count)', async () => {
-  const app = await open('../../fixtures/floating-toolbar.tsx', { clock: {} })
-  expect(app.texts()).toContain('Selected: share')
-  expect(app.texts()).toContain('Presses: 0')
-  await app.press('id:ft-main-edit')
-  await app.waitFor('text:Selected: edit')
-  await app.waitFor('text:Presses: 1')
-  // Pressing the CURRENT one re-fires the action (momentary semantics):
-  // the selection is idempotent but the press still counts.
-  await app.press('id:ft-main-edit')
-  await app.waitFor('text:Presses: 2')
-  expect(app.texts()).toContain('Selected: edit')
-})
-
-test('selected pill: an expanded label press moves the selection', async () => {
-  const app = await open('../../fixtures/floating-toolbar.tsx', { clock: {} })
-  await app.press('id:ft-expand')
-  await app.waitFor('text:Share')
-  await app.press('id:ft-main-del')
-  await app.waitFor('text:Selected: del')
-})
-
-test('disabled gating: presses are swallowed', async () => {
-  const app = await open('../../fixtures/floating-toolbar.tsx', { clock: {} })
-  await app.press('id:ft-expand')
-  await app.waitFor('text:Copy')
-  // The disabled item is not pressable...
-  expect(app.enabled('id:ft-disabled-copy')).toBe(false)
-  await expect(() => app.press('id:ft-disabled-copy')).rejects.toThrow()
-  expect(app.texts()).toContain('Disabled presses: 0')
-  // Enabled items of the disabled group still report.
-  await app.press('id:ft-disabled-select')
-  await app.waitFor('text:Disabled presses: 1')
-})
-
-test('vertical direction: presses land and selection reports', async () => {
-  const app = await open('../../fixtures/floating-toolbar.tsx', { clock: {} })
-  expect(app.texts()).toContain('V: like')
-  await app.press('id:ft-v-star')
-  await app.waitFor('text:V: star')
-  // The vertical toolbar's labels follow the same controlled expanded
-  // flag (shared by every toolbar in the fixture).
-  await app.press('id:ft-expand')
-  await app.waitFor('text:Star')
-})
 
 test('icon contract: named + element icons render (Canvas) and presses land', async () => {
   const app = await open('../../fixtures/floating-toolbar.tsx', { clock: {} })
@@ -221,34 +160,21 @@ test('scroll end inset: a 48dp icon clears the cap of a 64dp full-round bar', ()
   expect(floatingToolbarScrollEndInset(64, 0)).toBe(0)
 })
 
-test('floating overflow horizontal: measured frame clamps, hidden actions stay reachable through the menu', async () => {
+test('floating overflow horizontal: the measured pill clamps to what fits plus the trigger', async () => {
   const app = await open('../../fixtures/floating-toolbar.tsx', { clock: {} })
   // Real onLayout frame caption (not a prop): the 200dp maxSize leaves
   // two of five actions visible + the 48dp trigger; the pill hugs that
   // content (168 = 16 padding + 2*48 + 2*4 gaps + 48 trigger) and stays
-  // 64 high.
+  // 64 high. Which actions hide and that the menu reports their press is
+  // the playground's (`./floating-toolbar-playground.test.tsx`).
   await app.waitUntil(() =>
     app.texts().some(t => t.startsWith('Overflow H hidden: 3 frame ')),
   )
   const frame = app.texts().find(t => t.startsWith('Overflow H hidden: 3 frame ')) ?? ''
   expect(frame.endsWith('168x64')).toBe(true)
-  expect(app.shows('id:ft-overflow-h-h1')).toBe(true)
-  expect(app.shows('id:ft-overflow-h-h2')).toBe(true)
-  expect(app.shows('id:ft-overflow-h-h3')).toBe(false)
-  expect(app.shows('id:ft-overflow-h-overflow')).toBe(true)
-  await app.press('id:ft-overflow-h-overflow-button')
-  await app.waitFor('id:ft-overflow-h-overflow-menu')
-  expect(app.texts()).toContain('Five')
-  // The last action is reachable through the overflow menu and reports
-  // through the same onChange path as a visible row.
-  await app.press('id:ft-overflow-h-overflow-menu-h5')
-  await app.waitUntil(() =>
-    app.texts().some(t => t.startsWith('Scroll H frame') && t.endsWith('selected h5')),
-  )
-  await app.waitFor('id:ft-overflow-h-overflow-menu', { state: 'gone' })
 })
 
-test('floating overflow vertical: the short container hides the trailing actions but keeps them pressable', async () => {
+test('floating overflow vertical: the short container clamps to one action and the trigger', async () => {
   const app = await open('../../fixtures/floating-toolbar.tsx', { clock: {} })
   // 150dp available: one 48dp action + 48dp trigger (48 + 4 + 48 + 16 =
   // 116 high), 64 wide.
@@ -257,51 +183,23 @@ test('floating overflow vertical: the short container hides the trailing actions
   )
   const frame = app.texts().find(t => t.startsWith('Overflow V hidden: 4 frame ')) ?? ''
   expect(frame.endsWith('64x116')).toBe(true)
-  expect(app.shows('id:ft-overflow-v-v1')).toBe(true)
-  expect(app.shows('id:ft-overflow-v-v2')).toBe(false)
-  await app.press('id:ft-overflow-v-overflow-button')
-  await app.waitFor('id:ft-overflow-v-overflow-menu')
-  await app.press('id:ft-overflow-v-overflow-menu-v5')
-  await app.waitUntil(() =>
-    app.texts().some(t => t.startsWith('Scroll H frame') && t.endsWith('selected v5')),
-  )
 })
 
-test('floating scroll horizontal: content exceeds the measured run and the native Scroll reveals the last action', async () => {
+test('floating scroll horizontal: the scrolling pill keeps its 64dp cross size', async () => {
   const app = await open('../../fixtures/floating-toolbar.tsx', { clock: {} })
+  // The measured frame of the pill that rides a horizontal Scroll at its
+  // capped 180dp run; the scroller and its action presses are the
+  // playground's (`./floating-toolbar-playground.test.tsx`).
   await app.waitUntil(() => app.texts().some(t => t.startsWith('Scroll H frame ')))
   const frame = app.texts().find(t => t.startsWith('Scroll H frame ')) ?? ''
   expect(frame.includes('x64')).toBe(true)
-  // The toolbar rides a horizontal Scroll at the capped 180dp run; the
-  // last action is outside the viewport until the user scrolls.
-  await app.scroll('id:ft-scroll-h-scroller', 220)
-  await app.press('id:ft-scroll-h-s6')
-  await app.waitUntil(() =>
-    app.texts().some(t => t.startsWith('Scroll H frame') && t.endsWith('selected s6')),
-  )
 })
 
-test('floating scroll vertical: the short run scrolls and exposes the last action', async () => {
+test('floating scroll vertical: the short run keeps its 64dp cross size', async () => {
   const app = await open('../../fixtures/floating-toolbar.tsx', { clock: {} })
   await app.waitUntil(() => app.texts().some(t => t.startsWith('Scroll V frame ')))
   const frame = app.texts().find(t => t.startsWith('Scroll V frame ')) ?? ''
   expect(frame.startsWith('Scroll V frame 64x')).toBe(true)
-  await app.scroll('id:ft-scroll-v-scroller', 220)
-  await app.press('id:ft-scroll-v-t6')
-  await app.waitUntil(() =>
-    app.texts().some(t => t.startsWith('Scroll H frame') && t.endsWith('selected t6')),
-  )
-})
-
-test('platforms: android (native ripple) and web (ink) both render and press', async () => {
-  const android = await open('../../fixtures/floating-toolbar.tsx', { clock: {}, platform: 'android' })
-  await android.press('id:ft-main-edit')
-  await android.waitFor('text:Selected: edit')
-
-  const web = await open('../../fixtures/floating-toolbar.tsx', { clock: {}, platform: 'web' })
-  await web.press('id:ft-main-del')
-  await web.waitFor('text:Selected: del')
-  await web.hover('id:ft-main-share') // hover state layer path must not throw
 })
 
 // ---------------------------------------------------------------------------
@@ -368,17 +266,6 @@ test('overflow budget: a measured caller slot costs item capacity (actions overf
   expect(app.shows('id:ft-budget-slot-leading')).toBe(true)
 })
 
-test('scroll behaviour: exit-always hides on a growing offset and re-enters when it shrinks', async () => {
-  const app = await open('../../fixtures/floating-toolbar.tsx', { clock: {} })
-  expect(app.texts()).toContain('Scroll: offset 0 · visible yes')
-  await app.press('id:ft-scroll-down')
-  await app.waitFor('text:Scroll: offset 120 · visible no')
-  // The toolbar is still mounted (it animates offscreen; nothing unmounts).
-  expect(app.shows('id:ft-scrollbehaviour')).toBe(true)
-  await app.press('id:ft-scroll-up')
-  await app.waitFor('text:Scroll: offset 0 · visible yes')
-})
-
 test('forced expansion rule: a running screen reader forces the effective expansion without rewriting the caller state', () => {
   // androidx FloatingToolbar.kt: "This component will stay expanded to
   // maintain the toolbar visibility for users with touch exploration services
@@ -390,36 +277,17 @@ test('forced expansion rule: a running screen reader forces the effective expans
   expect(floatingToolbarEffectiveExpanded({ expanded: true, screenReader: true })).toBe(true)
 })
 
-test('variant: both colour configurations select — the vibrant bar reports its own selection', async () => {
+test('scroll behaviour collapse: the caller slots leave with the actions and the FAB stays', async () => {
   const app = await open('../../fixtures/floating-toolbar.tsx', { clock: {} })
-  // The two bars share an initial value, then each reports its own
-  // configuration's selection (the colour rows themselves are declared tokens,
-  // owned by the token suite — see the family spec header).
-  expect(app.texts()).toContain('Variant: v1')
-  await app.press('id:ft-variant-standard-v2')
-  await app.waitFor('text:Variant: std:v2')
-  await app.press('id:ft-variant-vibrant-v2')
-  await app.waitFor('text:Variant: vib:v2')
-  // Both bars stay live in their own configuration.
-  await app.press('id:ft-variant-standard-v1')
-  await app.waitFor('text:Variant: std:v1')
-  await app.press('id:ft-variant-vibrant-v1')
-  await app.waitFor('text:Variant: vib:v1')
-})
-
-test('scroll behaviour collapse: down keeps only the caller-named action, up restores the full pill', async () => {
-  const app = await open('../../fixtures/floating-toolbar.tsx', { clock: {} })
-  // Initial: all three actions, the caller slots and the paired FAB.
-  expect(app.shows('id:ft-collapse-c1')).toBe(true)
-  expect(app.shows('id:ft-collapse-c2')).toBe(true)
-  expect(app.shows('id:ft-collapse-c3')).toBe(true)
+  // Expanded: the three actions, the caller slots and the paired FAB.
   expect(app.shows('id:ft-collapse-leading')).toBe(true)
   expect(app.shows('id:ft-collapse-content')).toBe(true)
   expect(app.shows('id:ft-collapse-trailing')).toBe(true)
-  expect(app.shows('id:ft-collapse-fab-action')).toBe(true)
   await app.press('id:ft-collapse-down')
-  // Only the named survivor is in the tree; slots/content/trailing and the
-  // other actions are gone, while the toolbar host and FAB stay.
+  // Only the named survivor is in the tree; slots/content/trailing are gone,
+  // while the toolbar host and the FAB stay. Which action survives, that it
+  // presses and that a shrinking offset restores the run are the playground's
+  // (`./floating-toolbar-playground.test.tsx`).
   expect(app.shows('id:ft-collapse-c2')).toBe(true)
   expect(app.shows('id:ft-collapse-c1')).toBe(false)
   expect(app.shows('id:ft-collapse-c3')).toBe(false)
@@ -428,9 +296,6 @@ test('scroll behaviour collapse: down keeps only the caller-named action, up res
   expect(app.shows('id:ft-collapse-trailing')).toBe(false)
   expect(app.shows('id:ft-collapse-fab-action')).toBe(true)
   expect(app.shows('id:ft-collapse')).toBe(true)
-  // The survivor still reports through the caller's selection path.
-  await app.press('id:ft-collapse-c2')
-  await app.waitFor('text:Collapse: offset 120 pressed c2')
   await app.press('id:ft-collapse-up')
   // Up restores the full toolbar and its slots.
   expect(app.shows('id:ft-collapse-c1')).toBe(true)

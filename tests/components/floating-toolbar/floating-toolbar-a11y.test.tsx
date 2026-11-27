@@ -2,8 +2,9 @@
  * FloatingToolbar — the accessibility-tree contract: a NAMED role="toolbar"
  * container (a nsh container role, so the actions stay reachable), actions
  * named in both expansion states, the "More actions" trigger opening the
- * audited Menu, and the hub's Tab/Space/Enter walk. The pointer/overflow/
- * geometry/token tests stay in floating-toolbar.test.tsx.
+ * audited Menu, and the hub's Tab/Space/Enter walk. The prop combinations are
+ * `./floating-toolbar-playground.test.tsx`'s; the measured frames, the caller
+ * slots and the scroll behaviours stay in floating-toolbar.test.tsx.
  *
  * Fixture: tests/fixtures/floating-toolbar.tsx.
  */
@@ -15,9 +16,9 @@ test('a11y: the toolbar is a named container; collapsed actions keep their names
   // accessibility.md §Labeling elements: "On web, the toolbar container
   // should have the toolbar role." `toolbar` is one of nsh's container roles,
   // so the named group keeps its actions in the tree — every pill in the
-  // fixture (the original 8 plus the R22 FAB/slot/budget/scroll/variant rows
-  // and the two R28 collapse rows).
-  expect(app.count('role:toolbar[Toolbar]')).toBe(17)
+  // fixture (the main/vertical/icons/overflow/scroll rows plus the R22
+  // FAB/slot/budget rows and the two collapse rows).
+  expect(app.count('role:toolbar[Toolbar]')).toBe(13)
   // The paired FAB is NOT a toolbar item: it is a sibling of the toolbar
   // element, so the count above excludes it and only the pill carries the
   // container role.

@@ -1,9 +1,13 @@
 /**
  * DockedToolbar — the hub-sourced 64dp/full-width container as a MEASURED
- * frame, arrangements through real item frames, the attached FAB, the trailing
- * overflow menu, exit-always visibility transitions driven by a real Scroll,
- * and selection/vibrant behavior. Every geometry assertion reads an onLayout
- * caption produced by the fixture's real layout; no prose or prop pins.
+ * frame, arrangements and density through real item frames, the attached FAB
+ * and its capacity budget, and the run's slots/dividers/emphasis. Every
+ * geometry assertion reads an onLayout caption produced by the fixture's real
+ * layout; no prose or prop pins. The prop combinations (press routing, both
+ * colour configurations, the disabled gate, the fit at a window with its menu,
+ * the attached FAB's end and the scroll-exit rule) are
+ * `./docked-toolbar-playground.test.tsx`'s; the accessible names are this
+ * suite's first test.
  *
  * The SHARED md.comp.toolbar.* rows (container height/spacing/shape, the
  * standard and vibrant color sets, the item type columns) are DECLARED in
@@ -102,19 +106,14 @@ test('a11y: toolbar role, action names, disabled action and hidden menu names', 
   expect(app.shows('role:menuitem[Star item]')).toBe(true)
 })
 
-test('docked simple: the measured frame is the 64dp full-width bar and presses select', async () => {
+test('docked simple: the measured frame is the 64dp full-width bar', async () => {
   const app = await open('../../fixtures/floating-toolbar.tsx', { clock: {} })
   // onLayout caption: the host wrapper is 320 wide; the docked container
   // height is the md.comp.toolbar.docked.container.height token.
   await app.waitUntil(() =>
     app.texts().some(t => t.startsWith('Docked frame 320x64 hidden 0')),
   )
-  const frame = app.texts().find(t => t.startsWith('Docked frame ') && t.includes('selected edit')) ?? ''
-  expect(frame).toContain('Docked frame 320x64')
-  await app.press('id:dk-simple-d2')
-  await app.waitUntil(() =>
-    app.texts().some(t => t.startsWith('Docked frame ') && t.endsWith('selected d2')),
-  )
+  expect(app.texts()).toContain('Docked frame 320x64 hidden 0')
 })
 
 test('docked with FAB: the FAB sits inside the 64dp bar and reports presses', async () => {
@@ -126,36 +125,6 @@ test('docked with FAB: the FAB sits inside the 64dp bar and reports presses', as
   expect(app.shows('id:dk-fab-f1')).toBe(true)
   await app.press('id:dk-fab-action')
   await app.waitUntil(() => app.texts().some(t => t.startsWith('Docked FAB presses: 1 frame 320x64')))
-})
-
-test('docked overflow: trailing actions leave the bar and stay reachable through the menu', async () => {
-  const app = await open('../../fixtures/floating-toolbar.tsx', { clock: {} })
-  // 250dp host: two 48dp actions + the trigger at the 32dp spacing
-  // (32 padding + 2*48 + 2*32 + 48 = 240), so four of six actions hide.
-  await app.waitUntil(() => app.texts().includes('Docked overflow hidden: 4'))
-  expect(app.shows('id:dk-overflow-o1')).toBe(true)
-  expect(app.shows('id:dk-overflow-o2')).toBe(true)
-  expect(app.shows('id:dk-overflow-o3')).toBe(false)
-  await app.press('id:dk-overflow-overflow-button')
-  await app.waitFor('id:dk-overflow-overflow-menu')
-  expect(app.texts()).toContain('Six')
-  // This bar HAS a selection, so its hidden rows are one choice of a group.
-  expect(app.shows('role:menuitemradio[Six]')).toBe(true)
-  await app.press('id:dk-overflow-overflow-menu-o6')
-  await app.waitUntil(() =>
-    app.texts().some(t => t.startsWith('Docked frame ') && t.endsWith('selected o6')),
-  )
-  await app.waitFor('id:dk-overflow-overflow-menu', { state: 'gone' })
-})
-
-test('docked exit-always: scrolling down hides the bar and scrolling back re-enters it', async () => {
-  const app = await open('../../fixtures/floating-toolbar.tsx', { clock: {} })
-  expect(app.texts()).toContain('Docked visible: true offset 0')
-  await app.scroll('id:dk-exit-scroll', 120)
-  await app.waitUntil(() => app.texts().some(t => t.startsWith('Docked visible: false')))
-  // Scrolling up past the previous offset flips it back on screen.
-  await app.scroll('id:dk-exit-scroll', -120)
-  await app.waitUntil(() => app.texts().some(t => t.startsWith('Docked visible: true')))
 })
 
 test('docked arrangements: real first-item x frames follow start < center < end', async () => {
@@ -173,14 +142,6 @@ test('docked arrangements: real first-item x frames follow start < center < end'
   expect(end).toBe(76)
   expect(start).toBeLessThan(center)
   expect(center).toBeLessThan(end)
-})
-
-test('docked vibrant: an unselected row of the vibrant bar selects', async () => {
-  const app = await open('../../fixtures/floating-toolbar.tsx', { clock: {} })
-  await app.press('id:dk-vibrant-v2')
-  await app.waitUntil(() =>
-    app.texts().some(t => t.startsWith('Docked frame ') && t.endsWith('selected v2')),
-  )
 })
 
 test('docked FAB reservation: real item + FAB frames stay inside the bar and overflow appears only when needed', async () => {
