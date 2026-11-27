@@ -1,8 +1,11 @@
 /**
  * PlainTooltip — the plain reveal paths on the real component (long press
- * everywhere, desktop hover), the 1500ms transient timing, the controlled
- * open-alone path, the caret geometry/placement helpers, the keyboard reveal,
- * and the platform press-feedback branches (android ripple vs ink).
+ * everywhere, desktop hover), the 1500ms transient timing, the single open
+ * slot, the caret's geometry/placement helpers and its laid-out frame, the
+ * keyboard reveal, and the neutral wrapper's Tab contract.
+ *
+ * The prop combinations (the `trigger` gate's controlled path, the `caret`
+ * field per placement) are `./tooltip-playground.test.tsx`'s.
  *
  * The RICH variant has its own suite next door
  * (`../rich-tooltip/rich-tooltip.test.tsx`): both drive the same fixture,
@@ -87,19 +90,13 @@ test('the plain tooltip auto-hides after the 1500ms transient duration (touch)',
   await app.waitFor('id:tt-plain-tooltip', { state: 'gone', timeout: 3500 })
 })
 
-/* ─── the rich tooltip: persistence matrix ─── */
-
-/* ─── the mid-show persistence flips (fixture signals) ─── */
-
-/* ─── token pins (the 9 spec rows) + the exported renderer constants ─── */
+/* ─── the exported renderer constant ─── */
 
 test('the transient duration is the hub/androidx 1500ms', () => {
   // androidx BasicTooltipDefaults.TooltipDuration = 1500L + the hub's
   // "disappear 1.5 seconds after navigating away".
   expect(TOOLTIP_TRANSIENT_MS).toBe(1500)
 })
-
-/* ─── platform branches (snackbar precedent) ─── */
 
 /* ─── the caret (androidx surface — pure resolvers + real-frame probes) ─── */
 
@@ -206,46 +203,6 @@ test('caret placement: the pill frame follows the placement (pure resolvers)', (
   expect(tooltipPillPlacement('below', { align: 'leading' }).class).toBe(
     'absolute top-full z-50 left-0',
   )
-})
-
-test('the controlled plain tooltip shows and hides from open alone — no timer, no hover wiring', async () => {
-  const app = await open('../../fixtures/tooltip.tsx', { platform: 'web', clock: {} })
-  expect(app.shows('id:tt-manual-tooltip')).toBe(false)
-  await app.press('id:tt-manual-toggle')
-  await app.waitFor('id:tt-manual-tooltip')
-  // No `caret` prop → caret-less (androidx's null default).
-  expect(app.shows('id:tt-manual-caret')).toBe(false)
-  // Controlled mode runs NO transient timer: pushed well past the 1500
-  // default, the tooltip is still up (a timer regression hides it under
-  // the clock).
-  await app.wait(600)
-  await app.clock!.runFor(1400)
-  expect(app.shows('id:tt-manual-tooltip')).toBe(true)
-  await app.press('id:tt-manual-toggle')
-  await app.waitFor('id:tt-manual-tooltip', { state: 'gone' })
-  // And no hover wiring while closed (controlled wrappers carry no
-  // hover/long-press handlers — the caller owns visibility).
-  await app.hover('id:tt-manual')
-  await app.wait(200)
-  expect(app.shows('id:tt-manual-tooltip')).toBe(false)
-})
-
-test('the caret mounts per placement and the default stays caret-less', async () => {
-  const app = await open('../../fixtures/tooltip.tsx', { clock: {} })
-  // The pre-existing plain tooltip has no `caret` prop: pill without a
-  // caret (androidx caretShape default null — backward compatible).
-  await app.longPress('id:tt-plain')
-  await app.waitFor('id:tt-plain-tooltip')
-  expect(app.shows('id:tt-plain-caret')).toBe(false)
-  await app.press('id:tt-plain')
-  await app.waitFor('id:tt-plain-tooltip', { state: 'gone' })
-  // One caret per placement, mounting and hiding with its pill.
-  for (const p of ['above', 'below', 'start', 'end']) {
-    await app.longPress(`id:tt-caret-${p}`)
-    await app.waitFor(`id:tt-caret-${p}-caret`)
-    await app.press(`id:tt-caret-${p}`)
-    await app.waitFor(`id:tt-caret-${p}-caret`, { state: 'gone' })
-  }
 })
 
 test('ONE plain tooltip instance follows every caret placement flip after mount', async () => {

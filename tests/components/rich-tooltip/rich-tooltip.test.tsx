@@ -1,12 +1,18 @@
 /**
- * RichTooltip — the behavior matrix (persistence, dismissal paths, caret,
- * keyboard reveal) and the rich token set's DEFINITION shape.
+ * RichTooltip — the behavior matrix (persistence, the dismissal paths, the
+ * single open slot, the keyboard reveal) and the rich token set's DEFINITION
+ * shape.
  *
  * Split out of the Tooltip suite (which keeps the plain variant): the two
  * variants share one fixture, `tests/fixtures/tooltip.tsx`,
  * but they are separate components with separate token sets, so each family
  * owns its suite. This file drives that same fixture through the rich ids
  * (`rt-*`); the plain one (`tt-*`) lives in `../tooltip/tooltip.test.tsx`.
+ *
+ * The prop combinations (the `trigger` gate's controlled path, the action
+ * slots firing once and dismissing, the explicit `autoHideMs` window, the
+ * `caret` field per placement, the platform press branches) are
+ * `./rich-tooltip-playground.test.tsx`'s.
  *
  * The md.comp.rich-tooltip rows (surface-container container, the on-surface-
  * variant type rows, the primary action with its per-state label/layer rows)
@@ -15,7 +21,8 @@
  * `material-theme.test.tsx`) and the row addresses are guarded by
  * `tests/foundation/token-naming.test.tsx`. What is left here is what only the
  * definition or the real component can answer: the row SHAPE (paths + derive
- * form), the persistence/interaction matrix, and the caret geometry.
+ * form), the persistence matrix an unset `autoHideMs` turns on, the
+ * interaction/dismissal matrix, and the caret geometry.
  */
 
 import type { BaseTheme, TokenNode } from '../../../src/foundation/token/material-theme'
@@ -96,16 +103,6 @@ function caretFrame(app: { texts: () => string[] }, id: string) {
   return hit.slice(id.length + 1)
 }
 
-test('positive control: the persistent rich tooltip\'s action fires exactly once and dismisses', async () => {
-  const app = await open('../../fixtures/tooltip.tsx', { clock: {} })
-  expect(app.texts()).toContain('persistent actions:0 dynamic actions:0')
-  await app.longPress('id:rt-persistent')
-  await app.waitFor('id:rt-persistent-action')
-  await app.press('id:rt-persistent-action')
-  await app.waitFor('id:rt-persistent-action', { state: 'gone' })
-  await app.waitFor('text:persistent actions:1 dynamic actions:0')
-})
-
 test('a rich tooltip with an action stays open until dismissed (no timer, wrapper taps ignored)', async () => {
   const app = await open('../../fixtures/tooltip.tsx', { clock: {} })
   await app.longPress('id:rt-persistent')
@@ -156,24 +153,6 @@ test('escape hides the persistent rich tooltip; the binding unbinds on hide', as
   await app.keyboard.press('escape')
   expect(app.shows('id:rt-persistent-tooltip')).toBe(false)
   expect(app.texts()).toContain('persistent actions:0 dynamic actions:0')
-})
-
-test('an explicitly timed rich tooltip hides on a wrapper tap and auto-hides', async () => {
-  const app = await open('../../fixtures/tooltip.tsx', { clock: {} })
-  // Transient variant with an explicit 600ms window: the reveal survives
-  // its own long-press release…
-  await app.longPress('id:rt-timed')
-  await app.waitFor('id:rt-timed-tooltip')
-  // …and a wrapper tap hides it early (the no-action convenience).
-  await app.press('id:rt-timed')
-  await app.waitFor('id:rt-timed-tooltip', { state: 'gone' })
-  // Reveal again: this time the explicit timer runs out (600ms; the
-  // wait's ceiling stands clear of it).
-  await app.longPress('id:rt-timed')
-  await app.waitFor('id:rt-timed-tooltip')
-  // Manual clock: push past the explicit 600ms window + the exit fades.
-  await app.clock!.runFor(900)
-  await app.waitFor('id:rt-timed-tooltip', { state: 'gone', timeout: 3000 })
 })
 
 test('the transient rich tooltip reveals on hover and lingers (web)', async () => {
@@ -315,25 +294,6 @@ test('the rich set (palette, typography, action) resolves from the token definit
   }
 })
 
-test('platform branches: android (native ripple) and web (ink + hover) open, act and dismiss without error', async () => {
-  const android = await open('../../fixtures/tooltip.tsx', { platform: 'android', clock: {} })
-  await android.longPress('id:rt-persistent')
-  await android.waitFor('id:rt-persistent-action')
-  await android.press('id:rt-persistent-action')
-  await android.waitFor('text:persistent actions:1 dynamic actions:0')
-
-  const web = await open('../../fixtures/tooltip.tsx', { platform: 'web', clock: {} })
-  // The hover reveal + the ink's hover-origin tracking must not throw.
-  await web.hover('id:rt-timed')
-  await web.waitFor('id:rt-timed-tooltip')
-  await web.press('id:rt-timed')
-  await web.waitFor('id:rt-timed-tooltip', { state: 'gone' })
-  await web.longPress('id:rt-persistent')
-  await web.waitFor('id:rt-persistent-action')
-  await web.press('id:rt-persistent-action')
-  await web.waitFor('text:persistent actions:1 dynamic actions:0')
-})
-
 test('the rich caret points at the anchor\'s center once measured, and follows a runtime anchor resize', async () => {
   const app = await open('../../fixtures/tooltip.tsx', { clock: {} })
   await app.longPress('id:rt-probe')
@@ -349,55 +309,6 @@ test('the rich caret points at the anchor\'s center once measured, and follows a
   await app.waitUntil(() => caretFrame(app, 'c-rt-caret').startsWith('40,'))
   await app.press('id:rt-probe-wide')
   await app.waitUntil(() => caretFrame(app, 'c-rt-caret').startsWith('16,'))
-})
-
-test('the controlled rich tooltip shows from open alone, acts, and dismisses by request (Escape/action)', async () => {
-  const app = await open('../../fixtures/tooltip.tsx', { clock: {} })
-  // open=false → no pill at all (the pill mounts from `shown()`, which in
-  // controlled mode IS the caller's `open`).
-  expect(app.shows('id:rt-manual-tooltip')).toBe(false)
-  expect(app.texts()).toContain('rich manual actions:0 dismissals:0')
-  // The caller's toggle is the only reveal channel: no long press, no
-  // hover wiring runs in controlled mode (the wrapper carries neither).
-  await app.press('id:rt-manual-toggle')
-  await app.waitFor('id:rt-manual-tooltip')
-  expect(app.texts()).toContain('Controlled rich')
-  expect(app.texts()).toContain('The caller owns this visibility')
-  // The action row is a live press target while shown.
-  expect(app.enabled('id:rt-manual-action')).toBe(true)
-  // Action press: runs the caller's handler once AND is a hide REQUEST —
-  // onDismiss reports, and the caller closes (the fixture's canonical
-  // controlled wiring). No timer is involved.
-  await app.press('id:rt-manual-action')
-  await app.waitFor('id:rt-manual-tooltip', { state: 'gone' })
-  await app.waitFor('text:rich manual actions:1 dismissals:1')
-  // Reopen, then Escape: the keymap binding exists only while shown and
-  // routes through the same onDismiss → the caller closes.
-  await app.press('id:rt-manual-toggle')
-  await app.waitFor('id:rt-manual-tooltip')
-  await app.keyboard.press('escape')
-  await app.waitFor('id:rt-manual-tooltip', { state: 'gone' })
-  await app.waitFor('text:rich manual actions:1 dismissals:2')
-  // A second Escape is inert (the binding unbound on hide): no extra
-  // dismissal, no re-show.
-  await app.keyboard.press('escape')
-  expect(app.texts()).toContain('rich manual actions:1 dismissals:2')
-  // The caller's own toggle closes directly — a visibility change, not a
-  // hide request, so onDismiss does NOT fire (controlled semantics).
-  await app.press('id:rt-manual-toggle')
-  await app.waitFor('id:rt-manual-tooltip')
-  await app.press('id:rt-manual-toggle')
-  await app.waitFor('id:rt-manual-tooltip', { state: 'gone' })
-  expect(app.texts()).toContain('rich manual actions:1 dismissals:2')
-})
-
-test('the rich caret mounts per placement and clears on the next press', async () => {
-  const app = await open('../../fixtures/tooltip.tsx', { clock: {} })
-  // The fixture's rich-with-caret surface.
-  await app.longPress('id:rt-caret')
-  await app.waitFor('id:rt-caret-caret')
-  await app.press('id:rt-caret')
-  await app.waitFor('id:rt-caret-caret', { state: 'gone' })
 })
 
 /* ─── keyboard focus reveal (the shared androidx keyboardBehavior) ─── */
@@ -584,15 +495,6 @@ test('rich link and two buttons: link is a role=link stop, press keeps it open, 
   await app.keyboard.press('return')
   await app.waitFor('id:rt-rich-tooltip', { state: 'gone', timeout: 3000 })
   expect(app.texts()).toContain('link:1 primary:0 secondary:1 outside:0')
-})
-
-test('rich secondary action: fires once and dismisses the persistent tooltip', async () => {
-  const app = await open('../../fixtures/rich-tooltip-r21.tsx', { clock: {} })
-  await app.press('id:rt-rich')
-  await app.waitFor('id:rt-rich-action-secondary')
-  await app.press('id:rt-rich-action-secondary')
-  await app.waitFor('id:rt-rich-tooltip', { state: 'gone', timeout: 3000 })
-  expect(app.texts()).toContain('link:0 primary:0 secondary:1 outside:0')
 })
 
 test('persistent rich tooltip dismisses on an outside press; transient leaves the outside press alone', async () => {

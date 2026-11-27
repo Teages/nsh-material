@@ -1,68 +1,33 @@
 /**
- * Test fixture for tests/components/tooltip/tooltip.test.tsx — mirrors tests/fixtures/snackbar.tsx: a
- * screen exercising the rebuilt plain Tooltip (md.comp.plain-tooltip) and
- * RichTooltip (md.comp.rich-tooltip) across their reveal paths (long press,
- * desktop hover), the transient timing (the hub/androidx 1500ms default, the
- * explicit-window rich variant, the persistent actionable matrix with its
- * action-press / Escape dismissals, and the mid-show persistence flips), plus
- * probe Texts bound to the plain/rich tooltip token nodes.
+ * Test fixture for the two tooltip suites — a screen exercising the plain
+ * Tooltip (md.comp.plain-tooltip) and the RichTooltip (md.comp.rich-tooltip)
+ * across their reveal paths (long press, desktop hover), the transient timing
+ * (the hub/androidx 1500ms default, the persistent actionable matrix with its
+ * action-press / Escape dismissals, and the mid-show persistence flip), the
+ * single open slot (two tooltips, one of them controlled), the neutral wrapper
+ * around a real control, and the caret's laid-out frame (the two
+ * caret-follows probes).
  *
- * EVIDENCE BOUNDARY (same approach as tests/fixtures/snackbar.tsx): the
- * headless API reads TEXT spans only — the pills are Views — so every color
- * assertion runs through probes bound to the tooltip token nodes. Probes are
- * queried as `id:<probeID> >> text:<probeID>`
- * and carry each resolved value as the probe text's COLOR (span backgroundColor
- * is a dead mechanism headlessly). Behavior (long presses, hovers, timers,
- * callbacks) runs on the REAL components below.
+ * The prop combinations a knob can express live in the playgrounds instead:
+ * `tests/components/tooltip/tooltip-playground.test.tsx` and
+ * `tests/components/rich-tooltip/rich-tooltip-playground.test.tsx`.
  *
  * ROOT-HOSTED SURFACES (library.tsx's fx-richtooltip pattern): the
  * tooltip wrappers mount as SIBLINGS of the Scroll, directly under the app root
  * — their pills open UPWARD from the wrapper, and press-open mounts of
  * deep-in-Scroll overlay subtrees have blown the engine's JS budget before. The
- * trigger buttons and probes live in the Scroll (with the 200dp SCROLL-CLIP top
- * spacer); the 48×48 wrapper tiles live at the root. A second root row
- * (additive) hosts the CONTROLLED plain tooltip (caller `open` toggle) and the
- * caret tiles — one per placement, plus the rich caret (16×8 pointer on the
- * anchor-facing edge; src/components/tooltip/index.tsx §CARET), with 140dp bottom clearance for
- * the downward-opening placement.
+ * captions live in the Scroll (with the 200dp SCROLL-CLIP top spacer); the
+ * 48×48 wrapper tiles live at the root. A second root row (additive) hosts the
+ * CONTROLLED tooltips (caller `open` toggle) and the caret tiles — one per
+ * upward/downward placement, with 140dp bottom clearance for the
+ * downward-opening placement.
  */
 
-import type { JSX, TextStyle } from 'nsh'
-import type { RichTooltipTokenContract, TooltipCaretPlacement, TooltipTokenContract } from '../../src/index'
+import type { TooltipCaretPlacement } from '../../src/index'
 
-import { colorScheme, mount, Scroll, signal, Text, View } from 'nsh'
-import { Button, darkSys, defineMaterialTheme, lightSys, materialRef, RICH_TOOLTIP_TOKENS, RichTooltip, Tooltip, TOOLTIP_TOKENS, useCompTokens, useMaterialTheme } from '../../src/index'
+import { mount, Scroll, signal, Text, View } from 'nsh'
+import { Button, RichTooltip, Tooltip, useMaterialTheme } from '../../src/index'
 import { BaselineTheme } from './test-theme'
-
-/**
- * The hub's `*.type` TYPOGRAPHY row as one caption: the fields spanStyle does
- * NOT report (line height, tracking) plus the two it does — so the aggregate a
- * component's Text consumes is readable without a renderer (the
- * token-columns fixture's helper).
- */
-function typeCaption(style: Pick<TextStyle, 'fontSize' | 'lineHeight' | 'fontWeight' | 'letterSpacing'>): string {
-  return `${style.fontSize}/${style.lineHeight}/${style.fontWeight}/${style.letterSpacing}`
-}
-
-/**
- * The caption style of every `c-*` text (tiny, fixed, off the tokens under
- * test).
- */
-const CAPTION: TextStyle = { fontSize: 9, lineHeight: 12, color: '#000000' }
-
-/**
- * The two tooltip families' token namespaces registered on a fixture theme, so
- * the typography COLUMN overrides below are typed and reachable
- * (`overrides.comp.plainTooltip.…` / `overrides.comp.richTooltip.…`).
- * Registration only adds the typed override surface: the components render with
- * their own defaults everywhere else.
- */
-const app = defineMaterialTheme<{
-  plainTooltip: TooltipTokenContract
-  richTooltip: RichTooltipTokenContract
-}>({
-  comp: { plainTooltip: TOOLTIP_TOKENS, richTooltip: RICH_TOOLTIP_TOKENS },
-})
 
 /** A labelled trigger button (its own testID + a stable label). */
 function Trigger(props: { id: string, label: string, onPress: () => void }) {
@@ -75,20 +40,18 @@ function Trigger(props: { id: string, label: string, onPress: () => void }) {
  * A 48×48 wrapper tile the tooltips anchor to (sizable, scroll-free
  * long-press + hover target — the library.tsx fx-richtooltip pattern).
  */
-function Tile(props: { id: string, glyph: string, class?: string, children?: JSX.Element }) {
+function Tile(props: { id: string, glyph: string }) {
   const md = useMaterialTheme()
   return (
     <View
       testID={props.id}
-      class={`h-12 w-12 items-center justify-center ${props.class ?? ''}`}
+      class="h-12 w-12 items-center justify-center"
       style={{
         borderRadius: md.sys.shape.corner.medium(),
         backgroundColor: md.sys.color.surfaceContainerHigh(),
       }}
     >
-      {props.children ?? (
-        <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>{props.glyph}</Text>
-      )}
+      <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>{props.glyph}</Text>
     </View>
   )
 }
@@ -134,7 +97,7 @@ function RichCaretProbe() {
           }}
         />
       </RichTooltip>
-      <Text testID="c-rt-caret-frame">{frame()}</Text>
+      <Text>{frame()}</Text>
       <View style={{ flexDirection: 'row', columnGap: 8 }}>
         <Trigger id="rt-probe-wide" label="Toggle width" onPress={() => wide.update(v => !v)} />
         <Trigger
@@ -176,7 +139,7 @@ function PlainCaretCycleProbe() {
       >
         <Tile id="tt-caret-cycle-tile" glyph="S" />
       </Tooltip>
-      <Text testID="c-plain-caret-frame">{frame()}</Text>
+      <Text>{frame()}</Text>
     </View>
   )
 }
@@ -186,7 +149,6 @@ function TooltipDemoApp() {
   const persistentActions = signal(0)
   const dynamicActions = signal(0)
   const dynamicHasAction = signal(false)
-  const dynamicAutoHide = signal<number | undefined>(undefined)
   // The controlled PLAIN tooltip's caller-owned visibility.
   const manualOpen = signal(false)
   // The neutral wrapper's anchor is a real Button: its presses are counted so
@@ -199,15 +161,6 @@ function TooltipDemoApp() {
   const richManualActions = signal(0)
   const richManualDismissals = signal(0)
 
-  // The components' token trees, bound once in this body (the components
-  // bind their own; the probes read the same paths) — and the resolver
-  // accessors for the probes (bodies run once — the computeds keep the
-  // reads reactive for the theme-switch test).
-  const plainTokens = useCompTokens<TooltipTokenContract>('plainTooltip', TOOLTIP_TOKENS)
-  const richTokens = useCompTokens<RichTooltipTokenContract>('richTooltip', RICH_TOOLTIP_TOKENS)
-  // The per-state action rows are separate leaves now — the probes carry each
-  // one so a per-state color/opacity override is observable (see the README).
-
   return (
     <View style={{ flex: 1, backgroundColor: '#ffffff' }}>
       <Scroll style={{ flex: 1 }}>
@@ -217,39 +170,11 @@ function TooltipDemoApp() {
 
           {/* ── Behavior captions ── */}
           <View style={{ flexDirection: 'column', rowGap: 8 }}>
-            <Text testID="tt-caption" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+            <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
               {`persistent actions:${persistentActions()} dynamic actions:${dynamicActions()}`}
             </Text>
-            <Text testID="rt-manual-caption" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+            <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
               {`rich manual actions:${richManualActions()} dismissals:${richManualDismissals()}`}
-            </Text>
-          </View>
-
-          {/* ── Resolver probes (evidence boundary — see the header): the
-              plain container/supporting-text rows, the rich container/content
-              rows, and the action's per-state label + state-layer rows at full
-              alpha (every published color leaf has its probe). */}
-          <View style={{ flexDirection: 'column', rowGap: 4 }}>
-            {/* The composites: the pressed ink alpha and the hover/focus
-                layers blended from each state's OWN color + opacity rows. */}
-          </View>
-
-          {/* ── The typography aggregate rows (hub `*.type` = its five
-              columns): the resolved aggregate as a caption, so line height /
-              tracking (which spanStyle cannot report) are observable in the
-              baseline scope. */}
-          <View style={{ flexDirection: 'column', rowGap: 4 }}>
-            <Text testID="c-type-plain-base" style={CAPTION}>
-              {`plain ${typeCaption(plainTokens.supportingText.type())}`}
-            </Text>
-            <Text testID="c-type-rich-subhead-base" style={CAPTION}>
-              {`subhead ${typeCaption(richTokens.subhead.type())}`}
-            </Text>
-            <Text testID="c-type-rich-body-base" style={CAPTION}>
-              {`body ${typeCaption(richTokens.supportingText.type())}`}
-            </Text>
-            <Text testID="c-type-rich-action-base" style={CAPTION}>
-              {`action ${typeCaption(richTokens.action.labelText.type())}`}
             </Text>
           </View>
 
@@ -279,11 +204,6 @@ function TooltipDemoApp() {
             ? 'Take action'
             : 'Give action'}
           onPress={() => dynamicHasAction.update(v => !v)}
-        />
-        <Trigger
-          id="tt-dynamic-autohide"
-          label="Set autoHide 600"
-          onPress={() => dynamicAutoHide.set(600)}
         />
         {/* The controlled plain tooltip's toggle (the rich manual
             invocation's mirror): no gestures, no timer — the caller's
@@ -375,16 +295,9 @@ function TooltipDemoApp() {
           <Tile id="rt-transient-tile" glyph="R" />
         </RichTooltip>
 
-        {/* The explicitly timed rich tooltip (no action, 600ms): the
-            timer machinery of long-press mode, plus the wrapper-tap
-            convenience. */}
-        <RichTooltip text="Timed tooltip" autoHideMs={600} testID="rt-timed">
-          <Tile id="rt-timed-tile" glyph="T" />
-        </RichTooltip>
-
-        {/* The dynamic rich tooltip: BOTH `action` and `autoHideMs` read
-            fixture signals, so the persistence policy flips mid-show
-            (the tests/library-tooltip.test.tsx fx-rt-dynamic contract). */}
+        {/* The dynamic rich tooltip: `action` reads a fixture signal, so the
+            persistence policy flips mid-show (the
+            tests/library-tooltip.test.tsx fx-rt-dynamic contract). */}
         <RichTooltip
           text="Dynamic tooltip"
           action={
@@ -395,7 +308,6 @@ function TooltipDemoApp() {
                 }
               : undefined
           }
-          autoHideMs={dynamicAutoHide()}
           testID="rt-dynamic"
         >
           <Tile id="rt-dynamic-tile" glyph="D" />
@@ -406,18 +318,12 @@ function TooltipDemoApp() {
         <View testID="tt-hover-away" class="h-12 w-24 items-center justify-center">
           <Text style={{ fontSize: 12, lineHeight: 16, color: '#000000' }}>away</Text>
         </View>
-
-        {/* The typography COLUMN / AGGREGATE override tiles (see
-            ColumnOverrideTiles): their pills' label spans are the
-            consumers the column-override tests read. */}
-        <ColumnOverrideTiles />
-        <AggregateOverrideTile />
       </View>
 
       {/* ── Caret + controlled rows (additive; the same root-hosting
           ruling): the controlled plain tooltip takes its visibility from
-          the toggle above; the caret tiles reveal the 16×8 pointer on
-          the anchor-facing edge per placement. ── */}
+          the toggle above; the two caret tiles are the pair the single
+          open slot needs (two pills to show one after the other). ── */}
       <View
         style={{
           flexDirection: 'row',
@@ -467,136 +373,12 @@ function TooltipDemoApp() {
         <Tooltip label="Caret below" caret="below" testID="tt-caret-below">
           <Tile id="tt-caret-below-tile" glyph="↓" />
         </Tooltip>
-        <Tooltip label="Caret start" caret="start" testID="tt-caret-start">
-          <Tile id="tt-caret-start-tile" glyph="←" />
-        </Tooltip>
-        <Tooltip label="Caret end" caret="end" testID="tt-caret-end">
-          <Tile id="tt-caret-end-tile" glyph="→" />
-        </Tooltip>
-
-        <RichTooltip caret="above" text="Rich caret tooltip" testID="rt-caret">
-          <Tile id="rt-caret-tile" glyph="C" />
-        </RichTooltip>
-
         {/* The dynamic caret-follows probes (the caption texts are the
             observables — see the components' docs). */}
         <PlainCaretCycleProbe />
         <RichCaretProbe />
       </View>
     </View>
-  )
-}
-
-/**
- * The typography COLUMN evidence (the token-columns fixture's pattern, kept
- * inside this family's own fixture so that shared fixture stays untouched):
- *
- * - the "ov" tiles render one plain and one rich tooltip under a provider that
- *   overrides the five COLUMN leaves of every type row, so the pill's own label
- *   span has to move (spanStyle fontSize/weight) — which only holds when
- *   `*.type` is DERIVED from the columns rather than a second, independent
- *   value;
- * - the "agg" tile overrides the AGGREGATE `supportingText.type` directly: an
- *   explicit assignment replaces the derived leaf, so it wins over the columns.
- *
- * The tiles live in the first root row (a 48dp tile each, no extra row — the
- * Scroll above needs its height for the trigger buttons).
- */
-function ColumnOverrideTiles() {
-  return (
-    <app.Provider
-      reference={materialRef}
-      system={colorScheme() === 'dark'
-        ? darkSys
-        : lightSys}
-      components={{
-        plainTooltip: {
-          supportingText: {
-            size: 20,
-            lineHeight: 28,
-            weight: 700,
-            tracking: 2,
-          },
-        },
-        richTooltip: {
-          subhead: {
-            size: 22,
-            lineHeight: 30,
-            weight: 600,
-            tracking: 1,
-          },
-          supportingText: {
-            size: 18,
-            lineHeight: 26,
-            weight: 700,
-            tracking: 0.5,
-          },
-          action: {
-            // The type COLUMNS…
-            labelText: {
-              size: 17,
-              lineHeight: 24,
-              weight: 700,
-              tracking: 1.5,
-            },
-            // …and the per-STATE label rows: each state paints a distinct
-            // color here, so the test sees WHICH row the pointer state
-            // reached (at rest the label stays on the enabled primary row).
-            hover: {
-              labelText: { color: '#ff0000' },
-            },
-            focus: {
-              labelText: { color: '#00ff00' },
-            },
-            pressed: {
-              labelText: { color: '#0000ff' },
-            },
-          },
-        },
-      }}
-    >
-      <Tooltip label="Columns plain" testID="tt-cols">
-        <Tile id="tt-cols-tile" glyph="C" />
-      </Tooltip>
-      <RichTooltip
-        headline="Columns rich"
-        text="Column body"
-        action={{
-          label: 'Cols',
-          onPress: () => undefined,
-        }}
-        testID="rt-cols"
-      >
-        <Tile id="rt-cols-tile" glyph="C" />
-      </RichTooltip>
-    </app.Provider>
-  )
-}
-
-function AggregateOverrideTile() {
-  return (
-    <app.Provider
-      reference={materialRef}
-      system={colorScheme() === 'dark'
-        ? darkSys
-        : lightSys}
-      components={{
-        plainTooltip: {
-          supportingText: {
-            type: {
-              fontSize: 13,
-              lineHeight: 14,
-              fontWeight: 300,
-              letterSpacing: 0,
-            },
-          },
-        },
-      }}
-    >
-      <Tooltip label="Aggregate plain" testID="tt-agg">
-        <Tile id="tt-agg-tile" glyph="A" />
-      </Tooltip>
-    </app.Provider>
   )
 }
 
