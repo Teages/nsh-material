@@ -21,6 +21,7 @@ import {
   windowSize,
 } from 'nsh'
 import {
+  counterStretched,
   createSpringFade,
   exitOverlayFrom,
   springPresetFrom,
@@ -176,15 +177,12 @@ export function createSheetSurfaceModel(props: SheetSurfaceProps, md: BaseTheme)
   const entranceScales = () => {
     const restHeight = sheetHeight()
     if (restHeight <= 0)
-      return { card: 1, content: 1 }
+      return { surface: 1, content: 1 }
     const overflow = y.mul(-1).interpolate({
       inputRange: [0, restHeight],
       outputRange: [0, restHeight],
     })
-    return {
-      card: overflow.div(restHeight).add(1),
-      content: overflow.div(overflow.add(restHeight)).mul(-1).add(1),
-    }
+    return counterStretched(overflow, restHeight)
   }
 
   return {

@@ -120,7 +120,7 @@ export function NavigationDrawerOverlay(props: NavigationDrawerOverlayProps) {
             transformOrigin: 'right',
             transform: [
               ...panel.style.transform,
-              { scaleX: drawerStretchScale(panel, w).panel },
+              { scaleX: drawerStretchScale(panel, w).surface },
             ],
           },
           props.style,

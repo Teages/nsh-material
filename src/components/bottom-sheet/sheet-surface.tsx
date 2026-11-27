@@ -87,7 +87,7 @@ export function SheetSurface(props: SheetSurfaceProps) {
                 translateY: model.appliedOffset(),
               },
               {
-                scaleY: model.entranceScales().card,
+                scaleY: model.entranceScales().surface,
               },
             ],
           },

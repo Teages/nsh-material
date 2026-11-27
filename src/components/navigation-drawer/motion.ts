@@ -15,7 +15,7 @@ import type { createSpringFade, TimingPairing } from '../../foundation/motion'
 import type { BaseTheme } from '../../foundation/token/material-theme'
 
 import { createMotion, effect } from 'nsh'
-import { enterOverlayFrom, exitOverlayFrom, specFromCurrent } from '../../foundation/motion'
+import { counterStretched, enterOverlayFrom, exitOverlayFrom, specFromCurrent } from '../../foundation/motion'
 
 const offscreen = (width: number) => -width
 
@@ -55,25 +55,21 @@ export function createDrawerPanelMotion(md: BaseTheme, width: number): Motion {
 }
 
 /**
- * The panel's overshoot stretch and the content's exact counter-scale.
+ * The panel's overshoot stretch and the content's counter-scale.
  *
  * androidx's horizontalScaleUp/Down: the settle spring overshoots the open position,
  * and a plain translate would leave a strip of scrim at the leading edge. Stretch from
  * the TRAILING edge and counter-scale the content (LTR only; a negative `x` is clamped).
+ * The factors themselves are [[counterStretched]]'s, shared with the modal bottom sheet.
  */
 export function drawerStretchScale(panel: Motion, width: number) {
   if (width <= 0)
-    return { panel: 1, content: 1 }
+    return { surface: 1, content: 1 }
   const overflow = panel.translateX.interpolate({
     inputRange: [0, width],
     outputRange: [0, width],
   })
-  return {
-    panel: overflow.div(width).add(1),
-    // w / (w + x), the exact reciprocal: a linear interpolation would leave a
-    // fraction of the content stretch in.
-    content: overflow.div(overflow.add(width)).mul(-1).add(1),
-  }
+  return counterStretched(overflow, width)
 }
 
 /** Binds the overlay timeline: the scrim fade and the panel slide, with only the latest exit unmounting. */

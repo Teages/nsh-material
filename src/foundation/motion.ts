@@ -36,7 +36,7 @@
  * (nsh does this itself), so overlay panels built on it need no guard.
  */
 
-import type { AnimatedValue } from 'nsh'
+import type { AnimatedNode, AnimatedValue } from 'nsh'
 import type { BaseTheme } from './token/material-theme'
 
 import { Animated, createAnimatedValue, createMotion, reduceMotion } from 'nsh'
@@ -393,6 +393,27 @@ export function exitOverlayFrom(md: BaseTheme): TimingPairing {
   return {
     duration: durationFrom(md, 'short4'),
     easing: easingFrom(md, 'emphasized.accelerate'),
+  }
+}
+
+/**
+ * The stretch factors of an overshoot past a rest edge, as androidx draws it
+ * (SheetDefaults.kt `verticalScaleUp`/`verticalScaleDown`,
+ * NavigationDrawer.kt `horizontalScaleUp`/`horizontalScaleDown`): the surface
+ * grows by the overflow away from the edge it is anchored to, and the content
+ * shrinks by the exact reciprocal, so the rows keep their size —
+ * `surface × content = 1`, i.e. a linear counter-scale would leave a fraction
+ * of the stretch in. `extent` is the rest length along the stretched axis
+ * (must be > 0; a caller guards its own unmeasured state) and `overflow` the
+ * clamped overshoot past it, 0 at rest.
+ */
+export function counterStretched(overflow: AnimatedNode, extent: number): {
+  surface: AnimatedNode
+  content: AnimatedNode
+} {
+  return {
+    surface: overflow.div(extent).add(1),
+    content: overflow.div(overflow.add(extent)).mul(-1).add(1),
   }
 }
 
