@@ -35,6 +35,14 @@ test('the docked layout opens over its scrim with the result rows', async () => 
   await app.waitFor('id:subject-view-surface', { state: 'gone' })
 })
 
+test('the results slot takes the caller rows in place of the built-in ones', async () => {
+  const app = await openPlayground('./App.tsx', { component: 'view', results: true })
+  await app.press('id:subject')
+  await app.waitFor('id:subject-results')
+  await app.press('id:subject-result-mars')
+  await app.waitFor('text:onPress Mars')
+})
+
 test('disabled is a knob the bar shows', async () => {
   const app = await openPlayground('./App.tsx', { disabled: true, query: 'mars' })
   expect(app.enabled('id:subject-input')).toBe(false)

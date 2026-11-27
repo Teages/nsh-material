@@ -21,6 +21,7 @@ export const entry = {
     'leadingIcon',
     'trailingIcon',
     'resultItems',
+    'results',
     'constrainWidth',
     'disabled',
   ],
@@ -89,6 +90,14 @@ export const entry = {
       description: 'The built-in rows carry one Tab stop and arrow navigation.',
       source: 'spec',
       knob: 'resultItems',
+      set: { component: 'view' },
+    },
+    {
+      id: 'caller-results',
+      title: 'Caller-rendered results',
+      description: 'The results slot: the caller\'s own rows replace the built-in ones.',
+      source: 'catalog',
+      knob: 'results',
       set: { component: 'view' },
     },
     {

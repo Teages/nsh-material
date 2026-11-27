@@ -85,6 +85,7 @@ export const playground = definePlayground(entry, {
     alignment: choice(['start', 'center'], 'start'),
     itemHeight: number(180, { min: 80, max: 320, step: 10 }),
     itemSpacing: number(8, { min: 0, max: 32, step: 4 }),
+    itemWidth: number(0, { min: 0, max: 400, step: 20 }),
     preferredItemWidth: number(0, { min: 0, max: 400, step: 20 }),
     outlinedItems: toggle(false, { label: 'Outlined items' }),
     disabledItems: toggle(false, { label: 'Disabled item' }),
@@ -132,6 +133,9 @@ export const playground = definePlayground(entry, {
           alignment={props.alignment}
           itemHeight={props.itemHeight}
           itemSpacing={props.itemSpacing}
+          itemWidth={props.itemWidth > 0
+            ? props.itemWidth
+            : undefined}
           preferredItemWidth={props.preferredItemWidth > 0
             ? props.preferredItemWidth
             : undefined}

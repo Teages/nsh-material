@@ -133,6 +133,7 @@ export const playground = definePlayground(entry, {
     // Forward and backward: shared axis X between a list and its detail.
     const page = signal<'inbox' | 'message'>('inbox')
     const pagePaneWidth = signal(0)
+    const pageOutcome = signal<'idle' | 'running' | 'completed' | 'cancelled'>('idle')
     const pageTransition = createPageTransition()
 
     // Lateral: shared axis X between peers, with no fade.
@@ -182,7 +183,17 @@ export const playground = definePlayground(entry, {
         ? 'message'
         : 'inbox'
       const distance = Math.max(1, pagePaneWidth() * SHARED_AXIS_SLIDE_FRACTION)
-      void pageTransition.go(sharedAxisX(direction, distance), direction, () => page.set(target))
+      pageOutcome.set('running')
+      void pageTransition
+        .go(sharedAxisX(direction, distance), direction, () => page.set(target))
+        .then(done => pageOutcome.set(done
+          ? 'completed'
+          : 'cancelled'))
+      ctx.emit('onPress')
+    }
+
+    const cancelNavigation = () => {
+      pageTransition.stop()
       ctx.emit('onPress')
     }
 
@@ -191,6 +202,16 @@ export const playground = definePlayground(entry, {
       void lateralTransition.go(
         lateralX('forward', Math.max(1, lateralPaneWidth())),
         'forward',
+        () => lateralIndex.set(next),
+      )
+      ctx.emit('onPress')
+    }
+
+    const previousPeer = () => {
+      const next = (lateralIndex() + LATERAL_PAGES.length - 1) % LATERAL_PAGES.length
+      void lateralTransition.go(
+        lateralX('backward', Math.max(1, lateralPaneWidth())),
+        'backward',
         () => lateralIndex.set(next),
       )
       ctx.emit('onPress')
@@ -277,6 +298,14 @@ export const playground = definePlayground(entry, {
             onPress={play}
             testID={`${ctx.testID}-trigger`}
           />
+          <If when={props.pattern === 'lateral'}>
+            <Button
+              variant="tonal"
+              label="Previous peer"
+              onPress={previousPeer}
+              testID={`${ctx.testID}-previous`}
+            />
+          </If>
           <Text style={{
             ...typeStyleFrom(md, 'labelMedium'),
             color: md.sys.color.onSurfaceVariant(),
@@ -347,7 +376,16 @@ export const playground = definePlayground(entry, {
                 <Rows />
               </View>
             </View>
-            <Caption>{`Direction: ${pageTransition.direction()} · phase: ${pageTransition.phase()}`}</Caption>
+            <View class="flex-row flex-wrap items-center gap-3">
+              <Caption>{`Direction: ${pageTransition.direction()} · phase: ${pageTransition.phase()} · outcome: ${pageOutcome()}`}</Caption>
+              <Button
+                variant="text"
+                size="xs"
+                label="Cancel"
+                onPress={cancelNavigation}
+                testID={`${ctx.testID}-cancel`}
+              />
+            </View>
           </View>
         </If>
 

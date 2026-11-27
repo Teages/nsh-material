@@ -22,6 +22,7 @@ export const entry = {
         'A source extracted from the pixels of real content, then a content scheme from it.',
       source: 'spec',
       knob: 'cover',
+      set: { variant: 'content' },
     },
     {
       id: 'source',

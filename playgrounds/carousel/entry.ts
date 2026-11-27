@@ -18,6 +18,7 @@ export const entry = {
     'alignment',
     'itemHeight',
     'itemSpacing',
+    'itemWidth',
     'preferredItemWidth',
     'outlinedItems',
     'disabledItems',
@@ -55,6 +56,14 @@ export const entry = {
       description: 'The row\'s height; the item width follows the keylines.',
       source: 'spec',
       knob: 'itemHeight',
+    },
+    {
+      id: 'item-width',
+      title: 'Item width',
+      description: 'The uncontained layout\'s own item width, against its default of 75% of the inner width.',
+      source: 'catalog',
+      knob: 'itemWidth',
+      set: { layout: 'uncontained' },
     },
     {
       id: 'outlined-items',

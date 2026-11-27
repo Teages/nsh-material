@@ -9,7 +9,7 @@
 import type { IconSource } from 'nsh-material'
 
 import { signal, View } from 'nsh'
-import { Button, SearchBar, SearchView } from 'nsh-material'
+import { Button, List, ListItem, SearchBar, SearchView } from 'nsh-material'
 import { choice, definePlayground, text, toggle } from '../kit'
 import { entry } from './entry'
 
@@ -48,6 +48,7 @@ export const playground = definePlayground(entry, {
     leadingIcon: choice(['default', 'none', 'star', 'favorite'], 'default'),
     trailingIcon: choice(['default', 'none', 'star'], 'default'),
     resultItems: choice(['none', 'planets', 'units'], 'planets'),
+    results: toggle(false, { label: 'Caller results' }),
     constrainWidth: toggle(true, { remount: true }),
     disabled: toggle(false),
   },
@@ -98,10 +99,28 @@ export const playground = definePlayground(entry, {
                 placeholder={props.placeholder}
                 variant={props.variant}
                 layout={props.layout}
-                resultItems={RESULT_ITEMS[props.resultItems].map(item => ({
-                  ...item,
-                  onPress: () => ctx.emit('onPress', item.label),
-                }))}
+                resultItems={props.results
+                  ? undefined
+                  : RESULT_ITEMS[props.resultItems].map(item => ({
+                      ...item,
+                      onPress: () => ctx.emit('onPress', item.label),
+                    }))}
+                results={props.results
+                  ? (
+                      <List testID={`${ctx.testID}-results`}>
+                        <Each of={RESULT_ITEMS[props.resultItems]} key={item => item.id}>
+                          {item => (
+                            <ListItem
+                              headline={item().label}
+                              supporting="Caller-rendered row"
+                              onPress={() => ctx.emit('onPress', item().label)}
+                              testID={`${ctx.testID}-result-${item().id}`}
+                            />
+                          )}
+                        </Each>
+                      </List>
+                    )
+                  : undefined}
                 onChange={(event) => {
                   query.set(event.value)
                   ctx.emit('onChange', event)

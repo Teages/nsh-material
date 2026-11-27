@@ -24,6 +24,9 @@ const VALUES: Record<string, readonly string[]> = {
   units: ['mg', 'g', 'kg', 't'],
 }
 
+/** A caller formatter: the row's index as an hour. */
+const hours = (index: number) => `${index}:00`
+
 const SHAPES: Record<string, CornerToken> = {
   none: 'none',
   extraSmall: 'extraSmall',
@@ -72,6 +75,9 @@ export const playground = definePlayground(entry, {
   knobs: {
     values: choice(['none', 'planets', 'units'], 'none'),
     count: number(10, { min: 2, max: 24 }),
+    formatItem: choice(['index', 'hours'], 'index', {
+      labels: { index: 'Index', hours: 'Hours (0:00)' },
+    }),
     value: number(3, { min: 0, max: 23, remount: true }),
     itemHeight: number(52, { min: 36, max: 72, step: 4 }),
     fieldHeight: number(120, {
@@ -109,6 +115,9 @@ export const playground = definePlayground(entry, {
         values={props.values === 'none'
           ? undefined
           : VALUES[props.values]}
+        formatItem={props.formatItem === 'hours'
+          ? hours
+          : undefined}
         value={value()}
         onValueChange={(next) => {
           value.set(next)

@@ -16,6 +16,7 @@ export const entry = {
   knobs: [
     'values',
     'count',
+    'formatItem',
     'value',
     'itemHeight',
     'fieldHeight',
@@ -43,6 +44,14 @@ export const entry = {
       knob: 'count',
       values: [2, 10, 24],
       set: { value: 0 },
+    },
+    {
+      id: 'format',
+      title: 'Row formatter',
+      description: 'The caller\'s formatter names each row: a time wheel reads 0:00, 1:00 and so on.',
+      source: 'catalog',
+      knob: 'formatItem',
+      set: { count: 24 },
     },
     {
       id: 'value',
