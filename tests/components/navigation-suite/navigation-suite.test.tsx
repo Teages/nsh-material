@@ -1,16 +1,21 @@
 /**
- * NavigationSuite — the breakpoint resolver and the chrome each window-size
- * class picks, driven through a real viewport resize.
+ * NavigationSuite — the breakpoint resolver, the expanded drawer's entry
+ * forwarding, the keyboard order and the caller-owned adaptive rail.
  *
  * The suite is a COMPOSITION (it owns no token set): the bar/rail/drawer
  * colors seen here are those components' declared sets, resolved and
  * overridden by the token core
  * (`tests/foundation/component-tokens.test.tsx`, `comp-tokens-direct.test.tsx`,
  * `material-theme.test.tsx`), so nothing in this file reads a color or a
- * token path. What is left is the suite's own behavior: which presentation a
- * width selects (and when an explicit `layout` overrides it), that presses
- * select through the mounted chrome, and that a resize swaps the presentation
- * live. Painted pixels are `screenshots/`'s to show, not asserted.
+ * token path. What is left is the suite's own composition: the drawer's
+ * forwarding of the caller's entries (grouping labels, dividers, headline), the
+ * focus order the chrome contributes, the shared item's channels
+ * (`accessibilityLabel`, `badgeLabel`, `disabled`) on every presentation, and
+ * the adaptive modal rail's caller-owned open flag. The presentation switch —
+ * which chrome a width or an explicit `layout` selects, that a press selects
+ * through it, the dropped grouping entries, the delegated chrome roles and the
+ * item badge — is `./navigation-suite-playground.test.tsx`'s. Painted pixels
+ * are `screenshots/`'s to show, not asserted.
  */
 
 import { expect, open, test } from 'nsh/test'
@@ -30,125 +35,13 @@ test('resolver: the hub breakpoints select bar / rail / drawer', () => {
   expect(navigationSuitePresentation(390, 'drawer')).toBe('drawer')
 })
 
-test('compact (390): the bottom bar is the only chrome and presses select', async () => {
-  const app = await open('../../fixtures/navigation-suite.tsx', { clock: {}, width: 390, height: 800 })
-  expect(app.texts()).toContain('Presentation: bar')
-  expect(app.shows('id:demo-nav-suite-bar')).toBe(true)
-  expect(app.shows('id:demo-nav-suite-rail')).toBe(false)
-  expect(app.shows('id:demo-nav-suite-drawer')).toBe(false)
-  // Section labels/dividers are drawer-only entries; the bar filters them.
-  expect(app.texts()).not.toContain('Workspace')
-
-  // Positive control: the bar item is real and its press updates selection.
-  await app.press('id:demo-nav-suite-bar-search')
-  await app.waitFor('text:Selected: Search')
-
-  // The content echo's own destination row selects through the same state.
-  await app.press('id:demo-nav-suite-saved')
-  await app.waitFor('text:Selected: Saved')
-})
-
-test('medium (700): the rail is the only chrome and presses select', async () => {
-  const app = await open('../../fixtures/navigation-suite.tsx', { clock: {}, width: 700, height: 800 })
-  expect(app.texts()).toContain('Presentation: rail')
-  expect(app.shows('id:demo-nav-suite-rail')).toBe(true)
-  expect(app.shows('id:demo-nav-suite-bar')).toBe(false)
-  expect(app.shows('id:demo-nav-suite-drawer')).toBe(false)
-
-  await app.press('id:demo-nav-suite-rail-settings')
-  await app.waitFor('text:Selected: Settings')
-})
-
-test('expanded (900): the permanent drawer is the only chrome and presses select', async () => {
+test('the expanded drawer forwards the headline and the grouped entries', async () => {
   const app = await open('../../fixtures/navigation-suite.tsx', { clock: {}, width: 900, height: 900 })
-  expect(app.texts()).toContain('Presentation: drawer')
-  expect(app.shows('id:demo-nav-suite-drawer')).toBe(true)
-  expect(app.shows('id:demo-nav-suite-bar')).toBe(false)
-  expect(app.shows('id:demo-nav-suite-rail')).toBe(false)
-  // The drawer's own headline and grouping entries are forwarded.
+  // The drawer's own headline and grouping entries are forwarded; the bar and
+  // the rail drop the grouping entries (the playground file sweeps that).
   expect(app.texts()).toContain('Navigation suite')
   expect(app.texts()).toContain('Workspace')
   expect(app.shows('id:demo-nav-suite-drawer-divider')).toBe(true)
-
-  await app.press('id:demo-nav-suite-drawer-item-saved')
-  await app.waitFor('text:Selected: Saved')
-})
-
-test('explicit layout override pins the bar even at an expanded width', async () => {
-  const app = await open('../../fixtures/navigation-suite.tsx', { clock: {}, width: 900, height: 900 })
-  expect(app.shows('id:demo-nav-suite-drawer')).toBe(true)
-
-  await app.press('id:demo-nav-suite-pin')
-  await app.waitFor('text:Presentation: bar (pinned)')
-  expect(app.shows('id:demo-nav-suite-bar')).toBe(true)
-  expect(app.shows('id:demo-nav-suite-drawer')).toBe(false)
-  await app.press('id:demo-nav-suite-bar-home')
-  await app.waitFor('text:Selected: Home')
-
-  await app.press('id:demo-nav-suite-pin')
-  await app.waitFor('text:Presentation: drawer')
-  expect(app.shows('id:demo-nav-suite-drawer')).toBe(true)
-  expect(app.shows('id:demo-nav-suite-bar')).toBe(false)
-})
-
-test('a real viewport resize swaps the presentation through all three breakpoints', async () => {
-  const app = await open('../../fixtures/navigation-suite.tsx', { clock: {}, width: 390, height: 800 })
-  expect(app.texts()).toContain('Presentation: bar')
-
-  await app.setViewport(700, 800)
-  await app.waitUntil(() => app.texts().includes('Presentation: rail'))
-  expect(app.shows('id:demo-nav-suite-rail')).toBe(true)
-  expect(app.shows('id:demo-nav-suite-bar')).toBe(false)
-
-  await app.setViewport(900, 900)
-  await app.waitUntil(() => app.texts().includes('Presentation: drawer'))
-  expect(app.shows('id:demo-nav-suite-drawer')).toBe(true)
-  expect(app.shows('id:demo-nav-suite-rail')).toBe(false)
-
-  await app.setViewport(390, 800)
-  await app.waitUntil(() => app.texts().includes('Presentation: bar'))
-  expect(app.shows('id:demo-nav-suite-bar')).toBe(true)
-  expect(app.shows('id:demo-nav-suite-drawer')).toBe(false)
-})
-
-test('a11y: each presentation keeps its audited chrome role/name; the suite root adds no landmark', async () => {
-  // The suite delegates rendering: the bar/rail are tablists with tab items,
-  // the expanded standard drawer is the drawer's audited navigation landmark
-  // (default name "Navigation menu"), and the suite's own root is a
-  // layout-only View (no role of its own to duplicate or mislabel).
-  const compact = await open('../../fixtures/navigation-suite.tsx', { clock: {}, width: 390, height: 800 })
-  expect(compact.count('role:tablist')).toBe(1)
-  expect(compact.count('role:tab[Home]')).toBe(1)
-  expect(compact.count('role:navigation')).toBe(0)
-
-  const medium = await open('../../fixtures/navigation-suite.tsx', { clock: {}, width: 700, height: 800 })
-  expect(medium.count('role:tablist')).toBe(1)
-  expect(medium.count('role:tab[Home]')).toBe(1)
-  expect(medium.count('role:navigation')).toBe(0)
-
-  const expanded = await open('../../fixtures/navigation-suite.tsx', { clock: {}, width: 900, height: 900 })
-  expect(expanded.count('role:navigation[Navigation menu]')).toBe(1)
-  expect(expanded.count('role:tablist')).toBe(0)
-  expect(expanded.count('role:tab[Home]')).toBe(1)
-})
-
-test('a11y: the item badge renders on every presentation (bar, rail, drawer)', async () => {
-  // The suite forwards its shared item to the audited chrome. All three
-  // presentations now render the badge element: the rail grew its own slot
-  // (navigation-rail#1), which retired navigation-suite#3's "the rail
-  // presentation drops the item badge". The spoken composition (`badgeLabel`
-  // on the suite item) is still open as navigation-suite#1.
-  const compact = await open('../../fixtures/navigation-suite.tsx', { clock: {}, width: 390, height: 800 })
-  expect(compact.texts()).toContain('7')
-  expect(compact.count('id:demo-nav-suite-bar-search >> text:7')).toBe(1)
-
-  const medium = await open('../../fixtures/navigation-suite.tsx', { clock: {}, width: 700, height: 800 })
-  expect(medium.texts()).toContain('7')
-  expect(medium.count('id:demo-nav-suite-rail-search >> text:7')).toBe(1)
-
-  const expanded = await open('../../fixtures/navigation-suite.tsx', { clock: {}, width: 900, height: 900 })
-  expect(expanded.texts()).toContain('7')
-  expect(expanded.count('id:demo-nav-suite-drawer-item-search >> text:7')).toBe(1)
 })
 
 test('focus order: compact content then the bottom bar; medium rail and expanded drawer before the content', async () => {

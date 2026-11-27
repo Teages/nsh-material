@@ -5,7 +5,7 @@
  */
 
 import type { NavigationSuiteItem } from '../../src/index'
-import { mount, signal, Text, View } from 'nsh'
+import { mount, signal, View } from 'nsh'
 import { Badge, NavigationSuite } from '../../src/index'
 import { BaselineTheme } from './test-theme'
 
@@ -40,9 +40,7 @@ function ChannelsScreen() {
         onChange={id => selected.set(id)}
         testID="channels"
       >
-        <View style={{ flex: 1, padding: 20 }}>
-          <Text testID="channels-selected">{`Selected: ${selected()}`}</Text>
-        </View>
+        <View style={{ flex: 1, padding: 20 }} />
       </NavigationSuite>
     </View>
   )

@@ -69,6 +69,14 @@ const HORIZONTAL: NavigationBarItem[] = STANDARD.map(item => ({
   iconPosition: 'start',
 }))
 
+/** The item-level label rule: a hidden unselected label, and the start position the baseline ignores. */
+const LABELS: NavigationBarItem[] = [
+  destination('home', 'Home', 'home'),
+  destination('search', 'Search', 'search'),
+  destination('favorites', 'Favorites', 'favorite', { alwaysShowLabel: false }),
+  destination('profile', 'Profile', 'person', { iconPosition: 'start', alwaysShowLabel: false }),
+]
+
 const DISABLED: NavigationBarItem[] = [
   destination('home', 'Home', 'home'),
   destination('search', 'Search', 'search'),
@@ -80,6 +88,7 @@ const ITEM_SETS: Record<string, NavigationBarItem[]> = {
   standard: STANDARD,
   badges: BADGES,
   horizontal: HORIZONTAL,
+  labels: LABELS,
   disabled: DISABLED,
 }
 
@@ -89,6 +98,7 @@ export const playground = definePlayground(entry, {
       'standard',
       'badges',
       'horizontal',
+      'labels',
       'disabled',
     ], 'standard'),
     variant: choice(['expressive', 'baseline'], 'expressive'),

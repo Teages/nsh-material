@@ -29,7 +29,7 @@ export const entry = {
     {
       id: 'items',
       title: 'Item sets',
-      description: 'Badged destinations, the horizontal item, and a disabled destination.',
+      description: 'Badged destinations, the horizontal item, the label rule, and a disabled destination.',
       source: 'catalog',
       knob: 'items',
     },

@@ -1,5 +1,6 @@
 /**
- * NavigationDrawer — presses, gating, anatomy and the three dismissal paths.
+ * NavigationDrawer — the accessible names, the dock gate, the caller's anatomy
+ * slots and the roving keyboard.
  *
  * The baseline `md.comp.navigation-drawer.*` rows (colors, the per-state
  * content/state-layer rows, the label + headline typescales and their derived
@@ -10,58 +11,18 @@
  * `material-theme.test.tsx`) and the row ADDRESSES are guarded once, globally,
  * by `tests/foundation/token-naming.test.tsx`.
  *
- * What is left is what a declaration cannot answer: press reporting with an
- * ENABLED positive control (false-pass guard), the modal's non-dismissing item
- * press, the scrim/Escape/drag dismissal paths, the dismissible dock's
- * open-gating versus the standard dock ignoring it, and the anatomy entries
- * (headline, section label, divider, icon|element, badge, activeIcon pair).
- * Painted pixels are `screenshots/`'s to show, not asserted.
+ * What is left is what a declaration cannot answer: the named navigation
+ * region and the clarified destination labels (a11y), the dismissible dock's
+ * open-gating versus the standard dock ignoring it, the caller's anatomy slots
+ * (headline, section label, divider, element icon, badge, the activeIcon pair)
+ * and the roving group's keyboard channel (ONE Tab stop, arrows, disabled
+ * skipped) with `badgeLabel` naming the row. The modal's prop combinations —
+ * press routing with the sheet staying open and the scrim/Escape/drag
+ * dismissal paths — are `./navigation-drawer-playground.test.tsx`'s. Painted
+ * pixels are `screenshots/`'s to show, not asserted.
  */
 
 import { expect, open, test } from 'nsh/test'
-
-test('presses: the enabled modal drawer reports every destination before anything else is asserted', async () => {
-  const app = await open('../../fixtures/navigation-drawer.tsx', { clock: {} })
-  await app.press('id:dx-open')
-  await app.waitFor('id:mx-scrim')
-  // Positive control first (checkbox false-pass precedent): each enabled
-  // destination reports through onChange — its own per-id counter leaves its
-  // resting 0 and the untouched one stays there.
-  const resting = () => app.texts().filter(text => text === '0').length
-  const before = resting()
-  expect(before).toBeGreaterThan(0)
-  await app.press('id:mx-item-starred')
-  expect(resting()).toBe(before - 1)
-  await app.press('id:mx-item-inbox')
-  expect(resting()).toBe(before - 2)
-  // Selecting an item does NOT close a modal drawer (the caller owns
-  // open — JSON behavior.dismissal): the scrim is still shown and no
-  // dismiss event logged.
-  expect(app.shows('id:mx-scrim')).toBe(true)
-  expect(app.texts()).toContain('open')
-})
-
-test('dismissal: the scrim tap and Escape both take the onDismiss path', async () => {
-  // A TABLET-SIZED viewport (the drawer's own device class, and the
-  // side-sheet precedent): the modal sheet is 360dp wide, so on the default
-  // 390dp phone viewport the full-screen scrim's own centre lies BEHIND the
-  // sheet (its exposed strip is 30dp wide) and a centre-press can never land
-  // on it. The assertion is unchanged — it is the scenario that needs a
-  // reachable scrim.
-  const app = await open('../../fixtures/navigation-drawer.tsx', { clock: {}, width: 900, height: 900 })
-  // Scrim tap (the "outside press"):
-  await app.press('id:dx-open')
-  await app.waitFor('id:mx-scrim')
-  await app.press('id:mx-scrim')
-  expect(app.texts()).toContain('open|dismiss')
-  await app.waitFor('id:mx-scrim', { state: 'gone' })
-  // Escape (modal + open only — the keymap when:"always" binding):
-  await app.press('id:dx-open')
-  await app.waitFor('id:mx-scrim')
-  await app.keyboard.press('escape')
-  expect(app.texts()).toContain('open|dismiss|open|dismiss')
-  await app.waitFor('id:mx-scrim', { state: 'gone' })
-})
 
 test('a11y tree: the drawer is a named navigation region, items are tabs, the scrim is the named dismiss control', async () => {
   const app = await open('../../fixtures/navigation-drawer.tsx', { clock: {}, width: 900, height: 900 })
@@ -150,15 +111,4 @@ test('roving + channels: ONE Tab stop, Up/Down between destinations (disabled sk
   // sink (none of beta/gamma/delta are separate stops).
   await app.keyboard.press('tab')
   await app.waitFor('text:roving: delta · focus after')
-})
-
-test('dismissal: a leftward drag past the threshold closes the modal (pan-to-dismiss)', async () => {
-  const app = await open('../../fixtures/navigation-drawer.tsx', { clock: {} })
-  await app.press('id:dx-open')
-  await app.waitFor('id:mx-scrim')
-  // Drag the sheet toward its anchoring (left) edge past
-  // SWIPE_DISMISS_DISTANCE (0.4 × 360 = 144dp): 220dp qualifies.
-  await app.drag('id:mx', { x: -220, y: 0 })
-  expect(app.texts()).toContain('open|dismiss')
-  await app.waitFor('id:mx-scrim', { state: 'gone' })
 })

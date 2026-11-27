@@ -1,10 +1,13 @@
 /**
- * Test fixture for tests/components/navigation-drawer/navigation-drawer.test.tsx — a screen exercising the
- * rebuilt navigation drawer across the modal (scrim overlay + slide-in sheet),
- * dismissible (open-gated dock) and standard (permanent dock) variants, the
- * divider/sectionLabel entries, the headline row, the icon name|element + badge
- * slots, plus probe Texts bound to navigationDrawerItemColors (icons and pills
- * draw on Canvas/Views, unreadable by spanStyle). Lives in tests/fixtures/.
+ * Test fixture for tests/components/navigation-drawer/navigation-drawer.test.tsx
+ * — the drawer's caller-owned channels and a11y: the modal's named region and
+ * its clarified destination label, the dismissible dock gated by the caller's
+ * open flag versus the standard dock ignoring it, the anatomy slots (headline,
+ * section label, divider, an element icon, a badge and the activeIcon pair),
+ * and the roving group's one Tab stop with the disabled skip and `badgeLabel`.
+ * The modal's prop combinations are the playground's
+ * (`tests/components/navigation-drawer/navigation-drawer-playground.test.tsx`).
+ * Lives in tests/fixtures/.
  *
  * ROOT-HOSTED MODAL (same approach as tests/fixtures/search-view.tsx): the
  * modal drawer mounts as a SIBLING of the Scroll, directly under the app root —
@@ -43,22 +46,11 @@ function Caption(props: { children: string }) {
   return <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>{props.children}</Text>
 }
 
-/** Press counter Text for one modal destination. */
-function Count(props: { id: string, counts: () => Record<string, number> }) {
-  return (
-    <Text testID={`c-${props.id}`} style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
-      {props.counts()[props.id] ?? 0}
-    </Text>
-  )
-}
-
 function NavigationDrawerDemoApp() {
   const sel = signal('inbox')
   const modalOpen = signal(false)
   const dockOpen = signal(true)
-  const counts = signal<Record<string, number>>({})
   const events = signal<string[]>([])
-  const bump = (id: string) => counts.update(c => ({ ...c, [id]: (c[id] ?? 0) + 1 }))
   const log = (msg: string) => events.update(e => [...e, msg])
   // Roving/channel demo: the selected value + the focus sinks around the
   // drawer (the headless engine has no focused() accessor).
@@ -116,23 +108,16 @@ function NavigationDrawerDemoApp() {
               (≥184dp of content above it; fab-menu precedent). */}
           <View style={{ height: 200 }} />
 
-          {/* 1 — modal trigger + counters (the surface is root-hosted) */}
+          {/* 1 — modal trigger (the surface is root-hosted) */}
           <Caption>Modal drawer (root-hosted overlay)</Caption>
-          <View style={{ flexDirection: 'row', columnGap: 16, alignItems: 'center' }}>
-            <Button
-              testID="dx-open"
-              label="Open drawer"
-              onPress={() => {
-                modalOpen.set(true)
-                log('open')
-              }}
-            />
-            <View style={{ flexDirection: 'row', columnGap: 8 }}>
-              <Count id="mx-inbox" counts={() => counts()} />
-              <Count id="mx-starred" counts={() => counts()} />
-              <Count id="mx-settings" counts={() => counts()} />
-            </View>
-          </View>
+          <Button
+            testID="dx-open"
+            label="Open drawer"
+            onPress={() => {
+              modalOpen.set(true)
+              log('open')
+            }}
+          />
 
           {/* 2 — dismissible dock: gated by open */}
           <Caption>Dismissible dock</Caption>
@@ -261,10 +246,7 @@ function NavigationDrawerDemoApp() {
         }}
         items={MODAL_ITEMS}
         value={sel()}
-        onChange={(id) => {
-          sel.set(id)
-          bump(`mx-${id}`)
-        }}
+        onChange={id => sel.set(id)}
         testID="mx"
       />
     </View>

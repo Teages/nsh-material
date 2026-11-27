@@ -12,15 +12,19 @@
  * below stays: it is a compile-time consumer audit of which leaves may take a
  * native node, not a resolution replay.
  *
- * What is left is what a declaration cannot answer: press reporting (positive
- * control FIRST), the dismissible modal's scrim/Escape/inside-press paths, the
- * responsive window-size-class switch through a real viewport resize, bottom
- * alignment's justifyContent mapping, the hitSlop math (its inputs are the
- * declared rows), the orientation branch (horizontal ITEMS take the horizontal
- * set even on a collapsed variant) and `alwaysShowLabel`'s label lifecycle.
- * Geometry claims use the fixture's onLayout frame captions — the headless
- * engine exposes no child bounds reads. Painted pixels stay with
- * `screenshots/`.
+ * What is left is what a declaration cannot answer: the descriptive
+ * `accessibilityLabel` a destination is spoken by, the badge's composed name
+ * (and the zero-count badge that contributes none), the caller header slot and
+ * its FAB, the keyboard paths (the group's ONE Tab stop, the arrows, the
+ * overlay's initial focus and its focus scope), the `dismissible` gate the
+ * caller opens, the responsive window-size-class switch through a real
+ * viewport resize, the alignment's and hitSlop's pure rows, the compile-time
+ * override surface, and the roving's disabled skip. Geometry claims use the
+ * fixture's onLayout frame captions — the headless engine exposes no child
+ * bounds reads. Painted pixels stay with `screenshots/`. The prop combinations
+ * (per-instance press routing, the disabled gate, the expanded and modal
+ * presentations, the dismissal paths, the label rule and the alignment and
+ * orientation branches) are `./navigation-rail-playground.test.tsx`'s.
  */
 
 import type { AnimatedNode } from 'nsh'
@@ -106,30 +110,6 @@ function captionWidth(texts: string[], prefix: string): number | null {
     : width
 }
 
-test('presses: every enabled destination reports through onChange, each into its own counter', async () => {
-  const app = await open('../../fixtures/navigation-rail.tsx', { clock: {} })
-  // Positive control first (checkbox false-pass precedent): each enabled
-  // destination reports through onChange — its own per-section counter
-  // leaves its resting 0 and the untouched ones stay there.
-  const resting = app.count('text:0')
-  expect(resting).toBeGreaterThan(0)
-  await app.press('id:r1-starred')
-  expect(app.count('text:0')).toBe(resting - 1)
-  await app.press('id:r1-inbox')
-  expect(app.count('text:0')).toBe(resting - 2)
-})
-
-test('presses: each destination counts its own presses only', async () => {
-  const app = await open('../../fixtures/navigation-rail.tsx', { clock: {} })
-  await app.press('id:r1-starred')
-  await app.press('id:r1-starred')
-  await app.press('id:r1-settings')
-  // texts: the counter spans render "2" (starred) and "1" (settings),
-  // inbox stays unpressed.
-  expect(app.texts()).toContain('2')
-  expect(app.texts()).toContain('1')
-})
-
 test('a11y: descriptive item labels are the spoken destination names', async () => {
   const app = await open('../../fixtures/navigation-rail.tsx', { clock: {} })
   // The item label override is the spoken destination name
@@ -137,27 +117,6 @@ test('a11y: descriptive item labels are the spoken destination names', async () 
   // descriptive accessibility label).
   expect(app.shows('role:tab[Recent images]')).toBe(true)
   expect(app.shows('role:tab[Archived]')).toBe(true)
-})
-
-test('android back dismisses the dismissible modal rail', async () => {
-  const app = await open('../../fixtures/navigation-rail.tsx', {
-    platform: 'android',
-    clock: {},
-    width: 1000,
-    height: 844,
-  })
-  await app.press('id:mx-open')
-  await app.waitFor('id:mx-scrim')
-  await app.back()
-  await app.waitFor('id:mx-scrim', { state: 'gone' })
-})
-
-test('expanded: presses land on the side-by-side item group', async () => {
-  const app = await open('../../fixtures/navigation-rail.tsx', { clock: {} })
-  await app.press('id:r3-starred')
-  expect(app.texts()).toContain('1')
-  // Modal rail renders its destinations.
-  expect(app.shows('id:r4-inbox')).toBe(true)
 })
 
 test('header callback: the caller runs its own collapsed↔extended transition from the rail expansion', async () => {
@@ -190,16 +149,6 @@ test('wide rail: the header FAB reports and the destinations under it still take
   await app.press('id:r2-settings')
 })
 
-test('alwaysShowLabel=false: the labels stay mounted while unselected (the fade is runtime-verified)', async () => {
-  const app = await open('../../fixtures/navigation-rail.tsx', { clock: {} })
-  // Headless text-span registration is not gated by opacity (fab-menu
-  // precedent): the rail FADES the unselected labels (opacity 0, positions
-  // kept) instead of unmounting them, so every span stays registered.
-  expect(app.shows('id:r6 >> text:Settings')).toBe(true)
-  expect(app.shows('id:r6 >> text:Starred')).toBe(true)
-  expect(app.shows('id:r6 >> text:Inbox')).toBe(true)
-})
-
 test('touch targets: the 80×64 item already meets the 48dp minimum (no hitSlop)', () => {
   const t = railTokens()
   expect(
@@ -211,37 +160,6 @@ test('touch targets: the 80×64 item already meets the 48dp minimum (no hitSlop)
       t.item.horizontal.activeIndicator.height(),
     ),
   ).toBe(undefined)
-})
-
-test('dismissible modal: the scrim and Escape walk onDismiss; a press inside the rail does not', async () => {
-  const app = await open('../../fixtures/navigation-rail.tsx', { clock: {} })
-  // Wide viewport so the scrim's middle (what app.press targets) is not
-  // under the docked 220–360dp rail.
-  await app.setViewport(1000, 844)
-  expect(app.shows('id:mx')).toBe(false)
-  await app.press('id:mx-open')
-  await app.waitFor('id:mx-scrim')
-  // Role semantics: the rail is the tablist surface; the scrim is a
-  // labeled dismiss button (focusable through the framework's role).
-  expect(app.shows('id:mx')).toBe(true)
-  expect(app.shows('role:tablist')).toBe(true)
-  expect(app.shows('role:button[Dismiss navigation rail]')).toBe(true)
-  expect(app.enabled('id:mx-scrim')).toBe(true)
-  // A destination press selects and leaves the modal open (androidx:
-  // the caller owns open; the scrim/Escape are the dismissal paths).
-  await app.press('id:mx-starred')
-  expect(app.shows('id:mx-scrim')).toBe(true)
-  expect(app.texts()).toContain('dismissals 0')
-  // Scrim tap:
-  await app.press('id:mx-scrim')
-  expect(app.texts()).toContain('dismissals 1')
-  await app.waitFor('id:mx-scrim', { state: 'gone' })
-  // Escape (the when:"always" keymap binding, mounted only while open):
-  await app.press('id:mx-open')
-  await app.waitFor('id:mx-scrim')
-  await app.keyboard.press('escape')
-  expect(app.texts()).toContain('dismissals 2')
-  await app.waitFor('id:mx-scrim', { state: 'gone' })
 })
 
 test('responsive: window-size-class changes switch the presentation reactively', async () => {
@@ -271,32 +189,16 @@ test('responsive: window-size-class changes switch the presentation reactively',
   expect(app.shows('id:rc-inbox')).toBe(false)
 })
 
-test('arrangements: bottom is reachable and pins the destination group to the end; the header stays top', async () => {
-  const app = await open('../../fixtures/navigation-rail.tsx', { clock: {} })
-  // The alignment row resolves top/center/bottom to the flexbox ends.
+test('arrangements: the alignment row resolves top/center/bottom to the flexbox ends', () => {
+  // The bottom-aligned group's reachability is
+  // `./navigation-rail-playground.test.tsx`'s; the exact child y-offset has no
+  // headless bounds read, so the justifyContent pin is the observable
+  // placement (the fixture keeps the header outside the destination group, so
+  // it remains top-aligned in every arrangement — hub guidelines: menu/FAB
+  // always top).
   expect(navigationRailJustifyContent('top')).toBe('flex-start')
   expect(navigationRailJustifyContent('center')).toBe('center')
   expect(navigationRailJustifyContent('bottom')).toBe('flex-end')
-  // The bottom-aligned rail is mounted and interactive (the fixture keeps
-  // the header outside the destination group, so it remains top-aligned in
-  // every arrangement — hub guidelines: menu/FAB always top).
-  expect(app.shows('id:r8-inbox')).toBe(true)
-  expect(app.enabled('id:r8-settings')).toBe(true)
-  await app.press('id:r8-settings')
-  // Evidence boundary: the exact child y-offset has no headless bounds
-  // read; the group's justifyContent pin is the observable placement.
-})
-
-test('orientation: a collapsed variant with horizontal items still renders its destinations and takes presses', async () => {
-  const app = await open('../../fixtures/navigation-rail.tsx', { clock: {} })
-  // The collapsed-variant + orientation="horizontal" rail is the branch under
-  // test (the old code derived "horizontal" from variant === "expanded"): it
-  // must render the horizontal item set's destinations live, not a vertical
-  // group. WHICH typescale row that set binds is a declaration (see the suite
-  // header), not a span read.
-  expect(app.shows('id:r7-inbox >> text:Inbox')).toBe(true)
-  expect(app.enabled('id:r7-starred')).toBe(true)
-  await app.press('id:r7-starred')
 })
 
 test('the app override surface accepts a native node on rail containers/labels but not the static channels', () => {
