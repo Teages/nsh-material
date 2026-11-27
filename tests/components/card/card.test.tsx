@@ -1,5 +1,5 @@
 /**
- * Card — the press paths and the app-override surface contract.
+ * Card — the state-style math, the token-table contracts and the focus order.
  *
  * `comp.filledCard.*` / `comp.elevatedCard.*` / `comp.outlinedCard.*` (their
  * container/outline/state-layer colors, per-state elevation rows and the
@@ -11,16 +11,18 @@
  * `tests/foundation/token-naming.test.tsx`, and painted pixels stay with
  * `screenshots/`.
  *
- * What is left is what a declaration cannot answer: the enabled-reports-first
- * press rule (counters move before any gating test), the disabled/static
- * gating, the platform press-feedback branches (android native ripple vs the
- * ported web ink), the state→style builders' state→row MAPPING (fed stub rows
- * with distinct shadows, so a builder wired to the wrong state fails and a
- * level-0 row still clears the lift), and the COMPILE-TIME app-override /
- * defaults contract of the real token tables (`nsh check` reads those bodies;
- * the runtime tests only keep the functions referenced).
+ * What is left is what a declaration cannot answer: the state→style builders'
+ * state→row MAPPING (fed stub rows with distinct shadows, so a builder wired to
+ * the wrong state fails and a level-0 row still clears the lift), the
+ * COMPILE-TIME app-override / defaults contract of the real token tables
+ * (`nsh check` reads those bodies; the runtime tests only keep the functions
+ * referenced), and the focus order that only a screen of several cards shows.
+ * The prop combinations (press routing, the disabled and static gates, the
+ * long-press channel, the `role` choice, the platform press branches) are
+ * `./card-playground.test.tsx`'s.
  *
- * The DIVIDER has its own suite (`../divider/divider.test.tsx`).
+ * The focus-order cases open tests/fixtures/card-actions.tsx. The DIVIDER has
+ * its own suite (`../divider/divider.test.tsx`).
  */
 
 import type { AnimatedNode } from 'nsh'
@@ -146,50 +148,6 @@ function cardDefaultsTypeOnly() {
   return { ok, badType, missing }
 }
 
-test('pressable cards report presses (enabled-reports-first): every variant\'s counter moves', async () => {
-  const app = await open('../../fixtures/card.tsx', { clock: {} })
-  // Fresh app: every counter at zero — the control actually reports.
-  expect(app.texts()).toContain('elevated presses: 0')
-  await app.press('id:card-elevated')
-  await app.waitFor('text:elevated presses: 1')
-  await app.press('id:card-filled')
-  await app.waitFor('text:filled presses: 1')
-  await app.press('id:card-outlined')
-  await app.waitFor('text:outlined presses: 1')
-  // Repeated presses keep counting (no gating on the enabled path).
-  await app.press('id:card-elevated')
-  await app.waitFor('text:elevated presses: 2')
-})
-
-test('disabled + static cards take no presses (their counters/content stay put)', async () => {
-  const app = await open('../../fixtures/card.tsx', { clock: {} })
-  // The disabled card's counter is pinned at zero (the press rejects).
-  expect(app.texts()).toContain('disabled presses: 0')
-  expect(app.enabled('id:card-disabled')).toBe(false)
-  await expect(() => app.press('id:card-disabled')).rejects.toThrow()
-  expect(app.texts()).toContain('disabled presses: 0')
-  // Static (non-actionable) cards are not pressable at all
-  // (accessibility.md: "Non-actionable cards don't ripple").
-  await expect(() => app.press('id:card-static-filled')).rejects.toThrow()
-  await expect(() => app.press('id:card-static-outlined')).rejects.toThrow()
-})
-
-test('platform branches: android (native ripple) and web (ink) press, hover and render without error', async () => {
-  const android = await open('../../fixtures/card.tsx', { clock: {}, platform: 'android' })
-  await android.press('id:card-elevated')
-  await android.waitFor('text:elevated presses: 1')
-  await android.press('id:card-filled')
-  await android.waitFor('text:filled presses: 1')
-
-  const web = await open('../../fixtures/card.tsx', { clock: {}, platform: 'web' })
-  await web.press('id:card-outlined')
-  await web.waitFor('text:outlined presses: 1')
-  // The hover paths (state layer + elevation lift, press host only)
-  // must not throw.
-  await web.hover('id:card-elevated')
-  await web.hover('id:card-static-filled')
-})
-
 test('the app override surface accepts a native node on the animated border leaves only', () => {
   // Compile-time only: `nsh check` reads cardOverrideTypeOnly's body, proving
   // the REAL Card table's override types agree with the consumer audit (the
@@ -277,53 +235,11 @@ test('a11y: an actionable card is one button stop named by its content; static c
   await app.waitFor('text:presses:1 first:1 second:1 link:0')
 })
 
-test('a11y: a disabled actionable card keeps the button role and reports disabled', async () => {
-  const app = await open('../../fixtures/card.tsx', { clock: {} })
-  expect(app.shows('role:button[disabled card]')).toBe(true)
-  expect(app.enabled('role:button[disabled card]')).toBe(false)
-})
-
-// ---------------------------------------------------------------------------
-// R24: the actionable card's role choice and the drag/swipe alternative.
-// ---------------------------------------------------------------------------
-
-test('a11y: an actionable card declared a link is ONE link stop that presses; the default stays a button', async () => {
+test('a11y: a card declared a link is ONE keyboard stop that presses', async () => {
   const app = await open('../../fixtures/card-actions.tsx', { platform: 'macos', clock: {} })
-  // cards/accessibility.md §Labeling elements: "Directly actionable cards can
-  // have the button or link role, depending on how they're used." The caller's
-  // choice reaches the element — and only that element: the fixture's other
-  // actionable card still reports a button.
-  expect(app.count('role:link[Link card]')).toBe(1)
-  expect(app.count('role:button[Link card]')).toBe(0)
-  expect(app.count('role:button[Pressable card]')).toBe(1)
-  // A static card stays role-less (neither a button nor a link): "Non-actionable
-  // cards are purely containers, so they don't need a role".
-  expect(app.count('role:link[Static card A]')).toBe(0)
-  expect(app.count('role:button[Static card A]')).toBe(0)
   // The link card is the ONE stop for its element and its press reports (a
   // keyboard Space on the focused link, after the three stops before it).
   for (let i = 0; i < 4; i++) await app.keyboard.press('tab')
   await app.keyboard.press('space')
   await app.waitFor('text:presses:0 first:0 second:0 link:1')
-  // The single-pointer press path reports too.
-  await app.press('id:kb-card-link')
-  await app.waitFor('text:presses:0 first:0 second:0 link:2')
-})
-
-test('long press: the single-pointer alternative fires without pressing; a disabled card refuses both', async () => {
-  const app = await open('../../fixtures/card.tsx', { clock: {} })
-  // cards/accessibility.md §Dragging and dismissing: "any dragging and swiping
-  // interactions need a single-pointer alternative … tapping a card, or
-  // pressing and holding, should open a menu". The channel is the caller's
-  // long press: it reports through onLongPress and NEVER also fires onPress.
-  await app.longPress('id:card-long-on')
-  await app.waitFor('text:on presses: 0 longs: 1 actions: 0')
-  // A normal press on the same card still reports the primary action, and the
-  // long-press counter stays where it was.
-  await app.press('id:card-long-on')
-  await app.waitFor('text:on presses: 1 longs: 1 actions: 0')
-  // The disabled card takes neither gesture (the press host is gated).
-  await app.longPress('id:card-long-off').catch(() => {})
-  await app.press('id:card-long-off').catch(() => {})
-  expect(app.texts()).toContain('off presses: 0 longs: 0 actions: 0')
 })

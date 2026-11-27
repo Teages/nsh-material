@@ -6,7 +6,7 @@
  * for the family's other two: the folder-like `ListExpandGroup` and a row that
  * `SwipeToDismiss` slides away. Every prop is read through a closure in the
  * family's model (`list/model.ts`), so the knobs follow in place; `expanded`
- * remounts because it seeds the state the expand group's caller owns.
+ * and `selected` remount because both seed a state their caller owns.
  */
 
 import type { IconName, ListItemAction } from 'nsh-material'
@@ -66,7 +66,7 @@ export const playground = definePlayground(entry, {
     trailing: choice(TRAILING_ICONS, 'none'),
     trailingText: text(''),
     actions: choice(['none', 'archive-delete'], 'none'),
-    selected: toggle(false),
+    selected: toggle(false, { remount: true }),
     disabled: toggle(false),
     dragged: toggle(false),
     expanded: toggle(false, { remount: true }),
@@ -74,9 +74,10 @@ export const playground = definePlayground(entry, {
   },
   render: (props, ctx) => {
     const md = useMaterialTheme()
-    // The expand group's caller owns its open state: it starts from the knob and
-    // the toggle answers with the next value.
+    // The expand group's caller owns its open state and the row's own selection:
+    // both start from their knob and answer an interaction with the next value.
     const expanded = signal(props.expanded)
+    const selected = signal(props.selected)
     const leading = (): IconName | undefined => props.leading === 'none'
       ? undefined
       : props.leading
@@ -112,11 +113,14 @@ export const playground = definePlayground(entry, {
           ? undefined
           : props.trailingText}
         actions={actions()}
-        selected={props.selected}
+        selected={selected()}
         disabled={props.disabled}
         dragged={props.dragged}
         expanded={props.expanded}
-        onPress={() => ctx.emit('onPress')}
+        onPress={() => {
+          selected.set(!selected())
+          ctx.emit('onPress')
+        }}
         onLongPress={() => ctx.emit('onLongPress')}
         testID={testID}
       />

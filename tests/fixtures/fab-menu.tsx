@@ -1,8 +1,9 @@
 /**
- * Test fixture for the fab-menu suites (fab-menu-pins / -colors / -interactions)
- * — mirrors tests/fixtures/split-button.tsx: a screen exercising the rebuilt FAB
- * menu across the color configurations, the anchor transform, the staggered
- * items, the disabled gating and the icon contract.
+ * Test fixture for the fab-menu suites that need frames or an outside target of
+ * their own: `./components/fab-menu/fab-menu-backfill.test.tsx` (the scroll cap,
+ * the anchor sizes, the web presentation — the `onLayout` captions) and
+ * `fab-menu-a11y.test.tsx` (the caller-named anchor) and
+ * `fab-menu-interactions.test.tsx` (the outside probe, the reduced entrance).
  *
  * Colours and typography are DECLARED in the component's `tokens.ts` and
  * resolved by the token suite; this fixture renders behavior only (no probe
@@ -15,12 +16,7 @@ import { mount, Scroll, signal, Text, View } from 'nsh'
 import { FabMenu } from '../../src/index'
 import { BaselineTheme } from './test-theme'
 
-/**
- * A text probe for one resolved color (spanStyle reads it via
- * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
- * span backgroundColor is a dead mechanism headlessly).
- */
-/** The menu entries (IconNames used by the legacy fixture). */
+/** The menu entries. */
 const ITEMS: FabMenuItem[] = [
   { id: 'post', label: 'New post', icon: 'edit' },
   { id: 'story', label: 'New story', icon: 'camera' },
@@ -38,18 +34,14 @@ const SIX_ITEMS: FabMenuItem[] = [
 ]
 
 /**
- * One FAB menu with its own open state, action pick and open-state
- * caption (captions are prefixed with the id so assertions cannot cross
- * rows). An optional external toggle forces states the FAB itself
- * cannot reach (open while disabled).
+ * One FAB menu with its own open state, action pick and frame captions
+ * (prefixed with the id so assertions cannot cross rows).
  */
 function Row(props: {
   id: string
   variant?: FabVariant
   label?: string
   anchorLabel?: string
-  disabled?: boolean
-  itemDisabled?: (id: string) => boolean
   size?: FabSize
   items?: FabMenuItem[]
 }) {
@@ -70,8 +62,6 @@ function Row(props: {
           label={props.label}
           anchorLabel={props.anchorLabel}
           fabVariant={props.variant}
-          disabled={props.disabled}
-          itemDisabled={props.itemDisabled}
           size={props.size}
           onAnchorLayout={({ bounds: b }) =>
             anchorFrame.set(`${b.size.width}x${b.size.height}`)}
@@ -92,39 +82,6 @@ function Row(props: {
           {`panel ${props.id}: ${panelFrame()}`}
         </Text>
       </View>
-    </View>
-  )
-}
-
-/**
- * The disabled-FAB gating row: an external button FORCES the controlled
- * open state true while the anchor is disabled — no menu may render.
- */
-function ForcedRow(props: { id: string }) {
-  const open = signal(false)
-  return (
-    <View style={{ flexDirection: 'row', columnGap: 8, alignItems: 'center' }}>
-      <View
-        testID={`forced-toggle-${props.id}`}
-        role="button"
-        onPress={() => open.set(!open())}
-      >
-        <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
-          {`force ${open()
-            ? 'closed'
-            : 'open'}`}
-        </Text>
-      </View>
-      <FabMenu
-        items={ITEMS}
-        open={open()}
-        onChange={next => open.set(next)}
-        disabled
-        testID={`fm-${props.id}`}
-      />
-      <Text testID={`open-${props.id}`} style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
-        {`${props.id} open: ${open()}`}
-      </Text>
     </View>
   )
 }
@@ -166,26 +123,13 @@ function FabMenuDemoApp() {
             short window without page scrolling; the scrolling suite opens this
             fixture with a short height and the column caps + scrolls. */}
         <Row id="six" items={SIX_ITEMS} />
-        {/* Color configurations (extended anchors, so the label span is a
-            real content-color probe; the set pairing follows fabVariant) */}
+        {/* The extended anchor: its frame is the labeled FAB's at rest. */}
         <Row id="primary" variant="primary" label="Create" />
-        <Row id="secondary" variant="secondary" label="Share" />
-        <Row id="tertiary" variant="tertiary" label="Edit" />
-        <Row id="surface" variant="surface" label="Compose" />
 
         {/* Icon-only anchor (no text span): the closed FAB names the menu it
             opens (the web labeling rule), the open close button reads
             "Toggle menu" */}
         <Row id="icons" anchorLabel="Create" />
-
-        {/* Item gating: "Go live" renders disabled and takes no presses */}
-        <Row id="gated" variant="primary" itemDisabled={id => id === 'live'} />
-
-        {/* Disabled anchor: presses gated, no menu */}
-        <Row id="disabled" variant="primary" disabled />
-
-        {/* Forced open while disabled: the menu must not render */}
-        <ForcedRow id="forced" />
 
         {/* R22: the anchor FAB's size vocabulary (closed frame = the size's
             FAB; open = the hub's one 56dp close button). */}
@@ -194,13 +138,6 @@ function FabMenuDemoApp() {
         <Row id="size-medium" size="medium" />
         <Row id="size-large" size="large" />
         <Row id="size-labeled" size="medium" label="Compose" anchorLabel="Compose" />
-
-        {/* Resolver probes — the anchor's three states (see the header's
-            evidence boundary): every resolved value rides the probe
-            text's COLOR. Closed = the FAB colorway (fab.json); open = the
-            close-button sets (plain colors); disabled = sys.state. */}
-
-        {/* Resolver probes — the item rows (enabled per set + disabled) */}
       </View>
     </Scroll>
   )

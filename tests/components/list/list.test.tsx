@@ -1,5 +1,5 @@
 /**
- * List — what renders, what a press does, and the list-item derivations.
+ * List — what a declaration cannot answer and the playground cannot hold.
  *
  * The container/content colors, the state-layer rows, the typescale columns,
  * the expressive shape ladder and the geometry rows are DECLARED in
@@ -9,13 +9,18 @@
  * `tests/foundation/token-naming.test.tsx`, which already enumerates every
  * `comp.list.*` leaf (the former per-family inventories here were that same
  * list). So nothing here replays `comp.list.* → md.sys.* → #hex`, and the
- * theme-override contract lives with the token core too. What is left is this
- * family's behavior: the press report with an ENABLED positive control before
- * any disabled assertion (false-pass guard), the disabled rejection, the
- * one/two/three-line derivation, the additive slots (overline, trailing text,
- * icon names, segmented variant), the `expand` group, the long-press selection
- * mode, swipe-to-dismiss with its disabled contract, and the focus-outline
- * channel. Painted pixels are `screenshots/`'s to show, not asserted.
+ * theme-override contract lives with the token core too.
+ *
+ * What is left is what neither a declaration nor the playground can answer: the
+ * one/two/three-line derivation and the focus-indicator resolver (pure), the
+ * roving keyboard walk from the first Tab, the caller-owned long-press
+ * selection MODE, and the swipe mechanism on rows the caller drives (a
+ * non-pressable row, the `offsetRef` reader, the freeze toggle). The prop
+ * combinations — press routing, the selection model, the disabled gate, the
+ * multi-action row, the swipe direction gate with its visible alternative, the
+ * composed accessible name and the expand group — are
+ * `./list-playground.test.tsx`'s. Painted pixels are `screenshots/`'s to show,
+ * not asserted.
  */
 
 import type { ListTokenContract } from '../../../src/components/list/tokens'
@@ -30,96 +35,16 @@ import { componentTokenTree } from '../../../src/foundation/token/component-toke
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
-test('presses: an ENABLED row reports through onPress before anything else is asserted (false-pass guard)', async () => {
-  const app = await open('../../fixtures/list.tsx', { clock: {} })
-  await app.press('id:li-a')
-  expect(app.texts()).toContain('picked: alpha')
-  // the selection follows the press (li-b started selected)
-  expect(app.texts()).toContain('sel: a')
-  await app.press('id:li-c')
-  expect(app.texts()).toContain('picked: charlie')
-  expect(app.texts()).toContain('sel: a')
-})
-
-test('disabled: the enabled control reports first, disabled rows reject presses', async () => {
-  const app = await open('../../fixtures/list.tsx', { clock: {} })
-  // positive control: an enabled row of the SAME list reports
-  await app.press('id:li-live')
-  expect(app.texts()).toContain('picked: live')
-  // the disabled rows are inert
-  expect(app.enabled('id:li-frozen')).toBe(false)
-  await expect(() => app.press('id:li-frozen')).rejects.toThrow()
-  expect(app.texts()).toContain('picked: live')
-  expect(app.enabled('id:li-kept')).toBe(false)
-  await expect(() => app.press('id:li-kept')).rejects.toThrow()
-  expect(app.texts()).toContain('picked: live')
-})
-
-/* ─── the backfilled rows: selection, multi-action, roving, baseline ─── */
-
-test('selection: single-select rows are radios, multi-select rows checkboxes, in named containers', async () => {
+test('selection containers: a single-select list is a named radiogroup, a multi-select one a named group', async () => {
   // The container name needs a platform whose `radiogroup` keeps its rows
   // (web here; iOS is the documented platform limit).
   const app = await open('../../fixtures/list.tsx', { clock: {}, platform: 'web' })
-  // hub accessibility §Platform-specific labels: "Single-select lists … Role:
-  // List item: Radio button" / "Multi-select lists … Role: List item:
-  // Checkbox", and the container label "describes the type of selection".
+  // hub accessibility §Platform-specific labels: the container label
+  // "describes the type of selection". The accessibility label is an
+  // accessibility-only prop, so the playground carries no knob for it; the
+  // rows' roles and their press path are `./list-playground.test.tsx`'s.
   expect(app.count('role:radiogroup[Choose a plan]')).toBe(1)
-  expect(app.count('id:ls-single >> role:radio[Basic]')).toBe(1)
-  expect(app.count('id:ls-single >> role:checkbox')).toBe(0)
   expect(app.count('role:group[Choose extras]')).toBe(1)
-  expect(app.count('id:ls-multi >> role:checkbox[Extra cheese]')).toBe(1)
-  expect(app.count('id:ls-multi >> role:radio')).toBe(0)
-  // Selection still runs through the row's own press (the family's controlled
-  // convention); a press selects.
-  await app.press('id:ls-single-pro')
-  await app.waitFor('text:plan: pro')
-  await app.press('id:ls-multi-olives')
-  await app.waitFor('text:extras: 2')
-})
-
-test('baseline: the baseline variant keeps the selection model and the rows interactive', async () => {
-  const app = await open('../../fixtures/list.tsx', { clock: {}, platform: 'web' })
-  // The baseline set (hub specs §Variants "Baseline list items have square
-  // corners and standard colors") resolves the baseline token rows; the row's
-  // corner VALUE is a declaration (token core), so this test pins what the
-  // variant must not change: the roles and the press path.
-  expect(app.count('role:radiogroup[Choose a size]')).toBe(1)
-  expect(app.count('id:ls-baseline >> role:radio[Small]')).toBe(1)
-  await app.press('id:ls-baseline-s')
-  await app.waitFor('text:size: s')
-})
-
-test('multi-action: the primary action and each labelled trailing action are separate elements', async () => {
-  const app = await open('../../fixtures/list.tsx', { clock: {}, platform: 'web' })
-  // hub accessibility §Multi-action lists: "The list item as a whole isn't
-  // selectable; only the individual actions are." The container leaves the
-  // tree; the primary action and the three actions are their own buttons.
-  expect(app.count('id:ma >> role:button[Quarterly report, Draft · 2 MB]')).toBe(1)
-  expect(app.count('role:button[Archive report]')).toBe(1)
-  expect(app.count('role:button[Delete report]')).toBe(1)
-  expect(app.count('role:button[Share report]')).toBe(1)
-  // Each action reports its own handler …
-  await app.press('role:button[Archive report]')
-  await app.waitFor('text:picked: archive')
-  // … the primary action its own …
-  await app.press('id:ma >> role:button[Quarterly report, Draft · 2 MB]')
-  await app.waitFor('text:picked: primary')
-  // … and the disabled one refuses.
-  expect(app.enabled('role:button[Share report]')).toBe(false)
-  await expect(() => app.press('role:button[Share report]')).rejects.toThrow()
-})
-
-test('swipe alternative: the visible action fires what the swipe hides', async () => {
-  const app = await open('../../fixtures/list.tsx', { clock: {}, platform: 'web' })
-  // hub accessibility §Swipe: "List items that can be swiped should include
-  // alternative ways to access hidden actions, such as a more icon." The
-  // swiping row mirrors its hidden action as a visible labelled button.
-  await app.press('role:button[Delete report]')
-  await app.waitFor('text:picked: delete')
-  // The swipe itself still dismisses the row (the gesture is unchanged).
-  await app.drag('id:ma-swipe', { x: -260, y: 0 })
-  await app.waitFor('text:picked: swipe-archive')
 })
 
 test('keyboard: one Tab stop, arrows walk the rows, wrap and skip disabled ones', async () => {
@@ -153,51 +78,6 @@ test('lines: the row type follows the filled text slots (androidx ListItemType)'
   expect(listItemLines({ supporting: 's' })).toBe(2)
   expect(listItemLines({ overline: 'o' })).toBe(2)
   expect(listItemLines({ overline: 'o', supporting: 's' })).toBe(3)
-})
-
-test('naming: a row is ONE element named by its visible text (label + supporting)', async () => {
-  const app = await open('../../fixtures/list.tsx', { clock: {} })
-  // accessibility.md §Labeling elements: "The accessibility label for a list
-  // item is typically the same as the label text and supporting text." The
-  // row is one element, so the row's name is the whole visible text — the
-  // supporting line (and the overline / trailing meta, in reading order) is
-  // no longer dropped.
-  expect(app.count('role:button[Bravo, Two-line supporting, 9:41]')).toBe(1)
-  expect(app.count('role:button[Over, Charlie, Three-line supporting]')).toBe(1)
-  expect(app.count('role:button[Alpha]')).toBe(1)
-})
-
-test('additive slots: overline, trailing text and icon names render; segmented rows mount', async () => {
-  const app = await open('../../fixtures/list.tsx', { clock: {} })
-  // the three-line row renders all three text rows (overline + headline +
-  // supporting); the trailing text and icon-name slots mount
-  expect(app.texts()).toContain('Over')
-  expect(app.texts()).toContain('Charlie')
-  expect(app.texts()).toContain('Three-line supporting')
-  expect(app.texts()).toContain('9:41')
-  // the segmented variant + its non-pressable rows render
-  expect(app.texts()).toContain('Segment A')
-  expect(app.texts()).toContain('Segment B')
-  expect(app.texts()).toContain('ALT')
-})
-
-test('expand: the group toggles the folder and its rows report', async () => {
-  const app = await open('../../fixtures/list.tsx', { clock: {} })
-  // closed at rest: no child rows, the caption tracks the state
-  expect(app.texts()).toContain('expand: closed')
-  expect(app.shows('id:lx-docs')).toBe(false)
-  // pressing the header reveals the children (positive control: the child
-  // press reports, so the revealed rows are the real ones)
-  await app.press('id:lx-head')
-  await app.waitUntil(() => app.texts().includes('expand: open'))
-  expect(app.shows('id:lx-docs')).toBe(true)
-  expect(app.shows('id:lx-movies')).toBe(true)
-  await app.press('id:lx-docs')
-  expect(app.texts()).toContain('picked: docs')
-  // collapse: the children leave the tree
-  await app.press('id:lx-head')
-  await app.waitUntil(() => !app.texts().includes('expand: open'))
-  expect(app.shows('id:lx-movies')).toBe(false)
 })
 
 test('long-press: enters the selection mode with the row selected; taps toggle; emptying or the toolbar action exits', async () => {
