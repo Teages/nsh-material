@@ -16,7 +16,11 @@ import { Tooltip } from '../tooltip'
 export function GridWeekdays(props: { model: PickerGridModel }) {
   const m = props.model
   return (
-    <View role="row" style={{ flexDirection: 'row' }}>
+    // NOTE: nsh orders zIndex among siblings only (components/menu/surface.tsx), and the tooltip pill
+    // hangs inside this row: without a rank above the day rows below it, their text and the selected
+    // day's circle paint over the pill (observed: the Thursday pill cut by the selected date). 20 keeps
+    // the nav row's month/year panels (grid-nav.tsx, 30) above these tooltips too.
+    <View role="row" style={{ flexDirection: 'row', zIndex: 20 }}>
       {WEEKDAY_LETTERS.map((_, i) => (
         <Tooltip
           label={WEEKDAY_NAMES[(i + m.start()) % 7]}

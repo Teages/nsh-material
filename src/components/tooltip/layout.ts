@@ -88,6 +88,10 @@ export function tooltipPillPlacement(
   placement: TooltipCaretPlacement | undefined,
   opts?: { align?: 'center' | 'leading', halfHeight?: number },
 ): { class: string, style: ViewStyle } {
+  // NOTE: the pill mounts inside the anchor, and nsh orders `zIndex` among siblings only
+  // (components/menu/surface.tsx) — the `z-50` here ranks the pill against the anchor's own children,
+  // never against later content. A caller whose rows come after the anchor must lift the anchor's
+  // container (date-picker/grid-weekdays.tsx), or its content paints over the tooltip.
   const gap = ANCHOR_GAP
   const center = {
     top: '50%' as const,
