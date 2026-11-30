@@ -56,8 +56,11 @@ test('pure math: the 48dp target lifts the 40dp cell vertically only', () => {
 test('a11y: day labels carry the full date, the range role hint and \', today\'; weekday headers are labeled', async () => {
   // The root fixture's fx-range mount, clock pinned to June 15 2025 so
   // todayISO() (the initial month + the today suffix) is deterministic.
+  // The library fixture stacks every family; the range section sits far below the default window,
+  // and a press only reaches what the window shows.
   const app = await open('../../fixtures/library.tsx', {
     clock: { time: JUNE_15_2025 },
+    height: 3000,
   })
   expect(app.texts()).toContain('Range: none → none')
   // Weekday headers: the full weekday names label the columnheader cells.

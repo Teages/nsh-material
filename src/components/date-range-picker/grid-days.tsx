@@ -14,8 +14,9 @@ import type { DateRangePickerModel } from './model'
 
 import { setAccessibilityFocus, View } from 'nsh'
 import { normalizeISO } from '../../foundation/calendar'
+import { RangeBandLayer } from './band'
 import { DayCell } from './day-cell'
-import { daySlots, daySlotWeeks } from './geometry'
+import { daySlots, daySlotWeeks, rangeBandForRow } from './geometry'
 
 export function RangeDays(props: { model: DateRangePickerModel }) {
   const m = props.model
@@ -40,52 +41,69 @@ export function RangeDays(props: { model: DateRangePickerModel }) {
   return (
     <>
       {daySlotWeeks(slots())
-        .map(week => (
-          <View role="row" style={{ flexDirection: 'row' }}>
-            {week.map(slot =>
-              slot === null
-                ? (
-                    <View
-                      role="none"
-                      style={{
-                        width: m.cellWidth(),
-                        height: m.cellHeight(),
-                      }}
-                    />
-                  )
-                : (
-                    <DayCell
-                      iso={slot.iso}
-                      day={slot.day}
-                      today={m.today}
-                      start={m.startDate()}
-                      end={m.endDate()}
-                      min={normalizeISO(m.props.min)}
-                      max={normalizeISO(m.props.max)}
-                      disabledDates={m.props.disabledDates}
-                      tabStop={m.activeISO() === slot.iso}
-                      ref={(node) => {
-                        m.recordCell(slot.iso, node)
-                        if (m.pendingFocus() === slot.iso) {
-                          m.pendingFocus.set(undefined)
-                          node.focus()
-                        }
-                        focusOnMountNow(slot.iso, node)
-                      }}
-                      onFocus={() => {
-                        m.activeISO.set(slot.iso)
-                        m.gridFocused.set(true)
-                      }}
-                      onBlur={() => m.gridFocused.set(false)}
-                      onSelect={m.pressDay}
-                      testID={m.props.testID
-                        ? `${m.props.testID}-day-${slot.iso}`
-                        : undefined}
-                    />
-                  ),
-            )}
-          </View>
-        ))}
+        .map((week, rowIndex) => {
+          return (
+            <View role="row" style={{ flexDirection: 'row' }}>
+              {/* The band draws before the cells, so the endpoint circles and their state layers sit on it. */}
+              <RangeBandLayer
+                band={rangeBandForRow({
+                  week,
+                  start: m.startDate(),
+                  end: m.endDate(),
+                })}
+                cellWidth={m.cellWidth()}
+                cellHeight={m.cellHeight()}
+                testID={m.props.testID
+                  ? `${m.props.testID}-band-${rowIndex}`
+                  : undefined}
+              />
+              {week.map(slot =>
+                slot === null
+                  ? (
+                      <View
+                        role="none"
+                        style={{
+                          width: m.cellWidth(),
+                          height: m.cellHeight(),
+                        }}
+                      />
+                    )
+                  : (
+                      <DayCell
+                        iso={slot.iso}
+                        day={slot.day}
+                        boxWidth={m.cellWidth()}
+                        boxHeight={m.cellHeight()}
+                        today={m.today}
+                        start={m.startDate()}
+                        end={m.endDate()}
+                        min={normalizeISO(m.props.min)}
+                        max={normalizeISO(m.props.max)}
+                        disabledDates={m.props.disabledDates}
+                        tabStop={m.activeISO() === slot.iso}
+                        ref={(node) => {
+                          m.recordCell(slot.iso, node)
+                          if (m.pendingFocus() === slot.iso) {
+                            m.pendingFocus.set(undefined)
+                            node.focus()
+                          }
+                          focusOnMountNow(slot.iso, node)
+                        }}
+                        onFocus={() => {
+                          m.activeISO.set(slot.iso)
+                          m.gridFocused.set(true)
+                        }}
+                        onBlur={() => m.gridFocused.set(false)}
+                        onSelect={m.pressDay}
+                        testID={m.props.testID
+                          ? `${m.props.testID}-day-${slot.iso}`
+                          : undefined}
+                      />
+                    ),
+              )}
+            </View>
+          )
+        })}
     </>
   )
 }

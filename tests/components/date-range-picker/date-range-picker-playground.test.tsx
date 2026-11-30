@@ -36,6 +36,8 @@ const RANGE = {
   year: 'id:subject-year',
   yearMenu: 'id:subject-year-menu',
   yearItem: (year: number) => `id:subject-year-item-${year}`,
+  prev: 'id:subject-prev',
+  next: 'id:subject-next',
   day: (iso: string) => `id:subject-day-${iso}`,
   headline: 'id:subject-headline',
 }
@@ -43,10 +45,19 @@ const RANGE = {
 test('month and year menus navigate the shown window without touching the selection', async () => {
   const app = await openRangePicker({ value: '2026-01-15', end: '' })
   // Holding a start date, so the shown month is the held one (January 2026).
+  const gridHeight = app.layout('id:subject-grid')!.height
   await app.press(RANGE.month)
   await app.waitFor(RANGE.monthMenu)
+  // The pane REPLACES the grid (androidx's year selection), so its rows are hit where they draw and
+  // the card keeps the grid's height; the sibling trigger and the month arrows are inert meanwhile.
+  expect(app.count('id:subject-grid')).toBe(0)
+  expect(app.layout(RANGE.monthMenu)!.height).toBe(gridHeight)
+  expect(app.enabled(RANGE.year)).toBe(false)
+  expect(app.enabled(RANGE.prev)).toBe(false)
+  expect(app.enabled(RANGE.next)).toBe(false)
   await app.press(RANGE.monthItem(3))
   await app.waitFor(RANGE.monthMenu, { state: 'gone' })
+  expect(app.count('id:subject-grid')).toBe(1)
   await app.waitFor(`${RANGE.month} >> text:April`)
   expect(committed(app)).toEqual([])
   await app.press(RANGE.year)
@@ -80,6 +91,29 @@ test('min/max gate the month menu on both ends', async () => {
   await app.press(RANGE.month)
   await app.waitFor(RANGE.monthMenu)
   await expect(() => app.press(RANGE.monthItem(8))).rejects.toThrow()
+  // Escape closes the pane the way the trigger opened it.
+  await app.keyboard.press('escape')
+  await app.waitFor(RANGE.monthMenu, { state: 'gone' })
+})
+
+test('the in-range band ends at the endpoint centres, centred in the 48dp cell', async () => {
+  const app = await openRangePicker({ value: '2026-01-15', end: '2026-01-20' })
+  const cell = (iso: string) => app.layout(RANGE.day(iso))!
+  // androidx drawRangeBackground: a cell is the 48dp accessibility box, the band 40dp centred in it,
+  // the start row runs from the start day's CENTRE to the row's end and the end row from the row's
+  // start to the end day's CENTRE (the half-cell ends hide under the endpoint circles).
+  const start = cell('2026-01-15')
+  const end = cell('2026-01-20')
+  expect(start.width).toBe(start.height)
+  const startRow = app.layout('id:subject-band-2')!
+  const endRow = app.layout('id:subject-band-3')!
+  expect(startRow.height).toBeLessThan(start.height)
+  expect(startRow.y).toBe(start.y + (start.height - startRow.height) / 2)
+  expect(startRow.x).toBe(start.x + start.width / 2)
+  expect(startRow.x + startRow.width).toBe(cell('2026-01-17').x + cell('2026-01-17').width)
+  expect(endRow.y).toBe(end.y + (end.height - endRow.height) / 2)
+  expect(endRow.x).toBe(cell('2026-01-18').x)
+  expect(endRow.x + endRow.width).toBe(end.x + end.width / 2)
 })
 
 test('header: the start–end row is ONE element naming both ends and follows the selection', async () => {

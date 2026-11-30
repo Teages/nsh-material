@@ -23,6 +23,7 @@ import {
   parseISODate,
   todayISO,
 } from '../../foundation/calendar'
+import { SYS_A11Y } from '../../foundation/theme/tokens/sys'
 import {
   calendarFirstEnabled,
   calendarNearestEnabled,
@@ -40,9 +41,14 @@ export function createDateRangePickerModel(
   const startWeekday = () => props.startWeekday ?? 0
   const startDate = () => normalizeISO(props.start)
   const endDate = () => normalizeISO(props.end)
-  /** `date.container`: the day cell's box (the root width and the blank slots read it). */
-  const cellWidth = () => tokens.date.container.width()
-  const cellHeight = () => tokens.date.container.height()
+  /**
+   * The day cell's box: the `date.container` token (40dp, the circle drawn inside it) raised to the
+   * 48dp accessibility minimum — androidx's grid sizes every item to `RecommendedSizeForAccessibility`
+   * and draws the container inside. The root width, the blank slots, the weekday cells and the
+   * in-range band's pitch all read it.
+   */
+  const cellWidth = () => Math.max(tokens.date.container.width(), SYS_A11Y.minTouchTarget)
+  const cellHeight = () => Math.max(tokens.date.container.height(), SYS_A11Y.minTouchTarget)
 
   // Shown month, anchored on the range (end, else start, else today) and clamped into [min, max];
   // navigating never touches the selection.

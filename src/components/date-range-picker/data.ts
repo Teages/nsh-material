@@ -31,7 +31,10 @@ export function dateRangePickerColors(
 ): {
   /** The day number's color (the cell Text's animatable slot). */
   label: AnimatedColor
-  /** The cell fill: the endpoint circle, the in-range band, or `null` = transparent (static). */
+  /**
+   * The cell fill: the endpoint circle, or `null` = transparent (static) — an in-range cell draws no
+   * fill of its own, the row's band (band.tsx) sits behind it.
+   */
   container: StaticColor | null
   /** The state-layer/ink color (static; fed to `withAlpha`, `ripple.ink` and the composite). */
   layer: StaticColor
@@ -51,16 +54,16 @@ export function dateRangePickerColors(
           : tokens.date.unselected.hover.stateLayer.color()
   if (state.disabled) {
     // androidx dayContentColor: a disabled selected cell keeps the selected content color; every other
-    // disabled cell takes the plain one. The band stays full-alpha (no disabled row in either source).
+    // disabled cell takes the plain one. The band stays full-alpha (no disabled row in either source),
+    // so its cells stay transparent like the enabled ones.
     return {
       label: selected
         ? tokens.date.disabled.selectedContent()
         : tokens.date.disabled.labelText.color(),
+      // The band is the row layer's (band.tsx), so an in-range cell stays transparent.
       container: selected
         ? tokens.date.disabled.selectedContainer()
-        : inRange
-          ? tokens.rangeSelection.activeIndicator.container.color()
-          : null,
+        : null,
       layer: layerFor(),
       outline:
         today && !selected
@@ -79,7 +82,8 @@ export function dateRangePickerColors(
   if (inRange) {
     return {
       label: tokens.date.inRange.labelText.color(),
-      container: tokens.rangeSelection.activeIndicator.container.color(),
+      // The band is the row layer's (band.tsx): the cell paints only its state layer over it.
+      container: null,
       layer: layerFor(),
       outline: today
         ? tokens.date.today.container.outline.color()

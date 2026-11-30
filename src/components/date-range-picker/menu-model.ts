@@ -22,6 +22,10 @@ export function createRangeMenuModel(grid: DateRangePickerModel) {
   const yearOpen = signal(false)
   const monthHost: { node?: ViewRef } = { node: undefined }
   const yearHost: { node?: ViewRef } = { node: undefined }
+  // The triggers' own focus, so their hints ride a `reveal`-driven Tooltip instead of the view
+  // `tooltip` prop: the native hint takes Escape while the trigger is focused, before a pane can close.
+  const monthFocused = signal(false)
+  const yearFocused = signal(false)
   // NOTE: a programmatic `focus()` does not deliver `onBlur` on every platform, so the grid leaves
   // explicitly before the focus moves.
   const focusMonthButton = () => {
@@ -53,6 +57,11 @@ export function createRangeMenuModel(grid: DateRangePickerModel) {
       min: grid.props.min,
       max: grid.props.max,
     })
+  /** Close whichever pane is open (Escape, or a row's own choice). */
+  const closePanes = () => {
+    monthOpen.set(false)
+    yearOpen.set(false)
+  }
   const years = (): number[] =>
     dateRangeYears({
       min: grid.props.min,
@@ -64,10 +73,13 @@ export function createRangeMenuModel(grid: DateRangePickerModel) {
     yearOpen,
     monthHost,
     yearHost,
+    monthFocused,
+    yearFocused,
     focusMonthButton,
     focusYearButton,
     showMonth,
     showYear,
+    closePanes,
     monthAvailable,
     years,
   }

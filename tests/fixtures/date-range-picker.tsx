@@ -55,11 +55,6 @@ function FixtureApp() {
           {caption('Inline', rangeStart(), rangeEnd())}
         </Text>
 
-        {/* The in-place menu panel hangs up to 320dp below its nav row; the
-            spacer keeps the modal trigger outside that panel so a press on it
-            lands on the trigger (the harness presses by geometry). */}
-        <View style={{ height: 340 }} />
-
         {/* The modal dialog with confirm + dismiss. */}
         <View
           role="button"

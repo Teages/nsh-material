@@ -16,7 +16,6 @@ import { Text, View } from 'nsh'
 import { Icon } from '../../foundation/icon'
 import { IconButton } from '../button'
 import { MODAL_NAV_ROW_HEIGHT } from '../date-picker'
-import { RangeMenus } from './menus'
 import { RangeMenuTriggers } from './nav-triggers'
 
 const HEADER_GAP = 4
@@ -66,7 +65,7 @@ export function RangeNav(props: {
           variant="standard"
           icon={chevron('back')}
           accessibilityLabel="Previous month"
-          disabled={m.atStart()}
+          disabled={m.atStart() || menu.monthOpen() || menu.yearOpen()}
           onPress={() => m.stepMonth(-1)}
           testID={m.props.testID
             ? `${m.props.testID}-prev`
@@ -78,14 +77,13 @@ export function RangeNav(props: {
           variant="standard"
           icon={chevron('forward')}
           accessibilityLabel="Next month"
-          disabled={m.atEnd()}
+          disabled={m.atEnd() || menu.monthOpen() || menu.yearOpen()}
           onPress={() => m.stepMonth(1)}
           testID={m.props.testID
             ? `${m.props.testID}-next`
             : undefined}
         />
       </View>
-      <RangeMenus model={m} menu={menu} />
     </View>
   )
 }

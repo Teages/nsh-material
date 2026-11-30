@@ -134,6 +134,7 @@ export interface DateRangePickerRangeSelectionTokenContract {
     readonly container: {
       /** The in-range band fill (secondary-container). */
       readonly color: StaticColor
+      /** The hub's row (`full`); the renderer draws the band as a rect — the endpoint circles round it. */
       readonly shape: CornerToken | 'full'
       readonly height: number
     }

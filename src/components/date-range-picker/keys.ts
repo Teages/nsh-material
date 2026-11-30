@@ -48,6 +48,14 @@ export function bindRangeKeys(grid: DateRangePickerModel, menu: DateRangeMenuMod
     grid.pressDay(iso)
   }
 
+  // Escape closes an open pane (the pane replaces the grid, so no overlay owns the key).
+  effect(() => {
+    if (!menu.monthOpen() && !menu.yearOpen())
+      return
+    const unbind = keymap.bind('escape', () => menu.closePanes(), { when: 'always' })
+    cleanup(unbind)
+  })
+
   // Bound only while a day holds the keyboard focus and no dropdown covers the grid (keymap is app-wide).
   effect(() => {
     if (!grid.gridFocused() || menu.monthOpen() || menu.yearOpen())

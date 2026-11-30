@@ -28,6 +28,7 @@ import { RangeGrid } from './grid'
 import { DateRangeHeadline } from './headline'
 import { bindRangeKeys } from './keys'
 import { createRangeMenuModel } from './menu-model'
+import { RangeMenuPane } from './menu-pane'
 import { createDateRangePickerModel } from './model'
 import { RangeNav } from './nav'
 import { DATE_RANGE_PICKER_TOKEN_NAME, DATE_RANGE_PICKER_TOKENS } from './tokens'
@@ -75,7 +76,9 @@ export function DateRangePicker(props: DateRangePickerProps) {
             />
           )}
       <RangeNav model={model} menu={menu} />
-      <RangeGrid model={model} />
+      {menu.monthOpen() || menu.yearOpen()
+        ? <RangeMenuPane model={model} menu={menu} />
+        : <RangeGrid model={model} />}
     </View>
   )
 }

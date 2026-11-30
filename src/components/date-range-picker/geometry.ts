@@ -1,6 +1,7 @@
 /**
  * The Date Range Picker's pure calendar math: the fixed six-week month grid and its week rows, the
- * year menu's range, and the day-press range state machine. Values in, values out.
+ * in-range band each row draws, the year menu's range, and the day-press range state machine. Values
+ * in, values out.
  *
  * References:
  * - .agents/skills/material-design/references/components/date-pickers/
@@ -50,6 +51,43 @@ export function daySlotWeeks(slots: DaySlot[]): DaySlot[][] {
     rows[rows.length - 1]!.push(slot)
   })
   return rows
+}
+
+/**
+ * One row's in-range band, in cell widths from the row's start — androidx's `drawRangeBackground`:
+ * the row that holds the start runs from that day's CENTRE (so the endpoint circle hides the band's
+ * square end), a row inside the range runs the whole row, and the row that holds the end stops at
+ * that day's centre. `null` = the row is outside the range.
+ */
+export interface RangeBand {
+  /** The band's left edge (0 = the row's start, 0.5 = the first cell's centre). */
+  left: number
+  /** The band's right edge (7 = the row's end, 6.5 = the last cell's centre). */
+  right: number
+}
+
+/** The band one week row draws between `start` and `end`, or `null` for a row outside it. */
+export function rangeBandForRow(input: {
+  week: DaySlot[]
+  start?: string
+  end?: string
+}): RangeBand | null {
+  const { week, start, end } = input
+  if (start === undefined || end === undefined)
+    return null
+  const startCol = week.findIndex(slot => slot?.iso === start)
+  const endCol = week.findIndex(slot => slot?.iso === end)
+  const inRange = week.some(slot => slot !== null && slot.iso > start && slot.iso < end)
+  if (startCol < 0 && endCol < 0 && !inRange)
+    return null
+  return {
+    left: startCol >= 0
+      ? startCol + 0.5
+      : 0,
+    right: endCol >= 0
+      ? endCol + 0.5
+      : GRID_COLUMNS,
+  }
 }
 
 // androidx DatePickerDefaults.YearRange = 1900..2100; min/max narrow it.

@@ -16,8 +16,6 @@ import { WEEKDAY_LETTERS, WEEKDAY_NAMES } from '../../foundation/calendar'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { DATE_RANGE_PICKER_TOKEN_NAME, DATE_RANGE_PICKER_TOKENS } from './tokens'
 
-const WEEKDAY_CELL = 40
-
 export function RangeWeekdays(props: { model: DateRangePickerModel }) {
   // nsh looks a context up once: bind the tokens in the body (the layer's own label row).
   const tokens = useCompTokens<DateRangePickerTokenContract>(
@@ -34,8 +32,8 @@ export function RangeWeekdays(props: { model: DateRangePickerModel }) {
           role="columnheader"
           accessibilityLabel={WEEKDAY_NAMES[(i + startWd()) % 7]}
           style={{
-            width: WEEKDAY_CELL,
-            height: WEEKDAY_CELL,
+            width: props.model.cellWidth(),
+            height: props.model.cellHeight(),
             alignItems: 'center',
             justifyContent: 'center',
           }}

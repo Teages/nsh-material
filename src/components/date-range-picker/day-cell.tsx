@@ -14,7 +14,7 @@ import type { DateRangePickerTokenContract } from './tokens'
 import { Text, View } from 'nsh'
 import { formatLongISO, isSelectableISO } from '../../foundation/calendar'
 import { createRipple } from '../../foundation/ripple'
-import { hitSlopForTarget, springTransition, stateLayerBackground } from '../../foundation/style'
+import { springTransition, stateLayerBackground } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token/read'
@@ -22,7 +22,8 @@ import { dateRangePickerColors, IS_ANDROID } from './data'
 import { DATE_RANGE_PICKER_TOKEN_NAME, DATE_RANGE_PICKER_TOKENS } from './tokens'
 
 /**
- * One day cell: the press host (ripple, state layers, disabled gating) and its selection visuals.
+ * One day cell: the 48dp press host (the grid's box) around its 40dp container circle, with the
+ * selection visuals, ripple and state layers.
  *
  * NOTE: a component, not an inline render, so its ripple instance survives a parent re-evaluation — a
  * fresh ripple per selection change would cut a running ink mid-press.
@@ -46,6 +47,9 @@ export function DayCell(props: {
   onBlur?: () => void
   /** The range state machine's accept path (DateRangePicker.pressDay). */
   onSelect: (iso: string) => void
+  /** The grid's cell box (the 48dp accessibility size the container circle is centred in). */
+  boxWidth: number
+  boxHeight: number
   testID?: string
 }) {
   const ripple = createRipple()
@@ -57,14 +61,6 @@ export function DayCell(props: {
 
   const cellSize = () => tokens.date.container.width()
   const cellHeight = () => tokens.date.container.height()
-
-  // 48dp target, vertical only: a symmetric slop would push into the flush neighbors.
-  const verticalSlop = (): { top: number, bottom: number } | undefined => {
-    const v = hitSlopForTarget(cellSize(), cellHeight())
-    return v === undefined
-      ? undefined
-      : { top: v, bottom: v }
-  }
 
   const startHit = () => props.iso === props.start
   const endHit = () => props.iso === props.end
@@ -126,7 +122,6 @@ export function DayCell(props: {
         : undefined}
       accessibilityLabel={label()}
       accessibilityState={{ selected: startHit() || endHit(), disabled: !enabled() }}
-      hitSlop={verticalSlop()}
       testID={props.testID}
       onTouchStart={(e) => {
         if (enabled())
@@ -139,52 +134,57 @@ export function DayCell(props: {
       onPressUp={ripple.touchProps.onPressUp}
       onLayout={ripple.touchProps.onLayout}
       android={ripple.android(inkLayer())}
-      style={[
-        {
+      style={{
+        width: props.boxWidth,
+        height: props.boxHeight,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <View
+        style={{
           width: cellSize(),
           height: cellHeight(),
-          alignItems: 'center',
-          justifyContent: 'center',
-          // Band cells clip square so the per-cell band tiles seamlessly; every other cell is the circle.
-          borderRadius: band()
-            ? 0
-            : cornerRadiusFrom(md, tokens.date.container.shape(), cellSize()),
+          borderRadius: cornerRadiusFrom(md, tokens.date.container.shape(), cellSize()),
           backgroundColor: colors().container ?? undefined,
           borderWidth:
             outlineColor() !== null
               ? tokens.date.today.container.outline.width()
               : 0,
           borderColor: outlineColor() ?? undefined,
+          alignItems: 'center',
+          justifyContent: 'center',
           transitionProperty: 'backgroundColor, borderColor',
           ...springTransition(springFrom(md, 'defaultEffects'), bezierFrom(md, 'standard')),
           overflow: 'hidden',
-        },
-      ]}
-      hoverStyle={{
-        backgroundColor: stateLayerBackground(
-          colors().container,
-          colors().layer,
-          tokens.date.hover.stateLayer.opacity(),
-        ),
-      }}
-      focusStyle={{
-        backgroundColor: stateLayerBackground(
-          colors().container,
-          colors().layer,
-          tokens.date.focus.stateLayer.opacity(),
-        ),
-      }}
-    >
-      {IS_ANDROID
-        ? null
-        : ripple.ink(inkLayer())}
-      <Text style={[
-        tokens.date.labelText.type(),
-        { color: colors().label },
-      ]}
+        }}
+        hoverStyle={{
+          backgroundColor: stateLayerBackground(
+            colors().container,
+            colors().layer,
+            tokens.date.hover.stateLayer.opacity(),
+          ),
+        }}
+        // The circle, not the 48dp box, carries the state layer (androidx's 40dp state layer).
+        focusWithinStyle={{
+          backgroundColor: stateLayerBackground(
+            colors().container,
+            colors().layer,
+            tokens.date.focus.stateLayer.opacity(),
+          ),
+        }}
       >
-        {props.day}
-      </Text>
+        {IS_ANDROID
+          ? null
+          : ripple.ink(inkLayer())}
+        <Text style={[
+          tokens.date.labelText.type(),
+          { color: colors().label },
+        ]}
+        >
+          {props.day}
+        </Text>
+      </View>
     </View>
   )
 }
