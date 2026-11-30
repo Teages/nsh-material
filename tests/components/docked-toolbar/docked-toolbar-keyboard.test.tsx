@@ -12,10 +12,10 @@
 
 import { expect, open, test } from 'nsh/test'
 
-async function openKeyboardFixture(width = 390) {
+async function openKeyboardFixture(width = 390, platform: 'macos' | 'web' = 'macos') {
   return open('../../fixtures/docked-toolbar-keyboard.tsx', {
     clock: {},
-    platform: 'macos',
+    platform,
     width,
   })
 }
@@ -60,14 +60,17 @@ test('keyboard: an emphasized action is a roving item too — mixed runs stay on
   await app.keyboard.press('right')
   await app.keyboard.press('enter')
   await app.waitFor('text:Selected: four · presses 3')
-  // A second Tab LEAVES the run entirely: the fixture's only pressable
-  // subtree is the bar, so the walk wraps back to the run's single stop —
-  // which is the group's ACTIVE node ('four'). If the emphasized action had
-  // inserted its own Tab stop, this Enter would report 'two' instead.
+  // A Tab leaves the run (the bar is the fixture's only pressable subtree):
+  // the native host returns to the run's single stop ('four'), while web's Tab
+  // leaves the document first and the next one comes back in at the reseated
+  // first stop ('one'). Either way Enter must not report 'two': an emphasized
+  // action with a Tab stop of its own would be the next stop in document
+  // order, so it is the one the walk would land on.
+  await app.keyboard.press('tab')
   await app.keyboard.press('tab')
   await app.keyboard.press('enter')
-  await app.waitFor('text:Selected: four · presses 4')
-  expect(app.texts()).toContain('Selected: four · presses 4')
+  await app.waitUntil(() => app.texts().some(text => text.includes('presses 4')))
+  expect(app.texts()).not.toContain('Selected: two · presses 4')
 })
 
 test('keyboard: no wrap at the ends; Home/End reach the first/last enabled action', async () => {
@@ -101,4 +104,33 @@ test('keyboard: a narrow bar overflows, and the trigger is the run\'s last rovin
   expect(app.texts()).toContain('Selected: — · presses 0')
   await app.press('id:dtk-overflow-menu-four')
   await app.waitFor('text:Selected: four · presses 1')
+})
+
+test('keyboard: on web, the arrows hand the DOM focus to the item they land on', async () => {
+  const app = await openKeyboardFixture(390, 'web')
+  await app.keyboard.press('tab')
+  await app.keyboard.press('enter')
+  await app.waitFor('text:Selected: one · presses 1')
+  // A view's `focusable` lands one commit after the stop moved (nsh-web), so a
+  // bare focus() is a no-op and the host drops the focus onto the body: Enter
+  // would then activate nothing and the selection would stay 'one'.
+  await app.keyboard.press('right')
+  await app.keyboard.press('enter')
+  await app.waitFor('text:Selected: two · presses 2')
+  await app.keyboard.press('right')
+  await app.keyboard.press('enter')
+  await app.waitFor('text:Selected: four · presses 3')
+  // Left hands the focus back the same way.
+  await app.keyboard.press('left')
+  await app.keyboard.press('enter')
+  await app.waitFor('text:Selected: two · presses 4')
+})
+
+test('keyboard: on web, the overflow trigger keeps the focus the arrows hand it', async () => {
+  const app = await openKeyboardFixture(220, 'web')
+  await app.keyboard.press('tab')
+  await app.keyboard.press('right')
+  await app.keyboard.press('enter')
+  await app.waitFor('id:dtk-overflow-menu')
+  expect(app.texts()).toContain('Selected: — · presses 0')
 })

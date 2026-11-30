@@ -9,7 +9,7 @@
  *   (FlexibleBottomAppBar, BottomAppBarDefaults)
  */
 
-import type { RovingFocus } from '../../foundation/roving-focus'
+import type { RovingFocus, RovingWebHandoff } from '../../foundation/roving-focus'
 import type { DockedToolbarModel } from './model'
 
 import { View } from 'nsh'
@@ -27,7 +27,12 @@ import {
  */
 const DIVIDER_HEIGHT = 24
 
-export function DockedToolbarRun(props: { model: DockedToolbarModel, roving: RovingFocus }) {
+export function DockedToolbarRun(props: {
+  model: DockedToolbarModel
+  roving: RovingFocus
+  /** The run's per-item wiring, with web's refocus after a stop moves. */
+  itemProps: RovingWebHandoff['itemProps']
+}) {
   const m = props.model
   const roving = props.roving
   const rowsData = () => m.rows().rows
@@ -77,6 +82,9 @@ export function DockedToolbarRun(props: { model: DockedToolbarModel, roving: Rov
           )
         }
         const rovingIndex = data.rovingIndex
+        const rovingItem = rovingIndex >= 0
+          ? props.itemProps(rovingIndex)
+          : undefined
         return (
           <DockedToolbarActionCell
             item={() => data.item}
@@ -91,15 +99,9 @@ export function DockedToolbarRun(props: { model: DockedToolbarModel, roving: Rov
             trailingSpace={() => rowTrailingSpace(index())}
             onItemLayout={m.props.onItemLayout}
             tabStop={() => rovingIndex >= 0 && roving.isStop(rovingIndex)}
-            itemRef={rovingIndex >= 0
-              ? roving.itemProps(rovingIndex).ref
-              : undefined}
-            itemOnFocus={rovingIndex >= 0
-              ? roving.itemProps(rovingIndex).onFocus
-              : undefined}
-            itemOnBlur={rovingIndex >= 0
-              ? roving.itemProps(rovingIndex).onBlur
-              : undefined}
+            itemRef={rovingItem?.ref}
+            itemOnFocus={rovingItem?.onFocus}
+            itemOnBlur={rovingItem?.onBlur}
           />
         )
       }}

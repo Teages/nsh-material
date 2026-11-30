@@ -26,7 +26,7 @@ import type { DockedToolbarProps } from './types'
 
 import { View } from 'nsh'
 import { noTransitionWhenReduced } from '../../foundation/motion'
-import { rovingFocus } from '../../foundation/roving-focus'
+import { rovingFocus, rovingWebHandoff } from '../../foundation/roving-focus'
 import { springTransition } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -97,6 +97,7 @@ export function DockedToolbar(props: DockedToolbarProps) {
       return props.disabledIds?.includes(member.item.id) ?? false
     },
   })
+  const handoff = rovingWebHandoff(roving)
 
   bindDockedToolbarScrollExit(model)
 
@@ -154,7 +155,11 @@ export function DockedToolbar(props: DockedToolbarProps) {
           {props.fab}
         </DockedToolbarFab>
       </If>
-      <DockedToolbarRun model={model} roving={roving} />
+      <DockedToolbarRun
+        model={model}
+        roving={roving}
+        itemProps={handoff.itemProps}
+      />
       {model.overflowing()
         ? (
             <DockedToolbarOverflow
@@ -167,9 +172,9 @@ export function DockedToolbar(props: DockedToolbarProps) {
               onPress={model.press}
               testID={`${props.testID ?? 'docked-toolbar'}-overflow`}
               tabStop={() => roving.isStop(model.rows().rovingCount)}
-              triggerRef={roving.itemProps(model.rows().rovingCount).ref}
-              triggerOnFocus={roving.itemProps(model.rows().rovingCount).onFocus}
-              triggerOnBlur={roving.itemProps(model.rows().rovingCount).onBlur}
+              triggerRef={handoff.itemProps(model.rows().rovingCount).ref}
+              triggerOnFocus={handoff.itemProps(model.rows().rovingCount).onFocus}
+              triggerOnBlur={handoff.itemProps(model.rows().rovingCount).onBlur}
             />
           )
         : null}
