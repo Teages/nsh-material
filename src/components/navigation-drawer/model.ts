@@ -23,7 +23,7 @@ import type {
   NavigationDrawerProps,
 } from './types'
 
-import { rovingFocus } from '../../foundation/roving-focus'
+import { rovingFocus, rovingWebHandoff } from '../../foundation/roving-focus'
 
 export function createNavigationDrawerModel(
   props: NavigationDrawerProps,
@@ -44,6 +44,8 @@ export function createNavigationDrawerModel(
     wrap: false,
     disabled: index => itemEntries()[index]?.disabled === true,
   })
+  // Web re-focuses the row the arrows moved the stop to: `focusable` lands one commit later.
+  const handoff = rovingWebHandoff(roving)
   /** This destination's index among the item entries. */
   const itemIndex = (item: NavigationDrawerItem) =>
     itemEntries().findIndex(entry => entry.id === item.id)
@@ -56,6 +58,8 @@ export function createNavigationDrawerModel(
     md,
     itemInset,
     roving,
+    /** The `ref`/`onFocus`/`onBlur` a row carries (the roving binding plus web's handoff). */
+    itemProps: handoff.itemProps,
     itemIndex,
     itemNodes,
   }

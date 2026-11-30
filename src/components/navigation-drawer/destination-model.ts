@@ -42,7 +42,7 @@ export function createNavigationDrawerDestinationModel(
   const item = () => entry() as NavigationDrawerItem
   /** This destination's index among the item entries. */
   const itemIndex = () => model.itemIndex(item())
-  const rovingItem = model.roving.itemProps(itemIndex())
+  const rovingItem = model.itemProps(itemIndex())
   const selected = () => model.props.value === item().id
   const disabled = () => item().disabled === true
   /** The row is ONE element, so the badge's text joins its name AFTER the destination. */

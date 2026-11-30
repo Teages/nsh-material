@@ -16,7 +16,8 @@
  * open-gating versus the standard dock ignoring it, the caller's anatomy slots
  * (headline, section label, divider, element icon, badge, the activeIcon pair)
  * and the roving group's keyboard channel (ONE Tab stop, arrows, disabled
- * skipped) with `badgeLabel` naming the row. The modal's prop combinations —
+ * skipped, and the web host's refocus after a stop change) with `badgeLabel`
+ * naming the row. The modal's prop combinations —
  * press routing with the sheet staying open and the scrim/Escape/drag
  * dismissal paths — are `./navigation-drawer-playground.test.tsx`'s. Painted
  * pixels are `screenshots/`'s to show, not asserted.
@@ -111,4 +112,20 @@ test('roving + channels: ONE Tab stop, Up/Down between destinations (disabled sk
   // sink (none of beta/gamma/delta are separate stops).
   await app.keyboard.press('tab')
   await app.waitFor('text:roving: delta · focus after')
+})
+
+test('web handoff: an arrow moves the DOM focus with the ring, so Enter activates the destination it reached', async () => {
+  // The web host drops the keyboard focus onto the body when the row the stop
+  // moved to has not taken `focusable` yet (`foundation/roving-focus.ts`,
+  // `TODO(nsh-web)`), and Enter then reaches nothing. Only the web host shows
+  // it: `nsh test tests/components/navigation-drawer/navigation-drawer.test.tsx
+  // --target web` leaves the sink at `alpha · focus before` without the
+  // group's `rovingWebHandoff`, and reaches `beta` with it; headless, where
+  // this suite runs, there is no host focus to drop either way.
+  const app = await open('../../fixtures/navigation-drawer.tsx', { clock: {}, platform: 'macos' })
+  await app.press('id:dx-roving-focus-before')
+  await app.keyboard.press('tab')
+  await app.keyboard.press('down')
+  await app.keyboard.press('enter')
+  await app.waitFor('text:roving: beta · focus before')
 })
