@@ -41,7 +41,7 @@ export function createFloatingToolbarModel(
   // nsh looks a context up once: the caller binds `tokens` and the theme in the component body, so
   // the model takes them as arguments rather than looking anything up itself.
   // Without `maxSize` the overflow input is the measured frame; a host that pins
-  // it keeps the budget stable while rows hide.
+  // it keeps the budget stable while rows hide. `measureMain` is the only writer.
   const measuredMain = signal(0)
   const availableMain = () => props.maxSize ?? measuredMain()
   /** Caller slots' and the FAB's measured main-axis sizes, reserved in the overflow budget. */
@@ -100,6 +100,17 @@ export function createFloatingToolbarModel(
       : props.items.find(item => item.id === props.collapseAction)
   const collapseActive = () => collapsed() && collapseItem() !== undefined
   /**
+   * The pill's own measured main-axis frame, the overflow budget's input when the
+   * caller pins no `maxSize`. A collapsed pill frames the survivor alone, so the
+   * frame it reports is not the run the budget fits into: taking it fits 0 actions
+   * (64dp) and the restored run can never grow back out of it, because the frame the
+   * budget reads is the frame the budget renders. The last uncollapsed frame stands.
+   */
+  const measureMain = (main: number) => {
+    if (!collapseActive())
+      measuredMain.set(main)
+  }
+  /**
    * The actions in the run. Collapse keeps the survivor in THIS list (same Each,
    * same key) so the leaving actions unmount instead of a copy fading in beside them.
    */
@@ -132,7 +143,7 @@ export function createFloatingToolbarModel(
 
   return {
     props,
-    measuredMain,
+    measureMain,
     leadingMain,
     trailingMain,
     contentMain,

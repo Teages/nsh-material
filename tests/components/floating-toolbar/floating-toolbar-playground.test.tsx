@@ -37,7 +37,7 @@ type Direction = 'horizontal' | 'vertical'
 
 function openFloating(
   params: Record<string, unknown> = {},
-  options: { platform?: Platform } = {},
+  options: { platform?: Platform, width?: number } = {},
 ) {
   return openPlayground('toolbars', { component: 'floating', ...params }, options)
 }
@@ -212,6 +212,46 @@ test('collapse: a growing offset keeps only the caller-named action, a shrinking
   expect(reported(app, 'onChange')).toEqual(['star'])
   await app.drag('id:knob-scrollOffset', { x: -120 })
   await app.waitUntil(() => MANY.every(id => app.shows(`id:subject-${id}`)))
+})
+
+test('collapse: the restored run is the width the pill had before it, not the survivor\'s', async () => {
+  // The overflow budget is the pill's own measured frame here (no `maxSize`), so
+  // a measurement taken while the collapse holds the survivor alone would fit
+  // zero actions — and the pill, hugging the items it renders, could never grow
+  // back out of it. Both item sets and both axes: the collapsed frame is the
+  // survivor alone on the pill's main axis whichever it is.
+  for (const direction of ['horizontal', 'vertical'] as Direction[]) {
+    for (const items of ['few', 'many'] as const) {
+      const all = items === 'few'
+        ? FEW
+        : MANY
+      const app = await openFloating({
+        direction,
+        items,
+        overflow: 'menu',
+        scrollBehavior: 'collapse',
+        collapseAction: 'photos',
+      }, { width: 1280 })
+      expect(all.every(id => app.shows(`id:subject-${id}`))).toBe(true)
+      expect(reported(app, 'onOverflowChange')).toEqual([
+        { visible: all.length, hidden: 0, overflow: false },
+      ])
+      await app.press('id:expand')
+      await app.waitFor('id:panel')
+      await app.drag('id:knob-scrollOffset', { x: 60 })
+      await app.waitUntil(() => all.filter(id => app.shows(`id:subject-${id}`)).length === 1)
+      expect(app.shows('id:subject-photos')).toBe(true)
+      await app.drag('id:knob-scrollOffset', { x: -120 })
+      await app.wait(1200)
+      // Restored: every action back, no overflow trigger, and no spurious
+      // "nothing fits" report from the collapsed frame.
+      expect(all.every(id => app.shows(`id:subject-${id}`))).toBe(true)
+      expect(app.shows('id:subject-overflow-button')).toBe(false)
+      expect(reported(app, 'onOverflowChange')).toEqual([
+        { visible: all.length, hidden: 0, overflow: false },
+      ])
+    }
+  }
 })
 
 test('platform branches: android (ripple) and web (state layer) press every action', async () => {

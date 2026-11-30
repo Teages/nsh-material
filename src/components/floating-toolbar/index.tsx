@@ -121,7 +121,7 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
         testID={props.testID}
         class={props.class}
         onLayout={({ bounds }) => {
-          model.measuredMain.set(model.horiz()
+          model.measureMain(model.horiz()
             ? bounds.size.width
             : bounds.size.height)
           props.onLayout?.({ bounds })
