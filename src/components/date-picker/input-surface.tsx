@@ -17,6 +17,7 @@ import type { DatePickerInputDialogProps } from './types'
 
 import { cleanup, effect, Keyboard, keymap, setAccessibilityFocus, signal, View } from 'nsh'
 import { formatLongISO, normalizeISO } from '../../foundation/calendar'
+import { ModalSurface } from '../../foundation/modal-surface'
 import { createCentredModalTransition } from '../../foundation/modal-transition'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -71,6 +72,8 @@ export function InputSurface(props: InputDialogSurfaceProps) {
   }
 
   const dismiss = () => {
+    if (!props.open)
+      return
     Keyboard.dismiss()
     props.onDismiss?.()
   }
@@ -93,18 +96,7 @@ export function InputSurface(props: InputDialogSurfaceProps) {
   })
 
   return (
-    // The dialog stage (the audited Dialog shape): the scrim is the card's hidden SIBLING.
-    <View
-      style={{
-        position: 'absolute',
-        left: 0,
-        top: 0,
-        right: 0,
-        bottom: 0,
-        zIndex: 50,
-        justifyContent: 'center',
-      }}
-    >
+    <ModalSurface open onDismissAttempt={dismiss}>
       {/* The scrim: a backdrop hidden from assistive tech and the Tab order (the Dialog ruling). */}
       <View
         testID={props.testID
@@ -188,6 +180,6 @@ export function InputSurface(props: InputDialogSurfaceProps) {
           paddingBottom={12}
         />
       </View>
-    </View>
+    </ModalSurface>
   )
 }

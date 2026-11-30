@@ -15,6 +15,7 @@ import type { DatePickerTokenContract } from './tokens'
 import type { DatePickerDialogProps } from './types'
 
 import { View } from 'nsh'
+import { ModalSurface } from '../../foundation/modal-surface'
 import { createCentredModalTransition } from '../../foundation/modal-transition'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -46,20 +47,7 @@ export function CalendarSurface(props: DialogSurfaceProps) {
   const model = createCalendarDraftModel(props)
 
   return (
-    // The dialog stage (the audited Dialog shape): the scrim is the card's SIBLING, so a press in the
-    // card never reaches the dismiss target — and the card must not be pressable, because a pressable
-    // view is one accessibility element on iOS and would swallow the calendar.
-    <View
-      style={{
-        position: 'absolute',
-        left: 0,
-        top: 0,
-        right: 0,
-        bottom: 0,
-        zIndex: 50,
-        justifyContent: 'center',
-      }}
-    >
+    <ModalSurface open onDismissAttempt={model.dismiss}>
       {/* The scrim: a backdrop, not a control — it takes the outside press and stays hidden from
           assistive tech and the Tab order (the Dialog ruling). */}
       <View
@@ -178,6 +166,6 @@ export function CalendarSurface(props: DialogSurfaceProps) {
           inset={GRID_HORIZONTAL_PADDING}
         />
       </View>
-    </View>
+    </ModalSurface>
   )
 }

@@ -92,6 +92,8 @@ export function createCalendarDraftModel(
   }
 
   const dismiss = () => {
+    if (!props.open)
+      return
     Keyboard.dismiss()
     props.onDismiss?.()
   }

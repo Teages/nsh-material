@@ -190,14 +190,12 @@ test('dialog: a boundary update that invalidates the draft disables confirm', as
   const app = await open('./fixtures/library.tsx', {
     clock: { time: JUNE_15_2025 },
   })
-  await app.press('id:fx-datedialog-open')
+  await app.press('id:fx-datedialog-tighten')
   await app.waitFor('id:fx-datedialog')
   await app.press('id:fx-datedialog-picker-day-2025-06-15')
   await app.waitFor('text:June 15, 2025')
-  // Tighten min to 2025-08-01 while the dialog is open (the knob floats
-  // above the z-50 scrim): the dialog grid clamps to August 2025 and the
-  // June draft is now out of range.
-  await app.press('id:fx-datedialog-tighten')
+  // The caller tightens the limit while the modal owns pointer input.
+  await app.clock!.runFor(3000)
   await app.waitFor('id:fx-datedialog-picker-month >> text:August')
   expect(app.shows('id:fx-datedialog-picker-year >> text:2025')).toBe(true)
   // The draft is kept (still shown, NOT committed).

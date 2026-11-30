@@ -1315,12 +1315,6 @@ export function FixtureApp() {
         />
       </If>
 
-      {/* Always-on-top test cluster (z above the z-50 dialog scrim): the
-          committed caption must stay READABLE while the dialog is open, and
-          the tighten knob must stay PRESSABLE after a draft exists (it
-          re-renders the open dialog with a min that forbids that draft).
-          Floating over the page when no overlay is open is fine here — this
-          is a test fixture, not a showcase page. */}
       <View class="absolute left-2 top-2 z-[60]">
         <Text testID="fx-datedialog-caption">{captionD()}</Text>
         <Text testID="fx-dateinput-caption">{`Committed: ${committedI() ?? 'none'}`}</Text>
@@ -1329,13 +1323,15 @@ export function FixtureApp() {
         <Button
           variant="outlined"
           size="sm"
-          label="Tighten"
+          label="Open with changing limit"
           testID="fx-datedialog-tighten"
-          onPress={() => minD.set('2025-08-01')}
+          onPress={() => {
+            dialogOpenD.set(true)
+            setTimeout(() => minD.set('2025-08-01'), 3000)
+          }}
         />
       </View>
-      {/* The time dialog's while-open caption and knobs (z above the scrim,
-          the same pattern as the date cluster): the clock flip re-seeds the
+      {/* The time dialog's while-open caption and knobs: the clock flip re-seeds the
           inner input mid-edit; the seed knob changes the COMMITTED value
           behind a closed dialog (the open draft must not follow it). Both
           are raw pressable Views with focusable={false} — Button has no
