@@ -36,6 +36,22 @@ export function contentPadding(hasIcons: boolean): number {
 }
 
 /**
+ * How far into the content box the input text starts: the leading icon and the prefix, each then
+ * its gap. The resting label starts there too — guidelines.md "Label text": label text is aligned
+ * with the input text — while the floated label returns to the content padding, where the notch is
+ * cut. An absent slot costs nothing; an unmeasured one (0) is the prefix's first frame.
+ */
+export function inputTextStart(
+  leadingIconWidth: number | undefined,
+  prefixWidth: number | undefined,
+): number {
+  const slot = (width: number | undefined) => width === undefined
+    ? 0
+    : width + ICON_TEXT_GAP
+  return slot(leadingIconWidth) + slot(prefixWidth)
+}
+
+/**
  * The outlined border path: the four per-corner arcs plus the label gap, drawn from the inset the
  * stroke centre sits at.
  */

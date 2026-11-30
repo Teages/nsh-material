@@ -39,6 +39,8 @@ export function createTextFieldModel(
   const hovered = signal(false)
   // The measured label width sizes the outlined notch (androidx measures it for its cutout too).
   const labelWidth = signal(0)
+  // The measured prefix width: the resting label starts after it, where the input text does.
+  const prefixWidth = signal(0)
 
   // Floating = focused or populated: focus shows the populated form.
   const floating = () => focused() || props.value !== ''
@@ -139,6 +141,7 @@ export function createTextFieldModel(
     focused,
     hovered,
     labelWidth,
+    prefixWidth,
     floating,
     outlined,
     variant,

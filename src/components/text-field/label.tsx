@@ -12,6 +12,7 @@
 import type { TextFieldModel } from './model'
 
 import { Text, View } from 'nsh'
+import { inputTextStart } from './layout'
 
 export function TextFieldLabel(props: { model: TextFieldModel }) {
   const m = props.model
@@ -23,21 +24,44 @@ export function TextFieldLabel(props: { model: TextFieldModel }) {
     lineHeight: m.colors().labelPopulatedLineHeight,
   })
 
+  // Where the input text starts: past the leading icon and the prefix. The resting label starts
+  // there too, so the two are aligned and never overlap.
+  const restOffset = () => inputTextStart(
+    m.props.leadingIcon !== undefined
+      ? m.colors().leadingIconSize
+      : undefined,
+    m.props.prefix != null
+      ? m.prefixWidth()
+      : undefined,
+  )
+
   // The label stays in the tree so it can animate both ways; it must not take presses, and
-  // transform-origin top left anchors its leading edge while floating.
+  // transform-origin top left anchors its leading edge while floating. The box keeps the resting
+  // start in layout, and the float slides the paint back to the content padding in the one
+  // transform channel the spring drives.
   return (
     <View
       // The Input already carries the label as its name; exposing this Text made screen
       // readers stop on the label and then on the field with the same words.
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
+      testID={m.props.testID != null
+        ? `${m.props.testID}-label`
+        : undefined}
       style={{
         pointerEvents: 'none',
         zIndex: 1,
         height: m.colors().labelPopulatedLineHeight,
         opacity: 1,
+        marginLeft: restOffset(),
         transformOrigin: 'top left',
         transform: [
+          {
+            translateX: m.t.interpolate({
+              inputRange: [0, 1],
+              outputRange: [0, -restOffset()],
+            }),
+          },
           { translateY: m.labelShift },
           { scale: m.labelScale },
         ],

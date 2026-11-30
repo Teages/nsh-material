@@ -69,6 +69,7 @@ export function TextFieldRow(props: { model: TextFieldModel }) {
         ? (
             <Text
               accessibilityLabel={m.props.prefixLabel}
+              onLayout={({ bounds: b }) => m.prefixWidth.set(b.size.width)}
               style={[
                 m.colors().inputType,
                 { color: m.colors().prefix, flexShrink: 0 },

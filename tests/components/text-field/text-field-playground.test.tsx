@@ -7,8 +7,9 @@
  * is the component's: the edit each variant reports, the error group (icon,
  * spoken name, the alert on the supporting text) and that it still edits, the
  * `disabled`/`readOnly` gates, the uncapped counter, the multiline entry, the
- * accessible name a label leaves, the secure field's visibility toggle and the
- * platform branches. The playground's own wiring is
+ * accessible name a label leaves, the resting label's start (aligned with the
+ * input text past a leading icon and a prefix), the secure field's visibility
+ * toggle and the platform branches. The playground's own wiring is
  * `playgrounds/text-fields/text-fields.test.tsx`'s.
  */
 
@@ -35,6 +36,82 @@ function lastEdit(app: App): unknown {
   const all = edits(app)
   return all[all.length - 1]
 }
+
+/**
+ * Where the resting label's box starts against the input cell's, in the root's
+ * points. The prefix width arrives from an onLayout pass, so the frame is
+ * stepped until the box settles (a measured field converges in one frame).
+ */
+async function restingStarts(app: App, id: string): Promise<{ label: number, input: number }> {
+  const read = () => ({
+    label: app.layout(`id:${id}-label`)?.x,
+    input: app.layout(`id:${id}-input`)?.x,
+  })
+  let seen = read()
+  for (let frame = 0; frame < 20 && seen.label !== seen.input; frame++) {
+    await app.wait(16)
+    seen = read()
+  }
+  return { label: seen.label!, input: seen.input! }
+}
+
+test('the resting label starts where the input text does, past a leading icon and a prefix', async () => {
+  // guidelines.md "Label text": "Label text should be aligned with the input text";
+  // specs.md measures that start as 12dp padding + 24dp icon + 16dp gap beside an
+  // icon, and as the prefix's own width when there is one. The float is a
+  // transform, so the box keeps the resting start either way and the notch is
+  // still cut at the content padding.
+  for (const variant of VARIANTS) {
+    const plain = await openTextFields({ variant, label: 'Email' })
+    const idle = await restingStarts(plain, 'subject')
+    expect(idle.label).toBe(idle.input)
+
+    const icons = await openTextFields({ view: 'leading-icon', variant })
+    const field = (name: string) => icons.layout(`id:subject-${name}-field`)!.x
+    const none = await restingStarts(icons, 'subject-none')
+    const search = await restingStarts(icons, 'subject-search')
+    const mail = await restingStarts(icons, 'subject-mail')
+    for (const run of [none, search, mail])
+      expect(run.label).toBe(run.input)
+    // The icon row starts the label 12 + 24 + 16 past the container's leading
+    // edge, the no-icon row 16 (the hub's padding table).
+    expect(search.label - field('search')).toBe(52)
+    expect(none.label - field('none')).toBe(16)
+    expect(mail.label - field('mail')).toBe(52)
+  }
+
+  // A live flip on the mounted field moves the label with the icon — the read
+  // follows the prop, it is not a value taken at mount.
+  const app = await openTextFields({ label: 'Search' })
+  await restingStarts(app, 'subject')
+  await app.press('id:expand')
+  await app.waitFor('id:panel')
+  await app.press('id:knob-leadingIcon-search')
+  const flipped = await restingStarts(app, 'subject')
+  expect(flipped.label).toBe(flipped.input)
+  expect(flipped.label - app.layout('id:subject-field')!.x).toBe(52)
+})
+
+test('a prefix: the label starts past the measured prefix glyph, in both schemes', async () => {
+  for (const scheme of ['light', 'dark'] as const) {
+    const app = await openTextFields({ view: 'prefix', scheme })
+    // The example sweeps '$' (slug 0) and '€' (slug 1) with the label held at 'Rent'.
+    for (const [slug, glyph] of [
+      ['0', '$'],
+      ['1', '€'],
+    ] as const) {
+      const run = await restingStarts(app, `subject-${slug}`)
+      expect(run.label).toBe(run.input)
+      const prefix = app.layout(`id:subject-${slug} >> text:${glyph}`)!
+      expect(run.label).toBeGreaterThan(prefix.x + prefix.width)
+    }
+  }
+
+  // The connected group's Amount row (prefix '$') takes the same start.
+  const connected = await openTextFields({ view: 'connected-fields' })
+  const amount = await restingStarts(connected, 'subject-amount-currency-first')
+  expect(amount.label).toBe(amount.input)
+})
 
 test('typing: every variant echoes the edit it reports, appending to a seeded value', async () => {
   for (const variant of VARIANTS) {
