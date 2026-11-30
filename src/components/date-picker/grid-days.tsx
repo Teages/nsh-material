@@ -92,7 +92,7 @@ export function GridDays(props: { model: PickerGridModel }) {
                   onChange={m.props.onChange}
                   tabStop={m.activeISO() === slot.iso}
                   ref={(node) => {
-                    m.nodes[slot.iso] = node
+                    m.recordCell(slot.iso, node)
                     if (m.pendingFocus() === slot.iso) {
                       m.pendingFocus.set(undefined)
                       node.focus()

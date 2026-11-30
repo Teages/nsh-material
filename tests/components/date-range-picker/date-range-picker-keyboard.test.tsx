@@ -95,3 +95,22 @@ test('keyboard: Shift+Y focuses the year dropdown trigger', async () => {
   await app.keyboard.press('escape')
   await app.waitFor('id:fx-range-inline-year-menu', { state: 'gone' })
 })
+
+// The focus only exists on a real web page: a `focus()` on a ref whose cell the grid already replaced
+// leaves the DOM focus on BODY there, which blurs the grid and unbinds the key table; headless nsh does
+// not model that drop. Repro: `nsh test tests/components/date-range-picker/
+// date-range-picker-keyboard.test.tsx --filter "keyboard: a visited month" --target web`.
+test('keyboard: a visited month takes the focus back and keeps its keys', async () => {
+  const app = await openFixture()
+  // The inline grid's single day stop: month, year, previous, next, then the active day (June 1 2025).
+  for (let i = 0; i < 5; i++) await app.keyboard.press('tab')
+  // Two month-grids the picker had not rendered yet: the focus follows the active day.
+  await app.keyboard.press('shift+pageup')
+  await app.keyboard.press('shift+pageup')
+  // Back to June 2024, which the first Shift+Page Up already rendered (2023 → 2024).
+  await app.keyboard.press('shift+pagedown')
+  expect(app.texts()).toContain('2024')
+  // The keys still reach the calendar: Enter starts a range at the active day.
+  await app.keyboard.press('enter')
+  await app.waitFor('text:Inline: 2024-06-01 → none')
+})

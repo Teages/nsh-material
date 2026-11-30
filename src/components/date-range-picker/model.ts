@@ -110,7 +110,18 @@ export function createDateRangePickerModel(
   const activeISO = signal<string | undefined>(seedActive())
   const gridFocused = signal(false)
   const pendingFocus = signal<string | undefined>(undefined)
+  // The shown month's day cells by ISO; see the date picker's `grid-model.recordCell` — a ref recorded
+  // under another shown month names an unmounted node and cannot take the DOM focus.
   const nodes: Record<string, ViewRef | undefined> = {}
+  let nodesMonth: number | undefined
+  const recordCell = (iso: string, node: ViewRef) => {
+    const month = untracked(shownIndex)
+    if (month !== nodesMonth) {
+      for (const key of Object.keys(nodes)) delete nodes[key]
+      nodesMonth = month
+    }
+    nodes[iso] = node
+  }
   let lastActiveKey = ''
 
   // Follow external changes while the focus is outside the grid; a cross-month arrow keeps its day.
@@ -136,7 +147,7 @@ export function createDateRangePickerModel(
 
   const focusISO = (iso: string) => {
     const node = nodes[iso]
-    if (node !== undefined) {
+    if (node !== undefined && nodesMonth === shownIndex()) {
       node.focus()
       return
     }
@@ -178,7 +189,7 @@ export function createDateRangePickerModel(
     activeISO,
     gridFocused,
     pendingFocus,
-    nodes,
+    recordCell,
     focusISO,
     showIndexAt,
     pressDay,

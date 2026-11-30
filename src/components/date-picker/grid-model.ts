@@ -1,7 +1,7 @@
 /**
  * Date Picker's month-grid model: the shown month, the active day, the grid's focus flags, the nav
- * reads and the nodes the layers ref. Every member is a closure over the same props and token reads;
- * placement math stays out.
+ * reads and the cell refs the day grid records. Every member is a closure over the same props and
+ * token reads; placement math stays out.
  *
  * References:
  * - .agents/skills/material-design/references/components/date-pickers/
@@ -105,7 +105,20 @@ export function createPickerGridModel(
   const activeISO = signal<string | undefined>(seedActive())
   const gridFocused = signal(false)
   const pendingFocus = signal<string | undefined>(undefined)
+  // The shown month's day cells by ISO. A ref is only good for the grid render that recorded it: a
+  // shown-month change replaces every cell, so a ref kept from an earlier visit names an unmounted
+  // node, and focusing it drops the DOM focus to BODY on the web — the grid blurs and its key table
+  // goes with it. `nodesMonth` is the shown index the record belongs to.
   const nodes: Record<string, ViewRef | undefined> = {}
+  let nodesMonth: number | undefined
+  const recordCell = (iso: string, node: ViewRef) => {
+    const month = untracked(shownIndex)
+    if (month !== nodesMonth) {
+      for (const key of Object.keys(nodes)) delete nodes[key]
+      nodesMonth = month
+    }
+    nodes[iso] = node
+  }
   let lastActiveKey = ''
 
   // Follow external changes while the focus is outside the grid; inside, the user's keys own the day.
@@ -130,10 +143,12 @@ export function createPickerGridModel(
 
   const focusISO = (iso: string) => {
     const node = nodes[iso]
-    if (node !== undefined) {
+    if (node !== undefined && nodesMonth === shownIndex()) {
       node.focus()
       return
     }
+    // A cell of the shown month that is not mounted yet (a new month) takes the focus from its own ref
+    // callback; a recorded ref from another month is never trusted.
     pendingFocus.set(iso)
   }
 
@@ -180,7 +195,7 @@ export function createPickerGridModel(
     activeISO,
     gridFocused,
     pendingFocus,
-    nodes,
+    recordCell,
     focusISO,
     showIndex,
     stepMonth,

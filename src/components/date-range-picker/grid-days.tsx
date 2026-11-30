@@ -65,7 +65,7 @@ export function RangeDays(props: { model: DateRangePickerModel }) {
                       disabledDates={m.props.disabledDates}
                       tabStop={m.activeISO() === slot.iso}
                       ref={(node) => {
-                        m.nodes[slot.iso] = node
+                        m.recordCell(slot.iso, node)
                         if (m.pendingFocus() === slot.iso) {
                           m.pendingFocus.set(undefined)
                           node.focus()
