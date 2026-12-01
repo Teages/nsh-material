@@ -67,7 +67,7 @@ export const entry = {
     {
       id: 'trailing-icon',
       title: 'Trailing icon',
-      description: 'An error field without a trailing icon draws the error glyph.',
+      description: 'The Email field without a trailing icon and with each of the preset glyphs.',
       source: 'spec',
       knob: 'trailingIcon',
       set: { label: 'Email', value: 'ada@' },
