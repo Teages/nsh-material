@@ -165,3 +165,12 @@ test('token definitions: the threshold is an addressable comp.pullToRefresh row'
     (PULL_TO_REFRESH_TOKENS as { threshold: number }).threshold,
   ).toBe(80)
 })
+
+test('Enter refreshes the focused scroll area once while it is idle', async () => {
+  const app = await open('../../fixtures/pull-to-refresh.tsx', { clock: {}, platform: 'web' })
+  await app.keyboard.press('tab')
+  await app.keyboard.press('enter')
+  await app.waitFor('role:progressbar[Refreshing inbox]')
+  await app.keyboard.press('enter')
+  expect(app.texts()).toContain('custom:1 refreshing:yes')
+})

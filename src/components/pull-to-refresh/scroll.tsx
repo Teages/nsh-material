@@ -9,16 +9,31 @@
 import type { ScrollEvent } from 'nsh'
 import type { PullToRefreshModel } from './model'
 
-import { Scroll, View } from 'nsh'
+import { cleanup, effect, keymap, Scroll, signal, View } from 'nsh'
 
 export function PullToRefreshScroll(props: { model: PullToRefreshModel }) {
   const m = props.model
+  const focused = signal(false)
+  const keyboardRefresh = () => m.props.focusable !== false && m.canRefresh()
+  effect(() => {
+    if (focused() && keyboardRefresh())
+      cleanup(keymap.bind('enter', m.handleRefresh))
+  })
   return (
     <Scroll
       testID={m.props.testID !== undefined
         ? `${m.props.testID}-scroll`
         : undefined}
       horizontal={m.props.horizontal}
+      focusable={m.props.focusable ?? (m.props.onRefresh !== undefined && !m.props.disabled)}
+      onFocus={() => {
+        focused.set(true)
+        m.props.onFocus?.()
+      }}
+      onBlur={() => {
+        focused.set(false)
+        m.props.onBlur?.()
+      }}
       scrollable={m.props.disabled === true
         ? false
         : m.props.scrollable}
@@ -44,7 +59,9 @@ export function PullToRefreshScroll(props: { model: PullToRefreshModel }) {
       scrollValue={m.props.scrollValue}
       // The gesture is the primary path; AT users get the same trigger through the actions rotor.
       accessibilityHint={m.canRefresh()
-        ? 'Pull down to refresh'
+        ? (keyboardRefresh()
+            ? 'Pull down or press Enter to refresh'
+            : 'Pull down to refresh')
         : undefined}
       accessibilityState={m.props.refreshing
         ? { busy: true }
