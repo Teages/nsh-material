@@ -962,3 +962,18 @@ test('header show-all arrow: the first Tab stop opens the caller\'s all-items pa
   expect(app.texts()).toContain('Browse')
   expect(app.shows('id:hc-show-all-arrow')).toBe(false)
 })
+
+test('Tab keeps each successive enabled carousel item reachable, including off-screen items', async () => {
+  const app = await open('../../fixtures/carousel-keyboard.tsx', { platform: 'web', width: 420, clock: {} })
+  for (const index of [0, 1, 3, 4, 5]) {
+    await app.keyboard.press('tab')
+    await app.waitUntil(() => app.texts().some(text => text.startsWith('index ') && text.includes(`focus ${index} `)))
+  }
+  await app.keyboard.press('shift+tab')
+  await app.waitUntil(() => app.texts().some(text => text.startsWith('index ') && text.includes('focus 4 ')))
+  await app.keyboard.press('tab')
+  await app.waitUntil(() => app.texts().some(text => text.startsWith('index ') && text.includes('focus 5 ')))
+  await app.keyboard.press('tab')
+  await app.keyboard.press('enter')
+  await app.waitFor('text:After carousel activated')
+})

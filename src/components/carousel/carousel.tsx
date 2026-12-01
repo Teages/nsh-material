@@ -120,64 +120,52 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
                   verticalPadding: CAROUSEL_DEFAULTS.verticalPadding,
                 })}
               >
-                {props.items.map((item, index) => {
-                  const current = model.geometry()
-                  const width = model.frameWidth(current, index)
-                  const colors = model.colors()
-                  const label = props.itemLabel
-                    ? props.itemLabel(item, index)
-                    : `Item ${index + 1}`
-                  const outlined
-                    = props.outlinedItems === true
-                      || (typeof props.outlinedItems === 'function'
-                        && props.outlinedItems(item, index))
-                  const disabled
-                    = props.disabledItems?.(item, index) === true
-                  return (
+                {/* Keep the focus hosts mounted while their frames morph with the scroll position. */}
+                <Each of={props.items} key="index">
+                  {(item, index) => (
                     <CarouselItemFrame
-                      index={index}
+                      index={index()}
                       count={props.items.length}
-                      item={item}
-                      label={`${label}, ${index + 1} of ${props.items.length}`}
-                      width={width}
-                      slotWidth={current.morphing
-                        ? current.slotWidth
-                        : width}
-                      translate={model.translates()[index]}
+                      item={item()}
+                      label={`${props.itemLabel?.(item(), index()) ?? `Item ${index() + 1}`}, ${index() + 1} of ${props.items.length}`}
+                      width={model.frameWidth(model.geometry(), index())}
+                      slotWidth={model.geometry().morphing
+                        ? model.geometry().slotWidth
+                        : model.frameWidth(model.geometry(), index())}
+                      translate={model.translates()[index()]}
                       height={model.itemHeight()}
                       selected={() => model.selectedIndex()}
-                      colors={colors}
-                      outlined={outlined}
-                      disabled={disabled}
-                      parallax={model.parallaxes()[index]}
-                      alpha={model.alphaAt(current, index)}
+                      colors={model.colors()}
+                      outlined={props.outlinedItems === true
+                        || (typeof props.outlinedItems === 'function' && props.outlinedItems(item(), index()))}
+                      disabled={props.disabledItems?.(item(), index()) === true}
+                      parallax={model.parallaxes()[index()]}
+                      alpha={model.alphaAt(model.geometry(), index())}
                       renderItem={
                         props.renderItem as (
                           item: unknown,
                           ctx: CarouselItemContext,
                         ) => JSX.Element
                       }
-                      onPress={() => model.pressItem(item, index)}
+                      onPress={() => model.pressItem(item(), index())}
                       nodeRef={(node) => {
-                        model.itemNodes[index] = node
+                        model.itemNodes[index()] = node
                       }}
                       onFocus={() => {
                         model.focusInside.set(true)
-                        model.focusedIndex.set(index)
-                        props.onItemFocus?.(index)
+                        model.focusedIndex.set(index())
+                        props.onItemFocus?.(index())
                       }}
                       onBlur={() => {
                         model.focusInside.set(false)
                         props.onItemFocus?.(undefined)
                       }}
-                      testID={
-                        props.testID != null
-                          ? `${props.testID}-item-${index}`
-                          : undefined
-                      }
+                      testID={props.testID != null
+                        ? `${props.testID}-item-${index()}`
+                        : undefined}
                     />
-                  )
-                })}
+                  )}
+                </Each>
               </View>
             </Scroll>
           </View>

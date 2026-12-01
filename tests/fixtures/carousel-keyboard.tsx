@@ -8,7 +8,7 @@
  */
 
 import { mount, signal, Text, View } from 'nsh'
-import { Carousel } from '../../src/index'
+import { Button, Carousel } from '../../src/index'
 import { BaselineTheme } from './test-theme'
 
 const ITEMS = [
@@ -24,6 +24,7 @@ function KeyboardCarousel() {
   const index = signal(0)
   const pressed = signal(-1)
   const focus = signal(-1)
+  const nextPressed = signal(false)
   const widths = signal<number[]>([])
   return (
     <View class="flex-col gap-3 p-4">
@@ -55,6 +56,10 @@ function KeyboardCarousel() {
         )}
         testID="kb"
       />
+      <Button label="After the carousel" onPress={() => nextPressed.set(true)} />
+      <If when={nextPressed()}>
+        <Text>After carousel activated</Text>
+      </If>
       <Text testID="kb-caption">{`index ${index()} focus ${focus()} pressed ${pressed()}`}</Text>
       <Text testID="kb-widths">{`w0 ${widths()[0] ?? 0} w1 ${widths()[1] ?? 0}`}</Text>
     </View>
