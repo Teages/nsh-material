@@ -26,6 +26,7 @@ export const playground = definePlayground(entry, {
             ? props.progress
             : undefined}
           size={props.size}
+          accessibilityLabel="Contained loading indicator"
           testID={ctx.testID}
         />
       )
@@ -35,6 +36,7 @@ export const playground = definePlayground(entry, {
             ? props.progress
             : undefined}
           size={props.size}
+          accessibilityLabel="Loading indicator"
           testID={ctx.testID}
         />
       )),

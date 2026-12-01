@@ -30,3 +30,9 @@ test('the size knob is the footprint the subject lays out at', async () => {
   const app = await openPlayground('./App.tsx', { size: 96 })
   expect(app.layout('id:subject')?.width).toBe(96)
 })
+
+test('the kind example gives its two indicators distinct names', async () => {
+  const app = await openPlayground('./App.tsx', { view: 'kind' })
+  expect(app.accessibility('id:subject-plain')?.name).toBe('Loading indicator')
+  expect(app.accessibility('id:subject-contained')?.name).toBe('Contained loading indicator')
+})
