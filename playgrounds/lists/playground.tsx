@@ -116,7 +116,6 @@ export const playground = definePlayground(entry, {
         selected={selected()}
         disabled={props.disabled}
         dragged={props.dragged}
-        expanded={props.expanded}
         onPress={() => {
           selected.set(!selected())
           ctx.emit('onPress')

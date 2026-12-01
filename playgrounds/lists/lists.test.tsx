@@ -45,3 +45,10 @@ test('the component knob swaps in the expand group, whose toggle reports the nex
   await app.waitFor('text:onExpandedChange false')
   await app.waitFor('id:subject-documents', { state: 'gone' })
 })
+
+test('only the disclosure example reports an expanded state', async () => {
+  const app = await openPlayground('./App.tsx', { view: 'component' })
+  expect(app.accessibility('id:subject-item')).toMatchObject({ name: 'Inbox, Unread messages' })
+  expect(app.accessibility('id:subject-item')?.expanded ?? null).toBeNull()
+  expect(app.accessibility('id:subject-expand-group-head')?.expanded).toBe(true)
+})
