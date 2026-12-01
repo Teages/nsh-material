@@ -11,7 +11,7 @@
 import type { ViewRef } from 'nsh'
 import type { DateRangePickerTokenContract } from './tokens'
 
-import { Text, View } from 'nsh'
+import { computed, Text, View } from 'nsh'
 import { formatLongISO, isSelectableISO } from '../../foundation/calendar'
 import { createRipple } from '../../foundation/ripple'
 import { springTransition, stateLayerBackground } from '../../foundation/style'
@@ -62,12 +62,13 @@ export function DayCell(props: {
   const cellSize = () => tokens.date.container.width()
   const cellHeight = () => tokens.date.container.height()
 
-  const startHit = () => props.iso === props.start
-  const endHit = () => props.iso === props.end
-  const band = () => !startHit() && !endHit() && props.start !== undefined && props.end !== undefined && props.iso > props.start! && props.iso < props.end!
-  const enabled = () => isSelectableISO(props.iso, props.min, props.max, props.disabledDates)
+  const startHit = computed(() => props.iso === props.start)
+  const endHit = computed(() => props.iso === props.end)
+  const band = computed(() => !startHit() && !endHit() && props.start !== undefined
+    && props.end !== undefined && props.iso > props.start && props.iso < props.end)
+  const enabled = computed(() => isSelectableISO(props.iso, props.min, props.max, props.disabledDates))
 
-  const colors = () =>
+  const colors = computed(() =>
     dateRangePickerColors(
       {
         selected: startHit() || endHit(),
@@ -76,7 +77,7 @@ export function DayCell(props: {
         disabled: !enabled(),
       },
       tokens,
-    )
+    ))
 
   /** The press feedback's one layer: the cell's pressed row. */
   const inkLayer = () => ({
