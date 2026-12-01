@@ -35,3 +35,22 @@ test('the items knob maps its preset to the row', async () => {
   await app.waitFor('id:subject-item-5')
   expect(app.shows('id:subject-item-6')).toBe(false)
 })
+
+test('a compact preview omits the visual title and retains the full item name', async () => {
+  const app = await openPlayground('./App.tsx', { layout: 'uncontained', itemWidth: 80 }, { width: 420 })
+  expect(app.texts()).not.toContain('Night market')
+  expect(app.accessibility('id:subject-item-1')?.name).toContain('Night market')
+})
+
+test('the full-screen example uses its layout spacing unless the knob supplies an override', async () => {
+  for (const [itemSpacing, gap] of [
+    [undefined, 16],
+    [0, 0],
+    [8, 8],
+  ]) {
+    const app = await openPlayground('./App.tsx', { layout: 'full-screen', itemSpacing }, { width: 840 })
+    const first = app.layout('id:subject-item-0')!
+    const second = app.layout('id:subject-item-1')!
+    expect(second.x - (first.x + first.width)).toBe(gap)
+  }
+})

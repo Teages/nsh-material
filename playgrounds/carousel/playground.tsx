@@ -84,7 +84,12 @@ export const playground = definePlayground(entry, {
     ], 'multi-browse'),
     alignment: choice(['start', 'center'], 'start'),
     itemHeight: number(180, { min: 80, max: 320, step: 10 }),
-    itemSpacing: number(8, { min: 0, max: 32, step: 4 }),
+    itemSpacing: number(-4, {
+      min: -4,
+      max: 32,
+      step: 4,
+      label: 'Item spacing (−4 uses the layout default)',
+    }),
     itemWidth: number(0, { min: 0, max: 400, step: 20 }),
     preferredItemWidth: number(0, { min: 0, max: 400, step: 20 }),
     outlinedItems: toggle(false, { label: 'Outlined items' }),
@@ -112,17 +117,21 @@ export const playground = definePlayground(entry, {
             ],
           }}
         />
-        <View style={{ flex: 1, padding: 12, justifyContent: 'flex-end' }}>
-          <Text
-            style={{
-              ...typeStyleFrom(md, 'titleSmall'),
-              color: md.sys.color[item.foreground](),
-              numberOfLines: 1,
-            }}
-          >
-            {item.title}
-          </Text>
-        </View>
+        <If when={itemCtx.width >= 112}>
+          <View style={{ flex: 1, padding: 12, justifyContent: 'flex-end' }}>
+            <Text
+              style={{
+                ...typeStyleFrom(md, 'titleSmall'),
+                color: md.sys.color[item.foreground](),
+                numberOfLines: 1,
+              }}
+            >
+              {itemCtx.width >= 180
+                ? item.title
+                : item.title.split(' ')[0]}
+            </Text>
+          </View>
+        </If>
       </View>
     )
     return (
@@ -132,7 +141,9 @@ export const playground = definePlayground(entry, {
           layout={props.layout}
           alignment={props.alignment}
           itemHeight={props.itemHeight}
-          itemSpacing={props.itemSpacing}
+          itemSpacing={props.itemSpacing < 0
+            ? undefined
+            : props.itemSpacing}
           itemWidth={props.itemWidth > 0
             ? props.itemWidth
             : undefined}
