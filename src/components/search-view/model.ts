@@ -17,7 +17,7 @@ import type { SearchBarTokenContract } from '../search-bar'
 import type { SearchViewTokenContract } from './tokens'
 import type { SearchSurfaceProps } from './types'
 
-import { rovingFocus } from '../../foundation/roving-focus'
+import { rovingFocus, rovingWebHandoff } from '../../foundation/roving-focus'
 import { searchViewHeaderHeight } from './data'
 
 export function createSearchViewModel(
@@ -49,6 +49,7 @@ export function createSearchViewModel(
   // NOTE: Built-in results expose list semantics on the wrapper. Caller-rendered List content owns its own keyboard stops.
   const resultRoving = rovingFocus({
     count: () => props.resultItems?.length ?? 0,
+    id: index => props.resultItems?.[index]?.id,
     orientation: 'vertical',
   })
 
@@ -65,6 +66,7 @@ export function createSearchViewModel(
     testIDOf,
     hasResults,
     resultRoving,
+    resultHandoff: rovingWebHandoff(resultRoving),
   }
 }
 

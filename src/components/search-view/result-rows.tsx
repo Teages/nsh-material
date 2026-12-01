@@ -26,7 +26,7 @@ export function SearchResultRows(props: { model: SearchViewModel }) {
       >
         <Each of={m.props.resultItems ?? []} key={item => item.id}>
           {(item, index) => {
-            const rovingItem = m.resultRoving.itemProps(index())
+            const rovingItem = m.resultHandoff.itemProps(index())
             return (
               <View
                 role="button"

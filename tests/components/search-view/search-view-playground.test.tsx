@@ -204,7 +204,7 @@ test('the caller\'s List joins the surface\'s focus walk: Tab, arrows, Enter', a
 })
 
 test('resultItems: one Tab stop and the arrows move between the family rows', async () => {
-  const app = await openSearch({ resultItems: 'planets' }, { platform: 'macos' })
+  const app = await openSearch({ resultItems: 'planets' }, { platform: 'web' })
   await app.press('id:subject')
   await until(app, 'onFocusChange', 1)
   expect(app.shows('role:list')).toBe(true)
@@ -216,6 +216,7 @@ test('resultItems: one Tab stop and the arrows move between the family rows', as
   await app.keyboard.press('tab')
   await app.keyboard.press('tab')
   await app.keyboard.press('down')
+  await app.keyboard.press('down')
   await app.keyboard.press('enter')
-  expect(reported(app, 'onPress')).toBe('Venus')
+  expect(reported(app, 'onPress')).toBe('Earth')
 })
