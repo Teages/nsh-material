@@ -128,4 +128,7 @@ test('web handoff: an arrow moves the DOM focus with the ring, so Enter activate
   await app.keyboard.press('down')
   await app.keyboard.press('enter')
   await app.waitFor('text:roving: beta · focus before')
+  await app.keyboard.press('down')
+  await app.keyboard.press('enter')
+  await app.waitFor('text:roving: delta · focus before')
 })

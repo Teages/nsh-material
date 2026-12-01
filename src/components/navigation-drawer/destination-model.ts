@@ -19,7 +19,7 @@ import type {
   NavigationDrawerItem,
 } from './types'
 
-import { Keyboard, signal } from 'nsh'
+import { Keyboard, platform, signal } from 'nsh'
 import { iconName } from '../../foundation/icon'
 import { createRipple } from '../../foundation/ripple'
 import { cornerRadiusFrom } from '../../foundation/token/read'
@@ -84,7 +84,9 @@ export function createNavigationDrawerDestinationModel(
     ? `${model.props.testID}-item-${item().id}`
     : `item-${item().id}`
   const press = () => {
-    Keyboard.dismiss()
+    // On web, dismissing the keyboard also blurs the selected destination.
+    if (platform.os !== 'web')
+      Keyboard.dismiss()
     model.props.onChange?.(item().id)
   }
 
