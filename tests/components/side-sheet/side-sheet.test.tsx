@@ -47,7 +47,12 @@ test('standard: the inline dock is gated by open and the close affordance dismis
 })
 
 test('modal: opens above the scrim and dismisses via scrim, Escape and close', async () => {
-  const app = await open('../../fixtures/side-sheet.tsx', { clock: {}, width: 900, height: 1400 })
+  const app = await open('../../fixtures/side-sheet.tsx', {
+    clock: {},
+    platform: 'web',
+    width: 900,
+    height: 1400,
+  })
   await app.press('id:ss-modal-open')
   await app.waitFor('id:ss-modal-scrim')
   expect(app.shows('id:ss-modal-body')).toBe(true)
@@ -58,9 +63,10 @@ test('modal: opens above the scrim and dismisses via scrim, Escape and close', a
   await app.waitFor('id:ss-modal-scrim', { state: 'gone' })
   expect(app.texts()).toContain('open|dismiss')
 
-  // Escape.
+  // The initially focused close button's visible tooltip leaves Escape to the sheet.
   await app.press('id:ss-modal-open')
-  await app.waitFor('id:ss-modal-scrim')
+  await app.waitFor('id:ss-modal-close-tooltip-tooltip')
+  await app.clock!.runFor(900)
   await app.keyboard.press('escape')
   await app.waitFor('id:ss-modal-scrim', { state: 'gone' })
   expect(app.texts()).toContain('open|dismiss|open|dismiss')

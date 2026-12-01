@@ -53,3 +53,25 @@ test('full-screen: the close icon and Escape both dismiss (no scrim to tap)', as
   await app.waitFor('id:fx', { state: 'gone' })
   expect(app.texts()).toContain('Saved: none')
 })
+
+test('one Escape dismisses while the initially focused close button shows its tooltip', async () => {
+  const app = await open(FIXTURE, { clock: {}, platform: 'web' })
+  await app.press('id:dx-full-open')
+  await app.waitFor('id:fx-close-tooltip-tooltip')
+  await app.clock!.runFor(900)
+  await app.keyboard.press('escape')
+  await app.waitFor('id:fx', { state: 'gone' })
+  expect(app.texts()).toContain('full-open|full-dismiss')
+})
+
+test('the keyboard opener can reopen the full-screen dialog after Escape', async () => {
+  const app = await open(FIXTURE, { clock: {}, platform: 'web' })
+  for (let i = 0; i < 3; i++)
+    await app.keyboard.press('tab')
+  await app.keyboard.press('enter')
+  await app.waitFor('id:fx')
+  await app.keyboard.press('escape')
+  await app.waitFor('id:fx', { state: 'gone' })
+  await app.keyboard.press('enter')
+  await app.waitFor('id:fx')
+})

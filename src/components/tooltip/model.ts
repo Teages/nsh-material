@@ -12,6 +12,7 @@
 import type { TooltipProps } from './types'
 
 import { cleanup, effect, keymap, signal } from 'nsh'
+import { modalDismissScope } from '../../foundation/modal-surface'
 import { holdTooltip } from './open-tooltips'
 
 /** androidx `TooltipDuration` 1500ms (hub: "disappear 1.5 seconds after navigating away"). */
@@ -19,6 +20,7 @@ export const TOOLTIP_TRANSIENT_MS = 1500
 
 export function createTooltipModel(props: TooltipProps) {
   // The wrapper paints only `md.sys` rows and the pill binds its own, so the model takes props alone.
+  const insideModal = modalDismissScope()
   const visible = signal(false)
   const hovering = signal(false)
   // androidx's `receivedKeyboardFocus`: only a blur that follows a focus reveal dismisses.
@@ -77,11 +79,20 @@ export function createTooltipModel(props: TooltipProps) {
   // androidx BasicTooltip keyboardBehavior; bound only while shown, and `when: "always"` because the
   // default drops Escape while an input holds the keyboard focus.
   effect(() => {
-    if (props.trigger === 'controlled' || !shown())
+    if (!shown())
       return
+    const controlled = props.trigger === 'controlled'
+    // A passive hint on a modal control must leave Escape to the modal.
+    if (controlled
+      ? props.onDismiss === undefined
+      : insideModal && neutral()) {
+      return
+    }
     const unbind = keymap.bind(
       'escape',
-      dismissShown,
+      controlled
+        ? () => props.onDismiss?.()
+        : dismissShown,
       { when: 'always' },
     )
     cleanup(unbind)

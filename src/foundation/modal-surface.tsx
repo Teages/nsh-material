@@ -27,7 +27,11 @@
 
 import type { JSX, ViewStyle } from 'nsh'
 
+import { context } from 'nsh'
 import { Dialog } from 'nsh/base'
+
+/** Whether an ancestor modal owns keyboard dismissal. */
+export const modalDismissScope = context(false)
 
 /** Where the popup sits in the layer. */
 export type ModalPlacement = 'center' | 'bottom' | 'side-start' | 'side-end' | 'top'
@@ -104,7 +108,7 @@ export function ModalSurface(props: ModalSurfaceProps) {
         props.style,
       ]}
     >
-      {props.children}
+      <modalDismissScope.Provider value={true}>{props.children}</modalDismissScope.Provider>
     </Dialog>
   )
 }

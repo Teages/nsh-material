@@ -64,3 +64,12 @@ test('caret: every placement mounts its triangle, `none` stays bare, and it clea
     expect(app.shows('id:subject-anchor-caret')).toBe(false)
   }
 })
+
+test('Escape requests dismissal of a controlled plain tooltip', async () => {
+  const app = await openTooltips({ kind: 'plain', trigger: 'controlled' }, { platform: 'web' })
+  await app.press('id:subject')
+  await app.waitFor('id:subject-anchor-tooltip')
+  await app.keyboard.press('escape')
+  await app.waitFor('id:subject-anchor-tooltip', { state: 'gone' })
+  expect(app.texts()).toContain('onDismiss')
+})

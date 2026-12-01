@@ -28,7 +28,7 @@ export interface TooltipProps {
   reveal?: boolean
   /** Controlled visibility (read only when `trigger` is `"controlled"`). */
   open?: boolean
-  /** The hide request when another tooltip takes the single open slot (guidelines §Behavior). */
+  /** The controlled hide request on Escape or when another tooltip takes the open slot. */
   onDismiss?: () => void
   /** Observes the caret's real rendered frame within the pill (the headless-evidence channel). */
   caretOnLayout?: (e: { bounds: Bounds }) => void

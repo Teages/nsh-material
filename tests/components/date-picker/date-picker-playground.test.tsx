@@ -189,3 +189,12 @@ test('docked field: Enter and blur commit only a complete valid date', async () 
   await app.keyboard.press('tab')
   expect(committed(app)).toHaveLength(3)
 })
+
+test('Escape dismisses the modal calendar while its month navigation holds focus', async () => {
+  const app = await openDatePicker({ component: 'dialog' }, 'web')
+  await app.press('id:subject')
+  await app.waitFor('id:subject-dialog')
+  await app.keyboard.press('escape')
+  await app.waitFor('id:subject-dialog', { state: 'gone' })
+  expect(events(app, 'onDismiss')).toHaveLength(1)
+})
