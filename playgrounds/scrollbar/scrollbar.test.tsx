@@ -33,3 +33,10 @@ test('the thickness knob sets the thumb across its track, and a horizontal area 
   const horizontal = await openPlayground('./App.tsx', { fade: false, horizontal: true })
   expect(horizontal.layout('id:subject-bar-thumb')?.height).toBe(4)
 })
+
+test('long content makes the three minimum-thumb examples distinguishable', async () => {
+  const app = await openPlayground('./App.tsx', { view: 'thumb-min-length' }, { width: 1280 })
+  const [small, medium, large] = [8, 24, 48].map(min => app.layout(`id:subject-${min}-bar-thumb`)!.height)
+  expect(small).toBeLessThan(medium!)
+  expect(medium).toBeLessThan(large!)
+})

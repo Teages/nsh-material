@@ -14,7 +14,7 @@ import { entry } from './entry'
 /** Room between the rounded frame and the viewport, so the thumb's 2dp cap clears the corner. */
 const FRAME_CORNER_INSET = 4
 /** Enough rows (or cards) to overflow the frame either way. */
-const ROWS = Array.from({ length: 12 }, (_, index) => index + 1)
+const ROWS = Array.from({ length: 60 }, (_, index) => index + 1)
 
 export const playground = definePlayground(entry, {
   knobs: {
