@@ -102,6 +102,8 @@ export function createFabMenuModel(
   /** A pressed row (native or web) picks its action, then closes the menu. */
   const select = (id: string) => {
     Keyboard.dismiss()
+    if (web)
+      anchorHost.node?.focus()
     props.onAction?.(id)
     props.onChange?.(false)
   }

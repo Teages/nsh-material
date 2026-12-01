@@ -161,3 +161,13 @@ test('platform branches: android (native ripple) and web (ink) press the custom 
       await app.hover('id:subject-All')
   }
 })
+
+test('Escape returns focus to the overflow trigger so Enter can reopen it', async () => {
+  const app = await openButtonGroups({ overflow: 'from-1' }, { platform: 'web' })
+  await app.press('id:subject-overflow')
+  await app.waitFor('id:subject-overflow-menu')
+  await app.keyboard.press('escape')
+  await app.waitFor('id:subject-overflow-menu', { state: 'gone' })
+  await app.keyboard.press('enter')
+  await app.waitFor('id:subject-overflow-menu')
+})

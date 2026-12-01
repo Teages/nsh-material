@@ -77,7 +77,7 @@ export function bindMenuKeys(model: MenuModel) {
       // press-on-Enter path: a menuitem that received accessibility focus never gets it.
       enter: () => model.activeRow()?.activate(),
       space: () => model.activeRow()?.activate(),
-      escape: () => model.dismiss(),
+      escape: model.cancel,
     }
     // Type-ahead: within the focused panel, re-pressing a letter cycles its matches.
     let lastLetter = ''
@@ -100,5 +100,11 @@ export function bindMenuKeys(model: MenuModel) {
     }
     const unbind = keymap.bind(bindings, { when: 'notEditing' })
     cleanup(unbind)
+  })
+  effect(() => {
+    if (!model.props.open || !model.focusWithin() || !model.props.dismissOnTab)
+      return
+    const leave = () => model.props.onDismiss?.()
+    cleanup(keymap.bind({ 'tab': leave, 'shift+tab': leave }, { passThrough: true }))
   })
 }

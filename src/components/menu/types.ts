@@ -29,10 +29,13 @@ export interface MenuProps {
   /** The Expressive vertical menu's color style (default standard). */
   color?: MenuColor
   /**
-   * Called when the area around the menu is tapped or Escape is pressed. Where focus
-   * goes afterwards is the caller's decision; the surface never moves it back.
+   * Called when the area around the menu is tapped or Escape is pressed.
    */
   onDismiss?: () => void
+  /** Returns focus to the trigger after a keyboard dismissal. */
+  returnFocus?: () => void
+  /** Closes the menu when Tab leaves it, preserving the destination Tab selects. */
+  dismissOnTab?: boolean
   /** The trigger's edge the panel hangs from (default `"bottom"` = below). */
   align?: MenuAlign
   /** The gap between the trigger's edge and the panel, in points (default 8). */

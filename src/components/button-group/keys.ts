@@ -64,6 +64,13 @@ export function createButtonGroupKeys(input: ButtonGroupKeysInput) {
     /** The `ref`/`onFocus`/`onBlur` item `index` must carry. */
     itemProps: handoff.itemProps,
     triggerHost,
+    focusOverflow: () => {
+      const node = triggerHost.node
+      if (node === undefined)
+        return
+      handoff.itemProps(input.count() - 1).onFocus()
+      node.focus()
+    },
   }
 }
 

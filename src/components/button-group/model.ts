@@ -172,6 +172,7 @@ export function createButtonGroupModel(
     isStop: keys.isStop,
     itemProps: keys.itemProps,
     triggerHost: keys.triggerHost,
+    focusOverflow: keys.focusOverflow,
     pressedIndex,
     stretched,
     shells,

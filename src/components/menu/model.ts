@@ -23,7 +23,7 @@ import type { MenuColor, MenuProps, MenuVariant } from './types'
 import { effect, Keyboard, platform, setAccessibilityFocus, signal } from 'nsh'
 
 /** The menu's own props plus the unmount report; `{...props}` keeps every prop a getter. */
-export type MenuSurfaceProps = MenuProps & { onExited: () => void }
+export type MenuSurfaceProps = MenuProps & { onExited: () => void, onCancel: () => void }
 
 export function createMenuModel(
   props: MenuSurfaceProps,
@@ -207,6 +207,7 @@ export function createMenuModel(
     parentRowOf,
     menuContext,
     dismiss,
+    cancel: props.onCancel,
   }
 }
 

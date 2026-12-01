@@ -152,3 +152,15 @@ test('sizes: the closed anchor takes the size vocabulary and the open close butt
     await app.waitFor(`id:fm-${id}-menu`, { state: 'gone' })
   }
 })
+
+test('web: Escape returns focus to the FAB and Tab leaves the menu closed', async () => {
+  const app = await open('../../fixtures/fab-menu.tsx', { clock: {}, platform: 'web' })
+  await app.press('id:fm-icons-fab')
+  await app.waitFor('id:fm-icons-menu')
+  await app.keyboard.press('escape')
+  await app.waitFor('id:fm-icons-menu', { state: 'gone' })
+  await app.keyboard.press('enter')
+  await app.waitFor('id:fm-icons-menu')
+  await app.keyboard.press('tab')
+  await app.waitFor('id:fm-icons-menu', { state: 'gone' })
+})

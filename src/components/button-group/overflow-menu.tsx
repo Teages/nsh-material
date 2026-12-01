@@ -24,6 +24,7 @@ export function ButtonGroupOverflowMenu(props: {
       open={m.overflowOpen()}
       onDismiss={() => m.overflowOpen.set(false)}
       anchor={props.anchor}
+      returnFocus={m.focusOverflow}
       testID={m.props.testID
         ? `${m.props.testID}-overflow-menu`
         : undefined}

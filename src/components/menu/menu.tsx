@@ -23,6 +23,23 @@ export function Menu(props: MenuProps) {
       mounted.set(true)
   })
 
+  let returnOnExit = false
+  const cancel = () => {
+    Keyboard.dismiss()
+    returnOnExit = props.returnFocus !== undefined
+    props.onDismiss?.()
+  }
+  const exited = () => {
+    mounted.set(false)
+    if (!returnOnExit)
+      return
+    returnOnExit = false
+    setTimeout(() => {
+      if (!props.open)
+        props.returnFocus?.()
+    }, 0)
+  }
+
   // Escape closes while open. The anchored mode does not bind here: the panel's Overlay
   // takes Escape and the Android back button through `onCancel`, routed to the TOP
   // overlay first. `when: "always"` because the default would drop Escape while a
@@ -32,10 +49,7 @@ export function Menu(props: MenuProps) {
       return
     const unbind = keymap.bind(
       'escape',
-      () => {
-        Keyboard.dismiss()
-        props.onDismiss?.()
-      },
+      cancel,
       { when: 'always' },
     )
     cleanup(unbind)
@@ -43,7 +57,7 @@ export function Menu(props: MenuProps) {
 
   return (
     <If when={mounted()}>
-      <MenuSurface {...props} onExited={() => mounted.set(false)} />
+      <MenuSurface {...props} onExited={exited} onCancel={cancel} />
     </If>
   )
 }

@@ -37,7 +37,7 @@ export function MenuSurface(props: MenuSurfaceProps) {
   bindMenuKeys(model)
   bindMenuPanelExit(model)
 
-  const { dismiss, placed } = model
+  const { cancel, dismiss, placed } = model
   const panelView = <MenuPanel model={model} />
 
   // The anchored mode: the panel joins the root view above every sibling subtree,
@@ -70,7 +70,7 @@ export function MenuSurface(props: MenuSurfaceProps) {
           // Escape and the Android back button, topmost overlay first.
           onCancel={() => {
             if (props.open)
-              dismiss()
+              cancel()
           }}
         >
           {panelView}

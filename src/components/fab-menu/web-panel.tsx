@@ -27,6 +27,8 @@ export function FabMenuWebPanel(props: { model: FabMenuModel }) {
       anchor={web.menuAnchor()}
       gap={FAB_MENU_WEB_GAP}
       onDismiss={() => model.props.onChange?.(false)}
+      returnFocus={() => model.anchorHost.node?.focus()}
+      dismissOnTab
       onLayout={model.props.onPanelLayout}
       testID={model.props.testID
         ? `${model.props.testID}-menu`
