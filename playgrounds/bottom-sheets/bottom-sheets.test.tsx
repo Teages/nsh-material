@@ -35,3 +35,13 @@ test('the variant and the drag handle reach the subject where the tree shows the
   await app.press('id:knob-variant-modal')
   expect(app.shows('id:subject')).toBe(true)
 })
+
+test('the stage gives the standard dock room to fit at wide and compact sizes', async () => {
+  for (const [width, dockWidth] of [
+    [1280, 640],
+    [420, 372],
+  ]) {
+    const app = await openPlayground('./App.tsx', { variant: 'standard' }, { width })
+    expect(app.layout('id:subject-sheet')?.width).toBe(dockWidth)
+  }
+})

@@ -87,4 +87,4 @@ export const playground = definePlayground(entry, {
       />
     </View>
   ),
-})
+}, { fill: true })

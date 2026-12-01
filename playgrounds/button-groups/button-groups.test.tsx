@@ -26,3 +26,16 @@ test('an example shows the subject once per value of its knob', async () => {
   expect(app.shows('id:subject-connected')).toBe(true)
   expect(app.shows('id:subject-standard')).toBe(true)
 })
+
+test('the playground gives a connected group room to stretch', async () => {
+  for (const stretch of [true, false]) {
+    const app = await openPlayground('./App.tsx', { stretch }, { width: 840 })
+    const first = app.layout('id:subject-All')!
+    const last = app.layout('id:subject-Shared')!
+    const span = last.x + last.width - first.x
+    if (stretch)
+      expect(span).toBe(840 - 48)
+    else
+      expect(span).toBeLessThan(840 - 48)
+  }
+})

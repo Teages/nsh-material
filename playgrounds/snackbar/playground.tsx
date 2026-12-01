@@ -100,8 +100,8 @@ export const playground = definePlayground(entry, {
     )
     return (
       <View
-        class="items-center pt-6"
-        style={{ width: 320, height: 240, position: 'relative' }}
+        class="w-full items-center pt-6"
+        style={{ height: 240, position: 'relative' }}
       >
         <Button
           label="Show snackbar"
@@ -153,4 +153,4 @@ export const playground = definePlayground(entry, {
       </View>
     )
   },
-})
+}, { fill: true })

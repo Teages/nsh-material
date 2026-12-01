@@ -61,3 +61,9 @@ test('disabled is a knob the bar shows', async () => {
   const app = await openPlayground('./App.tsx', { disabled: true, query: 'mars' })
   expect(app.enabled('id:subject-input')).toBe(false)
 })
+
+test('the stage gives the constrained search bar room to respond to width', async () => {
+  const wide = await openPlayground('./App.tsx', {}, { width: 1280 })
+  const compact = await openPlayground('./App.tsx', {}, { width: 420 })
+  expect(wide.layout('id:subject')?.width).toBeGreaterThan(compact.layout('id:subject')!.width)
+})

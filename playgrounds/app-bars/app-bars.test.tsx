@@ -43,3 +43,10 @@ test('a capped row keeps its later actions in the overflow menu', async () => {
   await app.press('id:subject-overflow-item-2')
   await app.waitFor('text:onActionPress 2')
 })
+
+test('the bar takes the available width at wide and compact sizes', async () => {
+  for (const width of [1280, 420]) {
+    const app = await openPlayground('./App.tsx', {}, { width })
+    expect(app.layout('id:subject')?.width).toBe(width - 48)
+  }
+})

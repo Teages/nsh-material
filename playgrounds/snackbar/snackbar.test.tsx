@@ -42,3 +42,15 @@ test('the host shows the visible slice of its queue, and a press files another e
   await app.waitFor('id:subject-host')
   expect(app.count('text:Draft saved')).toBe(2)
 })
+
+test('the stage can demonstrate a constrained lane and a wide lane', async () => {
+  const widths: number[] = []
+  for (const width of [320, 1280]) {
+    const app = await openPlayground('./App.tsx', { duration: 'indefinite', actionLabel: 'Undo' }, { width })
+    await app.press('id:subject')
+    await app.waitFor('id:subject-pill')
+    widths.push(app.layout('id:subject-pill')!.width)
+  }
+  expect(widths[0]).toBe(240)
+  expect(widths[1]).toBeLessThan(widths[0]!)
+})
