@@ -52,7 +52,7 @@ export const entry = {
       description: 'Four actions, then six capped into an overflow menu.',
       source: 'catalog',
       knob: 'items',
-      set: { overflow: 'menu', maxSize: 160 },
+      set: { component: 'floating', overflow: 'menu', maxSize: 160 },
     },
     {
       id: 'expanded',
@@ -60,6 +60,7 @@ export const entry = {
       description: 'The icon-only pill and the same actions with their labels revealed.',
       source: 'spec',
       knob: 'expanded',
+      set: { component: 'floating' },
     },
     {
       id: 'direction',
@@ -67,7 +68,7 @@ export const entry = {
       description: 'The horizontal pill, and the vertical one turned on its side.',
       source: 'spec',
       knob: 'direction',
-      set: { expanded: true },
+      set: { component: 'floating', expanded: true },
     },
     {
       id: 'overflow',
@@ -99,6 +100,7 @@ export const entry = {
       description: 'A high-priority action beside the toolbar, in both expansion states.',
       source: 'spec',
       knob: 'fab',
+      set: { component: 'floating' },
     },
     {
       id: 'fab-position',
@@ -113,7 +115,7 @@ export const entry = {
       title: 'Disabled action',
       source: 'spec',
       knob: 'disabled',
-      set: { expanded: true },
+      set: { component: 'floating', expanded: true },
     },
   ],
 } satisfies Entry

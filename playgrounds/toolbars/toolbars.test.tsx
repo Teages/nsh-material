@@ -42,3 +42,16 @@ test('a disabled action takes no press', async () => {
   expect(app.enabled('id:subject-share')).toBe(false)
   expect(app.enabled('id:subject-photos')).toBe(true)
 })
+
+test('the five floating-only examples exercise the floating toolbar', async () => {
+  for (const [view, example] of [
+    ['expanded', 'on'],
+    ['direction', 'vertical'],
+    ['items', 'many'],
+    ['fab', 'on'],
+    ['disabled', 'on'],
+  ]) {
+    const app = await openPlayground('./App.tsx', { view })
+    expect(app.shows(`id:subject-${example}-group`)).toBe(true)
+  }
+})
