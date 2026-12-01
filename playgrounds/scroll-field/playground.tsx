@@ -130,6 +130,13 @@ export const playground = definePlayground(entry, {
         itemTypeRole={ROW_ROLES[props.itemTypeRole]}
         selectedTypeRole={SELECTED_ROLES[props.selectedTypeRole]}
         selectedTypeSet={TYPE_SETS[props.selectedTypeSet]}
+        accessibilityLabel={props.values === 'planets'
+          ? 'Planet'
+          : props.values === 'units'
+            ? 'Mass unit'
+            : props.formatItem === 'hours'
+              ? 'Hour'
+              : 'Number'}
         disabled={props.disabled}
         testID={ctx.testID}
       />

@@ -28,3 +28,8 @@ test('a label set stands in for the count, and disabled takes no presses', async
   expect(app.texts()).toContain('Mercury')
   expect(app.enabled('id:subject')).toBe(false)
 })
+
+test('the adjustable control is named for the options shown and exposes their spoken value', async () => {
+  const app = await openPlayground('./App.tsx', { values: 'planets', value: 1 })
+  expect(app.accessibility('id:subject')).toMatchObject({ name: 'Planet', value: 'Venus, 2 of 6' })
+})
