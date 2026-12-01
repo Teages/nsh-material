@@ -9,7 +9,7 @@
  *   {ModalBottomSheet,ScrimDefaults}.kt, tokens/ScrimTokens.kt
  */
 
-import type { ViewStyle } from 'nsh'
+import type { ViewRef, ViewStyle } from 'nsh'
 import type { SheetBottomTokenContract } from './tokens'
 
 import { View } from 'nsh'
@@ -25,6 +25,7 @@ export function SheetScrim(props: {
   style: ViewStyle | ViewStyle[]
   /** True when the card renders a handle: the scrim then carries no name and is hidden from AT. */
   withHandle: boolean
+  nodeRef: (node: ViewRef) => void
   onPress: () => void
 }) {
   const tokens = useCompTokens<SheetBottomTokenContract>('sheet.bottom', BOTTOM_SHEET_TOKENS)
@@ -45,7 +46,8 @@ export function SheetScrim(props: {
       importantForAccessibility={props.withHandle
         ? 'no-hide-descendants'
         : undefined}
-      focusable={false}
+      ref={node => props.nodeRef(node)}
+      focusable={!props.withHandle}
       role={props.withHandle
         ? undefined
         : 'button'}

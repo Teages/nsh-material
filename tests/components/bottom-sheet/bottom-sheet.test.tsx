@@ -424,3 +424,13 @@ test('focus indicator: the hub rows draw the 3dp ring 2dp outside the handle; an
   }
   expect(sheetFocusIndicator(off as Parameters<typeof sheetFocusIndicator>[0])).toEqual({})
 })
+
+test('a modal without its handle can be dismissed using the keyboard', async () => {
+  const app = await open('../../fixtures/bottom-sheet.tsx', { clock: {}, platform: 'web' })
+  await app.press('id:dx-open-nohandle')
+  await app.waitFor('role:button[Dismiss sheet]')
+  await app.keyboard.press('tab')
+  await app.keyboard.press('space')
+  await app.waitFor('id:mn-scrim', { state: 'gone' })
+  expect(app.texts()).toContain('open-nohandle|dismiss-nohandle')
+})

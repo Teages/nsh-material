@@ -13,7 +13,7 @@ import type { ViewRef } from 'nsh'
 import type { SheetBottomTokenContract } from './tokens'
 import type { SheetSurfaceProps } from './types'
 
-import { effect, Scroll, setAccessibilityFocus, View } from 'nsh'
+import { effect, Scroll, setAccessibilityFocus, signal, View } from 'nsh'
 import { FocusTrapSentinel } from '../../foundation/focus-sentinel'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -41,23 +41,28 @@ export function SheetSurface(props: SheetSurfaceProps) {
   const gesture = createSheetSurfaceGesture(model)
 
   // accessibility.md §Initial focus: the drag handle can be focused in the tab order. The surface
-  // mounts fresh per open and is the modal's whole content, so the handle is the first stop.
-  let handleNode: ViewRef | undefined
-  let focusedHandle = false
+  // mounts fresh per open. Without a handle the named scrim is the first dismissal stop.
+  const handleNode = signal<ViewRef | undefined>(undefined)
+  const scrimNode = signal<ViewRef | undefined>(undefined)
+  let focusedFirstStop = false
   let movingFocus = false
-  const focusHandle = () => {
-    if (movingFocus || handleNode === undefined)
+  const firstStop = () => model.hasHandle()
+    ? handleNode()
+    : scrimNode()
+  const focusFirstStop = () => {
+    const node = firstStop()
+    if (movingFocus || node === undefined)
       return
     movingFocus = true
-    handleNode.focus()
-    setAccessibilityFocus(handleNode)
+    node.focus()
+    setAccessibilityFocus(node)
     movingFocus = false
   }
   effect(() => {
-    if (focusedHandle || handleNode === undefined)
+    if (focusedFirstStop || firstStop() === undefined)
       return
-    focusedHandle = true
-    focusHandle()
+    focusedFirstStop = true
+    focusFirstStop()
   })
 
   return (
@@ -68,6 +73,7 @@ export function SheetSurface(props: SheetSurfaceProps) {
           : undefined}
         style={model.scrim.style}
         withHandle={model.hasHandle()}
+        nodeRef={node => scrimNode.set(node)}
         onPress={model.requestDismiss}
       />
       <View
@@ -107,7 +113,7 @@ export function SheetSurface(props: SheetSurfaceProps) {
           }}
         >
           {model.hasHandle()
-            ? <FocusTrapSentinel onFocus={focusHandle} />
+            ? <FocusTrapSentinel onFocus={focusFirstStop} />
             : null}
           {props.dragHandle !== false
             ? (
@@ -116,9 +122,7 @@ export function SheetSurface(props: SheetSurfaceProps) {
                   testID={props.testID
                     ? `${props.testID}-handle`
                     : undefined}
-                  nodeRef={(node) => {
-                    handleNode = node
-                  }}
+                  nodeRef={node => handleNode.set(node)}
                   onPress={model.handlePress}
                 />
               )
@@ -134,7 +138,7 @@ export function SheetSurface(props: SheetSurfaceProps) {
             {props.children}
           </Scroll>
           {model.hasHandle()
-            ? <FocusTrapSentinel onFocus={focusHandle} />
+            ? <FocusTrapSentinel onFocus={focusFirstStop} />
             : null}
         </View>
       </View>
