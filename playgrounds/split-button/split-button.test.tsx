@@ -28,3 +28,9 @@ test('an items preset and disabled reach the subject', async () => {
   expect(app.enabled('id:subject-action')).toBe(false)
   expect(app.enabled('id:subject-menu')).toBe(false)
 })
+
+test('the menu segment names the action it provides options for', async () => {
+  const app = await openPlayground('./App.tsx', { view: 'label' })
+  expect(app.accessibility('id:subject-save-menu')?.name).toBe('More options: Save')
+  expect(app.accessibility('id:subject-save-draft-menu')?.name).toBe('More options: Save draft')
+})

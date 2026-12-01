@@ -60,7 +60,7 @@ test('every variant × every size: the leading action lands on its own instance'
 
 test('menu: open, pick closes and reports, the toggle closes again — every variant', async () => {
   const app = await openSplitButton({ view: 'variant' })
-  expect(app.count('label:More options')).toBe(VARIANTS.length)
+  expect(app.count('label:More options: Save')).toBe(VARIANTS.length)
   for (const variant of VARIANTS) {
     await app.press(`id:subject-${variant}-action`)
     await app.press(`id:subject-${variant}-menu`)

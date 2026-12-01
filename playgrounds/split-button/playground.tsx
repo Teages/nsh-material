@@ -67,6 +67,7 @@ export const playground = definePlayground(entry, {
       icon={props.icon === 'none'
         ? undefined
         : props.icon}
+      menuAccessibilityLabel={`More options: ${props.label || 'Save'}`}
       actionAccessibilityLabel={props.label === ''
         ? 'Save'
         : undefined}
