@@ -45,6 +45,15 @@ test('the actions knob pins the action row, and a press reaches the strip', asyn
   await app.press('id:subject')
   await app.waitFor('id:subject-sheet-action-0')
   expect(app.texts()).toContain('Apply')
-  await app.press('id:subject-sheet-action-0')
+  await app.press('id:subject-sheet-action-1')
   await app.waitFor('text:onAction Apply')
+})
+
+test('the action examples place Reset and Cancel before their affirmative actions', async () => {
+  const app = await openPlayground('./App.tsx', { view: 'actions' })
+  const texts = app.texts()
+  expect(texts.indexOf('Reset')).toBeGreaterThanOrEqual(0)
+  expect(texts.indexOf('Reset')).toBeLessThan(texts.indexOf('Apply'))
+  expect(texts.indexOf('Cancel')).toBeGreaterThanOrEqual(0)
+  expect(texts.indexOf('Cancel')).toBeLessThan(texts.indexOf('Save'))
 })

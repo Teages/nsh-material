@@ -43,12 +43,12 @@ export const playground = definePlayground(entry, {
         case 'apply-reset':
           return [
             {
-              label: 'Apply',
-              onPress: () => ctx.emit('onAction', 'Apply'),
-            },
-            {
               label: 'Reset',
               onPress: () => ctx.emit('onAction', 'Reset'),
+            },
+            {
+              label: 'Apply',
+              onPress: () => ctx.emit('onAction', 'Apply'),
             },
           ]
         case 'cancel-save':
