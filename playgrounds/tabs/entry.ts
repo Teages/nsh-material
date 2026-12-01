@@ -64,6 +64,7 @@ export const entry = {
       description: 'The indicator sits under the selected tab.',
       source: 'spec',
       knob: 'value',
+      set: { items: 'many' },
     },
   ],
 } satisfies Entry

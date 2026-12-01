@@ -37,3 +37,18 @@ test('the custom indicator slot mounts under the selected tab and follows the se
   expect(second).not.toBeNull()
   expect(second!.x).toBeGreaterThan(first!.x)
 })
+
+test('each selection example has its advertised tab selected', async () => {
+  const app = await openPlayground('./App.tsx', { view: 'selection' })
+  for (const id of [
+    'home',
+    'favorites',
+    'profile',
+    'chocolate',
+    'strawberry',
+    'vanilla',
+    'caramel',
+    'pistachio',
+  ])
+    expect(app.accessibility(`id:subject-${id}-${id}`)?.selected).toBe(true)
+})
