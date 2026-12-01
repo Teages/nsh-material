@@ -12,7 +12,7 @@ export const entry = {
   title: 'Navigation rail',
   description: 'Navigation rails let people switch between UI views on mid-sized devices.',
   spec: 'components/navigation-rail',
-  stage: { height: 480 },
+  stage: { height: 576 },
   knobs: [
     'items',
     'variant',
@@ -63,7 +63,7 @@ export const entry = {
       description: 'The destination group at the top, centered, and at the bottom (the header stays top-aligned).',
       source: 'catalog',
       knob: 'alignment',
-      set: { items: 'many' },
+      set: { items: 'standard' },
     },
     {
       id: 'orientation',

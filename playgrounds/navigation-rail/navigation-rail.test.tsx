@@ -39,3 +39,21 @@ test('the item set is a knob, and its disabled destination takes no press', asyn
   expect(app.enabled('id:subject-rail-favorites')).toBe(false)
   expect(app.enabled('id:subject-rail-home')).toBe(true)
 })
+
+test('the alignment examples have room to show three different positions', async () => {
+  const app = await openPlayground('./App.tsx', { view: 'alignment' }, { width: 1280, height: 900 })
+  const [top, center, bottom] = ['top', 'center', 'bottom'].map(
+    alignment => app.layout(`id:subject-${alignment}-rail-home`)!.y,
+  )
+  expect(top).toBeLessThan(center!)
+  expect(center).toBeLessThan(bottom!)
+})
+
+test('each header example gives its last destination room inside the rail', async () => {
+  const app = await openPlayground('./App.tsx', { view: 'header' }, { width: 1280, height: 900 })
+  for (const header of ['none', 'menu', 'fab']) {
+    const rail = app.layout(`id:subject-${header}-rail`)!
+    const last = app.layout(`id:subject-${header}-rail-profile`)!
+    expect(last.y + last.height).toBeLessThanOrEqual(rail.y + rail.height)
+  }
+})
