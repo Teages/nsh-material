@@ -1,7 +1,7 @@
 /**
  * Button Group's pure chrome placement: the box a segment and the overflow trigger share (height,
- * padding, width, outline, background), the press spring's transition, the LayoutAnimation config
- * that animates the expand and the 48dp target lift.
+ * padding, width, outline, background), the press spring's transition, the layout animation a press
+ * runs and the 48dp target lift.
  *
  * References:
  * - .agents/skills/material-design/references/components/button-groups/
@@ -12,14 +12,12 @@
  *   {ButtonGroupSmall,ConnectedButtonGroupSmall,OutlinedSegmentedButton}Tokens.kt
  */
 
-import type { LayoutAnimationConfig, ViewStyle } from 'nsh'
+import type { LayoutAnimationAnimation, ViewStyle } from 'nsh'
 import type { SpringSpec } from '../../foundation/token/keys'
 import { noTransitionWhenReduced } from '../../foundation/motion'
 import { hitSlopForTarget, springTransition } from '../../foundation/style'
+import { springConfigOf } from '../../foundation/token/read'
 import { containerOutline } from './layout'
-
-/** The press-expand LayoutAnimation duration (≈ medium1; the damping fraction is the live spring row). */
-const PRESS_SPRING_DURATION = 250
 
 /** The theme's easing curve, as the transition props take it. */
 type ButtonGroupEasing = NonNullable<ViewStyle['transitionTimingFunction']>
@@ -32,11 +30,15 @@ export function buttonGroupMorph(spring: SpringSpec, standard: ButtonGroupEasing
   }
 }
 
-/** The one LayoutAnimation config for the expand and the release commit. */
-export function buttonGroupPressLayout(spring: SpringSpec): LayoutAnimationConfig {
+/**
+ * The one transition the press and the release animate the frames with: the
+ * pressed item's width spring (`pressed.item.width.motion.spring`) on its own
+ * physics, scoped to the group's root so only the frames the squeeze moves run.
+ */
+export function buttonGroupPressLayout(spring: SpringSpec): LayoutAnimationAnimation {
   return {
-    duration: PRESS_SPRING_DURATION,
-    update: { type: 'spring', springDamping: spring.damping },
+    type: 'spring',
+    ...springConfigOf(spring),
   }
 }
 

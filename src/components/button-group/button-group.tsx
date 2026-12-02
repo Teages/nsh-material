@@ -11,6 +11,7 @@
  *   {ButtonGroupSmall,ConnectedButtonGroupSmall,OutlinedSegmentedButton}Tokens.kt
  */
 
+import type { ViewRef } from 'nsh'
 import type { ButtonGroupTokenContract } from './tokens'
 import type { ButtonGroupProps } from './types'
 import { View } from 'nsh'
@@ -35,12 +36,15 @@ export function ButtonGroup(props: ButtonGroupProps) {
   return (
     <>
       <View
-        // NOTE: spread, never `ref={props.ref}` — the compiler writes a ref
-        // value neither signal nor function back into the read-only props
-        // proxy and the write throws.
-        {...(props.ref
-          ? { ref: props.ref }
-          : {})}
+        // The root's node is where a press's layout animation is scoped from,
+        // so the model holds it; the caller's ref follows when it is a
+        // callback (nsh hands a function for `ref={myRef}` too: a bare
+        // `ViewRef` is the caller's own handle, with no ref-object protocol).
+        ref={(node: ViewRef) => {
+          model.host.node = node
+          if (typeof props.ref === 'function')
+            props.ref(node)
+        }}
         testID={props.testID}
         class={props.class}
         style={[

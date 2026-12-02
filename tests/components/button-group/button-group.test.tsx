@@ -19,14 +19,17 @@
  * overflow and the platform press branches) are
  * `./button-group-playground.test.tsx`'s.
  *
- * EXPANSION BOUNDARY: the press-expand machinery animates LAYOUT frames
- * (LayoutAnimation over flex weights) and a frame read sees the settled one,
- * so the animated geometry itself is not headlessly assertable — the model is
- * pinned through `segmentGrow` plus the standard
- * set's `pressed.item.width.multiplier` token, including the padding-free
- * shell the weights ride (the engine floors a flex item's basis at its
- * padding+border sum, so weights on the padded segment itself would dilute
- * to ≈3.7%–8.3%). Painted frames stay with `screenshots/`.
+ * EXPANSION BOUNDARY: the squeeze animates LAYOUT frames — a scoped layout
+ * animation over the measured main-axis sizes, or the flex weights of the
+ * stretched row — and a frame read sees the settled frame, so the intermediate
+ * geometry, its frame count and the reduced-motion snap are not headlessly
+ * assertable. The model is pinned through `cappedPressSizes` and `segmentGrow`
+ * plus the standard set's `pressed.item.width.multiplier` token, including the
+ * padding-free shell the weights ride (the engine floors a flex item's basis at
+ * its padding+border sum, so weights on the padded segment itself would
+ * dilute to ≈3.7%–8.3%). The settled geometry — the main axis, the donor cap,
+ * the release — is `./button-group-playground.test.tsx`'s; painted frames stay
+ * with `screenshots/`.
  */
 
 import { expect, open, test } from 'nsh/test'

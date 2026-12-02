@@ -14,7 +14,7 @@
  * - .agents/skills/material-implementation/source/androidx-material3/ButtonGroup.kt
  */
 
-import type { Bounds } from 'nsh'
+import type { Bounds, ViewRef } from 'nsh'
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { ButtonGroupTokenContract } from './tokens'
 import type {
@@ -23,7 +23,7 @@ import type {
   ButtonGroupShape,
   ButtonGroupVariant,
 } from './types'
-import { computed, LayoutAnimation, signal } from 'nsh'
+import { computed, signal } from 'nsh'
 import { layoutAnimationAllowed } from '../../foundation/motion'
 import { buttonGroupPressLayout } from './chrome'
 import { buttonGroupColors, buttonGroupSize } from './data'
@@ -37,6 +37,8 @@ export function createButtonGroupModel(
   const pressed = signal<string | null>(null)
   const overflowOpen = signal(false)
   const measured = signal<Record<number, number>>({})
+  /** The group root's node: the frames a press moves animate from there. */
+  const host: { node: ViewRef | undefined } = { node: undefined }
 
   const variant = (): ButtonGroupVariant => props.variant ?? 'connected'
   const isStandard = () => variant() === 'standard'
@@ -131,14 +133,12 @@ export function createButtonGroupModel(
   }
 
   const setPressed = (id: string | null) => {
-    if (isStandard()) {
-      pressed.set(id)
-      return
-    }
-    if (!expand())
+    // A press already cleared must not animate again: `onPress` clears after
+    // `onPressUp` (segment.tsx).
+    if (!squeezes() || pressed() === id)
       return
     if (layoutAnimationAllowed())
-      LayoutAnimation.configureNext(buttonGroupPressLayout(s().pressSpring))
+      host.node?.animateLayout(buttonGroupPressLayout(s().pressSpring))
     pressed.set(id)
   }
 
@@ -194,6 +194,7 @@ export function createButtonGroupModel(
     stretched,
     shells,
     squeezes,
+    host,
     s,
     pressSizes,
     recordSize,

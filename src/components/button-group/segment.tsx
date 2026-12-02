@@ -133,10 +133,11 @@ export function ButtonGroupSegment(props: {
             minSegmentWidth: m.s().minSegmentWidth,
             background: colors().container,
             outline: colors().outline,
-            // TODO(nsh): the standard press swaps the width, and `transitionProperty`
-            // has no layout group — naming `width` made the whole value invalid (the
-            // colour and radius with it), so the swap snaps. Remove when nsh
-            // transitions layout sizes.
+            // TODO(nsh): a press swaps the segment's main-axis size, and
+            // `transitionProperty` has no layout group — naming it made the
+            // whole value invalid (the colour and radius with it). The press
+            // animates through the group root's scoped layout animation
+            // instead; remove when nsh transitions layout sizes.
             transitionProperty: 'backgroundColor, borderRadius',
             spring: m.s().pressSpring,
             standard: bezierFrom(md, 'standard'),

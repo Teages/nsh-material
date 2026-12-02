@@ -90,7 +90,10 @@ Coordinator plan + shared contract for all worker agents. Read this file fully b
 >   colour/shape half it was bundled with goes dead too (the text-field
 >   underline shipped `backgroundColor, height` and the standard
 >   button-group `…, width`, so neither animated at all, on any host).
->   A layout size still snaps: `TODO(nsh)` sits at both sites. Guarded by
+>   A layout size still snaps in a style transition: the text-field
+>   underline's `TODO(nsh)` sits there. The button-group's press leaves the
+>   list instead and animates its frames through a scoped layout animation
+>   (`ViewRef.animateLayout`). Guarded by
 >   `no-restricted-syntax` in `eslint.config.mjs`.
 > 5. **No test-environment-specific behavior in production components**
 >   (parent ruling, 2026-10-31): suppressing/diverting animation or
