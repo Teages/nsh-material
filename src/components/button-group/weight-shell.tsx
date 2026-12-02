@@ -17,6 +17,8 @@ import { View } from 'nsh'
 export function ButtonGroupWeightShell(props: {
   /** The row's live flex weight (1 at rest). */
   grow: () => number
+  /** The item's own minimum, so the shell does not floor at its content's. */
+  minWidth?: number
   children: JSX.Element
 }) {
   return (
@@ -24,6 +26,7 @@ export function ButtonGroupWeightShell(props: {
       style={{
         flexBasis: 0,
         flexGrow: props.grow(),
+        minWidth: props.minWidth,
         alignItems: 'stretch',
       }}
     >

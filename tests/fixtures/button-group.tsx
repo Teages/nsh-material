@@ -1,11 +1,12 @@
 /**
  * Test fixture for tests/components/button-group/button-group.test.tsx — what
  * the button-groups playground cannot hold: the roving keyboard walk (app-owned
- * focus sinks bracket the group so leaving it by Tab is observable) and the
+ * focus sinks bracket the group so leaving it by Tab is observable), the
  * frame-based width rule (a ref measures both silhouettes against a fixed
- * parent). The prop combinations (selection reporting, multi-select toggling,
- * gating, slots, sizes, orientation, overflow, platforms) are driven through
- * the playground
+ * parent) and a stretched row whose share is below its segments' own minimum
+ * (a fixed 120dp parent). The prop combinations (selection reporting,
+ * multi-select toggling, gating, slots, sizes, orientation, overflow,
+ * platforms) are driven through the playground
  * (tests/components/button-group/button-group-playground.test.tsx).
  */
 
@@ -119,6 +120,22 @@ function ButtonGroupDemoApp() {
         <Text testID="c-measure" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
           {`Widths: connected ${connectedWidth()} · standard ${standardWidth()}`}
         </Text>
+
+        {/* A share below the segments' own minimum: the group overflows this
+            fixed parent, and its segments still tile instead of painting over
+            each other. */}
+        <View style={{ width: 120, alignSelf: 'flex-start' }}>
+          <ButtonGroup
+            size="xs"
+            options={[
+              { id: 'nA', label: 'All' },
+              { id: 'nB', label: 'Starred' },
+              { id: 'nC', label: 'Shared' },
+            ]}
+            value={[]}
+            testID="bg-narrow"
+          />
+        </View>
       </View>
     </Scroll>
   )

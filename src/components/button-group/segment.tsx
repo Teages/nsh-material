@@ -17,7 +17,7 @@ import { createRipple } from '../../foundation/ripple'
 import { stateLayerBackground } from '../../foundation/style'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom, cornerRadiusFrom, stateLayerOpacityFrom } from '../../foundation/token/read'
-import { axisSlop, buttonGroupChrome } from './chrome'
+import { axisSlop, buttonGroupChrome, buttonGroupContentRow, buttonGroupStretchedRow } from './chrome'
 import { segmentGrow, segmentPosition } from './geometry'
 import { buttonGroupSegmentMask } from './layout'
 import { ButtonGroupSegmentContent } from './segment-content'
@@ -141,7 +141,6 @@ export function ButtonGroupSegment(props: {
             spring: m.s().pressSpring,
             standard: bezierFrom(md, 'standard'),
           }),
-          columnGap: m.s().iconLabelSpace,
           width: width(),
         },
         mask(false),
@@ -158,18 +157,28 @@ export function ButtonGroupSegment(props: {
       {IS_ANDROID
         ? null
         : ripple.ink(inkLayer())}
-      <ButtonGroupSegmentContent
-        model={m}
-        option={option}
-        colors={colors}
-        disabled={disabled}
-      />
+      <View
+        style={buttonGroupContentRow({
+          leadingSpace: m.s().leadingSpace,
+          trailingSpace: m.s().trailingSpace,
+          gap: m.s().iconLabelSpace,
+          stretched: buttonGroupStretchedRow(m.shells(), m.vertical()),
+        })}
+      >
+        <ButtonGroupSegmentContent
+          model={m}
+          option={option}
+          colors={colors}
+          disabled={disabled}
+        />
+      </View>
     </View>
   )
 
   return m.shells()
     ? (
         <ButtonGroupWeightShell
+          minWidth={m.s().minSegmentWidth}
           grow={() => m.expand()
             ? segmentGrow(m.visibleCount(), m.pressedIndex(), index(), m.s().widthMultiplier)
             : 1}

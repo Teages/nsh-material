@@ -24,6 +24,16 @@ const VARIANTS = ['connected', 'standard'] as const
 const SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const
 const STARTS = ['none', 'all', 'starred', 'shared'] as const
 const SEGMENTS = ['All', 'Starred', 'Shared'] as const
+const OPTION_SETS = [
+  'labels',
+  'icons',
+  'icon-only',
+  'custom',
+  'disabled',
+] as const
+
+/** A frame edge's slack: the segments' shares land on fractions. */
+const EDGE = 1
 
 function openButtonGroups(params: Record<string, unknown> = {}, options: { platform?: 'android' | 'web' } = {}): Promise<App> {
   return openPlayground('button-groups', params, options)
@@ -113,6 +123,27 @@ test('every size: a press on every segment reports', async () => {
       await app.press(`id:subject-${size}-${segment}`)
   }
   expect(changes(app)).toEqual(SIZES.flatMap(() => SEGMENTS.map(segment => [segment])))
+})
+
+test('a narrow stage: every example\'s segments tile in order, inside the group and equally wide', async () => {
+  // 320 leaves each example a 272dp row, so a segment's share (~89) falls
+  // under the lg/xl padding sum — the shape a narrow embed gives the row.
+  for (const view of ['size', 'options'] as const) {
+    const app = await openButtonGroups({ view, stageWidth: '320' })
+    for (const slug of view === 'size'
+      ? SIZES
+      : OPTION_SETS) {
+      const group = app.layout(`id:subject-${slug}`)!
+      const frames = SEGMENTS.map(segment => app.layout(`id:subject-${slug}-${segment}`)!)
+      for (const frame of frames) {
+        expect(frame.x).toBeGreaterThanOrEqual(group.x - EDGE)
+        expect(frame.x + frame.width).toBeLessThanOrEqual(group.x + group.width + EDGE)
+        expect(Math.abs(frame.width - frames[0]!.width)).toBeLessThanOrEqual(EDGE)
+      }
+      for (let index = 1; index < frames.length; index++)
+        expect(frames[index]!.x).toBeGreaterThanOrEqual(frames[index - 1]!.x + frames[index - 1]!.width)
+    }
+  }
 })
 
 test('orientation: the row and the column report through their own group', async () => {

@@ -16,7 +16,7 @@ import { createRipple } from '../../foundation/ripple'
 import { stateLayerBackground } from '../../foundation/style'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom, cornerRadiusFrom, stateLayerOpacityFrom } from '../../foundation/token/read'
-import { axisSlop, buttonGroupChrome } from './chrome'
+import { axisSlop, buttonGroupChrome, buttonGroupContentRow, buttonGroupStretchedRow } from './chrome'
 import { segmentPosition } from './geometry'
 import { buttonGroupSegmentMask } from './layout'
 import { ButtonGroupWeightShell } from './weight-shell'
@@ -112,14 +112,23 @@ export function ButtonGroupOverflowTrigger(props: { model: ButtonGroupModel }) {
       {IS_ANDROID
         ? null
         : ripple.ink(inkLayer())}
-      <Icon name="more-vert" size={m.s().iconSize} color={colors().icon} />
+      <View
+        style={buttonGroupContentRow({
+          leadingSpace: m.s().leadingSpace,
+          trailingSpace: m.s().trailingSpace,
+          gap: m.s().iconLabelSpace,
+          stretched: buttonGroupStretchedRow(m.shells(), m.vertical()),
+        })}
+      >
+        <Icon name="more-vert" size={m.s().iconSize} color={colors().icon} />
+      </View>
     </View>
   )
 
   // The trigger shares the connected width.
   return m.shells()
     ? (
-        <ButtonGroupWeightShell grow={() => 1}>
+        <ButtonGroupWeightShell minWidth={m.s().minSegmentWidth} grow={() => 1}>
           {segment}
         </ButtonGroupWeightShell>
       )

@@ -20,9 +20,9 @@
  * `./button-group-playground.test.tsx`'s.
  *
  * EXPANSION BOUNDARY: the press-expand machinery animates LAYOUT frames
- * (LayoutAnimation over flex weights) and the headless test API exposes no
- * bounds/layout reads, so the animated geometry itself is not headlessly
- * assertable — the model is pinned through `segmentGrow` plus the standard
+ * (LayoutAnimation over flex weights) and a frame read sees the settled one,
+ * so the animated geometry itself is not headlessly assertable — the model is
+ * pinned through `segmentGrow` plus the standard
  * set's `pressed.item.width.multiplier` token, including the padding-free
  * shell the weights ride (the engine floors a flex item's basis at its
  * padding+border sum, so weights on the padded segment itself would dilute
@@ -134,6 +134,16 @@ test('width rule: the connected group spans its parent, the standard hugs its bu
   const standardWidth = Number(caption.split('standard ')[1])
   expect(standardWidth).toBeGreaterThan(0)
   expect(standardWidth).toBeLessThan(420)
+})
+
+test('a share below the segments\' own minimum: they tile instead of painting over each other', async () => {
+  const app = await open('../../fixtures/button-group.tsx', { clock: {} })
+  const group = app.layout('id:bg-narrow')!
+  const frames = ['nA', 'nB', 'nC'].map(id => app.layout(`id:bg-narrow-${id}`)!)
+  for (let index = 1; index < frames.length; index++)
+    expect(frames[index]!.x).toBeGreaterThanOrEqual(frames[index - 1]!.x + frames[index - 1]!.width)
+  // The row is at its floor: it runs past the group's 120dp parent.
+  expect(frames[2]!.x + frames[2]!.width).toBeGreaterThan(group.x + group.width)
 })
 
 test('shape: the square silhouette derives its outer corners from the published inner-corner row; a standard selection flips round↔square', () => {

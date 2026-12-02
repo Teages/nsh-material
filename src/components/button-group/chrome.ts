@@ -72,14 +72,24 @@ export interface ButtonGroupChromeInput {
   standard: ButtonGroupEasing
 }
 
+/** The stretched horizontal row: its segments share the group's width. */
+export function buttonGroupStretchedRow(shell: boolean, vertical: boolean): boolean {
+  return shell && !vertical
+}
+
 /** The chrome box a segment and the overflow trigger share, so the two cannot drift. */
 export function buttonGroupChrome(input: ButtonGroupChromeInput): ViewStyle {
+  const stretched = buttonGroupStretchedRow(input.shell, input.vertical)
   return {
     height: input.shell && input.vertical
       ? '100%'
       : input.height,
-    paddingLeft: input.leadingSpace,
-    paddingRight: input.trailingSpace,
+    paddingLeft: stretched
+      ? undefined
+      : input.leadingSpace,
+    paddingRight: stretched
+      ? undefined
+      : input.trailingSpace,
     minWidth: input.minSegmentWidth,
     flexDirection: 'row',
     alignItems: 'center',
@@ -89,5 +99,38 @@ export function buttonGroupChrome(input: ButtonGroupChromeInput): ViewStyle {
     transitionProperty: input.transitionProperty,
     ...buttonGroupMorph(input.spring, input.standard),
     overflow: 'hidden',
+  }
+}
+
+/** Everything the content row of a segment, or of the overflow trigger, takes. */
+export interface ButtonGroupContentRowInput {
+  leadingSpace: number
+  trailingSpace: number
+  /** `iconLabelSpace`: the space between the icon slot and the label. */
+  gap: number
+  /** The stretched horizontal row, which pads this row instead of the box. */
+  stretched: boolean
+}
+
+/**
+ * The row the content rides inside the press host.
+ *
+ * NOTE: the stretched horizontal row pads HERE, not on the box — a border-box
+ * node cannot be narrower than its own padding, so a share below the padding
+ * sum made the segment overflow its shell and paint over its neighbour.
+ */
+export function buttonGroupContentRow(input: ButtonGroupContentRowInput): ViewStyle {
+  return {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    columnGap: input.gap,
+    flexShrink: 0,
+    paddingLeft: input.stretched
+      ? input.leadingSpace
+      : undefined,
+    paddingRight: input.stretched
+      ? input.trailingSpace
+      : undefined,
   }
 }
