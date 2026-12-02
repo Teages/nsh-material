@@ -129,4 +129,4 @@ export const playground = definePlayground(entry, {
       />
     )
   },
-}, { fill: true })
+}, { fill: true, cell: 380 })

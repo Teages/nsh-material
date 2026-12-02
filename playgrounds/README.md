@@ -110,6 +110,8 @@ render: (props, ctx) => {
 
 **Sized in percent** — a component whose own width or height is `100%` (a slider, a linear progress bar, a toolbar) takes the room the stage gives it: pass `{ fill: true }` as `definePlayground`'s third argument. It then spans the stage in the knob view, shares an example's line equally with the other values (wrapping once a cell would fall under 160pt) and, under a declared stage height, takes that height when the render root grows into it (`class="flex-1"`; the stage wraps a filled instance in a column, so a root that only stretches on the cross axis keeps its width but not the height).
 
+`{ fill: true, cell: 380 }` raises that 160pt basis for a subject that clips in a 160pt cell; it needs `fill`. Cells wrap at the width `cell` names, and a cell alone on its line shrinks to the line instead of overflowing a narrow embed (a cell without `cell` never shrinks below its 160pt and overflows instead).
+
 ## The registry entry
 
 `<entry id>/entry.ts` is pure data (the docs import it; nothing in it may import `nsh`):

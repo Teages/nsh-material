@@ -11,14 +11,19 @@
  * and so does the height the page gives the frame.
  */
 
-import type { App } from 'nsh/test'
+import type { App, ViewLayout } from 'nsh/test'
 
+import { View } from 'nsh'
 import { describe, expect, open, test } from 'nsh/test'
 import { exampleCaption, exampleSlugs, exampleValues, knobAccepts } from './example'
+import { definePlayground } from './index'
 import { coerce } from './params'
 import { choice, number, optionalToggle, text, toggle } from './spec'
+import { openPlayground } from './testing'
 
 const APP = '../buttons/App.tsx'
+/** The button group's example values, in the order its `size` example shows them. */
+const SIZES = ['xs', 'sm', 'md', 'lg', 'xl']
 /** The handlers a playground posts to. */
 const POSTS = { 'playground.state': null, 'playground.height': null, 'playground.event': null }
 
@@ -37,6 +42,14 @@ function lastPost(app: App, name: string): unknown {
 /** Everything the app posted to one handler, in order. */
 function posted(app: App, name: string): unknown[] {
   return app.host.posts().filter(post => post.name === name).map(post => post.data)
+}
+
+/** Where layout placed a view; refused when it is not on screen. */
+function bounds(app: App, id: string): ViewLayout {
+  const layout = app.layout(id)
+  if (layout === null)
+    throw new Error(`${id} is not on screen`)
+  return layout
 }
 
 /** The state as the page last read it: the parameters that reproduce it. */
@@ -410,4 +423,49 @@ test('a subject sized in percent fills the stage, and shares an example\'s line'
   expect(line.every(width => width >= 201 && width <= 202)).toBe(true)
   expect(next.every(width => width >= 160)).toBe(true)
   expect(row.layout('id:subject-xl')?.y).toBeGreaterThan(row.layout('id:subject-xs')?.y ?? 0)
+})
+
+test('a cell floor puts every example value on a line of its own, filling that line', async () => {
+  const app = await openPlayground('../button-groups/App.tsx', { view: 'size' }, { width: 700 })
+  await app.waitFor('id:example-size')
+  const row = bounds(app, 'id:example-size')
+  const cells = SIZES.map(size => bounds(app, `id:subject-${size}`))
+  for (let index = 1; index < cells.length; index++)
+    expect(cells[index].y).toBeGreaterThan(cells[index - 1].y)
+  expect(cells.every(cell => Math.abs(cell.width - row.width) <= 1)).toBe(true)
+})
+
+test('a cell floor shrinks a cell to a narrow row instead of overflowing it', async () => {
+  const app = await openPlayground('../button-groups/App.tsx', { view: 'size' }, { width: 300 })
+  await app.waitFor('id:example-size')
+  const row = bounds(app, 'id:example-size')
+  const cells = SIZES.map(size => bounds(app, `id:subject-${size}`))
+  for (let index = 1; index < cells.length; index++)
+    expect(cells[index].y).toBeGreaterThan(cells[index - 1].y)
+  expect(cells.every(cell => cell.x + cell.width <= row.x + row.width + 1)).toBe(true)
+})
+
+test('a cell floor without fill is refused', () => {
+  expect(() => definePlayground({
+    id: 'refused',
+    section: 'components',
+    group: 'Actions',
+    title: 'Refused',
+    description: '',
+    spec: '',
+    knobs: ['size'],
+    examples: [
+      {
+        id: 'size',
+        title: 'Sizes',
+        source: 'catalog',
+        knob: 'size',
+      },
+    ],
+  }, {
+    knobs: {
+      size: choice(['xs', 'sm'], 'sm'),
+    },
+    render: (_props, ctx) => <View testID={ctx.testID} />,
+  }, { cell: 380 })).toThrow('names a cell without fill')
 })

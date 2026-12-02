@@ -53,9 +53,16 @@ export interface PlaygroundSpec<K extends Knobs = Knobs> {
   /**
    * The subject is sized in percent, so it takes the room the stage gives it:
    * its width in the knob view, and in an example an equal share of a line
-   * (wrapping below 160pt each); under a declared stage height, its height.
+   * (wrapping below 160pt each, or below `cell` when it names one); under a
+   * declared stage height, its height.
    */
   fill?: boolean
+  /**
+   * The example cell's flex basis in points, for a subject that clips in a
+   * 160pt cell: cells wrap at this width, and a cell alone on its line shrinks
+   * to the line instead of overflowing a narrow embed. Needs `fill`.
+   */
+  cell?: number
 }
 
 /** A subject with its knob types erased: what the app renders, whichever playground declared it. */
@@ -70,6 +77,7 @@ export interface Playground {
     readonly entry: Entry
     readonly subject: AnySubject
     readonly fill: boolean
+    readonly cell: number | undefined
   }
 }
 
@@ -80,13 +88,16 @@ export interface Playground {
 export function definePlayground<const K extends Knobs>(
   entry: Entry,
   subject: Subject<K>,
-  options: { fill?: boolean } = {},
+  options: { fill?: boolean, cell?: number } = {},
 ): Playground {
-  const fill = options.fill
+  const fill = options.fill === true
+  const cell = options.cell
   const knobs = Object.keys(subject.knobs)
   const fail = (problem: string): never => {
     throw new Error(`playground ${entry.id}: ${problem}`)
   }
+  if (cell !== undefined && !fill)
+    fail('names a cell without fill: a cell sizes the example cells of a filling subject')
   if (entry.docsOnly)
     fail('is docs-only and has no playground')
 
@@ -124,7 +135,7 @@ export function definePlayground<const K extends Knobs>(
     }
   }
   return {
-    spec: { entry, subject, fill: fill === true },
+    spec: { entry, subject, fill, cell },
   }
 }
 
@@ -251,6 +262,7 @@ function PlaygroundBody(props: {
         hug={props.launch.auto && props.entry.stage?.height === undefined}
         onHeight={props.onStageHeight}
         fill={props.spec.fill}
+        cell={props.spec.cell}
       />
     </View>
   )

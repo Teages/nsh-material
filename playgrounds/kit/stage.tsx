@@ -97,6 +97,8 @@ function ExampleRow(props: {
   log: EventLog
   outline: () => boolean
   fill: boolean
+  /** A filling cell's flex basis, in place of the 160pt default. */
+  cell: number | undefined
   /** A filling cell's height, under a stage height. */
   cellHeight: number | undefined
 }) {
@@ -117,9 +119,13 @@ function ExampleRow(props: {
           style={props.fill
             ? {
                 flexGrow: 1,
-                flexShrink: 0,
-                flexBasis: FILL_CELL,
-                minWidth: FILL_CELL,
+                flexShrink: props.cell === undefined
+                  ? 0
+                  : 1,
+                flexBasis: props.cell ?? FILL_CELL,
+                minWidth: props.cell === undefined
+                  ? FILL_CELL
+                  : 0,
                 height: props.cellHeight,
               }
             : undefined}
@@ -221,6 +227,8 @@ export function Stage(props: {
   hug: boolean
   /** The subject is sized in percent: it takes the room the stage gives it. */
   fill: boolean
+  /** The example cell's flex basis, in place of the 160pt default. */
+  cell: number | undefined
   /** The content's natural height, as laid out. */
   onHeight: (height: number) => void
 }): JSX.Element[] {
@@ -237,6 +245,7 @@ export function Stage(props: {
       log={props.log}
       remount={props.remount}
       fill={props.fill}
+      cell={props.cell}
       tall={props.fill && declared !== undefined}
       onHeight={props.onHeight}
     />
@@ -284,6 +293,8 @@ function StageContent(props: {
   remount: () => number
   /** The subject fills the stage's width, and (under a stage height) its height. */
   fill: boolean
+  /** The example cell's flex basis, in place of the 160pt default. */
+  cell: number | undefined
   /** The stage has a declared height, which a filling subject takes. */
   tall: boolean
   onHeight: (height: number) => void
@@ -320,6 +331,7 @@ function StageContent(props: {
                   log={props.log}
                   outline={() => props.stageKnobs.get('outline') === true}
                   fill={props.fill}
+                  cell={props.cell}
                   cellHeight={cellHeight}
                 />
               )}
