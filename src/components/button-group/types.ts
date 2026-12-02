@@ -56,7 +56,7 @@ export interface ConnectedButtonGroupProps {
   multiple?: boolean
   /** Called with the next selection after a press. */
   onChange?: (next: string[]) => void
-  /** Expressive press-expand: the held segment grows by the hub's 15% width multiplier, neighbors compress. */
+  /** Every press squeezes the held segment along the group's main axis: standard always, connected when this is on. */
   expandOnPress?: boolean
   /** "connected" (default — one silhouette spanning the surface) or "standard". */
   variant?: ButtonGroupVariant
@@ -69,8 +69,8 @@ export interface ConnectedButtonGroupProps {
   /** Collapse the options from `from` onward into a trailing more-vert menu, keeping their state. */
   overflow?: ButtonGroupOverflow
   /**
-   * "horizontal" (default) or "vertical" — the same tokens transposed. A vertical
-   * `expandOnPress` group shares the caller's definite HEIGHT.
+   * "horizontal" (default) or "vertical" — the same tokens transposed, so the
+   * press squeezes height in a column. A vertical group hugs at its size's height.
    */
   orientation?: 'horizontal' | 'vertical'
   /** Layout-only classes, merged after the component's own. */

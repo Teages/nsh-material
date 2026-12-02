@@ -1,7 +1,8 @@
 /**
  * Button Group's reactive read model: the press/overflow/measure signals, the overflow split, the
  * roving-focus binding (`./keys`) and the reads over props and tokens they are combined with (the
- * size geometry, the pressed flex weights, the standard press widths, the connected radius rows).
+ * size geometry, the pressed flex weights, the press sizes along the main axis, the connected
+ * radius rows).
  * Every member is a closure over the SAME props object — the component body runs once, so a style
  * expression is where a read becomes a dependency. Placement math stays out: each render layer
  * calls `./layout`/`./chrome` with these reads.
@@ -13,6 +14,7 @@
  * - .agents/skills/material-implementation/source/androidx-material3/ButtonGroup.kt
  */
 
+import type { Bounds } from 'nsh'
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { ButtonGroupTokenContract } from './tokens'
 import type {
@@ -25,7 +27,7 @@ import { computed, LayoutAnimation, signal } from 'nsh'
 import { layoutAnimationAllowed } from '../../foundation/motion'
 import { buttonGroupPressLayout } from './chrome'
 import { buttonGroupColors, buttonGroupSize } from './data'
-import { standardPressWidths } from './geometry'
+import { cappedPressSizes } from './geometry'
 import { createButtonGroupKeys } from './keys'
 
 export function createButtonGroupModel(
@@ -80,7 +82,10 @@ export function createButtonGroupModel(
    * the page or surface"): stretched by default; STANDARD always hugs.
    */
   const stretched = () => !isStandard() && !vertical() && (props.stretch !== false || expand())
-  const shells = () => !isStandard() && (stretched() || (vertical() && expand()))
+  /** The stretched connected row: its segments ride the weight shells. */
+  const shells = () => stretched()
+  /** Whether a press squeezes this group (standard always, connected with `expandOnPress`). */
+  const squeezes = () => isStandard() || expand()
 
   // A computed so a dynamic `size` re-resolves the hub geometry and content metrics.
   const s = computed(() => buttonGroupSize(
@@ -90,27 +95,39 @@ export function createButtonGroupModel(
   ))
 
   /**
-   * The standard press-width model over the MEASURED widths: a hug group has no
-   * definite width to share, and until every row reports one a press animates
-   * no width.
+   * The press sizes along the MAIN axis over the MEASURED sizes: a hug group has
+   * no definite length to share, and until every row reports one a press
+   * squeezes nothing. A shell mode keeps its flex weights instead.
    */
-  const standardWidths = computed(() => {
-    if (!isStandard() || pressedIndex() < 0)
+  const pressSizes = computed(() => {
+    if (shells() || pressedIndex() < 0)
       return undefined
-    const widths = visibleOptions().map((_, index) => measured()[index] ?? 0)
-    if (widths.some(width => width <= 0))
+    const sizes = visibleOptions().map((_, index) => measured()[index] ?? 0)
+    if (sizes.some(size => size <= 0))
       return undefined
-    return standardPressWidths(widths, pressedIndex(), s().widthMultiplier)
+    return cappedPressSizes(
+      sizes,
+      pressedIndex(),
+      s().widthMultiplier,
+      // Only a row enforces a main-axis floor: the chrome's minWidth is the
+      // cross axis in a column.
+      vertical()
+        ? 0
+        : s().minSegmentWidth,
+    )
   })
 
-  const recordWidth = (index: number, width: number) => {
-    if (!isStandard() || pressed() !== null)
+  const recordSize = (index: number, bounds: Bounds) => {
+    if (shells() || pressed() !== null)
       return
-    // Resting widths only: recording a press frame feeds the 15%
-    // model its own output and the width runs away on every layout.
-    measured.update(m => m[index] === width
+    const size = vertical()
+      ? bounds.size.height
+      : bounds.size.width
+    // Resting sizes only: recording a press frame feeds the 15% model its own
+    // output and the size runs away on every layout.
+    measured.update(m => m[index] === size
       ? m
-      : { ...m, [index]: width })
+      : { ...m, [index]: size })
   }
 
   const setPressed = (id: string | null) => {
@@ -176,9 +193,10 @@ export function createButtonGroupModel(
     pressedIndex,
     stretched,
     shells,
+    squeezes,
     s,
-    standardWidths,
-    recordWidth,
+    pressSizes,
+    recordSize,
     setPressed,
     pressOption,
     isSelected,

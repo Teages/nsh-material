@@ -1,6 +1,6 @@
 /**
  * Button Group's weight shell: the padding-free flex share a segment and the overflow trigger ride
- * while the group is in a shell mode (a stretched connected row, or a vertical expand group).
+ * in the stretched connected row.
  *
  * References:
  * - .agents/skills/material-design/references/components/button-groups/specs.md

@@ -39,6 +39,7 @@ import {
   segmentGrow,
   standardPressWidths,
 } from '../../../src/components/button-group'
+import { cappedPressSizes } from '../../../src/components/button-group/geometry'
 import {
   BUTTON_GROUP_TOKEN_NAME,
   BUTTON_GROUP_TOKENS,
@@ -206,6 +207,24 @@ test('standard press widths: the held button gains 15% of its width, the neighbo
   expect(uneven[0] / uneven[2]).toBeLessThan(1.334)
   // No press (or an out-of-range index) passes the widths through.
   expect(standardPressWidths(widths, -1, 0.15)).toEqual([100, 100, 100])
+})
+
+test('capped press sizes: the gain is what the visible donors can surrender above the floor', () => {
+  // No donor (one visible segment): nothing funds a gain, so nothing grows.
+  expect(cappedPressSizes([100], 0, 0.15, 48)).toEqual([100])
+  // Donors already at the floor surrender nothing.
+  expect(cappedPressSizes([48, 100, 48], 1, 0.15, 48)).toEqual([48, 100, 48])
+  // A partial cap: 24pt of donor slack limits a 30pt gain; each donor gives its
+  // own slack and lands exactly on the floor, never under it.
+  expect(cappedPressSizes([60, 200, 60], 1, 0.15, 48)).toEqual([48, 224, 48])
+  // The total is conserved with a cap too: 60 + 200 + 60 = 48 + 224 + 48.
+  // A floor of 0 is the uncapped proportional model.
+  const uncapped = standardPressWidths([100, 100, 100], 1, 0.15)
+  cappedPressSizes([100, 100, 100], 1, 0.15, 0).forEach((size, index) => {
+    expect(Math.abs(size - uncapped[index]!)).toBeLessThan(1e-9)
+  })
+  // No press (or an out-of-range index) passes the sizes through.
+  expect(cappedPressSizes([100, 100, 100], -1, 0.15, 48)).toEqual([100, 100, 100])
 })
 
 // The resolver stays import-consistent with the component's consumers (the

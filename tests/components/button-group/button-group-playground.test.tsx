@@ -35,6 +35,19 @@ const OPTION_SETS = [
 /** A frame edge's slack: the segments' shares land on fractions. */
 const EDGE = 1
 
+/** A measured frame, as the press model reads it: the size along each axis. */
+type Extent = 'width' | 'height'
+
+/** The group's and its three segments' frames, by name. */
+function frames(app: App): Record<'group' | typeof SEGMENTS[number], Record<Extent, number>> {
+  const out: Record<string, Record<Extent, number>> = {
+    group: app.layout('id:subject')!,
+  }
+  for (const segment of SEGMENTS)
+    out[segment] = app.layout(`id:subject-${segment}`)!
+  return out as Record<'group' | typeof SEGMENTS[number], Record<Extent, number>>
+}
+
 function openButtonGroups(params: Record<string, unknown> = {}, options: { platform?: 'android' | 'web' } = {}): Promise<App> {
   return openPlayground('button-groups', params, options)
 }
@@ -143,6 +156,109 @@ test('a narrow stage: every example\'s segments tile in order, inside the group 
       for (let index = 1; index < frames.length; index++)
         expect(frames[index]!.x).toBeGreaterThanOrEqual(frames[index - 1]!.x + frames[index - 1]!.width)
     }
+  }
+})
+
+test('press squeeze runs along the main axis: the held segment grows, its donors give, the group keeps its length', async () => {
+  // The stretched connected row keeps its weight shells (asserted through the
+  // sizes above); every hug group squeezes its measured sizes instead.
+  const cases = [
+    { variant: 'standard', orientation: 'horizontal' },
+    { variant: 'standard', orientation: 'vertical' },
+    { variant: 'connected', orientation: 'vertical', expandOnPress: true },
+  ] as const
+  for (const params of cases) {
+    // `value: 'Starred'`: the held segment is the selected one at rest too, so
+    // the release returns to the state that was measured, not to a new selection.
+    const app = await openButtonGroups({ value: 'Starred', ...params })
+    const vertical = params.orientation === 'vertical'
+    const [along, across]: Extent[] = vertical
+      ? ['height', 'width']
+      : ['width', 'height']
+    const rest = frames(app)
+    await app.dragAndHold('id:subject-Starred', { x: 0, y: 0 }, { hold: 140 })
+    const held = frames(app)
+    await app.drop()
+    const released = frames(app)
+
+    // The held segment grows by the hub's multiplier ALONG the main axis.
+    expect(held.Starred[along]).toBeGreaterThan(rest.Starred[along] * 1.1)
+    // Its donors give that gain up; the cross axis never moves.
+    for (const segment of ['All', 'Shared'] as const)
+      expect(held[segment][along]).toBeLessThan(rest[segment][along])
+    for (const frame of ['group', ...SEGMENTS] as const)
+      expect(held[frame][across]).toBe(rest[frame][across])
+    // The gain is funded, never added: the group keeps its length.
+    expect(Math.abs(held.group[along] - rest.group[along])).toBeLessThanOrEqual(EDGE)
+    // Releasing returns every frame to where it rested.
+    for (const frame of ['group', ...SEGMENTS] as const) {
+      for (const extent of ['width', 'height'] as Extent[])
+        expect(Math.abs(released[frame][extent] - rest[frame][extent])).toBeLessThanOrEqual(EDGE)
+    }
+  }
+})
+
+test('the squeeze keeps the group\'s length: no donor, or donors at the minimum, means no growth', async () => {
+  // One visible option plus the trailing trigger: the trigger never donates.
+  const solo = await openButtonGroups({ variant: 'standard', overflow: 'from-1', value: 'All' })
+  const soloRest = {
+    group: solo.layout('id:subject')!,
+    all: solo.layout('id:subject-All')!,
+    trigger: solo.layout('id:subject-overflow')!,
+  }
+  await solo.dragAndHold('id:subject-All', { x: 0, y: 0 }, { hold: 140 })
+  expect(solo.layout('id:subject')!.width).toBe(soloRest.group.width)
+  expect(solo.layout('id:subject-All')!.width).toBe(soloRest.all.width)
+  expect(solo.layout('id:subject-overflow')!.width).toBe(soloRest.trigger.width)
+  await solo.drop()
+
+  // xs icon-only: every donor already sits at the 48dp minimum, so nothing gives.
+  const floored = await openButtonGroups({
+    variant: 'standard',
+    size: 'xs',
+    options: 'icon-only',
+    value: 'Starred',
+  })
+  const flooredRest = frames(floored)
+  await floored.dragAndHold('id:subject-Starred', { x: 0, y: 0 }, { hold: 140 })
+  const flooredHeld = frames(floored)
+  expect(Math.abs(flooredHeld.group.width - flooredRest.group.width)).toBeLessThanOrEqual(EDGE)
+  for (const segment of SEGMENTS)
+    expect(flooredHeld[segment].width).toBeGreaterThanOrEqual(flooredRest[segment].width - EDGE)
+  await floored.drop()
+})
+
+test('a hold after turning expandOnPress on finds the resting sizes measured before', async () => {
+  // Turning the knob on changes no frame, so no new onLayout arrives: the
+  // resting sizes must already be cached by the off state.
+  const app = await openButtonGroups({
+    variant: 'connected',
+    orientation: 'vertical',
+    expandOnPress: false,
+  })
+  const rest = frames(app)
+  await app.press('id:expand')
+  await app.press('id:knob-expandOnPress')
+  await app.dragAndHold('id:subject-Starred', { x: 0, y: 0 }, { hold: 140 })
+  const held = frames(app)
+  expect(held.Starred.height).toBeGreaterThan(rest.Starred.height)
+  expect(Math.abs(held.group.height - rest.group.height)).toBeLessThanOrEqual(EDGE)
+  await app.drop()
+})
+
+test('a vertical group rests at its size height with expandOnPress on and off', async () => {
+  const off = await openButtonGroups({ variant: 'connected', orientation: 'vertical' })
+  const on = await openButtonGroups({
+    variant: 'connected',
+    orientation: 'vertical',
+    expandOnPress: true,
+  })
+  for (const segment of SEGMENTS) {
+    const rest = off.layout(`id:subject-${segment}`)!
+    // md's container height: a column hugs at its size's height, expansion on
+    // or off (no shells, no caller-owned definite height).
+    expect(rest.height).toBe(56)
+    expect(on.layout(`id:subject-${segment}`)!.height).toBe(rest.height)
   }
 })
 

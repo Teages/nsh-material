@@ -17,7 +17,7 @@ import { createRipple } from '../../foundation/ripple'
 import { stateLayerBackground } from '../../foundation/style'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom, cornerRadiusFrom, stateLayerOpacityFrom } from '../../foundation/token/read'
-import { axisSlop, buttonGroupChrome, buttonGroupContentRow, buttonGroupStretchedRow } from './chrome'
+import { axisSlop, buttonGroupChrome, buttonGroupContentRow, buttonGroupPressSize, buttonGroupStretchedRow } from './chrome'
 import { segmentGrow, segmentPosition } from './geometry'
 import { buttonGroupSegmentMask } from './layout'
 import { ButtonGroupSegmentContent } from './segment-content'
@@ -67,11 +67,10 @@ export function ButtonGroupSegment(props: {
     squareRadius: cornerRadiusFrom(md, m.s().squareCorner, m.s().height),
     height: m.s().height,
   })
-  const width = (): ViewStyle['width'] => m.shells() && !m.vertical()
+  /** The stretched row's segments fill their weight shell; a hug group's size comes from the press model. */
+  const width = (): ViewStyle['width'] => m.shells()
     ? '100%'
-    : (m.isStandard()
-        ? m.standardWidths()?.[index()]
-        : undefined)
+    : undefined
 
   // The press host (visual segment), wrapped in the weight shell in
   // shell modes; the testID stays here either way. NOTE: it reports
@@ -112,7 +111,7 @@ export function ButtonGroupSegment(props: {
       }}
       onLayout={(e: { bounds: Bounds }) => {
         ripple.touchProps.onLayout(e)
-        m.recordWidth(index(), e.bounds.size.width)
+        m.recordSize(index(), e.bounds)
       }}
       onPress={() => {
         if (disabled())
@@ -123,7 +122,8 @@ export function ButtonGroupSegment(props: {
       android={ripple.android(inkLayer())}
       style={[
         {
-          // Shell modes fill the weight shell; the standard press replaces the width.
+          // Shell modes fill the weight shell; a hug group's press replaces
+          // its main-axis size.
           ...buttonGroupChrome({
             height: m.s().height,
             vertical: m.vertical(),
@@ -142,6 +142,7 @@ export function ButtonGroupSegment(props: {
             standard: bezierFrom(md, 'standard'),
           }),
           width: width(),
+          ...buttonGroupPressSize(m.vertical(), m.pressSizes()?.[index()]),
         },
         mask(false),
       ]}

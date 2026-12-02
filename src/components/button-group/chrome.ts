@@ -55,7 +55,7 @@ export interface ButtonGroupChromeInput {
   /** `container.height` of the variant's size set. */
   height: number
   vertical: boolean
-  /** A shell mode (a stretched connected row, or a vertical expand group) fills the shell's cross axis. */
+  /** A shell mode (the stretched connected row) fills the shell's cross axis. */
   shell: boolean
   leadingSpace: number
   trailingSpace: number
@@ -77,13 +77,23 @@ export function buttonGroupStretchedRow(shell: boolean, vertical: boolean): bool
   return shell && !vertical
 }
 
+/**
+ * The held segment's size along the group's MAIN axis: a height in a column, a
+ * width in a row. Nothing at rest, so the chrome's own height stands.
+ */
+export function buttonGroupPressSize(vertical: boolean, size: number | undefined): ViewStyle {
+  if (size === undefined)
+    return {}
+  return vertical
+    ? { height: size }
+    : { width: size }
+}
+
 /** The chrome box a segment and the overflow trigger share, so the two cannot drift. */
 export function buttonGroupChrome(input: ButtonGroupChromeInput): ViewStyle {
   const stretched = buttonGroupStretchedRow(input.shell, input.vertical)
   return {
-    height: input.shell && input.vertical
-      ? '100%'
-      : input.height,
+    height: input.height,
     paddingLeft: stretched
       ? undefined
       : input.leadingSpace,

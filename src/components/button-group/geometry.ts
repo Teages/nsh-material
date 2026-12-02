@@ -1,6 +1,7 @@
 /**
- * Button Group's pure value math: the press-expand flex weights, the standard press-width model,
- * the segment's row position and the standard form's selected corner.
+ * Button Group's pure value math: the press-expand flex weights, the press sizes along the group's
+ * main axis, the standard press-width model, the segment's row position and the standard form's
+ * selected corner.
  *
  * References:
  * - .agents/skills/material-design/references/components/button-groups/
@@ -28,6 +29,41 @@ export function segmentGrow(
   return count > 1
     ? 1 - ratio / (count - 1)
     : 1
+}
+
+/**
+ * The press sizes along the group's MAIN axis: the held segment grows by `ratio`
+ * of its own size, out of what the visible donors can surrender above `floor`
+ * (each gives in proportion to its own slack), so no donor drops below the
+ * floor and the group keeps its length.
+ *
+ * NOTE: a donor stops at minSegmentWidth (the 48/58dp floor the chrome's
+ * minWidth enforces), not at androidx's padding-based compressionLimit; with no
+ * donor that can give, the held button does not grow, so the group's length is
+ * kept.
+ *
+ * NOTE: the squeeze runs along the main axis, so a column squeezes height,
+ * while androidx's ButtonGroup is row-only and animates width.
+ */
+export function cappedPressSizes(
+  sizes: readonly number[],
+  pressedIndex: number,
+  ratio: number,
+  floor: number,
+): number[] {
+  const rest = [...sizes]
+  if (pressedIndex < 0 || pressedIndex >= rest.length)
+    return rest
+  const slack = rest.map((size, index) => index === pressedIndex
+    ? 0
+    : Math.max(0, size - floor))
+  const surrender = slack.reduce((sum, give) => sum + give, 0)
+  if (surrender <= 0)
+    return rest
+  const gain = Math.min(rest[pressedIndex] * ratio, surrender)
+  return rest.map((size, index) => index === pressedIndex
+    ? size + gain
+    : size - gain * (slack[index] ?? 0) / surrender)
 }
 
 /**
